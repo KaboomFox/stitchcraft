@@ -3999,6 +3999,146 @@ satin columns' top points, and no such point lowers either spot.
 of 2.56 fills over 1.00 of fill and 0.25 of base sews 3.99, and the traced running dog 3.98. No point there is
 crowded. Taking that column's points, or the fill's rows under it, shows, and is a step of its own.
 
+#### A lock off a thick spot
+
+Automatic digitizing ties in and off with a `back_forth` lock of 0.3 mm steps at both ends of a run
+([the thickest spot](#the-thickest-spot)). The lock lays its thread where the run ends, and the ends of runs gather
+where shapes meet: fill tips, the ends of running lines and columns' ends. M13.67 measured where locks land and what
+they add, and prototyped 5 rules to keep a lock off a spot that is already thick. Nothing that sews has changed yet.
+
+**How it was measured.** A probe planned each design and wrote one line for each lock of the plan, the lock's
+stitches with the stitch into or out of its anchor. For each lock it measured the thickest spot the lock lays
+thread in, with the lock and with its stitches taken out of the measure, and the place: the kind of shape at the
+anchor, a tie-in or a tie-off, and the move beside it. The set is 80 designs under the default and the logo style,
+and the 4 traced dogs with `auto_details_last` on, 164 plans. It holds the 18 drawings of the owner's review, the
+repository's 30 SVG fixtures and its round patch, the engine's pictures and badges, the traced pear, the lettered
+patch, the 5 TS-13 sheets whole and as their digitized halves, the 4 dogs and 6 traced photos of the owner's,
+which stay outside the repository. Each prototype is a pass in the engine, switched on by the environment, so one
+build planned every variant. Plans ran at opt-level 1 on main at `0c1ed6d3`.
+
+**Where locks land.** The 164 plans sew 6,125 lock ends. 1,113 of them lay thread on a spot at 3.25 fills or more,
+and 140 on a spot at 4 or more. Without the lock's own stitches 879 of those spots are still at 3.25 or more, and
+66 at 4 or more. The last pass has already cut 1,090 of the 1,113 to one back and forth. A lock adds a median 0.15
+fill to its spot, and 0.92 at the most. By place:
+
+| Lock on a spot at 3.25 fills or more | Ends |
+| --- | ---: |
+| A running line's tie-off | 259 |
+| A satin column's tie-off | 236 |
+| A satin column's tie-in | 221 |
+| A fill's tie-in, on its top rows | 172 |
+| A running line's tie-in | 159 |
+| A fill's tie-off | 62 |
+| A fill's tie-in or tie-off on its underlay | 4 |
+
+219 of those ends share their point, within 0.5 mm, with the end of another run of the same thread, and 579 lie
+within 1 mm of another lock. Locks pile up where runs end together. No lock on such a spot has a move shorter than
+3 mm beside it: plan assembly already sews a shorter move between 2 runs of one thread as a stitch. 84 plans have a
+thickest spot at 3.25 fills or more, and in 38 of them that spot holds a lock. Taken out, the lock would lower it
+by 0.05 to 0.60 fill: the round patch from 4.54 to 3.94, TS-13B from 4.17 to 3.82, the pear from 3.95 to 3.80.
+
+**The candidates.** Each was measured on the 164 plans:
+
+- **a.** A lock whose stitches lay thread on a spot at the level or above moves along its own run, keeping its
+  shape and its steps, to the nearest place within a reach: a needle point of the run, or with places, a new
+  needle point on one of its stitches at least 0.3 mm from both ends. It goes where its stitches lay thread on no
+  spot at the level ("level"), or on spots at least 0.1 fill thinner than where it was ("gain"). The run's end it
+  leaves keeps its needle point. The prototype ran before the last pass, between the last pass and the cap, or
+  after the cap. Before the last pass the measure is 1 to 2 fills thicker than the plan that comes back, and a
+  lock moved there to a spot the cap leaves alone raised 6 to 8 designs.
+- **b.** A lock goes out 2 steps along its run and back 2, where it went forth and back over one step twice.
+- **c.** A tie-off and the next tie-in of one thread, with a move of 3 mm or less between them, sew as one stitch.
+  The census found 0 such pairs on a thick spot, and the prototype left every plan as main plans it.
+- **d.** Another lock of the registry. Laid at both ends of a running line 15 mm long, each lock's own stitches
+  sew at their thickest spot: `back_forth` at 0.3 mm 0.30 fill, `simple` 0.41 at 70 %, `triangle` 0.57, `bowtie`
+  0.72, `zigzag` 0.64, `cross` 0.77, `arrow` 0.85, the half stitch 1.00 and `star` 1.00, each at its least size. No
+  lock lays less on its spot than the one automatic digitizing writes.
+
+| Candidate | Area at 3.25 or more (mm²) | Area at 4 or more (mm²) | Thickest falls | Thickest rises | Threadings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| main | 3,689.8 | 1,321.5 | | | 611 |
+| a, level 3.25, before the last pass, 1.5 mm with places | 3,677.8 | 1,319.5 | 11 | 6, one above 4 | 611 |
+| a, gain, before the last pass | 3,679.5 | 1,312.2 | 27 | 8 | 611 |
+| a, level 3.25, between the last pass and the cap | 3,662.8 | 1,318.5 | 7 | 1, above 4 | 611 |
+| a, level 3.0, between the last pass and the cap | 3,677.0 | 1,320.5 | 22 | 1, above 4 | 611 |
+| a, gain, between the last pass and the cap | 3,666.5 | 1,312.2 | 18 | 5 | 611 |
+| a, gain, after the cap | 3,682.0 | 1,319.2 | 13 | 1, above 4 | 611 |
+| b | 3,703.5 | 1,322.0 | 5 | 15 | 611 |
+
+b raised 15 designs, the house under the logo style from 4.24 to 4.47 fills: a lock that no longer doubles back
+within 0.1 mm is one the last pass can't cut. a at a level moved few locks, since a spot under the level is seldom
+within 1.5 mm of where several runs end, and at 3.25 and at 3.0 one move put the running dog in 9 threads under the logo
+style at 4.015 fills, where it sewed 3.998. a with the gain, between the last pass and the cap, moved 1,604 locks,
+a median 0.78 mm, 857 of them onto a new needle point. The traced bird under the logo style fell from 4.55 to 4.34
+fills, the house from 4.24 to 4.07, the dog on turf in 9 threads from 4.14 to 3.99, the checker from 3.68 to 3.47
+and the shield from 3.96 to 3.79. It raised 5 designs, none above 4: the cat from 3.87 to 3.98 fills and the
+running dog in 6 threads from 3.91 to 3.98, where a lock moved before the cap to a spot the cap then could not
+lower. After the cap a lock moves only where its own stitches lay thread on spots 0.1 fill thinner than before.
+That lowered 13 designs and raised the anchor under the logo style from 3.97 to 4.03 fills, at a spot no lock moved
+to. The cause wasn't found: the prototype's new needle points lie off the machine's 0.1 mm grid, and the measure it
+keeps may part from one made afresh.
+
+No variant made a stitch shorter than the machine's shortest or a lock stitch shorter than 0.2 mm, added a jump
+thread or a trim but by the thickness guard, or left a lock off its own stitches. The plan's check of locks
+(`REQ-PLAN-008`) wants a run to start and end on a lock point. The prototype marks the end that a lock left as a
+lock point, which lays no thread of its own. A build reads a run's lock as at its end when it lies within the
+reach, along the run.
+
+**The thickness guard and the stacks of M13.63.** With details last and each thread threaded once, the dog on turf
+in 6 threads sews 4.07 fills where a white fill's rows end over another fill, a line and the base layer, and the
+running dog in 6 threads 4.18 where 4 fills meet the ends and locks of 3 running lines. On main the guard plans both
+again in the strict order, at 3 more threadings each. The first stack holds no lock, and no candidate lowers it. a
+with the gain between the last pass and the cap takes the second under the limit, and the running dog threads 6
+times again, with 22 fewer jumps. The same rule moved a lock on the traced building under the default style into a
+spot the cap then left at 4.01 fills, and the guard planned it again at 3 more threadings. The set threads 611
+times with the rule as without it, and no other candidate changes what the guard does.
+
+**With M13.65's rule on top.** M13.65's rule for a line sewn before its fill, with its reach, takes the area at 3.25
+fills or more from 3,689.8 to 3,453.0 mm² and at 4 or more to 1,302.0. The guard then plans the building and the
+running dog in 6 threads again, at 4.00 and 4.04 fills threaded once, and the set threads 617 times where main
+threads 611. With a with the gain on top, the two sew 4.01 and 4.02 fills threaded once, and the guard plans both
+again: the set threads 617 times. The running dog with details last falls from 4.28 to 4.16 fills and still falls
+back. Moving locks doesn't make room for M13.65.
+
+**What gets worse.** The release-only dog cases at opt-level 1, with a with the gain between the last pass and the
+cap, keep their likeness, their thread changes but the running dog's with details last, and their bare fabric
+within the limit. The area at 3 fills or more grows on 3 dogs, from 75.75 to 83.00 mm² on the dog on turf in 6
+threads, where a lock moved off a spot at 3.25 or more now lies on one that was just under 3. The share of bare fabric
+grows from 0.00068 % to 0.00072 % on that dog. On TS-13A the pass costs 20 million instructions more at opt-level
+1, 0.66 % of the 3,073 million main takes, most of it the prototype copying a colour block for each place it
+tries. TS-13A's export takes 84.1 % of VectorCraft's budget, so a build must stay near the prototype's cost or below
+it. The rule moves locks of lettering too: 1 on the lettered patch and 3 on TS-13B, whose golden file changes, with
+7 more stitches. The
+differential's lock entry, `DEV-LCK-001`, compares lock shapes of files Ink/Stitch writes, which digitize nothing
+automatically. The rule leaves what it excuses as it is.
+
+**Whether a moved lock holds.** A lock that moves leaves up to 1.5 mm of its run unlocked between it and the run's
+end. The owner's machine cuts no jump thread, and she snips each one by hand. A tie-off that moved holds the run
+up to where it lies, and the last stitches beyond it can pull out with the tail. A tie-in that moved leaves the
+first stitches before it free, as at MC-1, where a loose tail pulled out the first stitches of a run. TS-04 tests
+the locks at the ends of their lines. Whether a lock 1.5 mm in holds is a question for the sew-out piece.
+
+**The pictures.** Each was looked at before and after, close up, with a map of the spots: under 3 fills, 3 to
+3.25, 3.25 to 4, and 4 or more. On the piece drawn below, as an SVG file, the point where 8 lock ends meet over the
+navy fill falls from 4.52 to 4.27 fills, 2 spots stay at 4 or more, and the area at 3.25 to 4 spreads 1 mm along
+each line, where the locks now lie. The same piece drawn in code, as the cases draw it, falls from 4.60 to 3.91. On
+the checker the point where a running line ends turns from 3.25 or more to under it, and a strip of 3 to 3.25 runs
+along the line for about 1.5 mm. On the shield and the pear the thick spot moves by half a millimetre and shrinks little. On the
+running dog the spot that rose is where the 3 lines end, as on main. No moved lock shows in the realistic pictures:
+its 2 stitches lie on its own run.
+
+**Proposal.** The rule is not turned on by default. Locks lay a median 0.15 fill where they pile up, since the last
+pass already cuts them. Moving them lowers the area at 3.25 fills or more by 0.2 to 0.7 % and the thickest spot of
+13 to 27 plans of 164. Every variant raised at least one design, and none makes room for M13.65. If it is built, it
+is a setting, `auto_lock_reach_mm`, how far along its run a lock may move off a spot at the cap or above, 0 by
+default. At 0 every lock stays at its run's end, as today. At 1.5 a lock moves as a with the gain does between the
+last pass and the cap. It is built only once the sew-out shows that a lock 1.5 mm in from its run's end holds.
+
+**The sew-out piece.** A navy area 60 by 44 mm with a cream and a red area whose tips meet at one point on it, and 3
+black and 2 gold lines 0.5 mm wide that end at that point, as `REQ-AUTO-212`'s cases draw it. Planned with
+`auto_lock_reach_mm` 1.5 and with the default, sewn side by side. Cut every jump thread, then pull each line's tail at the
+point.
+
 ## Likeness
 
 Each merge of automatic digitizing takes a jump thread or a thread change away: a speck (`REQ-AUTO-008`)

@@ -4255,6 +4255,33 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-212"
+area = "auto"
+level = "L2"
+statement = "With auto_lock_reach_mm above 0, a lock of an automatic shape whose stitches lay thread on a spot at the cap (auto_thick_cap_fills) or above once the last pass is done moves along its own run, away from the run's end, to the nearest place within the reach where its stitches lay thread on spots at least 0.1 fill thinner than where it was: a needle point of the run, or a new needle point on one of its stitches at least the machine's shortest stitch from both ends. It keeps its shape and its steps, and the cap runs after it. On the M13.67 sew-out piece at 1.5 mm, the point where 5 lines and 2 tips meet sews at least 0.2 fill less than by default."
+rationale = "Automatic digitizing ties in and off at both ends of each run, and the ends of runs gather where shapes meet. Measured on 164 plans (M13.67), 1,113 of 6,125 lock ends lay thread on a spot at 3.25 fills or more, a median 0.15 fill each after the last pass. Moved this way the locks lowered the thickest spot of 18 plans and raised 5, none above 4, and the area at 3.25 fills or more fell by 0.6 %. They don't lower the spots for which M13.65's rule falls back on the strict order, so the rule is a setting a person turns on, once a sew-out shows that a lock 1.5 mm in from its run's end holds."
+milestone = "M13"
+status = "planned"
+
+[[req]]
+id = "REQ-AUTO-213"
+area = "auto"
+level = "L2"
+statement = "auto_lock_reach_mm is 0 by default, and at 0 an automatic design sews as before M13.67: every lock lies at its run's end. The M13.67 sew-out piece sews the stitches and the thickest spot recorded on main at 0c1ed6d3."
+rationale = "Every variant measured in M13.67 raised at least one design's thickest spot, and whether a lock inside its run holds is not yet sewn. Today's plans stay as they are until the owner turns the rule on."
+milestone = "M13"
+status = "planned"
+
+[[req]]
+id = "REQ-AUTO-214"
+area = "auto"
+level = "L2"
+statement = "A lock that moves off a thick spot stays on its own run, within auto_lock_reach_mm of the run's end along the run, with its own steps. No stitch it makes is shorter than the machine's shortest, and no lock stitch shorter than 0.2 mm. The plan's check of locks (REQ-PLAN-008) reads a lock within the reach of a run's end as that end's lock."
+rationale = "A lock holds where it lies on the stitches it secures (REQ-LCK-001). The stitches between a moved lock and its run's end have no lock of their own, so the reach bounds what can pull out once the thread is snipped. The machine sews no stitch shorter than its shortest (REQ-PLAN-002)."
+milestone = "M13"
+status = "planned"
+
+[[req]]
 id = "REQ-AUTO-037"
 area = "auto"
 level = "L2"
