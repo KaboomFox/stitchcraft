@@ -119,6 +119,9 @@ pub(crate) fn held(rules: &AutoParams) -> Held {
 /// crowded points the cap may pull in, each with its shares (`REQ-AUTO-171`); `profile` is the machine's,
 /// whose stitches the pass keeps to. The warning names the shapes by `told`'s names, and says more of the
 /// logo style where one of its leaning elements lies at the thickest spot.
+// A call of its own, never inlined, so that `cargo xtask perf` counts it as a stage (`xtask/src/pictures.rs`):
+// inlined, its work showed in no stage. It runs once a plan.
+#[inline(never)]
 pub(crate) fn finished(
     plan: &mut StitchPlan,
     held: &Held,

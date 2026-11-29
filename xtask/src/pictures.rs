@@ -59,16 +59,24 @@ pub struct Part {
     pub function: &'static str,
     /// The file whose lines count, or every file.
     pub file: Option<&'static str>,
+    /// Whether the function's closures count as rows of their own. They don't for a function that callgrind
+    /// counts as a call of its own: its closures are inside its count, and would count twice.
+    pub closures: bool,
 }
 
 /// A function's whole count.
 const fn whole(function: &'static str) -> Part {
-    Part { function, file: None }
+    Part { function, file: None, closures: true }
+}
+
+/// A function's whole count, its closures inside it.
+const fn alone(function: &'static str) -> Part {
+    Part { function, file: None, closures: false }
 }
 
 /// The lines of `file` inlined into `function`.
 const fn lines(function: &'static str, file: &'static str) -> Part {
-    Part { function, file: Some(file) }
+    Part { function, file: Some(file), closures: true }
 }
 
 /// A stage of automatic digitizing: its name in the report, its parts, and the stages within it, whose
@@ -89,6 +97,7 @@ const BASE: &str = "the base layer";
 const ORDER: &str = "the search for the sewing order";
 const OUTLINE: &str = "the outline";
 const OVERLAPS: &str = "the neighbours' overlaps";
+const CAP: &str = "the cap";
 
 /// A stage that calls no other.
 const fn stage(name: &'static str, parts: &'static [Part]) -> Stage {
@@ -97,8 +106,8 @@ const fn stage(name: &'static str, parts: &'static [Part]) -> Stage {
 
 /// The stages, in the order a picture goes through them (`docs/src/design/guardrails.md`). None of their
 /// parts calls another's, but for those in a stage's `within`.
-pub const STAGES: [Stage; 16] = [
-    stage("reading the shapes", &[whole("<stitchcraft_cli::commands::plan::Source>::read")]),
+pub const STAGES: [Stage; 17] = [
+    stage("reading the shapes", &[whole("<stitchcraft_cli::commands::plan::Source>::read_counted")]),
     stage("flattening the layers", &[whole("stitchcraft_engine::auto::neighbours::layers::flattened")]),
     stage("the split into parts by the rules", &[whole("stitchcraft_engine::auto::made_by")]),
     stage(SPECKS, &[lines(BESIDE, "auto/neighbours/specks.rs")]),
@@ -108,11 +117,12 @@ pub const STAGES: [Stage; 16] = [
     stage(OVERLAPS, &[whole("stitchcraft_engine::auto::neighbours::under::reached")]),
     Stage { name: "the rest of the neighbours' work", parts: &[whole(BESIDE)], within: &[SPECKS, BASE, ORDER, OUTLINE, OVERLAPS] },
     stage("the stitches of each fill", &[whole("<stitchcraft_engine::generate::FillMethod>::sew")]),
-    stage("the stitches of each column", &[whole("stitchcraft_engine::generators::satin::satin_stitch")]),
+    stage("the stitches of each column", &[whole("stitchcraft_engine::generators::satin::sewn_whole")]),
     stage("the stitches of each line", &[whole("stitchcraft_engine::generate::stroke")]),
     stage("the travel to and from each shape", &[whole("stitchcraft_engine::generate::prepare"), whole("stitchcraft_engine::generate::approach")]),
     stage("the runs in place of jumps", &[lines(PLAN, "/moves.rs"), lines("stitchcraft_engine::assemble::assemble_routed", "/moves.rs")]),
-    stage("the thickness measure", &[lines(PLAN, "auto/thick.rs")]),
+    Stage { name: "the thickness measure and the pass", parts: &[alone("stitchcraft_engine::auto::thick::finished")], within: &[CAP] },
+    stage(CAP, &[whole("stitchcraft_engine::auto::cap::capped")]),
     stage("the machine file", &[whole("stitchcraft_formats::pes::encode"), whole("stitchcraft_formats::read_back")]),
 ];
 
@@ -169,17 +179,18 @@ pub fn staged(annotated: &str, total: u64) -> Staged {
 impl Part {
     /// Whether callgrind's row of `function`, for the lines of `file`, counts as this part.
     fn counts(&self, file: &str, function: &str) -> bool {
-        is(function, self.function) && self.file.is_none_or(|end| file.replace('\\', "/").ends_with(end))
+        is(function, self.function, self.closures) && self.file.is_none_or(|end| file.replace('\\', "/").ends_with(end))
     }
 }
 
-/// Whether callgrind's `name` is the function `function`, or an instance of it when it is generic. A
-/// function's recursive calls (`name'2`) are inside its first call, and don't count again.
-fn is(name: &str, function: &str) -> bool {
+/// Whether callgrind's `name` is the function `function`, or an instance of it when it is generic, or with
+/// `closures` one of its closures. A function's recursive calls (`name'2`) are inside its first call, and
+/// don't count again.
+fn is(name: &str, function: &str, closures: bool) -> bool {
     if name.contains('\'') {
         return false;
     }
-    name == function || name.strip_prefix(function).is_some_and(|rest| rest.starts_with("::<") || rest.starts_with("::{"))
+    name == function || name.strip_prefix(function).is_some_and(|rest| rest.starts_with("::<") || (closures && rest.starts_with("::{")))
 }
 
 /// Each row `callgrind_annotate --inclusive=yes --auto=no` lists: the file, the function and the
@@ -284,11 +295,13 @@ Ir                      file:function
 
     #[test]
     fn a_function_is_found_by_its_name_its_instances_and_its_file() {
-        assert!(is("stitchcraft_formats::read_back", "stitchcraft_formats::read_back"));
-        assert!(is("stitchcraft_formats::read_back::<u8>", "stitchcraft_formats::read_back"));
-        assert!(is("stitchcraft_formats::read_back::{closure#0}", "stitchcraft_formats::read_back"));
-        assert!(!is("stitchcraft_formats::read_backs", "stitchcraft_formats::read_back"));
-        assert!(!is("stitchcraft_formats::read_back'2", "stitchcraft_formats::read_back"));
+        for closures in [true, false] {
+            assert!(is("stitchcraft_formats::read_back", "stitchcraft_formats::read_back", closures));
+            assert!(is("stitchcraft_formats::read_back::<u8>", "stitchcraft_formats::read_back", closures));
+            assert_eq!(is("stitchcraft_formats::read_back::{closure#0}", "stitchcraft_formats::read_back", closures), closures);
+            assert!(!is("stitchcraft_formats::read_backs", "stitchcraft_formats::read_back", closures));
+            assert!(!is("stitchcraft_formats::read_back'2", "stitchcraft_formats::read_back", closures));
+        }
         assert_eq!(located("???:std::rt::lang_start"), ("???", "std::rt::lang_start"));
         assert_eq!(located("src/a.rs:<a::B>::c"), ("src/a.rs", "<a::B>::c"));
         assert_eq!(located("a::b"), ("", "a::b"));
@@ -330,7 +343,6 @@ Ir                      file:function
     /// names the functions have: reading, a column's stitches, and the thickness measure with the cap within it.
     /// The measure's closure, which it calls, is inside its count and doesn't count again.
     #[test]
-    #[ignore = "planned: M13.72 names the stages' functions as they are"]
     fn req_auto_212_reading_the_columns_and_the_thickness_measure_count_their_work() {
         let printed = "\
 1,000,000 (100.0%)  ???:main [/t/stitch]
