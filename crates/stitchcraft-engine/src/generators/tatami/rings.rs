@@ -412,4 +412,25 @@ mod tests {
         assert!(rings.locate(p(0.0, 0.0), |_| true, &mut Budget { max_stitches: 1, max_work: cost - 1 }.meter()).is_err());
         assert_eq!(distance_to_side(p(0.0, 3.0), p(0.0, 0.0), p(4.0, 0.0)), 3.0);
     }
+
+    /// `REQ-FILL-TAT-021`: whether a point lies in the part is decided by a ray to the nearer edge of the grid
+    /// the sides are filed in, so a point near the left of a long part costs within 4 units of what its mirror
+    /// image near the right costs. The part is 100 mm long and 10 mm tall, each long side cut into 400 sides. On main
+    /// `0c1ed6d3` the ray always ran to the right, across the whole part from a point near its left.
+    #[test]
+    #[ignore = "planned: M13.72 casts the ray to the nearer edge"]
+    fn req_fill_tat_021_a_point_near_either_end_of_a_long_part_costs_the_same() {
+        let mut outline: Vec<Point> =
+            (0..=400).map(|k| p(f64::from(k) * 0.25, 0.0)).chain((0..=400).rev().map(|k| p(f64::from(k) * 0.25, 10.0))).collect();
+        outline.push(p(0.0, 0.0));
+        let part = Polygon { outline, holes: Vec::new() };
+        let rings = Rings::new(&part, &mut Budget::DEFAULT.meter()).unwrap();
+        let cost = |q: Point| {
+            let mut meter = Budget::DEFAULT.meter();
+            assert!(rings.covers(q, &mut meter).unwrap());
+            Budget::DEFAULT.max_work - meter.work_left()
+        };
+        let (left, right) = (cost(p(1.1, 5.0)), cost(p(98.9, 5.0)));
+        assert!(left.abs_diff(right) <= 4, "{left} units near the left, {right} near the right");
+    }
 }

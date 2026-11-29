@@ -470,4 +470,30 @@ mod tests {
             assert_eq!(costs(&questions), expected, "gridded: {gridded}");
         }
     }
+
+    /// `REQ-FILL-TAT-020`: of the sides filed near a stretch, only those whose box lies no farther from the
+    /// stretch's box than the nearest side found so far have their distance measured, and the answer and the
+    /// work charged stay as they were. A rectangle 100 mm long and 1 mm tall has each long side cut into 1,000
+    /// sides 0.1 mm long. From the point in its middle, 0.5 mm from both, every side's box but those of the
+    /// sides that span x = 50 lies farther than 0.5 mm, and only the sides looked at before the nearest is
+    /// found are measured, 10 with the prototype. On main `0c1ed6d3` every side filed in the cells looked at had
+    /// its distance measured, 50.
+    #[test]
+    #[ignore = "planned: M13.72 measures only the sides that could be nearer"]
+    fn req_fill_tat_020_the_nearest_side_measures_only_the_sides_whose_box_could_be_nearer() {
+        let mut ring: Vec<Point> =
+            (0..=1000).map(|k| p(f64::from(k) * 0.1, 0.0)).chain((0..=1000).rev().map(|k| p(f64::from(k) * 0.1, 1.0))).collect();
+        ring.push(p(0.0, 0.0));
+        let rings = vec![ring];
+        let sides = filed(&rings);
+        let q = p(50.0, 0.5);
+        let measured = std::cell::Cell::new(0_u32);
+        let distance = |s: &Side| {
+            measured.set(measured.get() + 1);
+            crate::normalize::near::apart(q, q, s.a, s.b)
+        };
+        let (d, _) = sides.nearest((q, q), |_| true, distance, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+        assert!((d - 0.5).abs() < 1e-9, "{d}");
+        assert!(measured.get() <= 12, "{} sides measured", measured.get());
+    }
 }

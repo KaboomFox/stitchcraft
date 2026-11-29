@@ -274,4 +274,29 @@ mod tests {
         assert!(clamp(&way, &rings, &mut Budget { max_stitches: 1, max_work: 5 }.meter()).is_err());
         assert!(clamp(&way, &rings, &mut Budget { max_stitches: 1, max_work: 12 }.meter()).is_err());
     }
+
+    /// `REQ-FILL-TAT-022`: a stitch whose box meets no ring side's box, after another such stitch, takes its
+    /// place in the part from the stitch before, without a look at the rings. A way straight across the middle
+    /// of a square 100 mm wide whose sides are cut into 400, in 400 stitches, then costs at most 3 units of work
+    /// more for each stitch than in 40. On main `0c1ed6d3` each stitch's middle cast a ray across the part.
+    #[test]
+    #[ignore = "planned: M13.72 places a clear stitch after a clear stitch as the one before"]
+    fn req_fill_tat_022_a_clear_stitch_after_a_clear_stitch_needs_no_look_at_the_rings() {
+        let edge = |k: u32| f64::from(k) * 0.25;
+        let mut outline: Vec<Point> = (0..400).map(|k| p(0.0, edge(k))).collect();
+        outline.extend((0..400).map(|k| p(edge(k), 100.0)));
+        outline.extend((0..400).map(|k| p(100.0, 100.0 - edge(k))));
+        outline.extend((0..400).map(|k| p(100.0 - edge(k), 0.0)));
+        outline.push(p(0.0, 0.0));
+        let part = Polygon { outline, holes: Vec::new() };
+        let rings = Rings::new(&part, &mut Budget::DEFAULT.meter()).unwrap();
+        let work = |stitches: u32| {
+            let way: Vec<Point> = (0..=stitches).map(|k| p(100.0 * f64::from(k) / f64::from(stitches), 50.1)).collect();
+            let mut meter = Budget::DEFAULT.meter();
+            assert_eq!(clamp(&way, &rings, &mut meter).unwrap(), way);
+            Budget::DEFAULT.max_work - meter.work_left()
+        };
+        let (few, many) = (work(40), work(400));
+        assert!(many <= few + 360 * 3, "{few} units in 40 stitches, {many} in 400");
+    }
 }

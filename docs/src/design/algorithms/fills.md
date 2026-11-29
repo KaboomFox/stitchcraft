@@ -449,6 +449,87 @@ the outline's start, as Ink/Stitch sews it, and `SC-W0305` says so (since M5.4).
 no row is sewn so too, and `SC-I0308` says so (since M5.6). Where the fill rule leaves every face empty,
 the fill sews nothing, and `SC-W0303` says so.
 
+### 9. The fill's work
+
+A test sheet's export runs inside VectorCraft, which allows it 10 billion instructions and 4,000 more for
+each byte of the document ([an export that finishes](../vectorcraft-integration.md#an-export-that-finishes)).
+The compatibility gate fails a sheet whose export takes more than 85 % of that (`REQ-VC-015`). On main
+`0c1ed6d3` TS-13A took 83.5 %, and its fills' stitches are 55 % of its work. Counted natively by callgrind in
+the `profiling` build at opt-level 2, TS-13A's fills spend it so, in millions of instructions:
+
+| Work of TS-13A's fills | Millions | Share of the run |
+|---|---:|---:|
+| The lines under the rows (section 4): their crossings, their costs from the rings, the rows that close them | 398 | 18.5 % |
+| Keeping each way inside its part (section 4, step 4) | 275 | 12.8 % |
+| The route (section 3) | 141 | 6.5 % |
+| The running stitches along each way | 113 | 5.3 % |
+| The rows, the needle points, smoothing and searching the lines | 270 | 12.4 % |
+| **The fills' stitches** | **1,197** | **55.5 %** |
+
+The costs from the rings measure 672,920 distances for 43,040 lines, most of them to sides that can't be
+the nearest. Keeping the ways inside places 59,472 middles of stitches, most of them far from any ring. 4
+rules make the same stitches with less work, and the machine files stay the same byte for byte
+(`REQ-FILL-TAT-023`).
+
+1. **The nearest side measures fewer sides** (`REQ-FILL-TAT-020`). The question for the side nearest a
+   point or a line looks at the sides filed near it. A side whose box lies farther from the line's box
+   than the nearest side found so far is passed over, its distance not worked out. A line's distance from
+   a side is never less than the distance between their boxes, so such a side is never the nearest. A
+   margin of a millionth of a millionth of the distance covers the rounding of both. The question charges
+   the work it charged before.
+2. **A ray to the nearer edge** (`REQ-FILL-TAT-021`). Whether a point lies in the part is decided by the
+   sides a ray from it crosses. The ray runs left if the point's row of cells has fewer cells left of
+   it than right of it, and right otherwise. A ray either way crosses a ring as often, counted by parity,
+   and a side through the point lies on both rays.
+3. **A clear stitch after a clear stitch** (`REQ-FILL-TAT-022`). Keeping a way inside its part asks, for
+   each stitch, at which points it meets the rings, and whether the middle of each piece lies in the part.
+   A stitch is clear if its box meets no ring side's box and its middle lies in its box. A clear stitch
+   after a clear stitch lies on the same side of the rings as the one before, in the part or out of it.
+   The way between the 2 middles stays in the 2 boxes, which no ring side's box meets, so its middle is
+   not looked up. Each piece of the way is kept without a list of its own.
+4. **Lists in one piece** (`REQ-FILL-TAT-023`). The lines under the rows keep each node's edges, and each
+   row's edges that sewing it closes, as one list for all, each node's or row's part of it in the order
+   its edges came. The cheapest way and its ties stay as they were.
+
+Measured with prototypes on 2026-11-29 (M13.72), counted exactly in VectorCraft v0.24.1's host, each
+export's share of its budget:
+
+| Export | Main | Rule 1 | Rule 2 | Rule 3 | Rule 4 | All 4 |
+|---|---:|---:|---:|---:|---:|---:|
+| TS-13A | 83.5 % | 79.8 % | 82.6 % | 78.5 % | 82.3 % | 73.3 % |
+| TS-13B | 72.4 % | 71.6 % | 72.1 % | 69.2 % | 71.6 % | 67.6 % |
+| TS-13C | 75.9 % | 74.6 % | 75.7 % | 74.6 % | 75.4 % | 72.9 % |
+| TS-13D | 65.5 % | 63.5 % | 64.5 % | 61.2 % | 64.8 % | 58.3 % |
+| TS-13E | 45.6 % | 44.1 % | 45.2 % | 44.1 % | 45.3 % | 42.1 % |
+| TS-13F | 30.6 % | 30.5 % | 30.7 % | 29.0 % | 29.5 % | 27.8 % |
+| The pear | 73.3 % | 72.1 % | 72.9 % | 72.2 % | 73.1 % | 70.4 % |
+| Dog on turf, 6 threads | 484.9 % | 482.0 % | 483.7 % | 481.4 % | 484.5 % | 477.6 % |
+
+Rule 3's column has its pieces held without lists, and the last column has the perf job's split of
+`REQ-AUTO-212` too. With all 4, the other sheets the gate exports take 14 to 21 % less where they have
+fills, TS-07, TS-08, TS-09 and TS-11B, and the rest change by under 0.1 %. The exports' machine files are
+the same byte for byte.
+
+Rules 1 and 4 charge the work they charged before. Rules 2 and 3 charge less, a unit for each cell and
+side they look at. Snapping the lines' crossings without a list for each cell of
+the snap's grid was tried too, and took 0.1 % off TS-13A, too little to keep.
+
+**What VectorCraft counts.** VectorCraft runs a plug-in in wasmi, an interpreter of WebAssembly, and
+counts its fuel: about one unit for each instruction wasmi runs, and one for every 64 bytes a bulk copy
+or fill moves. A sheet's export takes about 4.1 times its native count, and the ratio differs from one
+kind of work to another. An allocation costs more there, against the rest of the work: the pieces of
+rule 3, held without lists, took 2.8 % off TS-13A's export and 1.6 % off its native run. The module
+copies and fills memory with WebAssembly's bulk instructions, a unit for each 64 bytes, so a saving in
+`memcpy` and `memset` shows less there. So a change to the work is judged by VectorCraft's count, and
+the build measures it so.
+
+**The gate's count.** The gate finds the least budget the export finishes within by halving from 2^36,
+and stops within a hundredth. So its count is a multiple of the largest power of 2 under a hundredth of
+it, and lies up to that step above the export's work. For TS-13A the step is 2^26, 67.1 million
+instructions, 0.63 % of the budget. The gate fails above 9,017.6 million, so the largest count it passes
+is 134 steps, 8,992.6 million. A saving of less than a step can show as nothing or as a whole step, and
+is judged from an exact count.
+
 ### Properties (conformance)
 
 | Requirement | Property |
@@ -466,6 +547,10 @@ the fill sews nothing, and `SC-W0303` says so.
 | `REQ-FILL-TAT-012` | The underlay covers the part shrunk by its inset and the top rows the part grown by `expand_mm`, as shapely buffers it, within a nanometre |
 | `REQ-FILL-TAT-013` | Questions about the rings look only at their sides near each point, line and stitch, and answer as a look at every side would: a 70 mm square with 14 × 14 round holes and a 120 × 60 mm background with 60 detailed holes plan within a tenth of the default work budget |
 | `REQ-FILL-TAT-014` | With `turn_stitches`, a turn between 2 rows closer together than the shortest stitch stays a stitch that long, and every row of a rectangle has a needle point on both sides |
+| `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work (planned, M13.72) |
+| `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in (planned, M13.72) |
+| `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was (planned, M13.72) |
+| `REQ-FILL-TAT-023` | The lines under the rows keep their edges in one list each, and every machine file stays the same byte for byte, with TS-13A's export at most 76 % of VectorCraft's budget (planned, M13.72) |
 
 Machine checkpoint MC-4 sews a density ladder, an angle set and a fill-with-outline registration test
 to tune pull compensation ([machine testing](../../plan/machine-testing.md)).

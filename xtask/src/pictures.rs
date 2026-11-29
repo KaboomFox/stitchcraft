@@ -325,4 +325,27 @@ Ir                      file:function
     fn the_profiling_build_is_where_cargo_puts_it() {
         assert_eq!(binary(Path::new("/t")), Path::new(&format!("/t/profiling/stitch{}", std::env::consts::EXE_SUFFIX)));
     }
+
+    /// `REQ-AUTO-212`: the stages that read 0 on main `0c1ed6d3` though their work is there count it under the
+    /// names the functions have: reading, a column's stitches, and the thickness measure with the cap within it.
+    /// The measure's closure, which it calls, is inside its count and doesn't count again.
+    #[test]
+    #[ignore = "planned: M13.72 names the stages' functions as they are"]
+    fn req_auto_212_reading_the_columns_and_the_thickness_measure_count_their_work() {
+        let printed = "\
+1,000,000 (100.0%)  ???:main [/t/stitch]
+   30,000 ( 3.0%)  /src/apps/stitchcraft-cli/src/commands/plan.rs:<stitchcraft_cli::commands::plan::Source>::read_counted [/t/stitch]
+   20,000 ( 2.0%)  /src/crates/stitchcraft-engine/src/generators/satin/mod.rs:stitchcraft_engine::generators::satin::sewn_whole [/t/stitch]
+  300,000 (30.0%)  /src/crates/stitchcraft-engine/src/auto/thick.rs:stitchcraft_engine::auto::thick::finished [/t/stitch]
+  250,000 (25.0%)  /src/crates/stitchcraft-engine/src/auto/thick.rs:stitchcraft_engine::auto::thick::finished::{closure#0}::{closure#0} [/t/stitch]
+  120,000 (12.0%)  /src/crates/stitchcraft-engine/src/auto/cap.rs:stitchcraft_engine::auto::cap::capped [/t/stitch]
+";
+        let staged = staged(printed, 1_000_000);
+        let of = |stage: &str| staged.stages.iter().find(|(name, _)| *name == stage).map_or(0, |(_, n)| *n);
+        assert_eq!(of("reading the shapes"), 30_000);
+        assert_eq!(of("the stitches of each column"), 20_000);
+        assert_eq!(of("the thickness measure and the pass"), 300_000 - 120_000);
+        assert_eq!(of("the cap"), 120_000);
+        assert_eq!(staged.rest, 1_000_000 - 30_000 - 20_000 - 300_000);
+    }
 }
