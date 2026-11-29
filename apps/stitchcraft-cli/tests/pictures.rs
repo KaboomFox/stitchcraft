@@ -56,3 +56,35 @@ fn req_auto_206_each_picture_the_budget_counts_has_a_golden_file() {
         assert!(root.join(golden).is_file(), "{name}: {golden}");
     }
 }
+
+/// `REQ-AUTO-212`: every function the perf job's split names (`xtask/src/pictures.rs`) is defined in the
+/// sources under that name, so that a stage reads 0 only when its work is 0, and the thickness measure,
+/// which the split counts as a call of its own, is never inlined into its caller.
+#[test]
+fn req_auto_212_each_function_the_stages_name_is_defined_and_the_thickness_measure_is_a_call() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let table = std::fs::read_to_string(root.join("xtask/src/pictures.rs")).unwrap();
+    let table = table.split("#[cfg(test)]").next().unwrap();
+    let named: Vec<&str> =
+        table.split('"').skip(1).step_by(2).filter(|s| s.trim_start_matches('<').starts_with("stitchcraft_") && s.contains("::")).collect();
+    assert!(named.len() >= 16, "{named:?}");
+    let mut sources = String::new();
+    let mut folders = vec![root.join("crates"), root.join("apps")];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                sources.push_str(&std::fs::read_to_string(&path).unwrap());
+            }
+        }
+    }
+    for function in named {
+        let name = function.rsplit("::").next().unwrap();
+        assert!(sources.contains(&format!("fn {name}(")) || sources.contains(&format!("fn {name}<")), "{function} is not defined");
+    }
+    let thick = std::fs::read_to_string(root.join("crates/stitchcraft-engine/src/auto/thick.rs")).unwrap();
+    let before = thick.split("pub(crate) fn finished(").next().unwrap();
+    assert!(before.trim_end().ends_with("#[inline(never)]"), "thick::finished may be inlined");
+}

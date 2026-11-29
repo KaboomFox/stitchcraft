@@ -2297,6 +2297,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.72: a fill's stitches made cheaper (`REQ-FILL-TAT-020` to `REQ-FILL-TAT-023`, `REQ-AUTO-212`), with
+  every machine file the same byte for byte. The nearest ring side passes over sides whose box lies farther
+  than the side found. A point is placed by a ray to the nearer edge of the grid of sides. A stitch clear of
+  the rings after another takes its place in the part from it. The lines under the rows keep their lists of
+  edges in one array. Inside VectorCraft TS-13A's export takes 73.4 % of its budget, against 83.5 %. The perf
+  job's split counts reading, a column's stitches, and the thickness measure with the cap by the names they
+  have, where they read 0.
 - M13.66: a traced picture's overlaps made cheaper (`REQ-AUTO-205`, `REQ-AUTO-206`). Each step of an
   automatic area's overlaps now takes the shapes beside it only within a window round the place its result
   can be, clipped to it, so a large neighbour's far points cost no geometry. The traced dogs plan with 27 to

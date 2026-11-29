@@ -491,24 +491,25 @@ rules make the same stitches with less work, and the machine files stay the same
    row's edges that sewing it closes, as one list for all, each node's or row's part of it in the order
    its edges came. The cheapest way and its ties stay as they were.
 
-Measured with prototypes on 2026-11-29 (M13.72), counted exactly in VectorCraft v0.24.1's host, each
-export's share of its budget:
+Counted exactly in VectorCraft v0.24.1's host on 2026-11-29 (M13.72), each export's share of its budget:
+each rule alone as a prototype, and the 4 rules as built:
 
-| Export | Main | Rule 1 | Rule 2 | Rule 3 | Rule 4 | All 4 |
+| Export | Main | Rule 1 | Rule 2 | Rule 3 | Rule 4 | Built |
 |---|---:|---:|---:|---:|---:|---:|
-| TS-13A | 83.5 % | 79.8 % | 82.6 % | 78.5 % | 82.3 % | 73.3 % |
+| TS-13A | 83.5 % | 79.8 % | 82.6 % | 78.5 % | 82.3 % | 73.4 % |
 | TS-13B | 72.4 % | 71.6 % | 72.1 % | 69.2 % | 71.6 % | 67.6 % |
 | TS-13C | 75.9 % | 74.6 % | 75.7 % | 74.6 % | 75.4 % | 72.9 % |
 | TS-13D | 65.5 % | 63.5 % | 64.5 % | 61.2 % | 64.8 % | 58.3 % |
 | TS-13E | 45.6 % | 44.1 % | 45.2 % | 44.1 % | 45.3 % | 42.1 % |
 | TS-13F | 30.6 % | 30.5 % | 30.7 % | 29.0 % | 29.5 % | 27.8 % |
-| The pear | 73.3 % | 72.1 % | 72.9 % | 72.2 % | 73.1 % | 70.4 % |
-| Dog on turf, 6 threads | 484.9 % | 482.0 % | 483.7 % | 481.4 % | 484.5 % | 477.6 % |
+| The pear | 73.3 % | 72.1 % | 72.9 % | 72.2 % | 73.1 % | 70.5 % |
+| Dog on turf, 6 threads | 484.9 % | 482.0 % | 483.7 % | 481.4 % | 484.5 % | 477.8 % |
 
 Rule 3's column has its pieces held without lists, and the last column has the perf job's split of
-`REQ-AUTO-212` too. With all 4, the other sheets the gate exports take 14 to 21 % less where they have
-fills, TS-07, TS-08, TS-09 and TS-11B, and the rest change by under 0.1 %. The exports' machine files are
-the same byte for byte.
+`REQ-AUTO-212` too. As built, TS-13A's export takes 7,782 million instructions, 12.1 % less than on main.
+The other sheets the gate exports take 14 to 21 % less where they have fills, TS-07, TS-08, TS-09 and
+TS-11B, and the rest change by under 0.1 %. The 19 exports' machine files are the same byte for byte, as
+are the 31 golden files and the machine files of 54 other drawings and documents.
 
 Rules 1 and 4 charge the work they charged before. Rules 2 and 3 charge less, a unit for each cell and
 side they look at. Snapping the lines' crossings without a list for each cell of
