@@ -205,3 +205,22 @@ fn req_auto_013_finding_the_centre_line_is_the_areas_work() {
     assert_eq!(digitize(&l, &DesignSettings::default(), &mut small), Err(Exhausted::Work));
     assert_eq!(Code::AutoDigitized.id(), "SC-I0901");
 }
+
+#[test]
+fn req_auto_207_a_wedge_whose_side_runs_on_as_a_hair_of_no_width_sews_without_a_bug() {
+    // A wedge 0.6 mm long whose side runs on as a hair of no width: 3 mm out along a line turned by 21° and back
+    // to a point of it 0.2 mm from where it left, a cell of the region's grid (2^-35 mm) off it. The points are
+    // written as the grid holds them. With specks merged (`auto_min_area_mm2`, 1 mm² by default) the wedge is
+    // one, so specks are off, and so is the background, which a lone shape would be. On main 99aaa396 the
+    // points added along the hair's edges for its centre line, rounded to the grid, crossed its other side, and
+    // the part said SC-E0009 and nothing was written. The wedge sews as a line, without its hair.
+    let wedge =
+        [(2.1867160852998495, 3.071673589933198), (4.800741279497743, 4.075103848648723), (2.0, 3.0), (2.470556268497603, 3.4484158763370942)];
+    let params = [("auto_min_area_mm2", "0"), ("auto_ignore_background", "false")];
+    let outcome = planned(vec![automatic(fill("wedge", &[&wedge], &RED, &params))]);
+    assert!(outcome.diagnostics.iter().all(|said| said.code != Code::InternalCheckFailed), "{:?}", messages(&outcome));
+    let plan = outcome.plan.as_ref().unwrap();
+    // Every stitch lies within the wedge, within 0.5 mm of its tip at the origin of the hair: none runs out along it.
+    let far = plan.sewn_stitches().into_iter().map(|s| s.to.x()).fold(f64::MIN, f64::max);
+    assert!(far < 2.7, "{far}");
+}

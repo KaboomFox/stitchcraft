@@ -112,6 +112,47 @@ pub fn random() -> impl proptest::strategy::Strategy<Value = Path> {
     proptest::collection::vec(subpath, 1..=3).prop_map(path)
 }
 
+/// A random shape that tapers to a tail of no width, as the cuts of automatic digitizing leave one
+/// (`REQ-AUTO-207`), turned by any angle about a point 10 mm from the origin each way. It is one of 3 kinds:
+/// a brush stroke 4 to 12 mm long and 0.6 to 2 mm wide whose lower side runs on as a hair 1 to 8 mm long, back
+/// to the stroke's tip a rounding error off itself, 0 to 4 × 10⁻¹¹ mm, about a cell of the region's grid; a
+/// needle as long and that wide at its base; or 2 small lobes joined by a bridge as long and that wide. The
+/// strategy for the property test that digitizes such shapes automatically (`tests/degenerate.rs`).
+pub fn tails() -> impl proptest::strategy::Strategy<Value = Path> {
+    use proptest::prelude::*;
+    use stitchcraft_core::math::{sin_cos, to_radians};
+    (0u8..3, 4.0..12.0_f64, 1.0..8.0_f64, 0u8..=4, 0.0..360.0_f64, 0.6..2.0_f64).prop_map(|(kind, long, hair, off, turn, wide)| {
+        let off = f64::from(off) * 1e-11;
+        let local: Vec<(f64, f64)> = match kind {
+            0 => vec![
+                (0.0, 0.0),
+                (long + hair, 0.0),
+                (long, off),
+                (0.8 * long, 0.3 * wide),
+                (0.5 * long, 0.75 * wide),
+                (0.2 * long, wide),
+                (0.08 * long, wide),
+                (0.02 * long, 0.8 * wide),
+                (-0.01 * long, 0.5 * wide),
+                (0.0, 0.2 * wide),
+            ],
+            1 => vec![(0.0, 0.0), (long, 0.0), (0.0, off)],
+            _ => vec![
+                (0.0, 0.0),
+                (long, 0.0),
+                (long + 0.06 * wide, 0.05 * wide),
+                (long, off),
+                (0.0, off),
+                (-0.06 * wide, 0.04 * wide),
+                (-0.03 * wide, -0.05 * wide),
+            ],
+        };
+        let (sin, cos) = sin_cos(to_radians(turn));
+        let turned: Vec<(f64, f64)> = local.iter().map(|&(x, y)| (10.0 + x * cos - y * sin, 10.0 + x * sin + y * cos)).collect();
+        path(vec![ring(&turned)])
+    })
+}
+
 /// A ring of 10⁶ points round a circle 20 mm across, its points about 0.06 µm apart.
 pub fn long() -> Path {
     let points: Vec<(f64, f64)> = (0..1_000_000)

@@ -53,6 +53,44 @@ the same triangles on every platform. Each step costs a unit of work. Were 2 edg
 the mesh would lose its shape, which is a bug. Automatic digitizing then fills the part and says so with
 `SC-E0009`.
 
+## Narrower than the grid
+
+M13.75, `REQ-AUTO-207`. A point added along an edge goes on the grid, and so moves off the edge by up to
+0.7 of a cell. A region's outline may pass within a cell of itself without touching it. There the moved
+points fall on the far side of the other edge and the rings cross themselves, which breaks the mesh. Such a part
+has stretches of no width. The cut of an uneven part leaves them where a tail's 2 sides come back along
+each other.
+
+When the mesh breaks, the part is opened by a disc 10^-9 mm wide, the tolerance within which the region
+code takes 2 points for one. It is shrunk by half that and grown back with the polygon buffer
+([offset curves](offset.md#buffers-a-fills-part-grown-or-shrunk)). The opening leaves out every stretch
+narrower than the disc and moves the rest by less than it. What is left is at least 34 cells wide
+everywhere, so the grid can't move a point across an edge, and the part is cut into triangles again. Its centre lines and its columns are then found as for any part, and nothing sews along what was
+left out. The opening loses at most a strip as wide as the disc along the part's rings. A part that loses
+more is no region, since its edges cross. Its broken mesh stays a bug that `SC-E0009` names.
+
+Opening a part takes 2 buffers of it, and it is done for a broken mesh alone, so every other part is cut
+into the same triangles as before. On main 99aaa396 the 7 shapes saved from glyphs of serif and display
+fonts raised `SC-E0009` 22 times. Each broken part had a stretch a cell wide, and each
+triangulated when its edges were not cut. Over 147 plans of the review drawings, the repository's fixtures,
+letter sheets, test pictures and test sheets, none raised it as drawn. With specks kept
+(`auto_min_area_mm2` 0) 68 raised it 964 times and were refused. Opened, none does, and only those 68
+plans change. Their thickest spot rises by 0.09 fills at most and stays under 4, and 644 more short lines
+sew nothing and say `SC-W0401`. Digitized one by one with specks kept, as M15.3 does, 2,929 of 21,269
+glyphs of the font corpus at capitals 6, 12 and 25 mm raised it 10,678 times. None does now. 378 of them
+sew thicker, by 0.67 fills at most, and none above 3.96, as before.
+
+The brush stroke below runs on along its lower side as a hair 6 mm long, out and back a cell apart, and
+raised `SC-E0009` under the default settings. It sews as a satin column to its tip.
+
+<!-- shot: auto-hair-tail-drawn -->
+![A green brush stroke as drawn, about 10 mm long and 1.6 mm wide at its round end, tapering to a point at the lower right. Its outline runs on 6 mm past the point and back along itself, a hair of no width that the picture can't show.](../../images/generated/auto-hair-tail-drawn.png)
+<!-- /shot -->
+
+<!-- shot: auto-hair-tail -->
+![The brush stroke digitized automatically, every stitch shown: one satin column zigzags from the round end to the point, over a running stitch along its middle. The stitches end at the point, with none along the hair.](../../images/generated/auto-hair-tail.png)
+<!-- /shot -->
+
 ## Strips, junctions and ends
 
 Where 2 triangles inside the part share an edge, the edge is a chord. A triangle is part of a strip when it

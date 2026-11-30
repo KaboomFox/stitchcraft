@@ -2861,6 +2861,14 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- M13.75: automatic digitizing no longer refuses a design over a thin tail with `SC-E0009`
+  (`REQ-AUTO-207`). Where a part's outline passed within a cell of the region's grid of itself, a tail whose
+  sides come back along each other as the cut of an uneven part leaves one, the points added along its edges
+  for its centre line crossed it, and its triangulation broke. Such a part is now opened by a disc 10^-9 mm
+  wide and cut into triangles again, without the stretches narrower than that
+  ([centre lines](docs/src/design/algorithms/centre-lines.md#narrower-than-the-grid)). On 147 plans nothing
+  changes as drawn. With specks kept, as glyphs are digitized, 68 plans that raised it 964 times and were
+  refused now sew. The golden files are the same.
 - compat: a picture traced by the VectorCraft that follows 0.24.1 sews with its background left out again
   (`REQ-VC-037`). Its Image Trace now draws a clip group named `Seam Fills` under an Abutting trace's
   shapes: strokes along the edges the shapes share, which hide the light hairline a screen shows there.

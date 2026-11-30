@@ -1106,7 +1106,9 @@ dot.
   area reaches under its neighbours.
 - `SC-I0901` counts a shape whose every part runs as a running stitch, and any other as a tatami fill.
   Finding a part's width and centre line is part of the work of digitizing its shape. A part whose width
-  or centre line can't be found, a bug, stays in the fill, and `SC-E0009` names its shape.
+  or centre line can't be found, a bug, stays in the fill, and `SC-E0009` names its shape. A part with
+  stretches narrower than the region's grid gets its centre line without them
+  ([centre lines](algorithms/centre-lines.md#narrower-than-the-grid)).
 
 **Parts as wide as a satin column** (M13.5, `REQ-AUTO-016` to `REQ-AUTO-018`). Filled, a part as wide as a
 satin column sews rows no longer than it is wide wherever they cross it. A digitizer sews it as satin
