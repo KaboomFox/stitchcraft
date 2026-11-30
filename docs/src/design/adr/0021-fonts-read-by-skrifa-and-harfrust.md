@@ -27,9 +27,10 @@ What was measured on 2026-11-30, in a workspace of its own outside the repositor
   Liberation Sans, Lato and Source Serif 4), and a font of 6 letters built in code. Source Serif 4 is one of
   the 2 test fonts the owner allowed.
 - **`cargo deny check`** 0.20.2, the version CI pins, with this repository's `deny.toml`, on each pair alone.
-- **Hostile input**, natively at opt-level 2: 13 fonts built in code with one table wrong each, each of the
-  5 font files cut at 556 lengths, and 2,000 copies of each with 1 to 16 bytes changed at random by a fixed
-  seed, about 13,000 fonts for each pair. Each call ran under `catch_unwind` to count panics.
+- **Hostile input**, natively at opt-level 2. 13 fonts were built in code with one table wrong in each. Each
+  of the 5 font files was cut at 556 lengths, and 2,000 copies of each had 1 to 16 bytes changed at random
+  by a fixed seed. That makes about 13,000 fonts for each pair, and each call ran under `catch_unwind` to
+  count panics.
 
 The investigation of 2026-11-29 found that today's automatic digitizing sews legible lettering from the
 outlines of craft-fonts' sans faces at capitals 12 mm tall and more. Its findings led to the changes of M15.3 and M15.7 in the roadmap.
@@ -70,7 +71,7 @@ outlines of craft-fonts' sans faces at capitals 12 mm tall and more. Its finding
 | `unsafe` | `forbid(unsafe_code)` in skrifa, read-fonts and harfrust. font-types has 4 lines of it, for bytemuck | `forbid(unsafe_code)` in ttf-parser. rustybuzz has 14 lines of it, all for bytemuck |
 | Determinism | a search of the crates' code found clocks, randomness and hash maps only in tests and in code StitchCraft doesn't call. The wasm module and the native build gave the same digest of every line | the same |
 | Truncated and hostile fonts | no panic. A file opens unless its table directory is unreadable, and a broken glyph's draw says why | no panic. 301 of the 556 cut lengths are refused as the font opens, and ttf-parser can't tell a glyph it can't read from an empty one |
-| Variable fonts | axis values and named instances: Roboto's 18 | axis values. ttf-parser gives the axes only, and reading the instances that `fvar` lists took about 20 lines of StitchCraft's own |
+| Variable fonts | axis values and named instances, Roboto's 18 among them | axis values. ttf-parser gives the axes only, and reading the instances that `fvar` lists took about 20 lines of StitchCraft's own |
 | Collections | each font of a collection built in code, by its index | the same |
 
 The line costs 3 to 13 % of the 50 million instructions VectorCraft gives a live effect. Both pairs placed the

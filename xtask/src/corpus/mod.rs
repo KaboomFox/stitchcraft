@@ -151,9 +151,10 @@ pub fn fetch(pin: &Pin, cache: &Path) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// The SHA-256 of `file`, by `sha256sum`.
+/// The SHA-256 of `file`, by `sha256sum`. On Windows, GNU's `sha256sum` writes a backslash before the sum of
+/// a file whose name holds one, which isn't part of the sum.
 fn sha256(file: &Path) -> Result<String, String> {
-    crate::compat::release::sha256(file)
+    crate::compat::release::sha256(file).map(|sum| sum.trim_start_matches('\\').to_string())
 }
 
 /// A font of the corpus.

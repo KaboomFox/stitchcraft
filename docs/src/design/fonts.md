@@ -756,9 +756,9 @@ junctions.
 M15.1 measured both pairs, and [ADR-0021](adr/0021-fonts-read-by-skrifa-and-harfrust.md) chose skrifa and
 harfrust, with the instructions, sizes and failures that decided it. Their licences are on the allow-list of
 `deny.toml`, and skrifa, read-fonts and harfrust forbid `unsafe` code. A font file is never committed to
-StitchCraft. Tests build their fonts in code with write-fonts, and the cases of real fonts read the corpus's
-font files: the Google fonts that Ink/Stitch's fonts were digitized from, and craft-fonts' Latin fonts, which
-`cargo xtask corpus --font-files` fetches file by file and checks. Without them those cases skip.
+StitchCraft. Tests build their fonts in code with write-fonts. The cases of real fonts read the corpus's font
+files, which `cargo xtask corpus --font-files` fetches file by file and checks. They are the Google fonts that
+Ink/Stitch's fonts were digitized from and craft-fonts' Latin fonts. Without them those cases skip.
 
 - **Hinting** moves an outline's points onto a screen's pixels at small sizes, which means nothing to a
   needle. A port reads outlines unhinted, in font units, and scales them with StitchCraft's own arithmetic
