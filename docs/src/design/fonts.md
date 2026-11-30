@@ -804,7 +804,10 @@ A plug-in that doesn't set type doesn't link the font crates. The crate builds f
   the second back by its half, as HarfBuzz does. A mark's cluster is merged into its base's, and a base
   with its mark becomes the font's composed character when the font has one.
 - **Missing characters.** A character the font lacks is shaped as glyph 0, which is left out with its
-  advance kept, and `SC-W1107` names it (`REQ-FONT-030`).
+  advance kept, and `SC-W1107` names it (`REQ-FONT-030`). harfrust puts a mark in its base's cluster, so the
+  warning names those of its characters that the font's character map lacks, a missing accent rather than
+  the letter under it. A cluster whose characters the map has each, but which the font's tables still make
+  glyph 0, is named by its place in the text.
 - **Outlines.** Each glyph is drawn once a line, unhinted, in font units with y up. A composite's
   components are placed, and the curves stay as the font draws them, quadratic in a TrueType font and
   cubic in a CFF font (`REQ-FONT-031`). The engine's paths take both kinds of curve and flatten them at

@@ -409,3 +409,34 @@ fn diag_sc_w1124_a_line_in_2_directions_is_shaped_in_its_first() {
     assert_eq!(said.iter().map(|d| d.code).collect::<Vec<_>>(), [Code::CharacterNotInFont, Code::TextDirectionsMixed]);
     assert_eq!(said[1].severity(), Severity::Warning);
 }
+
+#[test]
+fn req_font_030_a_missing_character_in_a_cluster_is_the_one_named() {
+    let font = open(fonts::word());
+    let said = |text: &str| line(&font, text).said.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let lacks = |names: &str| vec![format!("warning SC-W1107: The font has no glyph for {names}. Each is left out, and its place kept.")];
+    // harfrust merges a mark's cluster into its base's: the mark the font lacks is named, not its base.
+    let grave = line(&font, "L\u{300}");
+    assert_eq!(grave.glyphs.iter().map(|g| (g.glyph, g.cluster)).collect::<Vec<_>>(), [(u32::from(gid::L), 0), (0, 0)]);
+    assert_eq!(said("L\u{300}"), lacks("`\u{300}` (U+0300)"));
+    assert_eq!(said("L\u{301}\u{300}"), lacks("`\u{300}` (U+0300)"));
+    // A base the font lacks, with a mark it has.
+    assert_eq!(said("Z\u{301}"), lacks("`Z` (U+005A)"));
+    // Between the letters of a ligature, which then doesn't form.
+    assert_eq!(ids(&line(&font, "LZE")), [gid::L, 0, gid::E].map(u32::from));
+    assert_eq!(said("LZE"), lacks("`Z` (U+005A)"));
+    // A character the character map sends to glyph 0 is missing too: V's segment's delta, the 6th of 10.
+    let to_notdef = open(fonts::with(b"cmap", |d| {
+        let at = d.len() - 20 - 2 * 5;
+        fonts::poke(d, at, &0u16.wrapping_sub(u16::from(b'V')).to_be_bytes());
+    }));
+    let v = to_notdef.line("VA", &mut meter()).unwrap();
+    assert_eq!(ids(&v), [0, u32::from(gid::A)]);
+    assert_eq!(v.said[0].message, "The font has no glyph for `V` (U+0056). Each is left out, and its place kept.");
+    // The ligature of L and E made glyph 0: the font maps both, and the place is named.
+    let ligature_to_notdef = open(fonts::with(b"GSUB", |d| fonts::poke(d, 74, &0u16.to_be_bytes())));
+    let le = ligature_to_notdef.line("VLE", &mut meter()).unwrap();
+    assert_eq!(ids(&le), [u32::from(gid::V), 0]);
+    let message = "warning SC-W1107: The font gives no glyph for the characters at byte 1, though it has a glyph for each of them: they are left out, and their place kept.";
+    assert_eq!(le.said.iter().map(ToString::to_string).collect::<Vec<_>>(), [message]);
+}

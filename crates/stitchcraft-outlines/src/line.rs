@@ -104,17 +104,33 @@ impl Font {
         let glyphs = self.font.outline_glyphs();
         let mut drawn: BTreeMap<u32, Option<Outline>> = BTreeMap::new();
         let mut missing: Vec<char> = Vec::new();
+        let mut unmapped: Vec<usize> = Vec::new();
+        // Where each cluster's characters end: at the next cluster's start, or the text's end. harfrust
+        // merges a mark into its base's cluster, so a cluster may hold several characters.
+        let mut starts: Vec<usize> = buffer.glyph_infos().iter().map(|info| info.cluster as usize).collect();
+        starts.sort_unstable();
+        starts.dedup();
+        let charmap = self.font.charmap();
         let mut placed = Vec::with_capacity(buffer.len());
         let mut pen: i64 = 0;
         for (info, position) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
             meter.charge(1)?;
             let cluster = info.cluster as usize;
-            let characters: String = text.get(cluster..).unwrap_or_default().chars().take(1).collect();
+            let end = starts.iter().copied().find(|&start| start > cluster).unwrap_or(text.len());
+            let characters = text.get(cluster..end).unwrap_or_default();
             let outline = if info.glyph_id == 0 {
+                let mut lacked = false;
                 for c in characters.chars() {
-                    if !missing.contains(&c) {
-                        missing.push(c);
+                    meter.charge(1)?;
+                    if charmap.map_unicode(c).is_none_or(|g| g.to_u32() == 0) {
+                        lacked = true;
+                        if !missing.contains(&c) {
+                            missing.push(c);
+                        }
                     }
+                }
+                if !lacked && !unmapped.contains(&cluster) {
+                    unmapped.push(cluster);
                 }
                 None
             } else if let Some(outline) = drawn.get(&info.glyph_id) {
@@ -126,7 +142,7 @@ impl Font {
                         let message = format!(
                             "Glyph {} of the font, for {}, isn't drawn: {why}. It is left out, and its advance kept.",
                             info.glyph_id,
-                            characters.chars().map(named).collect::<Vec<_>>().join("")
+                            characters.chars().map(named).collect::<Vec<_>>().join(", ")
                         );
                         said.push(Diagnostic::new(Code::GlyphNotDrawn, message));
                         None
@@ -139,6 +155,14 @@ impl Font {
             let x = i32::try_from(pen.saturating_add(i64::from(position.x_offset))).unwrap_or(i32::MAX);
             placed.push(Placed { glyph: info.glyph_id, cluster, x, y: position.y_offset, advance: position.x_advance, outline });
             pen = pen.saturating_add(i64::from(position.x_advance));
+        }
+        if !unmapped.is_empty() {
+            let at: Vec<String> = unmapped.iter().map(|&c| format!("byte {c}")).collect();
+            let message = format!(
+                "The font gives no glyph for the characters at {}, though it has a glyph for each of them: they are left out, and their place kept.",
+                at.join(", ")
+            );
+            said.insert(0, Diagnostic::new(Code::CharacterNotInFont, message));
         }
         if !missing.is_empty() {
             let names: Vec<String> = missing.iter().copied().map(named).collect();
