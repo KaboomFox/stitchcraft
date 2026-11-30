@@ -1302,6 +1302,10 @@ macro_rules! later_codes {
         /// fetch again: a file cut short in transit fetches whole. If the sum still differs, the source changed
         /// at the pinned commit, which it can't, or the pin is wrong: correct the pin with the source's own
         /// sum, as its comment says.
+        ///
+        /// `stitch lettering --font` says the same of a font it finds by its family and style in the checkout
+        /// of craft-fonts that `CRAFT_FONTS_DIR` names, whose file isn't the one the checkout's manifest lists.
+        /// It isn't read: update the checkout, or check it out again.
         FontFileNotPinned = "SC-E1120", Error, "Font file not the one pinned";
 
         /// StitchCraft reads TrueType and OpenType font files, and collections of them, to set text in a

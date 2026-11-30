@@ -261,23 +261,22 @@ pub fn font(bytes: Vec<u8>, name: &str, heights: &[f64]) -> Result<Vec<Counts>, 
     Ok(all)
 }
 
-/// The report of the font files `files`, shown from `base`, at [`HEIGHTS`]: a line for each font and height,
-/// and the totals for each height.
-pub fn report(base: &Path, files: &[PathBuf]) -> Result<Vec<String>, String> {
-    let mut lines = Vec::new();
+/// The report of the font files `files`, shown from `base`, at [`HEIGHTS`], each line given to `say` as it is
+/// made: a line for each font and height, and the totals for each height.
+pub fn report(base: &Path, files: &[PathBuf], say: &mut dyn FnMut(String)) -> Result<(), String> {
     let mut totals = vec![Counts::default(); HEIGHTS.len()];
     for file in files {
         let shown = file.strip_prefix(base).unwrap_or(file).display().to_string();
         let bytes = std::fs::read(file).map_err(|e| format!("{shown}: {e}"))?;
         for ((height, counts), total) in HEIGHTS.iter().zip(font(bytes, &shown, &HEIGHTS)?).zip(totals.iter_mut()) {
-            lines.push(format!("{shown} at {height} mm: {}", counts.line()));
+            say(format!("{shown} at {height} mm: {}", counts.line()));
             total.add(&counts);
         }
     }
     for (height, total) in HEIGHTS.iter().zip(&totals) {
-        lines.push(format!("all {} files at {height} mm: {}", files.len(), total.line()));
+        say(format!("all {} files at {height} mm: {}", files.len(), total.line()));
     }
-    Ok(lines)
+    Ok(())
 }
 
 /// `cargo xtask corpus --font-files --glyphs`: the report of every font file of the corpus in the cache.
@@ -289,10 +288,7 @@ pub fn run() -> Result<(), String> {
         return Ok(());
     }
     println!("glyphs: {} of {all} pinned font files, at {HEIGHTS:?} mm", files.len());
-    for line in report(&cache, &files)? {
-        println!("{line}");
-    }
-    Ok(())
+    report(&cache, &files, &mut |line| println!("{line}"))
 }
 
 #[cfg(test)]

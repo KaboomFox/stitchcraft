@@ -1095,6 +1095,20 @@ scale = 6.0
 alt = "The line LEVEL VÁLLEY ÁO in blue capitals 12 mm tall drawn from a font's outlines, between a grey baseline and a pale line at the capitals' height. L and E of LEVEL are one glyph, the ligature. A red accent stands over the first V, placed on it. The pairs VA, AV and LY stand closer than their glyphs' widths. Á is A with the accent, and O is a smooth ring with a round hole."
 
 [[shot]]
+id = "glyphs-cut"
+kind = "picture"
+fixture = "docs/fixtures/glyphs-cut.svg"
+scale = 6.0
+alt = "ALT-CUT"
+
+[[shot]]
+id = "glyphs-sewn"
+kind = "picture"
+fixture = "docs/fixtures/glyphs-cut.svg"
+scale = 4.0
+alt = "ALT-SEWN"
+
+[[shot]]
 id = "thread-names"
 kind = "picture"
 fixture = "docs/fixtures/thread-names.svg"
