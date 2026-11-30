@@ -209,34 +209,34 @@ fn sort(
                 sorted.filled.push(part);
             }
             Made::Long(stitch, measures, place) => {
-                sorted.refused.push(refused(Cause::from(place), &part, &sorting));
                 if let Sorting::Corner(_) = sorting {
+                    sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     return run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter);
                 }
-                if cut_at_corners(id, &part, bounds, by, sorted, meter)? {
+                if refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
                     return Ok(());
                 }
                 sorted.fired.push(fired(RuleId::Refused, Some(measures)));
                 kept(sorted, part, columns::long(id, stitch, bounds));
             }
             Made::Crowded(most, measures, place) => {
-                sorted.refused.push(refused(Cause::from(place), &part, &sorting));
                 if let Sorting::Corner(cuts) = sorting {
+                    sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     return satin_all_the_same(id, part, cuts, (bounds, by), (most, measures), sorted, meter);
                 }
-                if cut_at_corners(id, &part, bounds, by, sorted, meter)? {
+                if refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
                     return Ok(());
                 }
                 sorted.fired.push(fired(RuleId::Refused, Some(measures)));
                 kept(sorted, part, columns::piled(id, most));
             }
             Made::Unmade => {
-                sorted.refused.push(refused(Cause::Rails, &part, &sorting));
                 if let Sorting::Corner(_) = sorting {
+                    sorted.refused.push(refused(Cause::Rails, &part, true, false));
                     let measures = Measures::of_breadth(part.area(), Breadth::Medium);
                     return run_along(id, part, measures, corners::unmade_piece(id), sorted, meter);
                 }
-                if cut_at_corners(id, &part, bounds, by, sorted, meter)? {
+                if refused_and_cut(id, &part, Cause::Rails, (bounds, by), sorted, meter)? {
                     return Ok(());
                 }
                 sorted.fired.push(fired(RuleId::Refused, None));
@@ -275,9 +275,29 @@ fn sort(
     Ok(())
 }
 
-/// What [`Refused`] records of `part`, refused for `cause`, sorted as `sorting` says.
-fn refused(cause: Cause, part: &Polygon, sorting: &Sorting<'_>) -> Refused {
-    Refused { cause, hole: !part.holes.is_empty(), piece: matches!(sorting, Sorting::Corner(_)) }
+/// What [`Refused`] records of `part`, refused for `cause`: whether it is a piece of a part cut at its
+/// corners, and whether it was cut so itself.
+fn refused(cause: Cause, part: &Polygon, piece: bool, cut: bool) -> Refused {
+    Refused { cause, hole: !part.holes.is_empty(), piece, cut }
+}
+
+/// `part`, refused for `cause`, recorded in `sorted`, and whether it was cut at its corners
+/// ([`cut_at_corners`]).
+fn refused_and_cut(
+    id: &ElementId,
+    part: &Polygon,
+    cause: Cause,
+    (bounds, by): (&Bounds, By<'_>),
+    sorted: &mut Parts,
+    meter: &mut Meter,
+) -> Result<bool, Exhausted> {
+    let at = sorted.refused.len();
+    sorted.refused.push(refused(cause, part, false, false));
+    let cut = cut_at_corners(id, part, bounds, by, sorted, meter)?;
+    if let Some(record) = sorted.refused.get_mut(at) {
+        record.cut = cut;
+    }
+    Ok(cut)
 }
 
 /// Whether `part`, refused by the column rule, of the automatic area `id` held to `bounds`, was cut at its

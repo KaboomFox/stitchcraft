@@ -102,6 +102,9 @@ pub struct Refused {
     /// Whether it is a piece of a part cut at its corners, which sews as a satin column or a triple run all
     /// the same, and isn't filled.
     pub piece: bool,
+    /// Whether it was cut at its corners into pieces, which sew in its place: a part refused and not cut
+    /// stays in the fill.
+    pub cut: bool,
 }
 
 /// A piece of a part cut at its corners: its outline, and the cuts along which it ends.
