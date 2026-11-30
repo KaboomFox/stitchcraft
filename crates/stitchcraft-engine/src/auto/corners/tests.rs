@@ -93,3 +93,45 @@ fn req_font_041_a_sliver_of_no_width_is_cut_within_a_small_budget() {
     let flat = ring(&[(0.0, 0.0), (10.0, 0.0), (20.0, 0.0)]);
     assert!(cut(&flat, &mut meter).unwrap().is_none());
 }
+
+/// An automatic glyph element of the rings `parts`, as lettering sets a font file's glyph.
+fn glyph_element(id: &str, parts: &[&[(f64, f64)]]) -> crate::design::Element {
+    use crate::design::{Element, FillRule, Hints, Lettered, Path, Segment, Shape, Subpath};
+    let subpaths = parts
+        .iter()
+        .map(|ring| Subpath {
+            start: p(ring[0].0, ring[0].1),
+            segments: ring[1..].iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(),
+            closed: true,
+        })
+        .collect();
+    Element {
+        id: stitchcraft_core::ElementId::new(id).unwrap(),
+        name: Some(id.to_string()),
+        shape: Shape::Fill { path: Path { subpaths }, rule: FillRule::NonZero, gradient: None },
+        thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)),
+        params: stitchcraft_params::ParamSet::default(),
+        automatic: true,
+        lettered: Some(Lettered::Glyph),
+        hints: Hints::default(),
+        clips: Vec::new(),
+    }
+}
+
+#[test]
+fn req_font_040_glyphs_keep_their_order_and_a_dot_is_no_speck() {
+    use crate::design::{Design, DesignSettings};
+    use stitchcraft_core::Code;
+    use stitchcraft_plan::StitchKind;
+    // A stem drawn first on the right, then a dot 0.95 mm square, 0.9 mm², on the left: the order of their own would
+    // sew the dot, the smaller and nearer the start, wherever it pleases; a text sews as it was set.
+    let stem = glyph_element("stem", &[&[(10.0, 0.0), (11.5, 0.0), (11.5, 8.0), (10.0, 8.0)]]);
+    let dot = glyph_element("dot", &[&[(0.0, 0.0), (0.95, 0.0), (0.95, 0.95), (0.0, 0.95)]]);
+    let design = Design::new(vec![stem, dot], DesignSettings { origin: Some(p(0.0, 0.0)), ..DesignSettings::default() }).unwrap();
+    let outcome = crate::plan(&design, stitchcraft_plan::profiles::REFERENCE, &Budget::DEFAULT);
+    assert!(outcome.diagnostics.iter().all(|d| d.code != Code::AutoSpeck && d.code != Code::AutoBackground), "{:?}", outcome.diagnostics);
+    let plan = outcome.plan.unwrap();
+    let xs: Vec<f64> = plan.blocks.iter().flat_map(|b| &b.stitches).filter(|s| s.kind == StitchKind::Normal).map(|s| s.at.x()).collect();
+    // The stem sews first, then the dot.
+    assert!(xs.first().unwrap() > &5.0 && xs.last().unwrap() < &5.0, "{xs:?}");
+}

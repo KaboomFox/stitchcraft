@@ -685,6 +685,9 @@ fn broken(id: &ElementId, failed: &str) -> Diagnostic {
 }
 
 #[cfg(test)]
+mod glyph_tests;
+
+#[cfg(test)]
 mod tests {
     use stitchcraft_core::Budget;
     use stitchcraft_core::math::sin_cos;
