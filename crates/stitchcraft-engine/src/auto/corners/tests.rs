@@ -431,3 +431,18 @@ fn req_font_041_a_cut_ending_beside_a_point_of_the_outline_ends_at_it() {
     let [[from, _]] = cut_ends(first[first.len() - 2], on(2)[14]).try_into().unwrap();
     assert!((from.x() - 9.45).abs() < 1e-9, "{from:?}");
 }
+
+#[test]
+fn req_font_041_a_cut_ending_a_whole_step_from_a_point_of_the_outline_stays() {
+    // In steps of 0.5 mm, the points of a square 10 mm across lie on whole steps: the first side's second
+    // point is a step after its corner, and its last a step before the next. Neither moves.
+    let square = [p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    let mut meter = Budget::DEFAULT.meter();
+    let samples = sampled(&square, 0.5, &mut meter).unwrap();
+    let first: Vec<usize> = (0..samples.len()).filter(|&s| samples[s].edge == 0).collect();
+    let across = (0..samples.len()).find(|&s| samples[s].edge == 2 && samples[s].at.x() == 5.0).unwrap();
+    for (s, x) in [(first[1], 0.5), (*first.last().unwrap(), 9.5)] {
+        let pieces = pieces(&square, (&samples, 0.5), &[(s, across)], &mut meter).unwrap().unwrap();
+        assert_eq!(pieces[0].cuts, [[p(x, 0.0), p(5.0, 10.0)]]);
+    }
+}
