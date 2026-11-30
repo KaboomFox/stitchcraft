@@ -109,6 +109,7 @@ pub stitchcraft_core::diag::Code::FontWithoutCapitalsHeight
 pub stitchcraft_core::diag::Code::GlyphLeftOut
 pub stitchcraft_core::diag::Code::GlyphNotDrawn
 pub stitchcraft_core::diag::Code::GlyphPartCut
+pub stitchcraft_core::diag::Code::GlyphPartLeftUncut
 pub stitchcraft_core::diag::Code::GlyphPieceNotColumn
 pub stitchcraft_core::diag::Code::HandStitchKeptLong
 pub stitchcraft_core::diag::Code::HandStitchTooShort
@@ -424,6 +425,7 @@ pub stitchcraft_core::Code::FontWithoutCapitalsHeight
 pub stitchcraft_core::Code::GlyphLeftOut
 pub stitchcraft_core::Code::GlyphNotDrawn
 pub stitchcraft_core::Code::GlyphPartCut
+pub stitchcraft_core::Code::GlyphPartLeftUncut
 pub stitchcraft_core::Code::GlyphPieceNotColumn
 pub stitchcraft_core::Code::HandStitchKeptLong
 pub stitchcraft_core::Code::HandStitchTooShort

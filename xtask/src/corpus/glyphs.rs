@@ -60,8 +60,9 @@ pub struct Counts {
     pub before: BTreeMap<String, usize>,
     pub after: BTreeMap<String, usize>,
     pub pieces: BTreeMap<String, usize>,
-    /// Parts cut at their corners.
+    /// Parts cut at their corners, and parts left uncut because a piece of theirs can't be measured.
     pub cut: usize,
+    pub uncut: usize,
     /// Warnings and errors by code.
     pub said: BTreeMap<String, usize>,
     /// Glyphs that say an error, which `stitch lettering --font` writes nothing for, and lines with one.
@@ -91,6 +92,7 @@ impl Counts {
         maps(&mut self.after, &other.after);
         maps(&mut self.pieces, &other.pieces);
         self.cut += other.cut;
+        self.uncut += other.uncut;
         maps(&mut self.said, &other.said);
         self.erring += other.erring;
         self.lines += other.lines;
@@ -112,7 +114,7 @@ impl Counts {
         let (median, most) = self.thickness();
         let map = |m: &BTreeMap<String, usize>| m.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", ");
         format!(
-            "glyphs {}, saying an error {} (lines {} of {} written nothing), with a part filled {}, columns {} ({} under 1 mm), jumps inside glyphs {} in {} glyphs, cut at corners {}; \
+            "glyphs {}, saying an error {} (lines {} of {} written nothing), with a part filled {}, columns {} ({} under 1 mm), jumps inside glyphs {} in {} glyphs, cut at corners {}, left uncut {}; \
              refused by M13 alone: {}; still filled after the corner rule: {}; pieces not clean columns: {}; thickest {median:.2} at the median, {most:.2} at most, \
              {} glyphs at {LIMIT}; rules: {}; said: {}; {:.0} s",
             self.glyphs,
@@ -125,6 +127,7 @@ impl Counts {
             self.jumps,
             self.jumped,
             self.cut,
+            self.uncut,
             map(&self.before),
             map(&self.after),
             map(&self.pieces),
@@ -206,6 +209,7 @@ pub fn glyph(element: &Element) -> Counts {
         match said.code {
             Code::AutoRule => rules(&said.message, &mut counts.rules),
             Code::GlyphPartCut => counts.cut += 1,
+            Code::GlyphPartLeftUncut => counts.uncut += 1,
             _ => {}
         }
         if said.severity() != Severity::Info {

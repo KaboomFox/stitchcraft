@@ -124,6 +124,16 @@ pub(super) fn cut_said(id: &ElementId, pieces: usize) -> Diagnostic {
     Diagnostic::new(Code::GlyphPartCut, message).with_element(id.clone())
 }
 
+/// `SC-W1129` for a part of the glyph `id` left uncut, though it was cut into `pieces` pieces: the columns or
+/// the centre line of one of them can't be found, a fault of the engine's, which would refuse the text.
+pub(super) fn left_uncut(id: &ElementId, pieces: usize) -> Diagnostic {
+    let message = format!(
+        "A part of this letter that one satin column can't follow was cut at its corners into {pieces} pieces, but the columns or the \
+         centre line of one of them can't be found, a fault in StitchCraft, so the part sews as it would uncut."
+    );
+    Diagnostic::new(Code::GlyphPartLeftUncut, message).with_element(id.clone())
+}
+
 /// `SC-W1128` for a piece of the glyph `id` whose column would sew `most` millimetres of one edge to a
 /// millimetre of the other, and sews as a satin column all the same.
 pub(super) fn crowded_piece(id: &ElementId, most: f64) -> Diagnostic {

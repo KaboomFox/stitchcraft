@@ -301,16 +301,30 @@ fn refused_and_cut(
 /// corners into pieces and they sorted into `sorted` as stretches of a stroke, with `meter`'s work
 /// (`REQ-FONT-041`): only a glyph's part, and only one without a hole that has a corner to cut at. The rules
 /// that fill a part for its shape, compact, uneven and arms, don't judge a piece. `SC-I1127` names the part.
+/// A piece whose columns or centre line can't be found would fill with `SC-E0009`, an error that refuses
+/// the whole text: the part is then left uncut, as M13 sews it, with `SC-W1129`, and its pieces' work stays
+/// charged.
 fn cut_at_corners(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, sorted: &mut Parts, meter: &mut Meter) -> Result<bool, Exhausted> {
     if !by.glyph {
         return Ok(false);
     }
     let Some(pieces) = corners::cut(part, meter)? else { return Ok(false) };
-    sorted.said.push(corners::cut_said(id, pieces.len()));
+    let count = pieces.len();
     let stroke = stroke(bounds);
+    let mut cut = Parts::default();
     for piece in pieces {
-        sort(id, piece.part, &stroke, by, Sorting::Corner(&piece.cuts), sorted, meter)?;
+        sort(id, piece.part, &stroke, by, Sorting::Corner(&piece.cuts), &mut cut, meter)?;
     }
+    if cut.said.iter().any(|said| said.code == Code::InternalCheckFailed) {
+        sorted.said.push(corners::left_uncut(id, count));
+        return Ok(false);
+    }
+    sorted.said.push(corners::cut_said(id, count));
+    sorted.filled.append(&mut cut.filled);
+    sorted.along.append(&mut cut.along);
+    sorted.said.append(&mut cut.said);
+    sorted.fired.append(&mut cut.fired);
+    sorted.refused.append(&mut cut.refused);
     Ok(true)
 }
 

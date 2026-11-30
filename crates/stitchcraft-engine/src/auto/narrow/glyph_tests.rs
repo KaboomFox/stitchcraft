@@ -195,3 +195,45 @@ fn req_font_041_a_piece_with_a_short_edge_by_its_cut_would_lose_its_columns() {
     outline.remove(3);
     assert!(!matches!(made(&outline), Made::Broken));
 }
+
+/// Open Sans's v at capitals 12 mm, the part the column rule refuses, at the 186 mm it is set at in its line.
+/// Cut at its corners, a piece's columns can't be found (`SC-E0009`), as `e0009/pieces` of M15.3 found.
+fn open_sans_v() -> Polygon {
+    let points = [
+        (185.20383036936983, 0.0),
+        (186.7633378932951, 0.0),
+        (190.18604651163332, -8.995896032836754),
+        (188.72503419971326, -8.995896032836754),
+        (186.746922024613, -3.554035567707615),
+        (186.32831737346714, -2.3269493844127283),
+        (186.0, -1.239398084813729),
+        (185.94254445965635, -1.239398084813729),
+        (185.64705882352428, -2.322845417249482),
+        (185.2284541723784, -3.554035567707615),
+        (183.25034199727816, -8.995896032836754),
+        (181.7893296853581, -8.995896032836754),
+        (185.20383036936983, 0.0),
+    ];
+    Polygon { outline: points.iter().map(|&(x, y)| p(x, y)).collect(), holes: Vec::new() }
+}
+
+#[test]
+fn diag_sc_w1129_a_part_whose_piece_can_t_be_measured_is_left_uncut() {
+    let id = ElementId::new("glyph").unwrap();
+    let rules = AutoParams::defaults();
+    let sorted = sorted_with(&id, open_sans_v(), glyph(&rules));
+    // No error refuses the text: the part sews as M13 fills it, and SC-W1129 says why it wasn't cut.
+    assert!(!codes(&sorted).contains(&Code::InternalCheckFailed), "{:?}", sorted.said);
+    assert_eq!(codes(&sorted), [Code::GlyphPartLeftUncut, Code::AutoSatinFilled]);
+    assert!(sorted.said[0].message.contains("can't be found"), "{}", sorted.said[0]);
+    assert_eq!(sorted.filled, [open_sans_v()]);
+    assert_eq!(sorted.refused.iter().map(|r| r.cut).collect::<Vec<_>>(), [false]);
+    // Cut, a piece of it can't be measured.
+    let pieces = corners::cut(&open_sans_v(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let stroke = stroke(&bounds());
+    let mut cut = Parts::default();
+    for piece in pieces {
+        sort(&id, piece.part, &stroke, glyph(&rules), Sorting::Corner(&piece.cuts), &mut cut, &mut Budget::DEFAULT.meter()).unwrap();
+    }
+    assert!(codes(&cut).contains(&Code::InternalCheckFailed), "{:?}", cut.said);
+}

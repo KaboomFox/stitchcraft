@@ -171,6 +171,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E1126`](#sc-e1126) | Error | Font states no capitals' height |
 | [`SC-I1127`](#sc-i1127) | Info | Letter cut at its corners |
 | [`SC-W1128`](#sc-w1128) | Warning | Piece of a letter not a clean satin column |
+| [`SC-W1129`](#sc-w1129) | Warning | Letter left uncut at its corners |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2382,6 +2383,17 @@ widest satin column, runs along its middle as a triple run. No piece is filled.
 
 The message names the letter, what the piece sews as and why. A larger or smaller height can change
 it, and so can another font.
+
+## SC-W1129
+
+**Warning** — Letter left uncut at its corners
+
+A letter's part that the column rule refuses was cut at its corners, but the columns or the centre
+line of one of its pieces can't be found, a fault in StitchCraft that would refuse the whole text
+(`SC-E0009`). The part sews as it would uncut: filled, as `SC-I0902` says.
+
+The message names the letter and how many pieces its part was cut into. A larger or smaller height
+can change it, and so can another font.
 
 ## SC-E1201
 

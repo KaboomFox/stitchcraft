@@ -1370,6 +1370,14 @@ macro_rules! later_codes {
         /// it, and so can another font.
         GlyphPieceNotColumn = "SC-W1128", Warning, "Piece of a letter not a clean satin column";
 
+        /// A letter's part that the column rule refuses was cut at its corners, but the columns or the centre
+        /// line of one of its pieces can't be found, a fault in StitchCraft that would refuse the whole text
+        /// (`SC-E0009`). The part sews as it would uncut: filled, as `SC-I0902` says.
+        ///
+        /// The message names the letter and how many pieces its part was cut into. A larger or smaller height
+        /// can change it, and so can another font.
+        GlyphPartLeftUncut = "SC-W1129", Warning, "Letter left uncut at its corners";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing
