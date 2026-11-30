@@ -191,9 +191,10 @@ mod tests {
     #[test]
     fn ts13_sheets_have_the_sizes_and_stitches_their_cases_and_the_changelog_give() {
         // Each sheet's size, its conformance case's to the micrometre, and its stitches: what MC-8 sews, which
-        // changes with any change to what a picture sews.
+        // changes with any change to what a picture sews. With the cap's knots by default (M13.73) TS-13A sews
+        // 23,777 stitches where it sewed 23,779.
         let recorded = [
-            ("TS-13A", [126.001, 167.98], 23_779),
+            ("TS-13A", [126.001, 167.98], 23_777),
             ("TS-13B", [110.511, 148.4], 14_415),
             ("TS-13C", [111.397, 107.75], 9_971),
             ("TS-13D", [89.8, 100.4], 19_534),
