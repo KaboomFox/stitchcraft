@@ -1,6 +1,10 @@
 # Nightly checks that are too slow or too noisy for every pull request: the newest Rust, property tests
 # with fresh seeds, an hour of coverage-guided fuzzing, external links. The Ink/Stitch differential runs
 # every night too, in differential.yml, which pull requests that change it run as well.
+#
+# A failure says what failed in the run's annotations, which the checks API serves: the fuzzer's input and
+# panic, the property test's name and seed, the lint's place and name. A scheduled run that fails also
+# comments on one issue, labelled `nightly`, or opens it, and the next run that passes closes it.
 name: nightly
 
 on:
@@ -36,6 +40,18 @@ jobs:
       # The API snapshots are the pinned toolchain's rustdoc output, and the prose lint is Vale's, so neither
       # says anything about the newest compiler (xtask/src/ci.rs).
       - run: cargo xtask ci --skip api,prose
+      - name: Each lint's place and name, as annotations
+        # The gate's clippy denies warnings, and its output names a lint only in a note below the code. This
+        # runs it again on the same packages, from the cache, for the place and the name of each lint.
+        if: failure()
+        run: |
+          packages=$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[].name | "-p " + .')
+          # shellcheck disable=SC2086 # one word per argument
+          cargo clippy $packages --all-targets --locked --message-format=json -- -D warnings 2>/dev/null \
+            | jq -r 'select(.reason == "compiler-message" and (.message.level == "error" or .message.level == "warning"))
+                | .message as $m | ($m.spans[] | select(.is_primary)) as $s
+                | "::error file=\($s.file_name),line=\($s.line_start),col=\($s.column_start),title=\(($m.code.code // "rustc") | gsub(":"; "%3A"))::\($m.message | gsub("%"; "%25") | gsub("\n"; "%0A"))"' \
+            | sort -u | head -n 40
 
   fresh-seeds:
     name: property tests with fresh seeds
@@ -50,27 +66,32 @@ jobs:
         run: |
           seed=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
           echo "PROPTEST_RNG_SEED=$seed"
-          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=10000 cargo test --locked -p stitchcraft-formats --test round_trip
+          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=10000 .github/scripts/annotated.sh "round trips (PROPTEST_RNG_SEED $seed)" \
+            cargo test --locked -p stitchcraft-formats --test round_trip
       - name: Previews match PES read-backs, and fuzz bodies survive random bytes, with fresh seeds
         run: |
           seed=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
           echo "PROPTEST_RNG_SEED=$seed"
-          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=5000 cargo test --locked -p stitchcraft-render --test preview
-          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=20000 cargo test --locked -p stitchcraft-testkit fuzz
+          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=5000 .github/scripts/annotated.sh "previews (PROPTEST_RNG_SEED $seed)" \
+            cargo test --locked -p stitchcraft-render --test preview
+          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=20000 .github/scripts/annotated.sh "fuzz bodies (PROPTEST_RNG_SEED $seed)" \
+            cargo test --locked -p stitchcraft-testkit fuzz
       - name: Every stitch type sews 2,000 random paths that tend to degenerate, with a fresh seed
         # The degenerate corpus's random paths (tests/degenerate.rs), 64 on every PR with the fixed seed. A
         # failure prints the seed and the shrunk path: add it as a regression case.
         run: |
           seed=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
           echo "PROPTEST_RNG_SEED=$seed"
-          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=2000 cargo test --locked -p stitchcraft-engine --test degenerate -- random_path
+          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=2000 .github/scripts/annotated.sh "degenerate random paths (PROPTEST_RNG_SEED $seed)" \
+            cargo test --locked -p stitchcraft-engine --test degenerate -- random_path
 
   fuzz:
     # REQ-FMT-006 and REQ-SVG-002: coverage-guided fuzzing every night, 20 minutes per target. The bodies
     # are in stitchcraft-testkit::fuzz; each corpus starts from its seeds (the golden machine files, or the
-    # SVG fixtures) and grows from night to night in the Actions cache. A crash fails the job, puts the end of the output in an annotation and
-    # keeps the input as an artifact: reproduce it with `cargo +nightly fuzz run <target> <file>`, then
-    # add it as a regression test.
+    # SVG fixtures) and grows from night to night in the Actions cache. A crash fails the job, puts the
+    # panic and the end of the output in annotations, keeps the input as an artifact, and puts an input of
+    # 8 KB at most in annotations as base64 too: reproduce it with `cargo +nightly fuzz run <target>
+    # <file>`, then add it as a regression test.
     name: fuzz ${{ matrix.target }} (20 minutes)
     runs-on: ubuntu-24.04
     env:
@@ -111,6 +132,29 @@ jobs:
           .github/scripts/annotated.sh "fuzz ${{ matrix.target }}"
           cargo fuzz run --target "$TARGET" ${{ matrix.target }} --
           -max_total_time=1200 -timeout=10 -rss_limit_mb=2048 -max_len=65536 -print_final_stats=1 ${{ matrix.options }}
+      - name: The failing input as base64, when it is 8 KB at most
+        # The artifact can't be fetched everywhere the checks API can be read. GitHub keeps 4 KB of an
+        # annotation's message and 10 error annotations of a step, so the base64 comes in parts of 4,000
+        # characters: join them and decode with `base64 -d`. The job's summary has it whole.
+        if: failure()
+        env:
+          FUZZ_TARGET: ${{ matrix.target }}
+        run: |
+          shopt -s nullglob
+          for input in fuzz/artifacts/"$FUZZ_TARGET"/*; do
+            name=$(basename "$input")
+            size=$(stat -c %s "$input")
+            if [ "$size" -gt 8192 ]; then
+              echo "::error title=fuzz $FUZZ_TARGET input::$name is $size bytes, over 8 KB: only the artifact keeps it."
+              continue
+            fi
+            encoded=$(base64 -w 0 "$input")
+            parts=$(( (${#encoded} + 3999) / 4000 ))
+            for ((part = 0; part < parts; part++)); do
+              echo "::error title=fuzz $FUZZ_TARGET input $name ($size bytes) in base64 (part $((part + 1)) of $parts)::${encoded:$((part * 4000)):4000}"
+            done
+            printf '### %s (%s bytes)\n\nDecode with `base64 -d`:\n\n```\n%s\n```\n' "$name" "$size" "$(base64 -w 76 "$input")" >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Keep the smallest corpus that covers the same code
         if: success()
         run: .github/scripts/annotated.sh "fuzz cmin ${{ matrix.target }}" cargo fuzz cmin --target "$TARGET" ${{ matrix.target }}
@@ -137,3 +181,40 @@ jobs:
         with:
           tools: lychee
       - run: lychee --no-progress --max-concurrency 4 --accept 200,429 './*.md' 'docs/src/**/*.md' 'crates/*/README.md' 'apps/*/README.md'
+
+  report:
+    # One issue for every scheduled check of this workflow, filed as the compatibility gate files its
+    # tracks' (`cargo xtask compat issue`): a comment on the open issue each night that fails, a new issue
+    # when none is open, and the issue closed by the first night that passes.
+    name: open, comment on or close the nightly issue
+    needs: [newest-rust, fresh-seeds, fuzz, external-links]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      # The run's jobs, to name those that failed.
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: File the issue
+        run: |
+          failing=$(jq '[.[].result] | any(. == "failure")' <<< "$NEEDS")
+          date=$(date -u +%F)
+          if [ "$failing" = true ]; then
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --paginate \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- \(.name)"')
+            body=$(printf 'The nightly checks of %s fail on %s (%s):\n\n%s\n\nEach failed job says what failed in its annotations: the fuzzer'"'"'s input and panic, the property test'"'"'s name and seed, the lint'"'"'s place and name.' \
+              "$date" "${GITHUB_SHA:0:8}" "$RUN_URL" "$jobs")
+          else
+            body=$(printf 'The nightly checks of %s pass on %s (%s).' "$date" "${GITHUB_SHA:0:8}" "$RUN_URL")
+          fi
+          issue=$(jq -cn --argjson failing "$failing" --arg body "$body" '{key: "nightly", failing: $failing,
+            title: "Nightly checks fail", label: "nightly", about: "A scheduled check of nightly.yml fails", body: $body}')
+          cargo xtask compat issue "$issue"
