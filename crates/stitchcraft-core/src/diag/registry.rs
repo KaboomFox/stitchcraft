@@ -1280,6 +1280,17 @@ macro_rules! later_codes {
         /// message says so.
         AutoThinned = "SC-I1119", Info, "Thread taken from thick spots";
 
+        /// StitchCraft's font corpus pins each font file by the SHA-256 of its bytes: the Google fonts that
+        /// Ink/Stitch's fonts were digitized from, and craft-fonts' Latin fonts by the sums its manifest gives.
+        /// A file fetched for the corpus, or found in its cache, isn't the file pinned. It isn't kept, so no
+        /// test reads it.
+        ///
+        /// The message names the file, its address, the SHA-256 it has and the one the pin gives. Run the
+        /// fetch again: a file cut short in transit fetches whole. If the sum still differs, the source changed
+        /// at the pinned commit, which it can't, or the pin is wrong: correct the pin with the source's own
+        /// sum, as its comment says.
+        FontFileNotPinned = "SC-E1120", Error, "Font file not the one pinned";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing

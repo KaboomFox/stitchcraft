@@ -1081,6 +1081,13 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0907", "SC-I0904", "SC-I0908",
 alt = "The same badge digitized automatically. Its white background is left out, and each colour sews under the edges of the colours sewn on it."
 
 [[shot]]
+id = "kerned-word"
+kind = "picture"
+fixture = "docs/fixtures/kerned-word.svg"
+scale = 6.0
+alt = "The words LAVA VALLEY twice, in plain capitals 12 mm tall made of straight strokes, with a triangular counter in each A. Above, in grey, each letter stands at its advance, and wide gaps open between A and V and between V and A. Below, in blue, the same glyphs with the font's kerning: each V and A move 1.5 mm closer, so the line is 4.6 mm shorter."
+
+[[shot]]
 id = "thread-names"
 kind = "picture"
 fixture = "docs/fixtures/thread-names.svg"

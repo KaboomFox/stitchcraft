@@ -2,7 +2,7 @@
 
 <!-- The status line, a label and its value, which the ADR index is checked against. -->
 <!-- vale ai-tells.ColonUsage = NO -->
-**Status:** Accepted · 2026-11-08, after spike M14.1 · amends decision 4 of [ADR-0001](0001-license-and-clean-room.md)
+**Status:** Accepted · 2026-11-08, after spike M14.1 · amends decision 4 of [ADR-0001](0001-license-and-clean-room.md) · decision 6 amended by [ADR-0021](0021-fonts-read-by-skrifa-and-harfrust.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
 ## Context
@@ -73,7 +73,8 @@ checks it against the standard.
 6. **Without the repository**, everything builds and tests. No font file is committed to this repository,
    and none is needed. Tests draw their fonts in code. A case of a real font reads it from the cache, and
    says it is skipped where the cache doesn't have it. Every CI job that runs `cargo xtask ci` fetches the
-   corpus, and will fetch the repository once it is pinned.
+   corpus, and will fetch the repository once it is pinned. (Amended by ADR-0021 on 2026-11-30: the font
+   files of M15's corpus are fetched by a workflow of their own.)
 
 ### 2. The licences it takes
 

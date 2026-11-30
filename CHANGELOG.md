@@ -19,6 +19,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.1: the crates that read font files, and the fonts M15 is measured on
+  ([ADR-0021](docs/src/design/adr/0021-fonts-read-by-skrifa-and-harfrust.md)). skrifa 0.50 reads and outlines
+  a font, and harfrust 0.16 shapes its text, through one read-fonts. The other pair, ttf-parser and
+  rustybuzz, fails `cargo deny`: RustSec lists both as unmaintained. `cargo xtask corpus --font-files`
+  fetches the 28 families on Google Fonts that 38 of Ink/Stitch's fonts were digitized from, and the 52 files
+  of craft-fonts' Latin fonts, file by file into the corpus cache, and checks each by its SHA-256
+  (`REQ-FONT-025`). A file that isn't the one pinned isn't kept, and `SC-E1120` says so. Without the network
+  the fetch skips and says so, but not in CI (`REQ-FONT-026`). The `font files` workflow checks both pins
+  every night. No font file is committed, and nothing sews otherwise.
 - M13.64: `auto_short_stitches` `knots` (`REQ-AUTO-194` to `REQ-AUTO-196`), a value a person sets. By
   default nothing sews differently. With it, automatic digitizing also thins a satin column below 4 fills,
   down to the cap of 3.25. It pulls in the stitch ends of a tight turn, where the ends on the inside lie
@@ -2832,6 +2841,11 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- A run that started with a group of one needle point, of an element whose `ties` sets a tie-in, sewed
+  straight on into the next group. It then started without its tie-in, since a lock lies along a first
+  stitch, which one point lacks. The check refused the plan as a bug (`SC-E0009`). Such a run now ends at
+  its point, and the next group starts a run of its own with its tie-in. The nightly random paths found it
+  in a linear gradient fill and a tartan fill of a path that crosses itself. The golden files stay the same.
 - M13.56: a run of stitches that ended on one stitch, sewn straight on from the stitches before it,
   could end without its tie-off. The tie-off is now made from the whole run's stitches. The new check of
   the plan's locks found it in a random test design. None of the repository's designs sews such a run.
