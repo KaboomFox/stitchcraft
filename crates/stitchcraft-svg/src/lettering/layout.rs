@@ -119,30 +119,55 @@ pub(super) fn lay<'f>(font: &'f Font, variants: [&'f Variant; 2], text: &str, ho
         }
         let spots = laid.spots.get(first..).unwrap_or_default();
         if !spots.is_empty() {
-            let left = spots.iter().map(|spot| spot.left).fold(f64::INFINITY, f64::min);
-            let right = spots.iter().map(|spot| spot.left + spot.glyph.width).fold(f64::NEG_INFINITY, f64::max);
-            lines.push((first..laid.spots.len(), variant.direction, words.len(), right - left));
+            let width = span(spots.iter().map(|spot| (spot.left, spot.glyph.width)));
+            lines.push((first..laid.spots.len(), variant.direction, words.len(), width));
         }
     }
     let widest = lines.iter().map(|(.., width)| *width).fold(0.0, f64::max);
     for (range, _, words, width) in &lines {
         let Some(spots) = laid.spots.get_mut(range.clone()) else { continue };
-        let spread = how.align == Align::LetterSpacing && *words == 1;
-        let parts = if spread { spots.len() } else { *words };
+        let row = Row { glyphs: spots.len(), words: *words, width: *width };
         for (index, spot) in spots.iter_mut().enumerate() {
-            spot.left += match how.align {
-                Align::Left => 0.0,
-                Align::Centre => -width / 2.0,
-                Align::Right => -width,
-                Align::Block | Align::LetterSpacing if parts > 1 => {
-                    (widest - width) / (parts - 1) as f64 * if spread { index } else { spot.word } as f64
-                }
-                Align::Block | Align::LetterSpacing => 0.0,
-            };
+            spot.left += aligned(how.align, &row, widest, index, spot.word);
         }
     }
     laid.lines = lines.into_iter().map(|(range, direction, ..)| (range, direction)).collect();
     Ok(laid)
+}
+
+/// A line laid out, as its alignment sees it: how many glyphs and words it has and how wide it is, across
+/// its glyphs' boxes.
+pub(super) struct Row {
+    /// Its glyphs.
+    pub glyphs: usize,
+    /// Its words.
+    pub words: usize,
+    /// Its width.
+    pub width: f64,
+}
+
+/// How far `align` moves the glyph at `index` of `row`, in its word `word`, when the widest line is `widest`
+/// wide. A centred line moves left by half its width, and a right-aligned one by all of it. A block's line
+/// moves each of its words right by its place in the line times an equal share of what the line lacks to
+/// the widest line, and with letter spacing a line of one word spreads its glyphs so. Both an embroidery
+/// font's text and a font file's are aligned so.
+pub(super) fn aligned(align: Align, row: &Row, widest: f64, index: usize, word: usize) -> f64 {
+    let spread = align == Align::LetterSpacing && row.words == 1;
+    let parts = if spread { row.glyphs } else { row.words };
+    match align {
+        Align::Left => 0.0,
+        Align::Centre => -row.width / 2.0,
+        Align::Right => -row.width,
+        Align::Block | Align::LetterSpacing if parts > 1 => (widest - row.width) / (parts - 1) as f64 * if spread { index } else { word } as f64,
+        Align::Block | Align::LetterSpacing => 0.0,
+    }
+}
+
+/// How wide a line is whose glyphs' boxes are `boxes`, each its left edge and its width: from the leftmost
+/// edge to the rightmost. 0 for a line without a box.
+pub(super) fn span(boxes: impl Iterator<Item = (f64, f64)>) -> f64 {
+    let (left, right) = boxes.fold((f64::INFINITY, f64::NEG_INFINITY), |(left, right), (at, width)| (left.min(at), right.max(at + width)));
+    if right >= left { right - left } else { 0.0 }
 }
 
 /// The glyphs of `word` in `variant`: at each character, the glyph with the longest name the rest of the

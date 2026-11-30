@@ -1,0 +1,165 @@
+// Test code may unwrap and index (clippy.toml allows it in tests).
+#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
+
+use super::*;
+use crate::lettering::{Align, Trim};
+use stitchcraft_core::Budget;
+use stitchcraft_engine::plan;
+use stitchcraft_outlines::Instance;
+use stitchcraft_plan::StitchKind;
+use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_testkit::fonts;
+
+fn letters() -> Font {
+    Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap()
+}
+
+fn set_in(text: &str, height: f64, how: &Lettering) -> Set {
+    set(&letters(), "letters", text, height, how, &Budget::DEFAULT).unwrap()
+}
+
+/// The box of each element's path: its least and most x.
+fn xs(element: &Element) -> (f64, f64) {
+    let Shape::Fill { path, .. } = &element.shape else { panic!("{element:?}") };
+    let xs: Vec<f64> = path.points().map(|p| p.x()).collect();
+    (xs.iter().copied().fold(f64::INFINITY, f64::min), xs.iter().copied().fold(f64::NEG_INFINITY, f64::max))
+}
+
+#[test]
+fn req_font_039_each_glyph_is_an_automatic_element_at_the_capitals_height() {
+    // Capitals 700 units tall set 7 mm tall: a unit is 0.01 mm.
+    let set = set_in("vi H", 7.0, &Lettering::default());
+    let elements = set.design.elements();
+    let names: Vec<&str> = elements.iter().map(|e| e.name.as_deref().unwrap()).collect();
+    assert_eq!(names, ["v", "i", "H"]);
+    assert!(elements.iter().all(|e| e.automatic && e.lettered == Some(Lettered::Glyph) && e.thread == THREAD));
+    assert!(elements.iter().all(|e| matches!(e.shape, Shape::Fill { rule: FillRule::NonZero, .. })));
+    // v from 0, i at v's advance 520, and H after the space at 1000: the built font's side bearings are 0,
+    // and a glyph's outline starts at its origin.
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    assert!(
+        near(xs(&elements[0]).0, 0.0) && near(xs(&elements[1]).0, 5.2) && near(xs(&elements[2]).0, 10.0),
+        "{:?}",
+        elements.iter().map(xs).collect::<Vec<_>>()
+    );
+    // The capitals' height: H's top 7 mm above its baseline, y down.
+    let Shape::Fill { path, .. } = &elements[2].shape else { panic!() };
+    assert!(near(path.points().map(|p| p.y()).fold(f64::INFINITY, f64::min), -7.0));
+    assert_eq!(set.glyphs.iter().map(|g| (g.line, g.word)).collect::<Vec<_>>(), [(0, 0), (0, 0), (0, 1)]);
+    assert!(near(set.glyphs[2].left, 10.0) && near(set.glyphs[2].width, 5.6));
+}
+
+#[test]
+fn req_font_039_spacing_lines_and_alignment_are_lettering_s() {
+    let how = Lettering { letter_spacing: 1.0, word_spacing: 2.0, line_height: 3.0, ..Lettering::default() };
+    let set = set_in("vi H\nH", 7.0, &how);
+    let elements = set.design.elements();
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    // i is a letter after v: 1 mm. H is a word after: 1 mm of i's and 2 mm of the word's.
+    assert!(near(xs(&elements[1]).0, 6.2) && near(xs(&elements[2]).0, 13.0), "{:?}", elements.iter().map(xs).collect::<Vec<_>>());
+    // The second line lies the font's line spacing, 1000 units, plus the line height below the first.
+    assert!(near(set.glyphs[3].baseline, 13.0));
+    // Centred, each line moves left by half its width.
+    let centred = set_in("H", 7.0, &Lettering { align: Align::Centre, ..Lettering::default() });
+    assert!(near(xs(&centred.design.elements()[0]).0, -2.8));
+}
+
+#[test]
+fn req_font_039_trims_follow_m14_2_s_choice() {
+    let set = set_in("vi H", 7.0, &Lettering { trim: Trim::Word, ..Lettering::default() });
+    let trimmed: Vec<bool> = set.design.elements().iter().map(|e| e.params.get("trim_after") == Some("true")).collect();
+    assert_eq!(trimmed, [false, true, false]);
+}
+
+#[test]
+fn diag_sc_e1126_a_font_without_a_capitals_height_is_refused() {
+    let mut tables = fonts::tables(&fonts::letter_glyphs(), &[]);
+    tables.retain(|(tag, _)| tag != b"OS/2");
+    let font = Font::open(fonts::sfnt(&tables), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let refused = set(&font, "bare", "H", 7.0, &Lettering::default(), &Budget::DEFAULT).unwrap_err();
+    assert_eq!(refused.code, Code::FontWithoutCapitalsHeight);
+    assert!(refused.message.contains("`bare`"), "{refused}");
+}
+
+#[test]
+fn req_font_039_nothing_to_set_and_no_height_are_refused() {
+    let font = letters();
+    for (text, height) in [("   ", 7.0), ("H", 0.0), ("H", f64::NAN)] {
+        let refused = set(&font, "letters", text, height, &Lettering::default(), &Budget::DEFAULT).unwrap_err();
+        assert_eq!(refused.code, Code::LetteringUnset, "{text:?} {height}");
+    }
+    let tight = Budget { max_work: 5, ..Budget::DEFAULT };
+    assert_eq!(set(&font, "letters", "vi H", 7.0, &Lettering::default(), &tight).unwrap_err().code, Code::BudgetExhausted);
+}
+
+/// `text` set `height` mm tall and planned for the reference machine.
+fn planned(text: &str, height: f64) -> stitchcraft_engine::PlanOutcome {
+    plan(&set_in(text, height, &Lettering::default()).design, REFERENCE, &Budget::DEFAULT)
+}
+
+fn said(outcome: &stitchcraft_engine::PlanOutcome, code: Code) -> usize {
+    outcome.diagnostics.iter().filter(|d| d.code == code).count()
+}
+
+#[test]
+fn req_font_040_an_i_dot_under_1_mm2_sews_and_no_glyph_is_the_background() {
+    // At capitals 7.5 mm tall the dot is 0.96 mm square, 0.92 mm²: a speck for any other shape.
+    let outcome = planned("i", 7.5);
+    assert_eq!(said(&outcome, Code::AutoSpeck), 0, "{:?}", outcome.diagnostics);
+    assert_eq!(said(&outcome, Code::AutoBackground), 0);
+    // The stem is 7.5 * 500 / 700 = 5.4 mm tall, and the dot starts 6.4 mm above the baseline: stitches reach it.
+    let plan = outcome.plan.unwrap();
+    let ys: Vec<f64> = plan.blocks.iter().flat_map(|b| &b.stitches).filter(|s| s.kind == StitchKind::Normal).map(|s| s.at.y()).collect();
+    let spans = ys.iter().copied().fold(f64::NEG_INFINITY, f64::max) - ys.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(spans > 6.0, "{spans}");
+}
+
+#[test]
+fn req_font_040_a_part_that_sews_nothing_is_named_with_its_letter() {
+    // At 6 mm the dot is 0.77 mm square, too small for a fill's rows: it sews nothing, and is said.
+    let outcome = planned("i", 6.0);
+    assert_eq!(said(&outcome, Code::AutoSpeck), 0);
+    let nothing: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::StrokeTooSmall).collect();
+    assert!(!nothing.is_empty() && nothing.iter().all(|d| d.name.as_deref() == Some("i")), "{:?}", outcome.diagnostics);
+}
+
+#[test]
+fn req_font_040_glyphs_sew_in_reading_order() {
+    let outcome = planned("H v H", 12.0);
+    assert_eq!(said(&outcome, Code::AutoOrder), 0, "{:?}", outcome.diagnostics);
+    let plan = outcome.plan.unwrap();
+    // The first stitches of each glyph, by x: left to right.
+    let xs: Vec<f64> = plan.blocks.iter().flat_map(|b| &b.stitches).filter(|s| s.kind == StitchKind::Normal).map(|s| s.at.x()).collect();
+    let thirds = [xs[..xs.len() / 3].iter().copied().fold(0.0, f64::max), xs[xs.len() * 2 / 3..].iter().copied().fold(f64::INFINITY, f64::min)];
+    assert!(thirds[0] < thirds[1], "{thirds:?}");
+}
+
+#[test]
+fn req_font_041_v_s_and_7_are_cut_at_their_corners_and_not_filled() {
+    for (letter, cut) in [("v", 0), ("s", 1), ("7", 0)] {
+        let outcome = planned(letter, 25.0);
+        assert_eq!(said(&outcome, Code::GlyphPartCut), cut, "{letter}: {:?}", outcome.diagnostics);
+        // No part of the letter is filled: no SC-I0902 refusal is left.
+        assert_eq!(said(&outcome, Code::AutoSatinFilled), 0, "{letter}: {:?}", outcome.diagnostics);
+    }
+}
+
+#[test]
+fn req_font_041_without_the_glyph_mark_the_same_letters_are_filled_as_m13_fills_them() {
+    // The same s as an ordinary automatic area, specks and the background off as a glyph has them.
+    let set = set_in("s", 25.0, &Lettering::default());
+    let elements: Vec<Element> = set
+        .design
+        .elements()
+        .iter()
+        .map(|e| {
+            let mut params = ParamSet::default();
+            params.set("auto_min_area_mm2", "0");
+            params.set("auto_ignore_background", "false");
+            Element { lettered: None, params, ..e.clone() }
+        })
+        .collect();
+    let outcome = plan(&Design::new(elements, DesignSettings::default()).unwrap(), REFERENCE, &Budget::DEFAULT);
+    assert!(said(&outcome, Code::AutoSatinFilled) >= 1, "{:?}", outcome.diagnostics);
+    assert_eq!(said(&outcome, Code::GlyphPartCut), 0);
+}

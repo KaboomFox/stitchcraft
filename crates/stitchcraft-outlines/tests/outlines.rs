@@ -345,6 +345,12 @@ fn req_font_034_the_font_gives_its_units_per_em_cap_height_and_x_height() {
     assert_eq!((zero.cap_height(), zero.x_height()), (None, None));
 }
 
+#[test]
+fn req_font_039_the_font_gives_its_line_spacing() {
+    // The built fonts ascend 800 units and descend 200, with no line gap.
+    assert_eq!(open(fonts::word()).line_spacing(), 1000.0);
+}
+
 /// FNV-1a over a line's glyphs, positions and outline points.
 fn digest(line: &Line) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;

@@ -446,6 +446,86 @@ pub fn word_tables() -> Vec<([u8; 4], Vec<u8>)> {
     t
 }
 
+/// The stroke of the letters of [`letters`], in font units: 90, a regular weight's at a capitals' height of
+/// 700.
+pub const STROKE: f64 = 90.0;
+
+/// The letters font's glyphs ([`letters`]): `v`, whose arms meet at a sharp foot, `7`, whose stem leaves its
+/// bar at a corner, `s`, a stroke 90 units wide bent round 2 bowls tighter than its width and drawn with
+/// quadratic curves, `i` with a dot 90 units square, `H`, and the space. Each is drawn as a font draws it,
+/// and none is a picture of a letter of any font.
+pub fn letter_glyphs() -> Vec<Glyph> {
+    vec![
+        Glyph { ch: None, advance: 500, contours: vec![on(&[(50, 0), (50, 700), (450, 700), (450, 0)])], components: Vec::new() },
+        Glyph { ch: Some(' '), advance: 260, contours: Vec::new(), components: Vec::new() },
+        letter('v', 520, vec![on(&[(0, 500), (95, 500), (260, 105), (425, 500), (520, 500), (305, 0), (215, 0)])]),
+        letter('7', 520, vec![on(&[(0, 610), (0, 700), (500, 700), (500, 615), (215, 0), (115, 0), (390, 610)])]),
+        letter('s', 420, vec![ess()]),
+        letter('i', 220, vec![on(&[(65, 0), (65, 500), (155, 500), (155, 0)]), on(&[(65, 600), (65, 690), (155, 690), (155, 600)])]),
+        letter(
+            'H',
+            640,
+            vec![on(&[
+                (40, 0),
+                (40, 700),
+                (130, 700),
+                (130, 400),
+                (510, 400),
+                (510, 700),
+                (600, 700),
+                (600, 0),
+                (510, 0),
+                (510, 310),
+                (130, 310),
+                (130, 0),
+            ])],
+        ),
+    ]
+}
+
+/// The outline of `s`: its middle line bends round a bowl above and a bowl below, each 102.5 units across
+/// from its middle to its line, and the outline lies [`STROKE`] / 2 either side of it. Its points but the 4 of
+/// its ends lie off the curve, so it is a smooth string of quadratic curves.
+fn ess() -> Vec<(i16, i16, bool)> {
+    use stitchcraft_core::math::{sin_cos, to_radians};
+    let radius = 102.5;
+    // The middle line, as points with the way it runs: round the upper bowl anticlockwise from 20 degrees to
+    // 270, then round the lower bowl clockwise from 90 degrees to -160.
+    let mut middle: Vec<((f64, f64), (f64, f64))> = Vec::new();
+    for k in 0..=12 {
+        let a = to_radians(20.0 + 250.0 * f64::from(k) / 12.0);
+        let (sin, cos) = sin_cos(a);
+        middle.push(((210.0 + radius * cos, 352.5 + radius * sin), (-sin, cos)));
+    }
+    for k in 1..=12 {
+        let a = to_radians(90.0 - 250.0 * f64::from(k) / 12.0);
+        let (sin, cos) = sin_cos(a);
+        middle.push(((210.0 + radius * cos, 147.5 + radius * sin), (sin, -cos)));
+    }
+    let half = STROKE / 2.0;
+    // Left of the way and right of it, each point as its own corner is drawn.
+    let side = |sign: f64| -> Vec<(i16, i16)> {
+        middle.iter().map(|&((x, y), (dx, dy))| ((x - sign * dy * half).round() as i16, (y + sign * dx * half).round() as i16)).collect()
+    };
+    let (left, right) = (side(1.0), side(-1.0));
+    let mut contour: Vec<(i16, i16, bool)> = Vec::new();
+    let last = right.len() - 1;
+    for (i, &(x, y)) in right.iter().enumerate() {
+        contour.push((x, y, i == 0 || i == last));
+    }
+    for (i, &(x, y)) in left.iter().rev().enumerate() {
+        contour.push((x, y, i == 0 || i == last));
+    }
+    contour
+}
+
+/// The letters font, a TrueType font of [`letter_glyphs`] with the word font's metrics: capitals 700 units
+/// tall in 1000 units to the em. Its letters turn the corners and bend the bends that automatic digitizing
+/// refuses one satin column for (`REQ-FONT-041`).
+pub fn letters() -> Vec<u8> {
+    sfnt(&tables(&letter_glyphs(), &[]))
+}
+
 /// The word font: [`glyphs`] with [`KERN`], the ligature, the accent's placing and `OS/2`.
 pub fn word() -> Vec<u8> {
     sfnt(&word_tables())
