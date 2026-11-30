@@ -85,10 +85,9 @@ other entries than pystitch gives them (`DEV-THREAD-001`).
 threads only by them. Threads written as one entry are one thread to it, shown in one colour, and a change
 between them reads as a stop. So the threads of a design get their entries together. A thread read from a
 PES file is an entry, by its colour and name, and is written back as it, Brother's applique steps 62 to 64
-included. The other threads are given the 61 thread colours, one each while they last, the nearest pairs
-first by CIEDE2000. A thread gets its nearest entry unless a thread nearer to it took it. Equal threads
-share one. With more different threads than that, the rest share their nearest entries, and `SC-W0606`
-says how many. `stitch plan`, `convert` and `inspect` name each thread by the entry the file has. A PES
+included. The other threads are given the 61 thread colours, one each while they last, those of least
+total difference ([data model](data-model.md#threads-and-palettes)). Equal threads share one. With more
+different threads than that, the rest share their nearest entries, and `SC-W0606` says how many. `stitch plan`, `convert` and `inspect` name each thread by the entry the file has. A PES
 file's index that is none of Brother's entries is read as a grey thread named after it, with a warning, and
 `inspect` says it is not one of the palette's colours rather than naming the entry nearest that grey.
 Catalogue numbers from other brands cannot survive PES v1. A PES v6 writer (below) could store a thread
@@ -231,7 +230,7 @@ A PES file made from one names each by the Brother colour nearest black that is 
 | `REQ-FMT-008` | DST is read as its machines sew it (three or more jumps in a row after sewing cut the thread), and writing DST reports where they will cut and the plan does not (`SC-I0605`) |
 | `REQ-FMT-011` | A PES design whose top-left corner lies more than 204.7 mm from the start is refused, not written with its origin field wrapped round |
 | `REQ-FMT-012` | PEC thumbnails draw stitches only inside their frames, so the stitch data's end mark is followed by `00` |
-| `REQ-THREAD-002` | Different threads get different palette entries, the nearest pairs first, and a thread read from a file keeps its entry |
+| `REQ-THREAD-002` | Different threads get different palette entries, of least total difference, and a thread read from a file keeps its entry |
 
 The pyembroidery oracle is a conformance case (`conformance/cases/formats/pyembroidery-oracle.toml`): a
 pinned pyembroidery, installed by hash in CI, reads every golden machine file through

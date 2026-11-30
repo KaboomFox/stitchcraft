@@ -2300,11 +2300,18 @@ What a user can do with this version, before its first release. The entries belo
 - M13.73: the cap's knots by default. `auto_short_stitches` is `knots` by default, where it was `above_limit`:
   below the warning's limit too, the cap pulls in a column's points at tight turns and under later shapes,
   and above it goes on past a spot it can't lower (M13.64). Over 69 designs no thickest spot rises, and the
-  area at 3.25 fills or more falls from 2,600.0 to 2,067.8 mm². It costs threadings on 2 designs: under the logo style the 2 traced
-  dog test pictures in 6 threads are threaded 7 and 8 times where they were threaded 6, with 88 and 70
-  jumps where they had 81 and 65, as their thickest spots fall from 4.21 and 4.32 fills to 3.99. TS-13A's
-  export in VectorCraft takes 75.63 % of the instructions allowed, 73.35 % before. Set
+  area at 3.25 fills or more falls from 2,600.0 to 2,067.8 mm². It costs threadings on 2 designs: under the
+  logo style the 2 traced dog test pictures in 6 threads are threaded 7 and 8 times where they were threaded
+  6, with 88 and 70 jumps where they had 81 and 65, as their thickest spots fall from 4.21 and 4.32 fills to
+  3.99. TS-13A's export in VectorCraft takes 75.63 % of the instructions allowed, 73.35 % before. Set
   `--set auto_short_stitches=above_limit` for the columns of before.
+- M1.11: a design's threads get the Brother entries of least total difference (`REQ-THREAD-002`). A PES file
+  names each thread by an entry of Brother's list, and a machine shows that entry's colour. When 2 threads
+  wanted one entry, the nearer one took it and the other could end far from its colour: a mid blue was named
+  Silver, 18.0 away, where Sky Blue is 13.0. The threads now get the entries whose CIEDE2000 differences add
+  up to the least, an exact assignment. `SC-W0607` names a thread more than 13 from its entry, such as a mid
+  brown, which Brother's list has no colour near. Of 134 designs measured, 2 change entries, and nothing
+  sews differently: every golden file stays as it was.
 - M13.72: a fill's stitches made cheaper (`REQ-FILL-TAT-020` to `REQ-FILL-TAT-023`, `REQ-AUTO-212`), with
   every machine file the same byte for byte. The nearest ring side passes over sides whose box lies farther
   than the side found. A point is placed by a ray to the nearer edge of the grid of sides. A stitch clear of

@@ -162,6 +162,7 @@ pub stitchcraft_core::diag::Code::TextMarkerNotUsed
 pub stitchcraft_core::diag::Code::TextNotLettered
 pub stitchcraft_core::diag::Code::TextSewnInEmbroideryFont
 pub stitchcraft_core::diag::Code::ThreadColorsUnknown
+pub stitchcraft_core::diag::Code::ThreadFarFromColor
 pub stitchcraft_core::diag::Code::ThreadsShareColor
 pub stitchcraft_core::diag::Code::TooLargeForFormat
 pub stitchcraft_core::diag::Code::TooManyColorChanges
@@ -465,6 +466,7 @@ pub stitchcraft_core::Code::TextMarkerNotUsed
 pub stitchcraft_core::Code::TextNotLettered
 pub stitchcraft_core::Code::TextSewnInEmbroideryFont
 pub stitchcraft_core::Code::ThreadColorsUnknown
+pub stitchcraft_core::Code::ThreadFarFromColor
 pub stitchcraft_core::Code::ThreadsShareColor
 pub stitchcraft_core::Code::TooLargeForFormat
 pub stitchcraft_core::Code::TooManyColorChanges

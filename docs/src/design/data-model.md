@@ -396,8 +396,31 @@ matchable }`. Nearest-colour matching uses CIEDE2000 in CIELAB (D65), through `s
 so it is deterministic, with ties going to the lower index; it is tested against the 34 reference pairs
 of Sharma, Wu & Dalal (2005). Entries that are not threads — Brother's applique steps 62–64 — are never
 matched. A format that names threads by entries gives a design's threads theirs together
-(`Palette::assign`, REQ-THREAD-002). Different threads get different entries while they last, the nearest
-pairs first, and a thread read from such a file gets its own ([formats](formats.md), PES). Each table names
+(`Palette::assign`, REQ-THREAD-002). A thread read from such a file gets its own ([formats](formats.md),
+PES). The other threads get different entries, those whose CIEDE2000 differences add up to the least (M1.11).
+Given to the nearest pairs first, as before M1.11, an entry 2 threads want went to the nearer one, and the
+other could end far from its colour: of 2 blues, the lighter was named Silver, 18.0 away.
+
+The assignment is the Hungarian method with shortest augmenting paths, exact on whole millionths of a
+difference, so that sums and ties are alike on every platform. The threads are placed in their order, each
+by the cheapest chain of moves of those placed before it, and between equal chains the lower entry is taken.
+Threads of one colour, told apart by their names, then take their entries in their order, nearest first. Its
+work is charged to the budget's meter, at most 61³ steps for 61 threads. With more threads than entries left,
+the entries go to the nearest pairs first and the rest share their nearest, as before, with `SC-W0606`.
+Entries 62 to 64 stay out of it. A thread more than `palette::FAR` (13) from its entry is named by `SC-W0607`:
+on the repository's designs and the 18 review drawings, every thread further away looks another colour
+beside its entry, pure blue named Purple at 13.7 the nearest of them. Every thread nearer looks a shade of
+it, #B02A2A named Red at 12.3 the furthest. The palette has no mid brown: #7B4A2D is 19.5 from Clay
+Brown, its nearest.
+
+<!-- shot: thread-names -->
+![6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, greyer blue. In the middle, Sky Blue above a pale Light Blue, as the nearest pairs first named them, and the pale one looks unlike the lighter blue. On the right, a deep Electric Blue above Sky Blue, the colours of least total difference, each a blue near its own.](../images/generated/thread-names.png)
+<!-- /shot -->
+
+Measured on 134 designs, the repository's fixtures, documents and test sheets, the review drawings and a
+grid of 48 colours, 2 had a contest. The review set's sunrise names its lighter blue Sky Blue, 13.0 away
+where Silver was 18.0. The grid's worst thread falls from 42.1 to 23.3, and its mean from 10.5 to 9.7. The
+other 132 designs keep their entries, their machine files the same to the byte. Each table names
 its source in its module docs and in a row of `NOTICE`. The PEC palette is the one
 MIT-licensed pyembroidery publishes, with entries 62 and 63 from its fork pystitch. A palette's threads,
 the entries matching may choose, are also written as a GIMP palette (`Palette::gpl`, `stitch palette`,

@@ -1081,6 +1081,13 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0907", "SC-I0904", "SC-I0908",
 alt = "The same badge digitized automatically. Its white background is left out, and each colour sews under the edges of the colours sewn on it."
 
 [[shot]]
+id = "thread-names"
+kind = "picture"
+fixture = "docs/fixtures/thread-names.svg"
+scale = 6.0
+alt = "6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, greyer blue. In the middle, Sky Blue above a pale Light Blue, as the nearest pairs first named them, and the pale one looks unlike the lighter blue. On the right, a deep Electric Blue above Sky Blue, the colours of least total difference, each a blue near its own."
+
+[[shot]]
 id = "traced-badge-drawn"
 kind = "picture"
 fixture = "docs/fixtures/traced-badge.svg"
