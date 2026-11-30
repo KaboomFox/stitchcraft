@@ -1,0 +1,23 @@
+[package]
+name = "stitchcraft-outlines"
+description = "StitchCraft glyph outlines: font files read, text shaped and each glyph's outline in font units"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+stitchcraft-core = { workspace = true }
+# Fonts are read by skrifa and shaped by harfrust, through one read-fonts (ADR-0021). Only this crate may
+# depend on them (`cargo xtask layers`).
+skrifa = { workspace = true }
+harfrust = { workspace = true }
+
+[dev-dependencies]
+# The fonts built in code, and the fuzz body that the fuzz target runs.
+stitchcraft-testkit = { workspace = true, features = ["fonts"] }
+proptest = { workspace = true }

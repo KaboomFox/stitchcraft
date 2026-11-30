@@ -1161,6 +1161,9 @@ macro_rules! later_codes {
         /// The message names each such character with its Unicode number, and what sews for it. Choose a font
         /// that has the characters, or write the text without them. The 4 forms of an Arabic letter aren't
         /// chosen yet, so Arabic text sews as default glyphs.
+        ///
+        /// Text set in a TrueType or OpenType font leaves each such character out, and its place keeps the
+        /// width of the font's glyph for a missing character, so the letters after it stand where they would.
         CharacterNotInFont = "SC-W1107", Warning, "Character not in the font";
 
         /// Lettering couldn't set the text, and nothing was written. No character of the text sews: the text is
@@ -1300,6 +1303,45 @@ macro_rules! later_codes {
         /// at the pinned commit, which it can't, or the pin is wrong: correct the pin with the source's own
         /// sum, as its comment says.
         FontFileNotPinned = "SC-E1120", Error, "Font file not the one pinned";
+
+        /// StitchCraft reads TrueType and OpenType font files, and collections of them, to set text in a
+        /// font's own outlines. This file isn't one it can read, so nothing was set in it.
+        ///
+        /// The message says why: the file isn't a font or a collection, it is larger than the 64 MiB a font
+        /// may be, the collection holds fewer fonts than the face asked for, its table directory can't be
+        /// read, its units per em lie outside 16 to 16,384, or the font's tables are too damaged to shape the
+        /// line. Choose another font, or a file of the font from its source.
+        FontNotRead = "SC-E1121", Error, "Font file not read";
+
+        /// A variable font is set at one of its named instances, such as Bold, or at values of its axes, such
+        /// as `wght` 650. The font has no instance of the name asked for, no axis of the tag asked for, or the
+        /// value lies outside the axis's range. Nothing was set in it.
+        ///
+        /// The message names what the font has: its named instances, or its axes with their ranges. Choose one
+        /// of them.
+        FontInstanceNotFound = "SC-E1122", Error, "Font instance not found";
+
+        /// A glyph of the text can't be drawn: its outline is damaged, it is made of components that never
+        /// end, or it has more than the 10,000 outline commands a glyph may have. It is left out, and the
+        /// letters after it keep their places.
+        ///
+        /// The message names the glyph, the characters it sets and why. A font that a viewer shows whole may
+        /// still hold such a glyph: take the font from its source again, or choose another.
+        GlyphNotDrawn = "SC-W1123", Warning, "Glyph not drawn";
+
+        /// The line mixes letters written right to left, such as Hebrew or Arabic, with letters written left
+        /// to right. It was shaped in one direction, the one its first letters take, so the words of the
+        /// other direction stand in the wrong order.
+        ///
+        /// The message names the direction it was shaped in and the first letter of the other. Set each
+        /// direction's words as a line of its own.
+        TextDirectionsMixed = "SC-W1124", Warning, "Text in 2 directions";
+
+        /// A line of text is set in a font from at most 1,000 characters. This line is longer, and nothing was
+        /// set.
+        ///
+        /// The message gives the line's length. Break the text into several lines.
+        LineTooLong = "SC-E1125", Error, "Line of text too long";
 
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your

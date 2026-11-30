@@ -34,6 +34,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("stitchcraft-core", Class::Layer(0)),
     ("stitchcraft-params", Class::Layer(0)),
     ("stitchcraft-plan", Class::Layer(1)),
+    ("stitchcraft-outlines", Class::Layer(1)),
     ("stitchcraft-engine", Class::Layer(2)),
     ("stitchcraft-formats", Class::Layer(2)),
     ("stitchcraft-render", Class::Layer(2)),
@@ -55,7 +56,8 @@ pub const SAME_LAYER: &[(&str, &str)] = &[("stitchcraft-params", "stitchcraft-co
 /// the font reader. The engine reads a custom lock drawn as a path with svgtypes' path-data parser, the one
 /// the SVG adapter reads a path's `d` with, since the setting's text is the lock in every host
 /// (`docs/src/design/algorithms/locks.md`). Only the subject cut-out decodes photos with image and runs
-/// models with tract (ADR-0019).
+/// models with tract (ADR-0019). Only `stitchcraft-outlines` reads font files with skrifa and harfrust
+/// (ADR-0021), so no other crate, and no plug-in that doesn't set type, carries them.
 pub const RESTRICTED: &[(&str, &[&str])] = &[
     ("clap", &["stitchcraft-cli", "stitchcraft-xtask"]),
     ("rayon", &["stitchcraft-cli"]),
@@ -65,6 +67,8 @@ pub const RESTRICTED: &[(&str, &[&str])] = &[
     ("flate2", &["stitchcraft-vectorcraft", "stitchcraft-testkit"]),
     ("image", &["stitchcraft-cutout"]),
     ("tract-onnx", &["stitchcraft-cutout"]),
+    ("skrifa", &["stitchcraft-outlines"]),
+    ("harfrust", &["stitchcraft-outlines"]),
 ];
 
 /// Kind of a dependency edge.

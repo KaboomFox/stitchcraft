@@ -1,4 +1,4 @@
-# Coverage-guided fuzzing of the readers (REQ-FMT-006, REQ-SVG-002): `cargo +nightly fuzz run <target>`
+# Coverage-guided fuzzing of the readers (REQ-FMT-006, REQ-SVG-002, REQ-FONT-032): `cargo +nightly fuzz run <target>`
 # from the repository root. The nightly workflow runs every target with a corpus that grows from night to
 # night (docs/src/design/conformance.md › Fuzzing).
 #
@@ -17,7 +17,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-stitchcraft-testkit = { path = "../crates/stitchcraft-testkit" }
+stitchcraft-testkit = { path = "../crates/stitchcraft-testkit", features = ["fonts"] }
 
 [workspace]
 
@@ -38,6 +38,13 @@ bench = false
 [[bin]]
 name = "read_write_preview"
 path = "fuzz_targets/read_write_preview.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "read_font"
+path = "fuzz_targets/read_font.rs"
 test = false
 doc = false
 bench = false
