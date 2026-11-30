@@ -182,10 +182,15 @@ jobs:
       - uses: ./.github/actions/tools
         with:
           tools: lychee
-      # lychee.toml leaves out the hosts that refuse the job's requests, each with its reason.
+      # The job finds links that are gone: a page that answers 404 or 410, a name that no longer resolves.
+      # A 403, a 429 or a 5xx says the host refused this job or was down for a moment, which a page that
+      # is gone doesn't say, so those are accepted, after 5 tries 15 seconds apart. On 2026-11-30 two runs
+      # in a row on main failed on such answers alone (github.com with 503, then inkscape.org with 403), each from
+      # a host that had answered 200 an hour before. lychee.toml leaves out the hosts that fail in another
+      # way, each with its reason.
       - run: >
           .github/scripts/annotated.sh "external links"
-          lychee --no-progress --max-concurrency 4 --accept 200,429 './*.md' 'docs/src/**/*.md' 'crates/*/README.md' 'apps/*/README.md'
+          lychee --no-progress --max-concurrency 4 --accept '100..=103,200..=299,403,429,500..=599' --max-retries 5 --retry-wait-time 15 './*.md' 'docs/src/**/*.md' 'crates/*/README.md' 'apps/*/README.md'
 
   report:
     # One issue for every scheduled check of this workflow, filed as the compatibility gate files its
