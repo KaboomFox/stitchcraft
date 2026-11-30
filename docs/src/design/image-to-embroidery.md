@@ -5383,7 +5383,7 @@ the usual least height of text in 40-weight thread, and finer thread or a run-st
 continuous run at about 3 mm
 ([Ignition Drawing](https://web.archive.org/web/2026/https://www.ignitiondrawing.com/blog/Small-Lettering-Guide-Part-2)). A font's least
 size, such as 6 mm for a serif text font, is given with the font
-([Hatch](https://blog.hatchembroidery.com/choosing-the-right-size-embroidery-lettering-for-your-project/)).
+([Hatch](https://hatchembroidery.com/resources/blog/choosing-the-right-size-embroidery-lettering-for-your-project)).
 No source gives a least size for counters. The 1 mm used here is the narrowest column's.
 
 **The design** (`REQ-FONT-024`, `REQ-AUTO-140`, `REQ-AUTO-141`). The setting is built, and off by default.
@@ -6605,8 +6605,8 @@ The owner, on 2026-11-19: "often time there are too many points and you need to 
 points in the shape". She simplifies traced shapes by hand in a drawing program before she sews them. The
 trade treats it as a fault: clusters of tiny points sew dense spots and ragged edges. Wilcom's
 [Smooth Curves](https://docs.wilcom.com/embroiderystudio/e4/en/MainHelp/Automatic/vectors/Smoothing_curves.htm)
-and Bernina's [Smooth curves](https://web.archive.org/web/2026/https://softwarehelp.bernina.com/en/MainHelp/PART_Modifying/edit_objects/Smooth_curves.htm)
-each take one precision value. A higher value leaves fewer points, which follow the outline less closely.
+and Bernina's Smooth curves each take one precision value. Bernina's help page on it, at
+`softwarehelp.bernina.com`, answers 404 since 2026-11-30, and the Internet Archive has no copy of it. A higher value leaves fewer points, which follow the outline less closely.
 
 ### The points and wobble of traced outlines
 
