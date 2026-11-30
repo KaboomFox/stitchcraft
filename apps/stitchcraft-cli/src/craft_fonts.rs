@@ -60,10 +60,21 @@ pub fn find<'e>(entries: &'e [Entry], name: &str) -> Option<&'e Entry> {
     entries.iter().find(full).or_else(|| entries.iter().find(family("Regular"))).or_else(|| entries.iter().find(family("Variable")))
 }
 
-/// The font that `name` names in the checkout `dir`, with what it is called and its bytes, checked against
-/// its manifest's sum. `Ok(None)` when no manifest lists it, and `SC-E1120` when its file's sum differs.
-/// The error of a file that can't be read is its message.
-pub fn read(dir: &Path, name: &str) -> Result<Option<(String, Vec<u8>)>, Result<Diagnostic, String>> {
+/// Why a font of the checkout wasn't read.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Unread {
+    /// Its file isn't the one the manifest lists: `SC-E1120`.
+    Differs(Diagnostic),
+    /// Its file can't be read, as this says.
+    File(String),
+}
+
+/// A font found: what it is called, and its file's bytes.
+pub type Found = (String, Vec<u8>);
+
+/// The font that `name` names in the checkout `dir`, checked against its manifest's sum: `Ok(None)` when no
+/// manifest lists it.
+pub fn read(dir: &Path, name: &str) -> Result<Option<Found>, Unread> {
     let mut listed = Vec::new();
     for manifest in MANIFESTS {
         // A checkout may lack the Latin manifest, which is a later addition.
@@ -73,7 +84,7 @@ pub fn read(dir: &Path, name: &str) -> Result<Option<(String, Vec<u8>)>, Result<
     }
     let Some(entry) = find(&listed, name) else { return Ok(None) };
     let path = dir.join(&entry.file);
-    let bytes = crate::files::read_capped(&path).map_err(|error| Err(format!("{}: {error}", path.display())))?;
+    let bytes = crate::files::read_capped(&path).map_err(|error| Unread::File(format!("{}: {error}", path.display())))?;
     let sum = Sha256::digest(&bytes).iter().fold(String::with_capacity(64), |mut text, byte| {
         let _ = write!(text, "{byte:02x}");
         text
@@ -84,7 +95,7 @@ pub fn read(dir: &Path, name: &str) -> Result<Option<(String, Vec<u8>)>, Result<
             path.display(),
             entry.sha256
         );
-        return Err(Ok(Diagnostic::new(Code::FontFileNotPinned, message)));
+        return Err(Unread::Differs(Diagnostic::new(Code::FontFileNotPinned, message)));
     }
     Ok(Some((format!("{} {}", entry.family, entry.style), bytes)))
 }
@@ -124,9 +135,9 @@ mod tests {
         assert_eq!(read(&dir.join(""), "Camp Sans").unwrap(), Some(("Camp Sans Regular".to_string(), bytes)));
         assert_eq!(read(&dir.join(""), "Elk").unwrap(), None);
         std::fs::write(dir.join("fonts/latin-manifest.txt"), line(&"0".repeat(64))).unwrap();
-        let differs = read(&dir.join(""), "Camp Sans").unwrap_err().unwrap();
+        let Unread::Differs(differs) = read(&dir.join(""), "Camp Sans").unwrap_err() else { panic!("the sum differs") };
         assert_eq!(differs.code, Code::FontFileNotPinned);
         std::fs::remove_file(dir.join("fonts/camp/CampSans-Regular.ttf")).unwrap();
-        assert!(read(&dir.join(""), "Camp Sans").unwrap_err().is_err());
+        assert!(matches!(read(&dir.join(""), "Camp Sans").unwrap_err(), Unread::File(_)));
     }
 }

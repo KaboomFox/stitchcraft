@@ -13,8 +13,8 @@ Name the text, the font file, the height of its capitals in millimetres and the 
 stitch lettering "Camp Elk 47" --font OpenSans.ttf --height 12 -o camp.pes --preview camp.png
 ```
 
-The height is the capitals' height that the font states, so an H is 12 mm tall. A font file needs it. A
-font that states no capitals' height is refused with `SC-E1126`.
+The height is the capitals' height that the font states, so an H is 12 mm tall, and a font file needs it.
+Without a capitals' height in the font, `SC-E1126` refuses it.
 
 The fonts VectorCraft's users have are in [craft-fonts](https://github.com/storytold/craft-fonts). With
 `CRAFT_FONTS_DIR` naming a checkout of it, name a font by its family and style, and `stitch` checks the
@@ -26,14 +26,14 @@ CRAFT_FONTS_DIR=~/src/craft-fonts stitch lettering "Camp Elk 47" --font "Lato Bo
 
 ## Choose the instance
 
-A variable font holds many weights in one file. `--instance` picks one of its named instances, such as
+A variable font has many weights in one file. `--instance` picks one of the instances it names, such as
 `Bold`, and `regular`, the default, takes the one named Regular. `--axes` gives values of its axes instead:
 
 ```sh
 stitch lettering "Camp Elk" --font Montserrat.ttf --axes wght=600 --height 12 -o camp.pes
 ```
 
-A collection file (`.ttc`) holds several fonts, and `--face` picks one, from 0.
+A collection file (`.ttc`) has several fonts, and `--face` picks one, from 0.
 
 ## Space, align and trim
 
@@ -62,5 +62,5 @@ columns, at capitals 25 mm tall.
   filled whole. Try a sans font.
 - **Thread between letters.** The jumps inside a letter and between letters aren't cut by every machine.
   `--trim` adds trims, and the preview shows the threads to cut by hand.
-- **An error writes nothing.** When planning a letter says an error, nothing is written, as with any
-  design.
+- **An error stops the file.** When planning a letter says an error, no machine file is written, as with
+  any design.

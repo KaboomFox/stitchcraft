@@ -1099,7 +1099,7 @@ id = "glyphs-cut"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-cut.svg"
 scale = 6.0
-alt = "The letters s, v, 7, i and H of a font built in code, capitals 25 mm tall, sewn by stitch lettering with a font file, each stitch a dark blue line on cream and each jump a thin grey line. The s is cut at its corners into pieces, each a satin column whose stitches fan steeply round its tight bends. The v sews as 2 satin columns meeting at its foot, the 7 as its bar and its stem, the i as its stem and its dot, and the H as 2 stems and a bar. Grey jump threads lead from each letter to the next, left to right."
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 25 mm tall, sewn by stitch lettering with a font file, each stitch a dark blue line on cream and each jump a thin grey line. The s is cut at its corners into pieces, each a satin column whose stitches fan steeply round its tight bends. The v sews as 2 satin columns meeting at its foot, and the 7, the i and the H as a column for each of their strokes. Grey jump threads lead from each letter to the next, left to right."
 
 [[shot]]
 id = "glyphs-sewn"

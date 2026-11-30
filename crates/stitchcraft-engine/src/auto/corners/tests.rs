@@ -82,7 +82,12 @@ fn req_font_042_a_refusal_is_placed_at_an_end_a_bend_or_a_corner() {
 fn req_font_041_a_sliver_of_no_width_is_cut_within_a_small_budget() {
     // A tail's sliver of a bold serif's K at capitals 25 mm tall, 0.4 mm across, whose 4th point lies almost on
     // the line between 2 others: its width, area over half its perimeter, is near 0.
-    let sliver = ring(&[(24.802807491330896, 0.0), (25.224887556221802, 0.0), (25.40969367499929, -1.082435838499805), (25.29592213817523, -0.4160596944275312)]);
+    let sliver = ring(&[
+        (24.802807491330896, 0.0),
+        (25.224887556221802, 0.0),
+        (25.40969367499929, -1.082435838499805),
+        (25.29592213817523, -0.4160596944275312),
+    ]);
     let mut meter = stitchcraft_core::Budget { max_stitches: 1, max_work: 100_000 }.meter();
     assert!(cut(&sliver, &mut meter).is_ok());
     let flat = ring(&[(0.0, 0.0), (10.0, 0.0), (20.0, 0.0)]);

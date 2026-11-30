@@ -204,7 +204,8 @@ three operating systems. The properties:
   only `SC-W1107`, `SC-W1123` or `SC-W1124`, and each point of an outline is a finite number. Its body
   needs the testkit's feature `fonts`, so that no other crate's tests build the font crates, and the
   outlines' own cases run it on every pull request. No font file is committed: its seeds are the fonts
-  built in code (`stitchcraft_testkit::fonts`), which the nightly job writes before it fuzzes.
+  built in code (`stitchcraft_testkit::fonts`), which the nightly job writes before it fuzzes. Since M15.3 it
+  also builds a letters font, whose s, v and 7 turn the corners that the cases of glyphs digitized cut.
 
 Every night `nightly.yml` fuzzes each target for 20 minutes with libFuzzer (`-timeout=10`,
 `-rss_limit_mb=2048`). The corpus starts from the seeds, the golden machine files or the SVG and

@@ -167,7 +167,7 @@ pub(super) fn place(line: &[Point], closed: bool, at: Option<Point>, width: f64,
     }
     let along = lengths(&points);
     let Some(&total) = along.last() else { return Ok(Place::Bend) };
-    if !(width > 0.0) || total <= 0.0 {
+    if width.is_nan() || width <= 0.0 || total <= 0.0 {
         return Ok(Place::Bend);
     }
     let nearest = points.iter().zip(&along).map(|(point, length)| (point.distance(at), *length)).min_by(|a, b| a.0.total_cmp(&b.0));
@@ -201,7 +201,7 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     let area = signed_area(ring);
     let perimeter = lengths_closed(ring);
     let width = 2.0 * area.abs() / perimeter;
-    if !(width > 0.0) || !perimeter.is_finite() {
+    if width.is_nan() || width <= 0.0 || !perimeter.is_finite() {
         return Ok(None);
     }
     let mut step = (width * STEP_SHARE).max(FINEST_STEP);
@@ -211,7 +211,7 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     let samples = sampled(ring, step, meter)?;
     let n = samples.len();
     let points: Vec<Point> = samples.iter().map(|sample| sample.at).collect();
-    let window = ((width / step).round() as usize).max(1);
+    let window = steps(width / step).max(1);
     if n < 4 * window + 4 {
         return Ok(None);
     }
@@ -221,8 +221,8 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     let inward = area.signum();
     let turns: Vec<f64> = (0..n)
         .map(|i| {
-            let at = |offset: isize| points.get((i as isize + offset).rem_euclid(n as isize) as usize).copied();
-            match (at(-(window as isize)), at(0), at(window as isize)) {
+            let (before, after) = ((i + n - window % n) % n, (i + window) % n);
+            match (points.get(before).copied(), points.get(i).copied(), points.get(after).copied()) {
                 (Some(a), Some(b), Some(c)) => -turn(a, b, c) * inward,
                 _ => 0.0,
             }
@@ -236,7 +236,7 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
             continue;
         }
         charge(meter)?;
-        let far = (CUT_REACH * width / step).round() as usize;
+        let far = steps(CUT_REACH * width / step);
         let Some(&from) = points.get(i) else { continue };
         let mut across: Vec<(f64, usize)> = (0..n)
             .filter(|&j| {
@@ -265,7 +265,13 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     if cuts.is_empty() {
         return Ok(None);
     }
-    Ok(pieces(ring, &samples, &cuts, meter)?)
+    pieces(ring, &samples, &cuts, meter)
+}
+
+/// `value` rounded to a whole number of steps: 0 below 0 and for NaN.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a saturating cast of a whole number
+fn steps(value: f64) -> usize {
+    value.round().max(0.0) as usize
 }
 
 /// A point of the outline looked at: where it is, the edge of the outline it lies on, from that edge's

@@ -69,7 +69,8 @@ pub fn instance_of(instance: &str, axes: Option<&str>) -> Result<Instance, Diagn
             match read {
                 Some((tag, value)) if tag.len() == 4 && value.is_finite() => values.push((tag, value)),
                 _ => {
-                    let message = format!("The axis value `{pair}` doesn't read as a tag of 4 letters, an equals sign and a number, such as wght=650.");
+                    let message =
+                        format!("The axis value `{pair}` doesn't read as a tag of 4 letters, an equals sign and a number, such as wght=650.");
                     return Err(Diagnostic::new(Code::FontInstanceNotFound, message));
                 }
             }

@@ -270,15 +270,15 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
         Err(problems) => (None, problems),
     };
     // A glyph's every contour sews: no part of it is a speck, and no glyph is the background (`REQ-FONT-040`).
-    let rules = rules.map(|rules| if element.lettered == Some(Lettered::Glyph) { glyph_rules(rules) } else { rules });
+    let rules = rules.map(|rules| if element.lettered == Some(Lettered::Glyph) { glyph_rules(&rules) } else { rules });
     said.extend(diagnostics.into_iter().map(|d| d.with_element(element.id.clone())));
     rules
 }
 
 /// `rules` as a glyph of a font file goes by them: no part of it is a speck and it is never the background
 /// (`REQ-FONT-040`). The other settings stay as the element sets them.
-fn glyph_rules(rules: AutoParams) -> AutoParams {
-    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules }
+fn glyph_rules(rules: &AutoParams) -> AutoParams {
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules.clone() }
 }
 
 /// Whether the cap may pull in the crowded points of an automatic satin column sewn with `set` below the

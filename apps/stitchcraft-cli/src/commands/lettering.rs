@@ -136,7 +136,7 @@ fn written(
     said.extend(set.warnings.iter().cloned());
     let sewn = sew_design(&set.design, said, profile, format, design_name(&args.output));
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
-        let said = if fold { per_glyph(sewn.diagnostics.clone()) } else { sewn.diagnostics.clone() };
+        let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
         return Outcome::refuse(String::new(), &said);
     };
     let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
@@ -230,8 +230,8 @@ fn font_file(font: &Path) -> Result<(String, Vec<u8>), Outcome> {
     match craft_fonts::read(Path::new(&dir), &named) {
         Ok(Some(found)) => Ok(found),
         Ok(None) => Err(Outcome::usage(format!("`{named}` is no font file, no folder, and no font that craft-fonts' manifests list"))),
-        Err(Ok(differs)) => Err(Outcome::refuse(String::new(), &[differs])),
-        Err(Err(unread)) => Err(Outcome::usage(unread)),
+        Err(craft_fonts::Unread::Differs(differs)) => Err(Outcome::refuse(String::new(), &[differs])),
+        Err(craft_fonts::Unread::File(unread)) => Err(Outcome::usage(unread)),
     }
 }
 

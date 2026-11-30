@@ -17,7 +17,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 
 use stitchcraft_core::{Budget, Code, Severity};
 use stitchcraft_engine::auto::{self, Cause};
@@ -79,7 +78,7 @@ impl Counts {
     /// `other` added to these.
     pub fn add(&mut self, other: &Counts) {
         let maps = |into: &mut BTreeMap<String, usize>, from: &BTreeMap<String, usize>| {
-            from.iter().for_each(|(k, v)| *into.entry(k.clone()).or_default() += v)
+            from.iter().for_each(|(k, v)| *into.entry(k.clone()).or_default() += v);
         };
         self.glyphs += other.glyphs;
         self.filled += other.filled;
@@ -197,8 +196,10 @@ pub fn glyph(element: &Element) -> Counts {
     if let Ok(made) = auto::digitize(&alone, &settings, &mut Budget::DEFAULT.meter()) {
         made.refused.iter().for_each(|refused| *counts.before.entry(cause(refused)).or_default() += 1);
     }
-    let start = Instant::now();
-    let Ok(design) = Design::new(vec![element.clone()], settings.clone()) else { return counts };
+    // The planning's time, as the report gives it: a tool's measure, not the engine's.
+    #[allow(clippy::disallowed_types)]
+    let start = std::time::Instant::now();
+    let Ok(design) = Design::new(vec![element.clone()], settings) else { return counts };
     let outcome = plan(&design, REFERENCE, &Budget::DEFAULT);
     counts.seconds = start.elapsed().as_secs_f64();
     for said in &outcome.diagnostics {

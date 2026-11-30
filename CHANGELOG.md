@@ -22,8 +22,8 @@ What a user can do with this version, before its first release. The entries belo
 - M15.3: glyphs digitized ([fonts](docs/src/design/fonts.md#glyphs-digitized)). `stitch lettering --font
   Font.ttf --height MM` sets text in a font file, or in a font of craft-fonts by its family and style, at the
   capitals' height, with `--face`, `--instance` and `--axes` (`REQ-FONT-038` to `REQ-FONT-042`). Each glyph
-  is an automatic element, `Lettered::Glyph`, that M13's rules digitize with no speck and no background, in
-  reading order. A part the column rule refuses is cut at its corners into satin columns (`SC-I1127`), and a
+  is an automatic element, `Lettered::Glyph`, that M13's rules digitize in reading order. Every contour
+  sews: the rules for specks and the background don't apply to a glyph. A part the column rule refuses is cut at its corners into satin columns (`SC-I1127`), and a
   piece that still isn't a clean column sews as satin or a triple run with `SC-W1128`, never as a fill. A font
   that states no capitals' height is refused with `SC-E1126`. `cargo xtask corpus --font-files --glyphs`
   counts the corpus's glyphs at 3 heights, the baseline of M15's later steps.
