@@ -163,3 +163,14 @@ fn req_font_041_without_the_glyph_mark_the_same_letters_are_filled_as_m13_fills_
     assert!(said(&outcome, Code::AutoSatinFilled) >= 1, "{:?}", outcome.diagnostics);
     assert_eq!(said(&outcome, Code::GlyphPartCut), 0);
 }
+
+#[test]
+fn req_font_038_an_instance_is_named_or_given_by_axes() {
+    assert_eq!(instance_of("Regular", None).unwrap(), Instance::Regular);
+    assert_eq!(instance_of("default", None).unwrap(), Instance::Default);
+    assert_eq!(instance_of(" Bold ", None).unwrap(), Instance::Named("Bold".to_string()));
+    assert_eq!(instance_of("regular", Some("wght=650, wdth=90")).unwrap(), Instance::Axes(vec![("wght".to_string(), 650.0), ("wdth".to_string(), 90.0)]));
+    for bad in ["wght", "wght=heavy", "weight=700", "wght=inf"] {
+        assert_eq!(instance_of("regular", Some(bad)).unwrap_err().code, Code::FontInstanceNotFound, "{bad}");
+    }
+}

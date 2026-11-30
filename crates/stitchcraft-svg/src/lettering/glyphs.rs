@@ -24,14 +24,64 @@
 use stitchcraft_core::units::Point;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, FillRule, Hints, Lettered, Path, Segment, Shape, Subpath};
-use stitchcraft_outlines::{Failed, Font, Segment as Drawn};
+use stitchcraft_outlines::{Failed, Font, Instance, Segment as Drawn};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
 use unicode_normalization::UnicodeNormalization;
 
 use super::layout::{Row, aligned, span};
 use super::order::{self, Sewn};
-use super::{Lettering, Placed, Set, exhausted, unset};
+use super::{Lettering, Placed, Set, Setting, exhausted, unset};
+
+/// `face`: which font of a collection file the text is set in.
+pub const FACE: Setting = Setting {
+    name: "face",
+    takes: "N",
+    default: "0",
+    does: "Which font of a collection file (.ttc or .otc) the text is set in, from 0. A font file of one font has only 0",
+};
+
+/// `instance`: which instance of a variable font the text is set in.
+pub const INSTANCE: Setting = Setting {
+    name: "instance",
+    takes: "NAME",
+    default: "regular",
+    does: "Which instance of a variable font the text is set in: regular, the instance named Regular or else the font's default, \
+           default, the font's default, or the name of an instance the font lists, such as Bold. A font that isn't variable has only its own",
+};
+
+/// `axes`: values of a variable font's axes, in place of an instance.
+pub const AXES: Setting = Setting {
+    name: "axes",
+    takes: "TAG=VALUE,…",
+    default: "",
+    does: "Values of a variable font's axes by their tags, in place of an instance, such as wght=650,wdth=90. An axis left out keeps its \
+           default",
+};
+
+/// The instance of a font file that `instance` and `axes` name ([`INSTANCE`], [`AXES`]): the axes' values when
+/// they are given, which are refused with `SC-E1122` when one doesn't read as a tag and a number.
+pub fn instance_of(instance: &str, axes: Option<&str>) -> Result<Instance, Diagnostic> {
+    if let Some(axes) = axes {
+        let mut values = Vec::new();
+        for pair in axes.split(',').map(str::trim).filter(|pair| !pair.is_empty()) {
+            let read = pair.split_once('=').and_then(|(tag, value)| Some((tag.trim().to_string(), value.trim().parse::<f32>().ok()?)));
+            match read {
+                Some((tag, value)) if tag.len() == 4 && value.is_finite() => values.push((tag, value)),
+                _ => {
+                    let message = format!("The axis value `{pair}` doesn't read as a tag of 4 letters, an equals sign and a number, such as wght=650.");
+                    return Err(Diagnostic::new(Code::FontInstanceNotFound, message));
+                }
+            }
+        }
+        return Ok(Instance::Axes(values));
+    }
+    Ok(match instance.trim().to_lowercase().as_str() {
+        "regular" => Instance::Regular,
+        "default" => Instance::Default,
+        _ => Instance::Named(instance.trim().to_string()),
+    })
+}
 
 /// The thread a font file's text sews in: black, as an SVG file's fill is by default.
 pub const THREAD: Thread = Thread::new(Rgb::new(0, 0, 0));

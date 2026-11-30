@@ -44,7 +44,8 @@ stitchcraft-engine = { workspace = true }
 stitchcraft-formats = { workspace = true }
 stitchcraft-plan = { workspace = true }
 stitchcraft-render = { workspace = true }
-stitchcraft-svg = { workspace = true }
+stitchcraft-svg = { workspace = true, features = ["font-files"] }
+stitchcraft-outlines = { workspace = true }
 stitchcraft-vectorcraft = { workspace = true }
 
 [dev-dependencies]
@@ -52,4 +53,4 @@ stitchcraft-vectorcraft = { workspace = true }
 toml = { workspace = true }
 # The cut-out's tests draw pictures and read the cut-outs back.
 image = { workspace = true }
-stitchcraft-testkit = { workspace = true }
+stitchcraft-testkit = { workspace = true, features = ["fonts"] }
