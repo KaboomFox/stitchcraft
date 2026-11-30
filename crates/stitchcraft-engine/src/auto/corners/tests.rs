@@ -46,20 +46,19 @@ fn req_font_041_a_straight_bar_and_a_part_with_a_hole_are_not_cut() {
 
 #[test]
 fn req_font_041_a_turn_of_45_degrees_is_a_corner_and_one_of_40_is_not() {
-    // An L-like elbow whose arm turns by `angle` from a straight run, 2 mm wide: the inner corner turns by it.
+    // An L-like elbow 2 mm wide whose arm turns by `degrees` from a straight run, its outline drawn from its
+    // inner corner, which turns by as much: a point is looked at there.
     let elbow = |degrees: f64| {
         let (s, c) = math::sin_cos(math::to_radians(degrees));
-        // A straight arm along x, then an arm turned by `degrees`, outer and inner edges.
-        let inner = [(0.0, 2.0), (10.0, 2.0)];
         let outer_end = (10.0 + 10.0 * c, 10.0 * s);
         let inner_end = (10.0 + 10.0 * c - 2.0 * s, 10.0 * s + 2.0 * c);
         let corner = (10.0 - 2.0 * math::tan(math::to_radians(degrees / 2.0)), 2.0);
-        let _ = inner;
-        ring(&[(0.0, 0.0), (10.0, 0.0), outer_end, inner_end, corner, (0.0, 2.0)])
+        ring(&[corner, (0.0, 2.0), (0.0, 0.0), (10.0, 0.0), outer_end, inner_end])
     };
     let mut meter = Budget::DEFAULT.meter();
-    assert!(cut(&elbow(50.0), &mut meter).unwrap().is_some());
-    assert!(cut(&elbow(40.0), &mut meter).unwrap().is_none());
+    for (degrees, cut_there) in [(50.0, true), (45.0, true), (44.9, false), (40.0, false)] {
+        assert_eq!(cut(&elbow(degrees), &mut meter).unwrap().is_some(), cut_there, "{degrees}");
+    }
 }
 
 #[test]
@@ -144,6 +143,9 @@ fn req_font_042_a_refusal_on_a_line_of_no_length_or_width_is_along_a_bend() {
     // On a closed line the turn is measured round its start.
     let square = [p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
     assert_eq!(place(&square, true, Some(p(0.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Corner);
+    // A line that starts with a step of no length measures from its start all the same.
+    let twice = [p(0.0, 0.0), p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    assert_eq!(place(&twice, true, Some(p(0.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Corner);
 }
 
 #[test]
@@ -228,7 +230,10 @@ fn req_font_041_2_corners_across_a_bar_from_each_other_cut_it_once() {
         (0.0, 12.0),
     ]);
     let pieces = cut(&h, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
-    assert_eq!(pieces.len(), 3, "{:?}", pieces.iter().map(|piece| &piece.cuts).collect::<Vec<_>>());
+    // The 2 stems, 36 mm² each, and the bar between them, 6 mm², each to the step along the outline.
+    let mut areas: Vec<f64> = pieces.iter().map(|piece| signed_area(&piece.part.outline).abs()).collect();
+    areas.sort_by(f64::total_cmp);
+    assert!(areas.len() == 3 && (areas[0] - 6.0).abs() < 0.2 && (areas[1] - 36.0).abs() < 0.2, "{areas:?}");
     let total: f64 = pieces.iter().map(|piece| signed_area(&piece.part.outline).abs()).sum();
     assert!((total - signed_area(&h.outline).abs()).abs() < 1e-9);
 }
@@ -366,4 +371,35 @@ fn req_font_040_a_design_of_one_glyph_sews_it_and_no_background() {
     let outcome = crate::plan(&design, stitchcraft_plan::profiles::REFERENCE, &Budget::DEFAULT);
     assert!(outcome.diagnostics.iter().all(|d| d.code != Code::AutoBackground), "{:?}", outcome.diagnostics);
     assert!(outcome.plan.unwrap().blocks.iter().map(|b| b.stitches.len()).sum::<usize>() > 50);
+}
+
+#[test]
+fn req_font_040_a_glyph_that_covers_the_design_is_no_background() {
+    use crate::design::{Design, DesignSettings};
+    use stitchcraft_core::Code;
+    // A square ring, as an O, and a dot drawn in its hole: the ring covers the design, holes aside.
+    let ring = glyph_element("O", &[&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)], &[(2.0, 2.0), (2.0, 8.0), (8.0, 8.0), (8.0, 2.0)]]);
+    let dot = glyph_element("dot", &[&[(4.0, 4.0), (6.0, 4.0), (6.0, 6.0), (4.0, 6.0)]]);
+    let design = Design::new(vec![ring, dot], DesignSettings::default()).unwrap();
+    let outcome = crate::plan(&design, stitchcraft_plan::profiles::REFERENCE, &Budget::DEFAULT);
+    assert!(outcome.diagnostics.iter().all(|d| d.code != Code::AutoBackground), "{:?}", outcome.diagnostics);
+}
+
+#[test]
+fn req_font_041_a_cut_ends_more_than_1_5_widths_along_the_outline() {
+    // A backwards L, its upright on the right, with a hairline from its foot to the left, drawn from the L's
+    // inner corner. The hairline's corners are cut across it. The L's corner has no point across within
+    // reach, and the points 1.5 widths up its upright, on the outline itself, are too near along it.
+    let part = ring(&[(8.0, 2.0), (8.0, 10.0), (10.0, 10.0), (10.0, 0.0), (-50.0, 0.0), (-50.0, 0.2), (0.0, 0.2), (0.0, 2.0)]);
+    let pieces = cut(&part, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    assert_eq!(pieces.len(), 2);
+}
+
+#[test]
+fn req_font_041_the_outline_is_looked_at_in_even_steps_from_its_start() {
+    // A square 1 mm across in steps of 0.25 mm: 4 points along each side, the next side's first at its corner.
+    let square = [p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 1.0)];
+    let samples = sampled(&square, 0.25, &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(samples.len(), 16);
+    assert_eq!((samples[4].at, samples[4].edge), (p(1.0, 0.0), 1));
 }

@@ -27,7 +27,7 @@
 
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Point, math};
 
-use super::rules::MOST_CROWDING;
+use super::rules::{MOST_CROWDING, thousandths};
 use crate::generators::mm;
 use crate::normalize::region::Polygon;
 
@@ -180,8 +180,8 @@ pub(super) fn place(line: &[Point], closed: bool, at: Option<Point>, width: f64,
         let next = along.partition_point(|l| *l < length).clamp(1, points.len().saturating_sub(1));
         let (from, to) = (points.get(next - 1)?, points.get(next)?);
         let (start, end) = (along.get(next - 1)?, along.get(next)?);
-        let share = if end > start { (length - start) / (end - start) } else { 0.0 };
-        Some(from.lerp(*to, share.clamp(0.0, 1.0)))
+        // A step of no length gives no share, which `lerp` takes as its start.
+        Some(from.lerp(*to, (length - start) / (end - start)))
     };
     let turned =
         point(here - width).zip(point(here)).zip(point(here + width)).map_or(0.0, |((before, middle), after)| turn(before, middle, after).abs());
@@ -223,7 +223,8 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     for i in 0..n {
         meter.charge(u64::try_from(window).unwrap_or(u64::MAX))?;
         let Some(&here) = turns.get(i) else { continue };
-        if here < CORNER_TURN || !sharpest(&turns, i, window) {
+        // To a thousandth of a degree, as the rules compare: 45° drawn is 45° measured.
+        if thousandths(here) < thousandths(CORNER_TURN) || !sharpest(&turns, i, window) {
             continue;
         }
         charge(meter)?;
@@ -372,7 +373,7 @@ fn turn(a: Point, b: Point, c: Point) -> f64 {
 }
 
 /// Whether the cut from the `i`th to the `j`th of `points`, a closed ring, lies inside it: its middle is
-/// inside, and it crosses no edge but those at its ends.
+/// inside, and it crosses no edge. The edges at its ends only touch it, which is no crossing.
 fn inside(points: &[Point], i: usize, j: usize) -> bool {
     let (Some(&a), Some(&b)) = (points.get(i), points.get(j)) else { return false };
     let n = points.len();
@@ -381,7 +382,7 @@ fn inside(points: &[Point], i: usize, j: usize) -> bool {
     }
     (0..n).all(|e| {
         let f = (e + 1) % n;
-        [e, f].iter().any(|k| *k == i || *k == j) || points.get(e).zip(points.get(f)).is_none_or(|(p, q)| !crosses(a, b, *p, *q))
+        points.get(e).zip(points.get(f)).is_none_or(|(p, q)| !crosses(a, b, *p, *q))
     })
 }
 

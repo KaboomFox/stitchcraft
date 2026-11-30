@@ -1314,3 +1314,21 @@ file = "crates/stitchcraft-engine/src/auto/cap.rs"
 mutant = "replace > with >= in capped"
 line = "let (last, hottest) = if thickness.most(Measure::Fills).value > rules.limit {"
 why = "with the thickest spot at the warning's limit the candidates are found, but the kinds above the limit and the last resort first ask whether a spot is above it, and stop: only the work charged grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners.rs"
+mutant = "replace < with <= in place"
+line = "let next = along.partition_point(|l| *l < length).clamp(1, points.len().saturating_sub(1));"
+why = "a length that falls on a point of the line finds that point either way: at the end of the step before it, or at the start of the step after it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners.rs"
+mutant = "replace < with <= in sharpest"
+line = "let beats = |j: usize| turns.get(j).is_some_and(|&there| there > here || (there == here && j < i));"
+why = "j is a point 1 to half the ring's points away from i, so it is never i"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners.rs"
+mutant = "replace * with / in cut"
+line = "points.get(before).zip(points.get(i)).zip(points.get(after)).map_or(0.0, |((a, b), c)| -turn(*a, *b, *c) * inward)"
+why = "inward is the sign of an area that isn't 0, 1 or -1, and dividing by either is multiplying by it"
