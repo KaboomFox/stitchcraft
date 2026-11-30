@@ -882,6 +882,131 @@ small letters, digits and punctuation, and outlines its glyphs. On 2026-11-30 it
 both pins, 97 faces at 268 instances, and placed 15,804 glyphs with nothing said and nothing refused, in 5 s
 natively.
 
+## Glyphs digitized
+
+M15.3 sews text set in a font file: `stitch lettering TEXT --font Font.ttf --height MM`. Each glyph is an
+automatic element that M13's rules digitize at the height it sews, with 2 changes for letters. Every
+contour sews, and a part the column rule refuses for its turns is cut at its corners into columns. This
+section is the plan of the step (`REQ-FONT-038` to `REQ-FONT-042`, planned), with the corpus measured as
+M13's rules alone digitize it.
+
+**The crates.** The layout of a line, its spacing, alignment and trims are lettering's, in
+`stitchcraft_svg::lettering`, as the [architecture](architecture.md#where-does-my-code-go) puts them. A new
+module there, `lettering::glyphs`, sets text in a font file. It shapes each line with
+`stitchcraft-outlines`, places the glyphs with M14.2's functions, which take a glyph's advance and box
+whatever font it comes from, and makes one automatic element for each glyph with an outline. The module
+and its dependency on `stitchcraft-outlines` are behind the crate feature `font-files`, which `stitch`
+turns on. The plug-ins don't, so they link no font crate and keep their size, which the wasm sizes of
+[Glyph outlines](#glyph-outlines) show before and after. The command reads the file, since a library
+built for wasm can't open a file. The rules for glyphs are digitizing's, in `stitchcraft_engine::auto`. A
+glyph element is marked `Lettered::Glyph`, beside `Set` and `Digitized`, and the rules read the mark.
+
+**The command.** `--font PATH` takes a font file where it took an embroidery font's folder, and the folder
+still works as it did. A name that is neither is a font of the craft-fonts checkout `CRAFT_FONTS_DIR`
+names, found by family and style in its manifests and checked against their SHA-256, as
+[ADR-0021](adr/0021-fonts-read-by-skrifa-and-harfrust.md#4-craft-fonts-for-users) says. The options of a
+font file are declared in `lettering::SETTINGS` beside the others, and the help is written from them.
+
+| Option | Takes | Default |
+|---|---|---|
+| `--height` | the capitals' height in millimetres, as the font's `OS/2` table states it | none: a font file needs it |
+| `--face` | which font of a collection, from 0 | 0 |
+| `--instance` | `regular`, `default`, or a named instance such as `Bold` | `regular` |
+| `--axes` | values of axes by their tags, such as `wght=650,wdth=90` | none |
+
+A font whose `OS/2` table states no capitals' height is refused with `SC-E1126`. All 97 files of both
+pins state one. `--letter-spacing`, `--word-spacing`, `--line-height`, `--align` and `--trim` mean what
+they mean for an embroidery font, and a line's step is the font's line spacing times `--line-height`.
+`--scale`, `--color-sort`, `--back-and-forth`, `--widen-percent` and `--path` belong to embroidery
+fonts, and a usage error names them.
+
+**Glyphs as automatic elements.** A glyph's contours make one fill under the nonzero rule, with the
+curves the font draws, which the engine flattens at the size they sew. A variable font's overlapping
+contours fill as one area. Holes stay, as the counter of an O does. The rules digitize it with their
+settings at their defaults, and M13's rules and defaults don't change for letters in this step. Two rules
+of M13 don't apply to a glyph:
+
+- **Specks.** A part under 1 mm² is a speck, merged into a neighbour or left out. An i-dot is 0.79 mm² at
+  capitals 6 mm tall. A glyph's part is never a speck, and a part that sews nothing is named by `SC-W0401`.
+- **The background.** The lowest shape that covers the whole design is left out. A design of one
+  glyph is such a shape.
+
+The glyphs sew in reading order, each line from its first glyph, and not in an order of their own
+(`SC-I0907`).
+
+**Refused columns today.** A part no wider than the widest satin column sews as satin
+columns along its centre lines unless a rule of the table fills it ([which stitch a shape
+gets](image-to-embroidery.md#which-stitch-a-shape-gets)). The rule `refused` fills it for what its column
+would sew, with `SC-I0902` (`REQ-AUTO-035`). One column along a part without a hole is refused when it
+would sew more than 2 mm of one rail to 1 mm of the other, as round a tight bend or into a corner
+(`MOST_CROWDING`). A column is also refused for a stitch longer than the widest satin column between its
+rails, as across a corner, and a part whose rails can't be drawn round a turn too tight for its width is
+filled too. A column ends at a point where its end lies more than 20° from square to it
+(`REQ-AUTO-016`), so a stroke cut on the slant crowds at its end as well.
+
+**Cut at corners.** A part of a glyph that the column rule refuses, without a hole, is cut at its corners:
+
+- A **corner** is a point of the part's outline where the outline turns inward by 45° or more, measured
+  between its directions over the part's width before and after the point. The width is the part's area
+  over half its perimeter, a stroke's width where the stroke is even. Of 2 corners closer than that width,
+  the sharper counts.
+- The **cut** runs straight from the corner to the nearest point of the outline that lies more than 1.5
+  widths from it along the outline, inside the part, when it is no longer than 1.5 widths. A corner without
+  such a point isn't cut.
+- Each **piece** ends along its cuts, as a part cut from a broad part does (`REQ-AUTO-019`). It is a column
+  when the column rule takes it: no crowding and no stitch longer than the widest satin column. The rules
+  that fill a part for its shape, compact, uneven and arms, don't judge a piece, which is a stretch of a
+  stroke.
+- A piece that still crowds sews as a satin column all the same, and the cap at the end of planning takes
+  thread where it sews thick ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)). A
+  piece whose column can't be drawn, or would sew a stitch longer than the widest satin column, runs along
+  its centre line as a triple run. Neither is filled. `SC-W1128` names the glyph, what the piece sews as and
+  why, and `SC-I1127` names each part cut, with its pieces.
+
+The numbers come from the corpus, measured on 2026-11-30 by a probe outside the repository with 2
+measures of the turn and 7 bounds from 30° to 120°. Over the width before and after, a bound of 45°
+turned 32 % of the 1,693 refused parts into columns. 30° turned 35 %, cutting gentle bends too, and 60°
+turned 25 %. The measure over half the width turned at most 31 %. 11 % of refused parts have a hole and
+aren't cut. The pieces left after the cuts are refused at the stroke's own end on the slant in 68 % of
+cases, along the stroke in 15 % and for rails that can't be drawn in 15 %. A refused part is a stroke's end
+cut on the slant more often than a corner: the C, c, S, s, J and j of geometric fonts, commas and brackets.
+That is [ends and serifs](#glyph-rules) (M15.6), whose ends lie along the guide lines only.
+
+The probe also sewed the refused parts as satin columns, whole and cut by the rule. Cut, their thickest
+spot was 2.91 fills at the median and 3.99 at most: the cap pass keeps them under the limit of 4, and it
+ran on 266 of 1,797. 111 of them kept a piece that a column can't sew, which the triple run takes.
+
+**Not in this step**, each its own row: dots and marks as one column (M15.5), flat ends and serifs (M15.6),
+thin strokes, counters and one stitch type per word (M15.7), routing inside a glyph (M15.8), joined scripts
+and overlapping contours (M15.9), the range of heights (M15.10), ported font folders (M15.11), VectorCraft
+(M15.12) and text objects (M15.13).
+
+### The corpus under M13 alone
+
+The probe set capitals, small letters, digits and punctuation in each of the 97 files of both pins, at
+their Regular, at capitals 6, 12 and 25 mm tall: small lettering, inside the heights of Ink/Stitch's
+small fonts, 4.2 to 9.4 mm; middle, inside the hand-made Кирилиця's 7.5 to 27.5 mm; and large, past 20
+mm, the median of the least heights of Ink/Stitch's fonts. At 6 mm a regular stem is under 1 mm and
+runs, at 12 mm it is a satin column, and at 25 mm a bold stem nears the widest satin column. Each glyph
+was planned alone for the reference machine, with specks and the background off as above. The pins are
+craft-fonts `16bbfc3d` and Google Fonts `50268007`.
+
+| Capitals | Glyphs | With a part filled | Parts refused | Satin columns | Columns under 1 mm | Jumps inside glyphs | Thickest spot, median and most | `SC-W0401` | `SC-E0009` | Time |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 6 mm | 7,258 | 1,593 (22 %) | 349 | 2,017 | 8 | 2,844 in 2,033 glyphs | 1.58, 3.99 | 3,908 | 597 | 26 s |
+| 12 mm | 7,258 | 3,058 (42 %) | 756 | 9,086 | 6 | 9,583 in 4,199 glyphs | 2.83, 4.00 | 8,617 | 3,139 | 61 s |
+| 25 mm | 7,203 | 3,416 (47 %) | 904 | 10,382 | 0 | 14,378 in 4,278 glyphs | 2.94, 4.00 | 10,489 | 7,942 | 90 s |
+
+At 25 mm, Sancreek's capitals from U on are missing: the probe's measure of their parts didn't end, though
+planning U alone took 51 ms. The time is the planning's, natively at opt-level 2. 12 glyphs reach the
+limit of 4 fills. A part under 1 mm wide runs, so few columns are shorter than 1 mm: a serif sews in its
+glyph's fill or as a run. Most filled glyphs are filled whole as uneven, with thick and thin strokes, and
+their narrow tails leave the fill as compact pieces and runs, 23,000 pieces at 12 mm. `SC-W0401` names a
+piece that sews nothing, most of them such tails and, at 6 mm, the dots. `SC-E0009` says that a narrow
+tail's centre line wasn't found, which the code calls a bug. Of the refused parts, 37 % crowd or sew a long
+stitch at a stroke's end, 39 % crowd along a stroke that turns less than 60° over its width there, 3 % at
+a sharper turn, and 21 % have rails that can't be drawn.
+
 ## Licences of ported fonts
 
 A font ported into an embroidery font is a modified version of the font. A design sewn in it is a document
