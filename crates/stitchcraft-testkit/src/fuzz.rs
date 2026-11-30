@@ -24,6 +24,10 @@
 //!   REQ-VC-009 for the VectorCraft reader's `stitch:origin` names).
 //! - **So does the VectorCraft reader**, with `SC-E0806` for a file that is not a VectorCraft document. The
 //!   same bytes compressed read the same.
+//! - **So do the glyph outlines** (`REQ-FONT-032`, with the feature `fonts`): a font is opened at its
+//!   Regular, at a named instance and at axis values, and a line is set in it. A refusal is `SC-E1121` or
+//!   `SC-E1122`, a spent budget is fine, and what a line says is `SC-W1107`, `SC-W1123` or `SC-W1124`.
+//!   Every contour has a segment and every point is a finite number.
 
 use std::io::Write;
 
@@ -125,6 +129,62 @@ pub fn read_vectorcraft(data: &[u8]) {
             (packed, plain) => assert_eq!(packed, plain, "compressed, the file reads otherwise"),
         }
     }
+}
+
+/// The line [`read_font`] sets: the built fonts' letters, a ligature, marks, a composite, digits the fonts
+/// lack, and a word.
+#[cfg(feature = "fonts")]
+pub const FONT_LINE: &str = "LEVEL VALLEY, \u{c1}O\u{301} 0123 Fox";
+
+/// The glyph outlines on `data`: each of its first 4 faces at 3 instances, and [`FONT_LINE`] set in each.
+#[cfg(feature = "fonts")]
+pub fn read_font(data: &[u8]) {
+    use stitchcraft_outlines::{Failed, Font, Instance, Segment, faces};
+    let budget = Budget { max_stitches: 1, max_work: 2_000_000 };
+    let instances = [Instance::Regular, Instance::Named("Bold".to_string()), Instance::Axes(vec![("wght".to_string(), 700.0)])];
+    for face in 0..faces(data).clamp(1, 4) {
+        for instance in &instances {
+            let mut meter = budget.meter();
+            let font = match Font::open(data.to_vec(), face, instance, &mut meter) {
+                Ok(font) => font,
+                Err(Failed::Refused(d)) => {
+                    assert!(matches!(d.code, Code::FontNotRead | Code::FontInstanceNotFound), "{d}");
+                    continue;
+                }
+                Err(Failed::Exhausted(_)) => continue,
+            };
+            assert!(font.cap_height().is_none_or(f64::is_finite) && font.x_height().is_none_or(f64::is_finite));
+            match font.line(FONT_LINE, &mut meter) {
+                Ok(line) => {
+                    for said in &line.said {
+                        assert!(matches!(said.code, Code::CharacterNotInFont | Code::GlyphNotDrawn | Code::TextDirectionsMixed), "{said}");
+                    }
+                    for contour in line.glyphs.iter().filter_map(|g| g.outline.as_ref()).flat_map(|o| &o.contours) {
+                        assert!(!contour.segments.is_empty());
+                        let points = contour.segments.iter().flat_map(|s| match *s {
+                            Segment::Line(a) => vec![a],
+                            Segment::Quad(a, b) => vec![a, b],
+                            Segment::Cubic(a, b, c) => vec![a, b, c],
+                        });
+                        for p in points.chain(std::iter::once(contour.start)) {
+                            assert!(p.x.is_finite() && p.y.is_finite(), "{p:?}");
+                        }
+                    }
+                }
+                Err(Failed::Refused(d)) => assert_eq!(d.code, Code::FontNotRead, "{d}"),
+                Err(Failed::Exhausted(_)) => {}
+            }
+        }
+    }
+}
+
+/// The seeds of the font fuzz target: the fonts built in code, sound and damaged, by name.
+#[cfg(feature = "fonts")]
+pub fn font_seeds() -> Vec<(String, Vec<u8>)> {
+    use crate::fonts;
+    let sound = [("word", fonts::word()), ("variable", fonts::variable()), ("cff", fonts::cff()), ("collection", fonts::collection())];
+    let sound = sound.into_iter().map(|(name, bytes)| (name.to_string(), bytes));
+    sound.chain(fonts::hostile().into_iter().map(|(name, bytes)| (name.replace([' ', ','], "-"), bytes))).collect()
 }
 
 /// Whether a reader may say `said` of a file it reads: a warning or a note, or `SC-E0819`, the one error a
@@ -270,6 +330,20 @@ mod tests {
                 read_vectorcraft(&bytes[..len]);
             }
             read_vectorcraft(&bytes);
+        }
+    }
+
+    /// Writes the font fuzz target's seeds into the folder `STITCHCRAFT_FONT_SEEDS` names, for the nightly
+    /// fuzz job: no font file is committed, so its seeds are made here.
+    #[cfg(feature = "fonts")]
+    #[test]
+    #[ignore = "the nightly fuzz job runs it to seed the read_font target"]
+    #[allow(clippy::disallowed_methods)]
+    fn write_font_seeds() {
+        let dir = std::path::PathBuf::from(std::env::var("STITCHCRAFT_FONT_SEEDS").unwrap());
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, bytes) in font_seeds() {
+            std::fs::write(dir.join(name), bytes).unwrap();
         }
     }
 

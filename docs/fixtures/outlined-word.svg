@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="147.657mm" height="24mm" viewBox="0 0 147.657 24">
+  <!-- Written by crates/stitchcraft-outlines/tests/picture.rs: the line "LEVEL V\u{301}ALLEY ÁO" set by stitchcraft-outlines in the word font built in code (stitchcraft_testkit::fonts), each glyph's outline in font units. -->
+  <rect x="0" y="0" width="147.657" height="24" fill="#ffffff"/>
+  <rect x="3" y="17.925" width="141.657" height="0.15" fill="#8a8a8a"/>
+  <rect x="3" y="5.925" width="141.657" height="0.15" fill="#c4c4c4"/>
+  <path transform="translate(5 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L0 700 L100 700 L100 100 L500 100 L500 0 Z M520 0 L520 700 L1020 700 L1020 600 L620 600 L620 400 L960 400 L960 300 L620 300 L620 100 L1030 100 L1030 0 Z"/>
+  <path transform="translate(23.171 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 700 L100 700 L320 110 L540 700 L640 700 L370 0 L270 0 Z"/>
+  <path transform="translate(34.143 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L0 700 L500 700 L500 600 L100 600 L100 400 L440 400 L440 300 L100 300 L100 100 L510 100 L510 0 Z"/>
+  <path transform="translate(43.4 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L0 700 L100 700 L100 100 L500 100 L500 0 Z"/>
+  <path transform="translate(56.771 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 700 L100 700 L320 110 L540 700 L640 700 L370 0 L270 0 Z"/>
+  <path transform="translate(61.229 18) scale(0.017143 -0.017143)" fill="#c0392b" d="M0 750 L60 860 L160 860 L100 750 Z"/>
+  <path transform="translate(66.2 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L270 700 L370 700 L640 0 L540 0 L471 180 L169 180 L100 0 Z M208 280 L432 280 L320 570 Z"/>
+  <path transform="translate(77.171 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L0 700 L100 700 L100 100 L500 100 L500 0 Z"/>
+  <path transform="translate(86.086 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L0 700 L100 700 L100 100 L500 100 L500 0 Z M520 0 L520 700 L1020 700 L1020 600 L620 600 L620 400 L960 400 L960 300 L620 300 L620 100 L1030 100 L1030 0 Z"/>
+  <path transform="translate(104.257 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M270 0 L270 300 L0 700 L115 700 L320 390 L525 700 L640 700 L370 300 L370 0 Z"/>
+  <path transform="translate(119.686 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M0 0 L270 700 L370 700 L640 0 L540 0 L471 180 L169 180 L100 0 Z M208 280 L432 280 L320 570 Z M260 750 L320 860 L420 860 L360 750 Z"/>
+  <path transform="translate(130.657 18) scale(0.017143 -0.017143)" fill="#2f5f9e" d="M350 0 Q0 0 0 350 Q0 700 350 700 Q700 700 700 350 Q700 0 350 0 Z M350 100 Q600 100 600 350 Q600 600 350 600 Q100 600 100 350 Q100 100 350 100 Z"/>
+</svg>

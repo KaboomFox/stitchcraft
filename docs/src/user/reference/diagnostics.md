@@ -163,6 +163,11 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1118`](#sc-i1118) | Info | Font chosen by the letters' weight |
 | [`SC-I1119`](#sc-i1119) | Info | Thread taken from thick spots |
 | [`SC-E1120`](#sc-e1120) | Error | Font file not the one pinned |
+| [`SC-E1121`](#sc-e1121) | Error | Font file not read |
+| [`SC-E1122`](#sc-e1122) | Error | Font instance not found |
+| [`SC-W1123`](#sc-w1123) | Warning | Glyph not drawn |
+| [`SC-W1124`](#sc-w1124) | Warning | Text in 2 directions |
+| [`SC-E1125`](#sc-e1125) | Error | Line of text too long |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2105,6 +2110,9 @@ The message names each such character with its Unicode number, and what sews for
 that has the characters, or write the text without them. The 4 forms of an Arabic letter aren't
 chosen yet, so Arabic text sews as default glyphs.
 
+Text set in a TrueType or OpenType font leaves each such character out, and its place keeps the
+width of the font's glyph for a missing character, so the letters after it stand where they would.
+
 ## SC-E1108
 
 **Error** — Text could not be set
@@ -2281,6 +2289,60 @@ The message names the file, its address, the SHA-256 it has and the one the pin 
 fetch again: a file cut short in transit fetches whole. If the sum still differs, the source changed
 at the pinned commit, which it can't, or the pin is wrong: correct the pin with the source's own
 sum, as its comment says.
+
+## SC-E1121
+
+**Error** — Font file not read
+
+StitchCraft reads TrueType and OpenType font files, and collections of them, to set text in a
+font's own outlines. This file isn't one it can read, so nothing was set in it.
+
+The message says why: the file isn't a font or a collection, it is larger than the 64 MiB a font
+may be, the collection holds fewer fonts than the face asked for, its table directory can't be
+read, its units per em lie outside 16 to 16,384, or the font's tables are too damaged to shape the
+line. Choose another font, or a file of the font from its source.
+
+## SC-E1122
+
+**Error** — Font instance not found
+
+A variable font is set at one of its named instances, such as Bold, or at values of its axes, such
+as `wght` 650. The font has no instance of the name asked for, no axis of the tag asked for, or the
+value lies outside the axis's range. Nothing was set in it.
+
+The message names what the font has: its named instances, or its axes with their ranges. Choose one
+of them.
+
+## SC-W1123
+
+**Warning** — Glyph not drawn
+
+A glyph of the text can't be drawn: its outline is damaged, it is made of components that never
+end, or it has more than the 10,000 outline commands a glyph may have. It is left out, and the
+letters after it keep their places.
+
+The message names the glyph, the characters it sets and why. A font that a viewer shows whole may
+still hold such a glyph: take the font from its source again, or choose another.
+
+## SC-W1124
+
+**Warning** — Text in 2 directions
+
+The line mixes letters written right to left, such as Hebrew or Arabic, with letters written left
+to right. It was shaped in one direction, the one its first letters take, so the words of the
+other direction stand in the wrong order.
+
+The message names the direction it was shaped in and the first letter of the other. Set each
+direction's words as a line of its own.
+
+## SC-E1125
+
+**Error** — Line of text too long
+
+A line of text is set in a font from at most 1,000 characters. This line is longer, and nothing was
+set.
+
+The message gives the line's length. Break the text into several lines.
 
 ## SC-E1201
 

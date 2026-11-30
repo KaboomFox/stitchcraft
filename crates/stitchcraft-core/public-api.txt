@@ -100,10 +100,13 @@ pub stitchcraft_core::diag::Code::FillUnderlayTooThin
 pub stitchcraft_core::diag::Code::FontChosenByWeight
 pub stitchcraft_core::diag::Code::FontFileNotPinned
 pub stitchcraft_core::diag::Code::FontFileSkipped
+pub stitchcraft_core::diag::Code::FontInstanceNotFound
+pub stitchcraft_core::diag::Code::FontNotRead
 pub stitchcraft_core::diag::Code::FontReadAsInkStitch
 pub stitchcraft_core::diag::Code::FontSettingDefault
 pub stitchcraft_core::diag::Code::FontUnreadable
 pub stitchcraft_core::diag::Code::GlyphLeftOut
+pub stitchcraft_core::diag::Code::GlyphNotDrawn
 pub stitchcraft_core::diag::Code::HandStitchKeptLong
 pub stitchcraft_core::diag::Code::HandStitchTooShort
 pub stitchcraft_core::diag::Code::InternalCheckFailed
@@ -113,6 +116,7 @@ pub stitchcraft_core::diag::Code::LetteringScaleOutOfRange
 pub stitchcraft_core::diag::Code::LetteringSettingNotApplied
 pub stitchcraft_core::diag::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::diag::Code::LetteringUnset
+pub stitchcraft_core::diag::Code::LineTooLong
 pub stitchcraft_core::diag::Code::LockStitchLengthened
 pub stitchcraft_core::diag::Code::NothingToStitch
 pub stitchcraft_core::diag::Code::OriginOrStopPositionTwice
@@ -158,6 +162,7 @@ pub stitchcraft_core::diag::Code::SvgGeometryUnusable
 pub stitchcraft_core::diag::Code::SvgInkStitchUpdated
 pub stitchcraft_core::diag::Code::SvgObjectIgnored
 pub stitchcraft_core::diag::Code::SvgUnreadable
+pub stitchcraft_core::diag::Code::TextDirectionsMixed
 pub stitchcraft_core::diag::Code::TextInPictureLettered
 pub stitchcraft_core::diag::Code::TextLongerThanPath
 pub stitchcraft_core::diag::Code::TextMarkerNotUsed
@@ -407,10 +412,13 @@ pub stitchcraft_core::Code::FillUnderlayTooThin
 pub stitchcraft_core::Code::FontChosenByWeight
 pub stitchcraft_core::Code::FontFileNotPinned
 pub stitchcraft_core::Code::FontFileSkipped
+pub stitchcraft_core::Code::FontInstanceNotFound
+pub stitchcraft_core::Code::FontNotRead
 pub stitchcraft_core::Code::FontReadAsInkStitch
 pub stitchcraft_core::Code::FontSettingDefault
 pub stitchcraft_core::Code::FontUnreadable
 pub stitchcraft_core::Code::GlyphLeftOut
+pub stitchcraft_core::Code::GlyphNotDrawn
 pub stitchcraft_core::Code::HandStitchKeptLong
 pub stitchcraft_core::Code::HandStitchTooShort
 pub stitchcraft_core::Code::InternalCheckFailed
@@ -420,6 +428,7 @@ pub stitchcraft_core::Code::LetteringScaleOutOfRange
 pub stitchcraft_core::Code::LetteringSettingNotApplied
 pub stitchcraft_core::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::Code::LetteringUnset
+pub stitchcraft_core::Code::LineTooLong
 pub stitchcraft_core::Code::LockStitchLengthened
 pub stitchcraft_core::Code::NothingToStitch
 pub stitchcraft_core::Code::OriginOrStopPositionTwice
@@ -465,6 +474,7 @@ pub stitchcraft_core::Code::SvgGeometryUnusable
 pub stitchcraft_core::Code::SvgInkStitchUpdated
 pub stitchcraft_core::Code::SvgObjectIgnored
 pub stitchcraft_core::Code::SvgUnreadable
+pub stitchcraft_core::Code::TextDirectionsMixed
 pub stitchcraft_core::Code::TextInPictureLettered
 pub stitchcraft_core::Code::TextLongerThanPath
 pub stitchcraft_core::Code::TextMarkerNotUsed

@@ -29,7 +29,7 @@ L3  stitchcraft-svg          stitchcraft-vectorcraft        (adapters)
       │                         │
 L2  stitchcraft-engine ◀───────┘     stitchcraft-formats   stitchcraft-render
       │                                  │                     │
-L1  stitchcraft-plan ◀──────────────────┴─────────────────────┘
+L1  stitchcraft-plan ◀──────────────────┴─────────────────────┘     stitchcraft-outlines (font files)
       │
 L0  stitchcraft-core ◀── stitchcraft-params
 
@@ -44,6 +44,7 @@ tools: stitchcraft-xtask (`xtask/`, run as `cargo xtask`)
 | `stitchcraft-core` | L0 | `Mm`, `Point`, `Vec2`, tolerances, deterministic math (`libm` wrappers), `SplitMix64` RNG, `Budget`, `Diagnostic`/`Code`/`Severity` | depend on any workspace crate |
 | `stitchcraft-params` | L0 | `params!`, `ParamSpec`, `ParamSet`, value parsing and validation, the registry audit (the list of declarations is `stitchcraft_engine::registry`) | know any stitch algorithm |
 | `stitchcraft-plan` | L1 | `Stitch`, `StitchKind`, `ColorBlock`, `StitchPlan`, `Thread`, palettes, `MachineProfile`, plan invariants | generate stitches; read/write files |
+| `stitchcraft-outlines` | L1 | font files read, a line of text shaped and each glyph's outline in font units ([fonts](fonts.md#glyph-outlines)). skrifa and harfrust are allowed here alone | read files from disk; know how a glyph sews |
 | `stitchcraft-engine` | L2 | `Design`/`Element`/`Shape`, automatic digitizing, normalization, generators, plan assembly, finalizing for the machine, the check of the plan that is returned, and from M10.4 routing | depend on formats, render or any adapter |
 | `stitchcraft-formats` | L2 | readers/writers (PES/PEC, DST, …), quantization, format limits | depend on engine (it encodes *plans*) |
 | `stitchcraft-render` | L2 | CPU preview images of plans (thread look, simple look, overlays) | depend on engine |
@@ -197,6 +198,7 @@ VectorCraft reports the plug-in as failed.
 | A machine profile | `crates/stitchcraft-plan/src/profiles/` (data) | machine-testing record |
 | A diagnostic | the diagnostics registry in `stitchcraft-core` | explanation text + a case that triggers it |
 | SVG/Ink/Stitch parsing | `stitchcraft-svg` | compatibility contract row |
+| A font file read, text shaped in it, a glyph's outline | `stitchcraft-outlines` | the [fonts](fonts.md#glyph-outlines) page, and the fuzz body `stitchcraft_testkit::fuzz::read_font` |
 | An embroidery font in Ink/Stitch's format, its settings and glyphs | `stitchcraft_svg::font` | the [fonts](fonts.md#the-reader) page, and its key in the reader's table, which the font settings page is written from |
 | Setting text in a font, along a path or not, with the order and route its letters sew in | `stitchcraft_svg::lettering`, and `stitch lettering` in `apps/stitchcraft-cli/src/commands/lettering.rs` | the [lettering](fonts.md#lettering) section, and a setting's entry in `lettering::SETTINGS`, which the command's help is written from |
 | Lettering of a text object under automatic digitizing | `stitchcraft_svg::lettering::objects`, called by the VectorCraft reader and by `apps/stitchcraft-cli/src/text.rs` for an SVG file's `<text>`, which `src/document/typed.rs` reads | the [text objects in automatic digitizing](fonts.md#text-objects-in-automatic-digitizing) section |

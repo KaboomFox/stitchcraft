@@ -27,5 +27,7 @@ ba = "ba"
 # Font names in Ink/Stitch's library: AGS Garamond, Apex simple AGS (the fonts corpus, M8.6).
 AGS = "AGS"
 ags = "ags"
+# OpenType's glyph location table, `loca` (M15.2).
+loca = "loca"
 # OpenType's width axis, in the names of variable font files such as Roboto[wdth,wght].ttf (M15.1).
 wdth = "wdth"

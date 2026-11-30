@@ -273,8 +273,8 @@ fn in_ci(value: Option<&str>) -> bool {
     value.is_some_and(|v| !v.is_empty() && v != "false")
 }
 
-/// `cargo xtask corpus --font-files`: fetches both pins' files where they aren't in place, and says what
-/// the cache holds.
+/// `cargo xtask corpus --font-files`: fetches both pins' files where they aren't in place, says what the
+/// cache holds, and reads each font file in it with the glyph outlines.
 pub fn run() -> Result<(), String> {
     let root = util::root();
     let cache = super::cache()?;
@@ -315,7 +315,11 @@ pub fn run() -> Result<(), String> {
         }
         (Fetched::Offline(said), _) => println!("{}", skipped(&said, ci)?),
     }
-    Ok(())
+    // Each file in place is read with the glyph outlines (REQ-FONT-037).
+    let (paths, _) = super::read::corpus_files(&cache)?;
+    let tally = super::read::read(&cache, &paths)?;
+    println!("font files read: {}", tally.summary());
+    if tally.failures.is_empty() { Ok(()) } else { Err(format!("font files that don't read:\n{}", tally.failures.join("\n"))) }
 }
 
 #[cfg(test)]

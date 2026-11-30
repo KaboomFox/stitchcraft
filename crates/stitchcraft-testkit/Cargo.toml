@@ -23,3 +23,9 @@ stitchcraft-svg = { workspace = true }
 stitchcraft-vectorcraft = { workspace = true }
 flate2 = { workspace = true }
 proptest = { workspace = true }
+# The font fuzz body (`fuzz::read_font`) drives the glyph outlines, which only the fuzz target and the
+# outlines' own cases need, so that no other crate's tests build the font crates.
+stitchcraft-outlines = { workspace = true, optional = true }
+
+[features]
+fonts = ["dep:stitchcraft-outlines"]

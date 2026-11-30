@@ -19,6 +19,14 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.2: glyph outlines, the crate `stitchcraft-outlines` ([fonts](docs/src/design/fonts.md#glyph-outlines)).
+  It opens a TrueType or OpenType font or a font of a collection, at its Regular, its default, a named
+  instance or axis values, shapes a line in it with harfrust and gives each glyph's outline in font units
+  (`REQ-FONT-027` to `REQ-FONT-037`). A font that can't be used is refused with `SC-E1121` or `SC-E1122`,
+  a glyph that can't be drawn is named by `SC-W1123`, a missing character by `SC-W1107`, a line in 2
+  directions by `SC-W1124`, and a line over 1,000 characters is refused with `SC-E1125`. The fuzz target
+  `read_font` runs every night. `cargo xtask corpus --font-files` reads each font of the corpus. Nothing
+  sews otherwise: `stitch lettering --font` comes with M15.3.
 - M15.1: the crates that read font files, and the fonts M15 is measured on
   ([ADR-0021](docs/src/design/adr/0021-fonts-read-by-skrifa-and-harfrust.md)). skrifa 0.50 reads and outlines
   a font, and harfrust 0.16 shapes its text, through one read-fonts. The other pair, ttf-parser and

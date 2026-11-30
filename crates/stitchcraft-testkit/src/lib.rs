@@ -22,6 +22,8 @@
 //! - [`strategies`]: random plans for property tests, with fixed seeds on every PR.
 //! - [`strokes`]: the strokes of the traced word's M and A, and how far a letter's satin stitches lie from
 //!   square to them.
+//! - [`fonts`]: font files built in code, byte by byte, for the glyph outlines' cases and fuzz seeds: no font
+//!   file is committed.
 //! - [`fuzz`]: what must hold for any bytes given to a reader — the bodies of the fuzz targets in `fuzz/`,
 //!   run on every PR here and with coverage-guided inputs every night.
 //! - [`temp`]: folders of a test's own for the files it writes, removed when the test is done.
@@ -37,6 +39,7 @@ pub mod degenerate;
 pub mod designs;
 pub mod equivalence;
 pub mod fabric;
+pub mod fonts;
 pub mod fuzz;
 pub mod inkstitch;
 pub mod metrics;
