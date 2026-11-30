@@ -1,6 +1,6 @@
 # Fonts
 
-<!-- implements: crates/stitchcraft-svg/src/font/**, crates/stitchcraft-svg/src/lettering/**, apps/stitchcraft-cli/src/commands/lettering.rs, apps/stitchcraft-cli/src/commands/lettering/** -->
+<!-- implements: crates/stitchcraft-outlines/src/**, crates/stitchcraft-svg/src/font/**, crates/stitchcraft-svg/src/lettering/**, apps/stitchcraft-cli/src/commands/lettering.rs, apps/stitchcraft-cli/src/commands/lettering/** -->
 
 Lettering sews text in a font. M14 sets text in embroidery fonts, digitized glyph by glyph in Ink/Stitch's
 font format. M15 ports an ordinary TrueType or OpenType font automatically. It reads each glyph's outline at
@@ -782,6 +782,105 @@ at capitals 56 mm tall in Source Sans 3 Regular and 31 mm tall in its Bold.
 **Dots.** At capitals 6 mm tall, Source Sans 3 Regular's i-dot covers 0.79 mm², its full stop 0.99 mm² and
 each dot of an ä 0.65 mm². Inter Regular's i-dot covers 0.76 mm². M13 takes a part under 1 mm² for a speck,
 and merges it into a neighbour or leaves it out.
+
+## Glyph outlines
+
+`stitchcraft-outlines` (M15.2) reads a font file and sets a line of text in it. It is the one crate that
+depends on skrifa and harfrust, at layer 1 beside `stitchcraft-plan`, and it depends on `stitchcraft-core`
+alone. The crates that digitize glyphs then get placed glyphs and closed contours, and never a font file.
+A plug-in that doesn't set type doesn't link the font crates. The crate builds for
+`wasm32-unknown-unknown`.
+
+- **Opening a font.** `Font::open` takes the file's bytes, the index of a font in a collection, and an
+  instance. It may be `Instance::Regular`, the default, an instance that `fvar` lists, by its name, or values
+  of axes by their tags. `Instance::Regular` takes the instance whose name is Regular when the font lists
+  one, and the default otherwise
+  (`REQ-FONT-028`). A name, a tag or a value the font doesn't have is refused with `SC-E1122`, which lists
+  what the font has. A file that can't be used is refused with `SC-E1121`, which says why
+  (`REQ-FONT-027`).
+- **Shaping.** `Font::line` shapes the text with harfrust and the font's default features. Each glyph is
+  placed at the pen's position plus its offset in font units, with its advance and the byte where its
+  characters begin (`REQ-FONT-029`). harfrust gives each glyph of a kerned pair half the kerning, and moves
+  the second back by its half, as HarfBuzz does. A mark's cluster is merged into its base's, and a base
+  with its mark becomes the font's composed character when the font has one.
+- **Missing characters.** A character the font lacks is shaped as glyph 0, which is left out with its
+  advance kept, and `SC-W1107` names it (`REQ-FONT-030`). harfrust puts a mark in its base's cluster, so the
+  warning names those of its characters that the font's character map lacks, a missing accent rather than
+  the letter under it. A cluster whose characters the map has each, but which the font's tables still make
+  glyph 0, is named by its place in the text.
+- **Outlines.** Each glyph is drawn once a line, unhinted, in font units with y up. A composite's
+  components are placed, and the curves stay as the font draws them, quadratic in a TrueType font and
+  cubic in a CFF font (`REQ-FONT-031`). The engine's paths take both kinds of curve and flatten them at
+  the size they sew, so flattening here would fix a tolerance before the text has a height.
+- **Directions.** harfrust takes the line's direction and script from its first letters. Lettering
+  doesn't reorder a line by the Unicode bidirectional algorithm yet, so a line with letters of both
+  directions is shaped in the first one's, and `SC-W1124` says so (`REQ-FONT-036`).
+- **Measures.** A font gives its units per em, and its capitals' height and x-height from its `OS/2`
+  table at its instance, when the table states them (`REQ-FONT-034`). M15.3 sets text by the capitals'
+  height.
+
+**A damaged font.** skrifa opens a font by its table directory and reads a table when it is used. So a
+font cut short or changed at random usually opens, and the damage shows when a line is shaped or a glyph
+drawn. The crate promises this on top of what skrifa and harfrust do (`REQ-FONT-032`):
+
+| Damage | Result |
+|---|---|
+| Not a font or a collection, a table directory that can't be read, a face past a collection's last, a file over 64 MiB, units per em outside 16 to 16,384, no glyphs | the font is refused, `SC-E1121` |
+| Tables that leave harfrust out of room while it shapes the line | the line is refused, `SC-E1121` |
+| A glyph with no outline: a composite made of itself, nested 200 deep or of 16,000 components, or `loca` past the end of `glyf` | the glyph is left out with its advance kept, `SC-W1123` |
+| A glyph whose data is cut short, or with more than 10,000 outline commands | the same, `SC-W1123`, with why |
+| A damaged `cmap` | its characters are missing, `SC-W1107` |
+| A damaged `kern`, `GSUB` or `GPOS`, or `hhea` without metrics | harfrust skips what it can't read, and the line is set without it |
+
+The fonts with one thing wrong in each are built in code, and `REQ-FONT-032` pins what each gives. The fuzz
+target `read_font` runs on them and on random damage ([conformance](conformance.md#fuzzing)). On
+2026-11-30 its body ran on 20,000 damaged fonts with a fresh seed, with no panic.
+
+**Budget and caps.** Opening a font charges a unit for each instance of `fvar` and each axis it looks at,
+and for each character of their names. Setting a line charges a unit for each character, each glyph and
+each outline command of each glyph it draws (`REQ-FONT-033`). Text has at most 1,000 characters a line (`SC-E1125`) and a
+glyph at most 10,000 outline commands. The same line gives the same glyphs and points on every computer,
+and a digest of 3 lines in the fonts built in code is pinned (`REQ-FONT-035`).
+
+**Size and instructions in wasm.** Measured on 2026-11-30 with the crate itself, in a module built for
+`wasm32-unknown-unknown` with this repository's release profile by Rust 1.97, and counted by wasmi 2.0.4 with
+the fuel costs of VectorCraft's host, as ADR-0021 counted its stand-in. With the crate a module grows by
+1,165,878 bytes, 66,837 more than with the stand-in, and the plug-ins, which don't depend on it until M15.12
+sets type in them, keep their size. Opening a font at its Regular takes 57,000 to 138,000 instructions, more
+in a variable font, whose named instances are looked through for Regular. Opening the font and setting the
+line `Lakeside AVA Camp, 0123456789.` in it takes:
+
+| Font | At Regular | At `wght` 700 |
+|---|---|---|
+| Roboto | 2.62 M | 3.02 M |
+| Liberation Sans | 1.69 M | no such axis |
+| Lato | 6.50 M | no such axis |
+| Source Serif 4 | 2.44 M | no such axis |
+| Montserrat | 3.36 M | 3.49 M |
+| The word font built in code, `LEVEL VALLEY` | 0.54 M | no such axis |
+
+The line takes 3 to 13 % of the 50 million instructions VectorCraft gives a live effect, as the stand-in did.
+
+**Fonts built in code.** `stitchcraft_testkit::fonts` writes the cases' fonts byte by byte: the word font
+of M15.1's picture with a `kern` table, a ligature of L and E in `GSUB`, an accent that `GPOS` places on V,
+a composite Á and an O of quadratic curves. It also builds the same font with a weight axis and 3 named
+instances, a font with `CFF` outlines, a collection of 2 fonts, and the damaged fonts above. ADR-0021
+planned write-fonts for them. The builder is about 600 lines of the specification's layouts instead, which
+doesn't add a crate to the build, and it makes a damaged table a change of 2 bytes.
+
+The picture is the line set by the crate in the word font, each glyph's outline drawn as it comes. It
+shows the ligature LE, the kerned pairs VA, AV and LY, the accent placed on V in red, the composite Á and
+the O's curves. The lines are the baseline and the capitals' height.
+
+<!-- shot: outlined-word -->
+![The line LEVEL VÁLLEY ÁO in blue capitals 12 mm tall drawn from a font's outlines, between a grey baseline and a pale line at the capitals' height. L and E of LEVEL are one glyph, the ligature. A red accent stands over the first V, placed on it. The pairs VA, AV and LY stand closer than their glyphs' widths. Á is A with the accent, and O is a smooth ring with a round hole.](../images/generated/outlined-word.png)
+<!-- /shot -->
+
+**The corpus.** `cargo xtask corpus --font-files` reads each font file in place once it has fetched them
+(`REQ-FONT-037`). It opens each face at its Regular and at every instance that `fvar` lists, sets a line of capitals,
+small letters, digits and punctuation, and outlines its glyphs. On 2026-11-30 it read the 97 files of
+both pins, 97 faces at 268 instances, and placed 15,804 glyphs with nothing said and nothing refused, in 5 s
+natively.
 
 ## Licences of ported fonts
 

@@ -75,7 +75,7 @@ cd docs && mdbook serve             # the documentation site, live
 
 ## Workspace
 
-`crates/{stitchcraft-core, stitchcraft-params, stitchcraft-plan, stitchcraft-engine,
+`crates/{stitchcraft-core, stitchcraft-params, stitchcraft-plan, stitchcraft-outlines, stitchcraft-engine,
 stitchcraft-formats, stitchcraft-render, stitchcraft-svg, stitchcraft-vectorcraft, stitchcraft-testkit}`
 and `apps/{stitchcraft-cli, stitchcraft-vc-plugin}`, layered and enforced by `cargo xtask layers`.
 

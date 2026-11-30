@@ -162,6 +162,7 @@ The workspace is split into layered crates; a crate may depend only on lower lay
 | L0 | `stitchcraft-core` | Units (mm), points, deterministic math and RNG, diagnostics model |
 | L0 | `stitchcraft-params` | The parameter registry: the single source of truth for every parameter |
 | L1 | `stitchcraft-plan` | Stitch plan model, machine profiles, thread palettes, plan invariants |
+| L1 | `stitchcraft-outlines` | Font files read, text shaped, glyph outlines |
 | L2 | `stitchcraft-engine` | Design model, stitch generators, plan assembly |
 | L2 | `stitchcraft-formats` | Machine file readers and writers |
 | L2 | `stitchcraft-render` | Deterministic CPU preview renderer (docs, CLI, conformance) |

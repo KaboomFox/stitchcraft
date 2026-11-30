@@ -182,7 +182,8 @@ nothing sewn since the last one, which changes nothing on the fabric.
 
 #### Fuzzing
 
-`fuzz/` has a target for each reader (`read_pes`, `read_dst`, `read_svg` and `read_vectorcraft`), and
+`fuzz/` has a target for each reader (`read_pes`, `read_dst`, `read_svg`, `read_vectorcraft` and
+`read_font`), and
 one for a file's whole journey (`read_write_preview`: read, write in every format, read the files back,
 preview). Each target is one line. Its body is in `stitchcraft-testkit::fuzz`, where every pull request
 runs it on the seed files, every shortening of them and random or damaged bytes, on stable Rust and all
@@ -198,6 +199,12 @@ three operating systems. The properties:
   origins or 2 stop positions in a design that stops, which ends planning (`REQ-SVG-003`).
 - **VectorCraft** (`REQ-VC-001`), as for SVG, with `SC-E0806` for a file that isn't a VectorCraft
   document. The same bytes compressed with gzip read the same, unless unpacking them spends the budget.
+- **Fonts** (`REQ-FONT-032`, the target `read_font`): no panic. A font opens at its Regular, at a named
+  instance and at axis values, and a line is set in it. A refusal is `SC-E1121` or `SC-E1122`, a line says
+  only `SC-W1107`, `SC-W1123` or `SC-W1124`, and each point of an outline is a finite number. Its body
+  needs the testkit's feature `fonts`, so that no other crate's tests build the font crates, and the
+  outlines' own cases run it on every pull request. No font file is committed: its seeds are the fonts
+  built in code (`stitchcraft_testkit::fonts`), which the nightly job writes before it fuzzes.
 
 Every night `nightly.yml` fuzzes each target for 20 minutes with libFuzzer (`-timeout=10`,
 `-rss_limit_mb=2048`). The corpus starts from the seeds, the golden machine files or the SVG and

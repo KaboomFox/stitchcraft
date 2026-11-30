@@ -78,6 +78,8 @@ jobs:
             cargo test --locked -p stitchcraft-render --test preview
           PROPTEST_RNG_SEED=$seed PROPTEST_CASES=20000 .github/scripts/annotated.sh "fuzz bodies (PROPTEST_RNG_SEED $seed)" \
             cargo test --locked -p stitchcraft-testkit fuzz
+          PROPTEST_RNG_SEED=$seed PROPTEST_CASES=20000 .github/scripts/annotated.sh "font fuzz body (PROPTEST_RNG_SEED $seed)" \
+            cargo test --locked -p stitchcraft-outlines --test fuzz
       - name: Every stitch type sews 2,000 random paths that tend to degenerate, with a fresh seed
         # The degenerate corpus's random paths (tests/degenerate.rs), 64 on every PR with the fixed seed. A
         # failure prints the seed and the shrunk path: add it as a regression case.
@@ -88,7 +90,7 @@ jobs:
             cargo test --locked -p stitchcraft-engine --test degenerate -- random_path
 
   fuzz:
-    # REQ-FMT-006 and REQ-SVG-002: coverage-guided fuzzing every night, 20 minutes per target. The bodies
+    # REQ-FMT-006, REQ-SVG-002 and REQ-FONT-032: coverage-guided fuzzing every night, 20 minutes per target. The bodies
     # are in stitchcraft-testkit::fuzz; each corpus starts from its seeds (the golden machine files, or the
     # SVG fixtures) and grows from night to night in the Actions cache. A crash fails the job, puts the
     # panic and the end of the output in annotations, keeps the input as an artifact, and puts an input of
@@ -113,6 +115,8 @@ jobs:
           - { target: read_write_preview, seeds: "conformance/golden/formats/* conformance/golden/testsheets/*", options: "" }
           - { target: read_svg, seeds: "conformance/fixtures/svg/*", options: "-dict=fuzz/svg.dict" }
           - { target: read_vectorcraft, seeds: "conformance/fixtures/vectorcraft/*", options: "-dict=fuzz/vectorcraft.dict" }
+          # No font file is committed: the font target's seeds are the fonts built in code, written by a test.
+          - { target: read_font, seeds: "", options: "" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install nightly --profile minimal
@@ -128,7 +132,11 @@ jobs:
       - name: Seed it
         run: |
           mkdir -p "fuzz/corpus/${{ matrix.target }}"
-          cp ${{ matrix.seeds }} "fuzz/corpus/${{ matrix.target }}/"
+          if [ -n "${{ matrix.seeds }}" ]; then cp ${{ matrix.seeds }} "fuzz/corpus/${{ matrix.target }}/"; fi
+          if [ "${{ matrix.target }}" = read_font ]; then
+            STITCHCRAFT_FONT_SEEDS="$PWD/fuzz/corpus/read_font" \
+              cargo test --locked -p stitchcraft-testkit --features fonts write_font_seeds -- --ignored
+          fi
       - name: Fuzz for 20 minutes (10 s and 2 GB at most per input)
         run: >
           .github/scripts/annotated.sh "fuzz ${{ matrix.target }}"
