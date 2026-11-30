@@ -1343,6 +1343,29 @@ macro_rules! later_codes {
         /// The message gives the line's length. Break the text into several lines.
         LineTooLong = "SC-E1125", Error, "Line of text too long";
 
+        /// Text in a font file is set at a height given as the capitals' height, which a font states in its
+        /// `OS/2` table. This font's table states none, or the font has no `OS/2` table, and nothing was set:
+        /// a height made up for it could be far from the one asked for.
+        ///
+        /// The message names the font. Choose another font, or a newer version of this one.
+        FontWithoutCapitalsHeight = "SC-E1126", Error, "Font states no capitals' height";
+
+        /// A part of a letter that one satin column can't follow, because it turns a corner or bends too
+        /// tightly for its width, was cut at its corners into pieces, each sewn as a satin column of its own,
+        /// as a person digitizes a letter's strokes.
+        ///
+        /// The message names the letter and how many pieces its part was cut into. Nothing needs doing.
+        GlyphPartCut = "SC-I1127", Info, "Letter cut at its corners";
+
+        /// A piece of a letter cut at its corners still isn't what a satin column sews well. One whose stitches
+        /// crowd on one edge sews as a satin column all the same, and the cap at the end of planning takes
+        /// thread where it sews thick. One whose column can't be drawn, or would sew a stitch longer than the
+        /// widest satin column, runs along its middle as a triple run. Neither is filled.
+        ///
+        /// The message names the letter, what the piece sews as and why. A larger or smaller height can change
+        /// it, and so can another font.
+        GlyphPieceNotColumn = "SC-W1128", Warning, "Piece of a letter not a clean satin column";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing

@@ -86,7 +86,7 @@ pub(super) fn tried(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>,
         {
             Tried::Wide(Wide { sewn, measures })
         }
-        Made::Crowded(most, _) => Tried::Refused(columns::piled(id, most)),
+        Made::Crowded(most, ..) => Tried::Refused(columns::piled(id, most)),
         Made::Unmade => Tried::Refused(unmade(id, split.get())),
         _ => Tried::Not,
     })

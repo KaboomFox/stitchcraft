@@ -20,7 +20,7 @@ const RAISED: [(&str, &str); 1] = [("auto_max_split_satin_width_mm", "10")];
 /// What `part` is as a wide part of a shape with the settings `set`, with `budget`.
 fn tried_with(part: &Polygon, set: &[(&str, &str)], budget: Budget) -> Result<Tried, Exhausted> {
     let (rules, bounds) = rules(set);
-    let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default() };
+    let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false };
     tried(&ElementId::new("wide").unwrap(), part, &bounds, by, &mut budget.meter())
 }
 
