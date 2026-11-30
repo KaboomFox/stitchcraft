@@ -1292,6 +1292,23 @@ allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908",
 alt = "How thick the same shapes sew, as a heat map on white with its key under it. The shapes are grey, under 2 fills of thread, with a few small yellow spots of 2 fills or more, the largest where the nostrils sew on the nose. The key is a bar of 4 colours, grey, yellow, orange and red, with the number of fills where each colour starts under its left end: 2, 4 and 6."
 
 [[shot]]
+id = "auto-hair-tail-drawn"
+kind = "picture"
+fixture = "docs/fixtures/brush-tail.svg"
+scale = 20.0
+alt = "A green brush stroke as drawn, about 10 mm long and 1.6 mm wide at its round end, tapering to a point at the lower right. Its outline runs on 6 mm past the point and back along itself, a hair of no width that the picture can't show."
+
+[[shot]]
+id = "auto-hair-tail"
+kind = "stitch"
+fixture = "docs/fixtures/brush-tail.svg"
+auto = true
+style = "simple"
+scale = 20.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0504"]
+alt = "The brush stroke digitized automatically, every stitch shown: one satin column zigzags from the round end to the point, over a running stitch along its middle. No stitch runs on past the point along the hair."
+
+[[shot]]
 id = "auto-parts-drawn"
 kind = "picture"
 fixture = "docs/fixtures/parts.svg"

@@ -53,6 +53,41 @@ the same triangles on every platform. Each step costs a unit of work. Were 2 edg
 the mesh would lose its shape, which is a bug. Automatic digitizing then fills the part and says so with
 `SC-E0009`.
 
+## Narrower than the grid
+
+M13.75, `REQ-AUTO-207`. A point added along an edge goes on the grid, and so moves off the edge by up to
+0.7 of a cell. A region's outline may pass within a cell of itself without touching it. There the moved
+points fall on the far side of the other edge and the rings cross themselves, which breaks the mesh. Such a part
+has stretches of no width: tails whose 2 sides come back along each other, as the cut of an uneven part
+leaves them, or needles and bridges a cell wide.
+
+When the mesh breaks, the part is opened by a disc 10^-9 mm wide, the tolerance within which the region
+code takes 2 points for one. It is shrunk by half that and grown back with the polygon buffer
+([offset curves](offset.md#buffers-a-fills-part-grown-or-shrunk)). The opening leaves out every stretch
+narrower than the disc and moves the rest by less than it. Every point of what is left lies in a disc 34
+cells wide inside it, so no point the grid moves can cross an edge, and the part is cut into triangles
+again. Its centre lines and its columns are then found as for any part, and nothing sews along what was
+left out. The opening loses at most a strip as wide as the disc along the part's rings. A part that loses
+more is no region, its edges crossing, and its mesh breaking stays a bug that `SC-E0009` names.
+
+Opening a part takes 2 buffers of it, and it is done for a broken mesh alone, so every other part is cut
+into the same triangles as before. On main 99aaa396 the 7 shapes saved from glyphs of serif and display
+fonts raised `SC-E0009` 22 times. Each broken part had a stretch a cell wide, and each
+triangulated when its edges were not cut. Over 147 plans of the review drawings, the repository's fixtures,
+letter sheets, test pictures and test sheets, none raised it as drawn. With specks kept
+(`auto_min_area_mm2` 0) 68 raised it 964 times and wrote nothing. Opened, none does, and only those 68
+plans change. Their thickest spot rises by 0.09 fills at most and stays under 4, and 644 more short lines
+sew nothing and say `SC-W0401`.
+
+The brush stroke below runs on along its lower side as a hair 6 mm long, out and back a cell apart, and
+raised `SC-E0009` under the default settings. It sews as a satin column to its tip.
+
+<!-- shot: auto-hair-tail-drawn -->
+<!-- /shot -->
+
+<!-- shot: auto-hair-tail -->
+<!-- /shot -->
+
 ## Strips, junctions and ends
 
 Where 2 triangles inside the part share an edge, the edge is a chord. A triangle is part of a strip when it
