@@ -3913,6 +3913,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-215"
+area = "auto"
+level = "L2"
+statement = "auto_thread_once_tolerance_fills is a setting of the automatic shapes, 0.25 fills by default, from 0 to 2. When a design digitized automatically with auto_thread_once on sews its thickest spot above the warning's limit (auto_thick_warn_fills) by the tolerance or less, in an order that the strict rules would not allow (REQ-AUTO-189), it comes back threaded once as it was planned, is not planned a second time, and SC-W0928 says so (REQ-AUTO-216). Above the limit by more than the tolerance, REQ-AUTO-189 holds as it is. At 0 the design sews as REQ-AUTO-189 alone has it. The design goes by the setting of its lowest automatic shape."
+rationale = "The owner sews on a machine with one needle, where each threading is a stop and a rethread by hand, and agreed on 2026-11-30 that threading once wins when it lands this close to the limit, with the tolerance taken from the whole set. Measured over 133 designs in 711 settings (M13.74), the guard of REQ-AUTO-189 takes the strict order in 8, all traced photos, whose thickest spot threaded once sews 4.07 to 4.21 fills. In none of them does a piece of 1 mm² or more reach 4 fills, which is the least area the thickness warning counts: 1 to 3 spots of a quarter of a mm² do. The strict order costs them 18 threadings and 73 jumps more. The same stitches measured with the measure's 0.5 mm grid laid 0.1 mm to 0.4 mm further move their thickest spot by 0.71 fills in the median design above 3.75. The strict orders' 3.95 to 3.99 fills measure 3.96 to 4.31 at the least and 4.39 to 5.04 at the most so moved, at or above the once order's most in 3 of the 5 plans. 0.25 fills is one row of a fill more across a spot of 1 mm, and the smallest such step that covers the 8. The set's totals with it are those of no guard: 2,148 threadings where the guard makes 2,166, and the same area at 4 fills or more."
+milestone = "M13"
+status = "planned"
+
+[[req]]
+id = "REQ-AUTO-216"
+area = "auto"
+level = "L2"
+statement = "SC-W0928 is said once of a design that REQ-AUTO-215 keeps threaded once above the warning's limit. It gives the thickest spot's fills and its place, how far above the limit that is, and the tolerance, and says that auto_thread_once_tolerance_fills at 0 plans such a design again with each line after the fills it borders, which may sew it at the limit or under it with more threadings."
+rationale = "No silent fallback. The thickness warning SC-W0913 is not enough: it counts a place of 1 mm² or more at the limit, which none of the measured designs has, and on all 8 it was said of their needle points. It says nothing of the other order or of the setting that chooses it."
+milestone = "M13"
+status = "planned"
+
+[[req]]
 id = "REQ-AUTO-071"
 area = "auto"
 level = "L2"

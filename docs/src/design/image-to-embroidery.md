@@ -4584,8 +4584,76 @@ falls from 4.52 to 4.05 fills. The order's search keeps 133 and 1,452 rows on th
 The lettered patch, the digitized halves of TS-13A and TS-13C to TS-13E, and the fish whose eye M13.61 keeps
 on top sew as they did: only the designs named above change.
 
+#### Threaded once a little above the limit (M13.74)
+
+The guard of `REQ-AUTO-189` compares one number of each plan, its thickest spot as the cap measured it. When
+the order threaded once sews it above the warning's limit, 4 fills, and the order with each line after its
+fills sews it at 4 or under, the second order comes back. Area, the count of spots and the price of a
+threading aren't weighed. With knots by default (M13.73) it takes the second order on 2 traced dog test pictures in 6 threads
+under the logo style. The owner asked on 2026-11-30 how much thicker threading once is, and agreed that
+threading once wins that close to the limit, with the tolerance taken from the whole set.
+
+**The set.** 133 designs, each planned in both orders: the 18 review drawings and the 37 fixtures, the 4 traced
+dogs and the pear among them, each under the default and the logo style, plain, with `auto_details_last` on and
+with `auto_min_likeness` at 1, which keeps more lines that border fills. The TS-13 sheets and the 12 test
+pictures are planned the same way, and so are the 18 letter sheets under the default style, plain and with details last.
+Pieces drawn in code add lines that end over the tips of fills and cross each other. A disc of 6, 12 or 20 wedges
+in 2 or 3 threads has a red line 0.3, 0.8 or 1.2 mm wide in the gap along each border. The line touches the
+wedges on both sides without overlapping them, and all the lines meet at the centre, at the wedges' tips.
+A checker of red and blue squares has red lines in its gaps that cross where 4 corners meet. That makes 711
+plans of each order, 6 of which fail on the hoop as they do today (`wide`). The orders differ in 143. The order
+threaded once sews above 4 fills in 171, and of those the orders differ in 68.
+
+**The plans the guard changes.** 8 of them, all traced photos, 5 plans apart from repeated settings. Threaded once they sew
+4.07 to 4.21 fills, and with each line after its fills 3.95 to 3.99. Above the limit lie 1 to 3 spots of a
+quarter of a mm² each, never a piece of 1 mm², the least area the thickness warning counts (`PIECE`). The
+thickness warning was said of all 8 for their needle points, in both orders. The second order costs 1 to 4
+threadings and 5 to 22 jumps each, 18 and 73 in all. On the running dog with details last it leaves 49
+jump threads to cut, 745 mm of them, against the first order's 28 and 498 mm, and more of them cross its light face. On the other plans the second order doesn't help. The dog on turf in 9 threads sews 4.14 and 4.09 fills, at 4 more
+threadings, and with both above 4 the first comes back today.
+
+**How exact the thickest spot is.** The measure sums thread over windows of 1 mm on a grid of 0.5 mm cells laid
+from the box round the stitches. The same stitches, with the grid laid 0.1 to 0.4 mm further along each axis,
+move their thickest spot by 0.71 fills in the median design above 3.75 fills, and by 1.22 at the 90th
+percentile. The cap works on the plan's own grid, and a plan's value sits near the least of its range. The second
+orders' 3.95 to 3.99 fills measure 3.96 to 4.31 at the least and 4.39 to 5.04 at the most, at or above the
+first orders' most in 3 of the 5 plans. Read back from its machine file, the dog on turf's second order measures
+4.49 fills and its first 4.30. So a difference of 0.07 to 0.21 fills is less than the measure can tell.
+
+**The candidates**, weighed on the set's totals: 2,166 threadings with the guard as it is, 2,148 with none, and
+the same area at 4 fills or more both ways, 2,069.8 mm² in pieces the warning counts.
+
+| Rule: the strict order comes back only when | Plans that keep threading once | Threadings |
+|---|---|---|
+| (a) the thickest spot is above the limit by more than 0.1 or 0.15 fills | 4 of the 8 | 2,157 |
+| (a) the same, by more than 0.2 | 6 | 2,150 |
+| (a) the same, by more than 0.25 | 8 | 2,148 |
+| (b) a piece the warning counts reaches the limit, of 1 mm² or more | 8 | 2,148 |
+| (c) the excess over the limit is above 0.05 to 0.2 fills for each threading saved | 5 to 6 | 2,153 to 2,150 |
+
+Rule (b) takes its area from the warning, but it keeps threading once far above the limit: lines 0.3 mm wide that
+meet over fills sew 4.85 to 5.68 fills in spots under 1 mm², which it would keep. Rule (c) needs the second
+plan for every design above the limit, to count its threadings. Rule (a) at 0.25 fills keeps all 8, and its
+number has a reason in the measure: 0.25 fills is one row of a fill more across a spot of 1 mm, under half the
+median design's range. It is the smallest such step that covers the 8.
+
+**What is proposed** (`REQ-AUTO-215`, `REQ-AUTO-216`). A setting `auto_thread_once_tolerance_fills`, 0.25 fills
+by default, from 0 to 2. A design threaded once whose thickest spot sews above the limit by the tolerance or
+less comes back as it is, without a second plan, so the export does less work, and `SC-W0928` gives the spot,
+how far above the limit it is and the setting. At 0 the design sews as today. Further above the limit the guard
+works as it does: thickness first. The thickness warning isn't enough by itself, since it counts pieces of
+1 mm² or more and says nothing of the other order.
+
+**What doesn't change.** On the set, the 8 plans flip back to threading once and no other plan changes. The
+code-drawn wheel of 12 wedges in 2 threads under the logo style, with 1.2 mm lines, sews 5.82 fills threaded
+once and 4.28 with each line after its fills, at the same 2 threadings. The guard keeps the first, as it does
+today, since the second is above the limit too. Weighing 2 plans that are both above it is left open below.
+
 #### Open points
 
+- **Both orders above the limit.** A strict order far thinner than the first, at no more threadings, isn't
+  taken while it stays above the limit (the wheel above). Weighing them needs a measure that the grid's place
+  doesn't move by 0.7 fills.
 - **A shade at 2 depths.** 5 threadings are left in 4 designs. The house has 2, and a traced building, a traced
   cat and the coleus have one each. `SC-W0925` names the shapes so that a person can change the drawing, and the house with its
   hidden outlines cut away sews each thread once. A later step could sew them once too. Candidate (c) cut away the lower shape where a loop
