@@ -4646,6 +4646,11 @@ stripes with lines in their gaps, under 3 settings each, and of 18 wheels held t
 guard's own case, which gives it the 2 measures. A wheel of 10 wedges under the logo style, with lines 0.8 mm
 wide, sews 4.07 fills threaded once and stays so, with `SC-W0928`.
 
+Within the tolerance the design is planned once. Counted by callgrind on the test build, the running dog in 6
+threads with details last takes 20.1 billion instructions where it took 41.5 billion with its second plan. No
+TS-13 sheet makes a second plan either way. In VectorCraft's budget, counted exactly by its host, TS-13A's export
+takes 75.67 %, where it takes 75.64 % on main: each automatic shape reads one setting more.
+
 **What changes.** On the set, the plans the guard changed are threaded once again, and no other plan changes.
 They sew their thickest spot at 4.07 to 4.21 fills, where it read 3.95 to 3.99.
 
