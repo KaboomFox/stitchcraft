@@ -77,6 +77,7 @@ pub(crate) fn assemble_routed(
         thread: first.thread.clone(),
         open: None,
         run: Vec::new(),
+        laid: false,
         settings,
         warnings: Vec::new(),
         settings_said: BTreeSet::new(),
@@ -200,6 +201,8 @@ struct Assembly<'a, 'r, 'm> {
     /// The needle points of the run being sewn, from its tie-in or its first point: the track its tie-off
     /// is made from ([`Generated::locks`]).
     run: Vec<Point>,
+    /// Whether the run being sewn has laid thread: 2 of its needle points differ.
+    laid: bool,
     settings: &'a DesignSettings,
     warnings: Vec<Diagnostic>,
     /// The warnings about locks' settings kept so far, by element.
@@ -222,9 +225,13 @@ impl<'a> Assembly<'a, '_, '_> {
             self.builder.change_thread(self.thread.clone());
         } else if let (Some(open), Some(&next)) = (self.open, group.stitches.first()) {
             let needle = self.builder.needle();
-            let sews_on = open.sews_on(needle.distance(next), self.settings);
+            // A run that has laid no thread yet, all its needle points at one place, got no tie-in where its
+            // element asks for one: a lock needs a direction to lie along. It doesn't carry on into this
+            // group, which starts a run of its own, with its tie-in.
+            let untied = open.locks().0 && !self.laid;
+            let sews_on = !untied && open.sews_on(needle.distance(next), self.settings);
             let run = match self.routing.as_mut() {
-                Some(routing) if !open.generated.common.force_lock_stitches => {
+                Some(routing) if !untied && !open.generated.common.force_lock_stitches => {
                     routing.run(self.place, [open.element, group.element], [needle, next], group.thread.color, sews_on)
                 }
                 _ => None,
@@ -290,6 +297,7 @@ impl<'a> Assembly<'a, '_, '_> {
             self.stitch(&points, Provenance::new(open.reference, Role::Lock), meter)?;
         }
         self.run.clear();
+        self.laid = false;
         Ok(())
     }
 
@@ -310,6 +318,7 @@ impl<'a> Assembly<'a, '_, '_> {
             meter.charge(1)?;
             meter.charge_stitches(1)?;
             self.builder.stitch(at, origin);
+            self.laid |= self.run.last().is_some_and(|&last| last != at);
             self.run.push(at);
         }
         Ok(())

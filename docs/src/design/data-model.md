@@ -369,6 +369,10 @@ it. Its tie-off was made from that group alone, which has no stitch to lock, so 
 no tie-off. From M13.56 a tie-off is made from the run's own points
 ([lock stitches](algorithms/locks.md#placement)).
 
+The nightly random paths found a second gap in a run's first group. A run of one needle point sewed on
+into the next group without a tie-in. From now on such a run ends where it is
+([connecting groups](engine-pipeline.md#connecting-consecutive-groups)).
+
 ### How thick a plan sews
 
 `stitchcraft_plan::thickness` measures a plan's thread, in fills, and its needle points per mm² in the
