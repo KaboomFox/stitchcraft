@@ -318,6 +318,8 @@ fn req_font_041_2_cuts_cross_only_where_each_has_the_other_s_ends_on_either_side
     // One standing on the other is no crossing, whichever stands.
     assert!(!crossing((0.0, 0.0), (4.0, 0.0), (2.0, 0.0), (2.0, 3.0)));
     assert!(!crossing((2.0, 0.0), (2.0, 3.0), (0.0, 0.0), (4.0, 0.0)));
+    assert!(!crossing((0.0, 0.0), (4.0, 0.0), (2.0, -3.0), (2.0, 0.0)));
+    assert!(!crossing((2.0, -3.0), (2.0, 0.0), (0.0, 0.0), (4.0, 0.0)));
 }
 
 #[test]
@@ -402,4 +404,30 @@ fn req_font_041_the_outline_is_looked_at_in_even_steps_from_its_start() {
     let samples = sampled(&square, 0.25, &mut Budget::DEFAULT.meter()).unwrap();
     assert_eq!(samples.len(), 16);
     assert_eq!((samples[4].at, samples[4].edge), (p(1.0, 0.0), 1));
+}
+
+#[test]
+fn req_font_041_a_cut_ending_beside_a_point_of_the_outline_ends_at_it() {
+    // A square 10 mm across looked at in steps of 0.35 mm: the second side's first point lies 0.15 mm after
+    // its corner and its last 0.05 mm before the next, and so on round.
+    let square = [p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    let mut meter = Budget::DEFAULT.meter();
+    let samples = sampled(&square, 0.35, &mut meter).unwrap();
+    let on = |edge: usize| -> Vec<usize> { (0..samples.len()).filter(|&s| samples[s].edge == edge).collect() };
+    let mut cut_ends = |a: usize, b: usize| -> Vec<[Point; 2]> {
+        let pieces = pieces(&square, (&samples, 0.35), &[(a, b)], &mut meter).unwrap().unwrap();
+        assert_eq!(pieces.len(), 2);
+        let total: f64 = pieces.iter().map(|piece| signed_area(&piece.part.outline).abs()).sum();
+        assert!((total - 100.0).abs() < 1e-9, "{total}");
+        pieces[0].cuts.clone()
+    };
+    // From the second side's first point to the fourth's: corner to corner.
+    let (second, fourth) = (on(1), on(3));
+    assert_eq!(cut_ends(second[0], fourth[0]), [[p(10.0, 0.0), p(0.0, 10.0)]]);
+    // From their last points: the other 2 corners, the fourth side's last end being the ring's first point.
+    assert_eq!(cut_ends(*second.last().unwrap(), *fourth.last().unwrap()), [[p(10.0, 10.0), p(0.0, 0.0)]]);
+    // The first side's last point but one lies 0.55 mm before its corner, more than a step: it stays.
+    let first = on(0);
+    let [[from, _]] = cut_ends(first[first.len() - 2], on(2)[14]).try_into().unwrap();
+    assert!((from.x() - 9.45).abs() < 1e-9, "{from:?}");
 }

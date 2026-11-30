@@ -1331,7 +1331,7 @@ why = "a length that falls on a point of the line finds that point either way: a
 file = "crates/stitchcraft-engine/src/auto/corners.rs"
 mutant = "replace < with <= in sharpest"
 line = "let beats = |j: usize| turns.get(j).is_some_and(|&there| there > here || (there == here && j < i));"
-why = "j is a point 1 to half the ring's points away from i, so it is never i"
+why = "j is 1 to a window of points away from i round the ring, and a window is a width, under a sixth of the ring, which is at least 2 pi widths long: j is never i"
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/corners.rs"

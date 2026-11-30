@@ -251,7 +251,7 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     if cuts.is_empty() {
         return Ok(None);
     }
-    pieces(ring, &samples, &cuts, meter)
+    pieces(ring, (&samples, step), &cuts, meter)
 }
 
 /// How many of `n` points round a ring the `i`th and the `j`th lie apart, the shorter way round.
@@ -297,19 +297,23 @@ fn sampled(ring: &[Point], step: f64, meter: &mut Meter) -> Result<Vec<Sample>, 
 }
 
 /// Whether the turn at `i` of `turns` is the sharpest within `window` points each way: of 2 alike, the first.
+/// An outline is at least 2π widths long, so a window of a width's points is under a sixth of the ring's and
+/// never reaches round to `i` itself.
 fn sharpest(turns: &[f64], i: usize, window: usize) -> bool {
     let n = turns.len();
     let Some(&here) = turns.get(i) else { return false };
-    (1..=window.min(n / 2)).all(|d| {
+    (1..=window).all(|d| {
         let (after, before) = ((i + d) % n, (i + n - d) % n);
         let beats = |j: usize| turns.get(j).is_some_and(|&there| there > here || (there == here && j < i));
         !beats(after) && !beats(before)
     })
 }
 
-/// The pieces of `ring` cut along `cuts`, pairs of `samples`' indices, each piece with its cuts: the ring's
-/// own points kept, and the cuts' ends added on its edges. `None` when a piece would have no area.
-fn pieces(ring: &[Point], samples: &[Sample], cuts: &[(usize, usize)], meter: &mut Meter) -> Result<Option<Vec<Piece>>, Exhausted> {
+/// The pieces of `ring` cut along `cuts`, pairs of `samples`' indices, the samples `step` millimetres apart,
+/// each piece with its cuts: the ring's own points kept, and the cuts' ends added on its edges. A cut's end
+/// less than a step from one of the ring's points ends there instead: an edge that short beside a cut
+/// breaks the columns or the centre line of the piece it bounds. `None` when a piece would have no area.
+fn pieces(ring: &[Point], (samples, step): (&[Sample], f64), cuts: &[(usize, usize)], meter: &mut Meter) -> Result<Option<Vec<Piece>>, Exhausted> {
     meter.charge(u64::try_from(ring.len() + samples.len()).unwrap_or(u64::MAX))?;
     // The ring's points, and the ends of the cuts where they lie on its edges, in order round it.
     let ends: std::collections::BTreeSet<usize> = cuts.iter().flat_map(|&(a, b)| [a, b]).collect();
@@ -322,8 +326,12 @@ fn pieces(ring: &[Point], samples: &[Sample], cuts: &[(usize, usize)], meter: &m
             if sample.edge != edge {
                 break;
             }
-            if sample.along <= 0.0 {
+            let length = ring.get((edge + 1) % ring.len()).map_or(0.0, |to| point.distance(*to));
+            if sample.along < step {
                 index_of.push((s, points.len() - 1));
+            } else if length - sample.along < step {
+                // The edge's end: the ring's next point, which comes next, or its first.
+                index_of.push((s, if edge + 1 == ring.len() { 0 } else { points.len() }));
             } else {
                 index_of.push((s, points.len()));
                 points.push(sample.at);

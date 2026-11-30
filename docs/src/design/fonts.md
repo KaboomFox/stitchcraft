@@ -955,7 +955,9 @@ a stroke cut on the slant crowds at its end as well.
   the sharper counts.
 - The **cut** runs straight from the corner to the nearest point of the outline that lies more than 1.5
   widths from it along the outline, inside the part, when it is no longer than 1.5 widths. A corner without
-  such a point isn't cut.
+  such a point isn't cut. The outline is looked at in steps of a tenth of the width, and a cut that would
+  end less than a step from one of the outline's own points ends at that point. With an edge that short
+  beside a cut, the engine can't find the piece's columns.
 - Each **piece** ends along its cuts, as a part cut from a broad part does (`REQ-AUTO-019`). It is a column
   if the column rule takes it: no crowding and no stitch longer than the widest satin column. The rules
   that fill a part for its shape, compact, uneven and arms, don't judge a piece, which is a stretch of a
@@ -1009,14 +1011,14 @@ mm a bold stem nears the widest satin column. Each line is set by `lettering::gl
 it, and each glyph is planned alone for the reference machine. The jumps counted then lie inside a glyph.
 Each glyph is also digitized as an ordinary automatic area with specks and the background off, M13's rules
 alone, for the refused parts before the corner rule. The `font-files` workflow runs it every night after
-the fetch. Measured on 2026-11-30 at main `99aaa396` with this step, pins craft-fonts `16bbfc3d` and
-Google Fonts `50268007`, natively at opt-level 2, it took 5 minutes:
+the fetch. Measured on 2026-11-30 at main `4674ec3b` with this step, pins craft-fonts `16bbfc3d` and
+Google Fonts `50268007`, natively at opt-level 2, it took 3 minutes:
 
 | Capitals | Glyphs | With a part filled | Satin columns, under 1 mm | Jumps inside glyphs | Thickest, median and most | Cut at corners | `SC-E0009` | Lines written nothing |
 |---|---|---|---|---|---|---|---|---|
-| 6 mm | 7,258 | 1,411 (19 %) | 2,420, 8 | 2,975 in 2,132 glyphs | 1.58, 3.99 | 267 | 637 | 102 of 388 |
-| 12 mm | 7,258 | 2,717 (37 %) | 10,323, 14 | 10,153 in 4,487 glyphs | 2.88, 4.00 | 551 | 3,174 | 177 of 388 |
-| 25 mm | 7,258 | 3,272 (45 %) | 11,556, 0 | 15,355 in 4,536 glyphs | 3.01, 4.17 | 522 | 8,441 | 201 of 388 |
+| 6 mm | 7,258 | 1,395 (19 %) | 2,422, 7 | 2,998 in 2,138 glyphs | 1.58, 3.99 | 263 | 10 | 32 of 388 |
+| 12 mm | 7,258 | 2,670 (37 %) | 10,377, 11 | 10,253 in 4,506 glyphs | 2.87, 4.00 | 548 | 16 | 15 of 388 |
+| 25 mm | 7,258 | 3,218 (44 %) | 11,642, 0 | 15,569 in 4,540 glyphs | 3.00, 4.00 | 517 | 20 | 15 of 388 |
 
 The refused parts by cause, before the corner rule (M13's rules alone), and after it: the parts still filled,
 and the pieces that sew as satin or a run because they still aren't clean columns. A part with a hole is
@@ -1024,17 +1026,21 @@ counted under the hole whatever refused it.
 
 | Capitals | Refused by M13 alone: end, bend, corner, rails, hole | Still filled: end, bend, rails, hole | Pieces not clean columns: end, bend, rails |
 |---|---|---|---|
-| 6 mm | 82, 147, 14, 65, 43 (351) | 21, 12, 6, 43 (82) | 243, 23, 15 (281) |
-| 12 mm | 236, 311, 25, 140, 76 (788) | 85, 39, 12, 76 (212) | 675, 49, 57 (781) |
-| 25 mm | 365, 268, 29, 144, 111 (917) | 224, 45, 15, 111 (395) | 584, 19, 74 (677) |
+| 6 mm | 82, 147, 14, 65, 43 (351) | 22, 12, 10, 43 (87) | 214, 24, 8 (246) |
+| 12 mm | 236, 311, 25, 140, 76 (788) | 86, 40, 15, 76 (217) | 622, 44, 38 (704) |
+| 25 mm | 365, 268, 29, 144, 111 (917) | 224, 45, 20, 111 (400) | 588, 13, 75 (676) |
 
-The corner rule leaves 23 to 43 % of the refused parts filled, and most of its pieces are refused at a
+The corner rule leaves 25 to 44 % of the refused parts filled, and most of its pieces are refused at a
 stroke's own end cut on the slant, which M15.6 takes on. A glyph that says an error writes nothing for its
-line, and `SC-E0009`, a narrow tail's centre line not found, does so for 26 to 52 % of the lines. Only 13
-of the 97 files set every line at every height. A step of its own fixes it (roadmap finding 16). One glyph
-reaches 4.17 fills, above the limit of 4, at 25 mm. A part under 1 mm wide runs, so few columns are shorter
-than 1 mm: a serif sews in its glyph's fill or as a run. `SC-W0401` names the pieces that sew nothing:
-3,937, 8,645 and 11,032, most of them thick-and-thin letters' tails and, at 6 mm, dots (M15.5).
+line. Before M13.75 fixed the centre lines of narrow tails, measured at main `99aaa396`, `SC-E0009` left
+102, 177 and 201 of the 388 lines unwritten (637, 3,174 and 8,441 times). Now 57 of the 97 files set every
+line at every height. At 6 mm, 40 lines of punctuation sew nothing at all (`SC-E0010`). The `SC-E0009` left
+come from pieces the corner rule cuts, whose columns or centre lines the engine can't find. A cut's end
+less than a step from one of the outline's points ends there, which halved them. The rest are an
+engine fault of their own (roadmap finding 16). The thickest spot stays at 4 fills at most. A part under 1 mm
+wide runs, so few columns are shorter than 1 mm: a serif sews in its glyph's fill or as a run. `SC-W0401`
+names the pieces that sew nothing: 4,107, 9,911 and 15,438, most of them thick-and-thin letters' tails
+and, at 6 mm, dots (M15.5).
 
 ## Licences of ported fonts
 

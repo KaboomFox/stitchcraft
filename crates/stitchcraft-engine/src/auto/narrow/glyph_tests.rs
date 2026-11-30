@@ -39,16 +39,6 @@ fn band() -> Polygon {
     outline(&arc(3.5, 0.0, turn).chain(arc(1.0, turn, 0.0)).collect::<Vec<_>>())
 }
 
-/// A tail's sliver of a bold serif's K at capitals 25 mm tall, whose centre line can't be found (SC-E0009).
-fn sliver() -> Polygon {
-    outline(&[
-        (24.802807491330896, 0.0),
-        (25.224887556221802, 0.0),
-        (25.40969367499929, -1.082435838499805),
-        (25.29592213817523, -0.4160596944275312),
-    ])
-}
-
 #[test]
 fn req_font_041_a_glyph_s_crowded_part_is_cut_and_not_filled() {
     let rules = AutoParams::defaults();
@@ -70,12 +60,35 @@ fn sorted_with(id: &ElementId, part: Polygon, by: By<'_>) -> Parts {
 
 /// `n` points round a circle of radius `r` about (`x`, 0), counter-clockwise in y-up axes.
 fn circle(x: f64, r: f64, n: u32) -> Vec<Point> {
+    turned(x, r, n, 0.0)
+}
+
+/// [`circle`]'s points from `turn` of a step past the x axis.
+fn turned(x: f64, r: f64, n: u32, turn: f64) -> Vec<Point> {
     (0..n)
         .map(|i| {
-            let (sin, cos) = sin_cos(std::f64::consts::TAU * f64::from(i) / f64::from(n));
+            let (sin, cos) = sin_cos(std::f64::consts::TAU * (f64::from(i) + turn) / f64::from(n));
             p(x + r * cos, r * sin)
         })
         .collect()
+}
+
+/// `corners` wound clockwise in y-up axes, as a region winds an outline.
+fn clockwise(mut corners: Vec<Point>) -> Vec<Point> {
+    corners.reverse();
+    geom::closed(&corners)
+}
+
+/// A ring whose round hole touches its outline at a point: its column would touch itself there (as
+/// `parts_as_wide_as_a_satin_column_…` draws it).
+fn pinched() -> Polygon {
+    Polygon { outline: clockwise(circle(20.0, 4.0, 32)), holes: vec![geom::closed(&circle(22.0, 2.0, 16))] }
+}
+
+/// A ring whose hole pokes out through an edge of its outline, 0.05 mm, which no region has: its centre
+/// line can't be found, as a bug would make it.
+fn poked() -> Polygon {
+    Polygon { outline: clockwise(turned(50.0, 4.0, 20, 0.5)), holes: vec![geom::closed(&circle(51.6, 2.4, 40))] }
 }
 
 /// A square 16 mm across with a round hole 8 mm across: a column round the hole sews too long a stitch at the
@@ -105,8 +118,7 @@ fn req_font_041_a_piece_no_column_sews_runs_along_its_middle() {
     assert!(sorted.said[0].message.contains("triple run"), "{}", sorted.said[0]);
     // A piece whose centre line can't be found stays in the fill, a bug, as any part's does.
     let mut lost = Parts::default();
-    run_along(&id, sliver(), Measures::of_breadth(0.1, Breadth::Medium), corners::unmade_piece(&id), &mut lost, &mut Budget::DEFAULT.meter())
-        .unwrap();
+    run_along(&id, poked(), Measures::of_breadth(0.1, Breadth::Medium), corners::unmade_piece(&id), &mut lost, &mut Budget::DEFAULT.meter()).unwrap();
     assert_eq!((lost.filled.len(), codes(&lost)), (1, vec![Code::InternalCheckFailed]));
 }
 
@@ -126,10 +138,10 @@ fn req_font_041_a_piece_that_crowds_sews_as_satin_and_others_run() {
     satin_all_the_same(&id, square, &[], (&bounds(), glyph(&rules)), (3.0, measures), &mut long, &mut Budget::DEFAULT.meter()).unwrap();
     assert!(matches!(long.along.as_slice(), [Along::Narrow(_)]), "{:?}", long.said);
     assert!(long.said[0].message.contains("mm long"), "{}", long.said[0]);
-    // A sliver makes no column: it would run, and its centre line is lost.
+    // A ring whose column would touch itself makes none: it runs.
     let mut none = Parts::default();
-    satin_all_the_same(&id, sliver(), &[], (&bounds(), glyph(&rules)), (3.0, measures), &mut none, &mut Budget::DEFAULT.meter()).unwrap();
-    assert!(none.along.is_empty() && none.filled.len() == 1, "{:?}", none.said);
+    satin_all_the_same(&id, pinched(), &[], (&bounds(), glyph(&rules)), (3.0, measures), &mut none, &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(matches!(none.along.as_slice(), [Along::Narrow(_)]) && none.said[0].message.contains("can't be drawn"), "{:?}", none.said);
 }
 
 #[test]
@@ -139,12 +151,7 @@ fn req_font_041_a_piece_still_refused_for_a_long_stitch_or_its_rails_runs() {
     let id = ElementId::new("glyph").unwrap();
     let rules = AutoParams::defaults();
     let stroke = stroke(&bounds());
-    let clockwise = |mut corners: Vec<Point>| {
-        corners.reverse();
-        geom::closed(&corners)
-    };
-    let pinched = Polygon { outline: clockwise(circle(20.0, 4.0, 32)), holes: vec![geom::closed(&circle(22.0, 2.0, 16))] };
-    for (part, cause, said) in [(ring(), Cause::Corner, "mm long"), (pinched, Cause::Rails, "can't be drawn")] {
+    for (part, cause, said) in [(ring(), Cause::Corner, "mm long"), (pinched(), Cause::Rails, "can't be drawn")] {
         let mut piece = Parts::default();
         sort(&id, part, &stroke, glyph(&rules), Sorting::Corner(&[]), &mut piece, &mut Budget::DEFAULT.meter()).unwrap();
         assert!(piece.filled.is_empty() && matches!(piece.along.as_slice(), [Along::Narrow(_)]), "{:?}", piece.said);
@@ -161,4 +168,30 @@ fn req_font_041_a_piece_is_judged_as_a_stretch_of_a_stroke() {
     assert_eq!((piece.min_slenderness, piece.fill_uneven, piece.max_reach), (0.0, false, f64::INFINITY));
     assert!(bounds().min_slenderness > 0.0 && bounds().fill_uneven && bounds().max_reach.is_finite());
     assert_eq!((piece.narrowest, piece.max_satin), (bounds().narrowest, bounds().max_satin));
+}
+
+#[test]
+fn req_font_041_a_piece_with_a_short_edge_by_its_cut_would_lose_its_columns() {
+    // A stroke of an italic N at capitals 25 mm cut at both ends, with an edge 0.018 mm long where a cut ends
+    // beside a point of the outline: its columns can't be found (SC-E0009), and without that edge they
+    // can. The corner rule ends a cut at such a point instead (`corners::pieces`).
+    let rules = AutoParams::defaults();
+    let cuts = [
+        [p(18.23387422221872, -5.175768825527166), p(15.457367553763477, -3.8289998355287027)],
+        [p(7.779274798793785, -19.789080281244868), p(10.526009483180461, -21.084368670215405)],
+    ];
+    let mut outline = vec![
+        p(7.779274798793785, -19.789080281244868),
+        p(15.457367553763477, -3.8289998355287027),
+        p(18.23387422221872, -5.175768825527166),
+        p(18.23065902577946, -5.157593123207334),
+        p(10.526009483180461, -21.084368670215405),
+    ];
+    let made = |outline: &[Point]| {
+        let part = Polygon { outline: outline.to_vec(), holes: Vec::new() };
+        columns::columns(&part, &stroke(&bounds()), &rules, &cuts, &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
+    };
+    assert!(matches!(made(&outline), Made::Broken));
+    outline.remove(3);
+    assert!(!matches!(made(&outline), Made::Broken));
 }

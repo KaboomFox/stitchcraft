@@ -26,7 +26,8 @@ What a user can do with this version, before its first release. The entries belo
   sews: the rules for specks and the background don't apply to a glyph. A part the column rule refuses is cut at its corners into satin columns (`SC-I1127`), and a
   piece that still isn't a clean column sews as satin or a triple run with `SC-W1128`, never as a fill. A font
   that states no capitals' height is refused with `SC-E1126`. `cargo xtask corpus --font-files --glyphs`
-  counts the corpus's glyphs at 3 heights, the baseline of M15's later steps.
+  counts the corpus's glyphs at 3 heights, the baseline of M15's later steps. On pieces the corner rule cuts,
+  the engine still fails to find columns or centre lines `SC-E0009` 10 to 20 times in the corpus a height.
 - M15.2: glyph outlines, the crate `stitchcraft-outlines` ([fonts](docs/src/design/fonts.md#glyph-outlines)).
   It opens a TrueType or OpenType font or a font of a collection, at its Regular, its default, a named
   instance or axis values, shapes a line in it with harfrust and gives each glyph's outline in font units
