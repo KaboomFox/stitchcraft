@@ -2792,6 +2792,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-VC-037"
+area = "vectorcraft"
+level = "L2"
+statement = "A clip group named `Seam Fills`, which Image Trace's Abutting method draws under a trace's shapes from the VectorCraft that follows 0.24.1, is left out with everything in it, with SC-I0823, as the reader leaves out an object named stitch:ignore (REQ-VC-009). A group so named that is not a clip group, and a clip group of another name, are read as any group is. A traced picture then sews as one traced without the group does, its background left out (REQ-AUTO-009)."
+rationale = "The group holds, for each colour, a stroke 1.5 image pixels wide along the edges where a shape of that colour meets one drawn after it, so that a screen that anti-aliases each shape on its own shows no light hairline there. VectorCraft's docs/mcp.md (imageTrace.make) documents the group, its name and its place, read at ad642cb3 (commits 63dab14e and cf2de372). Stitches show no such hairline. Sewn, the strokes would be running stitches in the lower colour along every edge, and the lowest of them, not the background, would be the design's lowest shape."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-VC-019"
 area = "vectorcraft"
 level = "L2"

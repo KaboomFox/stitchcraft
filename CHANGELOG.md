@@ -2841,6 +2841,13 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- compat: a picture traced by the VectorCraft that follows 0.24.1 sews with its background left out again
+  (`REQ-VC-037`). Its Image Trace now draws a clip group named `Seam Fills` under an Abutting trace's
+  shapes: strokes along the edges the shapes share, which hide the light hairline a screen shows there.
+  The reader leaves the group out with everything in it, and `SC-I0823` names it. Sewn, the strokes were
+  running stitches in the lower colour along every edge, and the lowest of them hid the background from
+  the rule that leaves it out (`SC-W0906`), so the compatibility gate's `main` track failed its trace
+  scenario. A document traced by 0.24.1 or earlier has no such group and reads as before.
 - M13.56: a run of stitches that ended on one stitch, sewn straight on from the stitches before it,
   could end without its tie-off. The tie-off is now made from the whole run's stitches. The new check of
   the plan's locks found it in a random test design. None of the repository's designs sews such a run.

@@ -1057,6 +1057,15 @@ anchor, leaves that end of the segment straight, and a segment without handles i
 - **Hidden objects**, and everything in them, are left out without a word, as VectorCraft draws nothing
   for them. So are objects and paints of opacity 0, paints turned off and strokes of width 0.
 - **Objects and layers named `stitch:ignore`**, and everything in them, are left out with `SC-I0811`.
+- **A trace's seam fills,** the clip group named `Seam Fills` that Image Trace's Abutting method draws
+  under a trace's shapes from the VectorCraft that follows 0.24.1, are left out with everything in them,
+  and `SC-I0823` names the group (`REQ-VC-037`). VectorCraft's `docs/mcp.md` describes it at `imageTrace.make`
+  (read at `ad642cb3`). Its strokes run along the edges the shapes share, in the lower shape's colour, and
+  hide the light hairline a screen shows where 2 shapes, each anti-aliased on its own, meet. Stitches show
+  no such hairline. Sewn, the strokes would be a running stitch along every edge, and the lowest of them
+  would hide a picture's background from automatic digitizing, which leaves it out only as the lowest
+  shape ([image to embroidery](image-to-embroidery.md)). A group renamed, or one that isn't a clip group,
+  is read as any group is.
   Start and end markers are never stitched ([commands](#commands-in-v1)).
 - **Template layers, layers that don't print, and guides** are left out with `SC-I0809`. VectorCraft
   shows them, dimmed or as guides, but prints and exports none of them.
@@ -1198,8 +1207,8 @@ an object's id when it saves, so a report and a preview name the same object. A 
 **Reports.** `SC-E0806` refuses a file that isn't a VectorCraft document, or is larger than the adapter
 reads. `SC-W0807` names what isn't stitched. `SC-W0808` names geometry that can't be used, such as a
 number that doesn't read or a point more than 10 m from the origin, and a shape that draws nothing.
-`SC-I0809` lists the layers and guides left out because VectorCraft doesn't print them, and `SC-I0811` the
-objects and layers left out by their names. The compatibility gate will have each VectorCraft version it
+`SC-I0809` lists the layers and guides left out because VectorCraft doesn't print them, `SC-I0811` the
+objects and layers left out by their names, and `SC-I0823` a trace's seam fills. The compatibility gate will have each VectorCraft version it
 tests write files for the adapter to read back (Level B, M6.6).
 
 #### A gradient's geometry

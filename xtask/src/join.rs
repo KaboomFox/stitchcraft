@@ -289,7 +289,6 @@ version = "0.7.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/vectorcraft"
 
 [workspace.dependencies]
 # internal
@@ -312,7 +311,6 @@ version = "0.0.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/KaboomFox/stitchcraft"
 
 [workspace.dependencies]
 stitchcraft-core = { path = "crates/stitchcraft-core" }
@@ -356,6 +354,18 @@ lto = "thin"
         assert_eq!(nest(&nested, "stitchcraft").unwrap(), nested, "nesting twice changes nothing");
         let (merged, _) = merge(&nested, OURS, "stitchcraft").unwrap();
         assert!(merged.contains(r#"exclude = ["stitchcraft/compat/vc-contract"]"#), "{merged}");
+    }
+
+    /// The keys of `workspace.package` that VectorCraft's `main` defines, from 2026-11-29 (`59b4e547`
+    /// dropped `repository`).
+    const DEFINED: [&str; 4] = ["version", "edition", "license", "rust-version"];
+
+    #[test]
+    fn our_crates_inherit_only_what_vectorcraft_s_main_defines() {
+        let ours = parse(&util::read(&util::root().join("Cargo.toml")).unwrap(), "Cargo.toml").unwrap();
+        let package = ours["workspace"]["package"].as_table().unwrap();
+        let keys: Vec<&str> = package.iter().map(|(key, _)| key).filter(|key| !DEFINED.contains(key)).collect();
+        assert_eq!(keys, Vec::<&str>::new(), "VectorCraft's workspace defines none of these");
     }
 
     #[test]
