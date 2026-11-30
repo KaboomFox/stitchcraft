@@ -1026,6 +1026,9 @@ mod tests {
         // The longest stitch's middle is where a refusal for it lies (`REQ-FONT-042`).
         let rails = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 2.0), p(10.0, 6.0)]];
         assert_eq!(longest_stitch(&rails, &[], &mut Budget::DEFAULT.meter()).unwrap().1, Some(p(10.0, 3.0)));
+        // Of stitches as long, the first.
+        let even = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 3.0), p(10.0, 3.0)]];
+        assert_eq!(longest_stitch(&even, &[], &mut Budget::DEFAULT.meter()).unwrap().1, Some(p(0.0, 1.5)));
         // A rail with a corner 8 mm from the other rail's middle, halfway along both: 8 mm, at the corner. With
         // the corner a quarter of the way along its rail, the stitch from it reaches the other rail a quarter of
         // the way along that one.
@@ -1142,6 +1145,9 @@ mod tests {
         assert!(near(crowd(10.0, 16.3, &[[5.0, 10.0], [5.4, 14.0]]), 5.2), "{}", crowd(10.0, 16.3, &[[5.0, 10.0], [5.4, 14.0]]));
         // 2 rungs from one point of a rail: the other rail's 4 mm between them sew to that point.
         assert!(near(crowd(10.0, 14.0, &[[5.0, 5.0], [5.0, 9.0]]), 5.0), "{}", crowd(10.0, 14.0, &[[5.0, 5.0], [5.0, 9.0]]));
+        // Where it crowds most: the middle of the first stretch that crowds as much as any, 2 mm to each.
+        let rails = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 1.0), p(20.0, 1.0)]];
+        assert_eq!(crowding_at(&rails, &[], &mut Budget::DEFAULT.meter()).unwrap().1, Some(p(0.5, 0.0)));
         // More than 2 mm crowds, to the micrometre.
         assert_eq!([crowds(2.0004), crowds(2.0006), crowds(MOST_CROWDING)], [false, true, false]);
         // Each rung costs the rails' corners, and each pair of cuts a unit: with too little, the measuring stops.

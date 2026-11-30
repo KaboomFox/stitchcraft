@@ -138,7 +138,7 @@ fn req_font_041_a_piece_still_refused_for_a_long_stitch_or_its_rails_runs() {
     // outline has a column that would touch itself (as `parts_as_wide_as_a_satin_column_…` draws it).
     let id = ElementId::new("glyph").unwrap();
     let rules = AutoParams::defaults();
-    let stroke = Bounds { min_slenderness: 0.0, fill_uneven: false, max_reach: f64::INFINITY, ..bounds() };
+    let stroke = stroke(&bounds());
     let clockwise = |mut corners: Vec<Point>| {
         corners.reverse();
         geom::closed(&corners)
@@ -152,4 +152,13 @@ fn req_font_041_a_piece_still_refused_for_a_long_stitch_or_its_rails_runs() {
         assert_eq!(codes(&piece), [Code::GlyphPieceNotColumn]);
         assert!(piece.said[0].message.contains(said), "{}", piece.said[0]);
     }
+}
+
+#[test]
+fn req_font_041_a_piece_is_judged_as_a_stretch_of_a_stroke() {
+    // The rules compact, uneven and arms don't judge a piece; the others stand as they are.
+    let piece = stroke(&bounds());
+    assert_eq!((piece.min_slenderness, piece.fill_uneven, piece.max_reach), (0.0, false, f64::INFINITY));
+    assert!(bounds().min_slenderness > 0.0 && bounds().fill_uneven && bounds().max_reach.is_finite());
+    assert_eq!((piece.narrowest, piece.max_satin), (bounds().narrowest, bounds().max_satin));
 }

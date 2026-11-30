@@ -216,7 +216,9 @@ fn spaced(
             meter.charge(1)?;
             (low, high) = (low.min(f64::from(point.x)), high.max(f64::from(point.x)));
         }
-        let (left, width) = if high >= low { ((f64::from(glyph.x) + low) * scale + spaced, (high - low) * scale) } else { (0.0, 0.0) };
+        // Where an x of the glyph's outline lies in the line, as `outline` places it.
+        let placed = |x: f64| (f64::from(glyph.x) + x) * scale + spaced;
+        let (left, width) = if high >= low { (placed(low), placed(high) - placed(low)) } else { (0.0, 0.0) };
         spots.push(Spot { shaped: glyph, text, line: number, word, spaced, left, width, baseline });
     }
     Ok(spots)

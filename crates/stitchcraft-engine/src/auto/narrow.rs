@@ -307,11 +307,17 @@ fn cut_at_corners(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, s
     }
     let Some(pieces) = corners::cut(part, meter)? else { return Ok(false) };
     sorted.said.push(corners::cut_said(id, pieces.len()));
-    let stroke = Bounds { min_slenderness: 0.0, fill_uneven: false, max_reach: f64::INFINITY, ..*bounds };
+    let stroke = stroke(bounds);
     for piece in pieces {
         sort(id, piece.part, &stroke, by, Sorting::Corner(&piece.cuts), sorted, meter)?;
     }
     Ok(true)
+}
+
+/// `bounds` for the pieces of a part cut at its corners, each a stretch of a stroke: the rules compact,
+/// uneven and arms, which fill a part for its shape, don't judge one.
+fn stroke(bounds: &Bounds) -> Bounds {
+    Bounds { min_slenderness: 0.0, fill_uneven: false, max_reach: f64::INFINITY, ..*bounds }
 }
 
 /// `part`, a piece of a glyph's part cut at its corners along `cuts`, whose column crowds `most` millimetres

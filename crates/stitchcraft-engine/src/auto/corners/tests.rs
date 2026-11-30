@@ -160,7 +160,7 @@ fn req_font_041_a_vee_drawn_from_its_crotch_is_cut_alike() {
 #[test]
 fn req_font_041_a_speck_and_a_long_hairline_are_not_cut() {
     let mut meter = Budget::DEFAULT.meter();
-    // Too small to look at in steps of 0.02 mm.
+    // A speck of a triangle has no corner that turns inward.
     assert!(cut(&ring(&[(0.0, 0.0), (0.03, 0.0), (0.0, 0.03)]), &mut meter).unwrap().is_none());
     // 0.2 mm wide and 50 mm long, looked at in longer steps than 0.02 mm, and straight.
     assert!(cut(&ring(&[(0.0, 0.0), (50.0, 0.0), (50.0, 0.2), (0.0, 0.2)]), &mut meter).unwrap().is_none());
@@ -177,4 +177,193 @@ fn req_font_041_a_cut_lies_inside_the_part() {
     // A turn with a step of no length is no turn.
     assert_eq!(turn(p(0.0, 0.0), p(0.0, 0.0), p(1.0, 0.0)), 0.0);
     assert_eq!(turn(p(0.0, 0.0), p(1.0, 0.0), p(1.0, 0.0)), 0.0);
+    // Steps of no length backwards, whose products are negative zeros, are no turn either.
+    assert_eq!(turn(p(1.0, 1.0), p(1.0, 1.0), p(0.0, 0.0)), 0.0);
+    assert_eq!(turn(p(1.0, 1.0), p(0.0, 0.0), p(0.0, 0.0)), 0.0);
+}
+
+#[test]
+fn req_font_042_a_corner_far_along_a_line_is_measured_where_it_lies() {
+    let mut meter = Budget::DEFAULT.meter();
+    let line = [p(0.0, 0.0), p(10.0, 0.0), p(20.0, 0.0), p(30.0, 0.0), p(30.0, 10.0)];
+    assert_eq!(place(&line, false, Some(p(30.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Corner);
+    assert_eq!(place(&line, false, Some(p(20.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Bend);
+}
+
+#[test]
+fn req_font_041_of_2_alike_turns_the_first_is_the_sharpest() {
+    let turns = [0.0, 50.0, 50.0, 0.0, 0.0, 0.0];
+    assert!(sharpest(&turns, 1, 2));
+    assert!(!sharpest(&turns, 2, 2));
+    assert!(!sharpest(&turns, 0, 2));
+}
+
+#[test]
+fn req_font_041_a_cut_that_crosses_a_notch_is_not_inside() {
+    // A square with a notch from its top: a cut across it at 7 mm has its middle inside but crosses the notch.
+    let notched: Vec<Point> = [(0.0, 0.0), (10.0, 0.0), (10.0, 7.0), (10.0, 10.0), (8.0, 10.0), (7.0, 3.0), (6.0, 10.0), (0.0, 10.0), (0.0, 7.0)]
+        .iter()
+        .map(|&(x, y)| p(x, y))
+        .collect();
+    assert!(!inside(&notched, 2, 8));
+    assert!(inside(&notched, 1, 8));
+}
+
+#[test]
+fn req_font_041_2_corners_across_a_bar_from_each_other_cut_it_once() {
+    // An H whose crossbar, 1.5 mm thick, is thinner than its stems, 3 mm wide: the joints above and below the
+    // bar are each other's nearest points across, and the bar's ends are cut once each.
+    let h = ring(&[
+        (0.0, 0.0),
+        (3.0, 0.0),
+        (3.0, 5.25),
+        (7.0, 5.25),
+        (7.0, 0.0),
+        (10.0, 0.0),
+        (10.0, 12.0),
+        (7.0, 12.0),
+        (7.0, 6.75),
+        (3.0, 6.75),
+        (3.0, 12.0),
+        (0.0, 12.0),
+    ]);
+    let pieces = cut(&h, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    assert_eq!(pieces.len(), 3, "{:?}", pieces.iter().map(|piece| &piece.cuts).collect::<Vec<_>>());
+    let total: f64 = pieces.iter().map(|piece| signed_area(&piece.part.outline).abs()).sum();
+    assert!((total - signed_area(&h.outline).abs()).abs() < 1e-9);
+}
+
+#[test]
+fn req_font_042_a_refusal_near_either_end_of_a_line_is_at_the_end() {
+    let mut meter = Budget::DEFAULT.meter();
+    // 25 mm along a line 30 mm long: 5 widths from its end, so along a bend; 0.5 mm from it, at the end.
+    let line = [p(0.0, 0.0), p(25.0, 0.0), p(28.0, 0.0), p(28.5, 0.0), p(30.0, 0.0)];
+    assert_eq!(place(&line, false, Some(p(25.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Bend);
+    // 2 mm and 1.5 mm from the end are not within 1.5 widths of it.
+    assert_eq!(place(&line, false, Some(p(28.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Bend);
+    assert_eq!(place(&line, false, Some(p(28.5, 0.0)), 1.0, &mut meter).unwrap(), Place::Bend);
+    // For a column 2 mm wide, 2 mm from the end is within 3.
+    assert_eq!(place(&line, false, Some(p(28.0, 0.0)), 2.0, &mut meter).unwrap(), Place::End);
+    assert_eq!(place(&line, false, Some(p(29.5, 0.0)), 1.0, &mut meter).unwrap(), Place::End);
+    // A width that isn't one measures nothing.
+    let corner = [p(0.0, 0.0), p(10.0, 0.0), p(20.0, 0.0), p(20.0, 10.0)];
+    assert_eq!(place(&corner, false, Some(p(20.0, 0.0)), -1.0, &mut meter).unwrap(), Place::Bend);
+}
+
+#[test]
+fn req_font_041_a_long_hairline_with_a_corner_is_cut() {
+    // An L 0.3 mm wide with arms 40 mm long, cut at its corner: looked at in 4,000 points, not the 5,350 of
+    // steps a tenth of its width, it takes 48,032 units of work.
+    let ell = ring(&[(0.0, 0.0), (40.0, 0.0), (40.0, 0.3), (0.3, 0.3), (0.3, 40.0), (0.0, 40.0)]);
+    let pieces = cut(&ell, &mut stitchcraft_core::Budget { max_stitches: 1, max_work: 50_000 }.meter()).unwrap().unwrap();
+    assert_eq!(pieces.len(), 2);
+}
+
+#[test]
+fn req_font_041_no_cut_is_longer_than_1_5_widths() {
+    // An L 2 mm wide with a hairline 60 mm long from its foot: the hairline makes the part's width 0.6 mm,
+    // so the L's own corner, 2 mm across, has no point near enough to cut to.
+    let part = ring(&[(0.0, 0.0), (70.0, 0.0), (70.0, 0.2), (10.0, 0.2), (10.0, 2.0), (2.0, 2.0), (2.0, 10.0), (0.0, 10.0)]);
+    let width = 2.0 * signed_area(&part.outline).abs() / lengths_closed(&part.outline);
+    assert!(width < 1.0, "{width}");
+    for piece in cut(&part, &mut Budget::DEFAULT.meter()).unwrap().unwrap_or_default() {
+        for [a, b] in &piece.cuts {
+            assert!(a.distance(*b) <= CUT_REACH * width + 1e-9, "{a:?} {b:?}");
+        }
+    }
+}
+
+#[test]
+fn req_font_041_a_point_is_inside_by_the_even_odd_rule() {
+    let notched: Vec<Point> = [(0.0, 0.0), (10.0, 0.0), (10.0, 7.0), (10.0, 10.0), (8.0, 10.0), (7.0, 3.0), (6.0, 10.0), (0.0, 10.0), (0.0, 7.0)]
+        .iter()
+        .map(|&(x, y)| p(x, y))
+        .collect();
+    for (x, y, held) in [
+        (1.0, 1.0, true),
+        (9.0, 9.0, true),
+        (6.1, 8.0, true),
+        (6.5, 8.0, false),
+        (7.5, 8.0, false),
+        (7.9, 8.0, true),
+        (7.0, 2.9, true),
+        // Level with the notch's tip, which a ray to the right passes through.
+        (5.0, 3.0, true),
+        (11.0, 5.0, false),
+        (-1.0, 5.0, false),
+        (5.0, -1.0, false),
+        (5.0, 11.0, false),
+        // On the left edge a point is inside, and on the right edge outside.
+        (0.0, 5.0, true),
+        (10.0, 5.0, false),
+    ] {
+        assert_eq!(contains(&notched, p(x, y)), held, "({x}, {y})");
+    }
+}
+
+#[test]
+fn req_font_041_2_cuts_cross_only_where_each_has_the_other_s_ends_on_either_side() {
+    let crossing = |a: (f64, f64), b: (f64, f64), c: (f64, f64), d: (f64, f64)| crosses(p(a.0, a.1), p(b.0, b.1), p(c.0, c.1), p(d.0, d.1));
+    assert!(crossing((0.0, 0.0), (4.0, 3.0), (0.0, 3.0), (4.0, 0.0)));
+    assert!(crossing((1.0, 2.0), (7.0, 5.0), (2.0, 6.0), (5.0, 1.0)));
+    // Apart, one short of the other, and meeting at an end.
+    assert!(!crossing((0.0, 0.0), (4.0, 3.0), (5.0, 3.0), (9.0, 0.0)));
+    assert!(!crossing((1.0, 2.0), (7.0, 5.0), (2.0, 6.0), (3.0, 4.5)));
+    assert!(!crossing((1.0, 2.0), (7.0, 5.0), (7.0, 5.0), (9.0, 1.0)));
+    // One standing on the other is no crossing, whichever stands.
+    assert!(!crossing((0.0, 0.0), (4.0, 0.0), (2.0, 0.0), (2.0, 3.0)));
+    assert!(!crossing((2.0, 0.0), (2.0, 3.0), (0.0, 0.0), (4.0, 0.0)));
+}
+
+#[test]
+fn req_font_042_digitizing_a_glyph_records_each_refusal_and_its_cut() {
+    // A band 2.5 mm wide bent three quarters of the way round, which a column refuses for crowding.
+    let arc = |radius: f64, from: f64, to: f64| {
+        (0..=48).map(move |i| {
+            let (sin, cos) = math::sin_cos(from + (to - from) * f64::from(i) / 48.0);
+            (radius * cos, radius * sin)
+        })
+    };
+    let turn = 1.5 * std::f64::consts::PI;
+    let band: Vec<(f64, f64)> = arc(3.5, 0.0, turn).chain(arc(1.0, turn, 0.0)).collect();
+    let made =
+        crate::auto::digitize(&glyph_element("band", &[&band]), &crate::design::DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(made.refused.first().is_some_and(|first| first.cut && !first.piece), "{:?}", made.refused);
+}
+
+#[test]
+fn req_font_040_a_glyph_s_part_under_1_mm2_is_no_speck() {
+    use stitchcraft_core::Code;
+    // An i: its stem, and its dot 0.95 mm square, 0.9 mm², in one glyph.
+    let i = glyph_element("i", &[&[(0.0, 0.0), (1.5, 0.0), (1.5, 8.0), (0.0, 8.0)], &[(0.3, 9.0), (1.25, 9.0), (1.25, 9.95), (0.3, 9.95)]]);
+    let made = crate::auto::digitize(&i, &crate::design::DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(made.diagnostics.iter().all(|d| d.code != Code::AutoSpeck), "{:?}", made.diagnostics);
+    assert!(!made.elements.is_empty());
+}
+
+#[test]
+fn req_font_040_a_design_of_one_glyph_sews_it_and_no_background() {
+    use crate::design::{Design, DesignSettings};
+    use stitchcraft_core::Code;
+    let h = glyph_element(
+        "H",
+        &[&[
+            (0.0, 0.0),
+            (1.5, 0.0),
+            (1.5, 3.0),
+            (4.5, 3.0),
+            (4.5, 0.0),
+            (6.0, 0.0),
+            (6.0, 7.0),
+            (4.5, 7.0),
+            (4.5, 4.0),
+            (1.5, 4.0),
+            (1.5, 7.0),
+            (0.0, 7.0),
+        ]],
+    );
+    let design = Design::new(vec![h], DesignSettings::default()).unwrap();
+    let outcome = crate::plan(&design, stitchcraft_plan::profiles::REFERENCE, &Budget::DEFAULT);
+    assert!(outcome.diagnostics.iter().all(|d| d.code != Code::AutoBackground), "{:?}", outcome.diagnostics);
+    assert!(outcome.plan.unwrap().blocks.iter().map(|b| b.stitches.len()).sum::<usize>() > 50);
 }

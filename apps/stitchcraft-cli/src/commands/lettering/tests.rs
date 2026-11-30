@@ -324,6 +324,28 @@ fn req_font_038_a_font_file_takes_its_own_options_and_refuses_an_embroidery_font
 }
 
 #[test]
+fn req_font_038_a_font_is_named_in_the_craft_fonts_folder_only_when_one_is_set() {
+    use sha2::{Digest, Sha256};
+    let dir = TempDir::new("lettering-craft-fonts");
+    let bytes = stitchcraft_testkit::fonts::letters();
+    let sum = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect::<String>();
+    std::fs::create_dir_all(dir.join("fonts/letters")).unwrap();
+    std::fs::write(dir.join("fonts/letters/Letters-Regular.ttf"), &bytes).unwrap();
+    let line = format!("Letters | Regular | fonts/letters/Letters-Regular.ttf | Latn | OFL-1.1 | x | {sum} | y\n");
+    std::fs::write(dir.join("fonts/latin-manifest.txt"), line).unwrap();
+    let checkout = Some(dir.join("").into_os_string());
+    let named = Path::new("Letters Regular");
+    assert_eq!(font_file(named, checkout.clone()).unwrap(), ("Letters Regular".to_string(), bytes));
+    // A name the manifests don't list is a usage error.
+    assert_eq!(font_file(Path::new("Elk Serif"), checkout).unwrap_err().status, Status::Usage);
+    // Without a folder, or with an empty one, the name is a path that can't be read.
+    for unset in [None, Some(std::ffi::OsString::new())] {
+        let unread = font_file(named, unset).unwrap_err();
+        assert_eq!(unread.status, Status::Io, "{}", unread.stderr);
+    }
+}
+
+#[test]
 fn req_font_038_what_a_glyph_says_several_times_is_said_once_with_its_count() {
     let said = |id: &str, code: Code| Diagnostic::new(code, "A part sews nothing.").with_element(stitchcraft_core::ElementId::new(id).unwrap());
     let folded = per_glyph(vec![

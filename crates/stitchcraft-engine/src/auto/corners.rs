@@ -166,8 +166,8 @@ pub(super) fn place(line: &[Point], closed: bool, at: Option<Point>, width: f64,
         points.push(first);
     }
     let along = lengths(&points);
-    let Some(&total) = along.last() else { return Ok(Place::Bend) };
-    if width.is_nan() || width <= 0.0 || total <= 0.0 {
+    let Some(&total) = along.last().filter(|total| total.is_normal()) else { return Ok(Place::Bend) };
+    if !width.is_normal() || width.is_sign_negative() {
         return Ok(Place::Bend);
     }
     let nearest = points.iter().zip(&along).map(|(point, length)| (point.distance(at), *length)).min_by(|a, b| a.0.total_cmp(&b.0));
@@ -192,34 +192,30 @@ pub(super) fn place(line: &[Point], closed: bool, at: Option<Point>, width: f64,
 /// and for one without a corner that a cut can be drawn from.
 pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>>, Exhausted> {
     let ring = &part.outline;
-    if !part.holes.is_empty() || ring.len() < 3 {
+    if !part.holes.is_empty() {
         return Ok(None);
     }
     meter.charge(u64::try_from(ring.len()).unwrap_or(u64::MAX))?;
     let area = signed_area(ring);
     let perimeter = lengths_closed(ring);
+    // An outline of no area, or of no length or too long to measure, has no width.
     let width = 2.0 * area.abs() / perimeter;
-    if width.is_nan() || width <= 0.0 || !perimeter.is_finite() {
+    if !width.is_normal() {
         return Ok(None);
     }
-    let mut step = (width * STEP_SHARE).max(FINEST_STEP);
-    if perimeter / step > MOST_SAMPLES as f64 {
-        step = perimeter / MOST_SAMPLES as f64;
-    }
+    // A tenth of the width, no finer than the finest step, and no more points than the most.
+    let step = (width * STEP_SHARE).max(FINEST_STEP).max(perimeter / MOST_SAMPLES as f64);
     let samples = sampled(ring, step, meter)?;
     let n = samples.len();
     let points: Vec<Point> = samples.iter().map(|sample| sample.at).collect();
     let window = steps(width / step).max(1);
-    if n < 4 * window + 4 {
-        return Ok(None);
-    }
     let charge = |meter: &mut Meter| meter.charge(u64::try_from(n).unwrap_or(u64::MAX));
     // How far the outline turns inward at each point, in degrees: positive where it turns in.
     charge(meter)?;
     let inward = area.signum();
     let turns: Vec<f64> = (0..n)
         .map(|i| {
-            let (before, after) = ((i + n - window % n) % n, (i + window) % n);
+            let (before, after) = ((i + n - window.min(n)) % n, (i + window) % n);
             points.get(before).zip(points.get(i)).zip(points.get(after)).map_or(0.0, |((a, b), c)| -turn(*a, *b, *c) * inward)
         })
         .collect();
@@ -231,15 +227,13 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
             continue;
         }
         charge(meter)?;
-        let far = steps(CUT_REACH * width / step);
+        let reach = CUT_REACH * width;
+        let far = steps(reach / step);
         let Some(&from) = points.get(i) else { continue };
         let mut across: Vec<(f64, usize)> = (0..n)
-            .filter(|&j| {
-                let apart = (j + n - i) % n;
-                apart.min(n - apart) > far
-            })
+            .filter(|&j| round(i, j, n) > far)
             .filter_map(|j| points.get(j).map(|to| (from.distance(*to), j)))
-            .filter(|(distance, _)| *distance <= CUT_REACH * width)
+            .filter(|(distance, _)| *distance <= reach)
             .collect();
         across.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         // The nearest of them that a cut inside the part reaches, each tried charged.
@@ -257,6 +251,12 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
         return Ok(None);
     }
     pieces(ring, &samples, &cuts, meter)
+}
+
+/// How many of `n` points round a ring the `i`th and the `j`th lie apart, the shorter way round.
+fn round(i: usize, j: usize, n: usize) -> usize {
+    let apart = (j + n - i) % n;
+    apart.min(n - apart)
 }
 
 /// `value` rounded to a whole number of steps: 0 below 0 and for NaN.
@@ -335,7 +335,8 @@ fn pieces(ring: &[Point], samples: &[Sample], cuts: &[(usize, usize)], meter: &m
     for &(a, b) in cuts {
         meter.charge(u64::try_from(points.len()).unwrap_or(u64::MAX))?;
         let (Some(a), Some(b)) = (of(a), of(b)) else { return Ok(None) };
-        let Some(k) = parts.iter().position(|part| part.contains(&a) && part.contains(&b)) else { continue };
+        // One part has the cut's ends: the cuts before it end elsewhere and cross it nowhere.
+        let Some(k) = parts.iter().position(|part| part.contains(&a)) else { continue };
         let part = parts.remove(k);
         let (Some(at_a), Some(at_b)) = (part.iter().position(|&x| x == a), part.iter().position(|&x| x == b)) else { return Ok(None) };
         let (low, high) = (at_a.min(at_b), at_a.max(at_b));
@@ -349,10 +350,11 @@ fn pieces(ring: &[Point], samples: &[Sample], cuts: &[(usize, usize)], meter: &m
     let mut made = Vec::with_capacity(parts.len());
     for part in parts {
         let outline: Vec<Point> = part.iter().filter_map(|&i| points.get(i).copied()).collect();
-        let Some(outline) = Some(outline).filter(|outline| outline.len() >= 3 && signed_area(outline).abs() > 0.0) else { return Ok(None) };
+        let Some(outline) = Some(outline).filter(|outline| signed_area(outline).is_normal()) else { return Ok(None) };
         let cuts = chords
             .iter()
-            .filter(|(a, b)| part.contains(a) && part.contains(b))
+            // A piece has both ends of a cut, which are next to each other round it, or neither.
+            .filter(|(a, _)| part.contains(a))
             .filter_map(|&(a, b)| Some([*points.get(a)?, *points.get(b)?]))
             .collect();
         made.push(Piece { part: Polygon { outline, holes: Vec::new() }, cuts });

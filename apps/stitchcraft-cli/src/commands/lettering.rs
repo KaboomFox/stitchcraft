@@ -44,7 +44,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         return outcome;
     }
     if !args.font.is_dir() {
-        return match font_file(&args.font) {
+        return match font_file(&args.font, std::env::var_os(craft_fonts::DIR)) {
             Ok((name, bytes)) => outlined(args, &name, bytes, (format, profile)),
             Err(outcome) => outcome,
         };
@@ -216,15 +216,15 @@ fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
 }
 
 /// The font file `font` names, with what it is called: the file itself, or a font of the craft-fonts checkout
-/// that `CRAFT_FONTS_DIR` names by its family and style.
-fn font_file(font: &Path) -> Result<(String, Vec<u8>), Outcome> {
+/// `checkout`, the value of `CRAFT_FONTS_DIR`, by its family and style.
+fn font_file(font: &Path, checkout: Option<std::ffi::OsString>) -> Result<(String, Vec<u8>), Outcome> {
     if font.is_file() {
         let name = font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         return files::read_capped(font).map(|bytes| (name, bytes)).map_err(|error| Outcome::unread(font, &error));
     }
     let named = font.to_string_lossy();
     // Without a checkout of craft-fonts, a name that is no file is a path that can't be read, as before.
-    let Some(dir) = std::env::var_os(craft_fonts::DIR).filter(|dir| !dir.is_empty()) else {
+    let Some(dir) = checkout.filter(|dir| !dir.is_empty()) else {
         return Err(Outcome::unread(font, &io::Error::from(io::ErrorKind::NotFound)));
     };
     match craft_fonts::read(Path::new(&dir), &named) {

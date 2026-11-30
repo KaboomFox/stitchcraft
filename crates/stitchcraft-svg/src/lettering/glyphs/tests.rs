@@ -55,13 +55,38 @@ fn req_font_039_spacing_lines_and_alignment_are_lettering_s() {
     let set = set_in("vi H\nH", 7.0, &how);
     let elements = set.design.elements();
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
-    // i is a letter after v: 1 mm. H is a word after: 1 mm of i's and 2 mm of the word's.
-    assert!(near(xs(&elements[1]).0, 6.2) && near(xs(&elements[2]).0, 13.0), "{:?}", elements.iter().map(xs).collect::<Vec<_>>());
+    // v starts the line. i is a letter after v: 1 mm. H is a word after: 1 mm of i's and 2 mm of the word's.
+    let placed: Vec<f64> = elements.iter().map(|element| xs(element).0).collect();
+    assert!(near(placed[0], 0.0) && near(placed[1], 6.2) && near(placed[2], 13.0), "{placed:?}");
+    // Each glyph's box is where its outline lies.
+    for (glyph, element) in set.glyphs.iter().zip(elements) {
+        let (low, high) = xs(element);
+        assert!(near(glyph.left, low) && near(glyph.width, high - low), "{glyph:?} {low} {high}");
+    }
     // The second line lies the font's line spacing, 1000 units, plus the line height below the first.
     assert!(near(set.glyphs[3].baseline, 13.0));
     // Centred, each line moves left by half its width.
     let centred = set_in("H", 7.0, &Lettering { align: Align::Centre, ..Lettering::default() });
     assert!(near(xs(&centred.design.elements()[0]).0, -2.8));
+    // A line of 2 glyphs moves once: v and i span 6.1 mm.
+    let centred = set_in("vi", 7.0, &Lettering { align: Align::Centre, ..Lettering::default() });
+    assert!(near(xs(&centred.design.elements()[0]).0, -3.05), "{:?}", centred.design.elements().iter().map(xs).collect::<Vec<_>>());
+    // Spread by letter spacing, a line of one word reaches the widest line's width, 12 mm: i moves 5.9 mm.
+    let spread = set_in("vi\nHH", 7.0, &Lettering { align: Align::LetterSpacing, ..Lettering::default() });
+    let lefts: Vec<f64> = spread.design.elements().iter().map(|element| xs(element).0).collect();
+    assert!(near(lefts[0], 0.0) && near(lefts[1], 11.1), "{lefts:?}");
+    assert!(spread.glyphs.iter().zip(&lefts).all(|(glyph, left)| near(glyph.left, *left)), "{:?}", spread.glyphs);
+    // A character the font lacks has no box: the line spans from v, and i is still the second glyph spread.
+    let left = |text: &str, align: Align| -> Vec<f64> {
+        set_in(text, 7.0, &Lettering { align, ..Lettering::default() }).design.elements().iter().map(|element| xs(element).0).collect()
+    };
+    let (at_left, centred) = (left("xv", Align::Left), left("xv", Align::Centre));
+    assert!(near(centred[0], at_left[0] - 2.6), "{at_left:?} {centred:?}");
+    let spread = left("vxi\nHH", Align::LetterSpacing);
+    assert!(near(spread[1], 11.1), "{spread:?}");
+    // In a block, the second word of a line ends where the widest line does, 24.8 mm along.
+    let block = left("v i\nHHHH", Align::Block);
+    assert!(near(block[1], 24.8 - 0.9), "{block:?}");
 }
 
 #[test]

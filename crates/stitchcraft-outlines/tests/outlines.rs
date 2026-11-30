@@ -349,6 +349,9 @@ fn req_font_034_the_font_gives_its_units_per_em_cap_height_and_x_height() {
 fn req_font_039_the_font_gives_its_line_spacing() {
     // The built fonts ascend 800 units and descend 200, with no line gap.
     assert_eq!(open(fonts::word()).line_spacing(), 1000.0);
+    // With a line gap of 90 units in `hhea`, its lines are 1,090 units apart.
+    let gapped = fonts::with(b"hhea", |d| fonts::poke(d, 8, &90i16.to_be_bytes()));
+    assert_eq!(open(gapped).line_spacing(), 1090.0);
 }
 
 /// FNV-1a over a line's glyphs, positions and outline points.
