@@ -1,0 +1,12 @@
+# lychee's settings for the nightly `external links` job (.github/workflows/nightly.yml), which lychee reads
+# from the folder it runs in. Each host left out refuses the job's requests, while its pages open in a
+# browser: it is listed with what it answered and when. A link that is gone is replaced, never left out
+# here. Checked from GitHub's runners on 2026-11-16 and 2026-11-30.
+exclude = [
+  # embird.net: the TLS handshake fails for lychee's client.
+  '^https://(www\.)?embird\.net/',
+  # fontspring.com: 403 to every request that is not a browser's.
+  '^https://(www\.)?fontspring\.com/',
+  # reddit.com: 403 to every request that is not a browser's.
+  '^https://(www\.)?reddit\.com/',
+]

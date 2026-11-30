@@ -116,7 +116,7 @@ fn fetch_archive(url: &str, expected: &str, file: &Path) -> Result<(), String> {
 /// curl, with the options of every download from GitHub: it follows redirects and fails on an HTTP error.
 /// It tries again after any error, a 504 and a reset connection among them, every [`RETRY_DELAY`] seconds
 /// for [`RETRY_FOR`] seconds, and gives up a try that takes [`STALL`] seconds to connect, or then receives
-/// nothing for as long. CI's download of wasmtime (`.github/workflows/ci.yml`) takes the same options, as a
+/// nothing for as long. CI's download of wasmtime (`.github/actions/wasmtime/action.yml`) takes the same options, as a
 /// test checks.
 fn curl() -> Command {
     let mut curl = Command::new("curl");
@@ -249,9 +249,9 @@ mod tests {
             ]
         );
         // CI fetches wasmtime from GitHub's releases too, and tries again as often.
-        let workflow = util::read(&util::root().join(".github/workflows/ci.yml")).unwrap();
+        let workflow = util::read(&util::root().join(".github/actions/wasmtime/action.yml")).unwrap();
         let options = args(&curl).join(" ");
-        assert!(workflow.contains(&format!("curl {options} ")), "ci.yml's curl for wasmtime takes `{options}`");
+        assert!(workflow.contains(&format!("curl {options} ")), "the wasmtime action's curl takes `{options}`");
     }
 
     #[cfg(unix)]
