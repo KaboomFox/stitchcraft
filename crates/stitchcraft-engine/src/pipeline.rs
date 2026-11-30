@@ -62,9 +62,9 @@ pub struct PlanOutcome {
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
     let (outcome, once, thickest) = planned(design, profile, budget, false);
     // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
-    // line after the fills it borders (`REQ-AUTO-189`).
+    // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
     match once.zip(thickest) {
-        Some(once) => thick::under(outcome, once, || {
+        Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most), || {
             let (outcome, _, thickest) = planned(design, profile, budget, true);
             (outcome, thickest)
         }),
@@ -73,11 +73,12 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
 }
 
 /// [`plan`] once, each line after the fills it borders when `strict` (`REQ-AUTO-189`); the warning's limit of
-/// thickness, in fills, when automatic digitizing threaded each thread once in an order that the strict rules
-/// wouldn't allow; and the plan's thickest spot, in fills, as the cap at the end of planning measured it.
-fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<f64>, Option<f64>) {
+/// thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic digitizing threaded each
+/// thread once in an order that the strict rules wouldn't allow; and the plan's thickest spot, in fills, as the
+/// cap at the end of planning measured it.
+fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
     let Sewing { elements, mut diagnostics, base, made, limits, leaning, once } = sewing(design, budget, strict);
-    let once = limits.as_ref().filter(|_| once).map(|held| held.limits.warn_fills);
+    let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);
     diagnostics.extend(lone.into_iter().filter_map(|(k, why)| elements.get(k).map(|element| alone(element, why))));

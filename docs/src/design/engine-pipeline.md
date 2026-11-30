@@ -46,7 +46,9 @@ Thickness comes before threading (`REQ-AUTO-189`). `plan` plans a design once. W
 thread once in a way that `auto_thread_once` off wouldn't allow, and the cap at the end of planning leaves a
 spot above the warning's limit that `SC-W0913` is said of, the design is planned a second time with that
 setting's order. That plan comes back when its thickest spot is at the limit or under it, with `SC-W0927`
-([each thread threaded once](image-to-embroidery.md#each-thread-threaded-once)).
+([each thread threaded once](image-to-embroidery.md#each-thread-threaded-once)). A spot above the limit by
+`auto_thread_once_tolerance_fills` or less pays for no second plan: the first comes back with `SC-W0928`
+(`REQ-AUTO-215`).
 
 ## 1. Normalize
 

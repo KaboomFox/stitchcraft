@@ -2306,6 +2306,18 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.74: threaded once a little above the limit (`REQ-AUTO-215`, `REQ-AUTO-216`). A design that automatic
+  digitizing threads once and whose thickest spot sews above the warning's limit by 0.25 fills or less stays
+  threaded once, and the new warning `SC-W0928` says how far above the limit it is. Before, the guard of
+  `REQ-AUTO-189` planned it again with each line after its fills, and took that order when it read 4 fills or
+  under, at more threadings. Laying the measure's grid 0.1 mm further moves a spot by more than that. The setting
+  `auto_thread_once_tolerance_fills` sets the tolerance, and 0 gives the order as before. Further above the
+  limit the guard works as before. On 133 designs in 711 settings 8 plans change, all of traced dog test
+  pictures: the dogs in 6 threads under the logo style and with `auto_details_last`, and the running dog in 9
+  threads with `auto_min_likeness` 1. They are threaded 6, 6, 6, 6 and 9 times where they were threaded 7, 8,
+  9, 9 and 13 times, with 81, 65, 64, 43 and 73 jumps where they had 88, 70, 69, 65 and 90. They read 4.21,
+  4.08, 4.07, 4.18 and 4.18 fills at their thickest, where they read 3.99, 3.99, 3.95, 3.96 and 3.95. No golden
+  file changes.
 - M13.73: the cap's knots by default. `auto_short_stitches` is `knots` by default, where it was `above_limit`:
   below the warning's limit too, the cap pulls in a column's points at tight turns and under later shapes,
   and above it goes on past a spot it can't lower (M13.64). Over 69 designs no thickest spot rises, and the

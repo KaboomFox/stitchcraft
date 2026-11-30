@@ -391,7 +391,9 @@ fn req_auto_102_digitized_dogs_sew_above_the_cap_only_on_satin_columns() {
 
 /// The dogs keep their thin lines at a likeness of 0.85, as by default, and sew their details last, which each
 /// shape here turns on since M13.48 turned it off by default (REQ-AUTO-103), and still sew above the cap only
-/// where satin columns' top stitches lie (REQ-AUTO-112).
+/// where satin columns' top stitches lie (REQ-AUTO-112). Since M13.74 the dogs in 6 threads stay threaded once at
+/// 4.07 and 4.18 fills, within the tolerance of one threading above the limit (REQ-AUTO-215): the fills' rows end
+/// on lines sewn before them, where the cap can't take them, and `SC-W0928` says so.
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
 fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_cap_only_on_satin_columns() {
@@ -405,13 +407,16 @@ fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_ca
         for element in elements.iter_mut().filter(|element| element.automatic) {
             element.params.set(auto::DETAILS_LAST, "true");
         }
-        let plan = in_place(&Design::new(elements, design.settings).unwrap()).plan.unwrap();
-        let (thickest, columns) = fabric::thickest(&plan, &fabric::columns(design));
+        let outcome = in_place(&Design::new(elements, design.settings).unwrap());
+        let kept = outcome.diagnostics.iter().any(|said| said.code == Code::AutoThreadedOnceAbove);
+        let (thickest, columns) = fabric::thickest(outcome.plan.as_ref().unwrap(), &fabric::columns(design));
         if thickest - columns > rules().auto_thick_cap_fills || thickest > rules().auto_thick_warn_fills + 1e-9 {
-            above.push((name.clone(), thickest, columns));
+            // Only a design threaded once within the tolerance above the limit, as `SC-W0928` says (REQ-AUTO-215).
+            assert!(kept && thickest <= rules().auto_thick_warn_fills + rules().auto_thread_once_tolerance_fills, "{name}: {thickest}");
+            above.push((name.clone(), hundredths(thickest)));
         }
     }
-    assert!(above.is_empty(), "{above:?}");
+    assert_eq!(above, [("dog-on-turf-6".to_string(), 407.0), ("dog-running-6".to_string(), 418.0)]);
 }
 
 /// The dogs with details last, as REQ-AUTO-103 sews them: each one's thickest spot in hundredths of a fill and
@@ -420,11 +425,13 @@ fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_ca
 /// dogs in 6 threads, threaded once, sewed 4.07 and 4.18 fills: they fall back to the order with each line
 /// after its fills, which is under the limit, and are threaded 3 times more (REQ-AUTO-189). With the cap's
 /// knots by default (M13.73) every dog sews thinner, the threads as before: 3.95, 3.80, 3.96 and 3.83 fills on,
-/// and 3.95, 3.76, 3.96 and 3.97 off.
+/// and 3.95, 3.76, 3.96 and 3.97 off. With the tolerance of one threading (M13.74, REQ-AUTO-215) the 2 dogs in 6
+/// threads, 4.07 and 4.18 fills threaded once, are within 0.25 fills of the limit: they stay threaded once, 6
+/// threads with 5 changes, where the guard threaded them 9 times, and `SC-W0928` is said in place of `SC-W0927`.
 const DETAILS_LAST: [(&str, f64, usize, bool, f64, usize); 4] = [
-    ("dog-on-turf-6", 395.0, 8, true, 395.0, 8),
+    ("dog-on-turf-6", 407.0, 5, false, 395.0, 8),
     ("dog-on-turf-9", 380.0, 8, false, 376.0, 12),
-    ("dog-running-6", 396.0, 8, true, 396.0, 8),
+    ("dog-running-6", 418.0, 5, false, 396.0, 8),
     ("dog-running-9", 383.0, 8, false, 397.0, 11),
 ];
 
@@ -525,8 +532,10 @@ fn req_auto_094_digitized_dogs_keep_their_likeness_as_recorded() {
 /// parts, and 1.000, 0.960, 0.977 and 0.958 of their likeness. Not traced further.
 /// With the cap's knots by default (M13.73), the dog on turf in 6 threads keeps 96 parts and 0.986 of its
 /// likeness, and the running dog in 9 threads 0.945. Not traced further.
+/// With the tolerance of one threading (M13.74), the dog on turf in 6 threads stays threaded once, where the
+/// guard sewed each line after its fills, and keeps 97 parts and all its likeness again, as with M13.63.
 const LINED: [(&str, usize, usize, f64); 4] =
-    [("dog-on-turf-6", 97, 96, 986.0), ("dog-on-turf-9", 111, 105, 960.0), ("dog-running-6", 77, 74, 977.0), ("dog-running-9", 100, 95, 945.0)];
+    [("dog-on-turf-6", 97, 97, 1000.0), ("dog-on-turf-9", 111, 105, 960.0), ("dog-running-6", 77, 74, 977.0), ("dog-running-9", 100, 95, 945.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
