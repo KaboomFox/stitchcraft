@@ -318,7 +318,7 @@ fn req_font_038_a_font_file_takes_its_own_options_and_refuses_an_embroidery_font
     assert!(!output.exists());
     // A font file's options are refused with an embroidery font's folder.
     let folder = font_in(&dir, "");
-    let on_folder = run(&LetteringArgs { face: 1, ..args("Hi", &folder, output.clone()) });
+    let on_folder = run(&LetteringArgs { face: 1, ..args("Hi", &folder, output) });
     assert_eq!(on_folder.status, Status::Usage);
     assert!(on_folder.stderr.contains("--face"), "{}", on_folder.stderr);
 }

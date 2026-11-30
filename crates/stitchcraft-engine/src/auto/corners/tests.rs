@@ -53,7 +53,7 @@ fn req_font_041_a_turn_of_45_degrees_is_a_corner_and_one_of_40_is_not() {
         let inner = [(0.0, 2.0), (10.0, 2.0)];
         let outer_end = (10.0 + 10.0 * c, 10.0 * s);
         let inner_end = (10.0 + 10.0 * c - 2.0 * s, 10.0 * s + 2.0 * c);
-        let corner = (10.0 - 2.0 * (degrees / 2.0).to_radians().tan(), 2.0);
+        let corner = (10.0 - 2.0 * math::tan(math::to_radians(degrees / 2.0)), 2.0);
         let _ = inner;
         ring(&[(0.0, 0.0), (10.0, 0.0), outer_end, inner_end, corner, (0.0, 2.0)])
     };
