@@ -8,7 +8,7 @@
 //! A machine knows threads only by their entries, so 2 different threads written as one entry are one
 //! thread to it: it shows the same colour for both, and a change between them reads as a stop. So the
 //! threads of a design are given entries together ([`Palette::assign`]): different threads different
-//! entries while they last, those whose differences add up to the least ([`least`]). A thread read from
+//! entries while they last, those whose differences add up to the least (module `least`). A thread read from
 //! such a file already is an entry ([`Palette::entry_of`]), and is written back as it, machine-special
 //! entries included. A thread more than [`FAR`] from its entry will not look like it on the machine.
 //!
@@ -105,7 +105,7 @@ impl Palette {
     /// The entries `threads` are written as, one for each, in order (REQ-THREAD-002). A thread that is an
     /// entry ([`Palette::entry_of`]) is written as that entry. The others get the entries matching may pick:
     /// different threads different entries, those whose CIEDE2000 differences add up to the least
-    /// ([`least`]). Equal threads, of one colour and name, share an entry. With more threads than entries
+    /// (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
     /// left, the entries go to the nearest pairs first, ties to the thread that comes first, then to the
     /// lower index, and each thread left is written as its nearest entry, which another thread has too.
     ///
