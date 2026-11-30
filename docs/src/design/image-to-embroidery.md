@@ -1344,8 +1344,8 @@ column crowds in a gentle curve, and TS-13A's in a fan.
   the last resort takes points as `REQ-AUTO-112` says.
 - **SC-I1119 counts what moved** (`REQ-AUTO-172`). The note says how many column points the cap pulled in,
   and where.
-- **Today's look is one setting away** (`REQ-AUTO-173`). `auto_short_stitches` is `above_limit` by
-  default. `crowded` gives today's columns: the spacing kept on the outside, and a point closer than 0.35 mm
+- **Today's look is one setting away** (`REQ-AUTO-173`). `auto_short_stitches` is `knots` by default
+  since M13.73, and `above_limit` gives the columns of M13.58. `crowded` gives today's columns: the spacing kept on the outside, and a point closer than 0.35 mm
   moved in by 25 % and then 50 %, as `REQ-AUTO-071` says. A shape that sets `short_stitch_distance_mm` or
   `short_stitch_inset` keeps its own, as before.
 
@@ -3894,10 +3894,10 @@ thicker.
 one (`REQ-AUTO-194`). Then, below the limit and down to the cap, it pulls in a column's crowded points at its
 tight turns, closer than half the spacing to their rail's neighbour, and points whose new end a later shape
 covers. Each moves by its column's first share only, and no spot above the limit gets thicker (`REQ-AUTO-195`).
-Both come with a value of the existing setting `auto_short_stitches`, `knots`, which a person sets. This step
-adds the rule and its fix as that value: by default nothing sews differently from main. `above_limit`, the
-columns of M13.58, stays the default for now, and `crowded` gives the columns of before M13.58
-(`REQ-AUTO-196`). The default waits for room in VectorCraft's export budget, as the next paragraphs say.
+Both come with a value of the existing setting `auto_short_stitches`, `knots`. M13.64 added the rule and its
+fix as that value, and left `above_limit`, the columns of M13.58, the default until VectorCraft's export budget
+had room, as the next paragraphs say. M13.73 made `knots` the default ([the default](#the-default-m1373)).
+`crowded` gives the columns of before M13.58 (`REQ-AUTO-196`).
 
 ##### What was built
 
@@ -3998,6 +3998,40 @@ satin columns' top points, and no such point lowers either spot.
 **Open points.** Where a design still rests just under 4 after c, a column lies whole over a fill: TS-13A's strip
 of 2.56 fills over 1.00 of fill and 0.25 of base sews 3.99, and the traced running dog 3.98. No point there is
 crowded. Taking that column's points, or the fill's rows under it, shows, and is a step of its own.
+
+##### The default (M13.73)
+
+M13.72 made a fill's work cheaper and gave TS-13A's export room in VectorCraft's budget. M13.73 makes `knots`
+the default and changes nothing else: neither the cap's rule nor the thread-once guard. Counted exactly in
+VectorCraft's host, as M13.72 counts, TS-13A's export takes 73.35 % of the budget on main `4d2aee0f` and
+75.63 % with `knots` by default: 8,024 million of the 10,609 million instructions allowed, where it took 7,782
+million. TS-13B to TS-13E rise by 0.1 to 1.3 points, TS-13D most, and TS-13F not at all. The gate stays at 85 %.
+
+Measured on main `4d2aee0f` at opt-level 1, `above_limit` against `knots`, 69 designs and 139 plans: the 18
+drawings of the review set and the repository's 35 drawings and traced documents, the 4 traced dogs among them,
+each under the default and the logo style, TS-13A to TS-13E whole, the 18 sheets of letters and the engine's
+pictures. The fixture `wide` doesn't fit the hoop either way.
+
+| Set | Designs | Thinner with `knots` | mm² at 3.25 or more | mm² at 4 or more | Threadings |
+| --- | --- | --- | --- | --- | --- |
+| Review drawings, default style | 18 | 3 | 58.8 to 54.2 | 0 to 0 | 63 to 63 |
+| Review drawings, logo style | 18 | 2 | 76.0 to 65.2 | 0 to 0 | 63 to 63 |
+| The repository's drawings, default style | 35 | 4 | 84.0 to 67.0 | 0 to 0 | 84 to 84 |
+| The repository's drawings, logo style | 35 | 6 | 709.8 to 482.0 | 9.5 to 0 | 84 to 87 |
+| Sheets of letters | 18 | 15 | 572.0 to 348.8 | 13.0 to 0 | 18 to 18 |
+| The engine's pictures | 10 | 1 | 63.0 to 39.8 | 0 to 0 | 32 to 32 |
+| TS-13A to TS-13E | 5 | 0 | 1,036.5 to 1,010.8 | 648.0 to 643.8 | 72 to 72 |
+
+No design's thickest spot rose. Jumps went from 3,221 to 3,233 and stitches rose by 217 of 693,438. No plan
+has a trim or a stitch under the machine's shortest either way. The 2 large letter sheets in sans bold lose
+their thickness warning.
+
+It costs threadings on 2 designs. Under the logo style, the 2 traced dog test pictures in 6 threads are threaded more times. The dog
+on turf is threaded 7 times where it was threaded 6, and the running dog 8 times. Their thickest spots fall
+from 4.21 and 4.32 fills to 3.99, and their jumps rise from 81 to 88 and from 65 to 70. Threaded once, with
+`knots`, they still sew 4.21 and 4.08 fills. With each line after its fills they sew 3.99, under the limit, so the
+guard of `REQ-AUTO-189` keeps that order and says so with `SC-W0927`, as the measure with M13.63 above found
+with `knots` set. With `above_limit` both orders sewed above 4, and the first came back.
 
 ## Likeness
 

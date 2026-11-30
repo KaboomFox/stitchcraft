@@ -2297,6 +2297,14 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.73: the cap's knots by default. `auto_short_stitches` is `knots` by default, where it was `above_limit`:
+  below the warning's limit too, the cap pulls in a column's points at tight turns and under later shapes,
+  and above it goes on past a spot it can't lower (M13.64). Over 69 designs no thickest spot rises, and the
+  area at 3.25 fills or more falls from 2,600.0 to 2,067.8 mm². It costs threadings on 2 designs: under the logo style the 2 traced
+  dog test pictures in 6 threads are threaded 7 and 8 times where they were threaded 6, with 88 and 70
+  jumps where they had 81 and 65, as their thickest spots fall from 4.21 and 4.32 fills to 3.99. TS-13A's
+  export in VectorCraft takes 75.63 % of the instructions allowed, 73.35 % before. Set
+  `--set auto_short_stitches=above_limit` for the columns of before.
 - M13.72: a fill's stitches made cheaper (`REQ-FILL-TAT-020` to `REQ-FILL-TAT-023`, `REQ-AUTO-212`), with
   every machine file the same byte for byte. The nearest ring side passes over sides whose box lies farther
   than the side found. A point is placed by a ray to the nearer edge of the grid of sides. A stitch clear of
@@ -3730,6 +3738,12 @@ What a user can do with this version, before its first release. The entries belo
   shortens a value nor refuses the file.
 
 ### Golden files
+- Changed `conformance/golden/testsheets/TS-13A.pes`, `TS-13B.pes`, `TS-13C.pes`, `TS-13D.pes` and
+  `TS-13E.pes` (M13.73, the cap's knots by default). In the digitized half of each, the cap pulls in a
+  column's points at tight turns and under later shapes below the warning's limit too. TS-13A sews 23,777
+  stitches where it sewed 23,779, its area at 3.25 fills or more falls from 83.75 to 64.25 mm² and at 4 or
+  more from 39.50 to 35.25. TS-13C's area at 3.25 or more falls from 23.50 to 18.25 mm², TS-13D's from 865.25
+  to 864.25. TS-13B and TS-13E move a needle point each. Sizes, thread changes and jumps are as they were.
 - Added `conformance/golden/pictures/` (M13.66, the overlaps made cheaper): the machine files of the 4 traced
   dogs and the traced pear that `cargo xtask perf` counts, as main f1689168 writes them, 105 KB in all
   (`REQ-AUTO-206`). The perf job now compares each traced picture's file with its golden file byte for byte,

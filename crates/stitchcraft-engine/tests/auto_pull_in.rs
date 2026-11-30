@@ -49,23 +49,23 @@ fn area_at(design: &Design, limit: f64) -> f64 {
 fn req_auto_194_a_spot_the_cap_cannot_lower_does_not_stop_it_lowering_the_others() {
     // TS-13A's half set by hand sews 5.31 fills, which the cap may not touch. On main at `acdda98f` the cap
     // stops there: the whole sheet has 39.50 mm² at 4 fills or more, the hand-set half alone 39.25, and the
-    // shapes that digitizing made keep spots above 4 that the cap could lower. It still does by default. With
-    // `knots` on the shapes digitizing made, it goes on to the next spot, and takes the whole sheet under what
-    // the hand-set half has alone.
+    // shapes that digitizing made keep spots above 4 that the cap could lower. It still does with
+    // `above_limit`. With `knots` on the shapes digitizing made, the default since M13.73, it goes on to the next
+    // spot, and takes the whole sheet under what the hand-set half has alone.
     let sheet = SHEETS.iter().find(|sheet| sheet.id == "TS-13A").unwrap();
     let whole = sheet.design().unwrap().unwrap();
     let hand: Vec<Element> = whole.elements().iter().filter(|element| !element.automatic).cloned().collect();
     let hand = Design::new(hand, whole.settings).unwrap();
-    let mut knotted = whole.elements().to_vec();
-    for element in knotted.iter_mut().filter(|element| element.automatic) {
-        element.params.set(SHORT_STITCHES, "knots");
+    let mut above = whole.elements().to_vec();
+    for element in above.iter_mut().filter(|element| element.automatic) {
+        element.params.set(SHORT_STITCHES, "above_limit");
     }
-    let knotted = Design::new(knotted, whole.settings).unwrap();
+    let above = Design::new(above, whole.settings).unwrap();
     let limit = rules().auto_thick_warn_fills;
-    let (by_default, knots, alone) = (area_at(&whole, limit), area_at(&knotted, limit), area_at(&hand, limit));
+    let (above_limit, by_default, alone) = (area_at(&above, limit), area_at(&whole, limit), area_at(&hand, limit));
     assert!(
-        by_default > alone && knots < alone,
-        "{by_default:.2} mm² at {limit} fills or more by default, {knots:.2} with knots, its hand-set half {alone:.2}"
+        above_limit > alone && by_default < alone,
+        "{above_limit:.2} mm² at {limit} fills or more with above_limit, {by_default:.2} by default, its hand-set half {alone:.2}"
     );
 }
 
@@ -115,12 +115,13 @@ fn req_auto_195_the_engine_s_set_sews_thinner_with_few_points_pulled_in() {
 }
 
 #[test]
-fn req_auto_196_above_limit_keeps_the_columns_of_m13_58() {
-    // With `above_limit`, the default, the cap pulls points in only above the limit, as on main at `acdda98f`:
-    // the 60° corner keeps its 3.83 fills, and the cap pulls in the 4 points it pulls there today. With `knots`
-    // it pulls in more.
-    let (today, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[])]));
-    assert!((today - 3.826).abs() < 0.005 && pulled == 4, "{today:.3} fills, {pulled} points pulled in");
-    let (thickest, more) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[(SHORT_STITCHES, "knots")])]));
-    assert!(thickest < today - 0.2 && more > pulled, "{thickest:.3} fills, {more} points pulled in");
+fn req_auto_196_above_limit_keeps_the_columns_of_m13_58_and_knots_is_the_default() {
+    // With `above_limit` the cap pulls points in only above the limit, as on main at `acdda98f`: the 60° corner
+    // keeps its 3.83 fills, and the cap pulls in the 4 points it pulls there. With `knots` it pulls in more, and
+    // since M13.73 the corner sews by default as with `knots`.
+    let (m13_58, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[(SHORT_STITCHES, "above_limit")])]));
+    assert!((m13_58 - 3.826).abs() < 0.005 && pulled == 4, "{m13_58:.3} fills, {pulled} points pulled in");
+    let knots = thickest_and_pulled(&planned(vec![bent_line(60.0, &[(SHORT_STITCHES, "knots")])]));
+    assert!(knots.0 < m13_58 - 0.2 && knots.1 > pulled, "{knots:?}");
+    assert_eq!(thickest_and_pulled(&planned(vec![bent_line(60.0, &[])])), knots);
 }
