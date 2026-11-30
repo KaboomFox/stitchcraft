@@ -160,6 +160,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1117`](#sc-w1117) | Warning | Lettering longer than its text's place |
 | [`SC-I1118`](#sc-i1118) | Info | Font chosen by the letters' weight |
 | [`SC-I1119`](#sc-i1119) | Info | Thread taken from thick spots |
+| [`SC-E1120`](#sc-e1120) | Error | Font file not the one pinned |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2236,6 +2237,20 @@ The message gives the area that was above the cap, how much thread of each kind 
 area still above, and the thickest spot left. Nothing needs doing. At a spot still above the cap no more thread may go by these rules:
 `SC-W0913` names what is stacked there. If the pass or the cap needs more work than the budget allows, it takes nothing, and the
 message says so.
+
+## SC-E1120
+
+**Error** — Font file not the one pinned
+
+StitchCraft's font corpus pins each font file by the SHA-256 of its bytes: the Google fonts that
+Ink/Stitch's fonts were digitized from, and craft-fonts' Latin fonts by the sums its manifest gives.
+A file fetched for the corpus, or found in its cache, isn't the file pinned. It isn't kept, so no
+test reads it.
+
+The message names the file, its address, the SHA-256 it has and the one the pin gives. Run the
+fetch again: a file cut short in transit fetches whole. If the sum still differs, the source changed
+at the pinned commit, which it can't, or the pin is wrong: correct the pin with the source's own
+sum, as its comment says.
 
 ## SC-E1201
 
