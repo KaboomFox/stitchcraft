@@ -12,9 +12,9 @@
 //! unsaid. Every line charges the budget for its characters, its glyphs and their outline commands, and
 //! the file's size, a line's length and a glyph's commands have caps.
 //!
-//! - [`font`]: [`Font::open`], at an instance of a variable font, and the font's measures.
-//! - [`line`]: [`Font::line`], the text shaped into placed glyphs with their outlines.
-//! - [`outline`]: the outline types and the pen that records them.
+//! - [`font`](mod@font): [`Font::open`], at an instance of a variable font, and the font's measures.
+//! - [`line`](mod@line): [`Font::line`], the text shaped into placed glyphs with their outlines.
+//! - [`outline`](mod@outline): the outline types and the pen that records them.
 
 #![forbid(unsafe_code)]
 

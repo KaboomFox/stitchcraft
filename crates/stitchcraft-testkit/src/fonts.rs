@@ -640,7 +640,7 @@ pub fn hostile() -> Vec<(&'static str, Vec<u8>)> {
     for i in first..first + 200 {
         deep.push(Glyph { ch: None, advance: 640, contours: Vec::new(), components: vec![(if i == first + 199 { gid::V } else { i + 1 }, 0, 0)] });
     }
-    let mut many = g.clone();
+    let mut many = g;
     many.push(Glyph { ch: None, advance: 640, contours: Vec::new(), components: (0..4000).map(|i| (gid::V + i % 5, 0, 0)).collect() });
     many[usize::from(gid::A_ACUTE)].components = vec![(first, 0, 0); 4];
     vec![
@@ -651,7 +651,7 @@ pub fn hostile() -> Vec<(&'static str, Vec<u8>)> {
             "loca past the end of glyf",
             with(b"loca", |d| {
                 let n = d.len();
-                poke(d, n - 4, &0x00FF_FFFFu32.to_be_bytes())
+                poke(d, n - 4, &0x00FF_FFFFu32.to_be_bytes());
             }),
         ),
         (
@@ -672,7 +672,7 @@ pub fn hostile() -> Vec<(&'static str, Vec<u8>)> {
             "GPOS anchor past its end",
             with(b"GPOS", |d| {
                 let n = d.len();
-                poke(d, n - 16, &0xFFF0u16.to_be_bytes())
+                poke(d, n - 16, &0xFFF0u16.to_be_bytes());
             }),
         ),
         ("no tables", sfnt(&[])),

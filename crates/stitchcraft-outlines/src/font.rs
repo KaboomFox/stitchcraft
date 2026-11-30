@@ -9,7 +9,7 @@
 //! skrifa opens a font by reading its table directory, and reads each table only when it is used. So
 //! [`Font::open`] checks what every line needs at once: the file's size, the face asked for, the units
 //! per em and the glyph count. Anything else damaged shows when a line is shaped or a glyph drawn
-//! ([`line`](crate::line)).
+//! ([`line`](mod@crate::line)).
 
 use stitchcraft_core::{Code, Diagnostic, Exhausted, Meter};
 
