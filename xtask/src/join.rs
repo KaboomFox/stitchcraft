@@ -362,10 +362,14 @@ lto = "thin"
 
     #[test]
     fn our_crates_inherit_only_what_vectorcraft_s_main_defines() {
-        let ours = parse(&util::read(&util::root().join("Cargo.toml")).unwrap(), "Cargo.toml").unwrap();
-        // Joined, this folder's manifest has no workspace of its own: VectorCraft's holds ours, and `merge`
-        // checked that it defines what our crates inherit.
-        let Some(package) = ours.get("workspace").and_then(|workspace| workspace.get("package")).and_then(Item::as_table) else { return };
+        // Joined, this folder has no manifest of its own: `join` removed it once `merge` had checked that
+        // VectorCraft's workspace defines what our crates inherit.
+        let manifest = util::root().join("Cargo.toml");
+        if !manifest.exists() {
+            return;
+        }
+        let ours = parse(&util::read(&manifest).unwrap(), "Cargo.toml").unwrap();
+        let package = ours["workspace"]["package"].as_table().unwrap();
         let keys: Vec<&str> = package.iter().map(|(key, _)| key).filter(|key| !DEFINED.contains(key)).collect();
         assert_eq!(keys, Vec::<&str>::new(), "VectorCraft's workspace defines none of these");
     }
