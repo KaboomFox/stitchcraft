@@ -76,6 +76,8 @@ fn svg() -> String {
 }
 
 #[test]
+// The case reads and writes the docs' fixture, which only a test of the library does.
+#[allow(clippy::disallowed_methods)]
 fn the_design_pages_picture_is_what_the_crate_draws() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures/outlined-word.svg");
     let drawn = svg();

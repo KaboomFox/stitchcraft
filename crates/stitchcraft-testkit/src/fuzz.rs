@@ -338,6 +338,7 @@ mod tests {
     #[cfg(feature = "fonts")]
     #[test]
     #[ignore = "the nightly fuzz job runs it to seed the read_font target"]
+    #[allow(clippy::disallowed_methods)]
     fn write_font_seeds() {
         let dir = std::path::PathBuf::from(std::env::var("STITCHCRAFT_FONT_SEEDS").unwrap());
         std::fs::create_dir_all(&dir).unwrap();
