@@ -10,14 +10,17 @@
 //!   the parts up and fails for any mutant no test notices, unless it is a listed *equivalent*: a mutant
 //!   that changes nothing a test could observe, recorded in `conformance/mutation.toml` with the source
 //!   line it changes and why. New code answers for itself.
-//! - **Every week** `mutants.yml` runs every mutant, in shards; this command adds up the shards' results
-//!   (each DIR holds a `mutants.out/`) per crate and compares the missed counts with
-//!   `conformance/mutation.toml`. More missed mutants than recorded fails; `--record` lowers the recorded
-//!   counts to today's and never raises one (raising is a hand edit, in a pull request that says why).
+//! - **Every week** `mutants.yml` runs a sixteenth of all the mutants, so that each is tried once in 16
+//!   weeks: the whole list takes hundreds of runner-hours, too many for one run. This command adds up the
+//!   parts' results (each DIR holds a `mutants.out/`) and judges each missed mutant by its name, as the
+//!   pull request gate judges equivalents: it must be a listed equivalent or a listed known missed mutant
+//!   (`[[missed]]`), or the run fails. A count per crate could not fail on a sixteenth of the crate's
+//!   mutants, so the record names them. `--record` takes off the list the mutants this run's tests now
+//!   notice and never adds one: a mutant joins the list only by hand, in a pull request that says why.
 //!   A run that measured less than it should fails too, whether it records or not. cargo-mutants writes
 //!   its 4 lists, empty, before it checks that the unmutated tree passes its tests, so a part whose tree
 //!   failed them, or timed out, looks like a part where every mutant was caught: its `outcomes.json` says
-//!   which. And a crate the counts record must have a mutant tried, or its count proves nothing.
+//!   which. A part that tried no mutant at all fails too.
 //!
 //! Mutants that time out are counted apart: an endless loop is noticed, just slowly.
 
@@ -57,13 +60,20 @@ struct Tally {
 #[derive(Deserialize, Default)]
 struct BaselineFile {
     #[serde(default)]
-    missed: BTreeMap<String, u32>,
+    missed: Vec<Known>,
     #[serde(default)]
     equivalent: Vec<Equivalent>,
 }
 
-/// A mutant no test can notice because it changes nothing observable. It is named by what stays stable
-/// while the code around it moves: its file, cargo-mutants' description, and the text of the line.
+/// What names a listed mutant while the code around it moves: its file, cargo-mutants' description, and
+/// the text of the line. The pull request gate's equivalents and the weekly run's known missed mutants
+/// are both named so.
+trait Named {
+    /// The file, the description and the line.
+    fn name(&self) -> (&str, &str, &str);
+}
+
+/// A mutant no test can notice because it changes nothing observable.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 struct Equivalent {
     /// The file, from the repository root.
@@ -76,7 +86,31 @@ struct Equivalent {
     why: String,
 }
 
-/// A missed mutant from cargo-mutants' lists: `path:line:column: description`.
+impl Named for Equivalent {
+    fn name(&self) -> (&str, &str, &str) {
+        (&self.file, &self.mutant, &self.line)
+    }
+}
+
+/// A mutant no test notices yet, which a test could: the to-do list of better tests. A weekly run fails
+/// for any other missed mutant.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+struct Known {
+    /// The file, from the repository root.
+    file: String,
+    /// The mutant as cargo-mutants describes it, without the place.
+    mutant: String,
+    /// The source line it changes, without its indentation.
+    line: String,
+}
+
+impl Named for Known {
+    fn name(&self) -> (&str, &str, &str) {
+        (&self.file, &self.mutant, &self.line)
+    }
+}
+
+/// A mutant from cargo-mutants' lists: `path:line:column: description`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Missed<'a> {
     file: &'a str,
@@ -91,10 +125,40 @@ impl<'a> Missed<'a> {
         Some(Missed { file, line: line.trim().parse().ok()?, mutant: mutant.trim() })
     }
 
-    /// The listed equivalent this is, given the text of the line it changes.
-    fn equivalent<'e>(&self, source_line: &str, listed: &'e [Equivalent]) -> Option<&'e Equivalent> {
-        listed.iter().find(|e| e.file == self.file && e.mutant == self.mutant && e.line.trim() == source_line.trim())
+    /// The entry of `listed` this is, given the text of the line it changes.
+    fn find<'e, T: Named>(&self, source_line: &str, listed: &'e [T]) -> Option<&'e T> {
+        listed.iter().find(|entry| {
+            let (file, mutant, line) = entry.name();
+            file == self.file && mutant == self.mutant && line.trim() == source_line.trim()
+        })
     }
+
+    /// The text of the line it changes, in the tree under `root`; empty when the file has no such line.
+    fn source_line(&self, root: &Path) -> String {
+        let source = util::read(&root.join(self.file)).unwrap_or_default();
+        source.lines().nth(self.line.saturating_sub(1)).unwrap_or_default().to_string()
+    }
+}
+
+/// How the weekly run judges one missed mutant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Judged {
+    Equivalent,
+    Known,
+    /// Neither: the run fails.
+    Unlisted,
+}
+
+/// Judges the missed mutant `name` against the record, given the text of the line it changes.
+fn judge(name: &str, source_line: &str, baseline: &BaselineFile) -> Option<Judged> {
+    let missed = Missed::parse(name)?;
+    Some(if missed.find(source_line, &baseline.equivalent).is_some() {
+        Judged::Equivalent
+    } else if missed.find(source_line, &baseline.missed).is_some() {
+        Judged::Known
+    } else {
+        Judged::Unlisted
+    })
 }
 
 /// `cargo xtask mutants`.
@@ -105,41 +169,49 @@ pub fn run(record: bool, changed_lines: bool, dirs: &[PathBuf]) -> Result<(), St
     let root = util::root();
     let mut findings = Findings::default();
     let mut tallies: BTreeMap<String, Tally> = BTreeMap::new();
+    let mut caught = String::new();
     for dir in dirs {
         let out = Path::new(dir).join("mutants.out");
         for (file, kind) in OUTCOMES {
             let text = std::fs::read_to_string(out.join(file)).map_err(|e| format!("{}: {e}", out.join(file).display()))?;
             add(&mut tallies, &text, kind);
+            if kind == Kind::Caught {
+                caught.push_str(&text);
+                caught.push('\n');
+            }
         }
         findings.errors.extend(unmeasured(&out));
     }
     let path = root.join(BASELINE);
     let mut baseline: BaselineFile = toml::from_str(&util::read(&path)?).map_err(|e| format!("{BASELINE}: {e}"))?;
-    findings.errors.extend(untried(&tallies, &baseline.missed));
 
-    let mut table = String::from("| Crate | Caught | Missed | Recorded | Timeouts | Unviable |\n|---|---:|---:|---:|---:|---:|\n");
-    let mut numbers = Vec::new();
+    let mut table =
+        String::from("| Crate | Caught | Missed | Listed missed | Equivalents | Timeouts | Unviable |\n|---|---:|---:|---:|---:|---:|---:|\n");
+    let (mut numbers, mut missed_list) = (Vec::new(), String::new());
     for (crate_name, t) in &tallies {
-        let recorded = baseline.missed.get(crate_name).copied();
-        let shown = recorded.map_or_else(|| "none".to_string(), |r| r.to_string());
-        let _ = writeln!(table, "| `{crate_name}` | {} | {} | {shown} | {} | {} |", t.caught, t.missed, t.timeout, t.unviable);
+        let (mut known, mut equivalents) = (0, 0);
+        for name in &t.missed_names {
+            let source_line = Missed::parse(name).map(|m| m.source_line(&root)).unwrap_or_default();
+            match judge(name, &source_line, &baseline) {
+                Some(Judged::Equivalent) => {
+                    equivalents += 1;
+                    let _ = writeln!(missed_list, "- `{name}`: equivalent");
+                }
+                Some(Judged::Known) => {
+                    known += 1;
+                    let _ = writeln!(missed_list, "- `{name}`: listed");
+                }
+                Some(Judged::Unlisted) => {
+                    let _ = writeln!(missed_list, "- `{name}`: **not listed**");
+                    findings.error(format!(
+                        "`{name}`: no test notices this change, and {BASELINE} does not list it. Test the behaviour it changes; if nothing observable changes, list it under [[equivalent]]"
+                    ));
+                }
+                None => findings.error(format!("cargo-mutants listed `{name}`, which is not `path:line:column: description`")),
+            }
+        }
+        let _ = writeln!(table, "| `{crate_name}` | {} | {} | {known} | {equivalents} | {} | {} |", t.caught, t.missed, t.timeout, t.unviable);
         numbers.push(format!("{crate_name} {} missed", t.missed));
-        match recorded {
-            None if !record => findings.error(format!("{crate_name} has no recorded count in {BASELINE}: run `cargo xtask mutants --record …`")),
-            Some(r) if !record && t.missed > r => findings.error(format!(
-                "{crate_name}: {} mutants no test notices, {r} recorded; test the behaviour the new ones change (see the list in the job summary)",
-                t.missed
-            )),
-            _ => {}
-        }
-        if record {
-            let entry = baseline.missed.entry(crate_name.clone()).or_insert(t.missed);
-            *entry = (*entry).min(t.missed);
-        }
-    }
-    let mut missed_list = String::new();
-    for name in tallies.values().flat_map(|t| &t.missed_names) {
-        let _ = writeln!(missed_list, "- `{name}`");
     }
     println!("{table}");
     if std::env::var_os("GITHUB_ACTIONS").is_some() {
@@ -151,10 +223,22 @@ pub fn run(record: bool, changed_lines: bool, dirs: &[PathBuf]) -> Result<(), St
         }
     }
     if record {
+        let noticed = now_noticed(&caught, &baseline.missed, |m| m.source_line(&root));
+        baseline.missed.retain(|known| !noticed.contains(known));
         std::fs::write(&path, render(&baseline)).map_err(|e| format!("{BASELINE}: {e}"))?;
-        println!("recorded the missed counts in {BASELINE}");
+        println!("took {} mutants the tests now notice off the list in {BASELINE}", noticed.len());
     }
-    findings.finish("mutants", &format!("{} crates at or below their recorded missed mutants", tallies.len()))
+    let tried: u32 = tallies.values().map(|t| t.caught + t.missed + t.timeout + t.unviable).sum();
+    findings.finish("mutants", &format!("{tried} mutants tried, every missed one listed"))
+}
+
+/// The listed known missed mutants that a test notices now, by the `caught` list of a run, each line
+/// read by `line_of`.
+fn now_noticed(caught: &str, known: &[Known], line_of: impl Fn(&Missed<'_>) -> String) -> Vec<Known> {
+    let found = caught.lines().filter_map(Missed::parse).filter_map(|m| m.find(&line_of(&m), known));
+    let mut noticed: Vec<Known> = found.cloned().collect();
+    noticed.dedup();
+    noticed
 }
 
 /// `--changed DIR…`: every mutant in the changed lines is noticed by a test, or is a listed equivalent.
@@ -175,9 +259,7 @@ fn changed(dirs: &[&Path]) -> Result<(), String> {
             findings.error(format!("cargo-mutants listed `{name}`, which is not `path:line:column: description`"));
             continue;
         };
-        let source = util::read(&root.join(missed.file)).unwrap_or_default();
-        let line = source.lines().nth(missed.line.saturating_sub(1)).unwrap_or_default();
-        if let Some(equivalent) = missed.equivalent(line, &baseline.equivalent) {
+        if let Some(equivalent) = missed.find(&missed.source_line(&root), &baseline.equivalent) {
             equivalents += 1;
             let _ = writeln!(summary, "- `{name}`: equivalent, {}", equivalent.why);
         } else {
@@ -215,8 +297,8 @@ fn parts(dirs: &[&Path]) -> Option<BTreeMap<&'static str, String>> {
     Some(OUTCOMES.iter().map(|&(file, _)| (file, joined(file))).collect())
 }
 
-/// Why the part of a run in `out` measured nothing, if it did not: cargo-mutants never finished it, or
-/// its unmutated tree did not pass its tests, so it tried no mutant. Its `outcomes.json` says which.
+/// Why the part of a run in `out` measured nothing, if it did not: cargo-mutants never finished it, its
+/// unmutated tree did not pass its tests, or it found no mutant to try. Its `outcomes.json` says which.
 fn unmeasured(out: &Path) -> Option<String> {
     let path = out.join("outcomes.json");
     let text = match std::fs::read_to_string(&path) {
@@ -226,20 +308,14 @@ fn unmeasured(out: &Path) -> Option<String> {
     let Ok(json) = serde_json::from_str::<Value>(&text) else {
         return Some(format!("{}: not the outcomes cargo-mutants writes", path.display()));
     };
-    let outcomes = json.get("outcomes").and_then(Value::as_array).into_iter().flatten();
-    let baseline = outcomes.filter(|o| o.get("scenario").and_then(Value::as_str) == Some("Baseline"));
+    let outcomes: Vec<&Value> = json.get("outcomes").and_then(Value::as_array).into_iter().flatten().collect();
+    let baseline = outcomes.iter().filter(|o| o.get("scenario").and_then(Value::as_str) == Some("Baseline"));
     let failed = baseline.map(|o| o.get("summary").and_then(Value::as_str).unwrap_or("no summary")).find(|summary| *summary != "Success");
-    failed.map(|summary| format!("{}: the unmutated tree's tests ended in `{summary}`, so this part tried no mutant", path.display()))
-}
-
-/// An error for each crate `recorded` that no outcome names: none of its mutants was tried, so its count
-/// proves nothing.
-fn untried(tallies: &BTreeMap<String, Tally>, recorded: &BTreeMap<String, u32>) -> Vec<String> {
-    recorded
-        .keys()
-        .filter(|name| !tallies.contains_key(*name))
-        .map(|name| format!("{name}: no mutant of it was tried, though {BASELINE} records its count; if the crate is gone, remove its line"))
-        .collect()
+    if let Some(summary) = failed {
+        return Some(format!("{}: the unmutated tree's tests ended in `{summary}`, so this part tried no mutant", path.display()));
+    }
+    let tried = outcomes.iter().any(|o| o.get("scenario").and_then(Value::as_str) != Some("Baseline"));
+    (!tried).then(|| format!("{}: this part tried no mutant", path.display()))
 }
 
 /// Adds the outcomes listed in `text` (one mutant per line, `path:line:col: description`).
@@ -261,13 +337,18 @@ fn add(tallies: &mut BTreeMap<String, Tally>, text: &str, kind: Kind) {
 }
 
 fn render(baseline: &BaselineFile) -> String {
+    let quoted = |text: &str| toml::Value::String(text.to_string()).to_string();
     let mut out = String::from(
-        "# Mutants no test notices, per crate (`cargo xtask mutants`, docs/src/design/guardrails.md). The weekly\n\
-         # mutants.yml run fails when a crate has more. `cargo xtask mutants --record …` lowers the counts to\n\
-         # today's and never raises one: raise a count only by hand, in a pull request that says why.\n\n[missed]\n",
+        "# The mutants no test notices, by name (`cargo xtask mutants`, docs/src/design/guardrails.md): a mutant\n\
+         # is named by its file, cargo-mutants' description and the text of the line it changes, so an entry\n\
+         # stops counting as soon as its line changes.\n\
+         \n\
+         # Mutants no test notices yet, which a test could: the to-do list of better tests. The weekly\n\
+         # mutants.yml run fails for any other missed mutant. `cargo xtask mutants --record …` takes off the\n\
+         # ones a test now notices and never adds one: add one only by hand, in a pull request that says why.\n",
     );
-    for (name, count) in &baseline.missed {
-        let _ = writeln!(out, "{name} = {count}");
+    for k in &baseline.missed {
+        let _ = write!(out, "\n[[missed]]\nfile = {}\nmutant = {}\nline = {}\n", quoted(&k.file), quoted(&k.mutant), quoted(&k.line));
     }
     if !baseline.equivalent.is_empty() {
         out.push_str(
@@ -275,7 +356,6 @@ fn render(baseline: &BaselineFile) -> String {
              # changes (`cargo xtask mutants --changed`); any other mutant there that no test notices fails it.\n",
         );
     }
-    let quoted = |text: &str| toml::Value::String(text.to_string()).to_string();
     for e in &baseline.equivalent {
         let _ = write!(
             out,
@@ -369,6 +449,8 @@ mod tests {
         assert!(unmeasured(&out).is_some_and(|why| why.contains("`no summary`")));
         write(r#"{"outcomes": [{"scenario": "Baseline", "summary": "Success"}, {"scenario": {"Mutant": {}}, "summary": "MissedMutant"}]}"#);
         assert_eq!(unmeasured(&out), None, "a passing baseline, and missed mutants are counted elsewhere");
+        write(r#"{"outcomes": [{"scenario": "Baseline", "summary": "Success"}]}"#);
+        assert!(unmeasured(&out).is_some_and(|why| why.ends_with("this part tried no mutant")), "a part that found no mutant measured nothing");
         write("[");
         assert!(unmeasured(&out).is_some_and(|why| why.ends_with("not the outcomes cargo-mutants writes")));
         std::fs::remove_file(out.join("outcomes.json")).unwrap();
@@ -376,26 +458,55 @@ mod tests {
         std::fs::remove_dir_all(&base).unwrap();
     }
 
-    #[test]
-    fn every_crate_the_counts_record_must_have_a_mutant_tried() {
-        let mut tallies = BTreeMap::new();
-        add(&mut tallies, "crates/stitchcraft-core/src/a.rs:1:1: x\n", Kind::Unviable);
-        let recorded = BTreeMap::from([("stitchcraft-core".to_string(), 4), ("stitchcraft-plan".to_string(), 0)]);
-        assert_eq!(
-            untried(&tallies, &recorded),
-            [format!("stitchcraft-plan: no mutant of it was tried, though {BASELINE} records its count; if the crate is gone, remove its line")]
-        );
+    fn known() -> Known {
+        Known {
+            file: "crates/stitchcraft-core/src/exact.rs".to_string(),
+            mutant: "replace > with >= in incircle".to_string(),
+            line: "if det > 0.0 {".to_string(),
+        }
     }
 
     #[test]
     fn the_baseline_renders_and_parses_back() {
-        let missed = BTreeMap::from([("stitchcraft-plan".to_string(), 4), ("stitchcraft-core".to_string(), 2)]);
-        let text = render(&BaselineFile { missed: missed.clone(), equivalent: Vec::new() });
-        assert!(text.ends_with("[missed]\nstitchcraft-core = 2\nstitchcraft-plan = 4\n"));
-        assert_eq!(toml::from_str::<BaselineFile>(&text).unwrap().missed, missed);
+        let text = render(&BaselineFile { missed: vec![known()], equivalent: Vec::new() });
+        assert!(text.ends_with(
+            "[[missed]]\nfile = \"crates/stitchcraft-core/src/exact.rs\"\nmutant = \"replace > with >= in incircle\"\nline = \"if det > 0.0 {\"\n"
+        ));
+        assert_eq!(toml::from_str::<BaselineFile>(&text).unwrap().missed, [known()]);
         // Equivalents survive a `--record`.
-        let text = render(&BaselineFile { missed, equivalent: vec![equivalent()] });
-        assert_eq!(toml::from_str::<BaselineFile>(&text).unwrap().equivalent, [equivalent()]);
+        let text = render(&BaselineFile { missed: vec![known()], equivalent: vec![equivalent()] });
+        let back = toml::from_str::<BaselineFile>(&text).unwrap();
+        assert_eq!((back.missed, back.equivalent), (vec![known()], vec![equivalent()]));
+    }
+
+    #[test]
+    fn a_missed_mutant_passes_the_weekly_run_only_when_listed_by_name() {
+        let baseline = BaselineFile { missed: vec![known()], equivalent: vec![equivalent()] };
+        let judged = |name: &str, line: &str| judge(name, line, &baseline);
+        assert_eq!(judged("crates/stitchcraft-core/src/exact.rs:120:29: replace > with >= in incircle", "    if det > 0.0 {"), Some(Judged::Known));
+        assert_eq!(
+            judged("crates/stitchcraft-svg/src/path.rs:208:26: replace < with <= in arc", "if large_arc && turn < FRAC_PI_2 {"),
+            Some(Judged::Equivalent)
+        );
+        assert_eq!(
+            judged("crates/stitchcraft-core/src/exact.rs:120:29: replace > with >= in incircle", "if det >= 0.0 {"),
+            Some(Judged::Unlisted),
+            "a changed line is a new mutant"
+        );
+        assert_eq!(judged("crates/stitchcraft-core/src/exact.rs:120:29: replace > with == in incircle", "if det > 0.0 {"), Some(Judged::Unlisted));
+        assert_eq!(judged("crates/stitchcraft-core/src/other.rs:120:29: replace > with >= in incircle", "if det > 0.0 {"), Some(Judged::Unlisted));
+        assert_eq!(judged("not a mutant", ""), None);
+    }
+
+    #[test]
+    fn record_takes_off_only_the_known_mutants_a_test_now_notices() {
+        let other = Known { mutant: "replace * with + in side".to_string(), ..known() };
+        let caught = "crates/stitchcraft-core/src/exact.rs:120:29: replace > with >= in incircle\n\
+                      crates/stitchcraft-core/src/exact.rs:120:29: replace > with >= in incircle\n\
+                      crates/stitchcraft-core/src/exact.rs:49:29: replace * with + in side\n";
+        let line_of = |m: &Missed<'_>| if m.line == 120 { "if det > 0.0 {".to_string() } else { "a changed line".to_string() };
+        assert_eq!(now_noticed(caught, &[known(), other.clone()], line_of), [known()], "once, and not where the line changed");
+        assert_eq!(now_noticed("", &[known(), other], line_of), Vec::<Known>::new());
     }
 
     #[test]
@@ -411,10 +522,10 @@ mod tests {
         let missed = Missed::parse("crates/stitchcraft-svg/src/path.rs:208:26: replace < with <= in arc").unwrap();
         assert_eq!((missed.file, missed.line, missed.mutant), ("crates/stitchcraft-svg/src/path.rs", 208, "replace < with <= in arc"));
         let listed = [equivalent()];
-        assert!(missed.equivalent("    if large_arc && turn < FRAC_PI_2 {", &listed).is_some(), "indentation does not matter");
-        assert!(missed.equivalent("    if large_arc && turn < PI {", &listed).is_none(), "a changed line is a new mutant");
+        assert!(missed.find("    if large_arc && turn < FRAC_PI_2 {", &listed).is_some(), "indentation does not matter");
+        assert!(missed.find("    if large_arc && turn < PI {", &listed).is_none(), "a changed line is a new mutant");
         let elsewhere = Missed::parse("crates/stitchcraft-svg/src/path.rs:9:1: replace < with <= in rect").unwrap();
-        assert!(elsewhere.equivalent("if large_arc && turn < FRAC_PI_2 {", &listed).is_none());
+        assert!(elsewhere.find("if large_arc && turn < FRAC_PI_2 {", &listed).is_none());
         // Descriptions may hold colons of their own.
         let method = Missed::parse("crates/a/src/b.rs:3:9: replace Reader<'b>::charge -> Result<(), D> with Ok(())").unwrap();
         assert_eq!((method.line, method.mutant), (3, "replace Reader<'b>::charge -> Result<(), D> with Ok(())"));
