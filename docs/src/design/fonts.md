@@ -746,17 +746,19 @@ junctions.
 
 | Crate | Licence | What it gives |
 |---|---|---|
-| skrifa 0.49 | MIT OR Apache-2.0 | Glyph outlines of TrueType and CFF fonts, unhinted at any size or hinted, at any point of a variable font's axes. VectorCraft's text uses 0.47 |
-| read-fonts 0.46 | MIT OR Apache-2.0 | The tables that skrifa and harfrust read |
-| harfrust 0.15 | MIT | HarfBuzz's shaping in Rust, with advances, kerning from `kern` and GPOS, ligatures, marks and Arabic forms. VectorCraft's text uses 0.13 |
-| write-fonts 0.55 | MIT OR Apache-2.0 | Fonts built in code for tests, as VectorCraft's tests build theirs |
-| ttf-parser 0.25 and rustybuzz 0.20 | MIT OR Apache-2.0, and MIT | The older pair, last released in November 2024 |
+| skrifa 0.50 | MIT OR Apache-2.0 | Glyph outlines of TrueType and CFF fonts, unhinted at any size or hinted, at any point of a variable font's axes. VectorCraft's text uses 0.47 |
+| read-fonts 0.47 | MIT OR Apache-2.0 | The tables, and the `Font` that skrifa outlines and harfrust shapes |
+| harfrust 0.16 | MIT | HarfBuzz's shaping in Rust, with advances, kerning from `kern` and GPOS, ligatures, marks and Arabic forms. VectorCraft's text uses 0.13 |
+| write-fonts 0.56 | MIT OR Apache-2.0 | Fonts built in code for tests, as VectorCraft's tests build theirs |
+| ttf-parser 0.25 and rustybuzz 0.20 | MIT OR Apache-2.0, and MIT | The older pair, which RustSec lists as unmaintained |
 | fontdb 0.24 or fontique 0.12 | MIT, and Apache-2.0 OR MIT | Installed fonts found by family name, for the command line |
 
-Each licence is on the allow-list of `deny.toml`. At the versions VectorCraft uses, skrifa, read-fonts and
-harfrust forbid `unsafe` code and build without the standard library, and VectorCraft builds them for its
-web app. A font file is never committed to StitchCraft. Tests build their fonts in code with write-fonts and
-read a corpus downloaded at pinned commits.
+M15.1 measured both pairs, and [ADR-0021](adr/0021-fonts-read-by-skrifa-and-harfrust.md) chose skrifa and
+harfrust, with the instructions, sizes and failures that decided it. Their licences are on the allow-list of
+`deny.toml`, and skrifa, read-fonts and harfrust forbid `unsafe` code. A font file is never committed to
+StitchCraft. Tests build their fonts in code with write-fonts. The cases of real fonts read the corpus's font
+files, which `cargo xtask corpus --font-files` fetches file by file and checks. They are the Google fonts that
+Ink/Stitch's fonts were digitized from and craft-fonts' Latin fonts. Without them those cases skip.
 
 - **Hinting** moves an outline's points onto a screen's pixels at small sizes, which means nothing to a
   needle. A port reads outlines unhinted, in font units, and scales them with StitchCraft's own arithmetic
@@ -809,7 +811,8 @@ Apache-2.0, in a folder for each in its repository.
 (`CRAFT_FONTS_DIR`), with each font's licence text beside it (VectorCraft's `docs/development.md` at
 `1505384`). Embroidery fonts in Ink/Stitch's format come from a repository of their own,
 `KaboomFox/stitchcraft-fonts`, as [ADR-0020](adr/0020-fonts-from-a-repository-of-their-own.md) decides. A
-ported font is made on the user's computer from a font the user has.
+ported font is made on the user's computer from a font the user has. `stitch` will find craft-fonts' fonts in
+the checkout `CRAFT_FONTS_DIR` names, as [ADR-0021](adr/0021-fonts-read-by-skrifa-and-harfrust.md#4-craft-fonts-for-users) says.
 
 ## Glyph rules
 

@@ -133,6 +133,7 @@
     - [0018 Underlays first, a setting of each element](design/adr/0018-underlays-first-is-a-setting-of-each-element.md)
     - [0019 Subject cut out before tracing](design/adr/0019-subject-cut-out-before-tracing.md)
     - [0020 Fonts from a repository of their own](design/adr/0020-fonts-from-a-repository-of-their-own.md)
+    - [0021 Font files read by skrifa and harfrust](design/adr/0021-fonts-read-by-skrifa-and-harfrust.md)
 
 # Plan
 

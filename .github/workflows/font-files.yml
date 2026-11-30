@@ -1,0 +1,41 @@
+# M15's font files (ADR-0021, docs/src/design/fonts.md): the Google fonts that Ink/Stitch's fonts were
+# digitized from, and craft-fonts' Latin fonts, which `cargo xtask corpus --font-files` fetches file by file
+# and checks against their SHA-256 (REQ-FONT-025). Every night, so that a pinned file that went missing is
+# found, and on a pull request that changes the pins or the fetch. The Actions cache keeps the files under
+# the pins' hash, and each run checks every sum again. CI is set here, so a run that can't reach GitHub
+# fails rather than skips (REQ-FONT-026). No other workflow fetches these files until a step's cases read them.
+name: font files
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - conformance/inkstitch/source-fonts.toml
+      - conformance/inkstitch/craft-fonts.toml
+      - xtask/src/corpus/**
+      - .github/workflows/font-files.yml
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  fetch:
+    name: font files fetched and checked
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/stitchcraft/corpus/fonts-*
+            ~/.cache/stitchcraft/corpus/craft-fonts-*
+          key: font-files-${{ hashFiles('conformance/inkstitch/source-fonts.toml', 'conformance/inkstitch/craft-fonts.toml') }}
+      - run: cargo xtask corpus --font-files

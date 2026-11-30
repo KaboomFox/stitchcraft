@@ -19,7 +19,9 @@
 //!   fine.
 //! - **The SVG reader never panics** and refuses only with its own codes: `SC-E0801` for a file that is
 //!   not SVG, `SC-E0004` for a spent budget. What it reads is a valid design (`SC-E0009` would be a bug in
-//!   the reader), and everything it says about the file is a warning.
+//!   the reader), and everything it says about the file is a warning or a note, but for `SC-E0819`: 2
+//!   origins, or 2 stop positions in a design that stops, read and end planning (REQ-SVG-003, and
+//!   REQ-VC-009 for the VectorCraft reader's `stitch:origin` names).
 //! - **So does the VectorCraft reader**, with `SC-E0806` for a file that is not a VectorCraft document. The
 //!   same bytes compressed read the same.
 
@@ -27,7 +29,7 @@ use std::io::Write;
 
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use stitchcraft_core::{Budget, Code, Severity, units::MACHINE_LIMIT};
+use stitchcraft_core::{Budget, Code, Diagnostic, Severity, units::MACHINE_LIMIT};
 use stitchcraft_formats::decode::MAX_RECORDS;
 use stitchcraft_formats::{decode, dst, encode, pes};
 use stitchcraft_plan::{FormatId, StitchPlan, TrimSupport};
@@ -80,9 +82,9 @@ pub fn read_svg(data: &[u8]) {
     let budget = Budget { max_stitches: 100_000, max_work: 2_000_000 };
     match stitchcraft_svg::read(data, &budget) {
         Ok(svg) => {
-            // What the reader says about a file it reads is a warning or a note, never an error.
+            // What the reader says about a file it reads is a warning or a note, or the error that ends planning.
             for said in &svg.warnings {
-                assert_ne!(said.severity(), Severity::Error, "{said}");
+                assert!(said_of_a_file_read(said), "{said}");
             }
             let limit = f64::from(MACHINE_LIMIT) / 10.0;
             for point in svg.design.elements().iter().flat_map(|e| e.shape.path().points()) {
@@ -100,7 +102,7 @@ pub fn read_vectorcraft(data: &[u8]) {
     match &plain {
         Ok(read) => {
             for said in &read.warnings {
-                assert_ne!(said.severity(), Severity::Error, "{said}");
+                assert!(said_of_a_file_read(said), "{said}");
             }
             let limit = f64::from(MACHINE_LIMIT) / 10.0;
             for point in read.design.elements().iter().flat_map(|e| e.shape.path().points()) {
@@ -123,6 +125,12 @@ pub fn read_vectorcraft(data: &[u8]) {
             (packed, plain) => assert_eq!(packed, plain, "compressed, the file reads otherwise"),
         }
     }
+}
+
+/// Whether a reader may say `said` of a file it reads: a warning or a note, or `SC-E0819`, the one error a
+/// file that reads may have, which ends planning (2 origins, or 2 stop positions in a design that stops).
+fn said_of_a_file_read(said: &Diagnostic) -> bool {
+    said.severity() != Severity::Error || said.code == Code::OriginOrStopPositionTwice
 }
 
 /// A plan a reader returned respects the readers' caps.
@@ -212,6 +220,35 @@ mod tests {
             }
             read_svg(&bytes);
         }
+    }
+
+    /// 2 origins, or 2 stop positions in a design that stops, end planning (`SC-E0819`). That is what the
+    /// readers are meant to say, and no fault of theirs. The nightly fuzzer found it in the SVG reader on
+    /// 2026-11-29 and 11-30, by copying a part of `inkstitch-objects.svg`: a second `origin` command.
+    /// `inkstitch-two-origins.svg` keeps the case in the seed corpus. The VectorCraft reader says the same
+    /// of 2 objects named `stitch:origin`.
+    #[test]
+    fn req_svg_002_two_origins_pass_the_svg_and_vectorcraft_fuzz_bodies() {
+        let twice = |read: &[Diagnostic]| read.iter().any(|said| said.code == Code::OriginOrStopPositionTwice);
+        let fixture = include_str!("../../../conformance/fixtures/svg/inkstitch-objects.svg");
+        let origin = r##"<use id="use5" xlink:href="#inkstitch_origin" x="50" y="50"/>"##;
+        let svg = fixture.replacen(origin, &format!("{origin}{}", origin.replace("use5", "use6")), 1);
+        assert!(twice(&stitchcraft_svg::read(svg.as_bytes(), &Budget::DEFAULT).unwrap().warnings));
+        read_svg(svg.as_bytes());
+        let square = |id: u32| {
+            format!(
+                r#"{{"name": "stitch:origin", "id": {id}, "appearance": {{"items": [{{"kind": "fill", "paint": {{"type": "solid", "color": {{"model": "rgb", "r": 1, "g": 0, "b": 0}}}}}}]}},
+                "kind": {{"type": "path", "path": {{"subpaths": [{{"closed": true, "anchors": [{{"p": [0, 0]}}, {{"p": [9, 0]}}, {{"p": [9, 9]}}]}}]}}}}}}"#
+            )
+        };
+        let vectorcraft = format!(
+            r#"{{"format": "vectorcraft", "version": 4, "document": {{"version": 1, "artboards": [], "next_id": 99,
+            "layers": [{{"id": 1, "kind": {{"type": "layer", "color": {{"Preset": 0}}, "children": [{}, {}]}}}}]}}}}"#,
+            square(2),
+            square(3)
+        );
+        assert!(twice(&stitchcraft_vectorcraft::read(vectorcraft.as_bytes(), &Budget::DEFAULT).unwrap().warnings));
+        read_vectorcraft(vectorcraft.as_bytes());
     }
 
     #[allow(clippy::disallowed_methods)]

@@ -644,6 +644,24 @@ milestone = "M14"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-025"
+area = "fonts"
+level = "L1"
+statement = "cargo xtask corpus --font-files fetches the font files of M15's corpus into the corpus cache, outside the repository: each file conformance/inkstitch/source-fonts.toml pins, and the files craft-fonts' manifest lists, from GitHub's raw files at the pinned commit. The manifest is checked against the SHA-256 conformance/inkstitch/craft-fonts.toml gives it before any file it lists is read, and each file against the sum its pin or the manifest gives it, before it is kept. A file in place whose sum differs is fetched again. A file whose sum still differs is not kept, and the fetch fails with SC-E1120, which names the file, its address and both sums. An address that answers with an error fails the fetch with curl's message, and nothing is left in place for it."
+rationale = "M15's steps read real fonts, and no font file is committed (ADR-0020, ADR-0021). A file checked by its sum is the file every measure and case was made with, on every computer: a source that changed, or a download cut short, is never read as the font."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-026"
+area = "fonts"
+level = "L1"
+statement = "Where curl can't reach the network, by its exit codes 5, 6, 7, 28 or 56, cargo xtask corpus --font-files keeps no file of the one it was fetching and says that it skipped, that the cases that need the fonts skip, and what curl said. Outside CI the skip succeeds. In CI, where the variable CI is set and is neither empty nor false, it fails and says that CI fetches the font files."
+rationale = "A computer without the network still runs every other gate, and a case that needs a font says that it skipped. CI fetches the fonts, so a skip there would hide a broken pin."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"
@@ -1115,7 +1133,7 @@ status = "active"
 id = "REQ-ASM-002"
 area = "plan/assembly"
 level = "L2"
-statement = "Between groups of the same thread, a move no longer than the earlier element's `min_jump_stitch_length_mm`, or the design's collapse length when it sets none, is sewn on without locks; a longer one, or any after an element that forces locks, ties off, jumps and ties in."
+statement = "Between groups of the same thread, a move no longer than the earlier element's `min_jump_stitch_length_mm`, or the design's collapse length when it sets none, is sewn on without locks; a longer one, or any after an element that forces locks, ties off, jumps and ties in. So does any move after a run that has laid no thread, all its needle points at one place, where its element asks for a tie-in, which such a run lacks."
 milestone = "M3"
 status = "active"
 
