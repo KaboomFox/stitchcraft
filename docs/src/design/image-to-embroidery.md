@@ -4593,8 +4593,8 @@ threading weren't weighed. With knots by default (M13.73) it took the second ord
 in 6 threads under the logo style. The owner asked on 2026-11-30 how much thicker threading once is, and agreed
 that threading once should be kept that close to the limit, with the tolerance taken from the whole set.
 
-**The set.** 133 designs, each planned in both orders: the 18 review drawings and the 37 fixtures, the 4 traced
-dogs and the pear among them, each under the default and the logo style, plain, with `auto_details_last` on and
+**The set.** 133 designs, each planned in both orders. The 18 review drawings and the 37 fixtures, with the 4
+traced dogs and the pear among the fixtures, are planned under the default and the logo style, plain, with `auto_details_last` on and
 with `auto_min_likeness` at 1, which keeps more lines that border fills. The TS-13 sheets and the 12 test
 pictures are planned the same way, and so are the 18 letter sheets under the default style, plain and with
 details last. Pieces drawn in code add lines that end over the tips of fills and cross each other. A disc of 6,
@@ -4641,10 +4641,10 @@ above the limit by the tolerance or less comes back as it is, without a second p
 far above the limit it is and the setting. Further above, the guard works as before: thickness first. At 0 the
 design sews as before. The thickness warning isn't enough by itself, since it counts pieces of 1 mm² or more
 and says nothing of the other order. No design drawn in code was found whose order threaded once sews more
-than 0.25 fills above the limit while the other order sews under it. A search of 150 wheels and 40 sets of
-stripes with lines in their gaps, under 3 settings each, and of 18 wheels held to 2 lower limits found none, so that side is pinned by the
-guard's own case, which gives it the 2 measures. A wheel of 10 wedges under the logo style, with lines 0.8 mm
-wide, sews 4.07 fills threaded once and stays so, with `SC-W0928`.
+than 0.25 fills above the limit while the other order sews under it. The search covered 150 wheels and 40 sets of
+stripes with lines in their gaps, under 3 settings each, and 18 wheels held to 2 lower limits. So that side is
+pinned by the guard's own case, which gives it the 2 measures. Drawn in code, a wheel of 10 wedges under the logo
+style, with lines 0.8 mm wide, sews 4.07 fills threaded once and stays so, with `SC-W0928`.
 
 Within the tolerance the design is planned once. Counted by callgrind on the test build, the running dog in 6
 threads with details last takes 20.1 billion instructions where it took 41.5 billion with its second plan. No
