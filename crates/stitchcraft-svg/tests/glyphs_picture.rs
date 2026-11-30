@@ -40,7 +40,7 @@ fn svg() -> (String, usize) {
     let mut out = String::new();
     let _ = writeln!(
         out,
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}mm" height="{h}mm" viewBox="{x} {y} {w} {h}"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#f4efe6"/>"#,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}mm" height="{h}mm" viewBox="{x} {y} {w} {h}"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#f4efe6"/>"##,
         x = n(x0 - 2.0),
         y = n(y0 - 2.0),
         w = n(x1 - x0 + 4.0),

@@ -51,7 +51,7 @@ or as a triple run, with `SC-W1128`. The picture shows an s cut at its corners b
 columns, at capitals 25 mm tall.
 
 <!-- shot: glyphs-sewn -->
-![Placeholder](../../images/generated/glyphs-sewn.png)
+![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../../images/generated/glyphs-sewn.png)
 <!-- /shot -->
 
 ## What to check

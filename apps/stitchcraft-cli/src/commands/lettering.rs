@@ -17,7 +17,9 @@ use std::fmt::Write as _;
 use std::io;
 use std::path::Path;
 
-use stitchcraft_core::{Budget, Severity};
+use std::collections::{BTreeMap, BTreeSet};
+
+use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::design::Path as Outline;
 use stitchcraft_outlines::{Failed, Font as OutlineFont};
 use stitchcraft_plan::profiles;
@@ -90,7 +92,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
     };
     let size = scale_line(&font, set.scale);
     let path = args.path.as_ref().zip(along.as_ref()).map(|(file, (named, _))| format!("{named} of {}", file.display()));
-    written(args, (set, said), (format, profile), (described(&font, &name), ("scale", size), path))
+    written(args, (set, said, false), (format, profile), (described(&font, &name), ("scale", size), path))
 }
 
 /// The text of `args` set in the font file `bytes`, called `name`, planned for `profile` and written in
@@ -119,21 +121,23 @@ fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile):
         Ok(set) => set,
         Err(unset) => return Outcome::refuse(String::new(), &[unset]),
     };
-    written(args, (set, Vec::new()), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None))
+    written(args, (set, Vec::new(), true), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None))
 }
 
 /// `set`, with `said` before it, planned for `profile`, written in `format` and summed up: the font as
-/// `described`, the size line `size` names, and the path the text lies along, when it does.
+/// `described`, the size line `size` names, and the path the text lies along, when it does. With `per_glyph`,
+/// what a glyph says several times is said once with its count ([`per_glyph`]).
 fn written(
     args: &LetteringArgs,
-    (set, mut said): (stitchcraft_svg::lettering::Set, Vec<stitchcraft_core::Diagnostic>),
+    (set, mut said, fold): (stitchcraft_svg::lettering::Set, Vec<stitchcraft_core::Diagnostic>, bool),
     (format, profile): (FormatId, &MachineProfile),
     (described, (size_label, size), path): (String, (&str, String), Option<String>),
 ) -> Outcome {
     said.extend(set.warnings.iter().cloned());
     let sewn = sew_design(&set.design, said, profile, format, design_name(&args.output));
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
-        return Outcome::refuse(String::new(), &sewn.diagnostics);
+        let said = if fold { per_glyph(sewn.diagnostics.clone()) } else { sewn.diagnostics.clone() };
+        return Outcome::refuse(String::new(), &said);
     };
     let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
         Some((path, Ok(image))) => Some((path, image)),
@@ -143,6 +147,9 @@ fn written(
         }
         None => None,
     };
+    if fold {
+        diagnostics = per_glyph(diagnostics);
+    }
     if diagnostics.iter().any(|d| d.severity() == Severity::Error) {
         return Outcome::refuse(String::new(), &diagnostics);
     }
@@ -181,6 +188,31 @@ fn lettering_of(args: &LetteringArgs) -> Lettering {
         color_sort: args.color_sort,
         widen_percent: args.widen_percent,
     }
+}
+
+/// `diagnostics` with what a glyph of a font file says several times said once, at the first time, with how
+/// many times it said it: a letter whose tails each say `SC-E0009` says it once with its count, and a line of
+/// text doesn't print thousands of lines. A glyph is its element and the parts digitizing made of it
+/// (`glyph-3`, `glyph-3#12`). Nothing is left out of the count.
+fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    let glyph = |d: &Diagnostic| d.element.as_ref().map(|id| id.as_str().split('#').next().unwrap_or_default().to_string());
+    let mut counts: BTreeMap<(Code, Option<String>), usize> = BTreeMap::new();
+    for d in &diagnostics {
+        *counts.entry((d.code, glyph(d))).or_default() += 1;
+    }
+    let mut out = Vec::with_capacity(diagnostics.len());
+    let mut seen = BTreeSet::new();
+    for d in diagnostics {
+        let key = (d.code, glyph(&d));
+        let times = counts.get(&key).copied().unwrap_or(1);
+        if key.1.is_none() || times == 1 {
+            out.push(d);
+        } else if seen.insert(key) {
+            let message = format!("{} This letter says it {times} times.", d.message);
+            out.push(Diagnostic { message, ..d });
+        }
+    }
+    out
 }
 
 /// The font file `font` names, with what it is called: the file itself, or a font of the craft-fonts checkout

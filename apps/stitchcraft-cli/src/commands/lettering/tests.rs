@@ -322,3 +322,18 @@ fn req_font_038_a_font_file_takes_its_own_options_and_refuses_an_embroidery_font
     assert_eq!(on_folder.status, Status::Usage);
     assert!(on_folder.stderr.contains("--face"), "{}", on_folder.stderr);
 }
+
+#[test]
+fn req_font_038_what_a_glyph_says_several_times_is_said_once_with_its_count() {
+    let said = |id: &str, code: Code| Diagnostic::new(code, "A part sews nothing.").with_element(stitchcraft_core::ElementId::new(id).unwrap());
+    let folded = per_glyph(vec![
+        said("glyph-0#1", Code::StrokeTooSmall),
+        said("glyph-0#2", Code::StrokeTooSmall),
+        said("glyph-0", Code::StrokeTooSmall),
+        said("glyph-1#1", Code::StrokeTooSmall),
+        Diagnostic::new(Code::StrokeTooSmall, "No element."),
+        Diagnostic::new(Code::StrokeTooSmall, "No element."),
+    ]);
+    let messages: Vec<&str> = folded.iter().map(|d| d.message.as_str()).collect();
+    assert_eq!(messages, ["A part sews nothing. This letter says it 3 times.", "A part sews nothing.", "No element.", "No element."]);
+}

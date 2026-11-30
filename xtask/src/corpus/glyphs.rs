@@ -56,14 +56,19 @@ pub struct Counts {
     /// Jumps inside glyphs, and the glyphs with one.
     pub jumps: usize,
     pub jumped: usize,
-    /// Parts refused by M13's rules alone, by cause, and those left after the corner rule, by cause: parts not
-    /// cut, filled, and pieces still not satin columns, which sew as satin or a run.
+    /// Parts refused by M13's rules alone, by cause, and after the corner rule: the parts not cut, which stay
+    /// filled, and the pieces still not clean satin columns, which sew as satin or a run, each by cause.
     pub before: BTreeMap<String, usize>,
     pub after: BTreeMap<String, usize>,
+    pub pieces: BTreeMap<String, usize>,
     /// Parts cut at their corners.
     pub cut: usize,
     /// Warnings and errors by code.
     pub said: BTreeMap<String, usize>,
+    /// Glyphs that say an error, which `stitch lettering --font` writes nothing for, and lines with one.
+    pub erring: usize,
+    pub lines: usize,
+    pub unwritten: usize,
     /// Each glyph's thickest spot, in fills.
     pub thickest: Vec<f64>,
     /// The planning's time, in seconds.
@@ -85,8 +90,12 @@ impl Counts {
         self.jumped += other.jumped;
         maps(&mut self.before, &other.before);
         maps(&mut self.after, &other.after);
+        maps(&mut self.pieces, &other.pieces);
         self.cut += other.cut;
         maps(&mut self.said, &other.said);
+        self.erring += other.erring;
+        self.lines += other.lines;
+        self.unwritten += other.unwritten;
         self.thickest.extend(&other.thickest);
         self.seconds += other.seconds;
     }
@@ -104,10 +113,13 @@ impl Counts {
         let (median, most) = self.thickness();
         let map = |m: &BTreeMap<String, usize>| m.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", ");
         format!(
-            "glyphs {}, with a part filled {}, columns {} ({} under 1 mm), jumps inside glyphs {} in {} glyphs, cut at corners {}; \
-             refused by M13 alone: {}; left after the corner rule: {}; thickest {median:.2} at the median, {most:.2} at most, \
+            "glyphs {}, saying an error {} (lines {} of {} written nothing), with a part filled {}, columns {} ({} under 1 mm), jumps inside glyphs {} in {} glyphs, cut at corners {}; \
+             refused by M13 alone: {}; still filled after the corner rule: {}; pieces not clean columns: {}; thickest {median:.2} at the median, {most:.2} at most, \
              {} glyphs at {LIMIT}; rules: {}; said: {}; {:.0} s",
             self.glyphs,
+            self.erring,
+            self.unwritten,
+            self.lines,
             self.filled,
             self.columns,
             self.short,
@@ -116,6 +128,7 @@ impl Counts {
             self.cut,
             map(&self.before),
             map(&self.after),
+            map(&self.pieces),
             self.thickest.iter().filter(|t| **t >= LIMIT).count(),
             map(&self.rules),
             map(&self.said),
@@ -198,6 +211,7 @@ pub fn glyph(element: &Element) -> Counts {
             *counts.said.entry(said.code.id().to_string()).or_default() += 1;
         }
     }
+    counts.erring = usize::from(outcome.diagnostics.iter().any(|said| said.severity() == Severity::Error));
     if let Some(plan) = &outcome.plan {
         counts.jumps = jumps(plan);
         counts.jumped = usize::from(counts.jumps > 0);
@@ -206,7 +220,8 @@ pub fn glyph(element: &Element) -> Counts {
     }
     if let Ok(made) = auto::digitize(element, &settings, &mut Budget::DEFAULT.meter()) {
         for refused in made.refused.iter().filter(|refused| !refused.cut) {
-            *counts.after.entry(cause(refused)).or_default() += 1;
+            let into = if refused.piece { &mut counts.pieces } else { &mut counts.after };
+            *into.entry(cause(refused)).or_default() += 1;
         }
         counts.filled = usize::from(made.elements.iter().any(|made| matches!(made.shape, Shape::Fill { .. })));
         for column in made.elements.iter().filter(|made| made.params.get(SATIN_COLUMN) == Some("true")) {
@@ -252,9 +267,12 @@ pub fn font(bytes: Vec<u8>, name: &str, heights: &[f64]) -> Result<Vec<Counts>, 
                 Err(said) if said.code == Code::LetteringUnset => continue,
                 Err(said) => return Err(format!("{name}: {said}")),
             };
+            let mut line = Counts { lines: 1, ..Counts::default() };
             for element in set.design.elements() {
-                counts.add(&glyph(element));
+                line.add(&glyph(element));
             }
+            line.unwritten = usize::from(line.erring > 0);
+            counts.add(&line);
         }
         all.push(counts);
     }

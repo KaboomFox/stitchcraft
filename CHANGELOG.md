@@ -13,12 +13,20 @@ What a user can do with this version, before its first release. The entries belo
 - `stitch plan` chooses the stitches of a VectorCraft document's shapes without settings, such as a
   picture traced in VectorCraft, and `--auto` does so for an SVG file, and `stitch plan picture.png` traces the picture with VectorCraft's command line first.
   `stitch expand` makes such a design the ordinary shapes it sews as, to edit one by one.
-- `stitch lettering` sets text in Ink/Stitch's embroidery fonts.
+- `stitch lettering` sets text in Ink/Stitch's embroidery fonts, and in TrueType and OpenType font files.
 - `stitch inspect`, `stitch preview` and `stitch convert` read, draw and convert machine files, and
   `stitch testsheet` writes the test sheets that the machine checkpoints sew.
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.3: glyphs digitized ([fonts](docs/src/design/fonts.md#glyphs-digitized)). `stitch lettering --font
+  Font.ttf --height MM` sets text in a font file, or in a font of craft-fonts by its family and style, at the
+  capitals' height, with `--face`, `--instance` and `--axes` (`REQ-FONT-038` to `REQ-FONT-042`). Each glyph
+  is an automatic element, `Lettered::Glyph`, that M13's rules digitize with no speck and no background, in
+  reading order. A part the column rule refuses is cut at its corners into satin columns (`SC-I1127`), and a
+  piece that still isn't a clean column sews as satin or a triple run with `SC-W1128`, never as a fill. A font
+  that states no capitals' height is refused with `SC-E1126`. `cargo xtask corpus --font-files --glyphs`
+  counts the corpus's glyphs at 3 heights, the baseline of M15's later steps.
 - M15.2: glyph outlines, the crate `stitchcraft-outlines` ([fonts](docs/src/design/fonts.md#glyph-outlines)).
   It opens a TrueType or OpenType font or a font of a collection, at its Regular, its default, a named
   instance or axis values, shapes a line in it with harfrust and gives each glyph's outline in font units

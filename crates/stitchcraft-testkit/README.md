@@ -23,6 +23,10 @@ planned, in no step yet (`docs/src/design/params.md`).
 coverage, the share of a fill's area that the thread of a plan's stitches covers, rasterized at 0.05 mm
 with a 0.4 mm thread. `designs` builds the small designs the engine's cases plan.
 
+**Since M15:** `fonts`, behind the feature `fonts`, writes font files byte by byte (ADR-0020: no font file is
+committed). Since M15.3 `letters` is a font of a v, a 7, an s bent tighter than its stroke is wide and drawn
+in quadratic curves, an i with its dot and an H, for the cases of glyphs digitized and cut at their corners.
+
 **Since M13:** `pictures` places the test pictures of automatic digitizing, and the TS-13 sheets' stitches,
 where the cases measure them: the traced pear and dogs of `docs/fixtures/`, and a lettered patch drawn in
 code. `stitches` reads back each element's needle points, a satin column's rungs and the jump threads the
