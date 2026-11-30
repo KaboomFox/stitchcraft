@@ -17,8 +17,8 @@ use stitchcraft_engine::plan;
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::invariants::check;
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_testkit::degenerate::{FAR, corpus, long, random};
-use stitchcraft_testkit::designs::{RED, p};
+use stitchcraft_testkit::degenerate::{FAR, corpus, long, random, tails};
+use stitchcraft_testkit::designs::{RED, automatic, p};
 
 /// Each element the engine sews `path` as, with what it is for a failure to name: a fill by each method under
 /// each rule, a guided fill by each strategy along the path itself, a stroke by each method 0.5 and 3 mm wide,
@@ -166,5 +166,25 @@ proptest! {
     fn every_stitch_type_sews_a_random_path_that_tends_to_degenerate_without_a_bug(path in random()) {
         let found: Vec<String> = elements(&path).iter().flat_map(|(what, element)| faults(what, element, &Budget::DEFAULT, true, false)).collect();
         prop_assert!(found.is_empty(), "{path:?}:\n{}", found.join("\n"));
+    }
+
+    #[test]
+    fn req_auto_207_automatic_digitizing_sews_a_random_tail_of_no_width_without_a_bug(path in tails()) {
+        // Specks merged at 1 mm², as by default, and specks kept, which leaves every sliver to be sewn.
+        for smallest in ["1", "0"] {
+            let area = Element {
+                id: ElementId::new("tail").unwrap(),
+                name: None,
+                shape: Shape::Fill { path: path.clone(), rule: FillRule::NonZero, gradient: None },
+                thread: RED,
+                params: [("auto_min_area_mm2", smallest), ("auto_ignore_background", "false")].into_iter().collect::<ParamSet>(),
+                automatic: true,
+                lettered: None,
+                hints: Default::default(),
+                clips: Vec::new(),
+            };
+            let found = faults(&format!("an automatic area, specks under {smallest} mm²"), &automatic(area), &Budget::DEFAULT, true, false);
+            prop_assert!(found.is_empty(), "{path:?}:\n{}", found.join("\n"));
+        }
     }
 }
