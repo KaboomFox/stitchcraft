@@ -143,6 +143,22 @@ fn a_stitch_finalize_keeps_is_still_long_enough_once_the_plan_is_moved_to_the_ho
     assert!(outcome.plan.is_some() && !codes.contains(&Code::InternalCheckFailed), "{:?}", outcome.diagnostics);
 }
 
+#[test]
+fn req_asm_002_a_run_that_has_laid_no_thread_does_not_sew_on_without_its_tie_in() {
+    // Found by the nightly random paths (PROPTEST_RNG_SEED 862646794434458894, 2,000 cases): an open
+    // V and a curve through it, filled even-odd by linear_gradient_fill and by tartan_fill, gave a plan whose
+    // run started without the tie-in the element asks for, and the check refused it as a bug (SC-E0009).
+    // Its first group was one needle point, which has no direction for a lock, and the next sewed on from it.
+    let path = Path {
+        subpaths: vec![
+            Subpath { start: p(4.0, 8.0), segments: vec![Segment::Line(p(2.0, 10.0)), Segment::Line(p(0.0, 8.0))], closed: false },
+            Subpath { start: p(0.0, 10.0), segments: vec![Segment::Cubic(p(4.0, 0.0), p(0.0, 4.0), p(2.0, 6.0))], closed: false },
+        ],
+    };
+    let found: Vec<String> = elements(&path).iter().flat_map(|(what, element)| faults(what, element, &Budget::DEFAULT, true, false)).collect();
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
 proptest! {
     #![proptest_config(stitchcraft_testkit::strategies::config(64))]
 

@@ -21,7 +21,7 @@ use crate::util::{self, Findings};
 pub const REQUIREMENTS: &str = "conformance/requirements.toml";
 const CASES: &str = "conformance/cases";
 /// Where Rust-test cases live.
-const SOURCE_DIRS: &[&str] = &["crates", "apps"];
+const SOURCE_DIRS: &[&str] = &["crates", "apps", "xtask"];
 
 #[derive(Deserialize)]
 struct RequirementsFile {
@@ -318,7 +318,7 @@ pub const RELEASE_ONLY: &str = "release only: ";
 /// › Cases of planned requirements).
 pub const PLANNED: &str = "planned: ";
 
-/// Every `fn req_…` and `fn diag_…` in the workspace's crates and apps, in file order.
+/// Every `fn req_…` and `fn diag_…` in the workspace's crates and apps and in xtask, in file order.
 pub fn discover_rust_cases(root: &Path, findings: &mut Findings) -> Vec<RustCase> {
     let mut cases = Vec::new();
     for dir in SOURCE_DIRS {

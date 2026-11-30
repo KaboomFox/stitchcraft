@@ -1,0 +1,13 @@
+# The Latin fonts of storytold/craft-fonts, the fonts VectorCraft's users have (M15.1, ADR-0021):
+# the files its manifest of Latin fonts lists, at the commit, each checked against the SHA-256 the
+# manifest gives it. The manifest is checked against the sum here first. `cargo xtask corpus --font-files`
+# fetches them into the corpus cache. No font file is ever committed. Move it on with the date of the
+# commit and the manifest's new sum.
+repository = "https://github.com/storytold/craft-fonts"
+commit = "16bbfc3d451fad51971ca3f2a28c1e69e279b67c"
+date = "2026-11-30"
+manifest = "fonts/latin-manifest.txt"
+sha256 = "d56d4bef422db20bfe9f410127515a33a79d42c4264e0c97153682e72c3e93fb"
+# The owner allowed these 2 families, by Adobe under the OFL, as test fonts on 2026-11-29: tests and
+# measures may read them, and nothing ported from them is ever shipped.
+test-only = ["Source Sans 3", "Source Serif 4"]
