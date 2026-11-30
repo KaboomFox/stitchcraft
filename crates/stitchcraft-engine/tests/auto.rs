@@ -109,7 +109,7 @@ fn req_auto_002_an_area_fills_and_a_line_up_to_the_narrowest_satin_runs() {
         let line = drawn("line", &[(0.0, 0.0), (20.0, 0.0), (20.0, 15.0)], width);
         assert_eq!(stitches(width), Stitches::Running, "{width} mm");
         let set = beans.map_or_else(|| line.clone(), |beans| with(line.clone(), &[("bean_stitch_repeats", beans)]));
-        assert_eq!(needle_points(&planned(vec![automatic(line.clone())])), needle_points(&planned(vec![locked(set)])), "{width} mm");
+        assert_eq!(needle_points(&planned(vec![automatic(line)])), needle_points(&planned(vec![locked(set)])), "{width} mm");
     }
     // The design's own narrowest satin stroke moves the bound.
     let settings = DesignSettings { min_satin_stroke_width: Mm::new(2.0).unwrap(), ..DesignSettings::default() };

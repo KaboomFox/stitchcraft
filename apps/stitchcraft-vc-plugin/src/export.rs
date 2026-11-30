@@ -456,7 +456,7 @@ mod tests {
                 stitchcraft_render::preview(&read_back(&bytes, &plan).unwrap(), REFERENCE.trims, settings, &mut Budget::DEFAULT.meter()).unwrap();
             assert!(image.png.starts_with(b"\x89PNG\r\n\x1a\n"), "{format:?}");
             // The picture comes in the file's place, with what the export says.
-            assert_eq!(file(&exported(*format, PATCH, &picture_params("patch", &json!({})))), (base64(&image.png), said.clone()), "{format:?}");
+            assert_eq!(file(&exported(*format, PATCH, &picture_params("patch", &json!({})))), (base64(&image.png), said), "{format:?}");
             // VectorCraft's own mode, and a run that names none, give the file.
             assert_eq!(file(&exported(*format, PATCH, &params("patch", &json!({})))).0, base64(&bytes), "{format:?}");
             let unnamed = serde_json::to_vec(&json!({"_context": {"name": "patch"}})).unwrap();

@@ -719,7 +719,7 @@ The trade sets satin's width and leaves its shape to the digitizer's eye. Wilcom
 widest satin and 12 mm at most, and uses fill for large areas
 ([stitch techniques](https://wilcom.com/resources/blog/embroidery-stitch-techniques)). Another guide gives
 0.8 to 8.9 mm, satin for most lettering and fill from about 2.5 mm
-([stitch types](https://forum.embroideres.com/blogs/entry/180-machine-embroidery-stitch-types-and-limitations)).
+([stitch types](https://web.archive.org/web/2026/https://forum.embroideres.com/blogs/entry/180-machine-embroidery-stitch-types-and-limitations)).
 Wilcom's turning satin turns its stitches evenly along the shape, tighter at pointed ends
 ([turning stitches](https://docs.wilcom.com/embroiderystudio/e4/en/MainHelp/Digitizing/input/Digitize_columns_of_turning_stitches.htm)).
 Ink/Stitch, read at `d59c9ab`, checks a satin column's rails and rungs as drawn and warns about a column
@@ -5470,9 +5470,9 @@ walk
 ([Impressions](https://impressionsmagazine.com/how-to-digitize-small-lettering/)). A quarter inch, 6 mm, is
 the usual least height of text in 40-weight thread, and finer thread or a run-stitch font goes below it, a
 continuous run at about 3 mm
-([Ignition Drawing](https://www.ignitiondrawing.com/blog/Small-Lettering-Guide-Part-2)). A font's least
+([Ignition Drawing](https://web.archive.org/web/2026/https://www.ignitiondrawing.com/blog/Small-Lettering-Guide-Part-2)). A font's least
 size, such as 6 mm for a serif text font, is given with the font
-([Hatch](https://blog.hatchembroidery.com/choosing-the-right-size-embroidery-lettering-for-your-project/)).
+([Hatch](https://hatchembroidery.com/resources/blog/choosing-the-right-size-embroidery-lettering-for-your-project)).
 No source gives a least size for counters. The 1 mm used here is the narrowest column's.
 
 **The design** (`REQ-FONT-024`, `REQ-AUTO-140`, `REQ-AUTO-141`). The setting is built, and off by default.
@@ -6694,8 +6694,8 @@ The owner, on 2026-11-19: "often time there are too many points and you need to 
 points in the shape". She simplifies traced shapes by hand in a drawing program before she sews them. The
 trade treats it as a fault: clusters of tiny points sew dense spots and ragged edges. Wilcom's
 [Smooth Curves](https://docs.wilcom.com/embroiderystudio/e4/en/MainHelp/Automatic/vectors/Smoothing_curves.htm)
-and Bernina's [Smooth curves](https://softwarehelp.bernina.com/en/MainHelp/PART_Modifying/edit_objects/Smooth_curves.htm)
-each take one precision value. A higher value leaves fewer points, which follow the outline less closely.
+and Bernina's Smooth curves each take one precision value. Bernina's help page on it, at
+`softwarehelp.bernina.com`, answers 404 since 2026-11-30, and the Internet Archive has no copy of it. A higher value leaves fewer points, which follow the outline less closely.
 
 ### The points and wobble of traced outlines
 
