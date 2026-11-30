@@ -573,7 +573,7 @@ users would check a machine profile by the same cases, is in no roadmap step.
 |---|---|
 | Every PR | L0, L1 (no fuzzing), L2 with fixed seeds, `--check` rules, the data cases' golden files on Linux, macOS and Windows ([cross-platform check](determinism.md#cross-platform-check)), coverage floors, mutants in the changed lines |
 | Nightly | L1 fuzzing, L2 fresh seeds, L3 differential (also on a pull request that changes it) |
-| Weekly | Mutation testing of every shipped crate, against the recorded counts |
+| Weekly | Mutation testing of a sixteenth of all mutants, each missed one listed by name |
 | Weekly | Every glyph of Ink/Stitch's fonts in the L3 differential |
 | Milestone close | All requirements of the milestone `active` and green; its machine checkpoint signed off |
 | Release | Everything above, plus the compatibility gate green on VectorCraft `stable` |
@@ -586,13 +586,35 @@ measure how well all of them together bite ([guardrails](guardrails.md)).
 
 Both are ratchets. `conformance/coverage.toml` holds a line-coverage floor per crate, which a pull
 request may not fall below and `cargo xtask coverage --record` only raises. `conformance/mutation.toml`
-holds, per crate, how many mutants no test notices: the weekly run fails when a crate has more, and
-`cargo xtask mutants --record` only lowers the counts. The weekly job summary lists every missed mutant,
-which is the to-do list for better tests. Each mutant is judged by its own crate's tests
-(`.cargo/mutants.toml`), so each crate answers for its own code.
+lists the known missed mutants by name, under `[[missed]]`: the weekly run fails for any other
+missed mutant, and `cargo xtask mutants --record` only takes names off the list. A name is the mutant's
+file, cargo-mutants' description and the text of the line it changes, as for an equivalent below. The
+weekly job summary lists every missed mutant, which is the to-do list for better tests, and splits each
+crate's count by how its mutants were judged, so that a count of missed mutants is never read as a count
+of failures. Each mutant is
+judged by its own crate's tests (`.cargo/mutants.toml`): each crate answers for its own code.
+
+The weekly run tries a sixteenth of the mutants, so that each one is tried once in 16 weeks. On 30
+November 2026 cargo-mutants found 27,638 mutants, 18,372 of them in the engine, against about 1,650 when
+the weekly run began in October. An engine mutant takes 70 to 150 s. The whole list then takes about 600
+runner-hours, more than a week's run can hold. Every run from 11 October to 29 November 2026 ran into its
+parts' 150 minutes, so none was judged. cargo-mutants deals the list,
+which is in source order, round-robin into 256 shards. The slice of a week is 16 of them, which the week
+since 1970 modulo 16 picks, and each of the 16 parts runs one. A slice is a set of positions in the
+day's list, so a mutant can move to another slice when code is added before it. With 108 mutants
+each, the parts of slice 9 took 135 to 203 minutes of their 310 on 30 November 2026, the slowest on
+the slowest runners. Only 8 parts run at a time, which leaves the other runners to pull requests, and
+the whole run took 6 h 42 min. `workflow_dispatch` takes a `slice` input to run any slice by hand.
+
+Someone hears of a weekly run that does not pass. A part that runs past its time ends *cancelled*, not
+failed, and so does the whole run, so the comparison is skipped and nothing failed. The last job runs
+whatever happened before it (`always()`), as the nightly's does, through the workflow both call
+(`.github/workflows/scheduled-issue.yml`). Each run whose jobs did not all pass comments on the open issue
+titled "Weekly mutation run fails", labelled `mutants`, or opens it, and the first run that passes closes
+it. A run on a branch other than `main` files nothing.
 
 New code answers for itself at once: every pull request runs the mutants in the lines it changes
-(`cargo mutants --in-diff`, minutes rather than the full run's quarter of an hour per part), and
+(`cargo mutants --in-diff`, minutes rather than the weekly run's hours per part), and
 `cargo xtask mutants --changed` fails for any that no test notices. The exception is an *equivalent*
 mutant, which changes nothing a test could observe; it is listed under `[[equivalent]]` in
 `conformance/mutation.toml` with its file, its description, the source line it changes and why, so a

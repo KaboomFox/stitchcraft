@@ -158,6 +158,29 @@ mod tests {
     }
 
     #[test]
+    fn a_trim_cuts_the_thread_where_the_needle_is() {
+        let mut s = sketch();
+        s.move_to((0.0, 0.0), false).unwrap();
+        s.line_to((5.0, 0.0)).unwrap();
+        s.trim();
+        let plan = s.finish();
+        let last = plan.stitches().last().unwrap();
+        assert_eq!((last.kind, last.at.x(), last.at.y()), (StitchKind::Trim, 5.0, 0.0));
+    }
+
+    #[test]
+    fn the_letter_f_has_its_middle_bar_halfway_up_its_stem() {
+        let mut s = sketch();
+        letter_f(&mut s, (10.0, 20.0), 10.0, false).unwrap();
+        let sewn: Vec<(f64, f64)> = s.finish().stitches().filter(|st| st.kind == StitchKind::Normal).map(|st| (st.at.x(), st.at.y())).collect();
+        // The stem, the top bar out and back, the stem again to the middle, and the middle bar out and back.
+        for corner in [(10.0, 20.0), (10.0, 10.0), (16.0, 10.0), (10.0, 15.0), (14.0, 15.0)] {
+            assert!(sewn.contains(&corner), "{corner:?} not sewn: {sewn:?}");
+        }
+        assert_eq!(sewn.last(), Some(&(10.0, 15.0)), "the middle bar ends back on the stem");
+    }
+
+    #[test]
     fn runaway_geometry_fails_fast_instead_of_exhausting_memory() {
         let mut s = sketch();
         s.move_to((0.0, 0.0), false).unwrap();

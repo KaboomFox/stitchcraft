@@ -6,16 +6,23 @@
 # round-robin so that a large change fits the jobs' time: each one must be noticed by a test or be a listed
 # equivalent (conformance/mutation.toml). M13.5 changes lines that hold about 590 mutants, and 2 of 4 parts
 # ran past the jobs' 90 minutes. M7.7's hold 654, and 5 of 8 parts ran past them. Every week, and
-# on demand, every mutant runs, in four parts dealt round-robin so that each gets a fair share of each
-# crate; `cargo xtask mutants` then adds them up per crate and fails when a crate has more missed mutants
-# than conformance/mutation.toml records, when a part's unmutated tree failed its tests, and when a
-# recorded crate had no mutant tried. Each job summary lists the mutants no test notices.
+# on demand, a sixteenth of all the mutants runs, so that each one runs once in 16 weeks: the whole list
+# takes hundreds of runner-hours (docs/src/design/conformance.md). `cargo xtask mutants` then adds up the
+# parts and fails for a missed mutant that conformance/mutation.toml does not list by name, for a part
+# whose unmutated tree failed its tests, and for a part that tried no mutant. Each job summary lists the
+# mutants no test notices. A scheduled run that does not pass, timed out or cancelled too, comments on one
+# issue, labelled `mutants`, or opens it, and the next run that passes closes it.
 name: mutants
 
 on:
   schedule:
     - cron: "23 4 * * 0"
   workflow_dispatch:
+    inputs:
+      slice:
+        description: The sixteenth to run, 0 to 15; empty runs this week's
+        required: false
+        type: string
   pull_request:
     paths:
       - "**/*.rs"
@@ -110,21 +117,52 @@ jobs:
           done
           cargo xtask mutants --changed "${dirs[@]}"
 
-  shard:
-    name: mutants, part ${{ matrix.part }} of 4
+  slice:
+    # The one place that picks the week's sixteenth: the number of whole weeks since 1970 modulo 16, so that
+    # 16 Sundays in a row run each slice once. A slice is the mutants at some positions in the day's list,
+    # so a mutant can change slice when code is added before it.
+    name: this week's slice of the mutants
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    outputs:
+      slice: ${{ steps.pick.outputs.slice }}
+    steps:
+      - id: pick
+        env:
+          ASKED: ${{ inputs.slice }}
+        run: |
+          slice=${ASKED:-$(( $(date -u +%s) / 604800 % 16 ))}
+          case "$slice" in
+            [0-9]|1[0-5]) ;;
+            *) echo "::error::the slice must be a number from 0 to 15, not '$slice'"; exit 1 ;;
+          esac
+          echo "slice=$slice" >> "$GITHUB_OUTPUT"
+          echo "Slice $slice of 16 of the mutants: cargo-mutants' shards $(( slice * 16 )) to $(( slice * 16 + 15 )) of 256, dealt round-robin." >> "$GITHUB_STEP_SUMMARY"
+
+  shard:
+    name: mutants, slice ${{ needs.slice.outputs.slice }} of 16, part ${{ matrix.part }} of 16
+    needs: slice
+    runs-on: ubuntu-24.04
+    # A slice holds about 1,730 of the 27,638 mutants of 30 November 2026, so a part holds 108, about 72 of
+    # them the engine's. Slice 9's parts took 135 to 203 minutes on 30 November (run 46424310519): an engine
+    # mutant takes 3 to 8 minutes to build and test, 2 at a time, and the unmutated tree 6 to 10. Some
+    # runners are slower than others: the 6 parts whose unmutated tree took over 7 minutes to build took
+    # 182 to 203 minutes. 203 is 65 % of this time. Before, 4 parts of every mutant, 6,873 each, ran into
+    # 150 minutes every week from October 2026 on.
+    timeout-minutes: 310
     # Each mutant builds its crate again and runs its tests, which take most of the time: without debug
     # information and with the workspace's own code optimized a little, an engine mutant takes 157 s on
     # 2 cores against 267 s (docs/src/design/conformance.md).
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_DEV_OPT_LEVEL: "1"
+      SLICE: ${{ needs.slice.outputs.slice }}
     strategy:
       fail-fast: false
+      # 8 at a time leaves the other 12 of the account's 20 runners to pull requests: 6 h 42 min for slice 9.
+      max-parallel: 8
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install --profile minimal
@@ -132,16 +170,18 @@ jobs:
       - uses: ./.github/actions/tools
         with:
           tools: cargo-mutants
-      - name: Run this shard's mutants
+      - name: Run this part of the slice's mutants
         # cargo-mutants exits 2 when it finds missed mutants and 3 for timeouts; the comparison job decides.
         # Anything else (4, a failing baseline, say, after which it has still written its lists, empty) is
         # a failure here. A mutant that makes a test run away is stopped by cargo-mutants' timeout, which
         # counts apart, or by the memory cap above, which counts as noticed.
-        # cargo-mutants numbers its shards from 0. Its default sharding cuts the list, which is in source
-        # order, into consecutive slices: one part got all of stitchcraft-formats' mutants, whose tests are
-        # the slowest, and took 23 minutes while the others took 4 to 7. Round-robin deals them out evenly.
+        # cargo-mutants numbers its shards from 0 and deals the list, which is in source order, round-robin
+        # into 256: slice s, part p runs shard 16 s + p - 1, so a slice is 16 shards and each part gets a
+        # fair share of each crate. Its default sharding cuts the list into consecutive slices instead: one
+        # part got all of stitchcraft-formats' mutants, whose tests are the slowest, and took 23 minutes
+        # while the others took 4 to 7.
         run: |
-          cargo mutants --workspace --shard $(( ${{ matrix.part }} - 1 ))/4 --sharding round-robin --output "part-${{ matrix.part }}" || status=$?
+          cargo mutants --workspace --shard $(( SLICE * 16 + ${{ matrix.part }} - 1 ))/256 --sharding round-robin --jobs 2 --output "part-${{ matrix.part }}" || status=$?
           echo "cargo mutants exited with ${status:-0}"
           case "${status:-0}" in 0|2|3) ;; *) exit "$status" ;; esac
           test -f "part-${{ matrix.part }}/mutants.out/outcomes.json"
@@ -153,8 +193,8 @@ jobs:
             part-${{ matrix.part }}/mutants.out/outcomes.json
 
   compare:
-    name: no crate with more missed mutants than recorded
-    needs: shard
+    name: every missed mutant is listed by name
+    needs: [slice, shard]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -164,7 +204,7 @@ jobs:
         with:
           pattern: mutants-part-*
           path: parts
-      - name: Add up the parts and compare
+      - name: Add up the parts and judge each missed mutant
         run: |
           dirs=()
           for part in parts/mutants-part-*; do
@@ -172,3 +212,23 @@ jobs:
             dirs+=("$part")
           done
           cargo xtask mutants "${dirs[@]}"
+
+  report:
+    # One issue for the weekly run, filed as the nightly's is (scheduled-issue.yml), with its own title and
+    # label so that neither closes the other's. `always()`: a part that runs past its time ends cancelled,
+    # and so does the run, which every Sunday from 11 October to 29 November 2026 did without a word.
+    name: open, comment on or close the weekly mutants issue
+    needs: [slice, shard, compare]
+    if: ${{ always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    uses: ./.github/workflows/scheduled-issue.yml
+    with:
+      needs: ${{ toJSON(needs) }}
+      what: The weekly mutation run
+      title: Weekly mutation run fails
+      label: mutants
+      about: The weekly run of mutants.yml fails
+      hint: "The summary of the job that judges the missed mutants lists each one, with whether conformance/mutation.toml lists it. A part that timed out or was cancelled judged nothing: its slice runs again in 16 weeks, or by hand with the workflow's `slice` input."

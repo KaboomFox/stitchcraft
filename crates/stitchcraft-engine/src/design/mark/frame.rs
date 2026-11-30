@@ -214,6 +214,8 @@ mod tests {
         // Past the ends, the first and the last segments go on.
         assert_eq!(line.locate((-5.0, -1.0)), (-5.0, 1.0));
         assert_eq!(line.locate((26.0, 11.0)), (36.0, -1.0));
+        // Above the last stretch, which runs to the right again, away from the origin.
+        assert_eq!(line.locate((15.0, 8.0)), (25.0, 2.0));
         // Outside a corner, the corner is the nearest point, and the distance is to it.
         let (along, across) = line.locate((13.0, -4.0));
         assert_eq!((along, across), (10.0, 5.0));
