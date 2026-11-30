@@ -48,7 +48,8 @@ fn svg() -> (String, usize) {
     );
     // A picture shot draws areas: each stitch is a band as wide as a thread, and each jump a thinner one.
     let band = |(ax, ay): (f64, f64), (bx, by): (f64, f64), width: f64| -> String {
-        let length = ((bx - ax).powi(2) + (by - ay).powi(2)).sqrt();
+        let (dx, dy) = (bx - ax, by - ay);
+        let length = (dx * dx + dy * dy).sqrt();
         if length == 0.0 {
             return String::new();
         }

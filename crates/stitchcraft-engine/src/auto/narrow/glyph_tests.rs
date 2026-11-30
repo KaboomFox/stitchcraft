@@ -68,18 +68,26 @@ fn sorted_with(id: &ElementId, part: Polygon, by: By<'_>) -> Parts {
     sorted(id, vec![part], &bounds(), by, &mut Budget::DEFAULT.meter()).unwrap()
 }
 
+/// `n` points round a circle of radius `r` about (`x`, 0), counter-clockwise in y-up axes.
+fn circle(x: f64, r: f64, n: u32) -> Vec<Point> {
+    (0..n)
+        .map(|i| {
+            let (sin, cos) = sin_cos(std::f64::consts::TAU * f64::from(i) / f64::from(n));
+            p(x + r * cos, r * sin)
+        })
+        .collect()
+}
+
+/// A square 16 mm across with a round hole 8 mm across: a column round the hole sews too long a stitch at the
+/// corners (as `req_auto_035` draws it).
+fn ring() -> Polygon {
+    Polygon { holes: vec![geom::closed(&circle(0.0, 4.0, 48))], ..outline(&[(-8.0, -8.0), (8.0, -8.0), (8.0, 8.0), (-8.0, 8.0)]) }
+}
+
 #[test]
 fn req_font_041_a_glyph_s_refused_part_with_a_hole_stays_filled() {
-    // A square 16 mm across with a round hole 8 mm across: a column round the hole sews too long a stitch.
-    let circle: Vec<Point> = (0..48)
-        .map(|i| {
-            let (sin, cos) = sin_cos(std::f64::consts::TAU * f64::from(i) / 48.0);
-            p(4.0 * cos, 4.0 * sin)
-        })
-        .collect();
-    let ring = Polygon { holes: vec![geom::closed(&circle)], ..outline(&[(-8.0, -8.0), (8.0, -8.0), (8.0, 8.0), (-8.0, 8.0)]) };
     let rules = AutoParams::defaults();
-    let sorted = sorted_with(&ElementId::new("glyph").unwrap(), ring, glyph(&rules));
+    let sorted = sorted_with(&ElementId::new("glyph").unwrap(), ring(), glyph(&rules));
     assert_eq!(sorted.filled.len(), 1);
     assert_eq!(codes(&sorted), [Code::AutoSatinFilled]);
     let [refused] = sorted.refused.as_slice() else { panic!("{:?}", sorted.refused) };
@@ -122,4 +130,26 @@ fn req_font_041_a_piece_that_crowds_sews_as_satin_and_others_run() {
     let mut none = Parts::default();
     satin_all_the_same(&id, sliver(), &[], (&bounds(), glyph(&rules)), (3.0, measures), &mut none, &mut Budget::DEFAULT.meter()).unwrap();
     assert!(none.along.is_empty() && none.filled.len() == 1, "{:?}", none.said);
+}
+
+#[test]
+fn req_font_041_a_piece_still_refused_for_a_long_stitch_or_its_rails_runs() {
+    // Sorted as pieces: the ring's column sews too long a stitch, and a ring whose round hole touches its
+    // outline has a column that would touch itself (as `parts_as_wide_as_a_satin_column_…` draws it).
+    let id = ElementId::new("glyph").unwrap();
+    let rules = AutoParams::defaults();
+    let stroke = Bounds { min_slenderness: 0.0, fill_uneven: false, max_reach: f64::INFINITY, ..bounds() };
+    let clockwise = |mut corners: Vec<Point>| {
+        corners.reverse();
+        geom::closed(&corners)
+    };
+    let pinched = Polygon { outline: clockwise(circle(20.0, 4.0, 32)), holes: vec![geom::closed(&circle(22.0, 2.0, 16))] };
+    for (part, cause, said) in [(ring(), Cause::Corner, "mm long"), (pinched, Cause::Rails, "can't be drawn")] {
+        let mut piece = Parts::default();
+        sort(&id, part, &stroke, glyph(&rules), Sorting::Corner(&[]), &mut piece, &mut Budget::DEFAULT.meter()).unwrap();
+        assert!(piece.filled.is_empty() && matches!(piece.along.as_slice(), [Along::Narrow(_)]), "{:?}", piece.said);
+        assert_eq!(piece.refused, [Refused { cause, hole: true, piece: true, cut: false }]);
+        assert_eq!(codes(&piece), [Code::GlyphPieceNotColumn]);
+        assert!(piece.said[0].message.contains(said), "{}", piece.said[0]);
+    }
 }

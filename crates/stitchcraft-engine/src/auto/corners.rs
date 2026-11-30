@@ -183,10 +183,8 @@ pub(super) fn place(line: &[Point], closed: bool, at: Option<Point>, width: f64,
         let share = if end > start { (length - start) / (end - start) } else { 0.0 };
         Some(from.lerp(*to, share.clamp(0.0, 1.0)))
     };
-    let turned = match (point(here - width), point(here), point(here + width)) {
-        (Some(before), Some(middle), Some(after)) => turn(before, middle, after).abs(),
-        _ => 0.0,
-    };
+    let turned =
+        point(here - width).zip(point(here)).zip(point(here + width)).map_or(0.0, |((before, middle), after)| turn(before, middle, after).abs());
     Ok(if turned >= SHARP { Place::Corner } else { Place::Bend })
 }
 
@@ -222,10 +220,7 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
     let turns: Vec<f64> = (0..n)
         .map(|i| {
             let (before, after) = ((i + n - window % n) % n, (i + window) % n);
-            match (points.get(before).copied(), points.get(i).copied(), points.get(after).copied()) {
-                (Some(a), Some(b), Some(c)) => -turn(a, b, c) * inward,
-                _ => 0.0,
-            }
+            points.get(before).zip(points.get(i)).zip(points.get(after)).map_or(0.0, |((a, b), c)| -turn(*a, *b, *c) * inward)
         })
         .collect();
     let mut cuts: Vec<(usize, usize)> = Vec::new();
@@ -247,19 +242,15 @@ pub(super) fn cut(part: &Polygon, meter: &mut Meter) -> Result<Option<Vec<Piece>
             .filter(|(distance, _)| *distance <= CUT_REACH * width)
             .collect();
         across.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-        for &(_, j) in across.iter().take(TRIED) {
-            charge(meter)?;
-            if !inside(&points, i, j) {
-                continue;
-            }
-            let Some(&to) = points.get(j) else { break };
-            let apart = cuts.iter().all(|&(a, b)| {
-                a != i && a != j && b != i && b != j && points.get(a).zip(points.get(b)).is_none_or(|(p, q)| !crosses(from, to, *p, *q))
-            });
-            if apart {
-                cuts.push((i, j));
-            }
-            break;
+        // The nearest of them that a cut inside the part reaches, each tried charged.
+        let tried = across.iter().take(TRIED).map(|&(_, j)| charge(meter).map(|()| inside(&points, i, j).then_some(j))).find_map(Result::transpose);
+        let Some(j) = tried.transpose()? else { continue };
+        let Some(&to) = points.get(j) else { continue };
+        let apart = cuts
+            .iter()
+            .all(|&(a, b)| a != i && a != j && b != i && b != j && points.get(a).zip(points.get(b)).is_none_or(|(p, q)| !crosses(from, to, *p, *q)));
+        if apart {
+            cuts.push((i, j));
         }
     }
     if cuts.is_empty() {
@@ -358,9 +349,7 @@ fn pieces(ring: &[Point], samples: &[Sample], cuts: &[(usize, usize)], meter: &m
     let mut made = Vec::with_capacity(parts.len());
     for part in parts {
         let outline: Vec<Point> = part.iter().filter_map(|&i| points.get(i).copied()).collect();
-        if outline.len() < 3 || signed_area(&outline).abs() <= 0.0 {
-            return Ok(None);
-        }
+        let Some(outline) = Some(outline).filter(|outline| outline.len() >= 3 && signed_area(outline).abs() > 0.0) else { return Ok(None) };
         let cuts = chords
             .iter()
             .filter(|(a, b)| part.contains(a) && part.contains(b))

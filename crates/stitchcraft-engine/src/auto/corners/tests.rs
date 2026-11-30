@@ -135,3 +135,46 @@ fn req_font_040_glyphs_keep_their_order_and_a_dot_is_no_speck() {
     // The stem sews first, then the dot.
     assert!(xs.first().unwrap() > &5.0 && xs.last().unwrap() < &5.0, "{xs:?}");
 }
+
+#[test]
+fn req_font_042_a_refusal_on_a_line_of_no_length_or_width_is_along_a_bend() {
+    let mut meter = Budget::DEFAULT.meter();
+    assert_eq!(place(&[p(1.0, 1.0)], false, Some(p(1.0, 1.0)), 1.0, &mut meter).unwrap(), Place::Bend);
+    assert_eq!(place(&[p(0.0, 0.0), p(9.0, 0.0)], false, Some(p(4.0, 0.0)), 0.0, &mut meter).unwrap(), Place::Bend);
+    // On a closed line the turn is measured round its start.
+    let square = [p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    assert_eq!(place(&square, true, Some(p(0.0, 0.0)), 1.0, &mut meter).unwrap(), Place::Corner);
+}
+
+#[test]
+fn req_font_041_a_vee_drawn_from_its_crotch_is_cut_alike() {
+    // The same vee, its outline starting at the corner a cut starts from.
+    let drawn = ring(&[(5.0, 2.6), (8.0, 12.0), (10.0, 12.0), (6.0, 0.0), (4.0, 0.0), (0.0, 12.0), (2.0, 12.0)]);
+    let pieces = cut(&drawn, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    assert_eq!(pieces.len(), 2);
+    let total: f64 = pieces.iter().map(|piece| signed_area(&piece.part.outline).abs()).sum();
+    assert!((total - signed_area(&drawn.outline).abs()).abs() < 1e-9);
+    assert!(pieces.iter().all(|piece| piece.part.outline.contains(&p(5.0, 2.6))));
+}
+
+#[test]
+fn req_font_041_a_speck_and_a_long_hairline_are_not_cut() {
+    let mut meter = Budget::DEFAULT.meter();
+    // Too small to look at in steps of 0.02 mm.
+    assert!(cut(&ring(&[(0.0, 0.0), (0.03, 0.0), (0.0, 0.03)]), &mut meter).unwrap().is_none());
+    // 0.2 mm wide and 50 mm long, looked at in longer steps than 0.02 mm, and straight.
+    assert!(cut(&ring(&[(0.0, 0.0), (50.0, 0.0), (50.0, 0.2), (0.0, 0.2)]), &mut meter).unwrap().is_none());
+}
+
+#[test]
+fn req_font_041_a_cut_lies_inside_the_part() {
+    // A U: a cut across its gap leaves the part, one across an arm doesn't.
+    let u: Vec<Point> =
+        [(0.0, 0.0), (6.0, 0.0), (6.0, 6.0), (4.0, 6.0), (4.0, 2.0), (2.0, 2.0), (2.0, 6.0), (0.0, 6.0)].iter().map(|&(x, y)| p(x, y)).collect();
+    assert!(!inside(&u, 3, 6));
+    assert!(inside(&u, 4, 1));
+    assert!(!inside(&u, 4, 99));
+    // A turn with a step of no length is no turn.
+    assert_eq!(turn(p(0.0, 0.0), p(0.0, 0.0), p(1.0, 0.0)), 0.0);
+    assert_eq!(turn(p(0.0, 0.0), p(1.0, 0.0), p(1.0, 0.0)), 0.0);
+}

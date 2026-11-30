@@ -963,7 +963,7 @@ a stroke cut on the slant crowds at its end as well.
 - A piece that still crowds sews as a satin column all the same, and the cap at the end of planning takes
   thread where it sews thick ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)). A
   piece whose column can't be drawn, or would sew a stitch longer than the widest satin column, runs along
-  its centre line as a triple run. Neither is filled. `SC-W1128` names the glyph, the stitch the piece sews as
+  its centre line as a triple run. The rule fills no piece. `SC-W1128` names the glyph, the stitch the piece sews as
   and the reason, and `SC-I1127` names each part cut, with its pieces.
 - A refused part with a hole, or without a corner to cut at, sews as M13 sews it, filled with `SC-I0902`.
   The budget bounds the rule's work. A part 0.1 mm wide, such as a thick-and-thin letter's tails leave,

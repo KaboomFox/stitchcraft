@@ -2378,7 +2378,7 @@ The message names the letter and how many pieces its part was cut into. Nothing 
 A piece of a letter cut at its corners still isn't what a satin column sews well. One whose stitches
 crowd on one edge sews as a satin column all the same, and the cap at the end of planning takes
 thread where it sews thick. One whose column can't be drawn, or would sew a stitch longer than the
-widest satin column, runs along its middle as a triple run. Neither is filled.
+widest satin column, runs along its middle as a triple run. No piece is filled.
 
 The message names the letter, what the piece sews as and why. A larger or smaller height can change
 it, and so can another font.

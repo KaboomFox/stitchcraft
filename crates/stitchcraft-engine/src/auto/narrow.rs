@@ -213,22 +213,20 @@ fn sort(
                     sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     return run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter);
                 }
-                if refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
-                    return Ok(());
+                if !refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
+                    sorted.fired.push(fired(RuleId::Refused, Some(measures)));
+                    kept(sorted, part, columns::long(id, stitch, bounds));
                 }
-                sorted.fired.push(fired(RuleId::Refused, Some(measures)));
-                kept(sorted, part, columns::long(id, stitch, bounds));
             }
             Made::Crowded(most, measures, place) => {
                 if let Sorting::Corner(cuts) = sorting {
                     sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     return satin_all_the_same(id, part, cuts, (bounds, by), (most, measures), sorted, meter);
                 }
-                if refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
-                    return Ok(());
+                if !refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
+                    sorted.fired.push(fired(RuleId::Refused, Some(measures)));
+                    kept(sorted, part, columns::piled(id, most));
                 }
-                sorted.fired.push(fired(RuleId::Refused, Some(measures)));
-                kept(sorted, part, columns::piled(id, most));
             }
             Made::Unmade => {
                 if let Sorting::Corner(_) = sorting {
@@ -236,11 +234,10 @@ fn sort(
                     let measures = Measures::of_breadth(part.area(), Breadth::Medium);
                     return run_along(id, part, measures, corners::unmade_piece(id), sorted, meter);
                 }
-                if refused_and_cut(id, &part, Cause::Rails, (bounds, by), sorted, meter)? {
-                    return Ok(());
+                if !refused_and_cut(id, &part, Cause::Rails, (bounds, by), sorted, meter)? {
+                    sorted.fired.push(fired(RuleId::Refused, None));
+                    kept(sorted, part, columns::unmade(id, bounds));
                 }
-                sorted.fired.push(fired(RuleId::Refused, None));
-                kept(sorted, part, columns::unmade(id, bounds));
             }
             Made::Broken => kept(sorted, part, broken(id, LOST_COLUMNS)),
         },
