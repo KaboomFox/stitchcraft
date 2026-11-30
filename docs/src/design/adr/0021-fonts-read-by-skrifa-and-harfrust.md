@@ -8,11 +8,11 @@
 ## Context
 
 M15 sews text in an ordinary TrueType or OpenType font: it reads each glyph's outline and digitizes it
-([fonts](../fonts.md#font-files)). Step M15.1 chooses the crates that read and shape the font files, and
+([fonts](../fonts.md#font-files)). Step M15.1 chooses the crates that read font files and turn text into placed glyphs, and
 pins the fonts the next steps are measured on. The roadmap names 2 pairs: skrifa with harfrust, which
 VectorCraft's text uses, and ttf-parser with rustybuzz. The owner asked on 2026-11-29 whether StitchCraft
 can sew lettering in the fonts of [storytold/craft-fonts](https://github.com/storytold/craft-fonts), the open
-fonts VectorCraft's users have, so those fonts join the corpus.
+fonts VectorCraft's users have. Those fonts join the corpus too.
 
 What was measured on 2026-11-30, in a workspace of its own outside the repository, which isn't kept:
 
@@ -32,7 +32,7 @@ What was measured on 2026-11-30, in a workspace of its own outside the repositor
   seed, about 13,000 fonts for each pair. Each call ran under `catch_unwind` to count panics.
 
 The investigation of 2026-11-29 found that today's automatic digitizing sews legible lettering from the
-outlines of craft-fonts' sans faces at capitals 12 mm tall and more. Its findings shape M15.3 and M15.7 below.
+outlines of craft-fonts' sans faces at capitals 12 mm tall and more. Its findings led to the changes of M15.3 and M15.7 in the roadmap.
 
 ## Decision
 
@@ -41,7 +41,7 @@ outlines of craft-fonts' sans faces at capitals 12 mm tall and more. Its finding
 1. **skrifa 0.50 and harfrust 0.16**, which read the font through one read-fonts, 0.47. M15.2's crate,
    `stitchcraft-outlines`, depends on them, and no other crate does. Tests build their fonts in code with
    write-fonts 0.56, which reads through the same read-fonts.
-2. **One `Font` both shapes and outlines.** skrifa 0.50 gives read-fonts' `Font`, which harfrust's
+2. **One `Font` for shaping and for outlines.** skrifa 0.50 gives read-fonts' `Font`, which harfrust's
    `ShaperFont` shapes with and whose `outline_glyphs` draws each glyph. A font's tables are read once, and an
    instance of a variable font is one value, set by axis values or by a named instance, which both use.
    `stitchcraft-outlines` hands the font its bytes as an owned buffer.
@@ -65,12 +65,12 @@ outlines of craft-fonts' sans faces at capitals 12 mm tall and more. Its finding
 | The font built in code, 11 glyphs | 457,000 | 413,000 |
 | Size the pair adds to a module | 1,099,041 bytes | 712,109 bytes |
 | `cargo deny check` | passes: advisories, bans, licences and sources | fails: both crates are unmaintained, [RUSTSEC-2026-0192](https://rustsec.org/advisories/RUSTSEC-2026-0192) (ttf-parser) and [RUSTSEC-2026-0206](https://rustsec.org/advisories/RUSTSEC-2026-0206) (rustybuzz) |
-| Crates added to `Cargo.lock`, and versions it would hold twice | 11, none twice | 7, none twice |
+| Crates added to `Cargo.lock` | 11, with no version held twice | 7, and no crate in 2 versions |
 | Build for `wasm32-unknown-unknown` | builds | builds |
-| `unsafe` | skrifa, read-fonts and harfrust forbid it. font-types has 4 lines of it, for bytemuck | ttf-parser forbids it. rustybuzz has 14 lines of it, all for bytemuck |
-| Determinism | no clock, no randomness, and no hash map in what StitchCraft calls. The wasm module and the native build gave the same digest of every line | the same |
-| Truncated and hostile fonts | no panic. A file opens unless its table directory is unreadable, and a broken glyph's draw says why | no panic. 301 of the 556 cut lengths are refused as the font opens, and a glyph that can't be read and an empty one both give no outline |
-| Variable fonts | axis values and named instances: Roboto's 18 | axis values. ttf-parser gives the axes only, and the named instances took about 20 lines of StitchCraft's own that read `fvar` |
+| `unsafe` | `forbid(unsafe_code)` in skrifa, read-fonts and harfrust. font-types has 4 lines of it, for bytemuck | `forbid(unsafe_code)` in ttf-parser. rustybuzz has 14 lines of it, all for bytemuck |
+| Determinism | a search of the crates' code found clocks, randomness and hash maps only in tests and in code StitchCraft doesn't call. The wasm module and the native build gave the same digest of every line | the same |
+| Truncated and hostile fonts | no panic. A file opens unless its table directory is unreadable, and a broken glyph's draw says why | no panic. 301 of the 556 cut lengths are refused as the font opens, and ttf-parser can't tell a glyph it can't read from an empty one |
+| Variable fonts | axis values and named instances: Roboto's 18 | axis values. ttf-parser gives the axes only, and reading the instances that `fvar` lists took about 20 lines of StitchCraft's own |
 | Collections | each font of a collection built in code, by its index | the same |
 
 The line costs 3 to 13 % of the 50 million instructions VectorCraft gives a live effect. Both pairs placed the
@@ -80,8 +80,8 @@ instances their points differ by less than 1 font unit, about 0.01 mm at capital
 point to a whole unit, and ttf-parser keeps the fraction. Lato's line costs skrifa and harfrust more than the
 other pair. Why wasn't looked into: M15.2's crate gets a performance record of its own.
 
-Here is what the chosen pair gives, on the font built in code: the glyphs placed without the font's kerning
-and with it.
+The picture shows the chosen pair at work on the font built in code, its glyphs placed without the font's
+kerning and with it.
 
 <!-- shot: kerned-word -->
 ![The words LAVA VALLEY twice, in plain capitals 12 mm tall made of straight strokes, with a triangular counter in each A. Above, in grey, each letter stands at its advance, and wide gaps open between A and V and between V and A. Below, in blue, the same glyphs with the font's kerning: each V and A move 1.5 mm closer, so the line is 4.6 mm shorter.](../../images/generated/kerned-word.png)
@@ -102,11 +102,11 @@ outline of anyone else's font is committed.
    into the corpus cache outside the repository: google/fonts holds thousands of families, and most of
    craft-fonts is its CJK fonts. The manifest is checked first, and each file before it is kept
    (`REQ-FONT-025`). A file whose sum differs isn't kept, and the fetch fails with `SC-E1120`. Without the
-   network the fetch keeps nothing and says it skipped, and in CI that fails (`REQ-FONT-026`). A case that
-   needs a font says it is skipped where the cache doesn't have it.
+   network the fetch removes what it began and says it skipped, and in CI that fails (`REQ-FONT-026`). A case that
+   needs a font skips without it and says so.
 3. **Test fonts.** Source Sans 3 and Source Serif 4, Adobe's fonts under the OFL, are in the manifest. The
    owner allowed them as test fonts on 2026-11-29, and `craft-fonts.toml` lists them under `test-only`: tests
-   and measures may read them, and nothing ported from them is shipped.
+   and measures may read them, and nothing ported from them is released.
 4. **In CI** the `font files` workflow fetches and checks both pins every night and on a pull request that
    changes the pins or the fetch. The 125 files take about 39 MB, which the Actions cache keeps under the pins'
    hash. Every other job leaves them alone until a step's cases need them.
@@ -133,8 +133,8 @@ Abril and Baumans to Shojumaru and Spicy Rice. M15.11 reads the names from the f
 
 ### 6. ADR-0020
 
-Decision 6 of ADR-0020 said that every CI job that runs `cargo xtask ci` fetches the corpus. That stays true
-of Ink/Stitch's fonts, and the font files of decision 3 above are fetched by their own workflow. The rest of
+Decision 6 of ADR-0020 said that every CI job that runs `cargo xtask ci` fetches the corpus. That is still so
+for Ink/Stitch's fonts, and the font files of decision 3 above are fetched by their own workflow. The rest of
 ADR-0020 stands: no font file is committed, tests build their fonts in code, and embroidery fonts, ported ones
 included, live in `KaboomFox/stitchcraft-fonts`. craft-fonts' rules ask that new fonts go to craft-fonts.
 Ported embroidery fonts are folders of designs, not font files, which ADR-0020 kept out of craft-fonts, so the
@@ -158,4 +158,4 @@ owner decides when M15.11 comes whether its fonts may go there.
 - **Each repository fetched whole,** as Ink/Stitch's fonts are. Rejected: google/fonts is far larger than
   the 28 families, and most of craft-fonts is CJK fonts that M15 doesn't read yet.
 - **The fonts committed, or a subset of them.** Rejected by ADR-0001's decision 4 and ADR-0020, and by
-  craft-fonts' rule that fonts live there.
+  craft-fonts' rule that the apps' fonts are kept there.
