@@ -1785,6 +1785,42 @@ rationale = "Rows 0.25 mm apart turn in a stitch 0.25 mm long, under the referen
 milestone = "M13"
 status = "active"
 
+
+[[req]]
+id = "REQ-FILL-TAT-020"
+area = "fill/tatami"
+level = "L2"
+statement = "The question for the ring side nearest a point or a line measures a side's distance only when the side's box lies no farther from the line's box than the nearest side found so far, with a margin of a millionth of a millionth of that distance for rounding. Its answer is the one a look at every side gives (REQ-FILL-TAT-013), and it charges the work it charged before, a unit for each frame, cell and side filed there."
+rationale = "On TS-13A the distances of the travel lines from the rings took 139 million of the 2,157 million instructions of its native run, 672,920 distances for 43,040 lines, most of them of sides that could not be the nearest. A line's distance from a side is never less than the distance between their boxes. Measured with a prototype on 2026-11-29 (M13.72), VectorCraft's count of TS-13A's export fell by 4.4 %, and every machine file stayed the same byte for byte."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-FILL-TAT-021"
+area = "fill/tatami"
+level = "L2"
+statement = "Whether a point lies in a fill's part, or on its rings, is decided by the sides a ray from the point crosses, counted by parity: the ray runs left where the point's row of the cells the sides are filed in has fewer cells left of the point's cell than right of it, and right otherwise. The answer is the one a look at every side gives, and the work charged is a unit for each cell and side filed there that the ray looks at."
+rationale = "A ray to the right from a point near a part's left side looks at every cell of its row. A ray either way crosses each ring as often by parity, and a side that holds the point lies on both rays. Measured with a prototype on 2026-11-29 (M13.72), VectorCraft's count of TS-13A's export fell by 1.1 %, and every machine file stayed the same byte for byte."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-FILL-TAT-022"
+area = "fill/tatami"
+level = "L2"
+statement = "Keeping travel inside its part, a stitch of the way is clear when its box meets the box of no ring side and its middle lies in its box. A clear stitch that follows a clear stitch takes the place of the one before, in the part or out of it, and its middle is not looked up on the rings. Each piece of the way between the points where it meets the rings is held without a list of its own. The way kept is the one REQ-FILL-TAT-005 gives."
+rationale = "On TS-13A keeping travel inside its parts took 275 million of the 2,157 million instructions of its native run, and 102 million of it placed 59,472 middles of stitches, most of them far from any ring. The way from one clear middle to the next lies in the 2 stitches' boxes, which no ring reaches. Measured with a prototype on 2026-11-29 (M13.72), VectorCraft's count of TS-13A's export fell by 6.0 %, 2.8 % of it from the pieces held without lists, and every machine file stayed the same byte for byte."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-FILL-TAT-023"
+area = "fill/tatami"
+level = "L2"
+statement = "Making a fill's stitches cheaper changes nothing that sews. The lines under the rows hold each node's edges, and each row's edges that sewing it closes, in one list for all, each node's or row's part in the order its edges came, so that the cheapest way and its ties are the same. With REQ-FILL-TAT-020 to REQ-FILL-TAT-022 built, every golden file, the machine file of every picture in conformance/perf.toml and the export of every test sheet in VectorCraft stay the same byte for byte, and TS-13A's export takes at most 76 % of VectorCraft's budget for it."
+rationale = "The step is about work only, and a change in a stitch would need a sew-out. VectorCraft allows a plug-in a fixed amount of work for an export, and the compatibility gate fails a test sheet above 85 % of it (REQ-VC-015). On main 0c1ed6d3 TS-13A took 83.5 %, counted exactly in VectorCraft v0.24.1's host, and the step that turns the cap's knots on by default (M13.64) needs about 2.7 % more. An allocation costs several times more in VectorCraft's interpreter than natively: the lists alone took 1.5 % off TS-13A's export there. Measured with prototypes on 2026-11-29 (M13.72), all 4 rules took TS-13A's export from 83.5 % to 73.3 %."
+milestone = "M13"
+status = "active"
 [[req]]
 id = "REQ-FILL-TAT-009"
 area = "fill/tatami"
@@ -4254,6 +4290,15 @@ rationale = "The step is about work only. The owner sews traced pictures, and a 
 milestone = "M13"
 status = "active"
 
+
+[[req]]
+id = "REQ-AUTO-212"
+area = "auto"
+level = "L2"
+statement = "Each stage of the perf job's split (REQ-AUTO-083) counts the work its functions do under the names they have: reading the shapes is `Source::read_counted`, a column's stitches are `satin::sewn_whole`, and the thickness measure with its pass is `thick::finished`, a call of its own that the build never inlines, with what it calls, its closures counted once inside it, and the cap, `cap::capped`, a stage of its own within it."
+rationale = "On main 0c1ed6d3 3 stages read 0 on every picture that are not 0. Reading moved to `read_counted`, `satin_stitch` is inlined into callers that call `sewn_whole`, and `thick::finished` is inlined into `pipeline::planned`, whose closure called from the core library's lines no stage named. TS-13A's thickness measure and cap took 266 million of its 2,157 million instructions, counted in the rest of the run. With the split fixed, the rest of TS-13A's run falls from 19.2 % to 6.6 %. A stage that counted `thick::finished` and its closures apart would count the closure twice, 228 million on TS-13A, as a prototype did."
+milestone = "M13"
+status = "active"
 [[req]]
 id = "REQ-AUTO-037"
 area = "auto"
