@@ -2310,7 +2310,7 @@ What a user can do with this version, before its first release. The entries belo
   digitizing threads once and whose thickest spot sews above the warning's limit by 0.25 fills or less stays
   threaded once, and the new warning `SC-W0928` says how far above the limit it is. Before, the guard of
   `REQ-AUTO-189` planned it again with each line after its fills, and took that order when it read 4 fills or
-  under, at more threadings. The measure moves a spot by more than that with where its grid falls. The setting
+  under, at more threadings. Laying the measure's grid 0.1 mm further moves a spot by more than that. The setting
   `auto_thread_once_tolerance_fills` sets the tolerance, and 0 gives the order as before. Further above the
   limit the guard works as before. On 133 designs in 711 settings 8 plans change, all of traced dog test
   pictures: the dogs in 6 threads under the logo style and with `auto_details_last`, and the running dog in 9

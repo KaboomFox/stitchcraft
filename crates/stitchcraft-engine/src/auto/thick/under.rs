@@ -11,7 +11,7 @@
 //! plan: an order they allow is itself a strict order with as few thread changes (`Sewing::once`).
 //!
 //! The guard acts only on a difference its measure can tell (`REQ-AUTO-215`). The thickest spot reads
-//! differently by 0.71 fills in the median design with where the measure's grid of 0.5 mm falls, so a second
+//! differently by 0.71 fills in the median design when the measure's grid of 0.5 mm is laid elsewhere, so a second
 //! order that reads 3.99 fills against the first's 4.21 is not known to sew thinner. A design threaded once
 //! within the tolerance above the limit (`auto_thread_once_tolerance_fills`, 0.25 fills by default, one row of
 //! a fill more across a spot of 1 mm) stays threaded once and is not planned again, and `SC-W0928` says so.

@@ -4591,7 +4591,7 @@ the order threaded once sewed it above the warning's limit, 4 fills, and the ord
 fills sewed it at 4 or under, the second order came back. Area, the count of spots and the price of a
 threading weren't weighed. With knots by default (M13.73) it took the second order on 2 traced dog test pictures
 in 6 threads under the logo style. The owner asked on 2026-11-30 how much thicker threading once is, and agreed
-that threading once wins that close to the limit, with the tolerance taken from the whole set.
+that threading once should be kept that close to the limit, with the tolerance taken from the whole set.
 
 **The set.** 133 designs, each planned in both orders: the 18 review drawings and the 37 fixtures, the 4 traced
 dogs and the pear among them, each under the default and the logo style, plain, with `auto_details_last` on and
@@ -4613,7 +4613,7 @@ threads to cut, 745 mm of them, against the first order's 28 and 498 mm, and mor
 face. On the other plans the second order doesn't help. The dog on turf in 9 threads sews 4.14 and 4.09 fills,
 at 4 more threadings, and with both above 4 the first comes back.
 
-**What the measure can tell.** The thickest spot moves with where the measure's grid of 0.5 mm falls (the
+**The measure's resolution.** The thickest spot moves when the measure's grid of 0.5 mm is laid elsewhere (the
 findings of [M13](../plan/roadmap.md#m13--image-to-embroidery), 13). With the grid laid 0.1 to 0.4 mm further,
 the second orders' 3.95 to 3.99 fills read 3.96 to 4.31 at the least and 4.39 to 5.04 at the most, at or above
 the first orders' most in 3 of the 5 plans. So the guard may not act on a difference smaller than its measure
@@ -4649,7 +4649,7 @@ wide, sews 4.07 fills threaded once and stays so, with `SC-W0928`.
 Within the tolerance the design is planned once. Counted by callgrind on the test build, the running dog in 6
 threads with details last takes 20.1 billion instructions where it took 41.5 billion with its second plan. No
 TS-13 sheet makes a second plan either way. In VectorCraft's budget, counted exactly by its host, TS-13A's export
-takes 75.67 %, where it takes 75.64 % on main: each automatic shape reads one setting more.
+takes 75.67 %, where it takes 75.64 % on main: every automatic element reads one setting more.
 
 **What changes.** On the set, the plans the guard changed are threaded once again, and no other plan changes.
 They sew their thickest spot at 4.07 to 4.21 fills, where it read 3.95 to 3.99.
