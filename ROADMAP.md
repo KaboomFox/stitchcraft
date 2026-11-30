@@ -84,7 +84,7 @@ open owner action from M0.5 is the code-of-conduct contact.
 | Milestone | Scope | Status | Machine checkpoint |
 |---|---|---|---|
 | M0 | Foundations and guardrails | 🟡 M0.1 to M0.4 and M0.6 to M0.11 done. M0.5 partly done: the repository, owner, labels, Pages and branch protection, with the code-of-conduct contact open | none |
-| M1 | Stitch plan, Brother profile, PES/DST writers, test sheets | 🟡 M1.1 to M1.10 done, and M1 closes with MC-1 | MC-1 🟡 kit out for sewing (TS-02 and TS-10 redrawn for the PE800) |
+| M1 | Stitch plan, Brother profile, PES/DST writers, test sheets | 🟡 M1.1 to M1.10 done, M1.11 built (a design's threads get the Brother entries of least total difference), and M1 closes with MC-1 | MC-1 🟡 kit out for sewing (TS-02 and TS-10 redrawn for the PE800) |
 | M2 | Readers, preview renderer, fuzzing | 🟢 M2.1–M2.8 done | — |
 | M3 | Running stitch family, plan assembly, SVG input | 🟡 M3.1 to M3.10 done (parameter registry, a case for every diagnostic code, SVG input, running stitch, repeats and bean stitch, manual stitch, lock stitches, plan assembly, finalize and `stitch plan`, bug-report bundles). M3 closes with MC-2. | MC-2 🟡 kit ready for sewing (TS-02B, TS-03, TS-04) |
 | M4 | Satin column | 🟡 M4.1 to M4.9 done. Satin columns are sewn with their underlays and start and end at their nearest points. Their top stitches are placed, compensated, inset on curves and split, as in Ink/Stitch. A column drawn as one path is as wide as its stroke. It is sewn between rails made from its centre line, or as a stroke when too narrow to stitch across. MC-3's sew-out closes M4 | MC-3 🟡 kit ready for sewing (TS-05, TS-06) |

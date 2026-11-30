@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="62mm" height="40mm" viewBox="0 0 62 40">
+  <!-- The colours a PES file names 2 blues of one design by, in 3 columns of 2 swatches 18 mm square, 4 mm
+       apart: the blues as drawn, #2A6F97 above #61A5C2; the Brother colours the nearest pairs first named
+       them, Sky Blue and Light Blue; and those of least total difference, Electric Blue and Sky Blue (M1.11,
+       REQ-THREAD-002). Data-model page, threads and palettes. -->
+  <rect x="0" y="0" width="18" height="18" fill="#2a6f97"/>
+  <rect x="0" y="22" width="18" height="18" fill="#61a5c2"/>
+  <rect x="22" y="0" width="18" height="18" fill="#2584bb"/>
+  <rect x="22" y="22" width="18" height="18" fill="#a8deeb"/>
+  <rect x="44" y="0" width="18" height="18" fill="#095ba6"/>
+  <rect x="44" y="22" width="18" height="18" fill="#2584bb"/>
+</svg>

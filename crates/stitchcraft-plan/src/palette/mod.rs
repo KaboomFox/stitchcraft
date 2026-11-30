@@ -59,9 +59,9 @@ pub struct Assigned {
 }
 
 /// The CIEDE2000 difference above which a thread looks unlike the entry it is written as: a person sees
-/// another colour, not another shade (`SC-W0607`). Measured on the repository's designs and the review
-/// drawings, every thread further than 13 from its entry has an entry of another hue, pure blue Purple
-/// at 13.7 the nearest, and every thread nearer a shade of its own hue, #B02A2A Red at 12.3 the furthest.
+/// another colour, not another shade (`SC-W0607`). On the repository's designs and the review drawings,
+/// every thread further than 13 from its entry looks another colour beside it, pure blue named Purple at
+/// 13.7 the nearest, and every thread nearer a shade of it, #B02A2A named Red at 12.3 the furthest.
 pub const FAR: f64 = 13.0;
 
 /// A table of thread colours.

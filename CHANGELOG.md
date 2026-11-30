@@ -2297,6 +2297,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M1.11: a design's threads get the Brother entries of least total difference (`REQ-THREAD-002`). A PES file
+  names each thread by an entry of Brother's list, and a machine shows that entry's colour. When 2 threads
+  wanted one entry, the nearer one took it and the other could end far from its colour: a mid blue was named
+  Silver, 18.0 away, where Sky Blue is 13.0. The threads now get the entries whose CIEDE2000 differences add
+  up to the least, an exact assignment. `SC-W0607` names a thread more than 13 from its entry, such as a mid
+  brown, which Brother's list has no colour near. Of 134 designs measured, 2 change entries, and nothing
+  sews differently: every golden file stays as it was.
 - M13.66: a traced picture's overlaps made cheaper (`REQ-AUTO-205`, `REQ-AUTO-206`). Each step of an
   automatic area's overlaps now takes the shapes beside it only within a window round the place its result
   can be, clipped to it, so a large neighbour's far points cost no geometry. The traced dogs plan with 27 to
