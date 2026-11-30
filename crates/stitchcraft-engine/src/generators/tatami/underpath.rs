@@ -85,10 +85,57 @@ pub(crate) struct Underpath {
     /// Every node: the route's, with their numbers, then the lines' ends on the rings, then their crossings.
     points: Vec<Point>,
     /// Each node's edges, in the order they were added.
-    around: Vec<Vec<usize>>,
+    around: Lists,
     edges: Vec<Edge>,
     /// For each row segment, the inside edges that cross it, which sewing it closes.
-    closes: Vec<Vec<usize>>,
+    closes: Lists,
+}
+
+/// A list of numbers for each of a count of keys, held in 2 vectors rather than a vector for each key
+/// (`REQ-FILL-TAT-023`): where each key's list starts in `items`, and the lists one after another, each in
+/// the order its numbers came. An allocation costs several times more in VectorCraft's interpreter.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Lists {
+    starts: Vec<usize>,
+    items: Vec<usize>,
+}
+
+impl Lists {
+    /// The lists of `count` keys from `pairs` of a key and a number, each list in the order of `pairs`; a pair
+    /// whose key is not below `count` is left out.
+    fn of(count: usize, pairs: &[(usize, usize)]) -> Lists {
+        let mut starts = vec![0_usize; count + 1];
+        for &(key, _) in pairs {
+            if let Some(n) = starts.get_mut(key + 1) {
+                *n += 1;
+            }
+        }
+        for k in 1..starts.len() {
+            let before = starts.get(k - 1).copied().unwrap_or(0);
+            if let Some(n) = starts.get_mut(k) {
+                *n += before;
+            }
+        }
+        let mut next = starts.clone();
+        let mut items = vec![0_usize; starts.last().copied().unwrap_or(0)];
+        for &(key, item) in pairs {
+            if let Some(slot) = next.get_mut(key)
+                && let Some(entry) = items.get_mut(*slot)
+            {
+                *entry = item;
+                *slot += 1;
+            }
+        }
+        Lists { starts, items }
+    }
+
+    /// Key `key`'s list; empty for a key out of range.
+    fn get(&self, key: usize) -> &[usize] {
+        match (self.starts.get(key), self.starts.get(key + 1)) {
+            (Some(&a), Some(&b)) => self.items.get(a..b).unwrap_or_default(),
+            _ => &[],
+        }
+    }
 }
 
 impl Underpath {
@@ -177,7 +224,9 @@ impl Underpath {
             Rows::Straight(segments) => closing(&built.points, &built.edges, &inside, segments, angle, meter)?,
             Rows::Lines(lines) => closing_lines(&built.points, &built.edges, &inside, lines, meter)?,
         };
-        Ok(Some(Underpath { points: built.points, around: built.around, edges: built.edges, closes }))
+        let ends: Vec<(usize, usize)> = built.edges.iter().enumerate().flat_map(|(id, edge)| [(edge.ends[0], id), (edge.ends[1], id)]).collect();
+        let around = Lists::of(built.points.len(), &ends);
+        Ok(Some(Underpath { points: built.points, around, edges: built.edges, closes }))
     }
 
     /// The cheapest way from node `from` to node `to` over the open edges: the nodes' points, from the
@@ -185,7 +234,7 @@ impl Underpath {
     /// takes and each step of the way.
     pub(crate) fn way(&self, from: NodeId, to: NodeId, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
         let steps = |node: NodeId| {
-            self.around.get(node).into_iter().flatten().filter_map(move |&id| {
+            self.around.get(node).iter().filter_map(move |&id| {
                 let edge = self.edges.get(id).filter(|edge| edge.open)?;
                 Some((edge.other(node), edge.cost, ()))
             })
@@ -211,7 +260,7 @@ impl Underpath {
 
     /// Row segment `segment` is sewn: the edges that cross it close.
     pub(crate) fn sew(&mut self, segment: usize) {
-        for &id in self.closes.get(segment).into_iter().flatten() {
+        for &id in self.closes.get(segment) {
             if let Some(edge) = self.edges.get_mut(id) {
                 edge.open = false;
             }
@@ -231,7 +280,6 @@ struct Building {
     points: Vec<Point>,
     /// Where each node on a ring lies along it; `None` for a crossing inside the part.
     places: Vec<Option<Place>>,
-    around: Vec<Vec<usize>>,
     edges: Vec<Edge>,
     /// The nodes on the rings by their exact coordinates, so that a line ending on a node is joined to it.
     on_rings: BTreeMap<(u64, u64), NodeId>,
@@ -241,14 +289,7 @@ struct Building {
 
 impl Building {
     fn new(nodes: &[Node]) -> Building {
-        let mut built = Building {
-            points: Vec::new(),
-            places: Vec::new(),
-            around: Vec::new(),
-            edges: Vec::new(),
-            on_rings: BTreeMap::new(),
-            snaps: Snap::new(SNAP),
-        };
+        let mut built = Building { points: Vec::new(), places: Vec::new(), edges: Vec::new(), on_rings: BTreeMap::new(), snaps: Snap::new(SNAP) };
         for node in nodes {
             let id = built.add(node.point, Some(node.place));
             built.on_rings.entry(key(node.point)).or_insert(id);
@@ -259,7 +300,6 @@ impl Building {
     fn add(&mut self, p: Point, place: Option<Place>) -> NodeId {
         self.points.push(p);
         self.places.push(place);
-        self.around.push(Vec::new());
         self.points.len() - 1
     }
 
@@ -299,11 +339,6 @@ impl Building {
     fn link(&mut self, a: NodeId, b: NodeId, cost: f64) -> usize {
         let id = self.edges.len();
         self.edges.push(Edge { ends: [a, b], cost, open: true });
-        for node in [a, b] {
-            if let Some(list) = self.around.get_mut(node) {
-                list.push(id);
-            }
-        }
         id
     }
 
@@ -337,10 +372,10 @@ fn closing(
     segments: &[(Point, Point)],
     angle: f64,
     meter: &mut Meter,
-) -> Result<Vec<Vec<usize>>, Exhausted> {
+) -> Result<Lists, Exhausted> {
     let (_, across) = axes(angle);
     let height = |p: Point| p.x() * across.0 + p.y() * across.1;
-    let mut closes: Vec<Vec<usize>> = vec![Vec::new(); segments.len()];
+    let mut closes: Vec<(usize, usize)> = Vec::new();
     let mut by_height: Vec<(f64, usize)> = segments.iter().enumerate().map(|(i, &(start, _))| (height(start), i)).collect();
     by_height.sort_by(|a, b| a.0.total_cmp(&b.0));
     for &id in inside {
@@ -353,13 +388,13 @@ fn closing(
                 break;
             }
             meter.charge(1)?;
-            let (Some(&(a, b)), Some(list)) = (segments.get(segment), closes.get_mut(segment)) else { continue };
+            let Some(&(a, b)) = segments.get(segment) else { continue };
             if let Hit::Cross(_) = hit(p, q, a, b) {
-                list.push(id);
+                closes.push((segment, id));
             }
         }
     }
-    Ok(closes)
+    Ok(Lists::of(segments.len(), &closes))
 }
 
 /// For each of the fill's rows that run along `lines`, the `inside` edges that cross its line: through one of
@@ -367,8 +402,8 @@ fn closing(
 /// for Ink/Stitch where both lines' insides meet. The lines' sides are filed by where they lie, and each
 /// edge looks only at those near it. Costs as [`Sides::new`] and [`Sides::in_box`] do, and one unit of
 /// `meter` for each side looked at.
-fn closing_lines(points: &[Point], edges: &[Edge], inside: &[usize], lines: &[Vec<Point>], meter: &mut Meter) -> Result<Vec<Vec<usize>>, Exhausted> {
-    let mut closes: Vec<Vec<usize>> = vec![Vec::new(); lines.len()];
+fn closing_lines(points: &[Point], edges: &[Edge], inside: &[usize], lines: &[Vec<Point>], meter: &mut Meter) -> Result<Lists, Exhausted> {
+    let mut closes: Vec<(usize, usize)> = Vec::new();
     let sides = Sides::new(lines.iter().map(Vec::as_slice).collect(), meter)?;
     for &id in inside {
         let Some(edge) = edges.get(id) else { continue };
@@ -392,12 +427,10 @@ fn closing_lines(points: &[Point], edges: &[Edge], inside: &[usize], lines: &[Ve
         sides.in_box(p.x().min(q.x()), p.y().min(q.y()), p.x().max(q.x()), p.y().max(q.y()), meter, look)?;
         meter.charge(looked)?;
         for line in crossed {
-            if let Some(list) = closes.get_mut(line) {
-                list.push(id);
-            }
+            closes.push((line, id));
         }
     }
-    Ok(closes)
+    Ok(Lists::of(lines.len(), &closes))
 }
 
 #[cfg(test)]
@@ -417,7 +450,8 @@ mod tests {
     #[test]
     fn the_nearest_node_is_the_lowest_numbered_of_those_as_near() {
         // A point exactly between the first 2 nodes, and one nearest the third.
-        let lines = Underpath { points: vec![p(0.0, 0.0), p(2.0, 0.0), p(1.0, 5.0)], around: Vec::new(), edges: Vec::new(), closes: Vec::new() };
+        let lines =
+            Underpath { points: vec![p(0.0, 0.0), p(2.0, 0.0), p(1.0, 5.0)], around: Lists::default(), edges: Vec::new(), closes: Lists::default() };
         let meter = &mut Budget::DEFAULT.meter();
         assert_eq!(lines.nearest(p(1.0, 0.0), meter).unwrap(), Some(0));
         assert_eq!(lines.nearest(p(1.0, 4.0), meter).unwrap(), Some(2));
@@ -437,7 +471,7 @@ mod tests {
         let away = |q: Point| q.x() > 1.0 && q.x() < 9.0 && q.y() > 1.0 && q.y() < 3.0;
         for (id, &q) in u.points.iter().enumerate() {
             if inside(q) && away(q) {
-                assert_eq!(u.around[id].len(), 6, "{q:?}");
+                assert_eq!(u.around.get(id).len(), 6, "{q:?}");
             }
         }
         // Each crossing lies on lines of all 3 gratings: the upright ones run through them, 1 mm/√2 apart.
@@ -480,6 +514,18 @@ mod tests {
         // A ring joins each of its nodes to the next: as many edges along it as nodes on it.
         assert_eq!(along_rings, u.points.iter().filter(|&&q| on_rings(q)).count());
         assert!(inside > along_rings);
+    }
+
+    /// `REQ-FILL-TAT-023`: each key's list holds its numbers in the order they came, a key with none has an
+    /// empty list, and a pair whose key is out of range is left out.
+    #[test]
+    fn req_fill_tat_023_lists_keep_each_key_s_numbers_in_the_order_they_came() {
+        let lists = Lists::of(4, &[(2, 7), (0, 3), (2, 1), (9, 5), (3, 4), (2, 8), (0, 6)]);
+        assert_eq!(lists.starts, [0, 2, 2, 5, 6]);
+        assert_eq!(lists.items, [3, 6, 7, 1, 8, 4]);
+        let each: Vec<&[usize]> = (0..6).map(|key| lists.get(key)).collect();
+        assert_eq!(each, [&[3, 6][..], &[], &[7, 1, 8], &[4], &[], &[]]);
+        assert!(Lists::of(0, &[(0, 1)]).get(0).is_empty());
     }
 
     #[test]
@@ -545,7 +591,7 @@ mod tests {
         // ends, and stays open.
         let (lines, points, edges) = edges_by_a_line();
         let closes = closing_lines(&points, &edges, &[0, 1, 2, 3, 4], &lines, &mut Budget::DEFAULT.meter()).unwrap();
-        assert_eq!(closes, [vec![0, 1]]);
+        assert_eq!((closes.get(0), closes.get(1)), (&[0, 1][..], &[][..]));
     }
 
     #[test]

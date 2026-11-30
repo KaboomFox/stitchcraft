@@ -34,7 +34,8 @@ fn apart(a: Point, b: Point) -> f64 {
 /// or along a ring).
 #[derive(Clone, Debug, PartialEq)]
 struct Stretch {
-    points: Vec<Point>,
+    /// Its 2 ends; a way's end, as a stretch of its own, is both.
+    points: [Point; 2],
     inside: bool,
 }
 
@@ -52,7 +53,7 @@ pub(crate) fn clamp(way: &[Point], rings: &Rings<'_>, meter: &mut Meter) -> Resu
     // of its rings.
     let mut ends = |p: Point| -> Result<Stretch, Exhausted> {
         let on = rings.ring_near(p, SAME, |_| true, distance_to_segment, meter)?.is_some();
-        Ok(Stretch { points: vec![p], inside: on || rings.covers(p, meter)? })
+        Ok(Stretch { points: [p, p], inside: on || rings.covers(p, meter)? })
     };
     let (at_start, at_end) = (ends(start)?, ends(end)?);
     // A stretch inside starts where the one before it ended, unless the way left the part in between: then
@@ -63,7 +64,7 @@ pub(crate) fn clamp(way: &[Point], rings: &Rings<'_>, meter: &mut Meter) -> Resu
         if !stretch.inside {
             continue;
         }
-        let (Some(&first), Some(&last)) = (stretch.points.first(), stretch.points.last()) else { continue };
+        let [first, last] = stretch.points;
         if let Some(left) = exit
             && apart(left, first) > NEAR
         {
@@ -88,29 +89,60 @@ pub(crate) fn clamp(way: &[Point], rings: &Rings<'_>, meter: &mut Meter) -> Resu
 /// and as [`Rings::inside`] does for each piece.
 fn cut(way: &[Point], rings: &Rings<'_>, meter: &mut Meter) -> Result<Vec<Stretch>, Exhausted> {
     let mut stretches: Vec<Stretch> = Vec::new();
+    // Kept from one stitch to the next, so that a stitch's cuts and pieces need no lists of their own.
+    let (mut cuts, mut points): (Vec<(f64, Point)>, Vec<Point>) = (Vec::new(), Vec::new());
+    // Whether the stitch before was clear, and then whether its middle lies inside (`REQ-FILL-TAT-022`).
+    let mut clear_before: Option<bool> = None;
     for pair in way.windows(2) {
         // A stitch of no length meets nothing.
         let &[p, q] = pair else { continue };
         if p == q {
             continue;
         }
-        let mut cuts: Vec<(f64, Point)> = Vec::new();
-        rings.meeting(p, q, meter, |side| match hit(p, q, side.a, side.b) {
-            Hit::Cross(x) | Hit::Touch(x) => cuts.push((p.distance(x), x)),
-            Hit::Overlap(x, y) => cuts.extend([(p.distance(x), x), (p.distance(y), y)]),
-            Hit::Apart => {}
+        cuts.clear();
+        let mut met = false;
+        rings.meeting(p, q, meter, |side| {
+            met = true;
+            match hit(p, q, side.a, side.b) {
+                Hit::Cross(x) | Hit::Touch(x) => cuts.push((p.distance(x), x)),
+                Hit::Overlap(x, y) => cuts.extend([(p.distance(x), x), (p.distance(y), y)]),
+                Hit::Apart => {}
+            }
         })?;
+        let middle = p.lerp(q, 0.5);
+        // A clear stitch's box meets no side's box, and holds its middle. The way from the middle of a clear
+        // stitch to the next one's, through the point they share, lies in their 2 boxes, which no ring reaches:
+        // the 2 middles lie on the same side of every ring.
+        if !met && in_box(middle, p, q) {
+            let inside = match clear_before {
+                Some(inside) => inside,
+                None => rings.inside(middle, meter)?,
+            };
+            stretches.push(Stretch { points: [p, q], inside });
+            clear_before = Some(inside);
+            continue;
+        }
+        clear_before = None;
         cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let points: Vec<Point> = std::iter::once(p).chain(cuts.into_iter().map(|(_, x)| x)).chain(std::iter::once(q)).collect();
+        points.clear();
+        points.push(p);
+        points.extend(cuts.iter().map(|&(_, x)| x));
+        points.push(q);
         for piece in points.windows(2) {
             let &[u, v] = piece else { continue };
             if u == v {
                 continue;
             }
-            stretches.push(Stretch { points: vec![u, v], inside: rings.inside(u.lerp(v, 0.5), meter)? });
+            stretches.push(Stretch { points: [u, v], inside: rings.inside(u.lerp(v, 0.5), meter)? });
         }
     }
     Ok(stretches)
+}
+
+/// Whether `m` lies in the box of `p` and `q`, its edges included.
+fn in_box(m: Point, p: Point, q: Point) -> bool {
+    let within = |v: f64, a: f64, b: f64| a.min(b) <= v && v <= a.max(b);
+    within(m.x(), p.x(), q.x()) && within(m.y(), p.y(), q.y())
 }
 
 /// The way along a ring from `from` to `to`, the shorter way round: along the hole `from` lies on, else
@@ -123,7 +155,7 @@ fn round_ring(from: Point, to: Point, rings: &Rings<'_>, meter: &mut Meter) -> R
 }
 
 /// Adds `points` to `kept`, each unless it is where `kept` already ends, within a rounding error.
-fn extend(kept: &mut Vec<Point>, points: Vec<Point>) {
+fn extend(kept: &mut Vec<Point>, points: impl IntoIterator<Item = Point>) {
     for p in points {
         if kept.last().is_none_or(|last| last.distance(p) > SAME) {
             kept.push(p);
@@ -273,5 +305,66 @@ mod tests {
         let way = [p(2.0, 1.5), p(8.0, 1.5)];
         assert!(clamp(&way, &rings, &mut Budget { max_stitches: 1, max_work: 5 }.meter()).is_err());
         assert!(clamp(&way, &rings, &mut Budget { max_stitches: 1, max_work: 12 }.meter()).is_err());
+    }
+
+    /// `REQ-FILL-TAT-022`: a stitch whose box meets no ring side's box, after another such stitch, takes its
+    /// place in the part from the stitch before, without a look at the rings. A way straight across the middle
+    /// of a square 100 mm wide whose sides are cut into 400, in 400 stitches, then costs at most 3 units of work
+    /// more for each stitch than in 40. On main `0c1ed6d3` each stitch's middle cast a ray across the part.
+    #[test]
+    fn req_fill_tat_022_a_clear_stitch_after_a_clear_stitch_needs_no_look_at_the_rings() {
+        let edge = |k: u32| f64::from(k) * 0.25;
+        let mut outline: Vec<Point> = (0..400).map(|k| p(0.0, edge(k))).collect();
+        outline.extend((0..400).map(|k| p(edge(k), 100.0)));
+        outline.extend((0..400).map(|k| p(100.0, 100.0 - edge(k))));
+        outline.extend((0..400).map(|k| p(100.0 - edge(k), 0.0)));
+        outline.push(p(0.0, 0.0));
+        let part = Polygon { outline, holes: Vec::new() };
+        let rings = Rings::new(&part, &mut Budget::DEFAULT.meter()).unwrap();
+        // Across, then down: a stitch's middle lies on its box's edges, which count as in the box.
+        for across in [true, false] {
+            let work = |stitches: u32| {
+                let way: Vec<Point> = (0..=stitches)
+                    .map(|k| 100.0 * f64::from(k) / f64::from(stitches))
+                    .map(|t| if across { p(t, 50.1) } else { p(50.1, t) })
+                    .collect();
+                let mut meter = Budget::DEFAULT.meter();
+                assert_eq!(clamp(&way, &rings, &mut meter).unwrap(), way);
+                Budget::DEFAULT.max_work - meter.work_left()
+            };
+            let (few, many) = (work(40), work(400));
+            assert!(many <= few + 360 * 3, "across: {across}, {few} units in 40 stitches, {many} in 400");
+        }
+    }
+
+    /// `REQ-FILL-TAT-022`: a clear stitch takes its place from a clear stitch just before it, never from one
+    /// before a stitch that meets the rings. Out of the square through its side, the clear stitches outside
+    /// are outside, as their own middles are.
+    #[test]
+    fn a_clear_stitch_takes_its_place_only_from_the_clear_stitch_before_it() {
+        let square = rectangle(10.0);
+        let rings = Rings::new(&square, &mut Budget::DEFAULT.meter()).unwrap();
+        let way = [p(1.0, 5.0), p(2.0, 5.0), p(3.0, 5.0), p(12.0, 5.0), p(13.0, 5.0), p(14.0, 5.0)];
+        let stretches = cut(&way, &rings, &mut Budget::DEFAULT.meter()).unwrap();
+        let places: Vec<([Point; 2], bool)> = stretches.iter().map(|s| (s.points, s.inside)).collect();
+        assert_eq!(
+            places,
+            [
+                ([p(1.0, 5.0), p(2.0, 5.0)], true),
+                ([p(2.0, 5.0), p(3.0, 5.0)], true),
+                ([p(3.0, 5.0), p(10.0, 5.0)], true),
+                ([p(10.0, 5.0), p(12.0, 5.0)], false),
+                ([p(12.0, 5.0), p(13.0, 5.0)], false),
+                ([p(13.0, 5.0), p(14.0, 5.0)], false),
+            ]
+        );
+    }
+
+    /// A stitch is clear only with its middle in its box, edges included.
+    #[test]
+    fn a_point_is_in_a_stitch_s_box_with_its_edges() {
+        assert!(in_box(p(1.0, 2.0), p(0.0, 2.0), p(3.0, 2.0)) && in_box(p(2.0, 1.0), p(2.0, 3.0), p(2.0, 0.0)));
+        assert!(!in_box(p(4.0, 1.0), p(0.0, 0.0), p(3.0, 2.0)) && !in_box(p(-1.0, 1.0), p(0.0, 0.0), p(3.0, 2.0)));
+        assert!(!in_box(p(1.0, 3.0), p(0.0, 0.0), p(3.0, 2.0)) && !in_box(p(1.0, -1.0), p(0.0, 0.0), p(3.0, 2.0)));
     }
 }

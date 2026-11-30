@@ -18,7 +18,7 @@ use std::cell::RefCell;
 use stitchcraft_core::{Exhausted, Meter, Point, exact};
 
 use super::graph::NodeId;
-use super::sides::{Side, Sides};
+use super::sides::{Ray, Side, Sides};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::on_segment;
 
@@ -129,32 +129,38 @@ impl<'a> Rings<'a> {
     }
 
     /// Whether `p` lies in the part or on its rings, decided as `Polygon::covers` decides it. Costs as
-    /// [`Sides::rightward`] does.
+    /// [`Sides::along`] does.
     pub fn covers(&self, p: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
         self.place(p, meter, covered)
     }
 
-    /// Whether `p` lies in the part and on none of its rings. Costs as [`Sides::rightward`] does.
+    /// Whether `p` lies in the part and on none of its rings. Costs as [`Sides::along`] does.
     pub fn inside(&self, p: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
         self.place(p, meter, |at| !at.iter().any(|&place| place & ON != 0) && covered(at))
     }
 
     /// `answer` to where `p` lies relative to each ring, the outline's first: on the ring ([`ON`]), and inside
-    /// it ([`ODD`]) by the even-odd count of its sides a ray from `p` to the right crosses, decided exactly
-    /// as `locate_in_ring` decides it. Only the sides that could hold `p` or cross the ray are tested.
+    /// it ([`ODD`]) by the even-odd count of its sides a ray from `p` crosses, to the left or the right as
+    /// [`Sides::ray`] chooses (`REQ-FILL-TAT-021`), decided exactly as `locate_in_ring` decides it. Only the sides that could hold `p` or cross the ray are tested.
     fn place<T>(&self, p: Point, meter: &mut Meter, answer: impl FnOnce(&[u8]) -> T) -> Result<T, Exhausted> {
         let mut places = self.places.borrow_mut();
         places.clear();
         places.resize(self.rings.len(), 0);
-        self.sides.rightward(p, meter, |Side { ring, a, b, .. }| {
+        let ray = self.sides.ray(p);
+        // p lies left of a side that crosses the ray to the right, and right of one that crosses it to the left.
+        let crossing = match ray {
+            Ray::Left => exact::Side::Right,
+            Ray::Right => exact::Side::Left,
+        };
+        self.sides.along(p, ray, meter, |Side { ring, a, b, .. }| {
             let Some(place) = places.get_mut(ring) else { return };
             if on_segment(p, a, b) {
                 *place |= ON;
             }
-            // A side counts when it spans p's height, its lower end included and its upper end not, and p lies
-            // to its left, so that it crosses the ray from p to the right.
+            // A side counts when it spans p's height, its lower end included and its upper end not, and lies on
+            // the ray's side of p, so that the ray crosses it.
             let (low, high) = if a.y() <= b.y() { (a, b) } else { (b, a) };
-            if low.y() <= p.y() && p.y() < high.y() && exact::side(low, high, p) == exact::Side::Left {
+            if low.y() <= p.y() && p.y() < high.y() && exact::side(low, high, p) == crossing {
                 *place ^= ODD;
             }
         })?;
@@ -391,7 +397,8 @@ mod tests {
             Box::new(|meter| measured.covers(q, meter).map(|_| ())),
             Box::new(|meter| measured.inside(corner, meter).map(|_| ())),
         ];
-        assert_eq!(costs(&questions), [54, 15, 5, 42, 9]);
+        // Covered or not, the point is placed by a ray to the left, the nearer edge of the grid (42 to the right).
+        assert_eq!(costs(&questions), [54, 15, 5, 7, 9]);
     }
 
     #[test]
@@ -411,5 +418,25 @@ mod tests {
         assert!(cost > 0);
         assert!(rings.locate(p(0.0, 0.0), |_| true, &mut Budget { max_stitches: 1, max_work: cost - 1 }.meter()).is_err());
         assert_eq!(distance_to_side(p(0.0, 3.0), p(0.0, 0.0), p(4.0, 0.0)), 3.0);
+    }
+
+    /// `REQ-FILL-TAT-021`: whether a point lies in the part is decided by a ray to the nearer edge of the grid
+    /// the sides are filed in, so a point near the left of a long part costs within 4 units of what its mirror
+    /// image near the right costs. The part is 100 mm long and 10 mm tall, each long side cut into 400 sides. On main
+    /// `0c1ed6d3` the ray always ran to the right, across the whole part from a point near its left.
+    #[test]
+    fn req_fill_tat_021_a_point_near_either_end_of_a_long_part_costs_the_same() {
+        let mut outline: Vec<Point> =
+            (0..=400).map(|k| p(f64::from(k) * 0.25, 0.0)).chain((0..=400).rev().map(|k| p(f64::from(k) * 0.25, 10.0))).collect();
+        outline.push(p(0.0, 0.0));
+        let part = Polygon { outline, holes: Vec::new() };
+        let rings = Rings::new(&part, &mut Budget::DEFAULT.meter()).unwrap();
+        let cost = |q: Point| {
+            let mut meter = Budget::DEFAULT.meter();
+            assert!(rings.covers(q, &mut meter).unwrap());
+            Budget::DEFAULT.max_work - meter.work_left()
+        };
+        let (left, right) = (cost(p(1.1, 5.0)), cost(p(98.9, 5.0)));
+        assert!(left.abs_diff(right) <= 4, "{left} units near the left, {right} near the right");
     }
 }

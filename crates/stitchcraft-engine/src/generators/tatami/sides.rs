@@ -90,6 +90,17 @@ impl Grid {
     }
 }
 
+/// The share of a distance by which a side's box may lie beyond the nearest side found and still be measured:
+/// a millionth of a millionth, for the rounding of both the distance and the boxes (`REQ-FILL-TAT-020`).
+const ROUNDING: f64 = 1e-12;
+
+/// Which way a ray from a point runs, along its row ([`Sides::ray`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Ray {
+    Left,
+    Right,
+}
+
 /// Up to this many sides, a question looks at every side in order: filing them would cost more than it saves.
 const SCAN: usize = 64;
 
@@ -237,14 +248,30 @@ impl<'a> Sides<'a> {
         self.visit(cells, meets, meter, visit)
     }
 
-    /// Calls `visit` with every side that could hold `p` or cross the ray from `p` to the right, each once,
-    /// in order: one that does neither lies above, below or wholly left of `p`. Costs as [`Sides::in_box`]
-    /// does, the cells being those of `p`'s row from its own rightwards.
-    pub fn rightward(&self, p: Point, meter: &mut Meter, visit: impl FnMut(Side)) -> Result<(), Exhausted> {
-        let cells = self.grid.and_then(|grid| grid.cells(p.x(), p.y(), grid.left + grid.cell * grid.columns as f64, p.y()));
+    /// The way of the ray from `p` that looks at fewer cells (`REQ-FILL-TAT-021`): to the left when `p`'s row
+    /// of cells has fewer cells left of `p`'s cell than right of it, and to the right otherwise, also with no
+    /// grid or with `p` outside it. A ray either way crosses each ring as often, counted by parity.
+    pub fn ray(&self, p: Point) -> Ray {
+        let Some(grid) = self.grid else { return Ray::Right };
+        let (column, last) = (grid.column(p.x()), i64::try_from(grid.columns).unwrap_or(i64::MAX) - 1);
+        if (0..=last).contains(&column) && column < last - column { Ray::Left } else { Ray::Right }
+    }
+
+    /// Calls `visit` with every side that could hold `p` or cross the ray from `p` the way `ray` runs, each
+    /// once, in order: one that does neither lies above or below `p`, or wholly behind it. Costs as
+    /// [`Sides::in_box`] does, the cells being those of `p`'s row from its own to the grid's edge that way.
+    pub fn along(&self, p: Point, ray: Ray, meter: &mut Meter, visit: impl FnMut(Side)) -> Result<(), Exhausted> {
+        let cells = self.grid.and_then(|grid| match ray {
+            Ray::Left => grid.cells(grid.left, p.y(), p.x(), p.y()),
+            Ray::Right => grid.cells(p.x(), p.y(), grid.left + grid.cell * grid.columns as f64, p.y()),
+        });
         let reaches = |side: &Side| {
-            let (_, y0, x1, y1) = side.bounds();
-            y0 <= p.y() && p.y() <= y1 && x1 >= p.x()
+            let (x0, y0, x1, y1) = side.bounds();
+            let ahead = match ray {
+                Ray::Left => x0 <= p.x(),
+                Ray::Right => x1 >= p.x(),
+            };
+            y0 <= p.y() && p.y() <= y1 && ahead
         };
         self.visit(cells, reaches, meter, visit)
     }
@@ -264,7 +291,19 @@ impl<'a> Sides<'a> {
         meter: &mut Meter,
     ) -> Result<Option<(f64, Side)>, Exhausted> {
         let mut best: Option<(f64, usize, Side)> = None;
+        let (bx0, by0, bx1, by1) = (p.x().min(q.x()), p.y().min(q.y()), p.x().max(q.x()), p.y().max(q.y()));
         let offer = |best: &mut Option<(f64, usize, Side)>, side: Side| {
+            // A side's distance from the stretch is never less than how far their boxes lie apart, so a side
+            // whose box lies farther than the side found, by more than rounding, can't be nearer, and its
+            // distance is not worked out (`REQ-FILL-TAT-020`).
+            if let Some((found, _, _)) = *best {
+                let (a0, b0, a1, b1) = side.bounds();
+                let (dx, dy) = ((a0 - bx1).max(bx0 - a1).max(0.0), (b0 - by1).max(by0 - b1).max(0.0));
+                let reach = found * (1.0 + ROUNDING);
+                if dx * dx + dy * dy > reach * reach {
+                    return;
+                }
+            }
             let d = distance(&side);
             let id = self.first.get(side.ring).map_or(0, |first| first + side.index);
             if best.is_none_or(|(bd, bid, _)| d < bd || (d == bd && id < bid)) {
@@ -345,9 +384,9 @@ mod tests {
         found
     }
 
-    fn rightward(sides: &Sides<'_>, q: Point) -> Vec<Side> {
+    fn along(sides: &Sides<'_>, q: Point, ray: Ray) -> Vec<Side> {
         let mut found = Vec::new();
-        sides.rightward(q, &mut Budget::DEFAULT.meter(), |side| found.push(side)).unwrap();
+        sides.along(q, ray, &mut Budget::DEFAULT.meter(), |side| found.push(side)).unwrap();
         found
     }
 
@@ -371,7 +410,11 @@ mod tests {
                 let q = p(x, y);
                 let reaching: Vec<Side> =
                     every.iter().filter(|s| s.a.y().min(s.b.y()) <= y && y <= s.a.y().max(s.b.y()) && s.a.x().max(s.b.x()) >= x).copied().collect();
-                assert_eq!(rightward(&sides, q), reaching, "case {case}");
+                assert_eq!(along(&sides, q, Ray::Right), reaching, "case {case}");
+                // Leftwards: every side that holds it or spans its height to its left.
+                let behind: Vec<Side> =
+                    every.iter().filter(|s| s.a.y().min(s.b.y()) <= y && y <= s.a.y().max(s.b.y()) && s.a.x().min(s.b.x()) <= x).copied().collect();
+                assert_eq!(along(&sides, q, Ray::Left), behind, "case {case}");
             }
         }
     }
@@ -407,7 +450,7 @@ mod tests {
     #[test]
     fn rings_with_no_sides_have_none_to_give() {
         let none = Sides::new(Vec::new(), &mut Budget::DEFAULT.meter()).unwrap();
-        assert!(in_box(&none, 0.0, 0.0, 1.0, 1.0).is_empty() && rightward(&none, p(0.0, 0.0)).is_empty());
+        assert!(in_box(&none, 0.0, 0.0, 1.0, 1.0).is_empty() && along(&none, p(0.0, 0.0), Ray::Right).is_empty());
         assert_eq!(none.nearest((p(0.0, 0.0), p(1.0, 1.0)), |_| true, |_| 0.0, &mut Budget::DEFAULT.meter()).unwrap(), None);
         let point = [p(1.0, 1.0)];
         let lone = Sides::new(vec![&point[..]], &mut Budget::DEFAULT.meter()).unwrap();
@@ -460,7 +503,7 @@ mod tests {
             let mut questions: Vec<Question<'_>> = vec![
                 Box::new(|meter| Sides::new(points.clone(), meter).map(|_| ())),
                 Box::new(|meter| sides.in_box(2.0, 3.0, 4.0, 5.0, meter, |_| ())),
-                Box::new(|meter| sides.rightward(p(2.0, 3.0), meter, |_| ())),
+                Box::new(|meter| sides.along(p(2.0, 3.0), Ray::Right, meter, |_| ())),
                 Box::new(|meter| sides.nearest(stretch, |_| true, near, meter).map(|_| ())),
             ];
             let filed = &sides;
@@ -469,5 +512,52 @@ mod tests {
             }
             assert_eq!(costs(&questions), expected, "gridded: {gridded}");
         }
+    }
+
+    /// `REQ-FILL-TAT-021`: the ray runs left from a cell with fewer cells left of it than right, and right from
+    /// the others, from a cell outside the grid and with no grid.
+    #[test]
+    fn the_ray_runs_to_the_nearer_edge_of_the_grid() {
+        for columns in [9_u32, 10] {
+            let width = f64::from(columns);
+            let ring: Vec<Point> = (0..=100).map(|k| p(width * f64::from(k) / 100.0, 0.0)).chain([p(width, 1.0), p(0.0, 1.0), p(0.0, 0.0)]).collect();
+            let rings = vec![ring];
+            let sides = filed(&rings);
+            let grid = sides.grid.unwrap();
+            let last = grid.columns - 1;
+            let at = |column: f64| p(grid.left + (column + 0.5) * grid.cell, 0.5);
+            for column in 0..=last {
+                let expected = if column < last - column { Ray::Left } else { Ray::Right };
+                assert_eq!(sides.ray(at(column as f64)), expected, "{} columns, column {column}", grid.columns);
+            }
+            assert_eq!((sides.ray(at(-1.0)), sides.ray(at(last as f64 + 1.0))), (Ray::Right, Ray::Right));
+        }
+        let few = vec![vec![p(0.0, 0.0), p(9.0, 0.0), p(9.0, 1.0), p(0.0, 0.0)]];
+        assert_eq!(filed(&few).ray(p(0.5, 0.5)), Ray::Right);
+    }
+
+    /// `REQ-FILL-TAT-020`: of the sides filed near a stretch, only those whose box lies no farther from the
+    /// stretch's box than the nearest side found so far have their distance measured, and the answer and the
+    /// work charged stay as they were. A rectangle 100 mm long and 1 mm tall has each long side cut into 1,000
+    /// sides 0.1 mm long. From the point in its middle, 0.5 mm from both, every side's box but those of the
+    /// sides that span x = 50 lies farther than 0.5 mm, and only the sides looked at before the nearest is
+    /// found are measured, 10 with the prototype. On main `0c1ed6d3` every side filed in the cells looked at had
+    /// its distance measured, 50.
+    #[test]
+    fn req_fill_tat_020_the_nearest_side_measures_only_the_sides_whose_box_could_be_nearer() {
+        let mut ring: Vec<Point> =
+            (0..=1000).map(|k| p(f64::from(k) * 0.1, 0.0)).chain((0..=1000).rev().map(|k| p(f64::from(k) * 0.1, 1.0))).collect();
+        ring.push(p(0.0, 0.0));
+        let rings = vec![ring];
+        let sides = filed(&rings);
+        let q = p(50.0, 0.5);
+        let measured = std::cell::Cell::new(0_u32);
+        let distance = |s: &Side| {
+            measured.set(measured.get() + 1);
+            crate::normalize::near::apart(q, q, s.a, s.b)
+        };
+        let (d, _) = sides.nearest((q, q), |_| true, distance, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+        assert!((d - 0.5).abs() < 1e-9, "{d}");
+        assert!(measured.get() <= 12, "{} sides measured", measured.get());
     }
 }
