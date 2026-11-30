@@ -839,13 +839,13 @@ each outline command of each glyph it draws (`REQ-FONT-033`). Text has at most 1
 glyph at most 10,000 outline commands. The same line gives the same glyphs and points on every computer,
 and a digest of 3 lines in the fonts built in code is pinned (`REQ-FONT-035`).
 
-**What it costs in wasm.** Measured on 2026-11-30 with the crate itself, in a module built for
+**Size and instructions in wasm.** Measured on 2026-11-30 with the crate itself, in a module built for
 `wasm32-unknown-unknown` with this repository's release profile by Rust 1.97, and counted by wasmi 2.0.4 with
-the fuel costs of VectorCraft's host, as ADR-0021 counted its stand-in. The crate adds 1,165,878 bytes to a
-module, 66,837 more than the stand-in. The plug-ins don't depend on it yet, so their size doesn't change
-until M15.12 sets type in them. Opening a font at its Regular costs 57,000 to 138,000 instructions, more in
-a variable font, whose named instances are looked through for Regular. Opening the font and setting the line
-`Lakeside AVA Camp, 0123456789.` in it costs:
+the fuel costs of VectorCraft's host, as ADR-0021 counted its stand-in. With the crate a module grows by
+1,165,878 bytes, 66,837 more than with the stand-in, and the plug-ins, which don't depend on it until M15.12
+sets type in them, keep their size. Opening a font at its Regular takes 57,000 to 138,000 instructions, more
+in a variable font, whose named instances are looked through for Regular. Opening the font and setting the
+line `Lakeside AVA Camp, 0123456789.` in it takes:
 
 | Font | At Regular | At `wght` 700 |
 |---|---|---|
@@ -856,7 +856,7 @@ a variable font, whose named instances are looked through for Regular. Opening t
 | Montserrat | 3.36 M | 3.49 M |
 | The word font built in code, `LEVEL VALLEY` | 0.54 M | no such axis |
 
-The line costs 3 to 13 % of the 50 million instructions VectorCraft gives a live effect, as the stand-in did.
+The line takes 3 to 13 % of the 50 million instructions VectorCraft gives a live effect, as the stand-in did.
 
 **Fonts built in code.** `stitchcraft_testkit::fonts` writes the cases' fonts byte by byte: the word font
 of M15.1's picture with a `kern` table, a ligature of L and E in `GSUB`, an accent that `GPOS` places on V,
