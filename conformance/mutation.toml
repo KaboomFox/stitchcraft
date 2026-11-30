@@ -740,6 +740,12 @@ line = "if self.area.get(index).copied().unwrap_or(true) || self.painted.get(ind
 why = "find works with a meter of its own, and paint takes an automatic area's region from the regions, never from what find found; a shape's paint is found again only through grown, which only a shape whose paint was found reaches, and is the same: only the time taken changes"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/triangulation/mod.rs"
+mutant = "replace > with >= in opened"
+line = "if (part.area() - area_of(&parts)).abs() > rings * region::SAME {"
+why = "the 2 sides differ only where the area an opening loses is exactly its rings' length times 1e-9 mm, a float no subtraction of 2 areas lands on: a part whose mesh breaks loses either about a cell's width along a hair, far under the bound, or, with crossing edges, far over it (the cases of REQ-AUTO-207)"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/triangulation/mesh.rs"
 mutant = "replace - with + in Mesh::boxed"
 line = "let room = (high.x() - low.x()).max(high.y() - low.y()) + 1.0;"

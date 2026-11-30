@@ -239,7 +239,9 @@ method 0.5 and 3 mm wide, and a satin column by each satin method. None may repo
 and each gives a plan or an error that says why it doesn't. Each sews the same planned again, and its plan keeps the machine's invariants. From M10.10 the
 engine sews all 17 stitch types, and `SC-W0011` is retired. The path of 10⁶ points is sewn within a thousandth of the
 default budget, so that every way of sewing it shows that it runs out of work only by saying so
-(`SC-E0004`).
+(`SC-E0004`). Random shapes that taper to a tail of no width, as the cuts of automatic digitizing leave
+them (`degenerate::tails`), are digitized automatically with specks merged and with specks kept, and none
+may report a bug either (`REQ-AUTO-207`).
 
 Metrics are defined once in `stitchcraft-testkit::metrics` so every case measures the same way:
 

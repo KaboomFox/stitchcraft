@@ -4481,6 +4481,16 @@ status = "active"
 
 
 [[req]]
+id = "REQ-AUTO-207"
+area = "auto"
+level = "L2"
+statement = "A part of an automatic area whose outline passes within a cell of the region's grid of itself gets its centre line and its columns without SC-E0009, under any setting of the speck rule. Its stretches narrower than the region code's tolerance (`SAME`, 1e-9 mm) are left out of its triangulation, and nothing sews along them. The rest of it is cut into triangles as any part is. A part cut into triangles that way loses at most a strip that wide along its rings, and one that would lose more is no region, which SC-E0009 still names. A tail whose 2 sides come back along each other, a needle and 2 lobes joined by such a bridge are the cases, drawn in code and turned so that the grid's rounding crosses them, and a property test digitizes random ones."
+rationale = "Each point added along an edge for a part's centre line goes on the grid, 2^-35 mm, and moves off its edge by up to 0.7 of a cell. A region's outline can pass a cell from itself without touching, and there the moved points cross the other edge, the rings cross themselves, and the mesh breaks. The cut of an uneven part leaves such tails. On main 99aaa396 the 7 shapes M15.3 saved from glyphs raised it 22 times, and with specks kept (`auto_min_area_mm2` 0, as glyphs are digitized) 964 times over 68 of 147 plans of the varied set, which then wrote nothing. A brush stroke whose side runs on as a hair raises it under the default settings. Every broken part triangulated when its edges were not cut, and every one with the opening. Parts whose mesh holds are cut as before, so no plan that sewed changes."
+milestone = "M13"
+status = "active"
+
+
+[[req]]
 id = "REQ-AUTO-212"
 area = "auto"
 level = "L2"
