@@ -1088,6 +1088,13 @@ scale = 6.0
 alt = "The words LAVA VALLEY twice, in plain capitals 12 mm tall made of straight strokes, with a triangular counter in each A. Above, in grey, each letter stands at its advance, and wide gaps open between A and V and between V and A. Below, in blue, the same glyphs with the font's kerning: each V and A move 1.5 mm closer, so the line is 4.6 mm shorter."
 
 [[shot]]
+id = "outlined-word"
+kind = "picture"
+fixture = "docs/fixtures/outlined-word.svg"
+scale = 6.0
+alt = "The line LEVEL VÁLLEY ÁO in blue capitals 12 mm tall drawn from a font's outlines, between a grey baseline and a pale line at the capitals' height. L and E of LEVEL are one glyph, the ligature. A red accent stands over the first V, placed on it. The pairs VA, AV and LY stand closer than their glyphs' widths. Á is A with the accent, and O is a smooth ring with a round hole."
+
+[[shot]]
 id = "thread-names"
 kind = "picture"
 fixture = "docs/fixtures/thread-names.svg"

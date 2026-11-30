@@ -662,6 +662,105 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-027"
+area = "fonts"
+level = "L1"
+statement = "stitchcraft_outlines::Font::open reads a TrueType font, an OpenType font with CFF outlines, and each font of a collection by its index from 0, which faces counts. It refuses with SC-E1121, which says why, a file that isn't a font or a collection, a file larger than 64 MiB, a face past the collection's last, a font whose table directory can't be read, a font whose units per em lie outside 16 to 16,384, and a font with no glyphs."
+rationale = "Text is set in the fonts people have, which come as .ttf, .otf and .ttc files. A file that can't be used is refused at once with a reason, rather than setting text in nothing."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-028"
+area = "fonts"
+level = "L1"
+statement = "A font opens at Instance::Regular, its named instance called Regular when it has one and else its default instance; at Instance::Default; at a named instance by its name, the letters' case aside; or at values of its axes by their tags. A name the font's named instances don't have, a tag its axes don't have, and a value outside an axis's range are refused with SC-E1122, which names the instances or the axes with their ranges. Font::instances lists the named instances' names in the font's order."
+rationale = "A variable font's default is often a Thin or ExtraLight weight, as in Montserrat and Nunito Sans, so Regular is what text sews in unless asked otherwise. An instance the font lacks is never read at the nearest one: text sews in the weight asked for or not at all."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-029"
+area = "fonts"
+level = "L2"
+statement = "Font::line shapes a line with harfrust and the font's default features: its advances, kerning from kern or GPOS, its ligatures, and marks placed on their bases by GPOS, with the direction and script harfrust guesses from the text. Each glyph is placed left to right at the pen's position plus its offset, in font units, with its advance, its cluster's byte offset in the text, and its outline. The line's advance is the sum of the glyphs' advances."
+rationale = "Lettering spaces letters as the font's designer did. A kerned pair, a ligature or a placed accent set wrong shows in every word that has it."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-030"
+area = "fonts"
+level = "L2"
+statement = "A character the font has no glyph for is shaped as glyph 0, which is left out of the line with no outline and its advance kept. The line says SC-W1107 once, naming each such character once with its code point, in the order they first appear."
+rationale = "A missing character is never sewn as the font's box for a missing glyph, and never left out unsaid, so the user knows the text isn't what they typed."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-031"
+area = "fonts"
+level = "L1"
+statement = "Each glyph's outline is closed contours in font units, y up, unhinted, at the font's instance: a composite glyph's components are placed at their offsets, a TrueType glyph's quadratic curves and a CFF glyph's cubic curves are kept as curves, and each contour starts at its first point and closes back to it. A contour that draws nothing isn't kept, and a glyph without contours, such as the space, has an empty outline. A glyph that appears more than once in a line is drawn once."
+rationale = "The engine's paths take quadratic and cubic curves and flatten them at the size they sew. Hinting moves points onto a screen's pixels, which means nothing to a needle."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-032"
+area = "fonts"
+level = "L0"
+statement = "No bytes make the glyph outlines panic. A damaged font is refused with SC-E1121 when its file can't be opened as a font, its units per em are out of range or its tables can't shape the line. A glyph that has no outline, or whose outline doesn't read, is left out with its advance kept, and SC-W1123 names it once, with the characters it sets and why. The fuzz target read_font, whose body stitchcraft_testkit::fuzz::read_font every pull request runs on the fonts built in code, their shortenings and random damage, holds that refusals are SC-E1121 or SC-E1122, that a line says only SC-W1107, SC-W1123 or SC-W1124, and that every contour has a segment and every point is finite."
+rationale = "Fonts are files from anywhere. skrifa opens a damaged font and finds the damage only when a glyph is drawn, so each glyph is checked and a broken one is named rather than sewn as a hole unsaid."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-033"
+area = "fonts"
+level = "L0"
+statement = "Opening a font charges a unit of work for each named instance and each axis it looks at, and for each character of their names. A line charges a unit for each character, for each glyph it places, and for each outline command of each glyph it draws. When the budget runs out the work stops with Failed::Exhausted. A line of more than 1,000 characters is refused with SC-E1125, and a glyph of more than 10,000 outline commands isn't drawn, with SC-W1123."
+rationale = "A host with a time limit, such as VectorCraft's live preview, must be able to stop any font and any text. harfrust and skrifa bound their own loops, and these caps bound what StitchCraft asks of them."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-034"
+area = "fonts"
+level = "L1"
+statement = "A font gives its units per em, and the capitals' height and x-height of its OS/2 table at its instance in font units, each only when the table gives it above 0."
+rationale = "Lettering sets text by the capitals' height. A font that doesn't state it gives none, rather than one made up."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-035"
+area = "fonts"
+level = "L0"
+statement = "A line set in a font built in code gives the same glyphs, positions and outline points on every computer: a digest of the word font's line, the variable font's line at Bold and the CFF font's line is pinned."
+rationale = "Embroidery files must be the same wherever they are made. M15.1 found the same digests natively and in wasm with the same crates."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-036"
+area = "fonts"
+level = "L2"
+statement = "A line whose letters take both directions, some of a script written right to left (Arabic, Hebrew, Syriac, Thaana, N'Ko and the others) and some of another script, is shaped in the direction harfrust guesses from its first letters, and SC-W1124 names that direction and the first letter of the other. Digits, punctuation, spaces and combining marks take no direction of their own."
+rationale = "Lettering doesn't reorder words by the Unicode bidirectional algorithm yet, so a mixed line would sew some words in the wrong order. Saying so is better than sewing it wrong unsaid."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-037"
+area = "fonts"
+level = "L1"
+statement = "cargo xtask corpus --font-files, once the font files are in place, reads each of them with stitchcraft-outlines: each face of a file, each at Instance::Regular and at each named instance, sets a fixed line in it and outlines its glyphs within a budget of 50,000,000 units each. It fails on a font refused, a budget run out or a glyph not drawn, and prints the files, faces, instances, glyphs and warnings by code. A case does the same where the corpus cache holds the files, and skips, saying so, where it doesn't."
+rationale = "Every font of the corpus that later steps are measured on reads, shapes and outlines, so a step that digitizes glyphs starts from fonts known to read."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

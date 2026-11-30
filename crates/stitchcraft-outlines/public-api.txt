@@ -1,0 +1,98 @@
+# The public API of stitchcraft-outlines, as `cargo xtask api` lists it (cargo-public-api 0.52.0, -sss).
+# Generated: do not edit. A change here is a change other code can see; say why in the pull request.
+pub mod stitchcraft_outlines
+pub mod stitchcraft_outlines::font
+pub enum stitchcraft_outlines::font::Failed
+pub stitchcraft_outlines::font::Failed::Exhausted(stitchcraft_core::budget::Exhausted)
+pub stitchcraft_outlines::font::Failed::Refused(stitchcraft_core::diag::Diagnostic)
+impl core::convert::From<stitchcraft_core::budget::Exhausted> for stitchcraft_outlines::font::Failed
+pub fn stitchcraft_outlines::font::Failed::from(stitchcraft_core::budget::Exhausted) -> Self
+pub enum stitchcraft_outlines::font::Instance
+pub stitchcraft_outlines::font::Instance::Axes(alloc::vec::Vec<(alloc::string::String, f32)>)
+pub stitchcraft_outlines::font::Instance::Default
+pub stitchcraft_outlines::font::Instance::Named(alloc::string::String)
+pub stitchcraft_outlines::font::Instance::Regular
+pub struct stitchcraft_outlines::font::Font
+impl stitchcraft_outlines::font::Font
+pub fn stitchcraft_outlines::font::Font::cap_height(&self) -> core::option::Option<f64>
+pub fn stitchcraft_outlines::font::Font::instances(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_outlines::font::Font::open(alloc::vec::Vec<u8>, u32, &stitchcraft_outlines::font::Instance, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::font::Font, stitchcraft_outlines::font::Failed>
+pub fn stitchcraft_outlines::font::Font::units_per_em(&self) -> u16
+pub fn stitchcraft_outlines::font::Font::x_height(&self) -> core::option::Option<f64>
+impl stitchcraft_outlines::font::Font
+pub fn stitchcraft_outlines::font::Font::line(&self, &str, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::line::Line, stitchcraft_outlines::font::Failed>
+pub const stitchcraft_outlines::font::MAX_FONT_BYTES: usize
+pub fn stitchcraft_outlines::font::faces(&[u8]) -> u32
+pub mod stitchcraft_outlines::line
+pub struct stitchcraft_outlines::line::Line
+pub stitchcraft_outlines::line::Line::advance: i64
+pub stitchcraft_outlines::line::Line::glyphs: alloc::vec::Vec<stitchcraft_outlines::line::Placed>
+pub stitchcraft_outlines::line::Line::said: alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>
+pub struct stitchcraft_outlines::line::Placed
+pub stitchcraft_outlines::line::Placed::advance: i32
+pub stitchcraft_outlines::line::Placed::cluster: usize
+pub stitchcraft_outlines::line::Placed::glyph: u32
+pub stitchcraft_outlines::line::Placed::outline: core::option::Option<stitchcraft_outlines::outline::Outline>
+pub stitchcraft_outlines::line::Placed::x: i32
+pub stitchcraft_outlines::line::Placed::y: i32
+pub const stitchcraft_outlines::line::MAX_LINE_CHARS: usize
+pub mod stitchcraft_outlines::outline
+pub enum stitchcraft_outlines::outline::Segment
+pub stitchcraft_outlines::outline::Segment::Cubic(stitchcraft_outlines::outline::FontPoint, stitchcraft_outlines::outline::FontPoint, stitchcraft_outlines::outline::FontPoint)
+pub stitchcraft_outlines::outline::Segment::Line(stitchcraft_outlines::outline::FontPoint)
+pub stitchcraft_outlines::outline::Segment::Quad(stitchcraft_outlines::outline::FontPoint, stitchcraft_outlines::outline::FontPoint)
+pub struct stitchcraft_outlines::outline::Contour
+pub stitchcraft_outlines::outline::Contour::segments: alloc::vec::Vec<stitchcraft_outlines::outline::Segment>
+pub stitchcraft_outlines::outline::Contour::start: stitchcraft_outlines::outline::FontPoint
+pub struct stitchcraft_outlines::outline::FontPoint
+pub stitchcraft_outlines::outline::FontPoint::x: f32
+pub stitchcraft_outlines::outline::FontPoint::y: f32
+pub struct stitchcraft_outlines::outline::Outline
+pub stitchcraft_outlines::outline::Outline::contours: alloc::vec::Vec<stitchcraft_outlines::outline::Contour>
+pub const stitchcraft_outlines::outline::MAX_GLYPH_COMMANDS: usize
+pub enum stitchcraft_outlines::Failed
+pub stitchcraft_outlines::Failed::Exhausted(stitchcraft_core::budget::Exhausted)
+pub stitchcraft_outlines::Failed::Refused(stitchcraft_core::diag::Diagnostic)
+impl core::convert::From<stitchcraft_core::budget::Exhausted> for stitchcraft_outlines::font::Failed
+pub fn stitchcraft_outlines::font::Failed::from(stitchcraft_core::budget::Exhausted) -> Self
+pub enum stitchcraft_outlines::Instance
+pub stitchcraft_outlines::Instance::Axes(alloc::vec::Vec<(alloc::string::String, f32)>)
+pub stitchcraft_outlines::Instance::Default
+pub stitchcraft_outlines::Instance::Named(alloc::string::String)
+pub stitchcraft_outlines::Instance::Regular
+pub enum stitchcraft_outlines::Segment
+pub stitchcraft_outlines::Segment::Cubic(stitchcraft_outlines::outline::FontPoint, stitchcraft_outlines::outline::FontPoint, stitchcraft_outlines::outline::FontPoint)
+pub stitchcraft_outlines::Segment::Line(stitchcraft_outlines::outline::FontPoint)
+pub stitchcraft_outlines::Segment::Quad(stitchcraft_outlines::outline::FontPoint, stitchcraft_outlines::outline::FontPoint)
+pub struct stitchcraft_outlines::Contour
+pub stitchcraft_outlines::Contour::segments: alloc::vec::Vec<stitchcraft_outlines::outline::Segment>
+pub stitchcraft_outlines::Contour::start: stitchcraft_outlines::outline::FontPoint
+pub struct stitchcraft_outlines::Font
+impl stitchcraft_outlines::font::Font
+pub fn stitchcraft_outlines::font::Font::cap_height(&self) -> core::option::Option<f64>
+pub fn stitchcraft_outlines::font::Font::instances(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_outlines::font::Font::open(alloc::vec::Vec<u8>, u32, &stitchcraft_outlines::font::Instance, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::font::Font, stitchcraft_outlines::font::Failed>
+pub fn stitchcraft_outlines::font::Font::units_per_em(&self) -> u16
+pub fn stitchcraft_outlines::font::Font::x_height(&self) -> core::option::Option<f64>
+impl stitchcraft_outlines::font::Font
+pub fn stitchcraft_outlines::font::Font::line(&self, &str, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::line::Line, stitchcraft_outlines::font::Failed>
+pub struct stitchcraft_outlines::FontPoint
+pub stitchcraft_outlines::FontPoint::x: f32
+pub stitchcraft_outlines::FontPoint::y: f32
+pub struct stitchcraft_outlines::Line
+pub stitchcraft_outlines::Line::advance: i64
+pub stitchcraft_outlines::Line::glyphs: alloc::vec::Vec<stitchcraft_outlines::line::Placed>
+pub stitchcraft_outlines::Line::said: alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>
+pub struct stitchcraft_outlines::Outline
+pub stitchcraft_outlines::Outline::contours: alloc::vec::Vec<stitchcraft_outlines::outline::Contour>
+pub struct stitchcraft_outlines::Placed
+pub stitchcraft_outlines::Placed::advance: i32
+pub stitchcraft_outlines::Placed::cluster: usize
+pub stitchcraft_outlines::Placed::glyph: u32
+pub stitchcraft_outlines::Placed::outline: core::option::Option<stitchcraft_outlines::outline::Outline>
+pub stitchcraft_outlines::Placed::x: i32
+pub stitchcraft_outlines::Placed::y: i32
+pub const stitchcraft_outlines::MAX_FONT_BYTES: usize
+pub const stitchcraft_outlines::MAX_GLYPH_COMMANDS: usize
+pub const stitchcraft_outlines::MAX_LINE_CHARS: usize
+pub fn stitchcraft_outlines::faces(&[u8]) -> u32
