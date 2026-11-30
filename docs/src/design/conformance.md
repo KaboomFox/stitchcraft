@@ -589,7 +589,9 @@ request may not fall below and `cargo xtask coverage --record` only raises. `con
 lists the known missed mutants by name, under `[[missed]]`: the weekly run fails for any other
 missed mutant, and `cargo xtask mutants --record` only takes names off the list. A name is the mutant's
 file, cargo-mutants' description and the text of the line it changes, as for an equivalent below. The
-weekly job summary lists every missed mutant, which is the to-do list for better tests. Each mutant is
+weekly job summary lists every missed mutant, which is the to-do list for better tests, and splits each
+crate's count by how its mutants were judged, so that a count of missed mutants is never read as a count
+of failures. Each mutant is
 judged by its own crate's tests (`.cargo/mutants.toml`): each crate answers for its own code.
 
 The weekly run tries a sixteenth of the mutants, so that each one is tried once in 16 weeks. On 30
@@ -602,7 +604,7 @@ since 1970 modulo 16 picks, and each of the 16 parts runs one. A slice is a set 
 day's list, so a mutant can move to another slice when code is added before it. With 108 mutants
 each, the parts of slice 9 took 135 to 203 minutes of their 310 on 30 November 2026, the slowest on
 the slowest runners. Only 8 parts run at a time, which leaves the other runners to pull requests, and
-the whole run took 6 h 41 min. `workflow_dispatch` takes a `slice` input to run any slice by hand.
+the whole run took 6 h 42 min. `workflow_dispatch` takes a `slice` input to run any slice by hand.
 
 Someone hears of a weekly run that does not pass. A part that runs past its time ends *cancelled*, not
 failed, and so does the whole run, so the comparison is skipped and nothing failed. The last job runs

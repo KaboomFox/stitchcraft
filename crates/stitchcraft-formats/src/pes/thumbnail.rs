@@ -158,6 +158,17 @@ mod tests {
     }
 
     #[test]
+    fn a_point_off_the_picture_sets_no_pixel() {
+        let mut picture = Picture([0; BYTES]);
+        for (x, y) in [(WIDTH, 5), (WIDTH + 9, 0), (-1, 5), (5, HEIGHT), (5, -1)] {
+            picture.set(x, y);
+        }
+        assert_eq!(picture.0, [0; BYTES], "a line past the right edge would come back in on the next row");
+        picture.set(WIDTH - 1, HEIGHT - 1);
+        assert_eq!(picture.0.iter().map(|byte| byte.count_ones()).sum::<u32>(), 1);
+    }
+
+    #[test]
     fn frames_are_rounded_and_bits_run_least_significant_first() {
         let l = lowered(vec![Op::Stitch(Delta::ZERO), Op::End], 1, (Units::default(), Units::default()));
         let bytes = thumbnails(&l);

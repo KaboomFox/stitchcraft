@@ -64,6 +64,11 @@ pub unsafe extern "C" fn vc_run(input: *const u8, input_len: u32, params: *const
 fn pack(bytes: &'static [u8]) -> u64 {
     let len = u64::try_from(bytes.len()).unwrap_or(0);
     let ptr = u64::try_from(bytes.as_ptr() as usize).unwrap_or(0);
+    halves(len, ptr)
+}
+
+/// `len` in the high 32 bits and `ptr` in the low 32 bits, where a wasm32 pointer fits.
+fn halves(len: u64, ptr: u64) -> u64 {
     (len << 32) | ptr
 }
 
@@ -77,5 +82,27 @@ mod tests {
     fn the_shim_speaks_abi_v1_and_serves_a_manifest() {
         assert_eq!(vc_abi_version(), 1);
         assert!(vc_manifest() > 1);
+    }
+
+    #[test]
+    fn a_reply_is_its_length_above_its_address() {
+        assert_eq!(halves(3, 0x0001_2340), 0x0000_0003_0001_2340);
+        assert_eq!(halves(0x00AB_CDEF, 0xFFFF_FFF0), 0x00AB_CDEF_FFFF_FFF0);
+        assert_eq!(halves(0, 0x10), 0x10);
+    }
+
+    /// A block of no bytes is no failure, and a block the host is given holds the bytes it asked for.
+    /// Natively a pointer is wider than 32 bits, so a block is usually refused with 0 here.
+    #[test]
+    fn a_block_given_holds_the_bytes_asked_for() {
+        assert_ne!(vc_alloc(0), 0, "0 means the block could not be allocated");
+        let block = vc_alloc(64);
+        if block != 0 {
+            let at = block as usize as *mut u8;
+            // SAFETY: a block `vc_alloc` gives is a live allocation of 64 bytes that nothing else uses.
+            let bytes = unsafe { std::slice::from_raw_parts_mut(at, 64) };
+            bytes.fill(7);
+            assert!(bytes.iter().all(|byte| *byte == 7));
+        }
     }
 }

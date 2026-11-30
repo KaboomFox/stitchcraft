@@ -185,11 +185,12 @@ pub fn run(record: bool, changed_lines: bool, dirs: &[PathBuf]) -> Result<(), St
     let path = root.join(BASELINE);
     let mut baseline: BaselineFile = toml::from_str(&util::read(&path)?).map_err(|e| format!("{BASELINE}: {e}"))?;
 
-    let mut table =
-        String::from("| Crate | Caught | Missed | Listed missed | Equivalents | Timeouts | Unviable |\n|---|---:|---:|---:|---:|---:|---:|\n");
-    let (mut numbers, mut missed_list) = (Vec::new(), String::new());
+    let mut table = String::from(
+        "| Crate | Caught | Missed | Listed equivalents | Listed missed | Not listed | Timeouts | Unviable |\n|---|---:|---:|---:|---:|---:|---:|---:|\n",
+    );
+    let (mut numbers, mut missed_list, mut total_unlisted) = (Vec::new(), String::new(), 0);
     for (crate_name, t) in &tallies {
-        let (mut known, mut equivalents) = (0, 0);
+        let (mut known, mut equivalents, mut unlisted) = (0, 0, 0);
         for name in &t.missed_names {
             let source_line = Missed::parse(name).map(|m| m.source_line(&root)).unwrap_or_default();
             match judge(name, &source_line, &baseline) {
@@ -202,23 +203,33 @@ pub fn run(record: bool, changed_lines: bool, dirs: &[PathBuf]) -> Result<(), St
                     let _ = writeln!(missed_list, "- `{name}`: listed");
                 }
                 Some(Judged::Unlisted) => {
+                    unlisted += 1;
                     let _ = writeln!(missed_list, "- `{name}`: **not listed**");
                     findings.error(format!(
                         "`{name}`: no test notices this change, and {BASELINE} does not list it. Test the behaviour it changes; if nothing observable changes, list it under [[equivalent]]"
                     ));
                 }
-                None => findings.error(format!("cargo-mutants listed `{name}`, which is not `path:line:column: description`")),
+                None => {
+                    unlisted += 1;
+                    findings.error(format!("cargo-mutants listed `{name}`, which is not `path:line:column: description`"));
+                }
             }
         }
-        let _ = writeln!(table, "| `{crate_name}` | {} | {} | {known} | {equivalents} | {} | {} |", t.caught, t.missed, t.timeout, t.unviable);
-        numbers.push(format!("{crate_name} {} missed", t.missed));
+        let _ = writeln!(
+            table,
+            "| `{crate_name}` | {} | {} | {equivalents} | {known} | {unlisted} | {} | {} |",
+            t.caught, t.missed, t.timeout, t.unviable
+        );
+        numbers.push(missed_split(crate_name, t.missed, equivalents, known, unlisted));
+        total_unlisted += unlisted;
     }
     println!("{table}");
     if std::env::var_os("GITHUB_ACTIONS").is_some() {
-        println!("{}", util::annotation("notice", "mutation testing", &numbers.join(", ")));
+        println!("{}", util::annotation("notice", "mutation testing", &numbers.join("; ")));
         if let Some(summary) = std::env::var_os("GITHUB_STEP_SUMMARY") {
             let mut text = std::fs::read_to_string(&summary).unwrap_or_default();
-            let _ = write!(text, "## Mutation testing\n\n{table}\n### Missed mutants\n\n{missed_list}");
+            let split: String = numbers.iter().map(|line| format!("- {line}\n")).collect();
+            let _ = write!(text, "## Mutation testing\n\n{split}\n{table}\n### Missed mutants\n\n{missed_list}");
             let _ = std::fs::write(&summary, text);
         }
     }
@@ -229,7 +240,15 @@ pub fn run(record: bool, changed_lines: bool, dirs: &[PathBuf]) -> Result<(), St
         println!("took {} mutants the tests now notice off the list in {BASELINE}", noticed.len());
     }
     let tried: u32 = tallies.values().map(|t| t.caught + t.missed + t.timeout + t.unviable).sum();
+    let missed: u32 = tallies.values().map(|t| t.missed).sum();
+    println!("{tried} mutants tried, {missed} missed, {total_unlisted} of them not listed: {}", numbers.join("; "));
     findings.finish("mutants", &format!("{tried} mutants tried, every missed one listed"))
+}
+
+/// What the missed mutants of `crate_name` were, said so that no count needs the log to be read right:
+/// `stitchcraft-engine 17 missed: 13 listed equivalents, 0 listed missed, 4 not listed`.
+fn missed_split(crate_name: &str, missed: u32, equivalents: u32, known: u32, unlisted: u32) -> String {
+    format!("{crate_name} {missed} missed: {equivalents} listed equivalents, {known} listed missed, {unlisted} not listed")
 }
 
 /// The listed known missed mutants that a test notices now, by the `caught` list of a run, each line
@@ -496,6 +515,14 @@ mod tests {
         assert_eq!(judged("crates/stitchcraft-core/src/exact.rs:120:29: replace > with == in incircle", "if det > 0.0 {"), Some(Judged::Unlisted));
         assert_eq!(judged("crates/stitchcraft-core/src/other.rs:120:29: replace > with >= in incircle", "if det > 0.0 {"), Some(Judged::Unlisted));
         assert_eq!(judged("not a mutant", ""), None);
+    }
+
+    #[test]
+    fn the_notice_splits_each_crates_missed_mutants_by_how_they_were_judged() {
+        assert_eq!(
+            missed_split("stitchcraft-engine", 17, 13, 0, 4),
+            "stitchcraft-engine 17 missed: 13 listed equivalents, 0 listed missed, 4 not listed"
+        );
     }
 
     #[test]

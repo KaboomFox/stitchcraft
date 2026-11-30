@@ -225,6 +225,18 @@ mod tests {
     }
 
     #[test]
+    fn a_tie_goes_to_the_lower_index() {
+        static TWINS: [PaletteEntry; 3] = [
+            PaletteEntry { index: 3, name: "Red", color: Rgb::new(237, 23, 31), matchable: true },
+            PaletteEntry { index: 7, name: "Red again", color: Rgb::new(237, 23, 31), matchable: true },
+            PaletteEntry { index: 9, name: "Blue", color: Rgb::new(14, 31, 124), matchable: true },
+        ];
+        let twins = Palette { entries: &TWINS, ..BROTHER_PEC };
+        assert_eq!(twins.nearest(Rgb::new(237, 23, 31)).map(|e| e.index), Some(3));
+        assert_eq!(twins.nearest(Rgb::new(230, 30, 40)).map(|e| e.index), Some(3), "two entries as near as each other");
+    }
+
+    #[test]
     fn applique_entries_are_never_chosen() {
         let pink = BROTHER_PEC.nearest(Rgb::from_hex(0xFFC8C8)).unwrap();
         assert!(pink.index < 62, "chose {}", pink.name);

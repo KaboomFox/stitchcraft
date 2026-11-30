@@ -637,3 +637,24 @@ fn a_columns_rails_are_found_once_for_what_it_paints_and_where_it_sews_past_a_ra
     let mut shapes = Shapes::new(vec![area("square", (0.0, 0.0), (10.0, 10.0))], &settings, &Budget::DEFAULT);
     assert_eq!(rails(&mut shapes), (None, 0));
 }
+
+#[test]
+fn req_auto_028_the_base_layer_starts_in_the_thread_that_paints_the_most_over_all_its_shapes() {
+    // Red paints 100 mm² and 0.5 mm², 100.5 mm² in all, and blue 72 mm² between them.
+    let (red, blue) = (Rgb::new(200, 0, 0), Rgb::new(0, 0, 200));
+    let coloured = |mut sewn: Sewn, color: Rgb| {
+        sewn.element.thread = Thread::new(color);
+        sewn
+    };
+    let sewn = vec![
+        coloured(area("large", (0.0, 0.0), (10.0, 10.0)), red),
+        coloured(area("blue", (12.0, 0.0), (20.0, 9.0)), blue),
+        coloured(area("small", (22.0, 0.0), (23.0, 0.5)), red),
+    ];
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
+    let rules = AutoParams::from_set(&ParamSet::default()).unwrap().params;
+    let laid = base::laid(&mut shapes, &rules, &mut Labels::default(), &Budget::DEFAULT);
+    assert!(!laid.pieces.is_empty());
+    assert!(laid.pieces.iter().all(|piece| piece.thread.color == red), "the thread of the most area summed over its shapes");
+}

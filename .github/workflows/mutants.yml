@@ -159,7 +159,7 @@ jobs:
       SLICE: ${{ needs.slice.outputs.slice }}
     strategy:
       fail-fast: false
-      # 8 at a time leaves the other 12 of the account's 20 runners to pull requests: 6 h 41 min for slice 9.
+      # 8 at a time leaves the other 12 of the account's 20 runners to pull requests: 6 h 42 min for slice 9.
       max-parallel: 8
       matrix:
         part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
