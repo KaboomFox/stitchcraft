@@ -788,12 +788,13 @@ and merges it into a neighbour or leaves it out.
 `stitchcraft-outlines` (M15.2) reads a font file and sets a line of text in it. It is the one crate that
 depends on skrifa and harfrust, at layer 1 beside `stitchcraft-plan`, and it depends on `stitchcraft-core`
 alone. The crates that digitize glyphs then get placed glyphs and closed contours, and never a font file.
-A plug-in that sets no type doesn't carry the font crates, and the crate builds for
+A plug-in that doesn't set type doesn't link the font crates. The crate builds for
 `wasm32-unknown-unknown`.
 
 - **Opening a font.** `Font::open` takes the file's bytes, the index of a font in a collection, and an
-  instance: Regular, the default, a named instance by its name, or values of axes by their tags. Regular
-  is the named instance called Regular when the font has one, and the default otherwise
+  instance. It may be `Instance::Regular`, the default, an instance that `fvar` lists, by its name, or values
+  of axes by their tags. `Instance::Regular` takes the instance whose name is Regular when the font lists
+  one, and the default otherwise
   (`REQ-FONT-028`). A name, a tag or a value the font doesn't have is refused with `SC-E1122`, which lists
   what the font has. A file that can't be used is refused with `SC-E1121`, which says why
   (`REQ-FONT-027`).
@@ -832,9 +833,9 @@ The fonts with one thing wrong in each are built in code, and `REQ-FONT-032` pin
 target `read_font` runs on them and on random damage ([conformance](conformance.md#fuzzing)). On
 2026-11-30 its body ran on 20,000 damaged fonts with a fresh seed, with no panic.
 
-**Budget and caps.** Opening a font charges a unit for each named instance and axis it looks at, and for
-each character of their names. A line charges a unit for each character, each glyph and each outline
-command of each glyph it draws (`REQ-FONT-033`). A line has at most 1,000 characters (`SC-E1125`) and a
+**Budget and caps.** Opening a font charges a unit for each instance of `fvar` and each axis it looks at,
+and for each character of their names. Setting a line charges a unit for each character, each glyph and
+each outline command of each glyph it draws (`REQ-FONT-033`). Text has at most 1,000 characters a line (`SC-E1125`) and a
 glyph at most 10,000 outline commands. The same line gives the same glyphs and points on every computer,
 and a digest of 3 lines in the fonts built in code is pinned (`REQ-FONT-035`).
 
@@ -862,7 +863,7 @@ of M15.1's picture with a `kern` table, a ligature of L and E in `GSUB`, an acce
 a composite Á and an O of quadratic curves. It also builds the same font with a weight axis and 3 named
 instances, a font with `CFF` outlines, a collection of 2 fonts, and the damaged fonts above. ADR-0021
 planned write-fonts for them. The builder is about 600 lines of the specification's layouts instead, which
-adds no crate to the build and makes a damaged table a change of 2 bytes.
+doesn't add a crate to the build, and it makes a damaged table a change of 2 bytes.
 
 The picture is the line set by the crate in the word font, each glyph's outline drawn as it comes. It
 shows the ligature LE, the kerned pairs VA, AV and LY, the accent placed on V in red, the composite Á and
@@ -873,7 +874,7 @@ the O's curves. The lines are the baseline and the capitals' height.
 <!-- /shot -->
 
 **The corpus.** `cargo xtask corpus --font-files` reads each font file in place once it has fetched them
-(`REQ-FONT-037`). It opens each face at its Regular and at each named instance, sets a line of capitals,
+(`REQ-FONT-037`). It opens each face at its Regular and at every instance that `fvar` lists, sets a line of capitals,
 small letters, digits and punctuation, and outlines its glyphs. On 2026-11-30 it read the 97 files of
 both pins, 97 faces at 268 instances, and placed 15,804 glyphs with nothing said and nothing refused, in 5 s
 natively.

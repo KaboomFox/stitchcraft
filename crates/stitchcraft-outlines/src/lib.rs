@@ -18,6 +18,11 @@
 
 #![forbid(unsafe_code)]
 
+// The workspace names the font crates `outlines-skrifa` and `outlines-harfrust`, so that they sit beside
+// VectorCraft's older versions when this repository joins its workspace. The code names them as they are.
+extern crate outlines_harfrust as harfrust;
+extern crate outlines_skrifa as skrifa;
+
 pub mod font;
 pub mod line;
 pub mod outline;

@@ -135,7 +135,8 @@ impl Font {
                 drawn.insert(info.glyph_id, outline.clone());
                 outline
             };
-            let x = i32::try_from(pen.saturating_add(i64::from(position.x_offset))).unwrap_or(if pen < 0 { i32::MIN } else { i32::MAX });
+            // A line of 1,000 glyphs of 65,535 units each stays far inside an i32.
+            let x = i32::try_from(pen.saturating_add(i64::from(position.x_offset))).unwrap_or(i32::MAX);
             placed.push(Placed { glyph: info.glyph_id, cluster, x, y: position.y_offset, advance: position.x_advance, outline });
             pen = pen.saturating_add(i64::from(position.x_advance));
         }

@@ -75,6 +75,9 @@ fn req_font_027_truetype_opentype_and_collections_open_and_others_are_refused() 
     for (bytes, why) in cases {
         assert_eq!(refused(Font::open(bytes, 0, &Instance::Regular, &mut meter())), (Code::FontNotRead, format!("The font file isn't read: {why}.")));
     }
+    // A file of exactly 64 MiB isn't refused for its size.
+    let (_, why) = refused(Font::open(vec![0; MAX_FONT_BYTES], 0, &Instance::Regular, &mut meter()));
+    assert_eq!(why, "The font file isn't read: it isn't a TrueType or OpenType font or a collection of them.");
     // 16 and 16,384 are the limits, and both open.
     for units in [16u16, 16384] {
         let font = open(fonts::with(b"head", |d| fonts::poke(d, 18, &units.to_be_bytes())));
@@ -286,6 +289,13 @@ fn req_font_033_a_line_charges_the_budget_and_the_caps_hold() {
         assert_eq!(line_with(&font, "VA", &mut meter).unwrap_err(), Failed::Exhausted(Exhausted::Work));
     }
     line_with(&font, "VA", &mut Budget { max_stitches: 1, max_work: 25 }.meter()).unwrap();
+    // Opening at a named instance charges a unit for each name read and each of its characters: Thin and
+    // Regular for Regular, and Bold too for Bold.
+    for (instance, cost) in [(Instance::Regular, 5 + 8), (Instance::Named("Bold".to_string()), 5 + 8 + 5)] {
+        let mut opened = meter();
+        Font::open(fonts::variable(), 0, &instance, &mut opened).unwrap();
+        assert_eq!(before - opened.work_left(), cost);
+    }
     let mut instances = Budget { max_stitches: 1, max_work: 3 }.meter();
     assert_eq!(
         Font::open(fonts::variable(), 0, &Instance::Named("Bold".to_string()), &mut instances).err(),

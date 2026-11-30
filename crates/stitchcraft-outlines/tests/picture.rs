@@ -84,5 +84,5 @@ fn the_design_pages_picture_is_what_the_crate_draws() {
     if std::env::var_os("STITCHCRAFT_WRITE_FIXTURE").is_some() {
         std::fs::write(&path, &drawn).unwrap();
     }
-    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), drawn, "run with STITCHCRAFT_WRITE_FIXTURE=1");
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n"), drawn, "run with STITCHCRAFT_WRITE_FIXTURE=1");
 }

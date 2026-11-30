@@ -14,8 +14,8 @@ workspace = true
 stitchcraft-core = { workspace = true }
 # Fonts are read by skrifa and shaped by harfrust, through one read-fonts (ADR-0021). Only this crate may
 # depend on them (`cargo xtask layers`).
-skrifa = { workspace = true }
-harfrust = { workspace = true }
+outlines-skrifa = { workspace = true }
+outlines-harfrust = { workspace = true }
 
 [dev-dependencies]
 # The fonts built in code, and the fuzz body that the fuzz target runs.

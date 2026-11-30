@@ -65,8 +65,10 @@ tract-onnx = { version = "0.23.10", default-features = false }
 
 # font files (stitchcraft-outlines only; `cargo xtask layers` restricts both, ADR-0021): skrifa reads a font's
 # tables and outlines and harfrust shapes text, through one read-fonts. No default features: std alone.
-skrifa = { version = "0.50", default-features = false, features = ["std"] }
-harfrust = { version = "0.16", default-features = false, features = ["std"] }
+# The keys name them as the outlines' own: VectorCraft's workspace has skrifa 0.47 and harfrust 0.13 under their
+# plain names, and joining it (`cargo xtask compat join`) adds these beside them (ADR-0021, decision 1.3).
+outlines-skrifa = { package = "skrifa", version = "0.50", default-features = false, features = ["std"] }
+outlines-harfrust = { package = "harfrust", version = "0.16", default-features = false, features = ["std"] }
 
 # tests (stitchcraft-testkit and dev-dependencies only)
 proptest = "1"

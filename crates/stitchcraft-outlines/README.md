@@ -1,8 +1,8 @@
 # stitchcraft-outlines
 
-Layer **L1**. Glyph outlines from font files: a TrueType or OpenType font or a collection read from its
-bytes, at an instance of a variable font, a line of text shaped in it, and each glyph's outline as closed
-contours in font units. M15's lettering in ordinary fonts digitizes what it gives.
+Layer **L1**. Glyph outlines from font files. The crate reads a TrueType or OpenType font, or a font of a
+collection, from its bytes and at an instance of a variable font. It shapes a line of text in it and gives
+each glyph's outline as closed contours in font units. M15's lettering in ordinary fonts digitizes what it gives.
 
 Design: `docs/src/design/fonts.md` (Glyph outlines), and ADR-0021 for the choice of crates.
 
@@ -18,8 +18,8 @@ Design: `docs/src/design/fonts.md` (Glyph outlines), and ADR-0021 for the choice
   that can't be used is refused with `SC-E1121` or `SC-E1122`, and a glyph that can't be drawn is left out
   and named by `SC-W1123`. A character the font lacks is named by `SC-W1107`, and a line in 2 directions by
   `SC-W1124`.
-- Every loop over input charges the budget: each named instance and axis looked at, each character, glyph
-  and outline command. The font file's size, a line's length and a glyph's commands have caps
+- Every loop over input charges the budget: each instance of `fvar` and each axis looked at, and each
+  character, glyph and outline command. The font file's size, a line's length and a glyph's commands have caps
   (`REQ-FONT-033`).
 - Deterministic: ordered collections only, and no clock or randomness. A line's digest is pinned
   (`REQ-FONT-035`).
