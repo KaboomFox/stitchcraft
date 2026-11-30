@@ -455,6 +455,22 @@ shape.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_thread_once_tolerance_fills`
+
+**Kept threaded once above the limit, in fills.** How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded
+once may sew its thickest spot and stay threaded once. Further above, a design whose order with each
+line after its fills sews at the limit or under it sews in that order, with more threadings
+(`SC-W0927`). Within it the design is not planned again, and `SC-W0928` says so. The thickest spot
+reads differently by 0.7 fills in the median design with where the measure's grid of 0.5 mm falls,
+so an order that reads a little thinner is not known to be. 0.25 fills is one row of a fill more
+across a spot of 1 mm. 0 takes the second order whenever it reads at the limit or under it. The
+design goes by the setting of its lowest automatic shape.
+
+- **Accepts:** a number from 0 to 2
+- **Default:** `0.25`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ### `auto_smooth_mm`
 
 **Smooth outlines.** How far a point of an area's outline may move when the outline is smoothed, before anything is

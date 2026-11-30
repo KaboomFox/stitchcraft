@@ -4663,6 +4663,9 @@ default style, and on every drawing, fixture, test sheet and letter sheet, nothi
 running dog in 6 threads with details last, held to a tolerance of 0 and at the default:
 
 <!-- shot: auto-thread-once-tolerance -->
+| Tolerance 0: each line after its fills, threaded 9 times | Tolerance 0.25, the default: threaded once, 6 times |
+|:-:|:-:|
+| ![The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs., Tolerance 0: each line after its fills, threaded 9 times](../images/generated/auto-thread-once-tolerance-1.png) | ![The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs., Tolerance 0.25, the default: threaded once, 6 times](../images/generated/auto-thread-once-tolerance-2.png) |
 <!-- /shot -->
 
 #### Open points

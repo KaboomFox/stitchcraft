@@ -1212,7 +1212,7 @@ panels = [
   { caption = "Tolerance 0.25, the default: threaded once, 6 times", params = { auto_details_last = "true" } },
 ]
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-W0927", "SC-W0928", "SC-W0502"]
-alt = "ALT"
+alt = "The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs."
 
 [[shot]]
 id = "auto-widths-drawn"
