@@ -1115,7 +1115,7 @@ status = "active"
 id = "REQ-ASM-002"
 area = "plan/assembly"
 level = "L2"
-statement = "Between groups of the same thread, a move no longer than the earlier element's `min_jump_stitch_length_mm`, or the design's collapse length when it sets none, is sewn on without locks; a longer one, or any after an element that forces locks, ties off, jumps and ties in."
+statement = "Between groups of the same thread, a move no longer than the earlier element's `min_jump_stitch_length_mm`, or the design's collapse length when it sets none, is sewn on without locks; a longer one, or any after an element that forces locks, ties off, jumps and ties in. So does any move after a run that has laid no thread, all its needle points at one place, where its element asks for a tie-in, which such a run lacks."
 milestone = "M3"
 status = "active"
 

@@ -2832,6 +2832,11 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- A run that started with a group of one needle point, of an element whose `ties` sets a tie-in, sewed
+  straight on into the next group. It then started without its tie-in, since a lock lies along a first
+  stitch, which one point lacks. The check refused the plan as a bug (`SC-E0009`). Such a run now ends at
+  its point, and the next group starts a run of its own with its tie-in. The nightly random paths found it
+  in a linear gradient fill and a tartan fill of a path that crosses itself. The golden files stay the same.
 - M13.56: a run of stitches that ended on one stitch, sewn straight on from the stitches before it,
   could end without its tie-off. The tie-off is now made from the whole run's stitches. The new check of
   the plan's locks found it in a random test design. None of the repository's designs sews such a run.
