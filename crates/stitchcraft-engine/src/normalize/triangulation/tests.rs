@@ -434,9 +434,32 @@ fn req_auto_207_a_part_narrower_than_a_grid_cell_somewhere_is_cut_into_triangles
             area += ((b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x())) / 2.0;
         }
         let rings: f64 = part.rings().map(|ring| ring.windows(2).map(|w| length(w[0], w[1])).sum::<f64>()).sum();
-        assert!((area - part.area()).abs() <= rings * region::SAME, "{name}: {area} {}", part.area());
+        // Opening only takes away, and no more than a strip SAME wide along the rings.
+        assert!(area <= part.area() + 1e-15 && area >= part.area() - rings * region::SAME, "{name}: {area} {}", part.area());
         assert_eq!(triangulation.triangles.is_empty(), name == "needle", "{name}");
     }
+}
+
+#[test]
+fn req_auto_207_a_stretch_wider_than_the_opening_s_disc_is_kept() {
+    // The wedge with its hair, and a bar 60 cells wide, about 1.7 SAME, standing 2 mm out of its other side. The
+    // hair breaks the mesh, and the part is opened by a disc SAME wide, which leaves out the hair and keeps the
+    // bar: the triangles reach to the bar's end. A disc twice as wide would take the bar too.
+    let cell = region::on_grid(p(region::SAME / 40.0, 0.0)).x();
+    let (sin, cos) = sin_cos(21_f64.to_radians());
+    let at = |x: f64, y: f64| region::on_grid(p(2.0 + x * cos - y * sin, 3.0 + x * sin + y * cos));
+    let (a, b) = ((0.6, 0.25), (0.0, 0.0));
+    let along = |t: f64| (a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1));
+    let side = hypot(b.0 - a.0, b.1 - a.1);
+    let out = ((b.1 - a.1) / side * 2.0, (a.0 - b.0) / side * 2.0);
+    let (near, far) = (along(0.4), along(0.4 + 60.0 * cell / side));
+    let ring = [a, near, (near.0 + out.0, near.1 + out.1), (far.0 + out.0, far.1 + out.1), far, b, (3.0, 0.0), (0.2, cell)];
+    let points: Vec<(f64, f64)> = ring.iter().map(|&(x, y)| at(x, y)).map(|q| (q.x(), q.y())).collect();
+    let barred = part(&points, &[]);
+    let triangulation = triangulate(&barred, 0.1, &mut meter()).unwrap().unwrap();
+    let end = at(near.0 + out.0, near.1 + out.1);
+    let reach = triangulation.points.iter().map(|&q| length(q, end)).fold(f64::MAX, f64::min);
+    assert!(reach < 1e-6, "{reach}");
 }
 
 #[test]
