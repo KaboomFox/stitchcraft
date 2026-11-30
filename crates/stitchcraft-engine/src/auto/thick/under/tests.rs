@@ -124,6 +124,16 @@ fn diag_sc_w0928_says_how_far_above_the_limit_the_design_stays_threaded_once() {
 }
 
 #[test]
+fn req_auto_216_sc_w0928_is_said_once_with_the_setting_that_plans_the_design_again() {
+    let kept = under(outcome(zigzag(0.05, &[NAVY])), (4.0, 0.25, 4.1), again(None));
+    let said: Vec<&Diagnostic> = kept.diagnostics.iter().filter(|said| said.code == Code::AutoThreadedOnceAbove).collect();
+    assert_eq!(said.len(), 1);
+    assert!(said[0].message.contains("4.10 fills, 0.10 above the limit of 4, within the 0.25 fills"), "{}", said[0].message);
+    assert!(said[0].message.contains("The thickness warning says where. With the setting at 0"), "{}", said[0].message);
+    assert_eq!(said[0].element, None);
+}
+
+#[test]
 fn a_stop_is_no_threading() {
     assert_eq!(threadings(&zigzag(0.25, &[NAVY, NAVY, CREAM, NAVY])), 3);
     assert_eq!(threadings(&StitchPlan::default()), 0);

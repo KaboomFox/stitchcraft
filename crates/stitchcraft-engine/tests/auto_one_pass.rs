@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 
-use stitchcraft_core::{Budget, Code, Diagnostic};
+use stitchcraft_core::{Budget, Code, Diagnostic, math};
 use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
@@ -288,26 +288,28 @@ const WHEEL: [Thread; 2] = [designs::RED, designs::BLUE];
 /// red line `w` mm wide in each gap from the centre to the rim. A line touches the wedges on both sides without
 /// overlapping them, and the lines meet at the centre, where the wedges' tips end on them. Every shape is
 /// automatic, with the outline round its fills, and has `settings`.
+// Test data: a count of rim points from an angle in steps of 5°, small and positive.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
     let r = 25.0;
-    let dir = |a: f64| (a.cos(), a.sin());
+    let dir = |a: f64| (math::cos(a), math::sin(a));
     let turn = |i: usize| 2.0 * std::f64::consts::PI * i as f64 / n as f64;
     let mut elements = Vec::new();
     for i in 0..n {
         let (a0, a1) = (turn(i), turn(i + 1));
         let half = (a1 - a0) / 2.0;
         // The tip, where the wedge's 2 sides, each `w / 2` in from a border, meet.
-        let tip = (w / 2.0) / half.sin();
+        let tip = (w / 2.0) / math::sin(half);
         let mut ring = vec![(tip * dir(a0 + half).0, tip * dir(a0 + half).1)];
         let (u0, n0, u1, n1) = (dir(a0), dir(a0 + std::f64::consts::FRAC_PI_2), dir(a1), dir(a1 + std::f64::consts::FRAC_PI_2));
         let p0 = (r * u0.0 + w / 2.0 * n0.0, r * u0.1 + w / 2.0 * n0.1);
         let p1 = (r * u1.0 - w / 2.0 * n1.0, r * u1.1 - w / 2.0 * n1.1);
-        let (b0, b1) = (p0.1.atan2(p0.0), p1.1.atan2(p1.0));
+        let (b0, b1) = (math::atan2(p0.1, p0.0), math::atan2(p1.1, p1.0));
         let b1 = if b1 < b0 { b1 + 2.0 * std::f64::consts::PI } else { b1 };
         let rim = (p0.0 * p0.0 + p0.1 * p0.1).sqrt();
         // The rim in steps of 5° at the most.
         let steps = ((b1 - b0) / (std::f64::consts::PI / 36.0)).ceil().max(1.0);
-        ring.extend((0..=steps as usize).map(|k| b0 + (b1 - b0) * k as f64 / steps).map(|a| (rim * a.cos(), rim * a.sin())));
+        ring.extend((0..=steps as usize).map(|k| b0 + (b1 - b0) * k as f64 / steps).map(|a| (rim * math::cos(a), rim * math::sin(a))));
         elements.push(outlined(fill(&format!("wedge{i}"), &[&ring], &WHEEL[i % 2], settings)));
     }
     for i in 0..n {
@@ -327,7 +329,7 @@ fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
 #[test]
 fn req_auto_215_a_wheel_threaded_once_a_little_above_the_limit_stays_threaded_once() {
     let logo = [("auto_prefer", "satin"), ("auto_fill_uneven", "false")];
-    let plan = |settings: &[(&str, &str)]| stitchcraft_engine::plan(&wheel(10, 0.8, settings), &profiles::REFERENCE, &Budget::DEFAULT);
+    let plan = |settings: &[(&str, &str)]| stitchcraft_engine::plan(&wheel(10, 0.8, settings), profiles::REFERENCE, &Budget::DEFAULT);
     let kept = plan(&logo);
     assert_eq!(threaded(plan_of(&kept)), BTreeMap::from([(WHEEL[0].color, 1), (WHEEL[1].color, 1)]));
     let said: Vec<&Diagnostic> = kept.diagnostics.iter().filter(|said| said.code == Code::AutoThreadedOnceAbove).collect();
