@@ -1864,7 +1864,9 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    0.5 mm of each side, its holes and notches aside. The box is the one around the defining points of every
    shape's path, the background's own included. So a disc in the corner of a square, lowest but covering
    less of the box, is part of the picture. A shape on its own path is the same object's: the readers make a
-   fill and its stroke 2 elements on one path, and a design of one shape with a stroke sews it. Where a
+   fill and its stroke 2 elements on one path, and a design of one shape with a stroke sews it. The strokes
+   a VectorCraft trace draws under its shapes along their shared edges, which VectorCraft calls seam fills,
+   are never the lowest shape: the reader leaves them out ([REQ-VC-037](vectorcraft-integration.md)). Where a
    shape of a tightly cropped picture touches its edge, the Abutting method cuts a notch in the background
    instead of a hole. A part of the box its outlines leave is a notch when the areas drawn on it fill it, to
    within twice the shapes' tolerance, and it runs along the outlines at least as far as along the box's

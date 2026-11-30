@@ -51,7 +51,9 @@ These rules keep it that way:
   `cargo xtask`). The layering table holds only prefixed names, and an unlisted package fails
   `cargo xtask layers`.
 - **Crate manifests inherit only what VectorCraft's workspace defines**: `version`, `edition`, `license`,
-  `rust-version`, `repository`, and lints. Each crate sets `publish = false` itself.
+  `rust-version`, and lints. Each crate sets `publish = false` itself. VectorCraft's `main` dropped
+  `workspace.package.repository` on 2026-11-29 (`59b4e547`), after 0.24.1, so our crates no longer
+  inherit it, and none sets one: none is published.
 - **Tooling is relative to its own folder.** Files are found from the folder that holds `xtask/`, never
   from the Git root or the current directory. Cargo commands name StitchCraft's packages instead of
   `--workspace` (`util::packages`). Inside a larger workspace, `cargo-deny` is skipped, because it judges

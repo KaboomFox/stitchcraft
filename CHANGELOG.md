@@ -2841,6 +2841,16 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- compat: a picture traced by the VectorCraft that follows 0.24.1 sews with its background left out again
+  (`REQ-VC-037`). Its Image Trace now draws a clip group named `Seam Fills` under an Abutting trace's
+  shapes: strokes along the edges the shapes share, which hide the light hairline a screen shows there.
+  The reader leaves the group out with everything in it, and `SC-I0823` names it. Sewn, the strokes were
+  running stitches in the lower colour along every edge, and the lowest of them hid the background from
+  the rule that leaves it out (`SC-W0906`), so the compatibility gate's `main` track failed its trace
+  scenario. A document traced by 0.24.1 or earlier has no such group and reads as before.
+  - VectorCraft's `main` no longer defines `workspace.package.repository`, so StitchCraft's crates no
+    longer inherit it, and the `move` rehearsal joins its workspace again (ADR-0011). The contract tests
+    build with the `notice` that `main`'s filter output has.
 - A run that started with a group of one needle point, of an element whose `ties` sets a tie-in, sewed
   straight on into the next group. It then started without its tie-in, since a lock lies along a first
   stitch, which one point lacks. The check refused the plan as a bug (`SC-E0009`). Such a run now ends at
