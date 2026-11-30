@@ -187,7 +187,12 @@ enum Command {
         pictures: bool,
     },
     /// Fetch Ink/Stitch's fonts at the pinned commit into the cache, check them, and list the fonts taken
-    Corpus,
+    Corpus {
+        /// Fetch M15's font files in their place: the Google fonts Ink/Stitch's fonts were made from and
+        /// craft-fonts' Latin fonts, each checked against its SHA-256 (ADR-0021)
+        #[arg(long)]
+        font_files: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -317,7 +322,8 @@ fn run(command: Command) -> Result<(), String> {
         Command::Coverage { record } => coverage::run(record),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
-        Command::Corpus => corpus::run(),
+        Command::Corpus { font_files: false } => corpus::run(),
+        Command::Corpus { font_files: true } => corpus::files::run(),
     }
 }
 

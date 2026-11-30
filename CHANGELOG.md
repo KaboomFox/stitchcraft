@@ -19,6 +19,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.1: the crates that read font files, and the fonts M15 is measured on
+  ([ADR-0021](docs/src/design/adr/0021-fonts-read-by-skrifa-and-harfrust.md)). skrifa 0.50 reads and outlines
+  a font, and harfrust 0.16 shapes its text, through one read-fonts. The other pair, ttf-parser and
+  rustybuzz, fails `cargo deny`: RustSec lists both as unmaintained. `cargo xtask corpus --font-files`
+  fetches the 28 families on Google Fonts that 38 of Ink/Stitch's fonts were digitized from, and the 52 files
+  of craft-fonts' Latin fonts, file by file into the corpus cache, and checks each by its SHA-256
+  (`REQ-FONT-025`). A file that isn't the one pinned isn't kept, and `SC-E1120` says so. Without the network
+  the fetch skips and says so, but not in CI (`REQ-FONT-026`). The `font files` workflow checks both pins
+  every night. No font file is committed, and nothing sews otherwise.
 - M13.64: `auto_short_stitches` `knots` (`REQ-AUTO-194` to `REQ-AUTO-196`), a value a person sets. By
   default nothing sews differently. With it, automatic digitizing also thins a satin column below 4 fills,
   down to the cap of 3.25. It pulls in the stitch ends of a tight turn, where the ends on the inside lie

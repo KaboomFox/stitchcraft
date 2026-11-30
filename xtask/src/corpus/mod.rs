@@ -20,6 +20,8 @@
 //! `ltr.svg` and the rest, or a folder of them for a direction a large font splits, and the font reader's
 //! cutter makes each glyph a design ([`stitchcraft_svg::font::each_glyph`]).
 
+pub mod files;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
