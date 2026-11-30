@@ -597,9 +597,10 @@ runner-hours, more than a week's run can hold. Every run from 11 October to 29 N
 parts' 150 minutes, so none was judged. cargo-mutants deals the list,
 which is in source order, round-robin into 256 shards. The slice of a week is 16 of them, which the week
 since 1970 modulo 16 picks, and each of the 16 parts runs one. A slice is a set of positions in the
-day's list, so a mutant can move to another slice when code is added before it. With about 108
-mutants, each part should take about 2 h 25 min of its 240 minutes. Only 8 parts run at a time, which
-leaves the other runners to pull requests. `workflow_dispatch` takes a `slice` input to run any slice by hand.
+day's list, so a mutant can move to another slice when code is added before it. With 108 mutants
+each, the parts of slice 9 took 135 to 203 minutes of their 310 on 30 November 2026, the slowest on
+the slowest runners. Only 8 parts run at a time, which leaves the other runners to pull requests, and
+the whole run took 6 h 41 min. `workflow_dispatch` takes a `slice` input to run any slice by hand.
 
 Someone hears of a weekly run that does not pass. A part that runs past its time ends *cancelled*, not
 failed, and so does the whole run, so the comparison is skipped and nothing failed. The last job runs
