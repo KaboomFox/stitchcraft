@@ -449,9 +449,11 @@ pub(crate) struct Sewing<'d> {
     pub(crate) leaning: BTreeSet<ElementId>,
     /// Whether each thread is threaded once where the shapes allow it (`auto_thread_once`, `REQ-AUTO-184`) in
     /// an order that the strict rules, those of the setting off, wouldn't allow: a design so sewn that is too
-    /// thick is planned again with each line after the fills it borders (`REQ-AUTO-189`). An order they
-    /// allow is itself a strict order with as few thread changes, so there is nothing to weigh.
-    pub(crate) once: bool,
+    /// thick is planned again with each line after the fills it borders (`REQ-AUTO-189`), unless it sews no
+    /// more than the tolerance it holds above the limit (`auto_thread_once_tolerance_fills`, `REQ-AUTO-215`).
+    /// `None` for an order they allow, which is itself a strict order with as few thread changes, so there is
+    /// nothing to weigh.
+    pub(crate) once: Option<f64>,
 }
 
 /// Whether a hole of an area may be kept open ([`OPEN_HOLE`]), given the box round it and `meter` to charge.
@@ -492,7 +494,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
         // The elements set as digitizing's own sew as it made them (`REQ-AUTO-143`).
         let elements = expand::marked(Cow::Borrowed(design.elements()), &mut base, &mut made);
         let limits = expand::limits(None, &made, &design.settings);
-        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: false };
+        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
@@ -612,7 +614,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     let leaning = style::leaning(&tally, &elements, &made);
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
-    let once = once && !beside.strict;
+    let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
     Sewing { elements, diagnostics, base, made, limits, leaning, once }
 }
 
@@ -1451,6 +1453,7 @@ mod tests {
                 &["auto_thick_warn_fills", "auto_thick_fail_fills", "auto_thick_warn_points", "auto_thick_fail_points", "auto_thick_cap_fills"],
             ),
             (Code::AutoThinned, &["auto_thick_cap_fills"]),
+            (Code::AutoThreadedOnceAbove, &["auto_thick_warn_fills", "auto_thread_once_tolerance_fills"]),
         ];
         for (code, keys) in explained {
             let text = code.explanation();

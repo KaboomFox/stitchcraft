@@ -1,5 +1,6 @@
 //! Each thread threaded once (`REQ-AUTO-184` to `REQ-AUTO-187`, M13.63): automatic digitizing threads each thread of
-//! a design once wherever the shapes as drawn allow it, and names the shapes where they don't.
+//! a design once wherever the shapes as drawn allow it, and names the shapes where they don't. A design threaded
+//! once a little above the thickness limit stays threaded once (`REQ-AUTO-215`, `REQ-AUTO-216`, M13.74).
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › Each thread threaded once. A machine with one needle is
 //! rethreaded by hand at each thread change. Before M13.63 a line sewed after every fill it borders (rule 2 of
@@ -13,11 +14,12 @@
 
 use std::collections::BTreeMap;
 
+use stitchcraft_core::{Budget, Code, Diagnostic};
 use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
-use stitchcraft_plan::{Rgb, Role, StitchPlan, Thread};
-use stitchcraft_testkit::designs::{along, automatic, fill, in_place, line, planned, rings, widened};
+use stitchcraft_plan::{Rgb, Role, StitchPlan, Thread, profiles};
+use stitchcraft_testkit::designs::{self, along, automatic, fill, in_place, line, outlined, planned, polylines, rings, widened};
 
 type Pt = (f64, f64);
 
@@ -277,4 +279,66 @@ fn req_auto_189_a_design_above_the_limit_either_way_keeps_the_plan_threaded_once
     assert_eq!(threaded(plan), BTreeMap::from([(NAVY.color, 1), (CREAM.color, 1), (GOLD.color, 1)]));
     let codes: Vec<String> = outcome.diagnostics.iter().map(|said| said.code.to_string()).collect();
     assert!(codes.contains(&"SC-W0913".to_string()) && !codes.contains(&"SC-W0927".to_string()), "{codes:?}");
+}
+
+/// The wheel's red and blue threads.
+const WHEEL: [Thread; 2] = [designs::RED, designs::BLUE];
+
+/// A disc 50 mm across cut into `n` wedges, in turn red and blue, with a gap `w` mm wide along every border, and a
+/// red line `w` mm wide in each gap from the centre to the rim. A line touches the wedges on both sides without
+/// overlapping them, and the lines meet at the centre, where the wedges' tips end on them. Every shape is
+/// automatic, with the outline round its fills, and has `settings`.
+fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
+    let r = 25.0;
+    let dir = |a: f64| (a.cos(), a.sin());
+    let turn = |i: usize| 2.0 * std::f64::consts::PI * i as f64 / n as f64;
+    let mut elements = Vec::new();
+    for i in 0..n {
+        let (a0, a1) = (turn(i), turn(i + 1));
+        let half = (a1 - a0) / 2.0;
+        // The tip, where the wedge's 2 sides, each `w / 2` in from a border, meet.
+        let tip = (w / 2.0) / half.sin();
+        let mut ring = vec![(tip * dir(a0 + half).0, tip * dir(a0 + half).1)];
+        let (u0, n0, u1, n1) = (dir(a0), dir(a0 + std::f64::consts::FRAC_PI_2), dir(a1), dir(a1 + std::f64::consts::FRAC_PI_2));
+        let p0 = (r * u0.0 + w / 2.0 * n0.0, r * u0.1 + w / 2.0 * n0.1);
+        let p1 = (r * u1.0 - w / 2.0 * n1.0, r * u1.1 - w / 2.0 * n1.1);
+        let (b0, b1) = (p0.1.atan2(p0.0), p1.1.atan2(p1.0));
+        let b1 = if b1 < b0 { b1 + 2.0 * std::f64::consts::PI } else { b1 };
+        let rim = (p0.0 * p0.0 + p0.1 * p0.1).sqrt();
+        // The rim in steps of 5° at the most.
+        let steps = ((b1 - b0) / (std::f64::consts::PI / 36.0)).ceil().max(1.0);
+        ring.extend((0..=steps as usize).map(|k| b0 + (b1 - b0) * k as f64 / steps).map(|a| (rim * a.cos(), rim * a.sin())));
+        elements.push(outlined(fill(&format!("wedge{i}"), &[&ring], &WHEEL[i % 2], settings)));
+    }
+    for i in 0..n {
+        let end = (r * dir(turn(i)).0, r * dir(turn(i)).1);
+        elements.push(outlined(widened(along(&format!("spoke{i}"), polylines(&[&[(0.0, 0.0), end]]), &WHEEL[0], settings), w)));
+    }
+    Design::new(elements, DesignSettings::default()).unwrap()
+}
+
+/// `REQ-AUTO-215`, `REQ-AUTO-216`: a wheel of 10 wedges under the logo style, whose lines 0.8 mm wide meet at its
+/// centre, sews its thickest spot a little above 4 fills threaded once. Within the tolerance of 0.25 fills it
+/// stays threaded once, each thread once, the design isn't planned again, and `SC-W0928` says how far above the
+/// limit it is. At 0 the guard plans it again as `REQ-AUTO-189` alone has it: with each line after its fills it
+/// sews thicker, so the plan threaded once comes back as it was, and nothing more is said. No design drawn in
+/// code was found whose order threaded once sews more than 0.25 fills above the limit while the other order sews
+/// at it or under it: the side of thickness first is pinned by the guard's own case (`auto::thick::under`).
+#[test]
+fn req_auto_215_a_wheel_threaded_once_a_little_above_the_limit_stays_threaded_once() {
+    let logo = [("auto_prefer", "satin"), ("auto_fill_uneven", "false")];
+    let plan = |settings: &[(&str, &str)]| stitchcraft_engine::plan(&wheel(10, 0.8, settings), &profiles::REFERENCE, &Budget::DEFAULT);
+    let kept = plan(&logo);
+    assert_eq!(threaded(plan_of(&kept)), BTreeMap::from([(WHEEL[0].color, 1), (WHEEL[1].color, 1)]));
+    let said: Vec<&Diagnostic> = kept.diagnostics.iter().filter(|said| said.code == Code::AutoThreadedOnceAbove).collect();
+    assert_eq!(said.len(), 1, "{:?}", kept.diagnostics);
+    assert!(
+        said[0].message.starts_with("Threaded once, a spot of the design sews 4.07 fills, 0.07 above the limit of 4, within the 0.25 fills"),
+        "{}",
+        said[0].message
+    );
+    assert!(kept.diagnostics.iter().any(|said| said.code == Code::AutoThick));
+    let today = plan(&[logo[0], logo[1], ("auto_thread_once_tolerance_fills", "0")]);
+    assert_eq!(today.plan, kept.plan);
+    assert!(today.diagnostics.iter().all(|said| !matches!(said.code, Code::AutoThreadedOnceAbove | Code::AutoThreadedForThickness)));
 }
