@@ -272,7 +272,7 @@ fn req_fill_crs_011_a_grid_turned_with_its_part_sews_the_part_s_crosses_turned()
     for method in [Method::Simple, Method::Upright, Method::Half] {
         let own = Cross { method, on_canvas: false, threads: 3, ..plain() };
         let plain_runs = sewn(&region(vec![square.clone()]), &own, None, None).runs;
-        let turned_runs = sewn(&region(vec![turned.clone()]), &Cross { rotation: 30.0, ..own.clone() }, None, None).runs;
+        let turned_runs = sewn(&region(vec![turned.clone()]), &Cross { rotation: 30.0, ..own }, None, None).runs;
         let expected: Vec<Point> = plain_runs.concat().into_iter().map(turn).collect();
         let found = turned_runs.concat();
         assert_eq!(found.len(), expected.len(), "{method:?}");
