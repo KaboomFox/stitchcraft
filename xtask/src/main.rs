@@ -167,7 +167,7 @@ enum Command {
     },
     /// Add up cargo-mutants results against conformance/mutation.toml
     Mutants {
-        /// Lower the recorded counts to today's
+        /// Take off the list of known missed mutants those the tests now notice
         #[arg(long)]
         record: bool,
         /// Fail for any mutant of the changed lines that no test notices

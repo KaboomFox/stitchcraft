@@ -187,6 +187,23 @@ mod tests {
         assert!((red.l - 53.24).abs() < 0.01 && (red.a - 80.09).abs() < 0.02 && (red.b - 67.20).abs() < 0.02, "{red:?}");
     }
 
+    /// When one colour is neutral (no chroma), the hue difference is 0 and the terms that read the mean
+    /// hue are multiplied by it, so the hue drops out: mirroring the other colour's hue (b to -b keeps its
+    /// chroma after CIEDE2000's stretch of a) changes nothing, in either order. The `[[equivalent]]` entries
+    /// of the mean hue's neutral branch rest on this.
+    #[test]
+    fn beside_a_neutral_colour_the_hue_drops_out() {
+        for grey in [lab(50.0, 0.0, 0.0), lab(20.0, 0.0, 0.0)] {
+            for (a, b) in [(30.0, 40.0), (-20.0, 15.0), (5.0, -60.0)] {
+                let (colour, mirrored) = (lab(60.0, a, b), lab(60.0, a, -b));
+                let d = ciede2000(grey, colour);
+                assert!(d > 1.0);
+                assert_eq!(ciede2000(colour, grey), d, "both orders");
+                assert_eq!((ciede2000(grey, mirrored), ciede2000(mirrored, grey)), (d, d), "mirrored hue");
+            }
+        }
+    }
+
     #[test]
     fn identical_colours_have_no_difference() {
         let c = Lab::from_rgb(Rgb::new(10, 85, 163));

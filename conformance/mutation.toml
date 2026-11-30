@@ -1,20 +1,10 @@
-# Mutants no test notices, per crate (`cargo xtask mutants`, docs/src/design/guardrails.md). The weekly
-# mutants.yml run fails when a crate has more. `cargo xtask mutants --record …` lowers the counts to
-# today's and never raises one: raise a count only by hand, in a pull request that says why.
+# The mutants no test notices, by name (`cargo xtask mutants`, docs/src/design/guardrails.md): a mutant
+# is named by its file, cargo-mutants' description and the text of the line it changes, so an entry
+# stops counting as soon as its line changes.
 
-[missed]
-stitchcraft-cli = 23
-stitchcraft-core = 7
-stitchcraft-cutout = 0
-stitchcraft-engine = 56
-stitchcraft-formats = 46
-stitchcraft-outlines = 0
-stitchcraft-params = 0
-stitchcraft-plan = 48
-stitchcraft-render = 26
-stitchcraft-svg = 1
-stitchcraft-vc-plugin = 23
-stitchcraft-vectorcraft = 2
+# Mutants no test notices yet, which a test could: the to-do list of better tests. The weekly
+# mutants.yml run fails for any other missed mutant. `cargo xtask mutants --record …` takes off the
+# ones a test now notices and never adds one: add one only by hand, in a pull request that says why.
 
 # Mutants that change nothing a test could observe. A pull request may leave these in the lines it
 # changes (`cargo xtask mutants --changed`); any other mutant there that no test notices fails it.
@@ -78,6 +68,30 @@ file = "crates/stitchcraft-plan/src/thickness.rs"
 mutant = "replace > with >= in Thickness::laid_by"
 line = "Some(at) if times > 0.0 && (value(spot) > value(at) || (value(spot) == value(at) && spot > at)) => Some(spot),"
 why = "`times > 0.0`: `times` is 1 or -1, never 0; `spot > at`: a spot as thick as itself is itself"
+
+[[equivalent]]
+file = "crates/stitchcraft-plan/src/palette/color.rs"
+mutant = "replace * with + in ciede2000"
+line = "let h_mean = if c1 * c2 == 0.0 {"
+why = "the sum is 0 only when both chromas are; with one of them 0 the other branches give another mean hue, and with one chroma 0 the hue difference is 0, so `dh` and with it `th` are 0, and the mean hue reaches the result only through `s_h` and `r_t`, both multiplied by `th`: any finite mean hue gives the same difference (`beside_a_neutral_colour_the_hue_drops_out`)"
+
+[[equivalent]]
+file = "crates/stitchcraft-plan/src/palette/color.rs"
+mutant = "replace * with / in ciede2000"
+line = "let h_mean = if c1 * c2 == 0.0 {"
+why = "the quotient is 0 when c1 is 0 and c2 is not, and NaN or infinite when c2 is 0, so the neutral branch is left only when one chroma is 0; then the other branches give another finite mean hue, and with one chroma 0 the hue difference is 0, so `dh` and with it `th` are 0, and the mean hue reaches the result only through `s_h` and `r_t`, both multiplied by `th`: any finite mean hue gives the same difference (`beside_a_neutral_colour_the_hue_drops_out`)"
+
+[[equivalent]]
+file = "crates/stitchcraft-plan/src/palette/color.rs"
+mutant = "replace + with - in ciede2000"
+line = "h1 + h2"
+why = "this branch runs only when one chroma is 0, and with one chroma 0 the hue difference is 0, so `dh` and with it `th` are 0, and the mean hue reaches the result only through `s_h` and `r_t`, both multiplied by `th`: any finite mean hue gives the same difference (`beside_a_neutral_colour_the_hue_drops_out`)"
+
+[[equivalent]]
+file = "crates/stitchcraft-plan/src/palette/color.rs"
+mutant = "replace + with * in ciede2000"
+line = "h1 + h2"
+why = "this branch runs only when one chroma is 0, and with one chroma 0 the hue difference is 0, so `dh` and with it `th` are 0, and the mean hue reaches the result only through `s_h` and `r_t`, both multiplied by `th`: any finite mean hue gives the same difference (`beside_a_neutral_colour_the_hue_drops_out`)"
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/cap/pull.rs"
@@ -732,6 +746,12 @@ file = "apps/stitchcraft-vc-plugin/src/stroke_to_satin.rs"
 mutant = "replace > with >= in columns"
 line = "if satin.is_some() && path.subpaths.len() > 1 && matches!(recognize(&path, meter).map_err(|_| exhausted())?.shape, Ok(Column::Rails(_))) {"
 why = "a path of one subpath is read as a centre line, never as rails, so letting it past the count changes only the work charged"
+
+[[equivalent]]
+file = "apps/stitchcraft-vc-plugin/src/abi.rs"
+mutant = "replace | with ^ in halves"
+line = "(len << 32) | ptr"
+why = "the shim runs on wasm32 only, where a pointer fits in the low 32 bits and the length is shifted above them, so the halves share no bit and or and exclusive or give the same reply (`a_reply_is_its_length_above_its_address`)"
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/neighbours/mod.rs"

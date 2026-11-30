@@ -201,38 +201,21 @@ jobs:
           lychee --no-progress --max-concurrency 4 --accept '100..=103,200..=299,403,429,500..=599' --max-retries 5 --retry-wait-time 15 './*.md' 'docs/src/**/*.md' 'crates/*/README.md' 'apps/*/README.md'
 
   report:
-    # One issue for every scheduled check of this workflow, filed as the compatibility gate files its
-    # tracks' (`cargo xtask compat issue`): a comment on the open issue each night that fails, a new issue
-    # when none is open, and the issue closed by the first night that passes.
+    # One issue for every scheduled check of this workflow (scheduled-issue.yml, which mutants.yml shares):
+    # a comment on the open issue each night that fails, a new issue when none is open, and the issue closed
+    # by the first night that passes. `always()`, since a job that runs past its time ends cancelled.
     name: open, comment on or close the nightly issue
     needs: [newest-rust, fresh-seeds, fuzz, external-links]
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
-    runs-on: ubuntu-24.04
+    if: ${{ always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
     permissions:
       contents: read
       issues: write
-      # The run's jobs, to name those that failed.
       actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      NEEDS: ${{ toJSON(needs) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install --profile minimal
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: File the issue
-        run: |
-          failing=$(jq '[.[].result] | any(. == "failure")' <<< "$NEEDS")
-          date=$(date -u +%F)
-          if [ "$failing" = true ]; then
-            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --paginate \
-              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- \(.name)"')
-            body=$(printf 'The nightly checks of %s fail on %s (%s):\n\n%s\n\nEach failed job says what failed in its annotations: the fuzzer'"'"'s input and panic, the property test'"'"'s name and seed, the lint'"'"'s place and name.' \
-              "$date" "${GITHUB_SHA:0:8}" "$RUN_URL" "$jobs")
-          else
-            body=$(printf 'The nightly checks of %s pass on %s (%s).' "$date" "${GITHUB_SHA:0:8}" "$RUN_URL")
-          fi
-          issue=$(jq -cn --argjson failing "$failing" --arg body "$body" '{key: "nightly", failing: $failing,
-            title: "Nightly checks fail", label: "nightly", about: "A scheduled check of nightly.yml fails", body: $body}')
-          cargo xtask compat issue "$issue"
+    uses: ./.github/workflows/scheduled-issue.yml
+    with:
+      needs: ${{ toJSON(needs) }}
+      what: The nightly checks
+      title: Nightly checks fail
+      label: nightly
+      about: A scheduled check of nightly.yml fails
+      hint: "Each failed job says what failed in its annotations: the fuzzer's input and panic, the property test's name and seed, the lint's place and name."

@@ -1,0 +1,75 @@
+# What a scheduled workflow does about its results, called by nightly.yml and mutants.yml as their last
+# job: one issue per workflow, filed as the compatibility gate files its tracks' (`cargo xtask compat
+# issue`). A run that fails comments on the open issue with the title, or opens one with the label, and
+# the first run that passes closes it. A run counts as failing when any job it waits on ended other than
+# in success: failed, timed out or cancelled. A job that runs past its `timeout-minutes` ends cancelled,
+# not failed, and so does the run, so the caller runs this job with `always()`.
+name: scheduled issue
+
+on:
+  workflow_call:
+    inputs:
+      needs:
+        description: The caller's `toJSON(needs)`, the results of the jobs it waits on
+        required: true
+        type: string
+      what:
+        description: What ran, to start the issue's comments, such as "The nightly checks"
+        required: true
+        type: string
+      title:
+        description: The issue's title, which finds the open issue
+        required: true
+        type: string
+      label:
+        description: The issue's label, created when the repository lacks it
+        required: true
+        type: string
+      about:
+        description: The label's description
+        required: true
+        type: string
+      hint:
+        description: Where a failed job says what failed
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  file:
+    name: file the issue
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      # The run's jobs, to name those that did not pass.
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      NEEDS: ${{ inputs.needs }}
+      WHAT: ${{ inputs.what }}
+      TITLE: ${{ inputs.title }}
+      LABEL: ${{ inputs.label }}
+      ABOUT: ${{ inputs.about }}
+      HINT: ${{ inputs.hint }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: File the issue
+        run: |
+          failing=$(jq '[.[].result] | any(. != "success")' <<< "$NEEDS")
+          date=$(date -u +%F)
+          if [ "$failing" = true ]; then
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --paginate \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | "- \(.name): \(.conclusion)"')
+            body=$(printf '%s of %s fail on %s (%s):\n\n%s\n\n%s' "$WHAT" "$date" "${GITHUB_SHA:0:8}" "$RUN_URL" "$jobs" "$HINT")
+          else
+            body=$(printf '%s of %s pass on %s (%s).' "$WHAT" "$date" "${GITHUB_SHA:0:8}" "$RUN_URL")
+          fi
+          issue=$(jq -cn --argjson failing "$failing" --arg body "$body" --arg key "$LABEL" --arg title "$TITLE" \
+            --arg label "$LABEL" --arg about "$ABOUT" '{key: $key, failing: $failing, title: $title, label: $label, about: $about, body: $body}')
+          cargo xtask compat issue "$issue"
