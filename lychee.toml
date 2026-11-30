@@ -1,17 +1,12 @@
 # lychee's settings for the nightly `external links` job (.github/workflows/nightly.yml), which lychee reads
-# from the folder it runs in. Each host left out refuses the job's requests, and what it answered is beside
-# it, as seen from GitHub's runners on 2026-11-16 and 2026-11-30. A link that is gone is replaced, by its
-# copy in the Internet Archive when the page has no new place, and never left out here.
+# from the folder it runs in. The job accepts a 403, a 429 and a 5xx (its command says why), so a host that
+# answers a request that is not a browser's with one of those needs no entry here: fontspring.com,
+# reddit.com, inkscape.org's forums and University of Toronto Press's DOIs did so on 2026-11-16 and
+# 2026-11-30. Each host left out here fails in another way, written beside it. A link that is gone is
+# replaced, by its copy in the Internet Archive when the page has no new place, and never left out here.
 exclude = [
   # embird.net: the TLS handshake fails for lychee's client.
   '^https://(www\.)?embird\.net/',
-  # fontspring.com: 403 to every request that is not a browser's.
-  '^https://(www\.)?fontspring\.com/',
-  # reddit.com: 403 to every request that is not a browser's.
-  '^https://(www\.)?reddit\.com/',
-  # University of Toronto Press's DOIs (10.3138): doi.org sends them to utppublishing.com, which answers
-  # 403 to every request that is not a browser's.
-  '^https://doi\.org/10\.3138/',
   # eprints.lancs.ac.uk: no answer within lychee's 20 seconds, in 2 runs on 2026-11-30.
   '^https://eprints\.lancs\.ac\.uk/',
 ]

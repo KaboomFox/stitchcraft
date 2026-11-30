@@ -298,7 +298,7 @@ written again. Pages show what the command prints today.
   pages, which `docs --check` covers.
 - `typos` fails on a misspelling (allow-list in `typos.toml`).
 
-External links are checked nightly by lychee, not on pull requests.
+External links are checked nightly by lychee, not on pull requests. The check fails on a page that is gone (404, 410) or a name that no longer resolves. It accepts a 403, a 429 and a 5xx, because a host that refuses the job or is down for a moment gives those too.
 
 The workflow's second job, `shots-ui`, runs `cargo xtask shots --vectorcraft --check` on Ubuntu, with
 the desktop the window needs (`.github/actions/desktop`). It makes VectorCraft's pictures with the pinned
