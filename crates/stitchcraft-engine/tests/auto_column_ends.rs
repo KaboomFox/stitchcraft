@@ -206,7 +206,7 @@ fn req_auto_178_a_wider_line_sews_mitred_corners_with_no_seam() {
     for width in [3.0, 5.0] {
         for turn in [90.0, 120.0] {
             let elements = vec![bent_line(width, turn)];
-            let design = stitchcraft_engine::design::Design::new(elements.clone(), Default::default()).unwrap();
+            let design = stitchcraft_engine::design::Design::new(elements, Default::default()).unwrap();
             let outcome = stitchcraft_testkit::designs::in_place(&design);
             let plan = outcome.plan.as_ref().unwrap();
             let ids: std::collections::BTreeSet<String> = plan.elements.iter().map(ToString::to_string).collect();

@@ -949,8 +949,9 @@ coverage and stitches. TS-15 sews 3 ported fonts beside the fonts digitized by h
   Transactions on Graphics (2022)
 - E. Balashova and others, [Learning a stroke-based representation for fonts](https://cris.tau.ac.il/en/publications/learning-a-stroke-based-representation-for-fonts/),
   Computer Graphics Forum 38 (2019)
-- The thesis [Automatic embroidery digitizing based on skeletonization and backpropagation neural network](https://openaccess.library.uitm.edu.my/Record/ndltd-TW-087NTNU0395026),
-  National Taiwan Normal University
+- The thesis *Automatic embroidery digitizing based on skeletonization and backpropagation neural network*,
+  National Taiwan Normal University, record `087NTNU0395026` of Taiwan's thesis library. The page of it at
+  UiTM's open-access library, cited here before, answers 404 since 2026-11-16.
 - The crates' pages on crates.io on 2026-11-02, and the source of skrifa 0.47, read-fonts 0.44 and harfrust 0.13
 - The [OFL](https://openfontlicense.org/open-font-license-official-text/), its pages on
   [Reserved Font Names](https://openfontlicense.org/ofl-reserved-font-names/) and on

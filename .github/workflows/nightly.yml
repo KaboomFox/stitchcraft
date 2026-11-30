@@ -27,9 +27,11 @@ jobs:
       RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: |
-          rustup toolchain install stable --profile minimal --component clippy,rustfmt
-          rustup target add wasm32-unknown-unknown --toolchain stable
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - name: wasmtime and the wasm targets, for `cargo xtask wasm --goldens` (pinned by hash)
+        uses: ./.github/actions/wasmtime
+        with:
+          toolchain: stable
       - uses: ./.github/actions/tools
         with:
           tools: cargo-deny,typos,mdbook
@@ -180,7 +182,10 @@ jobs:
       - uses: ./.github/actions/tools
         with:
           tools: lychee
-      - run: lychee --no-progress --max-concurrency 4 --accept 200,429 './*.md' 'docs/src/**/*.md' 'crates/*/README.md' 'apps/*/README.md'
+      # lychee.toml leaves out the hosts that refuse the job's requests, each with its reason.
+      - run: >
+          .github/scripts/annotated.sh "external links"
+          lychee --no-progress --max-concurrency 4 --accept 200,429 './*.md' 'docs/src/**/*.md' 'crates/*/README.md' 'apps/*/README.md'
 
   report:
     # One issue for every scheduled check of this workflow, filed as the compatibility gate files its
