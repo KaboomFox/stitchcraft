@@ -49,6 +49,8 @@ pub enum stitchcraft_engine::auto::Place
 pub stitchcraft_engine::auto::Place::Bend
 pub stitchcraft_engine::auto::Place::Corner
 pub stitchcraft_engine::auto::Place::End
+impl core::convert::From<stitchcraft_engine::auto::Place> for stitchcraft_engine::auto::Cause
+pub fn stitchcraft_engine::auto::Cause::from(stitchcraft_engine::auto::Place) -> stitchcraft_engine::auto::Cause
 pub enum stitchcraft_engine::auto::Stitches
 pub stitchcraft_engine::auto::Stitches::Fill
 pub stitchcraft_engine::auto::Stitches::FilledStroke
