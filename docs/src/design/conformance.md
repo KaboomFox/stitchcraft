@@ -202,7 +202,9 @@ Every night `nightly.yml` fuzzes each target for 20 minutes with libFuzzer (`-ti
 `-rss_limit_mb=2048`). The corpus starts from the seeds, the golden machine files or the SVG and
 VectorCraft fixtures (with dictionaries of their keywords, `fuzz/svg.dict` and `fuzz/vectorcraft.dict`).
 It is kept, minimised, in the Actions cache, and each night continues where the last stopped. A crash
-fails the job and keeps the input as an artifact. To work on one locally:
+fails the job and keeps the input as an artifact. The run's annotations also give the panic's message and place,
+and an input of 8 KB at most as base64. A night that fails comments on one issue labelled `nightly`,
+or opens it, and the next night that passes closes it. To work on one locally:
 
 ```sh
 cargo +nightly fuzz run read_pes                        # until stopped; corpus in fuzz/corpus/read_pes
