@@ -957,7 +957,7 @@ macro_rules! codes {
         /// A picture traced in VectorCraft by Image Trace's Abutting method, with fills, holds a clip group named
         /// `Seam Fills` under its shapes, from the VectorCraft that follows 0.24.1. Its strokes run along the
         /// edges the shapes share, in the colour of the lower shape, and cover the light hairline a screen shows
-        /// there. A machine's stitches show no such hairline, so the group is left out with everything in it.
+        /// there. Stitches are not anti-aliased, so the group is left out with everything in it.
         /// Sewn, each stroke would be a running stitch along every edge, and the picture's background, which
         /// automatic digitizing leaves out (`SC-W0906`), would no longer be its lowest shape.
         ///

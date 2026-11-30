@@ -24,11 +24,11 @@ use stitchcraft_engine::design::Reading;
 use stitchcraft_vectorcraft::{VectorCraft, read_with};
 
 /// The traced badge.
-const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
+const TRACED: &[u8] = include_bytes!("../../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
 
 /// The traced badge, as JSON.
 fn traced() -> Value {
-    serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap()
+    serde_json::from_slice(TRACED).unwrap()
 }
 
 /// The objects of `document`'s trace group, lowest first.
@@ -69,11 +69,10 @@ fn read(document: &[u8], auto: bool) -> VectorCraft {
 
 #[test]
 fn diag_sc_i0823_a_trace_s_seam_fills_are_left_out_and_named() {
-    let plain = std::fs::read(TRACED).unwrap();
     for auto in [true, false] {
         let read = read(&seamed("Seam Fills", true), auto);
         // The same elements as the trace without seam fills, with one notice more, which names the group.
-        let without = self::read(&plain, auto);
+        let without = self::read(TRACED, auto);
         assert_eq!(ids(&read), ids(&without));
         let mut expected = said(&without);
         expected.push((Code::VcSeamFillsLeftOut, "vc:20".to_string()));

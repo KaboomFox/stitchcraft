@@ -5,7 +5,7 @@
 //! (VectorCraft's `docs/mcp.md` › `imageTrace.make`, read at `ad642cb3`). For each colour it holds a stroke
 //! 1.5 image pixels wide along the edges where a shape of that colour meets one drawn after it, in that
 //! colour, clipped to the image's box. A screen anti-aliases each shape on its own, which leaves a light
-//! hairline along a shared edge, and the strokes cover it. Stitches show no such hairline. Sewn, each stroke
+//! hairline along a shared edge, and the strokes cover it. Stitches are not anti-aliased. Sewn, each stroke
 //! would be a running stitch in the lower colour along every edge, and the lowest of them, not the picture's
 //! background, would be the design's lowest shape, so that automatic digitizing would sew the background
 //! (`REQ-AUTO-009`). So the group is left out with everything in it, as a group named `stitch:ignore` is.

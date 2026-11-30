@@ -1061,8 +1061,8 @@ anchor, leaves that end of the segment straight, and a segment without handles i
   under a trace's shapes from the VectorCraft that follows 0.24.1, are left out with everything in them,
   and `SC-I0823` names the group (`REQ-VC-037`). VectorCraft's `docs/mcp.md` describes it at `imageTrace.make`
   (read at `ad642cb3`). Its strokes run along the edges the shapes share, in the lower shape's colour, and
-  hide the light hairline a screen shows where 2 shapes, each anti-aliased on its own, meet. Stitches show
-  no such hairline. Sewn, the strokes would be a running stitch along every edge, and the lowest of them
+  hide the light hairline a screen shows where 2 shapes, each anti-aliased on its own, meet. Stitches are
+  not anti-aliased. Sewn, the strokes would be a running stitch along every edge, and the lowest of them
   would hide a picture's background from automatic digitizing, which leaves it out only as the lowest
   shape ([image to embroidery](image-to-embroidery.md)). A group renamed, or one that isn't a clip group,
   is read as any group is.
