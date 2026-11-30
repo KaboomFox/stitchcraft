@@ -90,9 +90,17 @@ pub(crate) struct Broken;
 /// into triangles without its stretches narrower than [`region::SAME`] ([`opened`]).
 pub(crate) fn triangulate(part: &Polygon, longest: f64, meter: &mut Meter) -> Result<Result<Triangulation, Broken>, Exhausted> {
     match built(std::slice::from_ref(part), longest, meter) {
+        Err(Failed::Broken) => opened(part, longest, meter),
+        built => answer(built),
+    }
+}
+
+/// What the caller is given of a mesh `built`: its triangles, the work run out, or `Broken`, a bug.
+fn answer(built: Built<Triangulation>) -> Result<Result<Triangulation, Broken>, Exhausted> {
+    match built {
         Ok(triangulation) => Ok(Ok(triangulation)),
         Err(Failed::Work(exhausted)) => Err(exhausted),
-        Err(Failed::Broken) => opened(part, longest, meter),
+        Err(Failed::Broken) => Ok(Err(Broken)),
     }
 }
 
@@ -107,11 +115,7 @@ fn opened(part: &Polygon, longest: f64, meter: &mut Meter) -> Result<Result<Tria
     if (part.area() - area_of(&parts)).abs() > rings * region::SAME {
         return Ok(Err(Broken));
     }
-    match built(&parts, longest, meter) {
-        Ok(triangulation) => Ok(Ok(triangulation)),
-        Err(Failed::Work(exhausted)) => Err(exhausted),
-        Err(Failed::Broken) => Ok(Err(Broken)),
-    }
+    answer(built(&parts, longest, meter))
 }
 
 /// [`triangulate`] of `parts` together, with its failures as the mesh has them.

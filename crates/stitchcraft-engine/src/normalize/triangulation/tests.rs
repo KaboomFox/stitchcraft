@@ -441,6 +441,33 @@ fn req_auto_207_a_part_narrower_than_a_grid_cell_somewhere_is_cut_into_triangles
 }
 
 #[test]
+fn req_auto_207_opening_a_part_is_charged_at_every_step() {
+    // The hair's part takes all its work in the first mesh, which breaks, then in the opening, then in the mesh
+    // of the part opened. A budget short of it by any amount runs out of work, wherever, and says so.
+    let (_, hair) = narrower_than_a_cell().into_iter().next().unwrap();
+    let used = |meter: &Meter| Budget::DEFAULT.max_work - meter.work_left();
+    let mut first = meter();
+    assert_eq!(built(std::slice::from_ref(&hair), 0.1, &mut first), Err(Failed::Broken));
+    let mut whole = meter();
+    assert!(triangulate(&hair, 0.1, &mut whole).unwrap().is_ok());
+    let (broke, all) = (used(&first), used(&whole));
+    // The opening and its mesh cost more than the mesh that broke.
+    assert!(all > 2 * broke, "{broke} {all}");
+    let budget = |work: u64| Budget { max_stitches: 10, max_work: work }.meter();
+    for work in (0..all).step_by(usize::try_from(all / 97).unwrap().max(1)).chain([broke, all - 1]) {
+        assert_eq!(triangulate(&hair, 0.1, &mut budget(work)), Err(Exhausted::Work), "{work} of {all}");
+    }
+    assert!(triangulate(&hair, 0.1, &mut budget(all)).unwrap().is_ok());
+}
+
+#[test]
+fn a_mesh_that_breaks_again_once_opened_is_a_bug() {
+    // The opening leaves a region, whose mesh holds. Were it to break, the caller would be told.
+    assert_eq!(answer(Err(Failed::Broken)), Ok(Err(Broken)));
+    assert_eq!(answer(Err(Failed::Work(Exhausted::Work))), Err(Exhausted::Work));
+}
+
+#[test]
 fn req_auto_207_a_stretch_wider_than_the_opening_s_disc_is_kept() {
     // The wedge with its hair, and a bar 60 cells wide, about 1.7 SAME, standing 2 mm out of its other side. The
     // hair breaks the mesh, and the part is opened by a disc SAME wide, which leaves out the hair and keeps the
