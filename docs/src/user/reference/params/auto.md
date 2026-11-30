@@ -461,7 +461,7 @@ shape.
 once may sew its thickest spot and stay threaded once. Further above, a design whose order with each
 line after its fills sews at the limit or under it sews in that order, with more threadings
 (`SC-W0927`). Within it the design is not planned again, and `SC-W0928` says so. The thickest spot
-reads differently by 0.7 fills in the median design with where the measure's grid of 0.5 mm falls,
+reads differently by 0.7 fills in the median design when the measure's grid of 0.5 mm is laid elsewhere,
 so an order that reads a little thinner is not known to be. 0.25 fills is one row of a fill more
 across a spot of 1 mm. 0 takes the second order whenever it reads at the limit or under it. The
 design goes by the setting of its lowest automatic shape.
