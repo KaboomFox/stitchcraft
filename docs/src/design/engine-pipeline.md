@@ -278,7 +278,7 @@ distance from where the needle is to the next group's first needle point:
 
 | Between two groups | Connection |
 |---|---|
-| Same thread, `d` no more than the earlier element's `min_jump_stitch_length_mm` if it sets one, else the design's collapse length (3 mm), and the earlier element does not force locks | **Sewn on:** the next group's first stitch starts where the needle is; finalize splits it if it is longer than the machine's longest stitch |
+| Same thread, `d` no more than the earlier element's `min_jump_stitch_length_mm` if it sets one, else the design's collapse length (3 mm), the earlier element does not force locks, and the run has laid thread (or `ties` is `2` or `3`) | **Sewn on:** the next group's first stitch starts at the needle's place; finalize splits it if it is longer than the machine's longest stitch |
 | Same thread, otherwise | Tie-off → `Jump` → tie-in (`REQ-ASM-002`) |
 | After an element's last group, when it says `trim_after` | Tie-off → `Trim` → `Jump` → tie-in (`REQ-ASM-003`) |
 | After one of the colour blocks of an element sewn in several threads, when it says `trim_after` | Tie-off → `Trim` → `Jump` → tie-in (`REQ-ASM-007`) |
@@ -286,6 +286,11 @@ distance from where the needle is to the next group's first needle point:
 | Thread change, between elements or inside one | Tie-off → a new colour block → `Jump` → tie-in (`REQ-ASM-006`) |
 | Before the design's first group | `Jump` → tie-in |
 | After the design's last group | Tie-off |
+
+A run whose needle points so far all lie at one place has not laid thread yet. When its element's `ties`
+is `0` or `1`, the run still lacks its tie-in, because a lock lies along the run's first stitch. Such a run
+doesn't sew on. The next group starts a run of its own, after a jump, with its tie-in. The point left
+behind is a run of one needle point, which the plan sews without locks (`REQ-ASM-002`).
 
 An element that sews nothing, because it is skipped or too small for a stitch, has no place for its trim
 or stop. Both are left out, as Ink/Stitch leaves them out, and `SC-W0505` says so. So does automatic
