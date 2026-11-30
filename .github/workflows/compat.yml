@@ -122,16 +122,17 @@ jobs:
         if: steps.ref.outputs.ref != ''
         run: cargo test --locked -p stitchcraft-vc-plugin --lib fonts
       # Builds the plug-in's modules for wasm32, hello and one for each stitch family, notes their sizes, and
-      # writes the track's result in target/compat/results for the report.
+      # writes the track's result in target/compat/results for the report. Through annotated.sh, a failing
+      # contract test's name and panic reach the checks API, which Level A's own line doesn't name.
       - name: Both levels against VectorCraft ${{ steps.ref.outputs.ref }}
         if: steps.ref.outputs.ref != ''
         env:
           REF: ${{ steps.ref.outputs.ref }}
         run: |
           if [ "$BRANCH" = true ]; then
-            cargo xtask compat track "$TRACK" --ref "$REF" --cli vectorcraft/target/release/vectorcraft-cli
+            .github/scripts/annotated.sh "track $TRACK" cargo xtask compat track "$TRACK" --ref "$REF" --cli vectorcraft/target/release/vectorcraft-cli
           else
-            cargo xtask compat track "$TRACK" --ref "$REF"
+            .github/scripts/annotated.sh "track $TRACK" cargo xtask compat track "$TRACK" --ref "$REF"
           fi
       # Only an archive whose SHA-256 matched is ever at that path (.github/actions/vectorcraft-archive). A
       # scheduled run tests the latest stable release, and while that is newer than the pinned one, the pinned
