@@ -1306,7 +1306,7 @@ auto = true
 style = "simple"
 scale = 20.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0504"]
-alt = "The brush stroke digitized automatically, every stitch shown: one satin column zigzags from the round end to the point, over a running stitch along its middle. No stitch runs on past the point along the hair."
+alt = "The brush stroke digitized automatically, every stitch shown: one satin column zigzags from the round end to the point, over a running stitch along its middle. The stitches end at the point, with none along the hair."
 
 [[shot]]
 id = "auto-parts-drawn"

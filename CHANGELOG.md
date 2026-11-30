@@ -2867,8 +2867,8 @@ What a user can do with this version, before its first release. The entries belo
   for its centre line crossed it, and its triangulation broke. Such a part is now opened by a disc 10^-9 mm
   wide and cut into triangles again, without the stretches narrower than that
   ([centre lines](docs/src/design/algorithms/centre-lines.md#narrower-than-the-grid)). On 147 plans nothing
-  changes as drawn. With specks kept, as glyphs are digitized, 68 plans that raised it 964 times and wrote
-  nothing now sew. No golden file changes.
+  changes as drawn. With specks kept, as glyphs are digitized, 68 plans that raised it 964 times and were
+  refused now sew. The golden files are the same.
 - compat: a picture traced by the VectorCraft that follows 0.24.1 sews with its background left out again
   (`REQ-VC-037`). Its Image Trace now draws a clip group named `Seam Fills` under an Abutting trace's
   shapes: strokes along the edges the shapes share, which hide the light hairline a screen shows there.
