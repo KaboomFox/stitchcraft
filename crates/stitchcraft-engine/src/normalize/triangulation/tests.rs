@@ -398,6 +398,47 @@ fn a_point_added_on_an_edge_keeps_the_edges_of_the_part_round_it() {
     }
 }
 
+/// The 3 shapes of `REQ-AUTO-207`, each narrower than a cell of the region's grid somewhere, drawn in a frame
+/// turned by 21°, so that the points added along their edges are rounded to the grid: a wedge 0.6 mm long
+/// whose side runs on as a hair of no width, 3 mm out and back to a point a cell off itself, as a tail cut from
+/// a broad part does; 2 small lobes joined by a bridge 3 mm long and a cell wide; and a needle 3 mm long and a
+/// cell wide at its base.
+fn narrower_than_a_cell() -> Vec<(&'static str, Polygon)> {
+    // A cell of the grid: the grid point nearest SAME / 40, some 0.9 of a cell from the origin.
+    let cell = region::on_grid(p(region::SAME / 40.0, 0.0)).x();
+    assert!(cell > 0.0);
+    let (sin, cos) = sin_cos(21_f64.to_radians());
+    let turned = |points: &[(f64, f64)]| -> Vec<(f64, f64)> {
+        points.iter().map(|&(x, y)| region::on_grid(p(2.0 + x * cos - y * sin, 3.0 + x * sin + y * cos))).map(|q| (q.x(), q.y())).collect()
+    };
+    let bridge = [(0.0, 0.0), (3.0, 0.0), (3.06, 0.05), (3.0, cell), (0.0, cell), (-0.06, 0.04), (-0.03, -0.05)];
+    vec![
+        ("hair", part(&turned(&[(0.6, 0.25), (0.0, 0.0), (3.0, 0.0), (0.2, cell)]), &[])),
+        ("bridge", part(&turned(&bridge), &[])),
+        ("needle", part(&turned(&[(0.0, 0.0), (3.0, 0.0), (0.0, cell)]), &[])),
+    ]
+}
+
+#[test]
+fn req_auto_207_a_part_narrower_than_a_grid_cell_somewhere_is_cut_into_triangles_without_that_stretch() {
+    // Rounded to the grid, the points added along a hair's edges fall on its other side, and the edges cross.
+    // The part narrower than SAME, a hair, a bridge or a needle, is triangulated without what is that narrow:
+    // its triangles cover its area but for a strip SAME wide along its outline at most.
+    for (name, part) in narrower_than_a_cell() {
+        let triangulation = triangulate(&part, 0.1, &mut meter()).unwrap().unwrap_or_else(|_| panic!("{name}"));
+        let at = |i: usize| triangulation.points[i];
+        let mut area = 0.0;
+        for triangle in &triangulation.triangles {
+            let [a, b, c] = triangle.corners.map(at);
+            assert_eq!(exact::side(a, b, c), Side::Left, "{name} {triangle:?}");
+            area += ((b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x())) / 2.0;
+        }
+        let rings: f64 = part.rings().map(|ring| ring.windows(2).map(|w| length(w[0], w[1])).sum::<f64>()).sum();
+        assert!((area - part.area()).abs() <= rings * region::SAME, "{name}: {area} {}", part.area());
+        assert_eq!(triangulation.triangles.is_empty(), name == "needle", "{name}");
+    }
+}
+
 #[test]
 fn an_edge_that_crosses_many_is_made_by_flipping_them_in_turn() {
     // Points either side of the segment from (0, 0) to (12, 0), in turn above and below it: the triangles
@@ -466,11 +507,12 @@ fn edges_of_the_part_that_cross_are_a_bug() {
 }
 
 #[test]
-fn a_part_whose_edges_cross_or_dont_close_is_a_bug() {
-    // A ring whose hole pokes out through an edge of its outline, and a square with a spike of no width, an
-    // edge there and back, out of it or into it: no region has either. The first's edges cross, and the
-    // second's spike is inside on one side and outside on the other, and the triangulation says it lost its
-    // shape.
+fn a_part_whose_edges_cross_is_a_bug_and_a_spike_of_no_width_is_left_out() {
+    // A ring whose hole pokes out through an edge of its outline: no region has one. Its edges cross, and
+    // opened, it loses far more than a strip SAME wide along its rings, so the triangulation says it lost its
+    // shape. A square with a spike of no width, an edge there and back, out of it or into it: the spike is
+    // inside on one side and outside on the other, and the square is cut into triangles without it
+    // (REQ-AUTO-207).
     let circle = |x: f64, r: f64, n: usize, turn: f64| -> Vec<(f64, f64)> {
         (0..n)
             .map(|i| {
@@ -488,6 +530,14 @@ fn a_part_whose_edges_cross_or_dont_close_is_a_bug() {
                 .to_vec(),
             holes: Vec::new(),
         };
-        assert_eq!(triangulate(&spiked, 100.0, &mut meter()), Ok(Err(Broken)), "{tip}");
+        let triangulation = triangulate(&spiked, 100.0, &mut meter()).unwrap().unwrap();
+        let at = |i: usize| triangulation.points[i];
+        let area: f64 = triangulation
+            .triangles
+            .iter()
+            .map(|t| t.corners.map(at))
+            .map(|[a, b, c]| ((b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x())) / 2.0)
+            .sum();
+        assert!((area - 100.0).abs() <= 1e-6, "{tip} {area}");
     }
 }

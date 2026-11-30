@@ -28,8 +28,19 @@
 //!    triangulation of a polygon, so the triangles are the same whatever order the points came in.
 //!
 //! Every question of where a point lies is decided exactly (`stitchcraft_core::exact`): flipping ends, and
-//! a part gives the same triangles on every platform. Every step costs a unit of work. A mesh that loses its
-//! shape is a bug, which the caller says.
+//! a part gives the same triangles on every platform. Every step costs a unit of work.
+//!
+//! **Narrower than the grid** (`REQ-AUTO-207`). A point added along an edge and put on the grid moves off
+//! the edge by up to 0.7 of a cell. A region's outline can pass within a cell of itself without touching:
+//! a tail of no width whose 2 sides come back along each other, 2 lobes joined by such a bridge, a needle a
+//! cell wide. There the moved points fall on the far side of the other edge, the rings cross themselves,
+//! and the mesh can't make their edges. So a part whose mesh loses its shape is opened by a disc
+//! [`region::SAME`] wide, shrunk by half of it and grown back with the polygon buffer (`ops::buffered`),
+//! which leaves out every stretch of it narrower than that and nothing else, and is cut into triangles
+//! again. Opened, every point of the part lies in a disc 34 cells wide inside it, and no point moved by the
+//! grid crosses an edge. The opening may lose no more of the part's area than a strip [`region::SAME`]
+//! wide along its rings, or the part was no region, its edges crossing. A mesh that loses its shape
+//! then is a bug, which the caller says.
 
 mod mesh;
 
@@ -37,6 +48,7 @@ use stitchcraft_core::{Exhausted, Meter, Point};
 
 use self::mesh::{Built, Failed, Mesh};
 use super::region::geom::Envelope;
+use super::region::ops::{self, area_of};
 use super::region::{self, Polygon};
 
 /// How many points the box round a part adds before the part's own.
@@ -74,18 +86,37 @@ pub(crate) struct Broken;
 
 /// The constrained Delaunay triangulation of `part`, points added along its edges so that no piece is
 /// longer than `longest` millimetres, with `meter`'s work: a unit for each point added, and for each step
-/// of each stage. A part of fewer than 3 points has no triangles.
+/// of each stage. A part of fewer than 3 points has no triangles. A part whose mesh loses its shape is cut
+/// into triangles without its stretches narrower than [`region::SAME`] ([`opened`]).
 pub(crate) fn triangulate(part: &Polygon, longest: f64, meter: &mut Meter) -> Result<Result<Triangulation, Broken>, Exhausted> {
-    match built(part, longest, meter) {
+    match built(std::slice::from_ref(part), longest, meter) {
+        Ok(triangulation) => Ok(Ok(triangulation)),
+        Err(Failed::Work(exhausted)) => Err(exhausted),
+        Err(Failed::Broken) => opened(part, longest, meter),
+    }
+}
+
+/// The triangulation of `part` opened by a disc [`region::SAME`] wide, its stretches narrower than that left
+/// out, as [`triangulate`] cuts it, with `meter`'s work. `Broken` when the opening loses more of its area
+/// than a strip that wide along its rings, a part that is no region, or when the mesh still loses its shape.
+fn opened(part: &Polygon, longest: f64, meter: &mut Meter) -> Result<Result<Triangulation, Broken>, Exhausted> {
+    let radius = region::SAME / 2.0;
+    let Ok(shrunk) = ops::buffered(std::slice::from_ref(part), -radius, meter)? else { return Ok(Err(Broken)) };
+    let Ok(parts) = ops::buffered(&shrunk, radius, meter)? else { return Ok(Err(Broken)) };
+    let rings: f64 = part.rings().map(|ring| ring.windows(2).map(|w| w[0].distance(w[1])).sum::<f64>()).sum();
+    if (part.area() - area_of(&parts)).abs() > rings * region::SAME {
+        return Ok(Err(Broken));
+    }
+    match built(&parts, longest, meter) {
         Ok(triangulation) => Ok(Ok(triangulation)),
         Err(Failed::Work(exhausted)) => Err(exhausted),
         Err(Failed::Broken) => Ok(Err(Broken)),
     }
 }
 
-/// [`triangulate`], with its failures as the mesh has them.
-fn built(part: &Polygon, longest: f64, meter: &mut Meter) -> Built<Triangulation> {
-    let rings = refined(part, longest, meter)?;
+/// [`triangulate`] of `parts` together, with its failures as the mesh has them.
+fn built(parts: &[Polygon], longest: f64, meter: &mut Meter) -> Built<Triangulation> {
+    let rings = refined(parts, longest, meter)?;
     let all: Vec<Point> = rings.iter().flatten().copied().collect();
     if all.len() < 3 {
         return Ok(Triangulation::default());
@@ -113,12 +144,12 @@ fn built(part: &Polygon, longest: f64, meter: &mut Meter) -> Built<Triangulation
     finished(&mesh, &inside)
 }
 
-/// The rings of `part`, each open, with points added along every edge longer than `longest` so that its
+/// The rings of `parts`, each open, with points added along every edge longer than `longest` so that its
 /// pieces are as long as each other and none is longer, every point on the region's grid. A unit of
 /// `meter`'s work for each point.
-fn refined(part: &Polygon, longest: f64, meter: &mut Meter) -> Result<Vec<Vec<Point>>, Exhausted> {
+fn refined(parts: &[Polygon], longest: f64, meter: &mut Meter) -> Result<Vec<Vec<Point>>, Exhausted> {
     let mut rings = Vec::new();
-    for ring in part.rings() {
+    for ring in parts.iter().flat_map(Polygon::rings) {
         let mut points = Vec::with_capacity(ring.len());
         for pair in ring.windows(2) {
             let [p, q] = pair else { continue };
