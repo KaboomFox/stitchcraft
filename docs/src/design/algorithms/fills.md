@@ -459,7 +459,7 @@ the `profiling` build at opt-level 2, TS-13A's fills spend it so, in millions of
 
 | Work of TS-13A's fills | Millions | Share of the run |
 |---|---:|---:|
-| The lines under the rows (section 4): their crossings, their costs from the rings, the rows that close them | 398 | 18.5 % |
+| The lines under the rows (section 4), with their crossings and their costs from the rings, and the rows that close each | 398 | 18.5 % |
 | Keeping each way inside its part (section 4, step 4) | 275 | 12.8 % |
 | The route (section 3) | 141 | 6.5 % |
 | The running stitches along each way | 113 | 5.3 % |
@@ -518,8 +518,8 @@ the snap's grid was tried too, and took 0.1 % off TS-13A, too little to keep.
 **What VectorCraft counts.** VectorCraft runs a plug-in in wasmi, an interpreter of WebAssembly, and
 counts its fuel: about one unit for each instruction wasmi runs, and one for every 64 bytes a bulk copy
 or fill moves. A sheet's export takes about 4.1 times its native count, and the ratio differs from one
-kind of work to another. An allocation costs more there, against the rest of the work: the pieces of
-rule 3, held without lists, took 2.8 % off TS-13A's export and 1.6 % off its native run. The module
+kind of work to another. An allocation costs more there, against the rest of the work. Holding rule 3's pieces
+without lists took 2.8 % off TS-13A's export and 1.6 % off its native run. The module
 copies and fills memory with WebAssembly's bulk instructions, a unit for each 64 bytes, so a saving in
 `memcpy` and `memset` shows less there. So a change to the work is judged by VectorCraft's count, and
 the build measures it so.
