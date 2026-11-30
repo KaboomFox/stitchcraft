@@ -46,27 +46,29 @@ fn svg() -> (String, usize) {
         w = n(x1 - x0 + 4.0),
         h = n(y1 - y0 + 4.0)
     );
-    let mut run: Vec<String> = Vec::new();
-    let mut last: Option<(f64, f64)> = None;
-    let flush = |run: &mut Vec<String>, out: &mut String| {
-        if run.len() > 1 {
-            let _ = writeln!(out, r##"<polyline points="{}" fill="none" stroke="#1a2a6c" stroke-width="0.12"/>"##, run.join(" "));
+    // A picture shot draws areas: each stitch is a band as wide as a thread, and each jump a thinner one.
+    let band = |(ax, ay): (f64, f64), (bx, by): (f64, f64), width: f64| -> String {
+        let length = ((bx - ax).powi(2) + (by - ay).powi(2)).sqrt();
+        if length == 0.0 {
+            return String::new();
         }
-        run.clear();
+        let (nx, ny) = (-(by - ay) / length * width / 2.0, (bx - ax) / length * width / 2.0);
+        format!("M{} {}L{} {}L{} {}L{} {}Z", n(ax + nx), n(ay + ny), n(bx + nx), n(by + ny), n(bx - nx), n(by - ny), n(ax - nx), n(ay - ny))
     };
+    let (mut thread, mut jumps) = (String::new(), String::new());
+    let mut last: Option<((f64, f64), StitchKind)> = None;
     for (x, y, kind) in points {
-        match kind {
-            StitchKind::Normal => run.push(format!("{},{}", n(x), n(y))),
-            _ => {
-                flush(&mut run, &mut out);
-                if let Some((lx, ly)) = last {
-                    let _ = writeln!(out, r##"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="#9a9a9a" stroke-width="0.05"/>"##, n(lx), n(ly), n(x), n(y));
-                }
+        if let Some((from, before)) = last {
+            if kind == StitchKind::Normal && before == StitchKind::Normal {
+                thread.push_str(&band(from, (x, y), 0.12));
+            } else {
+                jumps.push_str(&band(from, (x, y), 0.05));
             }
         }
-        last = Some((x, y));
+        last = Some(((x, y), kind));
     }
-    flush(&mut run, &mut out);
+    let _ = writeln!(out, r##"<path d="{jumps}" fill="#9a9a9a"/>"##);
+    let _ = writeln!(out, r##"<path d="{thread}" fill="#1a2a6c"/>"##);
     out.push_str("</svg>\n");
     (out, cut)
 }

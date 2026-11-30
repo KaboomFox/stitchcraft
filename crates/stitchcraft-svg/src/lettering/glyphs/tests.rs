@@ -174,3 +174,20 @@ fn req_font_038_an_instance_is_named_or_given_by_axes() {
         assert_eq!(instance_of("regular", Some(bad)).unwrap_err().code, Code::FontInstanceNotFound, "{bad}");
     }
 }
+
+#[test]
+fn diag_sc_i1127_a_letter_cut_at_its_corners_is_named() {
+    let outcome = planned("s", 25.0);
+    let cut: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).collect();
+    assert_eq!(cut.len(), 1, "{:?}", outcome.diagnostics);
+    assert_eq!(cut[0].name.as_deref(), Some("s"));
+    assert!(cut[0].message.contains("was cut at its corners into"), "{}", cut[0].message);
+}
+
+#[test]
+fn diag_sc_w1128_a_piece_that_still_crowds_sews_as_satin_and_is_named() {
+    let outcome = planned("s", 25.0);
+    let pieces: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn).collect();
+    assert!(!pieces.is_empty(), "{:?}", outcome.diagnostics);
+    assert!(pieces.iter().all(|d| d.name.as_deref() == Some("s") && d.message.contains("sews as a satin column all the same")), "{pieces:?}");
+}
