@@ -103,6 +103,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0809`](#sc-i0809) | Info | VectorCraft layer or guide left out, as it does not print |
 | [`SC-I0810`](#sc-i0810) | Info | VectorCraft live effect leaves the object as it is |
 | [`SC-I0811`](#sc-i0811) | Info | VectorCraft object left out, as its name asks |
+| [`SC-I0823`](#sc-i0823) | Info | VectorCraft trace's seam fills left out |
 | [`SC-W0812`](#sc-w0812) | Warning | VectorCraft design setting ignored |
 | [`SC-E0813`](#sc-e0813) | Error | VectorCraft too old for the filter |
 | [`SC-E0814`](#sc-e0814) | Error | VectorCraft line not made into a satin column |
@@ -1402,6 +1403,19 @@ lines, templates and notes this way, in the drawing but out of the sew-out, as I
 commands keep them. Everything in a group or a layer so named is left out with it.
 
 The message names what was left out. To stitch it, rename it in VectorCraft's Layers panel.
+
+## SC-I0823
+
+**Info** — VectorCraft trace's seam fills left out
+
+A picture traced in VectorCraft by Image Trace's Abutting method, with fills, holds a clip group named
+`Seam Fills` under its shapes, from the VectorCraft that follows 0.24.1. Its strokes run along the
+edges the shapes share, in the colour of the lower shape, and cover the light hairline a screen shows
+there. Stitches are not anti-aliased, so the group is left out with everything in it.
+Sewn, each stroke would be a running stitch along every edge, and the picture's background, which
+automatic digitizing leaves out (`SC-W0906`), would no longer be its lowest shape.
+
+The message names the group. To sew its strokes, rename it in VectorCraft's Layers panel.
 
 ## SC-W0812
 

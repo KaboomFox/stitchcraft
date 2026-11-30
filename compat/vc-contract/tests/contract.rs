@@ -642,7 +642,7 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
     let mut params = dialog.clone();
     params.insert("_context".into(), json!({"mode": "filter", "bounds": null, "artboard": null, "documentData": null}));
     let out = plugin.run(&objects::encode_input(&doc, &inputs), &serde_json::to_vec(&params).unwrap()).unwrap();
-    let Output { objects: changed, document_data } = objects::decode_output(&out).unwrap();
+    let Output { objects: changed, document_data, .. } = objects::decode_output(&out).unwrap();
     // What it keeps is its dialog's values, the turn on export as its number of degrees rather than the id of
     // its choice, and the document is as it was: the host refuses any effect records the filter would give
     // its objects.

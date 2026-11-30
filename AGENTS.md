@@ -36,7 +36,7 @@ changes the code — people and AI agents alike. `CLAUDE.md` points here; there 
 - **Layered.** A crate depends only on lower layers (`cargo xtask layers`; table in `xtask/src/layers.rs`).
 - **Movable into VectorCraft.** VectorCraft's maintainers can take this repository in as a folder
   (`docs/src/design/adr/0011-movable-into-vectorcraft.md`). Every package is named `stitchcraft-*`; crates
-  inherit only `version`, `edition`, `license`, `rust-version`, `repository` and lints from the workspace;
+  inherit only `version`, `edition`, `license`, `rust-version` and lints from the workspace;
   tooling finds files from its own folder and runs Cargo on StitchCraft's packages (`util::packages`),
   never with `--workspace`. The `move` job in `compat.yml` checks it.
 - **One source of truth (DRY).** Parameters, diagnostics, profiles and formats live in their registries;

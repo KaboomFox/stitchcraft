@@ -45,7 +45,7 @@
 //!
 //! **Nothing is dropped silently** (`REQ-VC-005`). `SC-W0807` names what is not stitched, and what adds
 //! nothing to a clip, `SC-W0808` geometry that cannot be used and `SC-I0809` the layers and guides
-//! VectorCraft does not print. What
+//! VectorCraft does not print, and `SC-I0823` a trace's seam fills, which only a screen needs ([`seams`]). What
 //! VectorCraft does not draw is left out without a word: a hidden object, an object or a paint of opacity
 //! 0, a paint turned off, and a stroke of width 0. What it draws of a stroke and the stitches don't
 //! follow is named as well. A stroke's arrowheads are not stitched, a dashed stroke is stitched along all
@@ -111,6 +111,7 @@ use crate::container::{self, BYTES_PER_UNIT, MAX_BYTES, unreadable};
 
 mod clip;
 mod replaced;
+mod seams;
 mod text;
 
 /// The bytes the elements' copies of their objects' paths may take, in all, for each byte of JSON read
@@ -715,6 +716,7 @@ impl Reader<'_> {
                 let message = format!("{} doesn't print, so it is not stitched.", called(node, "A layer"));
                 self.warn(Code::VcNotPrinted, Some(&label), message, Some("Turn its Print option on in Layer Options to stitch it."));
             }
+            "group" if self.seam_fills(node, kind, &label) => {}
             "layer" | "group" => self.container(node, kind, &label, around)?,
             "path" if kind.guide => {
                 let message = format!("{} is a guide, which VectorCraft doesn't print, so it is not stitched.", called(node, "A path"));
