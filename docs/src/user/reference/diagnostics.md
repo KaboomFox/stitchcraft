@@ -138,6 +138,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0925`](#sc-w0925) | Warning | Thread threaded more than once |
 | [`SC-I0926`](#sc-i0926) | Info | Lines sewn before the fills beside them |
 | [`SC-W0927`](#sc-w0927) | Warning | Threads threaded again to stay under the thickness limit |
+| [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -1947,6 +1948,21 @@ thickness warning (`SC-W0913`) is said.
 
 To thread each thread once all the same, change the drawing where the thickness warning points: what
 lies there sews too thick in that order.
+
+## SC-W0928
+
+**Warning** — Threaded once a little above the thickness limit
+
+A design threaded once whose thickest spot sews above the warning's limit (`auto_thick_warn_fills`)
+by `auto_thread_once_tolerance_fills` or less, 0.25 fills by default, stays threaded once. It isn't
+planned again with each line after the fills it borders. The thickest spot reads differently by up to
+0.7 fills in the median design when the measure's grid of 0.5 mm is laid elsewhere, so a second order
+that reads a little under the limit is not known to sew thinner. The thickness warning (`SC-W0913`)
+gives the spot's place.
+
+To sew the design at the limit or under it, set `auto_thread_once_tolerance_fills` to 0: the design
+is then planned again with each line after the fills it borders, which may keep it under the limit
+with more threadings (`SC-W0927`).
 
 ## SC-E1001
 

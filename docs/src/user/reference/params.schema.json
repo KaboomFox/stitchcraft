@@ -557,6 +557,20 @@
         "stability": "experimental"
       }
     },
+    "auto_thread_once_tolerance_fills": {
+      "default": 0.25,
+      "description": "How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded once may sew its thickest spot and stay threaded once. Further above, a design whose order with each line after its fills sews at the limit or under it sews in that order, with more threadings (`SC-W0927`). Within it the design is not planned again, and `SC-W0928` says so. The thickest spot reads differently by 0.7 fills in the median design when the measure's grid of 0.5 mm is laid elsewhere, so an order that reads a little thinner is not known to be. 0.25 fills is one row of a fill more across a spot of 1 mm. 0 takes the second order whenever it reads at the limit or under it. The design goes by the setting of its lowest automatic shape.",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Kept threaded once above the limit, in fills",
+      "type": "number",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "avoid_self_crossing": {
       "default": false,
       "description": "With inner to outer, the rings run the other way at every other level, so that the steps from one ring to the next don't cross. Off, only the middles run the other way.",
@@ -3634,6 +3648,7 @@
           "auto_short_stitches",
           "auto_details_last",
           "auto_thread_once",
+          "auto_thread_once_tolerance_fills",
           "auto_smooth_mm",
           "auto_column_overlap_mm",
           "auto_column_reach_mm"

@@ -377,6 +377,17 @@ params! {
         auto_thread_once: Toggle = "true", label "Thread each colour once",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded
+        /// once may sew its thickest spot and stay threaded once. Further above, a design whose order with each
+        /// line after its fills sews at the limit or under it sews in that order, with more threadings
+        /// (`SC-W0927`). Within it the design is not planned again, and `SC-W0928` says so. The thickest spot
+        /// reads differently by 0.7 fills in the median design when the measure's grid of 0.5 mm is laid elsewhere,
+        /// so an order that reads a little thinner is not known to be. 0.25 fills is one row of a fill more
+        /// across a spot of 1 mm. 0 takes the second order whenever it reads at the limit or under it. The
+        /// design goes by the setting of its lowest automatic shape.
+        auto_thread_once_tolerance_fills: Number = "0.25", label "Kept threaded once above the limit, in fills", range (0.0, 2.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// How far a point of an area's outline may move when the outline is smoothed, before anything is
         /// digitized. A traced outline wobbles by less than a thread is wide, and the wobble sews short
         /// stitches and ragged edges. Corners stay, an edge 2 areas share is smoothed once so that no gap
@@ -420,6 +431,9 @@ impl AutoParams {
 mod tests {
     use super::*;
 
+    /// The key of the tolerance of one threading (`REQ-AUTO-215`).
+    const TOLERANCE: &str = "auto_thread_once_tolerance_fills";
+
     #[test]
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
@@ -456,16 +470,16 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH]
+                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the smoothing, the overlap under a column and the reach under one
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
             advanced,
-            [&bounds[..], &cover[..], &thick[..], &[DETAILS_LAST, THREAD_ONCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH]].concat()
+            [&bounds[..], &cover[..], &thick[..], &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH]].concat()
         );
     }
 

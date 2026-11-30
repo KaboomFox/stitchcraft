@@ -357,6 +357,18 @@ macro_rules! auto_codes {
         /// To thread each thread once all the same, change the drawing where the thickness warning points: what
         /// lies there sews too thick in that order.
         AutoThreadedForThickness = "SC-W0927", Warning, "Threads threaded again to stay under the thickness limit";
+
+        /// A design threaded once whose thickest spot sews above the warning's limit (`auto_thick_warn_fills`)
+        /// by `auto_thread_once_tolerance_fills` or less, 0.25 fills by default, stays threaded once. It isn't
+        /// planned again with each line after the fills it borders. The thickest spot reads differently by up to
+        /// 0.7 fills in the median design when the measure's grid of 0.5 mm is laid elsewhere, so a second order
+        /// that reads a little under the limit is not known to sew thinner. The thickness warning (`SC-W0913`)
+        /// gives the spot's place.
+        ///
+        /// To sew the design at the limit or under it, set `auto_thread_once_tolerance_fills` to 0: the design
+        /// is then planned again with each line after the fills it borders, which may keep it under the limit
+        /// with more threadings (`SC-W0927`).
+        AutoThreadedOnceAbove = "SC-W0928", Warning, "Threaded once a little above the thickness limit";
         } }
     };
 }
