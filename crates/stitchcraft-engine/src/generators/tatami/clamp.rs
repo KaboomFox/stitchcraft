@@ -337,6 +337,29 @@ mod tests {
         }
     }
 
+    /// `REQ-FILL-TAT-022`: a clear stitch takes its place from a clear stitch just before it, never from one
+    /// before a stitch that meets the rings. Out of the square through its side, the clear stitches outside
+    /// are outside, as their own middles are.
+    #[test]
+    fn a_clear_stitch_takes_its_place_only_from_the_clear_stitch_before_it() {
+        let square = rectangle(10.0);
+        let rings = Rings::new(&square, &mut Budget::DEFAULT.meter()).unwrap();
+        let way = [p(1.0, 5.0), p(2.0, 5.0), p(3.0, 5.0), p(12.0, 5.0), p(13.0, 5.0), p(14.0, 5.0)];
+        let stretches = cut(&way, &rings, &mut Budget::DEFAULT.meter()).unwrap();
+        let places: Vec<([Point; 2], bool)> = stretches.iter().map(|s| (s.points, s.inside)).collect();
+        assert_eq!(
+            places,
+            [
+                ([p(1.0, 5.0), p(2.0, 5.0)], true),
+                ([p(2.0, 5.0), p(3.0, 5.0)], true),
+                ([p(3.0, 5.0), p(10.0, 5.0)], true),
+                ([p(10.0, 5.0), p(12.0, 5.0)], false),
+                ([p(12.0, 5.0), p(13.0, 5.0)], false),
+                ([p(13.0, 5.0), p(14.0, 5.0)], false),
+            ]
+        );
+    }
+
     /// A stitch is clear only with its middle in its box, edges included.
     #[test]
     fn a_point_is_in_a_stitch_s_box_with_its_edges() {
