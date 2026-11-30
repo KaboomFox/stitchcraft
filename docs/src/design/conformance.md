@@ -194,7 +194,8 @@ three operating systems. The properties:
   way, for DST the way DST machines sew it (`REQ-FMT-008`). Previews never panic.
 - **SVG** (`REQ-SVG-002`): no panic; the reader refuses only with its own codes (`SC-E0801`,
   `SC-E0004`); what it reads is a valid design, with no point beyond ±10 m, and everything it says about
-  the file is a warning.
+  the file is a warning or a note. The one error it may say of a file it reads is `SC-E0819`, for 2
+  origins or 2 stop positions in a design that stops, which ends planning (`REQ-SVG-003`).
 - **VectorCraft** (`REQ-VC-001`), as for SVG, with `SC-E0806` for a file that isn't a VectorCraft
   document. The same bytes compressed with gzip read the same, unless unpacking them spends the budget.
 
