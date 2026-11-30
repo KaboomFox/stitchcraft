@@ -291,6 +291,11 @@ mod tests {
         assert_eq!(indices.get(61..), Some(&[5, 29][..]));
         let counted = BROTHER_PEC.assign(&threads).unwrap();
         assert_eq!((counted.threads, counted.shared), (63, 2));
+        // Without Vermilion's own colour, Vermilion is left for the nearest pair of the 3 threads left: the
+        // darker red's, whose nearest, Red, is taken. White and a near black share their nearest.
+        let mut threads: Vec<Thread> = BROTHER_PEC.entries.iter().filter(|e| e.matchable && e.index != 28).map(|e| Thread::new(e.color)).collect();
+        threads.extend([thread(0xD81B24), thread(0xFFFFFF), thread(0x050505)]);
+        assert_eq!(assigned(&threads).get(60..), Some(&[28, 29, 20][..]));
         // Equal threads are one thread, and share nothing with another.
         let counted = BROTHER_PEC.assign(&[thread(0xD81B24), thread(0xD81B24)]).unwrap();
         assert_eq!((counted.threads, counted.shared), (1, 0));

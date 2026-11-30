@@ -403,7 +403,7 @@ other could end far from its colour: of 2 blues, the lighter was named Silver, 1
 
 The assignment is the Hungarian method with shortest augmenting paths, exact on whole millionths of a
 difference, so that sums and ties are alike on every platform. The threads are placed in their order, each
-by the cheapest chain of moves of those placed before it, and the lower entry wins between equal chains.
+by the cheapest chain of moves of those placed before it, and between equal chains the lower entry is taken.
 Threads of one colour, told apart by their names, then take their entries in their order, nearest first. Its
 work is charged to the budget's meter, at most 61³ steps for 61 threads. With more threads than entries left,
 the entries go to the nearest pairs first and the rest share their nearest, as before, with `SC-W0606`.
@@ -414,13 +414,13 @@ it, #B02A2A named Red at 12.3 the furthest. The palette has no mid brown: #7B4A2
 Brown, its nearest.
 
 <!-- shot: thread-names -->
-![6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, greyer blue. In the middle, the Brother colours the nearest pairs first named them: Sky Blue above a pale Light Blue, which looks unlike the lighter blue. On the right, the colours of least total difference: a deep Electric Blue above Sky Blue, each a blue near its own.](../images/generated/thread-names.png)
+![6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, greyer blue. In the middle, Sky Blue above a pale Light Blue, as the nearest pairs first named them, and the pale one looks unlike the lighter blue. On the right, a deep Electric Blue above Sky Blue, the colours of least total difference, each a blue near its own.](../images/generated/thread-names.png)
 <!-- /shot -->
 
 Measured on 134 designs, the repository's fixtures, documents and test sheets, the review drawings and a
 grid of 48 colours, 2 had a contest. The review set's sunrise names its lighter blue Sky Blue, 13.0 away
-where Silver was 18.0. The grid's worst thread falls from 42.1 to 23.3, and its mean from 10.5 to 9.7. Every
-other design keeps its entries, its machine files the same to the byte. Each table names
+where Silver was 18.0. The grid's worst thread falls from 42.1 to 23.3, and its mean from 10.5 to 9.7. The
+other 132 designs keep their entries, their machine files the same to the byte. Each table names
 its source in its module docs and in a row of `NOTICE`. The PEC palette is the one
 MIT-licensed pyembroidery publishes, with entries 62 and 63 from its fork pystitch. A palette's threads,
 the entries matching may choose, are also written as a GIMP palette (`Palette::gpl`, `stitch palette`,

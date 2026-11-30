@@ -107,7 +107,7 @@ pub(super) fn in_order(taken: &mut [usize], costs: &[Vec<i64>], colors: &[Rgb]) 
     for (row, &color) in colors.iter().enumerate() {
         alike.entry(color).or_default().push(row);
     }
-    for rows in alike.values().filter(|rows| rows.len() > 1) {
+    for rows in alike.values() {
         let cost_of = |row: usize, column: usize| costs.get(row).and_then(|r| r.get(column)).copied().unwrap_or(NONE);
         let mut columns: Vec<usize> = rows.iter().map(|&row| get(taken, row)).collect();
         columns.sort_by_key(|&column| (rows.first().map_or(NONE, |&row| cost_of(row, column)), column));
@@ -184,6 +184,9 @@ mod tests {
     #[test]
     fn equal_costs_go_to_the_lower_column() {
         assert_eq!(solve(&[vec![4, 4, 4]], 3), Some(vec![0]));
+        // Between equal chains the first found stays: the earlier row keeps the lower column.
+        assert_eq!(solve(&[vec![3, 3], vec![3, 3]], 2), Some(vec![0, 1]));
+        assert_eq!(solve(&[vec![2, 3, 1], vec![1, 1, 0]], 3), Some(vec![2, 0]));
     }
 
     #[test]
