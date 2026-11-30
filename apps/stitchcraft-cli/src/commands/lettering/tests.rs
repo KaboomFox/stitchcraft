@@ -51,6 +51,9 @@ fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
         preview: None,
         scale: None,
         height: None,
+        face: 0,
+        instance: "regular".to_string(),
+        axes: None,
         align: Align::Left,
         letter_spacing: 0.0,
         word_spacing: 0.0,
@@ -262,4 +265,97 @@ fn req_font_020_the_trims_the_sort_and_back_and_forth_are_passed_on() {
     assert_eq!(said.matches("warning SC-W1110").count(), 2, "{said}");
     let (_, said) = trims(&LetteringArgs { back_and_forth: false, ..args("Hi\\nHi", &font, output.clone()) });
     assert_eq!(said.matches("warning SC-W1110").count(), 0, "{said}");
+}
+
+/// The letters font, built in code, written as a file in `dir`: a font file is read from a path.
+fn letters_in(dir: &TempDir) -> PathBuf {
+    let file = dir.join("letters.ttf");
+    std::fs::write(&file, stitchcraft_testkit::fonts::letters()).unwrap();
+    file
+}
+
+#[test]
+fn req_font_038_a_font_file_sews_at_its_capitals_height() {
+    let dir = TempDir::new("lettering-file");
+    let font = letters_in(&dir);
+    let output = dir.join("out.pes");
+    let out = run(&LetteringArgs { height: Some(12.0), trim: Trim::Word, ..args("vi H", &font, output.clone()) });
+    assert_eq!(out.status, Status::Done, "{}", out.stderr);
+    let lines: Vec<&str> = out.stdout.lines().collect();
+    assert_eq!(lines[0], "vi H · letters.ttf");
+    assert_eq!(lines[4], "  height    12.0 mm, the capitals'");
+    // H is 12 mm tall, and the text as wide as v, i and H at 12 / 700 mm a unit, less the H's own side bearings.
+    let (_, tall, stitches) = sewn(&output);
+    assert!((tall - 12.0).abs() < 0.8 && stitches > 100, "{tall} {stitches}");
+}
+
+#[test]
+fn req_font_038_a_font_file_takes_its_own_options_and_refuses_an_embroidery_font_s() {
+    let dir = TempDir::new("lettering-file-options");
+    let font = letters_in(&dir);
+    let output = dir.join("out.pes");
+    let no_height = run(&args("H", &font, output.clone()));
+    assert_eq!(no_height.status, Status::Usage);
+    assert!(no_height.stderr.contains("--height"), "{}", no_height.stderr);
+    for (given, args) in [
+        ("--scale", LetteringArgs { scale: Some(50.0), height: None, ..args("H", &font, output.clone()) }),
+        ("--color-sort", LetteringArgs { color_sort: ColourSort::All, height: Some(9.0), ..args("H", &font, output.clone()) }),
+        ("--back-and-forth", LetteringArgs { back_and_forth: false, height: Some(9.0), ..args("H", &font, output.clone()) }),
+        ("--widen-percent", LetteringArgs { widen_percent: 10.0, height: Some(9.0), ..args("H", &font, output.clone()) }),
+        ("--path", LetteringArgs { path: Some(dir.join("line.svg")), height: Some(9.0), ..args("H", &font, output.clone()) }),
+    ] {
+        let refused = run(&args);
+        assert_eq!(refused.status, Status::Usage, "{given}");
+        assert!(refused.stderr.contains(given), "{given}: {}", refused.stderr);
+    }
+    // The font isn't variable: an instance by name is refused, and so are axes that don't read.
+    let bold = run(&LetteringArgs { height: Some(9.0), instance: "Bold".to_string(), ..args("H", &font, output.clone()) });
+    assert!(bold.stderr.contains("error SC-E1122"), "{}", bold.stderr);
+    let axes = run(&LetteringArgs { height: Some(9.0), axes: Some("weight".to_string()), ..args("H", &font, output.clone()) });
+    assert!(axes.stderr.contains("error SC-E1122"), "{}", axes.stderr);
+    let face = run(&LetteringArgs { height: Some(9.0), face: 3, ..args("H", &font, output.clone()) });
+    assert!(face.stderr.contains("error SC-E1121"), "{}", face.stderr);
+    assert!(!output.exists());
+    // A font file's options are refused with an embroidery font's folder.
+    let folder = font_in(&dir, "");
+    let on_folder = run(&LetteringArgs { face: 1, ..args("Hi", &folder, output) });
+    assert_eq!(on_folder.status, Status::Usage);
+    assert!(on_folder.stderr.contains("--face"), "{}", on_folder.stderr);
+}
+
+#[test]
+fn req_font_038_a_font_is_named_in_the_craft_fonts_folder_only_when_one_is_set() {
+    use sha2::{Digest, Sha256};
+    let dir = TempDir::new("lettering-craft-fonts");
+    let bytes = stitchcraft_testkit::fonts::letters();
+    let sum = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect::<String>();
+    std::fs::create_dir_all(dir.join("fonts/letters")).unwrap();
+    std::fs::write(dir.join("fonts/letters/Letters-Regular.ttf"), &bytes).unwrap();
+    let line = format!("Letters | Regular | fonts/letters/Letters-Regular.ttf | Latn | OFL-1.1 | x | {sum} | y\n");
+    std::fs::write(dir.join("fonts/latin-manifest.txt"), line).unwrap();
+    let checkout = Some(dir.join("").into_os_string());
+    let named = Path::new("Letters Regular");
+    assert_eq!(font_file(named, checkout.clone()).unwrap(), ("Letters Regular".to_string(), bytes));
+    // A name the manifests don't list is a usage error.
+    assert_eq!(font_file(Path::new("Elk Serif"), checkout).unwrap_err().status, Status::Usage);
+    // Without a folder, or with an empty one, the name is a path that can't be read.
+    for unset in [None, Some(std::ffi::OsString::new())] {
+        let unread = font_file(named, unset).unwrap_err();
+        assert_eq!(unread.status, Status::Io, "{}", unread.stderr);
+    }
+}
+
+#[test]
+fn req_font_038_what_a_glyph_says_several_times_is_said_once_with_its_count() {
+    let said = |id: &str, code: Code| Diagnostic::new(code, "A part sews nothing.").with_element(stitchcraft_core::ElementId::new(id).unwrap());
+    let folded = per_glyph(vec![
+        said("glyph-0#1", Code::StrokeTooSmall),
+        said("glyph-0#2", Code::StrokeTooSmall),
+        said("glyph-0", Code::StrokeTooSmall),
+        said("glyph-1#1", Code::StrokeTooSmall),
+        Diagnostic::new(Code::StrokeTooSmall, "No element."),
+        Diagnostic::new(Code::StrokeTooSmall, "No element."),
+    ]);
+    let messages: Vec<&str> = folded.iter().map(|d| d.message.as_str()).collect();
+    assert_eq!(messages, ["A part sews nothing. This letter says it 3 times.", "A part sews nothing.", "No element.", "No element."]);
 }

@@ -15,6 +15,7 @@ Each guide solves one problem:
   Stitch routes them
 - [Sew underlays first](sew-underlays-first.md) where satin columns cross, or a border lies over a fill
 - [Set text in an embroidery font](set-text-in-a-font.md) with `stitch lettering`
+- [Set text in a font file](letter-in-a-font-file.md), TrueType or OpenType, with `stitch lettering --font`
 - [Cut a photo's subject out](cut-out-a-photos-subject.md) before it is traced, so that its background
   isn't sewn (`stitch plan --subject`)
 - [Keep small parts of a picture](keep-small-parts.md), such as an eye, from merging into their

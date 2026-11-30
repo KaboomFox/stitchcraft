@@ -144,6 +144,16 @@ impl Font {
     pub fn x_height(&self) -> Option<f64> {
         self.font.metrics().x_height.map(|h| h.to_f64()).filter(|h| *h > 0.0)
     }
+
+    /// How far apart the font sets its lines at this instance, in font units: its ascender less its
+    /// descender, plus its line gap, from `hhea`, or from `OS/2` when the font asks for its typographic
+    /// metrics or has no `hhea` line, as a text layout steps from one baseline to the next. A font with
+    /// neither sets its lines an em apart. At least 0.
+    pub fn line_spacing(&self) -> f64 {
+        let metrics = self.font.metrics();
+        let line = if metrics.use_typo_metrics { metrics.typo_line.or(metrics.hhea_line) } else { metrics.hhea_line.or(metrics.typo_line) };
+        line.map_or(f64::from(metrics.units_per_em), |line| (line.ascender.to_f64() - line.descender.to_f64() + line.line_gap.to_f64()).max(0.0))
+    }
 }
 
 /// The index of the first named instance whose name `matches`.

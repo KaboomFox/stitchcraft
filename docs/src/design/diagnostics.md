@@ -255,6 +255,10 @@ another.
 | `SC-W1123` | Warning | Glyph not drawn (no outline, an outline that doesn't read, or more than 10,000 outline commands: left out, its advance kept) | M15 |
 | `SC-W1124` | Warning | Text in 2 directions (letters written right to left and left to right in one line, shaped in its first letters' direction) | M15 |
 | `SC-E1125` | Error | Line of text too long (more than 1,000 characters) | M15 |
+| `SC-E1126` | Error | Font states no capitals' height (in its `OS/2` table, so a font file's text can't be set at a height) | M15 |
+| `SC-I1127` | Info | Letter cut at its corners (a part one satin column can't follow, cut into columns) | M15 |
+| `SC-W1128` | Warning | Piece of a letter not a clean satin column (it sews as satin all the same, or as a triple run) | M15 |
+| `SC-W1129` | Warning | Letter left uncut at its corners (a piece's columns or centre line can't be found: the part sews as M13 fills it) | M15 |
 | `SC-E1201` | Error | Subject cut-out's models not ready (a model that couldn't be fetched, or isn't the file pinned: the message names every file and the folder they belong in) | M13 |
 | `SC-E1202` | Error | No subject found to cut out (no part of U²-Net-p's map reaches a half and no box is given, or MobileSAM didn't keep a pixel) | M13 |
 | `SC-E1203` | Error | Picture could not be read for the cut-out (not a PNG or JPEG file it reads, or larger than its limits) | M13 |

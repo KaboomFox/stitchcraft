@@ -1,6 +1,6 @@
-//! `stitch lettering TEXT --font FOLDER -o FILE`: a text set in an embroidery font, planned for a machine
-//! and written as a machine file (roadmap step M14.2, `REQ-FONT-014`, `docs/src/design/fonts.md` ›
-//! Lettering).
+//! `stitch lettering TEXT --font FONT -o FILE`: a text set in an embroidery font or in a font file, planned
+//! for a machine and written as a machine file (roadmap steps M14.2 and M15.3, `REQ-FONT-014`,
+//! `REQ-FONT-038`, `docs/src/design/fonts.md` › Lettering and Glyphs digitized).
 //!
 //! **Why a command of its own.** A font is a folder, never a design file, and lettering makes the design:
 //! the command reads the folder's files, lets `stitchcraft_svg::lettering` set the text, and then plans and
@@ -8,24 +8,30 @@
 //! sews as any design does, with the same checks. Nothing here lays out a glyph.
 //!
 //! A font's files are those directly in its folder and directly in the folders in it, as a direction's
-//! glyph files lie. What reading the font and setting the text said is printed with what planning says, and
+//! glyph files lie. A font file is read whole and set by `stitchcraft_svg::lettering::glyphs`, whose glyphs
+//! the rules of automatic digitizing sew, and a name that is neither a folder nor a file is a font of
+//! craft-fonts ([`crate::craft_fonts`]). What reading the font and setting the text said is printed with what planning says, and
 //! when anything said is an error nothing is written, as with `stitch plan`.
 
 use std::fmt::Write as _;
 use std::io;
 use std::path::Path;
 
-use stitchcraft_core::{Budget, Severity};
+use std::collections::{BTreeMap, BTreeSet};
+
+use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::design::Path as Outline;
+use stitchcraft_outlines::{Failed, Font as OutlineFont};
 use stitchcraft_plan::profiles;
+use stitchcraft_plan::{FormatId, MachineProfile};
 use stitchcraft_svg::font::{self, Font};
-use stitchcraft_svg::lettering::{self, Along, Lettering};
+use stitchcraft_svg::lettering::{self, Along, ColourSort, Lettering, glyphs};
 
 use super::plan::{Sewn, design_name, picture, sew_design};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
 use super::{render_diagnostics, write_files};
 use crate::cli::LetteringArgs;
-use crate::files;
+use crate::{craft_fonts, files};
 
 /// Runs `stitch lettering`.
 pub fn run(args: &LetteringArgs) -> Outcome {
@@ -36,6 +42,15 @@ pub fn run(args: &LetteringArgs) -> Outcome {
     let writes: Vec<&Path> = std::iter::once(args.output.as_path()).chain(args.preview.as_deref()).collect();
     if let Err(outcome) = distinct(&[], &writes) {
         return outcome;
+    }
+    if !args.font.is_dir() {
+        return match font_file(&args.font, std::env::var_os(craft_fonts::DIR)) {
+            Ok((name, bytes)) => outlined(args, &name, bytes, (format, profile)),
+            Err(outcome) => outcome,
+        };
+    }
+    if let Some(given) = file_only(args) {
+        return Outcome::usage(format!("{given} sets a font file, and `{}` is an embroidery font's folder", args.font.display()));
     }
     let files = match folder(&args.font) {
         Ok(files) => files,
@@ -54,17 +69,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         (Some(height), size) => height / size * 100.0,
         (None, _) => args.scale.unwrap_or(100.0),
     };
-    let how = Lettering {
-        scale,
-        letter_spacing: args.letter_spacing,
-        word_spacing: args.word_spacing,
-        line_height: args.line_height,
-        align: args.align,
-        back_and_forth: args.back_and_forth,
-        trim: args.trim,
-        color_sort: args.color_sort,
-        widen_percent: args.widen_percent,
-    };
+    let how = Lettering { scale, ..lettering_of(args) };
     let mut said = font.warnings.clone();
     let along = match args.path.as_deref().map(|file| outline(file, &mut said)).transpose() {
         Ok(along) => along,
@@ -85,10 +90,54 @@ pub fn run(args: &LetteringArgs) -> Outcome {
             return Outcome::refuse(String::new(), &said);
         }
     };
+    let size = scale_line(&font, set.scale);
+    let path = args.path.as_ref().zip(along.as_ref()).map(|(file, (named, _))| format!("{named} of {}", file.display()));
+    written(args, (set, said, false), (format, profile), (described(&font, &name), ("scale", size), path))
+}
+
+/// The text of `args` set in the font file `bytes`, called `name`, planned for `profile` and written in
+/// `format`, as [`run`] writes an embroidery font's.
+fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile): (FormatId, &MachineProfile)) -> Outcome {
+    if let Some(given) = embroidery_only(args) {
+        return Outcome::usage(format!("{given} belongs to an embroidery font's folder, and `{}` is a font file", args.font.display()));
+    }
+    let Some(height) = args.height else {
+        return Outcome::usage(format!("a font file is set at a height: give --height, the capitals' height in millimetres, for `{name}`"));
+    };
+    let instance = match glyphs::instance_of(&args.instance, args.axes.as_deref()) {
+        Ok(instance) => instance,
+        Err(unread) => return Outcome::refuse(String::new(), &[unread]),
+    };
+    let font = match OutlineFont::open(bytes, args.face, &instance, &mut Budget::DEFAULT.meter()) {
+        Ok(font) => font,
+        Err(Failed::Refused(unread)) => return Outcome::refuse(String::new(), &[unread]),
+        Err(Failed::Exhausted(_)) => {
+            return Outcome::refuse(String::new(), &[stitchcraft_core::budget::Exhausted::Work.diagnostic(&Budget::DEFAULT, None)]);
+        }
+    };
+    let how = lettering_of(args);
+    let text = args.text.replace("\\n", "\n");
+    let set = match glyphs::set(&font, name, &text, height, &how, &Budget::DEFAULT) {
+        Ok(set) => set,
+        Err(unset) => return Outcome::refuse(String::new(), &[unset]),
+    };
+    written(args, (set, Vec::new(), true), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None))
+}
+
+/// `set`, with `said` before it, planned for `profile`, written in `format` and summed up: the font as
+/// `described`, the size line `size` names, and the path the text lies along, when it does. With `per_glyph`,
+/// what a glyph says several times is said once with its count ([`per_glyph`]).
+fn written(
+    args: &LetteringArgs,
+    (set, mut said, fold): (stitchcraft_svg::lettering::Set, Vec<stitchcraft_core::Diagnostic>, bool),
+    (format, profile): (FormatId, &MachineProfile),
+    (described, (size_label, size), path): (String, (&str, String), Option<String>),
+) -> Outcome {
     said.extend(set.warnings.iter().cloned());
     let sewn = sew_design(&set.design, said, profile, format, design_name(&args.output));
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
-        return Outcome::refuse(String::new(), &sewn.diagnostics);
+        let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
+        return Outcome::refuse(String::new(), &said);
     };
     let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
         Some((path, Ok(image))) => Some((path, image)),
@@ -98,16 +147,19 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         }
         None => None,
     };
+    if fold {
+        diagnostics = per_glyph(diagnostics);
+    }
     if diagnostics.iter().any(|d| d.severity() == Severity::Error) {
         return Outcome::refuse(String::new(), &diagnostics);
     }
     let mut stdout = String::new();
-    let _ = writeln!(stdout, "{} · {}", args.text, described(&font, &name));
+    let _ = writeln!(stdout, "{} · {described}", args.text);
     describe_file(&mut stdout, &args.output, format, &machine_file);
     let _ = writeln!(stdout, "  profile   {} ({})", profile.id, profile.name);
-    let _ = writeln!(stdout, "  scale     {}", scale_line(&font, set.scale));
-    if let (Some(file), Some((named, _))) = (&args.path, &along) {
-        let _ = writeln!(stdout, "  path      {named} of {}", file.display());
+    let _ = writeln!(stdout, "  {size_label:<9} {size}");
+    if let Some(path) = path {
+        let _ = writeln!(stdout, "  path      {path}");
     }
     describe_plan(&mut stdout, &back, Some(profile));
     describe_threads(&mut stdout, &plan, format.palette().map(|id| Entries::Written(id.palette())));
@@ -121,6 +173,88 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         return unwritten;
     }
     Outcome { stdout, stderr: said, status: Status::Done }
+}
+
+/// The settings of `args` that set the text, at 100 %.
+fn lettering_of(args: &LetteringArgs) -> Lettering {
+    Lettering {
+        scale: 100.0,
+        letter_spacing: args.letter_spacing,
+        word_spacing: args.word_spacing,
+        line_height: args.line_height,
+        align: args.align,
+        back_and_forth: args.back_and_forth,
+        trim: args.trim,
+        color_sort: args.color_sort,
+        widen_percent: args.widen_percent,
+    }
+}
+
+/// `diagnostics` with what a glyph of a font file says several times said once, at the first time, with how
+/// many times it said it: a letter whose tails each say `SC-E0009` says it once with its count, and a line of
+/// text doesn't print thousands of lines. A glyph is its element and the parts digitizing made of it
+/// (`glyph-3`, `glyph-3#12`). Nothing is left out of the count.
+fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    let glyph = |d: &Diagnostic| d.element.as_ref().map(|id| id.as_str().split('#').next().unwrap_or_default().to_string());
+    let mut counts: BTreeMap<(Code, Option<String>), usize> = BTreeMap::new();
+    for d in &diagnostics {
+        *counts.entry((d.code, glyph(d))).or_default() += 1;
+    }
+    let mut out = Vec::with_capacity(diagnostics.len());
+    let mut seen = BTreeSet::new();
+    for d in diagnostics {
+        let key = (d.code, glyph(&d));
+        let times = counts.get(&key).copied().unwrap_or(1);
+        if key.1.is_none() || times == 1 {
+            out.push(d);
+        } else if seen.insert(key) {
+            let message = format!("{} This letter says it {times} times.", d.message);
+            out.push(Diagnostic { message, ..d });
+        }
+    }
+    out
+}
+
+/// The font file `font` names, with what it is called: the file itself, or a font of the craft-fonts checkout
+/// `checkout`, the value of `CRAFT_FONTS_DIR`, by its family and style.
+fn font_file(font: &Path, checkout: Option<std::ffi::OsString>) -> Result<(String, Vec<u8>), Outcome> {
+    if font.is_file() {
+        let name = font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+        return files::read_capped(font).map(|bytes| (name, bytes)).map_err(|error| Outcome::unread(font, &error));
+    }
+    let named = font.to_string_lossy();
+    // Without a checkout of craft-fonts, a name that is no file is a path that can't be read, as before.
+    let Some(dir) = checkout.filter(|dir| !dir.is_empty()) else {
+        return Err(Outcome::unread(font, &io::Error::from(io::ErrorKind::NotFound)));
+    };
+    match craft_fonts::read(Path::new(&dir), &named) {
+        Ok(Some(found)) => Ok(found),
+        Ok(None) => Err(Outcome::usage(format!("`{named}` is no font file, no folder, and no font that craft-fonts' manifests list"))),
+        Err(craft_fonts::Unread::Differs(differs)) => Err(Outcome::refuse(String::new(), &[differs])),
+        Err(craft_fonts::Unread::File(unread)) => Err(Outcome::usage(unread)),
+    }
+}
+
+/// The first option of `args` given that sets an embroidery font alone: `--scale`, `--color-sort`,
+/// `--back-and-forth`, `--widen-percent` or `--path`, each when it differs from its default.
+fn embroidery_only(args: &LetteringArgs) -> Option<&'static str> {
+    [
+        ("--scale", args.scale.is_some()),
+        ("--color-sort", args.color_sort != ColourSort::Off),
+        ("--back-and-forth", !args.back_and_forth),
+        ("--widen-percent", args.widen_percent != 0.0),
+        ("--path", args.path.is_some()),
+    ]
+    .into_iter()
+    .find_map(|(option, given)| given.then_some(option))
+}
+
+/// The first option of `args` given that sets a font file alone: `--face`, `--instance` or `--axes`, each
+/// when it differs from its default.
+fn file_only(args: &LetteringArgs) -> Option<&'static str> {
+    [("--face", args.face != 0), ("--instance", !args.instance.eq_ignore_ascii_case(glyphs::INSTANCE.default)), ("--axes", args.axes.is_some())]
+        .into_iter()
+        .find_map(|(option, given)| given.then_some(option))
 }
 
 /// The label of the path Ink/Stitch's batch lettering sets its text along.
