@@ -95,6 +95,26 @@ fn diag_sc_i0605_dst_says_where_its_machines_cut_and_the_plan_does_not() {
 }
 
 #[test]
+fn diag_sc_w0607_a_thread_far_from_every_brother_colour_is_named() {
+    // A mid brown has no Brother colour near it: Clay Brown is 19.5 away. A red is near Red, and is not named.
+    let mut b = PlanBuilder::new(Thread::named(Rgb::from_hex(0x7B4A2D), "Bark"));
+    stitch(&mut b, 0.0, 0.0);
+    b.change_thread(Thread::new(Rgb::from_hex(0xC8102E)));
+    stitch(&mut b, 1.0, 0.0);
+    b.change_thread(Thread::named(Rgb::from_hex(0x7B4A2D), "Bark"));
+    stitch(&mut b, 2.0, 0.0);
+    let plan = b.finish();
+    assert_eq!(
+        notes(&plan, FormatId::PesV1),
+        [
+            "warning SC-W0607: The thread #7b4a2d \"Bark\" is written as Brother colour 36 \"Clay Brown\", 19.5 from it by CIEDE2000, more than 13: the machine and previews show another colour than the thread's."
+        ]
+    );
+    // DST stores no colours, so its file shows none of them.
+    assert_eq!(notes(&plan, FormatId::Dst), Vec::<String>::new());
+}
+
+#[test]
 fn diag_sc_w0606_threads_beyond_the_palette_share_its_colours() {
     // The 61 Brother thread colours, each a thread of its own, then 2 more threads: their nearest colours,
     // Red and White, are taken, so each is shown as Red or White too.

@@ -703,14 +703,25 @@ macro_rules! codes {
         JumpsCutInDst = "SC-I0605", Info, "Long jumps cut in DST";
 
         /// A PES file names each thread by a colour of the Brother palette, which has 61 thread colours.
-        /// StitchCraft gives each different thread a colour of its own, the nearest one still free, so the
-        /// machine asks for each thread change. A design with more different threads than that has some
+        /// StitchCraft gives each different thread a colour of its own, so the machine asks for each thread
+        /// change. A design with more different threads than that has some
         /// share a colour, and the machine shows that colour for each of them: at a change between 2 of them it
         /// shows the thread already in the machine, as for a stop.
         ///
         /// Load the threads in the order the report lists them, rather than by the colours the machine shows.
         /// Or use fewer different threads: merge those of nearly the same colour.
         ThreadsShareColor = "SC-W0606", Warning, "Threads share a Brother colour";
+
+        /// A PES file names each thread by a colour of the Brother palette, and a machine or a viewer shows
+        /// that colour, not the thread's own. This thread is so far from the colour it is named, by the
+        /// CIEDE2000 difference the message gives, that a person sees another colour, not another shade. The palette has gaps, a mid brown
+        /// such as #7B4A2D among them, 19.5 from its nearest, Clay Brown. Or the nearer colours went to
+        /// the design's other threads, each thread a colour of its own.
+        ///
+        /// The stitches are not affected: load the thread the report lists, not the colour the machine shows.
+        /// To have the machine show a nearer colour, choose a thread nearer one of the Brother colours
+        /// (`stitch palette` lists them), or give the design fewer threads of nearly the same colour.
+        ThreadFarFromColor = "SC-W0607", Warning, "Thread far from its Brother colour";
 
         /// The design is wider or taller than the machine's hoop, so the machine cannot sew it in one
         /// hooping (most machines refuse the file). A design that fits the hoop can still reach past its edge
