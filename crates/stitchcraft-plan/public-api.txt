@@ -46,6 +46,7 @@ impl stitchcraft_plan::palette::color::Lab
 pub fn stitchcraft_plan::palette::color::Lab::from_rgb(stitchcraft_plan::thread::Rgb) -> stitchcraft_plan::palette::color::Lab
 pub fn stitchcraft_plan::palette::color::ciede2000(stitchcraft_plan::palette::color::Lab, stitchcraft_plan::palette::color::Lab) -> f64
 pub struct stitchcraft_plan::palette::Assigned
+pub stitchcraft_plan::palette::Assigned::differences: alloc::vec::Vec<f64>
 pub stitchcraft_plan::palette::Assigned::entries: alloc::vec::Vec<&'static stitchcraft_plan::palette::PaletteEntry>
 pub stitchcraft_plan::palette::Assigned::shared: usize
 pub stitchcraft_plan::palette::Assigned::threads: usize
@@ -65,6 +66,7 @@ pub stitchcraft_plan::palette::PaletteEntry::color: stitchcraft_plan::thread::Rg
 pub stitchcraft_plan::palette::PaletteEntry::index: u8
 pub stitchcraft_plan::palette::PaletteEntry::matchable: bool
 pub stitchcraft_plan::palette::PaletteEntry::name: &'static str
+pub const stitchcraft_plan::palette::FAR: f64
 pub static stitchcraft_plan::palette::BROTHER_PEC: stitchcraft_plan::palette::Palette
 pub mod stitchcraft_plan::plan
 pub enum stitchcraft_plan::plan::Role

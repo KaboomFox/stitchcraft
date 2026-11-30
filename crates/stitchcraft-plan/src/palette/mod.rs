@@ -8,20 +8,24 @@
 //! A machine knows threads only by their entries, so 2 different threads written as one entry are one
 //! thread to it: it shows the same colour for both, and a change between them reads as a stop. So the
 //! threads of a design are given entries together ([`Palette::assign`]): different threads different
-//! entries while they last, the nearest pairs first. A thread read from such a file already is an entry
-//! ([`Palette::entry_of`]), and is written back as it, machine-special entries included.
+//! entries while they last, those whose differences add up to the least (module `least`). A thread read from
+//! such a file already is an entry ([`Palette::entry_of`]), and is written back as it, machine-special
+//! entries included. A thread more than [`FAR`] from its entry will not look like it on the machine.
 //!
 //! A palette's threads are also written as a GIMP palette ([`Palette::gpl`]), for VectorCraft's Image Trace
 //! to trace a picture in them.
 
 pub mod color;
 mod gpl;
+mod least;
 
 mod brother_pec;
 
 pub use brother_pec::BROTHER_PEC;
 
 use std::collections::{BTreeMap, BTreeSet};
+
+use stitchcraft_core::{Budget, Exhausted, Meter};
 
 use crate::profile::PaletteId;
 use crate::thread::{Rgb, Thread};
@@ -41,7 +45,7 @@ pub struct PaletteEntry {
 }
 
 /// The entries a design's threads are written as ([`Palette::assign`]).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Assigned {
     /// The entry of each thread, in order.
     pub entries: Vec<&'static PaletteEntry>,
@@ -50,7 +54,15 @@ pub struct Assigned {
     /// How many of them have an entry another of them has too: the different threads less the entries
     /// they have.
     pub shared: usize,
+    /// The CIEDE2000 difference between each thread and its entry, in order.
+    pub differences: Vec<f64>,
 }
+
+/// The CIEDE2000 difference above which a thread looks unlike the entry it is written as: a person sees
+/// another colour, not another shade (`SC-W0607`). On the repository's designs and the review drawings,
+/// every thread further than 13 from its entry looks another colour beside it, pure blue named Purple at
+/// 13.7 the nearest, and every thread nearer a shade of it, #B02A2A named Red at 12.3 the furthest.
+pub const FAR: f64 = 13.0;
 
 /// A table of thread colours.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,19 +104,25 @@ impl Palette {
 
     /// The entries `threads` are written as, one for each, in order (REQ-THREAD-002). A thread that is an
     /// entry ([`Palette::entry_of`]) is written as that entry. The others get the entries matching may pick:
-    /// different threads different entries while they last, the nearest pairs first. So a thread gets its
-    /// nearest entry unless a thread nearer to it took it, and then the nearest one left. Ties go to the
-    /// thread that comes first, then to the lower index. Equal threads, of one colour and name, share an
-    /// entry. Once the entries run out, each thread left is written as its nearest entry, which another
-    /// thread has too.
+    /// different threads different entries, those whose CIEDE2000 differences add up to the least
+    /// (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
+    /// left, the entries go to the nearest pairs first, ties to the thread that comes first, then to the
+    /// lower index, and each thread left is written as its nearest entry, which another thread has too.
     ///
-    /// `None` when a thread needs an entry and the palette has none that matching may pick. Costs a colour
-    /// difference for each different thread and each entry matching may pick.
+    /// `None` when a thread needs an entry and the palette has none that matching may pick, or when the
+    /// work runs past [`Budget::DEFAULT`], which no palette of 64 entries comes near. Costs a colour
+    /// difference for each different thread and each entry matching may pick, and the assignment's steps.
     pub fn assign<'t>(&self, threads: impl IntoIterator<Item = &'t Thread>) -> Option<Assigned> {
+        self.assign_within(threads, &mut Budget::DEFAULT.meter()).ok().flatten()
+    }
+
+    /// [`Palette::assign`], charging `meter`.
+    fn assign_within<'t>(&self, threads: impl IntoIterator<Item = &'t Thread>, meter: &mut Meter) -> Result<Option<Assigned>, Exhausted> {
         // The different threads, by colour and name, in the order they first come, and the entry of each.
         let mut index: BTreeMap<(Rgb, Option<&str>), usize> = BTreeMap::new();
         let (mut order, mut distinct): (Vec<usize>, Vec<(&Thread, Option<&'static PaletteEntry>)>) = (Vec::new(), Vec::new());
         for thread in threads {
+            meter.charge(1)?;
             let next = distinct.len();
             let i = *index.entry((thread.color, thread.name.as_deref())).or_insert(next);
             if i == next {
@@ -112,27 +130,64 @@ impl Palette {
             }
             order.push(i);
         }
-        let mut taken: Vec<u8> = distinct.iter().filter_map(|(_, entry)| entry.map(|e| e.index)).collect();
-        let choices: Vec<(&'static PaletteEntry, Lab)> = self.entries.iter().filter(|e| e.matchable).map(|e| (e, Lab::from_rgb(e.color))).collect();
-        let mut pairs: Vec<(f64, usize, &'static PaletteEntry)> = Vec::new();
-        for (i, (thread, _)) in distinct.iter().enumerate().filter(|(_, (_, entry))| entry.is_none()) {
-            let color = Lab::from_rgb(thread.color);
-            pairs.extend(choices.iter().map(|&(entry, lab)| (ciede2000(color, lab), i, entry)));
+        let taken: BTreeSet<u8> = distinct.iter().filter_map(|(_, entry)| entry.map(|e| e.index)).collect();
+        let choices: Vec<(&'static PaletteEntry, Lab)> =
+            self.entries.iter().filter(|e| e.matchable && !taken.contains(&e.index)).map(|e| (e, Lab::from_rgb(e.color))).collect();
+        let open: Vec<usize> = (0..distinct.len()).filter(|&i| distinct.get(i).is_some_and(|(_, entry)| entry.is_none())).collect();
+        let mut differences: Vec<Vec<f64>> = Vec::with_capacity(open.len());
+        for &i in &open {
+            meter.charge(u64::try_from(choices.len()).unwrap_or(u64::MAX))?;
+            let color = Lab::from_rgb(distinct.get(i).map_or(Rgb::new(0, 0, 0), |(thread, _)| thread.color));
+            differences.push(choices.iter().map(|&(_, lab)| ciede2000(color, lab)).collect());
         }
-        pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.index.cmp(&b.2.index)));
-        for (_, i, entry) in pairs {
-            if !taken.contains(&entry.index)
-                && let Some((_, slot)) = distinct.get_mut(i)
-                && slot.is_none()
-            {
-                *slot = Some(entry);
-                taken.push(entry.index);
+        let costs: Vec<Vec<i64>> = differences.iter().map(|row| row.iter().map(|&d| least::cost(d)).collect()).collect();
+        if let Some(mut columns) = least::least_total(&costs, choices.len(), meter)? {
+            let colors: Vec<Rgb> = open.iter().filter_map(|&i| distinct.get(i).map(|(thread, _)| thread.color)).collect();
+            least::in_order(&mut columns, &costs, &colors);
+            for (&i, column) in open.iter().zip(columns) {
+                if let (Some((_, slot)), Some(&(entry, _))) = (distinct.get_mut(i), choices.get(column)) {
+                    *slot = Some(entry);
+                }
             }
+        } else {
+            nearest_pairs_first(&mut distinct, &open, &differences, &choices);
         }
-        let entries = distinct.iter().map(|&(thread, entry)| entry.or_else(|| self.nearest(thread.color))).collect::<Option<Vec<_>>>()?;
+        let Some(entries) = distinct.iter().map(|&(thread, entry)| entry.or_else(|| self.nearest(thread.color))).collect::<Option<Vec<_>>>() else {
+            return Ok(None);
+        };
         let used = entries.iter().map(|e| e.index).collect::<BTreeSet<_>>().len();
         let shared = entries.len().saturating_sub(used);
-        Some(Assigned { entries: order.iter().map(|&i| entries.get(i).copied()).collect::<Option<_>>()?, threads: entries.len(), shared })
+        let apart: Vec<f64> =
+            distinct.iter().zip(&entries).map(|((thread, _), entry)| ciede2000(Lab::from_rgb(thread.color), Lab::from_rgb(entry.color))).collect();
+        let differences = order.iter().filter_map(|&i| apart.get(i).copied()).collect();
+        let entries = order.iter().filter_map(|&i| entries.get(i).copied()).collect();
+        Ok(Some(Assigned { entries, threads: apart.len(), shared, differences }))
+    }
+}
+
+/// Gives the `open` threads of `distinct` entries of `choices` while they last, the nearest pairs of
+/// `differences` (a row for each open thread) first, ties to the thread that comes first, then to the
+/// lower index: the rule for more threads than entries.
+fn nearest_pairs_first(
+    distinct: &mut [(&Thread, Option<&'static PaletteEntry>)],
+    open: &[usize],
+    differences: &[Vec<f64>],
+    choices: &[(&'static PaletteEntry, Lab)],
+) {
+    let mut pairs: Vec<(f64, usize, &'static PaletteEntry)> = Vec::new();
+    for (&i, row) in open.iter().zip(differences) {
+        pairs.extend(row.iter().zip(choices).map(|(&d, &(entry, _))| (d, i, entry)));
+    }
+    pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.index.cmp(&b.2.index)));
+    let mut taken: BTreeSet<u8> = BTreeSet::new();
+    for (_, i, entry) in pairs {
+        if !taken.contains(&entry.index)
+            && let Some((_, slot)) = distinct.get_mut(i)
+            && slot.is_none()
+        {
+            *slot = Some(entry);
+            taken.insert(entry.index);
+        }
     }
 }
 
@@ -200,6 +255,17 @@ mod tests {
     }
 
     #[test]
+    fn req_thread_002_two_threads_that_want_one_entry_get_the_least_total() {
+        // Both blues are nearest Sky Blue (32), the darker 8.4 from it and the lighter 13.0. Given to the
+        // nearer pair first, it leaves the lighter Light Blue (53), 16.3 away. The least total gives the
+        // darker Electric Blue (59), 8.8 away, and the lighter Sky Blue, in either order.
+        assert_eq!(assigned(&[thread(0x2A6F97), thread(0x61A5C2)]), [59, 32]);
+        assert_eq!(assigned(&[thread(0x61A5C2), thread(0x2A6F97)]), [32, 59]);
+        let apart = BROTHER_PEC.assign(&[thread(0x2A6F97), thread(0x61A5C2)]).unwrap().differences;
+        assert_eq!(apart.iter().map(|d| (d * 10.0).round() / 10.0).collect::<Vec<_>>(), [8.8, 13.0]);
+    }
+
+    #[test]
     fn req_thread_002_a_thread_that_is_an_entry_is_written_as_that_entry() {
         // As a PES file is read: each thread has its entry's colour and name, the appliqué steps included,
         // which colour matching never picks. Entries 63 and 64 share a colour; their names tell them apart.
@@ -225,6 +291,11 @@ mod tests {
         assert_eq!(indices.get(61..), Some(&[5, 29][..]));
         let counted = BROTHER_PEC.assign(&threads).unwrap();
         assert_eq!((counted.threads, counted.shared), (63, 2));
+        // Without Vermilion's own colour, Vermilion is left for the nearest pair of the 3 threads left: the
+        // darker red's, whose nearest, Red, is taken. White and a near black share their nearest.
+        let mut threads: Vec<Thread> = BROTHER_PEC.entries.iter().filter(|e| e.matchable && e.index != 28).map(|e| Thread::new(e.color)).collect();
+        threads.extend([thread(0xD81B24), thread(0xFFFFFF), thread(0x050505)]);
+        assert_eq!(assigned(&threads).get(60..), Some(&[28, 29, 20][..]));
         // Equal threads are one thread, and share nothing with another.
         let counted = BROTHER_PEC.assign(&[thread(0xD81B24), thread(0xD81B24)]).unwrap();
         assert_eq!((counted.threads, counted.shared), (1, 0));

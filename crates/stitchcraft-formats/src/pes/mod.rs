@@ -24,7 +24,8 @@ pub use read::decode;
 pub(crate) use read::decode_up_to;
 
 use stitchcraft_core::{Code, Diagnostic};
-use stitchcraft_plan::palette::{Assigned, Palette};
+use stitchcraft_plan::Thread;
+use stitchcraft_plan::palette::{Assigned, FAR, Palette};
 use stitchcraft_plan::{FormatId, StitchPlan};
 
 use crate::Encoded;
@@ -37,7 +38,7 @@ const PEC_OFFSET: u32 = 22;
 const SMALL_HOOP: i32 = 1000;
 
 /// `plan` as a PES v1 file whose design name is `name`, with `SC-W0606` when different threads are written
-/// as one Brother colour.
+/// as one Brother colour, and `SC-W0607` for each thread far from the Brother colour it is written as.
 pub fn encode(plan: &StitchPlan, name: &str) -> Result<Encoded, EncodeError> {
     let format = FormatId::PesV1;
     let lowered = lower(plan, format.name())?;
@@ -57,7 +58,29 @@ pub fn encode(plan: &StitchPlan, name: &str) -> Result<Encoded, EncodeError> {
     out.extend_from_slice(&u16::from(large).to_le_bytes());
     out.extend_from_slice(&[0; 8]);
     out.extend_from_slice(&pec);
-    Ok(Encoded { bytes: out, notes: shared(&assigned, palette) })
+    let mut notes = shared(&assigned, palette);
+    notes.extend(far(&lowered.entries, &assigned));
+    Ok(Encoded { bytes: out, notes })
+}
+
+/// `SC-W0607` for each different thread of `threads` that `assigned` writes as an entry more than [`FAR`]
+/// from it, in the order the threads first come.
+fn far(threads: &[Thread], assigned: &Assigned) -> Vec<Diagnostic> {
+    let mut said: Vec<&Thread> = Vec::new();
+    let mut notes = Vec::new();
+    for ((thread, entry), &difference) in threads.iter().zip(&assigned.entries).zip(&assigned.differences) {
+        if difference <= FAR || said.contains(&thread) {
+            continue;
+        }
+        said.push(thread);
+        let named = thread.name.as_deref().map(|name| format!(" \"{name}\"")).unwrap_or_default();
+        let message = format!(
+            "The thread {}{named} is written as Brother colour {} \"{}\", {difference:.1} from it by CIEDE2000, more than {FAR:.0}: the machine and previews show another colour than the thread's.",
+            thread.color, entry.index, entry.name
+        );
+        notes.push(Diagnostic::new(Code::ThreadFarFromColor, message));
+    }
+    notes
 }
 
 /// `SC-W0606` when `assigned` writes different threads as one entry of `palette`.
