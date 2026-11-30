@@ -481,7 +481,7 @@ fn parameters_are_an_object_of_valid_ones_up_to_the_most() {
         json!({"type": "choice", "options": (0..=limits::MAX_OPTIONS).map(|i| format!("o{i}")).collect::<Vec<_>>()}),
         json!({"type": "text"}),
     ] {
-        assert!(validate(&params(json!({"p": bad.clone()}))).is_err(), "{bad}");
+        assert!(validate(&params(json!({"p": bad}))).is_err(), "{bad}");
     }
     for good in [
         json!({"type": "number", "min": 0, "max": 1, "default": 1}),
@@ -492,6 +492,6 @@ fn parameters_are_an_object_of_valid_ones_up_to_the_most() {
         json!({"type": "bool"}),
         json!({"type": "choice", "options": ["a", "b"], "default": "b"}),
     ] {
-        assert_eq!(validate(&params(json!({"p": good.clone()}))), Ok(()), "{good}");
+        assert_eq!(validate(&params(json!({"p": good}))), Ok(()), "{good}");
     }
 }
