@@ -3,7 +3,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::cast_possible_truncation)]
 
 use stitchcraft_core::{Budget, Code, Exhausted, Meter, Severity};
-use stitchcraft_outlines::{Contour, Failed, Font, FontPoint, Instance, Line, MAX_FONT_BYTES, MAX_GLYPH_COMMANDS, MAX_LINE_CHARS, Outline, Segment, faces};
+use stitchcraft_outlines::{
+    Contour, Failed, Font, FontPoint, Instance, Line, MAX_FONT_BYTES, MAX_GLYPH_COMMANDS, MAX_LINE_CHARS, Outline, Segment, faces,
+};
 use stitchcraft_testkit::fonts::{self, gid};
 
 fn meter() -> Meter {
@@ -169,7 +171,10 @@ fn req_font_030_a_character_the_font_lacks_is_left_out_and_named() {
     // The missing glyph's advance is kept: 500 units each.
     assert_eq!(xs(&gaps), [0, 550, 1190, 1690, 1950, 2470, 2970]);
     assert_eq!(gaps.said.len(), 1);
-    assert_eq!(gaps.said[0].to_string(), "warning SC-W1107: The font has no glyph for `Z` (U+005A), `Q` (U+0051). Each is left out, and its place kept.");
+    assert_eq!(
+        gaps.said[0].to_string(),
+        "warning SC-W1107: The font has no glyph for `Z` (U+005A), `Q` (U+0051). Each is left out, and its place kept."
+    );
 }
 
 #[test]
@@ -249,13 +254,17 @@ fn diag_sc_w1123_a_glyph_that_cant_be_drawn_is_named_and_left_out() {
     assert_eq!(xs(&set), [0, 640, 1280]);
     assert_eq!(set.said.len(), 1);
     assert_eq!(set.said[0].severity(), Severity::Warning);
-    let expected = "warning SC-W1123: Glyph 9 of the font, for `Á` (U+00C1), isn't drawn: the font has no outline for it. It is left out, and its advance kept.";
+    let expected =
+        "warning SC-W1123: Glyph 9 of the font, for `Á` (U+00C1), isn't drawn: the font has no outline for it. It is left out, and its advance kept.";
     assert_eq!(set.said[0].to_string(), expected);
     // A glyph whose data is cut short opens, and says why it can't be drawn.
     let (_, bytes) = fonts::hostile().into_iter().find(|(name, _)| *name == "V cut short in glyf").unwrap();
     let said = line(&open(bytes), "VV").said;
     assert_eq!(said.len(), 1);
-    assert_eq!(said[0].to_string(), "warning SC-W1123: Glyph 2 of the font, for `V` (U+0056), isn't drawn: its outline doesn't read (font data was malformed). It is left out, and its advance kept.");
+    assert_eq!(
+        said[0].to_string(),
+        "warning SC-W1123: Glyph 2 of the font, for `V` (U+0056), isn't drawn: its outline doesn't read (font data was malformed). It is left out, and its advance kept."
+    );
 }
 
 #[test]
@@ -278,9 +287,15 @@ fn req_font_033_a_line_charges_the_budget_and_the_caps_hold() {
     }
     line_with(&font, "VA", &mut Budget { max_stitches: 1, max_work: 25 }.meter()).unwrap();
     let mut instances = Budget { max_stitches: 1, max_work: 3 }.meter();
-    assert_eq!(Font::open(fonts::variable(), 0, &Instance::Named("Bold".to_string()), &mut instances).err(), Some(Failed::Exhausted(Exhausted::Work)));
+    assert_eq!(
+        Font::open(fonts::variable(), 0, &Instance::Named("Bold".to_string()), &mut instances).err(),
+        Some(Failed::Exhausted(Exhausted::Work))
+    );
     let mut axes = Budget { max_stitches: 1, max_work: 0 }.meter();
-    assert_eq!(Font::open(fonts::variable(), 0, &Instance::Axes(vec![("wght".to_string(), 500.0)]), &mut axes).err(), Some(Failed::Exhausted(Exhausted::Work)));
+    assert_eq!(
+        Font::open(fonts::variable(), 0, &Instance::Axes(vec![("wght".to_string(), 500.0)]), &mut axes).err(),
+        Some(Failed::Exhausted(Exhausted::Work))
+    );
     // The line's length: 1,000 characters are set, 1,001 aren't.
     let longest = "V".repeat(MAX_LINE_CHARS);
     assert_eq!(line(&font, &longest).glyphs.len(), MAX_LINE_CHARS);
@@ -292,7 +307,10 @@ fn req_font_033_a_line_charges_the_budget_and_the_caps_hold() {
     big[usize::from(gid::V)].contours = vec![ring];
     let set = line(&open(fonts::sfnt(&fonts::tables(&big, &[]))), "V");
     assert!(set.glyphs[0].outline.is_none());
-    assert_eq!(set.said[0].message, "Glyph 2 of the font, for `V` (U+0056), isn't drawn: it has more than 10000 outline commands. It is left out, and its advance kept.");
+    assert_eq!(
+        set.said[0].message,
+        "Glyph 2 of the font, for `V` (U+0056), isn't drawn: it has more than 10000 outline commands. It is left out, and its advance kept."
+    );
 }
 
 fn line_with(font: &Font, text: &str, meter: &mut Meter) -> Result<Line, Failed> {
@@ -360,9 +378,15 @@ fn req_font_035_a_line_comes_out_the_same_on_every_computer() {
 fn req_font_036_a_line_in_2_directions_says_so() {
     let font = open(fonts::word());
     let both = line(&font, "VALE \u{5D0}\u{5D1}");
-    assert_eq!(both.said[1].to_string(), "warning SC-W1124: The line was shaped left to right, and `א` (U+05D0) begins words written right to left: they stand in the wrong order.");
+    assert_eq!(
+        both.said[1].to_string(),
+        "warning SC-W1124: The line was shaped left to right, and `א` (U+05D0) begins words written right to left: they stand in the wrong order."
+    );
     let back = line(&font, "\u{5D0} VA");
-    assert_eq!(back.said[1].message, "The line was shaped right to left, and `V` (U+0056) begins words written left to right: they stand in the wrong order.");
+    assert_eq!(
+        back.said[1].message,
+        "The line was shaped right to left, and `V` (U+0056) begins words written left to right: they stand in the wrong order."
+    );
     // One direction, with digits, punctuation and a combining mark, says nothing of it.
     assert!(line(&font, "VA 12, V\u{301}.").said.iter().all(|d| d.code != Code::TextDirectionsMixed));
     let hebrew = line(&font, "\u{5D0}\u{5D1} 12");

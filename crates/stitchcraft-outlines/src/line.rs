@@ -73,7 +73,11 @@ fn mixed(text: &str, direction: Direction) -> Option<Diagnostic> {
     let (shaped, of) = if rtl { ("right to left", "left") } else { ("left to right", "right") };
     Some(Diagnostic::new(
         Code::TextDirectionsMixed,
-        format!("The line was shaped {shaped}, and {} begins words written {of} to {}: they stand in the wrong order.", named(other), if rtl { "right" } else { "left" }),
+        format!(
+            "The line was shaped {shaped}, and {} begins words written {of} to {}: they stand in the wrong order.",
+            named(other),
+            if rtl { "right" } else { "left" }
+        ),
     ))
 }
 
@@ -119,7 +123,11 @@ impl Font {
                 let outline = match draw(&glyphs, info.glyph_id, meter)? {
                     Ok(outline) => Some(outline),
                     Err(why) => {
-                        let message = format!("Glyph {} of the font, for {}, isn't drawn: {why}. It is left out, and its advance kept.", info.glyph_id, characters.chars().map(named).collect::<Vec<_>>().join(""));
+                        let message = format!(
+                            "Glyph {} of the font, for {}, isn't drawn: {why}. It is left out, and its advance kept.",
+                            info.glyph_id,
+                            characters.chars().map(named).collect::<Vec<_>>().join("")
+                        );
                         said.push(Diagnostic::new(Code::GlyphNotDrawn, message));
                         None
                     }

@@ -92,7 +92,10 @@ pub fn glyphs() -> Vec<Glyph> {
         letter(
             'A',
             640,
-            vec![on(&[(0, 0), (270, 700), (370, 700), (640, 0), (540, 0), (471, 180), (169, 180), (100, 0)]), on(&[(208, 280), (432, 280), (320, 570)])],
+            vec![
+                on(&[(0, 0), (270, 700), (370, 700), (640, 0), (540, 0), (471, 180), (169, 180), (100, 0)]),
+                on(&[(208, 280), (432, 280), (320, 570)]),
+            ],
         ),
         letter('L', 520, vec![on(&L_CONTOUR)]),
         letter('E', 540, vec![on(&E_CONTOUR)]),
@@ -102,8 +105,26 @@ pub fn glyphs() -> Vec<Glyph> {
             'O',
             700,
             vec![
-                vec![(350, 0, true), (0, 0, false), (0, 350, true), (0, 700, false), (350, 700, true), (700, 700, false), (700, 350, true), (700, 0, false)],
-                vec![(350, 100, true), (600, 100, false), (600, 350, true), (600, 600, false), (350, 600, true), (100, 600, false), (100, 350, true), (100, 100, false)],
+                vec![
+                    (350, 0, true),
+                    (0, 0, false),
+                    (0, 350, true),
+                    (0, 700, false),
+                    (350, 700, true),
+                    (700, 700, false),
+                    (700, 350, true),
+                    (700, 0, false),
+                ],
+                vec![
+                    (350, 100, true),
+                    (600, 100, false),
+                    (600, 350, true),
+                    (600, 600, false),
+                    (350, 600, true),
+                    (100, 600, false),
+                    (100, 350, true),
+                    (100, 100, false),
+                ],
             ],
         ),
         letter('\u{0301}', 0, vec![on(&[(0, 750), (60, 860), (160, 860), (100, 750)])]),
@@ -626,11 +647,20 @@ pub fn hostile() -> Vec<(&'static str, Vec<u8>)> {
         ("composite glyph made of itself", sfnt(&tables(&own, KERN))),
         ("composite 200 levels deep", sfnt(&tables(&deep, KERN))),
         ("composite of 4 x 4,000 components", sfnt(&tables(&many, KERN))),
-        ("loca past the end of glyf", with(b"loca", |d| { let n = d.len(); poke(d, n - 4, &0x00FF_FFFFu32.to_be_bytes()) })),
-        ("V cut short in glyf", with(b"loca", |d| {
-            let v = u32::from_be_bytes([d[8], d[9], d[10], d[11]]);
-            poke(d, 12, &(v + 14).to_be_bytes());
-        })),
+        (
+            "loca past the end of glyf",
+            with(b"loca", |d| {
+                let n = d.len();
+                poke(d, n - 4, &0x00FF_FFFFu32.to_be_bytes())
+            }),
+        ),
+        (
+            "V cut short in glyf",
+            with(b"loca", |d| {
+                let v = u32::from_be_bytes([d[8], d[9], d[10], d[11]]);
+                poke(d, 12, &(v + 14).to_be_bytes());
+            }),
+        ),
         ("contour ends at point 60,000", with(b"glyf", |d| poke(d, 10, &60000u16.to_be_bytes()))),
         ("cmap with 32,767 segments", with(b"cmap", |d| poke(d, 18, &0xFFFEu16.to_be_bytes()))),
         ("kern with 65,535 pairs", with(b"kern", |d| poke(d, 10, &0xFFFFu16.to_be_bytes()))),
@@ -638,7 +668,13 @@ pub fn hostile() -> Vec<(&'static str, Vec<u8>)> {
         ("maxp with 65,535 glyphs", with(b"maxp", |d| poke(d, 4, &0xFFFFu16.to_be_bytes()))),
         ("head with 0 units per em", with(b"head", |d| poke(d, 18, &0u16.to_be_bytes()))),
         ("GSUB lookup past its end", with(b"GSUB", |d| poke(d, 8, &0xFFF0u16.to_be_bytes()))),
-        ("GPOS anchor past its end", with(b"GPOS", |d| { let n = d.len(); poke(d, n - 16, &0xFFF0u16.to_be_bytes()) })),
+        (
+            "GPOS anchor past its end",
+            with(b"GPOS", |d| {
+                let n = d.len();
+                poke(d, n - 16, &0xFFF0u16.to_be_bytes())
+            }),
+        ),
         ("no tables", sfnt(&[])),
         ("empty file", Vec::new()),
     ]
