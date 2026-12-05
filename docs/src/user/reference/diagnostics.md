@@ -168,6 +168,10 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1123`](#sc-w1123) | Warning | Glyph not drawn |
 | [`SC-W1124`](#sc-w1124) | Warning | Text in 2 directions |
 | [`SC-E1125`](#sc-e1125) | Error | Line of text too long |
+| [`SC-E1126`](#sc-e1126) | Error | Font states no capitals' height |
+| [`SC-I1127`](#sc-i1127) | Info | Letter cut at its corners |
+| [`SC-W1128`](#sc-w1128) | Warning | Piece of a letter not a clean satin column |
+| [`SC-W1129`](#sc-w1129) | Warning | Letter left uncut at its corners |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2290,6 +2294,10 @@ fetch again: a file cut short in transit fetches whole. If the sum still differs
 at the pinned commit, which it can't, or the pin is wrong: correct the pin with the source's own
 sum, as its comment says.
 
+`stitch lettering --font` says the same of a font it finds by its family and style in the checkout
+of craft-fonts that `CRAFT_FONTS_DIR` names, whose file isn't the one the checkout's manifest lists.
+It isn't read: update the checkout, or check it out again.
+
 ## SC-E1121
 
 **Error** — Font file not read
@@ -2343,6 +2351,49 @@ A line of text is set in a font from at most 1,000 characters. This line is long
 set.
 
 The message gives the line's length. Break the text into several lines.
+
+## SC-E1126
+
+**Error** — Font states no capitals' height
+
+Text in a font file is set at a height given as the capitals' height, which a font states in its
+`OS/2` table. This font's table states none, or the font has no `OS/2` table, and nothing was set:
+a height made up for it could be far from the one asked for.
+
+The message names the font. Choose another font, or a newer version of this one.
+
+## SC-I1127
+
+**Info** — Letter cut at its corners
+
+A part of a letter that one satin column can't follow, because it turns a corner or bends too
+tightly for its width, was cut at its corners into pieces, each sewn as a satin column of its own,
+as a person digitizes a letter's strokes.
+
+The message names the letter and how many pieces its part was cut into. Nothing needs doing.
+
+## SC-W1128
+
+**Warning** — Piece of a letter not a clean satin column
+
+A piece of a letter cut at its corners still isn't what a satin column sews well. One whose stitches
+crowd on one edge sews as a satin column all the same, and the cap at the end of planning takes
+thread where it sews thick. One whose column can't be drawn, or would sew a stitch longer than the
+widest satin column, runs along its middle as a triple run. No piece is filled.
+
+The message names the letter, what the piece sews as and why. A larger or smaller height can change
+it, and so can another font.
+
+## SC-W1129
+
+**Warning** — Letter left uncut at its corners
+
+A letter's part that the column rule refuses was cut at its corners, but the columns or the centre
+line of one of its pieces can't be found, a fault in StitchCraft that would refuse the whole text
+(`SC-E0009`). The part sews as it would uncut: filled, as `SC-I0902` says.
+
+The message names the letter and how many pieces its part was cut into. A larger or smaller height
+can change it, and so can another font.
 
 ## SC-E1201
 

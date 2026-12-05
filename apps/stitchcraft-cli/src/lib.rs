@@ -13,6 +13,7 @@
 pub mod cli;
 pub mod colours;
 pub mod commands;
+pub mod craft_fonts;
 pub mod files;
 pub mod fonts;
 pub mod guide;

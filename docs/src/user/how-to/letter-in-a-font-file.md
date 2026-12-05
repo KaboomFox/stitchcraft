@@ -1,0 +1,67 @@
+# Set text in a font file
+
+`stitch lettering` also sews text in an ordinary font file, a TrueType or OpenType font such as the ones a
+computer shows text in. Nobody digitized its letters for embroidery: StitchCraft digitizes each letter's
+outline as it digitizes a drawn shape, by its width at the height it sews. For lettering a person digitized
+letter by letter, use an [embroidery font](set-text-in-a-font.md).
+
+## Sew a word
+
+Name the text, the font file, the height of its capitals in millimetres and the machine file:
+
+```sh
+stitch lettering "Camp Elk 47" --font OpenSans.ttf --height 12 -o camp.pes --preview camp.png
+```
+
+The height is the capitals' height that the font states, so an H is 12 mm tall, and a font file needs it.
+Without a capitals' height in the font, `SC-E1126` refuses it.
+
+The fonts VectorCraft's users have are in [craft-fonts](https://github.com/storytold/craft-fonts). With
+`CRAFT_FONTS_DIR` naming a checkout of it, name a font by its family and style, and `stitch` checks the
+file against the checkout's list before it reads it:
+
+```sh
+CRAFT_FONTS_DIR=~/src/craft-fonts stitch lettering "Camp Elk 47" --font "Lato Bold" --height 12 -o camp.pes
+```
+
+## Choose the instance
+
+A variable font has many weights in one file. `--instance` picks one of the instances it names, such as
+`Bold`, and `regular`, the default, takes the one named Regular. `--axes` gives values of its axes instead:
+
+```sh
+stitch lettering "Camp Elk" --font Montserrat.ttf --axes wght=600 --height 12 -o camp.pes
+```
+
+A collection file (`.ttc`) has several fonts, and `--face` picks one, from 0.
+
+## Space, align and trim
+
+`--letter-spacing`, `--word-spacing`, `--line-height`, `--align` and `--trim` work as they do with an
+embroidery font, in millimetres at the height you set. The text sews in reading order, letter after letter
+and line after line. `--scale`, `--color-sort`, `--back-and-forth` and `--widen-percent` belong to
+embroidery fonts, and setting text in a font file along a path comes later, so they are refused here.
+
+## What sews
+
+Each letter is digitized by width. A stroke too narrow for satin stitches runs, and a stroke as wide as a
+satin column sews as one. A part as wide as a fill is filled. A letter's stroke that turns a corner, as in s, v
+or 7, is cut there into columns. A piece that still can't be a clean satin column sews as one all the same,
+or as a triple run, with `SC-W1128`. Now and then a piece can't be measured, and the letter's part sews
+filled instead, with `SC-W1129`. The picture shows an s cut at its corners beside letters that sew as
+columns, at capitals 25 mm tall.
+
+<!-- shot: glyphs-sewn -->
+![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../../images/generated/glyphs-sewn.png)
+<!-- /shot -->
+
+## What to check
+
+- **Small text.** Under capitals of about 8 mm, the strokes of a regular weight are narrower than 1 mm and
+  sew as running stitches, which look thin. Choose a bold weight or larger letters.
+- **Thick and thin strokes.** A serif or display font's letters, whose strokes swell and thin, are often
+  filled whole. Try a sans font.
+- **Thread between letters.** The jumps inside a letter and between letters aren't cut by every machine.
+  `--trim` adds trims, and the preview shows the threads to cut by hand.
+- **An error stops the file.** When planning a letter says an error, no machine file is written, as with
+  any design.

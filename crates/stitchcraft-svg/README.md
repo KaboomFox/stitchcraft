@@ -72,6 +72,10 @@ chooses a glyph for each character and places the glyphs by the font's advances 
 asked for. The scale stays within the heights the font sews at. In a font whose `auto_satin` is on, the
 engine's routing joins the text's satin columns. The result is a design, which hosts plan as any other.
 
+`stitchcraft_svg::lettering::glyphs` sets a text in a font file (M15.3, `REQ-FONT-039`), each glyph an automatic
+element marked `Lettered::Glyph`, with the same spacing, alignment and trims. It is behind the feature
+`font-files`, which `stitch` turns on: without it the crate links no font crate, and the plug-ins don't.
+
 `stitchcraft_svg::lettering::pictures` puts lettering where a picture's traced text is (`src/lettering/pictures.rs`,
 `REQ-AUTO-063` to `REQ-AUTO-066`). In a design read by any reader, what lies wholly inside an element named
 `stitch:text` is taken out, and the text is set there as tall as it was. Nothing is taken out before the
@@ -133,4 +137,5 @@ Design: `docs/src/design/data-model.md` (the `Design`), `docs/src/design/archite
 tree) and `svgtypes` (SVG's micro-syntaxes), the versions in VectorCraft's lockfile. Only this crate
 reads them, but for the engine, which reads a custom lock's path with `svgtypes`' path-data parser
 (`cargo xtask layers`). A font's `font.json` is read with `serde_json`, and its glyph names are put in
-Unicode's NFC with `unicode-normalization`, the version in VectorCraft's lockfile.
+Unicode's NFC with `unicode-normalization`, the version in VectorCraft's lockfile. With the feature `font-files`,
+`stitchcraft-outlines` reads font files for `lettering::glyphs`.

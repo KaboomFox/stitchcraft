@@ -63,7 +63,7 @@ part and routed as a circular fill's pieces after the tatami fill's underlay (`g
 Since M13.1 a shape without settings, read with `--auto`, is digitized automatically before anything else
 (`auto`). A line no wider than the design's narrowest satin stroke runs, a line up to 7 mm wide becomes
 satin columns along its centre line, and a wider line becomes the tatami fill of the area it paints
-(`auto::area`). Digitizing doesn't add an error of its own. Since M13.2 the automatic areas are then sewn
+(`auto::area`). Digitizing doesn't add an error of its own. A glyph of a font file (`Lettered::Glyph`, M15.3) has no speck and is never the background, keeps its order, and a part of it that the column rule refuses is cut at its corners into satin columns (`auto::corners`). Since M13.2 the automatic areas are then sewn
 as neighbours (`auto::neighbours`). The picture's background is left out and specks merge into the areas
 beside them. Each area reaches 0.4 mm under the shapes sewn after it from where it touches them, or is cut
 away under the areas and parts that cover it. Regions are combined, grown and shrunk with

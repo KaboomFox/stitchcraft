@@ -21,9 +21,9 @@ stitchcraft-formats = { workspace = true }
 stitchcraft-params = { workspace = true }
 stitchcraft-plan = { workspace = true }
 stitchcraft-render = { workspace = true }
-stitchcraft-svg = { workspace = true }
+stitchcraft-svg = { workspace = true, features = ["font-files"] }
 stitchcraft-vectorcraft = { workspace = true }
-stitchcraft-testkit = { workspace = true }
+stitchcraft-testkit = { workspace = true, features = ["fonts"] }
 # Every font file of the corpus is read with the glyph outlines once it is fetched (`corpus --font-files`).
 stitchcraft-outlines = { workspace = true }
 # The plug-in's manifests, whose parameters VectorCraft's dialogs must show (`cargo xtask shots

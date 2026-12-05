@@ -278,6 +278,10 @@ pub enum Lettered {
     /// Placed by automatic digitizing, for the text a marker names in a picture or a text object it letters:
     /// in the reach of the last pass and the cap, as the shapes digitizing made are.
     Digitized,
+    /// A glyph of a font file, an automatic element that lettering set (M15.3): digitized by the rules with no
+    /// part a speck and no glyph the background, its refused parts cut at their corners, and sewn in the
+    /// order it was set in, the text's reading order (`docs/src/design/fonts.md` › Glyphs digitized).
+    Glyph,
 }
 
 /// An area an element is cut to, as an SVG file's clip path or a VectorCraft document's clipping object cuts
