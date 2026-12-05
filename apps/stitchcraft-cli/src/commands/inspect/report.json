@@ -1,0 +1,102 @@
+{
+  "color_changes": 3,
+  "diagnostics": [],
+  "extent_mm": {
+    "max": [
+      25.0,
+      27.0
+    ],
+    "min": [
+      -25.0,
+      -27.0
+    ]
+  },
+  "file": {
+    "bytes": 6690,
+    "format": "PES (#PES0001)",
+    "path": "conformance/golden/plans/patch.pes",
+    "sha256": "487060b5551385490b19acd3bb16f91db165cffcf0b1055b1aaad1f9361668d6"
+  },
+  "hoops": [
+    "brother-pe800-5x7",
+    "brother-pe800-4x4"
+  ],
+  "jumps": 5,
+  "lengths": {
+    "count": 2478,
+    "in_place": 0,
+    "longest_mm": 4.243,
+    "median_mm": 3.96,
+    "p95_mm": 4.031,
+    "shortest_mm": 0.2,
+    "under_1mm": 329
+  },
+  "name": "patch",
+  "outside": {
+    "lock_sized": 5,
+    "longer": 0,
+    "max_stitch_mm": 12.0,
+    "min_stitch_mm": 0.3,
+    "profile": "brother-pe800-5x7",
+    "shorter": 5
+  },
+  "profile": "brother-pe800-5x7",
+  "size_mm": [
+    50.0,
+    54.0
+  ],
+  "stitches": 2483,
+  "stops": 0,
+  "thickness": {
+    "area_at_limit_mm2": 0.0,
+    "cap": {
+      "fills": 3.25,
+      "param": "auto_thick_cap_fills"
+    },
+    "limit": {
+      "fills": 4.0,
+      "param": "auto_thick_warn_fills"
+    },
+    "pieces_at_limit": 0,
+    "share_at_cap": 0.0,
+    "thickest_at_mm": [
+      8.5,
+      26.5
+    ],
+    "thickest_fills": 2.808
+  },
+  "threads": [
+    {
+      "color": "#ed171f",
+      "name": "Red",
+      "stop": false
+    },
+    {
+      "color": "#0b3d91",
+      "name": "Ultramarine",
+      "stop": false
+    },
+    {
+      "color": "#2f7e20",
+      "name": "Moss Green",
+      "stop": false
+    },
+    {
+      "color": "#e8a900",
+      "name": "Deep Gold",
+      "stop": false
+    }
+  ],
+  "travel": {
+    "collapse": {
+      "mm": 3.0,
+      "param": "collapse_len_mm"
+    },
+    "longest_mm": 29.806,
+    "moves": 5,
+    "total_mm": 52.606,
+    "within_collapse": 2
+  },
+  "trims": 4,
+  "warnings": []
+}

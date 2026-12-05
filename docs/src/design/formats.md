@@ -1,6 +1,6 @@
 # Machine formats
 
-<!-- implements: crates/stitchcraft-formats/src/**, apps/stitchcraft-cli/src/commands/convert.rs, apps/stitchcraft-cli/src/commands/inspect.rs -->
+<!-- implements: crates/stitchcraft-formats/src/**, apps/stitchcraft-cli/src/commands/convert.rs, apps/stitchcraft-cli/src/commands/inspect.rs, apps/stitchcraft-cli/src/commands/inspect/** -->
 
 `stitchcraft-formats` encodes a `StitchPlan` into machine files and decodes machine files into plans.
 PES (Brother) and DST (Tajima) come first because the first target machine is a Brother and DST is the
@@ -202,6 +202,43 @@ Records carry over
 literally (a DST file's 12 mm jump pieces stay separate jumps in a PES file), and what the new format
 cannot say is reported instead of guessed. A DST file's threads are placeholders, all black (`SC-W0604`).
 A PES file made from one names each by the Brother colour nearest black that is still free.
+
+### Judging a file
+
+`stitch inspect` judges any file it reads by its stitches alone (`REQ-FMT-013`), so that a file from
+another program and StitchCraft's own are judged by the same facts. A machine file keeps no shapes, roles
+or settings, so no fact may need them. `inspect::quality` counts them from the plan the reader makes, and
+the same function counts a plan the engine made before it was written:
+
+- **Lengths** of the stitches that lay thread: how many, how many stay in place, and of those that move the
+  shortest, the median, the 95th percentile and the longest. Percentiles go by nearest rank, so each is a
+  length some stitch has. A count of those shorter than 1 mm describes the spread and judges nothing.
+  With `--profile`, the stitches longer than its longest or shorter than its shortest, and of the short
+  ones those a lock stitch may be.
+- **Travel**: each run of jumps is one move, measured straight from where the needle was before it to where
+  its last jump ends, since DST splits a long move into records of 12.1 mm at most. The moves no longer
+  than `collapse_len_mm` are those StitchCraft sews on instead. No machine profile gives a length above
+  which a jump should be a trim, so the section counts none.
+- **Thickness**: the engine's measure (`stitchcraft_plan::thickness`) of the plan read back: the thickest
+  spot, the area at `auto_thick_warn_fills` or more in pieces of 1 mm² or more, as planning's warning
+  counts it, and the share of the spots with thread at the cap's level, `auto_thick_cap_fills`, or more.
+- **Hoops**: the built-in profiles whose hoop holds the design's extent.
+
+Every value a fact is judged by is a profile's or a registered parameter's default, and the output names it.
+The section gives no score. The measure moves with its grid ([roadmap finding 13](../plan/roadmap.md)):
+its cells are 0.5 mm across and laid from the first needle point, so the same stitches shifted by part of a
+cell read up to about half a fill differently at their thickest. Compare 2 files' thickest spots only to
+within that, and prefer the area and the share, which move less.
+
+`--report OUT.json` writes the same facts. The counts, `size_mm`, `threads`, `file` and `diagnostics` have
+the names and types `stitch plan --report` gives them. A file that sews no stitch is judged as one with
+nothing to judge, `SC-I0608`, and an empty or cut-short file is the reader's `SC-E0603` (`REQ-FMT-016`).
+
+**The judging checks StitchCraft too.** For every golden machine file a data case makes, the conformance
+runner judges the file read back and the plan it was written from, and fails on any fact both state that
+differs: the counts, the moves, the size beyond 0.1 mm, or the thickest spot beyond 0.5 fills
+(`REQ-FMT-014`). And a design planned, written and inspected has no stitch outside its profile that planning
+did not report (`REQ-FMT-015`, a property test).
 
 ## Later formats
 

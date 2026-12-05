@@ -12,7 +12,9 @@
 # A "stitch" shot names a style ("realistic", "simple" or "thickness"), a scale in pixels per millimetre, the fabric's
 # colour when it isn't the style's own (`fabric = "#000000"`), and what to
 # draw: a test sheet (`sheet = "TS-01"`), or a design that the engine plans for the reference machine as
-# `stitch plan` does, an SVG file (`fixture = "docs/fixtures/wave.svg"`) or a VectorCraft document. It
+# `stitch plan` does, an SVG file (`fixture = "docs/fixtures/wave.svg"`) or a VectorCraft document, or a
+machine file read as `stitch inspect` reads it (`file = "conformance/golden/plans/patch.pes"`), whose panels
+each name a style. It
 # becomes docs/src/images/generated/<id>.png. A sheet's shot can show part of it, the elements whose ids
 # start with one of `elements = ["ts17c:lines-"]`, planned alone, and their plan may then report only the
 # codes `allow` lists. A design can have panels, each with a caption and parameters set on
@@ -44,6 +46,17 @@ sheet = "TS-02"
 style = "realistic"
 scale = 4.0
 alt = "TS-02 as it will sew if the machine leaves plain jumps uncut: four red rows of two dashes with nothing between them, four blue rows whose dashes and rows are joined by loose threads, and a green line underneath."
+
+[[shot]]
+id = "inspect-patch"
+kind = "stitch"
+file = "conformance/golden/plans/patch.pes"
+scale = 6.0
+alt = "PLACEHOLDER"
+panels = [
+  { caption = "the stitches as read", style = "realistic" },
+  { caption = "how thick they sew", style = "thickness" },
+]
 
 [[shot]]
 id = "testsheet-ts-02-simple"

@@ -60,6 +60,7 @@ Goal: sew a machine file StitchCraft wrote. No SVG yet: test sheets are generate
 | M2.6 ✅ | `stitchcraft-render`: realistic and simple styles from the quantized plan | `REQ-RND-001`; golden PNG files |
 | M2.7 ✅ | `stitch preview`, `stitch convert`; the `stitch` shot generator behind `cargo xtask shots`; the `docs-refresh.yml` label workflow | first generated docs images, byte-compared on every PR |
 | M2.8 ✅ | Coverage ratchet and mutation-testing baseline; public-API snapshots | thresholds recorded |
+| M2.9 | `stitch inspect` judges any machine file's stitch quality from its stitches alone, in words and as JSON (`--report`): the lengths' spread, the moves without sewing, the engine's thickness measure and the hoops it fits, each judged by a profile's or a registered parameter's value. No machine profile gives the length at which a jump should be a trim, so none is judged | `REQ-FMT-013` to `REQ-FMT-016`; every golden file read back agrees with its plan; `SC-I0608` |
 
 ## M3 — Running stitch family and plan assembly
 

@@ -3,7 +3,7 @@
 # of it is digitized automatically, so the sheet says nothing.
 # The invariants (REQ-PLAN-…) run on the sheet's plan; the golden file is the bytes MC-8 sews.
 id = "ts-13f"
-requirements = ["REQ-PLAN-001", "REQ-PLAN-002", "REQ-PLAN-003", "REQ-PLAN-005", "REQ-PLAN-006", "REQ-PLAN-007", "REQ-PRF-002", "REQ-FMT-001"]
+requirements = ["REQ-PLAN-001", "REQ-PLAN-002", "REQ-PLAN-003", "REQ-PLAN-005", "REQ-PLAN-006", "REQ-PLAN-007", "REQ-PRF-002", "REQ-FMT-001", "REQ-FMT-014"]
 kind = "testsheet"
 sheet = "TS-13F"
 profile = "brother-pe800-5x7"
