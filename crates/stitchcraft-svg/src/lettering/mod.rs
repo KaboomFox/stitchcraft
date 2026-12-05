@@ -31,6 +31,8 @@
 //! element and point placed. Routing has the budget again, as a routing filter has.
 
 mod along;
+#[cfg(feature = "font-files")]
+pub mod glyphs;
 mod layout;
 pub mod objects;
 mod order;

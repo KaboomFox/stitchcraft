@@ -77,6 +77,8 @@ mod area;
 pub(crate) mod cap;
 mod clips;
 mod columns;
+mod corners;
+pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
 mod ends;
 mod expand;
 mod guides;
@@ -116,7 +118,9 @@ use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::thickness::THREAD;
 
 use crate::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE, STOP_AFTER, TRIM_AFTER};
-use crate::design::{Cap, Design, DesignSettings, Element, FillRule, Guide, Hints, Join, Path, Segment, Shape, Subpath, within_working_limit};
+use crate::design::{
+    Cap, Design, DesignSettings, Element, FillRule, Guide, Hints, Join, Lettered, Path, Segment, Shape, Subpath, within_working_limit,
+};
 use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
@@ -265,8 +269,16 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
         Ok(Validated { params, warnings }) => (Some(params), warnings),
         Err(problems) => (None, problems),
     };
+    // A glyph's every contour sews: no part of it is a speck, and no glyph is the background (`REQ-FONT-040`).
+    let rules = rules.map(|rules| if element.lettered == Some(Lettered::Glyph) { glyph_rules(&rules) } else { rules });
     said.extend(diagnostics.into_iter().map(|d| d.with_element(element.id.clone())));
     rules
+}
+
+/// `rules` as a glyph of a font file goes by them: no part of it is a speck and it is never the background
+/// (`REQ-FONT-040`). The other settings stay as the element sets them.
+fn glyph_rules(rules: &AutoParams) -> AutoParams {
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules.clone() }
 }
 
 /// Whether the cap may pull in the crowded points of an automatic satin column sewn with `set` below the
@@ -398,6 +410,9 @@ pub struct Digitized {
     /// `SC-W0401` for each part that draws nothing, `SC-W0903` for an area that reaches too far, and
     /// `SC-E0009` for a part of an area whose width or centre line could not be found, a bug.
     pub diagnostics: Vec<Diagnostic>,
+    /// Each part that the column rule refused, and each piece of a glyph's part cut at its corners that it
+    /// would still refuse, with why: what the later steps of lettering are measured by (`REQ-FONT-042`).
+    pub refused: Vec<Refused>,
     /// The stitches it sews as, as `SC-I0901` counts them: a stroke whose every part is filled is a fill, an
     /// area whose every part runs is a running stitch, and one with no part filled and a satin column among
     /// its parts' columns is satin columns. `None` when it sews nothing, or as it would without the switch
@@ -588,7 +603,10 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     // (`REQ-AUTO-184`, `REQ-AUTO-186`).
     let once = !strict && lowest.is_none_or(|rules| rules.auto_thread_once);
     let limits = lowest.map(thick::held);
-    let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks };
+    // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
+    let glyphs: BTreeSet<usize> =
+        elements.iter().enumerate().filter(|(_, element)| element.lettered == Some(Lettered::Glyph)).map(|(index, _)| index).collect();
+    let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks, glyphs: &glyphs };
     let mut beside = neighbours::beside(sewn, &design.settings, budget, how, base.map(|rules| (rules, &mut taken)));
     diagnostics.extend(std::mem::take(&mut beside.said));
     diagnostics.extend(marks.said(automatic));
@@ -762,7 +780,9 @@ fn made_by(
             let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
             (stroke(element, path, style, stitches, rules, meter)?, vec![fired])
         }
-        Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks }, shown), meter)?,
+        Shape::Fill { .. } => {
+            areas(element, &bounds, (narrow::By { rules, open, marks, glyph: element.lettered == Some(Lettered::Glyph) }, shown), meter)?
+        }
     };
     if made.stitches.is_some() {
         made.diagnostics.extend(rules::said(&element.id, &fired));
@@ -815,8 +835,9 @@ fn areas(
     let Ok(parts) = parts_of(path, *rule, meter)? else { return Ok((as_it_is, Vec::new())) };
     let mut sorted = narrow::sorted(&element.id, parts, bounds, by, meter)?;
     let fired = std::mem::take(&mut sorted.fired);
+    let refused = std::mem::take(&mut sorted.refused);
     let guided = guided(&mut sorted, by.rules, (&by.marks.guides, shown), meter)?;
-    Ok((sewn(element, sorted, by.rules, (guided, &by.marks.guides)), fired))
+    Ok((Digitized { refused, ..sewn(element, sorted, by.rules, (guided, &by.marks.guides)) }, fired))
 }
 
 /// The filled parts of `sorted`, an automatic area's parts by `rules`, that follow the guides of `guides`,
@@ -948,7 +969,13 @@ fn running(params: &ParamSet, path: Path, width: Mm, rules: &AutoParams) -> (Sha
 
 /// The automatic `element` sewn as itself, an ordinary element, counted as `stitches`.
 fn itself(element: &Element, stitches: Option<Stitches>) -> Digitized {
-    Digitized { elements: vec![Element { automatic: false, ..element.clone() }], parts: vec![None], diagnostics: Vec::new(), stitches }
+    Digitized {
+        elements: vec![Element { automatic: false, ..element.clone() }],
+        parts: vec![None],
+        diagnostics: Vec::new(),
+        refused: Vec::new(),
+        stitches,
+    }
 }
 
 /// The centre line `line` as a subpath.
@@ -1422,11 +1449,17 @@ mod tests {
             clips: Vec::new(),
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
-        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new() };
+        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
         assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default())).diagnostics, said);
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
-        let both = narrow::Parts { filled: vec![square], along: vec![narrow::Along::Narrow(thin)], said: said.clone(), fired: Vec::new() };
+        let both = narrow::Parts {
+            filled: vec![square],
+            along: vec![narrow::Along::Narrow(thin)],
+            said: said.clone(),
+            fired: Vec::new(),
+            refused: Vec::new(),
+        };
         let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()));
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
     }

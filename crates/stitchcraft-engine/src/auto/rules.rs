@@ -440,7 +440,7 @@ impl Measures {
 }
 
 /// A ratio in thousandths, as the rules compare it.
-fn thousandths(ratio: f64) -> f64 {
+pub(super) fn thousandths(ratio: f64) -> f64 {
     (ratio * 1000.0).round()
 }
 
