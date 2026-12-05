@@ -503,7 +503,7 @@ fn differential(root: &Path, shot: &Shot) -> Result<Vec<u8>, String> {
 /// The plans of the design in `fixture`, read as `stitch plan` reads it: one per panel of `shot`, each with
 /// its panel's parameters set on every element, or the design as it is without panels.
 fn designs(root: &Path, fixture: &str, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
-    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new() }];
+    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None }];
     planned(root, fixture, shot, if shot.panels.is_empty() { &unchanged[..] } else { &shot.panels[..] })
 }
 
@@ -592,6 +592,7 @@ mod tests {
             .map(|length| Panel {
                 caption: format!("{length} mm"),
                 params: BTreeMap::from([("running_stitch_length_mm".to_string(), (*length).to_string())]),
+                style: None,
             })
             .collect();
         Shot {
@@ -601,6 +602,7 @@ mod tests {
             sheet: sheet.map(str::to_string),
             elements: Vec::new(),
             fixture: fixture.map(str::to_string),
+            file: None,
             picture: None,
             panels,
             auto: false,

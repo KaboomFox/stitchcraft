@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use stitchcraft_cli::commands::inspect::quality::{Judge, Quality, disagreements};
+use stitchcraft_cli::commands::inspect::quality::{Judge, Quality, compare};
 use stitchcraft_cli::commands::plan::Source;
 use stitchcraft_core::Budget;
 use stitchcraft_engine::testsheets;
@@ -208,7 +208,11 @@ fn read_back(plan: &StitchPlan, golden: &str, bytes: &[u8], outcome: &mut Outcom
     let file = stitchcraft_formats::decode(bytes).map_err(|e| e.to_string()).and_then(|decoded| judged(&decoded.plan));
     match (judged(plan), file) {
         (Ok(planned), Ok(read)) => {
-            outcome.failures.extend(disagreements(&planned, &read).into_iter().map(|said| format!("{golden} read back: {said}")));
+            let compared = compare(&planned, &read);
+            let thickest = |quality: &Quality| quality.thick.as_ref().map_or(0.0, |thick| thick.thickest);
+            outcome.details.push(format!("{golden} read back: thickest spot {:.3} fills, the plan's {:.3}", thickest(&read), thickest(&planned)));
+            outcome.failures.extend(compared.differ.into_iter().map(|said| format!("{golden} read back: {said}")));
+            outcome.details.extend(compared.recorded.into_iter().map(|said| format!("{golden} read back, as the format records it: {said}")));
         }
         (Err(e), _) | (_, Err(e)) => outcome.failures.push(format!("{golden} read back: {e}")),
     }

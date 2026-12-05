@@ -99,10 +99,10 @@ fn req_fmt_013_travel_is_each_run_of_jumps_measured_straight() {
     ];
     let travel = judged(&plan(&entries), None, &judge()).travel;
     // 10 mm, then 2 mm and 3 mm, both within the collapse length of 3 mm.
-    assert_eq!(travel, Travel { moves: 3, total: 15.0, longest: 10.0, within_collapse: 2 });
-    // A run at the start begins at its first jump.
-    let first = judged(&plan(&[(Jump, 5.0, 0.0), (Jump, 5.0, 4.0), (Normal, 5.0, 4.0)]), None, &judge()).travel;
-    assert_eq!(first, Travel { moves: 1, total: 4.0, longest: 4.0, within_collapse: 0 });
+    assert_eq!(travel, Travel { moves: 3, total: 15.0, longest: 10.0, within_collapse: 2, nowhere: 0 });
+    // A run at the start begins where the machine starts, and a trim among its jumps doesn't end it.
+    let first = judged(&plan(&[(Jump, 3.0, 0.0), (Trim, 3.0, 0.0), (Jump, 3.0, 4.0), (Normal, 3.0, 4.0)]), None, &judge()).travel;
+    assert_eq!(first, Travel { moves: 1, total: 5.0, longest: 5.0, within_collapse: 0, nowhere: 0 });
     let tighter = Judge { collapse: 2.0, ..judge() };
     assert_eq!(judged(&plan(&entries), None, &tighter).travel.within_collapse, 1);
 }
@@ -182,3 +182,59 @@ fn req_fmt_014_the_section_and_its_json_name_what_they_judge_by() {
     let one = judged(&plan(&[(StitchKind::Normal, 0.0, 0.0), (StitchKind::Jump, 0.0, 5.0)]), None, &judge);
     assert!(one.describe(&judge).contains("1 move without sewing, 5.0 mm in all"));
 }
+
+#[test]
+fn req_fmt_014_a_file_is_compared_with_its_plan_on_what_both_state() {
+    use StitchKind::{Jump, Normal, Trim};
+    let judge = judge();
+    let base = [(Normal, 0.0, 0.0), (Normal, 2.0, 0.0), (Jump, 2.0, 0.0), (Jump, 9.0, 0.0), (Normal, 9.0, 0.0), (Normal, 11.0, 0.0)];
+    let planned = judged(&plan(&base), None, &judge);
+    assert_eq!(planned.travel.nowhere, 0);
+    assert_eq!(compare(&planned, &planned), Compared::default());
+    // A move that goes nowhere, and a trim, are what a format records otherwise: listed, not failed.
+    let mut recorded = base.to_vec();
+    recorded.extend([(Jump, 11.0, 0.0), (Trim, 11.0, 0.0)]);
+    let file = judged(&plan(&recorded), None, &judge);
+    assert_eq!(file.travel.nowhere, 1);
+    assert_eq!(
+        compare(&planned, &file),
+        Compared { differ: Vec::new(), recorded: vec!["jumps: the plan has 2, the file 3".to_string(), "trims: the plan has 0, the file 1".to_string()] }
+    );
+    // A stitch more, a move that goes elsewhere, a size beyond 0.1 mm: each differs.
+    let mut longer = base.to_vec();
+    longer.push((Normal, 11.15, 0.0));
+    let compared = compare(&planned, &judged(&plan(&longer), None, &judge));
+    assert_eq!(compared.differ, ["stitches: the plan has 4, the file 5", "size: the plan is Some([11.0, 0.0]) mm, the file Some([11.15, 0.0]) mm"]);
+    let mut within = base.to_vec();
+    within.push((Normal, 11.1, 0.0));
+    assert_eq!(compare(&planned, &judged(&plan(&within), None, &judge)).differ, ["stitches: the plan has 4, the file 5"]);
+    let mut split = base.to_vec();
+    split.insert(4, (Normal, 9.0, 0.0));
+    split.insert(5, (Jump, 9.0, 5.0));
+    let compared = compare(&planned, &judged(&plan(&split), None, &judge));
+    assert!(compared.differ.contains(&"moves that go somewhere: the plan has 1, the file 2".to_string()), "{compared:?}");
+    let mut stopped = base.to_vec();
+    stopped.push((StitchKind::Stop, 11.0, 0.0));
+    assert_eq!(compare(&planned, &judged(&plan(&stopped), None, &judge)).differ, ["stops: the plan has 0, the file 1"]);
+    let mut changed = plan(&base);
+    changed.blocks.push(changed.blocks[0].clone());
+    let compared = compare(&planned, &judged(&changed, None, &judge));
+    assert!(compared.differ.contains(&"colour changes: the plan has 0, the file 1".to_string()), "{compared:?}");
+    // Nothing and something differ in size and thickness.
+    let nothing = judged(&StitchPlan::default(), None, &judge);
+    assert_eq!(compare(&nothing, &nothing), Compared::default());
+    assert_eq!(compare(&nothing, &planned).differ.len(), 4);
+}
+
+#[test]
+fn req_fmt_014_thickest_spots_agree_within_half_a_fill() {
+    let judge = judge();
+    let one = judged(&along(&[0.0, 2.0, 4.0]), None, &judge);
+    let thick = |thickest: f64| Quality { thick: one.thick.clone().map(|t| Thick { thickest, ..t }), ..one.clone() };
+    let at = one.thick.as_ref().unwrap().thickest;
+    assert!(compare(&one, &thick(at + READ_BACK_FILLS)).differ.is_empty());
+    assert!(compare(&one, &thick(at - READ_BACK_FILLS)).differ.is_empty());
+    assert_eq!(compare(&one, &thick(at + READ_BACK_FILLS + 0.01)).differ.len(), 1);
+    assert_eq!(compare(&one, &thick(at - READ_BACK_FILLS - 0.01)).differ.len(), 1);
+}
+

@@ -92,10 +92,11 @@
       "mm": 3.0,
       "param": "collapse_len_mm"
     },
-    "longest_mm": 29.806,
+    "longest_mm": 33.971,
     "moves": 5,
-    "total_mm": 52.606,
-    "within_collapse": 2
+    "nowhere": 0,
+    "total_mm": 86.577,
+    "within_collapse": 1
   },
   "trims": 4,
   "warnings": []

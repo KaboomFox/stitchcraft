@@ -242,7 +242,7 @@ level = "L1"
 statement = "A design planned, written and inspected with its profile never has a stitch longer than the profile's longest, or shorter than the shortest a lock stitch may be, that the plan's own diagnostics did not report."
 rationale = "`inspect` and planning judge by the same limits: a file StitchCraft calls clean is clean when read back."
 milestone = "M2"
-status = "active"
+status = "planned"
 
 [[req]]
 id = "REQ-FMT-016"

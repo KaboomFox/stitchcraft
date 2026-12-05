@@ -62,6 +62,19 @@ Goal: sew a machine file StitchCraft wrote. No SVG yet: test sheets are generate
 | M2.8 ✅ | Coverage ratchet and mutation-testing baseline; public-API snapshots | thresholds recorded |
 | M2.9 | `stitch inspect` judges any machine file's stitch quality from its stitches alone, in words and as JSON (`--report`): the lengths' spread, the moves without sewing, the engine's thickness measure and the hoops it fits, each judged by a profile's or a registered parameter's value. No machine profile gives the length at which a jump should be a trim, so none is judged | `REQ-FMT-013` to `REQ-FMT-016`; every golden file read back agrees with its plan; `SC-I0608` |
 
+Findings of M2.9, measured on 2026-12-05:
+
+1. A file's grid moves short stitches. In 4 of 24 random designs of `REQ-FMT-015`'s property test, planned,
+   written and read back, a lock stitch planned 0.2 mm long reads 0.14 mm, or a stitch planned 12 mm long
+   reads longer than 12 mm. The file keeps each needle point to 0.1 mm, which moves it by up to 0.07 mm,
+   and the plan's checks measure the positions before that. The requirement stays planned until a step
+   checks a plan's stitch lengths on the file's grid, which changes golden files.
+2. A plan and its file count jumps and trims differently, by design. Every PES golden file has more trims
+   than its plan, one for each jump after its first record, and the 5 TS-13 sheets have 1 to 10 fewer
+   jumps, those that go nowhere. The DST golden files have 2 to 7 times the plan's jump records. The
+   stitches, stops, colour changes, moves that go somewhere, sizes and thickest spots of all 56 golden
+   files agree with their plans.
+
 ## M3 — Running stitch family and plan assembly
 
 | Step | Deliverable | Done when |

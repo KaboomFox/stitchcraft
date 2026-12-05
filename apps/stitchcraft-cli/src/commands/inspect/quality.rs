@@ -94,8 +94,8 @@ pub struct Outside {
     pub longer: usize,
 }
 
-/// The moves the frame makes without sewing: each run of jumps, from where the needle was before it to
-/// where the last one ends.
+/// The moves the frame makes without sewing: each run of jumps and the commands among them, from where the
+/// needle was before it to where the last one ends.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Travel {
     /// How many runs of jumps.
@@ -104,8 +104,11 @@ pub struct Travel {
     pub total: f64,
     /// The longest, in millimetres.
     pub longest: f64,
-    /// Those no longer than the collapse length ([`Judge::collapse`]), which StitchCraft sews on.
+    /// Those no longer than the collapse length ([`Judge::collapse`]), which StitchCraft sews on, the
+    /// moves that go nowhere among them.
     pub within_collapse: usize,
+    /// Those that end where they start: a machine file keeps such a jump only to carry a command.
+    pub nowhere: usize,
 }
 
 /// The engine's thickness measure of the stitches.
@@ -246,7 +249,7 @@ impl Quality {
         let t = &self.travel;
         report["travel"] = json!({
             "moves": t.moves, "total_mm": mm(t.total), "longest_mm": mm(t.longest),
-            "within_collapse": t.within_collapse, "collapse": { "param": COLLAPSE_KEY, "mm": judge.collapse },
+            "within_collapse": t.within_collapse, "nowhere": t.nowhere, "collapse": { "param": COLLAPSE_KEY, "mm": judge.collapse },
         });
         report["thickness"] = self.thick.as_ref().map_or(Value::Null, |k| {
             json!({
@@ -281,35 +284,34 @@ fn outside(all: &[f64], profile: &MachineProfile) -> Outside {
     Outside { profile: profile.id, min, max, shorter: short.len(), lock_sized, longer }
 }
 
-/// The runs of jumps in `plan`: a run starts where the needle was before its first jump, or at that jump
-/// when nothing came before it, and ends where its last jump does.
+/// The runs of jumps in `plan`: a run starts where the needle was before its first jump, or where the
+/// machine starts when nothing came before it, and ends at the next stitch. A trim or a stop among its jumps doesn't end it:
+/// PES carries a trim on a jump, where a plan has it as an entry of its own.
 fn travel(plan: &StitchPlan, judge: &Judge, meter: &mut Meter) -> Result<Travel, Exhausted> {
     let mut travel = Travel::default();
-    let (mut last, mut start): (Option<Point>, Option<Point>) = (None, None);
+    let (mut last, mut start): (Point, Option<Point>) = (Point::ORIGIN, None);
     let moved = |travel: &mut Travel, from: Point, to: Point| {
         let length = from.distance(to);
         travel.moves += 1;
         travel.total += length;
         travel.longest = travel.longest.max(length);
         travel.within_collapse += usize::from(length <= judge.collapse + SAME);
+        travel.nowhere += usize::from(length <= 0.0);
     };
     for stitch in plan.stitches() {
         meter.charge(1)?;
         match (stitch.kind, start) {
-            (StitchKind::Jump, None) => start = Some(last.unwrap_or(stitch.at)),
-            (StitchKind::Jump, Some(_)) => {}
-            (_, Some(from)) => {
-                if let Some(to) = last {
-                    moved(&mut travel, from, to);
-                }
+            (StitchKind::Jump, None) => start = Some(last),
+            (StitchKind::Normal, Some(from)) => {
+                moved(&mut travel, from, last);
                 start = None;
             }
-            (_, None) => {}
+            _ => {}
         }
-        last = Some(stitch.at);
+        last = stitch.at;
     }
-    if let (Some(from), Some(to)) = (start, last) {
-        moved(&mut travel, from, to);
+    if let Some(from) = start {
+        moved(&mut travel, from, last);
     }
     Ok(travel)
 }
@@ -318,37 +320,54 @@ fn travel(plan: &StitchPlan, judge: &Judge, meter: &mut Meter) -> Result<Travel,
 /// fills between a plan's own measure and the same design read back from its PES file.
 pub const READ_BACK_FILLS: f64 = 0.5;
 
-/// Where `file`, the quality of a machine file read back, disagrees with `plan`'s, the quality of the plan
-/// it was written from (`REQ-FMT-014`): one line for each fact both state that differs. The thickest spots
-/// may differ by [`READ_BACK_FILLS`], and the sizes by a tenth of a millimetre, the file's grid.
-pub fn disagreements(plan: &Quality, file: &Quality) -> Vec<String> {
-    let mut said = Vec::new();
+/// How a machine file read back compares with the plan it was written from (`REQ-FMT-014`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Compared {
+    /// The facts both state that differ: each fails the comparison.
+    pub differ: Vec<String>,
+    /// The counts a format records otherwise than a plan holds them, jumps and trims, where they differ:
+    /// listed, not failed. PES flags every jump after its first record as a trim and keeps no jump that goes
+    /// nowhere unless a trim rides on it (`REQ-FMT-010`), and DST splits a long move into records of
+    /// 12.1 mm at most and cuts before 3 jump records in a row (`REQ-FMT-008`).
+    pub recorded: Vec<String>,
+}
+
+/// Compares `file`, the quality of a machine file read back, with `plan`'s, the quality of the plan it was
+/// written from. The stitches, stops, colour changes and the moves that go somewhere must be the same, the
+/// sizes within a tenth of a millimetre, the file's grid, and the thickest spots within
+/// [`READ_BACK_FILLS`].
+pub fn compare(plan: &Quality, file: &Quality) -> Compared {
+    let mut compared = Compared::default();
+    let moving = |quality: &Quality| quality.travel.moves - quality.travel.nowhere;
     let counts = [
         ("stitches", plan.stats.stitches, file.stats.stitches),
-        ("jumps", plan.stats.jumps, file.stats.jumps),
-        ("trims", plan.stats.trims, file.stats.trims),
         ("stops", plan.stats.stops, file.stats.stops),
         ("colour changes", plan.stats.color_changes, file.stats.color_changes),
-        ("moves without sewing", plan.travel.moves, file.travel.moves),
+        ("moves that go somewhere", moving(plan), moving(file)),
     ];
     for (what, planned, read) in counts {
         if planned != read {
-            said.push(format!("{what}: the plan has {planned}, the file {read}"));
+            compared.differ.push(format!("{what}: the plan has {planned}, the file {read}"));
+        }
+    }
+    for (what, planned, read) in [("jumps", plan.stats.jumps, file.stats.jumps), ("trims", plan.stats.trims, file.stats.trims)] {
+        if planned != read {
+            compared.recorded.push(format!("{what}: the plan has {planned}, the file {read}"));
         }
     }
     let size = |quality: &Quality| quality.extent.map(|b| [b.width(), b.height()]);
     match (size(plan), size(file)) {
         (Some(planned), Some(read)) if planned.iter().zip(read).all(|(p, r)| (p - r).abs() <= 0.1 + SAME) => {}
         (None, None) => {}
-        (planned, read) => said.push(format!("size: the plan is {planned:?} mm, the file {read:?} mm")),
+        (planned, read) => compared.differ.push(format!("size: the plan is {planned:?} mm, the file {read:?} mm")),
     }
     let thickest = |quality: &Quality| quality.thick.as_ref().map(|thick| thick.thickest);
     match (thickest(plan), thickest(file)) {
         (Some(planned), Some(read)) if (planned - read).abs() <= READ_BACK_FILLS + SAME => {}
         (None, None) => {}
-        (planned, read) => said.push(format!("thickest spot: the plan's {planned:?} fills, the file's {read:?}")),
+        (planned, read) => compared.differ.push(format!("thickest spot: the plan's {planned:?} fills, the file's {read:?}")),
     }
-    said
+    compared
 }
 
 /// `count` as units of work.
