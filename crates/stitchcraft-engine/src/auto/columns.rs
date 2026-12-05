@@ -40,6 +40,7 @@
 
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point, Rect};
 
+use super::corners::Place;
 use super::narrow::{Edges, farthest, piece, reach, spread, widest, width, within};
 use super::rules::{Asked, Bounds, Breadth, MOST_CROWDING, Measures, RuleId, choose, crowds, fills};
 use super::{AutoParams, Open, at_most};
@@ -87,11 +88,11 @@ pub(super) enum Made {
     /// centre line, which is compact.
     Filled(RuleId, Option<Measures>),
     /// One of its columns would sew a stitch this long between its rails, in millimetres, longer than the
-    /// widest satin column: it is refused, and stays in the fill.
-    Long(f64, Measures),
+    /// widest satin column, at this place along it: it is refused, and stays in the fill.
+    Long(f64, Measures, Place),
     /// One of its columns would sew this much of one rail, in millimetres, to a millimetre of the other, more
-    /// than a column may ([`crowds`]): it is refused, and stays in the fill.
-    Crowded(f64, Measures),
+    /// than a column may ([`crowds`]), at this place along it: it is refused, and stays in the fill.
+    Crowded(f64, Measures, Place),
     /// Its columns can't be drawn: it is refused, and stays in the fill.
     Unmade,
     /// Its triangulation lost its shape, a bug, and it stays in the fill.
@@ -184,14 +185,22 @@ fn judged(part: &Polygon, bounds: &Bounds, meter: &mut Meter) -> Result<Option<R
 /// The longest stitch that one of the columns `found` would sew between its rails, in millimetres, when
 /// that is longer than the widest satin column of `bounds` ([`longest_stitch`]), with `meter`'s work: the
 /// first such column's.
-fn too_long(found: &[Column], bounds: &Bounds, meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
+fn too_long<'f>(found: &'f [Column], bounds: &Bounds, meter: &mut Meter) -> Result<Option<(f64, Spot<'f>)>, Exhausted> {
     for column in found {
-        let stitch = longest_stitch(&column.rails, &column.rungs, meter)?;
+        let (stitch, middle) = longest_stitch(&column.rails, &column.rungs, meter)?;
         if bounds.too_long(stitch) {
-            return Ok(Some(stitch));
+            return Ok(Some((stitch, Spot { at: middle, line: &column.line })));
         }
     }
     Ok(None)
+}
+
+/// Where a column sews what refuses it: a point, and the column's centre line.
+struct Spot<'f> {
+    /// The point: the middle of the longest stitch, or of the stretch of a rail that crowds most.
+    at: Option<Point>,
+    /// The column's centre line.
+    line: &'f Line,
 }
 
 /// How much of one rail, in millimetres, the one column `found` of a part would sew to a millimetre of the
@@ -202,13 +211,13 @@ fn too_long(found: &[Column], bounds: &Bounds, meter: &mut Meter) -> Result<Opti
 /// fill in its place would sew in pieces round it, unless the layers close the hole under its details
 /// ([`ring_crowds`]). None either for a part that sews by `rule` because its
 /// shape asks for satin columns: it is sewn as asked.
-fn crowded(part: &Polygon, found: &[Column], rule: RuleId, meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
+fn crowded<'f>(part: &Polygon, found: &'f [Column], rule: RuleId, meter: &mut Meter) -> Result<Option<(f64, Spot<'f>)>, Exhausted> {
     let [column] = found else { return Ok(None) };
     if rule == RuleId::Asked || !part.holes.is_empty() {
         return Ok(None);
     }
-    let most = crowding(&column.rails, &column.rungs, meter)?;
-    Ok(Some(most).filter(|most| crowds(*most)))
+    let (most, at) = crowding_at(&column.rails, &column.rungs, meter)?;
+    Ok(crowds(most).then_some((most, Spot { at, line: &column.line })))
 }
 
 /// The columns of `part`, an area's held to `bounds` whose settings of the rules are `rules`, cut from a
@@ -253,12 +262,14 @@ pub(super) fn columns(
         }
     };
     // A satin stitch longer than the widest satin column lies loose: the part is filled instead.
-    if let Some(stitch) = too_long(&found, bounds, meter)? {
-        return Ok(Made::Long(stitch, measures));
+    if let Some((stitch, spot)) = too_long(&found, bounds, meter)? {
+        let place = super::corners::place(&spot.line.points, spot.line.closed, spot.at, measures.width, meter)?;
+        return Ok(Made::Long(stitch, measures, place));
     }
     // Stitches that crowd on one rail pile their thread up there: the part is filled instead.
-    if let Some(most) = crowded(part, &found, rule, meter)? {
-        return Ok(Made::Crowded(most, measures));
+    if let Some((most, spot)) = crowded(part, &found, rule, meter)? {
+        let place = super::corners::place(&spot.line.points, spot.line.closed, spot.at, measures.width, meter)?;
+        return Ok(Made::Crowded(most, measures, place));
     }
     // The holes wide enough to read that no shape drawn later meets, which a column along them keeps open
     // (`REQ-AUTO-084`).
@@ -362,12 +373,13 @@ const ON_RING: f64 = 1e-6;
 /// of their lengths from one rung to the next, so the longest lies between 2 such points, at a corner of
 /// one rail or the other. The rails' starts pair up, and so do their ends. A unit of work for each corner
 /// and rung, times the rails' corners.
-fn longest_stitch(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Meter) -> Result<f64, Exhausted> {
+/// With the middle of that stitch: `None` for a column whose rails have no points.
+fn longest_stitch(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Meter) -> Result<(f64, Option<Point>), Exhausted> {
     let [first, second] = rails;
     let (along_first, along_second) = (lengths(first), lengths(second));
-    let (Some(&end_first), Some(&end_second)) = (along_first.last(), along_second.last()) else { return Ok(0.0) };
+    let (Some(&end_first), Some(&end_second)) = (along_first.last(), along_second.last()) else { return Ok((0.0, None)) };
     let cuts = sections(rails, [&along_first, &along_second], [end_first, end_second], rungs, meter)?;
-    let mut longest = 0.0_f64;
+    let (mut longest, mut middle) = (0.0_f64, None);
     for (from, to) in cuts.iter().zip(cuts.iter().skip(1)) {
         // The shares of the section at which one rail or the other turns a corner, and its 2 ends.
         let share = |along: &[f64], rail: usize| -> Vec<f64> {
@@ -379,10 +391,14 @@ fn longest_stitch(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Met
             meter.charge(1)?;
             let (a, b) =
                 (point_at(first, &along_first, from[0] + t * (to[0] - from[0])), point_at(second, &along_second, from[1] + t * (to[1] - from[1])));
-            longest = longest.max(a.zip(b).map_or(0.0, |(a, b)| a.distance(b)));
+            if let Some((a, b)) = a.zip(b)
+                && a.distance(b) > longest
+            {
+                (longest, middle) = (a.distance(b), Some(a.lerp(b, 0.5)));
+            }
         }
     }
-    Ok(longest)
+    Ok((longest, middle))
 }
 
 /// Where each section of a satin column starts and ends along each of its `rails`, both from its start
@@ -422,6 +438,12 @@ const STRETCH: f64 = 1.0;
 /// pairs with changes its pace only at a rung, and the most is found with a stretch that starts or ends at
 /// one. A unit of work for each rung, times the rails' corners, and for each pair of rungs.
 fn crowding(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Meter) -> Result<f64, Exhausted> {
+    Ok(crowding_at(rails, rungs, meter)?.0)
+}
+
+/// [`crowding`], with the point of a rail in the middle of the stretch that crowds most: `None` where no
+/// stretch pairs with any of the other rail.
+fn crowding_at(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Meter) -> Result<(f64, Option<Point>), Exhausted> {
     let [first, second] = rails;
     let (along_first, along_second) = (lengths(first), lengths(second));
     let ends = [along_first.last().copied().unwrap_or(0.0), along_second.last().copied().unwrap_or(0.0)];
@@ -429,6 +451,7 @@ fn crowding(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Meter) ->
     let count = u64::try_from(cuts.len()).unwrap_or(u64::MAX);
     meter.charge(count.saturating_mul(count))?;
     let mut most = 0.0_f64;
+    let mut where_most = None;
     for swapped in [false, true] {
         // Each cut as where it lies on this rail, and then on the other.
         let pairs: Vec<(f64, f64)> = cuts.iter().map(|&[a, b]| if swapped { (b, a) } else { (a, b) }).collect();
@@ -438,11 +461,18 @@ fn crowding(rails: &[Vec<Point>; 2], rungs: &[[Point; 2]], meter: &mut Meter) ->
                 // A stretch that runs past the rail's end is cut off there. It pairs with no more than the
                 // rail's last whole stretch does, which ends at the last cut.
                 let start = start.max(0.0);
-                most = most.max(paired(&pairs, (start + STRETCH).min(end), true) - paired(&pairs, start, false));
+                let pairs_with = paired(&pairs, (start + STRETCH).min(end), true) - paired(&pairs, start, false);
+                if pairs_with > most {
+                    (most, where_most) = (pairs_with, Some((swapped, start)));
+                }
             }
         }
     }
-    Ok(most)
+    let at = where_most.and_then(|(swapped, start)| {
+        let (rail, along) = if swapped { (second, &along_second) } else { (first, &along_first) };
+        point_at(rail, along, start + STRETCH / 2.0)
+    });
+    Ok((most, at))
 }
 
 /// Where on the other rail the stitch lands that leaves a rail `at` millimetres along it, the `pairs`
@@ -987,12 +1017,18 @@ mod tests {
         let longest = |first: &[(f64, f64)], second: &[(f64, f64)], rungs: &[[(f64, f64); 2]]| {
             let rails = [first.iter().map(|&(x, y)| p(x, y)).collect(), second.iter().map(|&(x, y)| p(x, y)).collect()];
             let rungs: Vec<[Point; 2]> = rungs.iter().map(|rung| rung.map(|(x, y)| p(x, y))).collect();
-            longest_stitch(&rails, &rungs, &mut Budget::DEFAULT.meter()).unwrap()
+            longest_stitch(&rails, &rungs, &mut Budget::DEFAULT.meter()).unwrap().0
         };
         let near = |found: f64, length: f64| (found - length).abs() < 1e-9;
         // Rails 3 mm apart: 3 mm. Rails that part from 2 mm to 6 mm: 6 mm, at their ends.
         assert!(near(longest(&[(0.0, 0.0), (10.0, 0.0)], &[(0.0, 3.0), (10.0, 3.0)], &[]), 3.0));
         assert!(near(longest(&[(0.0, 0.0), (10.0, 0.0)], &[(0.0, 2.0), (10.0, 6.0)], &[]), 6.0));
+        // The longest stitch's middle is where a refusal for it lies (`REQ-FONT-042`).
+        let rails = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 2.0), p(10.0, 6.0)]];
+        assert_eq!(longest_stitch(&rails, &[], &mut Budget::DEFAULT.meter()).unwrap().1, Some(p(10.0, 3.0)));
+        // Of stitches as long, the first.
+        let even = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 3.0), p(10.0, 3.0)]];
+        assert_eq!(longest_stitch(&even, &[], &mut Budget::DEFAULT.meter()).unwrap().1, Some(p(0.0, 1.5)));
         // A rail with a corner 8 mm from the other rail's middle, halfway along both: 8 mm, at the corner. With
         // the corner a quarter of the way along its rail, the stitch from it reaches the other rail a quarter of
         // the way along that one.
@@ -1079,7 +1115,7 @@ mod tests {
         let rungs = [[p(5.0, 0.0), p(5.0, 3.0)]];
         let with = |work: u64| longest_stitch(&rails, &rungs, &mut Budget { max_work: work, ..Budget::DEFAULT }.meter());
         let least = (0..64).find(|work| with(*work).is_ok()).unwrap();
-        assert_eq!(with(least), Ok(3.0));
+        assert_eq!(with(least).map(|(stitch, _)| stitch), Ok(3.0));
         assert!((0..least).all(|work| with(work) == Err(Exhausted::Work)), "{least}");
         // The rung costs the rails' 5 corners, and each of the 2 sections it makes its 2 ends. The corner the
         // rung lies at is an end of both sections, and is measured as an end alone.
@@ -1109,6 +1145,9 @@ mod tests {
         assert!(near(crowd(10.0, 16.3, &[[5.0, 10.0], [5.4, 14.0]]), 5.2), "{}", crowd(10.0, 16.3, &[[5.0, 10.0], [5.4, 14.0]]));
         // 2 rungs from one point of a rail: the other rail's 4 mm between them sew to that point.
         assert!(near(crowd(10.0, 14.0, &[[5.0, 5.0], [5.0, 9.0]]), 5.0), "{}", crowd(10.0, 14.0, &[[5.0, 5.0], [5.0, 9.0]]));
+        // Where it crowds most: the middle of the first stretch that crowds as much as any, 2 mm to each.
+        let rails = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 1.0), p(20.0, 1.0)]];
+        assert_eq!(crowding_at(&rails, &[], &mut Budget::DEFAULT.meter()).unwrap().1, Some(p(0.5, 0.0)));
         // More than 2 mm crowds, to the micrometre.
         assert_eq!([crowds(2.0004), crowds(2.0006), crowds(MOST_CROWDING)], [false, true, false]);
         // Each rung costs the rails' corners, and each pair of cuts a unit: with too little, the measuring stops.
@@ -1142,7 +1181,7 @@ mod tests {
         // A band 2.5 mm wide bent three quarters of the way round a point 1 mm inside it: its outer edge is
         // 3.5 times as long as its inner one, so a column along it would sew 3.5 mm to each millimetre there.
         let tight = bend(1.0, 2.5, 1.5 * std::f64::consts::PI);
-        let Made::Crowded(most, measures) = made(&tight, &[]) else { panic!("not refused") };
+        let Made::Crowded(most, measures, _) = made(&tight, &[]) else { panic!("not refused") };
         assert!((most - 3.5).abs() < 0.15 && measures.lines == 1 && measures.slenderness() >= 3.0, "{most} {measures:?}");
         assert_eq!(filled(&tight, &[]), Some(RuleId::Refused));
         let said = piled(&ElementId::new("bend").unwrap(), 3.5);
@@ -1298,7 +1337,7 @@ mod tests {
         // A square with a round hole: its column's longest stitch, with what was measured of it.
         let hole: Vec<(f64, f64)> = arc(4.0, 48, 0.0, -std::f64::consts::TAU).into_iter().take(48).collect();
         let ring = part(&[(-8.0, -8.0), (8.0, -8.0), (8.0, 8.0), (-8.0, 8.0)], &[&hole]);
-        let Made::Long(stitch, measures) = made(&ring, &[]) else { panic!("not refused") };
+        let Made::Long(stitch, measures, _) = made(&ring, &[]) else { panic!("not refused") };
         assert!((stitch - 7.314).abs() < 0.001 && (measures.width - 4.5).abs() < 0.1, "{stitch} {measures:?}");
         let said = long(&ElementId::new("ring").unwrap(), stitch, &bounds(1.0));
         assert_eq!(

@@ -761,6 +761,51 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-038"
+area = "fonts"
+level = "L2"
+statement = "stitch lettering TEXT --font PATH sets the text in a font file when PATH is a TrueType, OpenType or collection file, and in an embroidery font when it is a folder, as before. A PATH that is neither names a font of the craft-fonts checkout that CRAFT_FONTS_DIR names, by its family and its style as fonts/manifest.txt and fonts/latin-manifest.txt list them, and the file is checked against the manifest's SHA-256 before it is read (SC-E1120). --face picks a font of a collection, 0 by default, and --instance or --axes pick an instance as Font::open takes them: regular, the default, a named instance, or tags with values. --height is the capitals' height in millimetres, and a font file needs it. The options that only an embroidery font has, and --path, are refused with a usage error that names them. The options' help comes from lettering::SETTINGS."
+rationale = "VectorCraft's users letter in ordinary fonts. The command line is the first place that sets type in them, and an embroidery font's command keeps working as it did."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-039"
+area = "fonts"
+level = "L1"
+statement = "Text set in a font file is shaped a line at a time by stitchcraft-outlines and scaled so that the capitals' height of the font's OS/2 table is the asked height. Each glyph keeps the place shaping gives it, letter_spacing and word_spacing are added as M14.2 adds them, lines lie the font's line spacing times line_height apart, and the lines are aligned and trimmed by M14.2's own functions. Each glyph with an outline becomes one automatic element marked Lettered::Glyph, its contours a fill under the nonzero rule, with its curves kept, in the text's thread. A font whose OS/2 table states no capitals' height is refused with SC-E1126."
+rationale = "One layout serves both kinds of font, so spacing, alignment and trims mean the same in each. A height made up for a font that states none would be a silent guess."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-040"
+area = "fonts"
+level = "L1"
+statement = "A glyph element is digitized by M13's rules at the size it sews, with the settings of the rules at their defaults, but a part of it is never a speck and no glyph is the background: every contour sews or is named. A part that sews nothing is named by SC-W0401 with its glyph's character. Glyph elements sew in reading order, the order of the text's glyphs, a line's first glyph after the line before's last, and never in an order of their own (SC-I0907)."
+rationale = "An i-dot or a full stop under 1 mm² would be merged or left out as a speck, and the first glyph of a short word can cover the design as a background does. Jump threads across a line come from glyphs sewn out of order."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-041"
+area = "fonts"
+level = "L1"
+statement = "A part of a glyph element without a hole that the column rule refuses (SC-I0902), for crowding, for a stitch longer than the widest satin column or for rails that can't be drawn, is cut at its corners. A corner is a point of the part's outline where the outline turns inward by 45 degrees or more between its directions over the part's width before and after the point, the width being the part's area over half its perimeter, and of 2 corners closer than that width only the sharper is one. A cut runs straight from a corner to the nearest point of the outline more than 1.5 widths from it along the outline, inside the part and no longer than 1.5 widths, and a corner without such a point isn't cut. A cut that would end less than a tenth of the width from a point of the outline ends at that point. Each piece ends along its cuts as a part cut from a broad part does (REQ-AUTO-019) and sews as a satin column along its centre line. The rules compact, uneven and arms don't judge a piece. A piece the column rule would still refuse for crowding sews as a satin column all the same, and one whose column can't be drawn or would sew a stitch longer than the widest satin column runs along its centre line as a triple run. The rule fills no piece. SC-W1128 names its glyph, what it sews as and why, and SC-I1127 names each part cut with its pieces. A part with a hole, and a refused part without a corner, sews as M13 sews it, filled with SC-I0902. So does a part one of whose pieces' columns or centre line can't be found, which would be filled with SC-E0009: SC-W1129 names it, and no error refuses the text for it."
+rationale = "A letter's stroke that turns a corner, as in v and 7, can't sew as one satin column, and a tatami fill in its place sews unlike the strokes beside it. Cut at the corner, each stroke sews as a column, as a person digitizes it."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-042"
+area = "fonts"
+level = "L1"
+statement = "A case beside the font-files workflow, skipped with a note where the corpus cache lacks the font files, digitizes the glyphs of a line of capitals, small letters, digits and punctuation in each font of both pins at its Regular, at capitals 6, 12 and 25 mm tall. It prints, per font and in total: glyphs, parts by rule, parts cut at corners, parts still refused, filled parts, columns, columns shorter than 1 mm, jumps inside glyphs, warnings by code, the thickest spot against the limit of 4 fills, and the time. Its totals are the baseline in docs/src/design/fonts.md."
+rationale = "M15.4 to M15.10 are measured against the same counts on the same fonts."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

@@ -9,7 +9,7 @@ use stitchcraft_engine::auto::rules::{PRESETS, Preset};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
-use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition};
+use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs};
 
 use crate::commands::plan::Source;
 
@@ -144,8 +144,10 @@ pub struct PlanArgs {
 pub struct LetteringArgs {
     /// The text. A backslash and n (`\n`) ends a line.
     pub text: String,
-    /// The font: a folder in Ink/Stitch's font format, with its font.json and its glyph files.
-    #[arg(long, value_name = "FOLDER")]
+    /// The font: a font file (TrueType, OpenType or a collection), a folder in Ink/Stitch's font format, with
+    /// its font.json and its glyph files, or a font's family and style, such as "Open Sans Bold", in the
+    /// checkout of craft-fonts that CRAFT_FONTS_DIR names.
+    #[arg(long, value_name = "FONT")]
     pub font: PathBuf,
     /// The machine file to write.
     #[arg(long, short)]
@@ -164,9 +166,19 @@ pub struct LetteringArgs {
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub scale: Option<f64>,
     /// The height of the text in millimetres, in place of --scale: the scale is the height over the font's
-    /// size, the height of its reference capital.
+    /// size, the height of its reference capital. A font file needs it: the height of its capitals, as the
+    /// font states it.
     #[arg(long, value_name = "MM", value_parser = number)]
     pub height: Option<f64>,
+    #[arg(long, value_name = glyphs::FACE.takes, default_value = glyphs::FACE.default, help = glyphs::FACE.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub face: u32,
+    #[arg(long, value_name = glyphs::INSTANCE.takes, default_value = glyphs::INSTANCE.default, help = glyphs::INSTANCE.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub instance: String,
+    #[arg(long, value_name = glyphs::AXES.takes, conflicts_with = "instance", help = glyphs::AXES.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub axes: Option<String>,
     #[arg(long, value_name = lettering::TEXT_ALIGN.takes, value_parser = align, default_value = lettering::TEXT_ALIGN.default, help = lettering::TEXT_ALIGN.does)]
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub align: Align,

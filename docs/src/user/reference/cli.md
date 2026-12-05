@@ -205,15 +205,15 @@ Options:
 ```text
 Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and write the machine file, with a picture if asked
 
-Usage: stitch lettering [OPTIONS] --font <FOLDER> --output <OUTPUT> <TEXT>
+Usage: stitch lettering [OPTIONS] --font <FONT> --output <OUTPUT> <TEXT>
 
 Arguments:
   <TEXT>
           The text. A backslash and n (`\n`) ends a line
 
 Options:
-      --font <FOLDER>
-          The font: a folder in Ink/Stitch's font format, with its font.json and its glyph files
+      --font <FONT>
+          The font: a font file (TrueType, OpenType or a collection), a folder in Ink/Stitch's font format, with its font.json and its glyph files, or a font's family and style, such as "Open Sans Bold", in the checkout of craft-fonts that CRAFT_FONTS_DIR names
 
   -o, --output <OUTPUT>
           The machine file to write
@@ -235,7 +235,20 @@ Options:
           The size of the text, in percent of the font's own size. A scale outside the font's `min_scale` to `max_scale` is set at the nearest the font sews at, with a warning
 
       --height <MM>
-          The height of the text in millimetres, in place of --scale: the scale is the height over the font's size, the height of its reference capital
+          The height of the text in millimetres, in place of --scale: the scale is the height over the font's size, the height of its reference capital. A font file needs it: the height of its capitals, as the font states it
+
+      --face <N>
+          Which font of a collection file (.ttc or .otc) the text is set in, from 0. A font file of one font has only 0
+          
+          [default: 0]
+
+      --instance <NAME>
+          Which instance of a variable font the text is set in: regular, the instance named Regular or else the font's default, default, the font's default, or the name of an instance the font lists, such as Bold. A font that isn't variable has only its own
+          
+          [default: regular]
+
+      --axes <TAG=VALUE,…>
+          Values of a variable font's axes by their tags, in place of an instance, such as wght=650,wdth=90. An axis left out keeps its default
 
       --align <left|center|right|block|letterspacing>
           How the lines are aligned: from the left, centred, to the right, their words spread as wide as the widest line (block), or that with the letters of a one-word line spread too (letterspacing)

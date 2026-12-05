@@ -38,6 +38,7 @@ use std::collections::BTreeMap;
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm, Point};
 
 use super::columns::{self, Columns, Made};
+use super::corners::{self, Cause, Refused};
 use super::marks::Marks;
 use super::rules::{Asked, Bounds, Breadth, Fired, Measures, RuleId, choose};
 use super::split;
@@ -75,6 +76,9 @@ pub(super) struct Parts {
     pub(super) said: Vec<Diagnostic>,
     /// The rule each part sewed by, and each piece that left a fill, in the order they were judged.
     pub(super) fired: Vec<Fired>,
+    /// Each part the column rule refused, and each piece of a glyph's part cut at its corners that it would
+    /// still refuse, with why (`corners::Refused`).
+    pub(super) refused: Vec<Refused>,
 }
 
 /// A part sewn along its middle.
@@ -108,6 +112,9 @@ pub(super) struct By<'b> {
     pub(super) open: &'b Open<'b>,
     /// The design's marks: a speck one holds wholly is measured as a larger part is (`REQ-AUTO-104`).
     pub(super) marks: &'b Marks,
+    /// Whether the shape is a glyph of a font file, whose refused parts are cut at their corners
+    /// (`REQ-FONT-041`, [`corners`]).
+    pub(super) glyph: bool,
 }
 
 /// What is sorted.
@@ -123,6 +130,9 @@ enum Sorting<'c> {
     /// A tail of an uneven part, cut along these chords where it meets the part's fill: it is split no
     /// further, and stays in the fill unless it sews as a line or as columns.
     Tail(&'c [[Point; 2]]),
+    /// A piece of a glyph's part cut at its corners along these chords (`REQ-FONT-041`): judged as a stretch
+    /// of a stroke, and never filled.
+    Corner(&'c [[Point; 2]]),
 }
 
 /// Whether a part `sorting` says is a piece of a broad part, of an automatic shape held to `bounds`, whose
@@ -139,7 +149,7 @@ impl Sorting<'_> {
     fn cuts(&self) -> &[[Point; 2]] {
         match self {
             Sorting::Part => &[],
-            Sorting::Piece(cuts) | Sorting::Tail(cuts) => cuts,
+            Sorting::Piece(cuts) | Sorting::Tail(cuts) | Sorting::Corner(cuts) => cuts,
         }
     }
 }
@@ -198,17 +208,36 @@ fn sort(
                 sorted.fired.push(fired(rule, measures));
                 sorted.filled.push(part);
             }
-            Made::Long(stitch, measures) => {
-                sorted.fired.push(fired(RuleId::Refused, Some(measures)));
-                kept(sorted, part, columns::long(id, stitch, bounds));
+            Made::Long(stitch, measures, place) => {
+                if let Sorting::Corner(_) = sorting {
+                    sorted.refused.push(refused(Cause::from(place), &part, true, false));
+                    return run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter);
+                }
+                if !refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
+                    sorted.fired.push(fired(RuleId::Refused, Some(measures)));
+                    kept(sorted, part, columns::long(id, stitch, bounds));
+                }
             }
-            Made::Crowded(most, measures) => {
-                sorted.fired.push(fired(RuleId::Refused, Some(measures)));
-                kept(sorted, part, columns::piled(id, most));
+            Made::Crowded(most, measures, place) => {
+                if let Sorting::Corner(cuts) = sorting {
+                    sorted.refused.push(refused(Cause::from(place), &part, true, false));
+                    return satin_all_the_same(id, part, cuts, (bounds, by), (most, measures), sorted, meter);
+                }
+                if !refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
+                    sorted.fired.push(fired(RuleId::Refused, Some(measures)));
+                    kept(sorted, part, columns::piled(id, most));
+                }
             }
             Made::Unmade => {
-                sorted.fired.push(fired(RuleId::Refused, None));
-                kept(sorted, part, columns::unmade(id, bounds));
+                if let Sorting::Corner(_) = sorting {
+                    sorted.refused.push(refused(Cause::Rails, &part, true, false));
+                    let measures = Measures::of_breadth(part.area(), Breadth::Medium);
+                    return run_along(id, part, measures, corners::unmade_piece(id), sorted, meter);
+                }
+                if !refused_and_cut(id, &part, Cause::Rails, (bounds, by), sorted, meter)? {
+                    sorted.fired.push(fired(RuleId::Refused, None));
+                    kept(sorted, part, columns::unmade(id, bounds));
+                }
             }
             Made::Broken => kept(sorted, part, broken(id, LOST_COLUMNS)),
         },
@@ -240,6 +269,114 @@ fn sort(
         }
         Found::Broken(failed) => kept(sorted, part, broken(id, failed)),
     }
+    Ok(())
+}
+
+/// What [`Refused`] records of `part`, refused for `cause`: whether it is a piece of a part cut at its
+/// corners, and whether it was cut so itself.
+fn refused(cause: Cause, part: &Polygon, piece: bool, cut: bool) -> Refused {
+    Refused { cause, hole: !part.holes.is_empty(), piece, cut }
+}
+
+/// `part`, refused for `cause`, recorded in `sorted`, and whether it was cut at its corners
+/// ([`cut_at_corners`]).
+fn refused_and_cut(
+    id: &ElementId,
+    part: &Polygon,
+    cause: Cause,
+    (bounds, by): (&Bounds, By<'_>),
+    sorted: &mut Parts,
+    meter: &mut Meter,
+) -> Result<bool, Exhausted> {
+    let at = sorted.refused.len();
+    sorted.refused.push(refused(cause, part, false, false));
+    let cut = cut_at_corners(id, part, bounds, by, sorted, meter)?;
+    if let Some(record) = sorted.refused.get_mut(at) {
+        record.cut = cut;
+    }
+    Ok(cut)
+}
+
+/// Whether `part`, refused by the column rule, of the automatic area `id` held to `bounds`, was cut at its
+/// corners into pieces and they sorted into `sorted` as stretches of a stroke, with `meter`'s work
+/// (`REQ-FONT-041`): only a glyph's part, and only one without a hole that has a corner to cut at. The rules
+/// that fill a part for its shape, compact, uneven and arms, don't judge a piece. `SC-I1127` names the part.
+/// A piece whose columns or centre line can't be found would fill with `SC-E0009`, an error that refuses
+/// the whole text: the part is then left uncut, as M13 sews it, with `SC-W1129`, and its pieces' work stays
+/// charged.
+fn cut_at_corners(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, sorted: &mut Parts, meter: &mut Meter) -> Result<bool, Exhausted> {
+    if !by.glyph {
+        return Ok(false);
+    }
+    let Some(pieces) = corners::cut(part, meter)? else { return Ok(false) };
+    let count = pieces.len();
+    let stroke = stroke(bounds);
+    let mut cut = Parts::default();
+    for piece in pieces {
+        sort(id, piece.part, &stroke, by, Sorting::Corner(&piece.cuts), &mut cut, meter)?;
+    }
+    if cut.said.iter().any(|said| said.code == Code::InternalCheckFailed) {
+        sorted.said.push(corners::left_uncut(id, count));
+        return Ok(false);
+    }
+    sorted.said.push(corners::cut_said(id, count));
+    sorted.filled.append(&mut cut.filled);
+    sorted.along.append(&mut cut.along);
+    sorted.said.append(&mut cut.said);
+    sorted.fired.append(&mut cut.fired);
+    sorted.refused.append(&mut cut.refused);
+    Ok(true)
+}
+
+/// `bounds` for the pieces of a part cut at its corners, each a stretch of a stroke: the rules compact,
+/// uneven and arms, which fill a part for its shape, don't judge one.
+fn stroke(bounds: &Bounds) -> Bounds {
+    Bounds { min_slenderness: 0.0, fill_uneven: false, max_reach: f64::INFINITY, ..*bounds }
+}
+
+/// `part`, a piece of a glyph's part cut at its corners along `cuts`, whose column crowds `most` millimetres
+/// of one rail to a millimetre of the other, sewn as satin columns all the same, as a shape that asks for
+/// them sews, with `SC-W1128`: the cap at the end of planning takes thread where it sews thick. A piece
+/// whose columns can't be made so runs along its middle ([`run_along`]).
+fn satin_all_the_same(
+    id: &ElementId,
+    part: Polygon,
+    cuts: &[[Point; 2]],
+    (bounds, by): (&Bounds, By<'_>),
+    (most, measures): (f64, Measures),
+    sorted: &mut Parts,
+    meter: &mut Meter,
+) -> Result<(), Exhausted> {
+    let asked = Bounds { asked: Asked::Satin, ..*bounds };
+    match columns::columns(&part, &asked, by.rules, cuts, by.open, meter)? {
+        Made::Columns { sewn, .. } => {
+            sorted.fired.push(Fired { rule: RuleId::Refused, measures: Some(measures) });
+            sorted.said.push(corners::crowded_piece(id, most));
+            sorted.along.push(Along::Columns(Columns { part, sewn, wide: false }));
+            Ok(())
+        }
+        Made::Long(stitch, ..) => run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter),
+        _ => run_along(id, part, measures, corners::unmade_piece(id), sorted, meter),
+    }
+}
+
+/// `part`, a piece of a glyph's part cut at its corners, that no satin column sews, run along
+/// its centre lines as a narrow part is, tripled from the narrowest triple run, with `said`, its
+/// `SC-W1128`, and never filled (`REQ-FONT-041`). A piece whose centre lines can't be found stays in the
+/// fill, a bug, as any part's does.
+fn run_along(id: &ElementId, part: Polygon, measures: Measures, said: Diagnostic, sorted: &mut Parts, meter: &mut Meter) -> Result<(), Exhausted> {
+    let Ok(lines) = strips::centre_lines(&part, piece(&part), meter)? else { return unsplit_lost(sorted, part, id) };
+    let edges = Edges::of(&part, piece(&part), meter)?;
+    let Some(width) = width(&edges, &lines, meter)? else { return unsplit_lost(sorted, part, id) };
+    sorted.fired.push(Fired { rule: RuleId::Refused, measures: Some(measures) });
+    sorted.said.push(said);
+    sorted.along.push(Along::Narrow(Narrow { part, lines, width }));
+    Ok(())
+}
+
+/// `part` kept in `sorted`'s fill because its centre lines couldn't be found, a bug, which is said.
+fn unsplit_lost(sorted: &mut Parts, part: Polygon, id: &ElementId) -> Result<(), Exhausted> {
+    kept(sorted, part, broken(id, LOST));
     Ok(())
 }
 
@@ -565,6 +702,9 @@ fn broken(id: &ElementId, failed: &str) -> Diagnostic {
 }
 
 #[cfg(test)]
+mod glyph_tests;
+
+#[cfg(test)]
 mod tests {
     use stitchcraft_core::Budget;
     use stitchcraft_core::math::sin_cos;
@@ -574,7 +714,7 @@ mod tests {
 
     /// What a part of a shape with `rules` is sorted by: every hole kept open, and no marks.
     fn by(rules: &AutoParams) -> By<'_> {
-        By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()) }
+        By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: false }
     }
     use crate::normalize::region::geom;
 
@@ -697,7 +837,7 @@ mod tests {
             &area,
             tabbed.clone(),
             &narrowest,
-            By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default() },
+            By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false },
             Sorting::Piece(&[]),
             &mut piece,
             &mut Budget::DEFAULT.meter(),
@@ -789,7 +929,7 @@ mod tests {
             &area,
             blob.clone(),
             &bounds(1.0),
-            By { rules: &AutoParams::defaults(), open: &|_, _| Ok(true), marks: &Marks::default() },
+            By { rules: &AutoParams::defaults(), open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false },
             Sorting::Tail(&[]),
             &mut tail,
             &mut Budget::DEFAULT.meter(),
@@ -990,7 +1130,7 @@ mod tests {
             (outline(&[(0.0, 0.0), (1.6, 0.0), (1.6, 0.5), (0.0, 0.5)]), outline(&[(5.0, 0.0), (6.6, 0.0), (6.6, 0.5), (5.0, 0.5)]));
         let marks = Marks::of(&[crate::auto::marks::tests::edged("eye", [-0.5, -0.5, 2.0, 1.0], 1)], &Budget::DEFAULT);
         let (area, rules) = (ElementId::new("area").unwrap(), AutoParams::defaults());
-        let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &marks };
+        let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &marks, glyph: false };
         let sorted = sorted(&area, vec![inside.clone(), outside.clone()], &bounds(1.0), by, &mut Budget::DEFAULT.meter()).unwrap();
         // Narrower than the narrowest satin stroke, the first runs along its middle, and the other stays in
         // the fill as a speck.

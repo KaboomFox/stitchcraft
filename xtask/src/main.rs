@@ -192,6 +192,10 @@ enum Command {
         /// craft-fonts' Latin fonts, each checked against its SHA-256 (ADR-0021)
         #[arg(long)]
         font_files: bool,
+        /// With --font-files, digitize the font files' glyphs at capitals 6, 12 and 25 mm tall and print what
+        /// they sew as, the baseline of M15's steps (REQ-FONT-042)
+        #[arg(long, requires = "font_files")]
+        glyphs: bool,
     },
 }
 
@@ -322,8 +326,9 @@ fn run(command: Command) -> Result<(), String> {
         Command::Coverage { record } => coverage::run(record),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
-        Command::Corpus { font_files: false } => corpus::run(),
-        Command::Corpus { font_files: true } => corpus::files::run(),
+        Command::Corpus { font_files: false, .. } => corpus::run(),
+        Command::Corpus { font_files: true, glyphs: false } => corpus::files::run(),
+        Command::Corpus { font_files: true, glyphs: true } => corpus::glyphs::run(),
     }
 }
 
