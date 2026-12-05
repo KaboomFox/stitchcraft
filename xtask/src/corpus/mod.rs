@@ -21,6 +21,7 @@
 //! cutter makes each glyph a design ([`stitchcraft_svg::font::each_glyph`]).
 
 pub mod files;
+pub mod glyphs;
 pub mod read;
 
 use std::path::{Path, PathBuf};

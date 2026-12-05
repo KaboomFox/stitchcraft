@@ -152,9 +152,11 @@ pub(super) struct Sewn {
 /// `base`, the settings the design's base layer goes by and the ids the design has given out, the base layer
 /// sews before the first element that automatic digitizing made (`base`, `REQ-AUTO-028`).
 pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget, how: How<'_>, base: Option<(&AutoParams, &mut Labels)>) -> Beside {
-    let How { sorted, outlined, last, once, marks } = how;
-    let moving: Vec<order::Moving> =
-        sewn.iter().map(|sewn| order::Moving { free: sorted || sewn.automatic, made: sewn.automatic, shape: sewn.shape }).collect();
+    let How { sorted, outlined, last, once, marks, glyphs } = how;
+    let moving: Vec<order::Moving> = sewn
+        .iter()
+        .map(|sewn| order::Moving { free: sorted || (sewn.automatic && !glyphs.contains(&sewn.shape)), made: sewn.automatic, shape: sewn.shape })
+        .collect();
     let made: BTreeSet<ElementId> = sewn.iter().filter(|sewn| sewn.automatic).map(|sewn| sewn.element.id.clone()).collect();
     let mut shapes = Shapes::new(sewn, settings, budget);
     let mut said = specks::merged(&mut shapes, marks, budget);
@@ -201,6 +203,9 @@ pub(super) struct How<'m> {
     pub(super) once: bool,
     /// The marks, whose specks don't merge (`REQ-AUTO-104`).
     pub(super) marks: &'m Marks,
+    /// The places in the design of the glyphs of a font file, whose elements keep their order as elements
+    /// with settings do, unless every element moves: a text sews in reading order (`REQ-FONT-040`).
+    pub(super) glyphs: &'m BTreeSet<usize>,
 }
 
 /// What the neighbours make of the elements ([`beside`]).
