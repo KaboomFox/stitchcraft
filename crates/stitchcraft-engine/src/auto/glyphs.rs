@@ -19,9 +19,10 @@
 //! 3. Each part is routed with Auto-Route Satin Columns when it has a column, and else with Auto-Route Running
 //!    Stitch, without trims, from where the needle comes in to where it leaves for the next part. A piece the
 //!    route passes twice sews first under what sews after it, and a line passed twice sews twice.
-//! 4. The parts are put in the order whose jumps are the shortest in all, from the glyph's lower left to the
-//!    next glyph's lower left: a glyph sews from its lower left and ends nearest the next. The jumps between
-//!    parts are locked at both ends by plan assembly, as every jump is.
+//! 4. The parts are put in the order whose jumps are the shortest in all, from the glyph's lower left to its
+//!    lower right, where the next glyph of a line starts: a glyph sews from its lower left and ends nearest
+//!    the next. Its route is decided alone ([`decided`]), so it doesn't depend on which glyph comes next. The
+//!    jumps between parts are locked at both ends by plan assembly, as every jump is.
 //!
 //! A run joining 2 groups can be refused by the thickness it adds (`crate::pipeline`, `REQ-FONT-050`); the
 //! groups it joined then jump, and `SC-W1131` says so.
@@ -29,9 +30,9 @@
 //! **Bounded.** Every loop charges the budget's meter, and a glyph whose routing runs out of work is left as
 //! digitizing made it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use stitchcraft_core::{Budget, ElementId, Exhausted, Labels, Meter, Mm, Point};
+use stitchcraft_core::{Budget, Diagnostic, ElementId, Exhausted, Labels, Meter, Mm, Point};
 use stitchcraft_params::{Family, ParamSet};
 
 use crate::design::{self, Cap, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
@@ -39,10 +40,12 @@ use crate::generate::stitch_type_of;
 use crate::normalize::region::{self, Polygon};
 use crate::route::{self, Options, Route, Tool};
 
+pub(crate) mod decided;
 mod grid;
 pub(crate) mod guard;
 pub(crate) mod kept;
 
+pub(crate) use decided::{Decided, Decision};
 use grid::{Grid, to_segment};
 
 /// The side of a cell of the grid a run inside a part is found on, in millimetres.
@@ -62,6 +65,10 @@ pub(crate) struct Joined {
     pub(crate) elements: Vec<Element>,
     /// The runs that join groups inside a part: their ids, the glyph's id, and the part they lie in.
     pub(crate) joins: Vec<Join>,
+    /// The glyphs routed in a try, by their ids.
+    pub(crate) tried: BTreeMap<ElementId, Tried>,
+    /// `SC-W1131` for the glyphs that keep jumps they would have lost.
+    pub(crate) said: Vec<Diagnostic>,
 }
 
 /// A run the route of a glyph's part sews that the glyph's own stitches don't: a run joining 2 groups, each
@@ -86,19 +93,16 @@ pub(crate) struct Join {
 /// in the same order while the runs keep their ends.
 pub(crate) type Key = (ElementId, usize, usize);
 
-/// What the thickness of a plan chose for the runs it refused (`guard`): another way for a run joining 2
-/// groups, and the pieces left out, across which the needle jumps.
+/// What the thickness of a glyph's plan chose for the runs it refused (`guard`): another way for a run joining
+/// 2 groups, and the pieces left out, across which the needle jumps.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Ways {
     /// Another way for a run joining 2 groups, by the run's key.
     pub(crate) paths: BTreeMap<Key, Vec<Point>>,
     /// The pieces left out, by their keys.
-    pub(crate) dropped: std::collections::BTreeSet<Key>,
-    /// The glyphs routed, by their ids: those that jump inside when they sew as digitized, but those whose
-    /// route would sew thicker.
-    pub(crate) routed: std::collections::BTreeSet<ElementId>,
-    /// The glyphs whose route would sew thicker than they sew as digitized, each with its jumps inside it then.
-    pub(crate) unrouted: BTreeMap<ElementId, usize>,
+    pub(crate) dropped: BTreeSet<Key>,
+    /// The glyphs routed, by their ids.
+    pub(crate) routed: BTreeSet<ElementId>,
 }
 
 impl Ways {
@@ -119,55 +123,63 @@ impl Ways {
     }
 }
 
-/// `outcome` with `SC-W1131` for each glyph some of whose runs `ways` leaves out, which jump.
-pub(crate) fn left(mut outcome: crate::pipeline::PlanOutcome, ways: &Ways) -> crate::pipeline::PlanOutcome {
-    let mut refused: BTreeMap<&ElementId, usize> = BTreeMap::new();
-    for (glyph, _, _) in ways.dropped.iter().filter(|(glyph, _, _)| ways.routed.contains(glyph)) {
-        *refused.entry(glyph).or_default() += 1;
-    }
-    for (glyph, jumps) in &ways.unrouted {
-        let message = format!(
-            "Routing inside this glyph would sew more thread than it sews as digitized, so it keeps its {jumps} jump{} inside it, each with locks at both ends.",
-            if *jumps == 1 { "" } else { "s" }
-        );
-        outcome.diagnostics.push(
-            stitchcraft_core::Diagnostic::new(stitchcraft_core::Code::GlyphJumpKept, message)
-                .with_element(glyph.clone())
-                .with_fix(stitchcraft_core::Fix::Hint("Cut the jump threads after sewing, or sew the text larger.".to_string())),
-        );
-    }
-    for (glyph, count) in refused {
-        let runs = if count == 1 { "A run inside this glyph would sew".to_string() } else { format!("{count} runs inside this glyph would sew") };
-        let message = format!(
-            "{runs} thread too thick where it crosses the stitches around it, so the parts it would join are joined by a jump with locks at both ends."
-        );
-        outcome.diagnostics.push(
-            stitchcraft_core::Diagnostic::new(stitchcraft_core::Code::GlyphJumpKept, message)
-                .with_element(glyph.clone())
-                .with_fix(stitchcraft_core::Fix::Hint("Cut the jump thread after sewing, or sew the text larger.".to_string())),
-        );
-    }
-    outcome
+/// How the glyphs of a planning are routed inside them.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Inside<'i> {
+    /// Those `Ways::routed` names are routed, as the ways say: a glyph tried alone.
+    Tried(&'i Ways),
+    /// Each as decided alone.
+    Decided(&'i Decided),
 }
 
-/// `elements`, as digitizing and the order left them, with each of `glyphs`' elements routed inside it as the
-/// module's docs say, in a design with `settings`; the ids given out are claimed from `taken`. Each glyph
-/// has `budget`'s work, and one that needs more is left as it was.
-pub(crate) fn joined(elements: Vec<Element>, glyphs: &[&Element], (settings, ways): (&DesignSettings, &Ways), taken: &mut Labels, budget: &Budget) -> Joined {
-    let mut out = Joined { elements, joins: Vec::new() };
-    for (k, glyph) in glyphs.iter().enumerate() {
-        if !ways.routed.contains(&glyph.id) {
-            continue;
-        }
-        let next = glyphs.get(k + 1).and_then(|next| lower_left(next));
-        let Some((from, to)) = span(&out.elements, glyph) else { continue };
-        let Some(own) = out.elements.get(from..to) else { continue };
+/// A glyph routed in a try: what digitizing made of it, and its elements routed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Tried {
+    /// What digitizing made of it.
+    pub(crate) digitized: Vec<Element>,
+    /// Its elements routed.
+    pub(crate) made: Vec<Element>,
+}
+
+/// `elements`, as digitizing and the order left them, with each of `glyphs`' elements routed inside it as
+/// `inside` says, in a design with `settings`; the ids given out are claimed from `taken`. Each glyph has
+/// `budget`'s work, and one that needs more is left as it was.
+pub(crate) fn joined(
+    elements: Vec<Element>,
+    glyphs: &[&Element],
+    (settings, inside): (&DesignSettings, Inside<'_>),
+    taken: &mut Labels,
+    budget: &Budget,
+) -> Joined {
+    let mut out = Joined { elements, ..Joined::default() };
+    for glyph in glyphs {
         let mut meter = budget.meter();
-        let mut claimed = taken.clone();
-        let Ok(Some((made, joins))) = glyph_routed(own, glyph, next, (settings, ways), &mut claimed, (budget, &mut meter)) else { continue };
-        *taken = claimed;
-        out.elements.splice(from..to, made);
-        out.joins.extend(joins);
+        let span = span(&out.elements, glyph);
+        let own = span.and_then(|(from, to)| out.elements.get(from..to));
+        match inside {
+            Inside::Tried(ways) => {
+                let (Some(own), Some((from, to)), true) = (own, span, ways.routed.contains(&glyph.id)) else { continue };
+                let mut claimed = taken.clone();
+                let Ok(Some((made, joins))) = glyph_routed(own, glyph, (settings, ways), &mut claimed, (budget, &mut meter)) else { continue };
+                *taken = claimed;
+                out.tried.insert(glyph.id.clone(), Tried { digitized: own.to_vec(), made: made.clone() });
+                out.elements.splice(from..to, made);
+                out.joins.extend(joins);
+            }
+            Inside::Decided(decided) => {
+                let Some(decision) = decided.of(&glyph.id) else { continue };
+                let mut applied = false;
+                if let (Decision::Routed(routed), Some(own), Some((from, to)), Some(at)) = (decision, own, span, lower_left(glyph)) {
+                    let mut claimed = taken.clone();
+                    if let Ok(Some(made)) = decided::applied(routed, own, (&glyph.id, at), &mut claimed, &mut meter) {
+                        *taken = claimed;
+                        out.elements.splice(from..to, made);
+                        applied = true;
+                    }
+                }
+                out.said.extend(decided::said(&glyph.id, decision, applied));
+            }
+        }
     }
     out
 }
@@ -188,11 +200,19 @@ pub(crate) fn of(id: &str, glyph: &str) -> bool {
 }
 
 /// The lower left of `element`'s path: its least x and greatest y, y running down.
-fn lower_left(element: &Element) -> Option<Point> {
-    let points = element.shape.path().points();
+pub(crate) fn lower_left(element: &Element) -> Option<Point> {
     let (mut x, mut y) = (f64::INFINITY, f64::NEG_INFINITY);
-    for p in points {
+    for p in element.shape.path().points() {
         (x, y) = (x.min(p.x()), y.max(p.y()));
+    }
+    Point::new(x, y).ok()
+}
+
+/// The lower right of `element`'s path, where the next glyph of a line starts: its greatest x and y.
+fn lower_right(element: &Element) -> Option<Point> {
+    let (mut x, mut y) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for p in element.shape.path().points() {
+        (x, y) = (x.max(p.x()), y.max(p.y()));
     }
     Point::new(x, y).ok()
 }
@@ -211,12 +231,11 @@ struct Item {
     column: bool,
 }
 
-/// `own`, the elements of `glyph`, routed inside it; the needle goes on to `next`. `None` when there is
-/// nothing to route.
+/// `own`, the elements of `glyph`, routed inside it from its lower left to the end nearest its lower right,
+/// where the next glyph of a line starts. `None` when there is nothing to route.
 fn glyph_routed(
     own: &[Element],
     glyph: &Element,
-    next: Option<Point>,
     (settings, ways): (&DesignSettings, &Ways),
     taken: &mut Labels,
     (budget, meter): (&Budget, &mut Meter),
@@ -230,7 +249,7 @@ fn glyph_routed(
     if !items.iter().any(|item| item.routable) {
         return Ok(None);
     }
-    let order = ordered(&items, &parts, lower_left(glyph), next, meter)?;
+    let order = ordered(&items, lower_left(glyph), lower_right(glyph), meter)?;
     let mut made = Vec::new();
     let mut joins = Vec::new();
     let mut count = 0;
@@ -321,8 +340,8 @@ fn part_of(parts: &[Polygon], at: Point, meter: &mut Meter) -> Result<usize, Exh
 
 /// The order the parts of a glyph sew in, each with where the needle comes in and where it leaves: of the
 /// parts that hold items, the order whose jumps are the shortest in all from `start`, the glyph's lower left,
-/// to `next`, the next glyph's, all orders tried for up to [`ORDERED`] parts and the nearest next past it.
-fn ordered(items: &[Item], parts: &[Polygon], start: Option<Point>, next: Option<Point>, meter: &mut Meter) -> Result<Vec<(usize, Point, Point)>, Exhausted> {
+/// to `next`, its lower right, all orders tried for up to [`ORDERED`] parts and the nearest next past it.
+fn ordered(items: &[Item], start: Option<Point>, next: Option<Point>, meter: &mut Meter) -> Result<Vec<(usize, Point, Point)>, Exhausted> {
     // The points of each part where the needle can come in or leave: its items' ends.
     let mut ends: BTreeMap<usize, Vec<Point>> = BTreeMap::new();
     for item in items {
@@ -332,9 +351,10 @@ fn ordered(items: &[Item], parts: &[Polygon], start: Option<Point>, next: Option
             ends.entry(item.part).or_default().extend([subpath.start, last]);
         }
     }
-    let _ = parts;
     let held: Vec<usize> = ends.keys().copied().collect();
-    let nearest = |from: Point, to: &[Point]| to.iter().copied().fold((f64::INFINITY, from), |best, p| if p.distance(from) < best.0 { (p.distance(from), p) } else { best });
+    let nearest = |from: Point, to: &[Point]| {
+        to.iter().copied().fold((f64::INFINITY, from), |best, p| if p.distance(from) < best.0 { (p.distance(from), p) } else { best })
+    };
     let cost = |order: &[usize], meter: &mut Meter| -> Result<f64, Exhausted> {
         let mut at = start;
         let mut total = 0.0;
@@ -506,14 +526,12 @@ fn joining(places: &[Option<Vec<Point>>], part: &Polygon, meter: &mut Meter) -> 
             }
         }
     }
-    let roots: Vec<usize> = (0..places.len()).filter(|&k| places.get(k).is_some_and(Option::is_some)).map(|k| find(&mut group, k)).collect();
     let mut members: BTreeMap<usize, Vec<Point>> = BTreeMap::new();
     for (k, own) in places.iter().enumerate() {
         let Some(own) = own else { continue };
         let root = find(&mut group, k);
         members.entry(root).or_default().extend(own.iter().copied());
     }
-    let _ = roots;
     let keys: Vec<usize> = members.keys().copied().collect();
     if keys.len() < 2 {
         return Ok(Vec::new());

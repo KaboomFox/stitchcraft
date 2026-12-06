@@ -96,7 +96,12 @@ pub(crate) fn guard(plan: &StitchPlan, joins: &[Join], limits: Limits, other: bo
     for (key, (first, refused)) in runs {
         let Some(join) = joins.get(first) else { continue };
         // Every pass of the run comes out of the measure: another way is sewn as many times.
-        let passes: Vec<usize> = joins.iter().enumerate().filter(|(_, other)| other.run == join.run && other.key.0 == key.0 && other.key.1 == key.1).map(|(k, _)| k).collect();
+        let passes: Vec<usize> = joins
+            .iter()
+            .enumerate()
+            .filter(|(_, other)| other.run == join.run && other.key.0 == key.0 && other.key.1 == key.1)
+            .map(|(k, _)| k)
+            .collect();
         for &k in passes.iter().filter(|k| !refused.contains(k)) {
             for stitch in stitches.get(k).into_iter().flatten() {
                 measure.remove(stitch, meter)?;

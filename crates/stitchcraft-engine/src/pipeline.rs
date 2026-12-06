@@ -28,9 +28,9 @@ use stitchcraft_plan::{MachineProfile, StitchPlan};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
-use crate::auto::thick::Pulls;
 use crate::auto::glyphs::guard::{self, Verdict};
-use crate::auto::glyphs::{self, Ways, kept};
+use crate::auto::glyphs::{Inside, Join, Tried};
+use crate::auto::thick::Pulls;
 use crate::auto::{Sewing, sewing, thick};
 use crate::check;
 use crate::design::{Design, Element, Lettered};
@@ -43,6 +43,8 @@ use crate::generators::{Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
 use crate::underlays_first::{Candidate, alone, steps};
+
+mod decide;
 
 /// What planning a design gives.
 #[derive(Clone, Debug, PartialEq)]
@@ -62,77 +64,48 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    let (ways, (outcome, once, thickest)) = routed(design, profile, budget);
+    // Each glyph of a font file is routed inside it, decided alone, once for each glyph (M15.8, `decide`).
+    let (decided, alone, exhausted) = decide::decided(design, profile, budget);
+    let inside = Inside::Decided(&decided);
+    let Planned { mut outcome, once, thickest, .. } = match alone {
+        Some(planned) => planned,
+        None => planned(design, profile, budget, false, (inside, false)),
+    };
+    outcome.diagnostics.extend(exhausted);
     // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
     // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
-    let outcome = match once.zip(thickest) {
+    match once.zip(thickest) {
         Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most), || {
-            let (outcome, _, thickest, _) = planned(design, profile, budget, true, (&ways, false));
+            let Planned { outcome, thickest, .. } = planned(design, profile, budget, true, (inside, false));
             (outcome, thickest)
         }),
         None => outcome,
-    };
-    glyphs::left(outcome, &ways)
+    }
 }
 
-/// `design` planned as [`planned`] plans it, with the glyphs of font files routed inside them (M15.8): first
-/// as digitized, then with the glyphs that jump inside them routed, the runs that the plan's thickness refuses
-/// taking another way or jumping, [`ROUNDS`] times at most and another way looked for only the first time
-/// (`REQ-FONT-050`); and last with each glyph routed only where it jumps fewer times and sews no thicker
-/// than as digitized (`REQ-FONT-051`). The ways chosen, and what the last planning gives.
-#[allow(clippy::type_complexity)]
-fn routed(design: &Design, profile: &MachineProfile, budget: &Budget) -> (Ways, (PlanOutcome, Option<(f64, f64)>, Option<f64>)) {
-    let mut ways = Ways::new();
-    let (outcome, once, thickest, verdict) = planned(design, profile, budget, false, (&ways, false));
-    let glyphs: Vec<ElementId> =
-        design.elements().iter().filter(|element| element.automatic && element.lettered == Some(Lettered::Glyph)).map(|element| element.id.clone()).collect();
-    let (Some(limits), Some(plan), false) = (verdict.limits, &outcome.plan, glyphs.is_empty()) else { return (ways, (outcome, once, thickest)) };
-    let Ok(before) = kept::measured(plan, &glyphs, limits, &mut budget.meter()) else { return (ways, (outcome, once, thickest)) };
-    ways.routed = before.iter().filter(|(_, sewn)| sewn.jumps > 0).map(|(id, _)| id.clone()).collect();
-    if ways.routed.is_empty() {
-        return (ways, (outcome, once, thickest));
-    }
-    let mut round = 1;
-    let last = loop {
-        let (outcome, once, thickest, verdict) = planned(design, profile, budget, false, (&ways, round == 1));
-        if verdict.ways.is_empty() || round > ROUNDS {
-            break (outcome, once, thickest);
-        }
-        ways.extend(verdict.ways);
-        round += 1;
-    };
-    let Some(after) = last.0.plan.as_ref().and_then(|plan| kept::measured(plan, &glyphs, limits, &mut budget.meter()).ok()) else { return (ways, last) };
-    let worse: BTreeMap<ElementId, usize> = ways
-        .routed
-        .iter()
-        .filter_map(|id| Some((id, before.get(id)?, after.get(id)?)))
-        .filter(|(_, before, after)| !after.better_than(before, limits))
-        .map(|(id, before, _)| (id.clone(), before.jumps))
-        .collect();
-    if worse.is_empty() {
-        return (ways, last);
-    }
-    ways.routed.retain(|id| !worse.contains_key(id));
-    ways.unrouted = worse;
-    let (outcome, once, thickest, _) = planned(design, profile, budget, false, (&ways, false));
-    (ways, (outcome, once, thickest))
+/// What planning a design once gives.
+pub(crate) struct Planned {
+    /// The outcome.
+    pub(crate) outcome: PlanOutcome,
+    /// The warning's limit of thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic
+    /// digitizing threaded each thread once in an order that the strict rules wouldn't allow.
+    pub(crate) once: Option<(f64, f64)>,
+    /// The plan's thickest spot, in fills, as the cap at the end of planning measured it.
+    pub(crate) thickest: Option<f64>,
+    /// What the thickness said of the runs inside the glyphs tried (`glyphs::guard`).
+    pub(crate) verdict: Verdict,
+    /// The runs inside the glyphs tried.
+    pub(crate) joins: Vec<Join>,
+    /// The glyphs tried, by their ids.
+    pub(crate) tried: BTreeMap<ElementId, Tried>,
 }
 
-/// How many times at most a design whose glyphs' runs the thickness refuses is planned again.
-const ROUNDS: usize = 3;
-
-/// `design` planned for `profile` within `budget`, each line after the fills it borders when `strict`, and the
-/// runs inside its glyphs as `ways` says, measured for the thickness they add (`glyphs::guard`), another way
-/// looked for each refused when `other`: the outcome, the warning's limit and the tolerance of a design
-/// threaded once, the thickest spot, and the runs refused.
-fn planned(
-    design: &Design,
-    profile: &MachineProfile,
-    budget: &Budget,
-    strict: bool,
-    (ways, other): (&Ways, bool),
-) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>, Verdict) {
-    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, joins } = sewing(design, budget, strict, ways);
+/// `design` planned for `profile` within `budget`, each line after the fills it borders when `strict`
+/// (`REQ-AUTO-189`), and its glyphs routed inside them as `inside` says; the runs inside the glyphs tried are
+/// measured for the thickness they add (`glyphs::guard`), and another way looked for each refused when
+/// `other`.
+pub(crate) fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool, (inside, other): (Inside<'_>, bool)) -> Planned {
+    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, joins, tried } = sewing(design, budget, strict, inside);
     let mut verdict = Verdict::default();
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
@@ -164,7 +137,8 @@ fn planned(
             Err(said) => {
                 diagnostics.extend(said);
                 let names = named(design, (&elements, &base, &generated), profile, budget, &mut diagnostics);
-                return (PlanOutcome { plan: None, diagnostics, names }, None, None, verdict);
+                let outcome = PlanOutcome { plan: None, diagnostics, names };
+                return Planned { outcome, once: None, thickest: None, verdict, joins, tried };
             }
         };
         // A top whose work ran out skips its element: its underlay is left out too, and its stitches come back.
@@ -260,7 +234,7 @@ fn planned(
         }
     };
     names.tell(&mut diagnostics);
-    (PlanOutcome { plan, diagnostics, names }, once, thickest, verdict)
+    Planned { outcome: PlanOutcome { plan, diagnostics, names }, once, thickest, verdict, joins, tried }
 }
 
 /// `plan`, finalized, through the stages that come after finalize, `cap` (on an automatic design the

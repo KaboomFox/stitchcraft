@@ -78,7 +78,8 @@ impl Grid {
         meter.charge(u64::try_from(steps).unwrap_or(u64::MAX))?;
         Ok((0..=steps).all(|k| {
             let t = k as f64 / steps as f64;
-            Point::new(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t).is_ok_and(|p| p.distance(a) <= CELL || p.distance(b) <= CELL || self.is_open(p, cost))
+            Point::new(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t)
+                .is_ok_and(|p| p.distance(a) <= CELL || p.distance(b) <= CELL || self.is_open(p, cost))
         }))
     }
 

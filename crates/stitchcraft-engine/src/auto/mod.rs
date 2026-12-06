@@ -105,14 +105,18 @@ pub(crate) use neighbours::default_base_layer;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
-    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH,
-    MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS,
-    MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND,
+    LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS,
+    MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS,
+    THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 pub use thick::{Held, WARNING_CHARS};
 
-use std::{borrow::Cow, collections::BTreeSet};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labels, Meter, Mm, Point, Rect};
 use stitchcraft_params::{Family, ParamSet, StitchType, Validated};
@@ -439,7 +443,7 @@ impl Digitized {
 /// `SC-I0907`, `SC-I0904`). A design without automatic elements that doesn't ask for its threads sorted
 /// comes back as it is.
 pub fn digitized<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, [Element]>, Vec<Diagnostic>) {
-    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false, &glyphs::Ways::new());
+    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false, glyphs::Inside::Tried(&glyphs::Ways::new()));
     (elements, diagnostics)
 }
 
@@ -472,11 +476,13 @@ pub(crate) struct Sewing<'d> {
     pub(crate) once: Option<f64>,
     /// The runs joining the groups of a glyph's parts (M15.8), which planning measures (`glyphs::guard`).
     pub(crate) joins: Vec<glyphs::Join>,
+    /// The glyphs routed in a try, by their ids (`glyphs::Inside::Tried`).
+    pub(crate) tried: BTreeMap<ElementId, glyphs::Tried>,
 }
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
 /// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
-pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, ways: &glyphs::Ways) -> Sewing<'d> {
+pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, inside: glyphs::Inside<'_>) -> Sewing<'d> {
     let automatic = design.elements().iter().any(|element| element.automatic);
     if !design.sort_colours && !automatic {
         let diagnostics = marks::unused_all(&design.marks, &design.guides);
@@ -484,7 +490,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, ways
         // The elements set as digitizing's own sew as it made them (`REQ-AUTO-143`).
         let elements = expand::marked(Cow::Borrowed(design.elements()), &mut base, &mut made);
         let limits = expand::limits(None, &made, &design.settings);
-        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None, joins: Vec::new() };
+        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None, joins: Vec::new(), tried: BTreeMap::new() };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
@@ -596,7 +602,9 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, ways
     diagnostics.splice(0..0, counts.said());
     let set: BTreeSet<&ElementId> = elements.iter().filter(|element| !element.automatic).map(|element| &element.id).collect();
     let glyphs: Vec<&Element> = glyphs.iter().filter_map(|&index| elements.get(index)).collect();
-    let glyphs::Joined { mut elements, joins } = glyphs::joined(beside.elements, &glyphs, (&design.settings, ways), &mut taken, budget);
+    let glyphs::Joined { mut elements, joins, tried, said } =
+        glyphs::joined(beside.elements, &glyphs, (&design.settings, inside), &mut taken, budget);
+    diagnostics.extend(said);
     let mut made: BTreeSet<ElementId> = elements.iter().filter(|element| !set.contains(&element.id)).map(|element| element.id.clone()).collect();
     for element in elements.iter_mut().filter(|element| made.contains(&element.id)) {
         small_locks(&mut element.params);
@@ -609,7 +617,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, ways
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once, joins }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, joins, tried }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour

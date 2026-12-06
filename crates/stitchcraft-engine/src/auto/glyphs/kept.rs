@@ -12,11 +12,11 @@
 use std::collections::BTreeMap;
 
 use stitchcraft_core::{ElementId, Exhausted, Meter, Point};
-use stitchcraft_plan::{StitchKind, StitchPlan};
 use stitchcraft_plan::thickness::{Measure, Thickness};
+use stitchcraft_plan::{StitchKind, StitchPlan};
 
-use super::of;
 use super::guard::Limits;
+use super::of;
 
 /// How a glyph sews in a plan.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -53,7 +53,11 @@ pub(crate) fn measured(plan: &StitchPlan, glyphs: &[ElementId], limits: Limits, 
             match stitch.kind {
                 StitchKind::Normal => {
                     let glyph = owner(stitch.origin.element.and_then(|element| plan.elements.get(element.index())));
-                    if jumped && let (Some(glyph), Some(before)) = (&glyph, &last) && glyph == before && let Some(own) = sewn.get_mut(glyph) {
+                    if jumped
+                        && let (Some(glyph), Some(before)) = (&glyph, &last)
+                        && glyph == before
+                        && let Some(own) = sewn.get_mut(glyph)
+                    {
                         own.jumps += 1;
                     }
                     (last, jumped) = (glyph, false);
