@@ -3,8 +3,8 @@
 //!
 //! **Why.** A route cuts columns where runs meet them and sews some stretches twice, which can lay more
 //! thread than the pieces the guard measures one by one. So a glyph's route is kept only where the plan of
-//! the glyph alone jumps fewer times, has no more spots at the cap's level and reaches the warning's limit
-//! only where its digitized stitches did.
+//! the glyph alone jumps fewer times, has no more spots at the cap's level, no higher thickest spot at the
+//! cap's level, and reaches the warning's limit only where its digitized stitches did.
 
 use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::thickness::{Measure, Thickness};
@@ -25,9 +25,13 @@ pub(crate) struct Sewn {
 
 impl Sewn {
     /// Whether `self`, a glyph routed, sews better than `before`, the glyph as digitized: fewer jumps, no more
-    /// spots at the cap, and the warning's limit of `limits` reached only where it was.
+    /// spots at the cap of `limits`, a thickest spot no higher where it reaches the cap, and the warning's
+    /// limit reached only where it was.
     pub(crate) fn better_than(&self, before: &Sewn, limits: Limits) -> bool {
-        self.jumps < before.jumps && self.thick <= before.thick && (self.most < limits.warn || before.most >= limits.warn)
+        self.jumps < before.jumps
+            && self.thick <= before.thick
+            && (self.most < limits.cap || self.most <= before.most)
+            && (self.most < limits.warn || before.most >= limits.warn)
     }
 }
 
