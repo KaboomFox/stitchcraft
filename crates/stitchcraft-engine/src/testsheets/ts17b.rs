@@ -237,6 +237,24 @@ mod tests {
     use stitchcraft_plan::{Role, StitchKind};
 
     #[test]
+    fn ts17b_lays_its_tartans_3_to_a_row() {
+        // Each tartan's top-left corner, from the first one's: 45 mm apart along a row and between rows.
+        let design = crate::testsheets::find("TS-17B").unwrap().design().unwrap().unwrap();
+        let corner = |name: &str| {
+            let element = design.elements().iter().find(|e| e.id.as_str() == format!("ts17b:{name}")).unwrap();
+            let points: Vec<Point> = element.shape.path().points().collect();
+            (points.iter().map(|q| q.x()).fold(f64::INFINITY, f64::min), points.iter().map(|q| q.y()).fold(f64::INFINITY, f64::min))
+        };
+        let (x0, y0) = corner(super::TARTANS[0].0);
+        let corners: Vec<(f64, f64)> = super::TARTANS.iter().map(|t| corner(t.0)).map(|(x, y)| (x - x0, y - y0)).collect();
+        let expected = [(0.0, 0.0), (45.0, 0.0), (90.0, 0.0), (0.0, 45.0), (45.0, 45.0), (90.0, 45.0)];
+        assert_eq!(corners.len(), expected.len());
+        for (got, want) in corners.iter().zip(expected) {
+            assert!((got.0 - want.0).abs() < 1e-9 && (got.1 - want.1).abs() < 1e-9, "{corners:?}");
+        }
+    }
+
+    #[test]
     fn ts17b_s_guided_leaf_sews_its_rows_along_its_guide_without_a_word() {
         // The leaf's rows are copies of its S-shaped guide, which leaves its tips at 105.5° to the x axis, as the
         // canvas shows it with y down, and crosses its middle at 150.6°: its rows' stitches slant from one to the

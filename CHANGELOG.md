@@ -31,7 +31,11 @@ What a user can do with this version, before its first release. The entries belo
   fills (3.32 and 3.99 before), its spots at the cap's level 0 and 577 (1 and 927), and no spot reaches the
   warning's limit. Each glyph alone: thickest 3.65 and 3.99 (3.65 and 4.00), no glyph at the warning's limit,
   spots at the cap's level 4 and 1,259 (6 and 1,153). Planning the line takes 2.45 and 8.11 s (4.01 and 12.19).
-  GOLDENS
+  No golden file of the conformance cases moves. The docs' picture of glyphs cut at their corners does.
+- M2.8: cases for the mutants that the weekly mutation run of 6 December found and no test noticed (#384).
+  DST's limit of 999 colour changes is tested at its edge, a DST jump to where the needle is leaves the
+  file as it was, and TS-17B lays its tartans 3 to a row. The other 3 leave every result as it was and are
+  listed as equivalent in `conformance/mutation.toml`.
 - M0.13: what is not covered ([page](docs/src/design/not-covered.md)). `cargo xtask docs` writes it from
   `conformance/not-covered.toml` and the registries: what no case checks, and each requirement area's
   assumptions, numbered so that a requirement cites them with `assumes`. `docs --check` fails on an area
