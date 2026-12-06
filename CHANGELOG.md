@@ -19,6 +19,14 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M0.12: codes and rules every run must exercise
+  ([conformance](docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise)). With
+  `stitchcraft-core`'s test-only feature `reach`, the whole conformance run writes down each diagnostic
+  it builds and each planning rule it applies, with the test that got there. It fails on a registered
+  code or a rule of `plan` and `route` that no case runs, and on a `diag_` or `req_` case that passes
+  without running its own. `conformance/reach.toml` says why where no case can, and `cargo xtask
+  conformance --record` rewrites `conformance/reach-witnesses.toml`. `--check` fails if a build of
+  `stitch`, the plug-in or the tooling turns the feature on.
 - compat: VectorCraft v0.25.2 is the stable pin. From 0.25 the window probe opens VectorCraft's control
   channel with a control token of its own, and still drives the releases before 0.25 (`REQ-VC-038`,
   [compatibility gate](docs/src/design/compatibility-gate.md#the-control-token-from-025)). The browser

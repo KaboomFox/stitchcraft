@@ -118,6 +118,7 @@ fn read(
     said: &mut Vec<Diagnostic>,
     meter: &mut Meter,
 ) -> Result<Result<Routable, &'static str>, Exhausted> {
+    reach!("REQ-ROUTE-007");
     let Shape::Stroke { path, width, join, .. } = &element.shape else { return Ok(Err("it is a fill, which a route doesn't take")) };
     if element.automatic {
         return Ok(Err("it is digitized automatically, which chooses its own stitches"));
@@ -167,6 +168,7 @@ fn read(
 /// How many pieces a centre line `length` mm long, more than 0, is cut into: as few as keep each at most
 /// [`PIECE`] long.
 pub(super) fn cut_into(length: f64) -> usize {
+    reach!("REQ-ROUTE-001");
     // A length is finite and more than 0, so its count of pieces is a whole number of at least 1.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let count = (length / PIECE).ceil() as usize;

@@ -4,7 +4,9 @@
 
 # What is measured: shipped code. Test support, the fuzz targets, tooling and the compatibility probe
 # are the measuring stick.
-exclude_globs = ["xtask/**", "fuzz/**", "crates/stitchcraft-testkit/**", "compat/**"]
+# The recorder of what a conformance run reaches is test instrumentation too: only the test-only feature
+# `reach` compiles it, which a mutant's build doesn't turn on.
+exclude_globs = ["xtask/**", "fuzz/**", "crates/stitchcraft-testkit/**", "compat/**", "crates/stitchcraft-core/src/reach.rs"]
 
 # A mutant counts as caught only by its own crate's tests, so each crate answers for its own code (and
 # each mutant builds and tests one package, which keeps the run short).

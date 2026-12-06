@@ -153,7 +153,10 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     /// A diagnostic with `code` and `message`, not tied to an element or a place.
+    #[cfg_attr(all(feature = "reach", not(target_arch = "wasm32")), track_caller)]
     pub fn new(code: Code, message: impl Into<String>) -> Self {
+        #[cfg(all(feature = "reach", not(target_arch = "wasm32")))]
+        crate::reach::diagnostic(code.id(), std::panic::Location::caller().file());
         Diagnostic { code, message: message.into(), element: None, name: None, at: None, fix: None }
     }
 

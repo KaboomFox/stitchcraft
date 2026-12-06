@@ -143,6 +143,7 @@ fn same(being: usize, next: usize, under: bool, (strokes, elements): (&[Stroke],
 /// manual stitch. The run keeps `underlays_first` as a run under a satin column keeps its column's, so that
 /// it doesn't part a run of underlays first along the route (ADR-0018).
 fn underneath(element: &Element, stitch_type: StitchType) -> ParamSet {
+    reach!("REQ-ROUTE-011");
     let mut params = ParamSet::new();
     for key in [RUN_LENGTH, TOLERANCE, UNDERLAYS_FIRST] {
         if let Some(value) = element.params.get(key) {
@@ -172,6 +173,7 @@ fn element(made: &Made, (strokes, elements): (&[Stroke], &[Element]), number: us
     let path = Path { subpaths: vec![Subpath { start, segments: rest.iter().map(|&point| Segment::Line(point)).collect(), closed: false }] };
     let mut params = if made.under { underneath(element, routed.stitch_type) } else { element.params.clone() };
     if !made.under && routed.repeats % 2 == 0 {
+        reach!("REQ-ROUTE-011");
         params.set(REPEATS, routed.repeats.saturating_sub(1).max(1).to_string());
     }
     if trimmed {

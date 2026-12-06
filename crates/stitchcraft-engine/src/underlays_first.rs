@@ -61,6 +61,7 @@ impl Candidate {
     /// The colour of its one thread, when it can join a run: it sets `underlays_first`, its settings read,
     /// and it sews in one thread.
     fn joins(&self) -> Option<Rgb> {
+        reach!("REQ-ASM-008");
         match self.threads.as_slice() {
             [colour] if self.sets && self.reads => Some(*colour),
             _ => None,
@@ -93,6 +94,7 @@ pub(crate) fn steps(candidates: &[Candidate]) -> (Vec<Step>, Vec<(usize, Alone)>
     let mut first = 0;
     while let Some(candidate) = candidates.get(first) {
         let Some(colour) = candidate.joins() else {
+            reach!("REQ-ASM-010");
             if candidate.sets && candidate.reads {
                 alone.push((first, Alone::Threads));
             }
@@ -106,10 +108,12 @@ pub(crate) fn steps(candidates: &[Candidate]) -> (Vec<Step>, Vec<(usize, Alone)>
             end += 1;
         }
         let run = first..end;
+        reach!("REQ-ASM-008");
         if run.len() == 1 {
             alone.push((first, Alone::Lone));
             steps.push(Step { element: first, layer: Layer::Whole });
         } else {
+            reach!("REQ-ASM-009");
             let with_underlay = |k: &usize| candidates.get(*k).is_some_and(|c| c.underlay);
             steps.extend(run.clone().filter(with_underlay).map(|element| Step { element, layer: Layer::Underlay }));
             let second = |element: usize| Step { element, layer: if with_underlay(&element) { Layer::Top } else { Layer::Whole } };

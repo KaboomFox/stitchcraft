@@ -61,6 +61,7 @@ pub(crate) fn read(text: &str, meter: &mut Meter) -> Result<Nodes, Exhausted> {
                 }
             }
             Err(e) => {
+                reach!("REQ-LCK-006");
                 error = Some(e.to_string());
                 break;
             }

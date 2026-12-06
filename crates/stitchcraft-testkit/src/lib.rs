@@ -7,6 +7,7 @@
 //! - [`designs`]: small designs for the engine's cases, and a plan's shape at a glance.
 //! - [`fabric`]: what a plan leaves of a picture: the fabric its thread leaves bare where the picture has a
 //!   colour, and the thread that shows where the picture has another colour or none.
+//! - [`reach`]: a program a test starts named as that test's, for the list of what the suite has to run.
 //! - [`satins`]: satin columns sewn as an element is, and their needle points read back in pairs.
 //! - [`plans`]: canonical stitch plans behind the format golden files.
 //! - [`equivalence`]: when two plans make a machine do the same thing (round-trip tests).
@@ -45,6 +46,7 @@ pub mod inkstitch;
 pub mod metrics;
 pub mod pictures;
 pub mod plans;
+pub mod reach;
 pub mod satins;
 pub mod stitches;
 pub mod strategies;

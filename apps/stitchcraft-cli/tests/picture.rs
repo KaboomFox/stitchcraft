@@ -116,7 +116,9 @@ fn main() -> ExitCode {
     let failed: Vec<&str> = run
         .iter()
         .filter_map(|(name, test)| {
-            let passed = std::panic::catch_unwind(test).is_ok();
+            // On a thread named after the test, as the standard harness runs it, so that what the test reaches
+            // counts for it (`stitchcraft_testkit::reach`).
+            let passed = std::thread::Builder::new().name((*name).to_string()).spawn(*test).is_ok_and(|running| running.join().is_ok());
             println!("test {name} ... {}", if passed { "ok" } else { "FAILED" });
             (!passed).then_some(*name)
         })
@@ -185,7 +187,7 @@ fn stitch_with(dir: &Path, args: &[&str], behaviour: Option<&str>, vars: &[(&str
 fn stitch_calls(dir: &Path, args: &[&str], behaviour: Option<&str>, vars: &[(&str, &Path)]) -> (Output, Vec<Value>) {
     let keeps = dir.join("kept.json");
     let _ = std::fs::remove_file(&keeps);
-    let mut command = Command::new(env!("CARGO_BIN_EXE_stitch"));
+    let mut command = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")));
     command.args(args).arg("--vectorcraft-cli").arg(std::env::current_exe().unwrap()).current_dir(dir);
     command.env(STAND_IN, &keeps).env_remove(FAILS).env_remove(SAVES_NOTHING).envs(vars.iter().copied());
     if let Some(behaviour) = behaviour {
@@ -239,7 +241,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
     assert!(written.len() > traced.len() && String::from_utf8_lossy(&written).contains(r#""name": "Fill 1, Red","#));
     let again = TempDir::new("picture-traced-again");
     std::fs::write(again.join("badge.vectorcraft"), &traced).unwrap();
-    let planned = Command::new(env!("CARGO_BIN_EXE_stitch"))
+    let planned = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
         .args(["plan", "badge.vectorcraft", "--auto", "-o", "badge.pes"])
         .current_dir(again.path())
         .output()
@@ -363,7 +365,7 @@ fn req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else() {
     // Under the picture's name, which the machine file keeps.
     let again = TempDir::new("picture-named-again");
     std::fs::copy(dir.join("traced.vectorcraft"), again.join("badge.vectorcraft")).unwrap();
-    let planned = Command::new(env!("CARGO_BIN_EXE_stitch"))
+    let planned = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
         .args(["plan", "badge.vectorcraft", "--auto", "-o", "badge.pes"])
         .current_dir(again.path())
         .output()

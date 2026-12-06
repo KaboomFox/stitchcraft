@@ -141,6 +141,16 @@ pub enum Spec {
     Font { font: String, glyphs: BTreeMap<String, usize> },
 }
 
+impl Spec {
+    /// The diagnostics a passing case of this kind gave, exactly: those its expectations list, or none.
+    pub fn expected_diagnostics(&self) -> &[String] {
+        match self {
+            Spec::Testsheet { expect, .. } | Spec::Plan { expect, .. } => &expect.diagnostics,
+            _ => &[],
+        }
+    }
+}
+
 /// What an Ink/Stitch differential case gives both programs.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Subject {

@@ -22,6 +22,8 @@ unicode-normalization = { workspace = true }
 stitchcraft-outlines = { workspace = true, optional = true }
 
 [features]
+# Test-only: the probes of the planning rules (`stitchcraft_core::reach`). Never a default, never shipped.
+reach = ["stitchcraft-core/reach", "stitchcraft-engine/reach"]
 # Text set in a font file (`lettering::glyphs`, M15.3): it brings stitchcraft-outlines, and with it skrifa and
 # harfrust, into the build. `stitch` turns it on. The plug-ins don't, and link no font crate
 # (`docs/src/design/fonts.md` › Glyphs digitized).

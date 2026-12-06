@@ -100,7 +100,7 @@ fn req_fill_trt_001_the_palette_code_gives_each_stripe_its_colour_mark_and_width
 }
 
 #[test]
-fn diag_sc_w0328_a_colour_that_can_t_be_read_leaves_its_stripe_unsewn_and_is_named() {
+fn a_colour_that_can_t_be_read_leaves_its_stripe_unsewn_and_is_listed_for_sc_w0328() {
     let read = read(r#"{"palette": "(one)2 (#ff0000)3 (transparent)1 | (two)4 (#00ff00)5"}"#).unwrap();
     assert_eq!(read.unread, ["one", "transparent", "two"]);
     assert_eq!(read.sett.warp, [stripe(BLACK, 2.0, Look::Gap), stripe(RED, 3.0, Look::Sewn), stripe(BLACK, 1.0, Look::Gap)]);
