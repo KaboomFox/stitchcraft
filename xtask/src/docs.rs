@@ -30,7 +30,8 @@ use stitchcraft_vc_plugin::{Module, dialog};
 use crate::markdown::{self, Link};
 use crate::util::{self, Findings};
 use crate::{
-    book, conformance, contract_page, design_map, deviations, docs_audit, examples, figures, param_pages, reference_pages, shots, stitch_pages,
+    book, conformance, contract_page, design_map, deviations, docs_audit, examples, figures, not_covered, param_pages, reference_pages, shots,
+    stitch_pages,
 };
 
 const DOCS_SRC: &str = "docs/src";
@@ -44,6 +45,7 @@ const ADR_DIR: &str = "docs/src/design/adr";
 pub fn generated_paths(root: &Path) -> Result<BTreeSet<String>, String> {
     let mut paths: BTreeSet<String> = reference_pages::paths(root)?.into_iter().chain(param_pages::paths()).collect();
     paths.insert(contract_page::PAGE.to_string());
+    paths.insert(not_covered::PAGE.to_string());
     Ok(paths)
 }
 
@@ -63,6 +65,7 @@ pub fn run(check_only: bool) -> Result<(), String> {
     }
     xtask_mentions(&root, &pages, &mut findings)?;
     ids(&root, &pages, &mut findings)?;
+    not_covered::report(not_covered::citations(&root, &pages)?, &mut findings);
     allocations(&root, &mut findings)?;
     adr_index(&root, &mut findings)?;
     images(&root, &pages, &mut findings)?;
@@ -90,6 +93,9 @@ fn generated_pages(root: &Path, check_only: bool, findings: &mut Findings) -> Re
     let mut pages = vec![(contract_page::PAGE.to_string(), contract.render(registry))];
     pages.extend(reference_pages::pages()?);
     pages.extend(param_pages::pages(&ledger)?);
+    let (not_covered_page, problems) = not_covered::page(root)?;
+    not_covered::report(problems, findings);
+    pages.push((not_covered::PAGE.to_string(), not_covered_page));
     for orphan in [(param_pages::DIR, "md"), (examples::OUTPUT, "txt")].iter().flat_map(|(dir, kind)| util::files(&root.join(dir), &[kind])) {
         let page = util::rel(&orphan);
         if pages.iter().any(|(path, _)| *path == page) {

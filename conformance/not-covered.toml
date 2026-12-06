@@ -1,0 +1,192 @@
+# What no case checks, and what each requirement area assumes. `cargo xtask docs` writes the page
+# docs/src/design/not-covered.md from this file, the requirements, the coverage floors, the shots and
+# conformance/reach.toml. `cargo xtask docs --check` fails when a requirement area (the part of a
+# requirement's `area` before any `/`) has no [[area]] here, when an [[area]] is in no requirement, when an
+# area has no assumption, and when a requirement's `assumes` or a page of the docs cites an `A-…` id that
+# isn't here.
+#
+# - `intro`: the page's first paragraph.
+# - [[gap]]: one thing no case checks, with `title` and `text`. The page numbers them in this order.
+# - [[area]]: `id`, the area; `assumptions`, each with `id` (`A-<AREA>-<n>`, never reused or renumbered)
+#   and `text`; optional `not_covered`, lines on what no case of the area checks.
+# - [picture]: the shot the page shows, and its caption.
+
+intro = """
+A green run of `cargo xtask ci` says that every case passed. This page lists what no case checks, \
+and what each requirement area takes as true without a case. Read it before trusting a green run. \
+Each area's assumptions are numbered, and a requirement cites the ones it rests on with `assumes`. \
+The counts on this page come from the registries when the page is written.\
+"""
+
+[[gap]]
+title = "What sews on a real machine"
+text = """
+Every case checks a plan, a machine file or a picture drawn from them. No case sews. Only sew-outs at \
+the machine checkpoints show whether locks hold, how thread pulls the fabric, and whether a jump that \
+was cut leaves a tail ([machine testing](../plan/machine-testing.md)).\
+"""
+
+[[gap]]
+title = "Fabrics and stabilizers"
+text = """
+No case models fabric. Pull compensation and density are numbers checked against their settings, \
+not against cloth. A design that sews well on firm cotton can pucker on a knit.\
+"""
+
+[[gap]]
+title = "VectorCraft outside ABI v1"
+text = """
+The compatibility gate tests the plug-in through ABI v1, the `.vectorcraft` format and the commands \
+`stitch plan` calls, on each release, pre-release, `release` branch and `main` of VectorCraft. \
+VectorCraft's own behaviour beyond those, its tracing included, and any version between 2 tested \
+ones, are not checked.\
+"""
+
+[[gap]]
+title = "Fonts outside the corpus"
+text = """
+Lettering is checked on Ink/Stitch's fonts and the font files of the corpus, pinned by hash. Another \
+font file may have glyphs no case has seen, and may sew them badly or refuse them.\
+"""
+
+[[gap]]
+title = "What the font samples count but no case limits"
+text = """
+`stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on \
+6 December 2026, found many glyphs that jump between their own parts, that mix satin columns with \
+runs, and small letters at 6 mm whose columns sew as blobs, with accents joined to their letters by \
+jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. \
+The picture below shows such jumps.\
+"""
+
+[[gap]]
+title = "The list of what every run must exercise"
+text = """
+The list has the diagnostic codes and the rules of `plan` and `route`. The rules of `auto`, `fill`, \
+`satin` and `strokes` are not on it yet, so one of them can stop running in every case and no run \
+fails ([codes and rules every run must exercise](conformance.md#codes-and-rules-every-run-must-exercise)). \
+A unit test inside a module that builds a diagnostic itself counts as running that code, since the \
+recorder sees only the file the diagnostic was built in. Branches of the code are left to line coverage.\
+"""
+
+[[gap]]
+title = "Ink/Stitch parity on a pull request"
+text = """
+The cases of level L3 compare StitchCraft with Ink/Stitch, and they run each night, not on a pull \
+request. A pull request can change what Ink/Stitch's parity depends on and still pass.\
+"""
+
+[[gap]]
+title = "Other compilers and builds"
+text = """
+CI builds with the toolchain `rust-toolchain.toml` pins. Rust 1.97 at opt-level 3 sews a satin \
+column's closed path wrongly, which is why the pin exists. Another toolchain is not tested.\
+"""
+
+[[area]]
+id = "plan"
+assumptions = [
+  { id = "A-PLAN-1", text = "A profile's hoop and its shortest and longest stitch are the machine's. Cases check a plan against its profile, never against a machine." },
+  { id = "A-PLAN-2", text = "A machine puts each needle point where the file says, to its 0.1 mm grid. The fabric's pull and push are not modelled." },
+  { id = "A-PLAN-3", text = "A lock stitch of the profile's default length holds when its thread is cut. Only a sew-out can show it (`REQ-LCK-003`, planned)." },
+]
+
+[[area]]
+id = "route"
+assumptions = [
+  { id = "A-ROUTE-1", text = "A run sewn first under a satin column is hidden by the column on fabric." },
+  { id = "A-ROUTE-2", text = "A jump the machine trims leaves no thread on the fabric, and one it doesn't trim is cut by hand." },
+]
+
+[[area]]
+id = "formats"
+assumptions = [
+  { id = "A-FORMATS-1", text = "A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Their agreement stands in for a machine reading the file." },
+  { id = "A-FORMATS-2", text = "A machine takes any file within its profile's limits. Limits of a machine that its profile doesn't give are not known." },
+]
+
+[[area]]
+id = "svg"
+assumptions = [
+  { id = "A-SVG-1", text = "An SVG file means what the SVG specification and Ink/Stitch's attributes say. Parts of SVG that Ink/Stitch's files don't use are read with fewer cases." },
+]
+
+[[area]]
+id = "cli"
+assumptions = [
+  { id = "A-CLI-1", text = "The command line behaves alike on Linux, macOS and Windows, the systems CI runs its tests on. Other systems are not tested." },
+]
+
+[[area]]
+id = "vectorcraft"
+assumptions = [
+  { id = "A-VECTORCRAFT-1", text = "VectorCraft keeps ABI v1, its `.vectorcraft` format and its documented commands as their documentation says, between the versions the compatibility gate tests." },
+  { id = "A-VECTORCRAFT-2", text = "A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace." },
+]
+
+[[area]]
+id = "render"
+assumptions = [
+  { id = "A-RENDER-1", text = "A preview draws each stitch as planned, with a model of thread. It never shows fabric pulled in or thread that frays, so a good preview is not a good sew-out." },
+]
+
+[[area]]
+id = "params"
+assumptions = [
+  { id = "A-PARAMS-1", text = "Ink/Stitch's parameter names and defaults, read at the versions the contract lists, are the interface. A later Ink/Stitch can change them." },
+]
+
+[[area]]
+id = "generators"
+assumptions = [
+  { id = "A-GENERATORS-1", text = "The property tests' fixed seeds and ranges stand for the shapes users draw. A shape outside those ranges is checked only by the cases written for it." },
+]
+
+[[area]]
+id = "threads"
+assumptions = [
+  { id = "A-THREADS-1", text = "A thread chart's colours are the maker's published values. Thread on fabric looks different, and no case looks at it." },
+]
+
+[[area]]
+id = "profile"
+assumptions = [
+  { id = "A-PROFILE-1", text = "A profile's values change only with a sew-out report. Until one exists for a value, the value is a best guess." },
+]
+
+[[area]]
+id = "fonts"
+assumptions = [
+  { id = "A-FONTS-1", text = "The corpus's fonts stand for the fonts users letter with." },
+  { id = "A-FONTS-2", text = "A glyph planned alone sews as it does in a word, but for the jumps that join it to its neighbours." },
+]
+not_covered = ["Whether a letter is legible at its least height. MC-9 and MC-10 are to sew that."]
+
+[[area]]
+id = "auto"
+assumptions = [
+  { id = "A-AUTO-1", text = "Thickness counted in fills on a 0.5 mm grid stands for how stiff a spot sews. The limit of 4 fills waits for sew-outs." },
+  { id = "A-AUTO-2", text = "The test set of pictures stands for the pictures users digitize. A rule is measured on that set, never on every picture." },
+]
+
+[[area]]
+id = "satin"
+assumptions = [
+  { id = "A-SATIN-1", text = "Ink/Stitch's defaults for a satin column's density, underlay and pull compensation suit the reference machine until MC-3 measures them." },
+]
+
+[[area]]
+id = "strokes"
+assumptions = [
+  { id = "A-STROKES-1", text = "A line's stitches that stay within their tolerance of the drawn path look like the path on fabric. Flat sides on a small circle show only in a sew-out." },
+]
+
+[[area]]
+id = "fill"
+assumptions = [
+  { id = "A-FILL-1", text = "Rows at a fill's spacing cover the fabric. Cases measure the spacing and the bare share in the plan, not on cloth." },
+]
+
+[picture]
+shot = "glyphs-sewn"
+caption = "Letters from a font file. The thin grey lines are jumps, between letters and between the parts of one letter, such as the i and its dot. The font samples count the jumps inside a letter, and no case limits them yet."

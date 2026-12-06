@@ -109,6 +109,7 @@
   - [RFC: VectorCraft plug-in features](design/rfc-vectorcraft-abi-v2.md)
   - [VectorCraft compatibility gate](design/compatibility-gate.md)
   - [Conformance testing](design/conformance.md)
+  - [What is not covered](design/not-covered.md)
   - [Determinism](design/determinism.md)
   - [Guardrails](design/guardrails.md)
   - [Documentation pipeline](design/docs-pipeline.md)

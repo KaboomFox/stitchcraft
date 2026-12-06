@@ -34,7 +34,7 @@ mod wasm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-pub use cases::requirement_ids;
+pub use cases::{Requirement, load_requirements, requirement_ids};
 pub use wasm::made_as_wasm;
 
 use stitchcraft_core::Code;
@@ -629,6 +629,7 @@ mod tests {
             milestone: "M13".into(),
             status: status.into(),
             rationale: None,
+            assumes: Vec::new(),
         };
         let case = |covers: &str, planned: bool| cases::RustCase {
             name: format!("req_{}_x", covers.to_ascii_lowercase().replace("req-", "").replace('-', "_")),

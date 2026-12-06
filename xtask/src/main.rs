@@ -34,6 +34,7 @@ mod join;
 mod layers;
 mod markdown;
 mod mutants;
+mod not_covered;
 mod param_pages;
 mod perf;
 mod pictures;
