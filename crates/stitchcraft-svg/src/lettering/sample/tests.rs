@@ -223,3 +223,47 @@ fn req_font_044_jumps_inside_leave_the_first_jump_out() {
     assert_eq!(jumps_inside(&plan), 2);
     assert_eq!(plan.stats().jumps, 5);
 }
+
+/// The embroidery font, with characters that draw nothing as well: a soft hyphen, and a zero-width joiner when
+/// `only` is set, in place of every glyph.
+struct WithBlanks<'f>(Embroidery<'f>, bool);
+
+impl Setter for WithBlanks<'_> {
+    fn heights(&self) -> Result<[f64; 2], Diagnostic> {
+        self.0.heights()
+    }
+    fn characters(&self, meter: &mut Meter) -> Result<Vec<String>, Exhausted> {
+        let blanks = vec!["\u{ad}".to_string(), "\u{200d}".to_string()];
+        if self.1 { Ok(blanks) } else { Ok([self.0.characters(meter)?, blanks].concat()) }
+    }
+    fn pairs(&self, characters: &[String], height: f64, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+        self.0.pairs(characters, height, meter)
+    }
+    fn set(&self, text: &str, height: f64, budget: &Budget) -> Result<Set, Diagnostic> {
+        if text.contains(['\u{ad}', '\u{200d}']) {
+            return Err(unset("None of the text's characters sews.".to_string()));
+        }
+        self.0.set(text, height, budget)
+    }
+}
+
+#[test]
+fn diag_sc_w1130_characters_that_draw_nothing_are_left_out_and_not_counted() {
+    let font = embroidery();
+    let sample = sample(&WithBlanks(Embroidery(&font), false), REFERENCE, &Budget::DEFAULT).unwrap();
+    // They are neither measured nor refused: they aren't glyphs to sew.
+    assert_eq!(sample.glyphs.len(), 8);
+    assert!(
+        sample
+            .warnings
+            .iter()
+            .any(|w| w.code == Code::SampleLeftOut && w.message == "2 character(s) draw nothing and are left out of the sample: U+00AD U+200D.")
+    );
+    let none = sample_fails(&WithBlanks(Embroidery(&font), true));
+    assert_eq!(none.code, Code::LetteringUnset);
+    assert!(none.message.starts_with("None of the font's characters draws"));
+}
+
+fn sample_fails(font: &dyn Setter) -> Diagnostic {
+    sample(font, REFERENCE, &Budget::DEFAULT).unwrap_err()
+}

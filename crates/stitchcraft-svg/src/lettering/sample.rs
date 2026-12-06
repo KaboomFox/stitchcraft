@@ -364,6 +364,18 @@ pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> R
         warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
         characters.truncate(MOST_CHARACTERS);
     }
+    // A character whose glyph draws nothing, as a soft hyphen or a joiner, sets no text: it isn't a glyph to sew.
+    let (blank, drawn): (Vec<String>, Vec<String>) =
+        characters.into_iter().partition(|c| font.set(c, least, budget).is_err_and(|unset| unset.code == Code::LetteringUnset));
+    let characters = drawn;
+    if !blank.is_empty() {
+        let named: Vec<String> = blank.iter().flat_map(|c| c.chars()).map(|c| format!("U+{:04X}", u32::from(c))).collect();
+        let message = format!("{} character(s) draw nothing and are left out of the sample: {}.", named.len(), named.join(" "));
+        warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
+    }
+    if characters.is_empty() {
+        return Err(unset("None of the font's characters draws a glyph to sew a sample of.".to_string()));
+    }
     let mut glyphs = Vec::with_capacity(2 * characters.len());
     let mut refused: [BTreeSet<String>; 2] = [BTreeSet::new(), BTreeSet::new()];
     for (height, refused) in heights.iter().zip(refused.iter_mut()) {

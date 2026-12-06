@@ -1063,7 +1063,8 @@ file's are found by shaping: each pair of its Basic Latin letters whose advance 
 own advances, so that a `kern` table and `GPOS` pairs count alike. The 40 pairs kerned the most are sewn,
 and the report counts all of them. A font file's glyphs are the characters its `cmap` maps, without control
 characters and spaces, in the order of their code points, and at most 1,024, as a CJK font maps tens of
-thousands. `SC-W1130` names those left out.
+thousands. A character whose glyph draws nothing, such as a soft hyphen,
+isn't a glyph to sew either. `SC-W1130` names those left out.
 
 **Layout.** Each row is set by lettering itself, by `lettering::set` for an embroidery
 font and `lettering::glyphs::set` for a font file. A sample spaces, kerns and digitizes as a text does.
@@ -1077,8 +1078,8 @@ profile, as `stitch lettering` plans a text. The report lists the stitch types i
 automatic digitizing, by their ids, and counts what `stitch plan --report` counts for a design. The jumps
 inside a glyph are those between 2 of its stitches, as M15.3's baseline counts them. A glyph that says an error or
 sews no stitch is refused. It is then left out of the sheets at that height, with `SC-W1130`, so that the
-rest sews, and so is a pangram's word with one in it. Each glyph is planned twice, alone and on its sheet, so a font
-of 900 glyphs takes about a minute.
+rest sews, and so is a pangram's word with one in it. Each glyph is planned twice, alone and on its sheet, and the
+800 glyphs of Pacifico take about a minute.
 
 **TS-15.** The engine draws the test sheets, and lettering is a layer above it. No font is built into a
 library for a test sheet either (ADR-0020). The docs draw TS-15 as the sample of the word font built in code
