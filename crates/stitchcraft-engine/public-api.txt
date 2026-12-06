@@ -73,6 +73,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_details_last: <stitchcraft_params
 pub stitchcraft_engine::auto::AutoParams::auto_fill_angle: <stitchcraft_params::kinds::Angle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_outline: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_uneven: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_glyph_route: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_ignore_background: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_max_reach: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_max_satin_width_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
@@ -137,6 +138,7 @@ pub const stitchcraft_engine::auto::END_REACH: f64
 pub const stitchcraft_engine::auto::FILL_ANGLE: &str
 pub const stitchcraft_engine::auto::FILL_OUTLINE: &str
 pub const stitchcraft_engine::auto::FILL_UNEVEN: &str
+pub const stitchcraft_engine::auto::GLYPH_ROUTE: &str
 pub const stitchcraft_engine::auto::IGNORE_BACKGROUND: &str
 pub const stitchcraft_engine::auto::LONGEST_SATIN_STITCH: f64
 pub const stitchcraft_engine::auto::MAX_REACH: &str

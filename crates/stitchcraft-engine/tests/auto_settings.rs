@@ -109,7 +109,7 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     // And how far an outline is smoothed, off by default (`REQ-AUTO-133`, M13.52).
     // And the overlap under a part's satin column, empty, which is the overlap (`REQ-AUTO-158`, M13.55).
     // And each thread threaded once, on by default (`REQ-AUTO-186`, M13.63), within 0.25 fills above the limit
-    // too (`REQ-AUTO-215`, M13.74).
+    // too (`REQ-AUTO-215`, M13.74). And routing inside a glyph of a font file, on by default (`REQ-FONT-050`, M15.8).
     let details = [
         ("auto_details_last", "false"),
         ("auto_thread_once", "true"),
@@ -117,6 +117,7 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_smooth_mm", "0"),
         ("auto_column_overlap_mm", ""),
         ("auto_column_reach_mm", "0.4"),
+        ("auto_glyph_route", "true"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();

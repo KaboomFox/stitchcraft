@@ -106,6 +106,7 @@ pub stitchcraft_core::diag::Code::FontReadAsInkStitch
 pub stitchcraft_core::diag::Code::FontSettingDefault
 pub stitchcraft_core::diag::Code::FontUnreadable
 pub stitchcraft_core::diag::Code::FontWithoutCapitalsHeight
+pub stitchcraft_core::diag::Code::GlyphJumpKept
 pub stitchcraft_core::diag::Code::GlyphLeftOut
 pub stitchcraft_core::diag::Code::GlyphNotDrawn
 pub stitchcraft_core::diag::Code::GlyphPartCut
@@ -424,6 +425,7 @@ pub stitchcraft_core::Code::FontReadAsInkStitch
 pub stitchcraft_core::Code::FontSettingDefault
 pub stitchcraft_core::Code::FontUnreadable
 pub stitchcraft_core::Code::FontWithoutCapitalsHeight
+pub stitchcraft_core::Code::GlyphJumpKept
 pub stitchcraft_core::Code::GlyphLeftOut
 pub stitchcraft_core::Code::GlyphNotDrawn
 pub stitchcraft_core::Code::GlyphPartCut
