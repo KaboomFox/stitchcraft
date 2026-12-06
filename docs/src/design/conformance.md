@@ -619,6 +619,13 @@ public API snapshots read the default features, so it doesn't show there. `--che
 turns the feature on. Only the conformance run's `cargo test` turns it on, with `--features` naming each
 package where it is declared.
 
+**One build in CI.** The tooling has a feature `reach` too, which turns on the libraries'. CI's
+conformance job builds the tooling with it, so the suite's `cargo test` finds the libraries compiled with
+the same features and doesn't compile them again. Without it, as `cargo xtask conformance` runs on a
+contributor's machine, the run still records and judges everything. It compiles the libraries twice and
+says so, with the command that compiles them once. The `cargo tree` check reads the tooling's default
+build, without the feature.
+
 ## Gates
 
 | When | What must pass |

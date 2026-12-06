@@ -196,6 +196,7 @@ pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, record: 
     let record_dir = reach::prepare(&root)?;
     let packages = util::packages()?;
     let features = reach::features(&util::metadata()?, &packages.names);
+    say_if_built_twice();
     let (rust_outcomes, recorder_failed) = runner::run_rust_cases(&root, &rust, &features, &record_dir)?;
     // A partial run reaches only part of the list, and is not judged by it.
     let reached = filter.is_none().then(|| {
@@ -304,6 +305,17 @@ fn check_planned(requirements: &[cases::Requirement], rust: &[cases::RustCase], 
 
 /// CI's workflow, a step of which runs each test file that holds release-only cases.
 const CI_WORKFLOW: &str = ".github/workflows/ci.yml";
+/// The command that builds xtask with the recorder on, as CI's conformance job does, so that the suite's
+/// `cargo test` reuses the libraries it compiled.
+const SHARED_BUILD: &str = "cargo run -p stitchcraft-xtask --features reach -- conformance";
+
+/// Says, in a run of an xtask built without its feature `reach`, that the suite's `cargo test` compiles the
+/// libraries again with the recorder on, and how to compile them once. The run records and judges either way.
+fn say_if_built_twice() {
+    if !cfg!(feature = "reach") {
+        println!("conformance: the test run builds the libraries a second time, with the recorder on; `{SHARED_BUILD}` builds them once");
+    }
+}
 
 /// Checks that each test file holding a case that the tests' debug build leaves out as release only
 /// (`cases::RELEASE_ONLY`) is a test target of its own, `<folder>/<package>/tests/<target>.rs`, which a step of

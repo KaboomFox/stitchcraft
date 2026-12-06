@@ -71,7 +71,10 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - env:
           GROUP: ${{ matrix.group }}
-        run: cargo xtask ci --group "$GROUP"
+          # The conformance job builds xtask with its test-only feature `reach`, which the suite's `cargo test`
+          # turns on too, so both use one build of the libraries (docs/src/design/conformance.md).
+          FEATURES: ${{ matrix.group == 'conformance' && 'reach' || '' }}
+        run: cargo run --quiet --package stitchcraft-xtask --features "$FEATURES" -- ci --group "$GROUP"
       - name: Keep new previews and conformance diffs when something differs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

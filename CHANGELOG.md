@@ -2349,6 +2349,10 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M0.12: CI's conformance job builds the tooling with its new test-only feature `reach`, so the suite's
+  test run reuses its build of the libraries
+  ([conformance](docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise)). A run without
+  the feature still records, and says how to build once.
 - M13.74: threaded once a little above the limit (`REQ-AUTO-215`, `REQ-AUTO-216`). A design that automatic
   digitizing threads once and whose thickest spot sews above the warning's limit by 0.25 fills or less stays
   threaded once, and the new warning `SC-W0928` says how far above the limit it is. Before, the guard of

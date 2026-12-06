@@ -10,6 +10,19 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# Test-only, for CI's conformance job: the libraries' recorder of what a run reaches
+# (`stitchcraft_core::reach`), turned on in the build of xtask itself so that the suite's `cargo test`, which
+# turns it on too, reuses the libraries this build compiled instead of compiling them a second time.
+# Never a default, never shipped: the conformance gate checks xtask's own build without it.
+reach = [
+    "stitchcraft-core/reach",
+    "stitchcraft-engine/reach",
+    "stitchcraft-plan/reach",
+    "stitchcraft-svg/reach",
+    "stitchcraft-vectorcraft/reach",
+]
+
 [dependencies]
 # The conformance runner draws test sheets, encodes them and previews changed machine files in-process,
 # and the docs generator renders reference pages from the registries (xtask is exempt from layering).

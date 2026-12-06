@@ -255,7 +255,9 @@ mod tests {
         let mut jobs = workflow_groups(&workflow);
         jobs.sort_unstable();
         assert_eq!(jobs, groups, "ci.yml's matrix of groups");
-        assert_eq!(workflow.matches("cargo xtask ci --group \"$GROUP\"").count(), 1);
+        assert_eq!(workflow.matches("cargo run --quiet --package stitchcraft-xtask --features \"$FEATURES\" -- ci --group \"$GROUP\"").count(), 1);
+        // Only the conformance job builds xtask with the recorder on, to share the suite's build of the libraries.
+        assert_eq!(workflow.matches("FEATURES: ${{ matrix.group == 'conformance' && 'reach' || '' }}").count(), 1);
         assert_eq!(workflow.matches("GROUP: ${{ matrix.group }}").count(), 1);
         // The check main's ruleset requires waits for every group and fails unless all of them passed.
         assert!(workflow.contains("    name: gates (cargo xtask ci)\n    needs: groups\n    if: ${{ always() }}\n"));
