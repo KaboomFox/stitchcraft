@@ -586,7 +586,7 @@ from Marc Brooker's post on correctness of 30 November 2026.
 
 **The list** is generated, so nobody keeps it by hand. It lists every code of the diagnostics registry
 but the retired ones, and every active requirement of the planning areas `plan` and `route` but those of
-level L3, which only the differential runs. On 6 December 2026 that was 173 codes and 38 rules. The
+level L3, which only the differential runs. On 6 December 2026 that was 172 codes, the registry's 173 but 1 retired, and 38 rules. The
 generators' areas come later, area by area (roadmap step M0.12).
 
 **How a run knows.** `stitchcraft-core` has a test-only feature, `reach`. With it, `Diagnostic::new`
