@@ -81,8 +81,9 @@ mod corners;
 pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
 mod ends;
 mod expand;
-mod glyphs;
+pub(crate) mod glyphs;
 mod guides;
+mod holes;
 mod marks;
 mod narrow;
 mod neighbours;
@@ -97,6 +98,7 @@ mod wide;
 
 pub use expand::expand;
 use guides::Guides;
+use holes::{Open, clear};
 use marks::Marks;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
@@ -110,8 +112,7 @@ pub use params::{
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 pub use thick::{Held, WARNING_CHARS};
 
-use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::{borrow::Cow, collections::BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labels, Meter, Mm, Point, Rect};
 use stitchcraft_params::{Family, ParamSet, StitchType, Validated};
@@ -133,8 +134,7 @@ use crate::generators::satin::{
 use crate::generators::tatami::{ANGLE, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
-use crate::normalize::strips::Line;
-use crate::normalize::stroke;
+use crate::normalize::{strips::Line, stroke};
 
 /// The narrowest automatic satin column with a contour underlay: a narrower one has a centre walk. MC-8
 /// confirms or changes it.
@@ -439,7 +439,7 @@ impl Digitized {
 /// `SC-I0907`, `SC-I0904`). A design without automatic elements that doesn't ask for its threads sorted
 /// comes back as it is.
 pub fn digitized<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, [Element]>, Vec<Diagnostic>) {
-    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false);
+    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false, &glyphs::Ways::new());
     (elements, diagnostics)
 }
 
@@ -470,39 +470,13 @@ pub(crate) struct Sewing<'d> {
     /// `None` for an order they allow, which is itself a strict order with as few thread changes, so there is
     /// nothing to weigh.
     pub(crate) once: Option<f64>,
-}
-
-/// Whether a hole of an area may be kept open ([`OPEN_HOLE`]), given the box round it and `meter` to charge.
-pub(crate) type Open<'o> = dyn Fn(Rect, &mut Meter) -> Result<bool, Exhausted> + 'o;
-
-/// Whether none of `elements` meets `hole`, the box round a hole, with `meter`'s work: the box round an
-/// element's path's points, and half a stroke's width round them, doesn't meet it. A unit of work for each
-/// point.
-fn clear(elements: &[Element], hole: Rect, meter: &mut Meter) -> Result<bool, Exhausted> {
-    for element in elements {
-        let path = element.shape.path();
-        meter.charge(u64::try_from(path.points().count()).unwrap_or(u64::MAX))?;
-        let half = match &element.shape {
-            Shape::Stroke { width, .. } => width.get() / 2.0,
-            Shape::Fill { .. } => 0.0,
-        };
-        let grown = |p: Point, by: f64| Point::new(p.x() + by, p.y() + by).ok();
-        let painted = Rect::around(path.points()).and_then(|bounds| Rect::around([grown(bounds.min(), -half)?, grown(bounds.max(), half)?]));
-        if painted.is_some_and(|painted| meets(painted, hole)) {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-/// Whether the boxes `a` and `b` meet, touching included.
-fn meets(a: Rect, b: Rect) -> bool {
-    a.min().x() <= b.max().x() && b.min().x() <= a.max().x() && a.min().y() <= b.max().y() && b.min().y() <= a.max().y()
+    /// The runs joining the groups of a glyph's parts (M15.8), which planning measures (`glyphs::guard`).
+    pub(crate) joins: Vec<glyphs::Join>,
 }
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
 /// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
-pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
+pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, ways: &glyphs::Ways) -> Sewing<'d> {
     let automatic = design.elements().iter().any(|element| element.automatic);
     if !design.sort_colours && !automatic {
         let diagnostics = marks::unused_all(&design.marks, &design.guides);
@@ -510,7 +484,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
         // The elements set as digitizing's own sew as it made them (`REQ-AUTO-143`).
         let elements = expand::marked(Cow::Borrowed(design.elements()), &mut base, &mut made);
         let limits = expand::limits(None, &made, &design.settings);
-        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None };
+        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None, joins: Vec::new() };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
@@ -622,7 +596,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     diagnostics.splice(0..0, counts.said());
     let set: BTreeSet<&ElementId> = elements.iter().filter(|element| !element.automatic).map(|element| &element.id).collect();
     let glyphs: Vec<&Element> = glyphs.iter().filter_map(|&index| elements.get(index)).collect();
-    let mut elements = glyphs::joined(beside.elements, &glyphs, &design.settings, &mut taken, budget).elements;
+    let glyphs::Joined { mut elements, joins } = glyphs::joined(beside.elements, &glyphs, (&design.settings, ways), &mut taken, budget);
     let mut made: BTreeSet<ElementId> = elements.iter().filter(|element| !set.contains(&element.id)).map(|element| element.id.clone()).collect();
     for element in elements.iter_mut().filter(|element| made.contains(&element.id)) {
         small_locks(&mut element.params);
@@ -635,7 +609,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, joins }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour

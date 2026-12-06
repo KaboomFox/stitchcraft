@@ -31,13 +31,19 @@
 
 use std::collections::BTreeMap;
 
-use stitchcraft_core::{Budget, Exhausted, Labels, Meter, Mm, Point};
+use stitchcraft_core::{Budget, ElementId, Exhausted, Labels, Meter, Mm, Point};
 use stitchcraft_params::{Family, ParamSet};
 
 use crate::design::{self, Cap, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use crate::generate::stitch_type_of;
 use crate::normalize::region::{self, Polygon};
 use crate::route::{self, Options, Route, Tool};
+
+mod grid;
+pub(crate) mod guard;
+pub(crate) mod kept;
+
+use grid::{Grid, to_segment};
 
 /// The side of a cell of the grid a run inside a part is found on, in millimetres.
 pub(crate) const CELL: f64 = 0.25;
@@ -58,27 +64,107 @@ pub(crate) struct Joined {
     pub(crate) joins: Vec<Join>,
 }
 
-/// A run that joins 2 groups of a glyph's part.
+/// A run the route of a glyph's part sews that the glyph's own stitches don't: a run joining 2 groups, each
+/// time it passes, a run under a column passed twice, and a line's second pass.
 #[derive(Clone, Debug)]
 pub(crate) struct Join {
-    /// The run's element.
-    pub(crate) id: stitchcraft_core::ElementId,
-    /// The glyph's element.
-    pub(crate) glyph: stitchcraft_core::ElementId,
+    /// Which piece of the route it is.
+    pub(crate) key: Key,
+    /// The run joining 2 groups it sews, by its place among the part's runs, when it sews one.
+    pub(crate) run: Option<usize>,
+    /// Its element.
+    pub(crate) id: ElementId,
+    /// Where the run joining 2 groups it sews starts and ends: places of the route's graph, which another way
+    /// must keep.
+    pub(crate) ends: Option<[Point; 2]>,
+    /// The part it lies in.
+    pub(crate) part: Polygon,
+}
+
+/// A piece of a glyph's route, or a run joining 2 groups of a part, named by its glyph's id, its part and its
+/// place among the part's pieces or runs: the same in each planning of a design, as the route's pieces come
+/// in the same order while the runs keep their ends.
+pub(crate) type Key = (ElementId, usize, usize);
+
+/// What the thickness of a plan chose for the runs it refused (`guard`): another way for a run joining 2
+/// groups, and the pieces left out, across which the needle jumps.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Ways {
+    /// Another way for a run joining 2 groups, by the run's key.
+    pub(crate) paths: BTreeMap<Key, Vec<Point>>,
+    /// The pieces left out, by their keys.
+    pub(crate) dropped: std::collections::BTreeSet<Key>,
+    /// The glyphs routed, by their ids: those that jump inside when they sew as digitized, but those whose
+    /// route would sew thicker.
+    pub(crate) routed: std::collections::BTreeSet<ElementId>,
+    /// The glyphs whose route would sew thicker than they sew as digitized, each with its jumps inside it then.
+    pub(crate) unrouted: BTreeMap<ElementId, usize>,
+}
+
+impl Ways {
+    /// No glyph routed.
+    pub(crate) fn new() -> Ways {
+        Ways::default()
+    }
+
+    /// Whether it changes nothing.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.paths.is_empty() && self.dropped.is_empty()
+    }
+
+    /// These with `more`'s ways and pieces left out.
+    pub(crate) fn extend(&mut self, more: Ways) {
+        self.paths.extend(more.paths);
+        self.dropped.extend(more.dropped);
+    }
+}
+
+/// `outcome` with `SC-W1131` for each glyph some of whose runs `ways` leaves out, which jump.
+pub(crate) fn left(mut outcome: crate::pipeline::PlanOutcome, ways: &Ways) -> crate::pipeline::PlanOutcome {
+    let mut refused: BTreeMap<&ElementId, usize> = BTreeMap::new();
+    for (glyph, _, _) in ways.dropped.iter().filter(|(glyph, _, _)| ways.routed.contains(glyph)) {
+        *refused.entry(glyph).or_default() += 1;
+    }
+    for (glyph, jumps) in &ways.unrouted {
+        let message = format!(
+            "Routing inside this glyph would sew more thread than it sews as digitized, so it keeps its {jumps} jump{} inside it, each with locks at both ends.",
+            if *jumps == 1 { "" } else { "s" }
+        );
+        outcome.diagnostics.push(
+            stitchcraft_core::Diagnostic::new(stitchcraft_core::Code::GlyphJumpKept, message)
+                .with_element(glyph.clone())
+                .with_fix(stitchcraft_core::Fix::Hint("Cut the jump threads after sewing, or sew the text larger.".to_string())),
+        );
+    }
+    for (glyph, count) in refused {
+        let runs = if count == 1 { "A run inside this glyph would sew".to_string() } else { format!("{count} runs inside this glyph would sew") };
+        let message = format!(
+            "{runs} thread too thick where it crosses the stitches around it, so the parts it would join are joined by a jump with locks at both ends."
+        );
+        outcome.diagnostics.push(
+            stitchcraft_core::Diagnostic::new(stitchcraft_core::Code::GlyphJumpKept, message)
+                .with_element(glyph.clone())
+                .with_fix(stitchcraft_core::Fix::Hint("Cut the jump thread after sewing, or sew the text larger.".to_string())),
+        );
+    }
+    outcome
 }
 
 /// `elements`, as digitizing and the order left them, with each of `glyphs`' elements routed inside it as the
 /// module's docs say, in a design with `settings`; the ids given out are claimed from `taken`. Each glyph
 /// has `budget`'s work, and one that needs more is left as it was.
-pub(crate) fn joined(elements: Vec<Element>, glyphs: &[&Element], settings: &DesignSettings, taken: &mut Labels, budget: &Budget) -> Joined {
+pub(crate) fn joined(elements: Vec<Element>, glyphs: &[&Element], (settings, ways): (&DesignSettings, &Ways), taken: &mut Labels, budget: &Budget) -> Joined {
     let mut out = Joined { elements, joins: Vec::new() };
     for (k, glyph) in glyphs.iter().enumerate() {
+        if !ways.routed.contains(&glyph.id) {
+            continue;
+        }
         let next = glyphs.get(k + 1).and_then(|next| lower_left(next));
         let Some((from, to)) = span(&out.elements, glyph) else { continue };
         let Some(own) = out.elements.get(from..to) else { continue };
         let mut meter = budget.meter();
         let mut claimed = taken.clone();
-        let Ok(Some((made, joins))) = glyph_routed(own, glyph, next, settings, &mut claimed, (budget, &mut meter)) else { continue };
+        let Ok(Some((made, joins))) = glyph_routed(own, glyph, next, (settings, ways), &mut claimed, (budget, &mut meter)) else { continue };
         *taken = claimed;
         out.elements.splice(from..to, made);
         out.joins.extend(joins);
@@ -131,7 +217,7 @@ fn glyph_routed(
     own: &[Element],
     glyph: &Element,
     next: Option<Point>,
-    settings: &DesignSettings,
+    (settings, ways): (&DesignSettings, &Ways),
     taken: &mut Labels,
     (budget, meter): (&Budget, &mut Meter),
 ) -> Result<Option<(Vec<Element>, Vec<Join>)>, Exhausted> {
@@ -154,12 +240,19 @@ fn glyph_routed(
         let (before, rest): (Vec<&Item>, Vec<&Item>) = mine.iter().copied().filter(|item| !item.routable).partition(|item| item.order < first);
         made.extend(before.iter().map(|item| item.element.clone()));
         let routables: Vec<&Item> = mine.iter().copied().filter(|item| item.routable).collect();
-        let (pieces, kept) = part_routed(&routables, parts.get(part), (entry, exit), settings, (budget, meter))?;
-        for (element, join) in pieces {
+        let Some(polygon) = parts.get(part) else { continue };
+        let key = |k: usize| (glyph.id.clone(), part, k);
+        let (pieces, kept, runs) = part_routed(&routables, polygon, (entry, exit), (settings, ways, &key), (budget, meter))?;
+        let ends: BTreeMap<usize, [Point; 2]> = runs.into_iter().collect();
+        for (at, (element, run, extra)) in pieces.into_iter().enumerate() {
+            if ways.dropped.contains(&key(at)) {
+                continue;
+            }
             count += 1;
             let element = renamed(element, glyph, count, taken, meter)?;
-            if join {
-                joins.push(Join { id: element.id.clone(), glyph: glyph.id.clone() });
+            if extra {
+                let ends = run.and_then(|k| ends.get(&k).copied());
+                joins.push(Join { key: key(at), run, id: element.id.clone(), ends, part: polygon.clone() });
             }
             made.push(element);
         }
@@ -224,15 +317,6 @@ fn part_of(parts: &[Polygon], at: Point, meter: &mut Meter) -> Result<usize, Exh
         }
     }
     Ok(best.1)
-}
-
-/// How far `p` lies from the segment from `a` to `b`.
-fn to_segment(p: Point, a: Point, b: Point) -> f64 {
-    let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
-    let length = dx * dx + dy * dy;
-    let t = if length > 0.0 { (((p.x() - a.x()) * dx + (p.y() - a.y()) * dy) / length).clamp(0.0, 1.0) } else { 0.0 };
-    let (x, y) = (a.x() + t * dx - p.x(), a.y() + t * dy - p.y());
-    (x * x + y * y).sqrt()
 }
 
 /// The order the parts of a glyph sew in, each with where the needle comes in and where it leaves: of the
@@ -313,7 +397,8 @@ fn ordered(items: &[Item], parts: &[Polygon], start: Option<Point>, next: Option
             });
             p
         });
-        let exit = toward.or_else(|| next.map(|next| nearest(next, points).1)).or(points.last().copied());
+        let rightmost = points.iter().copied().reduce(|best, p| if p.x() > best.x() { p } else { best });
+        let exit = toward.or_else(|| next.map(|next| nearest(next, points).1)).or(rightmost);
         let (Some(entry), Some(exit)) = (entry, exit) else { continue };
         out.push((part, entry, exit));
         at = Some(exit);
@@ -334,25 +419,33 @@ fn next_permutation(order: &mut [usize]) -> bool {
     true
 }
 
-/// The routable items `routables` of a part `part`, routed from `entry` to `exit`: the pieces, each with
-/// whether it is a run that joins 2 groups, and the elements the route left as they were. A route that fails
+/// The routable items `routables` of a part `part`, routed from `entry` to `exit`: the pieces, each with the
+/// place among the part's runs of the run it sews when it sews one and whether it is a run the glyph's own
+/// stitches don't sew (a [`Join`]), the elements the route left as they were, and the runs given, each by its
+/// place with its ends. A run's way is the one `ways` gives for its key, when it gives one. A route that fails
 /// leaves them all as they were.
+#[allow(clippy::type_complexity)]
 fn part_routed(
     routables: &[&Item],
-    part: Option<&Polygon>,
+    part: &Polygon,
     (entry, exit): (Point, Point),
-    settings: &DesignSettings,
+    (settings, ways, key): (&DesignSettings, &Ways, &dyn Fn(usize) -> Key),
     (budget, meter): (&Budget, &mut Meter),
-) -> Result<(Vec<(Element, bool)>, Vec<Element>), Exhausted> {
+) -> Result<(Vec<(Element, Option<usize>, bool)>, Vec<Element>, Vec<(usize, [Point; 2])>), Exhausted> {
     let elements: Vec<Element> = routables.iter().map(|item| item.element.clone()).collect();
-    let as_they_were = || (Vec::new(), elements.clone());
-    let (Some(part), false) = (part, elements.is_empty()) else { return Ok(as_they_were()) };
+    let as_they_were = || (Vec::new(), elements.clone(), Vec::new());
+    if elements.is_empty() {
+        return Ok(as_they_were());
+    }
     let tool = if routables.iter().any(|item| item.column) { Tool::Satins } else { Tool::Runs };
     let places = route::places(&elements, tool, settings, meter)?;
-    let runs = joining(&places, part, meter)?;
+    let mut runs: Vec<(usize, Vec<Point>)> = Vec::new();
+    for (k, way) in joining(&places, part, meter)?.into_iter().enumerate() {
+        runs.push((k, ways.paths.get(&key(k)).cloned().unwrap_or(way)));
+    }
     let count = elements.len();
     let mut given = elements.clone();
-    given.extend(runs.iter().enumerate().filter_map(|(k, run)| stroke(run, &elements, k)));
+    given.extend(runs.iter().filter_map(|(k, run)| stroke(run, &elements, *k)));
     let options = Options { trim: false, preserve_order: false, keep_originals: false, break_up: false };
     let how = Route { tool, options, start: Some(entry), end: Some(exit) };
     let routed = route::route(&given, &how, settings, budget);
@@ -360,7 +453,19 @@ fn part_routed(
         return Ok(as_they_were());
     }
     let kept = elements.iter().enumerate().filter(|(k, _)| !routed.replaced.contains(k)).map(|(_, element)| element.clone()).collect();
-    Ok((routed.pieces.into_iter().map(|piece| (piece.element, piece.from >= count)).collect(), kept))
+    let run_of = |from: usize| from.checked_sub(count).and_then(|at| runs.get(at)).map(|(k, _)| *k);
+    let ends = runs.iter().filter_map(|(k, run)| Some((*k, [*run.first()?, *run.last()?]))).collect();
+    // A piece is the glyph's own stitches the first time its element sews, and a run it adds after that, and
+    // whenever it runs under a column or along a run joining 2 groups.
+    let mut sewn = std::collections::BTreeSet::new();
+    let mut out = Vec::with_capacity(routed.pieces.len());
+    for piece in routed.pieces {
+        meter.charge(1)?;
+        let run = run_of(piece.from);
+        let again = !sewn.insert(piece.from) && stitch_type_of(&piece.element, settings).is_some_and(|stitch| stitch.family() != Family::Satin);
+        out.push((piece.element, run, piece.under || run.is_some() || again));
+    }
+    Ok((out, kept, ends))
 }
 
 /// A stroke along `run`, a run that joins 2 groups, sewn as a running stitch with the first of `elements`'
@@ -468,152 +573,5 @@ fn union(group: &mut [usize], a: usize, b: usize) {
     let (ra, rb) = (find(group, a), find(group, b));
     if let Some(slot) = group.get_mut(ra.max(rb)) {
         *slot = ra.min(rb);
-    }
-}
-
-/// The cells of a part, [`CELL`] wide, that a run may pass through: those whose middle lies inside the part
-/// or within [`REACH`] of its outline.
-pub(crate) struct Grid {
-    origin: Point,
-    across: usize,
-    rows: usize,
-    open: Vec<bool>,
-}
-
-impl Grid {
-    /// The grid of `part`, a unit of work for each cell and each side of its rings for each cell near them.
-    pub(crate) fn of(part: &Polygon, meter: &mut Meter) -> Result<Grid, Exhausted> {
-        let (mut min_x, mut min_y, mut max_x, mut max_y) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-        for p in &part.outline {
-            (min_x, min_y, max_x, max_y) = (min_x.min(p.x()), min_y.min(p.y()), max_x.max(p.x()), max_y.max(p.y()));
-        }
-        let origin = Point::new(min_x - REACH - CELL, min_y - REACH - CELL).unwrap_or(Point::ORIGIN);
-        let count = |span: f64| if span.is_finite() && span > 0.0 { (span / CELL).ceil() as usize + 1 } else { 1 };
-        let (across, rows) = (count(max_x - min_x + 2.0 * (REACH + CELL)), count(max_y - min_y + 2.0 * (REACH + CELL)));
-        let cells = across.saturating_mul(rows);
-        meter.charge(u64::try_from(cells).unwrap_or(u64::MAX))?;
-        let sides: Vec<[Point; 2]> = part.rings().flat_map(|ring| ring.windows(2)).filter_map(|side| side.try_into().ok()).collect();
-        let mut open = Vec::with_capacity(cells);
-        for cell in 0..cells {
-            let at = Self::middle(origin, across, cell);
-            let inside = part.covers(at);
-            let near = !inside && {
-                meter.charge(u64::try_from(sides.len()).unwrap_or(u64::MAX))?;
-                sides.iter().any(|&[a, b]| to_segment(at, a, b) <= REACH)
-            };
-            open.push(inside || near);
-        }
-        Ok(Grid { origin, across, rows, open })
-    }
-
-    fn middle(origin: Point, across: usize, cell: usize) -> Point {
-        let (row, column) = (cell / across.max(1), cell % across.max(1));
-        Point::new(origin.x() + (column as f64 + 0.5) * CELL, origin.y() + (row as f64 + 0.5) * CELL).unwrap_or(origin)
-    }
-
-    fn cell(&self, p: Point) -> Option<usize> {
-        let (column, row) = ((p.x() - self.origin.x()) / CELL, (p.y() - self.origin.y()) / CELL);
-        if !(column >= 0.0 && row >= 0.0) {
-            return None;
-        }
-        let (column, row) = (column as usize, row as usize);
-        (column < self.across && row < self.rows).then_some(row * self.across + column)
-    }
-
-    fn is_open(&self, p: Point) -> bool {
-        self.cell(p).is_some_and(|cell| self.open.get(cell).copied().unwrap_or(false))
-    }
-
-    /// Whether the straight line from `a` to `b` keeps to open cells, sampled a fifth of a cell apart.
-    fn clear(&self, a: Point, b: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
-        let steps = (a.distance(b) / (CELL / 5.0)).ceil().max(1.0) as usize;
-        meter.charge(u64::try_from(steps).unwrap_or(u64::MAX))?;
-        Ok((0..=steps).all(|k| {
-            let t = k as f64 / steps as f64;
-            Point::new(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t).is_ok_and(|p| self.is_open(p))
-        }))
-    }
-
-    /// The shortest way from `a` to `b` through the open cells, pulled straight: its corners, from `a` to
-    /// `b`. `None` when the cells don't join them.
-    pub(crate) fn way(&self, a: Point, b: Point, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
-        if self.clear(a, b, meter)? {
-            return Ok(Some(vec![a, b]));
-        }
-        let (Some(from), Some(to)) = (self.cell(a), self.cell(b)) else { return Ok(None) };
-        let cells = self.open.len();
-        let mut best = vec![f64::INFINITY; cells];
-        let mut back = vec![usize::MAX; cells];
-        let mut queue: std::collections::BTreeSet<(u64, usize)> = std::collections::BTreeSet::new();
-        if let Some(slot) = best.get_mut(from) {
-            *slot = 0.0;
-        }
-        queue.insert((0, from));
-        while let Some((_, cell)) = queue.pop_first() {
-            meter.charge(8)?;
-            if cell == to {
-                break;
-            }
-            let here = best.get(cell).copied().unwrap_or(f64::INFINITY);
-            let (row, column) = ((cell / self.across) as i64, (cell % self.across) as i64);
-            for (dr, dc) in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)] {
-                let (r, c) = (row + dr, column + dc);
-                if r < 0 || c < 0 || r as usize >= self.rows || c as usize >= self.across {
-                    continue;
-                }
-                let near = r as usize * self.across + c as usize;
-                if !self.open.get(near).copied().unwrap_or(false) && near != to {
-                    continue;
-                }
-                let step = if dr != 0 && dc != 0 { std::f64::consts::SQRT_2 } else { 1.0 };
-                let cost = here + step;
-                if best.get(near).is_some_and(|&old| cost < old) {
-                    if let Some(slot) = best.get_mut(near) {
-                        *slot = cost;
-                    }
-                    if let Some(slot) = back.get_mut(near) {
-                        *slot = cell;
-                    }
-                    queue.insert(((cost * 1000.0) as u64, near));
-                }
-            }
-        }
-        if back.get(to).is_none_or(|&b| b == usize::MAX) && from != to {
-            return Ok(None);
-        }
-        let mut cells_back = vec![to];
-        let mut at = to;
-        while at != from {
-            meter.charge(1)?;
-            let Some(&up) = back.get(at) else { return Ok(None) };
-            if up == usize::MAX {
-                return Ok(None);
-            }
-            cells_back.push(up);
-            at = up;
-        }
-        cells_back.reverse();
-        let mut points: Vec<Point> = vec![a];
-        points.extend(cells_back.iter().skip(1).take(cells_back.len().saturating_sub(2)).map(|&cell| Self::middle(self.origin, self.across, cell)));
-        points.push(b);
-        // Pulled straight: from each corner kept, on to the farthest the straight line reaches.
-        let mut pulled = vec![a];
-        let mut k = 0;
-        while k + 1 < points.len() {
-            let mut far = k + 1;
-            let anchor = points.get(k).copied().unwrap_or(a);
-            for j in (k + 2..points.len()).rev() {
-                let Some(&p) = points.get(j) else { continue };
-                if self.clear(anchor, p, meter)? {
-                    far = j;
-                    break;
-                }
-            }
-            if let Some(&p) = points.get(far) {
-                pulled.push(p);
-            }
-            k = far;
-        }
-        Ok(Some(pulled))
     }
 }
