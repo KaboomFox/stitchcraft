@@ -572,13 +572,11 @@ impl Reader<'_> {
     /// the middle of its anchors, where one with no point that reads is named and places nothing. 2 origins,
     /// or 2 stop positions in a design that stops, are an error (`SC-E0819`), as Ink/Stitch's commands are.
     fn placed(&mut self) {
+        reach!("REQ-ASM-005");
         let stops = self.elements.iter().any(stops_after);
         for (marked, noun) in [(Marker::Origin, "origin"), (Marker::StopPosition, "stop-position")] {
             let found: Vec<(String, Option<Point>)> =
                 self.places.iter().filter(|(kind, _, _)| *kind == marked).map(|(_, label, at)| (label.clone(), *at)).collect();
-            if !found.is_empty() {
-                reach!("REQ-ASM-005");
-            }
             match found.as_slice() {
                 [] => {}
                 [(_, Some(at))] if marked == Marker::Origin => self.settings.origin = Some(*at),
