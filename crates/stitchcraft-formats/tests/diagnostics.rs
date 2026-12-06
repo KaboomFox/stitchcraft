@@ -36,6 +36,23 @@ fn diag_sc_e0601_too_many_colour_changes_name_the_format_limit() {
     }
     let max = FormatId::PesV1.max_color_changes();
     assert_eq!(written(&b.finish()), format!("error SC-E0601: The design has 300 colour changes and stops; PES v1 records at most {max}."));
+    // DST records 999: a design with as many is written, and one with a change more is not.
+    let changes = |n: u32| {
+        let mut b = PlanBuilder::new(red());
+        stitch(&mut b, 0.0, 0.0);
+        for i in 0..n {
+            b.change_thread(Thread::named(Rgb::from_hex(i + 1), "Thread"));
+            stitch(&mut b, f64::from(i % 10), 0.0);
+        }
+        b.finish()
+    };
+    let max = FormatId::Dst.max_color_changes();
+    let max_u32 = u32::try_from(max).unwrap();
+    assert!(encode(&changes(max_u32), FormatId::Dst, "test").is_ok());
+    assert_eq!(
+        encode(&changes(max_u32 + 1), FormatId::Dst, "test").unwrap_err().diagnostic().to_string(),
+        format!("error SC-E0601: The design has {} colour changes and stops; DST records at most {max}.", max + 1)
+    );
 }
 
 #[test]

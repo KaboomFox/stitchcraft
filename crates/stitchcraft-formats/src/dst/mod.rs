@@ -296,6 +296,25 @@ mod tests {
         }
     }
 
+    /// A jump to where the needle already is writes no record: the file is the one without it.
+    #[test]
+    fn a_jump_that_goes_nowhere_writes_no_record() {
+        use stitchcraft_core::Point;
+        use stitchcraft_plan::{PlanBuilder, Provenance, Rgb, Role, Thread};
+        let at = |x: f64| Point::new(x, 0.0).unwrap();
+        let written = |still: bool| {
+            let mut b = PlanBuilder::new(Thread::new(Rgb::from_hex(0x000000)));
+            b.stitch(at(0.0), Provenance::plan(Role::Top));
+            b.stitch(at(1.0), Provenance::plan(Role::Top));
+            if still {
+                b.jump(at(1.0), Provenance::plan(Role::Travel));
+            }
+            b.stitch(at(2.0), Provenance::plan(Role::Top));
+            encode(&b.finish(), "test").unwrap().bytes
+        };
+        assert_eq!(hex(&written(true)), hex(&written(false)));
+    }
+
     #[test]
     fn every_value_in_range_round_trips_through_its_digits() {
         for v in -121..=121 {
