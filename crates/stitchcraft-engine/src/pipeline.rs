@@ -22,22 +22,23 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point};
 use stitchcraft_params::Family;
 use stitchcraft_plan::{MachineProfile, StitchPlan};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
+use crate::auto::glyphs::{last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::{Sewing, sewing, thick};
 use crate::check;
-use crate::design::{Design, Element, Lettered};
+use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
 use crate::generate::layered::{Layered, underlay};
 use crate::generate::{Generated, Generation, approach, generate_with};
 use crate::generators::pull::PullParams;
 use crate::generators::satin::SatinParams;
-use crate::generators::{Layer, Neighbours};
+use crate::generators::{Approach, Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
 use crate::underlays_first::{Candidate, alone, steps};
@@ -77,7 +78,7 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
 /// thread once in an order that the strict rules wouldn't allow; and the plan's thickest spot, in fills, as the
 /// cap at the end of planning measured it.
 fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
-    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once } = sewing(design, budget, strict);
+    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, framed } = sewing(design, budget, strict);
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);
@@ -87,10 +88,29 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
     let mut left = budget.max_stitches;
     // The elements of a run between their underlay and their top, by their places.
     let mut held: BTreeMap<usize, Layered> = BTreeMap::new();
+    // The glyph whose elements are being generated, in its frame, and its needle there (`REQ-FONT-047`).
+    let mut glyph: Option<(Frame, Option<Point>)> = None;
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
-        let next = steps.get(i + 1).and_then(|next| elements.get(next.element)).and_then(|next| approach(next, &design.settings, budget));
-        let neighbours = Neighbours { needle, next };
+        let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
+        let placing = framed.placings.get(&element.id);
+        // A glyph's element is generated in its frame: the glyph starts at its lower left and ends toward its
+        // lower right, wherever it stands.
+        let (element, neighbours) = match placing {
+            Some(placing) => {
+                let within = glyph.filter(|(frame, _)| *frame == placing.frame).and_then(|(_, needle)| needle);
+                glyph = Some((placing.frame, within));
+                let next = match after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame) {
+                    Some(next) => approach(&next.local, &design.settings, budget),
+                    None => Some(Approach::Point(placing.exit)),
+                };
+                (&placing.local, Neighbours { needle: within.or(Some(Point::default())), next })
+            }
+            None => {
+                glyph = None;
+                (element, Neighbours { needle, next: after.and_then(|next| approach(next, &design.settings, budget)) })
+            }
+        };
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
             Layer::Whole | Layer::Base => generate_with(element, &design.settings, profile, &neighbours, budget, &mut meter),
@@ -103,6 +123,15 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
                 .remove(&step.element)
                 .map_or(Ok(Generation { generated: None, diagnostics: Vec::new() }), |layered| layered.top(&neighbours, budget, left)),
         };
+        // A glyph's stitches are moved from its frame into the design.
+        let generation = generation.and_then(|generation| match (placing, &mut glyph) {
+            (Some(placing), Some((_, within))) => {
+                *within = last(generation.generated.as_ref()).or(*within);
+                Ok(moved(generation, placing.frame))
+            }
+            _ => Ok(generation),
+        });
+        let element = elements.get(step.element).unwrap_or(element);
         let Generation { generated: sewn, diagnostics: said } = match generation {
             Ok(generation) => generation,
             Err(said) => {
@@ -121,7 +150,7 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
         let made = sewn.as_ref().map_or(0, |sewn| sewn.groups.iter().map(Vec::len).sum::<usize>());
         left = left.saturating_sub(u32::try_from(made).unwrap_or(u32::MAX));
         diagnostics.extend(said);
-        needle = sewn.as_ref().and_then(|sewn| sewn.groups.iter().rev().find_map(|group| group.last().copied())).or(needle);
+        needle = last(sewn.as_ref()).or(needle);
         // Every stitch of the base layer is underlay, its top rows too (`REQ-AUTO-028`).
         let layer = |sewn: Generated| if base.contains(&element.id) { Generated { layer: Layer::Base, ..sewn } } else { sewn };
         generated.extend(sewn.map(|sewn| (element, layer(sewn))));

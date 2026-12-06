@@ -471,6 +471,21 @@ fn req_auto_028_the_base_layer_goes_by_the_settings_of_the_lowest_shape() {
 }
 
 #[test]
+#[ignore = "planned: the base layer's own step takes the underlay only from areas a piece lies under"]
+fn req_auto_217_an_area_no_base_piece_lies_under_keeps_its_underlay() {
+    // A square 20 mm a side, under which a base piece lies, and one 3.3 mm a side apart from it, whose piece
+    // has no room for a row and is left out (`REQ-AUTO-028`): the small square keeps the underlay it has alone.
+    let underlay = |design: &Design| {
+        let (elements, _) = auto::digitized(design, &Budget::DEFAULT);
+        let small = elements.iter().find(|element| element.id.as_str() == "small").unwrap();
+        small.params.get("fill_underlay").map(str::to_string)
+    };
+    let small = || rect("small", (30.0, 0.0), (3.3, 3.3), &RED);
+    let alone = underlay(&design(vec![small()]));
+    assert_eq!(underlay(&design(vec![rect("big", (0.0, 0.0), (20.0, 20.0), &RED), small()])), alone);
+}
+
+#[test]
 fn req_auto_028_a_piece_with_no_room_for_a_row_and_a_design_of_columns_have_no_base_layer() {
     let work = Budget::DEFAULT.max_work;
     // A square 20 mm a side, and 2 small ones apart from it that sew as dots, filled. The one 3.3 mm a side

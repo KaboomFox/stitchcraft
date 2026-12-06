@@ -1,0 +1,204 @@
+//! A glyph of a font file sews the same wherever it stands (`REQ-FONT-047` to `REQ-FONT-049`): glyphs built
+//! in code, placed in frames of their own.
+
+// Test code may unwrap and index (clippy.toml allows it in tests).
+#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
+
+use stitchcraft_params::ParamSet;
+use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::{Rgb, StitchKind, StitchPlan, Thread};
+
+use super::*;
+use crate::auto::sewing;
+use crate::common::TRIM_AFTER;
+use crate::design::{FillRule, Hints, Path, Segment, Shape, Subpath};
+
+fn p(x: f64, y: f64) -> Point {
+    Point::new(x, y).unwrap()
+}
+
+/// A block 12 mm wide and 10 mm tall on its baseline, filled, and a stem 2 mm wide beside it: a glyph of 2
+/// parts, in its frame.
+const BLOCK: [&[(f64, f64)]; 2] =
+    [&[(0.0, 0.0), (12.0, 0.0), (12.0, -10.0), (0.0, -10.0)], &[(14.0, 0.0), (16.0, 0.0), (16.0, -10.0), (14.0, -10.0)]];
+/// A wide glyph, 45 mm by 25 mm, as a wide capital is at a large height.
+const WIDE: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (45.0, 0.0), (45.0, -25.0), (0.0, -25.0)]];
+/// A stem 1.5 mm wide and 10 mm tall.
+const STEM: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (1.5, 0.0), (1.5, -10.0), (0.0, -10.0)]];
+
+/// The automatic glyph `id` of the rings `parts`, drawn in its frame, standing in `frame`, as lettering sets a
+/// font file's glyph.
+fn glyph(id: &str, parts: &[&[(f64, f64)]], frame: Frame) -> Element {
+    let placed = |(x, y): (f64, f64)| frame.place(p(x, y));
+    let subpaths = parts
+        .iter()
+        .map(|ring| Subpath { start: placed(ring[0]), segments: ring[1..].iter().map(|&at| Segment::Line(placed(at))).collect(), closed: true })
+        .collect();
+    Element {
+        id: ElementId::new(id).unwrap(),
+        name: Some(id.to_string()),
+        shape: Shape::Fill { path: Path { subpaths }, rule: FillRule::NonZero, gradient: None },
+        thread: Thread::new(Rgb::new(0, 0, 0)),
+        params: ParamSet::default(),
+        automatic: true,
+        lettered: Some(Lettered::Glyph(frame)),
+        hints: Hints::default(),
+        clips: Vec::new(),
+    }
+}
+
+fn at(x: f64, y: f64) -> Frame {
+    Frame::at(p(x, y))
+}
+
+/// A design of `glyphs` whose plan keeps the design's coordinates.
+fn design(glyphs: Vec<Element>) -> Design {
+    Design::new(glyphs, DesignSettings { origin: Some(p(0.0, 0.0)), ..DesignSettings::default() }).unwrap()
+}
+
+fn planned(glyphs: Vec<Element>) -> StitchPlan {
+    let outcome = crate::plan(&design(glyphs), REFERENCE, &Budget::DEFAULT);
+    outcome.plan.unwrap_or_else(|| panic!("{:?}", outcome.diagnostics))
+}
+
+/// The needle points of the elements of the glyph `id` in `plan` from its first stitch, moved back into its
+/// `frame`, with their kinds.
+fn sewn(plan: &StitchPlan, id: &str, frame: Frame) -> Vec<(StitchKind, Point)> {
+    let of = |element: &str| element == id || element.starts_with(&format!("{id}#"));
+    let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
+    stitches
+        .filter(|stitch| stitch.origin.element.is_some_and(|element| of(plan.elements[element.index()].as_str())))
+        .map(|stitch| (stitch.kind, frame.local(stitch.at)))
+        // The moves to the glyph's first stitch come from where the needle was.
+        .skip_while(|(kind, _)| *kind != StitchKind::Normal)
+        .collect()
+}
+
+/// Whether `a` and `b` are the same stitches, each needle point within 0.1 mm, the grid of a machine file.
+fn same(a: &[(StitchKind, Point)], b: &[(StitchKind, Point)]) -> Result<(), String> {
+    if a.len() != b.len() {
+        return Err(format!("{} stitches against {}", a.len(), b.len()));
+    }
+    for (n, ((kind, at), (other, there))) in a.iter().zip(b).enumerate() {
+        let apart = stitchcraft_core::math::hypot(at.x() - there.x(), at.y() - there.y());
+        if kind != other || apart > 0.1 {
+            return Err(format!("stitch {n}: {kind:?} at {at:?} against {other:?} at {there:?}"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn req_font_047_a_glyph_sews_the_same_wherever_it_stands() {
+    let frames = [at(-60.0, 0.0), at(-20.37, 0.0), Frame::new(p(20.3, -12.9), [0.6, 0.8]).unwrap()];
+    let text = planned(vec![glyph("g1", &BLOCK, frames[0]), glyph("g2", &BLOCK, frames[1]), glyph("g3", &BLOCK, frames[2])]);
+    let lone = at(7.77, 3.1);
+    let alone = sewn(&planned(vec![glyph("g", &BLOCK, lone)]), "g", lone);
+    assert!(alone.iter().filter(|(kind, _)| *kind == StitchKind::Normal).count() > 100, "{}", alone.len());
+    for (n, frame) in frames.into_iter().enumerate() {
+        let id = format!("g{}", n + 1);
+        if let Err(differs) = same(&sewn(&text, &id, frame), &alone) {
+            panic!("{id}: {differs}");
+        }
+    }
+}
+
+#[test]
+fn req_font_048_a_wide_neighbour_leaves_a_glyph_its_underlay() {
+    let made = |glyphs: Vec<Element>| {
+        let design = design(glyphs);
+        let sewn = sewing(&design, &Budget::DEFAULT, false);
+        assert!(sewn.base.is_empty(), "{:?}", sewn.base);
+        let of = |element: &&Element| element.id.as_str() == "b" || element.id.as_str().starts_with("b#");
+        sewn.elements.iter().filter(of).map(|element| (element.id.clone(), element.params.clone())).collect::<Vec<_>>()
+    };
+    let beside = made(vec![glyph("w", &WIDE, at(0.0, 0.0)), glyph("b", &BLOCK, at(50.0, 0.0))]);
+    let alone = made(vec![glyph("b", &BLOCK, at(0.0, 0.0))]);
+    assert_eq!(beside, alone);
+    // The block's fill has its underlay, which is on by default.
+    assert!(alone.iter().all(|(_, params)| params.get("fill_underlay").is_none()), "{alone:?}");
+}
+
+#[test]
+fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
+    // 8 glyphs of 3 kinds: a trim after one, and a turn, make no glyph another.
+    let mut trimmed = glyph("g4", &BLOCK, at(120.0, 0.0));
+    trimmed.params.set(TRIM_AFTER, "true");
+    let glyphs = vec![
+        glyph("g1", &BLOCK, at(0.0, 0.0)),
+        glyph("g2", &WIDE, at(20.0, 0.0)),
+        glyph("g3", &STEM, at(70.0, 0.0)),
+        trimmed,
+        glyph("g5", &BLOCK, Frame::new(p(140.0, 0.0), [0.0, 1.0]).unwrap()),
+        glyph("g6", &WIDE, at(160.0, 0.0)),
+        glyph("g7", &STEM, at(210.0, 0.0)),
+        glyph("g8", &BLOCK, at(220.3, 0.0)),
+    ];
+    let design = design(glyphs);
+    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    assert_eq!(sewn.framed.digitized, 3);
+    // Each glyph sews, in the order it was set in, and the trim comes after the last element of its glyph.
+    let firsts: Vec<&str> = sewn.elements.iter().map(|element| element.id.as_str()).filter(|id| !id.contains('#')).collect();
+    assert_eq!(firsts, ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"]);
+    let trims: Vec<&str> = sewn.elements.iter().filter(|e| e.params.get(TRIM_AFTER) == Some("true")).map(|e| e.id.as_str()).collect();
+    let last = sewn.elements.iter().rev().find(|e| e.id.as_str().starts_with("g4")).unwrap();
+    assert_eq!(trims, [last.id.as_str()]);
+    assert_eq!(sewn.framed.placings.len(), sewn.elements.len());
+}
+
+#[test]
+fn a_glyph_far_from_its_frame_is_left_out_with_sc_e0009() {
+    // A frame past the working limit, and a glyph 12 m from its frame, can't be digitized there.
+    let past = glyph("past", &STEM, at(10_001.0, 0.0));
+    let mut away = glyph("away", &STEM, at(0.0, 0.0));
+    away.lettered = Some(Lettered::Glyph(at(-9_000.0, 0.0)));
+    let mut kept = glyph("kept", &STEM, at(9_990.0, 0.0));
+    kept.lettered = Some(Lettered::Glyph(at(9_990.0, 0.0)));
+    let past = Element { shape: glyph("x", &STEM, at(9_995.0, 0.0)).shape, ..past };
+    let away = Element { shape: glyph("x", &STEM, at(3_000.0, 0.0)).shape, ..away };
+    let design = design(vec![past, away, kept]);
+    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let far: Vec<&str> =
+        sewn.diagnostics.iter().filter(|d| d.code == Code::InternalCheckFailed).filter_map(|d| d.element.as_ref()).map(ElementId::as_str).collect();
+    assert_eq!(far, ["past", "away"]);
+    assert!(sewn.elements.iter().all(|element| element.id.as_str().starts_with("kept")), "{:?}", sewn.elements);
+    assert_eq!(sewn.framed.digitized, 1);
+}
+
+#[test]
+fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
+    // A shape of the design's own sews first; glyphs whose ids leave no room for a suffix number their elements.
+    let long = |c: char| c.to_string().repeat(254);
+    let mut shape = glyph("shape", &STEM, at(-20.0, 0.0));
+    shape.lettered = None;
+    let glyphs = vec![glyph(&long('x'), &BLOCK, at(0.0, 0.0)), shape, glyph(&long('y'), &BLOCK, at(30.0, 0.0))];
+    let design = design(glyphs);
+    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let ids: Vec<&str> = sewn.elements.iter().map(|element| element.id.as_str()).collect();
+    assert_eq!(ids[0], "shape", "{ids:?}");
+    let unique: BTreeSet<&str> = ids.iter().copied().collect();
+    assert_eq!(unique.len(), ids.len());
+    assert!(ids.iter().filter(|id| id.starts_with('y')).count() >= 2, "{ids:?}");
+    assert!(ids.iter().all(|id| id.len() <= ElementId::MAX_LEN));
+    assert!(sewn.framed.placings.keys().all(|id| id.as_str() != "shape"));
+}
+
+#[test]
+fn moved_stitches_keep_all_but_their_places() {
+    let frame = Frame::new(p(10.0, 5.0), [0.0, 1.0]).unwrap();
+    let generated = Generated {
+        common: crate::common::CommonParams::from_set(&ParamSet::new()).unwrap().params,
+        stitch_type: stitchcraft_params::StitchType::RunningStitch,
+        groups: vec![vec![p(1.0, 0.0), p(0.0, 2.0)]],
+        colours: Vec::new(),
+        min_stitch: stitchcraft_core::Mm::from_tenths(3),
+        layer: crate::generators::Layer::Whole,
+        underlay_points: 4,
+    };
+    let said = vec![Diagnostic::new(Code::InternalCheckFailed, "kept")];
+    let moved = moved(Generation { generated: Some(generated.clone()), diagnostics: said.clone() }, frame);
+    let groups = vec![vec![p(10.0, 6.0), p(8.0, 5.0)]];
+    assert_eq!(moved, Generation { generated: Some(Generated { groups, ..generated }), diagnostics: said });
+    assert_eq!(super::moved(Generation { generated: None, diagnostics: Vec::new() }, frame).generated, None);
+    assert_eq!(last(None), None);
+}

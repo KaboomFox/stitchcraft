@@ -239,6 +239,16 @@ impl Shape {
             Shape::Stroke { path, .. } | Shape::Fill { path, .. } => path,
         }
     }
+
+    /// The same shape, each point of its path and gradient moved by `f`, or `f`'s error.
+    pub(crate) fn map<E>(&self, f: impl Fn(Point) -> Result<Point, E>) -> Result<Shape, E> {
+        Ok(match self {
+            Shape::Stroke { path, width, join, cap } => Shape::Stroke { path: path.map(&f)?, width: *width, join: *join, cap: *cap },
+            Shape::Fill { path, rule, gradient } => {
+                Shape::Fill { path: path.map(&f)?, rule: *rule, gradient: gradient.as_ref().map(|gradient| gradient.map(&f)).transpose()? }
+            }
+        })
+    }
 }
 
 /// One object of the design, stitched as a unit.
@@ -267,11 +277,21 @@ pub struct Element {
     pub clips: Vec<Clip>,
 }
 
+impl Element {
+    /// The same element, each point of its shape, its hints and its clips moved by `f`, or `f`'s error.
+    pub(crate) fn map<E>(&self, f: impl Fn(Point) -> Result<Point, E>) -> Result<Element, E> {
+        let shapes =
+            |clip: &Clip| clip.shapes.iter().map(|shape| Ok(ClipShape { path: shape.path.map(&f)?, rule: shape.rule })).collect::<Result<_, E>>();
+        let clips = self.clips.iter().map(|clip| Ok(Clip { shapes: shapes(clip)? })).collect::<Result<_, E>>()?;
+        Ok(Element { shape: self.shape.map(&f)?, hints: self.hints.map(&f)?, clips, ..self.clone() })
+    }
+}
+
 /// Whose lettering an element is ([`Element::lettered`]). Both sew by their font's settings. Planning
 /// measures a design that has either for its thickness (`SC-W0913`), and the cap at the end of planning
 /// takes thread only from lettering that automatic digitizing placed (`docs/src/design/image-to-embroidery.md`
 /// › The cap and lettering).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Lettered {
     /// Set in a font as a person asked: planning changes nothing of it.
     Set,
@@ -280,8 +300,64 @@ pub enum Lettered {
     Digitized,
     /// A glyph of a font file, an automatic element that lettering set (M15.3): digitized by the rules with no
     /// part a speck and no glyph the background, its refused parts cut at their corners, and sewn in the
-    /// order it was set in, the text's reading order (`docs/src/design/fonts.md` › Glyphs digitized).
-    Glyph,
+    /// order it was set in, the text's reading order (`docs/src/design/fonts.md` › Glyphs digitized). Each
+    /// distinct glyph is digitized once, alone, in its frame, and every glyph sews its stitches moved there,
+    /// so that a glyph sews the same wherever it stands (M15.15, `REQ-FONT-047`).
+    Glyph(Frame),
+}
+
+/// Where a glyph of a font file stands in the design ([`Lettered::Glyph`]): its own millimetres, whose
+/// origin is its lower left, the left of the box round its outline on its baseline, and whose x runs along
+/// its baseline, with y down, as the design's. A glyph is digitized and sewn in its frame, and its stitches
+/// are moved into the design from there (`docs/src/design/fonts.md` › A glyph sews the same wherever it
+/// stands).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    /// Its origin in the design.
+    origin: Point,
+    /// The direction its x runs in the design, of length 1.
+    along: [f64; 2],
+}
+
+impl Frame {
+    /// The frame of a glyph set on a straight line, its baseline along the design's x, at `origin`.
+    pub const fn at(origin: Point) -> Frame {
+        Frame { origin, along: [1.0, 0.0] }
+    }
+
+    /// The frame at `origin` whose x runs in the direction `along`, as a glyph set along a path turns: `None`
+    /// when `along` has no direction.
+    pub fn new(origin: Point, along: [f64; 2]) -> Option<Frame> {
+        let [dx, dy] = along;
+        let length = stitchcraft_core::math::hypot(dx, dy);
+        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length] })
+    }
+
+    /// Its origin in the design: the glyph's lower left.
+    pub const fn origin(&self) -> Point {
+        self.origin
+    }
+
+    /// The direction its x runs in the design, of length 1.
+    pub const fn along(&self) -> [f64; 2] {
+        self.along
+    }
+
+    /// The point `local` of the frame, in the design. A frame and the points it places lie within the
+    /// working limit ([`within_working_limit`]), as the glyphs of a design do, so every point it gives is a
+    /// number: one that wouldn't be stays at the origin.
+    pub fn place(&self, local: Point) -> Point {
+        let ([ax, ay], (x, y)) = (self.along, (local.x(), local.y()));
+        // y runs a quarter turn from x, down where x runs right; a frame along the design's x moves by the origin only.
+        Point::new(self.origin.x() + x * ax - y * ay, self.origin.y() + x * ay + y * ax).unwrap_or(self.origin)
+    }
+
+    /// The point `placed` of the design, in the frame: the inverse of [`Frame::place`], within the same
+    /// limits.
+    pub fn local(&self, placed: Point) -> Point {
+        let ([ax, ay], (dx, dy)) = (self.along, (placed.x() - self.origin.x(), placed.y() - self.origin.y()));
+        Point::new(dx * ax + dy * ay, dy * ax - dx * ay).unwrap_or_default()
+    }
 }
 
 /// An area an element is cut to, as an SVG file's clip path or a VectorCraft document's clipping object cuts
@@ -647,23 +723,10 @@ impl Design {
                 Diagnostic::new(Code::InternalCheckFailed, format!("The design moved by ({dx}, {dy}) mm has a point that is no number: {e}."))
             })
         };
-        let moved = |shape: &Shape| -> Result<Shape, Diagnostic> {
-            Ok(match shape {
-                Shape::Stroke { path, width, join, cap } => Shape::Stroke { path: path.map(point)?, width: *width, join: *join, cap: *cap },
-                Shape::Fill { path, rule, gradient } => {
-                    Shape::Fill { path: path.map(point)?, rule: *rule, gradient: gradient.as_ref().map(|gradient| gradient.map(point)).transpose()? }
-                }
-            })
+        let elements = self.elements.iter().map(|element| element.map(point));
+        let marked = |marks: &[Mark]| {
+            marks.iter().map(|mark| Ok(Mark { id: mark.id.clone(), shape: mark.shape.map(point)? })).collect::<Result<_, Diagnostic>>()
         };
-        let elements = self.elements.iter().map(|element| {
-            let shapes = |clip: &Clip| {
-                clip.shapes.iter().map(|shape| Ok(ClipShape { path: shape.path.map(point)?, rule: shape.rule })).collect::<Result<_, Diagnostic>>()
-            };
-            let clips = element.clips.iter().map(|clip| Ok(Clip { shapes: shapes(clip)? })).collect::<Result<_, Diagnostic>>()?;
-            Ok(Element { shape: moved(&element.shape)?, hints: element.hints.map(point)?, clips, ..element.clone() })
-        });
-        let marked =
-            |marks: &[Mark]| marks.iter().map(|mark| Ok(Mark { id: mark.id.clone(), shape: moved(&mark.shape)? })).collect::<Result<_, Diagnostic>>();
         let (marks, guides) = (marked(&self.marks)?, marked(&self.guides)?);
         let settings = DesignSettings {
             origin: self.settings.origin.map(point).transpose()?,
@@ -701,6 +764,25 @@ mod tests {
 
     fn line(from: Point, to: Point) -> Path {
         Path { subpaths: vec![Subpath { start: from, segments: vec![Segment::Line(to)], closed: false }] }
+    }
+
+    #[test]
+    fn a_frame_places_and_takes_back_its_points() {
+        let frame = Frame::new(p(10.0, 5.0), [3.0, 4.0]).unwrap();
+        assert_eq!((frame.origin(), frame.along()), (p(10.0, 5.0), [0.6, 0.8]));
+        // x runs along (0.6, 0.8) and y a quarter turn on, along (-0.8, 0.6).
+        let placed = frame.place(p(5.0, 10.0));
+        assert!((placed.x() - (10.0 + 3.0 - 8.0)).abs() < 1e-12 && (placed.y() - (5.0 + 4.0 + 6.0)).abs() < 1e-12, "{placed:?}");
+        let back = frame.local(placed);
+        assert!((back.x() - 5.0).abs() < 1e-12 && (back.y() - 10.0).abs() < 1e-12, "{back:?}");
+        // A frame along the design's x moves a point by its origin, exactly.
+        let straight = Frame::at(p(0.25, -3.5));
+        assert_eq!((straight.place(p(1.5, 2.0)), straight.local(p(1.75, -1.5))), (p(1.75, -1.5), p(1.5, 2.0)));
+        assert_eq!(straight.along(), [1.0, 0.0]);
+        assert_eq!((Frame::new(p(0.0, 0.0), [0.0, 0.0]), Frame::new(p(0.0, 0.0), [f64::INFINITY, 0.0])), (None, None));
+        // A point too far to be a number stays at the origin.
+        let far = Frame::at(p(f64::MAX, 0.0));
+        assert_eq!((far.place(p(f64::MAX, 0.0)), far.local(p(-f64::MAX, 0.0))), (p(f64::MAX, 0.0), p(0.0, 0.0)));
     }
 
     #[test]
