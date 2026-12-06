@@ -576,6 +576,9 @@ impl Reader<'_> {
         for (marked, noun) in [(Marker::Origin, "origin"), (Marker::StopPosition, "stop-position")] {
             let found: Vec<(String, Option<Point>)> =
                 self.places.iter().filter(|(kind, _, _)| *kind == marked).map(|(_, label, at)| (label.clone(), *at)).collect();
+            if !found.is_empty() {
+                reach!("REQ-ASM-005");
+            }
             match found.as_slice() {
                 [] => {}
                 [(_, Some(at))] if marked == Marker::Origin => self.settings.origin = Some(*at),

@@ -249,6 +249,7 @@ pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, record: 
         }
         let (got, of) = judged.reached;
         reach_summary = format!("; {got} of {of} entries of what the suite has to run reached, {} by a case not named", judged.unknown);
+        println!("conformance: {got} of {of} codes and rules of the list every run must exercise ran, {} by a case not named", judged.unknown);
         if record {
             reach::record_witnesses(&root, &reached)?;
         }

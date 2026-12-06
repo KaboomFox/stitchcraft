@@ -49,7 +49,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn diag_sc_w0920_names_each_group_setting_the_object_sets_otherwise() {
+    fn the_message_of_sc_w0920_names_each_group_setting_the_object_sets_otherwise() {
         let group = json!({"auto_overlap_mm": 0.6, "auto_max_satin_width_mm": 3, "auto_base_layer": true, "auto_fill_angle": "x"});
         // The overlap is lost; the widest column is the group's too; the base layer is at its default.
         let own = json!({"auto_overlap_mm": 1, "auto_max_satin_width_mm": 3.0});

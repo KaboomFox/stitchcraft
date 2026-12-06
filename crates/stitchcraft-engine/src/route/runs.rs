@@ -173,6 +173,7 @@ fn element(made: &Made, (strokes, elements): (&[Stroke], &[Element]), number: us
     let path = Path { subpaths: vec![Subpath { start, segments: rest.iter().map(|&point| Segment::Line(point)).collect(), closed: false }] };
     let mut params = if made.under { underneath(element, routed.stitch_type) } else { element.params.clone() };
     if !made.under && routed.repeats % 2 == 0 {
+        reach!("REQ-ROUTE-011");
         params.set(REPEATS, routed.repeats.saturating_sub(1).max(1).to_string());
     }
     if trimmed {

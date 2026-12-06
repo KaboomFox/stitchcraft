@@ -407,7 +407,7 @@ mod tests {
     }
 
     #[test]
-    fn diag_sc_w0913_states_the_unit_and_the_limits_that_planning_measures_with() {
+    fn the_explanation_of_sc_w0913_states_the_unit_and_the_limits_that_planning_measures_with() {
         // The limits the explanation names are the settings' defaults, which are the measure's own
         // (`req_auto_062_the_limits_are_the_settings_of_the_lowest_automatic_shape`).
         let text = Code::AutoThick.explanation().replace('\n', " ");
@@ -613,7 +613,7 @@ mod tests {
     }
 
     #[test]
-    fn diag_sc_w0913_names_the_3_shapes_with_the_most_thread() {
+    fn the_message_of_sc_w0913_names_the_3_shapes_with_the_most_thread() {
         let plan = plan(2, 0);
         let layer = |block, element, top, under| Layer { block, element: stitchcraft_plan::ElementRef::from_index(element), top, under };
         let stack = [layer(0, 0, 0.5, 0.25), layer(1, 1, 1.5, 0.0), layer(1, 0, 0.0, 1.0), layer(7, 9, 0.25, 0.0)];

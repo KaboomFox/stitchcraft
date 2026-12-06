@@ -464,6 +464,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         for does in [Does::Origin, Does::StopPosition] {
             let found: Vec<Global> = self.objects.globals().iter().filter(|global| global.command.does == does).copied().collect();
             let Some((first, rest)) = found.split_first() else { continue };
+            reach!("REQ-ASM-005");
             let name = first.command.name;
             if !rest.is_empty() {
                 if does == Does::Origin || stops {

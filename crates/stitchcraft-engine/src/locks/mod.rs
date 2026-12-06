@@ -159,7 +159,10 @@ fn sew(mut track: impl Iterator<Item = Point>, end: End, params: &CommonParams, 
                     reach!("REQ-LCK-005");
                     Planned::Drawn(drawn(&points, settings.scale_percent, end, &mut warnings))
                 }
-                None => fallback(),
+                None => {
+                    reach!("REQ-LCK-006");
+                    fallback()
+                }
             },
         },
     };

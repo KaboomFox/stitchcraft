@@ -43,18 +43,16 @@ pub(crate) fn asked<'a>(generated: impl IntoIterator<Item = (&'a ElementId, &'a 
 /// `plan` if it passes the invariants for `profile` and has every lock `asked` sets; otherwise the
 /// `SC-E0009` diagnostic of each violation, at most [`invariants::MAX_REPORTED`] of each kind.
 pub(crate) fn checked(plan: StitchPlan, profile: &MachineProfile, asked: &BTreeMap<ElementId, (bool, bool)>) -> Result<StitchPlan, Vec<Diagnostic>> {
+    reach!("REQ-FIN-003");
     let mut violations = invariants::check(&plan, profile);
     violations.extend(locks(&plan, asked));
-    if violations.is_empty() {
-        return Ok(plan);
-    }
-    reach!("REQ-FIN-003");
-    Err(violations.iter().map(Violation::diagnostic).collect())
+    if violations.is_empty() { Ok(plan) } else { Err(violations.iter().map(Violation::diagnostic).collect()) }
 }
 
 /// Where `plan` lacks a lock that `asked` sets (`REQ-PLAN-008`). An element `asked` doesn't list, or an
 /// entry that names none, asks for nothing, and a run of one needle point has nothing to lock.
 pub(crate) fn locks(plan: &StitchPlan, asked: &BTreeMap<ElementId, (bool, bool)>) -> Vec<Violation> {
+    reach!("REQ-PLAN-008");
     let mut walk = Walk { plan, asked, violations: Vec::new() };
     let mut state = ThreadState::default();
     let mut run: Option<Run> = None;
@@ -120,7 +118,6 @@ impl Walk<'_> {
     }
 
     fn add(&mut self, block: usize, stitch: usize, message: String) {
-        reach!("REQ-PLAN-008");
         if self.violations.len() < invariants::MAX_REPORTED {
             self.violations.push(Violation { requirement: LOCKS, block, stitch: Some(stitch), message });
         }

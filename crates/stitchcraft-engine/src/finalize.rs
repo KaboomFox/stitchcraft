@@ -65,11 +65,11 @@ pub fn finalize(
 ) -> Result<Finalized, Exhausted> {
     let Finalized { plan, mut diagnostics } = fitted(plan, profile, settings, shortest, meter)?;
     let Some(plan) = plan else { return Ok(Finalized { plan: None, diagnostics }) };
+    reach!("REQ-FIN-003");
     let violations = invariants::check(&plan, profile);
     if violations.is_empty() {
         return Ok(Finalized { plan: Some(plan), diagnostics });
     }
-    reach!("REQ-FIN-003");
     diagnostics.extend(violations.iter().map(invariants::Violation::diagnostic));
     Ok(Finalized { plan: None, diagnostics })
 }
@@ -96,6 +96,7 @@ pub(crate) fn fitted(
         let message = format!("The design has {changes} colour changes and stops, but {} records at most {max}.", profile.format.name());
         diagnostics.push(Diagnostic::new(Code::TooManyColorChanges, message));
         reach!("REQ-FIN-002");
+        reach!("REQ-PLAN-006");
         return Ok(Finalized { plan: None, diagnostics });
     }
     let sewn = Rect::around(plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at));
@@ -227,6 +228,7 @@ impl<'s> Fitted<'s> {
 
     /// The shortest stitch of `point`'s element, or of the design when it names none.
     fn shortest_of(&self, point: &Stitch) -> f64 {
+        reach!("REQ-FIN-001");
         point.origin.element.and_then(|element| self.shortest.get(element.index())).unwrap_or(&self.unnamed).get()
     }
 

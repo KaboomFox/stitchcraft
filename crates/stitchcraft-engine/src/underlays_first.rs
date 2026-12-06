@@ -61,6 +61,7 @@ impl Candidate {
     /// The colour of its one thread, when it can join a run: it sets `underlays_first`, its settings read,
     /// and it sews in one thread.
     fn joins(&self) -> Option<Rgb> {
+        reach!("REQ-ASM-008");
         match self.threads.as_slice() {
             [colour] if self.sets && self.reads => Some(*colour),
             _ => None,

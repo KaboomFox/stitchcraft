@@ -130,12 +130,12 @@ fn under(mut ops: Vec<Op>, routables: &[Routable], meter: &mut Meter) -> Result<
     let mut seen = BTreeSet::new();
     for op in ops.iter_mut().rev() {
         meter.charge(1)?;
+        reach!("REQ-ROUTE-002");
         let Op::Satin { routable, first, back, .. } = *op else { continue };
         if seen.insert((routable, first)) {
             continue;
         }
         let Some(routed) = routables.get(routable) else { continue };
-        reach!("REQ-ROUTE-002");
         *op = Op::Run { routable, points: routed.stretch(first, first, back, meter)?, under: true };
     }
     Ok(ops)

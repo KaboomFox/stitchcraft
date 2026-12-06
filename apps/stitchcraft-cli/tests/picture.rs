@@ -116,7 +116,9 @@ fn main() -> ExitCode {
     let failed: Vec<&str> = run
         .iter()
         .filter_map(|(name, test)| {
-            let passed = std::panic::catch_unwind(test).is_ok();
+            // On a thread named after the test, as the standard harness runs it, so that what the test reaches
+            // counts for it (`stitchcraft_testkit::reach`).
+            let passed = std::thread::Builder::new().name((*name).to_string()).spawn(*test).is_ok_and(|running| running.join().is_ok());
             println!("test {name} ... {}", if passed { "ok" } else { "FAILED" });
             (!passed).then_some(*name)
         })

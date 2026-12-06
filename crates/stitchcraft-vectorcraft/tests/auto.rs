@@ -255,8 +255,8 @@ fn req_vc_016_the_nearest_stitchcraft_effects_say_how_a_path_sews() {
     assert_eq!(read.warnings.len(), 2, "{:?}", read.warnings);
 }
 
-#[test]
-fn req_vc_034_a_path_s_own_auto_effect_inside_an_automatic_group_is_said_with_the_settings_it_does_not_take() {
+/// A group's Auto effect sets the overlap, and one of its paths has an Auto effect of its own, read.
+fn own_auto_inside_an_automatic_group() -> VectorCraft {
     // A group's Auto effect sets the overlap, and one of its paths, named in the Layers panel, has an Auto
     // effect of its own that narrows the widest satin column. VectorCraft stores an effect with every
     // parameter (`merged_params` in its `crates/effects`), so the path's own record holds the overlap at its
@@ -265,7 +265,12 @@ fn req_vc_034_a_path_s_own_auto_effect_inside_an_automatic_group_is_said_with_th
         "anchors": [{"p": [0, 0]}, {"p": [40, 0]}, {"p": [40, 40]}, {"p": [0, 40]}]}]}}}"#
         .replace("APPEARANCE", &effected(&[red()], &[("auto", r#"{"auto_max_satin_width_mm": 4, "auto_overlap_mm": 1}"#)]));
     let objects = group(5, &effected(&[], &[("auto", r#"{"auto_overlap_mm": 0.6}"#)]), &[named, square(7, 60.0, 0.0, &appearance(&[red()], &[]))]);
-    let read = read(&document(4, &objects), false);
+    read(&document(4, &objects), false)
+}
+
+#[test]
+fn req_vc_034_a_path_s_own_auto_effect_inside_an_automatic_group_is_said_with_the_settings_it_does_not_take() {
+    let read = own_auto_inside_an_automatic_group();
     // What sews doesn't change: the path by its own settings, its neighbour by the group's.
     assert_eq!(common::params(element(&read, "vc:6:fill")), [("auto_max_satin_width_mm", "4"), ("auto_overlap_mm", "1")]);
     assert_eq!(common::params(element(&read, "vc:7:fill")), [("auto_overlap_mm", "0.6")]);
@@ -282,5 +287,18 @@ fn req_vc_034_a_path_s_own_auto_effect_inside_an_automatic_group_is_said_with_th
              alone: it doesn't take the group's auto_overlap_mm 0.6 (its own: 1)."
                 .to_string()
         )]
+    );
+}
+
+#[test]
+fn diag_sc_w0920_an_object_s_own_auto_effect_inside_a_group_s_is_named_with_the_way_to_take_the_group_s() {
+    let read = own_auto_inside_an_automatic_group();
+    assert_eq!(read.warnings.len(), 1, "{:?}", read.warnings);
+    let said = read.warnings.first().unwrap();
+    assert_eq!(said.code.id(), "SC-W0920");
+    assert!(said.message.starts_with("The object \"Red fill 2\" has StitchCraft's Auto effect of its own"), "{}", said.message);
+    assert_eq!(
+        said.fix.as_ref().unwrap().describe(),
+        "To sew it by the group's settings, remove its own Auto effect, or set those settings on it too."
     );
 }
