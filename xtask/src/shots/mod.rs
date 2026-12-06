@@ -356,6 +356,8 @@ fn scenes(root: &Path, shot: &Shot) -> Result<Vec<Scene>, String> {
     let (plans, machine) = match (shot.sheet.as_deref(), shot.fixture.as_deref()) {
         // A sheet is drawn as it is: panels would name images that are never drawn.
         (Some(_), None) if !shot.panels.is_empty() => return Err("a test sheet is drawn as it is: panels are for designs (`fixture`)".to_string()),
+        // TS-15 is a font's sample, which xtask draws (`crate::ts15`), and has no elements to pick.
+        (Some(crate::ts15::ID), None) if shot.elements.is_empty() => (crate::ts15::plans()?, REFERENCE),
         (Some(id), None) => {
             let sheet = testsheets::find(id).ok_or_else(|| format!("there is no test sheet `{id}`"))?;
             (vec![part(sheet, shot)?], sheet.profile)
@@ -384,6 +386,9 @@ fn scenes(root: &Path, shot: &Shot) -> Result<Vec<Scene>, String> {
 /// picks, or the fixture's.
 fn drawn(root: &Path, shot: &Shot) -> Result<Design, String> {
     match (shot.sheet.as_deref(), shot.fixture.as_deref()) {
+        (Some(crate::ts15::ID), _) => {
+            crate::ts15::drawn()?.sheets.into_iter().next().map(|sheet| sheet.design).ok_or_else(|| "TS-15 has no sheet".to_string())
+        }
         (Some(id), _) => picked(testsheets::find(id).ok_or_else(|| format!("there is no test sheet `{id}`"))?, shot),
         (None, Some(fixture)) => {
             let bytes = util::read_bytes(&root.join(fixture))?;

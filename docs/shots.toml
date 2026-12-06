@@ -1109,6 +1109,14 @@ scale = 4.0
 alt = "The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads."
 
 [[shot]]
+id = "font-sample"
+kind = "stitch"
+sheet = "TS-15"
+style = "realistic"
+scale = 4.0
+alt = "TODO"
+
+[[shot]]
 id = "thread-names"
 kind = "picture"
 fixture = "docs/fixtures/thread-names.svg"
