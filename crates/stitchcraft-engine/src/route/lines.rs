@@ -155,6 +155,7 @@ pub(super) fn strokes(
     said: &mut Vec<Diagnostic>,
     meter: &mut Meter,
 ) -> Result<Vec<Stroke>, Exhausted> {
+    reach!("REQ-ROUTE-009");
     let mut strokes = Vec::new();
     let mut lines: Vec<Line> = Vec::new();
     let mut snap: Snap<Point> = Snap::new(SAME_POINT);
@@ -183,6 +184,7 @@ pub(super) fn strokes(
     if break_up && lines.len() > MOST_LINES {
         said.push(too_many(lines.len()));
     } else if break_up {
+        reach!("REQ-ROUTE-010");
         cut(&mut lines, &mut snap, meter)?;
     }
     for line in &lines {

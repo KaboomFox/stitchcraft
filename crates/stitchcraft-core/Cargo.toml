@@ -13,3 +13,8 @@ workspace = true
 [dependencies]
 libm = { workspace = true }
 thiserror = { workspace = true }
+
+[features]
+# Test-only: records what a conformance run reached (`docs/src/design/conformance.md#what-the-suite-has-to-run`).
+# Never a default, never on in a shipped build, and compiled to nothing for wasm32.
+reach = []

@@ -8,6 +8,7 @@
 //! - [`diag`]: the diagnostics model and the registry of every diagnostic code.
 //! - [`element`]: stable ids of the user's design elements.
 //! - [`text`]: user-facing text taken from doc comments.
+//! - `reach`, with the test-only feature of that name: what a conformance run reached (never shipped).
 //!
 //! This crate sits at layer L0 and depends on no other StitchCraft crate
 //! (see `docs/src/design/architecture.md`).
@@ -18,6 +19,8 @@ pub mod diag;
 pub mod element;
 pub mod exact;
 pub mod math;
+#[cfg(all(feature = "reach", not(target_arch = "wasm32")))]
+pub mod reach;
 pub mod rect;
 pub mod rng;
 pub mod text;

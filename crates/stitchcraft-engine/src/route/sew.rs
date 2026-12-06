@@ -135,6 +135,7 @@ fn under(mut ops: Vec<Op>, routables: &[Routable], meter: &mut Meter) -> Result<
             continue;
         }
         let Some(routed) = routables.get(routable) else { continue };
+        reach!("REQ-ROUTE-002");
         *op = Op::Run { routable, points: routed.stretch(first, first, back, meter)?, under: true };
     }
     Ok(ops)
@@ -264,6 +265,9 @@ fn trimmed(made: Vec<Made>, trims: &BTreeSet<usize>) -> Vec<Made> {
             continue;
         }
         just_trimmed = trims.contains(&k);
+        if just_trimmed {
+            reach!("REQ-ROUTE-005");
+        }
         if just_trimmed || k + 1 == count {
             made.piece.element.params.set(TRIM_AFTER, "true");
         }

@@ -168,7 +168,7 @@ pub fn run(base: &str) -> Result<(), String> {
         ("cleanroom", Box::new(|| outcome(cleanroom::run()))),
         ("unsafe-audit", Box::new(|| outcome(unsafe_audit::run()))),
         ("docs", Box::new(|| outcome(docs::run(true)))),
-        ("conformance-check", Box::new(|| outcome(conformance::run(true, None, None, false, &conformance::Glyphs::default())))),
+        ("conformance-check", Box::new(|| outcome(conformance::run(true, None, None, false, false, &conformance::Glyphs::default())))),
         ("api", optional(api::available, api::INSTALL, true, Box::new(|| outcome(api::run(true))))),
         (
             "typos",

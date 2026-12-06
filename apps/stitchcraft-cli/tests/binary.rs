@@ -12,12 +12,18 @@ use std::process::{Command, Output};
 use stitchcraft_testkit::temp::TempDir;
 
 fn stitch(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_stitch")).args(args).output().unwrap()
+    stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch"))).args(args).output().unwrap()
 }
 
 /// `stitch` run in `dir` with `args`, and the environment's `NO_COLOR` and `TERM` taken away.
 fn stitch_in(dir: impl AsRef<Path>, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_stitch")).args(args).current_dir(dir).env_remove("NO_COLOR").env_remove("TERM").output().unwrap()
+    stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
+        .args(args)
+        .current_dir(dir)
+        .env_remove("NO_COLOR")
+        .env_remove("TERM")
+        .output()
+        .unwrap()
 }
 
 /// A new folder for one test, with the fixture `strokes.svg` in it, removed when the test is done.
@@ -93,7 +99,7 @@ fn req_cli_009_an_output_that_cannot_be_written_is_said_and_ends_with_3() {
         return;
     }
     let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_stitch")).arg("profiles").stdout(full).output().unwrap();
+    let out = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch"))).arg("profiles").stdout(full).output().unwrap();
     assert_eq!(out.status.code(), Some(3));
     assert!(text(&out.stderr).starts_with("stitch: cannot write the output: "), "{}", text(&out.stderr));
 }
@@ -191,7 +197,7 @@ fn req_font_021_stitch_finds_a_document_s_font_in_the_folder_the_variable_names(
          "kind": {"type": "text", "kind": {"kind": "point"}, "xf": [1, 0, 0, 1, 72, 72], "runs": [{"text": "aaa"}]}}]}}]}}"#;
     std::fs::write(dir.join("name.vectorcraft"), document).unwrap();
     let run = |fonts: &std::ffi::OsStr| {
-        Command::new(env!("CARGO_BIN_EXE_stitch"))
+        stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
             .args(["plan", "name.vectorcraft", "-o", "name.pes"])
             .current_dir(&dir)
             .env("STITCHCRAFT_FONTS", fonts)
@@ -230,7 +236,12 @@ fn req_cli_020_stitch_plan_sews_marked_letters_as_lettering() {
     )
     .unwrap();
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_stitch")).args(args).current_dir(&dir).env("STITCHCRAFT_FONTS", dir.join("fonts")).output().unwrap()
+        stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
+            .args(args)
+            .current_dir(&dir)
+            .env("STITCHCRAFT_FONTS", dir.join("fonts"))
+            .output()
+            .unwrap()
     };
     let said = "replaced by the text \"a\" in the font `small_font`, 20.0 mm tall.";
     let marked = run(&["plan", "marked.svg", "--auto", "-o", "marked.pes"]);
@@ -291,7 +302,8 @@ fn req_cli_021_stitch_plan_keeps_the_parts_a_keep_option_marks() {
         ),
     )
     .unwrap();
-    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_stitch")).args(args).current_dir(&dir).output().unwrap();
+    let run =
+        |args: &[&str]| stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch"))).args(args).current_dir(&dir).output().unwrap();
     let stitches =
         |file: &str| text(&run(&["inspect", file]).stdout).lines().filter(|line| line.contains("stitches")).map(str::to_string).collect::<Vec<_>>();
     // The speck merges without a mark, and is said to.
@@ -335,7 +347,8 @@ fn req_cli_022_stitch_plan_guides_the_parts_a_guide_option_crosses() {
         picture(r##"<path id="g" inkscape:label="stitch:guide" d="M 6,30 L 30,24 L 54,30" fill="none" stroke="#00ff00" stroke-width="0.2"/>"##),
     )
     .unwrap();
-    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_stitch")).args(args).current_dir(&dir).output().unwrap();
+    let run =
+        |args: &[&str]| stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch"))).args(args).current_dir(&dir).output().unwrap();
     let stitches =
         |file: &str| text(&run(&["inspect", file]).stdout).lines().filter(|line| line.contains("stitches")).map(str::to_string).collect::<Vec<_>>();
     let plain = run(&["plan", "plain.svg", "--auto", "-o", "plain.pes"]);
@@ -382,7 +395,12 @@ fn req_auto_069_stitch_plan_sews_a_drawn_designs_text_as_lettering() {
         .unwrap();
     std::fs::write(dir.join("blank.svg"), badge("")).unwrap();
     let run_in = |fonts: &str, args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_stitch")).args(args).current_dir(&dir).env("STITCHCRAFT_FONTS", dir.join(fonts)).output().unwrap()
+        stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")))
+            .args(args)
+            .current_dir(&dir)
+            .env("STITCHCRAFT_FONTS", dir.join(fonts))
+            .output()
+            .unwrap()
     };
     let run = |args: &[&str]| run_in("fonts", args);
     let lettered = run(&["plan", "word.svg", "--auto", "-o", "word.pes"]);

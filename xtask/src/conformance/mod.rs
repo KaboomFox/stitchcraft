@@ -25,6 +25,7 @@ pub(crate) mod differential;
 mod font;
 pub mod fonts;
 mod oracle;
+pub mod reach;
 mod report;
 mod routing;
 mod runner;
@@ -58,7 +59,8 @@ pub struct Glyphs {
 
 /// `cargo xtask conformance …`, the Ink/Stitch differential with `differential`, which sews the fonts'
 /// glyphs as `glyphs` says.
-pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, differential: bool, glyphs: &Glyphs) -> Result<(), String> {
+/// `record` rewrites the witnesses of the list of what the suite has to run ([`reach`]) after a whole run.
+pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, record: bool, differential: bool, glyphs: &Glyphs) -> Result<(), String> {
     let filter = filter.map(str::to_ascii_lowercase);
     let root = util::root();
     let mut findings = Findings::default();
@@ -116,6 +118,10 @@ pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, differen
     check_models_only(&root, &rust, &mut findings)?;
     check_release_only(&root, &rust, &mut findings)?;
     check_planned(&requirements, &rust, &mut findings);
+    let reach_list = reach::load(&root)?;
+    let must_run = reach::entries(&requirements, retired);
+    reach::check(&root, &reach_list, &must_run, &rust, &mut findings);
+    reach::check_unshipped(&root, &mut findings)?;
     for fixture in unindexed(&root)? {
         findings.error(format!("{FIXTURES}/{fixture} has no row in {FIXTURES}/README.md, which gives each fixture's origin and licence"));
     }
@@ -187,7 +193,28 @@ pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, differen
     }
     let rust: Vec<_> = rust.into_iter().filter(|c| selected(&c.name, std::slice::from_ref(&c.covers))).collect();
     let mut outcomes: Vec<runner::Outcome> = data.iter().map(|c| runner::run_data_case(&root, c, false)).collect();
-    outcomes.extend(runner::run_rust_cases(&root, &rust)?);
+    let record_dir = reach::prepare(&root)?;
+    let packages = util::packages()?;
+    let features = reach::features(&util::metadata()?, &packages.names);
+    let (rust_outcomes, recorder_failed) = runner::run_rust_cases(&root, &rust, &features, &record_dir)?;
+    // A partial run reaches only part of the list, and is not judged by it.
+    let reached = filter.is_none().then(|| {
+        let mut reached = reach::read(&record_dir);
+        // A data case that passed gave exactly the diagnostics it expects.
+        for (case, _) in data.iter().zip(&outcomes).filter(|(_, o)| o.passed()) {
+            for code in case.spec.expected_diagnostics() {
+                reached.entry(code.clone()).or_default().insert(case.id.clone());
+            }
+        }
+        let ran: Vec<reach::Ran> = rust
+            .iter()
+            .zip(&rust_outcomes)
+            .map(|(case, outcome)| reach::Ran { name: &case.name, covers: &case.covers, passed: outcome.passed() })
+            .collect();
+        let judged = reach::judge(&must_run, &reached, &ran, &reach_list, &reach::witnesses(&root), recorder_failed.as_deref());
+        (reached, judged)
+    });
+    outcomes.extend(rust_outcomes);
     let markdown = report::write(&root.join("target/conformance"), &requirements, &outcomes, &commit())?;
     summarize(&markdown, &mut findings);
     for o in outcomes.iter().filter(|o| o.failed()) {
@@ -212,8 +239,25 @@ pub fn run(check_only: bool, filter: Option<&str>, bless: Option<&str>, differen
             findings.error(format!("{} has no passing diag_ case", code.id()));
         }
     }
+    let mut reach_summary = String::new();
+    if let Some((reached, judged)) = reached {
+        for failure in judged.failures {
+            findings.error(format!("what the suite has to run: {failure}"));
+        }
+        for note in judged.notes {
+            findings.warn(format!("what the suite has to run: {note}"));
+        }
+        let (got, of) = judged.reached;
+        reach_summary = format!("; {got} of {of} entries of what the suite has to run reached, {} by a case not named", judged.unknown);
+        if record {
+            reach::record_witnesses(&root, &reached)?;
+        }
+    }
     let failed = outcomes.iter().filter(|o| o.failed()).count();
-    findings.finish("conformance", &format!("{summary}; {} cases run, {failed} failed; report in target/conformance/report.md", outcomes.len()))
+    findings.finish(
+        "conformance",
+        &format!("{summary}; {} cases run, {failed} failed{reach_summary}; report in target/conformance/report.md", outcomes.len()),
+    )
 }
 
 /// The models' workflow, a step of which runs each test file that holds models-only cases.

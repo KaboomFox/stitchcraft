@@ -218,12 +218,18 @@ fn draw_difference(root: &Path, case: &str, golden: &str, before: &[u8], after: 
     if written.is_empty() { String::new() } else { format!("; previews: {}", written.join(", ")) }
 }
 
-/// Runs every Rust-test case with one `cargo test` and reads the results from its output.
-pub fn run_rust_cases(root: &Path, cases: &[RustCase]) -> Result<Vec<Outcome>, String> {
-    let output = util::cargo()
-        .arg("test")
-        .args(util::packages()?.args())
-        .args(["--locked", "--no-fail-fast", "--", "req_", "diag_"])
+/// Runs every Rust-test case with one `cargo test` and reads the results from its output. The recorder of
+/// what the run reaches is on, with `features`, and writes in `record` ([`super::reach`]): what it said when
+/// it could not write comes back beside the outcomes.
+pub fn run_rust_cases(root: &Path, cases: &[RustCase], features: &str, record: &Path) -> Result<(Vec<Outcome>, Option<String>), String> {
+    let mut test = util::cargo();
+    test.arg("test").args(util::packages()?.args()).args(["--locked", "--no-fail-fast"]);
+    if !features.is_empty() {
+        test.args(["--features", features]);
+    }
+    let output = test
+        .args(["--", "req_", "diag_"])
+        .env(super::reach::DIR_VARIABLE, record)
         .current_dir(root)
         .output()
         .map_err(|e| format!("cargo test: {e}"))?;
@@ -234,7 +240,8 @@ pub fn run_rust_cases(root: &Path, cases: &[RustCase]) -> Result<Vec<Outcome>, S
         let tail: Vec<&str> = stderr.lines().rev().take(15).collect();
         return Err(format!("cargo test failed before running the cases:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")));
     }
-    Ok(cases
+    let failed = super::reach::failure(&String::from_utf8_lossy(&output.stderr));
+    let outcomes = cases
         .iter()
         .map(|case| {
             let (failures, skipped) = judged(results.get(case.name.as_str()).map(Vec::as_slice));
@@ -251,7 +258,8 @@ pub fn run_rust_cases(root: &Path, cases: &[RustCase]) -> Result<Vec<Outcome>, S
                 pictures: Vec::new(),
             }
         })
-        .collect())
+        .collect();
+    Ok((outcomes, failed))
 }
 
 /// What `cargo test` said of a test.

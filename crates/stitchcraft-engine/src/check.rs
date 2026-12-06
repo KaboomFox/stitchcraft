@@ -45,7 +45,11 @@ pub(crate) fn asked<'a>(generated: impl IntoIterator<Item = (&'a ElementId, &'a 
 pub(crate) fn checked(plan: StitchPlan, profile: &MachineProfile, asked: &BTreeMap<ElementId, (bool, bool)>) -> Result<StitchPlan, Vec<Diagnostic>> {
     let mut violations = invariants::check(&plan, profile);
     violations.extend(locks(&plan, asked));
-    if violations.is_empty() { Ok(plan) } else { Err(violations.iter().map(Violation::diagnostic).collect()) }
+    if violations.is_empty() {
+        return Ok(plan);
+    }
+    reach!("REQ-FIN-003");
+    Err(violations.iter().map(Violation::diagnostic).collect())
 }
 
 /// Where `plan` lacks a lock that `asked` sets (`REQ-PLAN-008`). An element `asked` doesn't list, or an
@@ -116,6 +120,7 @@ impl Walk<'_> {
     }
 
     fn add(&mut self, block: usize, stitch: usize, message: String) {
+        reach!("REQ-PLAN-008");
         if self.violations.len() < invariants::MAX_REPORTED {
             self.violations.push(Violation { requirement: LOCKS, block, stitch: Some(stitch), message });
         }

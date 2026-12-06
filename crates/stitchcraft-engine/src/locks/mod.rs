@@ -136,12 +136,14 @@ fn sew(mut track: impl Iterator<Item = Point>, end: End, params: &CommonParams, 
     let settings = Settings::of(params, end);
     let mut warnings = Vec::new();
     let fallback = || Planned::Along(along(&half_stitch(anchor.distance(toward)), end));
+    reach!("REQ-LCK-002");
     let planned = match shapes::shape(settings.id) {
         Shape::HalfStitch => fallback(),
         Shape::Steps(units) => Planned::Along(along(&lengthened(units.iter().map(|u| u * settings.scale_mm).collect(), end, &mut warnings), end)),
         Shape::Drawn(points) => Planned::Drawn(drawn(points, settings.scale_percent, end, &mut warnings)),
         Shape::Custom => match custom::read(settings.custom, settings.scale_mm, meter)? {
             custom::Read::Steps { steps, skipped } => {
+                reach!("REQ-LCK-004");
                 if !skipped.is_empty() {
                     warnings.push(not_steps(end, &skipped));
                 }
@@ -153,7 +155,10 @@ fn sew(mut track: impl Iterator<Item = Point>, end: End, params: &CommonParams, 
                 }
             }
             custom::Read::Drawn(nodes) => match path::placed(&nodes, end, &mut warnings) {
-                Some(points) => Planned::Drawn(drawn(&points, settings.scale_percent, end, &mut warnings)),
+                Some(points) => {
+                    reach!("REQ-LCK-005");
+                    Planned::Drawn(drawn(&points, settings.scale_percent, end, &mut warnings))
+                }
                 None => fallback(),
             },
         },

@@ -699,6 +699,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 _ => "",
             };
             let message = format!("`{label}` is left out{inside}: {why}.");
+            reach!("REQ-ASM-004");
             let note = self.diagnostic(Code::SvgObjectIgnored, Some(label), message, None);
             self.warnings.push(note);
             return true;

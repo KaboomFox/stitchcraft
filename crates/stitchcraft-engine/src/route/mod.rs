@@ -243,6 +243,7 @@ pub struct Piece {
 
 /// `elements`, in their order, routed as `how` says, in a design with `settings`, within `budget`'s work.
 pub fn route(elements: &[Element], how: &Route, settings: &DesignSettings, budget: &Budget) -> Routed {
+    reach!("REQ-ROUTE-006");
     let mut meter = budget.meter();
     let routed = match how.tool {
         Tool::Satins => satins(elements, how, settings, &mut meter),
@@ -298,6 +299,7 @@ fn runs(elements: &[Element], how: &Route, settings: &DesignSettings, meter: &mu
             graph.piece(r, index, ends);
         }
     }
+    reach!("REQ-ROUTE-012");
     if order {
         graph.join_in_order(&(0..strokes.len()).collect::<Vec<_>>(), meter)?;
         for r in 0..strokes.len() {

@@ -143,6 +143,7 @@ fn same(being: usize, next: usize, under: bool, (strokes, elements): (&[Stroke],
 /// manual stitch. The run keeps `underlays_first` as a run under a satin column keeps its column's, so that
 /// it doesn't part a run of underlays first along the route (ADR-0018).
 fn underneath(element: &Element, stitch_type: StitchType) -> ParamSet {
+    reach!("REQ-ROUTE-011");
     let mut params = ParamSet::new();
     for key in [RUN_LENGTH, TOLERANCE, UNDERLAYS_FIRST] {
         if let Some(value) = element.params.get(key) {
