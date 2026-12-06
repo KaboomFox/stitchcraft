@@ -37,6 +37,7 @@ mod layout;
 pub mod objects;
 mod order;
 pub mod pictures;
+pub mod sample;
 
 use std::collections::{BTreeMap, BTreeSet};
 

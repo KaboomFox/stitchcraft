@@ -254,6 +254,12 @@ fn cli() -> String {
         let name = sub.get_name().to_string();
         let mut sub = sub.clone().bin_name(format!("stitch {name}")).term_width(100);
         let _ = writeln!(out, "\n## stitch {name}\n\n```text\n{}```", sub.render_long_help());
+        // A group's own commands, as `stitch font sample`, each with its help.
+        for inner in sub.clone().get_subcommands_mut().filter(|inner| inner.get_name() != "help") {
+            let inner_name = inner.get_name().to_string();
+            let mut inner = inner.clone().bin_name(format!("stitch {name} {inner_name}")).term_width(100);
+            let _ = writeln!(out, "\n### stitch {name} {inner_name}\n\n```text\n{}```", inner.render_long_help());
+        }
     }
     out
 }

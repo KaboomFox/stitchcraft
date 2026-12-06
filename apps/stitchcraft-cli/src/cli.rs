@@ -9,7 +9,7 @@ use stitchcraft_engine::auto::rules::{PRESETS, Preset};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
-use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs};
+use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs, sample};
 
 use crate::commands::plan::Source;
 
@@ -51,6 +51,8 @@ pub enum Command {
     /// Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and
     /// write the machine file, with a picture if asked.
     Lettering(LetteringArgs),
+    /// Tools for fonts: a font's sample sheets.
+    Font(FontArgs),
     /// Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md).
     Testsheet(TestsheetArgs),
     /// Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths.
@@ -214,6 +216,71 @@ pub struct LetteringArgs {
     #[arg(long, value_name = lettering::VERTICAL_TEXT_POSITION.takes, value_parser = vertical_text_position, default_value = lettering::VERTICAL_TEXT_POSITION.default, requires = "path", help = lettering::VERTICAL_TEXT_POSITION.does)]
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub vertical_text_position: VerticalPosition,
+}
+
+/// `stitch font`.
+#[derive(Debug, Args)]
+pub struct FontArgs {
+    /// What to do with the font.
+    #[command(subcommand)]
+    pub command: FontCommand,
+}
+
+/// The subcommands of `stitch font`.
+#[derive(Debug, Subcommand)]
+pub enum FontCommand {
+    /// Sew a font's sample: its glyphs at its least and greatest heights, pangrams and its kerning pairs, on as
+    /// many sheets as the hoop needs, and measure each glyph alone: its stitch types, jumps, trims and what
+    /// it says. The first sheet is written to the output file, and each next one beside it, numbered from 2
+    /// (sample.pes, sample-2.pes).
+    Sample(SampleArgs),
+}
+
+/// `stitch font sample`.
+#[derive(Debug, Args)]
+pub struct SampleArgs {
+    /// The font: a font file (TrueType, OpenType or a collection), a folder in Ink/Stitch's font format, or a
+    /// font's family and style in the checkout of craft-fonts that CRAFT_FONTS_DIR names, as `stitch
+    /// lettering --font` takes it.
+    #[arg(value_name = "FONT")]
+    pub font: PathBuf,
+    /// The machine file of the first sheet.
+    #[arg(long, short)]
+    pub output: PathBuf,
+    /// The machine profile, whose hoop the sheets fit (see `stitch profiles`); by default the reference
+    /// machine, which `stitch profiles` lists first.
+    #[arg(long, short)]
+    pub profile: Option<String>,
+    /// The file format; by default the output file's extension decides.
+    #[arg(long, value_enum)]
+    pub format: Option<Format>,
+    /// Also draw a picture of each sheet (PNG), numbered as the sheets are.
+    #[arg(long)]
+    pub preview: Option<PathBuf>,
+    /// Also write a report of each glyph and the totals for the font (JSON), even when no sheet is written.
+    #[arg(long)]
+    pub report: Option<PathBuf>,
+    #[arg(long, value_name = glyphs::FACE.takes, default_value = glyphs::FACE.default, help = glyphs::FACE.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub face: u32,
+    #[arg(long, value_name = glyphs::INSTANCE.takes, default_value = glyphs::INSTANCE.default, help = glyphs::INSTANCE.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub instance: String,
+    #[arg(long, value_name = glyphs::AXES.takes, conflicts_with = "instance", help = glyphs::AXES.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub axes: Option<String>,
+    #[arg(long, value_name = sample::LEAST_HEIGHT.takes, value_parser = number, help = format!("{} [default: {}]", sample::LEAST_HEIGHT.does, sample::LEAST_HEIGHT.default))]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub least_height: Option<f64>,
+    #[arg(long, value_name = sample::GREATEST_HEIGHT.takes, value_parser = number, help = format!("{} [default: {}]", sample::GREATEST_HEIGHT.does, sample::GREATEST_HEIGHT.default))]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub greatest_height: Option<f64>,
+    #[arg(long, help = sample::ALL_GLYPHS.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub all_glyphs: bool,
+    #[arg(long, value_name = sample::CHARACTERS.takes, conflicts_with = "all_glyphs", help = sample::CHARACTERS.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub characters: Option<String>,
 }
 
 /// The value `name` of the option `what`, one of `all` by its id.

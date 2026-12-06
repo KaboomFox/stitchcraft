@@ -43,6 +43,7 @@ mod prose;
 mod reference_pages;
 mod shots;
 mod stitch_pages;
+mod ts15;
 mod unsafe_audit;
 mod util;
 mod wasm;
@@ -201,6 +202,10 @@ enum Command {
         /// they sew as, the baseline of M15's steps (REQ-FONT-042)
         #[arg(long, requires = "font_files")]
         glyphs: bool,
+        /// With --font-files, sample each font file as `stitch font sample` does and print the report's totals
+        /// per font and for all, the baseline of M15.5 to M15.8 (REQ-FONT-045)
+        #[arg(long, requires = "font_files", conflicts_with = "glyphs")]
+        sample: bool,
     },
 }
 
@@ -333,8 +338,9 @@ fn run(command: Command) -> Result<(), String> {
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
         Command::Corpus { font_files: false, .. } => corpus::run(),
-        Command::Corpus { font_files: true, glyphs: false } => corpus::files::run(),
-        Command::Corpus { font_files: true, glyphs: true } => corpus::glyphs::run(),
+        Command::Corpus { font_files: true, sample: true, .. } => corpus::sample::run(),
+        Command::Corpus { font_files: true, glyphs: false, .. } => corpus::files::run(),
+        Command::Corpus { font_files: true, glyphs: true, .. } => corpus::glyphs::run(),
     }
 }
 

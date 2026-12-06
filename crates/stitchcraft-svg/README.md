@@ -76,6 +76,11 @@ engine's routing joins the text's satin columns. The result is a design, which h
 element marked `Lettered::Glyph`, with the same spacing, alignment and trims. It is behind the feature
 `font-files`, which `stitch` turns on: without it the crate links no font crate, and the plug-ins don't.
 
+`stitchcraft_svg::lettering::sample` makes a font's sample for `stitch font sample` (M15.4, `REQ-FONT-043`,
+`REQ-FONT-044`). Lettering itself sets its rows through a `Setter`, and the rows are stacked onto sheets that
+fit a hoop. Each glyph is also set alone and planned, to report what it sews as. `OnSheets` chooses the glyphs the
+sheets sew, Basic Latin's by default, and the report measures every glyph whichever it is. Its font-file `Setter` is behind the feature `font-files` too.
+
 `stitchcraft_svg::lettering::pictures` puts lettering where a picture's traced text is (`src/lettering/pictures.rs`,
 `REQ-AUTO-063` to `REQ-AUTO-066`). In a design read by any reader, what lies wholly inside an element named
 `stitch:text` is taken out, and the text is set there as tall as it was. Nothing is taken out before the

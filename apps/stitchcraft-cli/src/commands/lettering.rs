@@ -194,7 +194,7 @@ fn lettering_of(args: &LetteringArgs) -> Lettering {
 /// many times it said it: a letter whose tails each say `SC-E0009` says it once with its count, and a line of
 /// text doesn't print thousands of lines. A glyph is its element and the parts digitizing made of it
 /// (`glyph-3`, `glyph-3#12`). Nothing is left out of the count.
-fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
+pub(crate) fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
     let glyph = |d: &Diagnostic| d.element.as_ref().map(|id| id.as_str().split('#').next().unwrap_or_default().to_string());
     let mut counts: BTreeMap<(Code, Option<String>), usize> = BTreeMap::new();
     for d in &diagnostics {
@@ -217,7 +217,7 @@ fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
 
 /// The font file `font` names, with what it is called: the file itself, or a font of the craft-fonts checkout
 /// `checkout`, the value of `CRAFT_FONTS_DIR`, by its family and style.
-fn font_file(font: &Path, checkout: Option<std::ffi::OsString>) -> Result<(String, Vec<u8>), Outcome> {
+pub(crate) fn font_file(font: &Path, checkout: Option<std::ffi::OsString>) -> Result<(String, Vec<u8>), Outcome> {
     if font.is_file() {
         let name = font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         return files::read_capped(font).map(|bytes| (name, bytes)).map_err(|error| Outcome::unread(font, &error));

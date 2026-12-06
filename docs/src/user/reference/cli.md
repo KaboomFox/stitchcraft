@@ -15,6 +15,7 @@ Commands:
   plan        Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's command line first [alias: export]
   expand      Expand an automatic design: write it as the ordinary shapes automatic digitizing makes of it, each with its own StitchCraft effect, to edit one by one. A VectorCraft document keeps its traced shapes, hidden and locked, under a new group of the parts. An SVG file has the parts alone. The expanded design sews as the automatic one did, and no longer changes with the picture or the Auto effect
   lettering   Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and write the machine file, with a picture if asked
+  font        Tools for fonts: a font's sample sheets
   testsheet   Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md)
   inspect     Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths
   preview     Draw a machine file (PES, PEC or DST) as a picture of what it will sew (PNG)
@@ -303,6 +304,82 @@ Options:
           Which part of the text lies on its path: its lowest point, so that it stands on the path (top), its first line's baseline,            or its highest point, so that it hangs from the path (bottom)
           
           [default: top]
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## stitch font
+
+```text
+Tools for fonts: a font's sample sheets
+
+Usage: stitch font <COMMAND>
+
+Commands:
+  sample  Sew a font's sample: its glyphs at its least and greatest heights, pangrams and its kerning pairs, on as many sheets as the hoop needs, and measure each glyph alone: its stitch types, jumps, trims and what it says. The first sheet is written to the output file, and each next one beside it, numbered from 2 (sample.pes, sample-2.pes)
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help
+          Print help
+```
+
+### stitch font sample
+
+```text
+Sew a font's sample: its glyphs at its least and greatest heights, pangrams and its kerning pairs, on as many sheets as the hoop needs, and measure each glyph alone: its stitch types, jumps, trims and what it says. The first sheet is written to the output file, and each next one beside it, numbered from 2 (sample.pes, sample-2.pes)
+
+Usage: stitch font sample [OPTIONS] --output <OUTPUT> <FONT>
+
+Arguments:
+  <FONT>
+          The font: a font file (TrueType, OpenType or a collection), a folder in Ink/Stitch's font format, or a font's family and style in the checkout of craft-fonts that CRAFT_FONTS_DIR names, as `stitch lettering --font` takes it
+
+Options:
+  -o, --output <OUTPUT>
+          The machine file of the first sheet
+
+  -p, --profile <PROFILE>
+          The machine profile, whose hoop the sheets fit (see `stitch profiles`); by default the reference machine, which `stitch profiles` lists first
+
+      --format <FORMAT>
+          The file format; by default the output file's extension decides
+
+          Possible values:
+          - pes: Brother PES, version 1
+          - dst: Tajima DST
+
+      --preview <PREVIEW>
+          Also draw a picture of each sheet (PNG), numbered as the sheets are
+
+      --report <REPORT>
+          Also write a report of each glyph and the totals for the font (JSON), even when no sheet is written
+
+      --face <N>
+          Which font of a collection file (.ttc or .otc) the text is set in, from 0. A font file of one font has only 0
+          
+          [default: 0]
+
+      --instance <NAME>
+          Which instance of a variable font the text is set in: regular, the instance named Regular or else the font's default, default, the font's default, or the name of an instance the font lists, such as Bold. A font that isn't variable has only its own
+          
+          [default: regular]
+
+      --axes <TAG=VALUE,…>
+          Values of a variable font's axes by their tags, in place of an instance, such as wght=650,wdth=90. An axis left out keeps its default
+
+      --least-height <MM>
+          The capitals' height, in millimetres, of the smaller glyphs of a font file's sample. A font file states no heights it sews at, so the sample sews its glyphs at this height and at the greatest. An embroidery font's sample takes its own from its font.json [default: 6]
+
+      --greatest-height <MM>
+          The capitals' height, in millimetres, of the larger glyphs of a font file's sample, and of its kerning pairs. An embroidery font's sample takes its own from its font.json [default: 25]
+
+      --all-glyphs
+          Sew every glyph of the font on the sheets, not only those of Basic Latin. A font of hundreds of glyphs then takes dozens of sheets. The report measures every glyph either way
+
+      --characters <TEXT>
+          The characters whose glyphs the sheets sew, in place of Basic Latin's, as text, such as the letters of another script. The report measures every glyph either way
 
   -h, --help
           Print help (see a summary with '-h')
