@@ -28,6 +28,15 @@ What a user can do with this version, before its first release. The entries belo
   `SC-W1130`. `cargo xtask corpus --font-files --sample` gives the corpus's totals, the baseline of M15.5 to
   M15.8 (`REQ-FONT-045`). TS-15 is the sample of each font MC-10 names, which `stitch testsheet TS-15` says,
   and the docs show the sample of a font built in code. No golden file changed.
+- compat: VectorCraft v0.25.2 is the stable pin. From 0.25 the window probe opens VectorCraft's control
+  channel with a control token of its own, and still drives the releases before 0.25 (`REQ-VC-038`,
+  [compatibility gate](docs/src/design/compatibility-gate.md#the-control-token-from-025)). The browser
+  demo's editor stays at 0.24.1: built for the web, the editor of 0.25.2 is 195,583,738 bytes, and GitHub
+  refuses a file of 100 MB or more. The pins record that reason as `held`, the build repeats it, and stops
+  on a demo that is behind without one
+  ([browser distribution](docs/src/design/vectorcraft-integration.md#browser-distribution)). The demo's
+  build also stops when the editor sets a version of wasm-bindgen or wasm-opt that the workflow doesn't
+  install.
 - M2.9: `stitch inspect` judges a file's stitch quality
   ([formats](docs/src/design/formats.md#judging-a-file)). It gives the stitch lengths' spread, the moves
   without sewing, the thickness by the engine's own measure and the hoops the design fits, for any file

@@ -41,7 +41,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use stitchcraft_vc_window::{SHOTS, Window, dialog_controls, record};
+use stitchcraft_vc_window::{MENU_ROWS, SHOTS, Window, dialog_controls, menu_title, record, same_control};
 use xa11y::{App, AppExt, Element};
 
 /// The role in the tree, in snake case, of the scroll bar of rows that don't fit.
@@ -119,7 +119,7 @@ fn take(shot: &Value) -> Result<(), String> {
     let menu: Vec<&str> = shot.get("menu").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
     let (title, rows) = menu.split_first().ok_or("the shot's menu path is empty")?;
     let before = buttons(&app)?.iter().map(identity).collect::<BTreeSet<_>>();
-    let title = app.locator(&format!(r#"button[name="{title}"]"#)).wait_attached(FIND).map_err(|e| format!("the menu {title}: {e}"))?;
+    let title = app.locator(&menu_title(title)).wait_attached(FIND).map_err(|e| format!("the menu {title}: {e}"))?;
     title.press().map_err(|e| format!("pressing {title:?}: {e}"))?;
     for label in rows {
         let row = row(&app, label)?;
@@ -187,9 +187,9 @@ fn identity(element: &Element) -> String {
     element.stable_id.clone().unwrap_or_else(|| format!("{:?} at {:?}", element.name, element.bounds))
 }
 
-/// Every button in the app's tree: the menu bar's titles and the rows of the menus open.
+/// Every button in the app's tree and the rows of the menus open ([`MENU_ROWS`]).
 fn buttons(app: &App) -> Result<Vec<Element>, String> {
-    app.locator("button").elements().map_err(|e| format!("the buttons: {e}"))
+    app.locator(MENU_ROWS).elements().map_err(|e| format!("the buttons: {e}"))
 }
 
 /// The open menus' rectangle: the menu bar's `title` and the rows that were not in the tree `before` it
@@ -252,7 +252,7 @@ fn opened(app: &App, dialog: &Value) -> Result<(Crop, String), String> {
         .iter()
         .filter_map(|(label, control)| match rows.get(&label.to_lowercase()) {
             None => Some(format!("no row {label}")),
-            Some(shown) if shown != control => Some(format!("a {shown} for {label}, not a {control}")),
+            Some(shown) if !same_control(shown, control) => Some(format!("a {shown} for {label}, not a {control}")),
             Some(_) => None,
         })
         .collect();
