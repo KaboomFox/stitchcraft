@@ -206,6 +206,18 @@
         "stability": "experimental"
       }
     },
+    "auto_glyph_route": {
+      "default": true,
+      "description": "Whether each glyph of a font file is routed inside it, so that its columns and lines join by runs under the columns sewn after them instead of by jumps. On, the default, a glyph that jumps inside it as digitized is planned alone, routed, and keeps its route only where it jumps fewer times and sews no thicker; a run that would lay too much thread is left out, and `SC-W1131` says so. Off, each glyph sews as digitized, each jump inside it locked at both ends, as a font sews whose digitizing is trusted as it is. Each glyph goes by its own setting.",
+      "title": "Route inside glyphs",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_ignore_background": {
       "default": true,
       "description": "Whether the lowest shape is left out when it is the picture's background: an area under the other shapes that covers the whole design. A background is usually the fabric's own colour, and sewing it doubles the stitches and stiffens the design. What shows of it inside the picture sews still, as a white disc on a badge traced with its colours stacked does. Off, all of it that shows sews, as of any area.",
@@ -3651,7 +3663,8 @@
           "auto_thread_once_tolerance_fills",
           "auto_smooth_mm",
           "auto_column_overlap_mm",
-          "auto_column_reach_mm"
+          "auto_column_reach_mm",
+          "auto_glyph_route"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

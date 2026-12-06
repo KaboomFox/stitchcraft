@@ -65,7 +65,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 38 | automatic elements, the shapes whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 39 | automatic elements, the shapes whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -85,6 +85,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_fill_angle`](params/auto.md#auto_fill_angle) | Fill angle | Auto parameters |
 | [`auto_fill_outline`](params/auto.md#auto_fill_outline) | Outline round fills | Auto parameters |
 | [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) | Fill uneven parts | Auto parameters |
+| [`auto_glyph_route`](params/auto.md#auto_glyph_route) | Route inside glyphs | Auto parameters |
 | [`auto_ignore_background`](params/auto.md#auto_ignore_background) | Leave out the background | Auto parameters |
 | [`auto_max_reach`](params/auto.md#auto_max_reach) | Farthest a column reaches from its line | Auto parameters |
 | [`auto_max_satin_width_mm`](params/auto.md#auto_max_satin_width_mm) | Widest satin column | Auto parameters |

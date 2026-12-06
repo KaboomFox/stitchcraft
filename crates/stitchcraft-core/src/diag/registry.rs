@@ -1397,8 +1397,10 @@ macro_rules! later_codes {
         /// Routing inside a glyph of a font file (M15.8) would join 2 groups of a part of the glyph by a run, or
         /// sew a piece twice, and that would lay too much thread where it crosses the stitches around it: it
         /// would make a spot reach `auto_thick_cap_fills`, raise a spot already there, or make one reach
-        /// `auto_thick_warn_fills`, measured on the glyph alone. The piece is left out, the needle jumps
-        /// across it with locks at both ends, and the jump thread is to be cut after sewing.
+        /// `auto_thick_warn_fills`, measured on the glyph alone on 25 grids laid from its pen point. Or a stitch
+        /// of it would come within 1 mm of the glyph's outline left of its pen point or right of its advance,
+        /// where a neighbouring letter sews too. The piece is left out, the needle jumps across it with locks
+        /// at both ends, and the jump thread is to be cut after sewing.
         ///
         /// The message names the glyph and how many pieces were left out. A larger height often gives the
         /// run room, and `auto_glyph_route` off sews the glyph as digitized.
