@@ -334,6 +334,7 @@ mod tests {
             milestone: "M0".into(),
             status: status.into(),
             rationale: None,
+            assumes: Vec::new(),
         }
     }
 

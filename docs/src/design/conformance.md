@@ -31,6 +31,7 @@ statement = "A tatami fill's top rows reach past each end of their segments by p
 rationale = "The thread pulls the fabric in along the rows, and lengthening them makes up for it. …"
 milestone = "M5"
 status = "active"        # planned | active | retired
+assumes = ["A-FILL-1"]   # optional: the assumptions it rests on
 ```
 
 Rules, enforced in CI:
@@ -42,6 +43,10 @@ Rules, enforced in CI:
   that passes (the run);
 - a milestone cannot be closed while one of its requirements is `planned` (review);
 - docs that mention a `REQ-…` id must refer to an existing one (part of `cargo xtask docs --check`).
+- each area, the part of `area` before any `/`, has an entry in `conformance/not-covered.toml` with its
+  assumptions numbered (`A-FILL-1`), and an `A-…` id that a requirement's `assumes` or a page gives must
+  be listed there (`docs --check`). `cargo xtask docs` writes [what is not covered](not-covered.md) from
+  that file: what no case checks, and each area's assumptions.
 
 ## Cases
 

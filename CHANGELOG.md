@@ -19,6 +19,10 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M0.13: what is not covered ([page](docs/src/design/not-covered.md)). `cargo xtask docs` writes it from
+  `conformance/not-covered.toml` and the registries: what no case checks, and each requirement area's
+  assumptions, numbered so that a requirement cites them with `assumes`. `docs --check` fails on an area
+  without an entry and on an assumption cited but not listed.
 - M15.4: a font's sample sheet ([fonts](docs/src/design/fonts.md#sample-sheets)). `stitch font sample FONT -o
   FILE` sews a font file's or an embroidery font's glyphs at its least and greatest heights, 2 pangrams and its
   kerning pairs, on as many sheets as the hoop of `--profile` needs (`REQ-FONT-043`). A font file's heights are

@@ -43,6 +43,9 @@ pub struct Requirement {
     pub status: String,
     #[serde(default)]
     pub rationale: Option<String>,
+    /// The assumptions it rests on, by their ids in `conformance/not-covered.toml` (`A-PLAN-1`).
+    #[serde(default)]
+    pub assumes: Vec<String>,
 }
 
 /// Every requirement id (used by the docs check for `REQ-…` mentions).

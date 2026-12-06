@@ -185,6 +185,7 @@ mod tests {
             milestone: "M1".into(),
             status: status.into(),
             rationale: None,
+            assumes: Vec::new(),
         }
     }
 

@@ -13,8 +13,9 @@ our own words and never carry Ink/Stitch's code ([ADR-0012](adr/0012-read-dont-c
 5. [Machine formats](formats.md) and [rendering previews](rendering.md).
 6. [VectorCraft integration](vectorcraft-integration.md), the [plug-in features RFC](rfc-vectorcraft-abi-v2.md)
    and the [compatibility gate](compatibility-gate.md).
-7. Quality: [conformance](conformance.md), [determinism](determinism.md), [guardrails](guardrails.md),
-   [docs pipeline](docs-pipeline.md) and the [before and after sheet](before-after-sheet.md).
+7. Quality: [conformance](conformance.md), [what is not covered](not-covered.md),
+   [determinism](determinism.md), [guardrails](guardrails.md), [docs pipeline](docs-pipeline.md) and the
+   [before and after sheet](before-after-sheet.md).
 8. File compatibility: [SVG input](svg-input.md) and the
    [Ink/Stitch compatibility contract](inkstitch-compat-contract.md).
 9. Decisions: [ADRs](adr/).

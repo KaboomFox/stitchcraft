@@ -2,7 +2,8 @@
 #
 # Each requirement is a testable statement with a stable id (never reused). `cargo xtask conformance
 # --check` enforces: unique ids; `active` requirements have at least one passing case; ids mentioned in
-# the docs exist here. See docs/src/design/conformance.md.
+# the docs exist here. See docs/src/design/conformance.md. Optional `assumes = ["A-PLAN-1"]` cites the
+# assumptions a requirement rests on, from conformance/not-covered.toml.
 #
 # status: planned | active | retired      level: L0 invariants · L1 formats · L2 generators ·
 #                                                L3 Ink/Stitch differential · L4 physical
@@ -16,6 +17,7 @@ level = "L0"
 statement = "All stitch coordinates are finite and inside the profile's hoop."
 milestone = "M1"
 status = "active"
+assumes = ["A-PLAN-1"]
 
 [[req]]
 id = "REQ-PLAN-002"
@@ -24,6 +26,7 @@ level = "L0"
 statement = "While sewing (the previous movement was a Normal stitch, with no trim since), every stitch of the plan is no longer than the profile maximum and no shorter than the profile minimum, except lock stitches — into or out of a lock point — which are at least 0.2 mm. A machine file rounds the plan's positions to 0.1 mm (REQ-FMT-002)."
 milestone = "M1"
 status = "active"
+assumes = ["A-PLAN-1", "A-PLAN-2"]
 
 [[req]]
 id = "REQ-PLAN-003"
@@ -154,6 +157,7 @@ level = "L1"
 statement = "A pinned pyembroidery reads every golden machine file to the same needle-downs, cuts and pauses as StitchCraft's own reader (compared from the first needle-down, since readers differ in where a design starts)."
 milestone = "M2"
 status = "active"
+assumes = ["A-FORMATS-1"]
 
 [[req]]
 id = "REQ-FMT-006"
@@ -1336,6 +1340,7 @@ level = "L4"
 statement = "Default locks hold when the tail is pulled (machine test TS-04)."
 milestone = "M3"
 status = "planned"
+assumes = ["A-PLAN-3"]
 
 [[req]]
 id = "REQ-ASM-001"
@@ -4163,6 +4168,7 @@ statement = "Thickness comes before threading. When a design digitized automatic
 rationale = "A line sewn before a fill it borders saves threading its thread again (REQ-AUTO-184), and the fill's rows then end on the line, where the last pass and the cap may take less of them: on 78 designs measured (M13.63) none went above 4 fills at the default settings, but with auto_details_last on the dog on turf in 6 threads sewed 4.07 and the running dog in 6 threads 4.18, where main sews 3.96 and 3.99. The owner's first concern is whether her machine sews a design, so the limit outweighs the threadings saved. Planned again with each line after its fills, both sew under 4, with 3 more threadings each."
 milestone = "M13"
 status = "active"
+assumes = ["A-AUTO-1"]
 
 [[req]]
 id = "REQ-AUTO-215"
