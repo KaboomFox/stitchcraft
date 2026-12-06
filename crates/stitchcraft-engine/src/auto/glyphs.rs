@@ -154,6 +154,8 @@ fn placed(
     keep_after(&mut locals, after);
     for local in locals {
         let Ok(page) = local.map(|p| Ok::<_, Infallible>(frame.place(p)));
+        // The frame is the glyph's, where the element's points went.
+        let page = Element { lettered: Some(Lettered::Glyph(frame)), ..page };
         sewing.framed.placings.insert(local.id.clone(), Placing { frame, local, exit: glyph.exit });
         sewing.elements.to_mut().push(page);
     }

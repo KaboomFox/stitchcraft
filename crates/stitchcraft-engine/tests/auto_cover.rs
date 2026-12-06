@@ -471,7 +471,7 @@ fn req_auto_028_the_base_layer_goes_by_the_settings_of_the_lowest_shape() {
 }
 
 #[test]
-#[ignore = "planned: the base layer's own step takes the underlay only from areas a piece lies under"]
+#[ignore = "planned: M13.76 takes the underlay only from areas a base piece lies under"]
 fn req_auto_217_an_area_no_base_piece_lies_under_keeps_its_underlay() {
     // A square 20 mm a side, under which a base piece lies, and one 3.3 mm a side apart from it, whose piece
     // has no room for a row and is left out (`REQ-AUTO-028`): the small square keeps the underlay it has alone.

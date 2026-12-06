@@ -202,3 +202,11 @@ fn moved_stitches_keep_all_but_their_places() {
     assert_eq!(super::moved(Generation { generated: None, diagnostics: Vec::new() }, frame).generated, None);
     assert_eq!(last(None), None);
 }
+
+#[test]
+fn a_design_moved_moves_its_glyphs_frames() {
+    let moved =
+        design(vec![glyph("g", &STEM, at(1.0, 2.0)), Element { lettered: None, ..glyph("s", &STEM, at(9.0, 0.0)) }]).moved([3.0, -1.0]).unwrap();
+    let lettered: Vec<Option<Lettered>> = moved.elements().iter().map(|element| element.lettered).collect();
+    assert_eq!(lettered, [Some(Lettered::Glyph(at(4.0, 1.0))), None]);
+}

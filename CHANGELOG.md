@@ -19,6 +19,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.15: a glyph of a font file sews the same wherever it stands
+  ([fonts](docs/src/design/fonts.md#a-glyph-sews-the-same-wherever-it-stands)). Each glyph stands in a frame of
+  its own, `Frame` on `Lettered::Glyph`, at its lower left with its x along its baseline. Each distinct glyph
+  is digitized once, alone, in its frame, and every glyph like it takes its elements, moved rigidly. Planning
+  generates them in the frame, so a fill's rows hang on the glyph, and the same glyph sews the same stitches at
+  2 places, turned and alone (`REQ-FONT-047`). A glyph has no base layer under it, and a wide neighbour no
+  longer takes its fill's underlay (`REQ-FONT-048`). A text digitizes each distinct glyph once (`REQ-FONT-049`).
+  `REQ-AUTO-217`, the base layer's own fault in pictures, is planned for M13.76 with its failing case.
+  GOLDENS
 - M0.13: what is not covered ([page](docs/src/design/not-covered.md)). `cargo xtask docs` writes it from
   `conformance/not-covered.toml` and the registries: what no case checks, and each requirement area's
   assumptions, numbered so that a requirement cites them with `assumes`. `docs --check` fails on an area

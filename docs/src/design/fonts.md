@@ -900,7 +900,8 @@ turns on and the plug-ins leave off, so that they link no font crate. Their modu
 of a module turns the feature on with `stitch`. Builds of the workspace's tests and of `xtask` do turn it
 on for the plug-in's native library, which isn't published. The command reads the file, since a library
 built for wasm can't open a file. The rules for glyphs are digitizing's, in `stitchcraft_engine::auto`. A
-glyph element is marked `Lettered::Glyph`, beside `Set` and `Digitized`, and the rules read the mark.
+glyph element is marked `Lettered::Glyph`, beside `Set` and `Digitized`, and the rules read the mark. The
+mark carries the glyph's frame, where it is digitized ([below](#a-glyph-sews-the-same-wherever-it-stands)).
 
 **The command.** `--font PATH` takes a font file where it took an embroidery font's folder, and the folder
 still works as it did. A name that is neither is a font of the craft-fonts checkout `CRAFT_FONTS_DIR`
@@ -1046,6 +1047,57 @@ The thickest spot stays at 4 fills at most. A part under 1 mm
 wide runs, so few columns are shorter than 1 mm: a serif sews in its glyph's fill or as a run. `SC-W0401`
 names the pieces that sew nothing: 4,107, 9,911 and 15,438, most of them thick-and-thin letters' tails
 and, at 6 mm, dots (M15.5).
+
+## A glyph sews the same wherever it stands
+
+M15.15 makes a glyph of a font file sew the same stitches wherever it stands in a text, alone, twice in a
+line or turned along a path (`REQ-FONT-047` to `REQ-FONT-049`). M15.3 digitized each glyph where lettering
+placed it, as an area of a picture is digitized, and M15.8 found that the same letter then sewed otherwise
+at each place. Measured on Liberation Serif's a at capitals 25 mm tall, alone, in aa and in Ca:
+
+- **Rounding.** Lettering places a glyph's outline in the text's millimetres, and digitizing works in the
+  design's. The same a was flattened and cut into 61, 63 or 62 parts, and its fill had other segments.
+- **Rows.** A fill's rows lie on a grid that hangs on the design's origin, so they fell elsewhere on the
+  letter at each place.
+- **Neighbours.** A text went through the passes that weigh a design's shapes together. The base layer, an
+  underlay under a picture's shapes, takes the underlay from every automatic area once any piece of it is
+  made. In Ca the C is wide enough for a piece, and the a lost its fill's underlay.
+
+So a decision made for a glyph alone, as a sample sheet measures it, didn't hold in a text, and the work of
+planning a text grew with its length.
+
+**The frame.** Lettering gives each glyph a frame, `Frame` in `stitchcraft_engine::design`, carried by its
+mark, `Lettered::Glyph(Frame)`. The frame's origin is the glyph's lower left, the left of the box round its
+outline on its baseline, and its x runs along the baseline with y down, as the design's. A frame turned as
+a glyph along a path turns its x with it (M15.14).
+
+**Digitized once, alone.** Planning moves each glyph's outline into its frame, rounded to 2^-20 mm, far
+below a stitch and far above what placing it leaves. Glyphs whose outlines, thread and settings are then the
+same are one glyph, but for a trim or a stop after them, which goes on the last element each makes. Each
+distinct glyph is digitized once, alone, by the rules for glyphs, as a sample sheet digitizes it, and every
+glyph like it takes the elements it made, moved into its place and named after it (`auto::glyphs`). A text
+of N glyphs, D of them distinct, digitizes D. The glyphs are kept for one planning of the design.
+
+**Generated in the frame.** Planning generates each element of a glyph in the glyph's frame and moves its
+stitches into the design, so a fill's rows hang on the glyph. The glyph's first element starts from its
+lower left, and its last ends toward its lower right, the point of its baseline under the right of its
+box, whatever sews before and after it. The stitches of the same glyph are then the same, moved rigidly,
+to within the rounding of the move: the cases compare them as many, of the same kinds, each needle point
+within 0.1 mm, a machine file's grid.
+
+**What leaves the glyphs.** A glyph has no base layer under it: the base layer is a picture's, against
+slits between shapes on dark fabric, and a letter has its own underlay. No other glyph or shape changes its
+elements. Between glyphs there stays the order they were set in, M14.2's trims, the moves and locks of
+assembly, and the cap's check of the whole plan, which only acts where glyphs overlap. A design's other
+shapes are digitized as before, and its glyphs sew after them. An embroidery font's glyphs (M14) are
+elements with settings, placed by lettering, and don't change.
+
+**Overlapping glyphs.** Where the glyphs of a joined script overlap, each is now digitized alone and the
+overlap sews twice, as it did when the text went through the passes. M15.9 decides how such glyphs join.
+
+**The base layer's own fault.** The base layer takes the underlay from areas no piece of it lies under, in
+pictures too: a small square apart from a large one loses its underlay. `REQ-AUTO-217` is planned, with its
+failing case, for a step of its own, M13.76, since the fix changes what pictures sew.
 
 ## Sample sheets
 

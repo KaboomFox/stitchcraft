@@ -278,12 +278,17 @@ pub struct Element {
 }
 
 impl Element {
-    /// The same element, each point of its shape, its hints and its clips moved by `f`, or `f`'s error.
+    /// The same element, each point of its shape, its hints and its clips moved by `f`, and a glyph's frame's
+    /// origin, or `f`'s error.
     pub(crate) fn map<E>(&self, f: impl Fn(Point) -> Result<Point, E>) -> Result<Element, E> {
         let shapes =
             |clip: &Clip| clip.shapes.iter().map(|shape| Ok(ClipShape { path: shape.path.map(&f)?, rule: shape.rule })).collect::<Result<_, E>>();
         let clips = self.clips.iter().map(|clip| Ok(Clip { shapes: shapes(clip)? })).collect::<Result<_, E>>()?;
-        Ok(Element { shape: self.shape.map(&f)?, hints: self.hints.map(&f)?, clips, ..self.clone() })
+        let lettered = match self.lettered {
+            Some(Lettered::Glyph(frame)) => Some(Lettered::Glyph(Frame { origin: f(frame.origin)?, ..frame })),
+            other => other,
+        };
+        Ok(Element { shape: self.shape.map(&f)?, hints: self.hints.map(&f)?, clips, lettered, ..self.clone() })
     }
 }
 
@@ -714,8 +719,8 @@ impl Design {
         Rect::around(self.elements.iter().flat_map(|e| e.shape.path().points()))
     }
 
-    /// The design moved by `by`, `[dx, dy]` in millimetres: every point of its elements, their hints and
-    /// gradients, its marks, and its origin and stop position, as a host draws a design somewhere else (`REQ-VC-015`). `SC-E0009`, as from
+    /// The design moved by `by`, `[dx, dy]` in millimetres: every point of its elements, their hints,
+    /// gradients and glyphs' frames, its marks, and its origin and stop position, as a host draws a design somewhere else (`REQ-VC-015`). `SC-E0009`, as from
     /// [`Design::new`], when a point would lie more than 10 m from the origin.
     pub fn moved(&self, [dx, dy]: [f64; 2]) -> Result<Design, Diagnostic> {
         let point = |p: Point| {
