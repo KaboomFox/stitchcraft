@@ -166,7 +166,7 @@ fn placed(
     sewing.made.extend(of(&glyph.sewn.made));
     sewing.leaning.extend(of(&glyph.sewn.leaning));
     sewing.base.extend(glyph.sewn.base.iter().filter_map(|id| ids.get(id).cloned()));
-    sewing.limits = sewing.limits.take().or_else(|| glyph.sewn.limits.clone());
+    sewing.limits = sewing.limits.take().or(glyph.sewn.limits);
     sewing.once = sewing.once.or(glyph.sewn.once);
     for said in &glyph.sewn.diagnostics {
         match &said.element {

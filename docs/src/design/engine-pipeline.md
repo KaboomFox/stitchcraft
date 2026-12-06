@@ -199,6 +199,10 @@ Rules every generator follows:
   column sewn whole says how many of its first needle points come before its top stitches
   (`Generated::underlay_points`), and assembly tags those underlay for lettering
   ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)).
+- **Glyphs:** from M15.15 planning generates each element of a font file's glyph in the glyph's frame and
+  moves its stitches into the design ([a glyph sews the same wherever it
+  stands](fonts.md#a-glyph-sews-the-same-wherever-it-stands)). An element that digitizing made of a glyph
+  keeps the mark digitizing gave it, so assembly tags its stitches as it tags a picture's.
 
 Generators are listed in [algorithms](algorithms/).
 

@@ -124,12 +124,12 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
                 .map_or(Ok(Generation { generated: None, diagnostics: Vec::new() }), |layered| layered.top(&neighbours, budget, left)),
         };
         // A glyph's stitches are moved from its frame into the design.
-        let generation = generation.and_then(|generation| match (placing, &mut glyph) {
+        let generation = generation.map(|generation| match (placing, &mut glyph) {
             (Some(placing), Some((_, within))) => {
                 *within = last(generation.generated.as_ref()).or(*within);
-                Ok(moved(generation, placing.frame))
+                moved(generation, placing.frame)
             }
-            _ => Ok(generation),
+            _ => generation,
         });
         let element = elements.get(step.element).unwrap_or(element);
         let Generation { generated: sewn, diagnostics: said } = match generation {
