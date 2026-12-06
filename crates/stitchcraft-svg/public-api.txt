@@ -276,6 +276,10 @@ pub fn stitchcraft_svg::lettering::sample::Setter::heights(&self) -> core::resul
 pub fn stitchcraft_svg::lettering::sample::Setter::pairs(&self, &[alloc::string::String], f64, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<stitchcraft_svg::lettering::sample::Pair>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_svg::lettering::sample::Setter::set(&self, &str, f64, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::Set, stitchcraft_core::diag::Diagnostic>
 impl stitchcraft_svg::lettering::sample::Setter for stitchcraft_svg::lettering::sample::Embroidery<'_>
+pub fn stitchcraft_svg::lettering::sample::Embroidery<'_>::characters(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_svg::lettering::sample::Embroidery<'_>::heights(&self) -> core::result::Result<[f64; 2], stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_svg::lettering::sample::Embroidery<'_>::pairs(&self, &[alloc::string::String], f64, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<stitchcraft_svg::lettering::sample::Pair>, stitchcraft_core::budget::Exhausted>
+pub fn stitchcraft_svg::lettering::sample::Embroidery<'_>::set(&self, &str, f64, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::Set, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_svg::lettering::sample::jumps_inside(&stitchcraft_plan::plan::StitchPlan) -> usize
 pub fn stitchcraft_svg::lettering::sample::measure(&dyn stitchcraft_svg::lettering::sample::Setter, &str, f64, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_svg::lettering::sample::Measured
 pub fn stitchcraft_svg::lettering::sample::sample(&dyn stitchcraft_svg::lettering::sample::Setter, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::sample::Sample, stitchcraft_core::diag::Diagnostic>
