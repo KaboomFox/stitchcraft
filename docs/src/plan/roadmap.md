@@ -28,6 +28,11 @@ Goal: a repository where the rules are enforced before the first line of engine 
 | M0.9 ✅ | Movable into VectorCraft ([ADR-0011](../design/adr/0011-movable-into-vectorcraft.md)): packages prefixed, manifests inheriting only what VectorCraft defines, tooling scoped to its folder and packages, `cargo xtask compat join [--nested]`, and a daily `move` job | `move` green against VectorCraft's latest release and `main` |
 | M0.10 ✅ | Clean room, tightened: no document describes Ink/Stitch's code; Ink/Stitch is named only for file compatibility and in the independence notices; `cargo xtask cleanroom` scans documents too | `cleanroom` green over the whole repository |
 | M0.11 ✅ | CI rounds made faster, with every gate kept. The browser demo's editor is built once for each release, compiler, set of tools and build script, and kept in the Actions cache. The groups of `cargo xtask ci`'s gates run as jobs side by side. `cargo xtask prepush` runs, before a push, the checks that most often cost a round | A round's times before and after, in the pull request ([guardrails](../design/guardrails.md#the-gates-in-ci), 2026-11-16) |
+| M0.12 | A list of what the suite has to run. The owner asked on 2026-12-04 which ideas of Marc Brooker's post on correctness of 2026-11-30 fit StitchCraft, and this is the first of 5. The list holds rules, diagnostics and branches of the code. The suite fails when a run no longer gets to one of them, which finds a case that passes without running what it names | the list has an entry for each diagnostic and each planning rule; the gate fails when the only case that runs an entry is removed |
+| M0.13 | A page of what is not covered, kept with every step, and the assumptions numbered beside the requirements. The second of the 5 | each requirement area lists its assumptions by number; the page lists what no case checks, and `docs --check` fails on an area without an entry |
+| M0.14 | A budget sweep. A run stops the engine at each point that charges its budget, one point at a time, and each stop has to end in a coded diagnostic and no panic. It runs nightly, since it is slow. The third of the 5 | the nightly job stops at every charge point of the test sheets' plans |
+| M0.15 | Switches that break the engine on purpose. Each oracle has a listed fault that it has to catch, such as a fill that skips a row or a writer that drops a trim. It runs with the weekly mutation run. The fourth of the 5 | every oracle fails with its fault switched on, and the weekly run says so |
+| M0.16 | A review from outside the suite. A reader who did not write the cases looks for requirements whose cases don't test what the requirement says. The fifth of the 5 | the review's findings are cases or corrected requirements |
 
 ## M1 — Stitch plan, PES/DST writers, first sew-out
 
@@ -60,6 +65,28 @@ Goal: sew a machine file StitchCraft wrote. No SVG yet: test sheets are generate
 | M2.6 ✅ | `stitchcraft-render`: realistic and simple styles from the quantized plan | `REQ-RND-001`; golden PNG files |
 | M2.7 ✅ | `stitch preview`, `stitch convert`; the `stitch` shot generator behind `cargo xtask shots`; the `docs-refresh.yml` label workflow | first generated docs images, byte-compared on every PR |
 | M2.8 ✅ | Coverage ratchet and mutation-testing baseline; public-API snapshots | thresholds recorded |
+| M2.9 ✅ | `stitch inspect` judges any machine file's stitch quality from its stitches alone, in words and as JSON (`--report`). It gives the spread of the stitch lengths and the moves without sewing. It measures the thickness by the engine's own measure, and names the hoops the design fits. Each is judged by a profile's or a registered parameter's value. No machine profile gives the length at which a jump should be a trim, so none is judged | `REQ-FMT-013` to `REQ-FMT-016`; every golden file read back agrees with its plan; `SC-I0608` |
+| M2.10 | A command line an agent can drive. Each command takes an option that writes what it found as JSON, as `stitch plan` and `stitch inspect` do with `--report`. Each ends with an exit code the reference lists. One command prints the commands, the parameters and the diagnostics from their registries, for an agent to read them from the program. An MCP server like VectorCraft's comes after it, as a step of its own | each command's JSON and exit codes have requirements and cases; the printed lists come from the registries, with nothing written by hand |
+| M2.11 | A plan's stitch lengths checked on the file's grid (finding 1 below). A machine file keeps each needle point to 0.1 mm, and planning checks the lengths before that, so a lock stitch planned 0.2 mm long can read 0.14 mm in the file. Planning checks the lengths at the positions the file keeps. It changes golden files | `REQ-FMT-015` active: a planned design keeps to its profile once read back |
+| M2.12 | The preview plays a design stitch by stitch, in the order it sews. The owner showed such a playback on 2026-12-05. `stitch preview` writes it as one page that opens in a browser, with nothing sent anywhere. It shows where the needle is, the thread in use and each jump | a page for the conformance patch plays its stitches in file order; a picture of it is in the docs |
+
+Findings of M2.9, measured on 2026-12-05:
+
+1. A file's grid moves short stitches. In 4 of 24 random designs of `REQ-FMT-015`'s property test, planned,
+   written and read back, a lock stitch planned 0.2 mm long reads 0.14 mm, or a stitch planned 12 mm long
+   reads longer than 12 mm. The file keeps each needle point to 0.1 mm, which moves it by up to 0.07 mm,
+   and the plan's checks measure the positions before that. The requirement is planned until a step
+   checks a plan's stitch lengths on the file's grid, which changes golden files.
+2. A plan and its file agree on what both state. Over the 31 golden files of the 33 data cases, judged
+   read back and against their plans' needle points on the file's grid of 0.1 mm, the stitches, stops,
+   colour changes, moves that go somewhere and sizes all agree. 30 files have their plan's thickest spot
+   exactly, and `patch.dst` reads 2.456 fills where its plan reads 2.808, 0.35 fills apart, which finding
+   13's grid explains. On the plans' own needle points, 3 sheets (TS-13C, TS-13E, TS-17B) each have a jump
+   of a few hundredths of a millimetre that the file's grid makes go nowhere.
+3. A plan and its file count jumps and trims differently, by design. The PES files have a trim on every
+   jump after their first record and no jump that goes nowhere, so all 28 have other trim counts than
+   their plans, and the 5 TS-13 sheets 1 to 10 fewer jumps. The DST files split moves into records of
+   12.1 mm at most, 2 to 7 times their plans' jumps. The runner lists these in the cases' details.
 
 ## M3 — Running stitch family and plan assembly
 
@@ -416,6 +443,10 @@ design.vectorcraft` opens a machine file there too, its stitches written as manu
 document writer. With it, `stitch route design.vectorcraft -o routed.vectorcraft` routes a document's
 satin columns and running stitches from the command line, as VectorCraft's routing filters route them
 ([ADR-0017](../design/adr/0017-routing-is-one-engine-function.md)).
+
+Fabric presets, noted on 2026-12-05: one choice of fabric sets the pull compensation, the underlay and the
+row spacing together. Their values wait for sew-outs on each fabric, as every profile value does
+([machine testing](machine-testing.md)).
 
 ## M9 (VectorCraft plug-in features, upstream)
 

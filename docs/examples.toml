@@ -21,6 +21,11 @@ setup = ["stitch testsheet TS-02 -o TS-02.pes"]
 run = ["stitch inspect TS-02.pes --profile brother-pe800-5x7"]
 
 [[example]]
+id = "inspect-patch"
+files = ["conformance/golden/plans/patch.pes"]
+run = ["stitch inspect patch.pes --profile brother-pe800-5x7 --report patch.json"]
+
+[[example]]
 id = "preview-ts-02"
 setup = ["stitch testsheet TS-02 -o TS-02.pes"]
 run = ["stitch preview TS-02.pes -o TS-02.png --style simple"]

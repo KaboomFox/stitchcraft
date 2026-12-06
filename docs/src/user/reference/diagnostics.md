@@ -85,6 +85,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0605`](#sc-i0605) | Info | Long jumps cut in DST |
 | [`SC-W0606`](#sc-w0606) | Warning | Threads share a Brother colour |
 | [`SC-W0607`](#sc-w0607) | Warning | Thread far from its Brother colour |
+| [`SC-I0608`](#sc-i0608) | Info | Machine file sews no stitch; nothing to judge |
 | [`SC-E0701`](#sc-e0701) | Error | Design does not fit the hoop |
 | [`SC-W0702`](#sc-w0702) | Warning | Design is larger than the comfort zone |
 | [`SC-I0703`](#sc-i0703) | Info | Stitches longer than the machine's longest stitch; split |
@@ -1127,6 +1128,17 @@ the design's other threads, each thread a colour of its own.
 The stitches are not affected: load the thread the report lists, not the colour the machine shows.
 To have the machine show a nearer colour, choose a thread nearer one of the Brother colours
 (`stitch palette` lists them), or give the design fewer threads of nearly the same colour.
+
+## SC-I0608
+
+**Info** — Machine file sews no stitch; nothing to judge
+
+`stitch inspect` judges a file by the stitches that lay thread, and this file has none: it is
+empty, or it has only jumps and commands, or one needle point. So there are no stitch
+lengths to give and no thickness to measure, and the report gives them as nothing.
+
+Nothing to do if the file is a stand-in. Otherwise it was cut short or written without its
+stitches: write it again from its design.
 
 ## SC-E0701
 

@@ -355,6 +355,9 @@ Options:
   -p, --profile <PROFILE>
           Also check the design against a machine profile (see `stitch profiles`)
 
+      --report <OUT.json>
+          Also write what was found as JSON: the counts, lengths, moves, thickness and hoops, and the values each is judged by
+
   -h, --help
           Print help
 ```
