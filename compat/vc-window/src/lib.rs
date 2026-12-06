@@ -16,6 +16,9 @@
 //! in [`APP`]. Each test records what it measured, or why it failed, with [`record`], and the command
 //! shows the records, as annotations in CI.
 //!
+//! The app's control channel opens with a token of the run's own where the app asks for one, as
+//! VectorCraft does from 0.25 ([`control`]).
+//!
 //! The docs' `vectorcraft-ui` pictures are taken the same way (roadmap step M6.7): `tests/shots.rs` drives
 //! the window to each menu and dialog and crops the screenshot to it ([`Pixels::crop`]), when
 //! `cargo xtask shots --vectorcraft` names a job in [`SHOTS`].
@@ -26,13 +29,17 @@
 
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+
+pub mod control;
+
+use control::{Channel, Failure, Opened, Token};
 
 /// The variable that names the app: `bin/vectorcraft` of a VectorCraft release.
 pub const APP: &str = "STITCHCRAFT_VECTORCRAFT_APP";
@@ -61,14 +68,16 @@ const QUIT: Duration = Duration::from_secs(10);
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(100);
 
-/// A VectorCraft window, and the app's control channel: JSON lines over a loopback socket, one request
-/// and one reply a line (VectorCraft's `docs/control-protocol.md`).
+/// A VectorCraft window, and the app's control channel ([`control`]).
 pub struct Window {
     app: Child,
+    /// The name the window's log and findings go under.
+    name: String,
     /// Where the app's standard output and error go.
     log: PathBuf,
-    channel: Option<BufReader<TcpStream>>,
-    next: u64,
+    channel: Option<Channel>,
+    /// The app's control token, removed with the window. Dropped after the app has ended.
+    token: Token,
 }
 
 impl Window {
@@ -89,8 +98,12 @@ impl Window {
         let written = File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
         let also = written.try_clone().map_err(|e| format!("{}: {e}", log.display()))?;
         let port = free_port()?;
+        let token = Token::new()?;
         let mut command = Command::new(&app);
         command.arg("--control").arg(port.to_string()).arg(file);
+        // A variable, not `--control-token-file`: a release from before 0.25 reads no such variable, and would
+        // take the option for a file to open.
+        command.env(control::TOKEN_FILE, token.file()).env_remove(control::TOKEN);
         match profile {
             // VectorCraft keeps no preferences while the other variable is set, whatever folder this one names.
             Some(profile) => command.env(PROFILE, profile).env_remove(NO_PREFS),
@@ -111,7 +124,7 @@ impl Window {
             .spawn()
             .map_err(|e| format!("{}: {e}", app.display()))?;
         // From here on, dropping the window ends the app, on every way out.
-        let mut window = Window { app: child, log, channel: None, next: 1 };
+        let mut window = Window { app: child, name: name.to_string(), log, channel: None, token };
         window.connect(port)?;
         window.until("the file to open", |inspect| inspect.get("documents").and_then(Value::as_array).is_some_and(|d| !d.is_empty()))?;
         Ok(window)
@@ -124,26 +137,11 @@ impl Window {
 
     /// Calls `method` with `params` over the control channel: its result, or its error.
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        let id = self.next;
-        self.next += 1;
-        let request = json!({"id": id, "method": method, "params": params});
-        let line = {
-            let channel = self.channel.as_mut().ok_or("the control channel is not open")?;
-            writeln!(channel.get_mut(), "{request}").and_then(|()| channel.get_mut().flush()).map_err(|e| format!("{method}: {e}"))?;
-            let mut line = String::new();
-            channel.read_line(&mut line).map_err(|e| format!("{method}: no answer ({e})"))?;
-            line
-        };
-        if line.is_empty() {
-            return Err(self.failed(&format!("{method}: the app closed its control channel")));
-        }
-        let reply: Value = serde_json::from_str(&line).map_err(|e| format!("{method}: {e}: {}", line.trim()))?;
-        if reply.get("id") != Some(&json!(id)) {
-            return Err(format!("{method}: the reply is to another request: {}", line.trim()));
-        }
-        match reply.get("ok").and_then(Value::as_bool) {
-            Some(true) => Ok(reply.get("result").cloned().unwrap_or(Value::Null)),
-            _ => Err(format!("{method}: {}", reply.get("error").map_or_else(|| line.trim().to_string(), Value::to_string))),
+        let channel = self.channel.as_mut().ok_or("the control channel is not open")?;
+        match channel.call(method, params) {
+            Ok(result) => Ok(result),
+            Err(Failure::Closed) => Err(self.failed(&format!("{method}: the app closed its control channel"))),
+            Err(Failure::Said(said)) => Err(said),
         }
     }
 
@@ -213,13 +211,18 @@ impl Window {
         Pixels::read(&path)
     }
 
-    /// Connects to the control channel on `port`, which the app opens once its window exists.
+    /// Connects to the control channel on `port`, which the app opens once its window exists, and
+    /// authenticates where the app asks for it. A release from before 0.25 is recorded as such.
     fn connect(&mut self, port: u16) -> Result<(), String> {
         let started = Instant::now();
         loop {
             if let Ok(stream) = TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
-                stream.set_read_timeout(Some(CALL)).map_err(|e| e.to_string())?;
-                self.channel = Some(BufReader::new(stream));
+                let (channel, opened) = Channel::open(stream, port, &self.token, CALL).map_err(|e| self.failed(&e))?;
+                self.channel = Some(channel);
+                if let Opened::BeforeAuthentication(answer) = opened {
+                    let said = format!("the app answered `auth` with {answer:?}: a release from before 0.25, driven without a token");
+                    record(&self.name, "notice", "control channel", &said)?;
+                }
                 return Ok(());
             }
             if let Some(status) = self.app.try_wait().map_err(|e| e.to_string())? {
@@ -428,21 +431,54 @@ pub fn record(test: &str, level: &str, title: &str, message: &str) -> Result<(),
     writeln!(file, "{line}").map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The selector of the menu bar's title `name` in the accessibility tree. Before 0.25 VectorCraft drew its
+/// menu bar itself, and a title is a button. From 0.25 Craft Libs' menu bar draws it (`MenuBarUi`, its
+/// `crates/ui-widgets/src/menu/bar.rs` at 052344f6, the commit VectorCraft v0.25.2's `Cargo.lock` names), and
+/// a title is a menu item of the menu bar.
+pub fn menu_title(name: &str) -> String {
+    format!(r#"button[name="{name}"], menu_bar menu_item[name="{name}"]"#)
+}
+
+/// The selector of the open menus' rows, with every other button of the window. Before 0.25 a row is a
+/// button. From 0.25 it is a menu item of a menu, a check box where it has a check mark, or a radio button
+/// where it is one of a set (Craft Libs' `crates/ui-widgets/src/menu/item.rs`, as xa11y names AT-SPI's
+/// roles).
+pub const MENU_ROWS: &str = "button, menu menu_item, menu check_box, menu radio_button";
+
 /// The role of a label in the accessibility tree, in snake case.
 const LABEL: &str = "static_text";
 
+/// The roles of a dialog's controls, in snake case: a number's or a text's field (a spin button for a number
+/// from 0.25), a checkbox and a drop-down list.
+const CONTROLS: [&str; 4] = ["text_field", "spin_button", "check_box", "combo_box"];
+
 /// The controls a plug-in's dialog shows, by label in lower case, from the nodes of its accessibility tree in
-/// order, each its role (in snake case) and its name: a row is a label with a colon after it, and then its
-/// control (`tests/shots.rs`). Only a [`LABEL`] is a label. VectorCraft 0.13.1 names a checkbox
-/// after its row's label, and the node after the checkbox is the next row's label, not its control.
+/// order, each its role (in snake case) and its name (`tests/shots.rs`). A row is a label, and then the first
+/// control before the next label that is unnamed or named as the label. Only a [`LABEL`] is a label.
+///
+/// Before 0.25 a label ends with a colon and its control follows it: VectorCraft 0.13.1 names a checkbox
+/// after its row's label, and the node after the checkbox is the next row's label. From 0.25 a label has no
+/// colon, each control is named as its label, and a number's row holds a group with a slider and then a spin
+/// button, with a Help button after them. A label shown twice keeps its first control.
 pub fn dialog_controls(nodes: &[(&'static str, Option<String>)]) -> BTreeMap<String, &'static str> {
-    nodes
-        .windows(2)
-        .filter_map(|pair| {
-            let [(LABEL, Some(label)), (control, _)] = pair else { return None };
-            Some((label.strip_suffix(':')?.to_lowercase(), *control))
-        })
-        .collect()
+    let mut rows = BTreeMap::new();
+    for (at, node) in nodes.iter().enumerate() {
+        let (LABEL, Some(label)) = node else { continue };
+        let label = label.strip_suffix(':').unwrap_or(label);
+        let named = |name: &Option<String>| name.as_deref().is_none_or(|name| name.strip_suffix(':').unwrap_or(name) == label);
+        let after = nodes.get(at + 1..).unwrap_or_default();
+        let control = after.iter().take_while(|(role, _)| *role != LABEL).find(|(role, name)| CONTROLS.contains(role) && named(name));
+        if let Some((role, _)) = control {
+            rows.entry(label.to_lowercase()).or_insert(*role);
+        }
+    }
+    rows
+}
+
+/// Whether a dialog's control of the role `shown` is one of the role `expected`, as `xtask/src/shots/vectorcraft.rs`
+/// names it from the parameter's type: from 0.25 a number's field is a spin button, where it was a text field.
+pub fn same_control(shown: &str, expected: &str) -> bool {
+    shown == expected || (shown == "spin_button" && expected == "text_field")
 }
 
 /// A loopback port no one listens on, for the app's control channel.
@@ -552,6 +588,56 @@ mod tests {
         let controls = dialog_controls(&nodes);
         let expected = [("enable_random_stitch_length", "check_box"), ("random_stitch_length_jitter_percent", "text_field"), ("ties", "combo_box")];
         assert_eq!(controls, expected.map(|(key, control)| (key.to_string(), control)).into());
+    }
+
+    #[test]
+    fn a_dialog_s_row_from_0_25_is_its_label_and_the_control_named_as_it() {
+        let node = |role: &'static str, name: &str| (role, Some(name.to_string()));
+        // From VectorCraft 0.25.2's tree of the fill dialog, as CI's shots-ui job printed it.
+        let nodes = [
+            node("dialog", "StitchCraft Fill"),
+            node("heading", "Fill"),
+            node("switch", "Fill"),
+            node("static_text", "Sew the fill"),
+            node("check_box", "Sew the fill"),
+            node("group", "Fill method"),
+            node("static_text", "Fill method"),
+            node("combo_box", "Fill method"),
+            node("button", "Help"),
+            node("group", "Angle"),
+            node("static_text", "Angle"),
+            node("group", "Angle"),
+            node("slider", "Angle"),
+            node("spin_button", "Angle"),
+            node("button", "Help"),
+            node("static_text", "Gap-filling rows"),
+            node("spin_button", "Gap-filling rows"),
+            node("static_text", "Underlay"),
+            node("check_box", "Underlay"),
+            node("static_text", "Underlay"),
+            node("spin_button", "Underlay"),
+            node("static_text", "A note"),
+            node("check_box", "Another row"),
+        ];
+        let controls = dialog_controls(&nodes);
+        let expected = [
+            ("angle", "spin_button"),
+            ("fill method", "combo_box"),
+            ("gap-filling rows", "spin_button"),
+            ("sew the fill", "check_box"),
+            ("underlay", "check_box"),
+        ];
+        assert_eq!(controls, expected.map(|(key, control)| (key.to_string(), control)).into());
+    }
+
+    #[test]
+    fn a_number_s_field_is_a_text_field_or_from_0_25_a_spin_button() {
+        assert!(same_control("text_field", "text_field"));
+        assert!(same_control("spin_button", "text_field"));
+        assert!(same_control("check_box", "check_box"));
+        assert!(!same_control("spin_button", "check_box"));
+        assert!(!same_control("text_field", "spin_button"));
+        assert!(!same_control("combo_box", "text_field"));
     }
 
     #[test]

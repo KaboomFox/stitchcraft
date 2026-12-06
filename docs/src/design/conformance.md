@@ -517,6 +517,14 @@ Its file must be a test target of its own, `<package>/tests/<target>.rs`, and a 
 as release only in every build fails `--check` too, as the release build would leave it out as well. Each
 requirement still needs a case that runs in the debug build.
 
+### Cases of the window probe
+
+The window probe, `compat/vc-window`, is a workspace of its own ([compatibility gate](compatibility-gate.md#vectorcrafts-window)).
+Its library's cases run without a window: `REQ-VC-038`'s run its control client against stand-ins for
+the app on a loopback port. `--check` finds them with the others, and the run tests the probe's library
+apart, `cargo test --manifest-path compat/vc-window/Cargo.toml --lib`, when one of its cases is there. The probe's
+`tests/` need VectorCraft's window, which only `cargo xtask compat window` gives.
+
 ### Cases with the models
 
 The subject cut-out's models are 49 MB, which StitchCraft's release `cutout-models-1` publishes

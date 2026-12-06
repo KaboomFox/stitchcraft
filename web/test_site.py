@@ -67,15 +67,45 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(heavy, ['stroke-to-satin', 'route-satins', 'route-runs'])
         self.assertIn('auto', light)
 
-    def test_the_demo_s_release_is_recorded_beside_the_gate_s_and_is_never_older(self):
+    def test_the_demo_s_release_is_recorded_beside_the_gate_s_and_is_older_only_with_a_reason(self):
         pins = tomllib.loads(build.PINS.read_text())
         repository, tag, revision = build.pin()
         self.assertEqual(repository, pins['repository'])
         self.assertRegex(revision, r'^[0-9a-f]{40}$')
-        number = lambda text: tuple(int(part) for part in text.removeprefix('v').split('.'))
-        # When the stable track reaches this release, both must name it: set [web] to the stable tag and its
-        # commit in the pull request that moves the stable pin.
-        self.assertGreaterEqual(number(tag), number(pins['tracks']['stable']['tag']))
+        self.assertIsNone(build.behind(tag, pins['tracks']['stable']['tag'], pins['web'].get('held')))
+
+    def test_a_demo_behind_the_stable_release_needs_a_reason_and_a_reason_needs_a_demo_behind(self):
+        # When the stable track reaches the demo's release, both must name it: set [web] to the stable tag
+        # and its commit in the pull request that moves the stable pin.
+        reason = 'Built for the web, the editor is too large for GitHub.'
+        self.assertIsNone(build.behind('v1.2.0', 'v1.2.0', None))
+        self.assertIsNone(build.behind('v1.10.0', 'v1.9.3', None))
+        self.assertIsNone(build.behind('v1.1.9', 'v1.2.0', reason))
+        self.assertRegex(build.behind('v1.1.9', 'v1.2.0', None), 'older than the stable')
+        self.assertRegex(build.behind('v1.1.9', 'v1.2.0', ' '), 'older than the stable')
+        self.assertRegex(build.behind('v1.2.0', 'v1.2.0', reason), 'remove `held`')
+        self.assertRegex(build.behind('v1.3.0', 'v1.2.0', reason), 'remove `held`')
+
+    def test_the_editor_s_tools_are_the_versions_the_workflow_installs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, editor = Path(temp) / 'root', Path(temp) / 'editor'
+            (root / build.TOOLS).parent.mkdir(parents=True)
+            (root / build.TOOLS).write_text('  [trunk]=0.22.1\n  [wasm-bindgen]=0.2.129\n  [wasm-opt]=version_133\n')
+            (editor / 'apps/vectorcraft-web').mkdir(parents=True)
+            lock = '[[package]]\nname = "wasm-bindgen"\nversion = "{}"\n\n[[package]]\nname = "other"\nversion = "9"\n'
+            (editor / 'Cargo.lock').write_text(lock.format('0.2.129'))
+            # Before 0.25 the editor names no wasm-opt: Trunk takes its own.
+            build.editor_tools(editor, root)
+            trunk = editor / 'apps/vectorcraft-web/Trunk.toml'
+            trunk.write_text('[build]\npublic_url = "./"\n\n[tools]\nwasm_opt = "version_133"\n')
+            build.editor_tools(editor, root)
+            trunk.write_text(trunk.read_text().replace('133', '134'))
+            with self.assertRaisesRegex(SystemExit, r"wasm-opt \['version_134'\] \(the workflow installs version_133\)"):
+                build.editor_tools(editor, root)
+            trunk.write_text(trunk.read_text().replace('134', '133'))
+            (editor / 'Cargo.lock').write_text(lock.format('0.2.130'))
+            with self.assertRaisesRegex(SystemExit, r"wasm-bindgen \['0.2.130'\] \(the workflow installs 0.2.129\)"):
+                build.editor_tools(editor, root)
 
     def test_a_checkout_the_cache_s_cleaning_emptied_is_cloned_again(self):
         _, tag, revision = build.pin()
