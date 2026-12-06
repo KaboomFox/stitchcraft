@@ -608,7 +608,7 @@ A run with an empty record fails as well, so a recorder that could not write nev
 found nothing. The recorder says once on standard error when it can't write, and the run reads that.
 
 **Written by hand.** `conformance/reach.toml` lists, under `[[unreachable]]`, each code or rule no
-input can run. Under `[[case]]` it lists each case that passes without running its own code or rule, on purpose. Every
+input can run. It also lists, under `[[case]]`, each case that passes without running its own code or rule, on purpose. Every
 item gives its reason. `--check` rejects an id there that is on no list, and a probe whose id isn't on the list.
 `conformance/reach-witnesses.toml` keeps the case that ran each code or rule last, for the messages.
 Only `cargo xtask conformance --record` rewrites it. A test renamed or moved never fails a run for it.
