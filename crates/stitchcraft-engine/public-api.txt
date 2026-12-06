@@ -158,6 +158,8 @@ pub const stitchcraft_engine::auto::SHARP: f64
 pub const stitchcraft_engine::auto::SHORT_STITCHES: &str
 pub const stitchcraft_engine::auto::STITCH: &str
 pub const stitchcraft_engine::auto::TAPER: &str
+pub const stitchcraft_engine::auto::THICK_CAP_FILLS: &str
+pub const stitchcraft_engine::auto::THICK_WARN_FILLS: &str
 pub const stitchcraft_engine::auto::THREAD_ONCE: &str
 pub const stitchcraft_engine::auto::TOUCHING: f64
 pub const stitchcraft_engine::auto::WARNING_CHARS: usize

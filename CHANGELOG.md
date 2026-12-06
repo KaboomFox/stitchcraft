@@ -27,6 +27,14 @@ What a user can do with this version, before its first release. The entries belo
   without running its own. `conformance/reach.toml` says why where no case can, and `cargo xtask
   conformance --record` rewrites `conformance/reach-witnesses.toml`. `--check` fails if a build of
   `stitch`, the plug-in or the tooling turns the feature on.
+- M2.9: `stitch inspect` judges a file's stitch quality
+  ([formats](docs/src/design/formats.md#judging-a-file)). It gives the stitch lengths' spread, the moves
+  without sewing, the thickness by the engine's own measure and the hoops the design fits, for any file
+  it reads, each judged by a value a profile or a registered parameter gives and names
+  (`REQ-FMT-013`). `--report OUT.json` writes the same facts with `stitch plan --report`'s field names. A
+  file that sews no stitch gets `SC-I0608`. The conformance suite judges each golden file read back
+  against the plan it was written from (`REQ-FMT-014`), and a property test checks that a planned design keeps
+  to its profile once read back (`REQ-FMT-015`). Nothing that sews changes.
 - M15.3: glyphs digitized ([fonts](docs/src/design/fonts.md#glyphs-digitized)). `stitch lettering --font
   Font.ttf --height MM` sets text in a font file, or in a font of craft-fonts by its family and style, at the
   capitals' height, with `--face`, `--instance` and `--axes` (`REQ-FONT-038` to `REQ-FONT-042`). Each glyph

@@ -543,9 +543,9 @@ mod tests {
     fn the_milestones_done_are_the_roadmap_s() {
         let done = done_milestones(&util::read(&util::root().join(ROADMAP)).unwrap());
         // M7's steps are done, its machine checkpoint to sew, and M0 has steps open. So has M6: M6.19 waits for
-        // VectorCraft to give a live effect more than a light budget.
-        assert!(["M1", "M2", "M3", "M4", "M5", "M7"].iter().all(|m| done.contains(*m)), "{done:?}");
-        assert!(!done.contains("M0") && !done.contains("M6"), "{done:?}");
+        // VectorCraft to give a live effect more than a light budget. And M2, since M2.10 to M2.12 were planned.
+        assert!(["M1", "M3", "M4", "M5", "M7"].iter().all(|m| done.contains(*m)), "{done:?}");
+        assert!(["M0", "M2", "M6"].iter().all(|m| !done.contains(*m)), "{done:?}");
     }
 
     #[test]

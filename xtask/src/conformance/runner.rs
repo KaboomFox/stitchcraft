@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use stitchcraft_cli::commands::inspect::quality::{Judge, Quality, compare, on_grid};
 use stitchcraft_cli::commands::plan::Source;
 use stitchcraft_core::Budget;
 use stitchcraft_engine::testsheets;
@@ -178,7 +179,7 @@ fn goldens(root: &Path, plan: &StitchPlan, name: &str, golden_files: &[String], 
             continue;
         }
         match std::fs::read(&path) {
-            Ok(committed) if committed == bytes => {}
+            Ok(committed) if committed == bytes => read_back(plan, golden, &committed, outcome),
             Ok(committed) => {
                 let first = committed.iter().zip(&bytes).position(|(a, b)| a != b).unwrap_or(committed.len().min(bytes.len()));
                 let previews = draw_difference(root, &outcome.case, golden, &committed, &bytes);
@@ -193,6 +194,27 @@ fn goldens(root: &Path, plan: &StitchPlan, name: &str, golden_files: &[String], 
             }
             Err(e) => fail(outcome, format!("{golden}: {e} (bless it with `cargo xtask conformance --bless {}`)", outcome.case)),
         }
+    }
+}
+
+/// `REQ-FMT-014`: the golden file `bytes`, read back and judged as `stitch inspect` judges a file, agrees
+/// with `plan`, its needle points on the file's grid and judged alike, on every fact both state. A writer, a reader or a measure that drifts fails
+/// here, for every golden file a data case makes.
+fn read_back(plan: &StitchPlan, golden: &str, bytes: &[u8], outcome: &mut Outcome) {
+    let Some(judge) = Judge::defaults() else {
+        return outcome.failures.push("the registry has lost a value `stitch inspect` judges by".to_string());
+    };
+    let judged = |plan: &StitchPlan| Quality::of(plan, None, &judge, &mut Budget::DEFAULT.meter()).map_err(|e| e.to_string());
+    let file = stitchcraft_formats::decode(bytes).map_err(|e| e.to_string()).and_then(|decoded| judged(&decoded.plan));
+    match (judged(&on_grid(plan)), file) {
+        (Ok(planned), Ok(read)) => {
+            let compared = compare(&planned, &read);
+            let thickest = |quality: &Quality| quality.thick.as_ref().map_or(0.0, |thick| thick.thickest);
+            outcome.details.push(format!("{golden} read back: thickest spot {:.3} fills, the plan's {:.3}", thickest(&read), thickest(&planned)));
+            outcome.failures.extend(compared.differ.into_iter().map(|said| format!("{golden} read back: {said}")));
+            outcome.details.extend(compared.recorded.into_iter().map(|said| format!("{golden} read back, as the format records it: {said}")));
+        }
+        (Err(e), _) | (_, Err(e)) => outcome.failures.push(format!("{golden} read back: {e}")),
     }
 }
 

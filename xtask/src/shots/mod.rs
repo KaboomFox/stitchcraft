@@ -7,7 +7,8 @@
 //! its pictures. A stale image's new version is written to `target/shots/` (CI keeps it), and a generated
 //! file no shot declares is an error. `stitch` renders with `stitchcraft-render` either a test sheet, or a
 //! design, an SVG file or a VectorCraft document, that the engine plans as `stitch plan` plans it, once per
-//! panel with the panel's parameters set on every element, and must come out byte for byte the same.
+//! panel with the panel's parameters set on every element, or a machine file read back as `stitch inspect`
+//! reads it, once per panel in the panel's style, and must come out byte for byte the same.
 //! `photo` shots are never regenerated; they must exist and link their sew-out report.
 //!
 //! `picture` shots are the pictures automatic digitizing starts from, which xtask draws itself
@@ -88,6 +89,10 @@ pub struct Shot {
     /// by the engine for the reference machine. `picture` shots: a design whose areas are drawn flat.
     #[serde(default)]
     pub fixture: Option<String>,
+    /// `stitch` shots: or else a machine file of the repository (PES, PEC or DST), read as `stitch inspect`
+    /// reads it and drawn as the reference machine sews it. Its panels may each set a style.
+    #[serde(default)]
+    pub file: Option<String>,
     /// `picture` shots: or else a picture drawn in code, by its name, such as `pear`.
     #[serde(default)]
     pub picture: Option<String>,
@@ -192,6 +197,9 @@ pub struct Panel {
     /// Parameters set on every element, by their Ink/Stitch keys.
     #[serde(default)]
     pub params: BTreeMap<String, String>,
+    /// `stitch` shots of a machine file: the panel's style, the shot's own when absent.
+    #[serde(default)]
+    pub style: Option<String>,
 }
 
 impl Shot {
@@ -333,7 +341,25 @@ fn fabric(colour: &str) -> Result<Rgb, String> {
 
 /// The PNG files of a `stitch` shot, one per image it makes ([`Shot::images`]).
 pub fn stitch(root: &Path, shot: &Shot) -> Result<Vec<Vec<u8>>, String> {
-    let name = shot.style.as_deref().unwrap_or(Style::Realistic.name());
+    let scenes = scenes(root, shot)?;
+    let styles: Vec<Option<&str>> = if shot.panels.is_empty() {
+        vec![shot.style.as_deref()]
+    } else {
+        shot.panels.iter().map(|panel| panel.style.as_deref().or(shot.style.as_deref())).collect()
+    };
+    scenes
+        .iter()
+        .zip(styles)
+        .map(|(scene, style)| {
+            let settings = settings(shot, style)?;
+            scene.render(settings, &mut Budget::DEFAULT.meter()).map(|image| image.png).map_err(|e| e.to_string())
+        })
+        .collect()
+}
+
+/// How a `stitch` shot draws a picture in `style`, or the realistic style when it names none.
+fn settings(shot: &Shot, style: Option<&str>) -> Result<Settings, String> {
+    let name = style.unwrap_or(Style::Realistic.name());
     let style = Style::from_name(name).ok_or_else(|| format!("unknown style `{name}` (known: realistic, simple, thickness)"))?;
     let scale = shot.scale.unwrap_or(Settings::DEFAULT_SCALE);
     let settings = Settings::new(style, scale)
@@ -342,11 +368,7 @@ pub fn stitch(root: &Path, shot: &Shot) -> Result<Vec<Vec<u8>>, String> {
         Some(colour) => settings.on(fabric(colour)?),
         None => settings,
     };
-    let settings = if shot.key { settings.keyed().ok_or("only a thickness picture has a key (`style = \"thickness\"`)")? } else { settings };
-    scenes(root, shot)?
-        .iter()
-        .map(|scene| scene.render(settings, &mut Budget::DEFAULT.meter()).map(|image| image.png).map_err(|e| e.to_string()))
-        .collect()
+    if shot.key { settings.keyed().ok_or_else(|| "only a thickness picture has a key (`style = \"thickness\"`)".to_string()) } else { Ok(settings) }
 }
 
 /// The scenes of a `stitch` shot, one per image it makes: its plans as the machine they are for sews them,
@@ -362,6 +384,7 @@ fn scenes(root: &Path, shot: &Shot) -> Result<Vec<Scene>, String> {
         }
         (None, Some(_)) if !shot.elements.is_empty() => return Err("`elements` picks a test sheet's elements: a design is drawn whole".to_string()),
         (None, Some(fixture)) => (designs(root, fixture, shot)?, REFERENCE),
+        (None, None) if shot.file.is_some() => (read_file(root, shot)?, REFERENCE),
         _ => return Err("a stitch shot names a test sheet (`sheet = \"TS-01\"`) or a design (`fixture = \"…\"`)".to_string()),
     };
     let guides = if shot.guides { guides(&drawn(root, shot)?)? } else { Vec::new() };
@@ -378,6 +401,17 @@ fn scenes(root: &Path, shot: &Shot) -> Result<Vec<Scene>, String> {
             Ok(scene)
         })
         .collect()
+}
+
+/// The plan of a `stitch` shot's machine file, read as `stitch inspect` reads it, once for each image the
+/// shot makes. Its panels may set a style, and nothing else: a file has no elements to set parameters on.
+fn read_file(root: &Path, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
+    let file = shot.file.as_deref().ok_or("a stitch shot of a machine file names it (`file = \"…\"`)")?;
+    if shot.panels.iter().any(|panel| !panel.params.is_empty()) || shot.guides || !shot.elements.is_empty() || shot.auto {
+        return Err(format!("{file}: a machine file has no elements: its panels set only a style, and it takes no `guides`, `elements` or `auto`"));
+    }
+    let decoded = stitchcraft_formats::decode(&util::read_bytes(&root.join(file))?).map_err(|e| format!("{file}: {e}"))?;
+    Ok(vec![decoded.plan; shot.panels.len().max(1)])
 }
 
 /// The design a `stitch` shot draws, as read, before planning: the test sheet's, or the part of it the shot
@@ -472,7 +506,7 @@ fn differential(root: &Path, shot: &Shot) -> Result<Vec<u8>, String> {
 /// The plans of the design in `fixture`, read as `stitch plan` reads it: one per panel of `shot`, each with
 /// its panel's parameters set on every element, or the design as it is without panels.
 fn designs(root: &Path, fixture: &str, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
-    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new() }];
+    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None }];
     planned(root, fixture, shot, if shot.panels.is_empty() { &unchanged[..] } else { &shot.panels[..] })
 }
 
@@ -561,6 +595,7 @@ mod tests {
             .map(|length| Panel {
                 caption: format!("{length} mm"),
                 params: BTreeMap::from([("running_stitch_length_mm".to_string(), (*length).to_string())]),
+                style: None,
             })
             .collect();
         Shot {
@@ -570,6 +605,7 @@ mod tests {
             sheet: sheet.map(str::to_string),
             elements: Vec::new(),
             fixture: fixture.map(str::to_string),
+            file: None,
             picture: None,
             panels,
             auto: false,
