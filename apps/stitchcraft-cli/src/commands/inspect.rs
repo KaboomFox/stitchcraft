@@ -257,6 +257,7 @@ mod tests {
         assert!(out.stdout.ends_with(&format!("  report    {}\n", report.display())), "{}", out.stdout);
         // The report, its file's path as the repository names it: the path is the test machine's own.
         let mut json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&report).unwrap()).unwrap();
+        assert_eq!(json["file"]["path"], file.display().to_string());
         json["file"]["path"] = serde_json::json!("conformance/golden/plans/patch.pes");
         let snapshot = PathBuf::from(format!("{}/src/commands/inspect/report.json", env!("CARGO_MANIFEST_DIR")));
         if std::env::var_os("STITCHCRAFT_BLESS_INSPECT").is_some() {
@@ -269,6 +270,11 @@ mod tests {
             assert!(json[key].is_u64(), "{key}");
         }
         assert!(json["size_mm"].is_array() && json["threads"][0]["color"].is_string() && json["file"]["sha256"].is_string());
+        // A diagnostic in the report has the fields `stitch plan --report` gives it.
+        let out = run(&InspectArgs { file: golden("formats/one-stitch.pes"), profile: None, report: Some(report.clone()) });
+        assert_eq!(out.status, Status::Done, "{}", out.stderr);
+        let json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&report).unwrap()).unwrap();
+        assert_eq!((json["diagnostics"][0]["code"].as_str(), json["diagnostics"][0]["severity"].as_str()), (Some("SC-I0608"), Some("info")));
         // A report may not replace the file it reads.
         let same = run(&InspectArgs { file: file.clone(), profile: None, report: Some(file) });
         assert_eq!(same.status, Status::Usage);

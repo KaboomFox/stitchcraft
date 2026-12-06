@@ -28,6 +28,9 @@ fn judge() -> Judge {
 }
 
 /// The lengths 0.5, 0 (in place), 2, 3, 12 (the profile's longest), 12.5, 0.1, 0.3 (its shortest) and 0.25.
+/// The work [`lengths_plan`] is judged in.
+const NEEDED: u64 = 1188;
+
 fn lengths_plan() -> StitchPlan {
     along(&[0.0, 0.5, 0.5, 2.5, 5.5, 17.5, 30.0, 30.1, 30.4, 30.65])
 }
@@ -58,6 +61,18 @@ fn req_fmt_013_lengths_are_counted_from_the_stitches_that_lay_thread() {
     assert_eq!(*outside, Outside { profile: "brother-pe800-5x7", min: 0.3, max: 12.0, shorter: 2, lock_sized: 1, longer: 1 });
     assert_eq!(quality.hoops, ["brother-pe800-5x7", "brother-pe800-4x4"]);
     assert_eq!(quality.stats.stitches, 10);
+}
+
+#[test]
+fn req_fmt_013_a_length_at_a_limit_less_its_rounding_is_within_it() {
+    // A single stitch of `length`, from 0: its length is exactly `length`.
+    let one = |length: f64| judged(&along(&[0.0, length]), Some(&BROTHER_PE800_5X7), &judge());
+    assert_eq!(one(0.3 - SAME).outside.unwrap().shorter, 0);
+    assert_eq!(one(0.3 - 2.0 * SAME).outside.unwrap().shorter, 1);
+    assert_eq!(one(12.0 + SAME).outside.unwrap().longer, 0);
+    assert_eq!(one(12.0 + 2.0 * SAME).outside.unwrap().longer, 1);
+    assert_eq!(one(SHORT_MM - SAME).lengths.unwrap().under_1mm, 0);
+    assert_eq!(one(SHORT_MM - 2.0 * SAME).lengths.unwrap().under_1mm, 1);
 }
 
 #[test]
@@ -147,7 +162,9 @@ fn req_fmt_013_every_step_charges_the_meter() {
     let fits = |work: u64| Quality::of(&plan, None, &judge(), &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).is_ok();
     // Each charge in turn is the one that runs out, as the work given grows to what is needed.
     let needed = (0..100_000).find(|work| fits(*work)).unwrap();
-    assert!(needed > 100, "{needed}");
+    // A unit for each of the 9 stitches and the 10 entries, the thickness measure's own, and a unit for each
+    // of its spots.
+    assert_eq!(needed, NEEDED, "{needed}");
 }
 
 #[test]
@@ -256,6 +273,8 @@ fn req_fmt_014_a_plan_is_judged_on_the_file_s_grid() {
     let placed = on_grid(&raw);
     let xs: Vec<f64> = placed.stitches().map(|s| s.at.x()).collect();
     assert_eq!(xs, [0.0, 2.0, 2.1, 2.1, 15_000.0]);
+    let ys: Vec<f64> = on_grid(&plan(&[(Normal, 1.26, 3.16), (Normal, -1.0, -2.36)])).stitches().map(|s| s.at.y()).collect();
+    assert_eq!(ys, [3.2, -2.4]);
     // 0.03 mm in the plan, 0.1 mm on the grid.
     assert_eq!(judged(&raw, None, &judge()).travel.nowhere, 0);
     assert!((judged(&placed, None, &judge()).travel.total - 0.1).abs() < 1e-9);
