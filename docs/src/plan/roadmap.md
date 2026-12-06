@@ -67,7 +67,7 @@ Findings of M2.9, measured on 2026-12-05:
 1. A file's grid moves short stitches. In 4 of 24 random designs of `REQ-FMT-015`'s property test, planned,
    written and read back, a lock stitch planned 0.2 mm long reads 0.14 mm, or a stitch planned 12 mm long
    reads longer than 12 mm. The file keeps each needle point to 0.1 mm, which moves it by up to 0.07 mm,
-   and the plan's checks measure the positions before that. The requirement stays planned until a step
+   and the plan's checks measure the positions before that. The requirement is planned until a step
    checks a plan's stitch lengths on the file's grid, which changes golden files.
 2. A plan and its file agree on what both state. Over the 31 golden files of the 33 data cases, judged
    read back and against their plans' needle points on the file's grid of 0.1 mm, the stitches, stops,

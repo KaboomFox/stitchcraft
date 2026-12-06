@@ -24,7 +24,7 @@ the stitches:
   `auto_thick_cap_fills`, or above.
 - **hoops** names the built-in machine profiles whose hoop holds the design.
 
-Each line names the profile or the setting it judges by. The section gives no score.
+Each line says which profile or setting it is judged by.
 
 ## See where it is thick
 
@@ -49,5 +49,4 @@ same stitches moved by part of a cell read up to about half a fill differently a
 2 files whose thickest spots differ by less than that sew alike there. The area at the limit and the share
 at the cap's level move less, and say more about the whole design.
 
-A file that sews no stitch, only jumps or a single needle point, has nothing to judge, and
-[`SC-I0608`](../reference/diagnostics.md) says so.
+When a file sews no stitch, [`SC-I0608`](../reference/diagnostics.md) says there is nothing to judge.

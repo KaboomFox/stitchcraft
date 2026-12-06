@@ -724,7 +724,7 @@ macro_rules! codes {
         ThreadFarFromColor = "SC-W0607", Warning, "Thread far from its Brother colour";
 
         /// `stitch inspect` judges a file by the stitches that lay thread, and this file has none: it is
-        /// empty, or it holds only jumps and commands, or a single needle point. So there are no stitch
+        /// empty, or it has only jumps and commands, or one needle point. So there are no stitch
         /// lengths to give and no thickness to measure, and the report gives them as nothing.
         ///
         /// Nothing to do if the file is a stand-in. Otherwise it was cut short or written without its

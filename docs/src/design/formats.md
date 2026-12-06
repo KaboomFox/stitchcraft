@@ -206,8 +206,8 @@ A PES file made from one names each by the Brother colour nearest black that is 
 ### Judging a file
 
 `stitch inspect` judges any file it reads by its stitches alone (`REQ-FMT-013`), so that a file from
-another program and StitchCraft's own are judged by the same facts. A machine file keeps no shapes, roles
-or settings, so no fact may need them. `inspect::quality` counts them from the plan the reader makes, and
+another program and StitchCraft's own are judged by the same facts. A machine file has only needle points and
+commands, and every fact is counted from those. `inspect::quality` counts them from the plan the reader makes, and
 the same function counts a plan the engine made before it was written:
 
 - **Lengths** of the stitches that lay thread: how many, how many stay in place, and of those that move the
@@ -218,16 +218,16 @@ the same function counts a plan the engine made before it was written:
 - **Travel**: each run of jumps is one move, measured straight from where the needle was before it, or
   where the machine starts, to where its last jump ends. DST splits a long move into records of 12.1 mm at
   most, and a trim or a stop among the jumps doesn't end the move, since PES carries a trim on a jump. The moves no longer
-  than `collapse_len_mm` are those StitchCraft sews on instead. No machine profile gives a length above
-  which a jump should be a trim, so the section counts none.
+  than `collapse_len_mm` are those StitchCraft sews on instead. The section judges no jump against a trim
+  length: no machine profile gives one.
 - **Thickness**: the engine's measure (`stitchcraft_plan::thickness`) of the plan read back: the thickest
   spot, the area at `auto_thick_warn_fills` or more in pieces of 1 mm² or more, as planning's warning
   counts it, and the share of the spots with thread at the cap's level, `auto_thick_cap_fills`, or more.
 - **Hoops**: the built-in profiles whose hoop holds the design's extent.
 
-Every value a fact is judged by is a profile's or a registered parameter's default, and the output names it.
-The section gives no score. The measure moves with its grid ([roadmap finding 13](../plan/roadmap.md)):
-its cells are 0.5 mm across and laid from the first needle point, so the same stitches shifted by part of a
+Each value a fact is judged by is a profile's or a registered parameter's default, and the output names it.
+The measure moves with its grid ([roadmap finding 13](../plan/roadmap.md)):
+its cells are 0.5 mm across and laid from the first needle point. The same stitches shifted by part of a
 cell read up to about half a fill differently at their thickest. Compare 2 files' thickest spots only to
 within that, and prefer the area and the share, which move less.
 
@@ -238,8 +238,8 @@ nothing to judge, `SC-I0608`, and an empty or cut-short file is the reader's `SC
 **The judging checks StitchCraft too.** For every golden machine file a data case makes, the conformance
 runner judges the file read back and the plan it was written from, its needle points put on the file's
 grid of 0.1 mm first, and fails on any fact both state that differs: the stitches, stops and colour changes, the moves that go somewhere, the size beyond 0.1 mm, or the
-thickest spot beyond 0.5 fills (`REQ-FMT-014`). The jumps and trims a format records otherwise are listed in
-the case's details instead: a PES file has a trim on every jump after its first record and no jump that
+thickest spot beyond 0.5 fills (`REQ-FMT-014`). The case's details give the jumps and trims, which a format
+records otherwise. A PES file has a trim on every jump after its first record and no jump that
 goes nowhere, and a DST file splits long moves. And a design planned, written and inspected has no stitch outside its profile that planning
 did not report (`REQ-FMT-015`, a property test).
 
