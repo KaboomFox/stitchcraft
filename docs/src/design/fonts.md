@@ -1116,7 +1116,7 @@ M13.76, since the fix changes what pictures sew.
 
 Digitized one part at a time, a glyph sews its columns and lines in the order the rules made them, and the
 needle jumps from the end of one to the start of the next. Each jump is a thread cut by hand after sewing.
-M15.8 joins them where a run inside the glyph can carry the needle instead (`REQ-FONT-050` to
+M15.8 joins them by runs inside the glyph wherever it can (`REQ-FONT-050` to
 `REQ-FONT-055`). The setting `auto_glyph_route` turns it on, the default.
 
 **What is routed.** A glyph is routed once, alone in its frame, from the elements digitizing made of it, so
@@ -1134,8 +1134,8 @@ shortest.
 **The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
 the runs alone raised the spots at the cap's level from 5,839 to 9,144. So each piece the route adds, a run
 joining 2 groups or a stretch sewn twice, is measured in the plan of the glyph alone, in the order it sews.
-It is refused when it makes a spot reach `auto_thick_cap_fills` where the digitized glyph's does not, or
-raises a spot that is already there. A piece refused is left out, and the needle jumps across it.
+It is refused when it brings a spot up to `auto_thick_cap_fills` where the digitized glyph's stays below,
+or raises a spot that is already there. A piece refused is left out, and the needle jumps across it.
 
 **Why 25 grids.** The same stitches read differently on grids laid elsewhere, and a line of text lays its grid
 where the glyph's own does not lie ([finding 13](../plan/roadmap.md#m13--image-to-embroidery)). So the routed
@@ -1149,12 +1149,12 @@ raised to the cap lay where 2 glyphs overlap. So a piece is also refused when a 
 is not kept. The pen point and the advance are the glyph's own, before kerning.
 
 **What is kept.** A glyph whose plan alone has no jump inside it keeps its stitches exactly. A routed glyph
-keeps its route only when it jumps fewer times than as digitized, sews no more near the overhang and, on each
-of the 25 grids, has no more spots at the cap's level and no higher thickest spot at or above it. Else it
-sews as digitized. A glyph is planned at most 3 times.
+keeps its route only when it jumps fewer times than as digitized and sews no more near the overhang. On each of
+the 25 grids it must also have no more spots at the cap's level, and no higher thickest spot at or above it.
+Else it sews as digitized. A glyph is planned at most 3 times.
 
-**What stays a jump.** A mark, a dot or a stroke apart from its letter gets no run across bare fabric. The
-needle jumps to it, locked at both ends as every jump is. A piece the guard or the overhang refuses also stays
+**What stays a jump.** A part apart from its letter, such as an accent or a dot, is reached by a jump across
+bare fabric, locked at both ends as every jump is. A piece the guard or the overhang refuses also stays
 a jump, and `SC-W1131` names the glyph and how many pieces were left out.
 
 **Measured.** 13 fonts, each glyph of Basic Latin and Latin-1 alone (1,222 glyphs) and the line "Camp Elk at
@@ -1174,9 +1174,9 @@ No line's thickest spot at or above the cap, over all 25 grids, rose. On single 
 0.26 fills. Sancreek's line rose on 2 grids at 6 mm and on one at 25 mm, and Abril Fatface's and
 Shojumaru's on one each at 6 mm. Each stays under that line's thickest spot over all the grids, and the grid a line reads worst moves as
 its counts move. No font's rise per grid is above main's own spread between the grids. Below the cap, Open
-Sans's and Roboto's lines at 6 mm read up to 0.26 fills thicker at their thickest. Alone at 25 mm, 4 glyphs
-read worse on one of the grids a line lays between the 25. Two are Abril Fatface's 4 and question mark,
-and the others Liberation Serif's 6 and Shojumaru's percent sign. Routing makes a line 1.43 times as slow to plan at 6 mm and
+Sans's and Roboto's lines at 6 mm read up to 0.26 fills thicker at their thickest. Alone at 25 mm, Abril
+Fatface's 4, Abril Fatface's question mark, Liberation Serif's 6 and Shojumaru's percent sign read worse
+on one of the grids a line lays between the 25. Routing makes a line 1.43 times as slow to plan at 6 mm and
 2.25 times at 25 mm, measured in a debug build here. M15.12 measures it inside VectorCraft's export budget.
 
 ## Sample sheets

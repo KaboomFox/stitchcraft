@@ -226,7 +226,7 @@ fn applies_to(types: &[StitchType]) -> String {
     if types == StitchType::ALL {
         "every stitch type".to_string()
     } else if types == AUTOMATIC {
-        "automatic elements, the shapes whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type".to_string()
+        "automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type".to_string()
     } else {
         types.iter().map(|t| t.name()).collect::<Vec<_>>().join(", ")
     }

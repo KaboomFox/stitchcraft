@@ -8,7 +8,7 @@ takes the defaults, as every shape does with `--auto`. The machine checkpoint MC
 defaults or changes them. The settings of the last section, Advanced, are the rules' bounds: no dialog
 shows them, and `stitch plan --set` sets them.
 
-Applies to automatic elements, the shapes whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type.
+Applies to automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type.
 
 ## Stitches by shape
 
