@@ -451,3 +451,16 @@ fn req_font_054_a_mark_apart_from_its_letter_gets_no_run_across_the_fabric() {
     assert_eq!(jumps(&plan), 1);
     assert!(stitches.iter().any(|stitch| stitch.at.y() < -9.0) && stitches.iter().any(|stitch| stitch.at.y() > -6.0));
 }
+
+#[test]
+fn req_font_052_a_route_whose_thickest_spot_at_the_cap_rises_is_not_kept() {
+    // A route that sews a stretch twice can raise the glyph's thickest spot without adding a spot at the cap:
+    // the same count, a higher peak. Below the cap a higher peak is kept, at the cap it is not.
+    let limits = guard::Limits { cap: 3.25, warn: 4.0 };
+    let before = kept::Sewn { jumps: 2, thick: 1, most: 3.3 };
+    let routed = |most: f64| kept::Sewn { jumps: 1, thick: 1, most };
+    assert!(!routed(3.31).better_than(&before, limits), "a peak at the cap that rises");
+    assert!(routed(3.3).better_than(&before, limits), "a peak at the cap as high as before");
+    let low = kept::Sewn { jumps: 2, thick: 0, most: 2.0 };
+    assert!(kept::Sewn { jumps: 1, thick: 0, most: 3.249 }.better_than(&low, limits), "a peak that rises below the cap");
+}
