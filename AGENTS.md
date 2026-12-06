@@ -72,6 +72,8 @@ cargo xtask book                   # build the book and check every link of the 
 cargo xtask shots --check          # docs images declared, reproducible and current
 cargo xtask conformance            # run the suite; report in target/conformance/report.md
 cargo xtask conformance --check    # requirements and cases consistent (no run)
+cargo xtask conformance --record   # a whole run, then rewrite the case that last reached each entry of
+                                   # what the suite has to run (conformance/reach-witnesses.toml)
 cargo xtask conformance --bless ID # rewrite one data case's golden files, on purpose
 cargo xtask conformance --differential  # the Ink/Stitch differential (L3): conformance/inkstitch/README.md
 cargo xtask cleanroom              # no GPL licence text or pasted Python source anywhere, docs included

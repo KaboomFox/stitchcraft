@@ -568,11 +568,53 @@ that changes files under `conformance/golden/` unless it carries the `golden-cha
 (`REQ-RND-002`), with `STITCHCRAFT_BLESS=1 cargo test -p stitchcraft-render --test preview`. A `stitch conformance run`, with which
 users would check a machine profile by the same cases, is in no roadmap step.
 
+## What the suite has to run
+
+A case can pass without running what it names, and a refactor can leave a diagnostic or a rule that no
+case reaches any more. Line coverage gives a percentage per crate and the weekly mutation run a list of
+mutants. Neither says which rule went dark, and neither fails a pull request for it. So the whole run of
+`cargo xtask conformance` checks what its cases reached against a list of what they have to reach. The
+idea comes from Marc Brooker's post on correctness of 30 November 2026.
+
+**The list** is generated, so nobody keeps it by hand. It holds every code of the diagnostics registry
+but the retired ones, and every active requirement of the planning areas `plan` and `route` but those of
+level L3, which only the differential runs. On 6 December 2026 that was 173 codes and 38 rules. The
+generators' areas come later, area by area (roadmap step M0.12).
+
+**How a run knows.** `stitchcraft-core` has a test-only feature, `reach`. With it, `Diagnostic::new`
+records the code it builds, and a probe records a rule where the code applies it: `reach!("REQ-ASM-002")`
+in the engine, and a plan invariant where it finds a violation. Each record names the case: the test
+whose thread reached the point. A program a test starts, such as `stitch`, gets the test's name through
+`stitchcraft_testkit::reach::case`. A point reached on a thread no test is named after is recorded as
+`unknown` and counted in the summary, never dropped. A diagnostic built in a test file (a `tests` folder,
+a `tests.rs` or `…_tests.rs` module, the testkit) is not a reach. A unit test inside a module that builds
+a diagnostic itself does count as one: the recorder can't tell it from the module's own code. A data case
+that passes reaches the codes it expects, since it expects exactly the codes it gets.
+
+**What fails the run** is only this:
+
+- an entry that no case reaches, named with the case that last reached it;
+- a case named after an entry (`diag_sc_…`, `req_…`) that passes without reaching it.
+
+A run that recorded nothing fails as well, so a recorder that could not write never passes as one that
+found nothing. The recorder says once on standard error when it can't write, and the run reads that.
+
+**What is written by hand** is in `conformance/reach.toml`: an entry no input can reach, under
+`[[unreachable]]`, and a case that doesn't reach its own entry on purpose, under `[[case]]`, each with
+why. `--check` rejects a name there that is on no list, and a probe that names no rule on the list.
+`conformance/reach-witnesses.toml` holds the case that last reached each entry, for the messages. Only
+`cargo xtask conformance --record` rewrites it. A test renamed or moved never fails a run for it.
+
+**It never ships.** The feature is no default, compiles to nothing for wasm32, and adds nothing to the
+public API. `--check` runs `cargo tree -e features` on the command line, the plug-in and the tooling, and
+fails if a build of one turns the feature on. Only the conformance run's `cargo test` turns it on, with
+`--features` for each package that has it.
+
 ## Gates
 
 | When | What must pass |
 |---|---|
-| Every PR | L0, L1 (no fuzzing), L2 with fixed seeds, `--check` rules, the data cases' golden files on Linux, macOS and Windows ([cross-platform check](determinism.md#cross-platform-check)), coverage floors, mutants in the changed lines |
+| Every PR | L0, L1 (no fuzzing), L2 with fixed seeds, `--check` rules, [what the suite has to run](#what-the-suite-has-to-run), the data cases' golden files on Linux, macOS and Windows ([cross-platform check](determinism.md#cross-platform-check)), coverage floors, mutants in the changed lines |
 | Nightly | L1 fuzzing, L2 fresh seeds, L3 differential (also on a pull request that changes it) |
 | Weekly | Mutation testing of a sixteenth of all mutants, each missed one listed by name |
 | Weekly | Every glyph of Ink/Stitch's fonts in the L3 differential |
