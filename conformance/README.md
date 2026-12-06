@@ -19,5 +19,5 @@ Rust tests named `req_<area>_<nnn>_<what>` are cases too: `req_plan_002_stitch_l
 `REQ-PLAN-002`. The golden files under `golden/testsheets/` are the exact bytes sewn at machine
 checkpoints; `golden/formats/` holds the canonical plans of the format tests.
 
-`reach.toml` and `reach-witnesses.toml` belong to the list of what the suite has to run: every diagnostic
-code and every planning rule a whole run must reach ([conformance](../docs/src/design/conformance.md#what-the-suite-has-to-run)).
+`reach.toml` and `reach-witnesses.toml` belong to the list of every diagnostic code and planning rule a
+whole run must exercise ([conformance](../docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise)).

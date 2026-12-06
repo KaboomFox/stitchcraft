@@ -1,6 +1,6 @@
 # Conformance testing
 
-<!-- implements: crates/stitchcraft-testkit/src/**, crates/stitchcraft-engine/src/normalize/fixture.rs -->
+<!-- implements: crates/stitchcraft-testkit/src/**, crates/stitchcraft-core/src/reach.rs, crates/stitchcraft-engine/src/normalize/fixture.rs -->
 
 When behaviour is specified only by its implementation, fixes for one input break another and nobody
 can say what "correct" means. StitchCraft specifies behaviour as **requirements**, proves each with **cases**, and reports the result
@@ -568,53 +568,54 @@ that changes files under `conformance/golden/` unless it carries the `golden-cha
 (`REQ-RND-002`), with `STITCHCRAFT_BLESS=1 cargo test -p stitchcraft-render --test preview`. A `stitch conformance run`, with which
 users would check a machine profile by the same cases, is in no roadmap step.
 
-## What the suite has to run
+## Codes and rules every run must exercise
 
-A case can pass without running what it names, and a refactor can leave a diagnostic or a rule that no
-case reaches any more. Line coverage gives a percentage per crate and the weekly mutation run a list of
-mutants. Neither says which rule went dark, and neither fails a pull request for it. So the whole run of
-`cargo xtask conformance` checks what its cases reached against a list of what they have to reach. The
-idea comes from Marc Brooker's post on correctness of 30 November 2026.
+A case can pass without running the code its name gives, and after a refactor a diagnostic or a rule may
+never run again in any case. Line coverage gives a percentage per crate and the weekly mutation run a list
+of mutants. Neither says which rule went dark, and neither fails a pull request for it. So the whole run
+of `cargo xtask conformance` compares what its cases ran with a list of what they must run. The idea comes
+from Marc Brooker's post on correctness of 30 November 2026.
 
-**The list** is generated, so nobody keeps it by hand. It holds every code of the diagnostics registry
+**The list** is generated, so nobody keeps it by hand. It lists every code of the diagnostics registry
 but the retired ones, and every active requirement of the planning areas `plan` and `route` but those of
 level L3, which only the differential runs. On 6 December 2026 that was 173 codes and 38 rules. The
 generators' areas come later, area by area (roadmap step M0.12).
 
 **How a run knows.** `stitchcraft-core` has a test-only feature, `reach`. With it, `Diagnostic::new`
-records the code it builds, and a probe records a rule where the code applies it: `reach!("REQ-ASM-002")`
-in the engine, and a plan invariant where it finds a violation. Each record names the case: the test
-whose thread reached the point. A program a test starts, such as `stitch`, gets the test's name through
-`stitchcraft_testkit::reach::case`. A point reached on a thread no test is named after is recorded as
-`unknown` and counted in the summary, never dropped. A diagnostic built in a test file (a `tests` folder,
-a `tests.rs` or `…_tests.rs` module, the testkit) is not a reach. A unit test inside a module that builds
-a diagnostic itself does count as one: the recorder can't tell it from the module's own code. A data case
-that passes reaches the codes it expects, since it expects exactly the codes it gets.
+writes down the code it builds, and a probe writes down a rule where the code applies it:
+`reach!("REQ-ASM-002")` in the engine, and a plan invariant where it finds a violation. Each line of the
+record gives the test whose thread got there. A program a test starts, such as `stitch`, takes the test's
+name from `stitchcraft_testkit::reach::case`. A line from a thread with no test's name says `unknown`, and
+the summary counts those lines. A diagnostic built in a test file (a `tests` folder, a `tests.rs` or
+`…_tests.rs` module, the testkit) doesn't count. One built by a unit test inside a module does count,
+because the recorder sees only the file it was built in. A data case that passes counts for the codes it
+expects, since it expects exactly the codes it gets.
 
 **What fails the run** is only this:
 
-- an entry that no case reaches, named with the case that last reached it;
-- a case named after an entry (`diag_sc_…`, `req_…`) that passes without reaching it.
+- a code or rule that no case runs, given with the case that ran it last;
+- a case named after a code or rule (`diag_sc_…`, `req_…`) that passes without running it.
 
-A run that recorded nothing fails as well, so a recorder that could not write never passes as one that
+A run with an empty record fails as well, so a recorder that could not write never passes for one that
 found nothing. The recorder says once on standard error when it can't write, and the run reads that.
 
-**What is written by hand** is in `conformance/reach.toml`: an entry no input can reach, under
-`[[unreachable]]`, and a case that doesn't reach its own entry on purpose, under `[[case]]`, each with
-why. `--check` rejects a name there that is on no list, and a probe that names no rule on the list.
-`conformance/reach-witnesses.toml` holds the case that last reached each entry, for the messages. Only
-`cargo xtask conformance --record` rewrites it. A test renamed or moved never fails a run for it.
+**What is written by hand** is in `conformance/reach.toml`: a code or rule no input can run, under
+`[[unreachable]]`, and a case that doesn't run its own code or rule on purpose, under `[[case]]`, each
+with why. `--check` rejects an id there that is on no list, and a probe whose id isn't on the list.
+`conformance/reach-witnesses.toml` keeps the case that ran each code or rule last, for the messages.
+Only `cargo xtask conformance --record` rewrites it. A test renamed or moved never fails a run for it.
 
-**It never ships.** The feature is no default, compiles to nothing for wasm32, and adds nothing to the
-public API. `--check` runs `cargo tree -e features` on the command line, the plug-in and the tooling, and
-fails if a build of one turns the feature on. Only the conformance run's `cargo test` turns it on, with
-`--features` for each package that has it.
+**Kept out of releases.** The feature is off by default and compiles to nothing for wasm32. The
+public API snapshots read the default features, so it doesn't show there. `--check` runs
+`cargo tree -e features` on the command line, the plug-in and the tooling, and fails if a build of one
+turns the feature on. Only the conformance run's `cargo test` turns it on, with `--features` naming each
+package where it is declared.
 
 ## Gates
 
 | When | What must pass |
 |---|---|
-| Every PR | L0, L1 (no fuzzing), L2 with fixed seeds, `--check` rules, [what the suite has to run](#what-the-suite-has-to-run), the data cases' golden files on Linux, macOS and Windows ([cross-platform check](determinism.md#cross-platform-check)), coverage floors, mutants in the changed lines |
+| Every PR | L0, L1 (no fuzzing), L2 with fixed seeds, `--check` rules, [the codes and rules every run must exercise](#codes-and-rules-every-run-must-exercise), the data cases' golden files on Linux, macOS and Windows ([cross-platform check](determinism.md#cross-platform-check)), coverage floors, mutants in the changed lines |
 | Nightly | L1 fuzzing, L2 fresh seeds, L3 differential (also on a pull request that changes it) |
 | Weekly | Mutation testing of a sixteenth of all mutants, each missed one listed by name |
 | Weekly | Every glyph of Ink/Stitch's fonts in the L3 differential |

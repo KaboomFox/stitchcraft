@@ -1,5 +1,5 @@
 //! What a conformance run reached: each diagnostic code built and each planning rule applied, with the case
-//! that reached it (`docs/src/design/conformance.md#what-the-suite-has-to-run`).
+//! that reached it (`docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise`).
 //!
 //! A case can pass without running what it names, and a refactor can leave a diagnostic or a rule that no
 //! case reaches any more. Neither shows in line coverage or in the weekly mutation run. So the conformance

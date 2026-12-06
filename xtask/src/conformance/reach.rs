@@ -1,4 +1,4 @@
-//! What the suite has to run (`docs/src/design/conformance.md#what-the-suite-has-to-run`): every diagnostic
+//! What the suite has to run (`docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise`): every diagnostic
 //! code of the registry and every planning rule that has a requirement, and a gate that fails when the
 //! conformance run reaches one of them no more.
 //!
@@ -275,7 +275,7 @@ pub fn judge(entries: &[Entry], record: &Record, ran: &[Ran<'_>], list: &List, w
 pub fn witnesses_toml(record: &Record) -> String {
     let mut text = String::from(
         "# The case that last reached each entry of the list of what the suite has to run, written by\n\
-         # `cargo xtask conformance --record` (docs/src/design/conformance.md#what-the-suite-has-to-run).\n\
+         # `cargo xtask conformance --record` (docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise).\n\
          # Information for the gate's messages only: a stale name here fails nothing.\n\n",
     );
     for (entry, cases) in record {

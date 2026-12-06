@@ -19,13 +19,14 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M0.12: what the suite has to run ([conformance](docs/src/design/conformance.md#what-the-suite-has-to-run)).
-  The whole conformance run records, with `stitchcraft-core`'s test-only feature `reach`, each diagnostic
-  built and each planning rule applied, with the case that reached it. It fails on a registered code or a
-  rule of `plan` and `route` that no case reaches, and on a `diag_` or `req_` case that passes without
-  reaching what its name gives. `conformance/reach.toml` says why for what can't be reached, and `cargo
-  xtask conformance --record` rewrites `conformance/reach-witnesses.toml`. The feature never ships:
-  `--check` fails if a build of `stitch`, the plug-in or the tooling turns it on.
+- M0.12: codes and rules every run must exercise
+  ([conformance](docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise)). With
+  `stitchcraft-core`'s test-only feature `reach`, the whole conformance run writes down each diagnostic
+  it builds and each planning rule it applies, with the test that got there. It fails on a registered
+  code or a rule of `plan` and `route` that no case runs, and on a `diag_` or `req_` case that passes
+  without running its own. `conformance/reach.toml` says why where no case can, and `cargo xtask
+  conformance --record` rewrites `conformance/reach-witnesses.toml`. `--check` fails if a build of
+  `stitch`, the plug-in or the tooling turns the feature on.
 - M15.3: glyphs digitized ([fonts](docs/src/design/fonts.md#glyphs-digitized)). `stitch lettering --font
   Font.ttf --height MM` sets text in a font file, or in a font of craft-fonts by its family and style, at the
   capitals' height, with `--face`, `--instance` and `--axes` (`REQ-FONT-038` to `REQ-FONT-042`). Each glyph

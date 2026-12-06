@@ -9,8 +9,8 @@
 4. **Trigger it** in a test named `diag_sc_w0305_<what>`, in the crate that emits it: produce the code
    from real input through the public API and assert the whole text a user reads (`d.to_string()` and
    the fix). `cargo xtask conformance --check` fails until such a test exists. The code is then on the
-   list of [what the suite has to run](../design/conformance.md#what-the-suite-has-to-run): the test must
-   reach it in the library's code, not build it itself, and the whole run fails when no case reaches it.
-   A code no input can produce says why in `conformance/reach.toml`.
+   [list every run must exercise](../design/conformance.md#codes-and-rules-every-run-must-exercise). The
+   test builds it through the library, never by hand. When no input can produce the code, say why in
+   `conformance/reach.toml`.
 5. **Regenerate docs:** `cargo xtask docs` adds the explanation page; consider a shot showing the
    problem and the fix.

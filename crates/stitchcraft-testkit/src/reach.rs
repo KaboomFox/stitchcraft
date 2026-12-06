@@ -1,5 +1,5 @@
 //! A program a test starts, named as run for that test, so that what it reaches counts for the test
-//! (`docs/src/design/conformance.md#what-the-suite-has-to-run`).
+//! (`docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise`).
 //!
 //! In a conformance run the test-only feature `reach` records each diagnostic built and each planning rule
 //! applied with the test whose thread reached it. A program a test starts, `stitch` for one, runs on a main
@@ -21,6 +21,7 @@ pub fn case(mut command: Command) -> Command {
 }
 
 #[cfg(test)]
+#[allow(clippy::disallowed_methods, reason = "the tests make the commands they look at, and start none")]
 mod tests {
     use super::*;
 

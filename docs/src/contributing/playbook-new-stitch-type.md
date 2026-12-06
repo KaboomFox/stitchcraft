@@ -26,10 +26,10 @@ gates catch anything you miss.
    declaration's stitch types. Where Ink/Stitch's sewing of the type doesn't read the setting, give the
    reason in an `[[unapplied]]` entry of `conformance/inkstitch-params.toml` instead
    ([the contract check](../design/params.md#completeness-req-prm-001)).
-6. **A rule of the plan.** A requirement of the areas `plan` or `route` is on the list of
-   [what the suite has to run](../design/conformance.md#what-the-suite-has-to-run): mark the code that
-   applies it with `reach!("REQ-…")`, where its cases go through it.
-7. **Make the cases pass.** Run `cargo xtask conformance --filter <area>`; switch the requirements to
+6. **A rule of the plan.** A requirement of the areas `plan` or `route` is on the
+   [list every run must exercise](../design/conformance.md#codes-and-rules-every-run-must-exercise). Mark
+   the code that applies it with `reach!("REQ-…")`, at a place its cases pass through.
+7. **Make the cases pass.** Run `cargo xtask conformance --filter <area>`. Switch the requirements to
    `active`.
 8. **Docs.** `cargo xtask docs` regenerates the parameter pages. Write the user-facing page in
    `docs/src/user/stitches/` (what it is for, when to use it, two or three declared shots) and run

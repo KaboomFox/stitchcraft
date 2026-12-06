@@ -30,8 +30,8 @@ explanation users read in `stitch explain` and in the diagnostics index. Tests r
 - A `Meter` never wraps around. Once it runs out, every further charge of 1 or more fails.
 - No dependency on any other StitchCraft crate.
 - The feature `reach` is for the conformance run alone. It is no default and compiles to nothing for
-  wasm32. With it, `reach` records what a run reached
-  ([what the suite has to run](../../docs/src/design/conformance.md#what-the-suite-has-to-run)).
+  wasm32. With it, `reach` writes down the codes and rules a run
+  exercises ([conformance](../../docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise)).
 
 ## Dependencies
 
