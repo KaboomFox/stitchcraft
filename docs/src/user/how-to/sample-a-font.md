@@ -32,8 +32,9 @@ do for lettering.
 
 ## The sheets
 
-From the top: each glyph at the least height, then each at the greatest, then the pangrams at the least
-height, and the font's kerning pairs at the greatest, the 40 kerned the most. The picture shows the sample
+The first rows sew each glyph at the least height, and the next ones sew each at the greatest.
+Below them come the pangrams at the least height and the font's kerning pairs at the greatest, the 40
+kerned the most. The picture shows the sample
 of a small font built for StitchCraft's tests, which has 8 glyphs.
 
 <!-- shot: font-sample -->
@@ -49,5 +50,5 @@ sew, and `SC-W1130` names it. So is a glyph, word or pair wider than the hoop.
 as and counts its stitches, its jumps inside the glyph and more. It says whether the glyph was refused,
 and what StitchCraft said of it. Its
 totals count, for each height, the glyphs refused, the glyphs that mix stitch types and the jumps inside
-glyphs. Read them beside the sewn sheet: a glyph that mixes satin columns and runs, or jumps inside
-itself, is where to look first.
+glyphs. Read them beside the sewn sheet. Look first at the glyphs that mix satin columns with runs,
+and at those that jump inside themselves.

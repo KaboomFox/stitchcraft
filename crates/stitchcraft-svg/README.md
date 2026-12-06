@@ -77,9 +77,8 @@ element marked `Lettered::Glyph`, with the same spacing, alignment and trims. It
 `font-files`, which `stitch` turns on: without it the crate links no font crate, and the plug-ins don't.
 
 `stitchcraft_svg::lettering::sample` makes a font's sample for `stitch font sample` (M15.4, `REQ-FONT-043`,
-`REQ-FONT-044`): its glyphs at its least and greatest heights, pangrams and kerning pairs, set by lettering
-itself through a `Setter` and stacked onto sheets that fit a hoop, and each glyph set alone and planned, with
-what it sews as. Its font-file `Setter` is behind the feature `font-files` too.
+`REQ-FONT-044`). Lettering itself sets its rows through a `Setter`, and the rows are stacked onto sheets that
+fit a hoop. Each glyph is also set alone and planned, to report what it sews as. Its font-file `Setter` is behind the feature `font-files` too.
 
 `stitchcraft_svg::lettering::pictures` puts lettering where a picture's traced text is (`src/lettering/pictures.rs`,
 `REQ-AUTO-063` to `REQ-AUTO-066`). In a design read by any reader, what lies wholly inside an element named

@@ -110,7 +110,6 @@ pub stitchcraft_core::diag::Code::GlyphLeftOut
 pub stitchcraft_core::diag::Code::GlyphNotDrawn
 pub stitchcraft_core::diag::Code::GlyphPartCut
 pub stitchcraft_core::diag::Code::GlyphPartLeftUncut
-pub stitchcraft_core::diag::Code::SampleLeftOut
 pub stitchcraft_core::diag::Code::GlyphPieceNotColumn
 pub stitchcraft_core::diag::Code::HandStitchKeptLong
 pub stitchcraft_core::diag::Code::HandStitchTooShort
@@ -141,6 +140,7 @@ pub stitchcraft_core::diag::Code::RouteLeftOut
 pub stitchcraft_core::diag::Code::RouteNothing
 pub stitchcraft_core::diag::Code::RoutePieceReadOtherwise
 pub stitchcraft_core::diag::Code::RouteTooManyLines
+pub stitchcraft_core::diag::Code::SampleLeftOut
 pub stitchcraft_core::diag::Code::SatinCentreLineFailed
 pub stitchcraft_core::diag::Code::SatinCentreLinePartsLeftOut
 pub stitchcraft_core::diag::Code::SatinClipNotApplied
@@ -428,7 +428,6 @@ pub stitchcraft_core::Code::GlyphLeftOut
 pub stitchcraft_core::Code::GlyphNotDrawn
 pub stitchcraft_core::Code::GlyphPartCut
 pub stitchcraft_core::Code::GlyphPartLeftUncut
-pub stitchcraft_core::Code::SampleLeftOut
 pub stitchcraft_core::Code::GlyphPieceNotColumn
 pub stitchcraft_core::Code::HandStitchKeptLong
 pub stitchcraft_core::Code::HandStitchTooShort
@@ -459,6 +458,7 @@ pub stitchcraft_core::Code::RouteLeftOut
 pub stitchcraft_core::Code::RouteNothing
 pub stitchcraft_core::Code::RoutePieceReadOtherwise
 pub stitchcraft_core::Code::RouteTooManyLines
+pub stitchcraft_core::Code::SampleLeftOut
 pub stitchcraft_core::Code::SatinCentreLineFailed
 pub stitchcraft_core::Code::SatinCentreLinePartsLeftOut
 pub stitchcraft_core::Code::SatinClipNotApplied

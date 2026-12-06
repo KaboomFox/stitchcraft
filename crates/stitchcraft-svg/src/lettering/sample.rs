@@ -7,7 +7,7 @@
 //! text: its stitch types, stitches, jumps and trims, and what was said of it.
 //!
 //! - **One layout.** Each row is set by lettering itself, [`super::set`] for an embroidery font and
-//!   [`super::glyphs::set`] for a font file, through [`Setter`]. Nothing here places a glyph in a line: rows
+//!   `lettering::glyphs::set` for a font file, through [`Setter`]. Nothing here places a glyph in a line: rows
 //!   are only stacked and moved.
 //! - **Heights.** An embroidery font's come from its `font.json` ([`Font::heights_mm`]). A font file states
 //!   none, until M15.10 measures a range, so its sample takes [`LEAST_HEIGHT`] and [`GREATEST_HEIGHT`],

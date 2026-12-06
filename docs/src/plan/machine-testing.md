@@ -121,7 +121,7 @@ stitch font sample "$I/pacificlo" -p brother-pe800-5x7 -o pacificlo.pes --report
 ```
 
 A font of hundreds of glyphs fills many sheets, `roboto.pes`, `roboto-2.pes` and on: sew the first sheet of
-each and the sheet with the font's kerning pairs, the last, and more if time allows. On the sewn sheets:
+each font and its last, which holds the kerning pairs. Sew more if time allows. On the sewn sheets:
 
 - At the least height, does each glyph read, with its dots, accents and counters? Mark the glyphs the
   report lists as refused or of mixed stitch types (`totals` and `glyphs` in the JSON), and look at those
