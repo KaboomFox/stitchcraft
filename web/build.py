@@ -75,6 +75,23 @@ def editor_key(pins=PINS, root=ROOT):
     return digest.hexdigest()
 
 
+def editor_tools(vectorcraft, root=ROOT):
+    """Stop when the editor at `vectorcraft` asks Trunk for a wasm-bindgen or a wasm-opt that the workflow does
+    not install. Trunk runs offline and would stop on it later, with less to go on. The editor's Cargo.lock
+    names its wasm-bindgen, and from 0.25 its Trunk.toml names the Binaryen release of its wasm-opt."""
+    pinned = dict(re.findall(r'^\s*\[([\w-]+)\]=(\S+)\s*$', (root / TOOLS).read_text(), re.MULTILINE))
+    lock = tomllib.loads((vectorcraft / 'Cargo.lock').read_text())
+    asked = {'wasm-bindgen': {package['version'] for package in lock.get('package', []) if package.get('name') == 'wasm-bindgen'}}
+    trunk = vectorcraft / 'apps/vectorcraft-web/Trunk.toml'
+    wasm_opt = tomllib.loads(trunk.read_text()).get('tools', {}).get('wasm_opt') if trunk.is_file() else None
+    if wasm_opt:
+        asked['wasm-opt'] = {wasm_opt}
+    wrong = [f'{name} {sorted(versions)} (the workflow installs {pinned.get(name)})'
+             for name, versions in asked.items() if versions != {pinned.get(name)}]
+    if wrong:
+        raise SystemExit(f'VectorCraft\'s editor asks for {", ".join(wrong)}: pin them in {TOOLS}')
+
+
 def kept_editor(folder, key):
     """Whether `folder` holds an editor built under `key`, whole: its page and VectorCraft's texts are there."""
     try:
@@ -242,6 +259,7 @@ def main():
     kept = kept_editor(editor, key)
     if not kept:
         checkout(vectorcraft)
+        editor_tools(vectorcraft)
         # Trunk passes --offline on to Cargo, so the crates are fetched first.
         run('cargo', 'fetch', '--locked', cwd=vectorcraft)
         run('trunk', 'build', '--release', '--locked', '--offline', cwd=vectorcraft / 'apps/vectorcraft-web')

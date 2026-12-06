@@ -20,8 +20,11 @@ use crate::util::{self, Findings};
 
 pub const REQUIREMENTS: &str = "conformance/requirements.toml";
 const CASES: &str = "conformance/cases";
+/// The window probe, a workspace of its own whose library's cases a run tests apart
+/// (`docs/src/design/conformance.md` › Cases of the window probe).
+pub const WINDOW_PROBE: &str = "compat/vc-window";
 /// Where Rust-test cases live.
-const SOURCE_DIRS: &[&str] = &["crates", "apps", "xtask"];
+const SOURCE_DIRS: &[&str] = &["crates", "apps", "xtask", WINDOW_PROBE];
 
 #[derive(Deserialize)]
 struct RequirementsFile {
@@ -318,7 +321,7 @@ pub const RELEASE_ONLY: &str = "release only: ";
 /// › Cases of planned requirements).
 pub const PLANNED: &str = "planned: ";
 
-/// Every `fn req_…` and `fn diag_…` in the workspace's crates and apps and in xtask, in file order.
+/// Every `fn req_…` and `fn diag_…` in the workspace's crates and apps, in xtask and in the window probe, in file order.
 pub fn discover_rust_cases(root: &Path, findings: &mut Findings) -> Vec<RustCase> {
     let mut cases = Vec::new();
     for dir in SOURCE_DIRS {
@@ -503,5 +506,14 @@ mod tests {
         for id in ["REQ-PLAN-002", "REQ-PRF-001", "REQ-THREAD-001", "REQ-FMT-007", "SC-E0701"] {
             assert!(cases.iter().any(|c| c.covers == id), "{id}");
         }
+    }
+
+    #[test]
+    fn the_window_probe_s_cases_are_found_in_its_library() {
+        let mut findings = Findings::default();
+        let cases = discover_rust_cases(&util::root(), &mut findings);
+        let probe: Vec<&RustCase> = cases.iter().filter(|c| c.covers == "REQ-VC-038").collect();
+        assert!(!probe.is_empty());
+        assert!(probe.iter().all(|c| c.file == format!("{WINDOW_PROBE}/src/control.rs")), "{:?}", probe.iter().map(|c| &c.file).collect::<Vec<_>>());
     }
 }

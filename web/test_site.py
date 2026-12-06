@@ -77,6 +77,27 @@ class BuildTest(unittest.TestCase):
         # commit in the pull request that moves the stable pin.
         self.assertGreaterEqual(number(tag), number(pins['tracks']['stable']['tag']))
 
+    def test_the_editor_s_tools_are_the_versions_the_workflow_installs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root, editor = Path(temp) / 'root', Path(temp) / 'editor'
+            (root / build.TOOLS).parent.mkdir(parents=True)
+            (root / build.TOOLS).write_text('  [trunk]=0.22.1\n  [wasm-bindgen]=0.2.129\n  [wasm-opt]=version_133\n')
+            (editor / 'apps/vectorcraft-web').mkdir(parents=True)
+            lock = '[[package]]\nname = "wasm-bindgen"\nversion = "{}"\n\n[[package]]\nname = "other"\nversion = "9"\n'
+            (editor / 'Cargo.lock').write_text(lock.format('0.2.129'))
+            # Before 0.25 the editor names no wasm-opt: Trunk takes its own.
+            build.editor_tools(editor, root)
+            trunk = editor / 'apps/vectorcraft-web/Trunk.toml'
+            trunk.write_text('[build]\npublic_url = "./"\n\n[tools]\nwasm_opt = "version_133"\n')
+            build.editor_tools(editor, root)
+            trunk.write_text(trunk.read_text().replace('133', '134'))
+            with self.assertRaisesRegex(SystemExit, r"wasm-opt \['version_134'\] \(the workflow installs version_133\)"):
+                build.editor_tools(editor, root)
+            trunk.write_text(trunk.read_text().replace('134', '133'))
+            (editor / 'Cargo.lock').write_text(lock.format('0.2.130'))
+            with self.assertRaisesRegex(SystemExit, r"wasm-bindgen \['0.2.130'\] \(the workflow installs 0.2.129\)"):
+                build.editor_tools(editor, root)
+
     def test_a_checkout_the_cache_s_cleaning_emptied_is_cloned_again(self):
         _, tag, revision = build.pin()
         calls = []

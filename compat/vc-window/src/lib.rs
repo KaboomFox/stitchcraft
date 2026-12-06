@@ -16,6 +16,9 @@
 //! in [`APP`]. Each test records what it measured, or why it failed, with [`record`], and the command
 //! shows the records, as annotations in CI.
 //!
+//! The app's control channel opens with a token of the run's own where the app asks for one, as
+//! VectorCraft does from 0.25 ([`control`]).
+//!
 //! The docs' `vectorcraft-ui` pictures are taken the same way (roadmap step M6.7): `tests/shots.rs` drives
 //! the window to each menu and dialog and crops the screenshot to it ([`Pixels::crop`]), when
 //! `cargo xtask shots --vectorcraft` names a job in [`SHOTS`].
@@ -26,13 +29,17 @@
 
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+
+pub mod control;
+
+use control::{Channel, Failure, Opened, Token};
 
 /// The variable that names the app: `bin/vectorcraft` of a VectorCraft release.
 pub const APP: &str = "STITCHCRAFT_VECTORCRAFT_APP";
@@ -61,14 +68,16 @@ const QUIT: Duration = Duration::from_secs(10);
 /// How often a wait looks again.
 const POLL: Duration = Duration::from_millis(100);
 
-/// A VectorCraft window, and the app's control channel: JSON lines over a loopback socket, one request
-/// and one reply a line (VectorCraft's `docs/control-protocol.md`).
+/// A VectorCraft window, and the app's control channel ([`control`]).
 pub struct Window {
     app: Child,
+    /// The name the window's log and findings go under.
+    name: String,
     /// Where the app's standard output and error go.
     log: PathBuf,
-    channel: Option<BufReader<TcpStream>>,
-    next: u64,
+    channel: Option<Channel>,
+    /// The app's control token, removed with the window. Dropped after the app has ended.
+    token: Token,
 }
 
 impl Window {
@@ -89,8 +98,12 @@ impl Window {
         let written = File::create(&log).map_err(|e| format!("{}: {e}", log.display()))?;
         let also = written.try_clone().map_err(|e| format!("{}: {e}", log.display()))?;
         let port = free_port()?;
+        let token = Token::new()?;
         let mut command = Command::new(&app);
         command.arg("--control").arg(port.to_string()).arg(file);
+        // A variable, not `--control-token-file`: a release from before 0.25 reads no such variable, and would
+        // take the option for a file to open.
+        command.env(control::TOKEN_FILE, token.file()).env_remove(control::TOKEN);
         match profile {
             // VectorCraft keeps no preferences while the other variable is set, whatever folder this one names.
             Some(profile) => command.env(PROFILE, profile).env_remove(NO_PREFS),
@@ -111,7 +124,7 @@ impl Window {
             .spawn()
             .map_err(|e| format!("{}: {e}", app.display()))?;
         // From here on, dropping the window ends the app, on every way out.
-        let mut window = Window { app: child, log, channel: None, next: 1 };
+        let mut window = Window { app: child, name: name.to_string(), log, channel: None, token };
         window.connect(port)?;
         window.until("the file to open", |inspect| inspect.get("documents").and_then(Value::as_array).is_some_and(|d| !d.is_empty()))?;
         Ok(window)
@@ -124,26 +137,11 @@ impl Window {
 
     /// Calls `method` with `params` over the control channel: its result, or its error.
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        let id = self.next;
-        self.next += 1;
-        let request = json!({"id": id, "method": method, "params": params});
-        let line = {
-            let channel = self.channel.as_mut().ok_or("the control channel is not open")?;
-            writeln!(channel.get_mut(), "{request}").and_then(|()| channel.get_mut().flush()).map_err(|e| format!("{method}: {e}"))?;
-            let mut line = String::new();
-            channel.read_line(&mut line).map_err(|e| format!("{method}: no answer ({e})"))?;
-            line
-        };
-        if line.is_empty() {
-            return Err(self.failed(&format!("{method}: the app closed its control channel")));
-        }
-        let reply: Value = serde_json::from_str(&line).map_err(|e| format!("{method}: {e}: {}", line.trim()))?;
-        if reply.get("id") != Some(&json!(id)) {
-            return Err(format!("{method}: the reply is to another request: {}", line.trim()));
-        }
-        match reply.get("ok").and_then(Value::as_bool) {
-            Some(true) => Ok(reply.get("result").cloned().unwrap_or(Value::Null)),
-            _ => Err(format!("{method}: {}", reply.get("error").map_or_else(|| line.trim().to_string(), Value::to_string))),
+        let channel = self.channel.as_mut().ok_or("the control channel is not open")?;
+        match channel.call(method, params) {
+            Ok(result) => Ok(result),
+            Err(Failure::Closed) => Err(self.failed(&format!("{method}: the app closed its control channel"))),
+            Err(Failure::Said(said)) => Err(said),
         }
     }
 
@@ -213,13 +211,18 @@ impl Window {
         Pixels::read(&path)
     }
 
-    /// Connects to the control channel on `port`, which the app opens once its window exists.
+    /// Connects to the control channel on `port`, which the app opens once its window exists, and
+    /// authenticates where the app asks for it. A release from before 0.25 is recorded as such.
     fn connect(&mut self, port: u16) -> Result<(), String> {
         let started = Instant::now();
         loop {
             if let Ok(stream) = TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
-                stream.set_read_timeout(Some(CALL)).map_err(|e| e.to_string())?;
-                self.channel = Some(BufReader::new(stream));
+                let (channel, opened) = Channel::open(stream, port, &self.token, CALL).map_err(|e| self.failed(&e))?;
+                self.channel = Some(channel);
+                if let Opened::BeforeAuthentication(answer) = opened {
+                    let said = format!("the app answered `auth` with {answer:?}: a release from before 0.25, driven without a token");
+                    record(&self.name, "notice", "control channel", &said)?;
+                }
                 return Ok(());
             }
             if let Some(status) = self.app.try_wait().map_err(|e| e.to_string())? {

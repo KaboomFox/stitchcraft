@@ -15,8 +15,8 @@ linux-x86_64-sha256 = "41d607979bdbe012f8cd601ea23762123026a4db0ed4471aaee82d114
 # `docInspect`, from 0.24), and a newer one otherwise. It is never older (`web/test_site.py`), and once the
 # stable track reaches it, both name the same release.
 [web]
-tag = "v0.24.1"
-revision = "f4922aa7ac99a4f6d56fc68a83a44945207ec610"
+tag = "v0.25.2"
+revision = "b8e28a9f71e78638233896dab6fd709b423c83e5"
 
 [tracks.prerelease]
 # None newer than stable (VectorCraft's release workflow supports SemVer pre-releases such as 0.8.0-rc.1).

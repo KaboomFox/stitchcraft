@@ -2945,6 +2945,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-VC-038"
+area = "vectorcraft"
+level = "L2"
+statement = "The window probe starts VectorCraft's app with a control token of its own, 64 hexadecimal digits new for each window, in a file only its user may read, which the variable VECTORCRAFT_CONTROL_TOKEN_FILE names, and sends `auth` with it as the first line of each connection. An app that answers `authenticated: true` is driven on that connection. One that answers `authentication required` refused the token, and the probe stops with an error that says so. One that answers another error has no `auth` (a release before 0.25): the probe records that and drives it on a new connection. The token is never printed, nor written to a log or to a file CI keeps, and it is removed with the window."
+rationale = "From 0.25 VectorCraft's control channel answers every request with `authentication required` until the connection has authenticated, and the compatibility gate drives its window over that channel (the window probe and the vectorcraft-ui pictures) for every release, pre-release, the `release` branch and `main`, so the probe has to drive releases on both sides of 0.25. VectorCraft documents the token at v0.25.2: docs/control-protocol.md gives the `auth` line and its 2 replies, docs/mcp.md (Connect to the desktop app) a private token file, and `vectorcraft --help` the variable. The variable, not the option `--control-token-file`, because a release before 0.25 reads no such variable and would take the option for a file to open."
+milestone = "M6"
+status = "active"
+
+[[req]]
 id = "REQ-VC-019"
 area = "vectorcraft"
 level = "L2"
