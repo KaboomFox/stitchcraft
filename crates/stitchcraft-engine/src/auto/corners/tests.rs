@@ -111,7 +111,7 @@ fn glyph_element(id: &str, parts: &[&[(f64, f64)]]) -> crate::design::Element {
         thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)),
         params: stitchcraft_params::ParamSet::default(),
         automatic: true,
-        lettered: Some(Lettered::Glyph),
+        lettered: Some(Lettered::Glyph(crate::design::Frame::at(Point::default()))),
         hints: Hints::default(),
         clips: Vec::new(),
     }

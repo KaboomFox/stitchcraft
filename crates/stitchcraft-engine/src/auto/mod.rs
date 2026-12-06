@@ -81,7 +81,9 @@ mod corners;
 pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
 mod ends;
 mod expand;
+pub(crate) mod glyphs;
 mod guides;
+mod holes;
 mod marks;
 mod narrow;
 mod neighbours;
@@ -95,7 +97,10 @@ mod thin;
 mod wide;
 
 pub use expand::expand;
+pub(crate) use glyphs::Framed;
 use guides::Guides;
+pub(crate) use holes::Open;
+use holes::clear;
 use marks::Marks;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
@@ -270,7 +275,7 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
         Err(problems) => (None, problems),
     };
     // A glyph's every contour sews: no part of it is a speck, and no glyph is the background (`REQ-FONT-040`).
-    let rules = rules.map(|rules| if element.lettered == Some(Lettered::Glyph) { glyph_rules(&rules) } else { rules });
+    let rules = rules.map(|rules| if glyph(element) { glyph_rules(&rules) } else { rules });
     said.extend(diagnostics.into_iter().map(|d| d.with_element(element.id.clone())));
     rules
 }
@@ -279,6 +284,11 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
 /// (`REQ-FONT-040`). The other settings stay as the element sets them.
 fn glyph_rules(rules: &AutoParams) -> AutoParams {
     AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules.clone() }
+}
+
+/// Whether `element` is a glyph of a font file ([`Lettered::Glyph`]).
+pub(crate) fn glyph(element: &Element) -> bool {
+    matches!(element.lettered, Some(Lettered::Glyph(_)))
 }
 
 /// Whether the cap may pull in the crowded points of an automatic satin column sewn with `set` below the
@@ -469,39 +479,20 @@ pub(crate) struct Sewing<'d> {
     /// `None` for an order they allow, which is itself a strict order with as few thread changes, so there is
     /// nothing to weigh.
     pub(crate) once: Option<f64>,
-}
-
-/// Whether a hole of an area may be kept open ([`OPEN_HOLE`]), given the box round it and `meter` to charge.
-pub(crate) type Open<'o> = dyn Fn(Rect, &mut Meter) -> Result<bool, Exhausted> + 'o;
-
-/// Whether none of `elements` meets `hole`, the box round a hole, with `meter`'s work: the box round an
-/// element's path's points, and half a stroke's width round them, doesn't meet it. A unit of work for each
-/// point.
-fn clear(elements: &[Element], hole: Rect, meter: &mut Meter) -> Result<bool, Exhausted> {
-    for element in elements {
-        let path = element.shape.path();
-        meter.charge(u64::try_from(path.points().count()).unwrap_or(u64::MAX))?;
-        let half = match &element.shape {
-            Shape::Stroke { width, .. } => width.get() / 2.0,
-            Shape::Fill { .. } => 0.0,
-        };
-        let grown = |p: Point, by: f64| Point::new(p.x() + by, p.y() + by).ok();
-        let painted = Rect::around(path.points()).and_then(|bounds| Rect::around([grown(bounds.min(), -half)?, grown(bounds.max(), half)?]));
-        if painted.is_some_and(|painted| meets(painted, hole)) {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-/// Whether the boxes `a` and `b` meet, touching included.
-fn meets(a: Rect, b: Rect) -> bool {
-    a.min().x() <= b.max().x() && b.min().x() <= a.max().x() && a.min().y() <= b.max().y() && b.min().y() <= a.max().y()
+    /// The elements that sew a font file's glyphs, each in its glyph's frame (`REQ-FONT-047`): planning
+    /// generates them there and moves their stitches into the design.
+    pub(crate) framed: Framed,
 }
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
 /// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
 pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
+    // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
+    glyphs::framed(design, budget, strict, inner).unwrap_or_else(|| inner(design, budget, strict))
+}
+
+/// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
+fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     let automatic = design.elements().iter().any(|element| element.automatic);
     if !design.sort_colours && !automatic {
         let diagnostics = marks::unused_all(&design.marks, &design.guides);
@@ -509,7 +500,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
         // The elements set as digitizing's own sew as it made them (`REQ-AUTO-143`).
         let elements = expand::marked(Cow::Borrowed(design.elements()), &mut base, &mut made);
         let limits = expand::limits(None, &made, &design.settings);
-        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None };
+        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None, framed: Framed::default() };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
@@ -604,8 +595,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     let once = !strict && lowest.is_none_or(|rules| rules.auto_thread_once);
     let limits = lowest.map(thick::held);
     // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
-    let glyphs: BTreeSet<usize> =
-        elements.iter().enumerate().filter(|(_, element)| element.lettered == Some(Lettered::Glyph)).map(|(index, _)| index).collect();
+    let glyphs: BTreeSet<usize> = elements.iter().enumerate().filter(|(_, element)| glyph(element)).map(|(index, _)| index).collect();
     let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks, glyphs: &glyphs };
     let mut beside = neighbours::beside(sewn, &design.settings, budget, how, base.map(|rules| (rules, &mut taken)));
     diagnostics.extend(std::mem::take(&mut beside.said));
@@ -633,7 +623,7 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default() }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour
@@ -780,9 +770,7 @@ fn made_by(
             let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
             (stroke(element, path, style, stitches, rules, meter)?, vec![fired])
         }
-        Shape::Fill { .. } => {
-            areas(element, &bounds, (narrow::By { rules, open, marks, glyph: element.lettered == Some(Lettered::Glyph) }, shown), meter)?
-        }
+        Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element) }, shown), meter)?,
     };
     if made.stitches.is_some() {
         made.diagnostics.extend(rules::said(&element.id, &fired));

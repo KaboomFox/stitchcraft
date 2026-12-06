@@ -1,0 +1,227 @@
+//! A glyph of a font file sews the same wherever it stands (M15.15, `REQ-FONT-047` to `REQ-FONT-049`).
+//!
+//! Design: `docs/src/design/fonts.md` › A glyph sews the same wherever it stands. Lettering places each
+//! glyph's outline in the text's millimetres, and digitizing works where a shape lies. So the same letter was
+//! cut into other parts at another place by rounding, a fill's rows hung on the design's origin, and the
+//! passes that weigh a design's shapes together changed a letter by its neighbours: a wide letter's base layer
+//! took the underlay from every fill of the text. A glyph's stitches then depended on its place and its
+//! neighbours.
+//!
+//! So each distinct glyph is digitized once, alone, in its own frame ([`Frame`]), and every glyph of the text
+//! that is the same takes the elements it made, moved into its place. Planning generates those elements in
+//! the frame and moves their stitches into the design ([`Framed`], `crate::pipeline`), so a fill's rows hang
+//! on the glyph, and each glyph starts at its lower left and ends toward its lower right wherever it stands.
+//! Two glyphs are the same when their outlines in their frames, rounded to [`GRID`], their thread and their
+//! settings are, but for a trim or a stop after them, which goes on the last element each makes.
+//!
+//! Between glyphs there stays the order they were set in, their trims, and the cap's check of the whole
+//! plan. A design's other shapes are digitized as before, and its glyphs sew after them.
+
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+use std::convert::Infallible;
+
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Point};
+
+use super::{CLAIM_ROOM, Sewing, glyph, keep_after, numbered, split_after};
+use crate::design::{Design, DesignSettings, Element, Frame, Lettered, within_working_limit};
+use crate::generate::{Generated, Generation};
+
+/// The grid a glyph's outline in its frame is rounded to, in millimetres: 2^-20 mm, about a millionth of a
+/// millimetre, far below a stitch and far above the rounding that placing a glyph leaves.
+pub(crate) const GRID: f64 = 1.0 / 1_048_576.0;
+
+/// An element that sews a glyph, as it is in the glyph's frame.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Placing {
+    /// The glyph's frame.
+    pub(crate) frame: Frame,
+    /// The element in the frame, which planning generates.
+    pub(crate) local: Element,
+    /// Where the glyph's last stitches end toward, in the frame: its lower right, on its baseline at the
+    /// right of its box.
+    pub(crate) exit: Point,
+}
+
+/// The elements that sew a design's glyphs, each in its glyph's frame, by its id.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Framed {
+    /// Each element that sews a glyph, by its id.
+    pub(crate) placings: BTreeMap<ElementId, Placing>,
+    /// How many glyphs were digitized: one for each distinct glyph of the design (`REQ-FONT-049`).
+    pub(crate) digitized: usize,
+}
+
+/// How a design without glyphs is sewn: `auto::sewing`'s own work.
+pub(crate) type Inner = for<'a> fn(&'a Design, &Budget, bool) -> Sewing<'a>;
+
+/// What digitizing a glyph alone made, kept for each glyph like it.
+struct Kept {
+    /// The id it was digitized under, which starts each id of its elements.
+    id: String,
+    /// What digitizing it alone made, in its frame.
+    sewn: Sewing<'static>,
+    /// Its lower right, in its frame.
+    exit: Point,
+}
+
+/// [`Sewing`] of `design` when it has glyphs of a font file, `None` when it has none: its other shapes sewn
+/// by `inner` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
+/// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`).
+pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inner: Inner) -> Option<Sewing<'d>> {
+    let lettered = |element: &&Element| element.automatic && glyph(element);
+    let elements = design.elements();
+    if !elements.iter().any(|element| lettered(&element)) {
+        return None;
+    }
+    let rest: Vec<Element> = elements.iter().filter(|element| !lettered(element)).cloned().collect();
+    // Some of a design's own elements make a design again.
+    let mut sewing = match Design::new(rest, design.settings).ok().filter(|rest| !rest.elements().is_empty()) {
+        Some(mut rest) => {
+            (rest.sort_colours, rest.marks, rest.guides) = (design.sort_colours, design.marks.clone(), design.guides.clone());
+            owned(inner(&rest, budget, strict))
+        }
+        None => nothing(),
+    };
+    let mut taken = Labels::default();
+    for element in elements.iter().chain(sewing.elements.iter()) {
+        let _ = taken.claim(element.id.as_str().to_string(), &mut budget.meter());
+    }
+    // A glyph alone has no origin of the design's and no stop position in it.
+    let alone = DesignSettings { origin: None, stop_position: None, ..design.settings };
+    let mut kept: BTreeMap<String, Kept> = BTreeMap::new();
+    let mut told: BTreeSet<(Code, String)> = BTreeSet::new();
+    for element in elements.iter().filter(lettered) {
+        let Some(Lettered::Glyph(frame)) = element.lettered else { continue };
+        let (local, after) = in_frame(element, frame);
+        let key = format!("{:?} {:?} {:?} {:?} {:?}", local.shape, local.params, local.thread, local.hints, local.clips);
+        if !kept.contains_key(&key) {
+            // A glyph whose frame lies far from it, or far away, can't be digitized there.
+            let Some(one) = Design::new(vec![local.clone()], alone).ok().filter(|_| within_working_limit(frame.origin())) else {
+                sewing.diagnostics.push(far(element));
+                continue;
+            };
+            let exit = Point::new(local.shape.path().points().map(|p| p.x()).fold(0.0, f64::max), 0.0).unwrap_or_default();
+            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn: owned(inner(&one, budget, strict)), exit });
+            sewing.framed.digitized += 1;
+        }
+        let Some(glyph) = kept.get(&key) else { continue };
+        if let Err(said) = placed(glyph, (element, frame, &after), &mut sewing, (&mut taken, &mut told), budget) {
+            sewing.diagnostics.push(said);
+        }
+    }
+    Some(sewing)
+}
+
+/// `element`, a glyph, in its `frame`, its points rounded to [`GRID`], without a trim or a stop after it,
+/// which come back as the second.
+fn in_frame(element: &Element, frame: Frame) -> (Element, Vec<(String, String)>) {
+    let snapped = |p: Point| {
+        let local = frame.local(p);
+        Ok::<_, Infallible>(Point::new((local.x() / GRID).round() * GRID, (local.y() / GRID).round() * GRID).unwrap_or(local))
+    };
+    let (params, after) = split_after(&element.params);
+    let Ok(local) = element.map(snapped);
+    (Element { params, lettered: Some(Lettered::Glyph(Frame::at(Point::default()))), ..local }, after)
+}
+
+/// Adds the elements `glyph` made to `sewing`, for `element` in `frame`: each moved there, renamed for it with
+/// ids `taken` lets it have, the last with the trim or stop `after` it, and what was said of it, renamed too,
+/// but what names no element, which is `told` once. With `budget`'s work for naming; the error is
+/// `SC-E0004`, when naming needs more, and the glyph is left out.
+fn placed(
+    glyph: &Kept,
+    (element, frame, after): (&Element, Frame, &[(String, String)]),
+    sewing: &mut Sewing<'_>,
+    (taken, told): (&mut Labels, &mut BTreeSet<(Code, String)>),
+    budget: &Budget,
+) -> Result<(), Diagnostic> {
+    let mut meter = budget.meter();
+    let mut locals = Vec::with_capacity(glyph.sewn.elements.len());
+    let mut ids = BTreeMap::new();
+    for (n, made) in glyph.sewn.elements.iter().enumerate() {
+        // Each element is named after the glyph as digitizing named it, or else numbered after it.
+        let label = made.id.as_str().strip_prefix(glyph.id.as_str()).map(|rest| format!("{}{rest}", element.id.as_str()));
+        let label = label.filter(|label| label.len() + CLAIM_ROOM <= ElementId::MAX_LEN);
+        let label = label.or_else(|| numbered(&element.id, n + 1).map(|id| id.as_str().to_string()));
+        // The glyph's own id is the design's, which it keeps.
+        let own = made.id.as_str() == glyph.id.as_str();
+        let id = if own { Some(element.id.clone()) } else { label.and_then(|label| ElementId::new(taken.claim(label, &mut meter).ok()?).ok()) };
+        let Some(id) = id else { return Err(Exhausted::Work.diagnostic(budget, Some(element.id.clone()))) };
+        ids.insert(made.id.clone(), id.clone());
+        // An element keeps the mark digitizing gave it: what it made of the glyph is no glyph, and its columns
+        // sew as a picture's do (`REQ-FONT-048`). What is still the glyph stands in the glyph's frame.
+        let lettered = made.lettered.map(|lettered| if matches!(lettered, Lettered::Glyph(_)) { Lettered::Glyph(frame) } else { lettered });
+        locals.push(Element { id, lettered, ..made.clone() });
+    }
+    keep_after(&mut locals, after);
+    for local in locals {
+        let Ok(page) = local.map(|p| Ok::<_, Infallible>(frame.place(p)));
+        // A glyph's frame is already where the element's points went.
+        let page = Element { lettered: local.lettered, ..page };
+        sewing.framed.placings.insert(local.id.clone(), Placing { frame, local, exit: glyph.exit });
+        sewing.elements.to_mut().push(page);
+    }
+    let of = |set: &BTreeSet<ElementId>| set.iter().filter_map(|id| ids.get(id).cloned()).collect::<Vec<_>>();
+    sewing.made.extend(of(&glyph.sewn.made));
+    sewing.leaning.extend(of(&glyph.sewn.leaning));
+    sewing.base.extend(glyph.sewn.base.iter().filter_map(|id| ids.get(id).cloned()));
+    sewing.limits = sewing.limits.take().or(glyph.sewn.limits);
+    sewing.once = sewing.once.or(glyph.sewn.once);
+    for said in &glyph.sewn.diagnostics {
+        match &said.element {
+            Some(id) => sewing.diagnostics.push(Diagnostic {
+                element: Some(ids.get(id).cloned().unwrap_or_else(|| element.id.clone())),
+                at: said.at.map(|at| frame.place(at)),
+                ..said.clone()
+            }),
+            None if told.insert((said.code, said.message.clone())) => sewing.diagnostics.push(said.clone()),
+            None => {}
+        }
+    }
+    Ok(())
+}
+
+/// The last needle point of `sewn`, when it sews any.
+pub(crate) fn last(sewn: Option<&Generated>) -> Option<Point> {
+    sewn.and_then(|sewn| sewn.groups.iter().rev().find_map(|group| group.last().copied()))
+}
+
+/// `generation`, the stitches of an element of a glyph made in its `frame`, moved into the design.
+pub(crate) fn moved(generation: Generation, frame: Frame) -> Generation {
+    let place = |group: Vec<Point>| group.into_iter().map(|p| frame.place(p)).collect();
+    Generation {
+        generated: generation.generated.map(|sewn| Generated { groups: sewn.groups.into_iter().map(place).collect(), ..sewn }),
+        ..generation
+    }
+}
+
+/// `SC-E0009` for the glyph `element`, which can't be digitized in its frame: the frame lies past the working
+/// limit, or the glyph past it in its frame.
+fn far(element: &Element) -> Diagnostic {
+    let message = format!("The glyph `{}` has a point that can't be placed in its frame, so it is left out.", element.id.as_str());
+    Diagnostic::new(Code::InternalCheckFailed, message).with_element(element.id.clone())
+}
+
+/// A sewing of nothing.
+fn nothing() -> Sewing<'static> {
+    Sewing {
+        elements: Cow::Owned(Vec::new()),
+        diagnostics: Vec::new(),
+        base: Vec::new(),
+        made: BTreeSet::new(),
+        limits: None,
+        leaning: BTreeSet::new(),
+        once: None,
+        framed: Framed::default(),
+    }
+}
+
+/// `sewing` with its elements its own.
+fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed }
+}
+
+#[cfg(test)]
+mod tests;

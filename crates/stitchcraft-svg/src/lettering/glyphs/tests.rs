@@ -32,7 +32,7 @@ fn req_font_039_each_glyph_is_an_automatic_element_at_the_capitals_height() {
     let elements = set.design.elements();
     let names: Vec<&str> = elements.iter().map(|e| e.name.as_deref().unwrap()).collect();
     assert_eq!(names, ["v", "i", "H"]);
-    assert!(elements.iter().all(|e| e.automatic && e.lettered == Some(Lettered::Glyph) && e.thread == THREAD));
+    assert!(elements.iter().all(|e| e.automatic && matches!(e.lettered, Some(Lettered::Glyph(_))) && e.thread == THREAD));
     assert!(elements.iter().all(|e| matches!(e.shape, Shape::Fill { rule: FillRule::NonZero, .. })));
     // v from 0, i at v's advance 520, and H after the space at 1000: the built font's side bearings are 0,
     // and a glyph's outline starts at its origin.
