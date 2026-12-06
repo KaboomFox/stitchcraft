@@ -106,9 +106,8 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inne
             sewing.framed.digitized += 1;
         }
         let Some(glyph) = kept.get(&key) else { continue };
-        if let Err(said) = placed(glyph, (element, frame, &after), &mut sewing, (&mut taken, &mut told), budget) {
-            sewing.diagnostics.push(said);
-        }
+        let placing = placed(glyph, (element, frame, &after), &mut sewing, (&mut taken, &mut told), budget);
+        sewing.diagnostics.extend(placing.err());
     }
     Some(sewing)
 }

@@ -220,3 +220,17 @@ fn a_design_moved_moves_its_glyphs_frames() {
     let lettered: Vec<Option<Lettered>> = moved.elements().iter().map(|element| element.lettered).collect();
     assert_eq!(lettered, [Some(Lettered::Glyph(at(4.0, 1.0))), None]);
 }
+
+#[test]
+fn a_glyph_in_its_frame_keeps_its_outline_to_the_grid() {
+    // A glyph whose points lie off any coarse grid, standing at a frame off it too.
+    let ring: [&[(f64, f64)]; 1] = [&[(0.3, 0.0), (5.7, -0.1), (5.2, -7.35), (0.15, -6.9)]];
+    let (local, _) = in_frame(&glyph("g", &ring, at(12.345, 6.789)), at(12.345, 6.789));
+    let points: Vec<Point> = local.shape.path().points().collect();
+    assert_eq!(points.len(), 4);
+    for (point, (x, y)) in points.iter().zip(ring[0]) {
+        assert!((point.x() - x).abs() <= 1e-6 && (point.y() - y).abs() <= 1e-6, "{point:?} against ({x}, {y})");
+        // Each coordinate lies on the grid.
+        assert_eq!((point.x() / GRID).fract(), 0.0);
+    }
+}

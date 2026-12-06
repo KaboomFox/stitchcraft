@@ -1082,8 +1082,8 @@ of N glyphs, D of them distinct, digitizes D. The glyphs are kept for one planni
 stitches into the design. A fill's rows then hang on the glyph. The glyph's first element starts from its
 lower left, and its last ends toward its lower right, the point of its baseline under the right of its
 box, whatever sews before and after it. The stitches of the same glyph are then the same, moved rigidly,
-to within the rounding of the move: the cases compare them as many, of the same kinds, each needle point
-within 0.1 mm, a machine file's grid. They are not the stitches the glyph sewed before M15.15, moved:
+to within the rounding of the move. The cases compare their counts and kinds, and each needle point to
+0.1 mm, a machine file's grid. They are not the stitches the glyph sewed before M15.15, moved:
 digitizing breaks a symmetric outline's ties otherwise after a move smaller than a micrometre, such as the
 rounding in the frame ([finding 18 of M13](../plan/roadmap.md)).
 
