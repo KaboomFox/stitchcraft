@@ -332,6 +332,19 @@ pub struct Compared {
     pub recorded: Vec<String>,
 }
 
+/// `plan` with each needle point where a machine file puts it, on the grid of 0.1 mm (`Point::to_tenths`):
+/// what [`compare`] judges a plan's own facts on. A jump of a few hundredths of a millimetre goes nowhere
+/// there. A point too far out for the grid stays where it is.
+pub fn on_grid(plan: &StitchPlan) -> StitchPlan {
+    let mut placed = plan.clone();
+    for stitch in placed.blocks.iter_mut().flat_map(|block| block.stitches.iter_mut()) {
+        if let Some(at) = stitch.at.to_tenths().and_then(|(x, y)| Point::new(f64::from(x) / 10.0, f64::from(y) / 10.0).ok()) {
+            stitch.at = at;
+        }
+    }
+    placed
+}
+
 /// Compares `file`, the quality of a machine file read back, with `plan`'s, the quality of the plan it was
 /// written from. The stitches, stops, colour changes and the moves that go somewhere must be the same, the
 /// sizes within a tenth of a millimetre, the file's grid, and the thickest spots within

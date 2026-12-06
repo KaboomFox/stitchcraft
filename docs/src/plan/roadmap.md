@@ -69,11 +69,16 @@ Findings of M2.9, measured on 2026-12-05:
    reads longer than 12 mm. The file keeps each needle point to 0.1 mm, which moves it by up to 0.07 mm,
    and the plan's checks measure the positions before that. The requirement stays planned until a step
    checks a plan's stitch lengths on the file's grid, which changes golden files.
-2. A plan and its file count jumps and trims differently, by design. Every PES golden file has more trims
-   than its plan, one for each jump after its first record, and the 5 TS-13 sheets have 1 to 10 fewer
-   jumps, those that go nowhere. The DST golden files have 2 to 7 times the plan's jump records. The
-   stitches, stops, colour changes, moves that go somewhere, sizes and thickest spots of all 56 golden
-   files agree with their plans.
+2. A plan and its file agree on what both state. Over the 31 golden files of the 33 data cases, judged
+   read back and against their plans' needle points on the file's grid of 0.1 mm, the stitches, stops,
+   colour changes, moves that go somewhere and sizes all agree. 30 files have their plan's thickest spot
+   exactly, and `patch.dst` reads 2.456 fills where its plan reads 2.808, 0.35 fills apart, which finding
+   13's grid explains. On the plans' own needle points, 3 sheets (TS-13C, TS-13E, TS-17B) each have a jump
+   of a few hundredths of a millimetre that the file's grid makes go nowhere.
+3. A plan and its file count jumps and trims differently, by design. The PES files have a trim on every
+   jump after their first record and no jump that goes nowhere, so all 28 have other trim counts than
+   their plans, and the 5 TS-13 sheets 1 to 10 fewer jumps. The DST files split moves into records of
+   12.1 mm at most, 2 to 7 times their plans' jumps. The runner lists these in the cases' details.
 
 ## M3 — Running stitch family and plan assembly
 

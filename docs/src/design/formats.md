@@ -215,8 +215,9 @@ the same function counts a plan the engine made before it was written:
   length some stitch has. A count of those shorter than 1 mm describes the spread and judges nothing.
   With `--profile`, the stitches longer than its longest or shorter than its shortest, and of the short
   ones those a lock stitch may be.
-- **Travel**: each run of jumps is one move, measured straight from where the needle was before it to where
-  its last jump ends, since DST splits a long move into records of 12.1 mm at most. The moves no longer
+- **Travel**: each run of jumps is one move, measured straight from where the needle was before it, or
+  where the machine starts, to where its last jump ends. DST splits a long move into records of 12.1 mm at
+  most, and a trim or a stop among the jumps doesn't end the move, since PES carries a trim on a jump. The moves no longer
   than `collapse_len_mm` are those StitchCraft sews on instead. No machine profile gives a length above
   which a jump should be a trim, so the section counts none.
 - **Thickness**: the engine's measure (`stitchcraft_plan::thickness`) of the plan read back: the thickest
@@ -235,9 +236,11 @@ the names and types `stitch plan --report` gives them. A file that sews no stitc
 nothing to judge, `SC-I0608`, and an empty or cut-short file is the reader's `SC-E0603` (`REQ-FMT-016`).
 
 **The judging checks StitchCraft too.** For every golden machine file a data case makes, the conformance
-runner judges the file read back and the plan it was written from, and fails on any fact both state that
-differs: the counts, the moves, the size beyond 0.1 mm, or the thickest spot beyond 0.5 fills
-(`REQ-FMT-014`). And a design planned, written and inspected has no stitch outside its profile that planning
+runner judges the file read back and the plan it was written from, its needle points put on the file's
+grid of 0.1 mm first, and fails on any fact both state that differs: the stitches, stops and colour changes, the moves that go somewhere, the size beyond 0.1 mm, or the
+thickest spot beyond 0.5 fills (`REQ-FMT-014`). The jumps and trims a format records otherwise are listed in
+the case's details instead: a PES file has a trim on every jump after its first record and no jump that
+goes nowhere, and a DST file splits long moves. And a design planned, written and inspected has no stitch outside its profile that planning
 did not report (`REQ-FMT-015`, a property test).
 
 ## Later formats

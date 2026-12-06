@@ -238,3 +238,17 @@ fn req_fmt_014_thickest_spots_agree_within_half_a_fill() {
     assert_eq!(compare(&one, &thick(at - READ_BACK_FILLS - 0.01)).differ.len(), 1);
 }
 
+
+#[test]
+fn req_fmt_014_a_plan_is_judged_on_the_file_s_grid() {
+    use StitchKind::{Jump, Normal};
+    let raw = plan(&[(Normal, 0.0, 0.0), (Normal, 2.04, 0.0), (Jump, 2.07, 0.0), (Normal, 2.07, 0.0), (Normal, 15_000.0, 0.0)]);
+    let placed = on_grid(&raw);
+    let xs: Vec<f64> = placed.stitches().map(|s| s.at.x()).collect();
+    assert_eq!(xs, [0.0, 2.0, 2.1, 2.1, 15_000.0]);
+    // 0.03 mm in the plan, 0.1 mm on the grid.
+    assert_eq!(judged(&raw, None, &judge()).travel.nowhere, 0);
+    assert!((judged(&placed, None, &judge()).travel.total - 0.1).abs() < 1e-9);
+    let still = plan(&[(Normal, 0.0, 0.0), (Normal, 2.0, 0.0), (Jump, 2.03, 0.0), (Normal, 2.03, 0.0)]);
+    assert_eq!(judged(&on_grid(&still), None, &judge()).travel.nowhere, 1);
+}
