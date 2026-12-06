@@ -366,7 +366,7 @@ fn roomy(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
 
 /// The jumps between 2 stitches of `plan`, a row of jumps counted once.
 fn jumps(plan: &StitchPlan) -> usize {
-    kept::measured(plan, f64::INFINITY, &mut Budget::DEFAULT.meter()).unwrap().jumps
+    kept::jumps(plan, &mut Budget::DEFAULT.meter()).unwrap()
 }
 
 /// The stitches of the design of `glyphs` planned without routing inside a glyph, as before M15.8.
@@ -465,7 +465,7 @@ fn req_font_052_a_route_whose_thickest_spot_at_the_cap_rises_is_not_kept() {
     // A route that sews a stretch twice can raise the glyph's thickest spot without adding a spot at the cap:
     // the same count, a higher peak. Below the cap a higher peak is kept, at the cap it is not.
     let cap = 3.25;
-    let sewn = |jumps: usize, thick: usize, most: f64| kept::Sewn { jumps, grids: vec![kept::OnGrid { thick, most }] };
+    let sewn = |jumps: usize, thick: usize, most: f64| kept::Sewn { jumps, grids: vec![kept::OnGrid { thick, most }], near: 0.0 };
     let before = sewn(2, 1, 3.3);
     assert!(!sewn(1, 1, 3.31).better_than(&before, cap), "a peak at the cap that rises");
     assert!(sewn(1, 1, 3.3).better_than(&before, cap), "a peak at the cap as high as before");
@@ -480,16 +480,26 @@ fn req_font_052_a_route_whose_thickest_spot_at_the_cap_rises_is_not_kept() {
 fn req_font_052_a_route_is_kept_only_where_it_reads_no_thicker_on_every_shared_grid() {
     // The same glyph read on 2 grids: better on the first, a spot more at the cap on the second.
     let grids = |grids: &[(usize, f64)]| grids.iter().map(|&(thick, most)| kept::OnGrid { thick, most }).collect::<Vec<_>>();
-    let before = kept::Sewn { jumps: 2, grids: grids(&[(2, 3.4), (1, 3.3)]) };
-    let routed = |second: (usize, f64)| kept::Sewn { jumps: 1, grids: grids(&[(1, 3.3), second]) };
+    let before = kept::Sewn { jumps: 2, grids: grids(&[(2, 3.4), (1, 3.3)]), near: 0.0 };
+    let routed = |second: (usize, f64)| kept::Sewn { jumps: 1, grids: grids(&[(1, 3.3), second]), near: 0.0 };
     assert!(routed((1, 3.3)).better_than(&before, 3.25));
     assert!(!routed((2, 3.3)).better_than(&before, 3.25), "a spot more on the second grid");
     assert!(!routed((1, 3.31)).better_than(&before, 3.25), "a higher peak on the second grid");
-    assert!(!kept::Sewn { jumps: 1, grids: grids(&[(1, 3.3)]) }.better_than(&before, 3.25), "read on fewer grids");
-    // The grids are laid every 0.1 mm across a spot's spacing, in the glyph's frame.
-    let laid = kept::grids();
+    assert!(!kept::Sewn { jumps: 1, grids: grids(&[(1, 3.3)]), near: 0.0 }.better_than(&before, 3.25), "read on fewer grids");
+    // The grids are laid every 0.1 mm across a spot's spacing, from the glyph's pen point.
+    let laid = kept::grids(p(-1.0, 2.0));
     assert_eq!(laid.len(), 25);
-    assert_eq!((laid[0], laid[1], laid[5], laid[24]), (p(0.0, 0.0), p(0.0, 0.1), p(0.1, 0.0), p(0.4, 0.4)));
+    let near = |a: Point, b: Point| a.distance(b) < 1e-9;
+    assert!(near(laid[0], p(-1.0, 2.0)) && near(laid[1], p(-1.0, 2.1)) && near(laid[5], p(-0.9, 2.0)) && near(laid[24], p(-0.6, 2.4)));
+}
+
+#[test]
+fn req_font_055_a_route_that_sews_more_thread_past_the_advance_is_not_kept() {
+    // Thread near the outline outside the advance, in millimetres: as much as digitized is kept, more is not.
+    let sewn = |jumps: usize, near: f64| kept::Sewn { jumps, grids: vec![kept::OnGrid { thick: 0, most: 1.0 }], near };
+    assert!(sewn(1, 4.0).better_than(&sewn(2, 4.0), 3.25));
+    assert!(!sewn(1, 4.01).better_than(&sewn(2, 4.0), 3.25));
+    assert!(sewn(1, 0.0).better_than(&sewn(2, 0.0), 3.25));
 }
 
 #[test]
@@ -511,7 +521,11 @@ fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not
     let thick = |plan: &StitchPlan| own(plan).values(fills).iter().filter(|value| **value >= cap).count();
     assert_eq!((thick(&whole), thick(&off), jumps(&whole)), (0, 0, 0));
     assert!(jumps(&off) >= 1);
-    let read = |plan: &StitchPlan| kept::measured(plan, cap, &mut Budget::DEFAULT.meter()).unwrap();
+    let read = |plan: &StitchPlan| {
+        let mut meter = Budget::DEFAULT.meter();
+        let grids = kept::on_grids(plan, cap, p(0.0, 0.0), &mut meter).unwrap().unwrap().0;
+        kept::Sewn { jumps: kept::jumps(plan, &mut meter).unwrap(), grids, near: 0.0 }
+    };
     let (routed, digitized) = (read(&whole), read(&off));
     assert!(routed.grids.iter().any(|grid| grid.thick > 0) && digitized.grids.iter().all(|grid| grid.thick == 0));
     assert!(!routed.better_than(&digitized, cap));
@@ -558,6 +572,11 @@ fn req_font_055_a_route_adds_no_run_where_the_outline_reaches_past_the_advance()
     assert_eq!((free_kept, narrow_kept, wide_kept), (0, 1, 0));
     assert_eq!(free.blocks, wide.blocks);
     assert!(sewn_right_of(&narrow, &AITCH, 7.0) < sewn_right_of(&free, &AITCH, 7.0) - 1.0);
+    // And the route there, whose re-cut right stem sews more thread past the advance, is not kept: the H
+    // sews as digitized.
+    let mut unrouted = advancing(roomy("g", &AITCH, at(0.0, 0.0)), 6.5);
+    unrouted.params.set(crate::auto::GLYPH_ROUTE, "false");
+    assert_eq!(narrow.blocks, said(unrouted).0.blocks);
     // Left of the pen point likewise: the H set 1 mm to the right of its frame's origin reaches past it.
     let shifted: Vec<Vec<(f64, f64)>> = AITCH.iter().map(|ring| ring.iter().map(|&(x, y)| (x - 1.5, y)).collect()).collect();
     let rings: Vec<&[(f64, f64)]> = shifted.iter().map(Vec::as_slice).collect();

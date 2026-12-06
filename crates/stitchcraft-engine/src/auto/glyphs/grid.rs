@@ -1,6 +1,6 @@
 //! The cells a run inside a glyph's part may pass through, and the shortest way through them (M15.8,
 //! `docs/src/design/fonts.md` › Routing inside a glyph): a grid of [`CELL`] over the part, searched from the
-//! cheapest cell first (Dijkstra), and the way pulled straight wherever the straight line keeps to the cells.
+//! nearest cell first (Dijkstra), and the way pulled straight wherever the straight line keeps to the cells.
 
 use stitchcraft_core::{Exhausted, Meter, Point};
 
@@ -10,9 +10,6 @@ pub(crate) const CELL: f64 = 0.25;
 /// How far outside a part's outline a run may pass, in millimetres: a column's end reaches past the outline
 /// by its pull compensation.
 pub(crate) const REACH: f64 = 0.5;
-
-/// What a step into the cell whose middle is the point costs for each cell's width: `None` where it may not go.
-pub(crate) type Cost<'c> = &'c dyn Fn(Point) -> Option<f64>;
 use crate::normalize::region::Polygon;
 
 /// How far `p` lies from the segment from `a` to `b`.
@@ -41,7 +38,7 @@ impl Grid {
             (min_x, min_y, max_x, max_y) = (min_x.min(p.x()), min_y.min(p.y()), max_x.max(p.x()), max_y.max(p.y()));
         }
         let origin = Point::new(min_x - REACH - CELL, min_y - REACH - CELL).unwrap_or(Point::ORIGIN);
-        let count = |span: f64| if span.is_finite() && span > 0.0 { (span / CELL).ceil() as usize + 1 } else { 1 };
+        let count = |span: f64| if span.is_finite() && span > 0.0 { whole((span / CELL).ceil()).saturating_add(1) } else { 1 };
         let (across, rows) = (count(max_x - min_x + 2.0 * (REACH + CELL)), count(max_y - min_y + 2.0 * (REACH + CELL)));
         let cells = across.saturating_mul(rows);
         meter.charge(u64::try_from(cells).unwrap_or(u64::MAX))?;
@@ -61,7 +58,7 @@ impl Grid {
 
     fn middle(origin: Point, across: usize, cell: usize) -> Point {
         let (row, column) = (cell / across.max(1), cell % across.max(1));
-        Point::new(origin.x() + (column as f64 + 0.5) * CELL, origin.y() + (row as f64 + 0.5) * CELL).unwrap_or(origin)
+        Point::new(origin.x() + (cells(column) + 0.5) * CELL, origin.y() + (cells(row) + 0.5) * CELL).unwrap_or(origin)
     }
 
     fn cell(&self, p: Point) -> Option<usize> {
@@ -69,43 +66,37 @@ impl Grid {
         if !(column >= 0.0 && row >= 0.0) {
             return None;
         }
-        let (column, row) = (column as usize, row as usize);
+        let (column, row) = (whole(column), whole(row));
         (column < self.across && row < self.rows).then_some(row * self.across + column)
     }
 
-    fn is_open(&self, p: Point, cost: Cost<'_>) -> bool {
-        self.cell(p).is_some_and(|cell| self.open.get(cell).copied().unwrap_or(false)) && cost(p).is_some()
+    fn is_open(&self, p: Point) -> bool {
+        self.cell(p).is_some_and(|cell| self.open.get(cell).copied().unwrap_or(false))
     }
 
     /// Whether the straight line from `a` to `b` keeps to open cells, sampled a fifth of a cell apart.
-    fn clear(&self, a: Point, b: Point, cost: Cost<'_>, meter: &mut Meter) -> Result<bool, Exhausted> {
-        let steps = (a.distance(b) / (CELL / 5.0)).ceil().max(1.0) as usize;
+    fn clear(&self, a: Point, b: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
+        let steps = whole((a.distance(b) / (CELL / 5.0)).ceil().max(1.0)).max(1);
         meter.charge(u64::try_from(steps).unwrap_or(u64::MAX))?;
         Ok((0..=steps).all(|k| {
-            let t = k as f64 / steps as f64;
+            let t = cells(k) / cells(steps);
             Point::new(a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t)
-                .is_ok_and(|p| p.distance(a) <= CELL || p.distance(b) <= CELL || self.is_open(p, cost))
+                .is_ok_and(|p| p.distance(a) <= CELL || p.distance(b) <= CELL || self.is_open(p))
         }))
     }
 
-    /// The shortest way from `a` to `b` through the open cells, pulled straight: its corners, from `a` to
-    /// `b`. `None` when the cells don't join them.
+    /// The shortest way from `a` to `b` through the open cells, pulled straight where the straight line keeps
+    /// to them: its corners, from `a` to `b`. `a`'s cell and `b`'s are always open. `None` when the cells don't
+    /// join them.
     pub(crate) fn way(&self, a: Point, b: Point, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
-        self.way_by(a, b, &|_| Some(1.0), meter)
-    }
-
-    /// The cheapest way from `a` to `b` through the open cells that `cost` doesn't close, each step costing its
-    /// length times `cost` at the cell it enters, pulled straight where the straight line keeps to such cells:
-    /// its corners, from `a` to `b`. `a`'s cell and `b`'s are always open. `None` when no such cells join them.
-    pub(crate) fn way_by(&self, a: Point, b: Point, cost: Cost<'_>, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
-        if self.clear(a, b, cost, meter)? {
+        if self.clear(a, b, meter)? {
             return Ok(Some(vec![a, b]));
         }
         let (Some(from), Some(to)) = (self.cell(a), self.cell(b)) else { return Ok(None) };
-        let cells = self.open.len();
-        let mut best = vec![f64::INFINITY; cells];
-        let mut back = vec![usize::MAX; cells];
-        let mut queue: std::collections::BTreeSet<(u64, usize)> = std::collections::BTreeSet::new();
+        let count = self.open.len();
+        let mut best = vec![f64::INFINITY; count];
+        let mut back = vec![usize::MAX; count];
+        let mut queue: std::collections::BTreeSet<(usize, usize)> = std::collections::BTreeSet::new();
         if let Some(slot) = best.get_mut(from) {
             *slot = 0.0;
         }
@@ -116,17 +107,19 @@ impl Grid {
                 break;
             }
             let here = best.get(cell).copied().unwrap_or(f64::INFINITY);
-            let (row, column) = ((cell / self.across) as i64, (cell % self.across) as i64);
+            let across = self.across.max(1);
+            let (row, column) = (cell / across, cell % across);
             for (dr, dc) in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)] {
-                let (r, c) = (row + dr, column + dc);
-                if r < 0 || c < 0 || r as usize >= self.rows || c as usize >= self.across {
+                let (Some(r), Some(c)) = (row.checked_add_signed(dr), column.checked_add_signed(dc)) else { continue };
+                if r >= self.rows || c >= self.across {
                     continue;
                 }
-                let near = r as usize * self.across + c as usize;
-                let weight = if near == to { Some(1.0) } else { cost(Self::middle(self.origin, self.across, near)) };
-                let Some(weight) = weight.filter(|_| near == to || self.open.get(near).copied().unwrap_or(false)) else { continue };
+                let near = r * self.across + c;
+                if near != to && !self.open.get(near).copied().unwrap_or(false) {
+                    continue;
+                }
                 let step = if dr != 0 && dc != 0 { std::f64::consts::SQRT_2 } else { 1.0 };
-                let total = here + step * weight;
+                let total = here + step;
                 if best.get(near).is_some_and(|&old| total < old) {
                     if let Some(slot) = best.get_mut(near) {
                         *slot = total;
@@ -134,7 +127,7 @@ impl Grid {
                     if let Some(slot) = back.get_mut(near) {
                         *slot = cell;
                     }
-                    queue.insert(((total * 1000.0) as u64, near));
+                    queue.insert((whole(total * 1000.0), near));
                 }
             }
         }
@@ -164,7 +157,7 @@ impl Grid {
             let anchor = points.get(k).copied().unwrap_or(a);
             for j in (k + 2..points.len()).rev() {
                 let Some(&p) = points.get(j) else { continue };
-                if self.clear(anchor, p, cost, meter)? {
+                if self.clear(anchor, p, meter)? {
                     far = j;
                     break;
                 }
@@ -176,4 +169,16 @@ impl Grid {
         }
         Ok(Some(pulled))
     }
+}
+
+/// `value`, a whole number of cells, as a count: 0 below 0 and for NaN, saturated far above.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a saturating cast of a whole number
+fn whole(value: f64) -> usize {
+    value.max(0.0) as usize
+}
+
+/// `count` cells as a number: exact for every grid [`Grid::of`] meters.
+#[allow(clippy::cast_precision_loss)] // a count of cells, far below 2^52
+fn cells(count: usize) -> f64 {
+    count as f64
 }

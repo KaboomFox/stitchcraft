@@ -56,7 +56,7 @@ pub(crate) struct Join {
 /// `own`, the elements digitizing made of `glyph` alone in its frame, routed inside it as the module's docs
 /// say, in a design with `settings`, within `budget`'s work: the elements, and the pieces the route adds.
 /// `None` when there is nothing to route, or the work runs out.
-pub(crate) fn routed(own: &[Element], glyph: &Element, settings: &DesignSettings, budget: &Budget) -> Option<(Vec<Element>, Vec<Join>)> {
+pub(crate) fn routed(own: &[Element], glyph: &Element, settings: &DesignSettings, budget: &Budget) -> Option<Routed> {
     let mut meter = budget.meter();
     let mut taken = Labels::default();
     for element in own.iter().chain([glyph]) {
@@ -64,6 +64,9 @@ pub(crate) fn routed(own: &[Element], glyph: &Element, settings: &DesignSettings
     }
     glyph_routed(own, glyph, settings, &mut taken, (budget, &mut meter)).ok().flatten()
 }
+
+/// A glyph's elements routed inside it, and the pieces the route adds.
+pub(crate) type Routed = (Vec<Element>, Vec<Join>);
 
 /// `own`, the elements of `glyph`, routed inside it from its lower left to the end nearest its lower right.
 /// `None` when there is nothing to route.
@@ -73,7 +76,7 @@ fn glyph_routed(
     settings: &DesignSettings,
     taken: &mut Labels,
     (budget, meter): (&Budget, &mut Meter),
-) -> Result<Option<(Vec<Element>, Vec<Join>)>, Exhausted> {
+) -> Result<Option<Routed>, Exhausted> {
     let Shape::Fill { path, .. } = &glyph.shape else { return Ok(None) };
     let parts = region::build(path, FillRule::NonZero, meter)?.region.parts;
     if parts.is_empty() {
@@ -140,8 +143,6 @@ struct Item {
     /// Whether it is a satin column.
     column: bool,
 }
-
-/// `own`, the elements of `glyph`, routed inside it from its lower left to the end nearest its lower right,
 
 /// `element` with an id of its own, the glyph's numbered `count`, as `taken` allows.
 fn renamed(mut element: Element, glyph: &Element, count: usize, taken: &mut Labels, meter: &mut Meter) -> Result<Element, Exhausted> {

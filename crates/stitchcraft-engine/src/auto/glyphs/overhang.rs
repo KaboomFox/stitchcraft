@@ -10,7 +10,8 @@
 //! **The rule.** A piece the route adds, a run joining 2 groups or a stretch sewn twice, is refused when a
 //! stitch of it comes within [`REACH`] of the glyph's outline where that lies left of the pen point (x below 0
 //! in the glyph's frame) or right of the advance. A glyph whose frame carries no advance is checked on its
-//! left only.
+//! left only. And a route that sews more thread than the glyph as digitized there, near those parts of its
+//! outline, where it re-cuts a column that reaches past the advance, is not kept (`super::kept`).
 
 use std::collections::BTreeSet;
 
@@ -25,19 +26,19 @@ use crate::normalize::stroke::flattened;
 /// How near to the outline outside the glyph's advance a piece's stitches may come, in millimetres.
 pub(crate) const REACH: f64 = 1.0;
 
-/// The pieces `joins` of `plan`, a glyph sewn alone, that the module's rule refuses for the outline and the
-/// advance of the glyph's `frame`, by their ids. The plan's (0, 0) lies at `middle` in the frame. A unit of
-/// `meter`'s work for each stitch and pair of a stitch and a stretch of outline looked at.
-pub(crate) fn refused(
-    plan: &StitchPlan,
-    joins: &[Join],
-    (frame, middle): (&Frame, Point),
-    meter: &mut Meter,
-) -> Result<BTreeSet<ElementId>, Exhausted> {
-    let mut refused = BTreeSet::new();
-    let advance = frame.advance();
+/// The stretches of the outline of the glyph whose `frame` the module's rule keeps thread away from, in a
+/// plan of the glyph alone whose (0, 0) lies at `middle` in the frame. A unit of `meter`'s work for each
+/// stretch of the outline, flattened.
+pub(crate) fn stretches(frame: &Frame, middle: Point, meter: &mut Meter) -> Result<Vec<(Point, Point)>, Exhausted> {
     let moved = |p: Point| Point::new(p.x() - middle.x(), p.y() - middle.y()).unwrap_or(p);
-    let stretches: Vec<(Point, Point)> = overhanging(frame.outline(), advance, meter)?.into_iter().map(|(a, b)| (moved(a), moved(b))).collect();
+    Ok(overhanging(frame.outline(), frame.advance(), meter)?.into_iter().map(|(a, b)| (moved(a), moved(b))).collect())
+}
+
+/// The pieces `joins` of `plan`, a glyph sewn alone, that the module's rule refuses for `stretches`, those of
+/// [`stretches`], by their ids. A unit of `meter`'s work for each stitch and pair of a stitch and a stretch
+/// looked at.
+pub(crate) fn refused(plan: &StitchPlan, joins: &[Join], stretches: &[(Point, Point)], meter: &mut Meter) -> Result<BTreeSet<ElementId>, Exhausted> {
+    let mut refused = BTreeSet::new();
     let ids: BTreeSet<&ElementId> = joins.iter().map(|join| &join.id).collect();
     for stitch in plan.sewn_stitches() {
         meter.charge(1)?;
@@ -51,16 +52,39 @@ pub(crate) fn refused(
         if refused.contains(id) {
             continue;
         }
-        let mut near = false;
-        for &(a, b) in &stretches {
-            meter.charge(1)?;
-            near |= apart(&stitch, a, b) < REACH * REACH;
-        }
-        if near {
+        if within(&stitch, stretches, meter)? {
             refused.insert(id.clone());
         }
     }
     Ok(refused)
+}
+
+/// The thread `plan`, a glyph sewn alone, lays within [`REACH`] of `stretches`, those of [`stretches`], in
+/// millimetres: the length of each stitch that comes that near. A unit of `meter`'s work for each stitch and
+/// pair of a stitch and a stretch looked at.
+pub(crate) fn near(plan: &StitchPlan, stretches: &[(Point, Point)], meter: &mut Meter) -> Result<f64, Exhausted> {
+    let mut thread = 0.0;
+    if stretches.is_empty() {
+        return Ok(thread);
+    }
+    for stitch in plan.sewn_stitches() {
+        meter.charge(1)?;
+        if within(&stitch, stretches, meter)? {
+            thread += stitch.from.distance(stitch.to);
+        }
+    }
+    Ok(thread)
+}
+
+/// Whether `stitch` comes within [`REACH`] of one of `stretches`, a unit of `meter`'s work for each.
+fn within(stitch: &SewnStitch, stretches: &[(Point, Point)], meter: &mut Meter) -> Result<bool, Exhausted> {
+    for &(a, b) in stretches {
+        meter.charge(1)?;
+        if apart(stitch, a, b) < REACH * REACH {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The stretches of `outline`, flattened, that lie left of x = 0 or right of `advance`.

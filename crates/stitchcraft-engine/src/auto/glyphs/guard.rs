@@ -6,7 +6,7 @@
 //! runs alone raised the spots at the cap's level from 5,839 to 9,144. So each piece the route adds is
 //! measured in the plan of the glyph alone, as the machine sews it, after it is added. The same stitches read
 //! differently on grids laid elsewhere, and a glyph in a line of text is read on the line's grid, so the
-//! piece is measured on the shared grids of `super::kept::grids`, the routed glyph and its digitized
+//! piece is measured on the shared grids of `super::kept::on_grids`, the routed glyph and its digitized
 //! stitches on the same spots.
 //!
 //! **The rule.** In the order the pieces sew, each is taken out of the measure of the routed glyph on every
@@ -25,33 +25,33 @@ use stitchcraft_plan::plan::SewnStitch;
 use stitchcraft_plan::thickness::{Measure, Thickness, WINDOW};
 
 use super::inside::Join;
-use super::kept::grids;
 
 /// A shared grid's measures: the routed glyph's, the digitized glyph's, and each piece's stitches as they
 /// lie there, by the pieces' order in the joins.
-struct Shared {
+struct Shared<'d> {
     routed: Thickness,
-    digitized: Thickness,
+    digitized: &'d Thickness,
     stitches: Vec<Vec<SewnStitch>>,
 }
 
 /// The pieces `joins` of `plan`, a glyph routed alone in its frame, that the module's rule refuses against
-/// `cap` and `digitized`, the plan of the glyph as digitized, by their ids, with `before`, the pieces refused
-/// already, which stay out of the measures. A unit of `meter`'s work for each stitch and spot looked at.
+/// `cap`, by their ids, with `before`, the pieces refused already, which stay out of the measures. `routed`
+/// and `digitized` are the measures of `plan` and of the glyph as digitized on the shared grids
+/// (`super::kept::on_grids`), in the same order. A unit of `meter`'s work for each stitch and spot looked at.
 pub(crate) fn refused(
     plan: &StitchPlan,
-    digitized: &StitchPlan,
+    (routed, digitized): (Vec<Thickness>, &[Thickness]),
     joins: &[Join],
     (cap, before): (f64, BTreeSet<ElementId>),
     meter: &mut Meter,
 ) -> Result<BTreeSet<ElementId>, Exhausted> {
     let mut refused = before;
+    if routed.len() != digitized.len() {
+        return Ok(refused);
+    }
     let mut order = Vec::new();
     let mut shared = Vec::new();
-    for at in grids() {
-        let (Some(routed), Some(digitized)) = (Thickness::on_grid(plan, at, meter)?, Thickness::on_grid(digitized, at, meter)?) else {
-            return Ok(refused);
-        };
+    for (routed, digitized) in routed.into_iter().zip(digitized) {
         let (stitches, sewn) = pieces(plan, &routed, joins, meter)?;
         order = sewn;
         shared.push(Shared { routed, digitized, stitches });
@@ -105,7 +105,7 @@ fn pieces(plan: &StitchPlan, measure: &Thickness, joins: &[Join], meter: &mut Me
 /// Whether piece `k`'s stitches, which `grid`'s routed measure holds, lay thread on a spot that reaches `cap`
 /// where the digitized glyph's does not, or rises above the digitized glyph's where that reaches it. The
 /// piece is taken out of the routed measure: [`refused`] puts a piece it keeps back.
-fn raises(grid: &mut Shared, k: usize, cap: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
+fn raises(grid: &mut Shared<'_>, k: usize, cap: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
     let own = grid.stitches.get(k).map_or(&[][..], Vec::as_slice);
     let spots = touched(own, meter)?;
     let with: Vec<f64> = spots.iter().map(|&p| grid.routed.at_place(Measure::Fills, p)).collect();
@@ -126,7 +126,7 @@ fn touched(own: &[SewnStitch], meter: &mut Meter) -> Result<Vec<Point>, Exhauste
     for stitch in own {
         let (x0, x1) = (stitch.from.x().min(stitch.to.x()) - half, stitch.from.x().max(stitch.to.x()) + half);
         let (y0, y1) = (stitch.from.y().min(stitch.to.y()) - half, stitch.from.y().max(stitch.to.y()) + half);
-        let (i0, i1, j0, j1) = ((x0 / half).floor() as i64, (x1 / half).ceil() as i64, (y0 / half).floor() as i64, (y1 / half).ceil() as i64);
+        let (i0, i1, j0, j1) = (steps((x0 / half).floor()), steps((x1 / half).ceil()), steps((y0 / half).floor()), steps((y1 / half).ceil()));
         for i in i0..=i1 {
             for j in j0..=j1 {
                 meter.charge(1)?;
@@ -137,4 +137,10 @@ fn touched(own: &[SewnStitch], meter: &mut Meter) -> Result<Vec<Point>, Exhauste
         }
     }
     Ok(spots.into_values().collect())
+}
+
+/// `value`, a whole number of half windows, as a count: saturated far from 0, and 0 for NaN.
+#[allow(clippy::cast_possible_truncation)] // a saturating cast of a whole number
+fn steps(value: f64) -> i64 {
+    value as i64
 }
