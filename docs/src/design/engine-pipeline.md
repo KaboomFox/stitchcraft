@@ -202,7 +202,9 @@ Rules every generator follows:
 - **Glyphs:** from M15.15 planning generates each element of a font file's glyph in the glyph's frame and
   moves its stitches into the design ([a glyph sews the same wherever it
   stands](fonts.md#a-glyph-sews-the-same-wherever-it-stands)). An element that digitizing made of a glyph
-  keeps the mark digitizing gave it, so assembly tags its stitches as it tags a picture's.
+  keeps the mark digitizing gave it, so assembly tags its stitches as it tags a picture's. From M15.8 each
+  distinct glyph is also routed inside it and planned alone, once, and its route is kept only where that plan
+  sews better ([routing inside a glyph](fonts.md#routing-inside-a-glyph)).
 
 Generators are listed in [algorithms](algorithms/).
 
