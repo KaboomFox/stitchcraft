@@ -472,3 +472,22 @@ fn req_font_044_a_glyph_that_says_an_error_is_refused_though_it_has_stitches() {
     assert!(e.stitches > 0 && e.diagnostics.iter().any(|d| d.severity() == Severity::Error), "{e:?}");
     assert!(e.refused);
 }
+
+#[test]
+fn req_font_044_a_glyph_is_measured_centred_up_and_down_too() {
+    // Moved up or down, the letters font's s and i sew other stitches: the report takes them centred.
+    let font = OutlineFont::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let file = FontFile { font: &font, name: "letters", heights: [6.0, 25.0] };
+    for (glyph, height) in [("s", 14.5), ("i", 8.0)] {
+        let measured = measure(&file, glyph, height, REFERENCE, &Budget::DEFAULT);
+        let design = file.set(glyph, height, &Budget::DEFAULT).unwrap().design;
+        let centre = design.bounds().unwrap().center();
+        let counts = |dy: f64| {
+            let plan = stitchcraft_engine::plan(&design.moved([-centre.x(), dy]).unwrap(), REFERENCE, &Budget::DEFAULT).plan.unwrap();
+            let stats = plan.stats();
+            (stats.stitches, stats.jumps, stats.trims)
+        };
+        assert_eq!((measured.stitches, measured.jumps, measured.trims), counts(-centre.y()), "{glyph} at {height} mm");
+        assert_ne!(counts(-centre.y()), counts(centre.y()), "{glyph} at {height} mm");
+    }
+}
