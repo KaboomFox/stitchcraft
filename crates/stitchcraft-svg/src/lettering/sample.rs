@@ -302,16 +302,8 @@ pub fn measure(font: &dyn Setter, glyph: &str, height: f64, profile: &MachinePro
         }
     };
     measured.diagnostics.extend(set.warnings);
-    // Planned where a machine sews it, on the hoop's centre.
-    let centred = set.design.bounds().map(|bounds| set.design.moved([-bounds.center().x(), -bounds.center().y()]));
-    let design = match centred {
-        Some(Ok(design)) => design,
-        Some(Err(far)) => {
-            measured.diagnostics.push(far);
-            return measured;
-        }
-        None => set.design,
-    };
+    // Planning puts the design on the hoop's centre, where a machine sews it.
+    let design = set.design;
     let settings = DesignSettings::default();
     let (made, _) = auto::digitized(&design, budget);
     let types: BTreeSet<&'static str> = made.iter().filter_map(|element| stitch_type_of(element, &settings)).map(|stitch| stitch.id()).collect();

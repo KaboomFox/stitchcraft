@@ -1073,8 +1073,7 @@ stack 3 mm apart. The room is the profile's hoop, or its comfort zone when it ha
 edge. A row that doesn't fit below the last goes onto a new sheet, and each sheet is centred on the
 hoop's centre. A glyph, word or pair wider than the room, or a row taller, is left out with `SC-W1130`.
 
-**Measures.** Each glyph is set alone at each height, moved to the hoop's centre and planned for the
-profile, as `stitch lettering` plans a text. The report lists the stitch types its elements sew as after
+**Measures.** Each glyph is set alone at each height and planned for the profile, on the hoop's centre, as `stitch lettering` plans a text. The report lists the stitch types its elements sew as after
 automatic digitizing, by their ids, and counts what `stitch plan --report` counts for a design. The jumps
 inside a glyph are those between 2 of its stitches, as M15.3's baseline counts them. A glyph that says an error or
 sews no stitch is refused. It is then left out of the sheets at that height, with `SC-W1130`, so that the

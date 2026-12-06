@@ -110,6 +110,7 @@ fn req_font_043_heights_of_a_font_file_come_from_the_settings_and_are_checked() 
     for heights in [[25.0, 6.0], [0.0, 6.0], [6.0, f64::INFINITY]] {
         let refused = sample(&FontFile { font: &font, name: "word", heights }, REFERENCE, &Budget::DEFAULT).unwrap_err();
         assert_eq!(refused.code, Code::LetteringUnset, "{heights:?}");
+        assert!(refused.message.starts_with("A sample can't be sewn from"), "{heights:?}: {}", refused.message);
     }
     let same = sample(&FontFile { font: &font, name: "word", heights: [8.0, 8.0] }, REFERENCE, &Budget::DEFAULT).unwrap();
     assert_eq!(same.heights, [8.0, 8.0]);
