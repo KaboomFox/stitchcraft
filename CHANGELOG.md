@@ -19,6 +19,11 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- compat: VectorCraft v0.25.2 is the stable pin, and the demo's editor is built from it. From 0.25 the window
+  probe opens VectorCraft's control channel with a control token of its own, and still drives the releases
+  before 0.25 (`REQ-VC-038`, [compatibility gate](docs/src/design/compatibility-gate.md#the-control-token-from-025)).
+  The demo's build installs Binaryen `version_133`, the wasm-opt that VectorCraft 0.25.2's editor sets, and
+  stops when the editor sets a tool version that the workflow doesn't install.
 - M15.3: glyphs digitized ([fonts](docs/src/design/fonts.md#glyphs-digitized)). `stitch lettering --font
   Font.ttf --height MM` sets text in a font file, or in a font of craft-fonts by its family and style, at the
   capitals' height, with `--face`, `--instance` and `--axes` (`REQ-FONT-038` to `REQ-FONT-042`). Each glyph
