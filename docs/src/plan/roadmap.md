@@ -61,6 +61,7 @@ Goal: sew a machine file StitchCraft wrote. No SVG yet: test sheets are generate
 | M2.7 ✅ | `stitch preview`, `stitch convert`; the `stitch` shot generator behind `cargo xtask shots`; the `docs-refresh.yml` label workflow | first generated docs images, byte-compared on every PR |
 | M2.8 ✅ | Coverage ratchet and mutation-testing baseline; public-API snapshots | thresholds recorded |
 | M2.9 ✅ | `stitch inspect` judges any machine file's stitch quality from its stitches alone, in words and as JSON (`--report`). It gives the spread of the stitch lengths and the moves without sewing. It measures the thickness by the engine's own measure, and names the hoops the design fits. Each is judged by a profile's or a registered parameter's value. No machine profile gives the length at which a jump should be a trim, so none is judged | `REQ-FMT-013` to `REQ-FMT-016`; every golden file read back agrees with its plan; `SC-I0608` |
+| M2.10 | A command line an agent can drive. Each command takes an option that writes what it found as JSON, as `stitch plan` and `stitch inspect` do with `--report`. Each ends with an exit code the reference lists. One command prints the commands, the parameters and the diagnostics from their registries, for an agent to read them from the program. An MCP server like VectorCraft's comes after it, as a step of its own | each command's JSON and exit codes have requirements and cases; the printed lists come from the registries, with nothing written by hand |
 
 Findings of M2.9, measured on 2026-12-05:
 
