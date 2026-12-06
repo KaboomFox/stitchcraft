@@ -25,6 +25,66 @@ fn xs(element: &Element) -> (f64, f64) {
     (xs.iter().copied().fold(f64::INFINITY, f64::min), xs.iter().copied().fold(f64::NEG_INFINITY, f64::max))
 }
 
+/// A spot of a glyph shaped at `(x, y)` font units with one contour from `start`, its pen moved `spaced` mm along
+/// a line whose baseline is at `baseline` mm.
+fn spot((x, y): (i32, i32), start: (f32, f32), spaced: f64, baseline: f64) -> Spot {
+    let contour = stitchcraft_outlines::Contour {
+        start: stitchcraft_outlines::FontPoint { x: start.0, y: start.1 },
+        segments: vec![Drawn::Line(stitchcraft_outlines::FontPoint { x: 10.0, y: 10.0 })],
+    };
+    let shaped = stitchcraft_outlines::Placed {
+        glyph: 1,
+        cluster: 0,
+        x,
+        y,
+        advance: 0,
+        outline: Some(stitchcraft_outlines::Outline { contours: vec![contour] }),
+    };
+    Spot { shaped, text: "x".to_string(), line: 0, word: 0, spaced, left: 0.0, width: 0.0, baseline }
+}
+
+#[test]
+fn req_font_047_a_glyph_is_placed_from_its_pen_point_and_its_outline_drawn_from_it() {
+    // A mark shaped 100 units right and 50 up, on a line 30 mm down, spaced 2 mm: its pen point.
+    let marked = spot((100, 50), (0.0, 0.0), 2.0, 30.0);
+    assert_eq!(pen(&marked, 0.01).unwrap(), Point::new(3.0, 29.5).unwrap());
+    // A point at minus zero in the font is at plus zero in the frame, as in a glyph alone at the origin.
+    let path = outline(&spot((0, 0), (-0.0, -0.0), 0.0, 0.0), 0.01, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let start = path.subpaths[0].start;
+    assert_eq!((start.x().to_bits(), start.y().to_bits()), (0.0f64.to_bits(), 0.0f64.to_bits()));
+}
+
+#[test]
+fn req_font_047_a_glyph_carries_its_outline_in_its_frame() {
+    // Letters a third of a millimetre apart: each H stands where no grid would put it.
+    let how = Lettering { letter_spacing: 1.0 / 3.0, ..Lettering::default() };
+    let set = set_in("HvH\nH", 7.0, &how);
+    let frames: Vec<&Frame> = set
+        .design
+        .elements()
+        .iter()
+        .map(|e| match &e.lettered {
+            Some(Lettered::Glyph(frame)) => frame,
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    let (first, second, third) = (frames[0], frames[2], frames[3]);
+    // The instances of a glyph share one outline, the one lettering made in the frame, a plus zero at its pen point.
+    assert!(Arc::ptr_eq(first.outline(), second.outline()) && Arc::ptr_eq(first.outline(), third.outline()));
+    assert!(!Arc::ptr_eq(first.outline(), frames[1].outline()));
+    let start = first.outline().subpaths[0].start;
+    assert_eq!((start.x().to_bits(), start.y().to_bits()), (0.0f64.to_bits(), 0.0f64.to_bits()));
+    // H's top is 7 mm up, y down in the frame as in the design.
+    assert!(first.outline().points().any(|p| (p.y() + 7.0).abs() < 1e-9));
+    // Each glyph's outline in the design is placed from the outline its frame carries.
+    for (element, frame) in set.design.elements().iter().zip(&frames) {
+        let placed: Vec<Point> = frame.outline().points().map(|p| frame.place(p)).collect();
+        assert_eq!(element.shape.path().points().collect::<Vec<_>>(), placed);
+    }
+    assert_eq!((second.origin().y(), third.origin().x()), (first.origin().y(), first.origin().x()));
+    assert!(second.origin().x() > first.origin().x() && third.origin().y() > first.origin().y());
+}
+
 #[test]
 fn req_font_039_each_glyph_is_an_automatic_element_at_the_capitals_height() {
     // Capitals 700 units tall set 7 mm tall: a unit is 0.01 mm.
@@ -32,7 +92,7 @@ fn req_font_039_each_glyph_is_an_automatic_element_at_the_capitals_height() {
     let elements = set.design.elements();
     let names: Vec<&str> = elements.iter().map(|e| e.name.as_deref().unwrap()).collect();
     assert_eq!(names, ["v", "i", "H"]);
-    assert!(elements.iter().all(|e| e.automatic && e.lettered == Some(Lettered::Glyph) && e.thread == THREAD));
+    assert!(elements.iter().all(|e| e.automatic && matches!(e.lettered, Some(Lettered::Glyph(_))) && e.thread == THREAD));
     assert!(elements.iter().all(|e| matches!(e.shape, Shape::Fill { rule: FillRule::NonZero, .. })));
     // v from 0, i at v's advance 520, and H after the space at 1000: the built font's side bearings are 0,
     // and a glyph's outline starts at its origin.

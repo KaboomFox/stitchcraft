@@ -47,7 +47,7 @@ fn req_auto_143_the_elements_set_as_digitizing_s_own_are_marked_for_planning() {
     let given = marked(Cow::Borrowed(&elements), &mut base, &mut made);
     assert_eq!(base, vec![id("base")]);
     assert_eq!(made, [id("part"), id("base")].into_iter().collect());
-    let lettered: Vec<Option<Lettered>> = given.iter().map(|element| element.lettered).collect();
+    let lettered: Vec<Option<Lettered>> = given.iter().map(|element| element.lettered.clone()).collect();
     assert_eq!(lettered, [None, None, Some(Lettered::Digitized), Some(Lettered::Set), None]);
     // Elements set as nothing to letter come back as they were given.
     let (mut base, mut made) = (Vec::new(), BTreeSet::new());

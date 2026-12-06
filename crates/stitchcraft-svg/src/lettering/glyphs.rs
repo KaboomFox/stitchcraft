@@ -21,9 +21,13 @@
 //! The module and its dependency on `stitchcraft-outlines` are behind the feature `font-files`, which `stitch`
 //! turns on, so that the plug-ins don't link the font crates.
 
+use std::collections::BTreeMap;
+use std::convert::Infallible;
+use std::sync::Arc;
+
 use stitchcraft_core::units::Point;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter};
-use stitchcraft_engine::design::{Design, DesignSettings, Element, FillRule, Hints, Lettered, Path, Segment, Shape, Subpath};
+use stitchcraft_engine::design::{Design, DesignSettings, Element, FillRule, Frame, Hints, Lettered, Path, Segment, Shape, Subpath};
 use stitchcraft_outlines::{Failed, Font, Instance, Segment as Drawn};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
@@ -138,11 +142,25 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
     align(&mut spots, how);
     let mut elements = Vec::new();
     let mut glyphs = Vec::new();
+    // Each glyph's outline in its frame, made once and shared by every instance of it (`REQ-FONT-047`).
+    let mut outlines: BTreeMap<u32, Option<Arc<Path>>> = BTreeMap::new();
     for spot in &spots {
         meter.charge(1).map_err(|_| exhausted(budget))?;
-        let Some(path) = outline(spot, scale, &mut meter).map_err(|e| e.unwrap_or_else(|| exhausted(budget)))? else { continue };
+        let outline = match outlines.get(&spot.shaped.glyph) {
+            Some(outline) => outline.clone(),
+            None => {
+                let made = outline(spot, scale, &mut meter).map_err(|e| e.unwrap_or_else(|| exhausted(budget)))?.map(Arc::new);
+                outlines.insert(spot.shaped.glyph, made.clone());
+                made
+            }
+        };
+        let Some(outline) = outline else { continue };
         let at = elements.len();
+        let origin = pen(spot, scale)?;
         let id = ElementId::new(format!("glyph-{at}")).map_err(|_| unset(format!("The glyph `{}` can't be numbered.", spot.text)))?;
+        // The glyph's frame at its pen point, which carries its outline; the outline in the design is placed from it.
+        let frame = Frame::at(origin, outline);
+        let Ok(path) = frame.outline().map(|p| Ok::<_, Infallible>(frame.place(p)));
         let element = Element {
             id,
             name: Some(spot.text.clone()),
@@ -150,7 +168,7 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
             thread: THREAD,
             params: ParamSet::default(),
             automatic: true,
-            lettered: Some(Lettered::Glyph),
+            lettered: Some(Lettered::Glyph(frame)),
             hints: Hints::default(),
             clips: Vec::new(),
         };
@@ -252,14 +270,22 @@ fn align(spots: &mut [Spot], how: &Lettering) {
     }
 }
 
-/// The outline of `spot` in the design's millimetres at `scale` millimetres a font unit, y down from its
-/// baseline, its curves kept: `None` for a glyph without one, as a space. A unit of work for each segment.
-/// The error is `SC-E1108` for a point that can't be placed, and `None` when the budget runs out.
+/// The pen point `spot` is placed from, on its baseline, at `scale` millimetres a font unit: `SC-E1108` when it
+/// lies too far away to be placed.
+fn pen(spot: &Spot, scale: f64) -> Result<Point, Diagnostic> {
+    let (x, y) = (f64::from(spot.shaped.x) * scale + spot.spaced, spot.baseline - f64::from(spot.shaped.y) * scale);
+    Point::new(x, y).map_err(|_| unset(format!("The glyph `{}` lies too far away to be placed.", spot.text)))
+}
+
+/// The outline of `spot` in its frame, the design's millimetres at `scale` millimetres a font unit from its
+/// pen point, y down from its baseline, its curves kept: `None` for a glyph without one, as a space. A unit
+/// of work for each segment. The error is `SC-E1108` for a point that can't be placed, and `None` when the
+/// budget runs out.
 fn outline(spot: &Spot, scale: f64, meter: &mut Meter) -> Result<Option<Path>, Option<Diagnostic>> {
     let Some(outline) = &spot.shaped.outline else { return Ok(None) };
-    let (x, y) = (f64::from(spot.shaped.x), f64::from(spot.shaped.y));
+    // Adding a zero and taking from one make a zero's sign plus, as a glyph alone at the origin has it.
     let place = |p: stitchcraft_outlines::FontPoint| {
-        Point::new((x + f64::from(p.x)) * scale + spot.spaced, spot.baseline - (y + f64::from(p.y)) * scale)
+        Point::new(f64::from(p.x) * scale + 0.0, 0.0 - f64::from(p.y) * scale)
             .map_err(|_| Some(unset(format!("The glyph `{}` lies too far away to be placed.", spot.text))))
     };
     let mut subpaths = Vec::with_capacity(outline.contours.len());

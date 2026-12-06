@@ -437,8 +437,8 @@ fn req_font_046_the_sheets_sew_basic_latin_by_default_and_the_report_every_glyph
 
 #[test]
 fn req_font_044_a_glyph_is_digitized_and_planned_where_it_is_centred_on_the_hoop() {
-    // Where a glyph is digitized changes its stitches: a fill's rows lie on a grid of the design. The report
-    // gives what the glyph sews on the hoop's centre, as `stitch lettering` sews a text placed there.
+    // The report gives what the glyph sews on the hoop's centre, as `stitch lettering` sews a text placed
+    // there. A glyph sews the same wherever it stands (`REQ-FONT-047`): moved, it sews as many stitches.
     let font = word();
     let file = FontFile { font: &font, name: "word", heights: [6.0, 25.0] };
     let mut moved = 0;
@@ -452,7 +452,7 @@ fn req_font_044_a_glyph_is_digitized_and_planned_where_it_is_centred_on_the_hoop
         let there = stitchcraft_engine::plan(&design, REFERENCE, &Budget::DEFAULT).plan.unwrap();
         moved += usize::from(there.stats().stitches != plan.stats().stitches);
     }
-    assert!(moved > 0);
+    assert_eq!(moved, 0);
 }
 
 #[test]
@@ -475,7 +475,8 @@ fn req_font_044_a_glyph_that_says_an_error_is_refused_though_it_has_stitches() {
 
 #[test]
 fn req_font_044_a_glyph_is_measured_centred_up_and_down_too() {
-    // Moved up or down, the letters font's s and i sew other stitches: the report takes them centred.
+    // The report takes the letters font's s and i centred, and moved up or down they sew the same, since a
+    // glyph sews the same wherever it stands (`REQ-FONT-047`): before M15.15 they sewed other stitches.
     let font = OutlineFont::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let file = FontFile { font: &font, name: "letters", heights: [6.0, 25.0] };
     for (glyph, height) in [("s", 14.5), ("i", 8.0)] {
@@ -488,6 +489,6 @@ fn req_font_044_a_glyph_is_measured_centred_up_and_down_too() {
             (stats.stitches, stats.jumps, stats.trims)
         };
         assert_eq!((measured.stitches, measured.jumps, measured.trims), counts(-centre.y()), "{glyph} at {height} mm");
-        assert_ne!(counts(-centre.y()), counts(centre.y()), "{glyph} at {height} mm");
+        assert_eq!(counts(-centre.y()), counts(centre.y()), "{glyph} at {height} mm");
     }
 }

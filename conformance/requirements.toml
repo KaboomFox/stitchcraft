@@ -882,6 +882,33 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-047"
+area = "fonts"
+level = "L2"
+statement = "Each glyph of a font file stands in a frame of its own, whose origin is the glyph's lower left, the left of the box round its outline on its baseline, and whose x runs along its baseline. The glyph is digitized and its elements are generated in that frame, and their stitches are moved into the design, so that a fill's rows hang on the glyph and the glyph starts at its lower left and ends toward its lower right. The same glyph twice in a line, at another place, turned as along a path and alone sews the same stitches from its first, moved rigidly: as many, of the same kinds, each needle point within 0.1 mm, a machine file's grid."
+rationale = "A glyph digitized where it stands was cut into other parts by rounding and filled on rows that hung on the design's origin, so the same letter sewed otherwise at each place. A decision made for a glyph alone, as a sample measures it, then didn't hold in a text."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-048"
+area = "fonts"
+level = "L2"
+statement = "A glyph of a font file is digitized alone, as a design of that one glyph is: its parts are each other's neighbours, and its base layer, the reach under its touching parts and the cap are decided by its own parts. No other glyph or shape of the design changes its elements, its underlay or its base layer: a glyph beside a wide glyph has the elements and settings it has alone. Between glyphs there stays the order they were set in, their trims, and the cap's check of the whole plan. A design's other shapes are digitized as before, and its glyphs sew after them."
+rationale = "A wide letter's base layer took the underlay from every fill of the text, the narrow letters' too, so a letter's thread depended on its neighbours."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-049"
+area = "fonts"
+level = "L2"
+statement = "Planning a design digitizes each distinct glyph of a font file once: 2 glyphs are the same when the outlines lettering gave them in their frames, their thread and their settings are equal, but for a trim or a stop after them, which goes on the last element each makes. A text of N glyphs, D of them distinct, digitizes D glyphs."
+rationale = "Digitizing a text glyph by glyph made its cost grow with its length, and a letter's choices couldn't be made once and reused."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"
@@ -3853,6 +3880,15 @@ statement = "A design with automatic shapes, one of them an area that sews, sews
 rationale = "An underlay under each shape stays inside that shape, so the fabric shows wherever 2 shapes leave a gap. One underlay under the whole design puts thread there, steadies the fabric as one piece, and replaces the fills' own underlays, 601 of the 11,996 stitches of the running dog traced in 9 threads. Since M13.30 it is one layer across the fills' rows by default: every automatic fill has the rows of one angle, so one layer across them is the underlay a fill is usually given, and the 3 layers of a knockdown fill laid 3 times the thread, 3 in 10 of its millimetres along its own edge, where each layer travels between its row ends: up to 2.3 fills along the design's outline on the traced dogs, and 1 fill or more on 106 mm² of 1,841. With one layer the 4 dogs have 268 to 381 mm² at 3 fills or more where they had 363 to 491, with the same cover by the check of REQ-AUTO-027, which knows the base layer's shape and not its thread. `auto_base_rows` lattice sews the 3 layers, for a fabric with pile, and MC-8 sews a picture both ways. Ink/Stitch has it as its Knockdown Fill tool, whose behaviour was read at d59c9ab and is told on the design page in our words (ADR-0012). Its fill parameters are the interoperability contract, and StitchCraft's tatami fill has each of them. Run as a black box on that dog's 107 fills with an offset of -0.6 mm, the tool makes one piece of 1,767 mm² that sews in 1,418 stitches at a stitch length of 3 mm. An underlay sewn with the top's role would count as cover in the measures of REQ-AUTO-025 to REQ-AUTO-027. Whether an underlay belongs under dense fills is disputed among digitizers, so the default is StitchCraft's own, and MC-8 sews a picture with the base layer on and off. The base layer lies 0.4 mm inside the outline, which the owner decided on 2026-11-14 after it was first built 0.6 mm inside: Ink/Stitch's contour underlay of a satin column lies 0.4 mm inside each rail by default (`contour_underlay_inset_mm`), a digitizing guide's worked example puts its edge run 0.4 mm inside the edge, and it is the pull compensation of REQ-AUTO-029. Ink/Stitch's tool does nothing of its own at its edge and its documentation gives no offset for a global underlay, so the value is StitchCraft's own, for MC-8 to confirm on black fabric."
 milestone = "M13"
 status = "active"
+
+[[req]]
+id = "REQ-AUTO-217"
+area = "auto"
+level = "L2"
+statement = "The base layer takes the underlay only from the areas a piece of it lies under. An area apart from every piece keeps the underlay it has alone."
+rationale = "Today any piece of base layer takes the underlay from every automatic area, so a small shape apart from a large one sews on bare fabric with neither. Found by M15.15 on 2026-12-06, in lettering and in pictures."
+milestone = "M13"
+status = "planned"
 
 [[req]]
 id = "REQ-AUTO-029"

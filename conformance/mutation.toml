@@ -502,6 +502,24 @@ line = "let after = self.at.partition_point(|a| *a < at);"
 why = "where at is exactly a point's distance, that point is one of the 2 points looked at either way, no farther than a rounding from the point at at, so it is the one taken and at stays as it was"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/glyphs.rs"
+mutant = "delete field origin from struct DesignSettings expression in framed"
+line = "let alone = DesignSettings { origin: None, stop_position: None, ..design.settings };"
+why = "digitizing reads neither the design's origin nor its stop position: planning does, and it plans the design, not the glyph alone"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/glyphs.rs"
+mutant = "delete field stop_position from struct DesignSettings expression in framed"
+line = "let alone = DesignSettings { origin: None, stop_position: None, ..design.settings };"
+why = "digitizing reads neither the design's origin nor its stop position: planning does, and it plans the design, not the glyph alone"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/glyphs.rs"
+mutant = "delete field lettered from struct Element expression in in_frame"
+line = "(Element { params, lettered, ..local }, after)"
+why = "the glyph's mark, moved into its frame, has its origin at the frame's own and only its direction differs; digitizing reads only that it is a glyph, the key leaves the mark out, and placing gives each element that is the glyph the glyph's frame"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/mod.rs"
 mutant = "replace > with >= in along"
 line = "(length > 0.0).then(|| Point::new(at.x() + dx / length * by, at.y() + dy / length * by).ok()).flatten()"

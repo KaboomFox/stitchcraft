@@ -19,6 +19,20 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.15: a glyph of a font file sews the same wherever it stands
+  ([fonts](docs/src/design/fonts.md#a-glyph-sews-the-same-wherever-it-stands)). Each glyph stands in a frame of
+  its own, `Frame` on `Lettered::Glyph`, at its pen point with its x along its baseline. The frame stores the
+  outline lettering made in it, exactly. Each distinct glyph is digitized once and alone from that outline, and
+  every glyph like it takes its elements, moved rigidly. Planning generates them in the frame. A fill's rows
+  then hang on the glyph, and the same glyph sews the same stitches at 2 places, turned and alone
+  (`REQ-FONT-047`). A glyph's base layer is decided by its own parts, and a wide neighbour no longer takes its
+  fill's underlay (`REQ-FONT-048`). A text digitizes each distinct glyph once (`REQ-FONT-049`). `REQ-AUTO-217`,
+  the base layer's own fault, is planned for M13.76 with its failing case. Measured over 13 font files at
+  capitals 6 and 25 mm, each glyph alone sews as before, all 2,444. The 41-character line's thickest spot is
+  3.25 and 3.9999 fills (3.32 and 3.99 before), its spots at the cap's level 0 and 548 (1 and 927). No
+  spot sews 4 fills, the warning's limit. A font's line can sew a few more spots at the cap's level, Jacquard's
+  131 against 118 at 25 mm.
+  No golden file of the conformance cases moves. The docs' picture of glyphs cut at their corners does.
 - M2.8: cases for the mutants that the weekly mutation run of 6 December found and no test noticed (#384).
   DST's limit of 999 colour changes is tested at its edge, a DST jump to where the needle is leaves the
   file as it was, and TS-17B lays its tartans 3 to a row. The other 3 leave every result as it was and are
