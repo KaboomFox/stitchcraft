@@ -108,15 +108,25 @@ fn req_font_048_a_wide_neighbour_leaves_a_glyph_its_underlay() {
     let made = |glyphs: Vec<Element>| {
         let design = design(glyphs);
         let sewn = sewing(&design, &Budget::DEFAULT, false);
-        assert!(sewn.base.is_empty(), "{:?}", sewn.base);
         let of = |element: &&Element| element.id.as_str() == "b" || element.id.as_str().starts_with("b#");
         sewn.elements.iter().filter(of).map(|element| (element.id.clone(), element.params.clone())).collect::<Vec<_>>()
     };
     let beside = made(vec![glyph("w", &WIDE, at(0.0, 0.0)), glyph("b", &BLOCK, at(50.0, 0.0))]);
     let alone = made(vec![glyph("b", &BLOCK, at(0.0, 0.0))]);
+    // The block's elements, its underlay and its base layer are its own, decided by its own parts.
     assert_eq!(beside, alone);
-    // The block's fill has its underlay, which is on by default.
-    assert!(alone.iter().all(|(_, params)| params.get("fill_underlay").is_none()), "{alone:?}");
+}
+
+#[test]
+fn req_font_048_a_glyph_alone_keeps_the_marks_digitizing_gives_its_elements() {
+    // Digitizing a glyph makes its stem a column of its own, which is no glyph: assembly keeps every stitch of
+    // it top and the cap may pull its crowded points in, as for a picture's column. Digitized in its frame and
+    // placed, the glyph's elements keep those marks.
+    let design = design(vec![glyph("g", &BLOCK, at(0.0, 0.0))]);
+    let marks = |sewn: Sewing<'_>| sewn.elements.iter().map(|element| element.lettered).collect::<Vec<_>>();
+    let before = marks(crate::auto::inner(&design, &Budget::DEFAULT, false));
+    assert!(before.iter().any(Option::is_none), "{before:?}");
+    assert_eq!(marks(sewing(&design, &Budget::DEFAULT, false)), before);
 }
 
 #[test]

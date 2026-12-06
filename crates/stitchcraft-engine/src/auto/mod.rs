@@ -281,10 +281,9 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
 }
 
 /// `rules` as a glyph of a font file goes by them: no part of it is a speck and it is never the background
-/// (`REQ-FONT-040`), and no base layer lies under it, which is a picture's (`REQ-FONT-048`). The other
-/// settings stay as the element sets them.
+/// (`REQ-FONT-040`). The other settings stay as the element sets them.
 fn glyph_rules(rules: &AutoParams) -> AutoParams {
-    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_base_layer: false, ..rules.clone() }
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules.clone() }
 }
 
 /// Whether `element` is a glyph of a font file ([`Lettered::Glyph`]).
@@ -586,9 +585,8 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     // The design goes by its lowest automatic shape's settings of the base layer.
     let lowest = rules.iter().flatten().next();
     let base = lowest.filter(|rules| rules.auto_base_layer);
-    // A design that turns the base layer off is told that fabric may show (`SC-I0911`), but a glyph's, which has none.
-    let lettering = elements.iter().find(|element| element.automatic).is_some_and(glyph);
-    diagnostics.extend(lowest.filter(|rules| !rules.auto_base_layer && !lettering).map(|_| neighbours::base_off()));
+    // A design that turns the base layer off is told that fabric may show (`SC-I0911`).
+    diagnostics.extend(lowest.filter(|rules| !rules.auto_base_layer).map(|_| neighbours::base_off()));
     let outlined = lowest.is_some_and(|rules| rules.auto_fill_outline);
     // The details sew last only when the lowest automatic shape asks for it (`REQ-AUTO-098`).
     let last = lowest.is_some_and(|rules| rules.auto_details_last);

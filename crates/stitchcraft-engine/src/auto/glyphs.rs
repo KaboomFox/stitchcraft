@@ -149,13 +149,16 @@ fn placed(
         let id = if own { Some(element.id.clone()) } else { label.and_then(|label| ElementId::new(taken.claim(label, &mut meter).ok()?).ok()) };
         let Some(id) = id else { return Err(Exhausted::Work.diagnostic(budget, Some(element.id.clone()))) };
         ids.insert(made.id.clone(), id.clone());
-        locals.push(Element { id, lettered: Some(Lettered::Glyph(frame)), ..made.clone() });
+        // An element keeps the mark digitizing gave it: what it made of the glyph is no glyph, and its columns
+        // sew as a picture's do (`REQ-FONT-048`). What is still the glyph stands in the glyph's frame.
+        let lettered = made.lettered.map(|lettered| if matches!(lettered, Lettered::Glyph(_)) { Lettered::Glyph(frame) } else { lettered });
+        locals.push(Element { id, lettered, ..made.clone() });
     }
     keep_after(&mut locals, after);
     for local in locals {
         let Ok(page) = local.map(|p| Ok::<_, Infallible>(frame.place(p)));
-        // The frame is the glyph's, where the element's points went.
-        let page = Element { lettered: Some(Lettered::Glyph(frame)), ..page };
+        // A glyph's frame is already where the element's points went.
+        let page = Element { lettered: local.lettered, ..page };
         sewing.framed.placings.insert(local.id.clone(), Placing { frame, local, exit: glyph.exit });
         sewing.elements.to_mut().push(page);
     }
