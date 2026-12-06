@@ -19,6 +19,10 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M2.8: cases for the mutants that the weekly mutation run of 6 December found and no test noticed (#384).
+  DST's limit of 999 colour changes is tested at its edge, a DST jump to where the needle is leaves the
+  file as it was, and TS-17B lays its tartans 3 to a row. The other 3 leave every result as it was and are
+  listed as equivalent in `conformance/mutation.toml`.
 - M0.13: what is not covered ([page](docs/src/design/not-covered.md)). `cargo xtask docs` writes it from
   `conformance/not-covered.toml` and the registries: what no case checks, and each requirement area's
   assumptions, numbered so that a requirement cites them with `assumes`. `docs --check` fails on an area
