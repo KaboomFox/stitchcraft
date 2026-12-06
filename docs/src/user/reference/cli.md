@@ -15,6 +15,7 @@ Commands:
   plan        Plan a design, an SVG file or a VectorCraft document, for a machine and write the machine file, with a picture and a report if asked. A picture, a PNG or JPEG file, is traced with VectorCraft's command line first [alias: export]
   expand      Expand an automatic design: write it as the ordinary shapes automatic digitizing makes of it, each with its own StitchCraft effect, to edit one by one. A VectorCraft document keeps its traced shapes, hidden and locked, under a new group of the parts. An SVG file has the parts alone. The expanded design sews as the automatic one did, and no longer changes with the picture or the Auto effect
   lettering   Set a text in an embroidery font, a folder in Ink/Stitch's font format, plan it for a machine and write the machine file, with a picture if asked
+  font        Tools for fonts: a font's sample sheets
   testsheet   Write a machine-checkpoint test sheet (docs/src/plan/machine-testing.md)
   inspect     Read a machine file (PES, PEC or DST) and describe it: size, stitches, threads, stitch lengths
   preview     Draw a machine file (PES, PEC or DST) as a picture of what it will sew (PNG)
@@ -306,6 +307,22 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+```
+
+## stitch font
+
+```text
+Tools for fonts: a font's sample sheets
+
+Usage: stitch font <COMMAND>
+
+Commands:
+  sample  Sew a font's sample: its glyphs at its least and greatest heights, pangrams and its kerning pairs, on as many sheets as the hoop needs, and measure each glyph alone: its stitch types, jumps, trims and what it says. The first sheet is written to the output file, and each next one beside it, numbered from 2 (sample.pes, sample-2.pes)
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help
+          Print help
 ```
 
 ## stitch testsheet

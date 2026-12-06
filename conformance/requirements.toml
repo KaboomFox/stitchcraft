@@ -806,6 +806,33 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-043"
+area = "fonts"
+level = "L1"
+statement = "stitch font sample FONT -o FILE sews a font's sample, for a font file and for an embroidery font's folder, read as stitch lettering --font reads them. The sample sews each glyph the font maps, without control characters and spaces and at most 1,024, in a row of its own at the font's least height and again at its greatest, then the pangrams at the least height, then the font's kerning pairs at the greatest, the 40 kerned the most. An embroidery font's heights are its size times its least and greatest scale, and a font file's are the settings least_height and greatest_height, 6 and 25 mm by default, which an embroidery font refuses with a usage error. A font file's kerning pairs are the pairs of its Basic Latin letters whose shaped advance differs from their 2 advances, and an embroidery font's are those its font.json lists. Each row is set by lettering itself and wrapped by its glyphs, words or pairs to fit the hoop of the profile asked for, less 3 mm at each edge, and rows go onto as many sheets as they need, each centred on the hoop's centre. The first sheet is written to FILE, and sheet N beside it as STEM-N.EXT. A glyph that says an error or sews nothing when it is planned alone at a height is left out of the sheets at that height, and so is a glyph, word or pair wider than the hoop: SC-W1130 names each. Listing the font's glyphs and pairs is charged to the budget."
+rationale = "A font is judged at the machine on a sheet of all its glyphs at the heights it sews at, with words and pairs whose spacing shows. One glyph that can't be sewn must not stop the rest from sewing."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-044"
+area = "fonts"
+level = "L2"
+statement = "stitch font sample --report FILE writes a JSON report that is written even when no sheet is: the font, the profile, the heights, the kerning pairs found and sewn, and each sheet's rows, file, stitches, jumps, trims, colour changes and size. For each glyph at each height, set alone and planned for the profile on the hoop's centre: its stitch types as their ids, each once, its stitches, jumps and trims as the plan counts them, its jumps between 2 stitches, whether it is refused, and what setting and planning it said. And for each height the totals of the font: glyphs, refused glyphs, glyphs of more than one stitch type, stitches, jumps, jumps inside glyphs, glyphs with a jump inside, trims, glyphs by stitch type and warnings and errors by code. A field stating what stitch plan --report states has its name, and a snapshot case pins every field's name."
+rationale = "M15.5 to M15.8 are measured by the report's fields on the same fonts. A field renamed in passing would break the measure."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-045"
+area = "fonts"
+level = "L1"
+statement = "cargo xtask corpus --font-files --sample, run by the font-files workflow and skipped with a note where the corpus cache lacks the font files, samples each font file of both pins at its Regular as stitch font sample does at the default heights for the reference machine, and prints the report's totals per font and height and for all the fonts. Its totals are the baseline in docs/src/plan/roadmap.md's findings."
+rationale = "The samples' totals before M15.5 to M15.8 are what those steps' changes are measured against."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

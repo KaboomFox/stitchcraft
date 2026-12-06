@@ -23,6 +23,7 @@
         - [Cut a photo's subject out](user/how-to/cut-out-a-photos-subject.md)
     - [Set text in an embroidery font](user/how-to/set-text-in-a-font.md)
     - [Set text in a font file](user/how-to/letter-in-a-font-file.md)
+    - [Sew a font's sample](user/how-to/sample-a-font.md)
     - [Letter in VectorCraft](user/how-to/letter-in-vectorcraft.md)
     - [Letter a picture](user/how-to/letter-a-picture.md)
     - [Keep small parts of a picture](user/how-to/keep-small-parts.md)

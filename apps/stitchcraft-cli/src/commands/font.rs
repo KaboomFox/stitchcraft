@@ -136,9 +136,8 @@ fn embroidery(args: &SampleArgs, profile: &MachineProfile) -> Made {
     let font = font::read(&name, &given, &Budget::DEFAULT).map_err(|unreadable| Outcome::refuse(String::new(), &[unreadable]))?;
     let mut made = sample::sample(&Embroidery(&font), profile, &Budget::DEFAULT);
     if let Ok(sample) = &mut made {
-        let mut warnings = font.warnings.clone();
-        warnings.append(&mut sample.warnings);
-        sample.warnings = warnings;
+        // What reading the font said comes first, as `stitch lettering` says it.
+        sample.warnings.splice(0..0, font.warnings);
     }
     Ok((name, made))
 }

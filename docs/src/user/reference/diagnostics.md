@@ -172,6 +172,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1127`](#sc-i1127) | Info | Letter cut at its corners |
 | [`SC-W1128`](#sc-w1128) | Warning | Piece of a letter not a clean satin column |
 | [`SC-W1129`](#sc-w1129) | Warning | Letter left uncut at its corners |
+| [`SC-W1130`](#sc-w1130) | Warning | Left out of a font's sample sheet |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2394,6 +2395,17 @@ line of one of its pieces can't be found, a fault in StitchCraft that would refu
 
 The message names the letter and how many pieces its part was cut into. A larger or smaller height
 can change it, and so can another font.
+
+## SC-W1130
+
+**Warning** — Left out of a font's sample sheet
+
+`stitch font sample` left something out of a font's sample sheets: a glyph that says an error or sews
+nothing when it is planned alone at a height, a glyph, word or kerning pair wider or taller than the
+hoop, or the characters past the most a sample sews. The rest of the sheets sew.
+
+The message names what was left out and why. The report lists each glyph with what it said alone, and
+a glyph refused there is marked so.
 
 ## SC-E1201
 

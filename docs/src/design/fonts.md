@@ -1,6 +1,6 @@
 # Fonts
 
-<!-- implements: crates/stitchcraft-outlines/src/**, crates/stitchcraft-svg/src/font/**, crates/stitchcraft-svg/src/lettering/**, apps/stitchcraft-cli/src/commands/lettering.rs, apps/stitchcraft-cli/src/commands/lettering/** -->
+<!-- implements: crates/stitchcraft-outlines/src/**, crates/stitchcraft-svg/src/font/**, crates/stitchcraft-svg/src/lettering/**, apps/stitchcraft-cli/src/commands/lettering.rs, apps/stitchcraft-cli/src/commands/lettering/**, apps/stitchcraft-cli/src/commands/font.rs, apps/stitchcraft-cli/src/commands/font/** -->
 
 Lettering sews text in a font. M14 sets text in embroidery fonts, digitized glyph by glyph in Ink/Stitch's
 font format. M15 ports an ordinary TrueType or OpenType font automatically. It reads each glyph's outline at
@@ -1046,6 +1046,48 @@ The thickest spot stays at 4 fills at most. A part under 1 mm
 wide runs, so few columns are shorter than 1 mm: a serif sews in its glyph's fill or as a run. `SC-W0401`
 names the pieces that sew nothing: 4,107, 9,911 and 15,438, most of them thick-and-thin letters' tails
 and, at 6 mm, dots (M15.5).
+
+## Sample sheets
+
+M15.4 built `stitch font sample`, the tool that judges a font at the machine and measures the later steps of
+M15 (M15.5 to M15.8). It makes 2 things from one font: sheets that sew it, and a report of each glyph
+(`REQ-FONT-043`, `REQ-FONT-044`). The code is `stitchcraft_svg::lettering::sample`, and the command
+`apps/stitchcraft-cli/src/commands/font.rs`.
+
+**What a sample sews.** The font's glyphs, each once, at its least height and again at its greatest, then 2
+pangrams at the least height, then its kerning pairs at the greatest. An embroidery font's heights are its
+`size` times its `min_scale` and `max_scale`. A font file states no heights it sews at, and M15.10 measures
+a range for it. Until then its sample takes 2 registered settings, `least_height` and `greatest_height`, 6
+and 25 mm by default: M15.3's small and large heights. An embroidery font lists its kerning pairs. A font
+file's are found by shaping: each pair of its Basic Latin letters whose advance differs from the 2 letters'
+own advances, so that a `kern` table and `GPOS` pairs count alike. The 40 pairs kerned the most are sewn,
+and the report counts all of them. A font file's glyphs are the characters its `cmap` maps, without control
+characters and spaces, in the order of their code points, and at most 1,024, as a CJK font maps tens of
+thousands. `SC-W1130` names those left out.
+
+**How a sheet is laid out.** Each row is set by lettering itself, by `lettering::set` for an embroidery
+font and `lettering::glyphs::set` for a font file, so a sample spaces, kerns and digitizes as a text does.
+A row takes as many glyphs, words or pairs as fit the hoop's width, a space between each, and the rows
+stack 3 mm apart. The room is the profile's hoop, or its comfort zone when it has one, less 3 mm at each
+edge. A row that doesn't fit below the last goes onto a new sheet, and each sheet is centred on the
+hoop's centre. A glyph, word or pair wider than the room, or a row taller, is left out with `SC-W1130`.
+
+**How a glyph is measured.** Each glyph is set alone at each height, moved to the hoop's centre and
+planned for the profile, as `stitch lettering` plans a text. The report gives its stitch types, the ids of
+the stitch types its elements sew as after automatic digitizing, its stitches, jumps and trims as
+`stitch plan --report` counts a design's, and its jumps between 2 stitches, the jump to it left out: the
+jumps inside a glyph, which M15.3's baseline counts. A glyph is refused when it says an error or sews no
+stitch. A refused glyph is left out of the sheets at that height, with `SC-W1130`, so that the rest sews,
+and so is a pangram's word with one in it. Each glyph is planned twice, alone and on its sheet, so a font
+of 900 glyphs takes about a minute.
+
+**TS-15.** The test sheets are drawn by the engine, which sets no lettering, and no font is built into a
+library for a test sheet (ADR-0020). The docs draw TS-15 as the sample of the word font built in code
+(`stitchcraft_testkit::fonts::word`), in `xtask/src/ts15.rs`, and a case writes it to PES and reads it
+back. At the machine, TS-15 is the sample of each font that MC-10 names, written by `stitch font sample`
+([machine testing](../plan/machine-testing.md)), and `stitch testsheet TS-15` says so.
+
+The [user guide](../user/how-to/sample-a-font.md) shows the sheet as it sews.
 
 ## Licences of ported fonts
 

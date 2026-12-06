@@ -19,6 +19,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.4: a font's sample sheet ([fonts](docs/src/design/fonts.md#sample-sheets)). `stitch font sample FONT -o
+  FILE` sews a font file's or an embroidery font's glyphs at its least and greatest heights, 2 pangrams and its
+  kerning pairs, on as many sheets as the hoop of `--profile` needs (`REQ-FONT-043`). A font file's heights are
+  the settings `least_height` and `greatest_height`, 6 and 25 mm by default. `--report` writes each glyph,
+  planned alone at each height, with its stitch types, stitches, jumps, trims and what it said, and the font's
+  totals, in fields a case pins (`REQ-FONT-044`). A glyph refused alone is left out of the sheets with
+  `SC-W1130`. `cargo xtask corpus --font-files --sample` gives the corpus's totals, the baseline of M15.5 to
+  M15.8 (`REQ-FONT-045`). TS-15 is the sample of each font MC-10 names, which `stitch testsheet TS-15` says,
+  and the docs show the sample of a font built in code. No golden file changed.
 - M15.3: glyphs digitized ([fonts](docs/src/design/fonts.md#glyphs-digitized)). `stitch lettering --font
   Font.ttf --height MM` sets text in a font file, or in a font of craft-fonts by its family and style, at the
   capitals' height, with `--face`, `--instance` and `--axes` (`REQ-FONT-038` to `REQ-FONT-042`). Each glyph
