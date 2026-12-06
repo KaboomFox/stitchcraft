@@ -284,9 +284,10 @@ impl Element {
         let shapes =
             |clip: &Clip| clip.shapes.iter().map(|shape| Ok(ClipShape { path: shape.path.map(&f)?, rule: shape.rule })).collect::<Result<_, E>>();
         let clips = self.clips.iter().map(|clip| Ok(Clip { shapes: shapes(clip)? })).collect::<Result<_, E>>()?;
-        let lettered = match self.lettered {
-            Some(Lettered::Glyph(frame)) => Some(Lettered::Glyph(Frame { origin: f(frame.origin)?, ..frame })),
-            other => other,
+        // A glyph's outline is in its frame, which moves with its origin.
+        let lettered = match &self.lettered {
+            Some(Lettered::Glyph(frame)) => Some(Lettered::Glyph(Frame { origin: f(frame.origin)?, ..frame.clone() })),
+            other => other.clone(),
         };
         Ok(Element { shape: self.shape.map(&f)?, hints: self.hints.map(&f)?, clips, lettered, ..self.clone() })
     }
@@ -296,7 +297,7 @@ impl Element {
 /// measures a design that has either for its thickness (`SC-W0913`), and the cap at the end of planning
 /// takes thread only from lettering that automatic digitizing placed (`docs/src/design/image-to-embroidery.md`
 /// › The cap and lettering).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Lettered {
     /// Set in a font as a person asked: planning changes nothing of it.
     Set,
@@ -313,29 +314,33 @@ pub enum Lettered {
 
 /// Where a glyph of a font file stands in the design ([`Lettered::Glyph`]): its own millimetres, whose
 /// origin is the pen point lettering places the glyph from, on its baseline, and whose x runs along its
-/// baseline, with y down, as the design's. A glyph is digitized and sewn in its frame, and its stitches
-/// are moved into the design from there (`docs/src/design/fonts.md` › A glyph sews the same wherever it
-/// stands).
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// baseline, with y down, as the design's. It carries the glyph's outline there, as lettering made it before
+/// placing it: the glyph is digitized and sewn from that outline in its frame, and its stitches are moved
+/// into the design from there (`docs/src/design/fonts.md` › A glyph sews the same wherever it stands).
+/// Instances of a glyph can share their outline.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
     /// Its origin in the design.
     origin: Point,
     /// The direction its x runs in the design, of length 1.
     along: [f64; 2],
+    /// The glyph's outline in the frame.
+    outline: Arc<Path>,
 }
 
 impl Frame {
-    /// The frame of a glyph set on a straight line, its baseline along the design's x, at `origin`.
-    pub const fn at(origin: Point) -> Frame {
-        Frame { origin, along: [1.0, 0.0] }
+    /// The frame of a glyph with `outline`, set on a straight line, its baseline along the design's x, at
+    /// `origin`.
+    pub const fn at(origin: Point, outline: Arc<Path>) -> Frame {
+        Frame { origin, along: [1.0, 0.0], outline }
     }
 
-    /// The frame at `origin` whose x runs in the direction `along`, as a glyph set along a path turns: `None`
-    /// when `along` has no direction.
-    pub fn new(origin: Point, along: [f64; 2]) -> Option<Frame> {
+    /// The frame of a glyph with `outline` at `origin`, whose x runs in the direction `along`, as a glyph set
+    /// along a path turns: `None` when `along` has no direction.
+    pub fn new(origin: Point, along: [f64; 2], outline: Arc<Path>) -> Option<Frame> {
         let [dx, dy] = along;
         let length = stitchcraft_core::math::hypot(dx, dy);
-        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length] })
+        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length], outline })
     }
 
     /// Its origin in the design: the glyph's pen point.
@@ -346,6 +351,11 @@ impl Frame {
     /// The direction its x runs in the design, of length 1.
     pub const fn along(&self) -> [f64; 2] {
         self.along
+    }
+
+    /// The glyph's outline in the frame, as lettering made it.
+    pub fn outline(&self) -> &Arc<Path> {
+        &self.outline
     }
 
     /// The point `local` of the frame, in the design. A frame and the points it places lie within the
@@ -773,20 +783,22 @@ mod tests {
 
     #[test]
     fn a_frame_places_and_takes_back_its_points() {
-        let frame = Frame::new(p(10.0, 5.0), [3.0, 4.0]).unwrap();
-        assert_eq!((frame.origin(), frame.along()), (p(10.0, 5.0), [0.6, 0.8]));
+        let outline = Arc::new(line(p(0.0, 0.0), p(1.0, -2.0)));
+        let frame = Frame::new(p(10.0, 5.0), [3.0, 4.0], Arc::clone(&outline)).unwrap();
+        assert_eq!((frame.origin(), frame.along(), frame.outline()), (p(10.0, 5.0), [0.6, 0.8], &outline));
         // x runs along (0.6, 0.8) and y a quarter turn on, along (-0.8, 0.6).
         let placed = frame.place(p(5.0, 10.0));
         assert!((placed.x() - (10.0 + 3.0 - 8.0)).abs() < 1e-12 && (placed.y() - (5.0 + 4.0 + 6.0)).abs() < 1e-12, "{placed:?}");
         let back = frame.local(placed);
         assert!((back.x() - 5.0).abs() < 1e-12 && (back.y() - 10.0).abs() < 1e-12, "{back:?}");
         // A frame along the design's x moves a point by its origin, exactly.
-        let straight = Frame::at(p(0.25, -3.5));
+        let straight = Frame::at(p(0.25, -3.5), Arc::clone(&outline));
         assert_eq!((straight.place(p(1.5, 2.0)), straight.local(p(1.75, -1.5))), (p(1.75, -1.5), p(1.5, 2.0)));
         assert_eq!(straight.along(), [1.0, 0.0]);
-        assert_eq!((Frame::new(p(0.0, 0.0), [0.0, 0.0]), Frame::new(p(0.0, 0.0), [f64::INFINITY, 0.0])), (None, None));
+        let none = |along| Frame::new(p(0.0, 0.0), along, Arc::clone(&outline));
+        assert_eq!((none([0.0, 0.0]), none([f64::INFINITY, 0.0])), (None, None));
         // A point too far to be a number stays at the origin.
-        let far = Frame::at(p(f64::MAX, 0.0));
+        let far = Frame::at(p(f64::MAX, 0.0), outline);
         assert_eq!((far.place(p(f64::MAX, 0.0)), far.local(p(-f64::MAX, 0.0))), (p(f64::MAX, 0.0), p(0.0, 0.0)));
     }
 

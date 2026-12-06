@@ -26,18 +26,36 @@ const WIDE: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (45.0, 0.0), (45.0, -25.0), (0.0
 /// A stem 1.5 mm wide and 10 mm tall.
 const STEM: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (1.5, 0.0), (1.5, -10.0), (0.0, -10.0)]];
 
-/// The automatic glyph `id` of the rings `parts`, drawn in its frame, standing in `frame`, as lettering sets a
-/// font file's glyph.
-fn glyph(id: &str, parts: &[&[(f64, f64)]], frame: Frame) -> Element {
-    let placed = |(x, y): (f64, f64)| frame.place(p(x, y));
+/// Where a glyph stands: its pen point and the direction its baseline runs.
+type Stand = (Point, [f64; 2]);
+
+/// The outline of the rings `parts`, as they are.
+fn outline(parts: &[&[(f64, f64)]]) -> Path {
     let subpaths = parts
         .iter()
-        .map(|ring| Subpath { start: placed(ring[0]), segments: ring[1..].iter().map(|&at| Segment::Line(placed(at))).collect(), closed: true })
+        .map(|ring| Subpath {
+            start: p(ring[0].0, ring[0].1),
+            segments: ring[1..].iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(),
+            closed: true,
+        })
         .collect();
+    Path { subpaths }
+}
+
+/// The frame of the glyph of the rings `parts` where it stands.
+fn frame(parts: &[&[(f64, f64)]], (origin, along): Stand) -> Frame {
+    Frame::new(origin, along, Arc::new(outline(parts))).unwrap()
+}
+
+/// The automatic glyph `id` of the rings `parts`, drawn in its frame, standing at `stand`, as lettering sets a
+/// font file's glyph: its frame carries the rings, and its shape is placed from them.
+fn glyph(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
+    let frame = frame(parts, stand);
+    let Ok(path) = frame.outline().map(|at| Ok::<_, Infallible>(frame.place(at)));
     Element {
         id: ElementId::new(id).unwrap(),
         name: Some(id.to_string()),
-        shape: Shape::Fill { path: Path { subpaths }, rule: FillRule::NonZero, gradient: None },
+        shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(0, 0, 0)),
         params: ParamSet::default(),
         automatic: true,
@@ -47,8 +65,8 @@ fn glyph(id: &str, parts: &[&[(f64, f64)]], frame: Frame) -> Element {
     }
 }
 
-fn at(x: f64, y: f64) -> Frame {
-    Frame::at(p(x, y))
+fn at(x: f64, y: f64) -> Stand {
+    (p(x, y), [1.0, 0.0])
 }
 
 /// A design of `glyphs` whose plan keeps the design's coordinates.
@@ -63,7 +81,7 @@ fn planned(glyphs: Vec<Element>) -> StitchPlan {
 
 /// The needle points of the elements of the glyph `id` in `plan` from its first stitch, moved back into its
 /// `frame`, with their kinds.
-fn sewn(plan: &StitchPlan, id: &str, frame: Frame) -> Vec<(StitchKind, Point)> {
+fn sewn(plan: &StitchPlan, id: &str, frame: &Frame) -> Vec<(StitchKind, Point)> {
     let of = |element: &str| element == id || element.starts_with(&format!("{id}#"));
     let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
     stitches
@@ -90,14 +108,14 @@ fn same(a: &[(StitchKind, Point)], b: &[(StitchKind, Point)]) -> Result<(), Stri
 
 #[test]
 fn req_font_047_a_glyph_sews_the_same_wherever_it_stands() {
-    let frames = [at(-60.0, 0.0), at(-20.37, 0.0), Frame::new(p(20.3, -12.9), [0.6, 0.8]).unwrap()];
-    let text = planned(vec![glyph("g1", &BLOCK, frames[0]), glyph("g2", &BLOCK, frames[1]), glyph("g3", &BLOCK, frames[2])]);
+    let stands = [at(-60.0, 0.0), at(-20.37, 0.0), (p(20.3, -12.9), [0.6, 0.8])];
+    let text = planned(vec![glyph("g1", &BLOCK, stands[0]), glyph("g2", &BLOCK, stands[1]), glyph("g3", &BLOCK, stands[2])]);
     let lone = at(7.77, 3.1);
-    let alone = sewn(&planned(vec![glyph("g", &BLOCK, lone)]), "g", lone);
+    let alone = sewn(&planned(vec![glyph("g", &BLOCK, lone)]), "g", &frame(&BLOCK, lone));
     assert!(alone.iter().filter(|(kind, _)| *kind == StitchKind::Normal).count() > 100, "{}", alone.len());
-    for (n, frame) in frames.into_iter().enumerate() {
+    for (n, stand) in stands.into_iter().enumerate() {
         let id = format!("g{}", n + 1);
-        if let Err(differs) = same(&sewn(&text, &id, frame), &alone) {
+        if let Err(differs) = same(&sewn(&text, &id, &frame(&BLOCK, stand)), &alone) {
             panic!("{id}: {differs}");
         }
     }
@@ -123,7 +141,7 @@ fn req_font_048_a_glyph_alone_keeps_the_marks_digitizing_gives_its_elements() {
     // it top and the cap may pull its crowded points in, as for a picture's column. Digitized in its frame and
     // placed, the glyph's elements keep those marks.
     let design = design(vec![glyph("g", &BLOCK, at(0.0, 0.0))]);
-    let marks = |sewn: Sewing<'_>| sewn.elements.iter().map(|element| element.lettered).collect::<Vec<_>>();
+    let marks = |sewn: Sewing<'_>| sewn.elements.iter().map(|element| element.lettered.clone()).collect::<Vec<_>>();
     let before = marks(crate::auto::inner(&design, &Budget::DEFAULT, false));
     assert!(before.iter().any(Option::is_none), "{before:?}");
     assert_eq!(marks(sewing(&design, &Budget::DEFAULT, false)), before);
@@ -139,7 +157,7 @@ fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
         glyph("g2", &WIDE, at(20.0, 0.0)),
         glyph("g3", &STEM, at(70.0, 0.0)),
         trimmed,
-        glyph("g5", &BLOCK, Frame::new(p(140.0, 0.0), [0.0, 1.0]).unwrap()),
+        glyph("g5", &BLOCK, (p(140.0, 0.0), [0.0, 1.0])),
         glyph("g6", &WIDE, at(160.0, 0.0)),
         glyph("g7", &STEM, at(210.0, 0.0)),
         glyph("g8", &BLOCK, at(220.3, 0.0)),
@@ -158,14 +176,12 @@ fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
 
 #[test]
 fn a_glyph_far_from_its_frame_is_left_out_with_sc_e0009() {
-    // A frame past the working limit, and a glyph 12 m from its frame, can't be digitized there.
+    // A frame past the working limit, and a glyph whose outline lies 12 m from its frame, can't be digitized there.
     let past = glyph("past", &STEM, at(10_001.0, 0.0));
-    let mut away = glyph("away", &STEM, at(0.0, 0.0));
-    away.lettered = Some(Lettered::Glyph(at(-9_000.0, 0.0)));
-    let mut kept = glyph("kept", &STEM, at(9_990.0, 0.0));
-    kept.lettered = Some(Lettered::Glyph(at(9_990.0, 0.0)));
     let past = Element { shape: glyph("x", &STEM, at(9_995.0, 0.0)).shape, ..past };
-    let away = Element { shape: glyph("x", &STEM, at(3_000.0, 0.0)).shape, ..away };
+    let far_stem: [&[(f64, f64)]; 1] = [&[(12_000.0, 0.0), (12_001.5, 0.0), (12_001.5, -10.0), (12_000.0, -10.0)]];
+    let away = glyph("away", &far_stem, at(-9_000.0, 0.0));
+    let kept = glyph("kept", &STEM, at(9_990.0, 0.0));
     let design = design(vec![past, away, kept]);
     let sewn = sewing(&design, &Budget::DEFAULT, false);
     let far: Vec<&str> =
@@ -195,7 +211,7 @@ fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
 
 #[test]
 fn moved_stitches_keep_all_but_their_places() {
-    let frame = Frame::new(p(10.0, 5.0), [0.0, 1.0]).unwrap();
+    let frame = frame(&STEM, (p(10.0, 5.0), [0.0, 1.0]));
     let generated = Generated {
         common: crate::common::CommonParams::from_set(&ParamSet::new()).unwrap().params,
         stitch_type: stitchcraft_params::StitchType::RunningStitch,
@@ -206,10 +222,10 @@ fn moved_stitches_keep_all_but_their_places() {
         underlay_points: 4,
     };
     let said = vec![Diagnostic::new(Code::InternalCheckFailed, "kept")];
-    let moved = moved(Generation { generated: Some(generated.clone()), diagnostics: said.clone() }, frame);
+    let moved = moved(Generation { generated: Some(generated.clone()), diagnostics: said.clone() }, &frame);
     let groups = vec![vec![p(10.0, 6.0), p(8.0, 5.0)]];
     assert_eq!(moved, Generation { generated: Some(Generated { groups, ..generated }), diagnostics: said });
-    assert_eq!(super::moved(Generation { generated: None, diagnostics: Vec::new() }, frame).generated, None);
+    assert_eq!(super::moved(Generation { generated: None, diagnostics: Vec::new() }, &frame).generated, None);
     assert_eq!(last(None), None);
 }
 
@@ -217,20 +233,34 @@ fn moved_stitches_keep_all_but_their_places() {
 fn a_design_moved_moves_its_glyphs_frames() {
     let moved =
         design(vec![glyph("g", &STEM, at(1.0, 2.0)), Element { lettered: None, ..glyph("s", &STEM, at(9.0, 0.0)) }]).moved([3.0, -1.0]).unwrap();
-    let lettered: Vec<Option<Lettered>> = moved.elements().iter().map(|element| element.lettered).collect();
-    assert_eq!(lettered, [Some(Lettered::Glyph(at(4.0, 1.0))), None]);
+    let lettered: Vec<Option<Lettered>> = moved.elements().iter().map(|element| element.lettered.clone()).collect();
+    // The frame moves with the design, and the outline it carries, in the frame, stays as it was.
+    assert_eq!(lettered, [Some(Lettered::Glyph(frame(&STEM, at(4.0, 1.0)))), None]);
 }
 
 #[test]
-fn a_glyph_in_its_frame_keeps_its_outline_to_the_grid() {
-    // A glyph whose points lie off any coarse grid, standing at a frame off it too.
-    let ring: [&[(f64, f64)]; 1] = [&[(0.3, 0.0), (5.7, -0.1), (5.2, -7.35), (0.15, -6.9)]];
-    let (local, _) = in_frame(&glyph("g", &ring, at(12.345, 6.789)), at(12.345, 6.789));
-    let points: Vec<Point> = local.shape.path().points().collect();
-    assert_eq!(points.len(), 4);
-    for (point, (x, y)) in points.iter().zip(ring[0]) {
-        assert!((point.x() - x).abs() <= 1e-6 && (point.y() - y).abs() <= 1e-6, "{point:?} against ({x}, {y})");
-        // Each coordinate lies on the grid.
-        assert_eq!((point.x() / GRID).fract(), 0.0);
+fn req_font_047_a_glyph_is_digitized_from_its_outline_as_lettering_made_it() {
+    // A glyph whose points lie on no grid, standing at thirds of a millimetre and in a turned frame.
+    let ring: [&[(f64, f64)]; 2] =
+        [&[(0.3, 0.0), (5.7, -0.1), (5.2, -7.35), (0.15, -6.9)], &[(7.0 / 3.0, -1.0 / 3.0), (8.9, -0.2), (9.1, -20.0 / 3.0), (7.1, -6.95)]];
+    let stands = [at(100.0 / 3.0, -7.0 / 3.0), at(-200.0 / 3.0, 13.0 / 3.0), (p(10.0 / 3.0, 20.0 / 3.0), [1.0, 2.0])];
+    // Its outline in each frame is the one it carries, bit for bit, not the placed outline taken back.
+    for stand in stands {
+        let (local, _) = in_frame(&glyph("g", &ring, stand), &frame(&ring, stand));
+        assert_eq!(local.shape.path(), &outline(&ring));
+    }
+    // Every instance's elements in its frame are those of the glyph alone at the design's origin, bit for bit.
+    let locals = |glyphs: Vec<Element>, id: &str| {
+        let design = design(glyphs);
+        let sewn = sewing(&design, &Budget::DEFAULT, false);
+        let of = |(name, _): &(&ElementId, &Placing)| name.as_str() == id || name.as_str().starts_with(&format!("{id}#"));
+        let made: Vec<Element> = sewn.framed.placings.iter().filter(of).map(|(_, placing)| placing.local.clone()).collect();
+        made.into_iter().map(|local| (local.shape, local.params, local.hints, local.clips)).collect::<Vec<_>>()
+    };
+    let alone = locals(vec![glyph("g", &ring, at(0.0, 0.0))], "g");
+    assert!(alone.len() >= 2, "{alone:?}");
+    let text = vec![glyph("a", &ring, stands[0]), glyph("b", &ring, stands[1]), glyph("c", &ring, stands[2])];
+    for id in ["a", "b", "c"] {
+        assert_eq!(locals(text.clone(), id), alone, "{id}");
     }
 }

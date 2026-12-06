@@ -26,6 +26,37 @@ fn xs(element: &Element) -> (f64, f64) {
 }
 
 #[test]
+fn req_font_047_a_glyph_carries_its_outline_in_its_frame() {
+    // Letters a third of a millimetre apart: each H stands where no grid would put it.
+    let how = Lettering { letter_spacing: 1.0 / 3.0, ..Lettering::default() };
+    let set = set_in("HvH\nH", 7.0, &how);
+    let frames: Vec<&Frame> = set
+        .design
+        .elements()
+        .iter()
+        .map(|e| match &e.lettered {
+            Some(Lettered::Glyph(frame)) => frame,
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    let (first, second, third) = (frames[0], frames[2], frames[3]);
+    // The instances of a glyph share one outline, the one lettering made in the frame, a plus zero at its pen point.
+    assert!(Arc::ptr_eq(first.outline(), second.outline()) && Arc::ptr_eq(first.outline(), third.outline()));
+    assert!(!Arc::ptr_eq(first.outline(), frames[1].outline()));
+    let start = first.outline().subpaths[0].start;
+    assert_eq!((start.x().to_bits(), start.y().to_bits()), (0.0f64.to_bits(), 0.0f64.to_bits()));
+    // H's top is 7 mm up, y down in the frame as in the design.
+    assert!(first.outline().points().any(|p| (p.y() + 7.0).abs() < 1e-9));
+    // Each glyph's outline in the design is placed from the outline its frame carries.
+    for (element, frame) in set.design.elements().iter().zip(&frames) {
+        let placed: Vec<Point> = frame.outline().points().map(|p| frame.place(p)).collect();
+        assert_eq!(element.shape.path().points().collect::<Vec<_>>(), placed);
+    }
+    assert_eq!((second.origin().y(), third.origin().x()), (first.origin().y(), first.origin().x()));
+    assert!(second.origin().x() > first.origin().x() && third.origin().y() > first.origin().y());
+}
+
+#[test]
 fn req_font_039_each_glyph_is_an_automatic_element_at_the_capitals_height() {
     // Capitals 700 units tall set 7 mm tall: a unit is 0.01 mm.
     let set = set_in("vi H", 7.0, &Lettering::default());

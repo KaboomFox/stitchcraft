@@ -24,10 +24,10 @@ fn column(id: &str, (ax, ay): (f64, f64), (bx, by): (f64, f64), lettered: Option
 }
 
 /// An x of 3 columns 10 mm long that cross at one point, 60° apart, marked `lettered`.
-fn x(lettered: Option<Lettered>) -> Design {
+fn x(lettered: &Option<Lettered>) -> Design {
     let ray = |k: usize| {
         let (s, c) = math::sin_cos((60.0 * k as f64).to_radians());
-        column(&format!("x{k}"), (10.0 - 5.0 * c, 10.0 - 5.0 * s), (10.0 + 5.0 * c, 10.0 + 5.0 * s), lettered)
+        column(&format!("x{k}"), (10.0 - 5.0 * c, 10.0 - 5.0 * s), (10.0 + 5.0 * c, 10.0 + 5.0 * s), lettered.clone())
     };
     Design::new((0..3).map(ray).collect(), DesignSettings::default()).unwrap()
 }
@@ -44,7 +44,7 @@ fn stitches(outcome: &PlanOutcome) -> Vec<(Point, StitchKind)> {
 
 #[test]
 fn req_auto_124_a_persons_own_lettering_is_measured_and_warned_of_and_never_changed() {
-    let (set, unmarked) = (in_place(&x(Some(Lettered::Set))), in_place(&x(None)));
+    let (set, unmarked) = (in_place(&x(&Some(Lettered::Set))), in_place(&x(&None)));
     assert!(fabric::thickness(unmarked.plan.as_ref().unwrap(), &Limits::DEFAULT).warns(), "the crossing sews above the warning's limit");
     // Unmarked, it is a design of shapes with settings, which is not measured (`REQ-AUTO-062`).
     assert_eq!((said(&unmarked, Code::AutoThick), said(&unmarked, Code::AutoThinned)), (0, 0));
@@ -55,7 +55,7 @@ fn req_auto_124_a_persons_own_lettering_is_measured_and_warned_of_and_never_chan
 
 #[test]
 fn req_auto_119_lettering_that_digitizing_places_is_in_the_reach_of_the_last_pass_and_the_cap() {
-    let (placed, set) = (in_place(&x(Some(Lettered::Digitized))), in_place(&x(Some(Lettered::Set))));
+    let (placed, set) = (in_place(&x(&Some(Lettered::Digitized))), in_place(&x(&Some(Lettered::Set))));
     assert!(said(&placed, Code::AutoThinned) > 0, "{:?}", placed.diagnostics);
     assert_ne!(stitches(&placed), stitches(&set));
 }

@@ -104,14 +104,16 @@ fn glyph_element(id: &str, parts: &[&[(f64, f64)]]) -> crate::design::Element {
             closed: true,
         })
         .collect();
+    // Its frame at the design's origin carries its outline, as lettering's does.
+    let path = Path { subpaths };
     Element {
         id: stitchcraft_core::ElementId::new(id).unwrap(),
         name: Some(id.to_string()),
-        shape: Shape::Fill { path: Path { subpaths }, rule: FillRule::NonZero, gradient: None },
+        lettered: Some(Lettered::Glyph(crate::design::Frame::at(Point::default(), std::sync::Arc::new(path.clone())))),
+        shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)),
         params: stitchcraft_params::ParamSet::default(),
         automatic: true,
-        lettered: Some(Lettered::Glyph(crate::design::Frame::at(Point::default()))),
         hints: Hints::default(),
         clips: Vec::new(),
     }

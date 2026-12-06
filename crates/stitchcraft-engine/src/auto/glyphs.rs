@@ -11,8 +11,11 @@
 //! that is the same takes the elements it made, moved into its place. Planning generates those elements in
 //! the frame and moves their stitches into the design ([`Framed`], `crate::pipeline`), so a fill's rows hang
 //! on the glyph, and each glyph starts and ends as it does alone wherever it stands.
-//! Two glyphs are the same when their outlines in their frames, rounded to [`GRID`], their thread and their
-//! settings are, but for a trim or a stop after them, which goes on the last element each makes.
+//! Lettering hands each glyph its outline in its frame, as it made it before placing the glyph there
+//! ([`Frame::outline`]), and the glyph is digitized from that outline as it is: taking the placed outline back
+//! into the frame would round it by where the glyph stands. Two glyphs are the same when their outlines in
+//! their frames, their thread and their settings are equal, but for a trim or a stop after them, which goes on
+//! the last element each makes.
 //!
 //! Between glyphs there stays the order they were set in, their trims, and the cap's check of the whole
 //! plan. A design's other shapes are digitized as before, and its glyphs sew after them.
@@ -20,16 +23,13 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::convert::Infallible;
+use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Point};
 
 use super::{CLAIM_ROOM, Sewing, glyph, keep_after, numbered, split_after};
-use crate::design::{Design, DesignSettings, Element, Frame, Lettered, within_working_limit};
+use crate::design::{Design, DesignSettings, Element, Frame, Lettered, Path, Shape, within_working_limit};
 use crate::generate::{Generated, Generation};
-
-/// The grid a glyph's outline in its frame is rounded to, in millimetres: 2^-20 mm, about a millionth of a
-/// millimetre, far below a stitch and far above the rounding that placing a glyph leaves.
-pub(crate) const GRID: f64 = 1.0 / 1_048_576.0;
 
 /// An element that sews a glyph, as it is in the glyph's frame.
 #[derive(Clone, Debug, PartialEq)]
@@ -87,7 +87,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inne
     let mut kept: BTreeMap<String, Kept> = BTreeMap::new();
     let mut told: BTreeSet<(Code, String)> = BTreeSet::new();
     for element in elements.iter().filter(lettered) {
-        let Some(Lettered::Glyph(frame)) = element.lettered else { continue };
+        let Some(Lettered::Glyph(frame)) = &element.lettered else { continue };
         let (local, after) = in_frame(element, frame);
         let key = format!("{:?} {:?} {:?} {:?} {:?}", local.shape, local.params, local.thread, local.hints, local.clips);
         if !kept.contains_key(&key) {
@@ -106,16 +106,15 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inne
     Some(sewing)
 }
 
-/// `element`, a glyph, in its `frame`, its points rounded to [`GRID`], without a trim or a stop after it,
-/// which come back as the second.
-fn in_frame(element: &Element, frame: Frame) -> (Element, Vec<(String, String)>) {
-    let snapped = |p: Point| {
-        let local = frame.local(p);
-        Ok::<_, Infallible>(Point::new((local.x() / GRID).round() * GRID, (local.y() / GRID).round() * GRID).unwrap_or(local))
-    };
+/// `element`, a glyph, in its `frame`: its shape the outline the frame carries, as it is, and its other points
+/// taken into the frame, without a trim or a stop after it, which come back as the second.
+fn in_frame(element: &Element, frame: &Frame) -> (Element, Vec<(String, String)>) {
     let (params, after) = split_after(&element.params);
-    let Ok(local) = element.map(snapped);
-    (Element { params, lettered: Some(Lettered::Glyph(Frame::at(Point::default()))), ..local }, after)
+    let Ok(mut local) = element.map(|p| Ok::<_, Infallible>(frame.local(p)));
+    let (Shape::Stroke { path, .. } | Shape::Fill { path, .. }) = &mut local.shape;
+    *path = Path::clone(frame.outline());
+    let lettered = Some(Lettered::Glyph(Frame::at(Point::default(), Arc::clone(frame.outline()))));
+    (Element { params, lettered, ..local }, after)
 }
 
 /// Adds the elements `glyph` made to `sewing`, for `element` in `frame`: each moved there, renamed for it with
@@ -124,7 +123,7 @@ fn in_frame(element: &Element, frame: Frame) -> (Element, Vec<(String, String)>)
 /// `SC-E0004`, when naming needs more, and the glyph is left out.
 fn placed(
     glyph: &Kept,
-    (element, frame, after): (&Element, Frame, &[(String, String)]),
+    (element, frame, after): (&Element, &Frame, &[(String, String)]),
     sewing: &mut Sewing<'_>,
     (taken, told): (&mut Labels, &mut BTreeSet<(Code, String)>),
     budget: &Budget,
@@ -144,15 +143,18 @@ fn placed(
         ids.insert(made.id.clone(), id.clone());
         // An element keeps the mark digitizing gave it: what it made of the glyph is no glyph, and its columns
         // sew as a picture's do (`REQ-FONT-048`). What is still the glyph stands in the glyph's frame.
-        let lettered = made.lettered.map(|lettered| if matches!(lettered, Lettered::Glyph(_)) { Lettered::Glyph(frame) } else { lettered });
+        let lettered = made.lettered.as_ref().map(|lettered| match lettered {
+            Lettered::Glyph(_) => Lettered::Glyph(frame.clone()),
+            other => other.clone(),
+        });
         locals.push(Element { id, lettered, ..made.clone() });
     }
     keep_after(&mut locals, after);
     for local in locals {
         let Ok(page) = local.map(|p| Ok::<_, Infallible>(frame.place(p)));
         // A glyph's frame is already where the element's points went.
-        let page = Element { lettered: local.lettered, ..page };
-        sewing.framed.placings.insert(local.id.clone(), Placing { frame, local });
+        let page = Element { lettered: local.lettered.clone(), ..page };
+        sewing.framed.placings.insert(local.id.clone(), Placing { frame: frame.clone(), local });
         sewing.elements.to_mut().push(page);
     }
     let of = |set: &BTreeSet<ElementId>| set.iter().filter_map(|id| ids.get(id).cloned()).collect::<Vec<_>>();
@@ -181,7 +183,7 @@ pub(crate) fn last(sewn: Option<&Generated>) -> Option<Point> {
 }
 
 /// `generation`, the stitches of an element of a glyph made in its `frame`, moved into the design.
-pub(crate) fn moved(generation: Generation, frame: Frame) -> Generation {
+pub(crate) fn moved(generation: Generation, frame: &Frame) -> Generation {
     let place = |group: Vec<Point>| group.into_iter().map(|p| frame.place(p)).collect();
     Generation {
         generated: generation.generated.map(|sewn| Generated { groups: sewn.groups.into_iter().map(place).collect(), ..sewn }),

@@ -89,7 +89,7 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
     // The elements of a run between their underlay and their top, by their places.
     let mut held: BTreeMap<usize, Layered> = BTreeMap::new();
     // The glyph whose elements are being generated, in its frame, and its needle there (`REQ-FONT-047`).
-    let mut glyph: Option<(Frame, Option<Point>)> = None;
+    let mut glyph: Option<(&Frame, Option<Point>)> = None;
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
@@ -98,8 +98,8 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
         // and none after it, wherever it stands.
         let (element, neighbours) = match placing {
             Some(placing) => {
-                let within = glyph.filter(|(frame, _)| *frame == placing.frame).and_then(|(_, needle)| needle);
-                glyph = Some((placing.frame, within));
+                let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
+                glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
                 (&placing.local, Neighbours { needle: within, next: next.and_then(|next| approach(&next.local, &design.settings, budget)) })
             }
@@ -124,7 +124,7 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
         let generation = generation.map(|generation| match (placing, &mut glyph) {
             (Some(placing), Some((_, within))) => {
                 *within = last(generation.generated.as_ref()).or(*within);
-                moved(generation, placing.frame)
+                moved(generation, &placing.frame)
             }
             _ => generation,
         });
