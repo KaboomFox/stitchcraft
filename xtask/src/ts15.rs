@@ -12,7 +12,7 @@ use stitchcraft_core::{Budget, Severity};
 use stitchcraft_outlines::{Font, Instance};
 use stitchcraft_plan::StitchPlan;
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_svg::lettering::sample::{self, FontFile, GREATEST_HEIGHT, LEAST_HEIGHT, Sample};
+use stitchcraft_svg::lettering::sample::{self, FontFile, GREATEST_HEIGHT, LEAST_HEIGHT, OnSheets, Sample};
 
 /// The sheet's id.
 pub const ID: &str = "TS-15";
@@ -23,7 +23,8 @@ pub fn drawn() -> Result<Sample, String> {
         .map_err(|_| "the word font built in code doesn't open".to_string())?;
     let height = |setting: &stitchcraft_svg::lettering::Setting| setting.default.parse::<f64>().map_err(|e| format!("{}: {e}", setting.name));
     let heights = [height(&LEAST_HEIGHT)?, height(&GREATEST_HEIGHT)?];
-    sample::sample(&FontFile { font: &font, name: "word", heights }, REFERENCE, &Budget::DEFAULT).map_err(|said| said.to_string())
+    sample::sample(&FontFile { font: &font, name: "word", heights }, &OnSheets::default(), REFERENCE, &Budget::DEFAULT)
+        .map_err(|said| said.to_string())
 }
 
 /// Each sheet of [`drawn`] planned for the reference machine, as `stitch font sample` plans it: `Err` when

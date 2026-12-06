@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use stitchcraft_core::Budget;
 use stitchcraft_outlines::{Font, Instance};
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_svg::lettering::sample::{self, FontFile, GREATEST_HEIGHT, LEAST_HEIGHT, Totals};
+use stitchcraft_svg::lettering::sample::{self, FontFile, GREATEST_HEIGHT, LEAST_HEIGHT, OnSheets, Totals};
 
 /// The default heights of a font file's sample, in millimetres.
 fn heights() -> Result<[f64; 2], String> {
@@ -89,7 +89,7 @@ impl Counted {
 /// The counts of the font file `bytes`, called `name`: `Err` with why when it can't be opened or sampled.
 pub fn font(bytes: Vec<u8>, name: &str) -> Result<Counted, String> {
     let font = Font::open(bytes, 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).map_err(|_| format!("{name}: not opened"))?;
-    let made = sample::sample(&FontFile { font: &font, name, heights: heights()? }, REFERENCE, &Budget::DEFAULT)
+    let made = sample::sample(&FontFile { font: &font, name, heights: heights()? }, &OnSheets::All, REFERENCE, &Budget::DEFAULT)
         .map_err(|said| format!("{name}: {said}"))?;
     Ok(Counted { totals: sample::totals(&made.glyphs, &made.heights), sheets: made.sheets.len(), pairs: made.pairs_found, fonts: 1 })
 }

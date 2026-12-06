@@ -48,6 +48,41 @@ pub const GREATEST_HEIGHT: Setting = Setting {
            font's sample takes its own from its font.json",
 };
 
+/// `all_glyphs`: whether a sample's sheets sew every glyph of the font.
+pub const ALL_GLYPHS: Setting = Setting {
+    name: "all_glyphs",
+    takes: "",
+    default: "false",
+    does: "Sew every glyph of the font on the sheets, not only those of Basic Latin. A font of hundreds of glyphs then takes dozens of \
+           sheets. The report measures every glyph either way",
+};
+
+/// `characters`: the characters whose glyphs a sample's sheets sew, in place of Basic Latin's.
+pub const CHARACTERS: Setting = Setting {
+    name: "characters",
+    takes: "TEXT",
+    default: "",
+    does: "The characters whose glyphs the sheets sew, in place of Basic Latin's, as text, such as the letters of another script. The \
+           report measures every glyph either way",
+};
+
+/// The characters a sample's sheets sew by default: Basic Latin's printable ones, U+0020 to U+007E. Every
+/// glyph of a font of hundreds takes dozens of sheets of a 5 × 7 in hoop, which nobody sews, and these are
+/// the letters, digits and punctuation most text is set in.
+pub const BASIC_LATIN: std::ops::RangeInclusive<char> = ' '..='~';
+
+/// Which glyphs a sample's sheets sew. The report measures every glyph whichever it is.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum OnSheets {
+    /// Those of [`BASIC_LATIN`] that the font has.
+    #[default]
+    BasicLatin,
+    /// Every glyph of the font ([`ALL_GLYPHS`]).
+    All,
+    /// Those of the characters of this text that the font has ([`CHARACTERS`]).
+    Named(String),
+}
+
 /// The pangrams a sample sews at its least height: each sets every letter of the alphabet, one in small letters
 /// and one in capitals.
 pub const PANGRAMS: [&str; 2] = ["Sphinx of black quartz, judge my vow.", "PACK MY BOX WITH FIVE DOZEN LIQUOR JUGS."];
@@ -143,6 +178,8 @@ pub struct Sample {
     pub heights: [f64; 2],
     /// Each glyph measured at the least height, then each at the greatest.
     pub glyphs: Vec<Measured>,
+    /// The glyphs the sheets sew, as [`OnSheets`] chose them, in order.
+    pub on_sheets: Vec<String>,
     /// The pairs sewn, kerned the most first.
     pub pairs: Vec<Pair>,
     /// How many kerned pairs were found.
@@ -302,8 +339,17 @@ pub fn measure(font: &dyn Setter, glyph: &str, height: f64, profile: &MachinePro
         }
     };
     measured.diagnostics.extend(set.warnings);
-    // Planning puts the design on the hoop's centre, where a machine sews it.
-    let design = set.design;
+    // On the hoop's centre, where a machine sews it: digitized elsewhere, a fill's rows lie on another grid.
+    let design = match set.design.bounds() {
+        Some(bounds) => match set.design.moved([-bounds.center().x(), -bounds.center().y()]) {
+            Ok(design) => design,
+            Err(far) => {
+                measured.diagnostics.push(far);
+                return measured;
+            }
+        },
+        None => set.design,
+    };
     let settings = DesignSettings::default();
     let (made, _) = auto::digitized(&design, budget);
     let types: BTreeSet<&'static str> = made.iter().filter_map(|element| stitch_type_of(element, &settings)).map(|stitch| stitch.id()).collect();
@@ -315,8 +361,8 @@ pub fn measure(font: &dyn Setter, glyph: &str, height: f64, profile: &MachinePro
         (measured.stitches, measured.jumps, measured.trims) = (stats.stitches, stats.jumps, stats.trims);
         measured.jumps_inside = jumps_inside(plan);
     }
-    // The engine gives no plan when it says an error, and says one when nothing is stitched.
-    measured.refused = measured.stitches == 0;
+    // A glyph that says an error isn't written by `stitch lettering`, though it may have a plan.
+    measured.refused = measured.stitches == 0 || measured.diagnostics.iter().any(|said| said.severity() == Severity::Error);
     measured
 }
 
@@ -340,7 +386,7 @@ pub fn jumps_inside(plan: &StitchPlan) -> usize {
 /// glyph, row and plan has `budget` to itself, and the work of listing the font's glyphs and pairs is
 /// charged to one meter of it. Refused when the heights can't be told, when the font has no glyph, and with
 /// `SC-E0004` when listing them needs more work than `budget` allows.
-pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> Result<Sample, Diagnostic> {
+pub fn sample(font: &dyn Setter, on: &OnSheets, profile: &MachineProfile, budget: &Budget) -> Result<Sample, Diagnostic> {
     let heights = font.heights()?;
     let [least, greatest] = heights;
     let mut meter = budget.meter();
@@ -382,6 +428,7 @@ pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> R
             warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
         }
     }
+    let on_sheets = chosen(&characters, on, &mut warnings);
     let [refused_least, refused_greatest] = &refused;
     let mut pairs = font.pairs(&characters, greatest, &mut meter).map_err(|_| exhausted(budget))?;
     let pairs_found = pairs.len();
@@ -391,7 +438,7 @@ pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> R
     let usable = profile.comfort.unwrap_or(profile.hoop);
     let room = [usable.width.get() - 2.0 * GAP, usable.height.get() - 2.0 * GAP];
     let mut rows = Vec::new();
-    let kept = |refused: &BTreeSet<String>| characters.iter().filter(|c| !refused.contains(*c)).cloned().collect::<Vec<_>>();
+    let kept = |refused: &BTreeSet<String>| on_sheets.iter().filter(|c| !refused.contains(*c)).cloned().collect::<Vec<_>>();
     rows.extend(wrap(font, Part::Glyphs, (&kept(refused_least), least), room, budget, &mut warnings));
     rows.extend(wrap(font, Part::Glyphs, (&kept(refused_greatest), greatest), room, budget, &mut warnings));
     for pangram in PANGRAMS {
@@ -402,7 +449,41 @@ pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> R
     let shown: Vec<String> = pairs.iter().map(|pair| pair.pair.clone()).collect();
     rows.extend(wrap(font, Part::Kerning, (&shown, greatest), room, budget, &mut warnings));
     let sheets = stacked(rows, room, &mut warnings)?;
-    Ok(Sample { heights, glyphs, pairs, pairs_found, sheets, warnings })
+    Ok(Sample { heights, glyphs, on_sheets, pairs, pairs_found, sheets, warnings })
+}
+
+/// The glyphs of `characters`, the font's, that the sheets sew, as `on` chooses them. `warnings` says when they
+/// aren't all of them, and names the characters asked for that the font lacks.
+fn chosen(characters: &[String], on: &OnSheets, warnings: &mut Vec<Diagnostic>) -> Vec<String> {
+    let (picked, which): (Vec<String>, &str) = match on {
+        OnSheets::All => return characters.to_vec(),
+        OnSheets::BasicLatin => {
+            let latin = characters.iter().filter(|c| matches!(c.as_bytes(), [byte] if BASIC_LATIN.contains(&char::from(*byte)))).cloned();
+            (latin.collect(), "those of Basic Latin, U+0020 to U+007E")
+        }
+        OnSheets::Named(text) => {
+            let mut named: Vec<String> = Vec::new();
+            for c in text.chars().filter(|c| !c.is_whitespace()).map(String::from) {
+                if !named.contains(&c) {
+                    named.push(c);
+                }
+            }
+            let (has, lacks): (Vec<String>, Vec<String>) = named.into_iter().partition(|c| characters.contains(c));
+            if !lacks.is_empty() {
+                let message = format!("{} of the characters named aren't glyphs of the font, and aren't sewn: {}.", lacks.len(), lacks.join(" "));
+                warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
+            }
+            (has, "the characters named")
+        }
+    };
+    let message = format!(
+        "The sheets sew {} of the font's {} glyphs, {which}. `stitch font sample --all-glyphs` sews every one, and `--characters TEXT` \
+         the ones you name. The report measures every glyph.",
+        picked.len(),
+        characters.len()
+    );
+    warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
+    picked
 }
 
 /// `characters` cut to the first [`MOST_CHARACTERS`], and `warnings` told when they are.

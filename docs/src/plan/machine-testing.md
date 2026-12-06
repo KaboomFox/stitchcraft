@@ -120,8 +120,10 @@ stitch font sample "$I/cyrillic" -p brother-pe800-5x7 -o cyrillic.pes --report c
 stitch font sample "$I/pacificlo" -p brother-pe800-5x7 -o pacificlo.pes --report pacificlo.json
 ```
 
-A font of hundreds of glyphs fills many sheets, `roboto.pes`, `roboto-2.pes` and on: sew the first sheet of
-each font and its last, which holds the kerning pairs. Sew more if time allows. On the sewn sheets:
+The sheets sew the glyphs of Basic Latin, and the report measures every glyph of the font. Measured on
+2026-12-06, the sheets number 9 for Roboto, 8 for Pacifico and 10 for Liberation Serif (`roboto.pes`,
+`roboto-2.pes` and on). Sew them all if time allows, and at least the first and the last, which holds the
+kerning pairs. `--all-glyphs` sews every glyph, 50 sheets and more for these fonts. On the sewn sheets:
 
 - At the least height, does each glyph read, with its dots, accents and counters? Mark the glyphs the
   report lists as refused or of mixed stitch types (`totals` and `glyphs` in the JSON), and look at those

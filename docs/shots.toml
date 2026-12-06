@@ -1127,7 +1127,7 @@ kind = "stitch"
 sheet = "TS-15"
 style = "realistic"
 scale = 4.0
-alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, its 8 glyphs, A E L O V Y Á and an accent alone, as thin runs 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
+alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as thin runs 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
 
 [[shot]]
 id = "thread-names"

@@ -19,6 +19,8 @@ fn args(font: &Path, output: PathBuf, more: impl FnOnce(&mut SampleArgs)) -> Sam
         axes: None,
         least_height: None,
         greatest_height: None,
+        all_glyphs: false,
+        characters: None,
     };
     more(&mut args);
     args
@@ -198,6 +200,7 @@ fn req_font_044_the_reports_fields_are_pinned() {
         "kerning_pairs.sewn",
         "kerning_pairs.sewn[].kern_mm",
         "kerning_pairs.sewn[].pair",
+        "on_sheets",
         "profile",
         "sheets",
         "sheets[].color_changes",
@@ -235,4 +238,30 @@ fn req_font_044_the_reports_fields_are_pinned() {
     assert_eq!(report["totals"][1]["glyphs"], 8);
     assert_eq!(report["kerning_pairs"]["sewn"][0], json!({ "pair": "LY", "kern_mm": -3.93 }));
     assert_eq!(report["heights_mm"], json!([6.0, 25.0]));
+}
+
+#[test]
+fn req_font_046_the_sheets_sew_basic_latin_unless_asked_for_every_glyph_or_named_ones() {
+    let dir = TempDir::new("font-sample");
+    let font = word_file(&dir);
+    let latin = run_sample(&args(&font, dir.join("latin.pes"), |a| a.report = Some(dir.join("latin.json"))));
+    assert_eq!(latin.status, Status::Done, "{}", latin.stderr);
+    let rest = "; --all-glyphs sews every one, --characters TEXT the ones you name\n";
+    assert!(latin.stdout.contains(&format!("  glyphs    6 of the 8 measured on the sheets{rest}")), "{}", latin.stdout);
+    assert!(latin.stderr.contains("SC-W1130") && latin.stderr.contains("The sheets sew 6 of the font's 8 glyphs"), "{}", latin.stderr);
+    // The report measures every glyph, and names those on the sheets.
+    let report: Value = serde_json::from_slice(&std::fs::read(dir.join("latin.json")).unwrap()).unwrap();
+    assert_eq!(report["glyphs"].as_array().unwrap().len(), 16);
+    assert_eq!(report["on_sheets"], json!(["A", "E", "L", "O", "V", "Y"]));
+    let all = run_sample(&args(&font, dir.join("all.pes"), |a| a.all_glyphs = true));
+    assert!(all.stdout.contains("  glyphs    8 of the 8 measured on the sheets\n"), "{}", all.stdout);
+    let named = run_sample(&args(&font, dir.join("named.pes"), |a| a.characters = Some("VA".to_string())));
+    assert!(named.stdout.contains(&format!("  glyphs    2 of the 8 measured on the sheets{rest}")), "{}", named.stdout);
+    assert_eq!(
+        on_sheets(&args(&font, dir.join("x.pes"), |a| {
+            a.all_glyphs = true;
+            a.characters = Some("V".to_string());
+        })),
+        OnSheets::Named("V".to_string())
+    );
 }

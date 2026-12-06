@@ -23,7 +23,7 @@ use stitchcraft_plan::profiles;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan};
 use stitchcraft_svg::font;
 use stitchcraft_svg::lettering::glyphs;
-use stitchcraft_svg::lettering::sample::{self, Embroidery, FontFile, Measured, Sample, Totals};
+use stitchcraft_svg::lettering::sample::{self, Embroidery, FontFile, Measured, OnSheets, Sample, Totals};
 
 use super::plan::{Sewn, design_name, picture, sew_design};
 use super::{Outcome, Status, asked_profile, describe_file, distinct, hex, output_format, render_diagnostics, write_files};
@@ -135,7 +135,7 @@ fn embroidery(args: &SampleArgs, profile: &MachineProfile) -> Made {
     let given: Vec<(&str, &[u8])> = files.iter().map(|(path, bytes)| (path.as_str(), bytes.as_slice())).collect();
     let name = args.font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let font = font::read(&name, &given, &Budget::DEFAULT).map_err(|unreadable| Outcome::refuse(String::new(), &[unreadable]))?;
-    let mut made = sample::sample(&Embroidery(&font), profile, &Budget::DEFAULT);
+    let mut made = sample::sample(&Embroidery(&font), &on_sheets(args), profile, &Budget::DEFAULT);
     if let Ok(sample) = &mut made {
         // What reading the font said comes first, as `stitch lettering` says it.
         sample.warnings.splice(0..0, font.warnings);
@@ -159,8 +159,17 @@ fn font_file(args: &SampleArgs, profile: &MachineProfile) -> Made {
         None => setting.default.parse::<f64>().map_err(|_| Outcome::usage(format!("the default of --{} doesn't read as a number", setting.name))),
     };
     let heights = [height(args.least_height, &sample::LEAST_HEIGHT)?, height(args.greatest_height, &sample::GREATEST_HEIGHT)?];
-    let made = sample::sample(&FontFile { font: &font, name: &name, heights }, profile, &Budget::DEFAULT);
+    let made = sample::sample(&FontFile { font: &font, name: &name, heights }, &on_sheets(args), profile, &Budget::DEFAULT);
     Ok((name, made))
+}
+
+/// Which glyphs the sheets sew, as `args` asks: those of Basic Latin unless `--all-glyphs` or `--characters`.
+fn on_sheets(args: &SampleArgs) -> OnSheets {
+    match (&args.characters, args.all_glyphs) {
+        (Some(text), _) => OnSheets::Named(text.clone()),
+        (None, true) => OnSheets::All,
+        (None, false) => OnSheets::BasicLatin,
+    }
 }
 
 /// The path of the sheet `number`, from 0, beside `first`: `first` itself, then `STEM-2.EXT` and on.
@@ -184,6 +193,9 @@ fn summary(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &
     let _ = writeln!(out, "  profile   {} ({})", profile.id, profile.name);
     let _ = writeln!(out, "  heights   {least:.1} and {greatest:.1} mm");
     let _ = writeln!(out, "  kerning   {} pairs sewn of {} found", sample.pairs.len(), sample.pairs_found);
+    let measured = sample.glyphs.len() / 2;
+    let rest = if sample.on_sheets.len() < measured { "; --all-glyphs sews every one, --characters TEXT the ones you name" } else { "" };
+    let _ = writeln!(out, "  glyphs    {} of the {measured} measured on the sheets{rest}", sample.on_sheets.len());
     for (sheet, file) in sample.sheets.iter().zip(written) {
         describe_file(&mut out, &file.path, format, &file.bytes);
         describe_plan(&mut out, &file.back, Some(profile));
@@ -285,6 +297,7 @@ fn report(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &S
         "font": name,
         "profile": profile.id,
         "heights_mm": sample.heights.map(round),
+        "on_sheets": sample.on_sheets,
         "kerning_pairs": {
             "found": sample.pairs_found,
             "sewn": sample.pairs.iter().map(|pair| json!({ "pair": pair.pair, "kern_mm": round(pair.kern) })).collect::<Vec<Value>>(),

@@ -43,7 +43,7 @@ fn embroidery() -> Font {
 
 fn file_sample(heights: [f64; 2]) -> Sample {
     let font = word();
-    sample(&FontFile { font: &font, name: "word", heights }, REFERENCE, &Budget::DEFAULT).unwrap()
+    sample(&FontFile { font: &font, name: "word", heights }, &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap()
 }
 
 /// Whether every sheet of `sample` lies inside `profile`'s hoop, its gap inside the edge.
@@ -108,18 +108,18 @@ fn req_font_043_heights_of_a_font_file_come_from_the_settings_and_are_checked() 
     assert_eq!((LEAST_HEIGHT.default, GREATEST_HEIGHT.default), ("6", "25"));
     let font = word();
     for heights in [[25.0, 6.0], [0.0, 6.0], [6.0, f64::INFINITY]] {
-        let refused = sample(&FontFile { font: &font, name: "word", heights }, REFERENCE, &Budget::DEFAULT).unwrap_err();
+        let refused = sample(&FontFile { font: &font, name: "word", heights }, &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap_err();
         assert_eq!(refused.code, Code::LetteringUnset, "{heights:?}");
         assert!(refused.message.starts_with("A sample can't be sewn from"), "{heights:?}: {}", refused.message);
     }
-    let same = sample(&FontFile { font: &font, name: "word", heights: [8.0, 8.0] }, REFERENCE, &Budget::DEFAULT).unwrap();
+    let same = sample(&FontFile { font: &font, name: "word", heights: [8.0, 8.0] }, &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap();
     assert_eq!(same.heights, [8.0, 8.0]);
 }
 
 #[test]
 fn req_font_043_an_embroidery_fonts_sample_sews_at_its_own_heights_with_its_own_pairs() {
     let font = embroidery();
-    let sample = sample(&Embroidery(&font), REFERENCE, &Budget::DEFAULT).unwrap();
+    let sample = sample(&Embroidery(&font), &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap();
     // Its size 10 mm at scales 0.5 and 2.
     assert_eq!(sample.heights, [5.0, 20.0]);
     let at_least: Vec<&str> = sample.glyphs.iter().filter(|g| g.height == 5.0).map(|g| g.glyph.as_str()).collect();
@@ -143,7 +143,7 @@ fn req_font_043_an_embroidery_fonts_sample_sews_at_its_own_heights_with_its_own_
 }
 
 fn sample_of(font: &Font) -> Result<Sample, Diagnostic> {
-    sample(&Embroidery(font), REFERENCE, &Budget::DEFAULT)
+    sample(&Embroidery(font), &OnSheets::All, REFERENCE, &Budget::DEFAULT)
 }
 
 #[test]
@@ -189,7 +189,8 @@ fn diag_sc_w1130_a_glyph_wider_than_the_hoop_is_left_out() {
     // and refused alone, whose stitches reach past the hoop's edge.
     let font = word();
     let small = &stitchcraft_plan::profiles::BROTHER_PE800_SMALL;
-    let at = |greatest: f64| sample(&FontFile { font: &font, name: "word", heights: [6.0, greatest] }, small, &Budget::DEFAULT).unwrap();
+    let at =
+        |greatest: f64| sample(&FontFile { font: &font, name: "word", heights: [6.0, greatest] }, &OnSheets::All, small, &Budget::DEFAULT).unwrap();
     let twenty = at(20.0);
     let said: Vec<&str> = twenty.warnings.iter().filter(|w| w.code == Code::SampleLeftOut).map(|w| w.message.as_str()).collect();
     assert!(said.contains(&"`V` is left out of the sample's glyphs at 20 mm, because it is wider than the hoop."), "{said:?}");
@@ -204,7 +205,7 @@ fn diag_sc_w1130_a_glyph_wider_than_the_hoop_is_left_out() {
 fn req_font_043_listing_a_fonts_glyphs_is_charged_to_the_budget() {
     let font = word();
     let tight = Budget { max_stitches: Budget::DEFAULT.max_stitches, max_work: 3 };
-    let refused = sample(&FontFile { font: &font, name: "word", heights: [6.0, 25.0] }, REFERENCE, &tight).unwrap_err();
+    let refused = sample(&FontFile { font: &font, name: "word", heights: [6.0, 25.0] }, &OnSheets::All, REFERENCE, &tight).unwrap_err();
     assert_eq!(refused.code, Code::BudgetExhausted);
 }
 
@@ -257,7 +258,7 @@ impl Setter for WithBlanks<'_> {
 #[test]
 fn diag_sc_w1130_characters_that_draw_nothing_are_left_out_and_not_counted() {
     let font = embroidery();
-    let sample = sample(&WithBlanks(Embroidery(&font), false), REFERENCE, &Budget::DEFAULT).unwrap();
+    let sample = sample(&WithBlanks(Embroidery(&font), false), &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap();
     // They are neither measured nor refused: they aren't glyphs to sew.
     assert_eq!(sample.glyphs.len(), 8);
     assert!(
@@ -272,7 +273,7 @@ fn diag_sc_w1130_characters_that_draw_nothing_are_left_out_and_not_counted() {
 }
 
 fn sample_fails(font: &dyn Setter) -> Diagnostic {
-    sample(font, REFERENCE, &Budget::DEFAULT).unwrap_err()
+    sample(font, &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap_err()
 }
 
 fn measured(height: f64, types: &[&'static str], counts: [usize; 4], said: &[Code]) -> Measured {
@@ -402,4 +403,72 @@ fn req_font_043_rows_stack_a_gap_apart_and_go_onto_a_new_sheet_when_they_dont_fi
     assert_eq!(tall.iter().flat_map(|s| &s.rows).map(|r| r.text.as_str()).collect::<Vec<_>>(), ["c"]);
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].message.starts_with("The row `d` is left out"));
+}
+
+#[test]
+fn req_font_046_the_sheets_sew_basic_latin_by_default_and_the_report_every_glyph() {
+    let font = word();
+    let file = FontFile { font: &font, name: "word", heights: [6.0, 25.0] };
+    let latin = sample(&file, &OnSheets::default(), REFERENCE, &Budget::DEFAULT).unwrap();
+    // The report measures all 8 glyphs at both heights, and the sheets sew the 6 of Basic Latin.
+    assert_eq!(latin.glyphs.len(), 16);
+    assert_eq!(latin.on_sheets, ["A", "E", "L", "O", "V", "Y"]);
+    let rows: Vec<&str> = latin.sheets.iter().flat_map(|s| &s.rows).filter(|r| r.part == Part::Glyphs).map(|r| r.text.as_str()).collect();
+    assert!(rows.iter().all(|r| !r.contains(['\u{c1}', '\u{301}'])), "{rows:?}");
+    let said = "The sheets sew 6 of the font's 8 glyphs, those of Basic Latin, U+0020 to U+007E. `stitch font sample --all-glyphs` sews every \
+                one, and `--characters TEXT` the ones you name. The report measures every glyph.";
+    assert!(latin.warnings.iter().any(|w| w.code == Code::SampleLeftOut && w.message == said), "{:?}", latin.warnings);
+    // Every glyph: no such warning, and the same measures.
+    let all = sample(&file, &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap();
+    assert_eq!(all.on_sheets.len(), 8);
+    assert_eq!(all.glyphs, latin.glyphs);
+    assert!(!all.warnings.iter().any(|w| w.message.starts_with("The sheets sew")));
+    // Characters named, each once, those the font lacks said.
+    let named = sample(&file, &OnSheets::Named("V\u{c1} xV".to_string()), REFERENCE, &Budget::DEFAULT).unwrap();
+    assert_eq!(named.on_sheets, ["V", "\u{c1}"]);
+    assert!(named.warnings.iter().any(|w| w.message == "1 of the characters named aren't glyphs of the font, and aren't sewn: x."));
+    assert!(named.warnings.iter().any(|w| w.message.starts_with("The sheets sew 2 of the font's 8 glyphs, the characters named.")));
+    // The edges of Basic Latin: `~` is in it, and what lies past it isn't.
+    let mut warnings = Vec::new();
+    let given: Vec<String> = ["!", "~", "\u{7f}", "\u{a1}"].map(String::from).to_vec();
+    assert_eq!(chosen(&given, &OnSheets::BasicLatin, &mut warnings), ["!", "~"]);
+    assert_eq!((ALL_GLYPHS.default, CHARACTERS.default), ("false", ""));
+}
+
+#[test]
+fn req_font_044_a_glyph_is_digitized_and_planned_where_it_is_centred_on_the_hoop() {
+    // Where a glyph is digitized changes its stitches: a fill's rows lie on a grid of the design. The report
+    // gives what the glyph sews on the hoop's centre, as `stitch lettering` sews a text placed there.
+    let font = word();
+    let file = FontFile { font: &font, name: "word", heights: [6.0, 25.0] };
+    let mut moved = 0;
+    for (glyph, height) in [("A", 6.0), ("A", 6.75), ("V", 9.75), ("\u{c1}", 6.75)] {
+        let measured = measure(&file, glyph, height, REFERENCE, &Budget::DEFAULT);
+        let design = file.set(glyph, height, &Budget::DEFAULT).unwrap().design;
+        let centre = design.bounds().unwrap().center();
+        let centred = design.moved([-centre.x(), -centre.y()]).unwrap();
+        let plan = stitchcraft_engine::plan(&centred, REFERENCE, &Budget::DEFAULT).plan.unwrap();
+        assert_eq!((measured.stitches, measured.jumps_inside), (plan.stats().stitches, jumps_inside(&plan)), "{glyph} at {height} mm");
+        let there = stitchcraft_engine::plan(&design, REFERENCE, &Budget::DEFAULT).plan.unwrap();
+        moved += usize::from(there.stats().stitches != plan.stats().stitches);
+    }
+    assert!(moved > 0);
+}
+
+#[test]
+fn req_font_044_a_glyph_that_says_an_error_is_refused_though_it_has_stitches() {
+    // A glyph of a run and a satin column whose rails have no length: the run sews, and the column says
+    // `SC-E0201`, which `stitch lettering` writes nothing for.
+    let layer = r#"<g inkscape:groupmode="layer" inkscape:label="GlyphLayer-e" style="display:none"><path id="pr" d="M 5,60 L 5,70" style="fill:none;stroke:#000000;stroke-width:0.4"/><path id="ps" d="M 1,60 L 1,60 M 2,60 L 2,60" style="fill:none;stroke:#000000;stroke-width:0.4" inkstitch:satin_column="True"/></g>"#;
+    let json = format!(
+        r#"{{"name": "T", "size": 10, "min_scale": 0.5, "max_scale": 2, "auto_satin": false, "horiz_adv_x_default": {}}}"#,
+        5.0 / MM_PER_SVG_PX
+    );
+    let file = format!(
+        r#"{ROOT}<sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview>{layer}</svg>"#
+    );
+    let font = crate::font::read("t", &[("font.json", json.as_bytes()), ("ltr.svg", file.as_bytes())], &Budget::DEFAULT).unwrap();
+    let e = measure(&Embroidery(&font), "e", 10.0, REFERENCE, &Budget::DEFAULT);
+    assert!(e.stitches > 0 && e.diagnostics.iter().any(|d| d.severity() == Severity::Error), "{e:?}");
+    assert!(e.refused);
 }

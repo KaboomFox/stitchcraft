@@ -325,6 +325,66 @@ Options:
           Print help
 ```
 
+### stitch font sample
+
+```text
+Sew a font's sample: its glyphs at its least and greatest heights, pangrams and its kerning pairs, on as many sheets as the hoop needs, and measure each glyph alone: its stitch types, jumps, trims and what it says. The first sheet is written to the output file, and each next one beside it, numbered from 2 (sample.pes, sample-2.pes)
+
+Usage: stitch font sample [OPTIONS] --output <OUTPUT> <FONT>
+
+Arguments:
+  <FONT>
+          The font: a font file (TrueType, OpenType or a collection), a folder in Ink/Stitch's font format, or a font's family and style in the checkout of craft-fonts that CRAFT_FONTS_DIR names, as `stitch lettering --font` takes it
+
+Options:
+  -o, --output <OUTPUT>
+          The machine file of the first sheet
+
+  -p, --profile <PROFILE>
+          The machine profile, whose hoop the sheets fit (see `stitch profiles`); by default the reference machine, which `stitch profiles` lists first
+
+      --format <FORMAT>
+          The file format; by default the output file's extension decides
+
+          Possible values:
+          - pes: Brother PES, version 1
+          - dst: Tajima DST
+
+      --preview <PREVIEW>
+          Also draw a picture of each sheet (PNG), numbered as the sheets are
+
+      --report <REPORT>
+          Also write a report of each glyph and the totals for the font (JSON), even when no sheet is written
+
+      --face <N>
+          Which font of a collection file (.ttc or .otc) the text is set in, from 0. A font file of one font has only 0
+          
+          [default: 0]
+
+      --instance <NAME>
+          Which instance of a variable font the text is set in: regular, the instance named Regular or else the font's default, default, the font's default, or the name of an instance the font lists, such as Bold. A font that isn't variable has only its own
+          
+          [default: regular]
+
+      --axes <TAG=VALUE,…>
+          Values of a variable font's axes by their tags, in place of an instance, such as wght=650,wdth=90. An axis left out keeps its default
+
+      --least-height <MM>
+          The capitals' height, in millimetres, of the smaller glyphs of a font file's sample. A font file states no heights it sews at, so the sample sews its glyphs at this height and at the greatest. An embroidery font's sample takes its own from its font.json [default: 6]
+
+      --greatest-height <MM>
+          The capitals' height, in millimetres, of the larger glyphs of a font file's sample, and of its kerning pairs. An embroidery font's sample takes its own from its font.json [default: 25]
+
+      --all-glyphs
+          Sew every glyph of the font on the sheets, not only those of Basic Latin. A font of hundreds of glyphs then takes dozens of sheets. The report measures every glyph either way
+
+      --characters <TEXT>
+          The characters whose glyphs the sheets sew, in place of Basic Latin's, as text, such as the letters of another script. The report measures every glyph either way
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
 ## stitch testsheet
 
 ```text

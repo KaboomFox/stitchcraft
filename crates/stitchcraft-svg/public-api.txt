@@ -214,6 +214,10 @@ pub fn stitchcraft_svg::lettering::pictures::note(&str) -> core::option::Option<
 pub fn stitchcraft_svg::lettering::pictures::replace(stitchcraft_engine::design::Design, &[stitchcraft_svg::lettering::pictures::Marker], &mut dyn core::ops::function::FnMut(&str, &stitchcraft_core::budget::Budget) -> stitchcraft_svg::lettering::pictures::Found, &mut alloc::collections::btree::set::BTreeSet<alloc::string::String>, &stitchcraft_core::budget::Budget) -> core::result::Result<(stitchcraft_engine::design::Design, alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>), stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_svg::lettering::pictures::replace_among(stitchcraft_engine::design::Design, &[stitchcraft_svg::lettering::pictures::Marker], &mut dyn core::ops::function::FnMut(&str, &str, &stitchcraft_core::budget::Budget) -> stitchcraft_svg::lettering::pictures::Found, &[stitchcraft_svg::lettering::pictures::Choice], &mut alloc::collections::btree::set::BTreeSet<alloc::string::String>, &stitchcraft_core::budget::Budget) -> core::result::Result<(stitchcraft_engine::design::Design, alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>), stitchcraft_core::diag::Diagnostic>
 pub mod stitchcraft_svg::lettering::sample
+pub enum stitchcraft_svg::lettering::sample::OnSheets
+pub stitchcraft_svg::lettering::sample::OnSheets::All
+pub stitchcraft_svg::lettering::sample::OnSheets::BasicLatin
+pub stitchcraft_svg::lettering::sample::OnSheets::Named(alloc::string::String)
 pub enum stitchcraft_svg::lettering::sample::Part
 pub stitchcraft_svg::lettering::sample::Part::Glyphs
 pub stitchcraft_svg::lettering::sample::Part::Kerning
@@ -246,6 +250,7 @@ pub stitchcraft_svg::lettering::sample::Row::text: alloc::string::String
 pub struct stitchcraft_svg::lettering::sample::Sample
 pub stitchcraft_svg::lettering::sample::Sample::glyphs: alloc::vec::Vec<stitchcraft_svg::lettering::sample::Measured>
 pub stitchcraft_svg::lettering::sample::Sample::heights: [f64; 2]
+pub stitchcraft_svg::lettering::sample::Sample::on_sheets: alloc::vec::Vec<alloc::string::String>
 pub stitchcraft_svg::lettering::sample::Sample::pairs: alloc::vec::Vec<stitchcraft_svg::lettering::sample::Pair>
 pub stitchcraft_svg::lettering::sample::Sample::pairs_found: usize
 pub stitchcraft_svg::lettering::sample::Sample::sheets: alloc::vec::Vec<stitchcraft_svg::lettering::sample::Sheet>
@@ -265,6 +270,9 @@ pub stitchcraft_svg::lettering::sample::Totals::said: alloc::collections::btree:
 pub stitchcraft_svg::lettering::sample::Totals::stitch_types: alloc::collections::btree::map::BTreeMap<alloc::string::String, usize>
 pub stitchcraft_svg::lettering::sample::Totals::stitches: usize
 pub stitchcraft_svg::lettering::sample::Totals::trims: usize
+pub const stitchcraft_svg::lettering::sample::ALL_GLYPHS: stitchcraft_svg::lettering::Setting
+pub const stitchcraft_svg::lettering::sample::BASIC_LATIN: core::ops::range::RangeInclusive<char>
+pub const stitchcraft_svg::lettering::sample::CHARACTERS: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::sample::GREATEST_HEIGHT: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::sample::LEAST_HEIGHT: stitchcraft_svg::lettering::Setting
 pub const stitchcraft_svg::lettering::sample::MOST_CHARACTERS: usize
@@ -282,7 +290,7 @@ pub fn stitchcraft_svg::lettering::sample::Embroidery<'_>::pairs(&self, &[alloc:
 pub fn stitchcraft_svg::lettering::sample::Embroidery<'_>::set(&self, &str, f64, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::Set, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_svg::lettering::sample::jumps_inside(&stitchcraft_plan::plan::StitchPlan) -> usize
 pub fn stitchcraft_svg::lettering::sample::measure(&dyn stitchcraft_svg::lettering::sample::Setter, &str, f64, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_svg::lettering::sample::Measured
-pub fn stitchcraft_svg::lettering::sample::sample(&dyn stitchcraft_svg::lettering::sample::Setter, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::sample::Sample, stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_svg::lettering::sample::sample(&dyn stitchcraft_svg::lettering::sample::Setter, &stitchcraft_svg::lettering::sample::OnSheets, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> core::result::Result<stitchcraft_svg::lettering::sample::Sample, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_svg::lettering::sample::totals(&[stitchcraft_svg::lettering::sample::Measured], &[f64]) -> alloc::vec::Vec<stitchcraft_svg::lettering::sample::Totals>
 pub enum stitchcraft_svg::lettering::Align
 pub stitchcraft_svg::lettering::Align::Block

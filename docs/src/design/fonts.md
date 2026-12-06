@@ -1054,7 +1054,7 @@ M15 (M15.5 to M15.8). It makes 2 things from one font: sheets that sew it, and a
 (`REQ-FONT-043`, `REQ-FONT-044`). The code is `stitchcraft_svg::lettering::sample`, and the command
 `apps/stitchcraft-cli/src/commands/font.rs`.
 
-**What a sample sews.** The font's glyphs, each once, at its least height and again at its greatest, then 2
+**What a sample sews.** Glyphs, each once, at the font's least height and again at its greatest, then 2
 pangrams at the least height, then its kerning pairs at the greatest. An embroidery font's heights are its
 `size` times its `min_scale` and `max_scale`. A font file states no heights it sews at, and M15.10 measures
 a range for it. Until then its sample takes 2 registered settings, `least_height` and `greatest_height`, 6
@@ -1065,6 +1065,16 @@ and the report counts all of them. A font file's glyphs are the characters its `
 characters and spaces, in the order of their code points, and at most 1,024, as a CJK font maps tens of
 thousands. A character whose glyph draws nothing, such as a soft hyphen,
 isn't a glyph to sew either. `SC-W1130` names those left out.
+
+**Which glyphs the sheets sew** (`REQ-FONT-046`). Every glyph of a font of hundreds takes 50 to 90 sheets of
+the 5 × 7 in hoop, which nobody sews: 57 at the median in the corpus. So by default the sheets sew the
+glyphs of Basic Latin's printable characters, U+0020 to U+007E, that the font has, the letters, digits and
+punctuation most text is set in (`lettering::sample::BASIC_LATIN`). The settings `all_glyphs` and
+`characters` sew every glyph, or the glyphs of a text's characters, for a user of another script. The report
+measures every glyph either way, and lists those on the sheets in `on_sheets`. `SC-W1130` and the summary
+say how many glyphs the sheets sew and how to sew the rest: the
+default never cuts silently.
+[Machine testing](../plan/machine-testing.md#mc-10-the-kit) gives the default's sheets for 3 fonts.
 
 **Layout.** Each row is set by lettering itself, by `lettering::set` for an embroidery
 font and `lettering::glyphs::set` for a font file. A sample spaces, kerns and digitizes as a text does.

@@ -275,6 +275,12 @@ pub struct SampleArgs {
     #[arg(long, value_name = sample::GREATEST_HEIGHT.takes, value_parser = number, help = format!("{} [default: {}]", sample::GREATEST_HEIGHT.does, sample::GREATEST_HEIGHT.default))]
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub greatest_height: Option<f64>,
+    #[arg(long, help = sample::ALL_GLYPHS.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub all_glyphs: bool,
+    #[arg(long, value_name = sample::CHARACTERS.takes, conflicts_with = "all_glyphs", help = sample::CHARACTERS.does)]
+    #[allow(missing_docs)] // Its help is the setting's own, above.
+    pub characters: Option<String>,
 }
 
 /// The value `name` of the option `what`, one of `all` by its id.

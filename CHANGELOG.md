@@ -24,7 +24,8 @@ What a user can do with this version, before its first release. The entries belo
   kerning pairs, on as many sheets as the hoop of `--profile` needs (`REQ-FONT-043`). A font file's heights are
   the settings `least_height` and `greatest_height`, 6 and 25 mm by default. `--report` writes each glyph,
   planned alone at each height, with its stitch types, stitches, jumps, trims and what it said, and the font's
-  totals, in fields a case pins (`REQ-FONT-044`). A glyph refused alone is left out of the sheets with
+  totals, in fields a case pins (`REQ-FONT-044`). The sheets sew the glyphs of Basic Latin, and `--all-glyphs`
+  or `--characters TEXT` the rest, while the report measures every glyph (`REQ-FONT-046`). A glyph refused alone is left out of the sheets with
   `SC-W1130`. `cargo xtask corpus --font-files --sample` gives the corpus's totals, the baseline of M15.5 to
   M15.8 (`REQ-FONT-045`). TS-15 is the sample of each font MC-10 names, which `stitch testsheet TS-15` says,
   and the docs show the sample of a font built in code. No golden file changed.
