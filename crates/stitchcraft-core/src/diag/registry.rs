@@ -1386,6 +1386,14 @@ macro_rules! later_codes {
         /// can change it, and so can another font.
         GlyphPartLeftUncut = "SC-W1129", Warning, "Letter left uncut at its corners";
 
+        /// `stitch font sample` left something out of a font's sample sheets: a glyph that says an error or sews
+        /// nothing when it is planned alone at a height, a glyph, word or kerning pair wider or taller than the
+        /// hoop, or the characters past the most a sample sews. The rest of the sheets sew.
+        ///
+        /// The message names what was left out and why. The report lists each glyph with what it said alone, and
+        /// a glyph refused there is marked so.
+        SampleLeftOut = "SC-W1130", Warning, "Left out of a font's sample sheet";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing

@@ -128,6 +128,22 @@ impl Font {
         self.font.named_instances().iter().map(|i| name_of(&self.font, i.subfamily_name(), meter)).collect()
     }
 
+    /// The characters the font maps to a glyph of its own, in the order of their code points, without
+    /// control characters and spaces: what a sample sheet sews (M15.4). A character mapped to glyph 0, the
+    /// font's mark for a missing glyph, isn't one. Charges a unit for each mapping of the font's `cmap`.
+    pub fn characters(&self, meter: &mut Meter) -> Result<Vec<char>, Exhausted> {
+        let mut characters = Vec::new();
+        for (code, glyph) in self.font.charmap().unicodes() {
+            meter.charge(1)?;
+            if let Some(c) = char::from_u32(code).filter(|c| glyph.to_u32() != 0 && !c.is_control() && !c.is_whitespace()) {
+                characters.push(c);
+            }
+        }
+        characters.sort_unstable();
+        characters.dedup();
+        Ok(characters)
+    }
+
     /// The font's units per em, which its outlines and positions are measured in.
     pub fn units_per_em(&self) -> u16 {
         self.font.metrics().units_per_em

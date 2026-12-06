@@ -26,6 +26,7 @@ fn run(cli: &Cli) -> Outcome {
         Command::Plan(args) => commands::plan::run(args),
         Command::Expand(args) => commands::expand::run(args),
         Command::Lettering(args) => commands::lettering::run(args),
+        Command::Font(args) => commands::font::run(args),
         Command::Testsheet(args) => commands::testsheet::run(args),
         Command::Inspect(args) => commands::inspect::run(args),
         Command::Preview(args) => commands::preview::run(args),

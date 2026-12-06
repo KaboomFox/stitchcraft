@@ -6,6 +6,7 @@ pub mod convert;
 pub mod cutout;
 pub mod expand;
 pub mod explain;
+pub mod font;
 pub mod inspect;
 pub mod lettering;
 pub mod palette;

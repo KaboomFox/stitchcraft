@@ -18,6 +18,7 @@ on:
       - xtask/src/corpus/**
       - crates/stitchcraft-outlines/**
       - crates/stitchcraft-svg/src/lettering/glyphs.rs
+      - crates/stitchcraft-svg/src/lettering/sample.rs
       - crates/stitchcraft-engine/src/auto/corners.rs
       - .github/workflows/font-files.yml
 
@@ -49,3 +50,9 @@ jobs:
         env:
           CARGO_PROFILE_DEV_OPT_LEVEL: "2"
         run: cargo xtask corpus --font-files --glyphs | tee -a "$GITHUB_STEP_SUMMARY"
+      # M15.4's baseline (REQ-FONT-045): each font file's sample, its glyphs planned alone at capitals 6 and 25 mm,
+      # with the report's totals per font, the "before" of M15.5 to M15.8.
+      - name: The corpus's samples, the baseline of M15.5 to M15.8
+        env:
+          CARGO_PROFILE_DEV_OPT_LEVEL: "2"
+        run: cargo xtask corpus --font-files --sample | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1122,6 +1122,14 @@ scale = 4.0
 alt = "The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads."
 
 [[shot]]
+id = "font-sample"
+kind = "stitch"
+sheet = "TS-15"
+style = "realistic"
+scale = 4.0
+alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as thin runs 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
+
+[[shot]]
 id = "thread-names"
 kind = "picture"
 fixture = "docs/fixtures/thread-names.svg"

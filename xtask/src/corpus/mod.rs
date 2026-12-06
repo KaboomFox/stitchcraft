@@ -23,6 +23,7 @@
 pub mod files;
 pub mod glyphs;
 pub mod read;
+pub mod sample;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
