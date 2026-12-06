@@ -21,14 +21,25 @@ use super::{
 };
 use crate::cli::TestsheetArgs;
 
+/// The sheet of fonts for MC-10, which a font's sample is (M15.4).
+const FONTS: &str = "TS-15";
+
+/// What writes [`FONTS`].
+const FONTS_WRITTEN: &str = "Fonts: written by `stitch font sample FONT -o FILE` for each font (docs/src/plan/machine-testing.md, MC-10)";
+
 /// Runs `stitch testsheet`.
 pub fn run(args: &TestsheetArgs) -> Outcome {
     if args.list {
-        return Outcome::done(SHEETS.iter().map(|s| format!("{:<7} {}\n", s.id, s.title)).collect());
+        let mut list: String = SHEETS.iter().map(|s| format!("{:<7} {}\n", s.id, s.title)).collect();
+        list.push_str(&format!("{FONTS:<7} {FONTS_WRITTEN}\n"));
+        return Outcome::done(list);
     }
     let (Some(id), Some(output)) = (&args.sheet, &args.output) else {
         return Outcome::usage("name a sheet and a file (-o), or use --list");
     };
+    if id.eq_ignore_ascii_case(FONTS) {
+        return Outcome::usage(format!("{FONTS} sews fonts, and no font is built in: {FONTS_WRITTEN}"));
+    }
     let Some(sheet) = testsheets::find(id) else {
         return Outcome::usage(format!("there is no test sheet `{id}`; `stitch testsheet --list` shows them"));
     };
@@ -186,5 +197,24 @@ mod tests {
     fn lists_the_sheets() {
         let out = run(&TestsheetArgs { sheet: None, list: true, profile: None, output: None, format: None });
         assert!(out.stdout.starts_with("TS-01   Orientation and scale\nTS-02   "));
+        assert!(
+            out.stdout
+                .ends_with("TS-15   Fonts: written by `stitch font sample FONT -o FILE` for each font (docs/src/plan/machine-testing.md, MC-10)\n")
+        );
+    }
+
+    #[test]
+    fn ts15_names_the_command_that_writes_it() {
+        let dir = TempDir::new("testsheet");
+        for id in ["TS-15", "ts-15"] {
+            let out = run(&args(id, dir.join("TS-15.pes"), None));
+            assert_eq!(out.status, Status::Usage);
+            assert!(
+                out.stderr.contains("TS-15 sews fonts, and no font is built in: Fonts: written by `stitch font sample FONT -o FILE`"),
+                "{}",
+                out.stderr
+            );
+        }
+        assert!(!dir.join("TS-15.pes").exists());
     }
 }

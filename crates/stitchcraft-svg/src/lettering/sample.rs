@@ -174,7 +174,10 @@ impl Setter for Embroidery<'_> {
         if least > 0.0 && least <= greatest && greatest.is_finite() {
             return Ok([least, greatest]);
         }
-        Err(unset(format!("The font `{}` gives no size and range of scales in its font.json, so the heights of its sample can't be told.", self.0.folder)))
+        Err(unset(format!(
+            "The font `{}` gives no size and range of scales in its font.json, so the heights of its sample can't be told.",
+            self.0.folder
+        )))
     }
 
     fn characters(&self, meter: &mut Meter) -> Result<Vec<String>, Exhausted> {
@@ -261,7 +264,9 @@ impl Setter for FontFile<'_> {
         for first in &letters {
             for second in &letters {
                 let pair = format!("{first}{second}");
-                let (Some(a), Some(b), Some(line)) = (alone.get(first.as_str()), alone.get(second.as_str()), advance(&pair, meter)?) else { continue };
+                let (Some(a), Some(b), Some(line)) = (alone.get(first.as_str()), alone.get(second.as_str()), advance(&pair, meter)?) else {
+                    continue;
+                };
                 let kern = line.advance - a - b;
                 if line.glyphs.len() == 2 && kern != 0 {
                     pairs.push(Pair { pair, kern: kern as f64 * height / capitals });
@@ -411,7 +416,14 @@ struct RowSet {
 /// `units` set `height` millimetres tall in rows no wider than `room`'s width, a space between each 2, each row
 /// as many as fit: each row's design with its row. A unit wider than the room alone, or that can't be set, is
 /// left out, and `warnings` says so. What setting a row said goes to `warnings`, each message once.
-fn wrap(font: &dyn Setter, part: Part, (units, height): (&[String], f64), room: [f64; 2], budget: &Budget, warnings: &mut Vec<Diagnostic>) -> Vec<RowSet> {
+fn wrap(
+    font: &dyn Setter,
+    part: Part,
+    (units, height): (&[String], f64),
+    room: [f64; 2],
+    budget: &Budget,
+    warnings: &mut Vec<Diagnostic>,
+) -> Vec<RowSet> {
     let mut rows = Vec::new();
     let mut row: Vec<&str> = Vec::new();
     let mut last: Option<Set> = None;
