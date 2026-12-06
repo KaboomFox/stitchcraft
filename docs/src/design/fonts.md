@@ -901,7 +901,7 @@ of a module turns the feature on with `stitch`. Builds of the workspace's tests 
 on for the plug-in's native library, which isn't published. The command reads the file, since a library
 built for wasm can't open a file. The rules for glyphs are digitizing's, in `stitchcraft_engine::auto`. A
 glyph element is marked `Lettered::Glyph`, beside `Set` and `Digitized`, and the rules read the mark. The
-mark carries the glyph's frame, where it is digitized ([below](#a-glyph-sews-the-same-wherever-it-stands)).
+glyph's frame is part of the mark: it is where the glyph is digitized ([below](#a-glyph-sews-the-same-wherever-it-stands)).
 
 **The command.** `--font PATH` takes a font file where it took an embroidery font's folder, and the folder
 still works as it did. A name that is neither is a font of the craft-fonts checkout `CRAFT_FONTS_DIR`
@@ -1079,19 +1079,19 @@ glyph like it takes the elements it made, moved into its place and named after i
 of N glyphs, D of them distinct, digitizes D. The glyphs are kept for one planning of the design.
 
 **Generated in the frame.** Planning generates each element of a glyph in the glyph's frame and moves its
-stitches into the design, so a fill's rows hang on the glyph. The glyph's first element starts from its
+stitches into the design. A fill's rows then hang on the glyph. The glyph's first element starts from its
 lower left, and its last ends toward its lower right, the point of its baseline under the right of its
 box, whatever sews before and after it. The stitches of the same glyph are then the same, moved rigidly,
 to within the rounding of the move: the cases compare them as many, of the same kinds, each needle point
 within 0.1 mm, a machine file's grid. They are not the stitches the glyph sewed before M15.15, moved:
 digitizing breaks a symmetric outline's ties otherwise after a move smaller than a micrometre, such as the
-rounding in the frame ([finding 18 of M13](../plan/roadmap.md#m13--image-to-embroidery)).
+rounding in the frame ([finding 18 of M13](../plan/roadmap.md)).
 
-**What leaves the glyphs.** A glyph goes through the passes a design of that one glyph goes through: its
-parts are each other's neighbours, and its base layer, the reach under its touching parts and the cap are
-decided by its own parts. No other glyph or shape changes its elements, its underlay or its base layer. Between glyphs there stays the order they were set in, M14.2's trims, the moves and locks of
-assembly, and the cap's check of the whole plan, which only acts where glyphs overlap. A design's other
-shapes are digitized as before, and its glyphs sew after them. An embroidery font's glyphs (M14) are
+**What leaves the glyphs.** A glyph goes through the passes a design of that one glyph goes through. Its
+parts are each other's neighbours, and its own parts decide its base layer and the cap. Other glyphs and
+elements of the design change neither its elements nor its underlay. Between glyphs there stays the order they were set
+in, M14.2's trims, the moves and locks of assembly, and the cap's check of the whole plan, which only acts
+where glyphs overlap. The design's other elements are digitized as before, and its glyphs sew after them. An embroidery font's glyphs (M14) are
 elements with settings, placed by lettering, and don't change.
 
 **Overlapping glyphs.** Where the glyphs of a joined script overlap, each is now digitized alone, and the

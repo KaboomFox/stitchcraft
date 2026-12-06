@@ -23,14 +23,14 @@ What a user can do with this version, before its first release. The entries belo
   ([fonts](docs/src/design/fonts.md#a-glyph-sews-the-same-wherever-it-stands)). Each glyph stands in a frame of
   its own, `Frame` on `Lettered::Glyph`, at its lower left with its x along its baseline. Each distinct glyph
   is digitized once, alone, in its frame, and every glyph like it takes its elements, moved rigidly. Planning
-  generates them in the frame, so a fill's rows hang on the glyph, and the same glyph sews the same stitches at
-  2 places, turned and alone (`REQ-FONT-047`). A glyph's base layer is decided by its own parts, and a wide
+  generates them in the frame. A fill's rows then hang on the glyph, and the same glyph sews the same stitches
+  at 2 places, turned and alone (`REQ-FONT-047`). A glyph's base layer is decided by its own parts, and a wide
   neighbour no longer takes its fill's underlay (`REQ-FONT-048`). A text digitizes each distinct glyph once
   (`REQ-FONT-049`). `REQ-AUTO-217`, the base layer's own fault, is planned for M13.76 with its failing case.
   Measured over 13 font files at capitals 6 and 25 mm: the 41-character line's thickest spot is 3.25 and 3.99
-  fills (3.32 and 3.99 before), its spots at the cap's level 0 and 577 (1 and 927), and no spot reaches the
-  warning's limit. Each glyph alone: thickest 3.65 and 3.99 (3.65 and 4.00), no glyph at the warning's limit,
-  spots at the cap's level 4 and 1,259 (6 and 1,153). Planning the line takes 2.45 and 8.11 s (4.01 and 12.19).
+  fills (3.32 and 3.99 before), its spots at the cap's level 0 and 577 (1 and 927), and no spot sews 4
+  fills, the warning's limit. Each glyph alone: thickest 3.65 and 3.99 (3.65 and 4.00), and spots at the
+  cap's level 4 and 1,259 (6 and 1,153). No glyph alone sews 4 fills. Planning the line takes 2.45 and 8.11 s (4.01 and 12.19).
   No golden file of the conformance cases moves. The docs' picture of glyphs cut at their corners does.
 - M2.8: cases for the mutants that the weekly mutation run of 6 December found and no test noticed (#384).
   DST's limit of 999 colour changes is tested at its edge, a DST jump to where the needle is leaves the
