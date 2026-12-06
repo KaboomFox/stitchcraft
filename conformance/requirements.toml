@@ -909,6 +909,51 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-050"
+area = "fonts"
+level = "L2"
+statement = "A glyph of a font file is routed inside it once, alone in its frame, from the elements digitizing made of it: in each connected part of its outline, its columns and lines are joined by runs inside the part, the shortest set that joins them all, and given to the engine's one routing function without trims, the parts sewn in the order whose jumps are shortest from the glyph's lower left to its lower right. A glyph whose columns meet sews with no jump between them. auto_glyph_route turns it on, the default."
+rationale = "Every jump inside a glyph is a thread cut by hand after sewing, and most join pieces of one connected part, where a run under the columns sewn after it can carry the needle."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-051"
+area = "fonts"
+level = "L2"
+statement = "A piece the route of a glyph adds, a run joining 2 groups, a run under a column or a line's second pass, is measured in the plan of the glyph alone, in the order it sews: it is refused when it makes a spot reach auto_thick_cap_fills, raises a spot already there, or makes a spot reach auto_thick_warn_fills. A piece refused is left out, the needle jumps across it, and SC-W1131 names the glyph and how many pieces were left out."
+rationale = "A run lays thread on the stitches around it, and thickness is the first concern: a joining run may never make a glyph sew too thick."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-052"
+area = "fonts"
+level = "L2"
+statement = "A glyph whose plan alone has no jump between 2 of its stitches keeps the stitches digitizing gave it. A routed glyph keeps its route only when the plan of it alone jumps fewer times than its digitized stitches, has no more spots at auto_thick_cap_fills and reaches auto_thick_warn_fills only where those did; else it sews as digitized."
+rationale = "A route cuts columns and sews stretches twice, which can lay more thread than each piece measured alone, and a glyph that already sews well should not change."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-053"
+area = "fonts"
+level = "L2"
+statement = "A routed glyph sews the same stitches in its frame wherever it stands and however its frame turns, as REQ-FONT-047 asks of every glyph, and no neighbour changes its route. With auto_glyph_route off a glyph sews as digitized."
+rationale = "Routing decided once, in the glyph's frame, keeps M15.15's promise that a letter sews the same everywhere, and costs planning once per distinct glyph."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-054"
+area = "fonts"
+level = "L2"
+statement = "Routing inside a glyph joins only pieces of one connected part of its outline: a mark, a dot or a stroke apart from its letter gets no run across the fabric, and the needle jumps to it, the jump locked at both ends as plan assembly locks every jump."
+rationale = "A run across bare fabric shows: a jump thread cut after sewing leaves nothing behind."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

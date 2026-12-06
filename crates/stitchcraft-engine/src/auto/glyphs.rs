@@ -52,6 +52,10 @@ pub(crate) struct Framed {
 /// How a design without glyphs is sewn: `auto::sewing`'s own work.
 pub(crate) type Inner = for<'a> fn(&'a Design, &Budget, bool) -> Sewing<'a>;
 
+/// What routes a glyph inside it (M15.8): given the design of the glyph alone in its frame and what
+/// digitizing it made, what the glyph sews, routed where that sews better (`crate::pipeline`).
+pub(crate) type Router<'r> = &'r dyn Fn(&Design, Sewing<'static>) -> Sewing<'static>;
+
 /// What digitizing a glyph alone made, kept for each glyph like it.
 struct Kept {
     /// The id it was digitized under, which starts each id of its elements.
@@ -62,8 +66,9 @@ struct Kept {
 
 /// [`Sewing`] of `design` when it has glyphs of a font file, `None` when it has none: its other shapes sewn
 /// by `inner` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
-/// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`).
-pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inner: Inner) -> Option<Sewing<'d>> {
+/// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`),
+/// and routed inside it there by `route` when there is one (`REQ-FONT-050`).
+pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, route): (Inner, Option<Router<'_>>)) -> Option<Sewing<'d>> {
     let lettered = |element: &&Element| element.automatic && glyph(element);
     let elements = design.elements();
     if !elements.iter().any(|element| lettered(&element)) {
@@ -96,7 +101,13 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inne
                 sewing.diagnostics.push(far(element));
                 continue;
             };
-            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn: owned(inner(&one, budget, strict)) });
+            // A glyph is routed once, alone, and sews its route wherever it stands.
+            let sewn = owned(inner(&one, budget, strict));
+            let sewn = match route {
+                Some(route) => route(&one, sewn),
+                None => sewn,
+            };
+            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn });
             sewing.framed.digitized += 1;
         }
         let Some(glyph) = kept.get(&key) else { continue };
@@ -237,6 +248,11 @@ fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
     let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed } = sewing;
     Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed }
 }
+
+mod grid;
+pub(crate) mod guard;
+pub(crate) mod inside;
+pub(crate) mod kept;
 
 #[cfg(test)]
 mod tests;

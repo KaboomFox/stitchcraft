@@ -1394,6 +1394,16 @@ macro_rules! later_codes {
         /// a glyph refused there is marked so.
         SampleLeftOut = "SC-W1130", Warning, "Left out of a font's sample sheet";
 
+        /// Routing inside a glyph of a font file (M15.8) would join 2 groups of a part of the glyph by a run, or
+        /// sew a piece twice, and that would lay too much thread where it crosses the stitches around it: it
+        /// would make a spot reach `auto_thick_cap_fills`, raise a spot already there, or make one reach
+        /// `auto_thick_warn_fills`, measured on the glyph alone. The piece is left out, the needle jumps
+        /// across it with locks at both ends, and the jump thread is to be cut after sewing.
+        ///
+        /// The message names the glyph and how many pieces were left out. A larger height often gives the
+        /// run room, and `auto_glyph_route` off sews the glyph as digitized.
+        GlyphJumpKept = "SC-W1131", Warning, "Run inside a glyph refused for its thread";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing

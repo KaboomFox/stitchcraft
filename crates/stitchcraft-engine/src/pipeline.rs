@@ -77,8 +77,21 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
 /// thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic digitizing threaded each
 /// thread once in an order that the strict rules wouldn't allow; and the plan's thickest spot, in fills, as the
 /// cap at the end of planning measured it.
+/// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`).
 fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
-    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, framed } = sewing(design, budget, strict);
+    let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, profile, budget);
+    let sewn = sewing(design, budget, strict, Some(&route));
+    from_sewing(design, sewn, profile, budget)
+}
+
+/// [`planned`] from what automatic digitizing made of `design`, `sewn`.
+pub(crate) fn from_sewing(
+    design: &Design,
+    sewn: Sewing<'_>,
+    profile: &MachineProfile,
+    budget: &Budget,
+) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
+    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, framed } = sewn;
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);
@@ -259,6 +272,8 @@ fn named(
         Names::default()
     })
 }
+
+mod decide;
 
 #[cfg(test)]
 mod tests;
