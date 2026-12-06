@@ -6,14 +6,14 @@ A green run of `cargo xtask ci` says that every case passed. This page lists wha
 
 ## What no case checks
 
-1. **What sews on a real machine.** Every case checks a plan, a machine file or a picture drawn from them. No case sews. Only sew-outs at the machine checkpoints show whether locks hold, how thread pulls the fabric, and whether a jump that was cut leaves a tail ([machine testing](../plan/machine-testing.md)).
+1. **What sews on a real machine.** The cases check plans and the machine files written from them. No case sews. Only sew-outs at the machine checkpoints show whether locks hold and how thread pulls the fabric ([machine testing](../plan/machine-testing.md)).
 2. **Fabrics and stabilizers.** No case models fabric. Pull compensation and density are numbers checked against their settings, not against cloth. A design that sews well on firm cotton can pucker on a knit.
 3. **VectorCraft outside ABI v1.** The compatibility gate tests the plug-in through ABI v1, the `.vectorcraft` format and the commands `stitch plan` calls, on each release, pre-release, `release` branch and `main` of VectorCraft. VectorCraft's own behaviour beyond those, its tracing included, and any version between 2 tested ones, are not checked.
 4. **Fonts outside the corpus.** Lettering is checked on Ink/Stitch's fonts and the font files of the corpus, pinned by hash. Another font file may have glyphs no case has seen, and may sew them badly or refuse them.
-5. **What the font samples count but no case limits.** `stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on 6 December 2026, found many glyphs that jump between their own parts, that mix satin columns with runs, and small letters at 6 mm whose columns sew as blobs, with accents joined to their letters by jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. The picture below shows such jumps.
+5. **What the font samples count but no case limits.** `stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on 6 December 2026, found many glyphs that jump between their own parts or mix satin columns with runs. At 6 mm, small letters sewed their columns as blobs, and accents were joined to their letters by jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. The picture below shows such jumps.
 6. **The list of what every run must exercise.** The list has the diagnostic codes and the rules of `plan` and `route`. The rules of `auto`, `fill`, `satin` and `strokes` are not on it yet, so one of them can stop running in every case and no run fails ([codes and rules every run must exercise](conformance.md#codes-and-rules-every-run-must-exercise)). A unit test inside a module that builds a diagnostic itself counts as running that code, since the recorder sees only the file the diagnostic was built in. Branches of the code are left to line coverage.
 7. **Ink/Stitch parity on a pull request.** The cases of level L3 compare StitchCraft with Ink/Stitch, and they run each night, not on a pull request. A pull request can change what Ink/Stitch's parity depends on and still pass.
-8. **Other compilers and builds.** CI builds with the toolchain `rust-toolchain.toml` pins. Rust 1.97 at opt-level 3 sews a satin column's closed path wrongly, which is why the pin exists. Another toolchain is not tested.
+8. **Other compilers and builds.** CI builds with the toolchain `rust-toolchain.toml` pins. Rust 1.97 at opt-level 3 sews a satin column's closed path wrongly, and the pin avoids it. Another toolchain is not tested.
 
 Counted when this page was written: 1 requirement(s) of level L4, checked by a sew-out, of which 0 active. The docs show 0 photo(s) of a sew-out. Line coverage may stay below 100 % in 11 crate(s): `stitchcraft-cli` 91 %, `stitchcraft-core` 96 %, `stitchcraft-cutout` 98 %, `stitchcraft-formats` 97 %, `stitchcraft-outlines` 95 %, `stitchcraft-params` 96 %, `stitchcraft-plan` 98 %, `stitchcraft-render` 96 %, `stitchcraft-svg` 97 %, `stitchcraft-vc-plugin` 94 %, `stitchcraft-vectorcraft` 99 %. `conformance/reach.toml` excuses 0 code(s) or rule(s) that no input can run and 2 case(s) that don't run their own.
 
@@ -36,13 +36,13 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 13 active requirement(s), 2 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-ROUTE-1** A run sewn first under a satin column is hidden by the column on fabric.
-- **A-ROUTE-2** A jump the machine trims leaves no thread on the fabric, and one it doesn't trim is cut by hand.
+- **A-ROUTE-2** A jump the machine trims is cut close to the fabric, and one it doesn't trim is cut by hand.
 
 ### formats
 
 15 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 1 planned, without a case.
 
-- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Their agreement stands in for a machine reading the file. Cited by REQ-FMT-005.
+- **A-FORMATS-1** A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine. Cited by REQ-FMT-005.
 - **A-FORMATS-2** A machine takes any file within its profile's limits. Limits of a machine that its profile doesn't give are not known.
 
 ### svg
@@ -61,7 +61,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 38 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
-- **A-VECTORCRAFT-1** VectorCraft keeps ABI v1, its `.vectorcraft` format and its documented commands as their documentation says, between the versions the compatibility gate tests.
+- **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.
 
 ### render
@@ -80,7 +80,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 5 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
-- **A-GENERATORS-1** The property tests' fixed seeds and ranges stand for the shapes users draw. A shape outside those ranges is checked only by the cases written for it.
+- **A-GENERATORS-1** The property tests' fixed seeds and ranges cover the drawings users make. A drawing outside those ranges is checked only by the cases written for it.
 
 ### threads
 
@@ -113,7 +113,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 31 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
-- **A-SATIN-1** Ink/Stitch's defaults for a satin column's density, underlay and pull compensation suit the reference machine until MC-3 measures them.
+- **A-SATIN-1** Ink/Stitch's defaults for a satin column's density and pull compensation suit the reference machine until MC-3 measures them.
 
 ### strokes
 

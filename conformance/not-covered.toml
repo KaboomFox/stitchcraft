@@ -21,9 +21,9 @@ The counts on this page come from the registries when the page is written.\
 [[gap]]
 title = "What sews on a real machine"
 text = """
-Every case checks a plan, a machine file or a picture drawn from them. No case sews. Only sew-outs at \
-the machine checkpoints show whether locks hold, how thread pulls the fabric, and whether a jump that \
-was cut leaves a tail ([machine testing](../plan/machine-testing.md)).\
+The cases check plans and the machine files written from them. No case sews. Only sew-outs at the \
+machine checkpoints show whether locks hold and how thread pulls the fabric \
+([machine testing](../plan/machine-testing.md)).\
 """
 
 [[gap]]
@@ -53,9 +53,8 @@ font file may have glyphs no case has seen, and may sew them badly or refuse the
 title = "What the font samples count but no case limits"
 text = """
 `stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on \
-6 December 2026, found many glyphs that jump between their own parts, that mix satin columns with \
-runs, and small letters at 6 mm whose columns sew as blobs, with accents joined to their letters by \
-jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. \
+6 December 2026, found many glyphs that jump between their own parts or mix satin columns with runs. \
+At 6 mm, small letters sewed their columns as blobs, and accents were joined to their letters by jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. \
 The picture below shows such jumps.\
 """
 
@@ -80,7 +79,7 @@ request. A pull request can change what Ink/Stitch's parity depends on and still
 title = "Other compilers and builds"
 text = """
 CI builds with the toolchain `rust-toolchain.toml` pins. Rust 1.97 at opt-level 3 sews a satin \
-column's closed path wrongly, which is why the pin exists. Another toolchain is not tested.\
+column's closed path wrongly, and the pin avoids it. Another toolchain is not tested.\
 """
 
 [[area]]
@@ -95,13 +94,13 @@ assumptions = [
 id = "route"
 assumptions = [
   { id = "A-ROUTE-1", text = "A run sewn first under a satin column is hidden by the column on fabric." },
-  { id = "A-ROUTE-2", text = "A jump the machine trims leaves no thread on the fabric, and one it doesn't trim is cut by hand." },
+  { id = "A-ROUTE-2", text = "A jump the machine trims is cut close to the fabric, and one it doesn't trim is cut by hand." },
 ]
 
 [[area]]
 id = "formats"
 assumptions = [
-  { id = "A-FORMATS-1", text = "A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Their agreement stands in for a machine reading the file." },
+  { id = "A-FORMATS-1", text = "A machine reads a PES or DST file as the pinned pyembroidery and StitchCraft's own reader do. Cases compare the 2 readers, never a machine." },
   { id = "A-FORMATS-2", text = "A machine takes any file within its profile's limits. Limits of a machine that its profile doesn't give are not known." },
 ]
 
@@ -120,7 +119,7 @@ assumptions = [
 [[area]]
 id = "vectorcraft"
 assumptions = [
-  { id = "A-VECTORCRAFT-1", text = "VectorCraft keeps ABI v1, its `.vectorcraft` format and its documented commands as their documentation says, between the versions the compatibility gate tests." },
+  { id = "A-VECTORCRAFT-1", text = "VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests." },
   { id = "A-VECTORCRAFT-2", text = "A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace." },
 ]
 
@@ -139,7 +138,7 @@ assumptions = [
 [[area]]
 id = "generators"
 assumptions = [
-  { id = "A-GENERATORS-1", text = "The property tests' fixed seeds and ranges stand for the shapes users draw. A shape outside those ranges is checked only by the cases written for it." },
+  { id = "A-GENERATORS-1", text = "The property tests' fixed seeds and ranges cover the drawings users make. A drawing outside those ranges is checked only by the cases written for it." },
 ]
 
 [[area]]
@@ -172,7 +171,7 @@ assumptions = [
 [[area]]
 id = "satin"
 assumptions = [
-  { id = "A-SATIN-1", text = "Ink/Stitch's defaults for a satin column's density, underlay and pull compensation suit the reference machine until MC-3 measures them." },
+  { id = "A-SATIN-1", text = "Ink/Stitch's defaults for a satin column's density and pull compensation suit the reference machine until MC-3 measures them." },
 ]
 
 [[area]]
