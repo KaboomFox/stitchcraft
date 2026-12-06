@@ -723,6 +723,14 @@ macro_rules! codes {
         /// (`stitch palette` lists them), or give the design fewer threads of nearly the same colour.
         ThreadFarFromColor = "SC-W0607", Warning, "Thread far from its Brother colour";
 
+        /// `stitch inspect` judges a file by the stitches that lay thread, and this file has none: it is
+        /// empty, or it has only jumps and commands, or one needle point. So there are no stitch
+        /// lengths to give and no thickness to measure, and the report gives them as nothing.
+        ///
+        /// Nothing to do if the file is a stand-in. Otherwise it was cut short or written without its
+        /// stitches: write it again from its design.
+        NothingSewn = "SC-I0608", Info, "Machine file sews no stitch; nothing to judge";
+
         /// The design is wider or taller than the machine's hoop, so the machine cannot sew it in one
         /// hooping (most machines refuse the file). A design that fits the hoop can still reach past its edge
         /// where it is placed: its origin, which goes to the hoop's centre, can lie far from its middle, and

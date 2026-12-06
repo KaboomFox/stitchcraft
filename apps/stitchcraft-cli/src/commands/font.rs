@@ -8,7 +8,7 @@
 //! sheet with the code `stitch plan` plans a design with ([`sew_design`]), writes the files and the report,
 //! and sums it up.
 //!
-//! The report's fields that state what `stitch plan --report` states are named as there: `profile`,
+//! The report's fields that state what `stitch plan --report` and `stitch inspect --report` state are named as there: `profile`,
 //! `diagnostics`, `file`, `stitches`, `jumps`, `trims`, `color_changes` and `size_mm`. M15.5 to M15.8 read
 //! the others, so they change only with a pull request that says why (`REQ-FONT-044`).
 
@@ -90,7 +90,7 @@ fn run_sample(args: &SampleArgs) -> Outcome {
             planned.push(None);
         }
     }
-    let report = args.report.as_ref().map(|path| (path, report(&name, profile, &sample, &planned, &said)));
+    let report = args.report.as_ref().map(|path| (path, report(&name, (profile, format), &sample, &planned, &said)));
     if said.iter().any(|d| d.severity() == Severity::Error) || written.len() != sample.sheets.len() {
         if let Some((path, text)) = &report
             && let Err(unwritten) = write_files(&[(path.as_path(), text.as_bytes())], "")
@@ -234,14 +234,14 @@ type Planned = Option<(PathBuf, usize, String, stitchcraft_plan::PlanStats, Opti
 
 /// The report (`REQ-FONT-044`): the font, the profile, the heights, the pairs, each sheet, each glyph measured
 /// alone and the totals at each height, and what was said.
-fn report(name: &str, profile: &MachineProfile, sample: &Sample, planned: &[Planned], diagnostics: &[Diagnostic]) -> String {
+fn report(name: &str, (profile, format): (&MachineProfile, FormatId), sample: &Sample, planned: &[Planned], diagnostics: &[Diagnostic]) -> String {
     let round = |mm: f64| (mm * 100.0).round() / 100.0;
     let sheet = |(sheet, planned): (&sample::Sheet, &Planned)| {
         let rows: Vec<Value> =
             sheet.rows.iter().map(|row| json!({ "part": row.part.id(), "height_mm": round(row.height), "text": row.text })).collect();
         let mut value = json!({ "rows": rows });
         if let Some((path, bytes, sha256, stats, bounds)) = planned {
-            value["file"] = json!({ "path": path.display().to_string(), "bytes": bytes, "sha256": sha256 });
+            value["file"] = json!({ "path": path.display().to_string(), "format": format.name(), "bytes": bytes, "sha256": sha256 });
             value["stitches"] = json!(stats.stitches);
             value["jumps"] = json!(stats.jumps);
             value["trims"] = json!(stats.trims);

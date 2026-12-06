@@ -218,6 +218,42 @@ milestone = "M3"
 status = "active"
 
 [[req]]
+id = "REQ-FMT-013"
+area = "formats"
+level = "L1"
+statement = "`stitch inspect` judges every file it reads from its decoded stitches alone: the stitch lengths (count, shortest, median and 95th percentile by nearest rank, longest, in place, shorter than 1 mm, and with a profile those outside its shortest and longest stitch), the runs of jumps (count, total and longest, and those no longer than `collapse_len_mm`), the trims, stops, colour changes and threads, the engine's thickness measure (the thickest spot, the area at `auto_thick_warn_fills` or more, the share of spots with thread at `auto_thick_cap_fills` or more) and the built-in profiles whose hoop holds the design. Every value a fact is judged against is a profile's or a registered parameter's default, named in the output, and the work is metered."
+rationale = "The owner compares files from other programs with StitchCraft's. A judgement by numbers of its own would measure nothing anyone can check, and a measure copied from the engine's would drift from it."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-FMT-014"
+area = "formats"
+level = "L1"
+statement = "For every golden machine file a data case makes, the file read back and judged as `stitch inspect` judges it agrees with the plan it was written from, judged alike: the same stitches, stops, colour changes and moves that go somewhere, a size within 0.1 mm, and a thickest spot within 0.5 fills (roadmap finding 13). Its jumps and trims, which a format records otherwise, are listed. `stitch inspect --report` writes the same facts as JSON, sharing `stitch plan --report`'s field names where the fact is the same."
+rationale = "The judging is a check on StitchCraft too: a writer, a reader or a measure that drifts fails the suite instead of changing what a person is told about a file."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-FMT-015"
+area = "formats"
+level = "L1"
+statement = "A design planned, written and inspected with its profile never has a stitch longer than the profile's longest, or shorter than the shortest a lock stitch may be, that the plan's own diagnostics did not report."
+rationale = "`inspect` and planning judge by the same limits: a file StitchCraft calls clean is clean when read back."
+milestone = "M2"
+status = "planned"
+
+[[req]]
+id = "REQ-FMT-016"
+area = "formats"
+level = "L1"
+statement = "`stitch inspect` answers an empty or truncated file with SC-E0603, and a file that sews no stitch (only jumps, or one needle point) with SC-I0608 and its counts, never a panic."
+rationale = "Degenerate files are ordinary input from other programs, and a judgement of nothing must say so."
+milestone = "M2"
+status = "active"
+
+[[req]]
 id = "REQ-THREAD-001"
 area = "threads"
 level = "L1"

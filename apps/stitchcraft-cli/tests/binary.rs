@@ -165,16 +165,21 @@ fn inspect_counts_stitches_in_place_and_those_a_lock_may_explain() {
     };
     // Stitches of 2 mm, none (in place), 0.2 mm and 2 mm.
     let out = inspected(&[0.0, 2.0, 2.0, 2.2, 4.2]);
-    assert!(out.contains("  lengths   stitches from 0.20 to 2.00 mm, and 1 in place\n"), "{out}");
-    assert!(out.contains("0 stitches longer than 12 mm, 1 shorter than 0.3 mm, 1 of them 0.2 mm or longer, as a lock stitch may be\n"), "{out}");
+    assert!(out.contains("  lengths   4 stitches from 0.20 to 2.00 mm, and 1 in place\n"), "{out}");
+    assert!(
+        out.contains(
+            "            0 longer than 12 mm, 1 shorter than 0.3 mm, 1 of them 0.2 mm or longer, as a lock stitch may be (brother-pe800-4x4)\n"
+        ),
+        "{out}"
+    );
     // A stitch as short as the profile's shortest is not too short, nor one as long as its longest too long.
     let out = inspected(&[0.0, 0.3, 12.3, 24.8]);
-    assert!(out.contains("  lengths   stitches from 0.30 to 12.50 mm\n"), "{out}");
-    assert!(out.contains("1 stitches longer than 12 mm, 0 shorter than 0.3 mm\n"), "{out}");
+    assert!(out.contains("  lengths   3 stitches from 0.30 to 12.50 mm\n"), "{out}");
+    assert!(out.contains("            1 longer than 12 mm, 0 shorter than 0.3 mm (brother-pe800-4x4)\n"), "{out}");
     // Stitches in place alone, and one needle point, which sews no stitch.
-    assert!(inspected(&[1.0, 1.0, 1.0]).contains("  lengths   2 stitches in place\n"));
+    assert!(inspected(&[1.0, 1.0, 1.0]).contains("  lengths   2 stitches in place, none that moves\n"));
     let out = inspected(&[1.0]);
-    assert!(!out.contains("  lengths "), "{out}");
+    assert!(out.contains("  lengths   no stitch lays thread\n"), "{out}");
 }
 
 /// REQ-FONT-021: `stitch` sews a VectorCraft document's lettered text in a font of the folder

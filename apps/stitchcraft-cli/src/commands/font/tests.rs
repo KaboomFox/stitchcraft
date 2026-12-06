@@ -203,6 +203,7 @@ fn req_font_044_the_reports_fields_are_pinned() {
         "sheets[].color_changes",
         "sheets[].file",
         "sheets[].file.bytes",
+        "sheets[].file.format",
         "sheets[].file.path",
         "sheets[].file.sha256",
         "sheets[].jumps",

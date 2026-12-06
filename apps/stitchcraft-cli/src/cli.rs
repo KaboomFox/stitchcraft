@@ -600,6 +600,10 @@ pub struct InspectArgs {
     /// Also check the design against a machine profile (see `stitch profiles`).
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// Also write what was found as JSON: the counts, lengths, moves, thickness and hoops, and the
+    /// values each is judged by.
+    #[arg(long, value_name = "OUT.json")]
+    pub report: Option<PathBuf>,
 }
 
 /// `stitch preview`.

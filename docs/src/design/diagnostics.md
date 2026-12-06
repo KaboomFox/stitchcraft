@@ -172,6 +172,7 @@ another.
 | `SC-I0605` | Info | Long jumps cut in DST (machines cut the thread before three or more jump records in a row) | M3 |
 | `SC-W0606` | Warning | Threads share a Brother colour (more different threads than a PES file's 61 thread colours) | M3 |
 | `SC-W0607` | Warning | Thread far from its Brother colour (a person sees another colour in the one a PES file names it) | M1 |
+| `SC-I0608` | Info | Machine file sews no stitch; nothing to judge (`stitch inspect` has no lengths or thickness to give) | M2 |
 | `SC-E0701` | Error | Design does not fit the hoop | M1 |
 | `SC-W0702` | Warning | Design is larger than the comfort zone (the profile's most accurate area) | M1 |
 | `SC-I0703` | Info | Stitches longer than the machine's longest stitch; split | M3 |

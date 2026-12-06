@@ -123,6 +123,7 @@ pub stitchcraft_core::diag::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::diag::Code::LetteringUnset
 pub stitchcraft_core::diag::Code::LineTooLong
 pub stitchcraft_core::diag::Code::LockStitchLengthened
+pub stitchcraft_core::diag::Code::NothingSewn
 pub stitchcraft_core::diag::Code::NothingToStitch
 pub stitchcraft_core::diag::Code::OriginOrStopPositionTwice
 pub stitchcraft_core::diag::Code::OutsideComfortZone
@@ -440,6 +441,7 @@ pub stitchcraft_core::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::Code::LetteringUnset
 pub stitchcraft_core::Code::LineTooLong
 pub stitchcraft_core::Code::LockStitchLengthened
+pub stitchcraft_core::Code::NothingSewn
 pub stitchcraft_core::Code::NothingToStitch
 pub stitchcraft_core::Code::OriginOrStopPositionTwice
 pub stitchcraft_core::Code::OutsideComfortZone
