@@ -132,10 +132,7 @@ fn placed(
     let mut locals = Vec::with_capacity(glyph.sewn.elements.len());
     let mut ids = BTreeMap::new();
     for (n, made) in glyph.sewn.elements.iter().enumerate() {
-        // Each element is named after the glyph as digitizing named it, or else numbered after it.
-        let label = made.id.as_str().strip_prefix(glyph.id.as_str()).map(|rest| format!("{}{rest}", element.id.as_str()));
-        let label = label.filter(|label| label.len() + CLAIM_ROOM <= ElementId::MAX_LEN);
-        let label = label.or_else(|| numbered(&element.id, n + 1).map(|id| id.as_str().to_string()));
+        let label = label(&made.id, &glyph.id, &element.id, n);
         // The glyph's own id is the design's, which it keeps.
         let own = made.id.as_str() == glyph.id.as_str();
         let id = if own { Some(element.id.clone()) } else { label.and_then(|label| ElementId::new(taken.claim(label, &mut meter).ok()?).ok()) };
@@ -163,18 +160,41 @@ fn placed(
     sewing.base.extend(glyph.sewn.base.iter().filter_map(|id| ids.get(id).cloned()));
     sewing.limits = sewing.limits.take().or(glyph.sewn.limits);
     sewing.once = sewing.once.or(glyph.sewn.once);
-    for said in &glyph.sewn.diagnostics {
+    sewing.diagnostics.extend(retold(&glyph.sewn.diagnostics, (&element.id, frame), &ids, told));
+    Ok(())
+}
+
+/// The label of `made`, the `n`th element that digitizing the glyph `glyph` (its id) made, for the glyph
+/// `element`: named after `element` as digitizing named it after `glyph`, when that leaves room to claim it,
+/// or else numbered after `element`.
+fn label(made: &ElementId, glyph: &str, element: &ElementId, n: usize) -> Option<String> {
+    let label = made.as_str().strip_prefix(glyph).map(|rest| format!("{}{rest}", element.as_str()));
+    let label = label.filter(|label| label.len() + CLAIM_ROOM <= ElementId::MAX_LEN);
+    label.or_else(|| numbered(element, n + 1).map(|id| id.as_str().to_string()))
+}
+
+/// What digitizing a glyph said, `said`, for the glyph `element` in `frame`: what names an element is renamed
+/// by `ids`, or else named after the glyph, and moved into its place, and what names none is said once, as
+/// `told` keeps.
+fn retold(
+    said: &[Diagnostic],
+    (element, frame): (&ElementId, &Frame),
+    ids: &BTreeMap<ElementId, ElementId>,
+    told: &mut BTreeSet<(Code, String)>,
+) -> Vec<Diagnostic> {
+    let mut retold = Vec::new();
+    for said in said {
         match &said.element {
-            Some(id) => sewing.diagnostics.push(Diagnostic {
-                element: Some(ids.get(id).cloned().unwrap_or_else(|| element.id.clone())),
+            Some(id) => retold.push(Diagnostic {
+                element: Some(ids.get(id).cloned().unwrap_or_else(|| element.clone())),
                 at: said.at.map(|at| frame.place(at)),
                 ..said.clone()
             }),
-            None if told.insert((said.code, said.message.clone())) => sewing.diagnostics.push(said.clone()),
+            None if told.insert((said.code, said.message.clone())) => retold.push(said.clone()),
             None => {}
         }
     }
-    Ok(())
+    retold
 }
 
 /// The last needle point of `sewn`, when it sews any.

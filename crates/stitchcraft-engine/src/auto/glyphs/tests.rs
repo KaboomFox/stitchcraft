@@ -264,3 +264,62 @@ fn req_font_047_a_glyph_is_digitized_from_its_outline_as_lettering_made_it() {
         assert_eq!(locals(text.clone(), id), alone, "{id}");
     }
 }
+
+#[test]
+fn an_element_of_a_glyph_is_named_after_it_while_its_name_leaves_room() {
+    let id = |n: usize| ElementId::new("e".repeat(n)).unwrap();
+    // A name with room to claim it is kept, at the limit too; one longer is numbered from 1.
+    let at_limit = ElementId::MAX_LEN - CLAIM_ROOM - "#2".len();
+    let kept = label(&ElementId::new("g#2").unwrap(), "g", &id(at_limit), 0);
+    assert_eq!(kept, Some(format!("{}#2", "e".repeat(at_limit))));
+    let over = label(&ElementId::new("g#2").unwrap(), "g", &id(at_limit + 1), 0);
+    assert_eq!(over, numbered(&id(at_limit + 1), 1).map(|id| id.as_str().to_string()));
+    assert!(over.unwrap().ends_with("#1"));
+    // An element digitizing named otherwise is numbered after the glyph, by its place.
+    assert_eq!(label(&ElementId::new("other").unwrap(), "g", &id(3), 4), Some("eee#5".to_string()));
+}
+
+#[test]
+fn what_digitizing_a_glyph_said_is_renamed_moved_and_said_once() {
+    let frame = frame(&STEM, at(10.0, 5.0));
+    let ids = BTreeMap::from([(ElementId::new("g#1").unwrap(), ElementId::new("a#1").unwrap())]);
+    let said = [
+        Diagnostic::new(Code::InternalCheckFailed, "part").with_element(ElementId::new("g#1").unwrap()).located(p(1.0, 2.0)),
+        Diagnostic::new(Code::InternalCheckFailed, "unnamed part").with_element(ElementId::new("g#9").unwrap()),
+        Diagnostic::new(Code::InternalCheckFailed, "the text"),
+    ];
+    let mut told = BTreeSet::new();
+    let first = retold(&said, (&ElementId::new("a").unwrap(), &frame), &ids, &mut told);
+    let named = |d: &Diagnostic| (d.element.as_ref().map(ElementId::as_str).map(str::to_string), d.at);
+    assert_eq!(
+        first.iter().map(named).collect::<Vec<_>>(),
+        [(Some("a#1".to_string()), Some(p(11.0, 7.0))), (Some("a".to_string()), None), (None, None)]
+    );
+    // The next glyph like it says again what names its elements, and not what names none.
+    let second = retold(&said, (&ElementId::new("b").unwrap(), &frame), &ids, &mut told);
+    assert_eq!(second.iter().map(|d| d.message.as_str()).collect::<Vec<_>>(), ["part", "unnamed part"]);
+}
+
+#[test]
+fn what_is_still_the_glyph_stands_in_the_glyphs_frame() {
+    let stand = at(30.0, 4.0);
+    // A wide glyph's fill is still the glyph.
+    let design = design(vec![glyph("g", &WIDE, stand)]);
+    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let marks: Vec<Option<Lettered>> = sewn.elements.iter().map(|element| element.lettered.clone()).collect();
+    assert!(marks.iter().any(Option::is_some), "{marks:?}");
+    assert!(marks.iter().flatten().all(|mark| *mark == Lettered::Glyph(frame(&WIDE, stand))), "{marks:?}");
+}
+
+#[test]
+fn a_glyphs_element_ends_toward_the_next_of_the_same_glyph() {
+    // A stem left of a block: the block's top, sewn before the stem, ends at its corner nearest the stem.
+    let parts: [&[(f64, f64)]; 2] = [&[(4.0, 0.0), (16.0, 0.0), (16.0, -10.0), (4.0, -10.0)], &[(0.0, 0.0), (1.5, 0.0), (1.5, -10.0), (0.0, -10.0)]];
+    let plan = planned(vec![glyph("g", &parts, at(0.0, 0.0))]);
+    let of = |id: &str| -> Vec<Point> {
+        let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
+        stitches.filter(|stitch| stitch.origin.element.is_some_and(|e| plan.elements[e.index()].as_str() == id)).map(|stitch| stitch.at).collect()
+    };
+    let (top, stem) = (*of("g").last().unwrap(), of("g#2")[0]);
+    assert!(stitchcraft_core::math::hypot(stem.x() - top.x(), stem.y() - top.y()) < 4.0, "{top:?} to {stem:?}");
+}

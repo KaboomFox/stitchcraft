@@ -1067,25 +1067,33 @@ So a decision made for a glyph alone, as a sample sheet measures it, didn't hold
 planning a text grew with its length.
 
 **The frame.** Lettering gives each glyph a frame, `Frame` in `stitchcraft_engine::design`, carried by its
-mark, `Lettered::Glyph(Frame)`. The frame's origin is the glyph's lower left, the left of the box round its
-outline on its baseline, and its x runs along the baseline with y down, as the design's. A frame turned as
-a glyph along a path turns its x with it (M15.14).
+mark, `Lettered::Glyph(Frame)`. The frame's origin is the pen point lettering places the glyph from, on its
+baseline, and its x runs along the baseline with y down, as the design's. A frame turned as a glyph along a
+path turns its x with it (M15.14). The frame also stores the glyph's outline in its own coordinates, the
+numbers lettering made from the font before placing the glyph. Every instance of a glyph shares that
+outline, and lettering places the outline in the design from it.
 
-**Digitized once, alone.** Planning moves each glyph's outline into its frame, rounded to 2^-20 mm, far
-below a stitch and far above what placing it leaves. Glyphs whose outlines, thread and settings are then the
-same are one glyph, but for a trim or a stop after them, which goes on the last element each makes. Each
-distinct glyph is digitized once, alone, by the rules for glyphs, as a sample sheet digitizes it, and every
-glyph like it takes the elements it made, moved into its place and named after it (`auto::glyphs`). A text
-of N glyphs, D of them distinct, digitizes D. The glyphs are kept for one planning of the design.
+**Why the frame stores the outline.** A placed outline taken back into the frame comes back with its last
+bits changed by where the glyph stands, and digitizing breaks a symmetric outline's ties on such a change
+([finding 18 of M13](../plan/roadmap.md)). Rounding the outline in the frame to a grid would hide the
+change in most places, but it changes the glyph itself. Measured on 2026-12-06 on the Basic Latin of 13
+font files at capitals 6 and 25 mm, each glyph alone, a rounding to 2^-20 mm changed the stitches of 640 of
+the 2,444 glyphs and heights. The outline the frame stores is exact: each of the 2,444 sews alone as it did
+before M15.15.
+
+**Digitized once, alone.** Planning digitizes each glyph from the outline its frame stores, as it is.
+Glyphs with equal outlines and equal settings, their thread included, are one glyph, but for a trim or a stop after them,
+which goes on the last element each makes. Each distinct glyph is digitized once, alone, by the rules for
+glyphs, as a sample sheet digitizes it, and every glyph like it takes the elements it made, moved into its
+place and named after it (`auto::glyphs`). A text of N glyphs, D of them distinct, digitizes D. The glyphs
+are kept for one planning of the design.
 
 **Generated in the frame.** Planning generates each element of a glyph in the glyph's frame and moves its
-stitches into the design. A fill's rows then hang on the glyph. The glyph's first element starts from its
-lower left, and its last ends toward its lower right, the point of its baseline under the right of its
-box, whatever sews before and after it. The stitches of the same glyph are then the same, moved rigidly,
-to within the rounding of the move. The cases compare their counts and kinds, and each needle point to
-0.1 mm, a machine file's grid. They are not the stitches the glyph sewed before M15.15, moved:
-digitizing breaks a symmetric outline's ties otherwise after a move smaller than a micrometre, such as the
-rounding in the frame ([finding 18 of M13](../plan/roadmap.md)).
+stitches into the design. A fill's rows then hang on the glyph. A glyph starts and ends where it does
+alone, whatever sews before and after it, as its elements see only the glyph's own: the first has no needle
+before it, and the last no next element to end toward. The stitches of the same glyph are then the same, moved rigidly, to
+within the rounding of the move. The cases compare their counts and kinds, and each needle point to 0.1 mm,
+a machine file's grid. They also compare the outline each instance digitizes, bit for bit.
 
 **What leaves the glyphs.** A glyph goes through the passes a design of that one glyph goes through. Its
 parts are each other's neighbours, and its own parts decide its base layer and the cap. Other glyphs and
