@@ -1436,11 +1436,23 @@ loader and the starter patch without the editor.
 
 `compat/vectorcraft.toml` records the release beside the gate's pins, as a tag and the commit the tag
 names, and the build stops when the tag names another commit. The release is the stable track's, from
-0.24 on: the loader calls `uiInspect` and `docInspect`, which VectorCraft's page has from that release. A
-test fails when the demo's release is older than the stable track's. From 0.25 the editor checks a plug-in
-as it installs it, and runs filters, in Web Workers of their own. Trunk builds the worker,
-`vectorcraft-plugin-worker`, beside the page (its `apps/vectorcraft-web/index.html` and `main.rs` at
-v0.25.2). The control token of 0.25 is the desktop app's, and the page's calls don't take one.
+0.24 on: the loader calls `uiInspect` and `docInspect`, which VectorCraft's page has from that release. The
+build stops, and a test fails, when the demo's release is older than the stable track's without a reason
+in the pins, or when the pins keep a reason that no longer applies.
+
+Since 2026-12-06 the pins give one, in `held`: the gate pins VectorCraft 0.25.2, and the demo's editor
+stays at 0.24.1. Built for the web with VectorCraft's own settings, the editor of 0.25.2 is 195,583,738
+bytes, where that of 0.24.1 is 97,474,876, and GitHub refuses a file of 100 MB or more, so the publisher
+could not publish it. Each build's notice repeats the reason. The plug-ins are the same modules for both
+releases, since both speak ABI v1.
+
+M6.20 of the [roadmap](../plan/roadmap.md) moves the demo's editor to 0.25, and starts from what the
+move of the gate's pin found. The editor of 0.25 checks a plug-in as it installs it, and runs filters, in
+Web Workers of their own, and Trunk builds the worker, `vectorcraft-plugin-worker`, beside the page (its
+`apps/vectorcraft-web/index.html` and `main.rs` at v0.25.2). The control token of 0.25 is the desktop
+app's, and the page's calls don't take one. Its `uiInspect` answers with the fields at the top level and
+the open dialogs as `dialogs`, where 0.24 answered `ui.dialog`, so the demo's check of the Auto dialog has
+to read both.
 
 The loader touches VectorCraft only through the calls its page offers as `window.vectorcraft`. VectorCraft
 documents them in its `docs/control-protocol.md`, under "In the browser". The loader installs each light
@@ -1451,8 +1463,9 @@ Trunk runs without the network. The workflow installs Trunk and the 2 tools Trun
 wasm-bindgen and wasm-opt, each checked against a checksum kept in the repository
 (`.github/actions/tools/action.yml`). The editor's source sets a version of each: its `Cargo.lock` sets
 wasm-bindgen's, and from 0.25 its `apps/vectorcraft-web/Trunk.toml` sets wasm-opt's, Binaryen's
-`version_133` at v0.25.2. Before Trunk starts, `web/build.py` stops with an error that lists each version
-the workflow doesn't install.
+`version_133` at v0.25.2. Before 0.25 Trunk takes its own, `version_131` for Trunk 0.22.1, which is the
+one the workflow installs while the demo's editor is 0.24.1. Before Trunk starts, `web/build.py` stops
+with an error that lists each version the workflow doesn't install.
 
 The editor is built once for each state of what it is built from. `web/build.py` keeps the built editor
 in `target/web/editor` under a key. The key is a SHA-256 of 4 things: the release as

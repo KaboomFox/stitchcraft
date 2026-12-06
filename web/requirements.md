@@ -15,7 +15,7 @@ Each case names its check. `web.yml` runs them all before anything is published.
 | The book's link opens the editor, a preview's with that preview's loader, and the panel links back | `docs-smoke.mjs` |
 | Only a pull request's number names a preview to the editor | `start.test.mjs` |
 | A preview contains its book and its plug-ins, and not the editor | `test_site.py` |
-| The demo's release is recorded beside the gate's and is never older | `test_site.py` |
+| The demo's release is recorded beside the gate's, and is older only while the pins say why | `test_site.py` |
 | A change to a script, the drawing or the finished example names another build | `test_site.py` |
 | Publishing one folder keeps every other, also when 2 runs push at the same moment | `test_publish.py` |
 | Closing a pull request removes its preview alone, and the branch is one commit afterwards | `test_publish.py` |

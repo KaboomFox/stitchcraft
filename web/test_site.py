@@ -67,15 +67,24 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(heavy, ['stroke-to-satin', 'route-satins', 'route-runs'])
         self.assertIn('auto', light)
 
-    def test_the_demo_s_release_is_recorded_beside_the_gate_s_and_is_never_older(self):
+    def test_the_demo_s_release_is_recorded_beside_the_gate_s_and_is_older_only_with_a_reason(self):
         pins = tomllib.loads(build.PINS.read_text())
         repository, tag, revision = build.pin()
         self.assertEqual(repository, pins['repository'])
         self.assertRegex(revision, r'^[0-9a-f]{40}$')
-        number = lambda text: tuple(int(part) for part in text.removeprefix('v').split('.'))
-        # When the stable track reaches this release, both must name it: set [web] to the stable tag and its
-        # commit in the pull request that moves the stable pin.
-        self.assertGreaterEqual(number(tag), number(pins['tracks']['stable']['tag']))
+        self.assertIsNone(build.behind(tag, pins['tracks']['stable']['tag'], pins['web'].get('held')))
+
+    def test_a_demo_behind_the_stable_release_needs_a_reason_and_a_reason_needs_a_demo_behind(self):
+        # When the stable track reaches the demo's release, both must name it: set [web] to the stable tag
+        # and its commit in the pull request that moves the stable pin.
+        reason = 'Built for the web, the editor is too large for GitHub.'
+        self.assertIsNone(build.behind('v1.2.0', 'v1.2.0', None))
+        self.assertIsNone(build.behind('v1.10.0', 'v1.9.3', None))
+        self.assertIsNone(build.behind('v1.1.9', 'v1.2.0', reason))
+        self.assertRegex(build.behind('v1.1.9', 'v1.2.0', None), 'older than the stable')
+        self.assertRegex(build.behind('v1.1.9', 'v1.2.0', ' '), 'older than the stable')
+        self.assertRegex(build.behind('v1.2.0', 'v1.2.0', reason), 'remove `held`')
+        self.assertRegex(build.behind('v1.3.0', 'v1.2.0', reason), 'remove `held`')
 
     def test_the_editor_s_tools_are_the_versions_the_workflow_installs(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -93,12 +93,8 @@ try {
     await vectorcraft.execute('select.all', {});
     await vectorcraft.execute('effect.dialog', {effect: 'plugin.dev.stitchcraft.auto', index: 0, item: null});
   });
-  // From 0.25 the editor runs plug-ins in Web Workers, and the dialog may open frames after the call: wait
-  // for it, and say what the editor shows if it doesn't.
-  await page.waitForFunction(async () => (await vectorcraft.uiInspect()).ui?.dialog != null, null, {timeout: 30000}).catch(() => {});
   const effect = await page.evaluate(() => vectorcraft.uiInspect());
-  const shown = {dialog: effect.ui?.dialog ?? null, keys: Object.keys(effect), ui: Object.keys(effect.ui ?? {})};
-  assert.equal(effect.ui?.dialog?.kind, 'effect', `actual StitchCraft Auto dialog is open: ${JSON.stringify(shown)}`);
+  assert.equal(effect.ui?.dialog?.kind, 'effect', 'actual StitchCraft Auto dialog is open');
   await page.screenshot({path: join(screenshots, 'stitch-settings.png')});
   await page.evaluate(async () => {
     await vectorcraft.request('ui.dialog.cancel');

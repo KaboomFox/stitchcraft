@@ -61,6 +61,19 @@ def pin(pins=PINS):
     return table['repository'], table['web']['tag'], table['web']['revision']
 
 
+def behind(tag, stable, held):
+    """What is wrong with the demo's release `tag` beside the gate's `stable` one, or None. The demo's
+    editor is older than the stable release only while `held`, the pins' own sentence, says why, and a
+    reason that no longer holds is an error too, so that the hold ends with its cause."""
+    number = lambda text: tuple(int(part) for part in text.removeprefix('v').split('.'))
+    older, reason = number(tag) < number(stable), (held or '').strip()
+    if older and not reason:
+        return f'the demo\'s editor, {tag}, is older than the stable release, {stable}: name it too, or say why in `held`'
+    if reason and not older:
+        return f'the demo\'s editor, {tag}, is not older than the stable release, {stable}: remove `held`'
+    return None
+
+
 def editor_key(pins=PINS, root=ROOT):
     """A name for the built editor: one for each pin of its source and each state of the files it is built with."""
     digest = hashlib.sha256('\n'.join(pin(pins)).encode())
@@ -254,6 +267,10 @@ def main():
         checkout(vectorcraft)
         return
     _, tag, revision = pin()
+    table = tomllib.loads(PINS.read_text())
+    stable, held = table['tracks']['stable']['tag'], table['web'].get('held')
+    if wrong := behind(tag, stable, held):
+        raise SystemExit(wrong)
     key, editor = editor_key(), OUT / 'editor'
     started = time.monotonic()
     kept = kept_editor(editor, key)
@@ -279,6 +296,9 @@ def main():
     app(OUT / 'app', editor / 'dist', OUT / 'demo', editor)
     took = (f'the editor {"kept from an earlier build" if kept else "built"} under {key[:16]} in {editor_done - started:.0f} s, '
             f'the {len(light) + len(heavy)} plug-in modules in {time.monotonic() - editor_done:.0f} s')
+    if held:
+        # Said on every build, so that the older editor is never a silent state.
+        took += f'; the editor stays at {tag}, behind the stable release {stable}: {held.strip()}'
     print(f'Built {OUT / "app"} and {OUT / "demo"}: {took}')
     if os.environ.get('GITHUB_ACTIONS'):
         # A notice shows on the run's page and through the checks API, where a log does not.
