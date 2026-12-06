@@ -591,7 +591,7 @@ the summary counts those lines. A diagnostic built in a test file (a `tests` fol
 because the recorder sees only the file it was built in. A data case that passes counts for the codes it
 expects, since it expects exactly the codes it gets.
 
-**What fails the run** is only this:
+**Failures.** The run fails on these and on nothing else:
 
 - a code or rule that no case runs, given with the case that ran it last;
 - a case named after a code or rule (`diag_sc_…`, `req_…`) that passes without running it.
@@ -599,9 +599,9 @@ expects, since it expects exactly the codes it gets.
 A run with an empty record fails as well, so a recorder that could not write never passes for one that
 found nothing. The recorder says once on standard error when it can't write, and the run reads that.
 
-**What is written by hand** is in `conformance/reach.toml`: a code or rule no input can run, under
-`[[unreachable]]`, and a case that doesn't run its own code or rule on purpose, under `[[case]]`, each
-with why. `--check` rejects an id there that is on no list, and a probe whose id isn't on the list.
+**Written by hand.** `conformance/reach.toml` lists, under `[[unreachable]]`, each code or rule no
+input can run. Under `[[case]]` it lists each case that passes without running its own code or rule, on purpose. Every
+item gives its reason. `--check` rejects an id there that is on no list, and a probe whose id isn't on the list.
 `conformance/reach-witnesses.toml` keeps the case that ran each code or rule last, for the messages.
 Only `cargo xtask conformance --record` rewrites it. A test renamed or moved never fails a run for it.
 
