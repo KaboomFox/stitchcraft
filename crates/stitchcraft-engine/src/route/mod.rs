@@ -252,6 +252,33 @@ pub fn route(elements: &[Element], how: &Route, settings: &DesignSettings, budge
     routed.unwrap_or_else(|_| Routed { diagnostics: vec![exhausted(budget)], ..Routed::default() })
 }
 
+/// The places where the route `tool` can go on each of `elements`, as [`route`] reads them with `settings`:
+/// the ends of each piece of a satin column or of a stroke, to the last bit, so that a stroke drawn from one
+/// of them to another joins them in the route's graph. `None` for an element the route leaves as it is. A
+/// glyph's routing inside it (`crate::auto::glyphs`, M15.8) draws its runs between these.
+pub(crate) fn places(elements: &[Element], tool: Tool, settings: &DesignSettings, meter: &mut Meter) -> Result<Vec<Option<Vec<Point>>>, Exhausted> {
+    let mut places = vec![None; elements.len()];
+    let mut said = Vec::new();
+    match tool {
+        Tool::Satins => {
+            for routable in routables(elements, settings, &mut said, meter)? {
+                let ends = routable.ends(meter)?.into_iter().flatten().collect();
+                if let Some(slot) = places.get_mut(routable.element) {
+                    *slot = Some(ends);
+                }
+            }
+        }
+        Tool::Runs => {
+            for stroke in lines::strokes(elements, settings, false, &mut said, meter)? {
+                if let Some(slot) = places.get_mut(stroke.element) {
+                    *slot = Some(stroke.pieces.into_iter().flatten().collect());
+                }
+            }
+        }
+    }
+    Ok(places)
+}
+
 /// [`route`] with Auto-Route Satin Columns, charging `meter`.
 fn satins(elements: &[Element], how: &Route, settings: &DesignSettings, meter: &mut Meter) -> Result<Routed, Exhausted> {
     let mut said = Vec::new();

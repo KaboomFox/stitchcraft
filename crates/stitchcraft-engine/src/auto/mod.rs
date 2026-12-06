@@ -81,6 +81,7 @@ mod corners;
 pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
 mod ends;
 mod expand;
+mod glyphs;
 mod guides;
 mod marks;
 mod narrow;
@@ -620,7 +621,8 @@ pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> S
     }
     diagnostics.splice(0..0, counts.said());
     let set: BTreeSet<&ElementId> = elements.iter().filter(|element| !element.automatic).map(|element| &element.id).collect();
-    let mut elements = beside.elements;
+    let glyphs: Vec<&Element> = glyphs.iter().filter_map(|&index| elements.get(index)).collect();
+    let mut elements = glyphs::joined(beside.elements, &glyphs, &design.settings, &mut taken, budget).elements;
     let mut made: BTreeSet<ElementId> = elements.iter().filter(|element| !set.contains(&element.id)).map(|element| element.id.clone()).collect();
     for element in elements.iter_mut().filter(|element| made.contains(&element.id)) {
         small_locks(&mut element.params);
