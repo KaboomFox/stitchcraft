@@ -100,7 +100,7 @@ middle of the artboard (`REQ-VC-015`). A checkpoint can so sew a sheet through V
 
 TS-15 is a font's sample sheets, one set for each font, written by `stitch font sample` from the font's own
 files: no font is built into StitchCraft (M15.4). Fetch the corpus first with `cargo xtask corpus` (the
-Ink/Stitch fonts) and `cargo xtask corpus --font-files` (the font files). Both land in
+Ink/Stitch fonts) and `cargo xtask corpus --font-files` (the font files). Both are kept in
 `~/.cache/stitchcraft/corpus/`, each pin in a folder named after its commit. Write each sample for the
 5 × 7 in hoop, with its report beside it:
 

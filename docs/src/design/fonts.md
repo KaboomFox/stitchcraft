@@ -1065,24 +1065,23 @@ and the report counts all of them. A font file's glyphs are the characters its `
 characters and spaces, in the order of their code points, and at most 1,024, as a CJK font maps tens of
 thousands. `SC-W1130` names those left out.
 
-**How a sheet is laid out.** Each row is set by lettering itself, by `lettering::set` for an embroidery
-font and `lettering::glyphs::set` for a font file, so a sample spaces, kerns and digitizes as a text does.
+**Layout.** Each row is set by lettering itself, by `lettering::set` for an embroidery
+font and `lettering::glyphs::set` for a font file. A sample spaces, kerns and digitizes as a text does.
 A row takes as many glyphs, words or pairs as fit the hoop's width, a space between each, and the rows
 stack 3 mm apart. The room is the profile's hoop, or its comfort zone when it has one, less 3 mm at each
 edge. A row that doesn't fit below the last goes onto a new sheet, and each sheet is centred on the
 hoop's centre. A glyph, word or pair wider than the room, or a row taller, is left out with `SC-W1130`.
 
-**How a glyph is measured.** Each glyph is set alone at each height, moved to the hoop's centre and
-planned for the profile, as `stitch lettering` plans a text. The report gives its stitch types, the ids of
-the stitch types its elements sew as after automatic digitizing, its stitches, jumps and trims as
-`stitch plan --report` counts a design's, and its jumps between 2 stitches, the jump to it left out: the
-jumps inside a glyph, which M15.3's baseline counts. A glyph is refused when it says an error or sews no
-stitch. A refused glyph is left out of the sheets at that height, with `SC-W1130`, so that the rest sews,
-and so is a pangram's word with one in it. Each glyph is planned twice, alone and on its sheet, so a font
+**Measures.** Each glyph is set alone at each height, moved to the hoop's centre and planned for the
+profile, as `stitch lettering` plans a text. The report lists the stitch types its elements sew as after
+automatic digitizing, by their ids, and counts what `stitch plan --report` counts for a design. The jumps
+inside a glyph are those between 2 of its stitches, as M15.3's baseline counts them. A glyph that says an error or
+sews no stitch is refused. It is then left out of the sheets at that height, with `SC-W1130`, so that the
+rest sews, and so is a pangram's word with one in it. Each glyph is planned twice, alone and on its sheet, so a font
 of 900 glyphs takes about a minute.
 
-**TS-15.** The test sheets are drawn by the engine, which sets no lettering, and no font is built into a
-library for a test sheet (ADR-0020). The docs draw TS-15 as the sample of the word font built in code
+**TS-15.** The engine draws the test sheets, and lettering is a layer above it. No font is built into a
+library for a test sheet either (ADR-0020). The docs draw TS-15 as the sample of the word font built in code
 (`stitchcraft_testkit::fonts::word`), in `xtask/src/ts15.rs`, and a case writes it to PES and reads it
 back. At the machine, TS-15 is the sample of each font that MC-10 names, written by `stitch font sample`
 ([machine testing](../plan/machine-testing.md)), and `stitch testsheet TS-15` says so.

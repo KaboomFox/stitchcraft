@@ -130,7 +130,7 @@ fn req_font_043_an_embroidery_fonts_sample_sews_at_its_own_heights_with_its_own_
     assert!((sample.pairs[0].kern + 4.0 * MM_PER_SVG_PX).abs() < 1e-9);
     assert!(inside(&sample, REFERENCE));
     // A font without a size has no heights.
-    let mut sizeless = font.clone();
+    let mut sizeless = font;
     sizeless.settings.size = 0.0;
     assert_eq!(sample_of(&sizeless).unwrap_err().code, Code::LetteringUnset);
 }
