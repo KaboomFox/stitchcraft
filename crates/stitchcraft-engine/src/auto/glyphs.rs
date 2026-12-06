@@ -10,7 +10,7 @@
 //! So each distinct glyph is digitized once, alone, in its own frame ([`Frame`]), and every glyph of the text
 //! that is the same takes the elements it made, moved into its place. Planning generates those elements in
 //! the frame and moves their stitches into the design ([`Framed`], `crate::pipeline`), so a fill's rows hang
-//! on the glyph, and each glyph starts at its lower left and ends toward its lower right wherever it stands.
+//! on the glyph, and each glyph starts and ends as it does alone wherever it stands.
 //! Two glyphs are the same when their outlines in their frames, rounded to [`GRID`], their thread and their
 //! settings are, but for a trim or a stop after them, which goes on the last element each makes.
 //!
@@ -38,9 +38,6 @@ pub(crate) struct Placing {
     pub(crate) frame: Frame,
     /// The element in the frame, which planning generates.
     pub(crate) local: Element,
-    /// Where the glyph's last stitches end toward, in the frame: its lower right, on its baseline at the
-    /// right of its box.
-    pub(crate) exit: Point,
 }
 
 /// The elements that sew a design's glyphs, each in its glyph's frame, by its id.
@@ -61,8 +58,6 @@ struct Kept {
     id: String,
     /// What digitizing it alone made, in its frame.
     sewn: Sewing<'static>,
-    /// Its lower right, in its frame.
-    exit: Point,
 }
 
 /// [`Sewing`] of `design` when it has glyphs of a font file, `None` when it has none: its other shapes sewn
@@ -101,8 +96,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, inne
                 sewing.diagnostics.push(far(element));
                 continue;
             };
-            let exit = Point::new(local.shape.path().points().map(|p| p.x()).fold(0.0, f64::max), 0.0).unwrap_or_default();
-            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn: owned(inner(&one, budget, strict)), exit });
+            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn: owned(inner(&one, budget, strict)) });
             sewing.framed.digitized += 1;
         }
         let Some(glyph) = kept.get(&key) else { continue };
@@ -158,7 +152,7 @@ fn placed(
         let Ok(page) = local.map(|p| Ok::<_, Infallible>(frame.place(p)));
         // A glyph's frame is already where the element's points went.
         let page = Element { lettered: local.lettered, ..page };
-        sewing.framed.placings.insert(local.id.clone(), Placing { frame, local, exit: glyph.exit });
+        sewing.framed.placings.insert(local.id.clone(), Placing { frame, local });
         sewing.elements.to_mut().push(page);
     }
     let of = |set: &BTreeSet<ElementId>| set.iter().filter_map(|id| ids.get(id).cloned()).collect::<Vec<_>>();

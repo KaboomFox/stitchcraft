@@ -38,7 +38,7 @@ use crate::generate::layered::{Layered, underlay};
 use crate::generate::{Generated, Generation, approach, generate_with};
 use crate::generators::pull::PullParams;
 use crate::generators::satin::SatinParams;
-use crate::generators::{Approach, Layer, Neighbours};
+use crate::generators::{Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
 use crate::underlays_first::{Candidate, alone, steps};
@@ -94,17 +94,14 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
         let placing = framed.placings.get(&element.id);
-        // A glyph's element is generated in its frame: the glyph starts at its lower left and ends toward its
-        // lower right, wherever it stands.
+        // A glyph's element is generated in its frame, with the neighbours it has alone: none before the glyph
+        // and none after it, wherever it stands.
         let (element, neighbours) = match placing {
             Some(placing) => {
                 let within = glyph.filter(|(frame, _)| *frame == placing.frame).and_then(|(_, needle)| needle);
                 glyph = Some((placing.frame, within));
-                let next = match after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame) {
-                    Some(next) => approach(&next.local, &design.settings, budget),
-                    None => Some(Approach::Point(placing.exit)),
-                };
-                (&placing.local, Neighbours { needle: within.or(Some(Point::default())), next })
+                let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
+                (&placing.local, Neighbours { needle: within, next: next.and_then(|next| approach(&next.local, &design.settings, budget)) })
             }
             None => {
                 glyph = None;

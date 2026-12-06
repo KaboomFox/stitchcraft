@@ -142,7 +142,9 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
         meter.charge(1).map_err(|_| exhausted(budget))?;
         let Some(path) = outline(spot, scale, &mut meter).map_err(|e| e.unwrap_or_else(|| exhausted(budget)))? else { continue };
         let at = elements.len();
-        let origin = Point::new(spot.left, spot.baseline).map_err(|_| unset(format!("The glyph `{}` lies too far away to be placed.", spot.text)))?;
+        // The pen point the glyph is placed from, on its baseline.
+        let pen = (f64::from(spot.shaped.x) * scale + spot.spaced, spot.baseline - f64::from(spot.shaped.y) * scale);
+        let origin = Point::new(pen.0, pen.1).map_err(|_| unset(format!("The glyph `{}` lies too far away to be placed.", spot.text)))?;
         let id = ElementId::new(format!("glyph-{at}")).map_err(|_| unset(format!("The glyph `{}` can't be numbered.", spot.text)))?;
         let element = Element {
             id,
@@ -151,7 +153,7 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
             thread: THREAD,
             params: ParamSet::default(),
             automatic: true,
-            // The glyph's frame: its lower left on its baseline (`REQ-FONT-047`).
+            // The glyph's frame: the pen point it is placed from (`REQ-FONT-047`).
             lettered: Some(Lettered::Glyph(Frame::at(origin))),
             hints: Hints::default(),
             clips: Vec::new(),

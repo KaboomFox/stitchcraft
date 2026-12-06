@@ -312,8 +312,8 @@ pub enum Lettered {
 }
 
 /// Where a glyph of a font file stands in the design ([`Lettered::Glyph`]): its own millimetres, whose
-/// origin is its lower left, the left of the box round its outline on its baseline, and whose x runs along
-/// its baseline, with y down, as the design's. A glyph is digitized and sewn in its frame, and its stitches
+/// origin is the pen point lettering places the glyph from, on its baseline, and whose x runs along its
+/// baseline, with y down, as the design's. A glyph is digitized and sewn in its frame, and its stitches
 /// are moved into the design from there (`docs/src/design/fonts.md` › A glyph sews the same wherever it
 /// stands).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -338,7 +338,7 @@ impl Frame {
         (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length] })
     }
 
-    /// Its origin in the design: the glyph's lower left.
+    /// Its origin in the design: the glyph's pen point.
     pub const fn origin(&self) -> Point {
         self.origin
     }
