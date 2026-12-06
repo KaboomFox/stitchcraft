@@ -151,6 +151,7 @@ impl<'a> Layered<'a> {
         diagnostics: &mut Vec<Diagnostic>,
         meter: &mut Meter,
     ) -> Result<Option<Layered<'a>>, Exhausted> {
+        reach!("REQ-ASM-009");
         let Some(Prepared { region, common, sewing }) = prepare(element, settings, profile, diagnostics, meter)? else { return Ok(None) };
         let mut rng = SplitMix64::for_element(element.id.as_str(), common.as_ref().and_then(|common| common.random_seed));
         let sews = match &element.shape {
@@ -204,6 +205,7 @@ impl<'a> Layered<'a> {
     /// Its `layer`, sewn between its `neighbours`, with what it says in `diagnostics`. The start position
     /// places the start of its underlay, its first layer, and the end position the end of its top.
     fn sew(&mut self, layer: Layer, neighbours: &Neighbours, diagnostics: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Generated, Exhausted> {
+        reach!("REQ-ASM-009");
         let stitched = match &self.sews {
             Sews::Satin(column) => column.sew(layer, neighbours, &self.hints, meter)?,
             Sews::Fill(region, method) if layer == Layer::Underlay => {
