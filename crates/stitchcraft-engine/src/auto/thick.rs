@@ -20,7 +20,7 @@ use stitchcraft_params::ParamSet;
 
 use super::cap::{self, Capped, Pull, Pullable};
 use super::thin::{self, Thinned};
-use super::{AutoParams, OVERLAP};
+use super::{AutoParams, OVERLAP, THICK_CAP_FILLS, THICK_WARN_FILLS};
 use crate::names::Names;
 
 /// How many of the shapes stacked at the thickest spot the warning names at the most: those with the most
@@ -78,7 +78,7 @@ impl Held {
     /// The settings of the Auto effect that say what a design is held to, in the order [`Held::values`]
     /// gives them.
     pub const KEYS: [&str; 6] =
-        ["auto_thick_warn_fills", "auto_thick_fail_fills", "auto_thick_warn_points", "auto_thick_fail_points", "auto_thick_cap_fills", OVERLAP];
+        [THICK_WARN_FILLS, "auto_thick_fail_fills", "auto_thick_warn_points", "auto_thick_fail_points", THICK_CAP_FILLS, OVERLAP];
 
     /// What `set` holds a design to: its settings among [`Held::KEYS`], read as the Auto effect reads them,
     /// each it leaves out at its default. The others are passed over. An error names each value that

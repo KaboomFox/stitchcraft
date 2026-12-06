@@ -56,6 +56,11 @@ pub const MAX_REACH: &str = "auto_max_reach";
 pub const MIN_FILL_WIDTH: &str = "auto_min_fill_width_mm";
 /// The key of the overlap.
 pub const OVERLAP: &str = "auto_overlap_mm";
+/// The key of the warning's limit of thread on a spot, in fills: what `stitch inspect` judges a file's
+/// thickest spot by.
+pub const THICK_WARN_FILLS: &str = "auto_thick_warn_fills";
+/// The key of the most thread on a spot that planning aims at, the cap's level, in fills.
+pub const THICK_CAP_FILLS: &str = "auto_thick_cap_fills";
 /// The key of the overlap under a part's satin column.
 pub const COLUMN_OVERLAP: &str = "auto_column_overlap_mm";
 /// The key of how far a satin column reaches under a later satin column.

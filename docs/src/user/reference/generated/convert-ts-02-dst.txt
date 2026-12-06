@@ -14,9 +14,15 @@ TS-02.dst · DST · "TS-02"
   size      120.0 × 70.0 mm
   stitches  93 stitches, 46 jumps, 14 trims, 3 colour changes, 0 stops
   extent    x -60.0 to 60.0 mm, y -35.0 to 35.0 mm from where the machine starts
-  lengths   stitches from 2.50 to 2.50 mm
   threads   1. thread 1 (#000000)
             2. thread 2 (#000000)
             3. thread 3 (#000000)
             4. thread 4 (#000000)
             (DST stores no colours: each block is a pause for the next thread)
+  lengths   75 stitches from 2.50 to 2.50 mm
+            median 2.50 mm, 95 % at most 2.50 mm, 0 shorter than 1 mm
+  travel    17 moves without sewing, 489.5 mm in all, the longest 79.1 mm; 2 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+  thickness thickest 0.25 fills, at x 14.5, y 35.0 mm
+            0.0 mm² in 0 pieces at 4 fills or more (auto_thick_warn_fills)
+            0.0 % of the spots with thread at 3.25 fills or more (auto_thick_cap_fills)
+  hoops     fits brother-pe800-5x7

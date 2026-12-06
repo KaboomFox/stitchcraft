@@ -1232,6 +1232,7 @@ version = "0.0.1"
 dependencies = [
  "clap",
  "image",
+ "proptest",
  "serde",
  "serde_json",
  "sha2",
