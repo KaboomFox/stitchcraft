@@ -25,6 +25,35 @@ fn xs(element: &Element) -> (f64, f64) {
     (xs.iter().copied().fold(f64::INFINITY, f64::min), xs.iter().copied().fold(f64::NEG_INFINITY, f64::max))
 }
 
+/// A spot of a glyph shaped at `(x, y)` font units with one contour from `start`, its pen moved `spaced` mm along
+/// a line whose baseline is at `baseline` mm.
+fn spot((x, y): (i32, i32), start: (f32, f32), spaced: f64, baseline: f64) -> Spot {
+    let contour = stitchcraft_outlines::Contour {
+        start: stitchcraft_outlines::FontPoint { x: start.0, y: start.1 },
+        segments: vec![Drawn::Line(stitchcraft_outlines::FontPoint { x: 10.0, y: 10.0 })],
+    };
+    let shaped = stitchcraft_outlines::Placed {
+        glyph: 1,
+        cluster: 0,
+        x,
+        y,
+        advance: 0,
+        outline: Some(stitchcraft_outlines::Outline { contours: vec![contour] }),
+    };
+    Spot { shaped, text: "x".to_string(), line: 0, word: 0, spaced, left: 0.0, width: 0.0, baseline }
+}
+
+#[test]
+fn req_font_047_a_glyph_is_placed_from_its_pen_point_and_its_outline_drawn_from_it() {
+    // A mark shaped 100 units right and 50 up, on a line 30 mm down, spaced 2 mm: its pen point.
+    let marked = spot((100, 50), (0.0, 0.0), 2.0, 30.0);
+    assert_eq!(pen(&marked, 0.01).unwrap(), Point::new(3.0, 29.5).unwrap());
+    // A point at minus zero in the font is at plus zero in the frame, as in a glyph alone at the origin.
+    let path = outline(&spot((0, 0), (-0.0, -0.0), 0.0, 0.0), 0.01, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let start = path.subpaths[0].start;
+    assert_eq!((start.x().to_bits(), start.y().to_bits()), (0.0f64.to_bits(), 0.0f64.to_bits()));
+}
+
 #[test]
 fn req_font_047_a_glyph_carries_its_outline_in_its_frame() {
     // Letters a third of a millimetre apart: each H stands where no grid would put it.

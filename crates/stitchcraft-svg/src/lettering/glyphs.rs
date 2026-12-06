@@ -156,9 +156,7 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
         };
         let Some(outline) = outline else { continue };
         let at = elements.len();
-        // The pen point the glyph is placed from, on its baseline.
-        let pen = (f64::from(spot.shaped.x) * scale + spot.spaced, spot.baseline - f64::from(spot.shaped.y) * scale);
-        let origin = Point::new(pen.0, pen.1).map_err(|_| unset(format!("The glyph `{}` lies too far away to be placed.", spot.text)))?;
+        let origin = pen(spot, scale)?;
         let id = ElementId::new(format!("glyph-{at}")).map_err(|_| unset(format!("The glyph `{}` can't be numbered.", spot.text)))?;
         // The glyph's frame at its pen point, which carries its outline; the outline in the design is placed from it.
         let frame = Frame::at(origin, outline);
@@ -270,6 +268,13 @@ fn align(spots: &mut [Spot], how: &Lettering) {
             }
         }
     }
+}
+
+/// The pen point `spot` is placed from, on its baseline, at `scale` millimetres a font unit: `SC-E1108` when it
+/// lies too far away to be placed.
+fn pen(spot: &Spot, scale: f64) -> Result<Point, Diagnostic> {
+    let (x, y) = (f64::from(spot.shaped.x) * scale + spot.spaced, spot.baseline - f64::from(spot.shaped.y) * scale);
+    Point::new(x, y).map_err(|_| unset(format!("The glyph `{}` lies too far away to be placed.", spot.text)))
 }
 
 /// The outline of `spot` in its frame, the design's millimetres at `scale` millimetres a font unit from its

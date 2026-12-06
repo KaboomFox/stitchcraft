@@ -140,10 +140,10 @@ fn placed(
         ids.insert(made.id.clone(), id.clone());
         // An element keeps the mark digitizing gave it: what it made of the glyph is no glyph, and its columns
         // sew as a picture's do (`REQ-FONT-048`). What is still the glyph stands in the glyph's frame.
-        let lettered = made.lettered.as_ref().map(|lettered| match lettered {
-            Lettered::Glyph(_) => Lettered::Glyph(frame.clone()),
+        let lettered = match &made.lettered {
+            Some(Lettered::Glyph(_)) => Some(Lettered::Glyph(frame.clone())),
             other => other.clone(),
-        });
+        };
         locals.push(Element { id, lettered, ..made.clone() });
     }
     keep_after(&mut locals, after);
