@@ -247,13 +247,19 @@ first line of each connection:
 A request that gets `authentication required` on a connection without a token also stops the probe, with
 an error that says the token is needed after all.
 
-### The menus in the accessibility tree, from 0.25
+### Menus and dialogs in the accessibility tree, from 0.25
 
 Before 0.25 VectorCraft drew its menu bar itself, and the tree showed each title and each row of an open
 menu as a button. From 0.25 Craft Libs' menu bar draws it (`MenuBarUi`, at the commit 052344f6 that
 VectorCraft v0.25.2's `Cargo.lock` names). Its titles are menu items of a menu bar, and its rows are menu
 items of a menu, or a check box or radio button where the row has a check mark. The probe looks for both
 forms (`menu_title` and `MENU_ROWS` in `compat/vc-window/src/lib.rs`).
+
+A plug-in's dialog changed with them. Before 0.25 a row's label ended with a colon, and its control came
+next in the tree. From 0.25 the rows are grouped in sections, each with a heading. A label has no colon, and its
+control has the label's name. A number's row has a slider and a spin button, and a Help button follows
+it. The probe takes a row's control to be the first one after its label that has the label's name or no
+name, and counts a spin button as a number's field (`dialog_controls` and `same_control`).
 
 ## The supported-versions table
 

@@ -41,7 +41,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use stitchcraft_vc_window::{MENU_ROWS, SHOTS, Window, dialog_controls, menu_title, record};
+use stitchcraft_vc_window::{MENU_ROWS, SHOTS, Window, dialog_controls, menu_title, record, same_control};
 use xa11y::{App, AppExt, Element};
 
 /// The role in the tree, in snake case, of the scroll bar of rows that don't fit.
@@ -252,7 +252,7 @@ fn opened(app: &App, dialog: &Value) -> Result<(Crop, String), String> {
         .iter()
         .filter_map(|(label, control)| match rows.get(&label.to_lowercase()) {
             None => Some(format!("no row {label}")),
-            Some(shown) if shown != control => Some(format!("a {shown} for {label}, not a {control}")),
+            Some(shown) if !same_control(shown, control) => Some(format!("a {shown} for {label}, not a {control}")),
             Some(_) => None,
         })
         .collect();

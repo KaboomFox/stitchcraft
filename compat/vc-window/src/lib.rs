@@ -448,18 +448,37 @@ pub const MENU_ROWS: &str = "button, menu menu_item, menu check_box, menu radio_
 /// The role of a label in the accessibility tree, in snake case.
 const LABEL: &str = "static_text";
 
+/// The roles of a dialog's controls, in snake case: a number's or a text's field (a spin button for a number
+/// from 0.25), a checkbox and a drop-down list.
+const CONTROLS: [&str; 4] = ["text_field", "spin_button", "check_box", "combo_box"];
+
 /// The controls a plug-in's dialog shows, by label in lower case, from the nodes of its accessibility tree in
-/// order, each its role (in snake case) and its name: a row is a label with a colon after it, and then its
-/// control (`tests/shots.rs`). Only a [`LABEL`] is a label. VectorCraft 0.13.1 names a checkbox
-/// after its row's label, and the node after the checkbox is the next row's label, not its control.
+/// order, each its role (in snake case) and its name (`tests/shots.rs`). A row is a label, and then the first
+/// control before the next label that is unnamed or named as the label. Only a [`LABEL`] is a label.
+///
+/// Before 0.25 a label ends with a colon and its control follows it: VectorCraft 0.13.1 names a checkbox
+/// after its row's label, and the node after the checkbox is the next row's label. From 0.25 a label has no
+/// colon, each control is named as its label, and a number's row holds a group with a slider and then a spin
+/// button, with a Help button after them. A label shown twice keeps its first control.
 pub fn dialog_controls(nodes: &[(&'static str, Option<String>)]) -> BTreeMap<String, &'static str> {
-    nodes
-        .windows(2)
-        .filter_map(|pair| {
-            let [(LABEL, Some(label)), (control, _)] = pair else { return None };
-            Some((label.strip_suffix(':')?.to_lowercase(), *control))
-        })
-        .collect()
+    let mut rows = BTreeMap::new();
+    for (at, node) in nodes.iter().enumerate() {
+        let (LABEL, Some(label)) = node else { continue };
+        let label = label.strip_suffix(':').unwrap_or(label);
+        let named = |name: &Option<String>| name.as_deref().is_none_or(|name| name.strip_suffix(':').unwrap_or(name) == label);
+        let after = nodes.get(at + 1..).unwrap_or_default();
+        let control = after.iter().take_while(|(role, _)| *role != LABEL).find(|(role, name)| CONTROLS.contains(role) && named(name));
+        if let Some((role, _)) = control {
+            rows.entry(label.to_lowercase()).or_insert(*role);
+        }
+    }
+    rows
+}
+
+/// Whether a dialog's control of the role `shown` is one of the role `expected`, as `xtask/src/shots/vectorcraft.rs`
+/// names it from the parameter's type: from 0.25 a number's field is a spin button, where it was a text field.
+pub fn same_control(shown: &str, expected: &str) -> bool {
+    shown == expected || (shown == "spin_button" && expected == "text_field")
 }
 
 /// A loopback port no one listens on, for the app's control channel.
@@ -569,6 +588,56 @@ mod tests {
         let controls = dialog_controls(&nodes);
         let expected = [("enable_random_stitch_length", "check_box"), ("random_stitch_length_jitter_percent", "text_field"), ("ties", "combo_box")];
         assert_eq!(controls, expected.map(|(key, control)| (key.to_string(), control)).into());
+    }
+
+    #[test]
+    fn a_dialog_s_row_from_0_25_is_its_label_and_the_control_named_as_it() {
+        let node = |role: &'static str, name: &str| (role, Some(name.to_string()));
+        // From VectorCraft 0.25.2's tree of the fill dialog, as CI's shots-ui job printed it.
+        let nodes = [
+            node("dialog", "StitchCraft Fill"),
+            node("heading", "Fill"),
+            node("switch", "Fill"),
+            node("static_text", "Sew the fill"),
+            node("check_box", "Sew the fill"),
+            node("group", "Fill method"),
+            node("static_text", "Fill method"),
+            node("combo_box", "Fill method"),
+            node("button", "Help"),
+            node("group", "Angle"),
+            node("static_text", "Angle"),
+            node("group", "Angle"),
+            node("slider", "Angle"),
+            node("spin_button", "Angle"),
+            node("button", "Help"),
+            node("static_text", "Gap-filling rows"),
+            node("spin_button", "Gap-filling rows"),
+            node("static_text", "Underlay"),
+            node("check_box", "Underlay"),
+            node("static_text", "Underlay"),
+            node("spin_button", "Underlay"),
+            node("static_text", "A note"),
+            node("check_box", "Another row"),
+        ];
+        let controls = dialog_controls(&nodes);
+        let expected = [
+            ("angle", "spin_button"),
+            ("fill method", "combo_box"),
+            ("gap-filling rows", "spin_button"),
+            ("sew the fill", "check_box"),
+            ("underlay", "check_box"),
+        ];
+        assert_eq!(controls, expected.map(|(key, control)| (key.to_string(), control)).into());
+    }
+
+    #[test]
+    fn a_number_s_field_is_a_text_field_or_from_0_25_a_spin_button() {
+        assert!(same_control("text_field", "text_field"));
+        assert!(same_control("spin_button", "text_field"));
+        assert!(same_control("check_box", "check_box"));
+        assert!(!same_control("spin_button", "check_box"));
+        assert!(!same_control("text_field", "spin_button"));
+        assert!(!same_control("combo_box", "text_field"));
     }
 
     #[test]
