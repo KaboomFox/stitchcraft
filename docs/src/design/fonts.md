@@ -1083,21 +1083,26 @@ stitches into the design, so a fill's rows hang on the glyph. The glyph's first 
 lower left, and its last ends toward its lower right, the point of its baseline under the right of its
 box, whatever sews before and after it. The stitches of the same glyph are then the same, moved rigidly,
 to within the rounding of the move: the cases compare them as many, of the same kinds, each needle point
-within 0.1 mm, a machine file's grid.
+within 0.1 mm, a machine file's grid. They are not the stitches the glyph sewed before M15.15, moved:
+digitizing breaks a symmetric outline's ties otherwise after a move smaller than a micrometre, such as the
+rounding in the frame ([finding 18 of M13](../plan/roadmap.md#m13--image-to-embroidery)).
 
-**What leaves the glyphs.** A glyph has no base layer under it: the base layer is a picture's, against
-slits between shapes on dark fabric, and a letter has its own underlay. No other glyph or shape changes its
-elements. Between glyphs there stays the order they were set in, M14.2's trims, the moves and locks of
+**What leaves the glyphs.** A glyph goes through the passes a design of that one glyph goes through: its
+parts are each other's neighbours, and its base layer, the reach under its touching parts and the cap are
+decided by its own parts. No other glyph or shape changes its elements, its underlay or its base layer. Between glyphs there stays the order they were set in, M14.2's trims, the moves and locks of
 assembly, and the cap's check of the whole plan, which only acts where glyphs overlap. A design's other
 shapes are digitized as before, and its glyphs sew after them. An embroidery font's glyphs (M14) are
 elements with settings, placed by lettering, and don't change.
 
-**Overlapping glyphs.** Where the glyphs of a joined script overlap, each is now digitized alone and the
-overlap sews twice, as it did when the text went through the passes. M15.9 decides how such glyphs join.
+**Overlapping glyphs.** Where the glyphs of a joined script overlap, each is now digitized alone, and the
+overlap sews both glyphs' thread. It sews thinner than when the text went through the passes: on the
+41-character line at capitals 25 mm, Pacifico's spots at the cap's level go from 179 to 150 and Kaushan
+Script's from 22 to 18, with none at the warning's limit either way. M15.9 decides how such glyphs join.
 
 **The base layer's own fault.** The base layer takes the underlay from areas no piece of it lies under, in
-pictures too: a small square apart from a large one loses its underlay. `REQ-AUTO-217` is planned, with its
-failing case, for a step of its own, M13.76, since the fix changes what pictures sew.
+pictures too: a small square apart from a large one loses its underlay. Inside a glyph it does the same, as
+the glyph's base layer is its own. `REQ-AUTO-217` is planned, with its failing case, for a step of its own,
+M13.76, since the fix changes what pictures sew.
 
 ## Sample sheets
 
