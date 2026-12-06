@@ -91,7 +91,8 @@ fn run_sample(args: &SampleArgs) -> Outcome {
         }
     }
     let report = args.report.as_ref().map(|path| (path, report(&name, (profile, format), &sample, &planned, &said)));
-    if said.iter().any(|d| d.severity() == Severity::Error) || written.len() != sample.sheets.len() {
+    // A sheet that isn't written has said an error: planning it, writing it or reading it back did.
+    if said.iter().any(|d| d.severity() == Severity::Error) {
         if let Some((path, text)) = &report
             && let Err(unwritten) = write_files(&[(path.as_path(), text.as_bytes())], "")
         {

@@ -31,7 +31,7 @@ fn embroidery() -> Font {
         glyph("z", "M 1,65 L 1,65", ""),
     ];
     let json = format!(
-        r#"{{"name": "Test", "size": 10, "min_scale": 0.5, "max_scale": 2, "auto_satin": false, "horiz_adv_x_default": {}, "kerning_pairs": {{"a b": 2, "ab r": 1, "a q": 1, "r r": 0}}}}"#,
+        r#"{{"name": "Test", "size": 10, "min_scale": 0.5, "max_scale": 2, "auto_satin": false, "horiz_adv_x_default": {}, "kerning_pairs": {{"a b": 2, "br": 1, "ab r": 1, "a q": 1, "r r": 0}}}}"#,
         5.0 / MM_PER_SVG_PX
     );
     let file = format!(
@@ -123,11 +123,17 @@ fn req_font_043_an_embroidery_fonts_sample_sews_at_its_own_heights_with_its_own_
     assert_eq!(sample.heights, [5.0, 20.0]);
     let at_least: Vec<&str> = sample.glyphs.iter().filter(|g| g.height == 5.0).map(|g| g.glyph.as_str()).collect();
     assert_eq!(at_least, ["a", "b", "r", "z"]);
-    // `a b`, 2 pixels taken off b's place at 10 mm, twice that at 20 mm. `ab r` and `a q` name no 2 of its
-    // glyphs, and `r r` kerns nothing.
-    assert_eq!(sample.pairs_found, 1);
-    assert_eq!(sample.pairs[0].pair, "ab");
+    // `a b`, 2 pixels taken off b's place at 10 mm, twice that at 20 mm, and `br`, written joined, half as
+    // much. `ab r` and `a q` name no 2 of its glyphs, and `r r` kerns nothing.
+    assert_eq!(sample.pairs_found, 2);
+    assert_eq!(sample.pairs.iter().map(|p| p.pair.as_str()).collect::<Vec<_>>(), ["ab", "br"]);
     assert!((sample.pairs[0].kern + 4.0 * MM_PER_SVG_PX).abs() < 1e-9);
+    assert!((sample.pairs[1].kern + 2.0 * MM_PER_SVG_PX).abs() < 1e-9);
+    // A glyph is set as tall as its height asks: the columns, 10 mm tall at the font's size.
+    for height in [5.0, 20.0] {
+        let set = Embroidery(&font).set("a", height, &Budget::DEFAULT).unwrap();
+        assert_eq!(set.design.bounds().unwrap().height(), height);
+    }
     assert!(inside(&sample, REFERENCE));
     // A font without a size has no heights.
     let mut sizeless = font;
@@ -266,4 +272,133 @@ fn diag_sc_w1130_characters_that_draw_nothing_are_left_out_and_not_counted() {
 
 fn sample_fails(font: &dyn Setter) -> Diagnostic {
     sample(font, REFERENCE, &Budget::DEFAULT).unwrap_err()
+}
+
+fn measured(height: f64, types: &[&'static str], counts: [usize; 4], said: &[Code]) -> Measured {
+    let [stitches, jumps, trims, jumps_inside] = counts;
+    Measured {
+        glyph: "g".to_string(),
+        height,
+        stitch_types: types.to_vec(),
+        stitches,
+        jumps,
+        trims,
+        jumps_inside,
+        diagnostics: said.iter().map(|code| Diagnostic::new(*code, "said")).collect(),
+        refused: stitches == 0,
+    }
+}
+
+#[test]
+fn req_font_044_totals_add_each_field_of_the_glyphs_at_their_height() {
+    let glyphs = [
+        measured(6.0, &["running_stitch", "satin_column"], [10, 3, 1, 2], &[Code::SampleLeftOut, Code::GlyphPartCut]),
+        measured(6.0, &["satin_column"], [7, 2, 2, 1], &[Code::SampleLeftOut]),
+        measured(6.0, &[], [0, 0, 0, 0], &[Code::NothingToStitch]),
+        measured(25.0, &["tatami_fill"], [100, 5, 3, 0], &[]),
+    ];
+    let [small, large] = totals(&glyphs, &[6.0, 25.0]).try_into().unwrap();
+    assert_eq!((small.height, small.glyphs, small.refused, small.mixed), (6.0, 3, 1, 1));
+    assert_eq!((small.stitches, small.jumps, small.trims, small.jumps_inside, small.jumped), (17, 5, 3, 3, 2));
+    let types: Vec<(&str, usize)> = small.stitch_types.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+    assert_eq!(types, [("running_stitch", 1), ("satin_column", 2)]);
+    // Warnings and errors by code: a note isn't counted.
+    let said: Vec<(&str, usize)> = small.said.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+    assert_eq!(said, [("SC-E0010", 1), ("SC-W1130", 2)]);
+    assert_eq!((large.glyphs, large.refused, large.mixed, large.stitches, large.jumped), (1, 0, 0, 100, 0));
+}
+
+#[test]
+fn diag_sc_w1130_a_font_of_more_characters_than_a_sample_sews_is_cut() {
+    let mut warnings = Vec::new();
+    let mut most: Vec<String> = (0..MOST_CHARACTERS).map(|n| n.to_string()).collect();
+    capped(&mut most, &mut warnings);
+    assert_eq!((most.len(), warnings.len()), (MOST_CHARACTERS, 0));
+    let mut more: Vec<String> = (0..=MOST_CHARACTERS).map(|n| n.to_string()).collect();
+    capped(&mut more, &mut warnings);
+    assert_eq!(more.len(), MOST_CHARACTERS);
+    assert_eq!(
+        warnings[0].message,
+        "The font has 1025 characters, and its sample sews and measures the first 1024, in the order of their code points."
+    );
+}
+
+#[test]
+fn req_font_044_a_glyph_is_planned_on_the_hoops_centre() {
+    // At capitals 100 mm tall the word font's V is 78 mm wide: from its origin it would reach past the
+    // reference hoop's right edge and its top, and on the hoop's centre it sews.
+    let font = word();
+    let v = measure(&FontFile { font: &font, name: "word", heights: [6.0, 25.0] }, "V", 100.0, REFERENCE, &Budget::DEFAULT);
+    assert!(!v.refused && v.stitches > 0, "{:?}", v.diagnostics);
+}
+
+#[test]
+fn req_font_043_rows_wrap_and_say_what_setting_them_said_once() {
+    let sample = file_sample([6.0, 25.0]);
+    // The capitals' pangram's rows each say which of their characters the font lacks, each message once.
+    let lacking: Vec<&str> = sample.warnings.iter().filter(|w| w.code == Code::CharacterNotInFont).map(|w| w.message.as_str()).collect();
+    assert!(!lacking.is_empty());
+    let mut once = lacking.clone();
+    once.dedup();
+    assert_eq!(once, lacking);
+    // The glyphs at 25 mm wrap onto 2 rows, none left out.
+    let rows: Vec<&str> = sample.sheets[0].rows.iter().filter(|r| r.part == Part::Glyphs && r.height == 25.0).map(|r| r.text.as_str()).collect();
+    assert_eq!(rows.concat().replace(' ', ""), "AELOVY\u{c1}\u{301}");
+    assert_eq!(rows.len(), 2);
+}
+
+/// A row of one rectangle `height` mm tall and 20 mm wide, its top-left corner at (`x`, `y`).
+fn rect_row(id: &str, (x, y): (f64, f64), height: f64) -> RowSet {
+    use stitchcraft_core::units::Point;
+    use stitchcraft_engine::design::{FillRule, Hints, Path, Segment, Shape, Subpath};
+    let p = |px: f64, py: f64| Point::new(px, py).unwrap();
+    let path = Path {
+        subpaths: vec![Subpath {
+            start: p(x, y),
+            segments: vec![Segment::Line(p(x + 20.0, y)), Segment::Line(p(x + 20.0, y + height)), Segment::Line(p(x, y + height))],
+            closed: true,
+        }],
+    };
+    let element = Element {
+        id: ElementId::new(id).unwrap(),
+        name: None,
+        shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
+        thread: crate::lettering::glyphs::THREAD,
+        params: stitchcraft_params::ParamSet::default(),
+        automatic: false,
+        lettered: None,
+        hints: Hints::default(),
+        clips: Vec::new(),
+    };
+    RowSet { row: Row { part: Part::Glyphs, height, text: id.to_string() }, design: Design::new(vec![element], DesignSettings::default()).unwrap() }
+}
+
+#[test]
+fn req_font_043_rows_stack_a_gap_apart_and_go_onto_a_new_sheet_when_they_dont_fit() {
+    let room = [124.0, 174.0];
+    // 10 mm, the gap and 161 mm fill the room exactly: one sheet. A millimetre more needs 2.
+    let mut warnings = Vec::new();
+    let one = stacked(vec![rect_row("a", (7.0, 5.0), 10.0), rect_row("b", (-3.0, -20.0), 161.0)], room, &mut warnings).unwrap();
+    assert_eq!(one.len(), 1);
+    let two = stacked(vec![rect_row("a", (7.0, 5.0), 10.0), rect_row("b", (-3.0, -20.0), 162.0)], room, &mut warnings).unwrap();
+    assert_eq!(two.len(), 2);
+    assert!(warnings.is_empty());
+    // The rows' left edges line up, and the second starts the gap below the first's bottom.
+    let ys: Vec<(f64, f64, f64)> = one[0]
+        .design
+        .elements()
+        .iter()
+        .map(|e| {
+            let b = Design::new(vec![e.clone()], DesignSettings::default()).unwrap().bounds().unwrap();
+            (b.min().x(), b.min().y(), b.max().y())
+        })
+        .collect();
+    assert_eq!(ys[0].0, ys[1].0);
+    assert_eq!(ys[1].1 - ys[0].2, GAP);
+    assert_eq!(one[0].design.elements()[1].id.as_str(), "r1-b");
+    // A row as tall as the room sews, and a taller one is left out.
+    let tall = stacked(vec![rect_row("c", (0.0, 0.0), 174.0), rect_row("d", (0.0, 0.0), 175.0)], room, &mut warnings).unwrap();
+    assert_eq!(tall.iter().flat_map(|s| &s.rows).map(|r| r.text.as_str()).collect::<Vec<_>>(), ["c"]);
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].message.starts_with("The row `d` is left out"));
 }

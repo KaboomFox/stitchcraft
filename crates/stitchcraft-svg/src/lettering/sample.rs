@@ -253,7 +253,7 @@ impl Setter for FontFile<'_> {
             Err(Failed::Exhausted(exhausted)) => Err(exhausted),
             Err(Failed::Refused(_)) => Ok(None),
         };
-        let letters: Vec<&String> = characters.iter().filter(|c| c.len() == 1 && c.chars().all(|c| c.is_ascii_alphabetic())).collect();
+        let letters: Vec<&String> = characters.iter().filter(|c| matches!(c.as_bytes(), [byte] if byte.is_ascii_alphabetic())).collect();
         let mut alone = BTreeMap::new();
         for letter in &letters {
             if let Some(line) = advance(letter, meter)? {
@@ -323,7 +323,8 @@ pub fn measure(font: &dyn Setter, glyph: &str, height: f64, profile: &MachinePro
         (measured.stitches, measured.jumps, measured.trims) = (stats.stitches, stats.jumps, stats.trims);
         measured.jumps_inside = jumps_inside(plan);
     }
-    measured.refused = measured.stitches == 0 || measured.diagnostics.iter().any(|said| said.severity() == Severity::Error);
+    // The engine gives no plan when it says an error, and says one when nothing is stitched.
+    measured.refused = measured.stitches == 0;
     measured
 }
 
@@ -356,14 +357,7 @@ pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> R
     if characters.is_empty() {
         return Err(unset("The font has no glyph to sew a sample of.".to_string()));
     }
-    if characters.len() > MOST_CHARACTERS {
-        let message = format!(
-            "The font has {} characters, and its sample sews and measures the first {MOST_CHARACTERS}, in the order of their code points.",
-            characters.len()
-        );
-        warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
-        characters.truncate(MOST_CHARACTERS);
-    }
+    capped(&mut characters, &mut warnings);
     // A character whose glyph draws nothing, as a soft hyphen or a joiner, sets no text: it isn't a glyph to sew.
     let (blank, drawn): (Vec<String>, Vec<String>) =
         characters.into_iter().partition(|c| font.set(c, least, budget).is_err_and(|unset| unset.code == Code::LetteringUnset));
@@ -419,6 +413,18 @@ pub fn sample(font: &dyn Setter, profile: &MachineProfile, budget: &Budget) -> R
     Ok(Sample { heights, glyphs, pairs, pairs_found, sheets, warnings })
 }
 
+/// `characters` cut to the first [`MOST_CHARACTERS`], and `warnings` told when they are.
+fn capped(characters: &mut Vec<String>, warnings: &mut Vec<Diagnostic>) {
+    if characters.len() > MOST_CHARACTERS {
+        let message = format!(
+            "The font has {} characters, and its sample sews and measures the first {MOST_CHARACTERS}, in the order of their code points.",
+            characters.len()
+        );
+        warnings.push(Diagnostic::new(Code::SampleLeftOut, message));
+        characters.truncate(MOST_CHARACTERS);
+    }
+}
+
 /// A row set, with what it shows.
 struct RowSet {
     row: Row,
@@ -451,24 +457,23 @@ fn wrap(
         row.clear();
     };
     for unit in units {
-        let mut tried = row.clone();
-        tried.push(unit);
-        match font.set(&tried.join(" "), height, budget) {
-            Ok(set) if fits(&set.design, room[0]) => {
-                row = tried;
-                last = Some(set);
-            }
-            Ok(_) if !row.is_empty() => {
-                close(&mut row, &mut last, &mut rows, warnings);
-                match font.set(unit, height, budget) {
-                    Ok(set) if fits(&set.design, room[0]) => {
-                        row.push(unit);
-                        last = Some(set);
-                    }
-                    other => left_out(unit, part, height, other.err(), warnings),
+        // A unit that doesn't fit the row closes it and is tried again on a row of its own, where it is left out
+        // if it still doesn't.
+        loop {
+            let mut tried = row.clone();
+            tried.push(unit);
+            match font.set(&tried.join(" "), height, budget) {
+                Ok(set) if fits(&set.design, room[0]) => {
+                    row = tried;
+                    last = Some(set);
+                    break;
                 }
+                attempt if row.is_empty() => {
+                    left_out(unit, part, height, attempt.err(), warnings);
+                    break;
+                }
+                _ => close(&mut row, &mut last, &mut rows, warnings),
             }
-            other => left_out(unit, part, height, other.err(), warnings),
         }
     }
     close(&mut row, &mut last, &mut rows, warnings);
