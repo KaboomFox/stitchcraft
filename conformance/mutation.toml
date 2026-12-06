@@ -71,6 +71,12 @@ why = "`times > 0.0`: `times` is 1 or -1, never 0; `spot > at`: a spot as thick 
 
 [[equivalent]]
 file = "crates/stitchcraft-plan/src/palette/color.rs"
+mutant = "replace / with * in Lab::from_rgb"
+line = "let [fx, fy, fz] = [x / WHITE[0], y / WHITE[1], z / WHITE[2]].map(lab_f);"
+why = "the reference white's Y is exactly 1, and dividing a float by 1 or multiplying it by 1 gives the float itself"
+
+[[equivalent]]
+file = "crates/stitchcraft-plan/src/palette/color.rs"
 mutant = "replace * with + in ciede2000"
 line = "let h_mean = if c1 * c2 == 0.0 {"
 why = "the sum is 0 only when both chromas are; with one of them 0 the other branches give another mean hue, and with one chroma 0 the hue difference is 0, so `dh` and with it `th` are 0, and the mean hue reaches the result only through `s_h` and `r_t`, both multiplied by `th`: any finite mean hue gives the same difference (`beside_a_neutral_colour_the_hue_drops_out`)"
@@ -380,6 +386,12 @@ file = "crates/stitchcraft-engine/src/generators/tatami/sides.rs"
 mutant = "replace < with <= in Sides<'a>::nearest"
 line = "if best.is_none_or(|(bd, bid, _)| d < bd || (d == bd && id < bid)) {"
 why = "sides are numbered one by one, so a side as near as the best with the same number is the best itself, offered again from another frame's cells: taking it again changes nothing"
+
+[[equivalent]]
+file = "crates/stitchcraft-formats/src/pes/pec.rs"
+mutant = "replace | with ^ in axis_long"
+line = "out.extend_from_slice(&[LONG | flag | high, low]);"
+why = "the long-form bit 0x80, the flag (0, 0x10 or 0x20) and the high nibble (at most 0x0F) share no bit, so or and exclusive or give the same byte, whichever of the two is changed"
 
 [[equivalent]]
 file = "crates/stitchcraft-formats/src/pes/pec.rs"
