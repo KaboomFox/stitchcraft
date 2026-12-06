@@ -136,7 +136,7 @@ fn req_fill_trt_015_a_number_json_can_t_write_is_written_as_0() {
 }
 
 #[test]
-fn diag_sc_w0328_the_editor_names_letters_the_register_doesn_t_use() {
+fn the_editor_lists_the_letters_the_register_doesn_t_use_for_sc_w0328() {
     let drafted = Draft::from_code("B24 X4 B24 QZ2", 0.2).unwrap();
     assert_eq!(drafted.unread, ["X", "QZ"]);
     let looks: Vec<Look> = drafted.draft.warp.iter().map(|s| s.look).collect();

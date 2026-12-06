@@ -87,6 +87,7 @@ impl ThreadState {
                 Entered::Trimmed { after_sewing }
             }
             StitchKind::Stop => {
+                reach!("REQ-PLAN-010");
                 self.change_thread();
                 Entered::Stopped
             }

@@ -8,6 +8,7 @@ outputs (`golden/`), Ink/Stitch facts (`inkstitch-params.toml`) and intended dif
 cargo xtask conformance            # run every case; report in target/conformance/report.md
 cargo xtask conformance --check    # consistency of requirements and cases, without running them
 cargo xtask conformance --bless ID # rewrite one data case's golden files (say why in the PR)
+cargo xtask conformance --record   # a whole run, then rewrite reach-witnesses.toml
 ```
 
 `inkstitch/check_params.py` checks `inkstitch-params.toml` against the parameter declarations in an
@@ -17,3 +18,6 @@ Ink/Stitch commit.
 Rust tests named `req_<area>_<nnn>_<what>` are cases too: `req_plan_002_stitch_lengths` proves
 `REQ-PLAN-002`. The golden files under `golden/testsheets/` are the exact bytes sewn at machine
 checkpoints; `golden/formats/` holds the canonical plans of the format tests.
+
+`reach.toml` and `reach-witnesses.toml` belong to the list of every diagnostic code and planning rule a
+whole run must exercise ([conformance](../docs/src/design/conformance.md#codes-and-rules-every-run-must-exercise)).

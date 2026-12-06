@@ -240,20 +240,27 @@ fn draw_difference(root: &Path, case: &str, golden: &str, before: &[u8], after: 
     if written.is_empty() { String::new() } else { format!("; previews: {}", written.join(", ")) }
 }
 
-/// Runs every Rust-test case with one `cargo test` and reads the results from its output.
-pub fn run_rust_cases(root: &Path, cases: &[RustCase]) -> Result<Vec<Outcome>, String> {
+/// Runs every Rust-test case with one `cargo test` and reads the results from its output. The recorder of
+/// what the run reaches is on, with `features`, and writes in `record` ([`super::reach`]): what it said when
+/// it could not write comes back beside the outcomes.
+pub fn run_rust_cases(root: &Path, cases: &[RustCase], features: &str, record: &Path) -> Result<(Vec<Outcome>, Option<String>), String> {
     let mut workspace = util::cargo();
-    workspace.arg("test").args(util::packages()?.args()).args(["--locked", "--no-fail-fast", "--", "req_", "diag_"]);
-    let mut stdout = tested(root, workspace)?;
+    workspace.arg("test").args(util::packages()?.args()).args(["--locked", "--no-fail-fast"]);
+    if !features.is_empty() {
+        workspace.args(["--features", features]);
+    }
+    workspace.args(["--", "req_", "diag_"]).env(super::reach::DIR_VARIABLE, record);
+    let (mut stdout, stderr) = tested(root, workspace)?;
+    let failed = super::reach::failure(&stderr);
     // The window probe is a workspace of its own: its library's cases need no window (`compat/vc-window`).
     if cases.iter().any(|case| case.file.starts_with(&format!("{WINDOW_PROBE}/"))) {
         let mut probe = util::cargo();
         let manifest = format!("{WINDOW_PROBE}/Cargo.toml");
         probe.args(["test", "--locked", "--no-fail-fast", "--manifest-path", &manifest, "--lib", "--", "req_", "diag_"]);
-        stdout.push_str(&tested(root, probe)?);
+        stdout.push_str(&tested(root, probe)?.0);
     }
     let results = verdicts(&stdout);
-    Ok(cases
+    let outcomes = cases
         .iter()
         .map(|case| {
             let (failures, skipped) = judged(results.get(case.name.as_str()).map(Vec::as_slice));
@@ -270,11 +277,13 @@ pub fn run_rust_cases(root: &Path, cases: &[RustCase]) -> Result<Vec<Outcome>, S
                 pictures: Vec::new(),
             }
         })
-        .collect())
+        .collect();
+    Ok((outcomes, failed))
 }
 
-/// What `cargo test`, run as `cmd` in `root`, printed: an error when it failed before running the cases.
-fn tested(root: &Path, mut cmd: std::process::Command) -> Result<String, String> {
+/// What `cargo test`, run as `cmd` in `root`, printed on standard output and on standard error: an error
+/// when it failed before running the cases.
+fn tested(root: &Path, mut cmd: std::process::Command) -> Result<(String, String), String> {
     let output = cmd.current_dir(root).output().map_err(|e| format!("cargo test: {e}"))?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     if !output.status.success() && verdicts(&stdout).values().flatten().all(|verdict| *verdict != Verdict::Failed) {
@@ -282,7 +291,7 @@ fn tested(root: &Path, mut cmd: std::process::Command) -> Result<String, String>
         let tail: Vec<&str> = stderr.lines().rev().take(15).collect();
         return Err(format!("cargo test failed before running the cases:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")));
     }
-    Ok(stdout)
+    Ok((stdout, String::from_utf8_lossy(&output.stderr).into_owned()))
 }
 
 /// What `cargo test` said of a test.

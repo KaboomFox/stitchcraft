@@ -18,6 +18,10 @@ serde_json = { workspace = true }
 svgtypes = { workspace = true }
 thiserror = { workspace = true }
 
+[features]
+# Test-only: the probes of the planning rules (`stitchcraft_core::reach`). Never a default, never shipped.
+reach = ["stitchcraft-core/reach", "stitchcraft-plan/reach"]
+
 [dev-dependencies]
 proptest = { workspace = true }
 stitchcraft-testkit = { workspace = true }

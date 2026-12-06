@@ -65,6 +65,7 @@ pub fn finalize(
 ) -> Result<Finalized, Exhausted> {
     let Finalized { plan, mut diagnostics } = fitted(plan, profile, settings, shortest, meter)?;
     let Some(plan) = plan else { return Ok(Finalized { plan: None, diagnostics }) };
+    reach!("REQ-FIN-003");
     let violations = invariants::check(&plan, profile);
     if violations.is_empty() {
         return Ok(Finalized { plan: Some(plan), diagnostics });
@@ -94,6 +95,8 @@ pub(crate) fn fitted(
     if changes > max {
         let message = format!("The design has {changes} colour changes and stops, but {} records at most {max}.", profile.format.name());
         diagnostics.push(Diagnostic::new(Code::TooManyColorChanges, message));
+        reach!("REQ-FIN-002");
+        reach!("REQ-PLAN-006");
         return Ok(Finalized { plan: None, diagnostics });
     }
     let sewn = Rect::around(plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at));
@@ -106,6 +109,7 @@ pub(crate) fn fitted(
         },
     };
     if let Some(outside) = outside {
+        reach!("REQ-FIN-002");
         diagnostics.push(outside);
         return Ok(Finalized { plan: None, diagnostics });
     }
@@ -118,6 +122,7 @@ pub(crate) fn fitted(
 fn centred(mut plan: StitchPlan, origin: Option<Point>) -> StitchPlan {
     let sewn = plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at);
     let Some(origin) = origin.or_else(|| Rect::around(sewn).map(Rect::center)) else { return plan };
+    reach!("REQ-ASM-005");
     for stitch in plan.blocks.iter_mut().flat_map(|b| b.stitches.iter_mut()) {
         stitch.at = Point::new(stitch.at.x() - origin.x(), stitch.at.y() - origin.y()).unwrap_or(stitch.at);
     }
@@ -223,6 +228,7 @@ impl<'s> Fitted<'s> {
 
     /// The shortest stitch of `point`'s element, or of the design when it names none.
     fn shortest_of(&self, point: &Stitch) -> f64 {
+        reach!("REQ-FIN-001");
         point.origin.element.and_then(|element| self.shortest.get(element.index())).unwrap_or(&self.unnamed).get()
     }
 
@@ -236,6 +242,7 @@ impl<'s> Fitted<'s> {
     /// would be shorter than `shortest`: a lock stitch's shortest, or that of the element whose stitch it
     /// is ([`Fitted::floor`]).
     fn left_out(&mut self, shortest: f64) {
+        reach!("REQ-FIN-001");
         self.merged += 1;
         self.short_of = Some(self.short_of.map_or((shortest, shortest), |(least, most)| (least.min(shortest), most.max(shortest))));
     }
@@ -250,6 +257,7 @@ impl<'s> Fitted<'s> {
             parts = parts.checked_add(1).ok_or(Exhausted::Work)?;
         }
         if parts > 1 {
+            reach!("REQ-FIN-001");
             self.split += 1;
         }
         for part in 1..parts {

@@ -173,6 +173,9 @@ struct Report {
 
 impl Report {
     fn add(&mut self, requirement: &'static str, block: usize, stitch: Option<usize>, message: String) {
+        // The violations an invariant finds are what its cases have to reach.
+        #[cfg(all(feature = "reach", not(target_arch = "wasm32")))]
+        stitchcraft_core::reach::rule(requirement);
         if self.violations.len() < MAX_REPORTED {
             self.violations.push(Violation { requirement, block, stitch, message });
         }

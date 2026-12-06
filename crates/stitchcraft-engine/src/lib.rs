@@ -16,6 +16,15 @@
 //! `docs/src/design/engine-pipeline.md`.
 #![forbid(unsafe_code)]
 
+/// Records that the planning rule `$id` was applied, for the list of what the conformance suite has to run
+/// (`stitchcraft_core::reach`, with the test-only feature `reach`). It is nothing in any other build.
+macro_rules! reach {
+    ($id:literal) => {
+        #[cfg(all(feature = "reach", not(target_arch = "wasm32")))]
+        stitchcraft_core::reach::rule($id);
+    };
+}
+
 pub mod assemble;
 pub mod auto;
 mod check;

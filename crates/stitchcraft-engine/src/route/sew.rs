@@ -130,6 +130,7 @@ fn under(mut ops: Vec<Op>, routables: &[Routable], meter: &mut Meter) -> Result<
     let mut seen = BTreeSet::new();
     for op in ops.iter_mut().rev() {
         meter.charge(1)?;
+        reach!("REQ-ROUTE-002");
         let Op::Satin { routable, first, back, .. } = *op else { continue };
         if seen.insert((routable, first)) {
             continue;
@@ -264,6 +265,9 @@ fn trimmed(made: Vec<Made>, trims: &BTreeSet<usize>) -> Vec<Made> {
             continue;
         }
         just_trimmed = trims.contains(&k);
+        if just_trimmed {
+            reach!("REQ-ROUTE-005");
+        }
         if just_trimmed || k + 1 == count {
             made.piece.element.params.set(TRIM_AFTER, "true");
         }

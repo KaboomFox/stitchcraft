@@ -280,6 +280,7 @@ impl Graph {
                 if let Some(slot) = joined.get_mut(root_j) {
                     *slot = root_i;
                 }
+                reach!("REQ-ROUTE-003");
                 taken.push((i, j, a, b));
             }
         }
@@ -379,6 +380,7 @@ impl Graph {
     /// The place a route starts or ends at: of `among`, or else of every place, the one nearest `point`, or
     /// without one the leftmost, or the rightmost when not `leftmost`; the first of equally placed ones.
     pub(super) fn end(&self, point: Option<Point>, leftmost: bool, among: Option<&[usize]>) -> Option<usize> {
+        reach!("REQ-ROUTE-004");
         let all: Vec<usize> = (0..self.places.len()).collect();
         let among = among.unwrap_or(&all);
         let score = |place: &usize| {

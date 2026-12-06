@@ -145,7 +145,7 @@ fn steps(packages: &util::Packages) -> Vec<Step> {
         ("unsafe-audit", LINT, Box::new(|| outcome(unsafe_audit::run()))),
         ("docs", DOCS, Box::new(|| outcome(docs::run(true)))),
         ("shots", DOCS, Box::new(|| outcome(shots::run(true, false)))),
-        ("conformance", CONFORMANCE, Box::new(|| outcome(conformance::run(false, None, None, false, &conformance::Glyphs::default())))),
+        ("conformance", CONFORMANCE, Box::new(|| outcome(conformance::run(false, None, None, false, false, &conformance::Glyphs::default())))),
         ("wasm", CONFORMANCE, optional(wasm::target_installed, "rustup target add wasm32-unknown-unknown", guest, Box::new(|| outcome(wasm::run())))),
         ("wasm-goldens", CONFORMANCE, optional(wasm::wasi_ready, wasm::WASI_INSTALL, guest, Box::new(|| outcome(wasm::goldens())))),
         ("api", LINT, optional(api::available, api::INSTALL, guest, Box::new(|| outcome(api::run(true))))),

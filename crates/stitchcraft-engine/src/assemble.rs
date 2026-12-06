@@ -108,6 +108,7 @@ pub(crate) fn assemble_routed(
             assembly.join(Group { element, generated, stitches: group.stitches, thread: group.thread, reference, role, underlay }, meter)?;
             // The trim after the element's last group is `after`'s, with its stop.
             if group.ends_block && generated.common.trim_after && index + 1 < groups.len() {
+                reach!("REQ-ASM-007");
                 assembly.trim(reference, meter)?;
             }
         }
@@ -133,7 +134,13 @@ pub(crate) struct Threaded<'a> {
 /// generator gives it, or else in the element's, and ending a colour block when its generator says so
 /// (`REQ-ASM-006`).
 pub(crate) fn threaded<'a>(element: &'a Element, generated: &'a Generated) -> Vec<Threaded<'a>> {
-    let colour = |index: usize| generated.colours.get(index);
+    let colour = |index: usize| {
+        let colour = generated.colours.get(index);
+        if colour.is_some() {
+            reach!("REQ-ASM-006");
+        }
+        colour
+    };
     let groups = generated.groups.iter().enumerate().filter(|(_, stitches)| !stitches.is_empty());
     groups
         .map(|(index, stitches)| Threaded {
@@ -220,10 +227,12 @@ impl<'a> Assembly<'a, '_, '_> {
     fn join(&mut self, group: Group<'a>, meter: &mut Meter) -> Result<(), Exhausted> {
         // Threads are compared by colour, as Ink/Stitch compares them: a name alone changes nothing.
         if group.thread.color != self.thread.color {
+            reach!("REQ-ASM-001");
             self.tie_off(meter)?;
             self.thread = group.thread.clone();
             self.builder.change_thread(self.thread.clone());
         } else if let (Some(open), Some(&next)) = (self.open, group.stitches.first()) {
+            reach!("REQ-ASM-002");
             let needle = self.builder.needle();
             // A run that has laid no thread yet, all its needle points at one place, got no tie-in where its
             // element asks for one: a lock needs a direction to lie along. It doesn't carry on into this
@@ -244,6 +253,7 @@ impl<'a> Assembly<'a, '_, '_> {
         }
         self.place += 1;
         let tie_in = if self.open.is_none() && group.locks().0 {
+            reach!("REQ-LCK-001");
             self.lock(tie_in(group.stitches, &group.generated.common, meter)?, group)
         } else {
             Vec::new()
@@ -274,6 +284,7 @@ impl<'a> Assembly<'a, '_, '_> {
     fn after(&mut self, generated: &Generated, reference: ElementRef, meter: &mut Meter) -> Result<(), Exhausted> {
         let common = &generated.common;
         if common.trim_after || common.stop_after {
+            reach!("REQ-ASM-003");
             self.tie_off(meter)?;
         }
         if common.trim_after {
@@ -293,6 +304,7 @@ impl<'a> Assembly<'a, '_, '_> {
         let Some(open) = self.open.take() else { return Ok(()) };
         let run = core::mem::take(&mut self.run);
         if open.locks().1 {
+            reach!("REQ-LCK-001");
             let points = self.lock(tie_off(&run, &open.generated.common, meter)?, open);
             self.stitch(&points, Provenance::new(open.reference, Role::Lock), meter)?;
         }

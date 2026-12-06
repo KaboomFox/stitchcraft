@@ -26,18 +26,21 @@ gates catch anything you miss.
    declaration's stitch types. Where Ink/Stitch's sewing of the type doesn't read the setting, give the
    reason in an `[[unapplied]]` entry of `conformance/inkstitch-params.toml` instead
    ([the contract check](../design/params.md#completeness-req-prm-001)).
-6. **Make the cases pass.** Run `cargo xtask conformance --filter <area>`; switch the requirements to
+6. **A rule of the plan.** A requirement of the areas `plan` or `route` is on the
+   [list every run must exercise](../design/conformance.md#codes-and-rules-every-run-must-exercise). Mark
+   the code that applies it with `reach!("REQ-…")`, at a place its cases pass through.
+7. **Make the cases pass.** Run `cargo xtask conformance --filter <area>`. Switch the requirements to
    `active`.
-7. **Docs.** `cargo xtask docs` regenerates the parameter pages. Write the user-facing page in
+8. **Docs.** `cargo xtask docs` regenerates the parameter pages. Write the user-facing page in
    `docs/src/user/stitches/` (what it is for, when to use it, two or three declared shots) and run
    `cargo xtask shots`. The page claims the type under its title with `<!-- stitch-types: <id> -->`.
    Once the engine sews the type, `cargo xtask docs --check` fails until one page claims it and shows
    at least two pictures.
-8. **Gate.** `cargo xtask prepush`, then open the PR with the roadmap step id. CI runs every gate
+9. **Gate.** `cargo xtask prepush`, then open the PR with the roadmap step id. CI runs every gate
    (`cargo xtask ci`) on it. A test sheet drawn as a design is
    checked mirrored, turned and drawn again too (`tests/transformed.rs`). The type's sheet must sew the same
    whichever way it is drawn.
-9. **Ink/Stitch's fonts.** The glyph differential lists the glyphs of a type StitchCraft doesn't sew yet. Once
+10. **Ink/Stitch's fonts.** The glyph differential lists the glyphs of a type StitchCraft doesn't sew yet. Once
    it sews the type, they are compared, and the nightly sample and the weekly run of every glyph sew them
    in both programs (`conformance/inkstitch/README.md`).
-10. **Sew-out.** If the type is new to the machine, list it for the next machine checkpoint (TS-11).
+11. **Sew-out.** If the type is new to the machine, list it for the next machine checkpoint (TS-11).

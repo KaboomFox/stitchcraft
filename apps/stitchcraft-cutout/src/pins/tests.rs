@@ -227,4 +227,9 @@ fn diag_sc_e1201_what_curl_said_of_a_file_it_cant_fetch_is_kept() {
     let said = fetch(&address(&dir.join("nowhere.onnx")), &dir.join("fetched.onnx")).unwrap_err();
     // curl's own words, which start with its name, and not its exit status alone.
     assert!(said.contains("(curl: ("), "{said}");
+    // They reach the diagnostic a person reads.
+    let pins = Pins { u2netp: Pin { address: address(&dir.join("nowhere.onnx")), ..stand_ins().u2netp }, ..stand_ins() };
+    let said = ready(&pins, Some(&dir.join("models"))).unwrap_err();
+    assert_eq!(said.code, Code::CutoutModelsNotReady);
+    assert!(said.message.contains("(curl: ("), "{}", said.message);
 }

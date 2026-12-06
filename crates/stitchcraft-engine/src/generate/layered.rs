@@ -52,6 +52,7 @@ pub(crate) fn ends(element: &Element) -> bool {
 /// them, but those it leaves to the node's other stitch type (`REQ-PRM-006`). An element whose settings
 /// don't read is skipped with `SC-E0101` when it is generated, and is in no run.
 pub(crate) fn reads(element: &Element, settings: &DesignSettings) -> bool {
+    reach!("REQ-ASM-008");
     let Some(stitch_type) = stitch_type_of(element, settings) else { return false };
     let mut set = element.params.clone();
     for (key, _) in left_to_others(&element.params, stitch_type, PARAMETERS) {
@@ -70,6 +71,7 @@ pub(crate) fn reads(element: &Element, settings: &DesignSettings) -> bool {
 /// with `fill_underlay` on. A fill set to Ink/Stitch's legacy fill has none (`REQ-FILL-005`), nor has one set
 /// not to be sewn. Each setting is read alone, as the element reads it.
 pub(crate) fn has_underlay(element: &Element, settings: &DesignSettings) -> bool {
+    reach!("REQ-ASM-009");
     let set = &element.params;
     let on = |specs: &[ParamSpec], key: &str| setting::<Toggle>(set, specs, key, &mut Vec::new()) == Some(true);
     match stitch_type_of(element, settings) {
@@ -119,6 +121,7 @@ pub(crate) fn underlay<'a>(
     budget: &Budget,
     mut meter: Meter,
 ) -> Result<(Generation, Option<Layered<'a>>), Vec<Diagnostic>> {
+    reach!("REQ-ASM-009");
     let mut diagnostics = unknown_keys(&element.params, PARAMETERS);
     let left = meter.stitches_left();
     let sewn = Layered::read(element, settings, profile, &mut diagnostics, &mut meter).and_then(|read| {
@@ -148,6 +151,7 @@ impl<'a> Layered<'a> {
         diagnostics: &mut Vec<Diagnostic>,
         meter: &mut Meter,
     ) -> Result<Option<Layered<'a>>, Exhausted> {
+        reach!("REQ-ASM-009");
         let Some(Prepared { region, common, sewing }) = prepare(element, settings, profile, diagnostics, meter)? else { return Ok(None) };
         let mut rng = SplitMix64::for_element(element.id.as_str(), common.as_ref().and_then(|common| common.random_seed));
         let sews = match &element.shape {
@@ -201,6 +205,7 @@ impl<'a> Layered<'a> {
     /// Its `layer`, sewn between its `neighbours`, with what it says in `diagnostics`. The start position
     /// places the start of its underlay, its first layer, and the end position the end of its top.
     fn sew(&mut self, layer: Layer, neighbours: &Neighbours, diagnostics: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Generated, Exhausted> {
+        reach!("REQ-ASM-009");
         let stitched = match &self.sews {
             Sews::Satin(column) => column.sew(layer, neighbours, &self.hints, meter)?,
             Sews::Fill(region, method) if layer == Layer::Underlay => {

@@ -60,6 +60,7 @@ impl Turn {
     /// `point` turned about (0, 0): exactly, for a whole number of quarter turns. `None` when the turned
     /// point isn't finite, which a turn of a finite point never makes.
     pub fn apply(self, point: Point) -> Option<Point> {
+        reach!("REQ-ASM-005");
         let (x, y) = (point.x(), point.y());
         // In [0, 360), exactly: the remainder of a division by 360 is a double too.
         let degrees = self.0.rem_euclid(360.0);

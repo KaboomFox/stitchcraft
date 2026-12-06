@@ -112,6 +112,10 @@ enum Command {
         /// Rewrite the golden files of one data case
         #[arg(long, value_name = "CASE")]
         bless: Option<String>,
+        /// Rewrite conformance/reach-witnesses.toml, the case that last reached each entry of the list of what
+        /// the suite has to run, after a whole run
+        #[arg(long, conflicts_with_all = ["check", "filter", "bless", "differential"])]
+        record: bool,
         /// Run the Ink/Stitch differential instead: sew each `inkstitch` case with a pinned Ink/Stitch and with
         /// StitchCraft, and compare the machine files by measures (conformance/inkstitch/README.md)
         #[arg(long)]
@@ -308,8 +312,9 @@ fn run(command: Command) -> Result<(), String> {
         Command::Docs { check, pages: None } => docs::run(check),
         Command::Book { no_build } => book::run(no_build),
         Command::Prose { base } => prose::run(&base),
-        Command::Conformance { check, filter, bless, differential, every_glyph, fonts, shard } => {
-            conformance::run(check, filter.as_deref(), bless.as_deref(), differential, &conformance::Glyphs { every: every_glyph, fonts, shard })
+        Command::Conformance { check, filter, bless, record, differential, every_glyph, fonts, shard } => {
+            let glyphs = conformance::Glyphs { every: every_glyph, fonts, shard };
+            conformance::run(check, filter.as_deref(), bless.as_deref(), record, differential, &glyphs)
         }
         Command::Cleanroom => cleanroom::run(),
         Command::UnsafeAudit => unsafe_audit::run(),
@@ -380,6 +385,7 @@ mod tests {
             &["docs", "for", "--hook"],
             &["docs", "for", "crates/stitchcraft-core/src/lib.rs"],
             &["conformance", "--check"],
+            &["conformance", "--record"],
             &["conformance", "--filter", "ts-01", "--bless", "ts-01"],
             &["conformance", "--differential", "--filter", "inkstitch-fonts", "--every-glyph", "--shard", "2/6"],
             &["conformance", "--differential", "--filter", "inkstitch-fonts", "--every-glyph", "--font", "egyptian", "--font", "noble"],
@@ -426,6 +432,7 @@ mod tests {
             &["mutants"],
             &["mutants", "--record", "--changed", "a"],
             &["conformance", "--every-glyph"],
+            &["conformance", "--record", "--filter", "ts-01"],
             &["conformance", "--font", "egyptian"],
             &["conformance", "--differential", "--font"],
             &["conformance", "--differential", "--shard", "0/6"],
