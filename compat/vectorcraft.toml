@@ -4,19 +4,20 @@
 repository = "https://github.com/storytold/vectorcraft"
 
 [tracks.stable]
-tag = "v0.24.1"
+tag = "v0.25.2"
 # The SHA-256 of the release's Linux x86_64 archive, whose app the window probe runs (`cargo xtask compat
 # window`). A new tag needs its own, which the release lists in its `SHA256SUMS.txt`.
-linux-x86_64-sha256 = "a090514252fde145495ac6fc65d6ff1311d698998e57ba434d5d0896c3d1fbfa"
+linux-x86_64-sha256 = "41d607979bdbe012f8cd601ea23762123026a4db0ed4471aaee82d1146331037"
 
 # The release whose source the browser demo's editor is built from (`web/build.py`,
 # docs/src/design/vectorcraft-integration.md › Browser distribution), and the commit its tag names. It is
 # the stable track's release wherever that one has the page calls the demo uses (`uiInspect` and
-# `docInspect`, from 0.24), and a newer one otherwise. It is never older (`web/test_site.py`), and once the
-# stable track reaches it, both name the same release.
+# `docInspect`, from 0.24), and a newer one otherwise. It is older only while `held` says why
+# (`web/test_site.py`), and the pull request that ends the reason removes `held` and names the stable release.
 [web]
 tag = "v0.24.1"
 revision = "f4922aa7ac99a4f6d56fc68a83a44945207ec610"
+held = "Built for the web, VectorCraft 0.25.2's editor is 195,583,738 bytes, and GitHub refuses a file of 100 MB or more."
 
 [tracks.prerelease]
 # None newer than stable (VectorCraft's release workflow supports SemVer pre-releases such as 0.8.0-rc.1).

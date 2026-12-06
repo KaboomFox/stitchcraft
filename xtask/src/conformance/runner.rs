@@ -10,7 +10,7 @@ use stitchcraft_engine::testsheets;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, invariants, profiles};
 use stitchcraft_render::{Settings, Style};
 
-use super::cases::{DataCase, MODELS_ONLY, PLANNED, RELEASE_ONLY, RustCase, SheetExpect, Spec, Subject};
+use super::cases::{DataCase, MODELS_ONLY, PLANNED, RELEASE_ONLY, RustCase, SheetExpect, Spec, Subject, WINDOW_PROBE};
 use super::{centre_lines, differential, font, fonts, oracle, routing};
 use crate::util;
 
@@ -244,25 +244,22 @@ fn draw_difference(root: &Path, case: &str, golden: &str, before: &[u8], after: 
 /// what the run reaches is on, with `features`, and writes in `record` ([`super::reach`]): what it said when
 /// it could not write comes back beside the outcomes.
 pub fn run_rust_cases(root: &Path, cases: &[RustCase], features: &str, record: &Path) -> Result<(Vec<Outcome>, Option<String>), String> {
-    let mut test = util::cargo();
-    test.arg("test").args(util::packages()?.args()).args(["--locked", "--no-fail-fast"]);
+    let mut workspace = util::cargo();
+    workspace.arg("test").args(util::packages()?.args()).args(["--locked", "--no-fail-fast"]);
     if !features.is_empty() {
-        test.args(["--features", features]);
+        workspace.args(["--features", features]);
     }
-    let output = test
-        .args(["--", "req_", "diag_"])
-        .env(super::reach::DIR_VARIABLE, record)
-        .current_dir(root)
-        .output()
-        .map_err(|e| format!("cargo test: {e}"))?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
+    workspace.args(["--", "req_", "diag_"]).env(super::reach::DIR_VARIABLE, record);
+    let (mut stdout, stderr) = tested(root, workspace)?;
+    let failed = super::reach::failure(&stderr);
+    // The window probe is a workspace of its own: its library's cases need no window (`compat/vc-window`).
+    if cases.iter().any(|case| case.file.starts_with(&format!("{WINDOW_PROBE}/"))) {
+        let mut probe = util::cargo();
+        let manifest = format!("{WINDOW_PROBE}/Cargo.toml");
+        probe.args(["test", "--locked", "--no-fail-fast", "--manifest-path", &manifest, "--lib", "--", "req_", "diag_"]);
+        stdout.push_str(&tested(root, probe)?.0);
+    }
     let results = verdicts(&stdout);
-    if !output.status.success() && results.values().flatten().all(|verdict| *verdict != Verdict::Failed) {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let tail: Vec<&str> = stderr.lines().rev().take(15).collect();
-        return Err(format!("cargo test failed before running the cases:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")));
-    }
-    let failed = super::reach::failure(&String::from_utf8_lossy(&output.stderr));
     let outcomes = cases
         .iter()
         .map(|case| {
@@ -282,6 +279,19 @@ pub fn run_rust_cases(root: &Path, cases: &[RustCase], features: &str, record: &
         })
         .collect();
     Ok((outcomes, failed))
+}
+
+/// What `cargo test`, run as `cmd` in `root`, printed on standard output and on standard error: an error
+/// when it failed before running the cases.
+fn tested(root: &Path, mut cmd: std::process::Command) -> Result<(String, String), String> {
+    let output = cmd.current_dir(root).output().map_err(|e| format!("cargo test: {e}"))?;
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    if !output.status.success() && verdicts(&stdout).values().flatten().all(|verdict| *verdict != Verdict::Failed) {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let tail: Vec<&str> = stderr.lines().rev().take(15).collect();
+        return Err(format!("cargo test failed before running the cases:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")));
+    }
+    Ok((stdout, String::from_utf8_lossy(&output.stderr).into_owned()))
 }
 
 /// What `cargo test` said of a test.
