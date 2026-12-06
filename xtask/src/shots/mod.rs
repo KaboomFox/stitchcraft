@@ -342,8 +342,11 @@ fn fabric(colour: &str) -> Result<Rgb, String> {
 /// The PNG files of a `stitch` shot, one per image it makes ([`Shot::images`]).
 pub fn stitch(root: &Path, shot: &Shot) -> Result<Vec<Vec<u8>>, String> {
     let scenes = scenes(root, shot)?;
-    let styles: Vec<Option<&str>> =
-        if shot.panels.is_empty() { vec![shot.style.as_deref()] } else { shot.panels.iter().map(|panel| panel.style.as_deref().or(shot.style.as_deref())).collect() };
+    let styles: Vec<Option<&str>> = if shot.panels.is_empty() {
+        vec![shot.style.as_deref()]
+    } else {
+        shot.panels.iter().map(|panel| panel.style.as_deref().or(shot.style.as_deref())).collect()
+    };
     scenes
         .iter()
         .zip(styles)

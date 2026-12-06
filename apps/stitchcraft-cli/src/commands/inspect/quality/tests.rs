@@ -176,7 +176,10 @@ fn req_fmt_014_the_section_and_its_json_name_what_they_judge_by() {
          \x20 thickness no thread to measure\n\
          \x20 hoops     fits brother-pe800-5x7, brother-pe800-4x4, brother-pe800-small\n"
     );
-    assert_eq!((nothing.json(&judge)["lengths"].clone(), nothing.json(&judge)["thickness"].clone()), (serde_json::Value::Null, serde_json::Value::Null));
+    assert_eq!(
+        (nothing.json(&judge)["lengths"].clone(), nothing.json(&judge)["thickness"].clone()),
+        (serde_json::Value::Null, serde_json::Value::Null)
+    );
     let none = judged(&StitchPlan::default(), None, &judge);
     assert!(none.describe(&judge).ends_with("  hoops     no built-in profile's hoop holds it\n"));
     let one = judged(&plan(&[(StitchKind::Normal, 0.0, 0.0), (StitchKind::Jump, 0.0, 5.0)]), None, &judge);
@@ -198,7 +201,10 @@ fn req_fmt_014_a_file_is_compared_with_its_plan_on_what_both_state() {
     assert_eq!(file.travel.nowhere, 1);
     assert_eq!(
         compare(&planned, &file),
-        Compared { differ: Vec::new(), recorded: vec!["jumps: the plan has 2, the file 3".to_string(), "trims: the plan has 0, the file 1".to_string()] }
+        Compared {
+            differ: Vec::new(),
+            recorded: vec!["jumps: the plan has 2, the file 3".to_string(), "trims: the plan has 0, the file 1".to_string()]
+        }
     );
     // A stitch more, a move that goes elsewhere, a size beyond 0.1 mm: each differs.
     let mut longer = base.to_vec();
@@ -237,7 +243,6 @@ fn req_fmt_014_thickest_spots_agree_within_half_a_fill() {
     assert_eq!(compare(&one, &thick(at + READ_BACK_FILLS + 0.01)).differ.len(), 1);
     assert_eq!(compare(&one, &thick(at - READ_BACK_FILLS - 0.01)).differ.len(), 1);
 }
-
 
 #[test]
 fn req_fmt_014_a_plan_is_judged_on_the_file_s_grid() {

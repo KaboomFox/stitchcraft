@@ -171,7 +171,8 @@ impl Quality {
             None => None,
         };
         let extent = plan.bounds();
-        let hoops = extent.map_or_else(Vec::new, |b| profiles::BUILTIN.iter().filter(|p| p.hoop.holds(b.width(), b.height())).map(|p| p.id).collect());
+        let hoops =
+            extent.map_or_else(Vec::new, |b| profiles::BUILTIN.iter().filter(|p| p.hoop.holds(b.width(), b.height())).map(|p| p.id).collect());
         Ok(Quality { stats: plan.stats(), extent, lengths, outside, travel, thick, hoops })
     }
 
@@ -211,7 +212,10 @@ impl Quality {
             Some(k) => {
                 lines.push(("thickness", format!("thickest {:.2} fills, at x {:.1}, y {:.1} mm", k.thickest, k.at.x(), k.at.y())));
                 lines.push(("", format!("{:.1} mm² in {} pieces at {} fills or more ({THICK_WARN_FILLS})", k.area, k.pieces, judge.limit)));
-                lines.push(("", format!("{:.1} % of the spots with thread at {} fills or more ({THICK_CAP_FILLS})", k.share_at_cap * 100.0, judge.cap)));
+                lines.push((
+                    "",
+                    format!("{:.1} % of the spots with thread at {} fills or more ({THICK_CAP_FILLS})", k.share_at_cap * 100.0, judge.cap),
+                ));
             }
             None => lines.push(("thickness", "no thread to measure".to_string())),
         }
@@ -233,7 +237,8 @@ impl Quality {
         });
         if let Some(b) = self.extent {
             report["size_mm"] = json!([round(b.width(), 10.0), round(b.height(), 10.0)]);
-            report["extent_mm"] = json!({ "min": [round(b.min().x(), 10.0), round(b.min().y(), 10.0)], "max": [round(b.max().x(), 10.0), round(b.max().y(), 10.0)] });
+            report["extent_mm"] =
+                json!({ "min": [round(b.min().x(), 10.0), round(b.min().y(), 10.0)], "max": [round(b.max().x(), 10.0), round(b.max().y(), 10.0)] });
         }
         report["lengths"] = self.lengths.as_ref().map_or(Value::Null, |l| {
             json!({

@@ -18,10 +18,12 @@ use stitchcraft_plan::{FormatId, profiles};
 /// An SVG of 100 × 100 mm with a running stitch along `line` and a filled polygon `area`, each stitched with
 /// the given lengths.
 fn svg(line: &[(f64, f64)], area: &[(f64, f64)], run: f64, fill: f64) -> String {
-    let points = |points: &[(f64, f64)]| points.iter().fold(String::new(), |mut d, (x, y)| {
-        let _ = write!(d, "{} {x:.2} {y:.2} ", if d.is_empty() { "M" } else { "L" });
-        d
-    });
+    let points = |points: &[(f64, f64)]| {
+        points.iter().fold(String::new(), |mut d, (x, y)| {
+            let _ = write!(d, "{} {x:.2} {y:.2} ", if d.is_empty() { "M" } else { "L" });
+            d
+        })
+    };
     format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100">
 <path d="{}" fill="none" stroke="#000000" stroke-width="0.2" inkstitch:running_stitch_length_mm="{run:.2}"/>

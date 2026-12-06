@@ -18,7 +18,10 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 
-use super::{Entries, Outcome, Status, asked_profile, describe_plan, describe_threads, distinct, hex, read_machine_file, reader_warnings, render_diagnostics, write_files};
+use super::{
+    Entries, Outcome, Status, asked_profile, describe_plan, describe_threads, distinct, hex, read_machine_file, reader_warnings, render_diagnostics,
+    write_files,
+};
 use crate::cli::InspectArgs;
 
 pub mod quality;
@@ -75,7 +78,8 @@ pub fn run(args: &InspectArgs) -> Outcome {
     diagnostics.extend(profile.and_then(|profile| plan.bounds().and_then(|b| profile.check_fit(b))));
     if quality.lengths.as_ref().is_none_or(|lengths| lengths.count == lengths.in_place) {
         let what = if plan.stats().jumps > 0 { "only jumps and commands" } else { "no stitch that moves the needle" };
-        diagnostics.push(Diagnostic::new(Code::NothingSewn, format!("The file holds {what}, so it has no stitch lengths and no thickness to judge.")));
+        diagnostics
+            .push(Diagnostic::new(Code::NothingSewn, format!("The file holds {what}, so it has no stitch lengths and no thickness to judge.")));
     }
     let mut stderr = reader_warnings(&decoded);
     stderr.push_str(&render_diagnostics(&diagnostics));
@@ -159,7 +163,11 @@ mod tests {
         std::fs::write(&path, bytes).unwrap();
         let out = inspect(path, None);
         assert!(out.stdout.contains("  threads   1. PEC thread 70 (#808080), not one of Brother PEC's colours\n"), "{}", out.stdout);
-        assert!(out.stderr.starts_with("warning: Thread index 70 is not a Brother PEC colour; it is shown as grey.\ninfo SC-I0608: "), "{}", out.stderr);
+        assert!(
+            out.stderr.starts_with("warning: Thread index 70 is not a Brother PEC colour; it is shown as grey.\ninfo SC-I0608: "),
+            "{}",
+            out.stderr
+        );
     }
 
     #[test]
@@ -214,7 +222,10 @@ mod tests {
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
         assert!(out.stdout.contains("  lengths   no stitch lays thread\n"), "{}", out.stdout);
         assert!(out.stdout.contains("  thickness no thread to measure\n"), "{}", out.stdout);
-        assert_eq!(out.stderr, "info SC-I0608: The file holds no stitch that moves the needle, so it has no stitch lengths and no thickness to judge.\n");
+        assert_eq!(
+            out.stderr,
+            "info SC-I0608: The file holds no stitch that moves the needle, so it has no stitch lengths and no thickness to judge.\n"
+        );
     }
 
     #[test]
