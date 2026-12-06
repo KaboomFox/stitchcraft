@@ -1,0 +1,225 @@
+// Test code may unwrap and index (clippy.toml allows it in tests).
+#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
+
+use super::*;
+use stitchcraft_core::Budget;
+use stitchcraft_outlines::{Font as OutlineFont, Instance};
+use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_testkit::fonts;
+
+fn word() -> OutlineFont {
+    OutlineFont::open(fonts::word(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap()
+}
+
+/// A glyph file's root: 100 mm square, a user unit a millimetre.
+const ROOT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100">"#;
+
+/// An embroidery font 10 mm tall, sewn from 5 to 20 mm, every glyph advancing 5 mm, whose `a` and `b` are
+/// satin columns 1 mm wide and 10 mm tall, `r` a running stitch, and `z` a running stitch of no length, which
+/// sews nothing. It kerns `a b` 2 pixels closer.
+fn embroidery() -> Font {
+    let satin = r#"inkstitch:satin_column="True" inkstitch:contour_underlay="False" inkstitch:zigzag_underlay="False" inkstitch:center_walk_underlay="False""#;
+    let glyph = |label: &str, d: &str, more: &str| {
+        format!(
+            r#"<g inkscape:groupmode="layer" inkscape:label="GlyphLayer-{label}" style="display:none"><path id="p{label}" d="{d}" style="fill:none;stroke:#000000;stroke-width:0.4" {more}/></g>"#
+        )
+    };
+    let layers = [
+        glyph("a", "M 1,60 L 1,70 M 2,60 L 2,70", satin),
+        glyph("b", "M 1,60 L 1,70 M 2,60 L 2,70", satin),
+        glyph("r", "M 1,60 L 1,70", ""),
+        glyph("z", "M 1,65 L 1,65", ""),
+    ];
+    let json = format!(
+        r#"{{"name": "Test", "size": 10, "min_scale": 0.5, "max_scale": 2, "auto_satin": false, "horiz_adv_x_default": {}, "kerning_pairs": {{"a b": 2, "ab r": 1, "a q": 1, "r r": 0}}}}"#,
+        5.0 / MM_PER_SVG_PX
+    );
+    let file = format!(
+        r#"{ROOT}<sodipodi:namedview id="base"><sodipodi:guide position="0,30" orientation="0,1" inkscape:label="baseline"/></sodipodi:namedview>{}</svg>"#,
+        layers.concat()
+    );
+    crate::font::read("test", &[("font.json", json.as_bytes()), ("ltr.svg", file.as_bytes())], &Budget::DEFAULT).unwrap()
+}
+
+fn file_sample(heights: [f64; 2]) -> Sample {
+    let font = word();
+    sample(&FontFile { font: &font, name: "word", heights }, REFERENCE, &Budget::DEFAULT).unwrap()
+}
+
+/// Whether every sheet of `sample` lies inside `profile`'s hoop, its gap inside the edge.
+fn inside(sample: &Sample, profile: &MachineProfile) -> bool {
+    let (w, h) = (profile.hoop.width.get() / 2.0 - GAP, profile.hoop.height.get() / 2.0 - GAP);
+    sample.sheets.iter().all(|sheet| {
+        let b = sheet.design.bounds().unwrap();
+        b.min().x() >= -w - 1e-9 && b.max().x() <= w + 1e-9 && b.min().y() >= -h - 1e-9 && b.max().y() <= h + 1e-9
+    })
+}
+
+#[test]
+fn req_font_043_a_font_files_sample_sews_its_glyphs_at_both_heights_pangrams_and_kerning_pairs() {
+    let sample = file_sample([6.0, 25.0]);
+    assert_eq!(sample.heights, [6.0, 25.0]);
+    // The word font's 8 characters, measured at each height.
+    let glyphs: Vec<(&str, f64)> = sample.glyphs.iter().map(|g| (g.glyph.as_str(), g.height)).collect();
+    let chars = ["A", "E", "L", "O", "V", "Y", "\u{c1}", "\u{301}"];
+    assert_eq!(glyphs, chars.iter().map(|c| (*c, 6.0)).chain(chars.iter().map(|c| (*c, 25.0))).collect::<Vec<_>>());
+    // Its kern table's 3 pairs, found by shaping, kerned the most first: L Y 110 units, A V and V A 90, at
+    // capitals 700 units 25 mm tall.
+    assert_eq!(sample.pairs_found, 3);
+    let pairs: Vec<(&str, f64)> = sample.pairs.iter().map(|p| (p.pair.as_str(), (p.kern * 1e6).round() / 1e6)).collect();
+    let mm = |units: f64| (units * 25.0 / 700.0 * 1e6).round() / 1e6;
+    assert_eq!(pairs, [("LY", mm(-110.0)), ("AV", mm(-90.0)), ("VA", mm(-90.0))]);
+    // The rows: the glyphs at each height, the pangrams' words the font has letters of, and the pairs.
+    let rows: Vec<(Part, f64, &str)> = sample.sheets.iter().flat_map(|s| &s.rows).map(|r| (r.part, r.height, r.text.as_str())).collect();
+    assert_eq!(rows.first(), Some(&(Part::Glyphs, 6.0, "A E L O V Y \u{c1} \u{301}")));
+    let kerning: Vec<&str> = rows.iter().filter(|r| r.0 == Part::Kerning).map(|r| r.2).collect();
+    assert_eq!(kerning.join(" "), "LY AV VA");
+    assert!(rows.iter().any(|r| r.0 == Part::Pangram && r.1 == 6.0), "{rows:?}");
+    assert!(rows.iter().any(|r| r.0 == Part::Glyphs && r.1 == 25.0), "{rows:?}");
+    // The pangrams' words the font has no letter of are left out, and said so.
+    assert!(sample.warnings.iter().any(|w| w.code == Code::SampleLeftOut && w.message.contains("`of`")), "{:?}", sample.warnings);
+    assert!(inside(&sample, REFERENCE));
+    // Every element of a sheet is a glyph's, numbered by its row.
+    let ids: Vec<&str> = sample.sheets[0].design.elements().iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(&ids[..2], ["r0-glyph-0", "r0-glyph-1"]);
+}
+
+#[test]
+fn req_font_043_rows_go_onto_more_sheets_when_they_dont_fit_the_hoop() {
+    let one = file_sample([6.0, 25.0]);
+    let tall = file_sample([6.0, 60.0]);
+    assert_eq!(one.sheets.len(), 1);
+    assert!(tall.sheets.len() >= 2, "{}", tall.sheets.len());
+    assert!(inside(&tall, REFERENCE));
+    // The rows keep their order across the sheets.
+    let parts: Vec<Part> = tall.sheets.iter().flat_map(|s| &s.rows).map(|r| r.part).collect();
+    let mut sorted = parts.clone();
+    sorted.sort();
+    assert_eq!(parts, sorted);
+    // Each sheet is centred on the hoop's centre.
+    for sheet in &tall.sheets {
+        let centre = sheet.design.bounds().unwrap().center();
+        assert!(centre.x().abs() < 1e-9 && centre.y().abs() < 1e-9);
+    }
+}
+
+#[test]
+fn req_font_043_heights_of_a_font_file_come_from_the_settings_and_are_checked() {
+    assert_eq!((LEAST_HEIGHT.default, GREATEST_HEIGHT.default), ("6", "25"));
+    let font = word();
+    for heights in [[25.0, 6.0], [0.0, 6.0], [6.0, f64::INFINITY]] {
+        let refused = sample(&FontFile { font: &font, name: "word", heights }, REFERENCE, &Budget::DEFAULT).unwrap_err();
+        assert_eq!(refused.code, Code::LetteringUnset, "{heights:?}");
+    }
+    let same = sample(&FontFile { font: &font, name: "word", heights: [8.0, 8.0] }, REFERENCE, &Budget::DEFAULT).unwrap();
+    assert_eq!(same.heights, [8.0, 8.0]);
+}
+
+#[test]
+fn req_font_043_an_embroidery_fonts_sample_sews_at_its_own_heights_with_its_own_pairs() {
+    let font = embroidery();
+    let sample = sample(&Embroidery(&font), REFERENCE, &Budget::DEFAULT).unwrap();
+    // Its size 10 mm at scales 0.5 and 2.
+    assert_eq!(sample.heights, [5.0, 20.0]);
+    let at_least: Vec<&str> = sample.glyphs.iter().filter(|g| g.height == 5.0).map(|g| g.glyph.as_str()).collect();
+    assert_eq!(at_least, ["a", "b", "r", "z"]);
+    // `a b`, 2 pixels taken off b's place at 10 mm, twice that at 20 mm. `ab r` and `a q` name no 2 of its
+    // glyphs, and `r r` kerns nothing.
+    assert_eq!(sample.pairs_found, 1);
+    assert_eq!(sample.pairs[0].pair, "ab");
+    assert!((sample.pairs[0].kern + 4.0 * MM_PER_SVG_PX).abs() < 1e-9);
+    assert!(inside(&sample, REFERENCE));
+    // A font without a size has no heights.
+    let mut sizeless = font.clone();
+    sizeless.settings.size = 0.0;
+    assert_eq!(sample_of(&sizeless).unwrap_err().code, Code::LetteringUnset);
+}
+
+fn sample_of(font: &Font) -> Result<Sample, Diagnostic> {
+    sample(&Embroidery(font), REFERENCE, &Budget::DEFAULT)
+}
+
+#[test]
+fn req_font_044_each_glyph_is_measured_alone_with_its_stitch_types_jumps_and_what_it_said() {
+    let font = embroidery();
+    let sample = sample_of(&font).unwrap();
+    let a = &sample.glyphs[0];
+    assert_eq!((a.glyph.as_str(), a.height), ("a", 5.0));
+    assert_eq!(a.stitch_types, ["satin_column"]);
+    assert!(a.stitches > 0 && !a.refused);
+    assert_eq!(a.jumps_inside, 0);
+    let r = sample.glyphs.iter().find(|g| g.glyph == "r").unwrap();
+    assert_eq!(r.stitch_types, ["running_stitch"]);
+    // A font file's glyph is one automatic element, whose parts sew as satin columns or fills.
+    let file = file_sample([6.0, 25.0]);
+    let o = file.glyphs.iter().find(|g| g.glyph == "O" && g.height == 25.0).unwrap();
+    assert!(!o.stitch_types.is_empty() && o.stitch_types.iter().all(|t| *t != "running_stitch" || o.stitch_types.len() > 1), "{o:?}");
+    // The totals add the glyphs up, by height.
+    let totals = totals(&sample.glyphs, &sample.heights);
+    assert_eq!(totals.iter().map(|t| (t.height, t.glyphs, t.refused)).collect::<Vec<_>>(), [(5.0, 4, 1), (20.0, 4, 1)]);
+    assert_eq!(totals[0].stitch_types.get("satin_column"), Some(&2));
+    let sum: usize = sample.glyphs.iter().filter(|g| g.height == 5.0).map(|g| g.stitches).sum();
+    assert_eq!(totals[0].stitches, sum);
+    assert_eq!(totals[0].mixed, 0);
+}
+
+#[test]
+fn diag_sc_w1130_a_glyph_refused_alone_is_left_out_of_the_sheets() {
+    let font = embroidery();
+    let sample = sample_of(&font).unwrap();
+    let z = sample.glyphs.iter().find(|g| g.glyph == "z").unwrap();
+    assert!(z.refused && z.stitches == 0, "{z:?}");
+    let said: Vec<&Diagnostic> = sample.warnings.iter().filter(|w| w.code == Code::SampleLeftOut).collect();
+    assert!(said.iter().any(|w| w.message.contains("at 5 mm") && w.message.ends_with(": z.")), "{said:?}");
+    assert!(sample.sheets.iter().flat_map(|s| &s.rows).filter(|r| r.part == Part::Glyphs).all(|r| !r.text.contains('z')));
+    assert_eq!(Code::SampleLeftOut.id(), "SC-W1130");
+}
+
+#[test]
+fn diag_sc_w1130_a_glyph_wider_than_the_hoop_is_left_out() {
+    // The small hoop is 20 mm wide, and a sheet keeps 3 mm from its edges. At capitals 20 mm tall the word
+    // font's V is 15.7 mm wide: it sews alone, and is wider than a sheet's room. At 25 mm it is 19.6 mm wide,
+    // and refused alone, whose stitches reach past the hoop's edge.
+    let font = word();
+    let small = &stitchcraft_plan::profiles::BROTHER_PE800_SMALL;
+    let at = |greatest: f64| sample(&FontFile { font: &font, name: "word", heights: [6.0, greatest] }, small, &Budget::DEFAULT).unwrap();
+    let twenty = at(20.0);
+    let said: Vec<&str> = twenty.warnings.iter().filter(|w| w.code == Code::SampleLeftOut).map(|w| w.message.as_str()).collect();
+    assert!(said.contains(&"`V` is left out of the sample's glyphs at 20 mm, because it is wider than the hoop."), "{said:?}");
+    assert!(!twenty.glyphs.iter().any(|g| g.glyph == "V" && g.refused));
+    assert!(inside(&twenty, small));
+    let wide = at(25.0);
+    assert!(wide.glyphs.iter().any(|g| g.glyph == "V" && g.height == 25.0 && g.refused));
+    assert!(inside(&wide, small));
+}
+
+#[test]
+fn req_font_043_listing_a_fonts_glyphs_is_charged_to_the_budget() {
+    let font = word();
+    let tight = Budget { max_stitches: Budget::DEFAULT.max_stitches, max_work: 3 };
+    let refused = sample(&FontFile { font: &font, name: "word", heights: [6.0, 25.0] }, REFERENCE, &tight).unwrap_err();
+    assert_eq!(refused.code, Code::BudgetExhausted);
+}
+
+#[test]
+fn req_font_044_jumps_inside_leave_the_first_jump_out() {
+    use stitchcraft_core::units::Point;
+    use stitchcraft_plan::builder::PlanBuilder;
+    use stitchcraft_plan::{Provenance, Role, Thread};
+    let at = |x: f64| Point::new(x, 0.0).unwrap();
+    let mut plan = PlanBuilder::new(Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)));
+    let top = Provenance::plan(Role::Top);
+    // A jump to the design, 2 stitches, 2 jumps in a row, a stitch, a jump and a stitch, then a jump at the end.
+    plan.jump(at(1.0), top);
+    plan.stitch(at(1.0), top);
+    plan.stitch(at(2.0), top);
+    plan.jump(at(5.0), top);
+    plan.jump(at(9.0), top);
+    plan.stitch(at(9.0), top);
+    plan.jump(at(12.0), top);
+    plan.stitch(at(12.0), top);
+    plan.jump(at(20.0), top);
+    let plan = plan.finish();
+    assert_eq!(jumps_inside(&plan), 2);
+    assert_eq!(plan.stats().jumps, 5);
+}

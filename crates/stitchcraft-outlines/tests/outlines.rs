@@ -449,3 +449,15 @@ fn req_font_030_a_missing_character_in_a_cluster_is_the_one_named() {
     let message = "warning SC-W1107: The font gives no glyph for the characters at byte 1, though it has a glyph for each of them: they are left out, and their place kept.";
     assert_eq!(le.said.iter().map(ToString::to_string).collect::<Vec<_>>(), [message]);
 }
+
+#[test]
+fn req_font_043_a_font_lists_the_characters_it_maps_without_spaces() {
+    let font = open(fonts::word());
+    // The space is mapped and left out, and so is a character mapped to glyph 0; the accent and Á are in.
+    assert_eq!(font.characters(&mut meter()).unwrap(), ['A', 'E', 'L', 'O', 'V', 'Y', '\u{c1}', '\u{301}']);
+    let letters = open(fonts::letters());
+    assert_eq!(letters.characters(&mut meter()).unwrap(), ['7', 'H', 'i', 's', 'v']);
+    // A unit of work for each mapping: the word font maps 9 characters.
+    assert!(font.characters(&mut Budget { max_stitches: 1, max_work: 9 }.meter()).is_ok());
+    assert!(font.characters(&mut Budget { max_stitches: 1, max_work: 8 }.meter()).is_err());
+}
