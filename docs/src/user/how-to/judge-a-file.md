@@ -28,8 +28,8 @@ Each line says which profile or setting it is judged by.
 
 ## See where it is thick
 
-`stitch preview --style thickness` draws the same measure as a heat map: grey is under 2 fills, yellow 2
-or more, orange the warning's limit and red the failing limit.
+`stitch preview --style thickness` draws the same measure as a heat map. Grey is under 2 fills and yellow
+2 or more. From the warning's limit up it is orange, and red from the failing limit.
 
 <!-- shot: inspect-patch -->
 | the stitches as read | how thick they sew |

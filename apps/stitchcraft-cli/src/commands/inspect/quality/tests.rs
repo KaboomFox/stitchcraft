@@ -75,7 +75,12 @@ fn req_fmt_013_percentiles_go_by_nearest_rank() {
 fn req_fmt_013_a_file_of_stitches_in_place_has_lengths_of_none_and_no_thickness() {
     let quality = judged(&along(&[2.0, 2.0, 2.0]), Some(&BROTHER_PE800_5X7), &judge());
     assert_eq!(quality.lengths, Some(Lengths { count: 2, in_place: 2, shortest: 0.0, median: 0.0, p95: 0.0, longest: 0.0, under_1mm: 0 }));
-    assert_eq!(quality.outside.map(|o| (o.shorter, o.longer)), Some((0, 0)));
+    assert_eq!(quality.outside.as_ref().map(|o| (o.shorter, o.longer)), Some((0, 0)));
+    assert!(
+        quality.describe(&judge()).starts_with("  lengths   2 stitches in place, none that moves\n            0 longer than 12 mm"),
+        "{}",
+        quality.describe(&judge())
+    );
     let nothing = judged(&along(&[2.0]), Some(&BROTHER_PE800_5X7), &judge());
     assert_eq!((nothing.lengths, nothing.outside, nothing.thick), (None, None, None));
     assert_eq!(nothing.hoops.len(), 3);

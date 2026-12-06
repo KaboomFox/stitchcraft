@@ -180,6 +180,7 @@ impl Quality {
     pub fn describe(&self, judge: &Judge) -> String {
         let mut lines = Vec::new();
         match &self.lengths {
+            Some(l) if l.count == l.in_place => lines.push(("lengths", format!("{} stitches in place, none that moves", l.in_place))),
             Some(l) => {
                 let and = if l.in_place == 0 { String::new() } else { format!(", and {} in place", l.in_place) };
                 lines.push(("lengths", format!("{} stitches from {:.2} to {:.2} mm{and}", l.count, l.shortest, l.longest)));

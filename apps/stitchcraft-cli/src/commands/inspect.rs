@@ -255,14 +255,16 @@ mod tests {
         let out = run(&InspectArgs { file: file.clone(), profile: Some("brother-pe800-5x7".to_string()), report: Some(report.clone()) });
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
         assert!(out.stdout.ends_with(&format!("  report    {}\n", report.display())), "{}", out.stdout);
-        let text = std::fs::read_to_string(&report).unwrap().replace(&file.display().to_string(), "conformance/golden/plans/patch.pes");
+        // The report, its file's path as the repository names it: the path is the test machine's own.
+        let mut json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&report).unwrap()).unwrap();
+        json["file"]["path"] = serde_json::json!("conformance/golden/plans/patch.pes");
         let snapshot = PathBuf::from(format!("{}/src/commands/inspect/report.json", env!("CARGO_MANIFEST_DIR")));
         if std::env::var_os("STITCHCRAFT_BLESS_INSPECT").is_some() {
-            std::fs::write(&snapshot, &text).unwrap();
+            std::fs::write(&snapshot, serde_json::to_string_pretty(&json).unwrap() + "\n").unwrap();
         }
-        assert_eq!(text, std::fs::read_to_string(&snapshot).unwrap());
+        let pinned: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&snapshot).unwrap()).unwrap();
+        assert_eq!(json, pinned);
         // The facts `stitch plan --report` also states have its names and types.
-        let json: serde_json::Value = serde_json::from_str(&text).unwrap();
         for key in ["stitches", "jumps", "trims", "stops", "color_changes"] {
             assert!(json[key].is_u64(), "{key}");
         }

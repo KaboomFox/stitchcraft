@@ -210,8 +210,8 @@ another program and StitchCraft's own are judged by the same facts. A machine fi
 commands, and every fact is counted from those. `inspect::quality` counts them from the plan the reader makes, and
 the same function counts a plan the engine made before it was written:
 
-- **Lengths** of the stitches that lay thread: how many, how many stay in place, and of those that move the
-  shortest, the median, the 95th percentile and the longest. Percentiles go by nearest rank, so each is a
+- **Lengths** of the stitches that lay thread. The section counts them and those that stay in place, and
+  gives the shortest, median, 95th percentile and longest of those that move. Percentiles go by nearest rank, so each is a
   length some stitch has. A count of those shorter than 1 mm describes the spread and judges nothing.
   With `--profile`, the stitches longer than its longest or shorter than its shortest, and of the short
   ones those a lock stitch may be.
@@ -237,8 +237,9 @@ nothing to judge, `SC-I0608`, and an empty or cut-short file is the reader's `SC
 
 **The judging checks StitchCraft too.** For every golden machine file a data case makes, the conformance
 runner judges the file read back and the plan it was written from, its needle points put on the file's
-grid of 0.1 mm first, and fails on any fact both state that differs: the stitches, stops and colour changes, the moves that go somewhere, the size beyond 0.1 mm, or the
-thickest spot beyond 0.5 fills (`REQ-FMT-014`). The case's details give the jumps and trims, which a format
+grid of 0.1 mm first, and fails when a count both state differs, of stitches, stops, colour changes or moves that go somewhere.
+It also fails when the sizes differ by more than 0.1 mm or the thickest spots by more than 0.5 fills
+(`REQ-FMT-014`). The case's details give the jumps and trims, which a format
 records otherwise. A PES file has a trim on every jump after its first record and no jump that
 goes nowhere, and a DST file splits long moves. And a design planned, written and inspected has no stitch outside its profile that planning
 did not report (`REQ-FMT-015`, a property test).
