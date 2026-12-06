@@ -124,7 +124,11 @@ fn in_frame(element: &Element, frame: &Frame) -> (Element, Vec<(String, String)>
     let Ok(mut local) = element.map(|p| Ok::<_, Infallible>(frame.local(p)));
     let (Shape::Stroke { path, .. } | Shape::Fill { path, .. }) = &mut local.shape;
     *path = Path::clone(frame.outline());
-    let lettered = Some(Lettered::Glyph(Frame::at(Point::default(), Arc::clone(frame.outline()))));
+    let at = Frame::at(Point::default(), Arc::clone(frame.outline()));
+    let lettered = Some(Lettered::Glyph(match frame.advance() {
+        Some(advance) => at.with_advance(advance),
+        None => at,
+    }));
     (Element { params, lettered, ..local }, after)
 }
 
@@ -253,6 +257,7 @@ mod grid;
 pub(crate) mod guard;
 pub(crate) mod inside;
 pub(crate) mod kept;
+pub(crate) mod overhang;
 
 #[cfg(test)]
 mod tests;

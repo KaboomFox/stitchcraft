@@ -4,13 +4,17 @@
 //! **Why.** A run that joins 2 groups of a glyph's part lays thread on the stitches around it, and a glyph's
 //! columns already reach the cap's level in places. Measured on 13 unlike fonts at capitals 25 mm tall, the
 //! runs alone raised the spots at the cap's level from 5,839 to 9,144. So each piece the route adds is
-//! measured in the plan of the glyph alone, as the machine sews it, after it is added.
+//! measured in the plan of the glyph alone, as the machine sews it, after it is added. The same stitches read
+//! differently on grids laid elsewhere, and a glyph in a line of text is read on the line's grid, so the
+//! piece is measured on the shared grids of `super::kept::grids`, the routed glyph and its digitized
+//! stitches on the same spots.
 //!
-//! **The rule.** In the order the pieces sew, each is taken out of the plan's measure ([`Thickness`]) and the
-//! spots where it lays thread are compared with and without it. A piece is refused when it makes a spot reach
-//! the cap (`auto_thick_cap_fills`) that was below it, raises a spot that was at the cap or above it, or makes
-//! a spot reach the warning's limit (`auto_thick_warn_fills`) that was below it. A piece refused stays out of
-//! the measure for the pieces after it, and is left out of the glyph: the needle jumps across it. There is no
+//! **The rule.** In the order the pieces sew, each is taken out of the measure of the routed glyph on every
+//! shared grid ([`Thickness::on_grid`]), and the spots where it lays thread are compared with and without it,
+//! and with the glyph as digitized on that grid. A piece is refused when, on any of the grids, it lays
+//! thread on a spot that then reaches the cap (`auto_thick_cap_fills`) where the digitized glyph's does not,
+//! or rises above the digitized glyph's where that reaches the cap. A piece refused stays out of the
+//! measures for the pieces after it, and is left out of the glyph: the needle jumps across it. There is no
 //! second way.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,23 +25,62 @@ use stitchcraft_plan::plan::SewnStitch;
 use stitchcraft_plan::thickness::{Measure, Thickness, WINDOW};
 
 use super::inside::Join;
+use super::kept::grids;
 
-/// The limits a piece may not take a spot past, in fills.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Limits {
-    /// `auto_thick_cap_fills`.
-    pub(crate) cap: f64,
-    /// `auto_thick_warn_fills`.
-    pub(crate) warn: f64,
+/// A shared grid's measures: the routed glyph's, the digitized glyph's, and each piece's stitches as they
+/// lie there, by the pieces' order in the joins.
+struct Shared {
+    routed: Thickness,
+    digitized: Thickness,
+    stitches: Vec<Vec<SewnStitch>>,
 }
 
-/// The pieces `joins` of `plan` that the module's rule refuses against `limits`, by their ids. A unit of
-/// `meter`'s work for each stitch and spot looked at.
-pub(crate) fn refused(plan: &StitchPlan, joins: &[Join], limits: Limits, meter: &mut Meter) -> Result<BTreeSet<ElementId>, Exhausted> {
-    let mut refused = BTreeSet::new();
-    let Some(mut measure) = Thickness::of(plan, meter)? else { return Ok(refused) };
+/// The pieces `joins` of `plan`, a glyph routed alone in its frame, that the module's rule refuses against
+/// `cap` and `digitized`, the plan of the glyph as digitized, by their ids, with `before`, the pieces refused
+/// already, which stay out of the measures. A unit of `meter`'s work for each stitch and spot looked at.
+pub(crate) fn refused(
+    plan: &StitchPlan,
+    digitized: &StitchPlan,
+    joins: &[Join],
+    (cap, before): (f64, BTreeSet<ElementId>),
+    meter: &mut Meter,
+) -> Result<BTreeSet<ElementId>, Exhausted> {
+    let mut refused = before;
+    let mut order = Vec::new();
+    let mut shared = Vec::new();
+    for at in grids() {
+        let (Some(routed), Some(digitized)) = (Thickness::on_grid(plan, at, meter)?, Thickness::on_grid(digitized, at, meter)?) else {
+            return Ok(refused);
+        };
+        let (stitches, sewn) = pieces(plan, &routed, joins, meter)?;
+        order = sewn;
+        shared.push(Shared { routed, digitized, stitches });
+    }
+    for k in order {
+        let Some(join) = joins.get(k) else { continue };
+        let mut over = refused.contains(&join.id);
+        for grid in &mut shared {
+            over |= raises(grid, k, cap, meter)?;
+        }
+        for grid in &mut shared {
+            let own = grid.stitches.get(k).map_or(&[][..], Vec::as_slice);
+            if !over {
+                for stitch in own {
+                    grid.routed.add(stitch, meter)?;
+                }
+            }
+        }
+        if over {
+            refused.insert(join.id.clone());
+        }
+    }
+    Ok(refused)
+}
+
+/// Each of the pieces `joins`' stitches in `plan`, as `measure` places them, in the order the plan sews them,
+/// and the order the pieces first sew in.
+fn pieces(plan: &StitchPlan, measure: &Thickness, joins: &[Join], meter: &mut Meter) -> Result<(Vec<Vec<SewnStitch>>, Vec<usize>), Exhausted> {
     let piece_of: BTreeMap<&ElementId, usize> = joins.iter().enumerate().map(|(k, join)| (&join.id, k)).collect();
-    // Each piece's stitches, as the measure places them, in the order the plan sews them.
     let mut stitches: Vec<Vec<SewnStitch>> = vec![Vec::new(); joins.len()];
     let mut order = Vec::new();
     for stitch in measure.sewn() {
@@ -56,33 +99,23 @@ pub(crate) fn refused(plan: &StitchPlan, joins: &[Join], limits: Limits, meter: 
             own.push(*stitch);
         }
     }
-    for k in order {
-        let (Some(join), Some(own)) = (joins.get(k), stitches.get(k)) else { continue };
-        if over(&mut measure, own, limits, meter)? {
-            refused.insert(join.id.clone());
-        }
-    }
-    Ok(refused)
+    Ok((stitches, order))
 }
 
-/// Whether the stitches `own`, which `measure` holds, are refused as the module's docs say. A piece refused
-/// is left out of `measure`, and one kept stays in it.
-fn over(measure: &mut Thickness, own: &[SewnStitch], limits: Limits, meter: &mut Meter) -> Result<bool, Exhausted> {
+/// Whether piece `k`'s stitches, which `grid`'s routed measure holds, lay thread on a spot that reaches `cap`
+/// where the digitized glyph's does not, or rises above the digitized glyph's where that reaches it. The
+/// piece is taken out of the routed measure: [`refused`] puts a piece it keeps back.
+fn raises(grid: &mut Shared, k: usize, cap: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
+    let own = grid.stitches.get(k).map_or(&[][..], Vec::as_slice);
     let spots = touched(own, meter)?;
-    let with: Vec<f64> = spots.iter().map(|&p| measure.at_place(Measure::Fills, p)).collect();
+    let with: Vec<f64> = spots.iter().map(|&p| grid.routed.at_place(Measure::Fills, p)).collect();
     for stitch in own {
-        measure.remove(stitch, meter)?;
+        grid.routed.remove(stitch, meter)?;
     }
-    let without: Vec<f64> = spots.iter().map(|&p| measure.at_place(Measure::Fills, p)).collect();
-    let over = with.iter().zip(&without).any(|(&with, &without)| {
-        (with >= limits.cap && without < limits.cap) || (without >= limits.cap && with > without) || (with >= limits.warn && without < limits.warn)
-    });
-    if !over {
-        for stitch in own {
-            measure.add(stitch, meter)?;
-        }
-    }
-    Ok(over)
+    Ok(spots.iter().zip(&with).any(|(&p, &with)| {
+        let (without, digitized) = (grid.routed.at_place(Measure::Fills, p), grid.digitized.at_place(Measure::Fills, p));
+        with > without && with >= cap && (digitized < cap || with > digitized)
+    }))
 }
 
 /// The places of the spots in whose windows `own` may lay thread: the box round each stitch and half a window

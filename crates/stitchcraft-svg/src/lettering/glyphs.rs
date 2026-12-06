@@ -158,8 +158,9 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
         let at = elements.len();
         let origin = pen(spot, scale)?;
         let id = ElementId::new(format!("glyph-{at}")).map_err(|_| unset(format!("The glyph `{}` can't be numbered.", spot.text)))?;
-        // The glyph's frame at its pen point, which carries its outline; the outline in the design is placed from it.
-        let frame = Frame::at(origin, outline);
+        // The glyph's frame at its pen point, which carries its outline and its advance before kerning; the
+        // outline in the design is placed from it.
+        let frame = Frame::at(origin, outline).with_advance(font.advance(spot.shaped.glyph) * scale);
         let Ok(path) = frame.outline().map(|p| Ok::<_, Infallible>(frame.place(p)));
         let element = Element {
             id,

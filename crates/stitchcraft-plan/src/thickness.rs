@@ -231,6 +231,19 @@ impl Grid {
         (cells <= MAX_CELLS).then_some(Grid { corner: (bounds.min().x() - CELL, bounds.min().y() - CELL), columns, rows })
     }
 
+    /// The grid round `bounds` whose spots lie on whole numbers of cells from the place (0, 0), with a cell
+    /// of room on each side; `None` when it would have more than [`MAX_CELLS`].
+    fn laid(bounds: Rect) -> Option<Grid> {
+        // The first corner a cell or more below the least coordinate, and enough cells to reach a cell past the
+        // greatest.
+        let corner = |least: f64| ((least / CELL).floor() - 1.0) * CELL;
+        let (x, y) = (corner(bounds.min().x()), corner(bounds.min().y()));
+        let count = |most: f64, corner: f64| index(((most - corner) / CELL).floor()) + 2;
+        let (columns, rows) = (count(bounds.max().x(), x), count(bounds.max().y(), y));
+        let cells = columns.checked_mul(rows)?;
+        (cells <= MAX_CELLS).then_some(Grid { corner: (x, y), columns, rows })
+    }
+
     /// The cell that holds (`x`, `y`); `None` outside the grid, and for a coordinate that is no number.
     fn holding(&self, x: f64, y: f64) -> Option<usize> {
         let along = |value: f64, corner: f64, count: usize| {
@@ -432,7 +445,16 @@ impl Thickness {
     /// measured, as one whose measuring runs out of work.
     pub fn of(plan: &StitchPlan, meter: &mut Meter) -> Result<Option<Thickness>, Exhausted> {
         let origin = first(plan);
-        Thickness::measured(sewn(plan, origin), origin, meter)
+        Thickness::measured(sewn(plan, origin), origin, Grid::round, meter)
+    }
+
+    /// The thickness of `plan` on the grid one of whose spots lies at `at`: its places are from `at`, and its
+    /// spots lie every [`CELL`] from there. Two plans measured at the same point are measured on the same
+    /// spots, which [`Thickness::of`], laying its grid from each plan's own stitches, does not promise: the
+    /// same stitches can read thicker on one grid than on another, and a pass that compares 2 plans of one
+    /// place compares them on shared grids. Otherwise as [`Thickness::of`].
+    pub fn on_grid(plan: &StitchPlan, at: Point, meter: &mut Meter) -> Result<Option<Thickness>, Exhausted> {
+        Thickness::measured(sewn(plan, at), at, Grid::laid, meter)
     }
 
     /// The thickness of the stitches `sewn`, as they are: for a picture of what a machine file sews, whose
@@ -441,14 +463,15 @@ impl Thickness {
         let origin = sewn.first().map_or(Point::ORIGIN, |stitch| stitch.from);
         let from = |point: Point| Point::new(point.x() - origin.x(), point.y() - origin.y()).unwrap_or(point);
         let sewn = sewn.iter().map(|stitch| SewnStitch { from: from(stitch.from), to: from(stitch.to), ..*stitch }).collect();
-        Thickness::measured(sewn, origin, meter)
+        Thickness::measured(sewn, origin, Grid::round, meter)
     }
 
-    /// The thickness of the stitches `sewn`, in places from `origin`, which it keeps.
-    fn measured(sewn: Vec<SewnStitch>, origin: Point, meter: &mut Meter) -> Result<Option<Thickness>, Exhausted> {
+    /// The thickness of the stitches `sewn`, in places from `origin`, which it keeps, on the grid `grid` lays
+    /// round them.
+    fn measured(sewn: Vec<SewnStitch>, origin: Point, grid: fn(Rect) -> Option<Grid>, meter: &mut Meter) -> Result<Option<Thickness>, Exhausted> {
         meter.charge(units(sewn.len()))?;
         let Some(bounds) = Rect::around(sewn.iter().flat_map(|stitch| [stitch.from, stitch.to])) else { return Ok(None) };
-        let grid = Grid::round(bounds).ok_or(Exhausted::Work)?;
+        let grid = grid(bounds).ok_or(Exhausted::Work)?;
         let cells = grid.columns * grid.rows;
         meter.charge(units(cells).saturating_mul(3))?;
         let (mut thread, mut holes) = (vec![0.0; cells], vec![0.0; cells]);

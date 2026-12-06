@@ -144,6 +144,13 @@ impl Font {
         Ok(characters)
     }
 
+    /// How far glyph `glyph` moves the pen at this instance, in font units, before kerning: its advance in
+    /// the font's metrics, 0 for a glyph the font lacks. A glyph's outline can reach past it, as script
+    /// letters do into the next one.
+    pub fn advance(&self, glyph: u32) -> f64 {
+        f64::from(self.font.glyph_metrics().h_advance(skrifa::GlyphId::new(glyph)))
+    }
+
     /// The font's units per em, which its outlines and positions are measured in.
     pub fn units_per_em(&self) -> u16 {
         self.font.metrics().units_per_em
