@@ -228,8 +228,8 @@ connection has sent `auth` with the app's control token. VectorCraft documents t
 its `docs/control-protocol.md` gives the `auth` line and its 2 replies, its `docs/mcp.md` starts the app
 with a private token file, and `vectorcraft --help` names the variable `VECTORCRAFT_CONTROL_TOKEN_FILE`.
 
-The probe starts every app with a token of its own: 32 random bytes, written as 64 hexadecimal digits to a
-file that only the runner's user can read, in a new folder outside the files CI keeps. The variable is set
+The probe starts every app with a token of its own, 32 random bytes. It writes them as 64 hexadecimal
+digits to a file that only the runner's user can read, in a new folder outside the files CI keeps. The variable is set
 to the file's path, and the folder is deleted when the window closes. No message, log or kept file holds the token. The
 probe passes a variable, not the option `--control-token-file`, because a release before 0.25 ignores
 the variable, and would take the option for a file to open.
@@ -246,6 +246,14 @@ first line of each connection:
 
 A request that gets `authentication required` on a connection without a token also stops the probe, with
 an error that says the token is needed after all.
+
+### The menus in the accessibility tree, from 0.25
+
+Before 0.25 VectorCraft drew its menu bar itself, and the tree showed each title and each row of an open
+menu as a button. From 0.25 Craft Libs' menu bar draws it (`MenuBarUi`, at the commit 052344f6 that
+VectorCraft v0.25.2's `Cargo.lock` names). Its titles are menu items of a menu bar, and its rows are menu
+items of a menu, or a check box or radio button where the row has a check mark. The probe looks for both
+forms (`menu_title` and `MENU_ROWS` in `compat/vc-window/src/lib.rs`).
 
 ## The supported-versions table
 

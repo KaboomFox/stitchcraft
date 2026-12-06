@@ -431,6 +431,20 @@ pub fn record(test: &str, level: &str, title: &str, message: &str) -> Result<(),
     writeln!(file, "{line}").map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The selector of the menu bar's title `name` in the accessibility tree. Before 0.25 VectorCraft drew its
+/// menu bar itself, and a title is a button. From 0.25 Craft Libs' menu bar draws it (`MenuBarUi`, its
+/// `crates/ui-widgets/src/menu/bar.rs` at 052344f6, the commit VectorCraft v0.25.2's `Cargo.lock` names), and
+/// a title is a menu item of the menu bar.
+pub fn menu_title(name: &str) -> String {
+    format!(r#"button[name="{name}"], menu_bar menu_item[name="{name}"]"#)
+}
+
+/// The selector of the open menus' rows, with every other button of the window. Before 0.25 a row is a
+/// button. From 0.25 it is a menu item of a menu, a check box where it has a check mark, or a radio button
+/// where it is one of a set (Craft Libs' `crates/ui-widgets/src/menu/item.rs`, as xa11y names AT-SPI's
+/// roles).
+pub const MENU_ROWS: &str = "button, menu menu_item, menu check_box, menu radio_button";
+
 /// The role of a label in the accessibility tree, in snake case.
 const LABEL: &str = "static_text";
 

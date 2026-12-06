@@ -1438,7 +1438,7 @@ loader and the starter patch without the editor.
 names, and the build stops when the tag names another commit. The release is the stable track's, from
 0.24 on: the loader calls `uiInspect` and `docInspect`, which VectorCraft's page has from that release. A
 test fails when the demo's release is older than the stable track's. From 0.25 the editor checks a plug-in
-as it installs it, and runs filters, in Web Workers of their own: Trunk builds the worker,
+as it installs it, and runs filters, in Web Workers of their own. Trunk builds the worker,
 `vectorcraft-plugin-worker`, beside the page (its `apps/vectorcraft-web/index.html` and `main.rs` at
 v0.25.2). The control token of 0.25 is the desktop app's, and the page's calls don't take one.
 

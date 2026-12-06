@@ -6,7 +6,7 @@
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use stitchcraft_vc_window::{Difference, Pixels, Window, changes, fixture, out, record};
+use stitchcraft_vc_window::{Difference, MENU_ROWS, Pixels, Window, changes, fixture, menu_title, out, record};
 use xa11y::{App, AppExt, Element};
 
 /// The drawing the window opens: the SVG tutorial's badge, a red star inside a blue ring.
@@ -151,9 +151,21 @@ fn xa11y_chooses_a_menu_item_in_the_window() {
     });
 }
 
+// No window: what the probe's selectors name, checked where xa11y is linked.
+#[test]
+fn the_menus_selectors_name_roles_xa11y_has_for_releases_before_and_after_0_25() {
+    for selector in [menu_title("View"), MENU_ROWS.to_string()] {
+        assert!(xa11y::SelectorGroup::parse(&selector).is_ok(), "{selector}");
+    }
+    for role in ["button", "menu_bar", "menu", "menu_item", "check_box", "radio_button"] {
+        assert!(xa11y::Role::from_snake_case(role).is_some(), "{role}");
+    }
+    assert_eq!(menu_title("View"), r#"button[name="View"], menu_bar menu_item[name="View"]"#);
+}
+
 /// The menu bar's title `name`, once the tree shows it.
 fn title(app: &App, name: &str) -> Result<Element, String> {
-    app.locator(&format!(r#"button[name="{name}"]"#)).wait_attached(FIND).map_err(|e| format!("the menu {name}: {e}"))
+    app.locator(&menu_title(name)).wait_attached(FIND).map_err(|e| format!("the menu {name}: {e}"))
 }
 
 /// The open menu's row whose label, past the room for a check mark, starts with `label`, once the tree
@@ -161,7 +173,7 @@ fn title(app: &App, name: &str) -> Result<Element, String> {
 fn row(app: &App, label: &str) -> Result<Element, String> {
     let started = Instant::now();
     loop {
-        let buttons = app.locator("button").elements().map_err(|e| format!("the menu's rows: {e}"))?;
+        let buttons = app.locator(MENU_ROWS).elements().map_err(|e| format!("the menu's rows: {e}"))?;
         let starts = |name: &str| name.trim_start_matches(['✓', ' ']).starts_with(label);
         if let Some(found) = buttons.into_iter().find(|button| button.name.as_deref().is_some_and(starts)) {
             return Ok(found);

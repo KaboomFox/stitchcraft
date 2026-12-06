@@ -167,9 +167,9 @@ impl Channel {
             (Some(true), _) if reply.pointer("/result/authenticated") == Some(&json!(true)) => {
                 Ok((Channel { reader, next: 1, authenticated: true }, Opened::Authenticated))
             }
-            (Some(false), Some(error)) if error == REFUSED => Err(format!(
-                "auth: the app refused the control token that {TOKEN_FILE} names: it answered \"{REFUSED}\""
-            )),
+            (Some(false), Some(error)) if error == REFUSED => {
+                Err(format!("auth: the app refused the control token that {TOKEN_FILE} names: it answered \"{REFUSED}\""))
+            }
             (Some(false), Some(error)) => {
                 let stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).map_err(|e| format!("reconnecting after auth: {e}"))?;
                 let channel = Channel { reader: lines_of(stream, wait)?, next: 1, authenticated: false };
