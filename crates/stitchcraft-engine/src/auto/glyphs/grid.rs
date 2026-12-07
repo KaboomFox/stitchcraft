@@ -139,9 +139,6 @@ impl Grid {
         while at != from {
             meter.charge(1)?;
             let Some(&up) = back.get(at) else { return Ok(None) };
-            if up == usize::MAX {
-                return Ok(None);
-            }
             cells_back.push(up);
             at = up;
         }
@@ -181,4 +178,41 @@ fn whole(value: f64) -> usize {
 #[allow(clippy::cast_precision_loss)] // a count of cells, far below 2^52
 fn cells(count: usize) -> f64 {
     count as f64
+}
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::Budget;
+
+    use super::*;
+    use crate::design::{FillRule, Path, Segment, Subpath};
+    use crate::normalize::region;
+
+    fn p(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    /// A U 12 mm wide and 10 mm tall: 2 stems 1 mm wide joined along the baseline.
+    fn u() -> Grid {
+        let ring = [(12.0, 0.0), (12.0, -10.0), (11.0, -10.0), (11.0, -1.0), (1.0, -1.0), (1.0, -10.0), (0.0, -10.0)];
+        let segments = ring.iter().map(|&(x, y)| Segment::Line(p(x, y))).collect();
+        let path = Path { subpaths: vec![Subpath { start: p(0.0, 0.0), segments, closed: true }] };
+        let mut meter = Budget::DEFAULT.meter();
+        let parts = region::build(&path, FillRule::NonZero, &mut meter).unwrap().region.parts;
+        Grid::of(&parts[0], &mut meter).unwrap()
+    }
+
+    #[test]
+    fn req_font_050_a_run_goes_round_through_the_part_and_has_no_way_from_outside_its_grid_or_cells() {
+        let grid = u();
+        let mut meter = Budget::DEFAULT.meter();
+        let (a, b) = (p(0.5, -9.0), p(11.5, -9.0));
+        let way = grid.way(a, b, &mut meter).unwrap().unwrap();
+        assert_eq!((way.first(), way.last()), (Some(&a), Some(&b)));
+        assert!(way.len() > 2 && way.iter().any(|at| at.y() > -2.0), "down a stem, along the baseline and up: {way:?}");
+        // Left of and above the grid.
+        assert_eq!(grid.way(p(-50.0, -50.0), a, &mut meter).unwrap(), None);
+        // In the grid's last cell, which no open cell touches.
+        assert_eq!(grid.way(p(12.0 + REACH + CELL + 0.1, REACH + CELL + 0.1), a, &mut meter).unwrap(), None);
+    }
 }

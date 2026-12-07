@@ -447,6 +447,28 @@ fn req_font_052_a_glyph_that_jumps_nowhere_keeps_its_stitches() {
 }
 
 #[test]
+fn req_font_052_a_move_after_a_trim_is_no_jump_between_2_stitches() {
+    let mut plan = planned(vec![routing("g", &TEE, at(0.0, 0.0), false)]);
+    let before = jumps(&plan);
+    assert!(before >= 1);
+    // The first jump that leaves a stitch becomes a trim.
+    let mut stitches: Vec<&mut _> = plan.blocks.iter_mut().flat_map(|block| block.stitches.iter_mut()).collect();
+    let k = (1..stitches.len()).find(|&k| matches!((stitches[k - 1].kind, stitches[k].kind), (StitchKind::Normal, StitchKind::Jump))).unwrap();
+    stitches[k].kind = StitchKind::Trim;
+    assert_eq!(jumps(&plan), before - 1);
+}
+
+#[test]
+fn req_font_051_readings_that_dont_pair_up_refuse_nothing_more() {
+    let plan = planned(vec![glyph("g", &STEM, at(0.0, 0.0))]);
+    let mut meter = Budget::DEFAULT.meter();
+    let reading = stitchcraft_plan::thickness::Thickness::of(&plan, &mut meter).unwrap().unwrap();
+    let before = BTreeSet::from([ElementId::new("g").unwrap()]);
+    let refused = guard::refused(&plan, (vec![reading], &[]), &[], (1.0, before.clone()), &mut meter).unwrap();
+    assert_eq!(refused, before);
+}
+
+#[test]
 fn req_font_054_a_mark_apart_from_its_letter_gets_no_run_across_the_fabric() {
     let plan = planned(vec![routing("g", &EYE, at(0.0, 0.0), true)]);
     let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).collect();

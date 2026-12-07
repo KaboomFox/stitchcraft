@@ -190,10 +190,8 @@ fn part_of(parts: &[Polygon], at: Point, meter: &mut Meter) -> Result<usize, Exh
         if part.covers(at) {
             return Ok(k);
         }
-        let near = part.rings().flat_map(|ring| ring.windows(2)).fold(f64::INFINITY, |near, side| match side {
-            [a, b] => near.min(to_segment(at, *a, *b)),
-            _ => near,
-        });
+        let near =
+            part.rings().flat_map(|ring| ring.iter().zip(ring.iter().skip(1))).fold(f64::INFINITY, |near, (a, b)| near.min(to_segment(at, *a, *b)));
         if near < best.0 {
             best = (near, k);
         }
@@ -447,5 +445,97 @@ fn union(group: &mut [usize], a: usize, b: usize) {
     let (ra, rb) = (find(group, a), find(group, b));
     if let Some(slot) = group.get_mut(ra.max(rb)) {
         *slot = ra.min(rb);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_plan::{Rgb, Thread};
+
+    use super::*;
+
+    fn p(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    fn line(points: &[(f64, f64)], closed: bool) -> Subpath {
+        let (first, rest) = points.split_first().unwrap();
+        Subpath { start: p(first.0, first.1), segments: rest.iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(), closed }
+    }
+
+    fn element(id: &str, shape: Shape) -> Element {
+        Element {
+            id: ElementId::new(id).unwrap(),
+            name: None,
+            shape,
+            thread: Thread::new(Rgb::new(0, 0, 0)),
+            params: ParamSet::default(),
+            automatic: false,
+            lettered: None,
+            hints: Hints::default(),
+            clips: Vec::new(),
+        }
+    }
+
+    /// A running stitch through `points`.
+    fn run(id: &str, points: &[(f64, f64)]) -> Element {
+        element(id, Shape::stroke(Path { subpaths: vec![line(points, false)] }))
+    }
+
+    /// A fill of the rings `rings`.
+    fn fill(id: &str, rings: &[&[(f64, f64)]]) -> Element {
+        let path = Path { subpaths: rings.iter().map(|ring| line(ring, true)).collect() };
+        element(id, Shape::Fill { path, rule: FillRule::NonZero, gradient: None })
+    }
+
+    fn routed_in(own: &[Element], glyph: &Element) -> Option<Routed> {
+        routed(own, glyph, &DesignSettings::default(), &Budget::DEFAULT)
+    }
+
+    /// A square glyph 10 mm wide on its baseline.
+    const SQUARE: &[(f64, f64)] = &[(0.0, 0.0), (10.0, 0.0), (10.0, -10.0), (0.0, -10.0)];
+
+    #[test]
+    fn req_font_050_a_glyph_of_no_area_or_with_no_open_line_is_left_as_digitized() {
+        let across = run("a", &[(1.0, -5.0), (9.0, -5.0)]);
+        assert!(routed_in(&[across.clone()], &fill("g", &[SQUARE])).is_some());
+        assert_eq!(routed_in(&[across], &fill("g", &[&[(0.0, 0.0), (5.0, 0.0), (10.0, 0.0)]])), None);
+        let ring = element("r", Shape::stroke(Path { subpaths: vec![line(&[(2.0, -2.0), (8.0, -2.0), (8.0, -8.0)], true)] }));
+        assert_eq!(routed_in(&[fill("f", &[SQUARE]), ring], &fill("g", &[SQUARE])), None);
+    }
+
+    #[test]
+    fn req_font_050_an_element_the_route_leaves_out_stays_as_it_was() {
+        let glyph = fill("g", &[SQUARE]);
+        // A line of no length is routable as drawn, and the route leaves it out.
+        let dot = run("dot", &[(5.0, -2.0), (5.0, -2.0)]);
+        assert_eq!(routed_in(&[dot.clone()], &glyph), Some((vec![dot.clone()], Vec::new())));
+        let small = fill("f", &[&[(2.0, -8.0), (4.0, -8.0), (4.0, -6.0), (2.0, -6.0)]]);
+        let (made, _) = routed_in(&[run("a", &[(1.0, -5.0), (9.0, -5.0)]), dot.clone(), small.clone()], &glyph).unwrap();
+        let ids: Vec<&str> = made.iter().map(|element| element.id.as_str()).collect();
+        assert!(ids.first().is_some_and(|id| id.starts_with("g")), "{ids:?}");
+        assert_eq!(made.iter().filter(|element| **element == dot).count(), 1, "{ids:?}");
+        assert_eq!(made.last(), Some(&small), "{ids:?}");
+    }
+
+    #[test]
+    fn req_font_050_past_6_parts_each_next_part_is_the_nearest() {
+        let lefts = [12.0, 0.0, 18.0, 6.0, 3.0, 15.0, 9.0];
+        let stems: Vec<Vec<(f64, f64)>> = lefts.iter().map(|&x| vec![(x, 0.0), (x + 1.0, 0.0), (x + 1.0, -10.0), (x, -10.0)]).collect();
+        let rings: Vec<&[(f64, f64)]> = stems.iter().map(Vec::as_slice).collect();
+        let own: Vec<Element> = lefts.iter().enumerate().map(|(k, &x)| run(&format!("s{k}"), &[(x + 0.5, -1.0), (x + 0.5, -9.0)])).collect();
+        let (made, _) = routed_in(&own, &fill("g", &rings)).unwrap();
+        let mut xs: Vec<f64> = made.iter().filter_map(|element| element.shape.path().points().next()).map(|at| at.x()).collect();
+        xs.dedup();
+        assert_eq!(xs, [0.5, 3.5, 6.5, 9.5, 12.5, 15.5, 18.5]);
+    }
+
+    #[test]
+    fn req_font_050_parts_with_no_start_begin_at_the_first_end_of_the_first_part() {
+        let item = |part: usize, points: &[(f64, f64)]| Item { element: run("a", points), part, order: part, routable: true, column: false };
+        let items = [item(0, &[(0.0, 0.0), (0.0, -10.0)]), item(1, &[(5.0, -2.0), (5.0, -10.0)])];
+        let order = ordered(&items, None, None, &mut Budget::DEFAULT.meter()).unwrap();
+        // The first part leaves toward the second, and the last leaves at its rightmost end, the first of a tie.
+        assert_eq!(order, [(0, p(0.0, 0.0), p(0.0, -10.0)), (1, p(5.0, -10.0), p(5.0, -2.0))]);
     }
 }

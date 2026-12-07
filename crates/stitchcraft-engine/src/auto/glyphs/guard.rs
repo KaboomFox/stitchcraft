@@ -92,12 +92,11 @@ fn pieces(plan: &StitchPlan, measure: &Thickness, joins: &[Join], meter: &mut Me
             .and_then(|entry| entry.origin.element)
             .and_then(|element| plan.elements.get(element.index()));
         let Some(&k) = id.and_then(|id| piece_of.get(id)) else { continue };
-        if let Some(own) = stitches.get_mut(k) {
-            if own.is_empty() {
-                order.push(k);
-            }
-            own.push(*stitch);
+        let Some(own) = stitches.get_mut(k) else { continue };
+        if own.is_empty() {
+            order.push(k);
         }
+        own.push(*stitch);
     }
     Ok((stitches, order))
 }
