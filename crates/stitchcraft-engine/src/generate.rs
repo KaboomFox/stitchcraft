@@ -1146,6 +1146,14 @@ pub fn stitch_type_of(element: &Element, settings: &DesignSettings) -> Option<St
     stitch_type(element, settings, &mut Vec::new())
 }
 
+/// The jump length of `element` in a design with `settings`, in mm, as assembly reads it
+/// ([`CommonParams::jump_length`]): a move longer than this leaves a jump thread. The design's when the
+/// element's settings can't be read, which its generator says.
+pub(crate) fn jump_of(element: &Element, settings: &DesignSettings) -> f64 {
+    let common = stitch_type_of(element, settings).and_then(|stitch_type| CommonParams::from_set_as(&element.params, stitch_type).ok());
+    common.map_or(settings.collapse_len, |common| common.params.jump_length(settings.collapse_len)).get()
+}
+
 /// The shortest stitch for an element whose own is `own`: the machine's, or the element's own if it is
 /// longer, or else the design's if that is. With no element (`None`), the design's or the machine's.
 pub fn shortest_stitch(own: Option<Mm>, settings: &DesignSettings, profile: &MachineProfile) -> Mm {

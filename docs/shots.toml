@@ -1286,6 +1286,26 @@ allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907",
 alt = "The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs."
 
 [[shot]]
+id = "sun-order-crossing"
+kind = "stitch"
+fixture = "docs/fixtures/sun-crossing.svg"
+auto = true
+style = "simple"
+scale = 6.0
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
+alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the moves between them, each from the outer end of a ray to the next ray at the right and the bottom. No move crosses the disc. The rays end square where they were drawn round."
+
+[[shot]]
+id = "sun-order-round"
+kind = "stitch"
+fixture = "docs/fixtures/sun-round.svg"
+auto = true
+style = "simple"
+scale = 6.0
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
+alt = "The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same moves from the outer end of each ray to the next at the right and the bottom."
+
+[[shot]]
 id = "auto-widths-drawn"
 kind = "picture"
 fixture = "docs/fixtures/widths.svg"

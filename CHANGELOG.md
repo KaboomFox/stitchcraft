@@ -2404,6 +2404,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.78: the lines of a stroke sew in a short tour (`REQ-AUTO-218`,
+  [a shape's lines](docs/src/design/image-to-embroidery.md#a-shapes-lines)). Each subpath of an automatic
+  stroke is a line of its own, and the lines of a shape sew the nearest next, as shapes do, where they sewed
+  in the order they were drawn. A batch that holds 2 lines of a shape is also placed with them in their drawn
+  order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
+  travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
+  golden file changes.
 - M0.18: the integration tests of the engine, the SVG and VectorCraft readers and `stitch` are one test
   program per crate, `tests/suite/`, and a build of the engine's tests links 5 programs where it linked 84
   ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)). The same tests run. The files that a

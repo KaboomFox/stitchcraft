@@ -51,7 +51,8 @@
 //!
 //! The elements with settings keep their order among themselves, and the automatic ones move round them,
 //! unless the design asks for every element ordered (`--sort-colours`, `Design::sort_colours`). The parts
-//! of a shape sewn as several elements keep their order too ([`Moving::shape`]). Nothing
+//! of one line of a shape sewn as several elements keep their order too ([`Moving::shape`]), and the lines
+//! of a stroke of several subpaths tour as shapes do ([`Moving::line`]). Nothing
 //! moves across an element with a stop after it, so a stop comes where it was drawn: the elements drawn
 //! before it sew before it, and those drawn after it after it.
 //!
@@ -76,7 +77,7 @@ use stitchcraft_plan::Rgb;
 
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::design::{Element, Join, Shape};
-use crate::generate::{colours, stops_after};
+use crate::generate::{colours, layered, stops_after};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
@@ -86,7 +87,10 @@ use crate::normalize::region::ops::{area_of, buffered, difference, intersection,
 const PLACE: &str = "it keeps its place in paint order: the elements drawn before it sew before it, and those drawn after it after it";
 
 mod fewest;
+mod moves;
 mod once;
+
+use moves::Moves;
 
 /// The share of the strip round an automatic area that the other shapes must cover for them to close in
 /// on it, so that it is a detail of the larger ones it meets ([`Order::closed_in`]): an eye or a mark on a
@@ -100,10 +104,13 @@ pub(super) struct Moving {
     pub(super) free: bool,
     /// Whether automatic digitizing made it: the base layer sews before the first such element.
     pub(super) made: bool,
-    /// The place in the design of the shape it is a part of: the parts of a shape sewn as several elements,
-    /// such as a line's satin columns, keep their order, so that a trim or a stop after the shape still comes
-    /// after its last part.
+    /// The place in the design of the shape it is a part of: the parts of one line of a shape keep their
+    /// order, as a line's legs at a mitre do, and a part with a trim or a stop after it sews after every
+    /// other part of its shape, so that the trim or the stop still comes after the shape.
     pub(super) shape: usize,
+    /// The line of the shape it sews, a stroke's subpath. The lines of one shape are free to sew in the
+    /// order of the tour, the nearest next, as shapes are (`REQ-AUTO-218`).
+    pub(super) line: usize,
 }
 
 /// The rules that a design turns on or off.
@@ -142,7 +149,9 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
         return Ordered { said: Vec::new(), under: None, strict: true };
     }
     let reaches: Vec<Option<Envelope>> = (0..shapes.len()).map(|index| reach(shapes, index)).collect();
-    let facts: Vec<Facts> = shapes.elements.iter().zip(reaches).map(|(element, reach)| Facts::of(element, reach)).collect();
+    let jump = |index: usize| shapes.jumps.get(index).copied().unwrap_or_default();
+    let facts: Vec<Facts> =
+        shapes.elements.iter().zip(reaches).enumerate().map(|(index, (element, reach))| Facts::of(element, reach, jump(index))).collect();
     let (graph, kept) = (Graph::new(shapes.len()), BTreeSet::new());
     let mut order = Order {
         facts: &facts,
@@ -162,6 +171,7 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
         held: Vec::new(),
         found: Vec::new(),
         chosen: None,
+        lines: Vec::new(),
     };
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
@@ -201,14 +211,18 @@ struct Facts {
     colours: Vec<Rgb>,
     /// Whether it has a stop after it, which nothing moves across.
     stop: bool,
+    /// Whether it has a trim or a stop after it, which comes after the last part of its shape.
+    ends: bool,
     /// The box round it ([`reach`]); `None` for a path of no points.
     reach: Option<Envelope>,
+    /// Its jump length, in mm: a move longer than this from it leaves a jump thread ([`Moves`]).
+    jump: f64,
 }
 
 impl Facts {
-    /// What the order needs to know of `element`, whose box is `reach`.
-    fn of(element: &Element, reach: Option<Envelope>) -> Facts {
-        Facts { colours: colours(element), stop: stops_after(element), reach }
+    /// What the order needs to know of `element`, whose box is `reach` and whose jump length is `jump`.
+    fn of(element: &Element, reach: Option<Envelope>, jump: f64) -> Facts {
+        Facts { colours: colours(element), stop: stops_after(element), ends: layered::ends(element), reach, jump }
     }
 
     /// The colour of the thread it starts in, which must be sewing for it to sew next without a change.
@@ -311,6 +325,9 @@ struct Order<'o> {
     found: Vec<(Vec<usize>, Vec<Vec<usize>>)>,
     /// The thread the base layer sews in when the order chose another than the one it was given.
     chosen: Option<Rgb>,
+    /// Each 2 lines of a shape one after the other as drawn, the last part of the first and the first of the
+    /// second: a batch keeps the drawn order of its lines unless the tour moves less ([`Self::run`]).
+    lines: Vec<(usize, usize)>,
 }
 
 /// How a shape lies beside one drawn before it.
@@ -332,10 +349,29 @@ impl Order<'_> {
         self.moving.get(index).is_some_and(|moving| moving.free)
     }
 
-    /// Whether elements `a` and `b` are parts of one shape.
+    /// Whether elements `a` and `b` are parts of one line of a shape, which keep their order.
     fn parts(&self, a: usize, b: usize) -> bool {
+        let line = |index: usize| self.moving.get(index).map(|moving| (moving.shape, moving.line));
+        line(a) == line(b)
+    }
+
+    /// Whether elements `a` and `b` are parts of 2 lines of one shape.
+    fn lines(&self, a: usize, b: usize) -> bool {
+        let of = |index: usize| self.moving.get(index).map(|moving| (moving.shape, moving.line));
+        matches!((of(a), of(b)), (Some((a, one)), Some((b, other))) if a == b && one != other)
+    }
+
+    /// The elements of `run` that must sew before a part of their shape with a trim or a stop after it, each
+    /// with that part: every other part of the shape drawn before it.
+    fn ended(&self, run: &[usize]) -> Vec<(usize, usize)> {
         let shape = |index: usize| self.moving.get(index).map(|moving| moving.shape);
-        shape(a) == shape(b)
+        let ends = |index: usize| self.facts.get(index).is_some_and(|facts| facts.ends);
+        let mut found = Vec::new();
+        for (at, &last) in run.iter().enumerate().filter(|&(_, &index)| ends(index)) {
+            let before = run.get(..at).unwrap_or_default().iter().rev().take_while(|&&other| shape(other) == shape(last));
+            found.extend(before.map(|&other| (other, last)));
+        }
+        found
     }
 
     /// Whether elements `a` and `b` may sew out of paint order, one of them moving, and their boxes come
@@ -346,14 +382,17 @@ impl Order<'_> {
     }
 
     /// Finds how the elements of `run` lie beside each other, each with `budget`'s work to itself, and what
-    /// must sew before what: the elements with settings in their order, the parts of a shape in theirs, and
+    /// must sew before what: the elements with settings in their order, the parts of a line of a shape in
+    /// theirs, a part with a trim or a stop after it after the shape's other parts ([`Self::ended`]), and
     /// of 2 that overlap the one drawn first. An element whose neighbours need more work is [`Order::kept`]
     /// in its place, which is said in `said`.
     fn relate(&mut self, shapes: &mut Shapes, run: &[usize], budget: &Budget, said: &mut Vec<Diagnostic>) {
         let pairs = |items: &[usize]| items.iter().copied().zip(items.iter().copied().skip(1)).collect::<Vec<_>>();
         let fixed: Vec<usize> = run.iter().copied().filter(|&index| !self.movable(index)).collect();
         let parts: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.parts(a, b)).collect();
-        for (from, to) in pairs(&fixed).into_iter().chain(parts) {
+        let lines: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.lines(a, b)).collect();
+        self.lines.extend(lines);
+        for (from, to) in pairs(&fixed).into_iter().chain(parts).chain(self.ended(run)) {
             self.graph.add(from, to);
         }
         for (at, &index) in run.iter().enumerate() {
@@ -529,20 +568,75 @@ impl Order<'_> {
         fewest::Run { threads: run.iter().map(threads).collect(), before, wished, sewing }
     }
 
-    /// Puts the elements of `run`, a batch or a run, after those `sewing` holds, with `meter`'s work: of the
-    /// elements free to sew, those that start in the thread sewing, or else those that start in the first
-    /// one's thread, and of those the one nearest the last sewn, whose last thread is then sewing. An element
-    /// that isn't of `run` and that one placed here frees waits for its own batch or run, so that none moves
-    /// across what ends a run, a stop or an element kept in its place, and none is placed twice.
+    /// Puts the elements of `run`, a batch or a run, after those `sewing` holds, with `meter`'s work, in the
+    /// order of the tour ([`Self::place`]). Where 2 lines of a shape are of `run`, it is placed again with the
+    /// lines of each shape in their drawn order, and that order is kept unless the tour moves less
+    /// (`REQ-AUTO-218`, [`Moves`]): a tour is a guess, and the drawn order is sometimes the better one.
     fn run(&mut self, run: &[usize], sewing: &mut Sewing, meter: &mut Meter) -> Result<(), Exhausted> {
         let members: BTreeSet<usize> = run.iter().copied().collect();
-        let mut free: BTreeSet<usize> = run.iter().copied().filter(|&index| self.graph.waiting(index) == 0).collect();
+        let lines: Vec<(usize, usize)> = self.lines.iter().copied().filter(|(a, b)| members.contains(a) && members.contains(b)).collect();
+        let drawn = (!lines.is_empty()).then(|| self.graph.clone());
+        let mut graph = std::mem::take(&mut self.graph);
+        let mut order = Vec::new();
+        let mut placed = self.place(&members, &mut graph, sewing, &mut order, meter);
+        if placed.is_ok()
+            && let Some(mut drawn) = drawn
+        {
+            for (from, to) in lines {
+                drawn.add(from, to);
+            }
+            match self.kept(&members, &mut drawn, sewing, &order, meter) {
+                Ok(Some(kept)) => (graph, order) = (drawn, kept),
+                Ok(None) => {}
+                Err(spent) => placed = Err(spent),
+            }
+        }
+        self.graph = graph;
+        for index in order {
+            sewing.sew(index, self.facts);
+        }
+        placed
+    }
+
+    /// The elements of `members` placed with the lines of each shape in their drawn order, as `drawn` holds
+    /// them, after those `sewing` holds, with `meter`'s work: `None` when `toured`, the order of the tour,
+    /// moves less.
+    fn kept(
+        &self,
+        members: &BTreeSet<usize>,
+        drawn: &mut Graph,
+        sewing: &Sewing,
+        toured: &[usize],
+        meter: &mut Meter,
+    ) -> Result<Option<Vec<usize>>, Exhausted> {
+        let mut kept = Vec::new();
+        self.place(members, drawn, sewing, &mut kept, meter)?;
+        let toured = self.moves(sewing.last, toured, meter)?;
+        Ok((!toured.fewer(&self.moves(sewing.last, &kept, meter)?)).then_some(kept))
+    }
+
+    /// Adds to `order` the elements of `members` in the order of the tour, after those `sewing` holds, as
+    /// `graph` lets them sew, with `meter`'s work: of the elements free to sew, those that start in the
+    /// thread sewing, or else those that start in the first one's thread, and of those the one nearest the
+    /// last sewn, whose last thread is then sewing. An element that isn't of `members` and that one placed
+    /// here frees waits for its own batch or run, so that none moves across what ends a run, a stop or an
+    /// element kept in its place, and none is placed twice.
+    fn place(
+        &self,
+        members: &BTreeSet<usize>,
+        graph: &mut Graph,
+        sewing: &Sewing,
+        order: &mut Vec<usize>,
+        meter: &mut Meter,
+    ) -> Result<(), Exhausted> {
+        let (mut last, mut thread) = (sewing.last, sewing.thread);
+        let mut free: BTreeSet<usize> = members.iter().copied().filter(|&index| graph.waiting(index) == 0).collect();
         while let Some(&first) = free.first() {
             let starts = |index: usize| self.facts.get(index).and_then(Facts::first);
             let (mut same, mut changed) = (Vec::new(), Vec::new());
             for &index in &free {
                 meter.charge(1)?;
-                if starts(index) == sewing.thread {
+                if starts(index) == thread {
                     same.push(index);
                 }
                 if starts(index) == starts(first) {
@@ -552,15 +646,20 @@ impl Order<'_> {
             if same.is_empty() {
                 same = changed;
             }
-            let Some(next) = self.nearest(&same, sewing.last) else { break };
+            let Some(next) = self.nearest(&same, last) else { break };
             free.remove(&next);
-            free.extend(self.graph.release(next).into_iter().filter(|index| members.contains(index)));
-            sewing.order.push(next);
-            sewing.placed.insert(next);
-            sewing.last = Some(next);
-            sewing.thread = self.facts.get(next).and_then(Facts::last);
+            free.extend(graph.release(next).into_iter().filter(|index| members.contains(index)));
+            order.push(next);
+            last = Some(next);
+            thread = self.facts.get(next).and_then(Facts::last);
         }
         Ok(())
+    }
+
+    /// The moves of sewing `order` after `last` ([`Moves`]), with `meter`'s work.
+    fn moves(&self, last: Option<usize>, order: &[usize], meter: &mut Meter) -> Result<Moves, Exhausted> {
+        let leg = |index: usize| self.facts.get(index).map_or((None, 0.0), |facts| (facts.reach, facts.jump));
+        Moves::of(last.into_iter().chain(order.iter().copied()).map(leg), meter)
     }
 
     /// Of `pool`, the element whose box lies nearest the box of `last`, then whose box's centre does, then
@@ -698,7 +797,18 @@ struct Sewing {
     last: Option<usize>,
 }
 
+impl Sewing {
+    /// Places element `index`, which `facts` says the last thread of.
+    fn sew(&mut self, index: usize, facts: &[Facts]) {
+        self.order.push(index);
+        self.placed.insert(index);
+        self.last = Some(index);
+        self.thread = facts.get(index).and_then(Facts::last);
+    }
+}
+
 /// What must sew before what.
+#[derive(Clone, Default)]
 struct Graph {
     /// The elements each element must sew before.
     after: Vec<BTreeSet<usize>>,

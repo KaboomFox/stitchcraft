@@ -55,7 +55,7 @@ pub(super) fn area(id: &str, from: (f64, f64), to: (f64, f64)) -> Sewn {
 /// An automatic area `id`, the square from `(x0, y0)` to `(x1, y1)`, with the settings `params` of the rules.
 pub(super) fn area_with(id: &str, from: (f64, f64), to: (f64, f64), params: &[(&str, &str)]) -> Sewn {
     let rules = AutoParams::from_set(&params.iter().copied().collect()).unwrap().params;
-    Sewn { element: filled(id, &[square(from, to)]), area: Some(rules), automatic: true, reach: None, shape: 0, part: None }
+    Sewn { element: filled(id, &[square(from, to)]), area: Some(rules), automatic: true, reach: None, shape: 0, line: 0, part: None }
 }
 
 /// The least work with which `step` says what it says with the default budget, found by halving: with a
@@ -126,7 +126,7 @@ fn a_narrow_line_covered_whole_sews_nothing_unless_finding_that_needs_more_work_
     let shape = Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.6).unwrap(), join: Join::Round, cap: Cap::Round };
     let line = Element { shape, ..filled("line", &[]) };
     let sewn = |to: (f64, f64)| {
-        let line = Sewn { element: line.clone(), area: None, automatic: true, reach: None, shape: 0, part: Some(strip.clone()) };
+        let line = Sewn { element: line.clone(), area: None, automatic: true, reach: None, shape: 0, line: 0, part: Some(strip.clone()) };
         vec![line, area("cover", (0.0, 0.0), to)]
     };
     let ids = |elements: &[Element]| elements.iter().map(|element| element.id.to_string()).collect::<Vec<_>>();
@@ -171,6 +171,7 @@ fn an_area_costs_a_unit_for_each_shape_sewn_after_it_far_from_it() {
             automatic: false,
             reach: None,
             shape: 0,
+            line: 0,
             part: None,
         });
         sewn
@@ -190,6 +191,7 @@ fn a_speck_costs_a_unit_for_each_area_far_from_it() {
             automatic: true,
             reach: None,
             shape: 0,
+            line: 0,
             part: None,
         });
         sewn
@@ -222,7 +224,7 @@ fn a_column_whose_area_needs_more_work_than_its_budget_allows_is_said_and_reache
         let settings = DesignSettings::default();
         let sewn = vec![
             area("square", (0.0, 0.0), (10.0, 10.0)),
-            Sewn { element: column(), area: None, automatic: false, reach: None, shape: 0, part: None },
+            Sewn { element: column(), area: None, automatic: false, reach: None, shape: 0, line: 0, part: None },
         ];
         let mut shapes = Shapes::new(sewn, &settings, &Budget { max_work: work, ..Budget::DEFAULT });
         let _ = under::reached(&mut shapes, &Budget::DEFAULT);
@@ -288,6 +290,7 @@ fn a_speck_rejoins_the_rest_of_its_area_or_is_left_out_when_it_shares_no_edge() 
         automatic: true,
         reach: None,
         shape: 0,
+        line: 0,
         part: None,
     };
     let (_, said) = merged(vec![parts, area("lone", (30.0, 30.0), (30.5, 30.5))], &Budget::DEFAULT);
@@ -471,8 +474,15 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
     };
     // The column's pull compensation and what is said, its neighbours found with `work`.
     let reached = |work: u64| {
-        let column =
-            Sewn { element: column.clone(), area: None, automatic: true, reach: Some(Past { overlap: 1.0, column: 0.4 }), shape: 0, part: None };
+        let column = Sewn {
+            element: column.clone(),
+            area: None,
+            automatic: true,
+            reach: Some(Past { overlap: 1.0, column: 0.4 }),
+            shape: 0,
+            line: 0,
+            part: None,
+        };
         let settings = DesignSettings::default();
         let mut shapes = Shapes::new(vec![column, area("square", (0.0, 13.0), (10.0, 23.0))], &settings, &Budget::DEFAULT);
         let said = under::reached(&mut shapes, &Budget { max_work: work, ..Budget::DEFAULT });
@@ -501,7 +511,7 @@ fn column_made(part: Option<Polygon>) -> Sewn {
     let rail = |y: f64| Subpath { start: p(2.0, y), segments: vec![Segment::Line(p(8.0, y))], closed: false };
     let shape = Shape::stroke(Path { subpaths: vec![rail(4.0), rail(7.0)] });
     let element = Element { shape, params: [("satin_column", "true")].into_iter().collect(), ..filled("column", &[]) };
-    Sewn { element, area: None, automatic: true, reach: Some(Past { overlap: 1.0, column: 0.4 }), shape: 0, part }
+    Sewn { element, area: None, automatic: true, reach: Some(Past { overlap: 1.0, column: 0.4 }), shape: 0, line: 0, part }
 }
 
 /// What `said` says of columns that sew past a rail.
@@ -531,7 +541,7 @@ fn a_line_sewn_after_a_column_along_its_rail_is_no_shape_beside_it() {
     // the column keeps its pull compensation past that rail.
     let along = Subpath { start: p(2.0, 7.0), segments: vec![Segment::Line(p(8.0, 7.0))], closed: false };
     let shape = Shape::Stroke { path: Path { subpaths: vec![along] }, width: Mm::new(2.0).unwrap(), join: Join::Round, cap: Cap::Round };
-    let line = Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 1, part: None };
+    let line = Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 1, line: 0, part: None };
     let (elements, said) = reached(vec![column_made(None), line], &Budget::DEFAULT);
     assert_eq!(past_a_rail(&said), Vec::<&str>::new());
     assert_eq!(elements[0].params.get("pull_compensation_mm"), None, "{:?}", elements[0].params);
@@ -657,4 +667,13 @@ fn req_auto_028_the_base_layer_starts_in_the_thread_that_paints_the_most_over_al
     let laid = base::laid(&mut shapes, &rules, &mut Labels::default(), &Budget::DEFAULT);
     assert!(!laid.pieces.is_empty());
     assert!(laid.pieces.iter().all(|piece| piece.thread.color == red), "the thread of the most area summed over its shapes");
+}
+
+#[test]
+fn req_auto_218_each_shape_has_its_own_jump_length_or_else_the_design_s() {
+    let mut own = area("own", (30.0, 40.0), (37.0, 45.0));
+    own.element.params.set("min_jump_stitch_length_mm", "7.5");
+    let settings = DesignSettings { collapse_len: Mm::new(4.5).unwrap(), ..DesignSettings::default() };
+    let shapes = Shapes::new(vec![area("plain", (10.0, 20.0), (17.0, 25.0)), own], &settings, &Budget::DEFAULT);
+    assert_eq!(shapes.jumps, [4.5, 7.5]);
 }
