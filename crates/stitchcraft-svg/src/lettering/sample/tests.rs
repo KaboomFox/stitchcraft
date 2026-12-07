@@ -85,6 +85,34 @@ fn req_font_043_a_font_files_sample_sews_its_glyphs_at_both_heights_pangrams_and
 }
 
 #[test]
+fn req_font_057_a_sample_is_set_by_the_capitals_height_its_text_is_set_by() {
+    // The word font stating capitals 312 units tall, where its E stands 700: its pairs are kerned as at 700, and
+    // the sample says so once for each height, not for each glyph.
+    let bytes = fonts::with(b"OS/2", |d| fonts::poke(d, fonts::OS2_CAP_HEIGHT_AT, &312u16.to_be_bytes()));
+    let font = OutlineFont::open(bytes, 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let sample = sample(&FontFile { font: &font, name: "word", heights: [6.0, 25.0] }, &OnSheets::All, REFERENCE, &Budget::DEFAULT).unwrap();
+    let kerns = |sample: &Sample| sample.pairs.iter().map(|p| (p.pair.clone(), p.kern)).collect::<Vec<_>>();
+    assert_eq!(kerns(&sample), kerns(&file_sample([6.0, 25.0])));
+    let said: Vec<&str> = sample.warnings.iter().filter(|w| w.code == Code::CapitalsHeightMeasured).map(|w| w.message.as_str()).collect();
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].contains("6 mm tall") && said[1].contains("25 mm tall"), "{said:?}");
+    assert!(sample.glyphs.iter().all(|g| g.diagnostics.iter().all(|d| d.code != Code::CapitalsHeightMeasured)));
+    // A font that states no height kerns its pairs by its measure.
+    let mut tables = fonts::word_tables();
+    tables.retain(|(tag, _)| tag != b"OS/2");
+    let bare = OutlineFont::open(fonts::sfnt(&tables), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let file = FontFile { font: &bare, name: "bare", heights: [6.0, 25.0] };
+    let pairs = file.pairs(&["A".to_string(), "V".to_string()], 25.0, &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(pairs.iter().map(|p| p.kern).collect::<Vec<_>>(), [-90.0 * 25.0 / 700.0; 2]);
+    // A font with neither, only V and A, kerns none.
+    let kern = [(fonts::gid::V, fonts::gid::A, -90), (fonts::gid::A, fonts::gid::V, -90)];
+    let neither = OutlineFont::open(fonts::stating(&fonts::glyphs()[..4], &kern, None), 0, &Instance::Regular, &mut Budget::DEFAULT.meter());
+    let neither = neither.unwrap();
+    let file = FontFile { font: &neither, name: "neither", heights: [6.0, 25.0] };
+    assert!(file.pairs(&["A".to_string(), "V".to_string()], 25.0, &mut Budget::DEFAULT.meter()).unwrap().is_empty());
+}
+
+#[test]
 fn req_font_043_rows_go_onto_more_sheets_when_they_dont_fit_the_hoop() {
     let one = file_sample([6.0, 25.0]);
     let tall = file_sample([6.0, 60.0]);

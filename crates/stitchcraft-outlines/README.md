@@ -8,7 +8,7 @@ Design: `docs/src/design/fonts.md` (Glyph outlines), and ADR-0021 for the choice
 
 | Module | Purpose |
 |---|---|
-| `font` | `Font::open` from bytes, a face and an `Instance` (Regular, the default, a named instance, axis values); `faces`; the units per em, capitals' height and x-height; the characters it maps (`Font::characters`); `Failed` |
+| `font` | `Font::open` from bytes, a face and an `Instance` (Regular, the default, a named instance, axis values); `faces`; the units per em, capitals' height and x-height, and the capitals' height measured on H, I, E and X (`Font::measured_capitals`); the characters it maps (`Font::characters`); `Failed` |
 | `line` | `Font::line`: the text shaped by harfrust into `Placed` glyphs with their positions, advances, clusters and outlines, and the warnings of the line |
 | `outline` | `Outline`, `Contour`, `Segment`, `FontPoint`, and the pen that records what skrifa draws, up to `MAX_GLYPH_COMMANDS` |
 
