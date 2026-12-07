@@ -12,7 +12,6 @@ pub struct stitchcraft_vectorcraft::filter::Given
 pub stitchcraft_vectorcraft::filter::Given::artboard_centre: core::option::Option<stitchcraft_core::units::Point>
 pub stitchcraft_vectorcraft::filter::Given::document_data: bool
 pub stitchcraft_vectorcraft::filter::Given::objects: alloc::vec::Vec<stitchcraft_vectorcraft::filter::Object>
-pub struct stitchcraft_vectorcraft::filter::Json
 pub struct stitchcraft_vectorcraft::filter::Object
 pub stitchcraft_vectorcraft::filter::Object::id: u64
 pub stitchcraft_vectorcraft::filter::Object::name: core::option::Option<alloc::string::String>
