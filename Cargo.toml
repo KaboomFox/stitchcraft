@@ -76,7 +76,8 @@ proptest = "1"
 # JSON: the VectorCraft adapter's documents, a font's settings, the command line's reports, the plug-in's ABI
 # and tooling
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# From 1.0.157: earlier versions overflow the stack on a document that nests raw values (RUSTSEC-2026-0650).
+serde_json = "1.0.157"
 
 # tooling (xtask only)
 toml = "1.1"

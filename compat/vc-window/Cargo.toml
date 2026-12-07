@@ -12,5 +12,6 @@ publish = false
 
 [dependencies]
 png = "0.18"
-serde_json = "1"
+# From 1.0.157, as the workspace requires (RUSTSEC-2026-0650).
+serde_json = "1.0.157"
 xa11y = { version = "=0.15.2", default-features = false }

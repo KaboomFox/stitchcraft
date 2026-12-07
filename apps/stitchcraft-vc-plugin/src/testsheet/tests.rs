@@ -98,7 +98,7 @@ fn req_vc_015_the_objects_selected_stay_as_they_are_and_the_sheet_goes_above_the
 
 #[test]
 fn req_vc_015_a_record_holds_each_setting_as_its_dialog_row_takes_it() {
-    let schemas = |family: Family| declared_of(Module::Family(family));
+    let schemas = |family: Family| record_schemas(Module::Family(family));
     let set = |pairs: &[(&str, &str)]| pairs.iter().copied().collect::<ParamSet>();
     let held = record_params(
         Module::Family(Family::Stroke),
@@ -129,7 +129,7 @@ fn req_vc_015_a_record_holds_each_setting_as_its_dialog_row_takes_it() {
         Err("its setting `bean_stitch_repeats = 2.5` doesn't read back from its stroke effect's record".to_string())
     );
     // An automatic shape's settings of the rules are the Auto effect's, which declares no stitch's.
-    let auto = declared_of(Module::Auto);
+    let auto = record_schemas(Module::Auto);
     let rules = record_params(Module::Auto, &set(&[("auto_overlap_mm", "0.5"), ("auto_ignore_background", "false")]), &auto).unwrap();
     assert_eq!(Value::Object(rules), json!({"auto_ignore_background": false, "auto_overlap_mm": 0.5}));
     // A bound of the rules has no row in the dialog, so a sheet cannot record it.
@@ -260,9 +260,19 @@ fn req_vc_015_a_record_and_a_paint_are_made_once_for_the_settings_and_thread_the
     assert_eq!(record(Module::Family(Family::Fill), &none), fill);
     assert_eq!((made.records.len(), made.declared.len()), (3, 2));
     let (red, blue) = (Rgb::new(237, 23, 31), Rgb::new(10, 85, 163));
-    let paint = |made: &mut Made, color: Rgb| made.solid(color).unwrap().get().to_string();
+    let text = |json: &Json| serde_json::to_string(json).unwrap();
+    let paint = |made: &mut Made, color: Rgb| text(&made.solid(color));
     let first = paint(&mut made, red);
-    assert_eq!(first, solid(red).unwrap().get());
-    assert_eq!(paint(&mut made, blue), solid(blue).unwrap().get());
+    assert_eq!(first, text(&solid(red)));
+    assert_eq!(paint(&mut made, blue), text(&solid(blue)));
     assert_eq!((paint(&mut made, red), made.paints.len()), (first, 2));
+}
+
+/// What the filter wrote for TS-06 before M6.22, byte for byte: strokes, of 2 threads, each with a record.
+const TS_06_WRITTEN: &str = include_str!("ts-06-written.json");
+
+#[test]
+fn req_vc_015_a_sheet_is_written_byte_for_byte_as_before() {
+    let written = run(&serde_json::to_vec(&json!({ "objects": [] })).unwrap(), &params("TS-06", &letter())).unwrap();
+    assert_eq!(String::from_utf8(written).unwrap(), TS_06_WRITTEN.trim_end());
 }

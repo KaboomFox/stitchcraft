@@ -153,12 +153,12 @@ fn set(objects: &[Object], setting: &str) -> Result<Vec<Out>, Diagnostic> {
         let first = effects.iter().position(|record| record.visible && record.is_stitchcraft());
         let records = match first.and_then(|at| effects.get(at).map(|record| (at, record))) {
             Some((at, record)) if record.family() == Some(Family::Fill) => {
-                let changed = record.with(&changes).map_err(bug)?;
+                let changed = record.with(&changes);
                 effects.iter().enumerate().map(|(n, record)| if n == at { changed.clone() } else { record.clone() }).collect()
             }
             None if !effects.iter().any(Record::is_stitchcraft) => {
                 let params: Map<String, Value> = changes.iter().map(|(key, value)| ((*key).to_string(), value.clone())).collect();
-                effects.into_iter().chain([Record::ours(Family::Fill.id(), &params).map_err(bug)?]).collect()
+                effects.into_iter().chain([Record::ours(Family::Fill.id(), &params)]).collect()
             }
             _ => {
                 out.push(Out::given(object));
@@ -194,11 +194,6 @@ fn nothing(count: usize) -> Diagnostic {
     };
     let hint = "Select the paths to sew as a tartan, and put the fill effect on the paths themselves rather than on their group.";
     Diagnostic::new(Code::VcSettNotSet, message).with_fix(Fix::Hint(hint.into()))
-}
-
-/// `SC-E0009` for a record the filter can't write, because of `why`, which a setting never makes.
-fn bug(why: impl std::fmt::Display) -> Diagnostic {
-    Diagnostic::new(Code::InternalCheckFailed, format!("The sett could not be written: {why}."))
 }
 
 #[cfg(test)]
