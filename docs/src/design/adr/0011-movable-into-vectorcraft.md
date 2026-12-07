@@ -37,7 +37,10 @@ folder), and VectorCraft's crates may depend on StitchCraft's by path.
 VectorCraft's root `Cargo.toml` in place, keeping its comments and layout:
 - our crates, apps and tooling become members;
 - our `[workspace.dependencies]` are merged into VectorCraft's: VectorCraft's own entry is reused where
-  it satisfies ours, and any features we need are added;
+  it satisfies ours, any features we need are added, and a requirement that allows an earlier version
+  than ours is raised to ours. The lockfile left is VectorCraft's, so a version we need is built only if
+  the merged manifest requires it. The first such requirement is on the JSON reader
+  ([reading VectorCraft files](../vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft));
 - our root `Cargo.toml` and `Cargo.lock` are removed, leaving one workspace and one lockfile.
 
 It refuses, writing nothing, when the two cannot merge: a dependency in an incompatible version, a

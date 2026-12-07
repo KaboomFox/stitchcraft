@@ -90,8 +90,8 @@ fn columns(objects: &[Object], meter: &mut Meter) -> Result<Vec<Out>, Diagnostic
             return Err(not_made(message, NOT_MADE));
         };
         let push = push(satin.as_ref());
-        let effects = with_satin(effects, satin)?;
-        let drawn = stroke.as_wide_as(Mm::SVG_PX).map_err(|e| unwritten(&e))?;
+        let effects = with_satin(effects, satin);
+        let drawn = stroke.as_wide_as(Mm::SVG_PX);
         let parts = path.subpaths.len();
         for (k, line) in path.subpaths.iter().enumerate() {
             let column = from_line(line, stroke.width, stroke.join, push, meter).map_err(|_| exhausted())?.map_err(|why: Unmade| {
@@ -100,7 +100,7 @@ fn columns(objects: &[Object], meter: &mut Meter) -> Result<Vec<Out>, Diagnostic
                 not_made(format!("{} {why}.", sentence(&line)), hint)
             })?;
             let made = if k == 0 { Out::given(object) } else { Out::default().with_opacity_of(object) };
-            let made = made.with_path(&column.path(), true).map_err(|e| unwritten(&e))?;
+            let made = made.with_path(&column.path(), true);
             out.push(made.with_fills(Vec::new()).with_strokes(vec![drawn.clone()]).with_effects(effects.clone()));
         }
     }
@@ -117,12 +117,9 @@ fn push(satin: Option<&Record>) -> [f64; 2] {
 
 /// `effects` with `satin`, or a new satin effect at the defaults, in the place of the first StitchCraft
 /// effect among them ([`in_place_of_ours`]).
-fn with_satin(effects: Vec<Record>, satin: Option<Record>) -> Result<Vec<Record>, Diagnostic> {
-    let satin = match satin {
-        Some(satin) => satin,
-        None => Record::ours(Family::Satin.id(), &Map::new()).map_err(|e| unwritten(&e))?,
-    };
-    Ok(in_place_of_ours(effects, satin))
+fn with_satin(effects: Vec<Record>, satin: Option<Record>) -> Vec<Record> {
+    let satin = satin.unwrap_or_else(|| Record::ours(Family::Satin.id(), &Map::new()));
+    in_place_of_ours(effects, satin)
 }
 
 /// `effects` with `ours`, a StitchCraft effect's record, in the place of the first StitchCraft effect among
@@ -173,11 +170,6 @@ fn not_made(message: String, hint: &str) -> Diagnostic {
 fn exhausted() -> Diagnostic {
     Diagnostic::new(Code::BudgetExhausted, "Making the selected lines into satin columns needs more work than VectorCraft lets a filter do.")
         .with_fix(Fix::Hint("Select fewer lines at a time.".into()))
-}
-
-/// `SC-E0009` for output that couldn't be written as JSON, which no column makes.
-fn unwritten(e: &serde_json::Error) -> Diagnostic {
-    Diagnostic::new(Code::InternalCheckFailed, format!("The satin columns could not be written: {e}."))
 }
 
 #[cfg(test)]

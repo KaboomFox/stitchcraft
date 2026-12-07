@@ -2952,6 +2952,18 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- M6.22: serde_json 1.0.157, for RUSTSEC-2026-0649 and RUSTSEC-2026-0650
+  ([VectorCraft integration](docs/src/design/vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft)). A crafted
+  `.vectorcraft` document that nests the JSON reader's raw-value key overflowed the stack of a small thread
+  and aborted the program: a 4 KB document a thread of 256 KiB. It is refused with `SC-E0806`
+  (`diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash`). `stitch plan`'s 8 MiB stack
+  never overflowed, since a document holds at most 64 MiB of JSON. No code here made a raw value from a map
+  or a value, which RUSTSEC-2026-0649 is about. 1.0.157 parses each raw value it makes once more. So the
+  filters keep what they make as values until the output is written, and a record's settings are read
+  without its dialog's help. In VectorCraft's host the Test Sheet filter draws TS-13F in 35.7 of its 50.1
+  million instructions, where it took 44.8 million. The filters' output is unchanged, byte for byte. The
+  manifests require 1.0.157 or later, and `cargo xtask compat join` raises a requirement VectorCraft holds
+  lower: inside VectorCraft's workspace, whose lockfile had 1.0.154, the crafted document still aborted.
 - M15.17: a font's capital height is measured when its stated one is wrong
   ([fonts](docs/src/design/fonts.md#glyphs-digitized)). A font that stated its capitals 312 units tall where
   its H stood 694 sewed text asked 8 mm tall 23.6 mm tall. Lettering now measures the tops of the font's H,

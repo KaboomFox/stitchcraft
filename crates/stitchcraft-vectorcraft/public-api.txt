@@ -12,6 +12,9 @@ pub struct stitchcraft_vectorcraft::filter::Given
 pub stitchcraft_vectorcraft::filter::Given::artboard_centre: core::option::Option<stitchcraft_core::units::Point>
 pub stitchcraft_vectorcraft::filter::Given::document_data: bool
 pub stitchcraft_vectorcraft::filter::Given::objects: alloc::vec::Vec<stitchcraft_vectorcraft::filter::Object>
+pub struct stitchcraft_vectorcraft::filter::Json(_)
+impl serde_core::ser::Serialize for stitchcraft_vectorcraft::filter::Json
+pub fn stitchcraft_vectorcraft::filter::Json::serialize<S: serde_core::ser::Serializer>(&self, S) -> core::result::Result<<S as serde_core::ser::Serializer>::Ok, <S as serde_core::ser::Serializer>::Error>
 pub struct stitchcraft_vectorcraft::filter::Object
 pub stitchcraft_vectorcraft::filter::Object::id: u64
 pub stitchcraft_vectorcraft::filter::Object::name: core::option::Option<alloc::string::String>
@@ -26,32 +29,32 @@ impl stitchcraft_vectorcraft::filter::Out
 pub fn stitchcraft_vectorcraft::filter::Out::given(&stitchcraft_vectorcraft::filter::Object) -> stitchcraft_vectorcraft::filter::Out
 pub fn stitchcraft_vectorcraft::filter::Out::with_effects(self, alloc::vec::Vec<stitchcraft_vectorcraft::filter::Record>) -> stitchcraft_vectorcraft::filter::Out
 pub fn stitchcraft_vectorcraft::filter::Out::with_fill_rule(self, stitchcraft_engine::design::FillRule) -> stitchcraft_vectorcraft::filter::Out
-pub fn stitchcraft_vectorcraft::filter::Out::with_fills(self, alloc::vec::Vec<alloc::boxed::Box<serde_json::raw::RawValue>>) -> stitchcraft_vectorcraft::filter::Out
+pub fn stitchcraft_vectorcraft::filter::Out::with_fills(self, alloc::vec::Vec<stitchcraft_vectorcraft::filter::Json>) -> stitchcraft_vectorcraft::filter::Out
 pub fn stitchcraft_vectorcraft::filter::Out::with_name(self, alloc::string::String) -> stitchcraft_vectorcraft::filter::Out
 pub fn stitchcraft_vectorcraft::filter::Out::with_opacity_of(self, &stitchcraft_vectorcraft::filter::Object) -> stitchcraft_vectorcraft::filter::Out
-pub fn stitchcraft_vectorcraft::filter::Out::with_path(self, &stitchcraft_engine::design::Path, bool) -> core::result::Result<stitchcraft_vectorcraft::filter::Out, serde_json::error::Error>
-pub fn stitchcraft_vectorcraft::filter::Out::with_strokes(self, alloc::vec::Vec<alloc::boxed::Box<serde_json::raw::RawValue>>) -> stitchcraft_vectorcraft::filter::Out
+pub fn stitchcraft_vectorcraft::filter::Out::with_path(self, &stitchcraft_engine::design::Path, bool) -> stitchcraft_vectorcraft::filter::Out
+pub fn stitchcraft_vectorcraft::filter::Out::with_strokes(self, alloc::vec::Vec<stitchcraft_vectorcraft::filter::Json>) -> stitchcraft_vectorcraft::filter::Out
 pub struct stitchcraft_vectorcraft::filter::Record
 pub stitchcraft_vectorcraft::filter::Record::id: alloc::string::String
 pub stitchcraft_vectorcraft::filter::Record::visible: bool
 impl stitchcraft_vectorcraft::filter::Record
 pub fn stitchcraft_vectorcraft::filter::Record::family(&self) -> core::option::Option<stitchcraft_params::stitch_type::Family>
 pub fn stitchcraft_vectorcraft::filter::Record::is_stitchcraft(&self) -> bool
-pub fn stitchcraft_vectorcraft::filter::Record::ours(&str, &serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> core::result::Result<stitchcraft_vectorcraft::filter::Record, serde_json::error::Error>
+pub fn stitchcraft_vectorcraft::filter::Record::ours(&str, &serde_json::map::Map<alloc::string::String, serde_json::value::Value>) -> stitchcraft_vectorcraft::filter::Record
 pub fn stitchcraft_vectorcraft::filter::Record::settings(&self) -> stitchcraft_params::set::ParamSet
-pub fn stitchcraft_vectorcraft::filter::Record::with(&self, &[(&str, serde_json::value::Value)]) -> core::result::Result<stitchcraft_vectorcraft::filter::Record, serde_json::error::Error>
+pub fn stitchcraft_vectorcraft::filter::Record::with(&self, &[(&str, serde_json::value::Value)]) -> stitchcraft_vectorcraft::filter::Record
 pub struct stitchcraft_vectorcraft::filter::Stroke
 pub stitchcraft_vectorcraft::filter::Stroke::cap: stitchcraft_engine::design::Cap
 pub stitchcraft_vectorcraft::filter::Stroke::join: stitchcraft_engine::design::Join
 pub stitchcraft_vectorcraft::filter::Stroke::width: stitchcraft_core::units::Mm
 impl stitchcraft_vectorcraft::filter::Stroke
-pub fn stitchcraft_vectorcraft::filter::Stroke::as_wide_as(&self, stitchcraft_core::units::Mm) -> core::result::Result<alloc::boxed::Box<serde_json::raw::RawValue>, serde_json::error::Error>
-pub fn stitchcraft_vectorcraft::filter::gradient(&stitchcraft_engine::design::Gradient) -> core::result::Result<alloc::boxed::Box<serde_json::raw::RawValue>, serde_json::error::Error>
+pub fn stitchcraft_vectorcraft::filter::Stroke::as_wide_as(&self, stitchcraft_core::units::Mm) -> stitchcraft_vectorcraft::filter::Json
+pub fn stitchcraft_vectorcraft::filter::gradient(&stitchcraft_engine::design::Gradient) -> stitchcraft_vectorcraft::filter::Json
 pub fn stitchcraft_vectorcraft::filter::output(&[stitchcraft_vectorcraft::filter::Out]) -> core::result::Result<alloc::vec::Vec<u8>, serde_json::error::Error>
-pub fn stitchcraft_vectorcraft::filter::path_data(&stitchcraft_engine::design::Path) -> core::result::Result<alloc::boxed::Box<serde_json::raw::RawValue>, serde_json::error::Error>
+pub fn stitchcraft_vectorcraft::filter::path_data(&stitchcraft_engine::design::Path) -> stitchcraft_vectorcraft::filter::Json
 pub fn stitchcraft_vectorcraft::filter::read(&[u8], &[u8]) -> core::result::Result<stitchcraft_vectorcraft::filter::Given, stitchcraft_core::diag::Diagnostic>
-pub fn stitchcraft_vectorcraft::filter::solid(stitchcraft_plan::thread::Rgb) -> core::result::Result<alloc::boxed::Box<serde_json::raw::RawValue>, serde_json::error::Error>
-pub fn stitchcraft_vectorcraft::filter::stroke(&serde_json::raw::RawValue, stitchcraft_core::units::Mm, stitchcraft_engine::design::Join, stitchcraft_engine::design::Cap) -> core::result::Result<alloc::boxed::Box<serde_json::raw::RawValue>, serde_json::error::Error>
+pub fn stitchcraft_vectorcraft::filter::solid(stitchcraft_plan::thread::Rgb) -> stitchcraft_vectorcraft::filter::Json
+pub fn stitchcraft_vectorcraft::filter::stroke(&stitchcraft_vectorcraft::filter::Json, stitchcraft_core::units::Mm, stitchcraft_engine::design::Join, stitchcraft_engine::design::Cap) -> stitchcraft_vectorcraft::filter::Json
 pub mod stitchcraft_vectorcraft::lettering
 pub struct stitchcraft_vectorcraft::lettering::BuiltIn
 impl stitchcraft_vectorcraft::lettering::BuiltIn

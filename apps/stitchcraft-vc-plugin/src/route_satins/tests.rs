@@ -18,7 +18,7 @@ fn p(x: f64, y: f64) -> Point {
 /// The straight lines `lines`, in millimetres, as VectorCraft gives a filter a path: a subpath each.
 fn lines(lines: &[[(f64, f64); 2]]) -> Value {
     let subpaths = lines.iter().map(|[a, b]| Subpath { start: p(a.0, a.1), segments: vec![Segment::Line(p(b.0, b.1))], closed: false }).collect();
-    serde_json::from_str(path_data(&Path { subpaths }).unwrap().get()).unwrap()
+    serde_json::to_value(path_data(&Path { subpaths })).unwrap()
 }
 
 /// A navy stroke, as VectorCraft gives a filter one.

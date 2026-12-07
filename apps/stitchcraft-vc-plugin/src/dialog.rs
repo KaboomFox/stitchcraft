@@ -92,14 +92,21 @@ fn conditions<S: Serializer>(visible_when: &[(&'static str, Vec<Value>)], serial
 /// such as a parameter of no method the dialog offers. The Auto effect's dialog is no family's (`None`),
 /// and has no method.
 pub fn registry_ui(spec: &ParamSpec, schema: &Schema, group: &ParamGroup, family: Option<Family>, before: &[(&'static str, Param)]) -> Option<Ui> {
-    Some(Ui {
+    let visible_when = visible_when(spec, family, |key| before.iter().find(|(k, _)| *k == key).map(|(_, param)| &param.schema))?;
+    Some(ui(spec, schema, group, visible_when))
+}
+
+/// How a dialog shows `spec`, a parameter of the declaration `group` that the manifest declares as `schema`,
+/// while the parameters `visible_when` names have one of its values ([`visible_when`]).
+pub fn ui(spec: &ParamSpec, schema: &Schema, group: &ParamGroup, visible_when: Vec<(&'static str, Vec<Value>)>) -> Ui {
+    Ui {
         label: Some(spec.label),
         unit: unit(spec.kind),
         group: Some(spec.group),
         help: help_then(&spec.help(), &options(spec, schema)),
         help_url: Some(page(&format!("user/reference/params/{}.html#{}", group.slug(), spec.key))),
-        visible_when: visible_when(spec, family, before)?,
-    })
+        visible_when,
+    }
 }
 
 /// What the options a choice offers as `schema` mean, for its help, with their labels from `spec`:
@@ -154,11 +161,15 @@ fn cut(text: &str, room: usize) -> String {
     format!("{}…", kept.get(..end).unwrap_or(&kept).trim_end())
 }
 
-/// When `family`'s dialog shows `spec`, given the parameters `before` it: while the method parameter has
-/// one of the methods it applies to, unless it applies to all the dialog offers, and while the setting its
-/// registry entry names has one of the values that show it. `None` when no value shows it.
-fn visible_when(spec: &ParamSpec, family: Option<Family>, before: &[(&'static str, Param)]) -> Option<Vec<(&'static str, Vec<Value>)>> {
-    let declared = |key: &str| before.iter().find(|(k, _)| *k == key).map(|(_, param)| &param.schema);
+/// When `family`'s dialog shows `spec`, given the schema `declared` gives each parameter before it, by its
+/// key: while the method parameter has one of the methods it applies to, unless it applies to all the dialog
+/// offers, and while the setting its registry entry names has one of the values that show it. `None` when no
+/// value shows it.
+pub fn visible_when<'s>(
+    spec: &ParamSpec,
+    family: Option<Family>,
+    declared: impl Fn(&str) -> Option<&'s Schema>,
+) -> Option<Vec<(&'static str, Vec<Value>)>> {
     let mut conditions = Vec::new();
     if let Some(family) = family
         && let method = family.method_param()

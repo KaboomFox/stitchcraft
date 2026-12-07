@@ -174,7 +174,7 @@ fn part(element: &Element, design: &Design, next: &mut u64) -> Value {
     let effect = json!({"id": effect_id(family.id()), "params": params, "visible": true});
     let (items, rule) = match &element.shape {
         Shape::Fill { rule, gradient: painted, .. } => {
-            let paint = painted.as_ref().map_or_else(|| solid(element.thread.color), gradient).unwrap_or_default();
+            let paint = painted.as_ref().map_or_else(|| solid(element.thread.color), gradient);
             let rule = match rule {
                 FillRule::NonZero => "NonZero",
                 FillRule::EvenOdd => "EvenOdd",
@@ -182,7 +182,7 @@ fn part(element: &Element, design: &Design, next: &mut u64) -> Value {
             (vec![json!({"kind": "fill", "paint": paint})], Some(rule))
         }
         Shape::Stroke { width, join, cap, .. } => {
-            let paint = solid(element.thread.color).unwrap_or_default();
+            let paint = solid(element.thread.color);
             let (join, limit) = match join {
                 Join::Miter { limit } => ("Miter", Some(*limit)),
                 Join::Round => ("Round", None),
@@ -203,7 +203,7 @@ fn part(element: &Element, design: &Design, next: &mut u64) -> Value {
             (filled.into_iter().chain([stroke]).collect(), None)
         }
     };
-    let mut kind = json!({"type": "path", "path": path_data(element.shape.path()).unwrap_or_default()});
+    let mut kind = json!({"type": "path", "path": path_data(element.shape.path())});
     if let (Some(rule), Some(kind)) = (rule, kind.as_object_mut()) {
         kind.insert("rule".to_string(), json!(rule));
     }
@@ -234,7 +234,7 @@ fn marker(name: &str, at: Point, next: &mut u64) -> Value {
 
 /// A marker line named `name` along `path`, a guide or an anchor.
 fn line(name: &str, path: &Path, next: &mut u64) -> Value {
-    json!({"id": take(next), "name": name, "kind": {"type": "path", "path": path_data(path).unwrap_or_default()}})
+    json!({"id": take(next), "name": name, "kind": {"type": "path", "path": path_data(path)}})
 }
 
 /// A setting's text as the value VectorCraft's dialog holds for it: a toggle, a number that reads back as
