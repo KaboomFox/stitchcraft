@@ -302,8 +302,8 @@ pub(super) fn columns(
         let holes = [along(&column.rails[0], &kept, meter)?, along(&column.rails[1], &kept, meter)?];
         let crowds_most = crowding(&column.rails, &column.rungs, meter)?;
         let even = crowds_most <= EVEN;
-        let [one, other] = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
-        let thread = Crowding::column((one + other) / 2.0, width.get(), crowds(crowds_most));
+        let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
+        let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
         let (rails, rungs) =
             if column.closed { (column.rails, column.rungs) } else { super::ends::squared(column.rails, column.rungs, width.get(), meter)? };

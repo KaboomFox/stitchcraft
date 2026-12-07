@@ -48,10 +48,10 @@ pub(crate) struct Crowding {
 }
 
 impl Crowding {
-    /// A column whose rails are `length` millimetres long on average and which is `width` millimetres wide,
-    /// crowding when `crowds`.
-    pub(crate) fn column(length: f64, width: f64, crowds: bool) -> Crowding {
-        let thread = length * width;
+    /// A column whose 2 rails are `rails` millimetres long and which is `width` millimetres wide, crowding when
+    /// `crowds`: its thread is the rails' mean length times its width.
+    pub(crate) fn column([one, other]: [f64; 2], width: f64, crowds: bool) -> Crowding {
+        let thread = (one + other) / 2.0 * width;
         Crowding { crowded: if crowds { thread } else { 0.0 }, all: thread }
     }
 

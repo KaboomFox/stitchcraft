@@ -194,8 +194,8 @@ fn req_font_062_a_text_digitizes_a_shape_s_way_only_for_a_glyph_at_the_limit() {
 
 #[test]
 fn req_font_064_a_column_s_thread_is_its_length_times_its_width_crowded_where_it_crowds() {
-    assert_eq!(Crowding::column(2.5, 1.3, true), Crowding { crowded: 3.25, all: 3.25 });
-    assert_eq!(Crowding::column(3.5, 0.7, false), Crowding { crowded: 0.0, all: 2.4499999999999997 });
+    assert_eq!(Crowding::column([3.5, 1.5], 1.3, true), Crowding { crowded: 3.25, all: 3.25 });
+    assert_eq!(Crowding::column([4.5, 2.5], 0.7, false), Crowding { crowded: 0.0, all: 2.4499999999999997 });
     let both = Crowding { crowded: 1.5, all: 6.25 }.and(Crowding { crowded: 0.75, all: 3.5 });
     assert_eq!(both, Crowding { crowded: 2.25, all: 9.75 });
     // What a picture's digitizing crowds as well is the glyph's own: none of it counts.
