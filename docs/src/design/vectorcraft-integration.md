@@ -757,7 +757,8 @@ was, stays text (`filter::Json`). The output is byte for byte the same as before
 record's parameters reads the record once. Reading the settings an effect's record holds took a quarter of
 the drawing, since it made the effect's whole dialog with its help. A record now reads the same rows
 without the help (`manifest::record_schemas`). Natively TS-13F's drawing took 10.7 million instructions on
-serde_json 1.0.157 before the step, and takes 8.3 million.
+serde_json 1.0.157 before the step, and takes 8.3 million. In VectorCraft's host it takes 35.7 of the
+50.1 million, 71 %, where it took 44.8 million on 1.0.154.
 
 The contract test `req_vc_015_each_test_sheet_draws_into_a_document_that_exports_within_vectorcraft_s_limits`
 draws each sheet into a new document in VectorCraft 0.17.0's and 0.18.0's hosts alike, and exports it with
