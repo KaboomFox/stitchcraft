@@ -4219,7 +4219,8 @@ rules.
 6. **The nearest next.** Of the free elements of a batch, the next is the one whose box lies nearest
    the box of the element sewn last. On a tie it is the one whose box's centre lies nearest, and then the
    one drawn first. Each element then starts and ends at its points nearest its neighbours
-   (`REQ-GEN-003`).
+   (`REQ-GEN-003`). The lines of a stroke of several subpaths are elements of their own here, and their
+   tour is weighed against the order they were drawn in ([a shape's lines](#a-shapes-lines)).
 
 **The search** (`stitchcraft_engine::auto::neighbours::order::fewest`). Finding the fewest thread changes
 under rules of what sews before what is hard in general, and a design has few threads. The search keeps
@@ -4237,8 +4238,9 @@ count. `order/fewest/tests.rs` compares the search with every order of 300 small
 shapes fall.
 
 Elements with settings keep their order among themselves, and automatic elements move round them within
-the rules. The parts of a shape sewn as several elements, such as a line's satin columns, keep their order
-too, so that a trim after the shape still comes after its last part. `--sort-colours` lets the elements
+the rules. The parts of one line of a shape sewn as several elements, such as a column and its legs at a
+mitre, keep their order too. The part with a trim or a stop after the shape sews after its other parts, so
+that the trim still comes after the whole shape. `--sort-colours` lets the elements
 with settings move as well (`REQ-AUTO-011`), whether or not `--auto` is given. It is for a design drawn in
 an order that suits drawing it rather than sewing it. The switch is the command line's. VectorCraft's
 exporters order the automatic elements when their `auto` option is on, and sew the elements with settings
@@ -4984,6 +4986,70 @@ M13.59's prototype (a part whose width varies by more than 0.3 filled whole), th
 average and varying by 0.39, is filled whole under the star. The round fills'
 outlines are polygons of chords up to 1.1 mm, which lie 0.08 to 0.09 mm inside the circle, under a
 thread's width.
+
+### A shape's lines
+
+A stroke drawn as one path of several subpaths, such as the rays of a sun, is digitized into one element or
+more for each subpath, and each subpath is a line of its own (`REQ-AUTO-218`, M13.78). Before M13.78 the parts
+of a shape kept their drawn order. Its lines sewed in the order they were drawn, while separate shapes
+already sewed the nearest next. A sun whose rays were drawn top, bottom, left, right and then the diagonals
+sewed them in that order, and its thread crossed the disc from ray to ray.
+
+The lines now move as shapes do, by rule 6. The parts of one line keep their order: a satin column and its
+legs at a mitre, or the fill of a part a column can't follow. The part with a trim or a stop after the shape
+sews after every other part of the shape, so the trim or the stop still comes after the whole shape.
+
+**The tour is weighed against the drawn order.** The nearest next looks one move ahead, and the line nearest
+the last one sewn can lead away from the lines still to sew. With the tour alone, the face of test sheet
+TS-13C left 2 jump threads more: after the smile it took one eye's ring and its pupils before the other
+eye, and the drawn order did better. So a batch that holds 2 lines of one shape is placed twice, once as the
+tour and once with the lines of each shape in their drawn order (`order::run`). The drawn order is kept
+unless the tour moves less. The measure (`order::moves`) takes each move as long as the gap between the
+boxes of the 2 elements. That is the least the plan's move can be, since each element starts and ends at its
+points nearest its neighbours. The tour moves less when fewer of its moves are longer than the jump length
+of the element they leave, or when as many are and its moves are shorter in all. Equal moves keep the drawn
+order. The measure can't know which moves later stitching hides ([runs in place of
+jumps](#runs-in-place-of-jumps)), so it counts the moves that may leave a jump thread. A batch with no 2
+lines of one shape is placed once, as before.
+
+**Measured** on 2026-12-07, `main` at `ee19dc55e` against M13.78, planned with `--auto` for the Brother
+PE800 at 5 by 7 inches. The sun is a disc 35.2 mm across with 8 rays round it, lines 5.6 mm wide in one
+thread (`docs/fixtures/sun-crossing.svg` and `sun-round.svg`), drawn 3 ways. Travel is the length of the
+plan's moves:
+
+| The sun's rays drawn | Moves, `main` | Moves, M13.78 | Travel, `main` | Travel, M13.78 |
+|---|--:|--:|--:|--:|
+| As one path, crossing the disc | 15 | 15 | 533 mm | 379 mm |
+| As one path, round the disc | 15 | 15 | 220 mm | 220 mm |
+| As 8 paths, crossing the disc | 15 | 15 | 379 mm | 379 mm |
+
+Drawn as one path crossing the disc, the rays now sew as the same rays drawn as 8 shapes did already. The
+reference machine's file then has 7 places where the thread is cut where it had 12, and the thickest spot
+stays 3.4 fills.
+
+The 38 other designs, the test pictures, the test sheets with their digitized halves and the 4 traced dogs,
+sew as on `main` in every measure: jump threads, moves, travel, thread changes, thickest spot and stitches.
+None changes thread more often, and none sews thicker. Without the drawn order to weigh, the tour alone left
+TS-13C 20 jump threads where `main` leaves 18.
+
+The sun drawn crossing the disc and the sun drawn round it now sew alike. Both pictures show M13.78's plan,
+the moves dashed. Each move between rays still starts at the outer end of a ray, where its column ends, and
+the rays end square where they were drawn round: M13.83 and M13.81 take those up.
+
+<!-- shot: sun-order-crossing -->
+![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the moves between them, each from the outer end of a ray to the next ray at the right and the bottom. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
+<!-- /shot -->
+
+<!-- shot: sun-order-round -->
+![The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same moves from the outer end of each ray to the next at the right and the bottom.](../images/generated/sun-order-round.png)
+<!-- /shot -->
+
+**Left to later steps.** Most of the travel left is the base layer's. Its pieces under the rays sew first,
+in the order they were found, and cross the disc from piece to piece. The base layer's pieces sewn in a tour
+too take the sun drawn crossing to 218 mm, and TS-13C to 17 jump threads. But 4 digitized
+halves of the test sheets then read thicker, TS-13E's above the cap. That reading moves with the plan's first
+stitch, so M13.84 lays the thickness grid from a point the design fixes, and M13.85 then tours the pieces.
+M13.82 leaves out a base piece with no fill on it, and M13.83 lets a column start at its nearer end.
 
 ### Runs in place of jumps
 

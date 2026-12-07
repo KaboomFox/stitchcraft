@@ -118,8 +118,9 @@ fn req_auto_187_the_shapes_named_are_those_of_the_first_thread_and_the_thread_ov
     let colours = [&RED, &BLUE, &RED, &GREEN, &RED, &GREEN, &BLUE];
     let sewn: Vec<_> = colours.iter().enumerate().map(|(at, thread)| square(&format!("s{at}"), (20.0 * at as f64, 0.0), 10.0, thread)).collect();
     let shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-    let facts: Vec<Facts> = colours.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, reach: None }).collect();
-    let moving: Vec<Moving> = (0..colours.len()).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let facts: Vec<Facts> =
+        colours.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None, jump: 0.0 }).collect();
+    let moving: Vec<Moving> = (0..colours.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let order = Order {
         facts: &facts,
         moving: &moving,
@@ -138,6 +139,7 @@ fn req_auto_187_the_shapes_named_are_those_of_the_first_thread_and_the_thread_ov
         held: Vec::new(),
         found: vec![(vec![6], vec![vec![6]]), (vec![0, 1, 2, 3, 4, 5], vec![vec![0], vec![1], vec![3], vec![2, 4], vec![5]])],
         chosen: None,
+        lines: Vec::new(),
     };
     let warning = "warning SC-W0925: This shape lies under \"s1\", and \"s1\" lies under \"s2\": their threads lie both under and over each \
                    other, so no order threads each thread once. The threads are threaded #0000c8 once, #00a000 2 times, #c80000 2 \

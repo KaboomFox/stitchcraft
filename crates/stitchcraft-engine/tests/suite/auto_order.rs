@@ -211,16 +211,20 @@ fn req_auto_010_the_nearest_element_sews_next() {
 }
 
 #[test]
-fn req_auto_010_the_parts_of_a_shape_keep_their_order() {
-    // A line of 3 subpaths, a satin column each: the third is nearer the first than the second is, but the
-    // columns sew in the line's order, so that what follows the line follows its last part.
+fn req_auto_010_the_lines_of_a_shape_sew_in_the_order_that_moves_less() {
+    // A line of 3 subpaths, a satin column each: the third is nearer the first than the second is. Their
+    // boxes lie 90, 70 and 170 mm apart as drawn, and 10, 70 and 90 mm apart in the tour, which sews them
+    // (REQ-AUTO-218).
     let line = automatic(widened(
         along("line", polylines(&[&[(0.0, 0.0), (10.0, 0.0)], &[(100.0, 0.0), (110.0, 0.0)], &[(20.0, 0.0), (30.0, 0.0)]]), &RED, &[]),
         2.0,
     ));
     let (ids, said) = sewn(vec![line, square("square", (200.0, 0.0), 10.0, &RED)]);
-    assert_eq!(ids, ["line", "line#2", "line#3", "square"]);
-    assert!(said.is_empty(), "{said:?}");
+    assert_eq!(ids, ["line", "line#3", "line#2", "square"]);
+    // The order is not paint order, which is said.
+    let told =
+        "info SC-I0907: The elements are sewn in an order of their own: threaded once, with 0 thread changes, where paint order is threaded once.";
+    assert_eq!(said, [told]);
 }
 
 #[test]

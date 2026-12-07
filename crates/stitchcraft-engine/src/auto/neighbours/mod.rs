@@ -76,7 +76,7 @@ use stitchcraft_params::{Family, StitchType, Validated};
 use super::marks::Marks;
 use super::{AutoParams, Style, outline, painted};
 use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
-use crate::generate::{stitch_type_of, trim_or_stop_left_out};
+use crate::generate::{jump_of, stitch_type_of, trim_or_stop_left_out};
 use crate::generators::pull::{PULL_COMPENSATION, PullParams};
 use crate::generators::satin::{self, SatinParams};
 use crate::normalize::region::geom::{self, Envelope};
@@ -140,8 +140,11 @@ pub(super) struct Sewn {
     /// element.
     pub(super) reach: Option<Past>,
     /// The place in the design of the shape it is a part of: the parts of a shape sewn as several elements
-    /// keep their order.
+    /// keep their order, but for those of its separate lines.
     pub(super) shape: usize,
+    /// The line of the shape it sews, when a stroke of several subpaths made it: its subpath's place, and 0
+    /// for any other element. The lines of one shape sew in the order of the tour (`REQ-AUTO-218`).
+    pub(super) line: usize,
     /// The part of an automatic area that it sews along the middle of, as a narrow part's line or a column,
     /// which it paints.
     pub(super) part: Option<Polygon>,
@@ -155,7 +158,12 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     let How { sorted, outlined, last, once, marks, glyphs } = how;
     let moving: Vec<order::Moving> = sewn
         .iter()
-        .map(|sewn| order::Moving { free: sorted || (sewn.automatic && !glyphs.contains(&sewn.shape)), made: sewn.automatic, shape: sewn.shape })
+        .map(|sewn| order::Moving {
+            free: sorted || (sewn.automatic && !glyphs.contains(&sewn.shape)),
+            made: sewn.automatic,
+            shape: sewn.shape,
+            line: sewn.line,
+        })
         .collect();
     let made: BTreeSet<ElementId> = sewn.iter().filter(|sewn| sewn.automatic).map(|sewn| sewn.element.id.clone()).collect();
     let mut shapes = Shapes::new(sewn, settings, budget);
@@ -333,6 +341,8 @@ struct Shapes {
     stitch_types: Vec<Option<StitchType>>,
     /// What kind of shape each element is, `None` when its settings can't be read.
     kinds: Vec<Option<Kind>>,
+    /// Each element's jump length, in mm ([`jump_of`]): a move longer than this from it leaves a jump thread.
+    jumps: Vec<f64>,
     /// What is said of the shapes whose paint could not be found, which only the neighbours need.
     said: Vec<Diagnostic>,
     /// The budget each shape's paint is found with.
@@ -366,6 +376,7 @@ impl Shapes {
             })
             .collect();
         let stitch_types: Vec<Option<StitchType>> = elements.iter().map(|element| stitch_type_of(element, settings)).collect();
+        let jumps = elements.iter().map(|element| jump_of(element, settings)).collect();
         let kinds = elements
             .iter()
             .zip(&stitch_types)
@@ -389,6 +400,7 @@ impl Shapes {
             rails: vec![None; count],
             stitch_types,
             kinds,
+            jumps,
             said: Vec::new(),
             budget: *budget,
         }
