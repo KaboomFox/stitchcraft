@@ -377,7 +377,7 @@ Assembly's own cases don't depend on a tartan's sett. The engine has no hook for
 takes generated elements as its input. A case generates an element as `plan` does and puts its groups in
 threads of their own. It then assembles and finalizes the element as `plan` does
 (`stitchcraft_testkit::designs::threaded`). The order's cases give it each element's threads directly, and
-a tartan's cases sew whole designs (`crates/stitchcraft-engine/tests/fill_tartan.rs`).
+a tartan's cases sew whole designs (`crates/stitchcraft-engine/tests/suite/fill_tartan.rs`).
 
 ### Origin, stop position and turn on export
 

@@ -6961,7 +6961,7 @@ On 2026-11-20 the owner decided:
 ### What M13.52 built
 
 The pass is the engine's `auto::smooth` module, run on the automatic areas after their clips and before the
-background and the layers. Its cases are in `crates/stitchcraft-engine/tests/auto_smooth.rs` and in the
+background and the layers. Its cases are in `crates/stitchcraft-engine/tests/suite/auto_smooth.rs` and in the
 module's own tests. 2 things differ from the rule above:
 
 - **Corners next to each other.** The 4 corners of a rectangle are 4 points next to each other in its outline.

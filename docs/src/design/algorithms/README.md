@@ -52,7 +52,7 @@ automatically by `stitchcraft-testkit` for every generator registered:
 3. **Length limits:** top stitches within the generator's maximum length; no zero-length stitches.
 4. **Positions honoured:** a fill starts and ends nearest its start and end positions whatever its
    neighbours, and a satin column at them. A contour fill uses its start position alone, and a stroke
-   sews as drawn (`REQ-GEN-001`, `crates/stitchcraft-engine/tests/positions.rs`).
+   sews as drawn (`REQ-GEN-001`, `crates/stitchcraft-engine/tests/suite/positions.rs`).
 5. **Degenerate inputs:** the shared degenerate corpus (zero-area, hair-thin, self-touching, collinear,
    duplicate points, 1-point paths, huge coordinates, 10⁶-vertex paths) never fails and never exceeds the
    budget without `SC-E0004`. `tests/degenerate.rs` sews it, and random paths that tend to degenerate, by

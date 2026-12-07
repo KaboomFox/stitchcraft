@@ -8,7 +8,7 @@
 //! the 4 traced dogs and the pear with the Auto effect (`--auto`, since the fixtures carry no effect), and
 //! the 6 TS-13 sheets, whose shapes are digitized automatically. TS-13B's word stands for lettering. Each
 //! picture's arguments are kept with its record in `conformance/perf.toml`, where `stitch`'s own tests
-//! check that it reads them (`apps/stitchcraft-cli/tests/pictures.rs`).
+//! check that it reads them (`apps/stitchcraft-cli/tests/suite/pictures.rs`).
 //!
 //! **The build.** The `profiling` profile of the root `Cargo.toml`: the release build without link-time
 //! optimization and with line tables. Link-time optimization inlines the stages into each other, and then

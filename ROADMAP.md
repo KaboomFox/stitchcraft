@@ -83,7 +83,7 @@ open owner action from M0.5 is the code-of-conduct contact.
 
 | Milestone | Scope | Status | Machine checkpoint |
 |---|---|---|---|
-| M0 | Foundations and guardrails | 🟡 M0.1 to M0.4, M0.6 to M0.13 and M0.17 done. M0.5 partly done: the repository, owner, labels, Pages and branch protection, with the code-of-conduct contact open. Planned: the other 3 checks on the suite itself (M0.14 to M0.16), after M0.12's list of the codes and rules every run must exercise | none |
+| M0 | Foundations and guardrails | 🟡 M0.1 to M0.4, M0.6 to M0.13, M0.17 and M0.18 done. M0.5 partly done: the repository, owner, labels, Pages and branch protection, with the code-of-conduct contact open. Planned: the other 3 checks on the suite itself (M0.14 to M0.16), after M0.12's list of the codes and rules every run must exercise | none |
 | M1 | Stitch plan, Brother profile, PES/DST writers, test sheets | 🟡 M1.1 to M1.11 done (M1.11: a design's threads get the Brother entries of least total difference), and M1 closes with MC-1 | MC-1 🟡 kit out for sewing (TS-02 and TS-10 redrawn for the PE800) |
 | M2 | Readers, preview renderer, fuzzing | 🟡 M2.1 to M2.9 done (M2.9: `stitch inspect` judges any file's stitch quality, as JSON too). Planned: a command line an agent can drive (M2.10), a plan's stitch lengths checked at the positions a file keeps (M2.11), and a stitch-by-stitch playback (M2.12) | none |
 | M3 | Running stitch family, plan assembly, SVG input | 🟡 M3.1 to M3.10 done (parameter registry, a case for every diagnostic code, SVG input, running stitch, repeats and bean stitch, manual stitch, lock stitches, plan assembly, finalize and `stitch plan`, bug-report bundles). M3 closes with MC-2. | MC-2 🟡 kit ready for sewing (TS-02B, TS-03, TS-04) |

@@ -2392,6 +2392,10 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M0.18: the integration tests of the engine, the SVG and VectorCraft readers and `stitch` are one test
+  program per crate, `tests/suite/`, and a build of the engine's tests links 5 programs where it linked 84
+  ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)). The same tests run. The files that a
+  workflow or a tool runs by name stay programs of their own.
 - M0.17: CI rounds are faster a second time, and every gate still runs on every pull request
   ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
   - The jobs of `ci.yml` and the Ink/Stitch differential build the workspace's own code at `opt-level` 1,

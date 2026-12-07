@@ -3,7 +3,7 @@
 //! photos, each
 //! cut out by a mask checked by hand and traced by VectorCraft in 6 and in 9 threads (`docs/fixtures/README.md`
 //! › The traced dogs), digitized, planned with their stitches where they draw their shapes, and measured as
-//! `tests/auto_fabric.rs` measures the test pictures. Under the logo style, the warning of how thick one sews
+//! `tests/suite/auto_fabric.rs` measures the test pictures. Under the logo style, the warning of how thick one sews
 //! names the photo style (`REQ-AUTO-169`).
 //!
 //! **Release only.** A traced dog is about a hundred shapes. In the tests' debug build each takes some 15 s to

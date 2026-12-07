@@ -208,7 +208,7 @@ mod tests {
         assert_eq!(changed(&[]), Vec::<String>::new());
         assert_eq!(changed(&["docs/src/design/guardrails.md", ".github/workflows/ci.yml", "xtaskfile"]), Vec::<String>::new());
         assert_eq!(
-            changed(&["xtask/src/ci.rs", "crates/stitchcraft-engine/tests/auto.rs", "xtask/Cargo.toml"]),
+            changed(&["xtask/src/ci.rs", "crates/stitchcraft-engine/tests/suite/auto.rs", "xtask/Cargo.toml"]),
             ["stitchcraft-engine", "stitchcraft-xtask"]
         );
         // A package inside another's folder is the one its files belong to.

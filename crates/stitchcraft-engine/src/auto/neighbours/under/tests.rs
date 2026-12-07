@@ -1,6 +1,6 @@
 //! Less thread where areas overlap (`REQ-AUTO-067`): how far an area reaches along its rows and across
 //! them, under wide and narrow shapes and under a running line's part, and which of 2 areas sews under a
-//! shape sewn after both. The cases of `tests/auto_thick.rs` measure what that takes off a design. And how
+//! shape sewn after both. The cases of `tests/suite/auto_thick.rs` measure what that takes off a design. And how
 //! far an area stays under a part's satin column (`REQ-AUTO-157`, `REQ-AUTO-158`).
 
 use stitchcraft_core::{Budget, Code, ElementId, Mm};

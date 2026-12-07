@@ -1,4 +1,4 @@
-//! Unit tests of the zigzag stroke's steps; the conformance cases are in `tests/zigzag.rs`.
+//! Unit tests of the zigzag stroke's steps; the conformance cases are in `tests/suite/zigzag.rs`.
 
 use super::*;
 

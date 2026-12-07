@@ -203,7 +203,7 @@ Both follow the stitching with custom steps. They differ in 5 places (`DEV-LCK-0
 
 ## Properties
 
-The conformance suite checks, through the engine's public API (`crates/stitchcraft-engine/tests/locks.rs`):
+The conformance suite checks, through the engine's public API (`crates/stitchcraft-engine/tests/suite/locks.rs`):
 
 1. **Each id** sews a lock that joins the stitching where it starts or ends (`REQ-LCK-002`).
 2. **The shortest lock stitch** is 0.2 mm, joins included, for any group, lock and size. The same input
