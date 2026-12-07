@@ -50,7 +50,7 @@ stitchcraft-vectorcraft = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }
-# The pictures `cargo xtask perf` counts are read from conformance/perf.toml (tests/pictures.rs).
+# The pictures `cargo xtask perf` counts are read from conformance/perf.toml (tests/suite/pictures.rs).
 toml = { workspace = true }
 # The cut-out's tests draw pictures and read the cut-outs back.
 image = { workspace = true }

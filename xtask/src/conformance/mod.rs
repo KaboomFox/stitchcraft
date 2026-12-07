@@ -634,7 +634,7 @@ mod tests {
         let case = |covers: &str, planned: bool| cases::RustCase {
             name: format!("req_{}_x", covers.to_ascii_lowercase().replace("req-", "").replace('-', "_")),
             covers: covers.into(),
-            file: "crates/stitchcraft-engine/tests/auto_smooth.rs".into(),
+            file: "crates/stitchcraft-engine/tests/suite/auto_smooth.rs".into(),
             models_only: None,
             release_only: None,
             planned: planned.then(|| format!("{}M13.52 builds it", cases::PLANNED)),
@@ -645,9 +645,9 @@ mod tests {
         assert_eq!(
             findings.errors,
             [
-                "crates/stitchcraft-engine/tests/auto_smooth.rs: `req_auto_025_x` is ignored as planned, but REQ-AUTO-025 is not a planned \
+                "crates/stitchcraft-engine/tests/suite/auto_smooth.rs: `req_auto_025_x` is ignored as planned, but REQ-AUTO-025 is not a planned \
                  requirement: remove its #[ignore]",
-                "crates/stitchcraft-engine/tests/auto_smooth.rs: `req_sc_i0921_x` is ignored as planned, but SC-I0921 is not a planned \
+                "crates/stitchcraft-engine/tests/suite/auto_smooth.rs: `req_sc_i0921_x` is ignored as planned, but SC-I0921 is not a planned \
                  requirement: remove its #[ignore]",
             ]
         );

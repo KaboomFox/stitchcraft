@@ -1,5 +1,5 @@
 //! The ripple stitch's unit cases (`REQ-RIP-001` to `REQ-RIP-010`, `REQ-RIP-015`, `REQ-RIP-016`). Its
-//! diagnostics in a plan are in `tests/ripple.rs`, and its guides, grid and clips in `tests/ripple_guided.rs`,
+//! diagnostics in a plan are in `tests/suite/ripple.rs`, and its guides, grid and clips in `tests/suite/ripple_guided.rs`,
 //! through the engine's public API. Where a guide places its copies is in `guided/tests.rs`.
 
 use stitchcraft_core::{Budget, math};

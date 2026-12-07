@@ -1,4 +1,4 @@
-//! The order's parts the cases in `tests/auto_order.rs` can't reach: what becomes of an element whose
+//! The order's parts the cases in `tests/suite/auto_order.rs` can't reach: what becomes of an element whose
 //! neighbours, or whose paint, need more work than the budget allows, and of an order that does
 //! (`REQ-AUTO-012`); the box round a shape, which holds what it paints; and the graph of what sews first.
 //! The elements with settings and the parts of a shape keep their order here too, as they do there: the
