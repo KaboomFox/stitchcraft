@@ -693,6 +693,53 @@ fn diag_sc_e0806_what_is_not_a_vectorcraft_document_is_refused() {
     assert!(refusal.code == Code::VcUnreadable && refusal.message.contains("recursion limit"), "{refusal}");
 }
 
+/// The stack the crafted document is read on: 256 KiB, small enough that it overflows in every build the tests
+/// run in. Measured with Rust 1.97 on Linux: a level of nesting takes about 1.2 KB of stack in a build without
+/// optimizations and about 250 bytes in one with them, and a level of [`nesting_raw_values`] is 121 levels. A
+/// program's 8 MiB main thread is out of reach, since 64 MiB of JSON, the most a document may hold, nests about
+/// 2,900 deep at most. A small stack is not: a spawned thread's 2 MiB in a build without optimizations, and the
+/// stack of a WebAssembly module, which the plug-ins and `stitch` built for WASI are.
+const SMALL_STACK: usize = 256 << 10;
+
+/// Set in the child process that reads the crafted document on [`SMALL_STACK`].
+const CRAFTED: &str = "STITCHCRAFT_TEST_READ_CRAFTED";
+
+/// A document whose format version nests the JSON reader's raw-value key `levels` times, each time inside 120
+/// arrays. Before serde_json 1.0.157 the reader parsed the string under that key afresh, with its depth limit
+/// counted again from 0, so each level nested 121 deeper (RUSTSEC-2026-0650). Each level is the one inside it
+/// written as a JSON string, so the document doubles in size for each.
+fn nesting_raw_values(levels: usize) -> Vec<u8> {
+    let arrays = 120;
+    let text = (0..levels).fold("0".to_string(), |inner, _| {
+        let key = "$serde_json::private::RawValue";
+        let inner = serde_json::to_string(&inner).unwrap();
+        format!("{}{{\"{key}\": {inner}}}{}", "[".repeat(arrays), "]".repeat(arrays))
+    });
+    format!(r#"{{"format": "vectorcraft", "version": {text}, "document": {{"layers": []}}}}"#).into_bytes()
+}
+
+#[test]
+fn diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash() {
+    let document = nesting_raw_values(9);
+    if std::env::var_os(CRAFTED).is_some() {
+        let reading = std::thread::Builder::new().stack_size(SMALL_STACK).spawn(move || read(&document, &Budget::DEFAULT).err());
+        let refusal = reading.unwrap().join().unwrap().unwrap();
+        println!("refused: {refusal}");
+        return;
+    }
+    // A stack that overflows aborts the whole program, so the document is read in a child process.
+    let child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash", "--exact", "--nocapture", "--test-threads=1"])
+        .env(CRAFTED, "1")
+        .output()
+        .unwrap();
+    let out = String::from_utf8_lossy(&child.stdout);
+    assert!(child.status.success(), "{:?} {out} {}", child.status, String::from_utf8_lossy(&child.stderr));
+    let start = "refused: error SC-E0806: The file could not be read as a VectorCraft document. Its JSON does not read:";
+    assert!(out.contains(start) && out.contains("unsupported nesting of RawValue"), "{out}");
+    assert!(document.len() < 5_000, "{}", document.len());
+}
+
 #[test]
 fn diag_sc_w0807_text_images_and_live_objects_are_named_with_how_to_stitch_them() {
     let read = read_ok(FEATURES);
