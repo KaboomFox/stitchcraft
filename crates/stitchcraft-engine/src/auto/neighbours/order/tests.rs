@@ -99,7 +99,7 @@ pub(super) fn ordered_by(
     let moving: Vec<Moving> = sewn
         .iter()
         .enumerate()
-        .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: 0 })
+        .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: sewn.line })
         .collect();
     let mut shapes = Shapes::new(sewn, &settings, painting);
     let ordered = super::ordered(&mut shapes, &moving, budget, under, rules);
@@ -116,7 +116,7 @@ pub(super) fn strict_by(sewn: Vec<Sewn>, under: Option<Rgb>) -> bool {
     let moving: Vec<Moving> = sewn
         .iter()
         .enumerate()
-        .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: 0 })
+        .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: sewn.line })
         .collect();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
     super::ordered(&mut shapes, &moving, &Budget::DEFAULT, under, Rules { last: true, once: true }).strict
