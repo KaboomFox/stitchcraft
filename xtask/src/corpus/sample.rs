@@ -94,19 +94,26 @@ pub fn font(bytes: Vec<u8>, name: &str) -> Result<Counted, String> {
     Ok(Counted { totals: sample::totals(&made.glyphs, &made.heights), sheets: made.sheets.len(), pairs: made.pairs_found, fonts: 1 })
 }
 
-/// The report of the font files `files`, shown from `base`, each line given to `say` as it is made.
+/// The report of the font files `files`, shown from `base`, each line given to `say` as it is made. The fonts
+/// are sampled as many at a time as there are processors, and their lines said in the files' order.
 pub fn report(base: &Path, files: &[PathBuf], say: &mut dyn FnMut(String)) -> Result<(), String> {
-    let mut all = Counted::default();
-    for file in files {
-        let shown = file.strip_prefix(base).unwrap_or(file).display().to_string();
-        let bytes = std::fs::read(file).map_err(|e| format!("{shown}: {e}"))?;
-        match font(bytes, &shown) {
-            Ok(counted) => {
-                counted.lines().into_iter().for_each(|line| say(format!("{shown} {line}")));
+    let shown = |file: &PathBuf| file.strip_prefix(base).unwrap_or(file).display().to_string();
+    let (mut all, mut unread) = (Counted::default(), None);
+    crate::util::each_in_order(
+        files,
+        |file| std::fs::read(file).map_err(|e| format!("{}: {e}", shown(file))).map(|bytes| font(bytes, &shown(file))),
+        |file, sampled| match sampled {
+            _ if unread.is_some() => {}
+            Err(why) => unread = Some(why),
+            Ok(Ok(counted)) => {
+                counted.lines().into_iter().for_each(|line| say(format!("{} {line}", shown(file))));
                 all.add(&counted);
             }
-            Err(why) => say(format!("{shown}: no sample: {why}")),
-        }
+            Ok(Err(why)) => say(format!("{}: no sample: {why}", shown(file))),
+        },
+    );
+    if let Some(why) = unread {
+        return Err(why);
     }
     all.lines().into_iter().for_each(|line| say(format!("all {} of {} files {line}", all.fonts, files.len())));
     Ok(())

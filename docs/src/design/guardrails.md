@@ -34,7 +34,7 @@ so the rules hold without anyone having to remember them. Most are adopted from 
 | **Coverage ratchet** | No crate's line coverage drops below its floor, and floors only go up. A crate below its floor has its untested lines named on the pull request, those only another build of a function or a closure on the line runs included | `conformance/coverage.toml`, `xtask/src/coverage.rs` (cargo-llvm-cov) | `cargo xtask coverage` · CI job |
 | **Performance budget** | Planning the reference hoop's whole field (`REQ-FILL-TAT-009`) takes at most 2 % more instructions than recorded, and so does shrinking a region 150 mm across 300 times, as contour fill does. So does `stitch` writing each picture of automatic digitizing, the traced dogs, the pear and the TS-13 sheets, whose count the report splits into stages (`REQ-AUTO-083`). Records only go down. A count below half the record fails too: the counted function was lost. The times are reported against NFR-PERF-1's 50 ms and NFR-PERF-3's 200 ms, with a warning above them | `conformance/perf.toml`, `xtask/src/perf.rs` and `xtask/src/pictures.rs` (valgrind's callgrind), the engine's `field` and `insets` examples, the `profiling` profile | `cargo xtask perf` · CI job |
 | **Release build** | The build `stitch` and the plug-ins are published as plans as the tests' debug build does: the engine's release tests pass in it too. A release build is compiled more aggressively, and Rust 1.97.0 got one wrong there | `crates/stitchcraft-engine/tests/release.rs`, `rust-toolchain.toml` | `perf` CI job |
-| **Mutation testing** | Tests notice changed behaviour: every mutant in the lines a pull request changes is noticed or a listed equivalent; every missed mutant of the weekly sixteenth is listed by name, and the list only gets shorter. A weekly part whose unmutated tree failed its tests, or that tried no mutant, fails | `.cargo/mutants.toml`, `conformance/mutation.toml`, `xtask/src/mutants.rs` | `mutants.yml` · changed lines every PR, in 16 parts · a sixteenth weekly |
+| **Mutation testing** | Tests notice changed behaviour: every mutant in the lines a pull request changes is noticed or a listed equivalent; every missed mutant of the weekly sixteenth is listed by name, and the list only gets shorter. A weekly part whose unmutated tree failed its tests, or that tried no mutant, fails | `.cargo/mutants.toml`, `conformance/mutation.toml`, `xtask/src/mutants.rs` | `mutants.yml` · changed lines every PR, in parts of about 10 mutants · a sixteenth weekly |
 | **Fuzzing** | Readers never panic, respect their caps and always end. Anything read round-trips and previews | `fuzz/`, `stitchcraft-testkit::fuzz` ([conformance](conformance.md#fuzzing)) | bodies every PR · 20 minutes a target nightly |
 
 `cargo xtask ci` runs everything that does not need extra tools; tools that are not installed locally
@@ -70,6 +70,16 @@ required check that was skipped as passed.
 On macOS and Windows the `tests` jobs run the same tests with cargo-nextest, as many at once as the
 runner has processors, and the doc tests with `cargo test --doc`. Most of those jobs' time was the run
 of the tests, one test binary after another.
+
+The jobs of `ci.yml` and the Ink/Stitch differential build the workspace's own code at `opt-level` 1,
+as the mutants jobs do (M0.17). Running the tests takes most of a job's time, and at that level they run
+several times faster after a build that takes longer. On macOS the tests ran in 1.5 minutes where they
+took 12, and the gates of the `test` group took 9.6 minutes where they took 22.7. The golden files are
+the same at both levels, which every round checks.
+
+`cargo xtask corpus --font-files --glyphs` and `--sample` digitize the fonts as many at a time as the
+machine has processors, and say their lines in the files' order (`util::each_in_order`). The report reads
+as before.
 
 Each run of `cargo xtask ci` ends with the time every gate took. In GitHub Actions the times are also a
 notice on the job, which the checks API gives without the log.
