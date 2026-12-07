@@ -6,10 +6,24 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-# Advisories accepted, each with why. Each says a crate is unmaintained, which version 2 denies, and doesn't
-# describe a flaw. Only the window probe uses these crates (compat/vc-window), through the xa11y it pins,
-# and the probe isn't released.
+# Advisories accepted, each with why. The first 3 say a crate is unmaintained, which version 2 denies, and
+# don't describe a flaw. Only the window probe uses those crates (compat/vc-window), through the xa11y it
+# pins, and the probe isn't released.
 ignore = [
+    # serde_json before 1.0.157: a RawValue deserialized from a Map of untrusted data could hold text that is
+    # not one JSON value. No code here deserializes a RawValue from a Map or a Value: the plug-ins' filters
+    # read them from JSON text (stitchcraft-vectorcraft's src/filter.rs), and tract-nnef, the other crate
+    # that uses serde_json, reads a model's files. 1.0.157 closes the flaw by parsing every RawValue once
+    # more, when it is read and when `to_raw_value` makes one. With it the Test Sheet filter draws TS-13F
+    # past VectorCraft's budget for a filter, where 1.0.154 takes 44.8 of its 50 million instructions, and
+    # the compatibility gate fails. M6.22 makes each record once, and then this entry goes.
+    { id = "RUSTSEC-2026-0649", reason = "serde_json < 1.0.157; no RawValue is read from a Map here, and 1.0.157 puts the Test Sheet filter past VectorCraft's budget until M6.22" },
+    # serde_json before 1.0.157, parsing untrusted input into a Value, can overflow the stack on input that
+    # nests the raw-value token past the depth limit. This one may reach us: a `.vectorcraft` document is read
+    # with Value fields (stitchcraft-vectorcraft's src/wire.rs), so a crafted document could crash `stitch` and
+    # the plug-ins where it should be refused. The owner accepted it on 2026-12-07 for the hours M6.22 takes,
+    # so that other work can merge. M6.22 reproduces it, takes 1.0.157 and removes both entries.
+    { id = "RUSTSEC-2026-0650", reason = "serde_json < 1.0.157; a crafted document could overflow the stack when read; accepted by the owner on 2026-12-07 until M6.22, which is in work" },
     # zbus 6 took these crates in, and xa11y 0.15.2 uses zbus 5. Look again when xa11y moves to zbus 6.
     { id = "RUSTSEC-2026-0370", reason = "zvariant, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
