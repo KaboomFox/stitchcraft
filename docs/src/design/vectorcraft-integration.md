@@ -748,6 +748,17 @@ A record is made once for each set of settings, and a solid paint once for each 
 them share the one made. TS-13F's 179 objects have 15 records and 2 paints, and making them for each
 object took it past a light filter's run.
 
+**What a filter makes is written once (M6.22).** serde_json 1.0.157 parses each raw value it makes once
+more, to check that it holds one JSON value. The filters made their records, paints, strokes and paths'
+data into raw values on the way to their output, so each was written, parsed and written again, and the
+drawing of TS-13F went past a light filter's 50.1 million instructions. Now a value a filter makes stays the
+value it is until the output is written. Only the text VectorCraft gave, which a filter hands back as it
+was, stays text (`filter::Json`). What a filter writes is byte for byte what it wrote before. Setting a
+record's parameters reads the record once. Reading the settings an effect's record holds took a quarter of
+the drawing, since it made the effect's whole dialog with its help. A record now reads the same rows
+without the help (`manifest::record_schemas`). Natively TS-13F's drawing took 10.7 million instructions on
+serde_json 1.0.157 before the step, and takes 8.3 million.
+
 The contract test `req_vc_015_each_test_sheet_draws_into_a_document_that_exports_within_vectorcraft_s_limits`
 draws each sheet into a new document in VectorCraft 0.17.0's and 0.18.0's hosts alike, and exports it with
 the PES exporter (2026-10-29). Drawing takes 14 to 25 million instructions, at most half of a light filter's run.
@@ -1025,7 +1036,16 @@ alike: points as `{"x", "y"}` or `[x, y]` in any of them. A newer format is read
 **Limits.** At most 64 MiB of JSON, unpacked, as for an SVG file, and the command line reads at most 64
 MiB of any file (`REQ-CLI-005`), images included. A gzip stream is unpacked only up to the marker, and no
 further than the limit. Nesting deeper than the JSON reader allows (128 levels, about 40 levels of
-groups) refuses the file. VectorCraft itself keeps 32. The JSON is read into the few things the adapter
+groups) refuses the file. VectorCraft itself keeps 32. Before serde_json 1.0.157 a key the reader keeps for
+its raw values started that count again in the string under it (RUSTSEC-2026-0650). A crafted document
+could then nest as deep as its size allows, read a field read as any JSON value, such as the format's
+version, and overflow the stack, which aborts the program. M6.22 measured where that reaches. `stitch plan`
+on a program's 8 MiB stack is out of reach: 64 MiB of JSON nests about 2,900 levels at most, and a level
+takes about 1.2 KB of stack in a build without optimizations and 250 bytes in one with them. A small stack
+is not. A document of 4 KB overflows 256 KiB, and one of 36 KB a spawned thread's 2 MiB in a build without
+optimizations. The plug-ins run on a WebAssembly module's stack, which wasn't measured. From 1.0.157 the
+reader refuses such a document with `SC-E0806`
+(`diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash`). The JSON is read into the few things the adapter
 uses, and the rest is skipped as it is read: images and previews are never kept, and of a text only its
 characters and their fill. Every object,
 appearance item, effect and anchor charges the budget, and so does each element for its copies of the

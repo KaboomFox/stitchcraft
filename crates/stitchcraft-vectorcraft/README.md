@@ -50,6 +50,8 @@ From M6.12 `src/filter.rs` reads the selected objects VectorCraft gives a filter
 and the stroke a satin column would follow, and writes the objects StitchCraft's tools give back: paths in
 points, paints, strokes and effect records (`REQ-VC-014`, `REQ-VC-015`). What it hands back unchanged, a
 paint, a record or an opacity, it writes as the text VectorCraft gave, so VectorCraft keeps it as it was.
+What it makes, it keeps as a value until the output is written (`Json`, M6.22), since serde_json parses
+each raw value it makes once more.
 From M10.12 a linear gradient fill sews the linear gradient of its object's topmost fill, placed by its
 `geom` or fitted to the object at its angle as VectorCraft fits it (`REQ-VC-022`, `src/gradient.rs`), and a
 filter gives a gradient back as a gradient paint with its `geom`.
