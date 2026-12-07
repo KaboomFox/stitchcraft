@@ -936,8 +936,8 @@ height to check a stated one against, and any of them is a fair answer. A bound 
 would set such a font aside for being uneven, and a wider bound picked to keep the corpus's uneven fonts
 would only fit this corpus. The 5 % beyond the range is room for a font drawn a little short or tall. On
 2026-12-07, 96 of the 97 files of both pins stated a height from 0.7 % under their lowest top to 2.7 %
-over their highest, and sew as they did. One changes: a hand-lettered font states 700 units where its tops
-run from 502 to 638, 9.7 % over the highest. Its text is set by their median, 557.5, and now sews 25.6 %
+over their highest, and sew as they did. Only a hand-lettered font changes. It states 700 units where its
+tops run from 502 to 638, 9.7 % over the highest. Its text is set by their median, 557.5, and now sews 25.6 %
 taller, as tall as asked.
 
 `--letter-spacing`, `--word-spacing`, `--line-height`, `--align` and `--trim` mean what

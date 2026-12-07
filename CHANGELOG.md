@@ -2935,7 +2935,8 @@ What a user can do with this version, before its first release. The entries belo
   lowest top and 5 % over the highest. Otherwise, and for a font that states none, it sets text by the
   median top and says so with `SC-W1132` (`REQ-FONT-057`). `SC-E1126` now refuses only a font with
   neither. `stitch font sample` sets its rows and kerns its pairs by the same height. Of the 97 font files
-  of both pins, only a hand-lettered font changes, and it now sews 25.6 % taller, as tall as asked. The golden files
+  of both pins, a hand-lettered font whose table is wrong now sews 25.6 % taller, as tall as asked, and the
+  other 96 sew as before. The golden files
   stay as they were.
 - M13.75: automatic digitizing no longer refuses a design over a thin tail with `SC-E0009`
   (`REQ-AUTO-207`). Where a part's outline passed within a cell of the region's grid of itself, a tail whose
