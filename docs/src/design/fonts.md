@@ -816,8 +816,8 @@ A plug-in that doesn't set type doesn't link the font crates. The crate builds f
   doesn't reorder a line by the Unicode bidirectional algorithm yet, so a line with letters of both
   directions is shaped in the first one's, and `SC-W1124` says so (`REQ-FONT-036`).
 - **Measures.** A font gives its units per em, and its capitals' height and x-height from its `OS/2`
-  table at its instance, when the table states them (`REQ-FONT-034`). M15.3 sets text by the capitals'
-  height.
+  table at its instance, when the table states them (`REQ-FONT-034`). It also measures its capitals'
+  height on its outlines (`REQ-FONT-056`). M15.3 sets text by the capitals' height.
 
 **A damaged font.** skrifa opens a font by its table directory and reads a table when it is used. So a
 font cut short or changed at random usually opens, and the damage shows when a line is shaped or a glyph
@@ -912,13 +912,35 @@ differs isn't read, with `SC-E1120`. A font file's own settings are declared in 
 
 | Option | Takes | Default |
 |---|---|---|
-| `--height` | the capitals' height in millimetres, from the font's `OS/2` table | none, and a font file needs it |
+| `--height` | the capitals' height in millimetres, as the font states it or as its capitals measure | none, and a font file needs it |
 | `--face` | which font of a collection, from 0 | 0 |
 | `--instance` | `regular`, `default`, or a named instance such as `Bold` | `regular` |
 | `--axes` | values of axes by their tags, such as `wght=650,wdth=90` | none |
 
-A font whose `OS/2` table states no capitals' height is refused with `SC-E1126`. All 97 files of both
-pins state one. `--letter-spacing`, `--word-spacing`, `--line-height`, `--align` and `--trim` mean what
+**The capitals' height** (M15.17, `REQ-FONT-056`, `REQ-FONT-057`). A font states its capitals' height
+in its `OS/2` table, and a font can state it wrong. A script font of a test states 312 units of 1,000
+where its H stands 660 to 694 units tall, so text asked 8 mm tall sewed 23.6 mm tall, and at 16 mm it
+didn't fit the hoop. So lettering also measures the height on the outlines. H, I, E and X have flat tops,
+which end at the capitals' height, where a round or pointed capital overshoots it. Lettering takes the
+highest point of each of those 4 the font has, with its control points, and a font with none of them has
+no measure. The stated height is kept when it lies between 5 % under the lowest of those tops and 5 %
+over the highest. Otherwise the text is set by their median, and `SC-W1132` gives both heights and how
+tall the capitals would have sewn by the stated one. A font that states no height is set by the median,
+with `SC-W1132`, and a font with neither is refused with `SC-E1126`. `stitch font sample` sets its rows
+and kerns its pairs by the same height, and says `SC-W1132` for each height of its rows rather than for
+each glyph.
+
+The bound starts from the range of the tops, not from their median, because a font's own unevenness is
+the measure's uncertainty. A font that draws its H, I, E and X at different heights has no one capitals'
+height to check a stated one against, and any of them is a fair answer. A bound set around the median
+would set such a font aside for being uneven, and a wider bound picked to keep the corpus's uneven fonts
+would only fit this corpus. The 5 % beyond the range is room for a font drawn a little short or tall. On
+2026-12-07, 96 of the 97 files of both pins stated a height from 0.7 % under their lowest top to 2.7 %
+over their highest, and sew as they did. Only a hand-lettered font changes. It states 700 units where its
+tops run from 502 to 638, 9.7 % over the highest. Its text is set by their median, 557.5, and now sews 25.6 %
+taller, as tall as asked.
+
+`--letter-spacing`, `--word-spacing`, `--line-height`, `--align` and `--trim` mean what
 they mean for an embroidery font, and a line's step is the font's line spacing times `--line-height`.
 `--scale`, `--color-sort`, `--back-and-forth`, `--widen-percent` and `--path` belong to embroidery
 fonts, and a usage error names them. Text in a font file along a path is a row of its own (M15.14). What a

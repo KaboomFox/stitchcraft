@@ -156,14 +156,102 @@ fn req_font_039_trims_follow_m14_2_s_choice() {
     assert_eq!(trimmed, [false, true, false]);
 }
 
+/// The letters font with its H `top` units tall, or without an H when `top` is `None`, whose `OS/2` states
+/// capitals `stated` units tall, or that has no `OS/2`.
+fn stating(top: Option<i16>, stated: Option<u16>) -> Font {
+    let mut glyphs = fonts::letter_glyphs();
+    glyphs.retain(|g| g.ch != Some('H') || top.is_some());
+    for glyph in glyphs.iter_mut().filter(|g| g.ch == Some('H')) {
+        for point in &mut glyph.contours[0] {
+            if point.1 == 700 {
+                point.1 = top.unwrap();
+            }
+        }
+    }
+    Font::open(fonts::stating(&glyphs, &[], stated), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap()
+}
+
+/// How tall the first glyph of `set` stands, in millimetres, and what setting it said.
+fn tall(set: &Set) -> (f64, Vec<String>) {
+    let ys: Vec<f64> = set.design.elements()[0].shape.path().points().map(|p| p.y()).collect();
+    let height = ys.iter().copied().fold(f64::NEG_INFINITY, f64::max) - ys.iter().copied().fold(f64::INFINITY, f64::min);
+    (height, set.warnings.iter().filter(|w| w.code == Code::CapitalsHeightMeasured).map(|w| w.message.clone()).collect())
+}
+
+fn set_h(font: &Font, height: f64) -> Set {
+    set(font, "built", "H", height, &Lettering::default(), &Budget::DEFAULT).unwrap()
+}
+
+#[test]
+fn diag_sc_w1132_a_stated_height_far_from_the_measure_is_set_aside() {
+    // A font that states capitals 312 units tall, where its H stands 694: asked 8 mm tall, the H is 8 mm tall,
+    // where the stated height would have made it 17.8 mm.
+    let (height, said) = tall(&set_h(&stating(Some(694), Some(312)), 8.0));
+    assert!((height - 8.0).abs() < 0.05, "{height}");
+    assert_eq!(
+        said,
+        ["The font `built` states its capitals 312 units tall, and its flat-topped capitals stand 694 units tall: the text \
+          is set by their median, 694 units, its capitals 8 mm tall, where the stated height would have made them 17.8 mm tall."]
+    );
+    // A font that states none is set by its measure, and said so.
+    let (height, said) = tall(&set_h(&stating(Some(700), None), 7.0));
+    assert!((height - 7.0).abs() < 1e-9, "{height}");
+    assert_eq!(
+        said,
+        ["The font `built` states no capitals' height, and its flat-topped capitals stand 700 units tall: the text is set \
+          by their median, 700 units, its capitals 7 mm tall."]
+    );
+}
+
+#[test]
+fn req_font_057_a_stated_height_within_5_percent_of_the_measure_is_kept() {
+    // H stands 700 units tall. A height stated 35 units off it, 5 %, is kept, and one 36 off is set aside.
+    for (stated, kept) in [(735, true), (665, true), (736, false), (664, false), (700, true)] {
+        let (height, said) = tall(&set_h(&stating(Some(700), Some(stated)), 8.0));
+        let expected = if kept { 8.0 * 700.0 / f64::from(stated) } else { 8.0 };
+        assert!((height - expected).abs() < 1e-9, "{stated}: {height}");
+        assert_eq!(said.is_empty(), kept, "{stated}: {said:?}");
+    }
+    // A font stating its own height sews as before: the letters font's text is the same design.
+    let built = set(&stating(Some(700), Some(700)), "letters", "vi H", 7.0, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    assert_eq!(built.design, set_in("vi H", 7.0, &Lettering::default()).design);
+}
+
+#[test]
+fn req_font_057_a_stated_height_within_5_percent_of_the_capitals_range_is_kept() {
+    // H, I, E and X stand 660, 690, 700 and 730 units tall, their median 695. A height from 5 % under the lowest,
+    // 627, to 5 % over the highest, 766.5, is kept, and one outside it is set aside for the median.
+    let mut glyphs = fonts::letter_glyphs();
+    glyphs.retain(|g| g.ch != Some('H'));
+    glyphs.extend([('H', 660), ('I', 690), ('E', 700), ('X', 730)].map(|(ch, top)| fonts::capital(ch, top)));
+    for (stated, kept) in [(750, true), (630, true), (770, false), (620, false)] {
+        let font = Font::open(fonts::stating(&glyphs, &[], Some(stated)), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+        let (height, said) = tall(&set_h(&font, 8.0));
+        let expected = 8.0 * 660.0 / if kept { f64::from(stated) } else { 695.0 };
+        assert!((height - expected).abs() < 1e-9, "{stated}: {height}");
+        assert_eq!(said.is_empty(), kept, "{stated}: {said:?}");
+        if !kept {
+            assert!(said[0].contains("stand 660 to 730 units tall: the text is set by their median, 695 units"), "{said:?}");
+        }
+    }
+}
+
+#[test]
+fn req_font_057_measuring_is_charged_to_the_budget() {
+    let tight = Budget { max_work: 3, ..Budget::DEFAULT };
+    let refused = set(&stating(Some(700), Some(700)), "built", "H", 7.0, &Lettering::default(), &tight).unwrap_err();
+    assert_eq!(refused.code, Code::BudgetExhausted);
+}
+
 #[test]
 fn diag_sc_e1126_a_font_without_a_capitals_height_is_refused() {
-    let mut tables = fonts::tables(&fonts::letter_glyphs(), &[]);
-    tables.retain(|(tag, _)| tag != b"OS/2");
-    let font = Font::open(fonts::sfnt(&tables), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
-    let refused = set(&font, "bare", "H", 7.0, &Lettering::default(), &Budget::DEFAULT).unwrap_err();
+    // No stated height, and none of H, I, E and X to measure one on.
+    let font = stating(None, None);
+    let refused = set(&font, "bare", "v", 7.0, &Lettering::default(), &Budget::DEFAULT).unwrap_err();
     assert_eq!(refused.code, Code::FontWithoutCapitalsHeight);
     assert!(refused.message.contains("`bare`"), "{refused}");
+    // With a stated height, the same font sets.
+    assert!(set(&stating(None, Some(700)), "bare", "v", 7.0, &Lettering::default(), &Budget::DEFAULT).is_ok());
 }
 
 #[test]

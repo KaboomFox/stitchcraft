@@ -169,11 +169,12 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1123`](#sc-w1123) | Warning | Glyph not drawn |
 | [`SC-W1124`](#sc-w1124) | Warning | Text in 2 directions |
 | [`SC-E1125`](#sc-e1125) | Error | Line of text too long |
-| [`SC-E1126`](#sc-e1126) | Error | Font states no capitals' height |
+| [`SC-E1126`](#sc-e1126) | Error | Font has no capitals' height |
 | [`SC-I1127`](#sc-i1127) | Info | Letter cut at its corners |
 | [`SC-W1128`](#sc-w1128) | Warning | Piece of a letter not a clean satin column |
 | [`SC-W1129`](#sc-w1129) | Warning | Letter left uncut at its corners |
 | [`SC-W1130`](#sc-w1130) | Warning | Left out of a font's sample sheet |
+| [`SC-W1132`](#sc-w1132) | Warning | Font's capitals' height measured |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2367,11 +2368,12 @@ The message gives the line's length. Break the text into several lines.
 
 ## SC-E1126
 
-**Error** — Font states no capitals' height
+**Error** — Font has no capitals' height
 
 Text in a font file is set at a height given as the capitals' height, which a font states in its
-`OS/2` table. This font's table states none, or the font has no `OS/2` table, and nothing was set:
-a height made up for it could be far from the one asked for.
+`OS/2` table or which is measured on its flat-topped capitals, H, I, E and X. This font states none
+and has none of those capitals to measure, so nothing was set: a height made up for it could be far
+from the one asked for.
 
 The message names the font. Choose another font, or a newer version of this one.
 
@@ -2418,6 +2420,17 @@ hoop, or the characters past the most a sample sews. The rest of the sheets sew.
 
 The message names what was left out and why. The report lists each glyph with what it said alone, and
 a glyph refused there is marked so.
+
+## SC-W1132
+
+**Warning** — Font's capitals' height measured
+
+Text in a font file is set by the capitals' height its `OS/2` table states, unless that lies more than
+5 % under the lowest top of its flat-topped capitals, H, I, E and X, or over the highest, or it states
+none. The text was then set by their median top, so that its capitals sew as tall as asked.
+
+The message gives both heights in font units, and how tall the capitals would have sewn by the stated
+height. Nothing needs doing: tell the font's makers if its table is wrong.
 
 ## SC-E1201
 

@@ -284,7 +284,8 @@ impl Setter for FontFile<'_> {
 
     fn pairs(&self, characters: &[String], height: f64, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
         use stitchcraft_outlines::Failed;
-        let Some(capitals) = self.font.cap_height() else { return Ok(Vec::new()) };
+        let measured = self.font.measured_capitals(meter)?;
+        let Ok((capitals, _)) = super::glyphs::capitals(self.name, self.font.cap_height(), measured, height) else { return Ok(Vec::new()) };
         let advance = |text: &str, meter: &mut Meter| match self.font.line(text, meter) {
             Ok(line) => Ok(Some(line)),
             Err(Failed::Exhausted(exhausted)) => Err(exhausted),
@@ -338,7 +339,8 @@ pub fn measure(font: &dyn Setter, glyph: &str, height: f64, profile: &MachinePro
             return measured;
         }
     };
-    measured.diagnostics.extend(set.warnings);
+    // What a font's capitals' height said is the sample's to say, once for each height, not each glyph's.
+    measured.diagnostics.extend(set.warnings.into_iter().filter(|said| said.code != Code::CapitalsHeightMeasured));
     // On the hoop's centre, where a machine sews it: digitized elsewhere, a fill's rows lie on another grid.
     let design = match set.design.bounds() {
         Some(bounds) => match set.design.moved([-bounds.center().x(), -bounds.center().y()]) {

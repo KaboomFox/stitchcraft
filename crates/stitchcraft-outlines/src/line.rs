@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use harfrust::{Buffer, Direction, ShapeOptions, ShaperFont};
 use skrifa::GlyphId;
 use skrifa::font::glyph::outline::{DrawMemory, DrawOptions};
-use stitchcraft_core::{Code, Diagnostic, Meter};
+use stitchcraft_core::{Code, Diagnostic, Exhausted, Meter};
 
 use crate::font::{Failed, Font};
 use crate::outline::{MAX_GLYPH_COMMANDS, Outline, Pen};
@@ -174,7 +174,11 @@ impl Font {
 }
 
 /// Glyph `glyph`'s outline, or why it can't be drawn. Charges a unit for each command drawn.
-fn draw(glyphs: &skrifa::font::glyph::outline::OutlineGlyphs<'_>, glyph: u32, meter: &mut Meter) -> Result<Result<Outline, String>, Failed> {
+pub(crate) fn draw(
+    glyphs: &skrifa::font::glyph::outline::OutlineGlyphs<'_>,
+    glyph: u32,
+    meter: &mut Meter,
+) -> Result<Result<Outline, String>, Exhausted> {
     let Some(outline) = glyphs.get(GlyphId::new(glyph)) else {
         return Ok(Err("the font has no outline for it".to_string()));
     };
