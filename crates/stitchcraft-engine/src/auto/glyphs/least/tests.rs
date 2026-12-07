@@ -10,55 +10,44 @@ use stitchcraft_plan::{Rgb, Thread};
 use super::*;
 use crate::design::{Hints, Path, Shape};
 
-/// The cap the readings are held to.
-const CAP: f64 = 3.25;
+/// The ways, in the order they are tried.
+const ORDER: [Way; 2] = [Way::Rules, Way::Shape];
 
-/// What [`least`] keeps when each way reads as `readings` says, in [`Way::ORDER`], and the ways it asked for.
-fn kept(readings: [Option<f64>; 3]) -> (Way, Vec<Way>) {
+/// The warning's limit of thread the readings are held to.
+const LIMIT: f64 = 4.0;
+
+/// What [`least`] keeps when each way reads as `readings` says, in [`ORDER`], and the ways it asked for.
+fn kept(readings: [Option<f64>; 2]) -> (Way, Vec<Way>) {
     let mut asked = Vec::new();
     let (made, way) = least(|way| {
         asked.push(way);
-        let at = Way::ORDER.iter().position(|order| *order == way).unwrap();
-        (way, readings[at].map(|most| (most, CAP)))
+        let at = ORDER.iter().position(|order| *order == way).unwrap();
+        (way, readings[at].map(|most| (most, LIMIT)))
     });
     assert_eq!(made, way, "what was made that way is kept with it");
     (way, asked)
 }
 
 #[test]
-fn req_font_062_a_glyph_under_the_cap_keeps_the_rules_and_is_digitized_once() {
-    assert_eq!(kept([Some(3.249), Some(1.0), Some(1.0)]), (Way::Rules, vec![Way::Rules]));
-    assert_eq!(kept([Some(0.0), None, None]), (Way::Rules, vec![Way::Rules]));
+fn req_font_062_a_glyph_under_the_limit_keeps_the_rules_and_is_digitized_once() {
+    assert_eq!(kept([Some(3.999), Some(1.0)]), (Way::Rules, vec![Way::Rules]));
+    // The cap, 3.25, is no fault: a glyph that reaches it keeps the rules.
+    assert_eq!(kept([Some(3.625), Some(1.0)]), (Way::Rules, vec![Way::Rules]));
+    assert_eq!(kept([Some(0.0), None]), (Way::Rules, vec![Way::Rules]));
 }
 
 #[test]
-fn req_font_062_a_glyph_at_the_cap_by_the_rules_keeps_its_own_strokes_under_it() {
-    assert_eq!(kept([Some(3.25), Some(3.249), Some(1.0)]), (Way::Own, vec![Way::Rules, Way::Own]));
-    assert_eq!(kept([Some(4.1), Some(2.75), Some(3.0)]), (Way::Own, vec![Way::Rules, Way::Own]));
+fn req_font_062_a_glyph_at_the_limit_keeps_a_shape_s_digitizing_when_it_reads_lower() {
+    assert_eq!(kept([Some(4.0), Some(3.999)]), (Way::Shape, ORDER.to_vec()));
+    assert_eq!(kept([Some(4.375), Some(4.25)]), (Way::Shape, ORDER.to_vec()), "lower, though at the limit too");
+    assert_eq!(kept([Some(4.375), Some(4.375)]), (Way::Rules, ORDER.to_vec()), "as thick: the rules");
+    assert_eq!(kept([Some(4.125), Some(4.5)]), (Way::Rules, ORDER.to_vec()));
 }
 
 #[test]
-fn req_font_062_a_glyph_under_the_cap_only_as_a_shape_keeps_the_shape() {
-    assert_eq!(kept([Some(3.5), Some(3.25), Some(3.249)]), (Way::Shape, Way::ORDER.to_vec()));
-    assert_eq!(kept([Some(3.5), Some(3.75), Some(2.0)]), (Way::Shape, Way::ORDER.to_vec()));
-}
-
-#[test]
-fn req_font_062_a_glyph_at_the_cap_every_way_keeps_the_least_thick_and_the_earliest_of_those() {
-    assert_eq!(kept([Some(3.75), Some(3.5), Some(3.625)]).0, Way::Own);
-    assert_eq!(kept([Some(3.75), Some(3.625), Some(3.5)]).0, Way::Shape);
-    assert_eq!(kept([Some(3.5), Some(3.75), Some(3.625)]).0, Way::Rules);
-    assert_eq!(kept([Some(3.5), Some(3.5), Some(3.5)]).0, Way::Rules, "as thick: the earliest");
-    assert_eq!(kept([Some(3.75), Some(3.5), Some(3.5)]).0, Way::Own, "as thick: the earliest");
-    assert_eq!(kept([Some(3.75), Some(3.875), Some(3.75)]).0, Way::Rules, "as thick: the earliest");
-}
-
-#[test]
-fn req_font_062_a_way_that_cant_be_read_is_passed_over_but_the_first() {
-    assert_eq!(kept([None, Some(1.0), Some(1.0)]), (Way::Rules, vec![Way::Rules]));
-    assert_eq!(kept([Some(3.5), None, Some(3.75)]), (Way::Rules, Way::ORDER.to_vec()));
-    assert_eq!(kept([Some(3.5), None, Some(3.0)]), (Way::Shape, Way::ORDER.to_vec()));
-    assert_eq!(kept([Some(3.5), Some(3.375), None]), (Way::Own, Way::ORDER.to_vec()));
+fn req_font_062_a_way_that_cant_be_read_is_passed_over() {
+    assert_eq!(kept([None, Some(1.0)]), (Way::Rules, vec![Way::Rules]));
+    assert_eq!(kept([Some(4.5), None]), (Way::Rules, ORDER.to_vec()));
 }
 
 #[test]
@@ -66,7 +55,6 @@ fn req_font_062_each_way_sews_its_strokes_as_it_says() {
     let text = Strokes::Columns { median: 1.35 };
     assert_eq!(Way::Rules.strokes(text), text);
     assert_eq!(Way::Rules.strokes(Strokes::Run), Strokes::Run);
-    assert_eq!(Way::Own.strokes(text), Strokes::Own);
     assert_eq!(Way::Shape.strokes(text), Strokes::Shape);
 }
 
@@ -85,16 +73,15 @@ fn first() -> Element {
 }
 
 #[test]
-fn diag_sc_w1135_names_each_letter_of_a_text_once_by_the_way_it_keeps() {
-    let kept = [("a", Way::Own), ("k", Way::Shape), ("a", Way::Own), ("m", Way::Own), ("E", Way::Rules), ("k", Way::Shape)];
+fn diag_sc_w1135_names_each_letter_of_a_text_once() {
+    let kept = [("a", Way::Shape), ("k", Way::Shape), ("a", Way::Shape), ("E", Way::Rules)];
     let said = told(&first(), &kept).unwrap();
     assert_eq!(said.code, Code::LettersSewnOtherWay);
     assert_eq!(said.element, Some(ElementId::new("glyph-3").unwrap()));
     assert_eq!(
         said.to_string(),
-        "warning SC-W1135: In this text, the letters `a` and `m` sew each stroke as a column or a run as a picture's shape would, and \
-         the letter `k` sews as a picture's shape: by the rules of small lettering, each laid more thread on a spot than the cap, \
-         auto_thick_cap_fills, allows."
+        "warning SC-W1135: In this text, the letters `a` and `k` sew as a picture's shape: by the rules of small lettering, each laid \
+         thread on a spot up to the warning's limit, auto_thick_warn_fills, and more than as a picture's shape."
     );
     let only = told(&first(), &[("k", Way::Shape)]).unwrap();
     assert!(only.message.starts_with("In this text, the letter `k` sews as a picture's shape: "), "{}", only.message);
@@ -138,17 +125,13 @@ fn stem(name: &str, tall: f64, pen: f64, at: usize) -> Element {
 fn way_of(one: &crate::design::Design) -> (String, Way) {
     let glyph = one.elements().first().unwrap();
     let Some(crate::design::Lettered::Glyph(frame)) = &glyph.lettered else { panic!("a glyph") };
-    let way = match frame.strokes() {
-        Some(Strokes::Own) => Way::Own,
-        Some(Strokes::Shape) => Way::Shape,
-        _ => Way::Rules,
-    };
+    let way = if frame.strokes() == Some(Strokes::Shape) { Way::Shape } else { Way::Rules };
     (glyph.name.clone().unwrap(), way)
 }
 
 /// What digitizing the text `glyphs` makes, each glyph's way read as `readings` says by its name, in
-/// [`Way::ORDER`], against a cap of 3.25: what was sewn, and each glyph's ways routed and read, in order.
-fn planned(glyphs: Vec<Element>, readings: &[(&str, [f64; 3])]) -> (Vec<Element>, Vec<Diagnostic>, Asked, Asked) {
+/// [`ORDER`], against the limit of 4 fills: what was sewn, and each glyph's ways routed and read, in order.
+fn planned(glyphs: Vec<Element>, readings: &[(&str, [f64; 2])]) -> (Vec<Element>, Vec<Diagnostic>, Asked, Asked) {
     use std::cell::RefCell;
 
     use stitchcraft_core::Budget;
@@ -162,10 +145,10 @@ fn planned(glyphs: Vec<Element>, readings: &[(&str, [f64; 3])]) -> (Vec<Element>
     };
     let reading = |one: &Design, _: &Sewing<'static>| {
         let (name, way) = way_of(one);
-        let at = Way::ORDER.iter().position(|order| *order == way).unwrap();
+        let at = ORDER.iter().position(|order| *order == way).unwrap();
         let most = readings.iter().find(|(named, _)| *named == name).map(|(_, most)| most[at]);
         read.borrow_mut().push((name, way));
-        most.map(|most| (most, CAP))
+        most.map(|most| (most, LIMIT))
     };
     let design = Design::new(glyphs, DesignSettings::default()).unwrap();
     let planner = crate::auto::glyphs::Planner { route: &route, read: &reading };
@@ -187,12 +170,12 @@ fn ways(names: &[(&str, Way)]) -> Vec<(String, Way)> {
 }
 
 #[test]
-fn req_font_062_a_text_digitizes_each_glyph_until_a_way_lies_under_the_cap() {
+fn req_font_062_a_text_digitizes_a_shape_s_way_only_for_a_glyph_at_the_limit() {
     let text = || vec![stem("l", 6.0, 0.0, 0), stem("i", 4.5, 3.0, 1), stem("l", 6.0, 6.0, 2), stem("t", 5.0, 9.0, 3)];
-    // l under the cap by the rules, digitized once for both; i under it with its own strokes; t only as a shape.
-    let readings = [("l", [3.0, 1.0, 1.0]), ("i", [3.5, 3.125, 1.0]), ("t", [3.5, 3.375, 3.0])];
+    // l under the limit, digitized once for both; i at it but no thinner as a shape; t thinner as a shape.
+    let readings = [("l", [3.5, 1.0]), ("i", [4.0, 4.0]), ("t", [4.25, 3.0])];
     let (elements, said, routed, read) = planned(text(), &readings);
-    let tried = ways(&[("l", Way::Rules), ("i", Way::Rules), ("i", Way::Own), ("t", Way::Rules), ("t", Way::Own), ("t", Way::Shape)]);
+    let tried = ways(&[("l", Way::Rules), ("i", Way::Rules), ("i", Way::Shape), ("t", Way::Rules), ("t", Way::Shape)]);
     assert_eq!((&routed, &read), (&tried, &tried));
     // The rules give a stem 1.5 mm wide 0.15 mm a side; a picture's shape gives it auto_pull_compensation_mm.
     let pulls: Vec<String> = ["glyph-0", "glyph-1", "glyph-2", "glyph-3"].iter().map(|id| pull(&elements, id)).collect();
@@ -201,22 +184,10 @@ fn req_font_062_a_text_digitizes_each_glyph_until_a_way_lies_under_the_cap() {
     assert_ne!(pulls[0], pulls[3]);
     let told: Vec<&Diagnostic> = said.iter().filter(|said| said.code == Code::LettersSewnOtherWay).collect();
     assert_eq!(told.len(), 1, "{said:?}");
-    assert!(told[0].message.starts_with("In this text, the letter `i` sews each stroke as a column or a run"), "{}", told[0].message);
-    assert!(told[0].message.contains("and the letter `t` sews as a picture's shape: "), "{}", told[0].message);
+    assert!(told[0].message.starts_with("In this text, the letter `t` sews as a picture's shape: "), "{}", told[0].message);
     assert_eq!(told[0].element, Some(ElementId::new("glyph-0").unwrap()));
-    // Each way at the cap: the least thick is kept, said once for the text though 2 glyphs keep it.
-    let readings = [("l", [3.75, 3.5, 3.625]), ("i", [3.0, 1.0, 1.0]), ("t", [3.0, 1.0, 1.0])];
-    let (_, said, _, read) = planned(text(), &readings);
-    assert_eq!(read.iter().filter(|(name, _)| name == "l").count(), 3);
-    let told: Vec<&Diagnostic> = said.iter().filter(|said| said.code == Code::LettersSewnOtherWay).collect();
-    assert_eq!(told.len(), 1, "{said:?}");
-    assert!(
-        told[0].message.starts_with("In this text, the letter `l` sews each stroke as a column or a run as a picture's shape would: "),
-        "{}",
-        told[0].message
-    );
-    // Under the cap everywhere: each glyph digitized once, and nothing said.
-    let (_, said, routed, _) = planned(text(), &[("l", [3.0; 3]), ("i", [3.0; 3]), ("t", [3.0; 3])]);
+    // Under the limit everywhere: each glyph digitized once, and nothing said.
+    let (_, said, routed, _) = planned(text(), &[("l", [3.75; 2]), ("i", [3.75; 2]), ("t", [3.75; 2])]);
     assert_eq!(routed, ways(&[("l", Way::Rules), ("i", Way::Rules), ("t", Way::Rules)]));
     assert!(!said.iter().any(|said| said.code == Code::LettersSewnOtherWay), "{said:?}");
 }

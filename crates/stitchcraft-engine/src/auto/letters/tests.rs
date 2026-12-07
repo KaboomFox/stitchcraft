@@ -272,11 +272,6 @@ fn req_font_060_a_hairline_is_not_widened() {
         let other = Lettering { strokes, ..text };
         assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &other, ([false; 2], [None; 2])).pull, [0.175, 0.175]);
     }
-    // A glyph sewing its strokes their own way (REQ-FONT-062) keeps its own compensation, and its room still
-    // cuts it back.
-    let own = Lettering { strokes: Some(Strokes::Own), ..text };
-    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &own, ([false; 2], [None; 2])).pull, [0.1, 0.1]);
-    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &own, ([false; 2], [Some(0.93), None])).pull, [0.065, 0.1]);
     // Not widened, a side keeps its own compensation, and its room still cuts it back.
     assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [None; 2]), [0.1, 0.1]);
     assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [Some(0.93), None]), [0.065, 0.1]);
@@ -289,7 +284,7 @@ fn req_font_062_a_glyph_digitized_as_a_shape_is_held_to_no_rule_of_lettering() {
     let frame = Frame::at(p(3.5, 20.5), std::sync::Arc::new(crate::design::Path { subpaths: Vec::new() }));
     let with = |strokes| Some(Lettered::Glyph(frame.clone().with_strokes(strokes)));
     assert_eq!(of(&element(with(Strokes::Shape)), &rules), None);
-    assert_eq!(of(&element(with(Strokes::Own)), &rules), Some(Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Own) }));
+    assert_eq!(of(&element(with(Strokes::Run)), &rules), Some(Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Run) }));
     assert_eq!(of(&element(Some(Lettered::Glyph(frame))), &rules), Some(Lettering { narrowest: mm(0.8), strokes: None }));
     assert_eq!(of(&element(None), &rules), None);
 }
@@ -298,7 +293,7 @@ fn req_font_062_a_glyph_digitized_as_a_shape_is_held_to_no_rule_of_lettering() {
 fn req_font_063_a_glyph_is_not_filled_for_uneven_width_but_as_any_shape() {
     use crate::design::{Frame, Lettered};
     let on = AutoParams::from_set(&ParamSet::default()).unwrap().params;
-    let off = AutoParams { auto_fill_uneven: false, ..on.clone() };
+    let off = AutoParams { auto_fill_uneven: false, ..on };
     let frame = Frame::at(p(1.5, 2.5), std::sync::Arc::new(crate::design::Path { subpaths: Vec::new() }));
     let glyph = |strokes: Option<Strokes>| {
         let frame = match strokes {
@@ -310,12 +305,12 @@ fn req_font_063_a_glyph_is_not_filled_for_uneven_width_but_as_any_shape() {
     let held = |element: crate::design::Element, rules: &AutoParams| crate::auto::held(&element, rules.clone()).auto_fill_uneven;
     // A shape that is no glyph keeps its own setting; a glyph is never filled for uneven width ...
     assert_eq!([held(element(None), &on), held(element(None), &off)], [true, false]);
-    let measured = [None, Some(Strokes::Columns { median: 1.3 }), Some(Strokes::Run), Some(Strokes::Own)];
-    assert_eq!(measured.map(|strokes| held(glyph(strokes), &on)), [false; 4]);
+    let measured = [None, Some(Strokes::Columns { median: 1.3 }), Some(Strokes::Run)];
+    assert_eq!(measured.map(|strokes| held(glyph(strokes), &on)), [false; 3]);
     // ... but where it is digitized as any shape is, by its own setting.
     assert_eq!([held(glyph(Some(Strokes::Shape)), &on), held(glyph(Some(Strokes::Shape)), &off)], [true, false]);
     // A shape that is no glyph keeps every setting; a glyph changes 3.
     assert_eq!(crate::auto::held(&element(None), on.clone()), on);
-    let glyph_rules = AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: false, ..on.clone() };
+    let glyph_rules = AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: false, ..on };
     assert_eq!(crate::auto::held(&glyph(None), on), glyph_rules);
 }

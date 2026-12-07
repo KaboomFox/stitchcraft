@@ -327,11 +327,11 @@ impl Bounds {
     /// The width a part, or a stretch of a column, runs at or under, to the micrometre: the design's narrowest
     /// satin stroke, but in a glyph whose text has been measured (`REQ-FONT-060`). A text sewn as columns runs
     /// only a part no wider than that stroke nor than a hairline ([`HAIRLINE`] of its median stroke), and a text
-    /// that runs runs wherever it is no wider than a satin column. A glyph whose strokes sew their own way
-    /// ([`Strokes::Own`], `REQ-FONT-062`) runs as any shape does.
+    /// that runs runs wherever it is no wider than a satin column. A glyph digitized as any shape is
+    /// ([`Strokes::Shape`], `REQ-FONT-062`) runs as any shape does.
     pub(crate) fn runs(&self) -> Mm {
         match self.lettering.and_then(|lettering| lettering.strokes) {
-            None | Some(Strokes::Own | Strokes::Shape) => self.narrowest,
+            None | Some(Strokes::Shape) => self.narrowest,
             Some(Strokes::Columns { median }) => Mm::new(self.narrowest.get().min(HAIRLINE * median)).unwrap_or(self.narrowest),
             Some(Strokes::Run) => self.max_satin,
         }

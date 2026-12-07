@@ -59,11 +59,11 @@ pub(crate) struct Planner<'r> {
     /// What the glyph sews, routed inside it where that sews better (M15.8, `REQ-FONT-050`).
     pub(crate) route: &'r dyn Fn(&Design, Sewing<'static>) -> Sewing<'static>,
     /// The most thread on a spot of what the glyph sews, in fills, on the shared grids (`kept::on_grids`), and
-    /// the cap: `None` where it can't be planned or read (`REQ-FONT-062`).
+    /// the warning's limit of thread: `None` where it can't be planned or read (`REQ-FONT-062`).
     pub(crate) read: &'r Reader<'r>,
 }
 
-/// What reads how thick a glyph alone sews: its most thread on a spot, in fills, and the cap.
+/// What reads how thick a glyph alone sews: its most thread on a spot, in fills, and the warning's limit.
 pub(crate) type Reader<'r> = dyn Fn(&Design, &Sewing<'static>) -> Option<(f64, f64)> + 'r;
 
 /// What digitizing a glyph alone made, kept for each glyph like it.
@@ -80,7 +80,7 @@ struct Kept {
 /// by `inner` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
 /// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`),
 /// and planned there by `planner` when there is one: routed inside it (`REQ-FONT-050`), and a glyph of a text
-/// digitized the least thick way (`REQ-FONT-062`, [`least`]).
+/// that the rules sew too thick digitized as any shape (`REQ-FONT-062`, [`least`]).
 pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, planner): (Inner, Option<&Planner<'_>>)) -> Option<Sewing<'d>> {
     let lettered = |element: &&Element| element.automatic && glyph(element);
     let elements = design.elements();

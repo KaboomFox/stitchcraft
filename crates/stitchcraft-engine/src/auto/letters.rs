@@ -89,11 +89,8 @@ pub(crate) enum Strokes {
     },
     /// Every stroke as a run along its middle.
     Run,
-    /// Each stroke as a column or a run as any shape's is, by the design's narrowest satin stroke, and not
-    /// widened: the second way a glyph of a text is digitized when the first lays too much thread
-    /// (`REQ-FONT-062`). Its pull compensation, spacing, underlay and room still follow its width.
-    Own,
-    /// As any shape is digitized, with none of this module's rules: the third way (`REQ-FONT-062`).
+    /// As any shape is digitized, with none of this module's rules: the second way a glyph of a text is
+    /// digitized when the first lays too much thread (`REQ-FONT-062`).
     Shape,
 }
 
@@ -177,14 +174,13 @@ pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open
 
 /// The settings `shape`'s glyph column `width` wide gives by `rules` and `lettering`, along a hole kept `open` on
 /// each side where it says, with `room` of fabric beside each side: its pull compensation ([`sides`], not widened
-/// for a [`hairline`] of a text sewn as columns, nor for strokes sewn their own way), its spacing
+/// for a [`hairline`] of a text sewn as columns), its spacing
 /// when it differs, its shape's or the satin column's default times [`spacing`], and whether it is [`bare`]. A
 /// shape whose satin settings don't read keeps its spacing, which planning then refuses with `SC-E0101`.
 pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering, (open, room): ([bool; 2], [Option<f64>; 2])) -> Column {
     let own = own_pull(width.get(), rules);
     let widens = match lettering.strokes {
         Some(Strokes::Columns { median }) => !hairline(width.get(), median),
-        Some(Strokes::Own) => false,
         _ => true,
     };
     let pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);

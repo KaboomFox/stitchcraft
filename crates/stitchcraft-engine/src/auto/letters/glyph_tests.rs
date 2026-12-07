@@ -366,3 +366,37 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     assert_eq!(kinds(after_i(slab_l())), [4, 0, 0]);
     assert_eq!(thousandths(thickest(&plan)), 2.540);
 }
+
+/// A stroke `width` mm wide from (`x0`, 0) on the baseline to (`x1`, -`tall`), its ends cut level.
+fn diagonal(x0: f64, x1: f64, tall: f64, width: f64) -> Vec<(f64, f64)> {
+    let half = width / 2.0 * stitchcraft_core::math::hypot(tall, x1 - x0) / tall;
+    vec![(x0 - half, 0.0), (x0 + half, 0.0), (x1 + half, -tall), (x1 - half, -tall)]
+}
+
+#[test]
+fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digitizing() {
+    // An X of strokes 2.0 and 1.6 mm wide crossing, after an I, in a text whose warning's limit is `warn` fills.
+    let text = |warn: &str| {
+        let set = |mut element: Element| {
+            element.params.set("auto_thick_warn_fills", warn);
+            element
+        };
+        let x = glyph("X", &[&diagonal(0.6, 5.2, 8.0, 2.0), &diagonal(5.2, 0.6, 8.0, 1.6)], 2.5, Some(1));
+        vec![set(glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0))), set(x)]
+    };
+    let told = |outcome: &PlanOutcome| -> Vec<String> {
+        outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnOtherWay).map(|d| d.message.clone()).collect()
+    };
+    // Under the default limit, 4 fills, both columns sew by the rules where they cross.
+    let (plan, outcome) = planned(text("4"));
+    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.61, Vec::<String>::new()));
+    // At a limit of 2 fills the rules' crossing reaches it, and as a picture's shape the X reads lower: it keeps
+    // that, and the text says so.
+    let (plan, outcome) = planned(text("2"));
+    assert_eq!(thousandths(thickest(&plan)), 2.351);
+    assert_eq!(
+        told(&outcome),
+        ["In this text, the letter `X` sews as a picture's shape: by the rules of small lettering, each laid thread on a spot up to the \
+          warning's limit, auto_thick_warn_fills, and more than as a picture's shape."]
+    );
+}

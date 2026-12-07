@@ -72,16 +72,17 @@ pub(super) fn decided(one: &Design, sewn: Sewing<'static>, profile: &MachineProf
 }
 
 /// The most thread on a spot of `sewn`, what `one`, the design of a glyph alone in its frame, sews, in fills,
-/// and the cap: `sewn` planned for `profile` within `budget` from the middle of the glyph's outline, as
+/// and the warning's limit of thread (`auto_thick_warn_fills`): `sewn` planned for `profile` within `budget` from the middle of the glyph's outline, as
 /// [`decided`] plans it, and read on the shared grids laid from its pen point (`kept::on_grids`). `None` where
 /// it can't be planned or read (`REQ-FONT-062`).
 pub(super) fn thickest(one: &Design, sewn: &Sewing<'static>, profile: &MachineProfile, budget: &Budget) -> Option<(f64, f64)> {
-    let cap = sewn.limits.or_else(thick::by_default)?.cap;
+    let held = sewn.limits.or_else(thick::by_default)?;
+    let (cap, limit) = (held.cap, held.limits.warn_fills);
     let frame = one.elements().first().and_then(|glyph| if let Some(Lettered::Glyph(frame)) = &glyph.lettered { Some(frame) } else { None })?;
     let (middle, pen) = middle_and_pen(frame)?;
     let plan = from_sewing(&placed(one, middle)?, sewn.clone(), profile, budget).0.plan?;
     let (grids, _) = kept::on_grids(&plan, cap, pen, &mut budget.meter()).ok()??;
-    Some((grids.iter().map(|grid| grid.most).fold(0.0, f64::max), cap))
+    Some((grids.iter().map(|grid| grid.most).fold(0.0, f64::max), limit))
 }
 
 /// The middle of `frame`'s outline, which the plans compared are planned from, and the glyph's pen point, the
@@ -235,8 +236,9 @@ mod tests {
         let one = Design::new(vec![glyph.clone()], DesignSettings::default()).unwrap();
         // The stem's middle sewn 3 times over.
         let own = || vec![run("a1", &[(2.5, -11.5), (2.5, -1.5)]), run("a2", &[(2.5, -1.5), (2.5, -11.5)]), run("a3", &[(2.5, -11.5), (2.5, -1.5)])];
-        let (most, cap) = thickest(&one, &sewing(own(), &[]), REFERENCE, &Budget::DEFAULT).unwrap();
-        assert_eq!(cap, 3.25);
+        let (most, limit) = thickest(&one, &sewing(own(), &[]), REFERENCE, &Budget::DEFAULT).unwrap();
+        assert_eq!(limit, 4.0);
+        let cap = 3.25;
         let Some(Lettered::Glyph(frame)) = &glyph.lettered else { panic!("a glyph") };
         let (middle, pen) = middle_and_pen(frame).unwrap();
         let plan = from_sewing(&placed(&one, middle).unwrap(), sewing(own(), &[]), REFERENCE, &Budget::DEFAULT).0.plan.unwrap();
