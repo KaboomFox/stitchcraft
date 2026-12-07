@@ -1134,6 +1134,73 @@ pictures too: a small square apart from a large one loses its underlay. Inside a
 the glyph's base layer is its own. `REQ-AUTO-217` is planned, with its failing case, for a step of its own,
 M13.76, since the fix changes what pictures sew.
 
+## Routing inside a glyph
+
+Digitized one part at a time, a glyph sews its columns and lines in the order the rules made them, and the
+needle jumps from the end of one to the start of the next. Each jump is a thread cut by hand after sewing.
+M15.8 joins them by runs inside the glyph wherever it can (`REQ-FONT-050` to
+`REQ-FONT-055`). The setting `auto_glyph_route` turns it on, the default.
+
+**What is routed.** A glyph is routed once, alone in its frame, from the elements digitizing made of it, so
+it still sews the same wherever it stands. In each connected part of its outline, the pieces that meet end
+to end are groups, and the shortest set of runs inside the part joins the groups. The engine's one routing
+function (ADR-0017) then routes each part without trims, Auto-Route Satin Columns where the part has a column
+and Auto-Route Running Stitch where it has none. A piece the route passes twice sews first under what sews
+after it. The parts sew from the glyph's lower left to its lower right, in the order whose jumps are the
+shortest.
+
+<!-- shot: glyphs-routed -->
+![The word ELL of a font built in code, capitals 6 mm tall, as running stitches in dark blue on cream, sewn twice. Above, as digitized: after the E's top bar the needle sews a slanting line across the open E down to the end of its middle bar. Below, routed inside the glyph: the needle goes back along the E's stem instead, and no stitch crosses the E's open side. The 2 Ls sew the same in both.](../images/generated/glyphs-routed.png)
+<!-- /shot -->
+
+**The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
+the runs alone raised the spots at the cap's level from 5,839 to 9,144. So each piece the route adds, a run
+joining 2 groups or a stretch sewn twice, is measured in the plan of the glyph alone, in the order it sews.
+It is refused when it brings a spot up to `auto_thick_cap_fills` where the digitized glyph's stays below,
+or raises a spot that is already there. A piece refused is left out, and the needle jumps across it.
+
+**Why 25 grids.** The same stitches read differently on grids laid elsewhere, and a line of text lays its grid
+where the glyph's own does not lie ([finding 13](../plan/roadmap.md#m13--image-to-embroidery)). So the routed
+glyph and its digitized stitches are read on the same 25 grids, laid from the glyph's pen point every 0.1 mm
+across and up a spot's spacing of 0.5 mm. A grid a line lays anywhere then lies within 0.05 mm of one of them.
+
+**The overhang.** A script letter reaches into its neighbours, left of its pen point or right of its advance,
+where the letter before it or after it sews too. In a line of Pacifico 25 mm tall, 38 of the 47 spots a route
+raised to the cap lay where 2 glyphs overlap. So a piece is also refused when a stitch of it comes within
+1 mm of the outline there, and a route that sews more stitch length within that 1 mm than the digitized glyph
+is not kept. The pen point and the advance are the glyph's own, before kerning.
+
+**What is kept.** A glyph whose plan alone has no jump inside it keeps its stitches exactly. A routed glyph
+keeps its route only when it jumps fewer times than as digitized and sews no more near the overhang. On each of
+the 25 grids it must also have no more spots at the cap's level, and no higher thickest spot at or above it.
+Else it sews as digitized. A glyph is planned at most 3 times.
+
+**What stays a jump.** A part apart from its letter, such as an accent or a dot, is reached by a jump across
+bare fabric, locked at both ends as every jump is. A piece the guard or the overhang refuses also stays
+a jump, and `SC-W1131` names the glyph and how many pieces were left out.
+
+**Measured.** 13 fonts, each glyph of Basic Latin and Latin-1 alone (1,222 glyphs) and the line "Camp Elk at
+Lakeside: jöurney, façade & 9", on 2026-12-06, the branch against main:
+
+| Measure | 6 mm, main | 6 mm, routed | 25 mm, main | 25 mm, routed |
+| --- | --- | --- | --- | --- |
+| Jumps inside the glyphs alone | 634 | 369 | 3,108 | 2,165 |
+| Glyphs alone with a jump | 410 | 225 | 778 | 669 |
+| Routes kept | | 200 | | 205 |
+| Jumps in the 13 lines | 624 | 507 | 1,782 | 1,309 |
+| The lines' spots at the cap, summed over the 25 grids | 993 | 923 | 17,638 | 17,620 |
+| Planning the 13 lines, in seconds | 2.8 | 4.0 | 8.8 | 19.7 |
+| Planning the glyphs alone, in seconds | 8.5 | 12.9 | 23.1 | 57.6 |
+
+No line's thickest spot at or above the cap, over all 25 grids, rose. On single grids, 5 rises came, by 0.008 to
+0.26 fills. Sancreek's line rose on 2 grids at 6 mm and on one at 25 mm, and Abril Fatface's and
+Shojumaru's on one each at 6 mm. Each stays under that line's thickest spot over all the grids, and the grid a line reads worst moves as
+its counts move. No font's rise per grid is above main's own spread between the grids. Below the cap, Open
+Sans's and Roboto's lines at 6 mm read up to 0.26 fills thicker at their thickest. Alone at 25 mm, Abril
+Fatface's 4, Abril Fatface's question mark, Liberation Serif's 6 and Shojumaru's percent sign read worse
+on one of the grids a line lays between the 25. Routing makes a line 1.43 times as slow to plan at 6 mm and
+2.25 times at 25 mm, measured in a debug build here. M15.12 measures it inside VectorCraft's export budget.
+
 ## Sample sheets
 
 M15.4 built `stitch font sample`, the tool that judges a font at the machine and measures the later steps of
@@ -1230,7 +1297,7 @@ the fills of broad parts. The table lists what glyphs need beyond them, with the
 | Serifs | A serif is an arm with a column of its own, or a bump | M15.6 |
 | Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide | M15.7 |
 | Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm | M15.7 |
-| Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads | M15.8 |
+| Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads. Built in M15.8: runs inside the glyph join them ([routing inside a glyph](#routing-inside-a-glyph)) | M15.8 |
 | Joined letters and overlapping strokes | Contours are united before their centre lines are found | M15.9 |
 | Heights | A shape is digitized at the size it sews | M15.10 |
 

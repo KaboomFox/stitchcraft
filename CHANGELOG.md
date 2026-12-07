@@ -19,6 +19,17 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.8: routing inside a glyph ([fonts](docs/src/design/fonts.md#routing-inside-a-glyph)). A glyph of a
+  font file is routed once, alone in its frame: in each connected part of it, its columns and lines are joined
+  by runs inside the part and given to the engine's one routing function without trims (`REQ-FONT-050`). Each
+  piece the route adds is measured on 25 grids shared with the digitized glyph, laid from its pen point, and
+  left out when it brings a spot up to the cap or raises one there (`REQ-FONT-051`), or when it comes within
+  1 mm of the outline past the pen point or the advance (`REQ-FONT-055`). `SC-W1131` names the glyph. A route
+  is kept only when it jumps fewer times and reads at most as thick on every grid (`REQ-FONT-052`). The glyph sews
+  the same wherever it stands (`REQ-FONT-053`), and a mark apart from its letter keeps its locked jump
+  (`REQ-FONT-054`). `auto_glyph_route`, on by default, turns it off. On 13 fonts the jumps inside the glyphs
+  alone fall from 634 to 369 at 6 mm and from 3,108 to 2,165 at 25 mm. Planning a line takes 1.43 times as
+  long at 6 mm and 2.25 times at 25 mm. The golden files stay as they were.
 - M15.15: a glyph of a font file sews the same wherever it stands
   ([fonts](docs/src/design/fonts.md#a-glyph-sews-the-same-wherever-it-stands)). Each glyph stands in a frame of
   its own, `Frame` on `Lettered::Glyph`, at its pen point with its x along its baseline. The frame stores the

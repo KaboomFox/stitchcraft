@@ -10,7 +10,7 @@ A green run of `cargo xtask ci` says that every case passed. This page lists wha
 2. **Fabrics and stabilizers.** No case models fabric. Pull compensation and density are numbers checked against their settings, not against cloth. A design that sews well on firm cotton can pucker on a knit.
 3. **VectorCraft outside ABI v1.** The compatibility gate tests the plug-in through ABI v1, the `.vectorcraft` format and the commands `stitch plan` calls, on each release, pre-release, `release` branch and `main` of VectorCraft. VectorCraft's own behaviour beyond those, its tracing included, and any version between 2 tested ones, are not checked.
 4. **Fonts outside the corpus.** Lettering is checked on Ink/Stitch's fonts and the font files of the corpus, pinned by hash. Another font file may have glyphs no case has seen, and may sew them badly or refuse them.
-5. **What the font samples count but no case limits.** `stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on 6 December 2026, found many glyphs that jump between their own parts or mix satin columns with runs. At 6 mm, small letters sewed their columns as blobs, and accents were joined to their letters by jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. The picture below shows such jumps.
+5. **What the font samples count but no case limits.** `stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on 6 December 2026, found many glyphs that jump between their own parts or mix satin columns with runs. At 6 mm, small letters sewed their columns as blobs, and accents were joined to their letters by jumps. M15.8 bounds the jumps inside a glyph's connected parts (`REQ-FONT-050` to `REQ-FONT-055`). No requirement bounds the rest yet, and steps M15.5 to M15.7 of the roadmap are to add them. The picture below shows such jumps.
 6. **The list of what every run must exercise.** The list has the diagnostic codes and the rules of `plan` and `route`. The rules of `auto`, `fill`, `satin` and `strokes` are not on it yet, so one of them can stop running in every case and no run fails ([codes and rules every run must exercise](conformance.md#codes-and-rules-every-run-must-exercise)). A unit test inside a module that builds a diagnostic itself counts as running that code, since the recorder sees only the file the diagnostic was built in. Branches of the code are left to line coverage.
 7. **Ink/Stitch parity on a pull request.** The cases of level L3 compare StitchCraft with Ink/Stitch, and they run each night, not on a pull request. A pull request can change what Ink/Stitch's parity depends on and still pass.
 8. **Other compilers and builds.** CI builds with the toolchain `rust-toolchain.toml` pins. Rust 1.97 at opt-level 3 sews a satin column's closed path wrongly, and the pin avoids it. Another toolchain is not tested.
@@ -96,7 +96,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### fonts
 
-51 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+57 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-FONTS-1** The corpus's fonts stand for the fonts users letter with.
 - **A-FONTS-2** A glyph planned alone sews as it does in a word, but for the jumps that join it to its neighbours.

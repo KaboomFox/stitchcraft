@@ -1,7 +1,8 @@
-//! The pictures of text set in a font file, `docs/fixtures/glyphs-cut.svg`: the letters font built in code,
-//! set by `lettering::glyphs` and planned, its stitches drawn as the needle goes (M15.3, `REQ-FONT-041`). The
-//! case fails when the file isn't what the crates draw: run it with `STITCHCRAFT_WRITE_FIXTURE=1` to write
-//! the file, then `cargo xtask shots` for the pictures.
+//! The pictures of text set in a font file, drawn from fonts built in code, set by `lettering::glyphs` and
+//! planned, their stitches drawn as the needle goes: `docs/fixtures/glyphs-cut.svg`, the letters font (M15.3,
+//! `REQ-FONT-041`), and `docs/fixtures/glyphs-routed.svg`, the word font sewn as digitized above and routed
+//! inside each glyph below (M15.8, `REQ-FONT-050`). A case fails when its file isn't what the crates draw: run
+//! it with `STITCHCRAFT_WRITE_FIXTURE=1` to write the file, then `cargo xtask shots` for the pictures.
 #![allow(clippy::unwrap_used)]
 
 use std::fmt::Write;
@@ -26,17 +27,18 @@ fn n(v: f64) -> String {
     if s == "-0" { "0".to_string() } else { s.to_string() }
 }
 
-/// The stitches as SVG: each run of stitches between jumps as one polyline, in the thread's colour, and the
-/// jumps as thin grey lines.
-fn svg() -> (String, usize) {
-    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
-    let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
-    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
-    let cut = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).count();
+/// The stitches of `outcome`'s plan, each with its kind, moved down by `down` millimetres.
+fn stitches(outcome: stitchcraft_engine::PlanOutcome, down: f64) -> Vec<(f64, f64, StitchKind)> {
     let plan = outcome.plan.unwrap();
-    let points: Vec<(f64, f64, StitchKind)> = plan.blocks.iter().flat_map(|b| &b.stitches).map(|s| (s.at.x(), s.at.y(), s.kind)).collect();
-    let (x0, y0) = points.iter().fold((f64::MAX, f64::MAX), |a, p| (a.0.min(p.0), a.1.min(p.1)));
-    let (x1, y1) = points.iter().fold((f64::MIN, f64::MIN), |a, p| (a.0.max(p.0), a.1.max(p.1)));
+    plan.blocks.iter().flat_map(|b| &b.stitches).map(|s| (s.at.x(), s.at.y() + down, s.kind)).collect()
+}
+
+/// `rows` of stitches as SVG: each stitch as a band as wide as a thread, in the thread's colour, and each jump
+/// as a thin grey one, on a cream ground 2 mm larger than the stitches all round.
+fn drawn(rows: &[Vec<(f64, f64, StitchKind)>]) -> String {
+    let points = rows.iter().flatten();
+    let (x0, y0) = points.clone().fold((f64::MAX, f64::MAX), |a, p| (a.0.min(p.0), a.1.min(p.1)));
+    let (x1, y1) = points.fold((f64::MIN, f64::MIN), |a, p| (a.0.max(p.0), a.1.max(p.1)));
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -57,33 +59,78 @@ fn svg() -> (String, usize) {
         format!("M{} {}L{} {}L{} {}L{} {}Z", n(ax + nx), n(ay + ny), n(bx + nx), n(by + ny), n(bx - nx), n(by - ny), n(ax - nx), n(ay - ny))
     };
     let (mut thread, mut jumps) = (String::new(), String::new());
-    let mut last: Option<((f64, f64), StitchKind)> = None;
-    for (x, y, kind) in points {
-        if let Some((from, before)) = last {
-            if kind == StitchKind::Normal && before == StitchKind::Normal {
-                thread.push_str(&band(from, (x, y), 0.12));
-            } else {
-                jumps.push_str(&band(from, (x, y), 0.05));
+    for row in rows {
+        let mut last: Option<((f64, f64), StitchKind)> = None;
+        for &(x, y, kind) in row {
+            if let Some((from, before)) = last {
+                if kind == StitchKind::Normal && before == StitchKind::Normal {
+                    thread.push_str(&band(from, (x, y), 0.12));
+                } else {
+                    jumps.push_str(&band(from, (x, y), 0.05));
+                }
             }
+            last = Some(((x, y), kind));
         }
-        last = Some(((x, y), kind));
     }
     let _ = writeln!(out, r##"<path d="{jumps}" fill="#9a9a9a"/>"##);
     let _ = writeln!(out, r##"<path d="{thread}" fill="#1a2a6c"/>"##);
     out.push_str("</svg>\n");
-    (out, cut)
+    out
+}
+
+/// The letters font's [`TEXT`] as SVG, and how many of its parts were cut.
+fn svg() -> (String, usize) {
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
+    let cut = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).count();
+    (drawn(&[stitches(outcome, 0.0)]), cut)
+}
+
+/// The text of the routing picture: an E and 2 Ls of the word font, whose columns digitizing joins by jumps
+/// at [`ROUTED_HEIGHT`].
+const ROUTED: &str = "ELL";
+
+/// The capitals' height of the routing picture, in millimetres.
+const ROUTED_HEIGHT: f64 = 6.0;
+
+/// The word font's [`ROUTED`] sewn as digitized, `auto_glyph_route` off, above the same routed inside each
+/// glyph, as SVG, with the jumps of each row.
+fn routed() -> (String, [usize; 2]) {
+    let font = Font::open(fonts::word(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "word", ROUTED, ROUTED_HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let row = |route: &str, down: f64| {
+        let design = set.design.clone().automatic_with(&[("auto_glyph_route".to_string(), route.to_string())]);
+        stitches(plan(&design, REFERENCE, &Budget::DEFAULT), down)
+    };
+    let rows = [row("false", 0.0), row("true", ROUTED_HEIGHT * 1.5)];
+    let jumps = rows.each_ref().map(|row| row.iter().filter(|s| s.2 == StitchKind::Jump).count());
+    (drawn(&rows), jumps)
+}
+
+/// Checks `drawn` against the fixture `name`, or writes it there with `STITCHCRAFT_WRITE_FIXTURE`.
+// The case reads and writes the docs' fixtures, which only a test of the library does.
+#[allow(clippy::disallowed_methods)]
+fn fixture(name: &str, drawn: &str) {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures").join(name);
+    if std::env::var_os("STITCHCRAFT_WRITE_FIXTURE").is_some() {
+        std::fs::write(&path, drawn).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n"), drawn, "run with STITCHCRAFT_WRITE_FIXTURE=1");
 }
 
 #[test]
-// The case reads and writes the docs' fixture, which only a test of the library does.
-#[allow(clippy::disallowed_methods)]
 fn req_font_041_the_pictures_are_what_the_crates_sew() {
     let (drawn, cut) = svg();
     // The s is cut at its corners.
     assert!(cut >= 1);
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures/glyphs-cut.svg");
-    if std::env::var_os("STITCHCRAFT_WRITE_FIXTURE").is_some() {
-        std::fs::write(&path, &drawn).unwrap();
-    }
-    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n"), drawn, "run with STITCHCRAFT_WRITE_FIXTURE=1");
+    fixture("glyphs-cut.svg", &drawn);
+}
+
+#[test]
+fn req_font_050_the_routing_picture_is_what_the_crates_sew() {
+    let (drawn, [digitized, routed]) = routed();
+    // Routed, the glyphs jump fewer times inside them.
+    assert!(routed < digitized, "{routed} jumps routed, {digitized} digitized");
+    fixture("glyphs-routed.svg", &drawn);
 }

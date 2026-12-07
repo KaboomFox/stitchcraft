@@ -73,6 +73,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_details_last: <stitchcraft_params
 pub stitchcraft_engine::auto::AutoParams::auto_fill_angle: <stitchcraft_params::kinds::Angle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_outline: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_uneven: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_glyph_route: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_ignore_background: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_max_reach: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_max_satin_width_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
@@ -137,6 +138,7 @@ pub const stitchcraft_engine::auto::END_REACH: f64
 pub const stitchcraft_engine::auto::FILL_ANGLE: &str
 pub const stitchcraft_engine::auto::FILL_OUTLINE: &str
 pub const stitchcraft_engine::auto::FILL_UNEVEN: &str
+pub const stitchcraft_engine::auto::GLYPH_ROUTE: &str
 pub const stitchcraft_engine::auto::IGNORE_BACKGROUND: &str
 pub const stitchcraft_engine::auto::LONGEST_SATIN_STITCH: f64
 pub const stitchcraft_engine::auto::MAX_REACH: &str
@@ -334,6 +336,7 @@ pub stitchcraft_engine::design::Element::shape: stitchcraft_engine::design::Shap
 pub stitchcraft_engine::design::Element::thread: stitchcraft_plan::thread::Thread
 pub struct stitchcraft_engine::design::Frame
 impl stitchcraft_engine::design::Frame
+pub const fn stitchcraft_engine::design::Frame::advance(&self) -> core::option::Option<f64>
 pub const fn stitchcraft_engine::design::Frame::along(&self) -> [f64; 2]
 pub const fn stitchcraft_engine::design::Frame::at(stitchcraft_core::units::Point, alloc::sync::Arc<stitchcraft_engine::design::Path>) -> stitchcraft_engine::design::Frame
 pub fn stitchcraft_engine::design::Frame::local(&self, stitchcraft_core::units::Point) -> stitchcraft_core::units::Point
@@ -341,6 +344,7 @@ pub fn stitchcraft_engine::design::Frame::new(stitchcraft_core::units::Point, [f
 pub const fn stitchcraft_engine::design::Frame::origin(&self) -> stitchcraft_core::units::Point
 pub fn stitchcraft_engine::design::Frame::outline(&self) -> &alloc::sync::Arc<stitchcraft_engine::design::Path>
 pub fn stitchcraft_engine::design::Frame::place(&self, stitchcraft_core::units::Point) -> stitchcraft_core::units::Point
+pub fn stitchcraft_engine::design::Frame::with_advance(self, f64) -> stitchcraft_engine::design::Frame
 pub struct stitchcraft_engine::design::Gradient
 pub stitchcraft_engine::design::Gradient::end: stitchcraft_core::units::Point
 pub stitchcraft_engine::design::Gradient::start: stitchcraft_core::units::Point

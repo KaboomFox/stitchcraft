@@ -19,13 +19,13 @@ One function of the engine routes, and every place that routes calls it:
 | StitchCraft Auto-Route Satin Columns, a VectorCraft filter | The selected paths whose own effects make them satin columns or strokes | The markers selected with them, or the leftmost and the rightmost ends | M10.4 |
 | StitchCraft Auto-Route Running Stitch, a VectorCraft filter | The selected paths whose own effects make them strokes | The same | M10.13 |
 | Lettering, `stitch lettering` and from M14.4 VectorCraft's text objects | The text's satin columns and strokes, in a font whose `auto_satin` is on, their order kept and without trims | The first element's leftmost end and the last element's rightmost | M14.2 |
-| Automatic digitizing of a ported glyph | The glyph's columns and lines | The glyph's lower left, and the point nearest the next glyph | M15.8 |
+| Automatic digitizing of a ported glyph | The columns and lines of each connected part of the glyph, with runs inside the part that join them, without trims ([fonts](fonts.md#routing-inside-a-glyph)) | Each part from where the needle comes in to where it leaves, the parts from the glyph's lower left to its lower right | M15.8 |
 | The differential, and the test sheet TS-17C | The sheet's letters and lines | As each case places them | M10.4, M10.13 |
 
 The filters write the route into the document ([the routing filters](vectorcraft-integration.md#tools-the-routing-filters)).
 `stitch plan` routes no element it reads: it sews a design in the order the design gives, and a design that
 a tool routed gives the route's order. Lettering, and automatic digitizing of a ported glyph, route the
-elements they make while the design is planned. The command line routes a drawn design with `stitch route` after 1.0, once
+elements they make while the design is planned. A glyph's routing draws its runs between the ends that `route::places` gives for each piece, which the route's graph joins. The command line routes a drawn design with `stitch route` after 1.0, once
 M8.12's document writer can write the routed document ([roadmap](../plan/roadmap.md#after-10)).
 
 ## The function

@@ -125,7 +125,7 @@ fn req_font_047_a_glyph_sews_the_same_wherever_it_stands() {
 fn req_font_048_a_wide_neighbour_leaves_a_glyph_its_underlay() {
     let made = |glyphs: Vec<Element>| {
         let design = design(glyphs);
-        let sewn = sewing(&design, &Budget::DEFAULT, false);
+        let sewn = sewing(&design, &Budget::DEFAULT, false, None);
         let of = |element: &&Element| element.id.as_str() == "b" || element.id.as_str().starts_with("b#");
         sewn.elements.iter().filter(of).map(|element| (element.id.clone(), element.params.clone())).collect::<Vec<_>>()
     };
@@ -144,7 +144,7 @@ fn req_font_048_a_glyph_alone_keeps_the_marks_digitizing_gives_its_elements() {
     let marks = |sewn: Sewing<'_>| sewn.elements.iter().map(|element| element.lettered.clone()).collect::<Vec<_>>();
     let before = marks(crate::auto::inner(&design, &Budget::DEFAULT, false));
     assert!(before.iter().any(Option::is_none), "{before:?}");
-    assert_eq!(marks(sewing(&design, &Budget::DEFAULT, false)), before);
+    assert_eq!(marks(sewing(&design, &Budget::DEFAULT, false, None)), before);
 }
 
 #[test]
@@ -163,7 +163,7 @@ fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
         glyph("g8", &BLOCK, at(220.3, 0.0)),
     ];
     let design = design(glyphs);
-    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
     assert_eq!(sewn.framed.digitized, 3);
     // Each glyph sews, in the order it was set in, and the trim comes after the last element of its glyph.
     let firsts: Vec<&str> = sewn.elements.iter().map(|element| element.id.as_str()).filter(|id| !id.contains('#')).collect();
@@ -183,7 +183,7 @@ fn a_glyph_far_from_its_frame_is_left_out_with_sc_e0009() {
     let away = glyph("away", &far_stem, at(-9_000.0, 0.0));
     let kept = glyph("kept", &STEM, at(9_990.0, 0.0));
     let design = design(vec![past, away, kept]);
-    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
     let far: Vec<&str> =
         sewn.diagnostics.iter().filter(|d| d.code == Code::InternalCheckFailed).filter_map(|d| d.element.as_ref()).map(ElementId::as_str).collect();
     assert_eq!(far, ["past", "away"]);
@@ -199,7 +199,7 @@ fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
     shape.lettered = None;
     let glyphs = vec![glyph(&long('x'), &BLOCK, at(0.0, 0.0)), shape, glyph(&long('y'), &BLOCK, at(30.0, 0.0))];
     let design = design(glyphs);
-    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
     let ids: Vec<&str> = sewn.elements.iter().map(|element| element.id.as_str()).collect();
     assert_eq!(ids[0], "shape", "{ids:?}");
     let unique: BTreeSet<&str> = ids.iter().copied().collect();
@@ -252,7 +252,7 @@ fn req_font_047_a_glyph_is_digitized_from_its_outline_as_lettering_made_it() {
     // Every instance's elements in its frame are those of the glyph alone at the design's origin, bit for bit.
     let locals = |glyphs: Vec<Element>, id: &str| {
         let design = design(glyphs);
-        let sewn = sewing(&design, &Budget::DEFAULT, false);
+        let sewn = sewing(&design, &Budget::DEFAULT, false, None);
         let of = |(name, _): &(&ElementId, &Placing)| name.as_str() == id || name.as_str().starts_with(&format!("{id}#"));
         let made: Vec<Element> = sewn.framed.placings.iter().filter(of).map(|(_, placing)| placing.local.clone()).collect();
         made.into_iter().map(|local| (local.shape, local.params, local.hints, local.clips)).collect::<Vec<_>>()
@@ -305,7 +305,7 @@ fn what_is_still_the_glyph_stands_in_the_glyphs_frame() {
     let stand = at(30.0, 4.0);
     // A wide glyph's fill is still the glyph.
     let design = design(vec![glyph("g", &WIDE, stand)]);
-    let sewn = sewing(&design, &Budget::DEFAULT, false);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
     let marks: Vec<Option<Lettered>> = sewn.elements.iter().map(|element| element.lettered.clone()).collect();
     assert!(marks.iter().any(Option::is_some), "{marks:?}");
     assert!(marks.iter().flatten().all(|mark| *mark == Lettered::Glyph(frame(&WIDE, stand))), "{marks:?}");
@@ -322,4 +322,286 @@ fn a_glyphs_element_ends_toward_the_next_of_the_same_glyph() {
     };
     let (top, stem) = (*of("g").last().unwrap(), of("g#2")[0]);
     assert!(stitchcraft_core::math::hypot(stem.x() - top.x(), stem.y() - top.y()) < 4.0, "{top:?} to {stem:?}");
+}
+
+// ---- M15.8 routing inside a glyph (REQ-FONT-050 to REQ-FONT-054) ----
+
+/// An L of strokes 1.5 mm wide, 10 mm tall and 8 mm along its foot.
+const ELL: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (8.0, 0.0), (8.0, -1.5), (1.5, -1.5), (1.5, -10.0), (0.0, -10.0)]];
+/// A T of strokes 1.5 mm wide, 10 mm tall and 8 mm across.
+const TEE: [&[(f64, f64)]; 1] = [&[(3.25, 0.0), (4.75, 0.0), (4.75, -8.5), (8.0, -8.5), (8.0, -10.0), (0.0, -10.0), (0.0, -8.5), (3.25, -8.5)]];
+/// An H of strokes 1.5 mm wide, 10 mm tall and 8 mm across.
+const AITCH: [&[(f64, f64)]; 1] = [&[
+    (0.0, 0.0),
+    (1.5, 0.0),
+    (1.5, -4.25),
+    (6.5, -4.25),
+    (6.5, 0.0),
+    (8.0, 0.0),
+    (8.0, -10.0),
+    (6.5, -10.0),
+    (6.5, -5.75),
+    (1.5, -5.75),
+    (1.5, -10.0),
+    (0.0, -10.0),
+]];
+/// An i: a stem 1.5 mm wide and 6 mm tall, and its dot 3 mm above it.
+const EYE: [&[(f64, f64)]; 2] = [&[(0.0, 0.0), (1.5, 0.0), (1.5, -6.0), (0.0, -6.0)], &[(0.0, -9.0), (1.5, -9.0), (1.5, -10.5), (0.0, -10.5)]];
+
+/// The glyph `id` of the rings `parts` at `stand`, routed inside it when `route`.
+fn routing(id: &str, parts: &[&[(f64, f64)]], stand: Stand, route: bool) -> Element {
+    let mut element = glyph(id, parts, stand);
+    element.params.set(crate::auto::GLYPH_ROUTE, if route { "true" } else { "false" });
+    element
+}
+
+/// The glyph `id` of the rings `parts` at `stand`, routed inside it, whose thread may reach 4.5 fills before
+/// the cap: room for the runs of a glyph of plain strokes, which lie on its columns.
+fn roomy(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
+    let mut element = routing(id, parts, stand, true);
+    element.params.set(crate::auto::THICK_CAP_FILLS, "4.5");
+    element.params.set(crate::auto::THICK_WARN_FILLS, "5");
+    element
+}
+
+/// The jumps between 2 stitches of `plan`, a row of jumps counted once.
+fn jumps(plan: &StitchPlan) -> usize {
+    kept::jumps(plan, &mut Budget::DEFAULT.meter()).unwrap()
+}
+
+/// The stitches of the design of `glyphs` planned without routing inside a glyph, as before M15.8.
+fn unrouted(glyphs: Vec<Element>) -> StitchPlan {
+    let design = design(glyphs);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    crate::pipeline::from_sewing(&design, sewn, REFERENCE, &Budget::DEFAULT).0.plan.unwrap()
+}
+
+#[test]
+fn req_font_050_a_glyph_whose_columns_meet_sews_without_a_jump() {
+    for (name, parts) in [("T", &TEE[..]), ("H", &AITCH[..])] {
+        let off = planned(vec![routing("g", parts, at(0.0, 0.0), false)]);
+        let on = planned(vec![roomy("g", parts, at(0.0, 0.0))]);
+        assert!(jumps(&off) >= 1, "{name} jumps as digitized");
+        assert_eq!(jumps(&on), 0, "{name} routed");
+        // The route adds runs and cuts columns: more pieces than digitizing made.
+        assert!(on.elements.len() > off.elements.len(), "{name}: {:?}", on.elements);
+    }
+}
+
+/// The plan of an H whose limits of thickness refuse every piece its route adds.
+fn refusing() -> crate::PlanOutcome {
+    let mut h = routing("g", &AITCH, at(0.0, 0.0), true);
+    h.params.set(crate::auto::THICK_CAP_FILLS, "1");
+    h.params.set(crate::auto::THICK_WARN_FILLS, "1.5");
+    crate::plan(&design(vec![h]), REFERENCE, &Budget::DEFAULT)
+}
+
+#[test]
+fn req_font_051_a_piece_the_thickness_refuses_is_left_out() {
+    let outcome = refusing();
+    let routed = planned(vec![roomy("g", &AITCH, at(0.0, 0.0))]);
+    assert!(outcome.plan.unwrap().elements.len() < routed.elements.len());
+}
+
+#[test]
+fn diag_sc_w1131_a_run_the_thickness_refuses_leaves_its_jump() {
+    let outcome = refusing();
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|said| said.code == Code::GlyphJumpKept).collect();
+    assert_eq!(said.len(), 1, "{:?}", outcome.diagnostics);
+    assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("g"));
+    assert!(said[0].message.contains("`g`"), "{}", said[0].message);
+}
+
+#[test]
+fn req_font_053_a_routed_glyph_sews_the_same_wherever_it_stands() {
+    let stands = [at(-60.0, 0.0), at(-20.37, 0.0), (p(20.3, -12.9), [0.6, 0.8])];
+    let text = planned(stands.iter().enumerate().map(|(n, &stand)| roomy(&format!("g{}", n + 1), &AITCH, stand)).collect());
+    let lone = at(7.77, 3.1);
+    let alone = sewn(&planned(vec![roomy("g", &AITCH, lone)]), "g", &frame(&AITCH, lone));
+    let off = sewn(&planned(vec![routing("g", &AITCH, lone, false)]), "g", &frame(&AITCH, lone));
+    assert!(same(&alone, &off).is_err(), "the H is routed");
+    for (n, stand) in stands.into_iter().enumerate() {
+        let id = format!("g{}", n + 1);
+        if let Err(differs) = same(&sewn(&text, &id, &frame(&AITCH, stand)), &alone) {
+            panic!("{id}: {differs}");
+        }
+    }
+}
+
+#[test]
+fn req_font_053_routing_off_sews_as_digitized() {
+    for parts in [&TEE[..], &AITCH[..], &EYE[..]] {
+        let off = planned(vec![routing("g", parts, at(3.0, 2.0), false)]);
+        let before = unrouted(vec![routing("g", parts, at(3.0, 2.0), true)]);
+        assert_eq!(off.blocks, before.blocks);
+    }
+}
+
+#[test]
+fn req_font_052_a_glyph_that_jumps_nowhere_keeps_its_stitches() {
+    for parts in [&ELL[..], &BLOCK[..]] {
+        let on = planned(vec![routing("g", parts, at(3.0, 2.0), true)]);
+        let before = unrouted(vec![routing("g", parts, at(3.0, 2.0), true)]);
+        assert_eq!(on.blocks, before.blocks);
+    }
+}
+
+#[test]
+fn req_font_052_a_move_after_a_trim_is_no_jump_between_2_stitches() {
+    let mut plan = planned(vec![routing("g", &TEE, at(0.0, 0.0), false)]);
+    let before = jumps(&plan);
+    assert!(before >= 1);
+    // The first jump that leaves a stitch becomes a trim.
+    let mut stitches: Vec<&mut _> = plan.blocks.iter_mut().flat_map(|block| block.stitches.iter_mut()).collect();
+    let k = (1..stitches.len()).find(|&k| matches!((stitches[k - 1].kind, stitches[k].kind), (StitchKind::Normal, StitchKind::Jump))).unwrap();
+    stitches[k].kind = StitchKind::Trim;
+    assert_eq!(jumps(&plan), before - 1);
+}
+
+#[test]
+fn req_font_051_readings_that_dont_pair_up_refuse_nothing_more() {
+    let plan = planned(vec![glyph("g", &STEM, at(0.0, 0.0))]);
+    let mut meter = Budget::DEFAULT.meter();
+    let reading = stitchcraft_plan::thickness::Thickness::of(&plan, &mut meter).unwrap().unwrap();
+    let before = BTreeSet::from([ElementId::new("g").unwrap()]);
+    let refused = guard::refused(&plan, (vec![reading], &[]), &[], (1.0, before.clone()), &mut meter).unwrap();
+    assert_eq!(refused, before);
+}
+
+#[test]
+fn req_font_054_a_mark_apart_from_its_letter_gets_no_run_across_the_fabric() {
+    let plan = planned(vec![routing("g", &EYE, at(0.0, 0.0), true)]);
+    let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).collect();
+    // The gap between the stem and its dot runs from 6 mm to 9 mm above the baseline: the needle jumps it.
+    let crossing = stitches.windows(2).filter(|pair| {
+        let (a, b) = (pair[0], pair[1]);
+        a.kind == StitchKind::Normal && b.kind == StitchKind::Normal && (a.at.y() + 7.5).signum() != (b.at.y() + 7.5).signum()
+    });
+    assert_eq!(crossing.count(), 0);
+    assert_eq!(jumps(&plan), 1);
+    assert!(stitches.iter().any(|stitch| stitch.at.y() < -9.0) && stitches.iter().any(|stitch| stitch.at.y() > -6.0));
+}
+
+#[test]
+fn req_font_052_a_route_whose_thickest_spot_at_the_cap_rises_is_not_kept() {
+    // A route that sews a stretch twice can raise the glyph's thickest spot without adding a spot at the cap:
+    // the same count, a higher peak. Below the cap a higher peak is kept, at the cap it is not.
+    let cap = 3.25;
+    let sewn = |jumps: usize, thick: usize, most: f64| kept::Sewn { jumps, grids: vec![kept::OnGrid { thick, most }], near: 0.0 };
+    let before = sewn(2, 1, 3.3);
+    assert!(!sewn(1, 1, 3.31).better_than(&before, cap), "a peak at the cap that rises");
+    assert!(sewn(1, 1, 3.3).better_than(&before, cap), "a peak at the cap as high as before");
+    assert!(!sewn(1, 2, 3.3).better_than(&before, cap), "a spot more at the cap");
+    assert!(!sewn(2, 1, 3.3).better_than(&before, cap), "as many jumps");
+    assert!(sewn(1, 0, 3.249).better_than(&sewn(2, 0, 2.0), cap), "a peak that rises below the cap");
+    assert!(sewn(1, 0, 3.25).better_than(&sewn(2, 0, 3.25), cap), "a peak at the cap as high as before");
+    assert!(!sewn(1, 0, 3.25).better_than(&sewn(2, 0, 3.249), cap), "a peak that reaches the cap");
+}
+
+#[test]
+fn req_font_052_a_route_is_kept_only_where_it_reads_no_thicker_on_every_shared_grid() {
+    // The same glyph read on 2 grids: better on the first, a spot more at the cap on the second.
+    let grids = |grids: &[(usize, f64)]| grids.iter().map(|&(thick, most)| kept::OnGrid { thick, most }).collect::<Vec<_>>();
+    let before = kept::Sewn { jumps: 2, grids: grids(&[(2, 3.4), (1, 3.3)]), near: 0.0 };
+    let routed = |second: (usize, f64)| kept::Sewn { jumps: 1, grids: grids(&[(1, 3.3), second]), near: 0.0 };
+    assert!(routed((1, 3.3)).better_than(&before, 3.25));
+    assert!(!routed((2, 3.3)).better_than(&before, 3.25), "a spot more on the second grid");
+    assert!(!routed((1, 3.31)).better_than(&before, 3.25), "a higher peak on the second grid");
+    assert!(!kept::Sewn { jumps: 1, grids: grids(&[(1, 3.3)]), near: 0.0 }.better_than(&before, 3.25), "read on fewer grids");
+    // The grids are laid every 0.1 mm across a spot's spacing, from the glyph's pen point.
+    let laid = kept::grids(p(-1.0, 2.0));
+    assert_eq!(laid.len(), 25);
+    let near = |a: Point, b: Point| a.distance(b) < 1e-9;
+    assert!(near(laid[0], p(-1.0, 2.0)) && near(laid[1], p(-1.0, 2.1)) && near(laid[5], p(-0.9, 2.0)) && near(laid[24], p(-0.6, 2.4)));
+}
+
+#[test]
+fn req_font_055_a_route_that_sews_more_thread_past_the_advance_is_not_kept() {
+    // Thread near the outline outside the advance, in millimetres: as much as digitized is kept, more is not.
+    let sewn = |jumps: usize, near: f64| kept::Sewn { jumps, grids: vec![kept::OnGrid { thick: 0, most: 1.0 }], near };
+    assert!(sewn(1, 4.0).better_than(&sewn(2, 4.0), 3.25));
+    assert!(!sewn(1, 4.01).better_than(&sewn(2, 4.0), 3.25));
+    assert!(sewn(1, 0.0).better_than(&sewn(2, 0.0), 3.25));
+}
+
+#[test]
+fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not_kept() {
+    // The T's route lays its runs on its stem and its bar. Against a cap just above the thickest spot of the
+    // route on the grid it lays from its own stitches, the route reaches the cap nowhere there, as the T
+    // digitized does not, and jumps nowhere: read on its own grid, it would be kept. On some of the grids it
+    // shares with the T digitized it reaches the cap, so it is not.
+    let with = |route: bool| {
+        let mut element = routing("g", &TEE, at(0.0, 0.0), route);
+        element.params.set(crate::auto::THICK_CAP_FILLS, "5.9");
+        element.params.set(crate::auto::THICK_WARN_FILLS, "5.95");
+        planned(vec![element])
+    };
+    let (whole, off) = (with(true), with(false));
+    let fills = stitchcraft_plan::thickness::Measure::Fills;
+    let own = |plan: &StitchPlan| stitchcraft_plan::thickness::Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let cap = own(&whole).most(fills).value + 0.01;
+    let thick = |plan: &StitchPlan| own(plan).values(fills).iter().filter(|value| **value >= cap).count();
+    assert_eq!((thick(&whole), thick(&off), jumps(&whole)), (0, 0, 0));
+    assert!(jumps(&off) >= 1);
+    let read = |plan: &StitchPlan| {
+        let mut meter = Budget::DEFAULT.meter();
+        let grids = kept::on_grids(plan, cap, p(0.0, 0.0), &mut meter).unwrap().unwrap().0;
+        kept::Sewn { jumps: kept::jumps(plan, &mut meter).unwrap(), grids, near: 0.0 }
+    };
+    let (routed, digitized) = (read(&whole), read(&off));
+    assert!(routed.grids.iter().any(|grid| grid.thick > 0) && digitized.grids.iter().all(|grid| grid.thick == 0));
+    assert!(!routed.better_than(&digitized, cap));
+}
+
+/// `element`, a glyph, whose frame carries `advance`.
+fn advancing(mut element: Element, advance: f64) -> Element {
+    if let Some(Lettered::Glyph(frame)) = element.lettered.take() {
+        element.lettered = Some(Lettered::Glyph(frame.with_advance(advance)));
+    }
+    element
+}
+
+/// The thread the glyph `g` of the rings `parts` standing at (0, 0) sews in `plan` right of `x` in its frame,
+/// in millimetres: each stitch's length between 2 normal stitches whose needle points both lie there.
+fn sewn_right_of(plan: &StitchPlan, parts: &[&[(f64, f64)]], x: f64) -> f64 {
+    let stitches = sewn(plan, "g", &frame(parts, at(0.0, 0.0)));
+    let right = |a: Point, b: Point| {
+        let (lo, hi) = if a.x() <= b.x() { (a, b) } else { (b, a) };
+        if hi.x() <= x {
+            0.0
+        } else if lo.x() >= x {
+            lo.distance(hi)
+        } else {
+            lo.distance(hi) * (hi.x() - x) / (hi.x() - lo.x())
+        }
+    };
+    stitches.windows(2).filter(|pair| pair.iter().all(|(kind, _)| *kind == StitchKind::Normal)).map(|pair| right(pair[0].1, pair[1].1)).sum()
+}
+
+#[test]
+fn req_font_055_a_route_adds_no_run_where_the_outline_reaches_past_the_advance() {
+    // The H's right stem, from 6.5 mm to 8 mm, lies past an advance of 6.5 mm, where the next glyph's thread
+    // can lie. The pieces the route adds within a millimetre of its outline there are left out, and
+    // `SC-W1131` says so; with no advance, nothing is left out.
+    let said = |element: Element| {
+        let outcome = crate::plan(&design(vec![element]), REFERENCE, &Budget::DEFAULT);
+        let kept = outcome.diagnostics.iter().filter(|said| said.code == Code::GlyphJumpKept).count();
+        (outcome.plan.unwrap(), kept)
+    };
+    let (free, free_kept) = said(roomy("g", &AITCH, at(0.0, 0.0)));
+    let (narrow, narrow_kept) = said(advancing(roomy("g", &AITCH, at(0.0, 0.0)), 6.5));
+    let (wide, wide_kept) = said(advancing(roomy("g", &AITCH, at(0.0, 0.0)), 8.0));
+    assert_eq!((free_kept, narrow_kept, wide_kept), (0, 1, 0));
+    assert_eq!(free.blocks, wide.blocks);
+    assert!(sewn_right_of(&narrow, &AITCH, 7.0) < sewn_right_of(&free, &AITCH, 7.0) - 1.0);
+    // And the route there, whose re-cut right stem sews more thread past the advance, is not kept: the H
+    // sews as digitized.
+    let mut unrouted = advancing(roomy("g", &AITCH, at(0.0, 0.0)), 6.5);
+    unrouted.params.set(crate::auto::GLYPH_ROUTE, "false");
+    assert_eq!(narrow.blocks, said(unrouted).0.blocks);
+    // Left of the pen point likewise: the H set 1 mm to the right of its frame's origin reaches past it.
+    let shifted: Vec<Vec<(f64, f64)>> = AITCH.iter().map(|ring| ring.iter().map(|&(x, y)| (x - 1.5, y)).collect()).collect();
+    let rings: Vec<&[(f64, f64)]> = shifted.iter().map(Vec::as_slice).collect();
+    let (_, left_kept) = said(roomy("g", &rings, at(0.0, 0.0)));
+    assert_eq!(left_kept, 1);
 }

@@ -1122,6 +1122,13 @@ scale = 4.0
 alt = "The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads."
 
 [[shot]]
+id = "glyphs-routed"
+kind = "picture"
+fixture = "docs/fixtures/glyphs-routed.svg"
+scale = 36.0
+alt = "The word ELL of a font built in code, capitals 6 mm tall, as running stitches in dark blue on cream, sewn twice. Above, as digitized: after the E's top bar the needle sews a slanting line across the open E down to the end of its middle bar. Below, routed inside the glyph: the needle goes back along the E's stem instead, and no stitch crosses the E's open side. The 2 Ls sew the same in both."
+
+[[shot]]
 id = "font-sample"
 kind = "stitch"
 sheet = "TS-15"

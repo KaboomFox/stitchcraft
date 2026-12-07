@@ -34,6 +34,8 @@ pub const FILL_OUTLINE: &str = "auto_fill_outline";
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
 pub const THREAD_ONCE: &str = "auto_thread_once";
+/// The key of whether a glyph of a font file is routed inside it (`REQ-FONT-051`).
+pub const GLYPH_ROUTE: &str = "auto_glyph_route";
 /// The key of the fills' angle.
 pub const FILL_ANGLE: &str = "auto_fill_angle";
 /// The key of the widest satin column.
@@ -421,6 +423,15 @@ params! {
         /// reaches the overlap as before.
         auto_column_reach_mm: Length = "0.4", label "Reach under a column", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether each glyph of a font file is routed inside it, so that its columns and lines join by runs
+        /// under the columns sewn after them instead of by jumps. On, the default, a glyph that jumps inside it
+        /// as digitized is planned alone, routed, and keeps its route only where it jumps fewer times and sews
+        /// no thicker; a run that would lay too much thread is left out, and `SC-W1131` says so. Off, each
+        /// glyph sews as digitized, each jump inside it locked at both ends, as a font sews whose digitizing
+        /// is trusted as it is. Each glyph goes by its own setting.
+        auto_glyph_route: Toggle = "true", label "Route inside glyphs",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -475,7 +486,7 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH]
+                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE]
             ]
             .concat()
         );
@@ -484,7 +495,13 @@ mod tests {
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
             advanced,
-            [&bounds[..], &cover[..], &thick[..], &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH]].concat()
+            [
+                &bounds[..],
+                &cover[..],
+                &thick[..],
+                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE]
+            ]
+            .concat()
         );
     }
 

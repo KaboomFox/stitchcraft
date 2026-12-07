@@ -174,6 +174,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1128`](#sc-w1128) | Warning | Piece of a letter not a clean satin column |
 | [`SC-W1129`](#sc-w1129) | Warning | Letter left uncut at its corners |
 | [`SC-W1130`](#sc-w1130) | Warning | Left out of a font's sample sheet |
+| [`SC-W1131`](#sc-w1131) | Warning | Run inside a glyph refused for its thread |
 | [`SC-W1132`](#sc-w1132) | Warning | Font's capitals' height measured |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
@@ -2420,6 +2421,21 @@ hoop, or the characters past the most a sample sews. The rest of the sheets sew.
 
 The message names what was left out and why. The report lists each glyph with what it said alone, and
 a glyph refused there is marked so.
+
+## SC-W1131
+
+**Warning** — Run inside a glyph refused for its thread
+
+Routing inside a glyph of a font file (M15.8) would add a piece whose thread makes the glyph too
+thick. The piece is a run that joins 2 groups of a part, or a stretch sewn twice. Measured on the glyph alone,
+on 25 grids laid from its pen point, it would bring a spot up to `auto_thick_cap_fills` where the
+digitized glyph's stays below, or raise a spot already there. Or a stitch of it would come within
+1 mm of the glyph's outline left of its pen point or right of its advance, where a neighbouring
+letter sews too. The needle jumps across the piece instead, with locks at both ends, and the jump
+thread is cut after sewing.
+
+The message gives the glyph and how many pieces were left out. A larger height often gives the
+run room, and `auto_glyph_route` off sews the glyph as digitized.
 
 ## SC-W1132
 

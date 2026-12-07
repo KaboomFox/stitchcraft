@@ -8,7 +8,7 @@ takes the defaults, as every shape does with `--auto`. The machine checkpoint MC
 defaults or changes them. The settings of the last section, Advanced, are the rules' bounds: no dialog
 shows them, and `stitch plan --set` sets them.
 
-Applies to automatic elements, the shapes whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type.
+Applies to automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type.
 
 ## Stitches by shape
 
@@ -512,5 +512,19 @@ reaches the overlap as before.
 
 - **Accepts:** a length from 0 to 2 mm
 - **Default:** `0.4`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_glyph_route`
+
+**Route inside glyphs.** Whether each glyph of a font file is routed inside it, so that its columns and lines join by runs
+under the columns sewn after them instead of by jumps. On, the default, a glyph that jumps inside it
+as digitized is planned alone, routed, and keeps its route only where it jumps fewer times and sews
+no thicker; a run that would lay too much thread is left out, and `SC-W1131` says so. Off, each
+glyph sews as digitized, each jump inside it locked at both ends, as a font sews whose digitizing
+is trusted as it is. Each glyph goes by its own setting.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version

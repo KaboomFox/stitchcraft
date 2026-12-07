@@ -117,6 +117,51 @@ fn req_auto_060_a_plan_is_measured_where_the_machine_sews_it() {
 }
 
 #[test]
+fn a_measure_on_a_grid_lays_its_spots_from_the_point_given() {
+    // Two plans of the same stitches, one with a stitch more below and left of them: their own grids start
+    // at their own least corners, so the same stitches fall in other cells, and a grid laid from a point
+    // shares its spots between them.
+    let shared: &[(f64, f64)] = &[(0.0, 0.0), (3.0, 0.0), (3.0, 0.4), (0.0, 0.4), (0.0, 0.8), (3.0, 0.8)];
+    let alone = plan(&[("a", Role::Top, shared)]);
+    let more = {
+        let mut builder = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+        let element = builder.element(ElementId::new("a").unwrap()).unwrap();
+        for (x, y) in shared {
+            builder.stitch(p(*x, *y), Provenance::new(element, Role::Top));
+        }
+        // The needle jumps to the stitch more, which lays no thread on the others.
+        builder.jump(p(-2.33, -2.27), Provenance::new(element, Role::Top));
+        for (x, y) in [(-2.03, -2.27), (-2.33, -2.0), (-2.03, -2.0)] {
+            builder.stitch(p(x, y), Provenance::new(element, Role::Top));
+        }
+        builder.finish()
+    };
+    let at = p(0.1, 0.2);
+    let laid = |plan: &StitchPlan| Thickness::on_grid(plan, at, &mut meter()).unwrap().unwrap();
+    let (alone_laid, more_laid) = (laid(&alone), laid(&more));
+    // The corner of each grid lies whole cells from the point, a cell or more below and left of the stitches.
+    assert_eq!(alone_laid.grid.corner, (-1.0, -1.0));
+    assert_eq!((alone_laid.grid.columns, alone_laid.grid.rows), (9, 5));
+    assert_eq!(more_laid.grid.corner, (-3.0, -3.0));
+    assert_eq!(alone_laid.point(Point::ORIGIN), at);
+    let mut differ = false;
+    for column in -2..8 {
+        for row in -2..4 {
+            let place = p(f64::from(column) * CELL, f64::from(row) * CELL);
+            assert_eq!(alone_laid.at_place(Measure::Fills, place), more_laid.at_place(Measure::Fills, place));
+            let point = alone_laid.point(place);
+            differ |= measured(&alone).at(Measure::Fills, point) != measured(&more).at(Measure::Fills, point);
+        }
+    }
+    // A plan's own grid moves with its stitches: the same place reads differently.
+    assert!(differ);
+    assert!(alone_laid.values(Measure::Fills).iter().any(|value| *value > 0.0));
+    // A plan that sews nothing has no measure, and a grid of too many cells is too much work.
+    assert_eq!(Thickness::on_grid(&plan(&[]), at, &mut meter()), Ok(None));
+    assert_eq!(Thickness::on_grid(&plan(&[("a", Role::Top, &[(0.0, 0.0), (2.0e7, 0.0)])]), at, &mut meter()), Err(Exhausted::Work));
+}
+
+#[test]
 fn req_auto_060_every_millimetre_of_thread_is_counted_once_whatever_its_role_and_direction() {
     let points = [(0.0, 0.0), (7.0, 3.0), (7.0, 3.0), (2.0, 9.5), (2.1, 9.4), (-3.0, 4.0)];
     let plan = plan(&[("a", Role::Underlay, &points[..3]), ("b", Role::Travel, &points[3..])]);

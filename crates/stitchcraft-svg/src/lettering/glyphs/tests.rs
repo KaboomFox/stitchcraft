@@ -83,6 +83,12 @@ fn req_font_047_a_glyph_carries_its_outline_in_its_frame() {
     }
     assert_eq!((second.origin().y(), third.origin().x()), (first.origin().y(), first.origin().x()));
     assert!(second.origin().x() > first.origin().x() && third.origin().y() > first.origin().y());
+    // Each frame carries its glyph's advance before kerning, scaled as its outline is: v 520 units and H
+    // 640, at 7 mm for capitals 700 units tall.
+    for (frame, units) in [(first, 640.0), (frames[1], 520.0), (third, 640.0)] {
+        let advance = frame.advance().unwrap();
+        assert!((advance - units * 0.01).abs() < 1e-9, "{advance}");
+    }
 }
 
 #[test]

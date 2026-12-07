@@ -326,13 +326,15 @@ pub struct Frame {
     along: [f64; 2],
     /// The glyph's outline in the frame.
     outline: Arc<Path>,
+    /// How far along its x the glyph moves the pen before kerning, when lettering knows it.
+    advance: Option<f64>,
 }
 
 impl Frame {
     /// The frame of a glyph with `outline`, set on a straight line, its baseline along the design's x, at
     /// `origin`.
     pub const fn at(origin: Point, outline: Arc<Path>) -> Frame {
-        Frame { origin, along: [1.0, 0.0], outline }
+        Frame { origin, along: [1.0, 0.0], outline, advance: None }
     }
 
     /// The frame of a glyph with `outline` at `origin`, whose x runs in the direction `along`, as a glyph set
@@ -340,7 +342,7 @@ impl Frame {
     pub fn new(origin: Point, along: [f64; 2], outline: Arc<Path>) -> Option<Frame> {
         let [dx, dy] = along;
         let length = stitchcraft_core::math::hypot(dx, dy);
-        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length], outline })
+        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length], outline, advance: None })
     }
 
     /// Its origin in the design: the glyph's pen point.
@@ -356,6 +358,20 @@ impl Frame {
     /// The glyph's outline in the frame, as lettering made it.
     pub fn outline(&self) -> &Arc<Path> {
         &self.outline
+    }
+
+    /// The frame with the glyph's `advance`: how far along the frame's x it moves the pen, before kerning, as
+    /// its font gives it. Where the outline reaches left of the origin or right of the advance, a neighbour's
+    /// thread can lie: routing inside the glyph adds none there (M15.8). An advance that is no number, or
+    /// below 0, is not taken.
+    #[must_use]
+    pub fn with_advance(self, advance: f64) -> Frame {
+        Frame { advance: (advance.is_finite() && advance >= 0.0).then_some(advance).or(self.advance), ..self }
+    }
+
+    /// How far along the frame's x the glyph moves the pen before kerning, when lettering gave it.
+    pub const fn advance(&self) -> Option<f64> {
+        self.advance
     }
 
     /// The point `local` of the frame, in the design. A frame and the points it places lie within the
@@ -761,6 +777,17 @@ mod tests {
 
     fn p(x: f64, y: f64) -> Point {
         Point::new(x, y).unwrap()
+    }
+
+    #[test]
+    fn req_font_055_a_frame_takes_an_advance_that_is_a_number_at_or_above_0() {
+        let frame = Frame::at(p(4.5, -7.25), std::sync::Arc::new(Path { subpaths: Vec::new() }));
+        assert_eq!(frame.clone().with_advance(6.75).advance(), Some(6.75));
+        assert_eq!(frame.clone().with_advance(0.0).advance(), Some(0.0));
+        let set = frame.with_advance(6.75);
+        assert_eq!(set.clone().with_advance(f64::INFINITY).advance(), Some(6.75), "no number");
+        assert_eq!(set.clone().with_advance(f64::NAN).advance(), Some(6.75));
+        assert_eq!(set.with_advance(-5.5).advance(), Some(6.75), "below 0");
     }
 
     fn element(id: &str, path: Path) -> Element {

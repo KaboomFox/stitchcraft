@@ -1395,6 +1395,18 @@ macro_rules! later_codes {
         /// a glyph refused there is marked so.
         SampleLeftOut = "SC-W1130", Warning, "Left out of a font's sample sheet";
 
+        /// Routing inside a glyph of a font file (M15.8) would add a piece whose thread makes the glyph too
+        /// thick. The piece is a run that joins 2 groups of a part, or a stretch sewn twice. Measured on the glyph alone,
+        /// on 25 grids laid from its pen point, it would bring a spot up to `auto_thick_cap_fills` where the
+        /// digitized glyph's stays below, or raise a spot already there. Or a stitch of it would come within
+        /// 1 mm of the glyph's outline left of its pen point or right of its advance, where a neighbouring
+        /// letter sews too. The needle jumps across the piece instead, with locks at both ends, and the jump
+        /// thread is cut after sewing.
+        ///
+        /// The message gives the glyph and how many pieces were left out. A larger height often gives the
+        /// run room, and `auto_glyph_route` off sews the glyph as digitized.
+        GlyphJumpKept = "SC-W1131", Warning, "Run inside a glyph refused for its thread";
+
         /// Text in a font file is set by the capitals' height its `OS/2` table states, unless that lies more than
         /// 5 % under the lowest top of its flat-topped capitals, H, I, E and X, or over the highest, or it states
         /// none. The text was then set by their median top, so that its capitals sew as tall as asked.

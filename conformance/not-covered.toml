@@ -54,7 +54,7 @@ title = "What the font samples count but no case limits"
 text = """
 `stitch font sample` reports each glyph's jumps and stitch types. Its first run over the corpus, on \
 6 December 2026, found many glyphs that jump between their own parts or mix satin columns with runs. \
-At 6 mm, small letters sewed their columns as blobs, and accents were joined to their letters by jumps. No requirement bounds any of these yet. Steps M15.5 to M15.8 of the roadmap are to add them. \
+At 6 mm, small letters sewed their columns as blobs, and accents were joined to their letters by jumps. M15.8 bounds the jumps inside a glyph's connected parts (`REQ-FONT-050` to `REQ-FONT-055`). No requirement bounds the rest yet, and steps M15.5 to M15.7 of the roadmap are to add them. \
 The picture below shows such jumps.\
 """
 

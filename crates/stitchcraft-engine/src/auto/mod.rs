@@ -107,9 +107,10 @@ pub(crate) use neighbours::default_base_layer;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
-    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH,
-    MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS,
-    MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND,
+    LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS,
+    MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS,
+    THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 pub use thick::{Held, WARNING_CHARS};
@@ -448,11 +449,12 @@ impl Digitized {
 /// `SC-I0907`, `SC-I0904`). A design without automatic elements that doesn't ask for its threads sorted
 /// comes back as it is.
 pub fn digitized<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, [Element]>, Vec<Diagnostic>) {
-    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false);
+    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false, None);
     (elements, diagnostics)
 }
 
 /// What [`sewing`] makes of a design.
+#[derive(Clone)]
 pub(crate) struct Sewing<'d> {
     /// The elements as they are generated, in the order they sew.
     pub(crate) elements: Cow<'d, [Element]>,
@@ -486,9 +488,10 @@ pub(crate) struct Sewing<'d> {
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
 /// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
-pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
+/// Each glyph of a font file is routed inside it by `route`, when there is one (`REQ-FONT-050`).
+pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, route: Option<glyphs::Router<'_>>) -> Sewing<'d> {
     // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
-    glyphs::framed(design, budget, strict, inner).unwrap_or_else(|| inner(design, budget, strict))
+    glyphs::framed(design, budget, strict, (inner, route)).unwrap_or_else(|| inner(design, budget, strict))
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
