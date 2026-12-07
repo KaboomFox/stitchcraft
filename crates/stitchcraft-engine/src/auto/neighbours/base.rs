@@ -32,11 +32,12 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labe
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::Thread;
 
-use super::order::{apart, drawn, gap};
+use super::order::{Moves, apart, drawn, gap};
 use super::{Failed, Shapes, joined, outline, speck};
 use crate::auto::{AutoParams, numbered};
 use crate::common::MAX_STITCH_LENGTH;
-use crate::design::{Element, FillRule, Hints, Shape};
+use crate::design::{DesignSettings, Element, FillRule, Hints, Shape};
+use crate::generate::jump_of;
 use crate::generators::mm;
 use crate::generators::tatami::ANGLE;
 use crate::normalize::region::Polygon;
@@ -80,20 +81,37 @@ impl Laid {
         }
     }
 
-    /// Puts the pieces in the order they sew, a short tour that ends beside `next`, the element sewn after
-    /// the base layer (`REQ-AUTO-219`): found from `next` backwards, each piece the one whose box lies
-    /// nearest the box of the piece placed after it, then whose box's centre does, then the one found first,
-    /// as the elements of a batch are placed. The base layer's pieces all sew in one thread, so the order
-    /// changes the moves between them alone. A tour that needs more than `budget`'s work leaves the pieces
-    /// in the order they were found, and `SC-I0907` says so.
-    pub(super) fn toured(&mut self, next: Option<&Element>, budget: &Budget) -> Option<Diagnostic> {
-        let Ok(order) = tour(&self.pieces, next.and_then(drawn), &mut budget.meter()) else {
+    /// Puts the pieces in the order they sew, sewn after `before` and before `next`, the elements on either
+    /// side of the base layer, in a design with `settings` (`REQ-AUTO-219`). The order is a short tour that
+    /// ends beside `next`, found from it backwards: each piece the one whose box lies nearest the box of the
+    /// piece placed after it, then whose box's centre does, then the one found first, as the elements of a
+    /// batch are placed. A tour is a guess, so the pieces keep the order they were found in unless the tour
+    /// moves less ([`Moves`]). The base layer's pieces all sew in one thread, so the order changes the moves
+    /// between them alone. A tour that needs more than `budget`'s work leaves the pieces in the order they
+    /// were found, and `SC-I0907` says so.
+    pub(super) fn toured(&mut self, before: Option<&Element>, next: Option<&Element>, settings: &DesignSettings, budget: &Budget) -> Option<Diagnostic> {
+        let mut meter = budget.meter();
+        let Ok(order) = self.shorter(before, next, settings, &mut meter) else {
             let finding = "the order of the base layer's pieces";
             return Some(Failed::Work.said_of_all(Code::AutoOrder, finding, "they sew in the order they were found", budget.max_work));
         };
         let mut pieces: Vec<Option<Element>> = std::mem::take(&mut self.pieces).into_iter().map(Some).collect();
         self.pieces = order.iter().filter_map(|&place| pieces.get_mut(place).and_then(Option::take)).collect();
         None
+    }
+
+    /// The places of the pieces in the order of the tour ([`tour`]), or in the order they were found when the
+    /// tour moves no less, sewn between `before` and `next` in a design with `settings`, with `meter`'s work.
+    fn shorter(&self, before: Option<&Element>, next: Option<&Element>, settings: &DesignSettings, meter: &mut Meter) -> Result<Vec<usize>, Exhausted> {
+        let toured = tour(&self.pieces, next.and_then(drawn), meter)?;
+        let found: Vec<usize> = (0..self.pieces.len()).collect();
+        let leg = |element: &Element| (drawn(element), jump_of(element, settings));
+        let mut moves = |order: &[usize]| {
+            let pieces = order.iter().filter_map(|&place| self.pieces.get(place));
+            Moves::of(before.into_iter().chain(pieces).chain(next).map(leg), meter)
+        };
+        let shorter = moves(&toured)?.fewer(&moves(&found)?);
+        Ok(if shorter { toured } else { found })
     }
 }
 

@@ -688,12 +688,12 @@ fn req_auto_219_the_base_layers_pieces_sew_in_a_tour_that_ends_beside_the_next_e
     let row = [((0.0, 0.0), (8.0, 8.0)), ((31.0, 1.0), (39.0, 9.0)), ((13.0, 2.0), (21.0, 10.0))];
     let mut laid = laid_of(&row);
     let right = filled("next", &[square((50.0, 0.0), (60.0, 10.0))]);
-    assert_eq!(laid.toured(Some(&right), &Budget::DEFAULT), None);
+    assert_eq!(laid.toured(None, Some(&right), &DesignSettings::default(), &Budget::DEFAULT), None);
     assert_eq!(sewn(&laid), ["piece-0", "piece-2", "piece-1"]);
     // To the left of them, it sews them right to left.
     let mut laid = laid_of(&row);
     let left = filled("next", &[square((-30.0, 3.0), (-20.0, 13.0))]);
-    assert_eq!(laid.toured(Some(&left), &Budget::DEFAULT), None);
+    assert_eq!(laid.toured(None, Some(&left), &DesignSettings::default(), &Budget::DEFAULT), None);
     assert_eq!(sewn(&laid), ["piece-1", "piece-2", "piece-0"]);
 }
 
@@ -702,31 +702,69 @@ fn req_auto_219_of_pieces_as_near_the_one_whose_centre_is_nearer_and_then_the_on
     // A bar over 2 squares that both touch it: the one under its middle sews last.
     let bar = filled("next", &[square((0.0, 20.0), (40.0, 30.0))]);
     let mut laid = laid_of(&[((0.0, 10.0), (8.0, 20.0)), ((16.0, 10.0), (24.0, 20.0))]);
-    assert_eq!(laid.toured(Some(&bar), &Budget::DEFAULT), None);
+    assert_eq!(laid.toured(None, Some(&bar), &DesignSettings::default(), &Budget::DEFAULT), None);
     assert_eq!(sewn(&laid), ["piece-0", "piece-1"]);
-    // 2 squares as far from its middle: the one found first sews last.
+    // 2 squares as far from its middle: the tour sews the one found first last, which moves as much as the
+    // order they were found in, so they keep that order.
     let mut laid = laid_of(&[((4.0, 10.0), (12.0, 20.0)), ((28.0, 10.0), (36.0, 20.0))]);
-    assert_eq!(laid.toured(Some(&bar), &Budget::DEFAULT), None);
-    assert_eq!(sewn(&laid), ["piece-1", "piece-0"]);
+    assert_eq!(laid.toured(None, Some(&bar), &DesignSettings::default(), &Budget::DEFAULT), None);
+    assert_eq!(sewn(&laid), ["piece-0", "piece-1"]);
     // With no element after it, the tour starts from the piece found first, which sews last.
     let mut laid = laid_of(&[((0.0, 0.0), (8.0, 8.0)), ((31.0, 1.0), (39.0, 9.0)), ((13.0, 2.0), (21.0, 10.0))]);
-    assert_eq!(laid.toured(None, &Budget::DEFAULT), None);
+    assert_eq!(laid.toured(None, None, &DesignSettings::default(), &Budget::DEFAULT), None);
     assert_eq!(sewn(&laid), ["piece-1", "piece-2", "piece-0"]);
 }
 
 #[test]
 fn diag_sc_i0907_base_pieces_whose_tour_needs_more_work_than_the_budget_sew_as_found() {
-    // 3 pieces cost 3 units, 2 and 1 as each is placed: 6 in all.
+    // 3 pieces cost 3 units, 2 and 1 as each is placed, and the moves of each order 4: 14 in all.
     let row = [((0.0, 0.0), (8.0, 8.0)), ((31.0, 1.0), (39.0, 9.0)), ((13.0, 2.0), (21.0, 10.0))];
     let right = filled("next", &[square((50.0, 0.0), (60.0, 10.0))]);
+    let settings = DesignSettings::default();
     let mut laid = laid_of(&row);
-    assert_eq!(laid.toured(Some(&right), &Budget { max_work: 6, ..Budget::DEFAULT }), None);
+    assert_eq!(laid.toured(None, Some(&right), &settings, &Budget { max_work: 14, ..Budget::DEFAULT }), None);
     assert_eq!(sewn(&laid), ["piece-0", "piece-2", "piece-1"]);
-    let mut laid = laid_of(&row);
-    let said = laid.toured(Some(&right), &Budget { max_work: 5, ..Budget::DEFAULT }).unwrap();
-    assert_eq!((said.code, sewn(&laid)), (Code::AutoOrder, vec!["piece-0".to_string(), "piece-1".to_string(), "piece-2".to_string()]));
-    assert_eq!(
-        said.message,
-        "Finding the order of the base layer's pieces needed more than the work budget of 5 units, so they sew in the order they were found."
-    );
+    for (max_work, tour) in [(13, "its moves"), (5, "the tour")] {
+        let mut laid = laid_of(&row);
+        let said = laid.toured(None, Some(&right), &settings, &Budget { max_work, ..Budget::DEFAULT }).unwrap();
+        assert_eq!((said.code, sewn(&laid)), (Code::AutoOrder, vec!["piece-0".to_string(), "piece-1".to_string(), "piece-2".to_string()]), "{tour}");
+        let message = format!("Finding the order of the base layer's pieces needed more than the work budget of {max_work} units, so they sew in the order they were found.");
+        assert_eq!(said.message, message);
+    }
+}
+
+#[test]
+fn req_auto_219_the_pieces_keep_the_order_they_were_found_in_where_the_tour_moves_more() {
+    // 3 squares 2 mm wide in a row and the next element right of the middle one, found left, middle, right:
+    // the tour, left, right, middle, moves 13, 5 and 1 mm, 2 jump threads, 19 mm; as found, 6, 5 and 2 mm,
+    // 2 jump threads, 13 mm.
+    let mut laid = laid_of(&[((-11.0, 0.0), (-9.0, 2.0)), ((-3.0, 0.0), (-1.0, 2.0)), ((4.0, 0.0), (6.0, 2.0))]);
+    let next = filled("next", &[square((0.0, 0.0), (2.0, 2.0))]);
+    assert_eq!(laid.toured(None, Some(&next), &DesignSettings::default(), &Budget::DEFAULT), None);
+    assert_eq!(sewn(&laid), ["piece-0", "piece-1", "piece-2"]);
+}
+
+#[test]
+fn req_auto_219_the_moves_are_weighed_from_the_element_sewn_before_the_base_layer() {
+    // 2 squares found right, left, the next element between them and the element before far right, with a
+    // jump length of 50 mm so that the travel decides. From the element before, as found, 16, 12 and 9 mm,
+    // 37 mm; the tour, left then right, 29, 12 and 2 mm, 43 mm. Without the element before, the tour moves less.
+    let pieces = [((3.0, 0.0), (4.0, 1.0)), ((-10.0, 0.0), (-9.0, 1.0))];
+    let (next, before) = (filled("next", &[square((0.0, 0.0), (1.0, 1.0))]), filled("before", &[square((20.0, 0.0), (21.0, 1.0))]));
+    let settings = DesignSettings { collapse_len: Mm::new(50.0).unwrap(), ..DesignSettings::default() };
+    let mut laid = laid_of(&pieces);
+    assert_eq!(laid.toured(Some(&before), Some(&next), &settings, &Budget::DEFAULT), None);
+    assert_eq!(sewn(&laid), ["piece-0", "piece-1"]);
+    let mut laid = laid_of(&pieces);
+    assert_eq!(laid.toured(None, Some(&next), &settings, &Budget::DEFAULT), None);
+    assert_eq!(sewn(&laid), ["piece-1", "piece-0"]);
+}
+
+#[test]
+fn req_auto_218_each_shape_has_its_own_jump_length_or_else_the_design_s() {
+    let mut own = area("own", (30.0, 40.0), (37.0, 45.0));
+    own.element.params.set("min_jump_stitch_length_mm", "7.5");
+    let settings = DesignSettings { collapse_len: Mm::new(4.5).unwrap(), ..DesignSettings::default() };
+    let shapes = Shapes::new(vec![area("plain", (10.0, 20.0), (17.0, 25.0)), own], &settings, &Budget::DEFAULT);
+    assert_eq!(shapes.jumps, [4.5, 7.5]);
 }

@@ -76,7 +76,7 @@ use stitchcraft_params::{Family, StitchType, Validated};
 use super::marks::Marks;
 use super::{AutoParams, Style, outline, painted};
 use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
-use crate::generate::{stitch_type_of, trim_or_stop_left_out};
+use crate::generate::{jump_of, stitch_type_of, trim_or_stop_left_out};
 use crate::generators::pull::{PULL_COMPENSATION, PullParams};
 use crate::generators::satin::{self, SatinParams};
 use crate::normalize::region::geom::{self, Envelope};
@@ -193,7 +193,8 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     // The order leaves the base layer before the first element that automatic digitizing made, its pieces in
     // a short tour that ends beside that element (`REQ-AUTO-219`).
     let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
-    said.extend(laid.toured(elements.get(first), budget));
+    let before = first.checked_sub(1).and_then(|place| elements.get(place));
+    said.extend(laid.toured(before, elements.get(first), settings, budget));
     let base = laid.pieces.iter().map(|piece| piece.id.clone()).collect();
     elements.splice(first..first, laid.pieces);
     Beside { elements, said, sewing, base, outlines, strict: ordered.strict }
@@ -343,6 +344,8 @@ struct Shapes {
     stitch_types: Vec<Option<StitchType>>,
     /// What kind of shape each element is, `None` when its settings can't be read.
     kinds: Vec<Option<Kind>>,
+    /// Each element's jump length, in mm ([`jump_of`]): a move longer than this from it leaves a jump thread.
+    jumps: Vec<f64>,
     /// What is said of the shapes whose paint could not be found, which only the neighbours need.
     said: Vec<Diagnostic>,
     /// The budget each shape's paint is found with.
@@ -376,6 +379,7 @@ impl Shapes {
             })
             .collect();
         let stitch_types: Vec<Option<StitchType>> = elements.iter().map(|element| stitch_type_of(element, settings)).collect();
+        let jumps = elements.iter().map(|element| jump_of(element, settings)).collect();
         let kinds = elements
             .iter()
             .zip(&stitch_types)
@@ -399,6 +403,7 @@ impl Shapes {
             rails: vec![None; count],
             stitch_types,
             kinds,
+            jumps,
             said: Vec::new(),
             budget: *budget,
         }
