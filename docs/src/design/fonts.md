@@ -921,20 +921,24 @@ differs isn't read, with `SC-E1120`. A font file's own settings are declared in 
 in its `OS/2` table, and a font can state it wrong. A script font of a test states 312 units of 1,000
 where its H stands 660 to 694 units tall, so text asked 8 mm tall sewed 23.6 mm tall, and at 16 mm it
 didn't fit the hoop. So lettering also measures the height on the outlines. H, I, E and X have flat tops,
-which end at the capitals' height, where a round or pointed capital overshoots it. The measure is the
-median of the highest points of those 4 the font has, each with its control points, and a font with none
-of them has no measure. The stated height is used when it lies within 5 % of the measure, so that a font
-whose table is right sews as it did. Otherwise the measure is used, and `SC-W1132` gives both heights and
-how tall the capitals would have sewn by the stated one. A font that states no height is set by its
-measure, with `SC-W1132`, and a font with neither is refused with `SC-E1126`. `stitch font sample` sets
-its rows and kerns its pairs by the same height, and says `SC-W1132` for each height of its rows rather
-than for each glyph.
+which end at the capitals' height, where a round or pointed capital overshoots it. Lettering takes the
+highest point of each of those 4 the font has, with its control points, and a font with none of them has
+no measure. The stated height is kept when it lies between 5 % under the lowest of those tops and 5 %
+over the highest. Otherwise the text is set by their median, and `SC-W1132` gives both heights and how
+tall the capitals would have sewn by the stated one. A font that states no height is set by the median,
+with `SC-W1132`, and a font with neither is refused with `SC-E1126`. `stitch font sample` sets its rows
+and kerns its pairs by the same height, and says `SC-W1132` for each height of its rows rather than for
+each glyph.
 
-The bound is 5 % because of the corpus. On 2026-12-07, 94 of the 97 files of both pins stated a height
-from 2.5 % below their measure to 3.0 % above it, so 5 % leaves them as they were, with room for a font
-drawn a little unevenly. The other 3 change. A hand-lettered font states 700 units where its capitals
-measure 557.5. Its text now sews 25.6 % taller, as tall as asked. 2 decorative fonts, whose 4 capitals
-end at quite different heights, lie 5.7 % and 6.3 % off and sew that much taller.
+The bound starts from the range of the tops, not from their median, because a font's own unevenness is
+the measure's uncertainty. A font that draws its H, I, E and X at different heights has no one capitals'
+height to check a stated one against, and any of them is a fair answer. A bound set around the median
+would set such a font aside for being uneven, and a wider bound picked to keep the corpus's uneven fonts
+would only fit this corpus. The 5 % beyond the range is room for a font drawn a little short or tall. On
+2026-12-07, 96 of the 97 files of both pins stated a height from 0.7 % under their lowest top to 2.7 %
+over their highest, and sew as they did. One changes: a hand-lettered font states 700 units where its tops
+run from 502 to 638, 9.7 % over the highest. Its text is set by their median, 557.5, and now sews 25.6 %
+taller, as tall as asked.
 
 `--letter-spacing`, `--word-spacing`, `--line-height`, `--align` and `--trim` mean what
 they mean for an embroidery font, and a line's step is the font's line spacing times `--line-height`.

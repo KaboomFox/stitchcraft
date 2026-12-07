@@ -284,7 +284,7 @@ impl Setter for FontFile<'_> {
 
     fn pairs(&self, characters: &[String], height: f64, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
         use stitchcraft_outlines::Failed;
-        let measured = self.font.measured_cap_height(meter)?;
+        let measured = self.font.measured_capitals(meter)?;
         let Ok((capitals, _)) = super::glyphs::capitals(self.name, self.font.cap_height(), measured, height) else { return Ok(Vec::new()) };
         let advance = |text: &str, meter: &mut Meter| match self.font.line(text, meter) {
             Ok(line) => Ok(Some(line)),

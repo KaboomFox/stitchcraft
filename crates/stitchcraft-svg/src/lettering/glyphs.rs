@@ -10,8 +10,8 @@
 //!   marks, and gives each glyph's place and outline in font units. A line loses the spaces at its ends, as
 //!   an embroidery font's does.
 //! - **Height.** The text is scaled so that the font's capitals' height is the height asked for: the one its
-//!   `OS/2` table states, unless it lies more than [`STATED_WITHIN`] from the median top of its flat-topped
-//!   capitals, or it states none, when that measure is used and `SC-W1132` says so. A font with neither is
+//!   `OS/2` table states, unless it lies more than [`STATED_WITHIN`] outside the range of the tops of its
+//!   flat-topped capitals, or it states none, when their median is used and `SC-W1132` says so. A font with neither is
 //!   refused with `SC-E1126`.
 //! - **Spacing.** Each glyph of a word after its first moves right by the letter spacing more than the one
 //!   before, and each word by the word spacing, as M14.2 spaces an embroidery font's glyphs. Both are in
@@ -116,7 +116,7 @@ struct Spot {
 /// `SC-E1125`), and with `SC-E0004` when setting it needs more work than `budget` allows.
 pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, budget: &Budget) -> Result<Set, Diagnostic> {
     let mut meter = budget.meter();
-    let measured = font.measured_cap_height(&mut meter).map_err(|_| exhausted(budget))?;
+    let measured = font.measured_capitals(&mut meter).map_err(|_| exhausted(budget))?;
     let (capitals, said) = capitals(name, font.cap_height(), measured, height)?;
     if !(height > 0.0 && height.is_finite()) {
         return Err(unset(format!("The text can't be set {height} mm tall.")));
@@ -191,29 +191,37 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
     Ok(Set { design, glyphs, scale: 100.0, warnings })
 }
 
-/// How far a font's stated capitals' height may lie from the measured one, as a share of the measured one, and
-/// still set its text: 5 %. 94 of the corpus's 97 font files state a height within 3 % of their measure, and
-/// sew as they did. A font that states a third of its capitals' height lies far outside it.
+/// How far a font's stated capitals' height may lie outside the range of the tops of its flat-topped capitals,
+/// as a share of the lowest below it and of the highest above it, and still set its text: 5 %. A font that
+/// draws those capitals unevenly measures its own capitals' height no closer than their range, so the bound
+/// starts from the range rather than from one height.
 pub const STATED_WITHIN: f64 = 0.05;
 
 /// The capitals' height text in the font `name` is set by, in font units, from the height it `stated` and the
-/// one `measured` on its capitals (`REQ-FONT-057`), with `SC-W1132` when the measure was used, which gives the
-/// text's `height` in millimetres. Refused with `SC-E1126` when the font has neither.
-pub(crate) fn capitals(name: &str, stated: Option<f64>, measured: Option<f64>, height: f64) -> Result<(f64, Option<Diagnostic>), Diagnostic> {
-    let said = |why: String, measured: f64, after: String| {
+/// tops `measured` on its capitals, their median within their range (`REQ-FONT-057`), with `SC-W1132`
+/// when the median was used, which gives the text's `height` in millimetres. Refused with `SC-E1126` when the
+/// font has neither.
+pub(crate) fn capitals(
+    name: &str,
+    stated: Option<f64>,
+    measured: Option<(f64, f64, f64)>,
+    height: f64,
+) -> Result<(f64, Option<Diagnostic>), Diagnostic> {
+    let said = |why: String, (lowest, median, highest): (f64, f64, f64), after: String| {
+        let tops = if lowest < highest { format!("{lowest} to {highest}") } else { format!("{median}") };
         let message = format!(
-            "The font `{name}` {why}, and its flat-topped capitals stand {measured} units tall: the text is set by the measure, its capitals \
-             {height} mm tall{after}."
+            "The font `{name}` {why}, and its flat-topped capitals stand {tops} units tall: the text is set by their median, {median} units, \
+             its capitals {height} mm tall{after}."
         );
-        Some(Diagnostic::new(Code::CapitalsHeightMeasured, message))
+        (median, Some(Diagnostic::new(Code::CapitalsHeightMeasured, message)))
     };
     Ok(match (stated, measured) {
-        (Some(stated), Some(measured)) if (stated - measured).abs() > STATED_WITHIN * measured => {
-            let would = format!(", where the stated height would have made them {:.1} mm tall", height * measured / stated);
-            (measured, said(format!("states its capitals {stated} units tall"), measured, would))
+        (Some(stated), Some((lowest, median, highest))) if !(lowest * (1.0 - STATED_WITHIN)..=highest * (1.0 + STATED_WITHIN)).contains(&stated) => {
+            let would = format!(", where the stated height would have made them {:.1} mm tall", height * median / stated);
+            said(format!("states its capitals {stated} units tall"), (lowest, median, highest), would)
         }
         (Some(stated), _) => (stated, None),
-        (None, Some(measured)) => (measured, said("states no capitals' height".to_string(), measured, String::new())),
+        (None, Some(measured)) => said("states no capitals' height".to_string(), measured, String::new()),
         (None, None) => {
             let message = format!(
                 "The font `{name}` states no capitals' height in its OS/2 table and has none of the capitals H, I, E and X to measure one on, \

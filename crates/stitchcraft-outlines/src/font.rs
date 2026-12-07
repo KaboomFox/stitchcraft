@@ -24,7 +24,7 @@ use crate::outline::{Outline, Segment};
 /// CJK scripts with all its weights under 40 MiB.
 pub const MAX_FONT_BYTES: usize = 64 << 20;
 
-/// The capitals whose tops measure a font's capitals' height ([`Font::measured_cap_height`]): flat-topped ones,
+/// The capitals whose tops measure a font's capitals' height ([`Font::measured_capitals`]): flat-topped ones,
 /// which end at it, where a round or pointed capital overshoots it.
 pub const MEASURED_CAPITALS: [char; 4] = ['H', 'I', 'E', 'X'];
 
@@ -162,11 +162,13 @@ impl Font {
         self.font.metrics().cap_height.map(|h| h.to_f64()).filter(|h| *h > 0.0)
     }
 
-    /// The capitals' height measured on the font's outlines at this instance, in font units: the median top of
-    /// its flat-topped capitals [`MEASURED_CAPITALS`] (`REQ-FONT-056`). A capital the font doesn't map to a
-    /// glyph of its own, or whose outline is missing or tops out on the baseline or below, doesn't count, and
-    /// a font with none of them has no measure. Charges a unit for each capital and each outline command.
-    pub fn measured_cap_height(&self, meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
+    /// The capitals' height measured on the font's outlines at this instance, in font units, from the tops of its
+    /// flat-topped capitals [`MEASURED_CAPITALS`] (`REQ-FONT-056`): the lowest top and the highest, and their
+    /// median between them. The median is the measure, and the range tells how unevenly the font draws them. A
+    /// capital the font doesn't map to a glyph of its own, or whose outline is missing or tops out on the
+    /// baseline or below, doesn't count, and a font with none of them has no measure. Charges a unit for each
+    /// capital and each outline command.
+    pub fn measured_capitals(&self, meter: &mut Meter) -> Result<Option<(f64, f64, f64)>, Exhausted> {
         let charmap = self.font.charmap();
         let glyphs = self.font.outline_glyphs();
         let mut tops = Vec::with_capacity(MEASURED_CAPITALS.len());
@@ -181,8 +183,8 @@ impl Font {
         }
         tops.sort_by(f64::total_cmp);
         let middle = |at: usize| tops.get(at).copied();
-        Ok(match (middle(tops.len().saturating_sub(1) / 2), middle(tops.len() / 2)) {
-            (Some(low), Some(high)) => Some((low + high) / 2.0),
+        Ok(match (middle(tops.len().saturating_sub(1) / 2), middle(tops.len() / 2), tops.first(), tops.last()) {
+            (Some(low), Some(high), Some(lowest), Some(highest)) => Some((*lowest, (low + high) / 2.0, *highest)),
             _ => None,
         })
     }

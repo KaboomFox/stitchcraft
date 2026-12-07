@@ -191,7 +191,7 @@ fn diag_sc_w1132_a_stated_height_far_from_the_measure_is_set_aside() {
     assert_eq!(
         said,
         ["The font `built` states its capitals 312 units tall, and its flat-topped capitals stand 694 units tall: the text \
-          is set by the measure, its capitals 8 mm tall, where the stated height would have made them 17.8 mm tall."]
+          is set by their median, 694 units, its capitals 8 mm tall, where the stated height would have made them 17.8 mm tall."]
     );
     // A font that states none is set by its measure, and said so.
     let (height, said) = tall(&set_h(&stating(Some(700), None), 7.0));
@@ -199,7 +199,7 @@ fn diag_sc_w1132_a_stated_height_far_from_the_measure_is_set_aside() {
     assert_eq!(
         said,
         ["The font `built` states no capitals' height, and its flat-topped capitals stand 700 units tall: the text is set \
-          by the measure, its capitals 7 mm tall."]
+          by their median, 700 units, its capitals 7 mm tall."]
     );
 }
 
@@ -215,6 +215,25 @@ fn req_font_057_a_stated_height_within_5_percent_of_the_measure_is_kept() {
     // A font stating its own height sews as before: the letters font's text is the same design.
     let built = set(&stating(Some(700), Some(700)), "letters", "vi H", 7.0, &Lettering::default(), &Budget::DEFAULT).unwrap();
     assert_eq!(built.design, set_in("vi H", 7.0, &Lettering::default()).design);
+}
+
+#[test]
+fn req_font_057_a_stated_height_within_5_percent_of_the_capitals_range_is_kept() {
+    // H, I, E and X stand 660, 690, 700 and 730 units tall, their median 695. A height from 5 % under the lowest,
+    // 627, to 5 % over the highest, 766.5, is kept, and one outside it is set aside for the median.
+    let mut glyphs = fonts::letter_glyphs();
+    glyphs.retain(|g| g.ch != Some('H'));
+    glyphs.extend([('H', 660), ('I', 690), ('E', 700), ('X', 730)].map(|(ch, top)| fonts::capital(ch, top)));
+    for (stated, kept) in [(750, true), (630, true), (770, false), (620, false)] {
+        let font = Font::open(fonts::stating(&glyphs, &[], Some(stated)), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+        let (height, said) = tall(&set_h(&font, 8.0));
+        let expected = 8.0 * 660.0 / if kept { f64::from(stated) } else { 695.0 };
+        assert!((height - expected).abs() < 1e-9, "{stated}: {height}");
+        assert_eq!(said.is_empty(), kept, "{stated}: {said:?}");
+        if !kept {
+            assert!(said[0].contains("stand 660 to 730 units tall: the text is set by their median, 695 units"), "{said:?}");
+        }
+    }
 }
 
 #[test]

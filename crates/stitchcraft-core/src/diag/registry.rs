@@ -1395,9 +1395,9 @@ macro_rules! later_codes {
         /// a glyph refused there is marked so.
         SampleLeftOut = "SC-W1130", Warning, "Left out of a font's sample sheet";
 
-        /// Text in a font file is set by the capitals' height its `OS/2` table states, unless the tops of its
-        /// flat-topped capitals, H, I, E and X, stand more than 5 % from it, or it states none. The text was then
-        /// set by their median top, so that its capitals sew as tall as asked.
+        /// Text in a font file is set by the capitals' height its `OS/2` table states, unless that lies more than
+        /// 5 % under the lowest top of its flat-topped capitals, H, I, E and X, or over the highest, or it states
+        /// none. The text was then set by their median top, so that its capitals sew as tall as asked.
         ///
         /// The message gives both heights in font units, and how tall the capitals would have sewn by the stated
         /// height. Nothing needs doing: tell the font's makers if its table is wrong.
