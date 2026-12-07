@@ -223,7 +223,7 @@ fn diag_sc_w1134_a_text_names_each_crowded_letter_once() {
 }
 
 #[test]
-fn diag_sc_w1133_shows_a_text_s_first_12_glyphs() {
+fn req_font_060_a_thin_text_is_named_by_its_first_12_glyphs() {
     let names = ["C", "a", "m", "p", "E", "l", "k", "f", "j", "o", "r", "d", "c"];
     assert_eq!(shown(&names), "CampElkfjord…");
     assert_eq!(shown(names.get(..12).unwrap()), "CampElkfjord");
