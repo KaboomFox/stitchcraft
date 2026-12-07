@@ -429,10 +429,8 @@ pub struct Digitized {
     /// its parts' columns is satin columns. `None` when it sews nothing, or as it would without the switch
     /// because it paints nothing.
     pub stitches: Option<Stitches>,
-    /// For each of the elements, in order, the line of a stroke of several subpaths that it sews: its
-    /// subpath's place. The elements of one line keep their order, as a line's legs at a mitre do, and the
-    /// lines of one shape sew in the order of the shortest tour the sewing order finds, as shapes do
-    /// (`REQ-AUTO-218`). An element past its end is of the first line, as every element of any other shape is.
+    /// Each element's line, its subpath's place in a stroke of several subpaths: the lines of one shape tour
+    /// as shapes do (`REQ-AUTO-218`). An element past its end is of the first line, as any other shape's.
     pub(crate) lines: Vec<usize>,
 }
 
@@ -443,9 +441,8 @@ impl Digitized {
         self.parts.push(part);
     }
 
-    /// Adds `element`, a part of the line `line` of a stroke of several subpaths.
+    /// Adds `element`, a part of the line `line` of a stroke of several subpaths, whose every part is added so.
     fn add_on(&mut self, line: usize, element: Element) {
-        self.lines.resize(self.elements.len(), 0);
         self.lines.push(line);
         self.add(element, None);
     }
@@ -581,14 +578,13 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         };
         digitized.push((index, made.stitches));
         diagnostics.extend(made.diagnostics);
-        let lines = made.lines;
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
             reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
             element: turning(element),
             automatic: true,
             shape: index,
-            line: lines.get(at).copied().unwrap_or_default(),
+            line: made.lines.get(at).copied().unwrap_or_default(),
             part,
         };
         sewn.extend(made.elements.into_iter().zip(made.parts).enumerate().map(part));
@@ -974,14 +970,7 @@ fn running(params: &ParamSet, path: Path, width: Mm, rules: &AutoParams) -> (Sha
 
 /// The automatic `element` sewn as itself, an ordinary element, counted as `stitches`.
 fn itself(element: &Element, stitches: Option<Stitches>) -> Digitized {
-    Digitized {
-        elements: vec![Element { automatic: false, ..element.clone() }],
-        parts: vec![None],
-        diagnostics: Vec::new(),
-        refused: Vec::new(),
-        stitches,
-        lines: Vec::new(),
-    }
+    Digitized { elements: vec![Element { automatic: false, ..element.clone() }], parts: vec![None], stitches, ..Digitized::default() }
 }
 
 /// The centre line `line` as a subpath.

@@ -601,7 +601,14 @@ impl Order<'_> {
     /// The elements of `members` placed with the lines of each shape in their drawn order, as `drawn` holds
     /// them, after those `sewing` holds, with `meter`'s work: `None` when `toured`, the order of the tour,
     /// moves less.
-    fn kept(&self, members: &BTreeSet<usize>, drawn: &mut Graph, sewing: &Sewing, toured: &[usize], meter: &mut Meter) -> Result<Option<Vec<usize>>, Exhausted> {
+    fn kept(
+        &self,
+        members: &BTreeSet<usize>,
+        drawn: &mut Graph,
+        sewing: &Sewing,
+        toured: &[usize],
+        meter: &mut Meter,
+    ) -> Result<Option<Vec<usize>>, Exhausted> {
         let mut kept = Vec::new();
         self.place(members, drawn, sewing, &mut kept, meter)?;
         let toured = self.moves(sewing.last, toured, meter)?;
@@ -614,7 +621,14 @@ impl Order<'_> {
     /// last sewn, whose last thread is then sewing. An element that isn't of `members` and that one placed
     /// here frees waits for its own batch or run, so that none moves across what ends a run, a stop or an
     /// element kept in its place, and none is placed twice.
-    fn place(&self, members: &BTreeSet<usize>, graph: &mut Graph, sewing: &Sewing, order: &mut Vec<usize>, meter: &mut Meter) -> Result<(), Exhausted> {
+    fn place(
+        &self,
+        members: &BTreeSet<usize>,
+        graph: &mut Graph,
+        sewing: &Sewing,
+        order: &mut Vec<usize>,
+        meter: &mut Meter,
+    ) -> Result<(), Exhausted> {
         let (mut last, mut thread) = (sewing.last, sewing.thread);
         let mut free: BTreeSet<usize> = members.iter().copied().filter(|&index| graph.waiting(index) == 0).collect();
         while let Some(&first) = free.first() {

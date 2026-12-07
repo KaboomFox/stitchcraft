@@ -5041,7 +5041,7 @@ the rays end square where they were drawn round: M13.83 and M13.81 take those up
 <!-- /shot -->
 
 <!-- shot: sun-order-round -->
-![The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does: the gold disc first, then the orange rays round it, with the same moves from the outer end of each ray to the next at the right and the bottom.](../images/generated/sun-order-round.png)
+![The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same moves from the outer end of each ray to the next at the right and the bottom.](../images/generated/sun-order-round.png)
 <!-- /shot -->
 
 **Left to later steps.** Most of the travel left is the base layer's. Its pieces under the rays sew first,

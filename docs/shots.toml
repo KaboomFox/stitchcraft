@@ -1281,7 +1281,7 @@ auto = true
 style = "simple"
 scale = 6.0
 allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
-alt = "The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does: the gold disc first, then the orange rays round it, with the same moves from the outer end of each ray to the next at the right and the bottom."
+alt = "The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same moves from the outer end of each ray to the next at the right and the bottom."
 
 [[shot]]
 id = "auto-widths-drawn"

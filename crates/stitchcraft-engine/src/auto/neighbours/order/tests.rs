@@ -304,8 +304,10 @@ fn a_line_waits_for_no_fill_it_borders_beyond_an_element_kept_in_its_place() {
 fn req_auto_012_nothing_moves_across_an_element_kept_in_its_place_and_each_sews_once() {
     // 0 overlaps 2 across 1, which keeps its place, and 2 and 3 both overlap 4, drawn after them: placing 0
     // frees 2, which waits for its run all the same, after 1; and 4 waits for 3.
-    let facts: Vec<Facts> =
-        [RED, RED, RED, BLUE, RED].iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None, jump: 0.0 }).collect();
+    let facts: Vec<Facts> = [RED, RED, RED, BLUE, RED]
+        .iter()
+        .map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None, jump: 0.0 })
+        .collect();
     let moving: Vec<Moving> = (0..5).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut graph = Graph::new(5);
     for (from, to) in [(0, 2), (2, 4), (3, 4)] {
@@ -340,7 +342,8 @@ fn req_auto_012_nothing_moves_across_an_element_kept_in_its_place_and_each_sews_
 /// which the order places as drawn when no thread tells them apart; and its thread changes, then paint
 /// order's.
 fn threaded(colours: &[&[Rgb]]) -> (Vec<usize>, usize, usize) {
-    let facts: Vec<Facts> = colours.iter().map(|colours| Facts { colours: colours.to_vec(), stop: false, ends: false, reach: None, jump: 0.0 }).collect();
+    let facts: Vec<Facts> =
+        colours.iter().map(|colours| Facts { colours: colours.to_vec(), stop: false, ends: false, reach: None, jump: 0.0 }).collect();
     let moving: Vec<Moving> = (0..facts.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut order = Order {
         facts: &facts,
@@ -622,7 +625,8 @@ pub(super) fn sewn(
     wished: &[(usize, usize)],
     budget: &Budget,
 ) -> (Result<(), Exhausted>, Vec<usize>, Option<usize>) {
-    let facts: Vec<Facts> = threads.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None, jump: 0.0 }).collect();
+    let facts: Vec<Facts> =
+        threads.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None, jump: 0.0 }).collect();
     let moving: Vec<Moving> = (0..facts.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut graph = Graph::new(facts.len());
     for &(from, to) in rules {

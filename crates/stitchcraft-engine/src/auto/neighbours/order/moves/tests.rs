@@ -7,8 +7,8 @@ use stitchcraft_core::{Budget, Exhausted};
 
 use super::super::tests::RED;
 use super::super::{Facts, Graph, Moving, Order, Rules, Sewing};
-use crate::auto::neighbours::Sewn;
 use super::*;
+use crate::auto::neighbours::Sewn;
 
 /// The box from (`x0`, `y0`) to (`x1`, `y1`).
 fn boxed(x0: f64, y0: f64, x1: f64, y1: f64) -> Option<Envelope> {

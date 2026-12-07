@@ -64,12 +64,13 @@ fn sun(order: &[f64], one: bool) -> Design {
 
 /// The direction of the middle of `element`'s points from the sun's middle, in whole degrees, y down; `None`
 /// for a piece round the middle.
+#[allow(clippy::cast_possible_truncation)]
 fn direction(element: &Element) -> Option<i64> {
     let points: Vec<Point> = element.shape.path().points().collect();
     let count = points.len() as f64;
     let (x, y) = points.iter().fold((0.0, 0.0), |(x, y), point| (x + point.x() / count, y + point.y() / count));
     let (dx, dy) = (x - MIDDLE.0, y - MIDDLE.1);
-    (dx.hypot(dy) > 5.0).then(|| (math::atan2(dy, dx).to_degrees().rem_euclid(360.0)).round() as i64 % 360)
+    (math::hypot(dx, dy) > 5.0).then(|| (math::atan2(dy, dx).to_degrees().rem_euclid(360.0)).round() as i64 % 360)
 }
 
 /// The directions of the elements of `design` as digitizing sews them, of the thread `thread`, that are
@@ -82,6 +83,7 @@ fn sewn(design: &Design, thread: &Thread) -> Vec<Option<i64>> {
 
 /// The moves of `plan` between 2 stitches of the thread `thread`, and how long they are together, in tenths
 /// of a millimetre.
+#[allow(clippy::cast_possible_truncation)]
 fn travel(plan: &StitchPlan, thread: &Thread) -> (usize, i64) {
     let (mut moves, mut length) = (0, 0.0);
     for block in plan.blocks.iter().filter(|block| block.thread == *thread) {
