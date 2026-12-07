@@ -209,6 +209,9 @@ mod tests {
         assert_eq!(grid.way(p(12.0 + REACH + CELL + 0.1, REACH + CELL + 0.1), a, &mut meter).unwrap(), None);
     }
 
+    /// A place in cells from a grid's origin, across and up.
+    type At = (f64, f64);
+
     /// A grid of `rows`, the first lowest, `#` for an open cell, with its origin at (3.5, 5.25).
     fn maze(rows: &[&str]) -> Grid {
         let across = rows.first().map_or(0, |row| row.len());
@@ -293,7 +296,7 @@ mod tests {
         let mut meter = Budget::DEFAULT.meter();
         let v = maze(&["#.....#", ".#...#.", "..#.#..", "...#..."]);
         let l = maze(&["#####", "....#", "....#", "....#"]);
-        let cases: [(&Grid, (f64, f64), (f64, f64), &[(f64, f64)]); 4] = [
+        let cases: [(&Grid, At, At, &[At]); 4] = [
             (&v, (0.375, 0.625), (6.75, 0.25), &[(0.375, 0.625), (2.5, 2.5), (4.5, 2.5), (6.75, 0.25)]),
             (&v, (6.75, 0.25), (0.375, 0.625), &[(6.75, 0.25), (3.5, 3.5), (1.5, 1.5), (0.375, 0.625)]),
             (&l, (0.375, 0.625), (4.75, 3.25), &[(0.375, 0.625), (3.5, 0.5), (4.5, 2.5), (4.75, 3.25)]),
@@ -312,7 +315,7 @@ mod tests {
     fn req_font_050_a_way_round_a_u_keeps_its_corners_exactly() {
         let mut meter = Budget::DEFAULT.meter();
         let grid = u();
-        let cases: [((f64, f64), (f64, f64), &[(f64, f64)]); 4] = [
+        let cases: [(At, At, &[At]); 4] = [
             ((0.375, -9.25), (11.625, -8.5), &[(0.375, -9.25), (1.375, -1.625), (1.875, -1.375), (10.375, -1.375), (10.625, -1.875), (11.625, -8.5)]),
             ((11.625, -8.5), (0.375, -9.25), &[(11.625, -8.5), (10.625, -1.625), (10.125, -1.375), (1.625, -1.375), (1.375, -1.625), (0.375, -9.25)]),
             ((0.25, -6.0), (11.25, -0.25), &[(0.25, -6.0), (1.375, -1.625), (1.875, -1.375), (11.25, -0.25)]),

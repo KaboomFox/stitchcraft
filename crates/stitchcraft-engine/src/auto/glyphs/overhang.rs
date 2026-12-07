@@ -155,7 +155,10 @@ mod tests {
         SewnStitch { block: 0, index: 0, from, to, role: Role::Top, from_role: Role::Top }
     }
 
-    fn near_each(got: &[(Point, Point)], want: &[((f64, f64), (f64, f64))]) {
+    /// A stretch's 2 ends, each its x and y.
+    type Ends = ((f64, f64), (f64, f64));
+
+    fn near_each(got: &[(Point, Point)], want: &[Ends]) {
         assert_eq!(got.len(), want.len(), "{got:?}");
         for (&(a, b), &((ax, ay), (bx, by))) in got.iter().zip(want) {
             for (have, (x, y)) in [(a, (ax, ay)), (b, (bx, by))] {
