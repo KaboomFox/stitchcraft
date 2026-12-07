@@ -7,8 +7,13 @@
 //!   VectorCraft's workspace, which does not define them.)
 //! - Without it, StitchCraft's crates join VectorCraft's workspace: they are added to its `members`, our
 //!   `[workspace.dependencies]` are merged into VectorCraft's (reusing VectorCraft's entries where they
-//!   satisfy ours), and our root `Cargo.toml` and `Cargo.lock` are removed, leaving one workspace and one
-//!   lockfile. The tooling keeps working from the folder (`cargo xtask ci`), on StitchCraft's packages.
+//!   satisfy ours, and raising one that allows an earlier version than ours does), and our root
+//!   `Cargo.toml` and `Cargo.lock` are removed, leaving one workspace and one lockfile. The tooling keeps
+//!   working from the folder (`cargo xtask ci`), on StitchCraft's packages.
+//!
+//! A requirement is raised because the one lockfile left is VectorCraft's: a version we need for a reason
+//! (serde_json 1.0.157, which refuses a document that overflowed the reader's stack before it) is only
+//! built there if the merged manifest requires it. The raise is part of the diff a maintainer reviews.
 //!
 //! VectorCraft's `Cargo.toml` is edited in place with `toml_edit`, so its comments and layout survive and
 //! the diff a maintainer reviews is only what joining adds. The command refuses, without writing
@@ -209,8 +214,9 @@ pub fn merge(theirs: &str, ours: &str, prefix: &str) -> Result<(String, Vec<Stri
     if problems.is_empty() { Ok((doc.to_string(), report)) } else { Err(format!("cannot join:\n  {}", problems.join("\n  "))) }
 }
 
-/// Makes VectorCraft's declaration of `name` serve ours too: same compatibility class, default features
-/// where we use them, and our features added. Returns a note for the report.
+/// Makes VectorCraft's declaration of `name` serve ours too: same compatibility class, a requirement at
+/// least as late as ours, default features where we use them, and our features added. Returns a note for
+/// the report.
 fn reconcile(name: &str, ours: &Item, theirs: &mut Item) -> Result<String, String> {
     let version =
         |item: &Item| item.as_str().or_else(|| item.as_table_like().and_then(|t| t.get("version")).and_then(Item::as_str)).map(str::to_string);
@@ -225,25 +231,52 @@ fn reconcile(name: &str, ours: &Item, theirs: &mut Item) -> Result<String, Strin
     if defaults(ours) && !defaults(theirs) {
         return Err(format!("`{name}`: StitchCraft needs its default features, which VectorCraft turns off"));
     }
+    let mut notes = Vec::new();
+    let raised = matches!((earliest(&our_version), earliest(&their_version)), (Some(ours), Some(theirs)) if ours > theirs);
+    if raised {
+        let slot = if theirs.is_str() { Some(&mut *theirs) } else { theirs.as_table_like_mut().and_then(|table| table.get_mut("version")) };
+        let value = slot.and_then(Item::as_value_mut).ok_or_else(|| format!("`{name}`: VectorCraft's version is not a string"))?;
+        let decor = value.decor().clone();
+        *value = Value::from(our_version.as_str());
+        *value.decor_mut() = decor;
+        notes.push(format!("raised from \"{their_version}\" to \"{our_version}\""));
+    }
+    let asked = if raised { &our_version } else { &their_version };
     let have = features(theirs);
     let missing: Vec<String> = features(ours).into_iter().filter(|f| !have.contains(f)).collect();
-    if missing.is_empty() {
-        return Ok(name.to_string());
+    if !missing.is_empty() {
+        if theirs.is_str() {
+            let mut table = InlineTable::new();
+            table.insert("version", asked.as_str().into());
+            *theirs = Item::Value(Value::InlineTable(table));
+        }
+        let table = theirs.as_table_like_mut().ok_or_else(|| format!("`{name}`: VectorCraft's declaration is neither a string nor a table"))?;
+        if table.get("features").is_none() {
+            table.insert("features", Item::Value(Value::Array(Array::new())));
+        }
+        let list = table.get_mut("features").and_then(Item::as_array_mut).ok_or_else(|| format!("`{name}`: `features` is not an array"))?;
+        for feature in &missing {
+            list.push(feature.as_str());
+        }
+        notes.push(format!("features added: {}", missing.join(", ")));
     }
-    if theirs.is_str() {
-        let mut table = InlineTable::new();
-        table.insert("version", their_version.as_str().into());
-        *theirs = Item::Value(Value::InlineTable(table));
+    Ok(if notes.is_empty() { name.to_string() } else { format!("{name} ({})", notes.join("; ")) })
+}
+
+/// The earliest version a caret requirement allows, as major, minor and patch: `1` → 1.0.0, `1.0.157` →
+/// 1.0.157. `None` for a requirement with another operator, which is left as its project wrote it.
+fn earliest(requirement: &str) -> Option<[u64; 3]> {
+    let requirement = requirement.trim();
+    let bare = requirement.strip_prefix('^').unwrap_or(requirement);
+    let mut version = [0; 3];
+    let mut parts = bare.split('.');
+    for slot in &mut version {
+        match parts.next() {
+            Some(part) => *slot = part.parse().ok()?,
+            None => break,
+        }
     }
-    let table = theirs.as_table_like_mut().ok_or_else(|| format!("`{name}`: VectorCraft's declaration is neither a string nor a table"))?;
-    if table.get("features").is_none() {
-        table.insert("features", Item::Value(Value::Array(Array::new())));
-    }
-    let list = table.get_mut("features").and_then(Item::as_array_mut).ok_or_else(|| format!("`{name}`: `features` is not an array"))?;
-    for feature in &missing {
-        list.push(feature.as_str());
-    }
-    Ok(format!("{name} (features added: {})", missing.join(", ")))
+    if bare.is_empty() || parts.next().is_some() { None } else { Some(version) }
 }
 
 /// The compatibility class of a Cargo version requirement: `1.5` → `1`, `0.11.4` → `0.11`, `0.0.3` →
@@ -389,6 +422,48 @@ lto = "thin"
              `libm`: StitchCraft needs its default features, which VectorCraft turns off\n  \
              `thiserror`: StitchCraft needs \"2\", VectorCraft has \"1\""
         );
+    }
+
+    #[test]
+    fn joining_raises_a_requirement_vectorcraft_holds_lower() {
+        let ours = OURS
+            .replace("serde_json = { version = \"1\"", "serde_json = { version = \"1.0.157\"")
+            .replace("thiserror = \"2\"", "thiserror = \"2.0.3\"");
+        assert_ne!(ours, OURS);
+        let (merged, report) = merge(THEIRS, &ours, "stitchcraft").unwrap();
+        assert!(merged.contains(r#"serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order"] }"#), "{merged}");
+        assert!(merged.contains("\nthiserror = \"2.0.3\"\n"), "{merged}");
+        assert_eq!(
+            report.get(2).map(String::as_str),
+            Some(
+                "dependencies VectorCraft already had: thiserror (raised from \"2\" to \"2.0.3\"), serde, \
+                 serde_json (raised from \"1\" to \"1.0.157\"; features added: preserve_order)"
+            )
+        );
+        // A requirement VectorCraft holds as late as ours, or later, stays as VectorCraft wrote it.
+        let theirs = THEIRS
+            .replace("thiserror = \"2\"", "thiserror = \"2.1\"")
+            .replace("serde_json = { version = \"1\"", "serde_json = { version = \"1.0.157\"");
+        let (merged, report) = merge(&theirs, &ours, "stitchcraft").unwrap();
+        assert!(merged.contains("\nthiserror = \"2.1\"\n"), "{merged}");
+        assert!(merged.contains(r#"serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order"] }"#), "{merged}");
+        assert_eq!(
+            report.get(2).map(String::as_str),
+            Some("dependencies VectorCraft already had: thiserror, serde, serde_json (features added: preserve_order)")
+        );
+    }
+
+    #[test]
+    fn the_earliest_version_a_requirement_allows() {
+        assert_eq!(earliest("1"), Some([1, 0, 0]));
+        assert_eq!(earliest("^1.2"), Some([1, 2, 0]));
+        assert_eq!(earliest(" 1.0.157 "), Some([1, 0, 157]));
+        assert!(earliest("1.0.157") > earliest("1.0.154"));
+        assert!(earliest("1.1") > earliest("1.0.157"));
+        assert_eq!(earliest("1.0.0"), earliest("1"));
+        for other in ["=1.2.3", ">=1", "1.*", "", "1.2.3.4", "~1.2"] {
+            assert_eq!(earliest(other), None, "{other}");
+        }
     }
 
     #[test]

@@ -1046,7 +1046,9 @@ takes about 1.2 KB of stack in a build without optimizations and 250 bytes in on
 is not. A document of 4 KB overflows 256 KiB, and one of 36 KB a spawned thread's 2 MiB in a build without
 optimizations. The plug-ins run on a WebAssembly module's stack, which wasn't measured. From 1.0.157 the
 reader refuses such a document with `SC-E0806`
-(`diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash`). The JSON is read into the few things the adapter
+(`diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash`). The manifests require 1.0.157 or
+later, so that a workspace StitchCraft joins builds it too
+([ADR-0011](adr/0011-movable-into-vectorcraft.md)). The JSON is read into the few things the adapter
 uses, and the rest is skipped as it is read: images and previews are never kept, and of a text only its
 characters and their fill. Every object,
 appearance item, effect and anchor charges the budget, and so does each element for its copies of the
