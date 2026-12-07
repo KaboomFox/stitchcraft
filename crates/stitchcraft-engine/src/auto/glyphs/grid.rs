@@ -210,9 +210,20 @@ mod tests {
         let way = grid.way(a, b, &mut meter).unwrap().unwrap();
         assert_eq!((way.first(), way.last()), (Some(&a), Some(&b)));
         assert!(way.len() > 2 && way.iter().any(|at| at.y() > -2.0), "down a stem, along the baseline and up: {way:?}");
+        // Inside a stem the run goes straight.
+        let up = p(0.5, -2.0);
+        assert_eq!(grid.way(a, up, &mut meter).unwrap(), Some(vec![a, up]));
         // Left of and above the grid.
         assert_eq!(grid.way(p(-50.0, -50.0), a, &mut meter).unwrap(), None);
         // In the grid's last cell, which no open cell touches.
         assert_eq!(grid.way(p(12.0 + REACH + CELL + 0.1, REACH + CELL + 0.1), a, &mut meter).unwrap(), None);
+    }
+
+    #[test]
+    fn req_font_050_a_place_lies_from_a_segment_by_its_nearest_point() {
+        let (a, b) = (p(0.0, 0.0), p(2.0, 0.0));
+        assert_eq!(to_segment(p(1.0, 1.0), a, b), 1.0);
+        assert_eq!(to_segment(p(5.0, 4.0), a, b), 5.0);
+        assert_eq!(to_segment(p(3.0, 4.0), a, a), 5.0);
     }
 }

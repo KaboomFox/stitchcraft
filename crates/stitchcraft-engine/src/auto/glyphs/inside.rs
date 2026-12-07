@@ -528,6 +528,45 @@ mod tests {
         let mut xs: Vec<f64> = made.iter().filter_map(|element| element.shape.path().points().next()).map(|at| at.x()).collect();
         xs.dedup();
         assert_eq!(xs, [0.5, 3.5, 6.5, 9.5, 12.5, 15.5, 18.5]);
+        // Each piece is the glyph's, numbered in the order it sews.
+        let ids: Vec<&str> = made.iter().map(|element| element.id.as_str()).collect();
+        let numbered: Vec<ElementId> = (1..=made.len()).map(|k| crate::auto::numbered(&ElementId::new("g").unwrap(), k).unwrap()).collect();
+        assert_eq!(ids, numbered.iter().map(ElementId::as_str).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn req_font_050_the_parts_sew_in_the_order_whose_jumps_are_shortest() {
+        let item = |part: usize, x: f64| Item { element: run("a", &[(x, 0.0), (x, -10.0)]), part, order: part, routable: true, column: false };
+        let items = [item(0, 0.0), item(1, 10.0), item(2, 5.0)];
+        let order = ordered(&items, Some(p(0.0, 0.0)), None, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(order.iter().map(|&(part, ..)| part).collect::<Vec<_>>(), [0, 2, 1]);
+    }
+
+    /// The parts of the glyph of the rings `rings`.
+    fn parts(rings: &[&[(f64, f64)]]) -> Vec<Polygon> {
+        let path = fill("g", rings).shape.path().clone();
+        region::build(&path, FillRule::NonZero, &mut Budget::DEFAULT.meter()).unwrap().region.parts
+    }
+
+    #[test]
+    fn req_font_054_a_line_outside_every_part_belongs_to_the_nearest() {
+        let parts = parts(&[&[(0.0, 0.0), (2.0, 0.0), (2.0, -2.0), (0.0, -2.0)], &[(10.0, 0.0), (12.0, 0.0), (12.0, -2.0), (10.0, -2.0)]]);
+        let right = parts.iter().position(|part| part.outline.iter().any(|at| at.x() > 9.0)).unwrap();
+        let mut meter = Budget::DEFAULT.meter();
+        assert_eq!(part_of(&parts, p(8.0, -1.0), &mut meter).unwrap(), right);
+        assert_eq!(part_of(&parts, p(4.0, -1.0), &mut meter).unwrap(), 1 - right);
+        assert_eq!(part_of(&parts, p(11.0, -1.0), &mut meter).unwrap(), right);
+    }
+
+    #[test]
+    fn req_font_050_runs_join_the_groups_by_the_shortest_set() {
+        let parts = parts(&[SQUARE]);
+        let line = |a: (f64, f64), b: (f64, f64)| Some(vec![p(a.0, a.1), p(b.0, b.1)]);
+        // A and D share a place, so they are one group: 3 groups in a row, joined by 2 runs.
+        let places =
+            [line((1.0, -5.0), (3.0, -5.0)), line((5.0, -5.0), (7.0, -5.0)), None, line((9.0, -5.0), (9.5, -5.0)), line((3.0, -5.0), (3.0, -8.0))];
+        let runs = joining(&places, &parts[0], &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(runs, [vec![p(3.0, -5.0), p(5.0, -5.0)], vec![p(7.0, -5.0), p(9.0, -5.0)]]);
     }
 
     #[test]

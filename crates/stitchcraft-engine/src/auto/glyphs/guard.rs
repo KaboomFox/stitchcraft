@@ -143,3 +143,24 @@ fn touched(own: &[SewnStitch], meter: &mut Meter) -> Result<Vec<Point>, Exhauste
 fn steps(value: f64) -> i64 {
     value as i64
 }
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::Budget;
+    use stitchcraft_plan::plan::Role;
+
+    use super::*;
+
+    fn p(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    #[test]
+    fn req_font_051_a_stitch_touches_the_spots_of_its_box_and_half_a_window_more() {
+        let stitch = SewnStitch { block: 0, index: 0, from: p(0.2, 0.3), to: p(0.7, 1.1), role: Role::Top, from_role: Role::Top };
+        let half = WINDOW / 2.0;
+        // The box from (-0.3, -0.2) to (1.2, 1.6), out to whole half windows.
+        let expected: Vec<Point> = (-1..=3).flat_map(|i| (-1..=4).map(move |j| p(f64::from(i) * half, f64::from(j) * half))).collect();
+        assert_eq!(touched(&[stitch], &mut Budget::DEFAULT.meter()).unwrap(), expected);
+    }
+}
