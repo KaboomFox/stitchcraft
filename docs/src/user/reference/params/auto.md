@@ -537,7 +537,7 @@ three quarters of this sews all its strokes as satin columns, each stretch narro
 widened to it by its pull compensation. A word whose median stroke is narrower runs whole, along
 its strokes' middles, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
 glyph keep at least this much fabric between them: their pull compensation is cut back where they
-come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each word goes by its first
+come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
 glyph's setting.
 
 - **Accepts:** a length from 0.3 to 3 mm
