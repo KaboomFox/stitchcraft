@@ -22,6 +22,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   RUST_BACKTRACE: "1"
+  # The workspace's own code optimized a little, as the mutants jobs build it: the tests run most of a job's
+  # time, and at this level they run several times faster for a build that takes a little longer
+  # (docs/src/design/guardrails.md). Dependencies are at 2 in every build (the root Cargo.toml).
+  CARGO_PROFILE_DEV_OPT_LEVEL: "1"
 
 jobs:
   groups:
