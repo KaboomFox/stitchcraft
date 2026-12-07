@@ -221,9 +221,10 @@ mod tests {
 
     #[test]
     fn req_font_050_a_place_lies_from_a_segment_by_its_nearest_point() {
-        let (a, b) = (p(0.0, 0.0), p(2.0, 0.0));
-        assert_eq!(to_segment(p(1.0, 1.0), a, b), 1.0);
-        assert_eq!(to_segment(p(5.0, 4.0), a, b), 5.0);
-        assert_eq!(to_segment(p(3.0, 4.0), a, a), 5.0);
+        let (a, b) = (p(1.0, 2.0), p(3.0, 2.0));
+        assert_eq!(to_segment(p(2.0, 3.0), a, b), 1.0);
+        assert_eq!(to_segment(p(6.0, 6.0), a, b), 5.0);
+        assert_eq!(to_segment(p(-2.0, -2.0), a, b), 5.0);
+        assert_eq!(to_segment(p(4.0, 6.0), a, a), 5.0);
     }
 }

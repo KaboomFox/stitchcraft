@@ -569,6 +569,31 @@ mod tests {
         assert_eq!(runs, [vec![p(3.0, -5.0), p(5.0, -5.0)], vec![p(7.0, -5.0), p(9.0, -5.0)]]);
     }
 
+    /// A satin column between x = `left` and `left` + 0.8, from y = -9 to y = -2, with a rung across it.
+    fn column(id: &str, left: f64) -> Element {
+        let right = left + 0.8;
+        let rails = [
+            line(&[(left, -9.0), (left, -2.0)], false),
+            line(&[(right, -9.0), (right, -2.0)], false),
+            line(&[(left - 0.5, -5.0), (right + 0.5, -5.0)], false),
+        ];
+        let mut column = element(id, Shape::stroke(Path { subpaths: rails.to_vec() }));
+        column.params.set("satin_column", "true");
+        column
+    }
+
+    #[test]
+    fn req_font_050_columns_apart_in_one_part_are_joined_by_a_run_inside_it() {
+        let u: &[(f64, f64)] = &[(0.0, 0.0), (12.0, 0.0), (12.0, -10.0), (11.0, -10.0), (11.0, -1.0), (1.0, -1.0), (1.0, -10.0), (0.0, -10.0)];
+        let (made, joins) = routed_in(&[column("a", 0.1), column("b", 11.1)], &fill("g", &[u])).unwrap();
+        let runs: Vec<&Join> = joins.iter().filter(|join| join.run).collect();
+        assert!(!runs.is_empty(), "{joins:?}");
+        for join in runs {
+            let run = made.iter().find(|element| element.id == join.id).unwrap();
+            assert!(run.shape.path().points().any(|at| at.y() > -2.0), "the run goes along the U's foot: {run:?}");
+        }
+    }
+
     #[test]
     fn req_font_050_parts_with_no_start_begin_at_the_first_end_of_the_first_part() {
         let item = |part: usize, points: &[(f64, f64)]| Item { element: run("a", points), part, order: part, routable: true, column: false };
