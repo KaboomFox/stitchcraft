@@ -1,4 +1,4 @@
-//! Unit tests of the circular fill; the conformance cases are in `tests/fill_circular.rs`.
+//! Unit tests of the circular fill; the conformance cases are in `tests/suite/fill_circular.rs`.
 
 use stitchcraft_core::Budget;
 

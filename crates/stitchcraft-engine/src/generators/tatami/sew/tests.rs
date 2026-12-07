@@ -1,4 +1,4 @@
-//! Unit tests of sewing a part's route; the conformance cases are in `tests/fill_routing.rs`.
+//! Unit tests of sewing a part's route; the conformance cases are in `tests/suite/fill_routing.rs`.
 
 use stitchcraft_core::Budget;
 

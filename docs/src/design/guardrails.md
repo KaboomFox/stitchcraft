@@ -77,6 +77,17 @@ several times faster after a build that takes longer. On macOS the tests ran in 
 took 12, and the gates of the `test` group took 9.6 minutes where they took 22.7. The golden files are
 the same at both levels, which every round checks.
 
+The integration tests of `stitchcraft-engine`, `stitchcraft-svg`, `stitchcraft-vectorcraft` and
+`stitchcraft-cli` are one test program per crate, `tests/suite/`, whose `main.rs` names each file as a
+module (M0.18). Cargo links each test program for every build of the tests, and the changed-line mutants
+build them again for each mutant. The engine had 84 of them. After a change to its library, building its
+tests took 45.8 s where it took 56.7 s, and its test programs took 228 MiB where they took 2,085 MiB. A file
+stays a program of its own when a workflow or a tool runs it by name, or when it has a harness of its own:
+the engine's `release.rs`, `auto_photos.rs`, `degenerate.rs` and `auto_sheets.rs`, and `stitch`'s
+`picture.rs`. Each `main.rs` says why. A new test file goes in `tests/suite/` with a `mod` line in
+`main.rs`. Proptest keeps the failures it found in `tests/proptest-regressions/FILE.txt`, since it looks
+for them beside the folder that holds `main.rs`.
+
 `cargo xtask corpus --font-files --glyphs` and `--sample` digitize the fonts as many at a time as the
 machine has processors, and say their lines in the files' order (`util::each_in_order`). The report reads
 as before.

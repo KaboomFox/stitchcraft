@@ -1,6 +1,6 @@
 //! The guided fill's cases: its copies, their order and stagger, its fallbacks and what it says. The guide's
 //! preparation and the cutting of its rows are tested in their modules (`line`, `cut`); whole designs in
-//! `tests/fill_guided.rs`.
+//! `tests/suite/fill_guided.rs`.
 
 use stitchcraft_core::Budget;
 

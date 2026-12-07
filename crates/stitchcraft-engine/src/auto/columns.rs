@@ -773,7 +773,7 @@ mod tests {
         // A T 14.5 mm tall in strokes 0.9 mm wide, upright and mirrored. Where its stem meets its bar, the
         // circle at the junction's middle, on the bar's line, is up to 1.13 mm wide, by where the junction's
         // triangle has its corners, which mirroring changes. Measured there, the bar sewed a satin column one
-        // way round and a triple run the other (`tests/transformed.rs`). The junction measures where the
+        // way round and a triple run the other (`tests/suite/transformed.rs`). The junction measures where the
         // strokes meet, not the bar, and both run, either way round.
         for flip in [1.0, -1.0] {
             let t = part(

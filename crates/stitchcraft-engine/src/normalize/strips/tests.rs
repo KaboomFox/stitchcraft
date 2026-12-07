@@ -106,7 +106,7 @@ fn req_auto_014_an_arm_reaches_through_its_cap() {
     // twice its area over its perimeter. Its junction's triangle leans, its longest edge 1.06 mm, and the line
     // along the left arm ends 1.01 mm from the triangle's middle, where the cap of the arm's square end
     // begins. Measured that far, the arm was no longer than the junction is across, a bump, and the T sewed
-    // as a Γ (found by `tests/auto_reach.rs`). Through its cap the arm reaches 0.54 mm further: an arm.
+    // as a Γ (found by `tests/suite/auto_reach.rs`). Through its cap the arm reaches 0.54 mm further: an arm.
     let (w, l, h) = (0.8, 2.88, 4.8);
     keeps_both_arms(w, l, h, 2.0 * (l * w + (h - w) * w) / (2.0 * l + 2.0 * h));
 }
