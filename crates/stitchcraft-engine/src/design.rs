@@ -328,10 +328,10 @@ pub struct Frame {
     outline: Arc<Path>,
     /// How far along its x the glyph moves the pen before kerning, when lettering knows it.
     advance: Option<f64>,
-    /// The word it is set in, numbered through the text, and the text's capitals' height in millimetres, when
-    /// lettering gave them (`REQ-FONT-060`).
-    word: Option<(usize, f64)>,
-    /// How the strokes of its word sew, once automatic digitizing has measured the word (`REQ-FONT-060`).
+    /// Its place in the text it is set in, counted from 0 for the text's first glyph, and the text's capitals'
+    /// height in millimetres, when lettering gave them (`REQ-FONT-060`).
+    text: Option<(usize, f64)>,
+    /// How the strokes of its text sew, once automatic digitizing has measured the text (`REQ-FONT-060`).
     strokes: Option<crate::auto::letters::Strokes>,
 }
 
@@ -339,7 +339,7 @@ impl Frame {
     /// The frame of a glyph with `outline`, set on a straight line, its baseline along the design's x, at
     /// `origin`.
     pub const fn at(origin: Point, outline: Arc<Path>) -> Frame {
-        Frame { origin, along: [1.0, 0.0], outline, advance: None, word: None, strokes: None }
+        Frame { origin, along: [1.0, 0.0], outline, advance: None, text: None, strokes: None }
     }
 
     /// The frame of a glyph with `outline` at `origin`, whose x runs in the direction `along`, as a glyph set
@@ -352,7 +352,7 @@ impl Frame {
             along: [dx / length, dy / length],
             outline,
             advance: None,
-            word: None,
+            text: None,
             strokes: None,
         })
     }
@@ -386,26 +386,26 @@ impl Frame {
         self.advance
     }
 
-    /// The frame of a glyph set in the text's `word`th word, counted from 0 through all its lines, with its
-    /// capitals `height` millimetres tall. Automatic digitizing sews the strokes of a word alike: all of them
-    /// as satin columns, or all as runs (`REQ-FONT-060`). A height that is no number, or not above 0, is not
-    /// taken, and the frame stays as it was.
+    /// The frame of the `at`th glyph of a text, counted from 0, whose capitals are `height` millimetres tall.
+    /// Automatic digitizing sews the strokes of a text alike: all of them as satin columns, or all as runs
+    /// (`REQ-FONT-060`). A height that is no number, or not above 0, is not taken, and the frame stays as it was.
     #[must_use]
-    pub fn with_word(self, word: usize, height: f64) -> Frame {
-        Frame { word: (height.is_finite() && height > 0.0).then_some((word, height)).or(self.word), ..self }
+    pub fn with_text(self, at: usize, height: f64) -> Frame {
+        Frame { text: (height.is_finite() && height > 0.0).then_some((at, height)).or(self.text), ..self }
     }
 
-    /// The word the glyph is set in and its text's capitals' height in millimetres, when lettering gave them.
-    pub const fn word(&self) -> Option<(usize, f64)> {
-        self.word
+    /// The glyph's place in its text, counted from 0, and the text's capitals' height in millimetres, when
+    /// lettering gave them.
+    pub const fn text(&self) -> Option<(usize, f64)> {
+        self.text
     }
 
-    /// The frame with the strokes of its word sewn as `strokes` says.
+    /// The frame with the strokes of its text sewn as `strokes` says.
     pub(crate) fn with_strokes(self, strokes: crate::auto::letters::Strokes) -> Frame {
         Frame { strokes: Some(strokes), ..self }
     }
 
-    /// How the strokes of the glyph's word sew, once measured.
+    /// How the strokes of the glyph's text sew, once measured.
     pub(crate) const fn strokes(&self) -> Option<crate::auto::letters::Strokes> {
         self.strokes
     }

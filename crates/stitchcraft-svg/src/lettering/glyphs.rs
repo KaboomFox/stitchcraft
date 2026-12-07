@@ -144,13 +144,7 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
     let mut glyphs = Vec::new();
     // Each glyph's outline in its frame, made once and shared by every instance of it (`REQ-FONT-047`).
     let mut outlines: BTreeMap<u32, Option<Arc<Path>>> = BTreeMap::new();
-    // Each word is numbered through the text, so that digitizing sews its strokes alike (`REQ-FONT-060`).
-    let (mut word, mut last) = (0_usize, None);
     for spot in &spots {
-        if last.is_some_and(|last| last != (spot.line, spot.word)) {
-            word += 1;
-        }
-        last = Some((spot.line, spot.word));
         meter.charge(1).map_err(|_| exhausted(budget))?;
         let outline = match outlines.get(&spot.shaped.glyph) {
             Some(outline) => outline.clone(),
@@ -164,9 +158,10 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
         let at = elements.len();
         let origin = pen(spot, scale)?;
         let id = ElementId::new(format!("glyph-{at}")).map_err(|_| unset(format!("The glyph `{}` can't be numbered.", spot.text)))?;
-        // The glyph's frame at its pen point, which carries its outline and its advance before kerning; the
-        // outline in the design is placed from it.
-        let frame = Frame::at(origin, outline).with_advance(font.advance(spot.shaped.glyph) * scale).with_word(word, height);
+        // The glyph's frame at its pen point, which carries its outline, its advance before kerning, and its place
+        // in the text, so that digitizing sews the text's strokes alike (`REQ-FONT-060`); the outline in the
+        // design is placed from it.
+        let frame = Frame::at(origin, outline).with_advance(font.advance(spot.shaped.glyph) * scale).with_text(at, height);
         let Ok(path) = frame.outline().map(|p| Ok::<_, Infallible>(frame.place(p)));
         let element = Element {
             id,

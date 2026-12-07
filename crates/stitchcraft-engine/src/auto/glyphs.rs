@@ -98,12 +98,17 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
         let key = format!("{:?} {:?} {:?} {:?} {:?}", local.shape, local.params, local.thread, local.hints, local.clips);
         glyphs.push((element, frame, local, after, key));
     }
-    // The strokes of each word sew alike (`REQ-FONT-060`).
-    let words: Vec<letters::Glyph<'_>> =
+    // The strokes of each text sew alike (`REQ-FONT-060`).
+    let measured: Vec<letters::Glyph<'_>> =
         glyphs.iter().map(|(element, _, local, _, key)| letters::Glyph { element, local, key: key.as_str() }).collect();
-    let (strokes, said) = letters::words(&words, budget);
+    let (strokes, said) = letters::texts(&measured, budget);
     sewing.diagnostics.extend(said);
-    for ((element, frame, local, after, key), strokes) in glyphs.iter().zip(strokes) {
+    // What `SC-W1134` says of a text's glyphs is said once for the text: its glyphs' names, and the first place.
+    let firsts: Vec<&Element> = glyphs.iter().map(|(element, ..)| *element).collect();
+    let texts = letters::texts_of(&firsts);
+    let mut crowded: Vec<(Vec<&str>, Option<Point>)> = vec![(Vec::new(), None); texts.len()];
+    let text_of = |n: usize| texts.iter().position(|text| text.contains(&n));
+    for (n, ((element, frame, local, after, key), strokes)) in glyphs.iter().zip(strokes).enumerate() {
         let (local, key) = match (strokes, &local.lettered) {
             (Some(strokes), Some(Lettered::Glyph(at))) => {
                 (Element { lettered: Some(Lettered::Glyph(at.clone().with_strokes(strokes))), ..local.clone() }, format!("{key} {strokes:?}"))
@@ -126,8 +131,24 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
             sewing.framed.digitized += 1;
         }
         let Some(glyph) = kept.get(&key) else { continue };
+        let before = sewing.diagnostics.len();
         let placing = placed(glyph, (element, frame, after), &mut sewing, (&mut taken, &mut told), budget);
         sewing.diagnostics.extend(placing.err());
+        if let (Some(_), Some((names, at))) = (frame.text(), text_of(n).and_then(|text| crowded.get_mut(text))) {
+            let tail = sewing.diagnostics.split_off(before.min(sewing.diagnostics.len()));
+            for said in tail {
+                if said.code == Code::LetterStrokesNear {
+                    names.push(element.name.as_deref().unwrap_or(element.id.as_str()));
+                    *at = at.or(said.at);
+                } else {
+                    sewing.diagnostics.push(said);
+                }
+            }
+        }
+    }
+    for (text, (names, at)) in texts.iter().zip(&crowded) {
+        let first = firsts.get(text.start).copied();
+        sewing.diagnostics.extend(first.and_then(|first| letters::crowded_text(first, names, *at)));
     }
     Some(sewing)
 }

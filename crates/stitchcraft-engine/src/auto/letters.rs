@@ -5,23 +5,25 @@
 //! pull compensation on each side, a centre walk under every column narrower than 2 mm, and the spacing of the
 //! shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a stem
 //! 1.5 mm wide sewed 2.3 mm wide, a small letter's columns lay as much thread under their stitches as on top,
-//! and a word whose strokes lie near 1 mm sewed some letters as satin and others as runs. So a glyph's column:
+//! and a line whose strokes lie near 1 mm sewed some letters as satin and others as runs. So a glyph's column:
 //!
 //! - **Pull compensation follows its width** ([`own_pull`], `REQ-FONT-058`): each side gets the smaller of
 //!   `auto_pull_compensation_mm` and [`PULL_SHARE`] of the column's width, and never less than [`LEAST_PULL`].
 //! - **Spacing and underlay follow its width** ([`spacing`], [`bare`], `REQ-FONT-059`): narrower than
 //!   [`BARE_BELOW`] it sews [`NARROW_SPACING`] times its spacing apart with no underlay, and up to [`OPENED_TO`]
 //!   [`MEDIUM_SPACING`] times. A wider column sews as a picture's does.
-//! - **A word sews its strokes alike** ([`words`], `REQ-FONT-060`): its median stroke, measured along the centre
+//! - **A text sews its strokes alike** ([`texts`], `REQ-FONT-060`): its median stroke, measured along the centre
 //!   lines of its glyphs ([`samples`], [`median`]), decides. At [`COLUMNS_FROM`] of the narrowest lettering
 //!   column (`auto_min_lettering_column_mm`) or wider, every stroke sews as a column and runs nowhere, a stretch
-//!   narrower than that column widened to it by its pull compensation ([`sides`]). Narrower, the word runs
+//!   narrower than that column widened to it by its pull compensation ([`sides`]). Narrower, the text runs
 //!   whole, and `SC-W1133` gives the height from which it would sew columns. A part too wide for a column stays
-//!   a fill either way.
+//!   a fill either way. The text decides, not each word: decided word by word, 4 of 13 fonts' lines 6 mm tall
+//!   sewed some words as satin and the others as runs.
 //! - **A glyph keeps its letters open** ([`rooms`], `REQ-FONT-061`): where 2 of its columns, a column and a
 //!   filled part, or the 2 sides of a counter lie nearer than the narrowest lettering column plus what their pull
 //!   compensation adds, each side's compensation is cut back so that the narrowest column's width of fabric stays
-//!   between them. Where they are drawn nearer than that, nothing keeps it, and `SC-W1134` says where.
+//!   between them. Where they are drawn nearer than that, nothing keeps it, and `SC-W1134` names the letters, once
+//!   for a text ([`crowded_text`]).
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point};
 use stitchcraft_params::ParamSet;
@@ -56,7 +58,7 @@ pub(crate) const PULL_SHARE: f64 = 0.1;
 /// The least pull compensation on each side of a glyph's column, in millimetres, but where its letter would close.
 pub(crate) const LEAST_PULL: f64 = 0.1;
 
-/// The share of the narrowest lettering column that a word's median stroke reaches for the word to sew its
+/// The share of the narrowest lettering column that a text's median stroke reaches for the text to sew its
 /// strokes as columns.
 pub(crate) const COLUMNS_FROM: f64 = 0.75;
 
@@ -67,7 +69,7 @@ const MEETING: f64 = 1e-3;
 /// a column whose end is squared or pushed under the next leaves a sliver between them.
 const SAME_PART: f64 = 0.25;
 
-/// How a word of a font file sews its strokes (`REQ-FONT-060`).
+/// How a text of a font file sews its strokes (`REQ-FONT-060`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Strokes {
     /// Every stroke as a satin column.
@@ -81,7 +83,7 @@ pub(crate) enum Strokes {
 pub(crate) struct Lettering {
     /// The narrowest lettering column.
     pub(crate) narrowest: Mm,
-    /// How its word's strokes sew, once measured: `None` for a glyph digitized alone, outside a design's text.
+    /// How its text's strokes sew, once measured: `None` for a glyph digitized alone, outside a design's text.
     pub(crate) strokes: Option<Strokes>,
 }
 
@@ -394,13 +396,13 @@ pub(crate) fn median(mut samples: Vec<(f64, f64)>) -> Option<f64> {
     None
 }
 
-/// How a word whose median stroke is `median` millimetres wide sews its strokes, held to the narrowest lettering
+/// How a text whose median stroke is `median` millimetres wide sews its strokes, held to the narrowest lettering
 /// column `narrowest`: as columns from [`COLUMNS_FROM`] of it, to the micrometre, and as runs narrower.
 pub(crate) fn strokes_of(median: f64, narrowest: f64) -> Strokes {
     if micrometres(median) >= micrometres(COLUMNS_FROM * narrowest) { Strokes::Columns } else { Strokes::Run }
 }
 
-/// How tall a word set `height` millimetres tall with its median stroke `median` wide is to be set for it to sew
+/// How tall a text set `height` millimetres tall with its median stroke `median` wide is to be set for it to sew
 /// as columns, and for its median stroke to be the narrowest lettering column `narrowest` wide, each to the tenth
 /// of a millimetre above.
 pub(crate) fn heights(height: f64, median: f64, narrowest: f64) -> [f64; 2] {
@@ -428,7 +430,7 @@ pub(super) fn samples(element: &Element, meter: &mut Meter) -> Result<Vec<(f64, 
     Ok(samples)
 }
 
-/// A glyph of a design's text, as [`words`] measures it.
+/// A glyph of a design's text, as [`texts`] measures it.
 pub(crate) struct Glyph<'g> {
     /// The glyph in the design.
     pub(crate) element: &'g Element,
@@ -438,45 +440,70 @@ pub(crate) struct Glyph<'g> {
     pub(crate) key: &'g str,
 }
 
-/// How the strokes of each of `glyphs`, a design's in the order they were set, sew, with what is said of them
-/// (`REQ-FONT-060`), within `budget`: the glyphs of a word, those in a row whose frames name the same word, sew
-/// alike by their median stroke ([`median`], [`strokes_of`]), held to the narrowest lettering column their first
-/// glyph sets. A word that runs is named by `SC-W1133`. A glyph's strokes are measured once for each glyph like
-/// it. A word that can't be measured, for want of work or of centre lines, is left to the rules as they are.
-pub(crate) fn words(glyphs: &[Glyph<'_>], budget: &Budget) -> (Vec<Option<Strokes>>, Vec<Diagnostic>) {
-    let mut measured: std::collections::BTreeMap<&str, Vec<(f64, f64)>> = std::collections::BTreeMap::new();
-    let (mut strokes, mut said) = (Vec::with_capacity(glyphs.len()), Vec::new());
-    let mut start = 0;
-    while let Some(first) = glyphs.get(start) {
-        let word_of = |glyph: &Glyph<'_>| match &glyph.element.lettered {
-            Some(Lettered::Glyph(frame)) => frame.word(),
-            _ => None,
+/// The place in its text of `element`, a glyph of a font file, and the text's height, when lettering gave them.
+fn placed_in(element: &Element) -> Option<(usize, f64)> {
+    match &element.lettered {
+        Some(Lettered::Glyph(frame)) => frame.text(),
+        _ => None,
+    }
+}
+
+/// The first of each text of `glyphs`, a design's in the order they were set, by their index, and where the
+/// text ends: a text starts at a glyph its frame places first in a text, and where glyphs with a place in a
+/// text give way to glyphs without one or back. A row of glyphs without a place is one text.
+pub(crate) fn texts_of(glyphs: &[&Element]) -> Vec<std::ops::Range<usize>> {
+    let mut texts: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut before: Option<Option<(usize, f64)>> = None;
+    for (n, glyph) in glyphs.iter().enumerate() {
+        let place = placed_in(glyph);
+        let starts = match before {
+            None => true,
+            Some(before) => before.is_some() != place.is_some() || place.is_some_and(|(at, _)| at == 0),
         };
-        let word = word_of(first);
-        let end = glyphs.iter().skip(start).position(|glyph| word_of(glyph).map(|w| w.0) != word.map(|w| w.0)).map_or(glyphs.len(), |n| start + n);
-        let these = glyphs.get(start..end).unwrap_or_default();
-        let (decided, told) = word_strokes(these, word.map(|w| w.1), &mut measured, budget);
-        strokes.extend(std::iter::repeat_n(decided, these.len()));
+        match texts.last_mut() {
+            Some(text) if !starts => text.end = n + 1,
+            _ => texts.push(n..n + 1),
+        }
+        before = Some(place);
+    }
+    texts
+}
+
+/// How the strokes of each of `glyphs`, a design's in the order they were set, sew, with what is said of them
+/// (`REQ-FONT-060`), within `budget`: the glyphs of a text ([`texts_of`]) sew alike by their median stroke
+/// ([`median`], [`strokes_of`]), held to the narrowest lettering column their first glyph sets. A text that runs
+/// is named once by `SC-W1133`. A glyph's strokes are measured once for each glyph like it. A text that can't be
+/// measured, for want of work or of centre lines, is left to the rules as they are.
+pub(crate) fn texts(glyphs: &[Glyph<'_>], budget: &Budget) -> (Vec<Option<Strokes>>, Vec<Diagnostic>) {
+    let mut measured: std::collections::BTreeMap<&str, Vec<(f64, f64)>> = std::collections::BTreeMap::new();
+    let (mut strokes, mut said) = (vec![None; glyphs.len()], Vec::new());
+    let elements: Vec<&Element> = glyphs.iter().map(|glyph| glyph.element).collect();
+    for text in texts_of(&elements) {
+        let these = glyphs.get(text.clone()).unwrap_or_default();
+        let height = these.first().and_then(|first| placed_in(first.element)).map(|(_, height)| height);
+        let (decided, told) = text_strokes(these, height, &mut measured, budget);
+        for one in strokes.get_mut(text).unwrap_or_default() {
+            *one = decided;
+        }
         said.extend(told);
-        start = end.max(start + 1);
     }
     (strokes, said)
 }
 
-/// How the strokes of `word`, glyphs set `height` millimetres tall, sew, with `SC-W1133` when it runs, its glyphs'
+/// How the strokes of `text`, glyphs set `height` millimetres tall, sew, with `SC-W1133` when it runs, its glyphs'
 /// strokes measured once into `measured`, within `budget`.
-fn word_strokes<'g>(
-    word: &[Glyph<'g>],
+fn text_strokes<'g>(
+    text: &[Glyph<'g>],
     height: Option<f64>,
     measured: &mut std::collections::BTreeMap<&'g str, Vec<(f64, f64)>>,
     budget: &Budget,
 ) -> (Option<Strokes>, Option<Diagnostic>) {
-    let Some(first) = word.first() else { return (None, None) };
+    let Some(first) = text.first() else { return (None, None) };
     let Some(rules) = super::rules(&first.element.params) else { return (None, None) };
     let narrowest = rules.auto_min_lettering_column_mm.get();
     let mut meter = budget.meter();
     let mut samples = Vec::new();
-    for glyph in word {
+    for glyph in text {
         if !measured.contains_key(glyph.key) {
             let Ok(found) = self::samples(glyph.local, &mut meter) else {
                 return (None, Some(Exhausted::Work.diagnostic(budget, Some(first.element.id.clone()))));
@@ -490,11 +517,23 @@ fn word_strokes<'g>(
     if strokes == Strokes::Columns {
         return (Some(strokes), None);
     }
-    let text: String = word.iter().filter_map(|glyph| glyph.element.name.as_deref()).collect();
-    (Some(strokes), Some(thin(&first.element.id, &text, (median, narrowest), height)))
+    let names: Vec<&str> = text.iter().filter_map(|glyph| glyph.element.name.as_deref()).collect();
+    (Some(strokes), Some(thin(&first.element.id, &shown(&names), (median, narrowest), height)))
 }
 
-/// `SC-W1133` for the word `text`, its first glyph `id`, whose median stroke is `median` millimetres wide,
+/// How many glyphs of a text a diagnostic shows of it.
+const SHOWN: usize = 12;
+
+/// The text of the glyphs `names`, its first [`SHOWN`] and an ellipsis after them when there are more.
+fn shown(names: &[&str]) -> String {
+    let mut text: String = names.iter().take(SHOWN).copied().collect();
+    if names.len() > SHOWN {
+        text.push('…');
+    }
+    text
+}
+
+/// `SC-W1133` for the text `text`, its first glyph `id`, whose median stroke is `median` millimetres wide,
 /// narrower than [`COLUMNS_FROM`] of the narrowest lettering column `narrowest`, set `height` millimetres tall
 /// when that is known.
 fn thin(id: &ElementId, text: &str, (median, narrowest): (f64, f64), height: Option<f64>) -> Diagnostic {
@@ -511,12 +550,37 @@ fn thin(id: &ElementId, text: &str, (median, narrowest): (f64, f64), height: Opt
         None => format!("Set {} times as large, it sews satin columns.", mm(tenths_above(COLUMNS_FROM * narrowest / median))),
     };
     let message = format!(
-        "The word `{text}` runs along its strokes: its median stroke is {} mm wide, narrower than {} mm, three quarters of the narrowest lettering column. {from}",
+        "The text `{text}` runs along its strokes: its median stroke is {} mm wide, narrower than {} mm, three quarters of the narrowest lettering column. {from}",
         mm(median),
         mm(COLUMNS_FROM * narrowest)
     );
     let fix = "Set the text taller, or choose a bolder font, for satin letters.";
-    Diagnostic::new(Code::WordRuns, message).with_element(id.clone()).with_fix(Fix::Hint(fix.to_string()))
+    Diagnostic::new(Code::TextRuns, message).with_element(id.clone()).with_fix(Fix::Hint(fix.to_string()))
+}
+
+/// `SC-W1134` once for a text whose first glyph is `first`, for its glyphs `crowded`, each named, whose strokes are
+/// drawn nearer than the narrowest lettering column `first` sets, at `at`, the first glyph's nearest place, in
+/// the design. `None` when no glyph is crowded, or when `first`'s settings don't read.
+pub(crate) fn crowded_text(first: &Element, crowded: &[&str], at: Option<Point>) -> Option<Diagnostic> {
+    let mut letters: Vec<&str> = Vec::new();
+    for name in crowded {
+        if !letters.contains(name) {
+            letters.push(name);
+        }
+    }
+    let narrowest = super::rules(&first.params)?.auto_min_lettering_column_mm.get();
+    let named = match letters.as_slice() {
+        [] => return None,
+        [one] => format!("the letter `{one}`"),
+        [before @ .., last] => format!("the letters {} and `{last}`", before.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(", ")),
+    };
+    let message = format!(
+        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm: no pull compensation is sewn between them, and they may sew into each other.",
+        mm(narrowest)
+    );
+    let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
+    let said = Diagnostic::new(Code::LetterStrokesNear, message).with_element(first.id.clone()).with_fix(Fix::Hint(fix.to_string()));
+    Some(Diagnostic { at, ..said })
 }
 
 #[cfg(test)]

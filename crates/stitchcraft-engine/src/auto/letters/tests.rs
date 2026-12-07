@@ -123,14 +123,14 @@ fn req_font_060_a_word_sews_columns_from_three_quarters_of_the_narrowest() {
 }
 
 #[test]
-fn diag_sc_w1133_the_heights_a_thin_word_sews_columns_from() {
+fn diag_sc_w1133_the_heights_a_thin_text_sews_columns_from() {
     assert_eq!(heights(6.0, 0.45, 0.8), [8.0, 10.7]);
     assert_eq!(heights(7.0, 0.37, 0.8), [11.4, 15.2]);
     assert_eq!(heights(5.0, 0.5, 1.2), [9.0, 12.0]);
     let said = thin(&ElementId::new("glyph-3").unwrap(), "fjord", (0.37, 0.8), Some(7.0));
     assert_eq!(
         said.to_string(),
-        "warning SC-W1133: The word `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
+        "warning SC-W1133: The text `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
          quarters of the narrowest lettering column. Set 11.4 mm tall or taller, it sews satin columns, and at 15.2 mm its median \
          stroke is 0.8 mm wide."
     );
@@ -189,4 +189,58 @@ fn a_counter_is_as_wide_as_the_widest_circle_inside_it() {
     let width = across(&hole.iter().rev().copied().collect::<Vec<_>>(), &mut Budget::DEFAULT.meter()).unwrap();
     assert!((width - 1.2).abs() <= 0.02, "{width}");
     assert!(across(&hole, &mut Budget { max_work: 3, ..Budget::DEFAULT }.meter()).is_err());
+}
+
+#[test]
+fn req_font_060_a_text_starts_at_its_first_glyph_and_where_glyphs_without_a_place_begin_or_end() {
+    use crate::design::{Frame, Lettered};
+    use std::sync::Arc;
+    let at = |place: Option<usize>| {
+        let frame = Frame::at(p(4.5, 7.5), Arc::new(crate::design::Path { subpaths: Vec::new() }));
+        let frame = match place {
+            Some(place) => frame.with_text(place, 6.5),
+            None => frame,
+        };
+        element(Some(Lettered::Glyph(frame)))
+    };
+    let glyphs: Vec<Element> = [Some(3), Some(4), Some(0), Some(1), Some(2), None, None, Some(0), Some(5), None].into_iter().map(at).collect();
+    let refs: Vec<&Element> = glyphs.iter().collect();
+    assert_eq!(texts_of(&refs), [0..2, 2..5, 5..7, 7..9, 9..10]);
+    assert_eq!(texts_of(&[]), Vec::<std::ops::Range<usize>>::new());
+}
+
+#[test]
+fn diag_sc_w1134_a_text_names_each_crowded_letter_once() {
+    let first = element(None);
+    let said = |names: &[&str]| crowded_text(&first, names, Some(p(3.5, 2.5))).map(|d| d.message);
+    assert_eq!(said(&[]), None);
+    let start = "Strokes of ";
+    let rest = " of this text are drawn nearer than the narrowest lettering column, 0.8 mm: no pull compensation is sewn between them, and they may sew into each other.";
+    assert_eq!(said(&["e"]), Some(format!("{start}the letter `e`{rest}")));
+    assert_eq!(said(&["e", "a", "e"]), Some(format!("{start}the letters `e` and `a`{rest}")));
+    assert_eq!(said(&["e", "a", "s", "a"]), Some(format!("{start}the letters `e`, `a` and `s`{rest}")));
+    assert_eq!(crowded_text(&first, &["e"], Some(p(3.5, 2.5))).and_then(|d| d.at), Some(p(3.5, 2.5)));
+}
+
+#[test]
+fn diag_sc_w1133_shows_a_text_s_first_12_glyphs() {
+    let names = ["C", "a", "m", "p", "E", "l", "k", "f", "j", "o", "r", "d", "c"];
+    assert_eq!(shown(&names), "CampElkfjord…");
+    assert_eq!(shown(names.get(..12).unwrap()), "CampElkfjord");
+}
+
+/// An automatic fill with no outline, marked `lettered`, with the default settings.
+fn element(lettered: Option<crate::design::Lettered>) -> crate::design::Element {
+    use crate::design::{Element, FillRule, Hints, Path, Shape};
+    Element {
+        id: ElementId::new("glyph-7").unwrap(),
+        name: None,
+        shape: Shape::Fill { path: Path { subpaths: Vec::new() }, rule: FillRule::NonZero, gradient: None },
+        thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)),
+        params: ParamSet::default(),
+        automatic: true,
+        lettered,
+        hints: Hints::default(),
+        clips: Vec::new(),
+    }
 }

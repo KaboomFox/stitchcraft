@@ -376,17 +376,18 @@ fn diag_sc_w1128_a_piece_that_still_crowds_sews_as_satin_and_is_named() {
 }
 
 #[test]
-fn req_font_060_each_glyph_carries_its_word_numbered_through_the_text() {
-    // "vi H" on 2 lines, the second "vi": the words are numbered 0 to 2, and each carries the height.
+fn req_font_060_each_glyph_carries_its_place_in_the_text() {
+    // "vi H" on 2 lines, the second "vi": the glyphs are numbered 0 to 4 through the text, spaces and lines
+    // left out, and each carries the height.
     let set = set_in("vi H\nvi", 7.5, &Lettering::default());
-    let words: Vec<Option<(usize, f64)>> = set
+    let places: Vec<Option<(usize, f64)>> = set
         .design
         .elements()
         .iter()
         .map(|element| match &element.lettered {
-            Some(Lettered::Glyph(frame)) => frame.word(),
+            Some(Lettered::Glyph(frame)) => frame.text(),
             _ => None,
         })
         .collect();
-    assert_eq!(words, [Some((0, 7.5)), Some((0, 7.5)), Some((1, 7.5)), Some((2, 7.5)), Some((2, 7.5))]);
+    assert_eq!(places, [Some((0, 7.5)), Some((1, 7.5)), Some((2, 7.5)), Some((3, 7.5)), Some((4, 7.5))]);
 }

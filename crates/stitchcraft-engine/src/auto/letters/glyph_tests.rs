@@ -1,5 +1,5 @@
 //! The rules of thin strokes and small letters on glyphs built in code, planned whole (`REQ-FONT-058` to
-//! `REQ-FONT-061`): each glyph's outline in its frame, set as lettering sets a font file's word.
+//! `REQ-FONT-061`): each glyph's outline in its frame, set as lettering sets a font file's text.
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
@@ -36,12 +36,12 @@ fn bar(left: f64, right: f64, top: f64) -> Vec<(f64, f64)> {
     vec![(left, 0.0), (right, 0.0), (right, -top), (left, -top)]
 }
 
-/// The automatic glyph `id` of the rings `rings`, the `word`th word's of a text 8 mm tall, its pen point at
+/// The automatic glyph `id` of the rings `rings`, the `at`th glyph of a text 8 mm tall, its pen point at
 /// `pen` mm along the baseline from (3.5, 20.5), as lettering sets a font file's glyph.
-fn glyph(id: &str, rings: &[&[(f64, f64)]], pen: f64, word: Option<usize>) -> Element {
+fn glyph(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>) -> Element {
     let frame = Frame::at(p(3.5 + pen, 20.5), Arc::new(outline(rings)));
-    let frame = match word {
-        Some(word) => frame.with_word(word, 8.0),
+    let frame = match at {
+        Some(at) => frame.with_text(at, 8.0),
         None => frame,
     };
     let path = Path { subpaths: frame.outline().subpaths.clone() };
@@ -142,8 +142,8 @@ fn req_font_059_a_column_1_2_mm_wide_has_no_walk_and_its_crossings_are_0_25_mm_a
 }
 
 /// A stem `wide` mm wide, 8 mm tall, and an N whose diagonal is `diagonal` mm wide across it, between stems as
-/// wide, as glyphs of one word.
-fn i_and_n(wide: f64, diagonal: f64, word: Option<usize>) -> Vec<Element> {
+/// wide, as the glyphs `at` places in a text.
+fn i_and_n(wide: f64, diagonal: f64, at: [Option<usize>; 2]) -> Vec<Element> {
     let i = bar(0.3, 0.3 + wide, 8.0);
     // The diagonal runs from the left stem's top to the right stem's foot, 4.5 mm across and 8 tall: its width
     // across is its width along the baseline times 8 over its length.
@@ -161,17 +161,17 @@ fn i_and_n(wide: f64, diagonal: f64, word: Option<usize>) -> Vec<Element> {
         (left + along, -8.0),
         (left, -8.0),
     ];
-    vec![glyph("glyph-0", &[&i], 0.0, word), glyph("glyph-1", &[&n], 2.5, word)]
+    vec![glyph("glyph-0", &[&i], 0.0, at[0]), glyph("glyph-1", &[&n], 2.5, at[1])]
 }
 
 #[test]
-fn req_font_060_a_word_sews_its_strokes_alike_and_widens_a_narrow_one() {
+fn req_font_060_a_text_sews_its_strokes_alike_and_widens_a_narrow_one() {
     // At 0.95 mm the I's stem ran, and the N's diagonal sewed satin: now both are satin columns.
     // The corners of the N where its diagonal meets its stems are too wide for a column, and fill.
-    let [satin, run, _] = kinds(i_and_n(0.95, 1.05, Some(0)));
+    let [satin, run, _] = kinds(i_and_n(0.95, 1.05, [Some(0), Some(1)]));
     assert!(satin >= 3 && run == 0, "{satin} {run}");
-    // So do glyphs that lettering gave no word: a row of them is one word.
-    let [satin, run, _] = kinds(i_and_n(0.95, 1.05, None));
+    // So do glyphs that lettering placed in no text: a row of them is one text.
+    let [satin, run, _] = kinds(i_and_n(0.95, 1.05, [None, None]));
     assert!(satin >= 3 && run == 0, "{satin} {run}");
     // A stem 0.45 mm wide beside one 1 mm wide sews 0.8 mm wide: 0.1 mm on each side and what it lacks shared.
     let (plan, _) = planned(vec![glyph("Il", &[&bar(0.3, 1.3, 8.0), &bar(3.8, 4.25, 6.0)], 0.0, Some(0))]);
@@ -182,19 +182,31 @@ fn req_font_060_a_word_sews_its_strokes_alike_and_widens_a_narrow_one() {
 }
 
 #[test]
-fn diag_sc_w1133_a_word_whose_median_stroke_is_under_0_6_mm_runs_whole() {
-    let [satin, run, _] = kinds(i_and_n(0.45, 0.5, Some(3)));
+fn diag_sc_w1133_a_text_whose_median_stroke_is_under_0_6_mm_runs_whole() {
+    let [satin, run, _] = kinds(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
     assert_eq!((satin, run > 0), (0, true));
-    let (_, outcome) = planned(i_and_n(0.45, 0.5, Some(3)));
-    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::WordRuns).collect();
+    let (_, outcome) = planned(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::TextRuns).collect();
     assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].message.starts_with("The word `glyph-0glyph-1` runs along its strokes: its median stroke is 0.4"), "{}", said[0].message);
+    assert!(said[0].message.starts_with("The text `glyph-0glyph-1` runs along its strokes: its median stroke is 0.4"), "{}", said[0].message);
     assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("glyph-0"));
-    // A word of 2 glyphs each as thin, one word each: both run, each said.
-    let mut apart = i_and_n(0.45, 0.5, Some(3));
-    apart[1] = i_and_n(0.45, 0.5, Some(4)).remove(1);
-    let (_, outcome) = planned(apart);
-    assert_eq!(outcome.diagnostics.iter().filter(|d| d.code == Code::WordRuns).count(), 2);
+    // 2 texts of a glyph each as thin, the second's glyph the first of its text: both run, each said.
+    let (_, outcome) = planned(i_and_n(0.45, 0.5, [Some(3), Some(0)]));
+    assert_eq!(outcome.diagnostics.iter().filter(|d| d.code == Code::TextRuns).count(), 2);
+}
+
+#[test]
+fn req_font_060_a_thin_word_in_a_text_of_wider_strokes_sews_columns_as_the_text_does() {
+    // A stem 1.2 mm wide 8 mm tall, then 2 glyphs whose stems are 0.5 mm wide and 3 mm tall: a word of its own,
+    // they would run. In one text, the text's median stroke is the wide stem's, and every stroke is a column.
+    let thin = |id: &str, pen: f64, at: usize| glyph(id, &[&bar(0.3, 0.8, 3.0)], pen, Some(at));
+    let text = vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), thin("i", 4.0, 1), thin("l", 6.0, 2)];
+    let [satin, run, _] = kinds(text);
+    assert_eq!((satin, run), (3, 0));
+    // The same 2 thin glyphs as a text of their own run, with the wide stem a text of its own.
+    let apart = vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), thin("i", 4.0, 0), thin("l", 6.0, 1)];
+    let [satin, run, _] = kinds(apart);
+    assert_eq!((satin, run), (1, 2));
 }
 
 #[test]
@@ -222,7 +234,7 @@ fn req_font_061_strokes_and_counters_keep_the_narrowest_column_between_them() {
 
 #[test]
 fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest_column() {
-    let (plan, outcome) = planned(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, Some(0))]);
+    let (plan, outcome) = planned(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, None)]);
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(
@@ -230,6 +242,18 @@ fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest_column() {
         "{}",
         said[0].message
     );
+    // In a text, it is said once, for the text, naming each letter once, at the first one's place.
+    let ll =
+        |id: &str, pen: f64, at: usize| Element { name: Some("ll".into()), ..glyph(id, &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], pen, Some(at)) };
+    let (_, outcome) = planned(vec![ll("a", 0.0, 0), ll("b", 5.0, 1)]);
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!(
+        said[0].message,
+        "Strokes of the letter `ll` of this text are drawn nearer than the narrowest lettering column, 0.8 mm: no pull compensation is sewn between them, and they may sew into each other."
+    );
+    assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("a"));
+    assert!(said[0].at.is_some_and(|at| at.x() > 3.5 && at.x() < 7.0), "{:?}", said[0].at);
     // No compensation between them: they sew 0.6 apart, and 0.12 outside.
     let top = points(&plan, Role::Top, (2.5, 5.5));
     assert!((across(&top) - 3.24).abs() < 0.01, "{}", across(&top));
