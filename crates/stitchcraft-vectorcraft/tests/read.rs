@@ -719,6 +719,7 @@ fn nesting_raw_values(levels: usize) -> Vec<u8> {
 }
 
 #[test]
+#[allow(clippy::disallowed_methods, reason = "the case reads in a thread of its own, in a child process it starts")]
 fn diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash() {
     let document = nesting_raw_values(9);
     if std::env::var_os(CRAFTED).is_some() {
