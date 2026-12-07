@@ -101,6 +101,6 @@ pub stitchcraft_outlines::Placed::x: i32
 pub stitchcraft_outlines::Placed::y: i32
 pub const stitchcraft_outlines::MAX_FONT_BYTES: usize
 pub const stitchcraft_outlines::MAX_GLYPH_COMMANDS: usize
-pub const stitchcraft_outlines::MEASURED_CAPITALS: [char; 4]
 pub const stitchcraft_outlines::MAX_LINE_CHARS: usize
+pub const stitchcraft_outlines::MEASURED_CAPITALS: [char; 4]
 pub fn stitchcraft_outlines::faces(&[u8]) -> u32

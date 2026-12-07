@@ -111,7 +111,7 @@ struct Spot {
 }
 
 /// `text` set in `font`, named `name` in what is said, with its capitals `height` millimetres tall, as `how`
-/// says, within `budget`. Refused with `SC-E1126` when the font has no capitals' height ([`capitals`]), with `SC-E1108`
+/// says, within `budget`. Refused with `SC-E1126` when the font has no capitals' height (`capitals`), with `SC-E1108`
 /// when no glyph is set or the height is no length, with the font's refusal of a line (`SC-E1121`,
 /// `SC-E1125`), and with `SC-E0004` when setting it needs more work than `budget` allows.
 pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, budget: &Budget) -> Result<Set, Diagnostic> {
