@@ -704,6 +704,25 @@ mod tests {
     }
 
     #[test]
+    fn a_record_made_or_changed_takes_more_changes_and_keeps_the_earlier_ones() {
+        let ours = Record::ours("fill", &Map::from_iter([("angle".to_string(), json!(30.25)), ("row_spacing_mm".to_string(), json!(0.35))]));
+        let once = ours.with(&[("angle", json!(45.5))]);
+        let twice = once.with(&[("fill_method", json!("tartan_fill"))]);
+        let expected = r#"{"id":"plugin.dev.stitchcraft.fill","params":{"angle":45.5,"fill_method":"tartan_fill","row_spacing_mm":0.35}}"#;
+        assert_eq!(text(&twice.json), expected);
+        assert_eq!((twice.family(), twice.visible), (Some(Family::Fill), true));
+        assert_eq!(twice.settings().iter().collect::<Vec<_>>(), [("angle", "45.5"), ("fill_method", "tartan_fill"), ("row_spacing_mm", "0.35")]);
+        // Only an object has names and values: a number, a path's data and a stroke have none.
+        let line = Path { subpaths: vec![Subpath { start: p(1.5, 2.5), segments: vec![Segment::Line(p(7.5, 3.5))], closed: false }] };
+        let stroked = stroke(&solid(Rgb::new(10, 20, 30)), Mm::new(1.5).unwrap(), Join::Round, Cap::Butt);
+        for json in [Json::made(json!(7)), path_data(&line), stroked] {
+            assert!(json.fields().is_none(), "{}", text(&json));
+        }
+        let fields = solid(Rgb::new(10, 20, 30)).fields().unwrap();
+        assert_eq!(fields.keys().collect::<Vec<_>>(), ["color", "type"]);
+    }
+
+    #[test]
     fn a_record_s_settings_are_its_element_s_parameters_as_text() {
         let record = |json: Value| Record::given(&to_raw_value(&json).unwrap()).settings();
         let params = json!({"_context": {"item": "object"}, "push_compensation_mm": [-1, 0], "zigzag_spacing_mm": 0.4});
