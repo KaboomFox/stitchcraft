@@ -272,7 +272,24 @@ fn req_font_060_a_hairline_is_not_widened() {
         let other = Lettering { strokes, ..text };
         assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &other, ([false; 2], [None; 2])).pull, [0.175, 0.175]);
     }
+    // A glyph sewing its strokes their own way (REQ-FONT-062) keeps its own compensation, and its room still
+    // cuts it back.
+    let own = Lettering { strokes: Some(Strokes::Own), ..text };
+    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &own, ([false; 2], [None; 2])).pull, [0.1, 0.1]);
+    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &own, ([false; 2], [Some(0.93), None])).pull, [0.065, 0.1]);
     // Not widened, a side keeps its own compensation, and its room still cuts it back.
     assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [None; 2]), [0.1, 0.1]);
     assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [Some(0.93), None]), [0.065, 0.1]);
+}
+
+#[test]
+fn req_font_062_a_glyph_digitized_as_a_shape_is_held_to_no_rule_of_lettering() {
+    use crate::design::{Frame, Lettered};
+    let rules = pulling("0.4");
+    let frame = Frame::at(p(3.5, 20.5), std::sync::Arc::new(crate::design::Path { subpaths: Vec::new() }));
+    let with = |strokes| Some(Lettered::Glyph(frame.clone().with_strokes(strokes)));
+    assert_eq!(of(&element(with(Strokes::Shape)), &rules), None);
+    assert_eq!(of(&element(with(Strokes::Own)), &rules), Some(Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Own) }));
+    assert_eq!(of(&element(Some(Lettered::Glyph(frame))), &rules), Some(Lettering { narrowest: mm(0.8), strokes: None }));
+    assert_eq!(of(&element(None), &rules), None);
 }

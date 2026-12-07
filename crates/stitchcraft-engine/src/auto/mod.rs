@@ -391,10 +391,11 @@ pub(crate) struct Sewing<'d> {
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
 /// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
-/// Each glyph of a font file is routed inside it by `route`, when there is one (`REQ-FONT-050`).
-pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, route: Option<glyphs::Router<'_>>) -> Sewing<'d> {
+/// Each glyph of a font file is planned alone by `planner`, when there is one: routed inside it (`REQ-FONT-050`),
+/// and digitized the least thick way (`REQ-FONT-062`).
+pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
     // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
-    glyphs::framed(design, budget, strict, (inner, route)).unwrap_or_else(|| inner(design, budget, strict))
+    glyphs::framed(design, budget, strict, (inner, planner)).unwrap_or_else(|| inner(design, budget, strict))
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.

@@ -28,7 +28,7 @@ use stitchcraft_plan::{MachineProfile, StitchPlan};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
-use crate::auto::glyphs::{last, moved};
+use crate::auto::glyphs::{Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::{Sewing, sewing, thick};
 use crate::check;
@@ -77,10 +77,12 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
 /// thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic digitizing threaded each
 /// thread once in an order that the strict rules wouldn't allow; and the plan's thickest spot, in fills, as the
 /// cap at the end of planning measured it.
-/// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`).
+/// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`), and
+/// a glyph of a text is digitized the least thick way, read alone (`decide::thickest`, `REQ-FONT-062`).
 fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
     let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, profile, budget);
-    let sewn = sewing(design, budget, strict, Some(&route));
+    let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, profile, budget);
+    let sewn = sewing(design, budget, strict, Some(&Planner { route: &route, read: &read }));
     from_sewing(design, sewn, profile, budget)
 }
 

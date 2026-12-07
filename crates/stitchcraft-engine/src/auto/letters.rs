@@ -89,6 +89,12 @@ pub(crate) enum Strokes {
     },
     /// Every stroke as a run along its middle.
     Run,
+    /// Each stroke as a column or a run as any shape's is, by the design's narrowest satin stroke, and not
+    /// widened: the second way a glyph of a text is digitized when the first lays too much thread
+    /// (`REQ-FONT-062`). Its pull compensation, spacing, underlay and room still follow its width.
+    Own,
+    /// As any shape is digitized, with none of this module's rules: the third way (`REQ-FONT-062`).
+    Shape,
 }
 
 /// What a glyph of a font file is held to beside a shape's bounds.
@@ -112,10 +118,13 @@ pub(crate) struct Column {
 }
 
 /// What `element` is held to as a glyph of a font file by `rules`, its settings of the rules: `None` when it is
-/// no glyph.
+/// no glyph, or a glyph digitized as any shape is ([`Strokes::Shape`]).
 pub(super) fn of(element: &Element, rules: &AutoParams) -> Option<Lettering> {
     let Some(Lettered::Glyph(frame)) = &element.lettered else { return None };
-    Some(Lettering { narrowest: rules.auto_min_lettering_column_mm, strokes: frame.strokes() })
+    match frame.strokes() {
+        Some(Strokes::Shape) => None,
+        strokes => Some(Lettering { narrowest: rules.auto_min_lettering_column_mm, strokes }),
+    }
 }
 
 /// Whether a glyph's column `width` wide is narrower than [`BARE_BELOW`], to the micrometre, and has no underlay.
@@ -168,12 +177,16 @@ pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open
 
 /// The settings `shape`'s glyph column `width` wide gives by `rules` and `lettering`, along a hole kept `open` on
 /// each side where it says, with `room` of fabric beside each side: its pull compensation ([`sides`], not widened
-/// for a [`hairline`] of a text sewn as columns), its spacing
+/// for a [`hairline`] of a text sewn as columns, nor for strokes sewn their own way), its spacing
 /// when it differs, its shape's or the satin column's default times [`spacing`], and whether it is [`bare`]. A
 /// shape whose satin settings don't read keeps its spacing, which planning then refuses with `SC-E0101`.
 pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering, (open, room): ([bool; 2], [Option<f64>; 2])) -> Column {
     let own = own_pull(width.get(), rules);
-    let widens = !matches!(lettering.strokes, Some(Strokes::Columns { median }) if hairline(width.get(), median));
+    let widens = match lettering.strokes {
+        Some(Strokes::Columns { median }) => !hairline(width.get(), median),
+        Some(Strokes::Own) => false,
+        _ => true,
+    };
     let pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);
     let factor = spacing(width);
     let spacing =
@@ -593,11 +606,7 @@ pub(crate) fn crowded_text(first: &Element, crowded: &[&str], at: Option<Point>)
         }
     }
     let narrowest = super::rules(&first.params)?.auto_min_lettering_column_mm.get();
-    let named = match letters.as_slice() {
-        [] => return None,
-        [one] => format!("the letter `{one}`"),
-        [before @ .., last] => format!("the letters {} and `{last}`", before.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(", ")),
-    };
+    let named = named(&letters)?;
     let message = format!(
         "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm: no pull compensation is sewn between them, and they may sew into each other.",
         mm(narrowest)
@@ -605,6 +614,17 @@ pub(crate) fn crowded_text(first: &Element, crowded: &[&str], at: Option<Point>)
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     let said = Diagnostic::new(Code::LetterStrokesNear, message).with_element(first.id.clone()).with_fix(Fix::Hint(fix.to_string()));
     Some(Diagnostic { at, ..said })
+}
+
+/// The letters `letters`, each in backticks, in a sentence: `None` for none.
+pub(crate) fn named(letters: &[&str]) -> Option<String> {
+    match letters {
+        [] => None,
+        [one] => Some(format!("the letter `{one}`")),
+        [before @ .., last] => {
+            Some(format!("the letters {} and `{last}`", before.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(", ")))
+        }
+    }
 }
 
 #[cfg(test)]

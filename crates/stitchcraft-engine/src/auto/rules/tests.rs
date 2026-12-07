@@ -342,4 +342,7 @@ fn req_font_060_a_text_of_columns_runs_only_its_hairlines() {
     assert_eq!(text(Some(Strokes::Run)).runs_at(Mm::new(0.45).unwrap()), bounds(&[]).max_satin);
     assert_eq!(text(None).runs_at(Mm::new(0.45).unwrap()), Mm::new(1.0).unwrap());
     assert_eq!(bounds(&[]).runs_at(Mm::new(0.45).unwrap()), Mm::new(1.0).unwrap());
+    // Strokes sewn their own way run as any shape's (REQ-FONT-062).
+    assert_eq!(text(Some(Strokes::Own)).runs(), Mm::new(1.0).unwrap());
+    assert_eq!(text(Some(Strokes::Own)).runs_at(Mm::new(0.53).unwrap()), Mm::new(1.0).unwrap());
 }

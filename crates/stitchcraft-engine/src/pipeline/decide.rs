@@ -71,6 +71,19 @@ pub(super) fn decided(one: &Design, sewn: Sewing<'static>, profile: &MachineProf
     if refused.is_empty() { chosen } else { with_kept_jumps(chosen, &glyph.id, refused.len()) }
 }
 
+/// The most thread on a spot of `sewn`, what `one`, the design of a glyph alone in its frame, sews, in fills,
+/// and the cap: `sewn` planned for `profile` within `budget` from the middle of the glyph's outline, as
+/// [`decided`] plans it, and read on the shared grids laid from its pen point (`kept::on_grids`). `None` where
+/// it can't be planned or read (`REQ-FONT-062`).
+pub(super) fn thickest(one: &Design, sewn: &Sewing<'static>, profile: &MachineProfile, budget: &Budget) -> Option<(f64, f64)> {
+    let cap = sewn.limits.or_else(thick::by_default)?.cap;
+    let frame = one.elements().first().and_then(|glyph| if let Some(Lettered::Glyph(frame)) = &glyph.lettered { Some(frame) } else { None })?;
+    let (middle, pen) = middle_and_pen(frame)?;
+    let plan = from_sewing(&placed(one, middle)?, sewn.clone(), profile, budget).0.plan?;
+    let (grids, _) = kept::on_grids(&plan, cap, pen, &mut budget.meter()).ok()??;
+    Some((grids.iter().map(|grid| grid.most).fold(0.0, f64::max), cap))
+}
+
 /// The middle of `frame`'s outline, which the plans compared are planned from, and the glyph's pen point, the
 /// frame's (0, 0), seen from there.
 fn middle_and_pen(frame: &Frame) -> Option<(Point, Point)> {
@@ -213,6 +226,27 @@ mod tests {
         assert!(jumps_fewer(&plan, jumps + 1, &Budget::DEFAULT));
         assert!(!jumps_fewer(&plan, jumps, &Budget::DEFAULT));
         assert!(!jumps_fewer(&plan, jumps - 1, &Budget::DEFAULT));
+    }
+
+    #[test]
+    fn req_font_062_a_glyph_is_read_at_its_most_thread_on_the_shared_grids() {
+        let ring: &[(f64, f64)] = &[(1.5, -0.5), (3.5, -0.5), (3.5, -12.5), (1.5, -12.5)];
+        let glyph = glyph(&[ring], 4.25);
+        let one = Design::new(vec![glyph.clone()], DesignSettings::default()).unwrap();
+        // The stem's middle sewn 3 times over.
+        let own = || vec![run("a1", &[(2.5, -11.5), (2.5, -1.5)]), run("a2", &[(2.5, -1.5), (2.5, -11.5)]), run("a3", &[(2.5, -11.5), (2.5, -1.5)])];
+        let (most, cap) = thickest(&one, &sewing(own(), &[]), REFERENCE, &Budget::DEFAULT).unwrap();
+        assert_eq!(cap, 3.25);
+        let Some(Lettered::Glyph(frame)) = &glyph.lettered else { panic!("a glyph") };
+        let (middle, pen) = middle_and_pen(frame).unwrap();
+        let plan = from_sewing(&placed(&one, middle).unwrap(), sewing(own(), &[]), REFERENCE, &Budget::DEFAULT).0.plan.unwrap();
+        let grids = kept::on_grids(&plan, cap, pen, &mut Budget::DEFAULT.meter()).unwrap().unwrap().0;
+        let highest = grids.iter().map(|grid| grid.most).fold(0.0, f64::max);
+        assert!(most > 1.0, "{most}");
+        assert_eq!(most, highest);
+        // A design whose first element is no glyph isn't read.
+        let plain = Design::new(own(), DesignSettings::default()).unwrap();
+        assert_eq!(thickest(&plain, &sewing(own(), &[]), REFERENCE, &Budget::DEFAULT), None);
     }
 
     #[test]

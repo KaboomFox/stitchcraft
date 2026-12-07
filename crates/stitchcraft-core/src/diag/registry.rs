@@ -1435,6 +1435,11 @@ macro_rules! later_codes {
         /// counters are more open.
         LetterStrokesNear = "SC-W1134", Warning, "Strokes of a letter drawn too near";
 
+        /// Letters of a text in a font file laid more thread on a spot than the cap allows by the lettering's rules,
+        /// so each sews its strokes as a picture's shape's would, or as a picture's shape: the first way under the
+        /// cap, or else the least thick. Said once for a text. Set the text taller, or choose a more open font.
+        LettersSewnOtherWay = "SC-W1135", Warning, "Letters sewn another way for their thread";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing
