@@ -677,6 +677,17 @@ mutant, which changes nothing a test could observe; it is listed under `[[equiva
 `conformance/mutation.toml` with its file, its description, the source line it changes and why, so a
 listed equivalent stops counting as one as soon as its line changes.
 
+The mutants of the changed lines are counted first (`cargo mutants --list`) and run in parts of about
+10, dealt round-robin, 32 parts at most. A small change then takes a few runners, and the parts of a
+large one end sooner. When a part misses a mutant, it judges its own list as it ends, and fails. The last
+job adds up every part.
+
+GitHub keeps 10 annotations of a kind for each step of a job. The last job gives an error for each missed
+mutant, and the checks API showed 10 of them, however many there were. M15.8's changed lines held 688
+mutants, and no test noticed 205 of them. A session that reads the checks without the logs saw 10 in
+each round of 2 hours. One notice now lists every missed mutant in its text, and the job's summary lists
+them as before.
+
 A mutant can also break the condition that ends a loop, as when a walk over a graph never takes away the
 edges it has used. The loop then runs until the work budget ends or cargo-mutants' timeout stops it,
 which counts apart. A loop that keeps 40 bytes for each unit of work wants 20 GB by the end of the

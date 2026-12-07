@@ -71,6 +71,16 @@ On macOS and Windows the `tests` jobs run the same tests with cargo-nextest, as 
 runner has processors, and the doc tests with `cargo test --doc`. Most of those jobs' time was the run
 of the tests, one test binary after another.
 
+The jobs of `ci.yml` and the Ink/Stitch differential build the workspace's own code at `opt-level` 1,
+as the mutants jobs do (M0.17). Running the tests takes most of a job's time, and at that level they run
+several times faster after a build that takes longer. On macOS the tests ran in 1.5 minutes where they
+took 12, and the gates of the `test` group took 9.6 minutes where they took 22.7. The golden files are
+the same at both levels, which every round checks.
+
+`cargo xtask corpus --font-files --glyphs` and `--sample` digitize the fonts as many at a time as the
+machine has processors, and say their lines in the files' order (`util::each_in_order`). The report reads
+as before.
+
 Each run of `cargo xtask ci` ends with the time every gate took. In GitHub Actions the times are also a
 notice on the job, which the checks API gives without the log.
 
