@@ -20,8 +20,9 @@ use stitchcraft_plan::StitchPlan;
 use stitchcraft_plan::plan::SewnStitch;
 
 use super::inside::Join;
+use crate::auto::corners::crosses;
 use crate::design::{Frame, Path};
-use crate::normalize::stroke::flattened;
+use crate::normalize::stroke::{distance_to_segment, flattened};
 
 /// How near to the outline outside the glyph's advance a piece's stitches may come, in millimetres.
 pub(crate) const REACH: f64 = 1.0;
@@ -80,7 +81,7 @@ pub(crate) fn near(plan: &StitchPlan, stretches: &[(Point, Point)], meter: &mut 
 fn within(stitch: &SewnStitch, stretches: &[(Point, Point)], meter: &mut Meter) -> Result<bool, Exhausted> {
     for &(a, b) in stretches {
         meter.charge(1)?;
-        if apart(stitch, a, b) < REACH * REACH {
+        if apart(stitch, a, b) < REACH {
             return Ok(true);
         }
     }
@@ -125,27 +126,13 @@ fn clipped(a: Point, b: Point, low: Option<f64>, high: Option<f64>) -> Option<(P
     (t0 <= t1).then(|| at(t0).zip(at(t1))).flatten()
 }
 
-/// The square of the least distance between `stitch` and the stretch from `a` to `b`: 0 where they cross.
+/// The least distance between `stitch` and the stretch from `a` to `b`: 0 where they cross.
 fn apart(stitch: &SewnStitch, a: Point, b: Point) -> f64 {
     let (p, q) = (stitch.from, stitch.to);
-    if crosses(p, q, a, b) {
+    if crosses(a, b, p, q) {
         return 0.0;
     }
-    [to_line(p, a, b), to_line(q, a, b), to_line(a, p, q), to_line(b, p, q)].into_iter().fold(f64::INFINITY, f64::min)
-}
-
-/// The square of the distance from `p` to the line from `a` to `b`.
-fn to_line(p: Point, a: Point, b: Point) -> f64 {
-    let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
-    let length = dx * dx + dy * dy;
-    let t = if length > 0.0 { (((p.x() - a.x()) * dx + (p.y() - a.y()) * dy) / length).clamp(0.0, 1.0) } else { 0.0 };
-    let (x, y) = (a.x() + dx * t - p.x(), a.y() + dy * t - p.y());
-    x * x + y * y
-}
-
-/// Whether the lines from `p` to `q` and from `a` to `b` cross, their ends apart.
-fn crosses(p: Point, q: Point, a: Point, b: Point) -> bool {
-    let side = |o: Point, u: Point, v: Point| (u.x() - o.x()) * (v.y() - o.y()) - (u.y() - o.y()) * (v.x() - o.x());
-    let (d1, d2, d3, d4) = (side(a, b, p), side(a, b, q), side(p, q, a), side(p, q, b));
-    d1 * d2 < 0.0 && d3 * d4 < 0.0
+    [distance_to_segment(p, a, b), distance_to_segment(q, a, b), distance_to_segment(a, p, q), distance_to_segment(b, p, q)]
+        .into_iter()
+        .fold(f64::INFINITY, f64::min)
 }

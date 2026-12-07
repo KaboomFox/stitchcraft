@@ -34,10 +34,11 @@ use std::collections::BTreeMap;
 use stitchcraft_core::{Budget, ElementId, Exhausted, Labels, Meter, Mm, Point};
 use stitchcraft_params::{Family, ParamSet};
 
-use super::grid::{Grid, to_segment};
+use super::grid::Grid;
 use crate::design::{self, Cap, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use crate::generate::stitch_type_of;
 use crate::normalize::region::{self, Polygon};
+use crate::normalize::stroke::distance_to_segment;
 use crate::route::{self, Options, Route, Tool};
 
 /// The most parts of a glyph whose orders are all tried; past it, each next part is the nearest.
@@ -190,8 +191,10 @@ fn part_of(parts: &[Polygon], at: Point, meter: &mut Meter) -> Result<usize, Exh
         if part.covers(at) {
             return Ok(k);
         }
-        let near =
-            part.rings().flat_map(|ring| ring.iter().zip(ring.iter().skip(1))).fold(f64::INFINITY, |near, (a, b)| near.min(to_segment(at, *a, *b)));
+        let near = part
+            .rings()
+            .flat_map(|ring| ring.iter().zip(ring.iter().skip(1)))
+            .fold(f64::INFINITY, |near, (a, b)| near.min(distance_to_segment(at, *a, *b)));
         if near < best.0 {
             best = (near, k);
         }

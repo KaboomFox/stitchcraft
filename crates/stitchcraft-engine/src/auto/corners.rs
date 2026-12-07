@@ -418,7 +418,7 @@ fn contains(points: &[Point], p: Point) -> bool {
 }
 
 /// Whether the segments from `a` to `b` and from `c` to `d` cross each other, not only touch.
-fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
+pub(super) fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
     let side = |p: Point, q: Point, r: Point| (q.x() - p.x()) * (r.y() - p.y()) - (q.y() - p.y()) * (r.x() - p.x());
     side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0
 }

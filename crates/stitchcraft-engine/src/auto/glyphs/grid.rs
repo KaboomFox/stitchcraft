@@ -11,15 +11,8 @@ pub(crate) const CELL: f64 = 0.25;
 /// by its pull compensation.
 pub(crate) const REACH: f64 = 0.5;
 use crate::normalize::region::Polygon;
-
-/// How far `p` lies from the segment from `a` to `b`.
-pub(super) fn to_segment(p: Point, a: Point, b: Point) -> f64 {
-    let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
-    let length = dx * dx + dy * dy;
-    let t = if length > 0.0 { (((p.x() - a.x()) * dx + (p.y() - a.y()) * dy) / length).clamp(0.0, 1.0) } else { 0.0 };
-    let (x, y) = (a.x() + t * dx - p.x(), a.y() + t * dy - p.y());
-    (x * x + y * y).sqrt()
-}
+use crate::normalize::region::geom::Envelope;
+use crate::normalize::stroke::distance_to_segment;
 
 /// The cells of a part, [`CELL`] wide, that a run may pass through: those whose middle lies inside the part
 /// or within [`REACH`] of its outline.
@@ -33,10 +26,7 @@ pub(crate) struct Grid {
 impl Grid {
     /// The grid of `part`, a unit of work for each cell and each side of its rings for each cell near them.
     pub(crate) fn of(part: &Polygon, meter: &mut Meter) -> Result<Grid, Exhausted> {
-        let (mut min_x, mut min_y, mut max_x, mut max_y) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-        for p in &part.outline {
-            (min_x, min_y, max_x, max_y) = (min_x.min(p.x()), min_y.min(p.y()), max_x.max(p.x()), max_y.max(p.y()));
-        }
+        let Envelope { min_x, min_y, max_x, max_y } = Envelope::of(&part.outline);
         let origin = Point::new(min_x - REACH - CELL, min_y - REACH - CELL).unwrap_or(Point::ORIGIN);
         let count = |span: f64| if span.is_finite() && span > 0.0 { whole((span / CELL).ceil()).saturating_add(1) } else { 1 };
         let (across, rows) = (count(max_x - min_x + 2.0 * (REACH + CELL)), count(max_y - min_y + 2.0 * (REACH + CELL)));
@@ -49,7 +39,7 @@ impl Grid {
             let inside = part.covers(at);
             let near = !inside && {
                 meter.charge(u64::try_from(sides.len()).unwrap_or(u64::MAX))?;
-                sides.iter().any(|&[a, b]| to_segment(at, a, b) <= REACH)
+                sides.iter().any(|&[a, b]| distance_to_segment(at, a, b) <= REACH)
             };
             open.push(inside || near);
         }
@@ -217,14 +207,5 @@ mod tests {
         assert_eq!(grid.way(p(-50.0, -50.0), a, &mut meter).unwrap(), None);
         // In the grid's last cell, which no open cell touches.
         assert_eq!(grid.way(p(12.0 + REACH + CELL + 0.1, REACH + CELL + 0.1), a, &mut meter).unwrap(), None);
-    }
-
-    #[test]
-    fn req_font_050_a_place_lies_from_a_segment_by_its_nearest_point() {
-        let (a, b) = (p(1.0, 2.0), p(3.0, 2.0));
-        assert_eq!(to_segment(p(2.0, 3.0), a, b), 1.0);
-        assert_eq!(to_segment(p(6.0, 6.0), a, b), 5.0);
-        assert_eq!(to_segment(p(-2.0, -2.0), a, b), 5.0);
-        assert_eq!(to_segment(p(4.0, 6.0), a, a), 5.0);
     }
 }
