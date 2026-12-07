@@ -13,8 +13,10 @@ Name the text, the font file, the height of its capitals in millimetres and the 
 stitch lettering "Camp Elk 47" --font OpenSans.ttf --height 12 -o camp.pes --preview camp.png
 ```
 
-The height is the capitals' height that the font states, so an H is 12 mm tall, and a font file needs it.
-Without a capitals' height in the font, `SC-E1126` refuses it.
+The height is the font's capitals' height, so an H is 12 mm tall, and a font file needs it. A font
+states that height, and `stitch` checks it against the tops of the font's H, I, E and X. When the stated
+height is more than 5 % off them, or the font states none, the text is set by their tops, and `SC-W1132`
+says so. A font with neither is refused with `SC-E1126`.
 
 The fonts VectorCraft's users have are in [craft-fonts](https://github.com/storytold/craft-fonts). With
 `CRAFT_FONTS_DIR` naming a checkout of it, name a font by its family and style, and `stitch` checks the

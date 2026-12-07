@@ -9,8 +9,10 @@
 //! - **Shaping.** `stitchcraft-outlines` shapes each line with the font's advances, kerning, ligatures and
 //!   marks, and gives each glyph's place and outline in font units. A line loses the spaces at its ends, as
 //!   an embroidery font's does.
-//! - **Height.** The text is scaled so that the capitals' height that the font's `OS/2` table states is the
-//!   height asked for. A font that states none is refused with `SC-E1126`.
+//! - **Height.** The text is scaled so that the font's capitals' height is the height asked for: the one its
+//!   `OS/2` table states, unless it lies more than [`STATED_WITHIN`] from the median top of its flat-topped
+//!   capitals, or it states none, when that measure is used and `SC-W1132` says so. A font with neither is
+//!   refused with `SC-E1126`.
 //! - **Spacing.** Each glyph of a word after its first moves right by the letter spacing more than the one
 //!   before, and each word by the word spacing, as M14.2 spaces an embroidery font's glyphs. Both are in
 //!   millimetres at the height asked for.
@@ -109,20 +111,18 @@ struct Spot {
 }
 
 /// `text` set in `font`, named `name` in what is said, with its capitals `height` millimetres tall, as `how`
-/// says, within `budget`. Refused with `SC-E1126` when the font states no capitals' height, with `SC-E1108`
+/// says, within `budget`. Refused with `SC-E1126` when the font has no capitals' height ([`capitals`]), with `SC-E1108`
 /// when no glyph is set or the height is no length, with the font's refusal of a line (`SC-E1121`,
 /// `SC-E1125`), and with `SC-E0004` when setting it needs more work than `budget` allows.
 pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, budget: &Budget) -> Result<Set, Diagnostic> {
-    let Some(capitals) = font.cap_height() else {
-        let message = format!("The font `{name}` states no capitals' height in its OS/2 table, so no height can be set from one.");
-        return Err(Diagnostic::new(Code::FontWithoutCapitalsHeight, message));
-    };
+    let mut meter = budget.meter();
+    let measured = font.measured_cap_height(&mut meter).map_err(|_| exhausted(budget))?;
+    let (capitals, said) = capitals(name, font.cap_height(), measured, height)?;
     if !(height > 0.0 && height.is_finite()) {
         return Err(unset(format!("The text can't be set {height} mm tall.")));
     }
     let scale = height / capitals;
-    let mut meter = budget.meter();
-    let mut warnings = Vec::new();
+    let mut warnings: Vec<Diagnostic> = said.into_iter().collect();
     let failed = |failed: Failed| match failed {
         Failed::Exhausted(_) => exhausted(budget),
         Failed::Refused(said) => said,
@@ -189,6 +189,39 @@ pub fn set(font: &Font, name: &str, text: &str, height: f64, how: &Lettering, bu
     order::trim(&mut elements, how.trim, false, &mut meter).map_err(|_| exhausted(budget))?;
     let design = Design::new(elements.into_iter().map(|sewn| sewn.element).collect(), DesignSettings::default()).map_err(|e| unset(e.message))?;
     Ok(Set { design, glyphs, scale: 100.0, warnings })
+}
+
+/// How far a font's stated capitals' height may lie from the measured one, as a share of the measured one, and
+/// still set its text: 5 %. 94 of the corpus's 97 font files state a height within 3 % of their measure, and
+/// sew as they did. A font that states a third of its capitals' height lies far outside it.
+pub const STATED_WITHIN: f64 = 0.05;
+
+/// The capitals' height text in the font `name` is set by, in font units, from the height it `stated` and the
+/// one `measured` on its capitals (`REQ-FONT-057`), with `SC-W1132` when the measure was used, which gives the
+/// text's `height` in millimetres. Refused with `SC-E1126` when the font has neither.
+pub(crate) fn capitals(name: &str, stated: Option<f64>, measured: Option<f64>, height: f64) -> Result<(f64, Option<Diagnostic>), Diagnostic> {
+    let said = |why: String, measured: f64, after: String| {
+        let message = format!(
+            "The font `{name}` {why}, and its flat-topped capitals stand {measured} units tall: the text is set by the measure, its capitals \
+             {height} mm tall{after}."
+        );
+        Some(Diagnostic::new(Code::CapitalsHeightMeasured, message))
+    };
+    Ok(match (stated, measured) {
+        (Some(stated), Some(measured)) if (stated - measured).abs() > STATED_WITHIN * measured => {
+            let would = format!(", where the stated height would have made them {:.1} mm tall", height * measured / stated);
+            (measured, said(format!("states its capitals {stated} units tall"), measured, would))
+        }
+        (Some(stated), _) => (stated, None),
+        (None, Some(measured)) => (measured, said("states no capitals' height".to_string(), measured, String::new())),
+        (None, None) => {
+            let message = format!(
+                "The font `{name}` states no capitals' height in its OS/2 table and has none of the capitals H, I, E and X to measure one on, \
+                 so no height can be set from one."
+            );
+            return Err(Diagnostic::new(Code::FontWithoutCapitalsHeight, message));
+        }
+    })
 }
 
 /// The glyphs of `line`, shaped as `shaped`, the `number`th line with its `baseline`, spaced as `how` says at

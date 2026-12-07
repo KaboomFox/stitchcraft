@@ -1356,9 +1356,9 @@ macro_rules! later_codes {
         LineTooLong = "SC-E1125", Error, "Line of text too long";
 
         /// Text in a font file is set at a height given as the capitals' height, which a font states in its
-        /// `OS/2` table or which is measured on its flat-topped capitals, H, I, E and X. This font states none,
-        /// or has no `OS/2` table, and has none of those capitals, so nothing was set: a height made up for it
-        /// could be far from the one asked for.
+        /// `OS/2` table or which is measured on its flat-topped capitals, H, I, E and X. This font states none
+        /// and has none of those capitals to measure, so nothing was set: a height made up for it could be far
+        /// from the one asked for.
         ///
         /// The message names the font. Choose another font, or a newer version of this one.
         FontWithoutCapitalsHeight = "SC-E1126", Error, "Font has no capitals' height";
@@ -1399,8 +1399,8 @@ macro_rules! later_codes {
         /// flat-topped capitals, H, I, E and X, stand more than 5 % from it, or it states none. The text was then
         /// set by their median top, so that its capitals sew as tall as asked.
         ///
-        /// The message names the font, both heights in font units, and how tall the capitals would have sewn by
-        /// the stated height. Nothing needs doing: tell the font's makers if its table is wrong.
+        /// The message gives both heights in font units, and how tall the capitals would have sewn by the stated
+        /// height. Nothing needs doing: tell the font's makers if its table is wrong.
         CapitalsHeightMeasured = "SC-W1132", Warning, "Font's capitals' height measured";
 
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
