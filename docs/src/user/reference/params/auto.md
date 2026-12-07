@@ -528,3 +528,19 @@ is trusted as it is. Each glyph goes by its own setting.
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_min_lettering_column_mm`
+
+**Narrowest lettering column.** The narrowest satin column a glyph of a font file sews: a 75/11 needle is 0.75 mm across, and a
+narrower column sews its stitches into each other's holes. A word whose median stroke is at least
+three quarters of this sews all its strokes as satin columns, each stretch narrower than this
+widened to it by its pull compensation. A word whose median stroke is narrower runs whole, along
+its strokes' middles, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
+glyph keep at least this much fabric between them: their pull compensation is cut back where they
+come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
+glyph's setting.
+
+- **Accepts:** a length from 0.3 to 3 mm
+- **Default:** `0.8`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

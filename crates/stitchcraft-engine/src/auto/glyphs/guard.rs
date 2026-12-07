@@ -121,7 +121,7 @@ fn raises(grid: &mut Shared<'_>, k: usize, cap: f64, meter: &mut Meter) -> Resul
 /// digitized: it lays thread there, and the spot then reaches `cap` and lies above the digitized glyph's.
 /// That holds where the digitized glyph's stays below the cap, and where it reaches the cap and the piece
 /// raises the spot past it.
-fn raised(with: f64, without: f64, digitized: f64, cap: f64) -> bool {
+pub(super) fn raised(with: f64, without: f64, digitized: f64, cap: f64) -> bool {
     with > without && with >= cap && with > digitized
 }
 

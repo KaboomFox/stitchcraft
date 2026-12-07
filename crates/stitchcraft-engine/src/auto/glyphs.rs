@@ -27,7 +27,8 @@ use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Point};
 
-use super::{CLAIM_ROOM, Sewing, glyph, keep_after, numbered, split_after};
+use self::least::{Crowding, Tried, Way, least};
+use super::{CLAIM_ROOM, Sewing, glyph, keep_after, letters, numbered, split_after};
 use crate::design::{Design, DesignSettings, Element, Frame, Lettered, Path, Shape, within_working_limit};
 use crate::generate::{Generated, Generation};
 
@@ -52,9 +53,18 @@ pub(crate) struct Framed {
 /// How a design without glyphs is sewn: `auto::sewing`'s own work.
 pub(crate) type Inner = for<'a> fn(&'a Design, &Budget, bool) -> Sewing<'a>;
 
-/// What routes a glyph inside it (M15.8): given the design of the glyph alone in its frame and what
-/// digitizing it made, what the glyph sews, routed where that sews better (`crate::pipeline`).
-pub(crate) type Router<'r> = &'r dyn Fn(&Design, Sewing<'static>) -> Sewing<'static>;
+/// What plans a glyph alone in its frame (`crate::pipeline`), given the design of the glyph alone there and
+/// what digitizing it made.
+pub(crate) struct Planner<'r> {
+    /// What the glyph sews, routed inside it where that sews better (M15.8, `REQ-FONT-050`).
+    pub(crate) route: &'r dyn Fn(&Design, Sewing<'static>) -> Sewing<'static>,
+    /// The most thread on a spot of what the glyph sews, in fills, on the shared grids (`kept::on_grids`), and
+    /// the warning's limit of thread: `None` where it can't be planned or read (`REQ-FONT-062`).
+    pub(crate) read: &'r Reader<'r>,
+}
+
+/// What reads how thick a glyph alone sews: its most thread on a spot, in fills, and the warning's limit.
+pub(crate) type Reader<'r> = dyn Fn(&Design, &Sewing<'static>) -> Option<(f64, f64)> + 'r;
 
 /// What digitizing a glyph alone made, kept for each glyph like it.
 struct Kept {
@@ -62,13 +72,22 @@ struct Kept {
     id: String,
     /// What digitizing it alone made, in its frame.
     sewn: Sewing<'static>,
+    /// The way it was digitized (`REQ-FONT-062`).
+    way: Way,
+    /// The thread of its satin columns by the rules, crowded where they crowd and a picture's digitizing of it
+    /// crowds nowhere (`REQ-FONT-064`).
+    crowding: Crowding,
+    /// What a picture's digitizing of it made, alone in its frame, when its rules crowd: the design it was
+    /// digitized from and what it made, not yet routed.
+    picture: Option<(Design, Sewing<'static>)>,
 }
 
 /// [`Sewing`] of `design` when it has glyphs of a font file, `None` when it has none: its other shapes sewn
 /// by `inner` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
 /// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`),
-/// and routed inside it there by `route` when there is one (`REQ-FONT-050`).
-pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, route): (Inner, Option<Router<'_>>)) -> Option<Sewing<'d>> {
+/// and planned there by `planner` when there is one: routed inside it (`REQ-FONT-050`), and a glyph of a text
+/// that the rules sew too thick digitized as any shape (`REQ-FONT-062`, [`least`]).
+pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, planner): (Inner, Option<&Planner<'_>>)) -> Option<Sewing<'d>> {
     let lettered = |element: &&Element| element.automatic && glyph(element);
     let elements = design.elements();
     if !elements.iter().any(|element| lettered(&element)) {
@@ -91,30 +110,150 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
     let alone = DesignSettings { origin: None, stop_position: None, ..design.settings };
     let mut kept: BTreeMap<String, Kept> = BTreeMap::new();
     let mut told: BTreeSet<(Code, String)> = BTreeSet::new();
+    let mut glyphs = Vec::new();
     for element in elements.iter().filter(lettered) {
         let Some(Lettered::Glyph(frame)) = &element.lettered else { continue };
         let (local, after) = in_frame(element, frame);
         let key = format!("{:?} {:?} {:?} {:?} {:?}", local.shape, local.params, local.thread, local.hints, local.clips);
+        glyphs.push((element, frame, local, after, key));
+    }
+    // The strokes of each text sew alike (`REQ-FONT-060`).
+    let measured: Vec<letters::Glyph<'_>> =
+        glyphs.iter().map(|(element, _, local, _, key)| letters::Glyph { element, local, key: key.as_str() }).collect();
+    let (strokes, said) = letters::texts(&measured, budget);
+    sewing.diagnostics.extend(said);
+    // What `SC-W1134` says of a text's glyphs is said once for the text: its glyphs' names, and the first place.
+    let firsts: Vec<&Element> = glyphs.iter().map(|(element, ..)| *element).collect();
+    let texts = letters::texts_of(&firsts);
+    let mut crowded: Vec<(Vec<&str>, Option<Point>)> = vec![(Vec::new(), None); texts.len()];
+    // The letters of each text that keep a later way than the rules (`REQ-FONT-062`).
+    let mut other: Vec<Vec<(&str, Way)>> = vec![Vec::new(); texts.len()];
+    let text_of = |n: usize| texts.iter().position(|text| text.contains(&n));
+    // Each distinct glyph is digitized and routed once, alone, and sews so wherever it stands.
+    let mut keys: Vec<Option<String>> = vec![None; glyphs.len()];
+    for (n, ((element, frame, local, _, key), strokes)) in glyphs.iter().zip(&strokes).enumerate() {
+        let key = match strokes {
+            Some(strokes) => format!("{key} {strokes:?}"),
+            None => key.clone(),
+        };
         if !kept.contains_key(&key) {
             // A glyph whose frame lies far from it, or far away, can't be digitized there.
-            let Some(one) = Design::new(vec![local.clone()], alone).ok().filter(|_| within_working_limit(frame.origin())) else {
+            if Design::new(vec![local.clone()], alone).is_err() || !within_working_limit(frame.origin()) {
                 sewing.diagnostics.push(far(element));
                 continue;
+            }
+            let digitized = |way: Way| digitized(local, (*strokes, way), alone, (inner, budget, strict));
+            // The thread of the rules' satin columns, for the text's look (`REQ-FONT-064`).
+            let by_rules = std::cell::Cell::new(Crowding::default());
+            let sewn = |way: Way| -> Tried<Option<Sewing<'static>>> {
+                let Some((one, sewn)) = digitized(way) else { return (None, None) };
+                if way == Way::Rules {
+                    by_rules.set(sewn.crowding);
+                }
+                let Some(planner) = planner else { return (Some(sewn), None) };
+                let sewn = (planner.route)(&one, sewn);
+                // Only a glyph of a measured text is read: it alone has other ways.
+                let read = strokes.and_then(|_| (planner.read)(&one, &sewn));
+                (Some(sewn), read)
             };
-            // A glyph is routed once, alone, and sews its route wherever it stands.
-            let sewn = owned(inner(&one, budget, strict));
-            let sewn = match route {
-                Some(route) => route(&one, sewn),
-                None => sewn,
-            };
-            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn });
+            let (Some(sewn), way) = least(sewn) else { continue };
+            // A glyph whose rules crowd is digitized as a picture's shape too: what crowds there as well is
+            // the glyph's own, not the rules'.
+            let rules = by_rules.get();
+            let picture = if rules.crowded > 0.0 { digitized(Way::Shape) } else { None };
+            let crowding = rules.beside(picture.as_ref().map_or_else(Crowding::default, |(_, sewn)| sewn.crowding));
+            kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn, way, crowding, picture });
             sewing.framed.digitized += 1;
         }
+        if let Some(at) = keys.get_mut(n) {
+            *at = Some(key);
+        }
+    }
+    // A text of heavy strokes keeps a picture's digitizing for every glyph (`REQ-FONT-064`).
+    let heavy: Vec<Option<f64>> = texts
+        .iter()
+        .map(|text| {
+            let each = text.clone().filter_map(|n| keys.get(n).cloned().flatten()).filter_map(|key| kept.get(&key).map(|glyph| glyph.crowding));
+            least::heavy(each.fold(Crowding::default(), Crowding::and))
+        })
+        .collect();
+    for (n, ((element, frame, local, after, _), strokes)) in glyphs.iter().zip(&strokes).enumerate() {
+        let Some(mut key) = keys.get(n).cloned().flatten() else { continue };
+        if text_of(n).and_then(|text| heavy.get(text).copied().flatten()).is_some() {
+            let first = key.clone();
+            key = format!("{key} {:?}", Way::Shape);
+            let first = kept.get(&first).map(|glyph| (glyph.id.clone(), glyph.picture.clone()));
+            // The glyph was digitized alone by the rules, so it can be as a picture's shape: its design is the
+            // same but for how its text's strokes sew.
+            if !kept.contains_key(&key)
+                && let Some((id, picture)) = first
+                && let Some((one, sewn)) = picture.or_else(|| digitized(local, (*strokes, Way::Shape), alone, (inner, budget, strict)))
+            {
+                let sewn = match planner {
+                    Some(planner) => (planner.route)(&one, sewn),
+                    None => sewn,
+                };
+                kept.insert(key.clone(), Kept { id, sewn, way: Way::Shape, crowding: Crowding::default(), picture: None });
+                sewing.framed.digitized += 1;
+            }
+        }
         let Some(glyph) = kept.get(&key) else { continue };
-        let placing = placed(glyph, (element, frame, &after), &mut sewing, (&mut taken, &mut told), budget);
+        if let Some(text) = text_of(n).and_then(|text| other.get_mut(text)).filter(|_| glyph.way != Way::Rules) {
+            text.push((element.name.as_deref().unwrap_or(element.id.as_str()), glyph.way));
+        }
+        let before = sewing.diagnostics.len();
+        let placing = placed(glyph, (element, frame, after), &mut sewing, (&mut taken, &mut told), budget);
         sewing.diagnostics.extend(placing.err());
+        if let (Some(_), Some((names, at))) = (frame.text(), text_of(n).and_then(|text| crowded.get_mut(text))) {
+            let tail = sewing.diagnostics.split_off(before.min(sewing.diagnostics.len()));
+            for said in tail {
+                if said.code == Code::LetterStrokesNear {
+                    names.push(element.name.as_deref().unwrap_or(element.id.as_str()));
+                    *at = at.or(said.at);
+                } else {
+                    sewing.diagnostics.push(said);
+                }
+            }
+        }
+    }
+    for (text, (names, at)) in texts.iter().zip(&crowded) {
+        let first = firsts.get(text.start).copied();
+        sewing.diagnostics.extend(first.and_then(|first| letters::crowded_text(first, names, *at)));
+    }
+    for ((text, kept), heavy) in texts.iter().zip(&other).zip(&heavy) {
+        let Some(first) = firsts.get(text.start) else { continue };
+        match heavy {
+            Some(share) => {
+                let names: Vec<&str> = firsts.get(text.clone()).unwrap_or_default().iter().filter_map(|glyph| glyph.name.as_deref()).collect();
+                sewing.diagnostics.push(least::heavy_told(first, &letters::shown(&names), *share));
+            }
+            None => sewing.diagnostics.extend(least::told(first, kept)),
+        }
     }
     Some(sewing)
+}
+
+/// What `inner` makes of `local`, a glyph in its frame, alone with the design's settings `alone`, its text's
+/// strokes sewn as `strokes` says the `way` does, with `budget`'s work, strictly when `strict`; and the design of
+/// it alone. `None` when it can't stand alone.
+fn digitized(
+    local: &Element,
+    (strokes, way): (Option<letters::Strokes>, Way),
+    alone: DesignSettings,
+    (inner, budget, strict): (Inner, &Budget, bool),
+) -> Option<(Design, Sewing<'static>)> {
+    let local = strokes.map_or_else(|| local.clone(), |text| with_strokes(local, way.strokes(text)));
+    let one = Design::new(vec![local], alone).ok()?;
+    let sewn = owned(inner(&one, budget, strict));
+    Some((one, sewn))
+}
+
+/// `local`, a glyph in its frame, with the strokes of its text sewn as `strokes` says.
+fn with_strokes(local: &Element, strokes: letters::Strokes) -> Element {
+    match &local.lettered {
+        Some(Lettered::Glyph(at)) => Element { lettered: Some(Lettered::Glyph(at.clone().with_strokes(strokes))), ..local.clone() },
+        _ => local.clone(),
+    }
 }
 
 /// `element`, a glyph, in its `frame`: its shape the outline the frame carries, as it is, and its other points
@@ -244,19 +383,21 @@ fn nothing() -> Sewing<'static> {
         leaning: BTreeSet::new(),
         once: None,
         framed: Framed::default(),
+        crowding: Crowding::default(),
     }
 }
 
 /// `sewing` with its elements its own.
 fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
-    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed } = sewing;
-    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed }
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed, crowding } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed, crowding }
 }
 
 mod grid;
 pub(crate) mod guard;
 pub(crate) mod inside;
 pub(crate) mod kept;
+pub(crate) mod least;
 pub(crate) mod overhang;
 
 #[cfg(test)]

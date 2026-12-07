@@ -84,11 +84,13 @@ mod expand;
 pub(crate) mod glyphs;
 mod guides;
 mod holes;
+pub(crate) mod letters;
 mod marks;
 mod narrow;
 mod neighbours;
 mod params;
 pub mod rules;
+mod satin_settings;
 mod smooth;
 mod split;
 mod style;
@@ -98,6 +100,7 @@ mod wide;
 
 pub use expand::expand;
 pub(crate) use glyphs::Framed;
+use glyphs::least::Crowding;
 use guides::Guides;
 pub(crate) use holes::Open;
 use holes::clear;
@@ -108,11 +111,14 @@ use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND,
-    LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS,
-    MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS,
-    THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH,
+    MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS,
+    THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
+use satin_settings::satin_params;
+pub use satin_settings::underlay;
+pub(crate) use satin_settings::walks_once;
 pub use thick::{Held, WARNING_CHARS};
 
 use std::borrow::Cow;
@@ -125,16 +131,12 @@ use stitchcraft_plan::thickness::THREAD;
 
 use crate::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE, STOP_AFTER, TRIM_AFTER};
 use crate::design::{
-    Cap, Design, DesignSettings, Element, FillRule, Guide, Hints, Join, Lettered, Path, Segment, Shape, Subpath, within_working_limit,
+    Cap, Design, DesignSettings, Element, FillRule, Frame, Guide, Hints, Join, Lettered, Path, Segment, Shape, Subpath, within_working_limit,
 };
 use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
-use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
-use crate::generators::satin::{
-    self, BEND_OPEN, CENTER_WALK_UNDERLAY, CENTER_WALK_UNDERLAY_REPEATS, CONTOUR_UNDERLAY, END_AT_NEAREST_POINT, POINT_TAPER, PUSH_COMPENSATION,
-    SATIN_COLUMN, SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET, START_AT_NEAREST_POINT, ZIGZAG_UNDERLAY,
-};
+use crate::generators::satin::{self, PUSH_COMPENSATION};
 use crate::generators::tatami::{ANGLE, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
@@ -276,15 +278,27 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
         Err(problems) => (None, problems),
     };
     // A glyph's every contour sews: no part of it is a speck, and no glyph is the background (`REQ-FONT-040`).
-    let rules = rules.map(|rules| if glyph(element) { glyph_rules(&rules) } else { rules });
+    let rules = rules.map(|rules| held(element, rules));
     said.extend(diagnostics.into_iter().map(|d| d.with_element(element.id.clone())));
     rules
 }
 
-/// `rules` as a glyph of a font file goes by them: no part of it is a speck and it is never the background
-/// (`REQ-FONT-040`). The other settings stay as the element sets them.
-fn glyph_rules(rules: &AutoParams) -> AutoParams {
-    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules.clone() }
+/// `rules` as `element` goes by them: a glyph's as [`glyph_rules`] holds them, any other shape's as they are.
+pub(super) fn held(element: &Element, rules: AutoParams) -> AutoParams {
+    match &element.lettered {
+        Some(Lettered::Glyph(frame)) => glyph_rules(&rules, frame),
+        _ => rules,
+    }
+}
+
+/// `rules` as a glyph of a font file in `frame` goes by them: no part of it is a speck and it is never the
+/// background (`REQ-FONT-040`), and no part of it is filled for the unevenness of its width (`REQ-FONT-063`):
+/// a glyph is drawn thick and thin on purpose, so its parts go by their columns. A glyph digitized as any shape
+/// is ([`letters::Strokes::Shape`]) keeps the element's `auto_fill_uneven`. The other settings stay as the
+/// element sets them.
+fn glyph_rules(rules: &AutoParams, frame: &Frame) -> AutoParams {
+    let fill_uneven = rules.auto_fill_uneven && frame.strokes() == Some(letters::Strokes::Shape);
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: fill_uneven, ..rules.clone() }
 }
 
 /// Whether `element` is a glyph of a font file ([`Lettered::Glyph`]).
@@ -297,104 +311,6 @@ pub(crate) fn glyph(element: &Element) -> bool {
 /// (`REQ-AUTO-195`). A set that doesn't read pulls in nothing there.
 pub(crate) fn knots(set: &ParamSet) -> bool {
     AutoParams::from_set(set).is_ok_and(|read| read.params.auto_short_stitches == params::KNOTS)
-}
-
-/// The underlays an automatic satin column `width` wide turns on (`REQ-AUTO-018`), each width compared to
-/// the micrometre: a centre walk below [`CONTOUR_FROM`], a contour up to [`ZIGZAG_ABOVE`], and a contour and a
-/// zigzag wider. A narrow column needs only a walk down its middle to hold its stitches up; a wider one a
-/// contour inside its edges to keep them sharp, and a wide one a zigzag as well, to lift its stitches.
-pub fn underlay(width: Mm) -> &'static [&'static str] {
-    if walks_once(width) {
-        &[CENTER_WALK_UNDERLAY]
-    } else if at_most(width, ZIGZAG_ABOVE) {
-        &[CONTOUR_UNDERLAY]
-    } else {
-        &[CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY]
-    }
-}
-
-/// Whether an automatic satin column `width` wide, narrower than [`CONTOUR_FROM`] to the micrometre, has
-/// only a centre walk under it, which it walks once (`REQ-AUTO-075`): it then sews from its end back to
-/// its start, and ends where it started.
-pub(crate) fn walks_once(width: Mm) -> bool {
-    !at_most(CONTOUR_FROM, width)
-}
-
-/// The settings of an automatic satin column `width` wide whose shape's settings of the rules are `rules`:
-/// `params`, the column's, with `satin_column` on, the underlay of its width, pull compensation of the
-/// overlap and `end_at_nearest_point` off, and `start_at_nearest_point` off for one that walks its middle
-/// once (`REQ-AUTO-086`). Started at the point nearest the needle, such a column first runs along its
-/// middle under itself to its start, then walks it, and its top stitches come back to where it began: the
-/// run, the walk, the lock and the column's last stitches piled up there. The thread pulls a
-/// column in from its rails as it pulls an area in from its edges, by the overlap an area reaches under its
-/// neighbours with, and a column whose stitches reach that far past its rails sews as wide as drawn: it meets
-/// the shapes beside it, columns too, with no fabric between. The order starts the next element near the
-/// column's end already, and a column cut where the next element comes nearest would join its pieces with
-/// straight stitches that leave a column that bends, as the arm of a Y bends into its stem.
-fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
-    let mut column = params.clone();
-    column.set(SATIN_COLUMN, "true");
-    column.set(PULL_COMPENSATION, rules.auto_pull_compensation_mm.get().to_string().as_str());
-    column.set(END_AT_NEAREST_POINT, "false");
-    for key in underlay(width) {
-        column.set(*key, "true");
-    }
-    // A narrow column walks its middle once, there and not back, unless its shape says how often.
-    if walks_once(width) && column.get(CENTER_WALK_UNDERLAY_REPEATS).is_none() {
-        column.set(CENTER_WALK_UNDERLAY_REPEATS, "1");
-    }
-    // It starts at its end, where it also ends, unless its shape says where (`REQ-AUTO-086`).
-    if walks_once(width) && column.get(START_AT_NEAREST_POINT).is_none() {
-        column.set(START_AT_NEAREST_POINT, "false");
-    }
-    // Its crowded needle points move in as it is made with `crowded` (`REQ-AUTO-173`). Otherwise none
-    // does: its bend keeps the spacing on the inside, and the cap pulls points in by its insets where a spot
-    // sews above the warning's limit, and with `knots` at tight turns below it (`REQ-AUTO-170`,
-    // `REQ-AUTO-171`, `REQ-AUTO-195`). A shape that says how keeps it.
-    let crowded = rules.auto_short_stitches == params::CROWDED;
-    if column.get(SHORT_STITCH_DISTANCE).is_none() && column.get(SHORT_STITCH_INSET).is_none() {
-        let distance = if crowded { CROWDED_CLOSER_THAN } else { 0.0 };
-        column.set(SHORT_STITCH_DISTANCE, distance.to_string().as_str());
-        column.set(SHORT_STITCH_INSET, CROWDED_INSETS);
-    }
-    if !crowded && column.get(BEND_OPEN).is_none() {
-        column.set(BEND_OPEN, BEND_OPENED.to_string().as_str());
-    }
-    // Its pull compensation tapers into its points (`REQ-AUTO-183`), unless its shape says how. At 0 it sets
-    // nothing, and the column sews as Ink/Stitch sews it, as the differential's files need.
-    let taper = rules.auto_point_taper_mm.get();
-    if taper > 0.0 && column.get(POINT_TAPER).is_none() {
-        column.set(POINT_TAPER, taper.to_string().as_str());
-    }
-    column
-}
-
-/// `params`, an automatic satin column's `width` wide whose shape's settings are `shape` and settings of the
-/// rules `rules`, with what keeps its edges: no pull compensation on the side of a rail along a hole kept
-/// open (`open`, `REQ-AUTO-084`), so that its stitches end on the hole's edge, and, when its rails pair
-/// evenly (`even`) or it has such a side, a first inset of its crowded needle points held so that a point
-/// moves in no farther than [`EDGE_REACH`] past the column's edge as drawn (`REQ-AUTO-085`), unless its
-/// shape sets how its points move in. The other insets stay.
-fn edges(params: &mut ParamSet, shape: &ParamSet, width: Mm, rules: &AutoParams, even: bool, open: [bool; 2]) {
-    let reach = rules.auto_pull_compensation_mm.get();
-    let pull = open.map(|open| if open { 0.0 } else { reach });
-    if open.contains(&true) {
-        params.set(PULL_COMPENSATION, format!("{} {}", pull[0], pull[1]).as_str());
-    }
-    if !(even || open.contains(&true)) || shape.get(SHORT_STITCH_DISTANCE).is_some() || shape.get(SHORT_STITCH_INSET).is_some() {
-        return;
-    }
-    // A stitch is the column's width and its pull compensation on both sides wide, and an inset is a share of
-    // that: the first is held to the smaller compensation and the reach.
-    let across = width.get() + pull[0] + pull[1];
-    let held = (1000.0 * (pull[0].min(pull[1]) + EDGE_REACH) / across).round() / 10.0;
-    let insets: Vec<String> = CROWDED_INSETS
-        .split_whitespace()
-        .filter_map(|inset| inset.parse::<f64>().ok())
-        .enumerate()
-        .map(|(k, inset)| if k == 0 { inset.min(held) } else { inset }.to_string())
-        .collect();
-    params.set(SHORT_STITCH_INSET, insets.join(" ").as_str());
 }
 
 /// `params`, an element's that automatic digitizing made, with the locks of [`LOCK_SHAPE`] at each end whose
@@ -429,6 +345,8 @@ pub struct Digitized {
     /// its parts' columns is satin columns. `None` when it sews nothing, or as it would without the switch
     /// because it paints nothing.
     pub stitches: Option<Stitches>,
+    /// The thread of its satin columns, and of those whose stitches crowd (`REQ-FONT-064`).
+    pub(crate) crowding: Crowding,
     /// Each element's line, its subpath's place in a stroke of several subpaths: the lines of one shape tour
     /// as shapes do (`REQ-AUTO-218`). An element past its end is of the first line, as any other shape's.
     pub(crate) lines: Vec<usize>,
@@ -493,14 +411,17 @@ pub(crate) struct Sewing<'d> {
     /// The elements that sew a font file's glyphs, each in its glyph's frame (`REQ-FONT-047`): planning
     /// generates them there and moves their stitches into the design.
     pub(crate) framed: Framed,
+    /// The thread of the satin columns digitizing made, and of those whose stitches crowd (`REQ-FONT-064`).
+    pub(crate) crowding: Crowding,
 }
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
 /// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
-/// Each glyph of a font file is routed inside it by `route`, when there is one (`REQ-FONT-050`).
-pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, route: Option<glyphs::Router<'_>>) -> Sewing<'d> {
+/// Each glyph of a font file is planned alone by `planner`, when there is one: routed inside it (`REQ-FONT-050`),
+/// and digitized the least thick way (`REQ-FONT-062`).
+pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
     // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
-    glyphs::framed(design, budget, strict, (inner, route)).unwrap_or_else(|| inner(design, budget, strict))
+    glyphs::framed(design, budget, strict, (inner, planner)).unwrap_or_else(|| inner(design, budget, strict))
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
@@ -512,7 +433,17 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         // The elements set as digitizing's own sew as it made them (`REQ-AUTO-143`).
         let elements = expand::marked(Cow::Borrowed(design.elements()), &mut base, &mut made);
         let limits = expand::limits(None, &made, &design.settings);
-        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None, framed: Framed::default() };
+        return Sewing {
+            elements,
+            diagnostics,
+            base,
+            made,
+            limits,
+            leaning: BTreeSet::new(),
+            once: None,
+            framed: Framed::default(),
+            crowding: Crowding::default(),
+        };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
@@ -547,6 +478,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     tally.lines(merges.len(), would);
     // How each shape digitized sews, by its place in the design.
     let mut digitized = Vec::new();
+    let mut crowding = Crowding::default();
     let mut sewn = Vec::with_capacity(layers.elements.len());
     for (index, element) in layers.elements {
         if !element.automatic {
@@ -577,6 +509,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
             }
         };
         digitized.push((index, made.stitches));
+        crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
@@ -636,7 +569,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default() }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default(), crowding }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour
@@ -776,7 +709,7 @@ fn made_by(
     (open, marks, shown): (&Open<'_>, &Marks, Option<&[Polygon]>),
     meter: &mut Meter,
 ) -> Result<(Digitized, Vec<Fired>), Exhausted> {
-    let bounds = Bounds::of(rules, settings.min_satin_stroke_width);
+    let bounds = Bounds { lettering: letters::of(element, rules), ..Bounds::of(rules, settings.min_satin_stroke_width) };
     let (mut made, fired) = match &element.shape {
         Shape::Stroke { path, width, join, cap } => {
             let (fired, stitches) = of_stroke(*width, &bounds);
@@ -838,7 +771,15 @@ fn areas(
     let fired = std::mem::take(&mut sorted.fired);
     let refused = std::mem::take(&mut sorted.refused);
     let guided = guided(&mut sorted, by.rules, (&by.marks.guides, shown), meter)?;
-    Ok((Digitized { refused, ..sewn(element, sorted, by.rules, (guided, &by.marks.guides)) }, fired))
+    // A glyph's columns keep its letters open (`REQ-FONT-061`).
+    let rooms = match bounds.lettering {
+        Some(lettering) => Some((lettering, letters::rooms(&sorted, lettering.narrowest.get(), meter)?)),
+        None => None,
+    };
+    let near = rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
+    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref());
+    made.diagnostics.extend(near);
+    Ok((Digitized { refused, ..made }, fired))
 }
 
 /// The filled parts of `sorted`, an automatic area's parts by `rules`, that follow the guides of `guides`,
@@ -893,7 +834,13 @@ fn guided(
 /// `guides`) a guided fill of those parts along it. The first keeps the area's name and those after it are
 /// numbered, and a trim or a stop after the area follows the last. What was said of its parts is said either
 /// way.
-fn sewn(element: &Element, sorted: narrow::Parts, rules: &AutoParams, (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides)) -> Digitized {
+fn sewn(
+    element: &Element,
+    sorted: narrow::Parts,
+    rules: &AutoParams,
+    (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides),
+    glyph: Option<&(letters::Lettering, letters::Rooms)>,
+) -> Digitized {
     if sorted.along.is_empty() && guided.is_empty() {
         return Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) };
     }
@@ -904,6 +851,7 @@ fn sewn(element: &Element, sorted: narrow::Parts, rules: &AutoParams, (guided, g
         made.add(part(element, element.id.clone(), shape, rest.clone()), None);
     }
     let mut satin = false;
+    let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     for along in sorted.along {
         let (pieces, painted) = match along {
             narrow::Along::Narrow(narrow) => {
@@ -913,13 +861,16 @@ fn sewn(element: &Element, sorted: narrow::Parts, rules: &AutoParams, (guided, g
             narrow::Along::Columns(found) => {
                 let split = found.wide;
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
-                    columns::Sewn::Satin { path, width, push, even, holes } => {
+                    columns::Sewn::Satin { path, width, push, even, holes, thread } => {
                         satin = true;
-                        let mut params = satin_params(&rest, width, rules);
+                        made.crowding = made.crowding.and(thread);
+                        // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
+                        let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
+                        let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
+                        let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref());
                         if split {
                             wide::split(&mut params);
                         }
-                        edges(&mut params, &rest, width, rules, even, holes);
                         if push != [0.0, 0.0] {
                             params.set(PUSH_COMPENSATION, format!("{} {}", push[0], push[1]).as_str());
                         }
@@ -1445,7 +1396,7 @@ mod tests {
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
         let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
-        assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default())).diagnostics, said);
+        assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None).diagnostics, said);
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
         let both = narrow::Parts {
@@ -1455,7 +1406,7 @@ mod tests {
             fired: Vec::new(),
             refused: Vec::new(),
         };
-        let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()));
+        let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None);
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
     }
 

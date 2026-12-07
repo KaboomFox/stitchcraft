@@ -175,6 +175,31 @@ fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
 }
 
 #[test]
+fn a_glyph_whose_rules_don_t_read_is_digitized_as_it_is_and_says_so() {
+    // Its text can't be measured without the rules' settings, so the glyph is digitized as it is: the rules
+    // refuse it with SC-E0101, once for the 2 glyphs alike.
+    let unread = |id: &str, x: f64| {
+        let mut glyph = glyph(id, &STEM, at(x, 0.0));
+        glyph.params.set("auto_pull_compensation_mm", "wide");
+        glyph
+    };
+    let design = design(vec![unread("u1", 0.0), unread("u2", 5.0)]);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    assert_eq!(sewn.framed.digitized, 1);
+    let refused: Vec<(Code, Option<&str>)> = sewn.diagnostics.iter().map(|d| (d.code, d.element.as_ref().map(ElementId::as_str))).collect();
+    assert_eq!(refused, [(Code::ParamInvalid, Some("u1")), (Code::ParamInvalid, Some("u2"))]);
+}
+
+#[test]
+fn a_shape_that_is_no_glyph_has_no_strokes_of_a_text_to_take() {
+    let mut plain = glyph("plain", &STEM, at(0.0, 0.0));
+    plain.lettered = None;
+    assert_eq!(with_strokes(&plain, letters::Strokes::Run), plain);
+    let set = Element { lettered: Some(Lettered::Set), ..plain };
+    assert_eq!(with_strokes(&set, letters::Strokes::Run), set);
+}
+
+#[test]
 fn a_glyph_far_from_its_frame_is_left_out_with_sc_e0009() {
     // A frame past the working limit, and a glyph whose outline lies 12 m from its frame, can't be digitized there.
     let past = glyph("past", &STEM, at(10_001.0, 0.0));
@@ -326,8 +351,9 @@ fn a_glyphs_element_ends_toward_the_next_of_the_same_glyph() {
 
 // ---- M15.8 routing inside a glyph (REQ-FONT-050 to REQ-FONT-054) ----
 
-/// An L of strokes 1.5 mm wide, 10 mm tall and 8 mm along its foot.
-const ELL: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (8.0, 0.0), (8.0, -1.5), (1.5, -1.5), (1.5, -10.0), (0.0, -10.0)]];
+/// An L of strokes 2 mm wide, 10 mm tall and 8 mm along its foot: columns wide enough for their underlay
+/// (`REQ-FONT-059`), which sew in one go.
+const ELL: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (8.0, 0.0), (8.0, -2.0), (2.0, -2.0), (2.0, -10.0), (0.0, -10.0)]];
 /// A T of strokes 1.5 mm wide, 10 mm tall and 8 mm across.
 const TEE: [&[(f64, f64)]; 1] = [&[(3.25, 0.0), (4.75, 0.0), (4.75, -8.5), (8.0, -8.5), (8.0, -10.0), (0.0, -10.0), (0.0, -8.5), (3.25, -8.5)]];
 /// An H of strokes 1.5 mm wide, 10 mm tall and 8 mm across.

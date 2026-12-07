@@ -36,6 +36,8 @@ pub const DETAILS_LAST: &str = "auto_details_last";
 pub const THREAD_ONCE: &str = "auto_thread_once";
 /// The key of whether a glyph of a font file is routed inside it (`REQ-FONT-051`).
 pub const GLYPH_ROUTE: &str = "auto_glyph_route";
+/// The key of the narrowest lettering column (`REQ-FONT-060`).
+pub const LETTERING_COLUMN: &str = "auto_min_lettering_column_mm";
 /// The key of the fills' angle.
 pub const FILL_ANGLE: &str = "auto_fill_angle";
 /// The key of the widest satin column.
@@ -432,6 +434,17 @@ params! {
         /// is trusted as it is. Each glyph goes by its own setting.
         auto_glyph_route: Toggle = "true", label "Route inside glyphs",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// The narrowest satin column a glyph of a font file sews: a 75/11 needle is 0.75 mm across, and a
+        /// narrower column sews its stitches into each other's holes. A word whose median stroke is at least
+        /// three quarters of this sews all its strokes as satin columns, each stretch narrower than this
+        /// widened to it by its pull compensation. A word whose median stroke is narrower runs whole, along
+        /// its strokes' middles, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
+        /// glyph keep at least this much fabric between them: their pull compensation is cut back where they
+        /// come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
+        /// glyph's setting.
+        auto_min_lettering_column_mm: Length = "0.8", label "Narrowest lettering column", range (0.3, 3.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -486,7 +499,7 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE]
+                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE, LETTERING_COLUMN]
             ]
             .concat()
         );
@@ -499,7 +512,7 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE]
+                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE, LETTERING_COLUMN]
             ]
             .concat()
         );

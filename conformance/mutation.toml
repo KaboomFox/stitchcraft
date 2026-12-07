@@ -520,6 +520,24 @@ line = "(Element { params, lettered, ..local }, after)"
 why = "the glyph's mark, moved into its frame, has its origin at the frame's own and only its direction differs; digitizing reads only that it is a glyph, the key leaves the mark out, and placing gives each element that is the glyph the glyph's frame"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/glyphs.rs"
+mutant = "replace > with >= in framed"
+line = "let picture = if rules.crowded > 0.0 { digitized(Way::Shape) } else { None };"
+why = "a glyph whose rules crowd no thread is then digitized as a picture's shape as well: `Crowding::beside` takes only crowded thread away, of which it has none, and a text of heavy strokes digitizes the glyph alone with the same settings to that same picture when none is kept. Only the work grows, and each digitizing has a meter of its own"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/letters.rs"
+mutant = "replace > with >= in sides"
+line = "if widens && short > 0.0 && free > 0.0 {"
+why = "where the column lacks nothing, each free side takes 0 mm more, and where no side is free, the loop widens none, as it widens only a free side"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/letters.rs"
+mutant = "replace > with >= in rooms"
+line = "if gap < narrowest && other > one {"
+why = "a column is never measured against itself: the loop goes on past `other == one` before it comes here, so `other >= one` holds exactly where `other > one` does"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/glyphs/grid.rs"
 mutant = "replace + with * in Grid::way"
 line = "while k + 1 < points.len() {"

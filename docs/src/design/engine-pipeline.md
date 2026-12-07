@@ -204,7 +204,9 @@ Rules every generator follows:
   stands](fonts.md#a-glyph-sews-the-same-wherever-it-stands)). An element that digitizing made of a glyph
   keeps the mark digitizing gave it, so assembly tags its stitches as it tags a picture's. From M15.8 each
   distinct glyph is also routed inside it and planned alone, once, and its route is kept only where that plan
-  sews better ([routing inside a glyph](fonts.md#routing-inside-a-glyph)).
+  sews better ([routing inside a glyph](fonts.md#routing-inside-a-glyph)). From M15.7 the glyphs of a text are measured
+  together before digitizing, and a glyph planned alone up to the warning's limit is digitized again as a
+  picture's shape ([thin strokes and small letters](fonts.md#thin-strokes-and-small-letters)).
 
 Generators are listed in [algorithms](algorithms/).
 

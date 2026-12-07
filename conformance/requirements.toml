@@ -981,6 +981,69 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-058"
+area = "fonts"
+level = "L2"
+statement = "Each side of a satin column that automatic digitizing makes of a glyph of a font file gets the smaller of auto_pull_compensation_mm and 10 % of the column's width as its pull compensation, and never less than 0.1 mm but where REQ-FONT-061 cuts it back, rounded to the micrometre. A side along a hole kept open gets none (REQ-AUTO-084). A shape of a picture keeps auto_pull_compensation_mm on each side."
+rationale = "A fixed 0.4 mm on each side sewed a stem 1.5 mm wide 2.3 mm wide, half as wide again, and capitals 16 mm tall 16.8 to 17 mm tall. Published practice puts lettering's pull compensation at 0.2 to 0.3 mm a side on woven fabric, and a narrow column pulls in less than a wide one."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-059"
+area = "fonts"
+level = "L2"
+statement = "A satin column of a glyph of a font file narrower than 1.5 mm, to the micrometre, has no underlay and sews its stitches 1.25 times zigzag_spacing_mm apart, its shape's or the satin column's default. One from 1.5 mm to 2.5 mm wide sews them 1.1 times as far apart, rounded to the micrometre, and has its width's underlay (REQ-AUTO-018). A wider one sews as a picture's does."
+rationale = "A small letter's centre walk lays as much thread under its column as the column lays on top, and a narrow column's stitches at the full density pile into each other's holes. Published practice opens the spacing of narrow columns and gives small letters little or no underlay."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-060"
+area = "fonts"
+level = "L2"
+statement = "Each glyph's frame of a text set in a font file carries its place in the text, from 0, and the text's capitals' height. Before digitizing, the glyphs of a text are measured together, a text starting at a glyph placed first and where glyphs without a place begin or end: each piece of the centre lines of each part of each glyph in its frame, with its length and the mean of the widths at its ends, the pieces into a tip left out. The text's median stroke is the width at which half of that length is narrower. A text whose median stroke is at least 0.75 times auto_min_lettering_column_mm (0.8 mm by default), to the micrometre, sews no part and no stretch of a column as a run but its hairlines: each sews as a satin column, and a column narrower than the setting with its pull compensation is widened to it by more pull compensation, shared between its sides along no hole kept open. A hairline is a column whose mean width is under a third of the text's median stroke, to the micrometre: it is not widened, and it runs where it would run in any shape, no wider than the design's narrowest satin stroke. A part narrower than both that stroke and a third of the median stroke runs. A narrower text sews every part no wider than a satin column as a run along its centre lines, and SC-W1133 names it once, with its first 12 glyphs, its median stroke and the heights, to the tenth of a millimetre above, at which it would sew columns and at which its median stroke would be the setting. A part wider than a satin column is split and filled as before either way."
+rationale = "A word whose strokes lie near the narrowest satin stroke sewed some letters as satin and others as runs: at 8 mm a font's M sewed solid and its other letters as thin outlines. Decided word by word, 4 of 13 fonts' lines 6 mm tall still sewed some words as satin and the others as runs, so the text decides. A 75/11 needle is 0.75 mm across, and published practice sews satin letters down to about 5 mm capitals with 40 weight thread, and runs below that. Widened to the narrowest column, the hairlines and serifs of a font of thick and thin strokes laid several times their own width of thread on the stems they meet."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-061"
+area = "fonts"
+level = "L2"
+statement = "Where a side of a satin column of a glyph lies less than 3 times auto_min_lettering_column_mm from another of its columns that it doesn't meet, or from a filled part, or runs along a counter of its part narrower than that, the pull compensation on that side is at most half of what the distance, or the counter's width, exceeds the setting by, and none when it doesn't. Two columns of different parts meet where they touch, and 2 of one part where they lie within a quarter of the setting. A counter's width is the diameter of the widest circle that fits inside it, to a hundredth of a millimetre. SC-W1134 names a glyph outside a text with strokes or a counter drawn nearer than the setting, with how many places and the nearest, and is said once for a text, naming each of its letters drawn so once."
+rationale = "Pull compensation and widening each push a column's sides out. Between 2 strokes or across a counter both push, and an e or an a closed at small heights. The narrowest column's width of fabric between them keeps the letter open."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-062"
+area = "fonts"
+level = "L2"
+statement = "When a design is planned, each glyph of a text set in a font file whose strokes were measured (REQ-FONT-060) is digitized with every rule of REQ-FONT-058 to REQ-FONT-061 and REQ-FONT-063, planned alone in the glyph's frame, routed as REQ-FONT-050 routes it, and read: its thickest spot is the most thread on a spot, in fills, on the 25 shared grids of REQ-FONT-052. Where that spot reaches the warning's limit of thread, auto_thick_warn_fills, the glyph is digitized again as any shape is, with none of those rules, and read the same way; it keeps that second result when its thickest spot is lower, and the first otherwise. A glyph whose first result stays under the limit, or can't be read, is digitized once. Each glyph like it keeps the same result. SC-W1135 names, once for a text, each of its letters that keeps the second result."
+rationale = "The rules sew most glyphs of a text with less thread than a picture's rules do, and a glyph's thickest spot moves by 0.16 fills at the median, 0.30 at the 90th percentile, with where it is placed against the grids. Measured on 13 unlike fonts, a guard that switched at the cap, 3.25 fills, and kept the lowest of 3 results sent 25 of 62 glyphs of a serif text at 8 mm back to a picture's digitizing, chosen by differences smaller than that noise, and a word then mixed hollow outlines with solid satin letters. Only a spot at the warning's limit is a fault, so only a glyph that reaches it, and that sews thinner as a picture's shape, keeps that."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-063"
+area = "fonts"
+level = "L2"
+statement = "No part of a glyph of a font file is filled for the unevenness of its width: the rule uneven, which fills a part of several centre lines whose width varies by more than auto_max_unevenness of itself where auto_fill_uneven is on, doesn't judge a glyph's part, whatever the glyph's auto_fill_uneven, and the part sews by the rules that follow it (its columns, the corner cut of REQ-FONT-041, the widths of REQ-FONT-058 to REQ-FONT-061). A glyph digitized as any shape is (the second result of REQ-FONT-062) keeps its auto_fill_uneven. No style sews a glyph otherwise for it, so SC-I0923 doesn't name a glyph. A shape that is no glyph is digitized as before."
+rationale = "A glyph is drawn thick and thin on purpose, so a serif letter measures 0.31 to 0.40 and was filled whole: 86 % of the filled letters of a 1,290-glyph corpus at 8 mm. A filled stem beside satin arms reads as a blotch in a small letter. Without the rule, the part's strokes sew as satin columns."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-064"
+area = "fonts"
+level = "L2"
+statement = "When a design is planned, each satin column that digitizing sews carries its thread, the mean length of its 2 rails times its width, crowded when its stitches crowd: when some stretch of one rail 1 mm long pairs with more than MOST_CROWDING, 2 mm, of the other, by the measure that refuses a crowded column (REQ-FONT-041). A glyph of a text whose strokes were measured (REQ-FONT-060), digitized by the rules (REQ-FONT-062), whose columns crowd anywhere is digitized again as any shape is; where that crowds too, none of the glyph's thread counts as crowded. Over the glyphs of the text, each glyph counted as often as it stands there, when the crowded thread is half the thread of the satin columns or more, every glyph of the text keeps its digitizing as any shape, routed as REQ-FONT-050 routes it, and SC-W1135 says so once for the text, with the share. Otherwise each glyph keeps the result REQ-FONT-062 gives it."
+rationale = "A stroke much wider than the bowl it runs round sews as a satin column whose stitches crowd inside the turn and open outside, so the column fans, spiky and sparse, where a picture's rules fill the stroke. Measured on 13 unlike fonts at 8, 16 and 25 mm, with the text line of the test, the share of a text's satin thread in such columns was 71 to 95 % in the 3 heaviest display fonts, whose letters read worse by the rules, and at most 37 % in every text font, whose letters read better. Half lies in that gap and is no number fitted to the fonts. The look is decided once for a text, as its strokes are, so that a word doesn't mix fans with fills."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

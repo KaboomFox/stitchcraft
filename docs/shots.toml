@@ -1126,7 +1126,29 @@ id = "glyphs-routed"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-routed.svg"
 scale = 36.0
-alt = "The word ELL of a font built in code, capitals 6 mm tall, as running stitches in dark blue on cream, sewn twice. Above, as digitized: after the E's top bar the needle sews a slanting line across the open E down to the end of its middle bar. Below, routed inside the glyph: the needle goes back along the E's stem instead, and no stitch crosses the E's open side. The 2 Ls sew the same in both."
+alt = "The word ELL of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, runs cross the open side of the E from the end of its top bar down to its foot. Thin grey jump threads lead to the top of each L. Below, routed inside the glyph, the needle goes back along the E's stem instead. No stitch crosses the E's open side, and no jump thread shows. The 2 Ls sew the same in both."
+
+[[shot]]
+id = "small-letters-shapes"
+kind = "stitch"
+file = "docs/fixtures/small-letters-shapes.pes"
+scale = 12.0
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
+id = "small-letters"
+kind = "stitch"
+file = "docs/fixtures/small-letters.pes"
+scale = 12.0
+alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
 
 [[shot]]
 id = "font-sample"
@@ -1134,7 +1156,7 @@ kind = "stitch"
 sheet = "TS-15"
 style = "realistic"
 scale = 4.0
-alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as thin runs 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
+alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as narrow satin columns 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
 
 [[shot]]
 id = "thread-names"

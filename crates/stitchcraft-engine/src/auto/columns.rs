@@ -41,6 +41,7 @@
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point, Rect};
 
 use super::corners::Place;
+use super::glyphs::least::Crowding;
 use super::narrow::{Edges, farthest, piece, reach, spread, widest, width, within};
 use super::rules::{Asked, Bounds, Breadth, MOST_CROWDING, Measures, RuleId, choose, crowds, fills};
 use super::{AutoParams, Open, at_most};
@@ -67,8 +68,9 @@ pub(super) struct Columns {
 pub(super) enum Sewn {
     /// A satin column: the path that draws its rails and rungs, its width, how much shorter it is made at
     /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]), and for each
-    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`).
-    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2] },
+    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), and its thread, crowded where its stitches
+    /// crowd (`REQ-FONT-064`).
+    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding },
     /// A running stitch along the column's centre line, too narrow for satin, and the column's width.
     Running { line: Line, width: Mm },
 }
@@ -250,7 +252,8 @@ pub(super) fn columns(
     let stroked = if cuts.is_empty() { strips::strokes(part, &found, reach, (narrowest.get(), bounds.max_satin.get()), meter)? } else { None };
     let mut chosen = None;
     if let Some(strokes) = stroked
-        && let Some(widths) = widths_of(part, &strokes, &edges, meter)?.filter(|widths| widths.iter().all(|measured| !runs(*measured, narrowest)))
+        && let Some(widths) = widths_of(part, &strokes, &edges, meter)?
+            .filter(|widths| widths.iter().all(|measured| !runs(*measured, bounds.runs_at(measured.average))))
     {
         chosen = Some((strokes, widths, false));
     }
@@ -280,25 +283,32 @@ pub(super) fn columns(
         }
     }
     // A satin column that walks its middle once ends where it started (`REQ-AUTO-075`).
-    let once: Vec<bool> = widths.iter().map(|measured| !runs(*measured, narrowest) && super::walks_once(measured.average)).collect();
+    // A glyph's column too narrow for an underlay walks nothing (`REQ-FONT-059`).
+    let walks = |width: Mm| super::walks_once(width) && !(bounds.lettering.is_some() && super::letters::bare(width));
+    let once: Vec<bool> = widths.iter().map(|measured| !runs(*measured, bounds.runs_at(measured.average)) && walks(measured.average)).collect();
     let mut sewn = Vec::with_capacity(found.len());
     for (index, column) in ordered(&found, &once, meter)? {
         let Some(&measured) = widths.get(index) else { return Ok(Made::Unmade) };
         let width = measured.average;
-        if runs(measured, narrowest) {
+        if runs(measured, bounds.runs_at(measured.average)) {
             sewn.push(Sewn::Running { line: column.walked, width });
             continue;
         }
         // A column that ends under another is its pull compensation longer there, not the overlap: pushed
         // on by 1 mm, a column skews its last stitch across what lies beside the other column (`REQ-AUTO-029`).
-        let push = column.under.map(|under| if pushed && under.is_some() { -reach } else { 0.0 });
+        // A glyph's column reaches by its own pull compensation (`REQ-FONT-058`).
+        let own = if bounds.lettering.is_some() { super::letters::own_pull(width.get(), rules) } else { reach };
+        let push = column.under.map(|under| if pushed && under.is_some() { -own } else { 0.0 });
         let holes = [along(&column.rails[0], &kept, meter)?, along(&column.rails[1], &kept, meter)?];
-        let even = crowding(&column.rails, &column.rungs, meter)? <= EVEN;
+        let crowds_most = crowding(&column.rails, &column.rungs, meter)?;
+        let even = crowds_most <= EVEN;
+        let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
+        let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
         let (rails, rungs) =
             if column.closed { (column.rails, column.rungs) } else { super::ends::squared(column.rails, column.rungs, width.get(), meter)? };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
-        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes });
+        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread });
     }
     Ok(Made::Columns { sewn, rule, measures })
 }

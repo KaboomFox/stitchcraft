@@ -328,13 +328,18 @@ pub struct Frame {
     outline: Arc<Path>,
     /// How far along its x the glyph moves the pen before kerning, when lettering knows it.
     advance: Option<f64>,
+    /// Its place in the text it is set in, counted from 0 for the text's first glyph, and the text's capitals'
+    /// height in millimetres, when lettering gave them (`REQ-FONT-060`).
+    text: Option<(usize, f64)>,
+    /// How the strokes of its text sew, once automatic digitizing has measured the text (`REQ-FONT-060`).
+    strokes: Option<crate::auto::letters::Strokes>,
 }
 
 impl Frame {
     /// The frame of a glyph with `outline`, set on a straight line, its baseline along the design's x, at
     /// `origin`.
     pub const fn at(origin: Point, outline: Arc<Path>) -> Frame {
-        Frame { origin, along: [1.0, 0.0], outline, advance: None }
+        Frame { origin, along: [1.0, 0.0], outline, advance: None, text: None, strokes: None }
     }
 
     /// The frame of a glyph with `outline` at `origin`, whose x runs in the direction `along`, as a glyph set
@@ -342,7 +347,14 @@ impl Frame {
     pub fn new(origin: Point, along: [f64; 2], outline: Arc<Path>) -> Option<Frame> {
         let [dx, dy] = along;
         let length = stitchcraft_core::math::hypot(dx, dy);
-        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length], outline, advance: None })
+        (length > 0.0 && length.is_finite()).then(|| Frame {
+            origin,
+            along: [dx / length, dy / length],
+            outline,
+            advance: None,
+            text: None,
+            strokes: None,
+        })
     }
 
     /// Its origin in the design: the glyph's pen point.
@@ -372,6 +384,30 @@ impl Frame {
     /// How far along the frame's x the glyph moves the pen before kerning, when lettering gave it.
     pub const fn advance(&self) -> Option<f64> {
         self.advance
+    }
+
+    /// The frame of the `at`th glyph of a text, counted from 0, whose capitals are `height` millimetres tall.
+    /// Automatic digitizing sews the strokes of a text alike: all of them as satin columns, or all as runs
+    /// (`REQ-FONT-060`). A height that is no number, or not above 0, is not taken, and the frame stays as it was.
+    #[must_use]
+    pub fn with_text(self, at: usize, height: f64) -> Frame {
+        Frame { text: (height.is_finite() && height > 0.0).then_some((at, height)).or(self.text), ..self }
+    }
+
+    /// The glyph's place in its text, counted from 0, and the text's capitals' height in millimetres, when
+    /// lettering gave them.
+    pub const fn text(&self) -> Option<(usize, f64)> {
+        self.text
+    }
+
+    /// The frame with the strokes of its text sewn as `strokes` says.
+    pub(crate) fn with_strokes(self, strokes: crate::auto::letters::Strokes) -> Frame {
+        Frame { strokes: Some(strokes), ..self }
+    }
+
+    /// How the strokes of the glyph's text sew, once measured.
+    pub(crate) const fn strokes(&self) -> Option<crate::auto::letters::Strokes> {
+        self.strokes
     }
 
     /// The point `local` of the frame, in the design. A frame and the points it places lie within the
@@ -788,6 +824,19 @@ mod tests {
         assert_eq!(set.clone().with_advance(f64::INFINITY).advance(), Some(6.75), "no number");
         assert_eq!(set.clone().with_advance(f64::NAN).advance(), Some(6.75));
         assert_eq!(set.with_advance(-5.5).advance(), Some(6.75), "below 0");
+    }
+
+    #[test]
+    fn req_font_060_a_frame_takes_a_text_s_height_that_is_a_number_above_0() {
+        let frame = Frame::at(p(4.5, -7.25), std::sync::Arc::new(Path { subpaths: Vec::new() }));
+        assert_eq!(frame.clone().with_text(3, 6.5).text(), Some((3, 6.5)));
+        assert_eq!(frame.clone().with_text(0, 0.0).text(), None, "0");
+        let set = frame.with_text(2, 8.25);
+        assert_eq!(set.clone().with_text(4, 0.0).text(), Some((2, 8.25)), "0");
+        assert_eq!(set.clone().with_text(4, -6.5).text(), Some((2, 8.25)), "below 0");
+        assert_eq!(set.clone().with_text(4, f64::INFINITY).text(), Some((2, 8.25)), "no number");
+        assert_eq!(set.clone().with_text(4, f64::NAN).text(), Some((2, 8.25)));
+        assert_eq!(set.with_text(5, 0.25).text(), Some((5, 0.25)));
     }
 
     fn element(id: &str, path: Path) -> Element {

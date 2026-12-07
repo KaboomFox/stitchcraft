@@ -1150,7 +1150,7 @@ after it. The parts sew from the glyph's lower left to its lower right, in the o
 shortest.
 
 <!-- shot: glyphs-routed -->
-![The word ELL of a font built in code, capitals 6 mm tall, as running stitches in dark blue on cream, sewn twice. Above, as digitized: after the E's top bar the needle sews a slanting line across the open E down to the end of its middle bar. Below, routed inside the glyph: the needle goes back along the E's stem instead, and no stitch crosses the E's open side. The 2 Ls sew the same in both.](../images/generated/glyphs-routed.png)
+![The word ELL of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, runs cross the open side of the E from the end of its top bar down to its foot. Thin grey jump threads lead to the top of each L. Below, routed inside the glyph, the needle goes back along the E's stem instead. No stitch crosses the E's open side, and no jump thread shows. The 2 Ls sew the same in both.](../images/generated/glyphs-routed.png)
 <!-- /shot -->
 
 **The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
@@ -1200,6 +1200,107 @@ Sans's and Roboto's lines at 6 mm read up to 0.26 fills thicker at their thickes
 Fatface's 4, Abril Fatface's question mark, Liberation Serif's 6 and Shojumaru's percent sign read worse
 on one of the grids a line lays between the 25. Routing makes a line 1.43 times as slow to plan at 6 mm and
 2.25 times at 25 mm, measured in a debug build here. M15.12 measures it inside VectorCraft's export budget.
+
+## Thin strokes and small letters
+
+A glyph's satin columns once sewed as a picture's do: 0.4 mm of pull compensation on each side, the full
+density and an underlay by width, whatever the column's width. A part no wider than a satin column ran along
+its centre line, and a part whose width varied filled. At capitals 6 to 8 mm, a stem 1.5 mm wide then sewed
+2.3 mm wide, some letters of a word sewed as satin beside others sewn as hollow outlines, and an e or an a
+closed. M15.7 holds the glyphs of a text set from a font file to 6 rules (`REQ-FONT-058` to `REQ-FONT-064`).
+The code is `stitchcraft_engine::auto::letters` and `auto::glyphs::least`. A picture's shapes keep the rules
+they had.
+
+<!-- shot: small-letters-shapes -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters., the stitches](../images/generated/small-letters-shapes-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters., as they sew](../images/generated/small-letters-shapes-2.png) |
+<!-- /shot -->
+
+<!-- shot: small-letters -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., the stitches](../images/generated/small-letters-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., as they sew](../images/generated/small-letters-2.png) |
+<!-- /shot -->
+
+**1. The settings follow the width** (`REQ-FONT-058`, `REQ-FONT-059`). Pull compensation on each side of a
+column is the smaller of `auto_pull_compensation_mm` and a tenth of the column's width, and at least 0.1 mm.
+A column narrower than 1.5 mm sews its stitches 1.25 times `zigzag_spacing_mm` apart, and one from 1.5 to
+2.5 mm 1.1 times. A column narrower than 1.5 mm has no underlay and no walk along its middle. A narrow
+column pulls in less than a wide one, and its stitches at the full density pile into each other's holes.
+A small letter's walk lays as much thread under its column as the column lays on top.
+
+**2. One stitch type for a text** (`REQ-FONT-060`, `SC-W1133`). The glyphs of a text are measured together
+before they are digitized. The text's median stroke is the width at which half of its centre lines' length
+is narrower. From 0.75 times `auto_min_lettering_column_mm` (0.8 mm by default) the text sews columns, and
+narrower it runs whole, and `SC-W1133` says at which heights it would sew columns. In a text of columns, a
+column narrower than the setting is widened to it by more pull compensation. A hairline, a column under a
+third of the text's median stroke, sews as a picture's column does: it is not widened, and it runs where it
+is no wider than the design's narrowest satin stroke. Decided word by word, 4 of 13 fonts' lines 6 mm tall
+sewed some words as satin and the others as runs. A widened hairline or serif laid several times its own
+width of thread on the stem it meets.
+
+**3. No fill for uneven width** (`REQ-FONT-063`). The rule that fills a part whose width varies too much
+doesn't judge a glyph's part, and the part sews as columns. A font draws its strokes thick and thin on
+purpose, and this rule filled 86 % of the filled letters of the corpus at 8 mm. In a small letter, a filled
+stem beside satin arms reads as a blot.
+
+**4. A text of heavy strokes keeps a picture's digitizing** (`REQ-FONT-064`, `SC-W1135`). A stroke much
+wider than the bowl it turns round sews as a column whose stitches crowd inside the turn and fan outside.
+The thread of a satin column is the mean length of its rails times its width. The column is crowded by
+the measure that refuses a crowded column (`REQ-FONT-041`). When the crowded thread is half the text's
+satin thread or more, every glyph of the text sews as a picture's shape does, and `SC-W1135` says so once,
+with the share. Thread that a picture's digitizing of the same glyph crowds too doesn't count. On the test
+line, the share was 71 to 95 % in the 3 heavy display fonts, whose letters read worse by the rules, and at
+most 37 % in every text font.
+
+**5. The guard at the warning's limit** (`REQ-FONT-062`, `SC-W1135`). Each glyph of a text is planned
+alone and read on the 25 grids of [routing inside a glyph](#routing-inside-a-glyph). Where its thickest
+spot reaches `auto_thick_warn_fills`, the glyph is digitized again as a picture's shape. It keeps that
+when it reads lower there, and `SC-W1135` names it once for the text.
+
+**6. Room between strokes** (`REQ-FONT-061`, `SC-W1134`). Where a column's side lies less than 3 times
+`auto_min_lettering_column_mm` from another column, a filled part or across a counter, its pull
+compensation is cut back to keep the setting's width of fabric between them. `SC-W1134` names the letters
+drawn nearer than that, once for a text.
+
+**How it was measured.** 13 fonts of the corpus, each glyph of A to Z, a to z and 0 to 9 alone and the line
+"Camp Elk fjord café Lakeside 1984", at capitals 6, 8, 16 and 25 mm, against main. A plan is centred on its
+stitches, and the thickness grid starts at its first stitch (M13.84), so a change in one glyph moved every
+other glyph against the grids. So the measuring placed each design at a pinned origin, behind a short mark
+sewn first and left out of the reading, at 4 offsets 0.03 to 0.08 mm apart, and took its thickest spot over
+25 grids at each. The same glyph on main then reads 0.16 fills apart at the median and 0.30 at the 90th
+percentile, and a line 0.19 and 0.36. A rise under that is the reading's noise.
+
+| Measure | Result |
+|---|---|
+| Glyphs no longer at 4 fills | 124 |
+| Glyphs newly at 4 fills, by more than 0.30 | 12 |
+| Lines thicker at 16 or 25 mm, by more than 0.36 | 0 |
+| Lines newly past 4 fills | 0 |
+| Planning time of a line, the largest ratio to main | 2.81 (38 to 106 ms at 6 mm) |
+
+| A text 8 mm tall, 2 lines of 4 words | Stitches | Moves | Thickest, fills |
+|---|---|---|---|
+| Liberation Serif, main | 2,199 | 23 | 3.41 |
+| Liberation Serif, the rules | 1,563 | 15 | 2.64 |
+| Poppins, main | 1,758 | 21 | 3.79 |
+| Poppins, the rules | 1,370 | 13 | 2.70 |
+
+In the serif text, the columns' share of the thread rose from 17 to 86 %. The texts that keep a picture's
+digitizing in the test set are those of the 3 heavy display fonts at 6, 8 and 16 mm, and of the brush
+script at 16 and 25 mm.
+
+**The 12 glyphs.** 3 are the figure 3 at 25 mm in 3 fonts, with the same columns as main. 6 are in one
+blackletter font, where a column lies over or beside a fill. One is crowded on main too. 2 are single
+letters whose crowded share is just under half. The guard's own reading, the glyph planned alone, finds
+none of them at the warning's limit with main lower. The measure reads them 0.3 to 0.6 fills higher,
+because its grid starts at the plan's first stitch. They are measured again after M13.84.
+
+**Tried and dropped.** A guard at the cap, 3.25 fills, that kept the least thick of 3 results sent 25 of 62
+glyphs of a serif text back to a picture's digitizing by differences under the noise, and its words mixed
+hollow outlines with solid letters. A bound for hairlines read from the strokes at the thickest spots
+overlapped the plain strokes of the text fonts, so the hairline is a share of the median stroke.
 
 ## Sample sheets
 
@@ -1295,8 +1396,8 @@ the fills of broad parts. The table lists what glyphs need beyond them, with the
 | Dots and marks | A dot's centre line has no length, and the dot is filled, or merged as a speck | M15.5 |
 | Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise | M15.6 |
 | Serifs | A serif is an arm with a column of its own, or a bump | M15.6 |
-| Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide | M15.7 |
-| Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm | M15.7 |
+| Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide. Built in M15.7: by its median stroke, a text sews its strokes as columns or runs whole. A narrow column of a text of columns is widened to `auto_min_lettering_column_mm` ([thin strokes and small letters](#thin-strokes-and-small-letters)) | M15.7 |
+| Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: a column's pull compensation, spacing and underlay follow its width. Its pull compensation is cut back beside a counter (`SC-W1134`) | M15.7 |
 | Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads. Built in M15.8: runs inside the glyph join them ([routing inside a glyph](#routing-inside-a-glyph)) | M15.8 |
 | Joined letters and overlapping strokes | Contours are united before their centre lines are found | M15.9 |
 | Heights | A shape is digitized at the size it sews | M15.10 |

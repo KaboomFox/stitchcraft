@@ -65,6 +65,8 @@ pub const SATIN_METHODS: &[ChoiceOption] =
 /// VectorCraft adapter sets it from which of StitchCraft's effects an object has, and the plug-in leaves
 /// it out of its dialogs.
 pub const SATIN_COLUMN: &str = "satin_column";
+/// The key of the distance between a satin column's stitches along it.
+pub(crate) const ZIGZAG_SPACING: &str = "zigzag_spacing_mm";
 
 /// The keys of the settings that turn on a satin column's centre walk, contour and zigzag underlays, which
 /// automatic digitizing sets by a column's width.
