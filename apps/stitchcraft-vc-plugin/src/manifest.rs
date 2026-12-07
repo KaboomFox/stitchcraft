@@ -344,15 +344,15 @@ fn shown(rows: Vec<Row<'_>>) -> Vec<(&'static str, Param)> {
 
 /// The settings the record of `effect`, a stitch family's StitchCraft effect or the Auto effect, holds, by
 /// their keys, as its manifest declares them, without the help its dialog shows, which takes far more work
-/// to make: the Test Sheet filter makes a record for each set of settings of a sheet. Another module's are
-/// its manifest's.
+/// to make: the Test Sheet filter makes a record for each set of settings of a sheet. Another module has
+/// no record, and none.
 pub fn record_schemas(effect: Module) -> Vec<(&'static str, Schema)> {
     let schemas =
         |rows: Vec<Row<'_>>, level: Param| rows.into_iter().map(|row| (row.spec.key, row.schema)).chain([(PREVIEW_LEVEL, level.schema)]).collect();
     match effect {
         Module::Family(family) => schemas(params_rows(PARAMETERS, family), preview::param(family)),
         Module::Auto => schemas(automatic_rows(PARAMETERS), preview::auto_param()),
-        _ => effect.manifest().params.into_iter().map(|(key, param)| (key, param.schema)).collect(),
+        _ => Vec::new(),
     }
 }
 

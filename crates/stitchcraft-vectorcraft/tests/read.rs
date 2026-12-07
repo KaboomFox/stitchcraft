@@ -721,16 +721,20 @@ fn nesting_raw_values(levels: usize) -> Vec<u8> {
 #[test]
 #[allow(clippy::disallowed_methods, reason = "the case reads in a thread of its own, in a child process it starts")]
 fn diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash() {
+    let name = "diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash";
     let document = nesting_raw_values(9);
     if std::env::var_os(CRAFTED).is_some() {
-        let reading = std::thread::Builder::new().stack_size(SMALL_STACK).spawn(move || read(&document, &Budget::DEFAULT).err());
+        // Named after the case, as the test harness names its threads, so that the conformance run counts
+        // what the read reaches for it.
+        let reading =
+            std::thread::Builder::new().name(name.to_string()).stack_size(SMALL_STACK).spawn(move || read(&document, &Budget::DEFAULT).err());
         let refusal = reading.unwrap().join().unwrap().unwrap();
         println!("refused: {refusal}");
         return;
     }
     // A stack that overflows aborts the whole program, so the document is read in a child process.
     let child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash", "--exact", "--nocapture", "--test-threads=1"])
+        .args([name, "--exact", "--nocapture", "--test-threads=1"])
         .env(CRAFTED, "1")
         .output()
         .unwrap();
