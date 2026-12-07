@@ -140,8 +140,11 @@ pub(super) struct Sewn {
     /// element.
     pub(super) reach: Option<Past>,
     /// The place in the design of the shape it is a part of: the parts of a shape sewn as several elements
-    /// keep their order.
+    /// keep their order, but for those of its separate lines.
     pub(super) shape: usize,
+    /// The line of the shape it sews, when a stroke of several subpaths made it: its subpath's place, and 0
+    /// for any other element. The lines of one shape sew in the order of the tour (`REQ-AUTO-218`).
+    pub(super) line: usize,
     /// The part of an automatic area that it sews along the middle of, as a narrow part's line or a column,
     /// which it paints.
     pub(super) part: Option<Polygon>,
@@ -155,7 +158,12 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     let How { sorted, outlined, last, once, marks, glyphs } = how;
     let moving: Vec<order::Moving> = sewn
         .iter()
-        .map(|sewn| order::Moving { free: sorted || (sewn.automatic && !glyphs.contains(&sewn.shape)), made: sewn.automatic, shape: sewn.shape })
+        .map(|sewn| order::Moving {
+            free: sorted || (sewn.automatic && !glyphs.contains(&sewn.shape)),
+            made: sewn.automatic,
+            shape: sewn.shape,
+            line: sewn.line,
+        })
         .collect();
     let made: BTreeSet<ElementId> = sewn.iter().filter(|sewn| sewn.automatic).map(|sewn| sewn.element.id.clone()).collect();
     let mut shapes = Shapes::new(sewn, settings, budget);
@@ -179,12 +187,14 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     said.extend(under::reached(&mut shapes, budget));
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
-    said.extend(laid.said);
+    said.append(&mut laid.said);
     let sewing = shapes.sewing();
     let mut elements = shapes.into_elements();
-    let base = laid.pieces.iter().map(|piece| piece.id.clone()).collect();
-    // The order leaves the base layer before the first element that automatic digitizing made.
+    // The order leaves the base layer before the first element that automatic digitizing made, its pieces in
+    // a short tour that ends beside that element (`REQ-AUTO-219`).
     let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
+    said.extend(laid.toured(elements.get(first), budget));
+    let base = laid.pieces.iter().map(|piece| piece.id.clone()).collect();
     elements.splice(first..first, laid.pieces);
     Beside { elements, said, sewing, base, outlines, strict: ordered.strict }
 }

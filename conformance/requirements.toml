@@ -3741,7 +3741,7 @@ status = "active"
 id = "REQ-AUTO-010"
 area = "auto"
 level = "L2"
-statement = "Automatic elements sew in an order StitchCraft chooses, after specks are merged and before areas reach under their neighbours. Shapes whose paint overlaps by more than twice the shapes' tolerance keep their paint order, an area moved back under its details (REQ-AUTO-023), the lower first: an area paints its region, a satin column the area between its rails as they are sewn, a part's line or column the part (REQ-AUTO-013, REQ-AUTO-016), and any other line the area its stroke paints as drawn. Shapes that only meet may sew in either order. A line that touches a fill without overlapping it sews after the fill, unless shapes that overlap hold it before. Within those rules the elements sew in batches of one thread, in the row of batches that changes thread least, and a satin column that automatic digitizing made sews after a fill it touches where that costs no thread change (REQ-AUTO-037). Of the elements of a batch that are free to sew, the next is the one whose box lies nearest the box of the one sewn last, then the one whose box's centre does, then the one drawn first. Threads are the same when their colours are. Elements with settings keep their order among themselves, so do the parts of a shape sewn as several elements, and nothing moves across an element with a stop after it. SC-I0907 says when the order is not paint order, with the thread changes of each."
+statement = "Automatic elements sew in an order StitchCraft chooses, after specks are merged and before areas reach under their neighbours. Shapes whose paint overlaps by more than twice the shapes' tolerance keep their paint order, an area moved back under its details (REQ-AUTO-023), the lower first: an area paints its region, a satin column the area between its rails as they are sewn, a part's line or column the part (REQ-AUTO-013, REQ-AUTO-016), and any other line the area its stroke paints as drawn. Shapes that only meet may sew in either order. A line that touches a fill without overlapping it sews after the fill, unless shapes that overlap hold it before. Within those rules the elements sew in batches of one thread, in the row of batches that changes thread least, and a satin column that automatic digitizing made sews after a fill it touches where that costs no thread change (REQ-AUTO-037). Of the elements of a batch that are free to sew, the next is the one whose box lies nearest the box of the one sewn last, then the one whose box's centre does, then the one drawn first. Threads are the same when their colours are. Elements with settings keep their order among themselves, so do the parts of one line of a shape sewn as several elements (REQ-AUTO-218), and nothing moves across an element with a stop after it. SC-I0907 says when the order is not paint order, with the thread changes of each."
 rationale = "A picture traced shape by shape, as VectorCraft's Auto Grouping draws it, changes thread at nearly every shape, and each change is a stop to rethread a home machine. A lower shape sewn after an upper one would cover it, and a line sewn over a fill's edge hides the edge. A running stitch is as wide as its thread: it can't reach under a fill, and a fill sewn after it would bury it."
 milestone = "M13"
 status = "active"
@@ -3761,6 +3761,15 @@ area = "auto"
 level = "L2"
 statement = "Each element has the work budget to itself to find how it lies beside the shapes drawn after it in the order of REQ-AUTO-010, and one that needs more keeps its place in paint order as an element with a stop after it does: nothing moves across it. A shape whose paint can't be found within the budget keeps its place beside the shapes near its path. Choosing the order from what was found has the budget once more, and an order that needs more sews the elements not placed by then in paint order, after the others. Each element sews once, and none that an element sewn before such an element frees moves across it. SC-I0907 says each. SC-I0904 says it of a satin column instead, whose area the areas sewn before it then don't reach under either, and a fill's generator, which needs the work of its region too, says it of a fill (SC-E0004)."
 rationale = "One shape too complex to compare with its neighbours, or a design too large to order, must not cost the plan: the order falls back to the drawing's, and says so."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-218"
+area = "auto"
+level = "L2"
+statement = "Each subpath of an automatic stroke is a line of its own in the order of REQ-AUTO-010. The parts that automatic digitizing makes of one subpath, a satin column, its legs at a mitre or the fill of a part a column cannot follow, keep their order. The lines move as shapes do: of the elements of a batch that are free to sew, the next is the one whose box lies nearest the box of the one sewn last. The part with a trim or a stop after the shape, its last part, sews after every other part of the shape. Drawn in any order, the subpaths of a stroke then sew in the same order, from the same element sewn before them."
+rationale = "A stroke's subpaths sewed in the order they were drawn, while separate shapes already sewed the nearest next. Found on 2026-12-06 on a sun of 8 rays round a disc, the rays one path in one thread: drawn top, bottom, left, right and then the diagonals, their thread crossed the disc between rays, and the plan moved more than twice as far as with the same rays drawn round it. Each leg of a line that turns sharply starts where the one before it ends, so a subpath's parts stay together. The trim or stop that a shape sets comes after the whole shape."
 milestone = "M13"
 status = "active"
 
@@ -3961,6 +3970,15 @@ statement = "The base layer takes the underlay only from the areas a piece of it
 rationale = "Today any piece of base layer takes the underlay from every automatic area, so a small shape apart from a large one sews on bare fabric with neither. Found by M15.15 on 2026-12-06, in lettering and in pictures."
 milestone = "M13"
 status = "planned"
+
+[[req]]
+id = "REQ-AUTO-219"
+area = "auto"
+level = "L2"
+statement = "The base layer's pieces (REQ-AUTO-028) sew in a short tour that ends beside the element sewn after them. It is found from that element backwards: the piece sewn last is the one whose box lies nearest that element's box, then whose box's centre does, then the one found first, and each piece before it is chosen so from the piece sewn after it. A tour that needs more work than the budget allows leaves the pieces in the order they were found, and SC-I0907 says so."
+rationale = "The pieces sewed in the order their shape's parts were found, which follows the shapes over them, and their thread jumped back and forth between pieces. Found on 2026-12-06 on a sun of 8 rays round a disc, where 8 of the plan's moves were between the pieces under the rays. All the pieces sew in one thread, so their order changes the moves between them alone. Ending beside the next element puts the needle where that element starts."
+milestone = "M13"
+status = "active"
 
 [[req]]
 id = "REQ-AUTO-029"

@@ -138,7 +138,7 @@ fn req_auto_067_an_area_reaches_its_whole_overlap_under_a_satin_column_whichever
             params: [("satin_column", "true")].into_iter().collect(),
             ..filled("second", &[])
         };
-        Sewn { element, area: None, automatic: false, reach: None, shape: 1, part: None }
+        Sewn { element, area: None, automatic: false, reach: None, shape: 1, line: 0, part: None }
     };
     assert_eq!(under(column(vec![rail((10.0, 0.0), (10.0, 10.0)), rail((12.0, 0.0), (12.0, 10.0))])), 11.0);
     let below = vec![area("first", (0.0, 0.0), (10.0, 10.0)), column(vec![rail((0.0, 10.0), (10.0, 10.0)), rail((0.0, 12.0), (10.0, 12.0))])];
@@ -153,7 +153,8 @@ fn req_auto_067_an_area_reaches_its_whole_overlap_under_the_part_of_a_running_li
     let strip = square((0.0, 10.0), (10.0, 10.8));
     let middle = Subpath { start: p(0.4, 10.4), segments: vec![Segment::Line(p(9.6, 10.4))], closed: false };
     let shape = Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.8).unwrap(), join: Join::Round, cap: Cap::Round };
-    let line = Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 1, part: Some(strip) };
+    let line =
+        Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 1, line: 0, part: Some(strip) };
     let first = region(&reached(vec![area("first", (0.0, 0.0), (10.0, 10.0)), line], &Budget::DEFAULT).0, "first");
     assert_eq!(far(&first).1, ((10.8 + TOUCHING) * 1000.0).round() / 1000.0);
 }
@@ -166,7 +167,8 @@ fn req_auto_067_across_a_running_lines_part_the_area_sewn_first_reaches_on_under
     let strip = square((10.0, 0.0), (10.6, 10.0));
     let middle = Subpath { start: p(10.3, 0.3), segments: vec![Segment::Line(p(10.3, 9.7))], closed: false };
     let shape = Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.6).unwrap(), join: Join::Round, cap: Cap::Round };
-    let line = Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 2, part: Some(strip) };
+    let line =
+        Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 2, line: 0, part: Some(strip) };
     let sewn = vec![area("left", (0.0, 0.0), (10.0, 10.0)), area("right", (10.6, 0.0), (20.6, 10.0)), line];
     let elements = reached(sewn, &Budget::DEFAULT).0;
     let (left, right) = (region(&elements, "left"), region(&elements, "right"));
@@ -177,7 +179,8 @@ fn req_auto_067_across_a_running_lines_part_the_area_sewn_first_reaches_on_under
     let strip = square((10.0, 0.0), (10.6, 10.0));
     let middle = Subpath { start: p(10.3, 0.3), segments: vec![Segment::Line(p(10.3, 9.7))], closed: false };
     let shape = Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.6).unwrap(), join: Join::Round, cap: Cap::Round };
-    let line = Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 2, part: Some(strip) };
+    let line =
+        Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 2, line: 0, part: Some(strip) };
     let alone = reached(vec![area("left", (0.0, 0.0), (10.0, 10.0)), line], &Budget::DEFAULT).0;
     assert_eq!(far(&region(&alone, "left")).0, ((10.6 + TOUCHING) * 1000.0).round() / 1000.0);
 }
@@ -194,11 +197,11 @@ fn req_auto_067_a_part_that_a_line_and_a_column_sew_along_is_reached_across_once
         Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.8).unwrap(), join: Join::Round, cap: Cap::Round }
     };
     let run = Element { shape: stroke(0.4, 9.6), ..filled("line", &[]) };
-    let line = Sewn { element: run, area: None, automatic: true, reach: None, shape: 1, part: Some(strip()) };
+    let line = Sewn { element: run, area: None, automatic: true, reach: None, shape: 1, line: 0, part: Some(strip()) };
     let rail = |y: f64| Subpath { start: p(10.4, y), segments: vec![Segment::Line(p(19.6, y))], closed: false };
     let rails = Shape::stroke(Path { subpaths: vec![rail(10.0), rail(10.8)] });
     let satin = Element { shape: rails, params: [("satin_column", "true")].into_iter().collect(), ..filled("column", &[]) };
-    let column = Sewn { element: satin, area: None, automatic: true, reach: None, shape: 1, part: Some(strip()) };
+    let column = Sewn { element: satin, area: None, automatic: true, reach: None, shape: 1, line: 0, part: Some(strip()) };
     let first = region(&reached(vec![area("first", (0.0, 0.0), (10.0, 10.0)), line, column], &Budget::DEFAULT).0, "first");
     assert_eq!(far(&first), (11.0, ((10.8 + TOUCHING) * 1000.0).round() / 1000.0));
 }
@@ -308,8 +311,16 @@ fn req_auto_067_an_area_that_needs_more_work_for_its_reach_keeps_its_region_at_e
         let shape = Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.8).unwrap(), join: Join::Round, cap: Cap::Round };
         vec![
             area_with("first", (0.0, 0.0), (10.0, 10.0), &[("auto_fill_angle", "30")]),
-            Sewn { element: filled("second", &[arm]), area: None, automatic: false, reach: None, shape: 1, part: None },
-            Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 2, part: Some(strip) },
+            Sewn { element: filled("second", &[arm]), area: None, automatic: false, reach: None, shape: 1, line: 0, part: None },
+            Sewn {
+                element: Element { shape, ..filled("line", &[]) },
+                area: None,
+                automatic: true,
+                reach: None,
+                shape: 2,
+                line: 0,
+                part: Some(strip),
+            },
         ]
     };
     let least = least_work(|budget| reached(sewn(), budget).1);
@@ -332,7 +343,7 @@ fn req_auto_067_a_shape_is_split_once_for_the_areas_sewn_before_it_that_share_a_
         outline: vec![p(10.0, 0.0), p(10.0, 40.0), p(20.0, 40.0), p(20.0, 5.0), p(12.0, 5.0), p(12.0, 0.0), p(10.0, 0.0)],
         holes: Vec::new(),
     };
-    let second = || Sewn { element: filled("second", &[arm()]), area: None, automatic: false, reach: None, shape: 1, part: None };
+    let second = || Sewn { element: filled("second", &[arm()]), area: None, automatic: false, reach: None, shape: 1, line: 0, part: None };
     // `Sewn` isn't cloned: the same elements again.
     let pair_of = |sewn: &[Sewn]| -> Vec<Sewn> {
         sewn.iter()
@@ -342,6 +353,7 @@ fn req_auto_067_a_shape_is_split_once_for_the_areas_sewn_before_it_that_share_a_
                 automatic: s.automatic,
                 reach: s.reach,
                 shape: s.shape,
+                line: 0,
                 part: s.part.clone(),
             })
             .collect()
@@ -380,7 +392,7 @@ fn part_column(shape: usize, from: (f64, f64), to: (f64, f64)) -> Sewn {
     let rail = |x: f64| Subpath { start: p(x, from.1), segments: vec![Segment::Line(p(x, to.1))], closed: false };
     let rails = Shape::stroke(Path { subpaths: vec![rail(from.0), rail(to.0)] });
     let satin = Element { shape: rails, params: [("satin_column", "true")].into_iter().collect(), ..filled("column", &[]) };
-    Sewn { element: satin, area: None, automatic: true, reach: None, shape, part: Some(square(from, to)) }
+    Sewn { element: satin, area: None, automatic: true, reach: None, shape, line: 0, part: Some(square(from, to)) }
 }
 
 /// The region of the square from (0, 0) to (10, 10), with the settings `params`, beside `later`.
@@ -467,7 +479,7 @@ fn req_auto_157_the_setting_changes_no_other_overlap() {
         params: [("satin_column", "true")].into_iter().collect(),
         ..filled("second", &[])
     };
-    let column = Sewn { element: stroke, area: None, automatic: false, reach: None, shape: 1, part: None };
+    let column = Sewn { element: stroke, area: None, automatic: false, reach: None, shape: 1, line: 0, part: None };
     assert_eq!(far(&first_beside(&kept, vec![column])).0, 11.0);
     // Under the part of a running line it reaches across the part, as without the setting.
     let strip = square((10.0, 0.0), (10.8, 10.0));
@@ -479,6 +491,7 @@ fn req_auto_157_the_setting_changes_no_other_overlap() {
         automatic: true,
         reach: None,
         shape: 1,
+        line: 0,
         part: Some(strip.clone()),
     };
     assert_eq!(first_beside(&kept, vec![line()]), first_beside(&[], vec![line()]));
@@ -554,7 +567,8 @@ fn req_auto_205_a_neighbour_s_part_beyond_the_window_costs_the_overlaps_no_geome
         let sewn = || {
             let rules = AutoParams::from_set(&Default::default()).unwrap().params;
             let parts = [square((10.0, 0.0), (20.0, 10.0)), crate::auto::neighbours::tests::circle((100.0, 5.0), 5.0, points)];
-            let beside_it = Sewn { element: filled("beside", &parts), area: Some(rules), automatic: true, reach: None, shape: 1, part: None };
+            let beside_it =
+                Sewn { element: filled("beside", &parts), area: Some(rules), automatic: true, reach: None, shape: 1, line: 0, part: None };
             vec![area("square", (0.0, 0.0), (10.0, 10.0)), beside_it]
         };
         least(|meter| {

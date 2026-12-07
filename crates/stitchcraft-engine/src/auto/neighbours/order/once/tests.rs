@@ -118,8 +118,8 @@ fn req_auto_187_the_shapes_named_are_those_of_the_first_thread_and_the_thread_ov
     let colours = [&RED, &BLUE, &RED, &GREEN, &RED, &GREEN, &BLUE];
     let sewn: Vec<_> = colours.iter().enumerate().map(|(at, thread)| square(&format!("s{at}"), (20.0 * at as f64, 0.0), 10.0, thread)).collect();
     let shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-    let facts: Vec<Facts> = colours.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, reach: None }).collect();
-    let moving: Vec<Moving> = (0..colours.len()).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let facts: Vec<Facts> = colours.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None }).collect();
+    let moving: Vec<Moving> = (0..colours.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let order = Order {
         facts: &facts,
         moving: &moving,

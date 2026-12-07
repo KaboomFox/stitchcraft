@@ -47,13 +47,21 @@ pub(super) fn element(id: &str, shape: Shape, thread: &Thread) -> Element {
 pub(super) fn square(id: &str, (x, y): (f64, f64), size: f64, thread: &Thread) -> Sewn {
     let ring = [(x, y), (x, y + size), (x + size, y + size), (x + size, y)];
     let shape = Shape::Fill { path: through(&ring, true), rule: FillRule::NonZero, gradient: None };
-    Sewn { element: element(id, shape, thread), area: Some(AutoParams::defaults()), automatic: true, reach: None, shape: usize::MAX, part: None }
+    Sewn {
+        element: element(id, shape, thread),
+        area: Some(AutoParams::defaults()),
+        automatic: true,
+        reach: None,
+        shape: usize::MAX,
+        line: 0,
+        part: None,
+    }
 }
 
 /// An automatic running line `id` along `points`, `width` wide, sewn with `thread`, a shape of its own.
 pub(super) fn running(id: &str, points: &[(f64, f64)], width: f64, thread: &Thread) -> Sewn {
     let shape = Shape::Stroke { path: through(points, false), width: Mm::new(width).unwrap(), join: Join::Round, cap: Cap::Butt };
-    Sewn { element: element(id, shape, thread), area: None, automatic: true, reach: None, shape: usize::MAX, part: None }
+    Sewn { element: element(id, shape, thread), area: None, automatic: true, reach: None, shape: usize::MAX, line: 0, part: None }
 }
 
 /// An automatic satin column `id` along the middle of the part with `corners`, sewn with `thread`, which
@@ -88,8 +96,11 @@ pub(super) fn ordered_by(
 ) -> (Vec<String>, Vec<Diagnostic>, Option<Rgb>) {
     let settings = DesignSettings::default();
     let shape = |index: usize, sewn: &Sewn| if sewn.shape == usize::MAX { index } else { sewn.shape };
-    let moving: Vec<Moving> =
-        sewn.iter().enumerate().map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn) }).collect();
+    let moving: Vec<Moving> = sewn
+        .iter()
+        .enumerate()
+        .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: 0 })
+        .collect();
     let mut shapes = Shapes::new(sewn, &settings, painting);
     let ordered = super::ordered(&mut shapes, &moving, budget, under, rules);
     let mut said = ordered.said;
@@ -102,8 +113,11 @@ pub(super) fn ordered_by(
 pub(super) fn strict_by(sewn: Vec<Sewn>, under: Option<Rgb>) -> bool {
     let settings = DesignSettings::default();
     let shape = |index: usize, sewn: &Sewn| if sewn.shape == usize::MAX { index } else { sewn.shape };
-    let moving: Vec<Moving> =
-        sewn.iter().enumerate().map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn) }).collect();
+    let moving: Vec<Moving> = sewn
+        .iter()
+        .enumerate()
+        .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: 0 })
+        .collect();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
     super::ordered(&mut shapes, &moving, &Budget::DEFAULT, under, Rules { last: true, once: true }).strict
 }
@@ -259,8 +273,8 @@ fn runs_end_at_each_element_nothing_moves_across() {
 fn a_line_waits_for_no_fill_it_borders_beyond_an_element_kept_in_its_place() {
     // A line, an element kept in its place, and a fill the line borders, each a run of its own: the line
     // sews first, as it is drawn, and doesn't wait for the fill.
-    let facts: Vec<Facts> = (0..3).map(|_| Facts { colours: vec![RED.color], stop: false, reach: None }).collect();
-    let moving: Vec<Moving> = (0..3).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let facts: Vec<Facts> = (0..3).map(|_| Facts { colours: vec![RED.color], stop: false, ends: false, reach: None }).collect();
+    let moving: Vec<Moving> = (0..3).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut order = Order {
         facts: &facts,
         moving: &moving,
@@ -289,8 +303,9 @@ fn a_line_waits_for_no_fill_it_borders_beyond_an_element_kept_in_its_place() {
 fn req_auto_012_nothing_moves_across_an_element_kept_in_its_place_and_each_sews_once() {
     // 0 overlaps 2 across 1, which keeps its place, and 2 and 3 both overlap 4, drawn after them: placing 0
     // frees 2, which waits for its run all the same, after 1; and 4 waits for 3.
-    let facts: Vec<Facts> = [RED, RED, RED, BLUE, RED].iter().map(|thread| Facts { colours: vec![thread.color], stop: false, reach: None }).collect();
-    let moving: Vec<Moving> = (0..5).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let facts: Vec<Facts> =
+        [RED, RED, RED, BLUE, RED].iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None }).collect();
+    let moving: Vec<Moving> = (0..5).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut graph = Graph::new(5);
     for (from, to) in [(0, 2), (2, 4), (3, 4)] {
         graph.add(from, to);
@@ -323,8 +338,8 @@ fn req_auto_012_nothing_moves_across_an_element_kept_in_its_place_and_each_sews_
 /// which the order places as drawn when no thread tells them apart; and its thread changes, then paint
 /// order's.
 fn threaded(colours: &[&[Rgb]]) -> (Vec<usize>, usize, usize) {
-    let facts: Vec<Facts> = colours.iter().map(|colours| Facts { colours: colours.to_vec(), stop: false, reach: None }).collect();
-    let moving: Vec<Moving> = (0..facts.len()).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let facts: Vec<Facts> = colours.iter().map(|colours| Facts { colours: colours.to_vec(), stop: false, ends: false, reach: None }).collect();
+    let moving: Vec<Moving> = (0..facts.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut order = Order {
         facts: &facts,
         moving: &moving,
@@ -370,10 +385,10 @@ fn req_auto_024_an_element_in_several_threads_starts_in_its_first_and_leaves_its
 #[test]
 fn req_auto_024_the_thread_changes_inside_an_element_are_between_colours_that_differ() {
     let (red, blue) = (RED.color, BLUE.color);
-    let changes = |colours: &[Rgb]| Facts { colours: colours.to_vec(), stop: false, reach: None }.changes();
+    let changes = |colours: &[Rgb]| Facts { colours: colours.to_vec(), stop: false, ends: false, reach: None }.changes();
     assert_eq!([changes(&[]), changes(&[red]), changes(&[red, red]), changes(&[red, blue]), changes(&[red, blue, red])], [0, 0, 0, 1, 2]);
     let ends = |colours: &[Rgb]| {
-        let facts = Facts { colours: colours.to_vec(), stop: false, reach: None };
+        let facts = Facts { colours: colours.to_vec(), stop: false, ends: false, reach: None };
         (facts.first(), facts.last())
     };
     assert_eq!(ends(&[red, blue]), (Some(red), Some(blue)));
@@ -444,7 +459,7 @@ fn a_columns_box_holds_the_corners_of_its_clipped_miters() {
     let column = Element { params: [("satin_column", "true")].into_iter().collect(), ..element("column", shape, &RED) };
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(
-        vec![Sewn { element: column.clone(), area: None, automatic: false, reach: None, shape: 0, part: None }],
+        vec![Sewn { element: column.clone(), area: None, automatic: false, reach: None, shape: 0, line: 0, part: None }],
         &settings,
         &Budget::DEFAULT,
     );
@@ -604,8 +619,8 @@ pub(super) fn sewn(
     wished: &[(usize, usize)],
     budget: &Budget,
 ) -> (Result<(), Exhausted>, Vec<usize>, Option<usize>) {
-    let facts: Vec<Facts> = threads.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, reach: None }).collect();
-    let moving: Vec<Moving> = (0..facts.len()).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let facts: Vec<Facts> = threads.iter().map(|thread| Facts { colours: vec![thread.color], stop: false, ends: false, reach: None }).collect();
+    let moving: Vec<Moving> = (0..facts.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut graph = Graph::new(facts.len());
     for &(from, to) in rules {
         graph.add(from, to);
@@ -768,7 +783,7 @@ fn req_auto_096_a_detail_is_closed_in_and_smaller_than_the_area_it_meets() {
     let mut shapes = Shapes::new(beside, &settings, &Budget::DEFAULT);
     (0..shapes.len()).for_each(|index| shapes.find(index));
     let facts: Vec<Facts> = (0..shapes.len()).map(|index| Facts::of(&shapes.elements[index], reach(&shapes, index))).collect();
-    let moving: Vec<Moving> = (0..shapes.len()).map(|shape| Moving { free: true, made: true, shape }).collect();
+    let moving: Vec<Moving> = (0..shapes.len()).map(|shape| Moving { free: true, made: true, shape, line: 0 }).collect();
     let mut order = Order {
         facts: &facts,
         moving: &moving,

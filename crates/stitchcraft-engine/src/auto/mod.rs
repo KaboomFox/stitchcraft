@@ -429,6 +429,11 @@ pub struct Digitized {
     /// its parts' columns is satin columns. `None` when it sews nothing, or as it would without the switch
     /// because it paints nothing.
     pub stitches: Option<Stitches>,
+    /// For each of the elements, in order, the line of a stroke of several subpaths that it sews: its
+    /// subpath's place. The elements of one line keep their order, as a line's legs at a mitre do, and the
+    /// lines of one shape sew in the order of the shortest tour the sewing order finds, as shapes do
+    /// (`REQ-AUTO-218`). An element past its end is of the first line, as every element of any other shape is.
+    pub(crate) lines: Vec<usize>,
 }
 
 impl Digitized {
@@ -436,6 +441,13 @@ impl Digitized {
     fn add(&mut self, element: Element, part: Option<Polygon>) {
         self.elements.push(element);
         self.parts.push(part);
+    }
+
+    /// Adds `element`, a part of the line `line` of a stroke of several subpaths.
+    fn add_on(&mut self, line: usize, element: Element) {
+        self.lines.resize(self.elements.len(), 0);
+        self.lines.push(line);
+        self.add(element, None);
     }
 }
 
@@ -541,7 +553,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     let mut sewn = Vec::with_capacity(layers.elements.len());
     for (index, element) in layers.elements {
         if !element.automatic {
-            sewn.push(Sewn { element: element.into_owned(), area: None, automatic: false, reach: None, shape: index, part: None });
+            sewn.push(Sewn { element: element.into_owned(), area: None, automatic: false, reach: None, shape: index, line: 0, part: None });
             continue;
         }
         // An automatic element with a setting that doesn't read sews nothing, as `SC-E0101` said.
@@ -569,15 +581,17 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         };
         digitized.push((index, made.stitches));
         diagnostics.extend(made.diagnostics);
-        let part = |(element, part): (Element, Option<Polygon>)| Sewn {
+        let lines = made.lines;
+        let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
             reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
             element: turning(element),
             automatic: true,
             shape: index,
+            line: lines.get(at).copied().unwrap_or_default(),
             part,
         };
-        sewn.extend(made.elements.into_iter().zip(made.parts).map(part));
+        sewn.extend(made.elements.into_iter().zip(made.parts).enumerate().map(part));
     }
     match (background, elements.first()) {
         (Some(Background::Found), Some(lowest)) => diagnostics.push(neighbours::left_out(lowest, layers.kept)),
@@ -966,6 +980,7 @@ fn itself(element: &Element, stitches: Option<Stitches>) -> Digitized {
         diagnostics: Vec::new(),
         refused: Vec::new(),
         stitches,
+        lines: Vec::new(),
     }
 }
 
@@ -1014,10 +1029,10 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                 let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
                 if legs.is_empty() {
                     let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
-                    made.add(part(element, id, shape, column.clone()), None);
+                    made.add_on(n, part(element, id, shape, column.clone()));
                 }
                 for leg in legs {
-                    made.add(leg, None);
+                    made.add_on(n, leg);
                 }
                 satin = true;
                 continue;
@@ -1027,9 +1042,9 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
         match painted(&alone, style, meter)? {
             Painted::Area { rings, parts } => {
                 made.diagnostics.push(cannot_follow(&id, directions.is_none()));
-                made.add(
+                made.add_on(
+                    n,
                     part(element, id, Shape::Fill { path: fill_path(parts, &rings), rule: FillRule::NonZero, gradient: None }, rest.clone()),
-                    None,
                 );
                 fill = true;
             }

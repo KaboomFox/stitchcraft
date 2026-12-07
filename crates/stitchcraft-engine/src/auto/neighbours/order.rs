@@ -51,7 +51,8 @@
 //!
 //! The elements with settings keep their order among themselves, and the automatic ones move round them,
 //! unless the design asks for every element ordered (`--sort-colours`, `Design::sort_colours`). The parts
-//! of a shape sewn as several elements keep their order too ([`Moving::shape`]). Nothing
+//! of one line of a shape sewn as several elements keep their order too ([`Moving::shape`]), and the lines
+//! of a stroke of several subpaths tour as shapes do ([`Moving::line`]). Nothing
 //! moves across an element with a stop after it, so a stop comes where it was drawn: the elements drawn
 //! before it sew before it, and those drawn after it after it.
 //!
@@ -76,7 +77,7 @@ use stitchcraft_plan::Rgb;
 
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::design::{Element, Join, Shape};
-use crate::generate::{colours, stops_after};
+use crate::generate::{colours, layered, stops_after};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
@@ -100,10 +101,13 @@ pub(super) struct Moving {
     pub(super) free: bool,
     /// Whether automatic digitizing made it: the base layer sews before the first such element.
     pub(super) made: bool,
-    /// The place in the design of the shape it is a part of: the parts of a shape sewn as several elements,
-    /// such as a line's satin columns, keep their order, so that a trim or a stop after the shape still comes
-    /// after its last part.
+    /// The place in the design of the shape it is a part of: the parts of one line of a shape keep their
+    /// order, as a line's legs at a mitre do, and a part with a trim or a stop after it sews after every
+    /// other part of its shape, so that the trim or the stop still comes after the shape.
     pub(super) shape: usize,
+    /// The line of the shape it sews, a stroke's subpath. The lines of one shape are free to sew in the
+    /// order of the tour, the nearest next, as shapes are (`REQ-AUTO-218`).
+    pub(super) line: usize,
 }
 
 /// The rules that a design turns on or off.
@@ -201,6 +205,8 @@ struct Facts {
     colours: Vec<Rgb>,
     /// Whether it has a stop after it, which nothing moves across.
     stop: bool,
+    /// Whether it has a trim or a stop after it, which comes after the last part of its shape.
+    ends: bool,
     /// The box round it ([`reach`]); `None` for a path of no points.
     reach: Option<Envelope>,
 }
@@ -208,7 +214,7 @@ struct Facts {
 impl Facts {
     /// What the order needs to know of `element`, whose box is `reach`.
     fn of(element: &Element, reach: Option<Envelope>) -> Facts {
-        Facts { colours: colours(element), stop: stops_after(element), reach }
+        Facts { colours: colours(element), stop: stops_after(element), ends: layered::ends(element), reach }
     }
 
     /// The colour of the thread it starts in, which must be sewing for it to sew next without a change.
@@ -332,10 +338,23 @@ impl Order<'_> {
         self.moving.get(index).is_some_and(|moving| moving.free)
     }
 
-    /// Whether elements `a` and `b` are parts of one shape.
+    /// Whether elements `a` and `b` are parts of one line of a shape, which keep their order.
     fn parts(&self, a: usize, b: usize) -> bool {
+        let line = |index: usize| self.moving.get(index).map(|moving| (moving.shape, moving.line));
+        line(a) == line(b)
+    }
+
+    /// The elements of `run` that must sew before a part of their shape with a trim or a stop after it, each
+    /// with that part: every other part of the shape drawn before it.
+    fn ended(&self, run: &[usize]) -> Vec<(usize, usize)> {
         let shape = |index: usize| self.moving.get(index).map(|moving| moving.shape);
-        shape(a) == shape(b)
+        let ends = |index: usize| self.facts.get(index).is_some_and(|facts| facts.ends);
+        let mut found = Vec::new();
+        for (at, &last) in run.iter().enumerate().filter(|&(_, &index)| ends(index)) {
+            let before = run.get(..at).unwrap_or_default().iter().rev().take_while(|&&other| shape(other) == shape(last));
+            found.extend(before.map(|&other| (other, last)));
+        }
+        found
     }
 
     /// Whether elements `a` and `b` may sew out of paint order, one of them moving, and their boxes come
@@ -346,14 +365,15 @@ impl Order<'_> {
     }
 
     /// Finds how the elements of `run` lie beside each other, each with `budget`'s work to itself, and what
-    /// must sew before what: the elements with settings in their order, the parts of a shape in theirs, and
+    /// must sew before what: the elements with settings in their order, the parts of a line of a shape in
+    /// theirs, a part with a trim or a stop after it after the shape's other parts ([`Self::ended`]), and
     /// of 2 that overlap the one drawn first. An element whose neighbours need more work is [`Order::kept`]
     /// in its place, which is said in `said`.
     fn relate(&mut self, shapes: &mut Shapes, run: &[usize], budget: &Budget, said: &mut Vec<Diagnostic>) {
         let pairs = |items: &[usize]| items.iter().copied().zip(items.iter().copied().skip(1)).collect::<Vec<_>>();
         let fixed: Vec<usize> = run.iter().copied().filter(|&index| !self.movable(index)).collect();
         let parts: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.parts(a, b)).collect();
-        for (from, to) in pairs(&fixed).into_iter().chain(parts) {
+        for (from, to) in pairs(&fixed).into_iter().chain(parts).chain(self.ended(run)) {
             self.graph.add(from, to);
         }
         for (at, &index) in run.iter().enumerate() {
@@ -672,14 +692,14 @@ fn early(details: &[(usize, usize)], order: &[usize]) -> Option<Diagnostic> {
 }
 
 /// The square of the distance between boxes `a` and `b`: 0 when they overlap.
-fn gap(a: &Envelope, b: &Envelope) -> f64 {
+pub(super) fn gap(a: &Envelope, b: &Envelope) -> f64 {
     let x = (b.min_x - a.max_x).max(a.min_x - b.max_x).max(0.0);
     let y = (b.min_y - a.max_y).max(a.min_y - b.max_y).max(0.0);
     x * x + y * y
 }
 
 /// The square of the distance between the centres of boxes `a` and `b`.
-fn apart(a: &Envelope, b: &Envelope) -> f64 {
+pub(super) fn apart(a: &Envelope, b: &Envelope) -> f64 {
     let x = (a.min_x + a.max_x - b.min_x - b.max_x) / 2.0;
     let y = (a.min_y + a.max_y - b.min_y - b.max_y) / 2.0;
     x * x + y * y

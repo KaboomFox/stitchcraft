@@ -28,10 +28,11 @@
 //! more work than the budget allows leaves the design without a base layer, said with `SC-W0910`, and each
 //! fill keeps the underlay of its settings.
 
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Labels, Meter};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labels, Meter};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::Thread;
 
+use super::order::{apart, drawn, gap};
 use super::{Failed, Shapes, joined, outline, speck};
 use crate::auto::{AutoParams, numbered};
 use crate::common::MAX_STITCH_LENGTH;
@@ -39,6 +40,7 @@ use crate::design::{Element, FillRule, Hints, Shape};
 use crate::generators::mm;
 use crate::generators::tatami::ANGLE;
 use crate::normalize::region::Polygon;
+use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, union};
 
 /// The id of the base layer's first piece. The others are numbered from it, `#2` and so on.
@@ -77,6 +79,48 @@ impl Laid {
             told.message.clone_from(&said.message);
         }
     }
+
+    /// Puts the pieces in the order they sew, a short tour that ends beside `next`, the element sewn after
+    /// the base layer (`REQ-AUTO-219`): found from `next` backwards, each piece the one whose box lies
+    /// nearest the box of the piece placed after it, then whose box's centre does, then the one found first,
+    /// as the elements of a batch are placed. The base layer's pieces all sew in one thread, so the order
+    /// changes the moves between them alone. A tour that needs more than `budget`'s work leaves the pieces
+    /// in the order they were found, and `SC-I0907` says so.
+    pub(super) fn toured(&mut self, next: Option<&Element>, budget: &Budget) -> Option<Diagnostic> {
+        let Ok(order) = tour(&self.pieces, next.and_then(drawn), &mut budget.meter()) else {
+            let finding = "the order of the base layer's pieces";
+            return Some(Failed::Work.said_of_all(Code::AutoOrder, finding, "they sew in the order they were found", budget.max_work));
+        };
+        let mut pieces: Vec<Option<Element>> = std::mem::take(&mut self.pieces).into_iter().map(Some).collect();
+        self.pieces = order.iter().filter_map(|&place| pieces.get_mut(place).and_then(Option::take)).collect();
+        None
+    }
+}
+
+/// The places of `pieces` in the order they sew, a tour that ends beside the box `next`, with `meter`'s
+/// work: a unit for each piece looked at each time one is placed ([`Laid::toured`]).
+fn tour(pieces: &[Element], next: Option<Envelope>, meter: &mut Meter) -> Result<Vec<usize>, Exhausted> {
+    let boxes: Vec<Option<Envelope>> = pieces.iter().map(drawn).collect();
+    let mut left: Vec<usize> = (0..pieces.len()).collect();
+    let mut toured = Vec::with_capacity(pieces.len());
+    let mut after = next;
+    while !left.is_empty() {
+        let mut nearest: Option<(usize, [f64; 2])> = None;
+        for (at, &piece) in left.iter().enumerate() {
+            meter.charge(1)?;
+            let found = after.zip(boxes.get(piece).copied().flatten());
+            let key = found.map_or([f64::INFINITY; 2], |(after, own)| [gap(&after, &own), apart(&after, &own)]);
+            if nearest.is_none_or(|(_, least)| key[0].total_cmp(&least[0]).then(key[1].total_cmp(&least[1])).is_lt()) {
+                nearest = Some((at, key));
+            }
+        }
+        let Some((at, _)) = nearest else { break };
+        let piece = left.remove(at);
+        after = boxes.get(piece).copied().flatten();
+        toured.push(piece);
+    }
+    toured.reverse();
+    Ok(toured)
 }
 
 /// `SC-I0909` of the base layer of `pieces` and `area` mm², in their thread.
