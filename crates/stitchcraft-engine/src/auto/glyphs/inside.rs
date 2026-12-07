@@ -165,7 +165,8 @@ fn items(own: &[Element], parts: &[Polygon], settings: &DesignSettings, meter: &
         let (Shape::Stroke { path, .. }, false) = (&element.shape, column) else {
             let at = element.shape.path().points().next();
             let part = at.map_or(Ok(0), |at| part_of(parts, at, meter))?;
-            let routable = column && matches!(element.shape, Shape::Stroke { .. });
+            // Only a stroke is ever a satin column.
+            let routable = column;
             items.push(Item { element: element.clone(), part, order, routable, column });
             continue;
         };
@@ -604,5 +605,130 @@ mod tests {
         let order = ordered(&items, None, None, &mut Budget::DEFAULT.meter()).unwrap();
         // The first part leaves toward the second, and the last leaves at its rightmost end, the first of a tie.
         assert_eq!(order, [(0, p(0.0, 0.0), p(0.0, -10.0)), (1, p(5.0, -10.0), p(5.0, -2.0))]);
+    }
+
+    /// An item of the part `part`, `order`th among the glyph's elements, a running stitch through `points`.
+    fn at_part(part: usize, points: &[(f64, f64)]) -> Item {
+        Item { element: run("a", points), part, order: part, routable: true, column: false }
+    }
+
+    #[test]
+    fn req_font_050_a_glyph_starts_at_its_lower_left_and_ends_toward_its_lower_right() {
+        let glyph = fill("g", &[&[(1.5, -0.5), (9.5, -2.5), (8.25, -12.5), (3.75, -11.0)]]);
+        assert_eq!(lower_left(&glyph), Some(p(1.5, -0.5)));
+        assert_eq!(lower_right(&glyph), Some(p(9.5, -0.5)));
+    }
+
+    #[test]
+    fn req_font_054_a_line_as_near_2_parts_belongs_to_the_first() {
+        let parts = parts(&[&[(1.5, -1.5), (3.5, -1.5), (3.5, -3.5), (1.5, -3.5)], &[(7.5, -1.5), (9.5, -1.5), (9.5, -3.5), (7.5, -3.5)]]);
+        assert_eq!(part_of(&parts, p(5.5, -2.5), &mut Budget::DEFAULT.meter()).unwrap(), 0);
+    }
+
+    #[test]
+    fn req_font_050_the_needle_comes_in_at_the_first_of_2_ends_as_near_and_leaves_at_the_rightmost() {
+        // Both ends lie 5 mm from the start.
+        let order = ordered(&[at_part(0, &[(4.5, -6.5), (5.5, 0.5)])], Some(p(1.5, -2.5)), None, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(order, [(0, p(4.5, -6.5), p(5.5, 0.5))]);
+    }
+
+    #[test]
+    fn req_font_050_the_jump_to_the_next_glyph_counts_in_the_order_of_the_parts() {
+        let items = [at_part(0, &[(1.0, -4.5), (1.0, -4.5)]), at_part(1, &[(2.5, -2.25), (2.5, -2.25)])];
+        let order = ordered(&items, Some(p(1.5, -2.5)), Some(p(11.25, -0.5)), &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(order.iter().map(|&(part, ..)| part).collect::<Vec<_>>(), [0, 1]);
+    }
+
+    #[test]
+    fn req_font_050_up_to_6_parts_every_order_is_tried_not_only_the_nearest_next() {
+        // The nearest next part first, then the next nearest, jumps 9 mm in all; the other way round, 7 mm.
+        let items = [at_part(0, &[(6.5, -3.5), (6.5, -3.5)]), at_part(1, &[(4.0, -3.5), (4.0, -3.5)]), at_part(2, &[(9.5, -3.5), (9.5, -3.5)])];
+        let order = ordered(&items, Some(p(5.5, -3.5)), None, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(order.iter().map(|&(part, ..)| part).collect::<Vec<_>>(), [1, 0, 2]);
+    }
+
+    #[test]
+    fn req_font_050_past_6_parts_the_first_of_2_parts_as_near_comes_next() {
+        let xs = [13.5, 7.5, 20.5, 22.5, 24.5, 26.5, 28.5];
+        let items: Vec<Item> = xs.iter().enumerate().map(|(k, &x)| at_part(k, &[(x, -3.5), (x, -3.5)])).collect();
+        let order = ordered(&items, Some(p(10.5, -3.5)), None, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(order.iter().map(|&(part, ..)| part).collect::<Vec<_>>(), [0, 1, 2, 3, 4, 5, 6]);
+    }
+
+    #[test]
+    fn req_font_050_a_part_leaves_at_the_first_of_2_ends_as_near_the_next() {
+        let items = [at_part(0, &[(4.5, -3.0), (4.5, -9.0)]), at_part(1, &[(7.5, -6.0), (7.5, -6.0)])];
+        let order = ordered(&items, Some(p(3.5, -2.0)), None, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(order, [(0, p(4.5, -3.0), p(4.5, -3.0)), (1, p(7.5, -6.0), p(7.5, -6.0))]);
+    }
+
+    #[test]
+    fn req_font_050_the_orders_tried_are_every_permutation_in_turn() {
+        let turns = |mut order: Vec<usize>| {
+            let mut seen = vec![order.clone()];
+            while next_permutation(&mut order) {
+                seen.push(order.clone());
+            }
+            seen
+        };
+        assert_eq!(turns(vec![4, 6, 5]), [vec![4, 6, 5], vec![5, 4, 6], vec![5, 6, 4], vec![6, 4, 5], vec![6, 5, 4]]);
+        // Equal values are not swapped with each other.
+        assert_eq!(turns(vec![3, 5, 3]), [vec![3, 5, 3], vec![5, 3, 3]]);
+        assert_eq!(turns(vec![3, 5, 5]), [vec![3, 5, 5], vec![5, 3, 5], vec![5, 5, 3]]);
+    }
+
+    #[test]
+    fn req_font_050_only_the_run_joining_2_groups_is_a_piece_the_route_adds() {
+        let bar = fill("g", &[&[(1.5, -1.5), (9.5, -1.5), (9.5, -3.5), (1.5, -3.5)]]);
+        let (made, joins) = routed_in(&[run("a", &[(2.5, -2.5), (4.5, -2.5)]), run("b", &[(6.5, -2.5), (8.5, -2.5)])], &bar).unwrap();
+        assert_eq!(made.len(), 3, "{made:?}");
+        assert_eq!(joins, [Join { id: made[1].id.clone(), run: true }]);
+        let points: Vec<Point> = made[1].shape.path().points().collect();
+        assert_eq!((points.first(), points.last()), (Some(&p(4.5, -2.5)), Some(&p(6.5, -2.5))));
+    }
+
+    #[test]
+    fn req_font_050_a_run_is_a_running_stitch_in_the_first_elements_thread_numbered_past_them() {
+        let mut first = run("a", &[(2.5, -2.5), (4.5, -2.5)]);
+        first.thread = Thread::new(Rgb::new(30, 60, 90));
+        let made = stroke(&[p(4.5, -2.5), p(5.25, -3.0), p(6.5, -2.5)], &[first.clone(), run("b", &[(6.5, -2.5), (8.5, -2.5)])], 3).unwrap();
+        assert_eq!(made.id, crate::auto::numbered(&first.id, 10_003).unwrap());
+        assert_eq!(made.shape.path().points().collect::<Vec<_>>(), [p(4.5, -2.5), p(5.25, -3.0), p(6.5, -2.5)]);
+        assert_eq!(made.thread, first.thread);
+        assert_eq!(stroke(&[], &[first], 3), None);
+    }
+
+    #[test]
+    fn req_font_050_a_run_joins_the_nearest_places_of_2_groups_the_first_of_a_tie() {
+        let parts = parts(&[SQUARE]);
+        let places = [Some(vec![p(3.5, -5.5)]), Some(vec![p(6.5, -4.0), p(6.5, -7.0)])];
+        let runs = joining(&places, &parts[0], &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(runs.len(), 1, "{runs:?}");
+        assert_eq!((runs[0].first(), runs[0].last()), (Some(&p(3.5, -5.5)), Some(&p(6.5, -4.0))));
+    }
+
+    #[test]
+    fn req_font_050_the_groups_are_paired_each_once() {
+        // The work of joining 3 groups, the grid's and its ways' included: each pair of groups is weighed once,
+        // and none with itself, which would add 4 units of work for each group.
+        let parts = parts(&[SQUARE]);
+        let line = |a: (f64, f64), b: (f64, f64)| Some(vec![p(a.0, a.1), p(b.0, b.1)]);
+        let places = [line((1.5, -5.5), (3.5, -5.5)), line((5.5, -6.5), (7.5, -6.5)), line((8.5, -3.5), (8.5, -2.5))];
+        let mut meter = Budget::DEFAULT.meter();
+        let before = meter.work_left();
+        joining(&places, &parts[0], &mut meter).unwrap();
+        assert_eq!(before - meter.work_left(), 4775);
+    }
+
+    #[test]
+    fn req_font_050_a_closed_subpath_of_a_routed_stroke_sews_after_the_route() {
+        let glyph = fill("g", &[SQUARE]);
+        let small = fill("f", &[&[(2.5, -8.5), (4.5, -8.5), (4.5, -6.5), (2.5, -6.5)]]);
+        let (ring, open) = (line(&[(6.5, -8.5), (8.5, -8.5), (8.5, -6.5)], true), line(&[(1.5, -3.5), (8.5, -3.5)], false));
+        let both = element("s", Shape::stroke(Path { subpaths: vec![ring.clone(), open] }));
+        let (made, _) = routed_in(&[small.clone(), both], &glyph).unwrap();
+        assert_eq!(made.first(), Some(&small));
+        assert_eq!(made.last(), Some(&element("s", Shape::stroke(Path { subpaths: vec![ring] }))));
+        assert_eq!(made.len(), 3);
     }
 }
