@@ -734,7 +734,8 @@ fn diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash() {
     }
     // A stack that overflows aborts the whole program, so the document is read in a child process.
     let child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([name, "--exact", "--nocapture", "--test-threads=1"])
+        // The name alone, which no other case's holds, whatever module path the test program gives it.
+        .args([name, "--nocapture", "--test-threads=1"])
         .env(CRAFTED, "1")
         .output()
         .unwrap();
