@@ -18,6 +18,12 @@ ignore = [
     # past VectorCraft's budget for a filter, where 1.0.154 takes 44.8 of its 50 million instructions, and
     # the compatibility gate fails. M6.22 makes each record once, and then this entry goes.
     { id = "RUSTSEC-2026-0649", reason = "serde_json < 1.0.157; no RawValue is read from a Map here, and 1.0.157 puts the Test Sheet filter past VectorCraft's budget until M6.22" },
+    # serde_json before 1.0.157, parsing untrusted input into a Value, can overflow the stack on input that
+    # nests the raw-value token past the depth limit. This one may reach us: a `.vectorcraft` document is read
+    # with Value fields (stitchcraft-vectorcraft's src/wire.rs), so a crafted document could crash `stitch` and
+    # the plug-ins where it should be refused. The owner accepted it on 2026-12-07 for the hours M6.22 takes,
+    # so that other work can merge. M6.22 reproduces it, takes 1.0.157 and removes both entries.
+    { id = "RUSTSEC-2026-0650", reason = "serde_json < 1.0.157; a crafted document could overflow the stack when read; accepted by the owner on 2026-12-07 until M6.22, which is in work" },
     # zbus 6 took these crates in, and xa11y 0.15.2 uses zbus 5. Look again when xa11y moves to zbus 6.
     { id = "RUSTSEC-2026-0370", reason = "zvariant, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names, unmaintained since zbus 6 took it in; only the window probe's xa11y uses it" },
