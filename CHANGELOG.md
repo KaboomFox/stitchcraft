@@ -19,6 +19,18 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.7: thin strokes and small letters ([fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)). A
+  glyph of a font file sews its satin columns with pull compensation of a tenth of their width, at most
+  `auto_pull_compensation_mm` and at least 0.1 mm, and with wider spacing and no underlay when narrow
+  (`REQ-FONT-058`, `REQ-FONT-059`). A text sews its strokes as columns or runs whole, by its median stroke against
+  the new setting `auto_min_lettering_column_mm`, 0.8 mm (`REQ-FONT-060`, `SC-W1133`). A narrow column is
+  widened to it, but a hairline sews as a picture's column does. Pull compensation is cut back beside a
+  counter or a near stroke (`REQ-FONT-061`, `SC-W1134`). A glyph's part is no longer filled for uneven width
+  (`REQ-FONT-063`). A text whose satin thread crowds by half or more keeps a picture's digitizing, as does a
+  glyph at the warning's limit that reads lower that way (`REQ-FONT-064`, `REQ-FONT-062`, `SC-W1135`). On 13
+  fonts, 124 glyphs no longer sew 4 fills. The docs' fixtures `glyphs-cut.svg` and `glyphs-routed.svg` and
+  the pictures `glyphs-cut`, `glyphs-sewn`, `glyphs-routed` and `font-sample` changed with the rules: the
+  word ELL at 6 mm and the sample's glyphs at 6 mm now sew as satin. No golden file changed.
 - M15.8: routing inside a glyph ([fonts](docs/src/design/fonts.md#routing-inside-a-glyph)). A glyph of a
   font file is routed once, alone in its frame: in each connected part of it, its columns and lines are joined
   by runs inside the part and given to the engine's one routing function without trims (`REQ-FONT-050`). Each

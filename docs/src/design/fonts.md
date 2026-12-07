@@ -1150,7 +1150,7 @@ after it. The parts sew from the glyph's lower left to its lower right, in the o
 shortest.
 
 <!-- shot: glyphs-routed -->
-![The word ELL of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized: runs cross the open side of the E, from the end of its top bar to its middle bar and from there to its foot, and thin grey jump threads lead to the top of each L. Below, routed inside the glyph: the needle goes back along the E's stem instead, no stitch crosses the E's open side, and no jump thread shows. The 2 Ls sew the same in both.](../images/generated/glyphs-routed.png)
+![The word ELL of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, runs cross the open side of the E from the end of its top bar down to its foot. Thin grey jump threads lead to the top of each L. Below, routed inside the glyph, the needle goes back along the E's stem instead. No stitch crosses the E's open side, and no jump thread shows. The 2 Ls sew the same in both.](../images/generated/glyphs-routed.png)
 <!-- /shot -->
 
 **The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
@@ -1214,13 +1214,13 @@ they had.
 <!-- shot: small-letters-shapes -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7: on the left as stitches, on the right as they sew, in black on cream. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side, so their stems stand wide and dense. Jump threads join the letters., the stitches](../images/generated/small-letters-shapes-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7: on the left as stitches, on the right as they sew, in black on cream. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side, so their stems stand wide and dense. Jump threads join the letters., as they sew](../images/generated/small-letters-shapes-2.png) |
+| ![The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters., the stitches](../images/generated/small-letters-shapes-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters., as they sew](../images/generated/small-letters-shapes-2.png) |
 <!-- /shot -->
 
 <!-- shot: small-letters -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering: on the left as stitches, on the right as they sew. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., the stitches](../images/generated/small-letters-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering: on the left as stitches, on the right as they sew. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., as they sew](../images/generated/small-letters-2.png) |
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., the stitches](../images/generated/small-letters-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., as they sew](../images/generated/small-letters-2.png) |
 <!-- /shot -->
 
 **1. The settings follow the width** (`REQ-FONT-058`, `REQ-FONT-059`). Pull compensation on each side of a
@@ -1247,7 +1247,7 @@ stem beside satin arms reads as a blot.
 
 **4. A text of heavy strokes keeps a picture's digitizing** (`REQ-FONT-064`, `SC-W1135`). A stroke much
 wider than the bowl it turns round sews as a column whose stitches crowd inside the turn and fan outside.
-Each satin column carries its thread, the mean length of its rails times its width, and it is crowded by
+The thread of a satin column is the mean length of its rails times its width. The column is crowded by
 the measure that refuses a crowded column (`REQ-FONT-041`). When the crowded thread is half the text's
 satin thread or more, every glyph of the text sews as a picture's shape does, and `SC-W1135` says so once,
 with the share. Thread that a picture's digitizing of the same glyph crowds too doesn't count. On the test
@@ -1396,8 +1396,8 @@ the fills of broad parts. The table lists what glyphs need beyond them, with the
 | Dots and marks | A dot's centre line has no length, and the dot is filled, or merged as a speck | M15.5 |
 | Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise | M15.6 |
 | Serifs | A serif is an arm with a column of its own, or a bump | M15.6 |
-| Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide. Built in M15.7: a text sews its strokes as columns or runs whole, by its median stroke, and widens a narrow column to `auto_min_lettering_column_mm` ([thin strokes and small letters](#thin-strokes-and-small-letters)) | M15.7 |
-| Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: pull compensation, spacing and underlay follow a column's width, and pull compensation is cut back beside a counter (`SC-W1134`) | M15.7 |
+| Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide. Built in M15.7: by its median stroke, a text sews its strokes as columns or runs whole. A narrow column of a text of columns is widened to `auto_min_lettering_column_mm` ([thin strokes and small letters](#thin-strokes-and-small-letters)) | M15.7 |
+| Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: a column's pull compensation, spacing and underlay follow its width. Its pull compensation is cut back beside a counter (`SC-W1134`) | M15.7 |
 | Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads. Built in M15.8: runs inside the glyph join them ([routing inside a glyph](#routing-inside-a-glyph)) | M15.8 |
 | Joined letters and overlapping strokes | Contours are united before their centre lines are found | M15.9 |
 | Heights | A shape is digitized at the size it sews | M15.10 |
