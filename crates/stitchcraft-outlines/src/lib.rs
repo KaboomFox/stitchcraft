@@ -27,6 +27,6 @@ pub mod font;
 pub mod line;
 pub mod outline;
 
-pub use font::{Failed, Font, Instance, MAX_FONT_BYTES, faces};
+pub use font::{Failed, Font, Instance, MAX_FONT_BYTES, MEASURED_CAPITALS, faces};
 pub use line::{Line, MAX_LINE_CHARS, Placed};
 pub use outline::{Contour, FontPoint, MAX_GLYPH_COMMANDS, Outline, Segment};

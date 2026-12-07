@@ -2928,6 +2928,16 @@ What a user can do with this version, before its first release. The entries belo
   scans every text file, documents included.
 
 ### Fixed
+- M15.17: a font's capital height is measured when its stated one is wrong
+  ([fonts](docs/src/design/fonts.md#glyphs-digitized)). A font that stated its capitals 312 units tall where
+  its H stood 694 sewed text asked 8 mm tall 23.6 mm tall. Lettering now measures the tops of the font's H,
+  I, E and X (`REQ-FONT-056`), and sets text by the stated height only when it lies between 5 % under the
+  lowest top and 5 % over the highest. Otherwise, and for a font that states none, it sets text by the
+  median top and says so with `SC-W1132` (`REQ-FONT-057`). `SC-E1126` now refuses only a font with
+  neither. `stitch font sample` sets its rows and kerns its pairs by the same height. Of the 97 font files
+  of both pins, a hand-lettered font whose table is wrong now sews 25.6 % taller, as tall as asked, and the
+  other 96 sew as before. The golden files
+  stay as they were.
 - M13.75: automatic digitizing no longer refuses a design over a thin tail with `SC-E0009`
   (`REQ-AUTO-207`). Where a part's outline passed within a cell of the region's grid of itself, a tail whose
   sides come back along each other as the cut of an uneven part leaves one, the points added along its edges

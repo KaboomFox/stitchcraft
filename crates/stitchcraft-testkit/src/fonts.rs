@@ -702,6 +702,29 @@ pub fn with(tag: &[u8; 4], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
     sfnt(&t)
 }
 
+/// Where an `OS/2` table of version 2 or later states the capitals' height.
+pub const OS2_CAP_HEIGHT_AT: usize = 88;
+
+/// A TrueType font of `glyphs`, kerned by `pairs`, whose `OS/2` states capitals `stated` units tall, or with
+/// no `OS/2` when `stated` is `None`.
+pub fn stating(glyphs: &[Glyph], pairs: &[(u16, u16, i16)], stated: Option<u16>) -> Vec<u8> {
+    let mut t = tables(glyphs, pairs);
+    match stated {
+        Some(height) => {
+            if let Some((_, data)) = t.iter_mut().find(|(tag, _)| tag == b"OS/2") {
+                poke(data, OS2_CAP_HEIGHT_AT, &height.to_be_bytes());
+            }
+        }
+        None => t.retain(|(tag, _)| tag != b"OS/2"),
+    }
+    sfnt(&t)
+}
+
+/// A capital `ch` drawn as a bar 100 units wide from the baseline to `top`, 200 units of advance.
+pub fn capital(ch: char, top: i16) -> Glyph {
+    letter(ch, 200, vec![on(&[(50, 0), (50, top), (150, top), (150, 0)])])
+}
+
 /// Writes `value` at `at` in `data`, if it fits.
 pub fn poke(data: &mut [u8], at: usize, value: &[u8]) {
     if let Some(place) = data.get_mut(at..at + value.len()) {

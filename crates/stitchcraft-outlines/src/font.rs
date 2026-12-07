@@ -17,9 +17,16 @@ use skrifa::Tag;
 use skrifa::font::{Font as Skrifa, Variation};
 use skrifa::raw::FileRef;
 
+use crate::line::draw;
+use crate::outline::{Outline, Segment};
+
 /// The largest font file read: 64 MiB. The largest file of the corpus is under 2 MiB, and a font of the
 /// CJK scripts with all its weights under 40 MiB.
 pub const MAX_FONT_BYTES: usize = 64 << 20;
+
+/// The capitals whose tops measure a font's capitals' height ([`Font::measured_capitals`]): flat-topped ones,
+/// which end at it, where a round or pointed capital overshoots it.
+pub const MEASURED_CAPITALS: [char; 4] = ['H', 'I', 'E', 'X'];
 
 /// The units per em a font may have, as OpenType's `head` table allows them.
 const UNITS_PER_EM: std::ops::RangeInclusive<u16> = 16..=16384;
@@ -155,6 +162,33 @@ impl Font {
         self.font.metrics().cap_height.map(|h| h.to_f64()).filter(|h| *h > 0.0)
     }
 
+    /// The capitals' height measured on the font's outlines at this instance, in font units, from the tops of its
+    /// flat-topped capitals [`MEASURED_CAPITALS`] (`REQ-FONT-056`): the lowest top and the highest, and their
+    /// median between them. The median is the measure, and the range tells how unevenly the font draws them. A
+    /// capital the font doesn't map to a glyph of its own, or whose outline is missing or tops out on the
+    /// baseline or below, doesn't count, and a font with none of them has no measure. Charges a unit for each
+    /// capital and each outline command.
+    pub fn measured_capitals(&self, meter: &mut Meter) -> Result<Option<(f64, f64, f64)>, Exhausted> {
+        let charmap = self.font.charmap();
+        let glyphs = self.font.outline_glyphs();
+        let mut tops = Vec::with_capacity(MEASURED_CAPITALS.len());
+        for capital in MEASURED_CAPITALS {
+            meter.charge(1)?;
+            let Some(glyph) = charmap.map_unicode(capital).map(|g| g.to_u32()).filter(|g| *g != 0) else { continue };
+            let Ok(outline) = draw(&glyphs, glyph, meter)? else { continue };
+            let top = top_of(&outline);
+            if top > 0.0 {
+                tops.push(top);
+            }
+        }
+        tops.sort_by(f64::total_cmp);
+        let middle = |at: usize| tops.get(at).copied();
+        Ok(match (middle(tops.len().saturating_sub(1) / 2), middle(tops.len() / 2), tops.first(), tops.last()) {
+            (Some(low), Some(high), Some(lowest), Some(highest)) => Some((*lowest, (low + high) / 2.0, *highest)),
+            _ => None,
+        })
+    }
+
     /// The x-height from the font's `OS/2` table at this instance, in font units, when the font gives one
     /// above 0.
     pub fn x_height(&self) -> Option<f64> {
@@ -170,6 +204,17 @@ impl Font {
         let line = if metrics.use_typo_metrics { metrics.typo_line.or(metrics.hhea_line) } else { metrics.hhea_line.or(metrics.typo_line) };
         line.map_or(f64::from(metrics.units_per_em), |line| (line.ascender.to_f64() - line.descender.to_f64() + line.line_gap.to_f64()).max(0.0))
     }
+}
+
+/// The highest point of `outline`, its control points included, or 0 when it has none above the baseline.
+fn top_of(outline: &Outline) -> f64 {
+    let ends = |segment: &Segment| match *segment {
+        Segment::Line(a) => [a, a, a],
+        Segment::Quad(a, b) => [a, b, b],
+        Segment::Cubic(a, b, c) => [a, b, c],
+    };
+    let points = outline.contours.iter().flat_map(|c| std::iter::once(c.start).chain(c.segments.iter().flat_map(ends)));
+    points.fold(0.0, |top, p| f64::max(top, f64::from(p.y)))
 }
 
 /// The index of the first named instance whose name `matches`.

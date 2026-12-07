@@ -18,12 +18,14 @@ pub fn stitchcraft_outlines::font::Font::cap_height(&self) -> core::option::Opti
 pub fn stitchcraft_outlines::font::Font::characters(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<char>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_outlines::font::Font::instances(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_outlines::font::Font::line_spacing(&self) -> f64
+pub fn stitchcraft_outlines::font::Font::measured_capitals(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<(f64, f64, f64)>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_outlines::font::Font::open(alloc::vec::Vec<u8>, u32, &stitchcraft_outlines::font::Instance, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::font::Font, stitchcraft_outlines::font::Failed>
 pub fn stitchcraft_outlines::font::Font::units_per_em(&self) -> u16
 pub fn stitchcraft_outlines::font::Font::x_height(&self) -> core::option::Option<f64>
 impl stitchcraft_outlines::font::Font
 pub fn stitchcraft_outlines::font::Font::line(&self, &str, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::line::Line, stitchcraft_outlines::font::Failed>
 pub const stitchcraft_outlines::font::MAX_FONT_BYTES: usize
+pub const stitchcraft_outlines::font::MEASURED_CAPITALS: [char; 4]
 pub fn stitchcraft_outlines::font::faces(&[u8]) -> u32
 pub mod stitchcraft_outlines::line
 pub struct stitchcraft_outlines::line::Line
@@ -75,6 +77,7 @@ pub fn stitchcraft_outlines::font::Font::cap_height(&self) -> core::option::Opti
 pub fn stitchcraft_outlines::font::Font::characters(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<char>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_outlines::font::Font::instances(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_outlines::font::Font::line_spacing(&self) -> f64
+pub fn stitchcraft_outlines::font::Font::measured_capitals(&self, &mut stitchcraft_core::budget::Meter) -> core::result::Result<core::option::Option<(f64, f64, f64)>, stitchcraft_core::budget::Exhausted>
 pub fn stitchcraft_outlines::font::Font::open(alloc::vec::Vec<u8>, u32, &stitchcraft_outlines::font::Instance, &mut stitchcraft_core::budget::Meter) -> core::result::Result<stitchcraft_outlines::font::Font, stitchcraft_outlines::font::Failed>
 pub fn stitchcraft_outlines::font::Font::units_per_em(&self) -> u16
 pub fn stitchcraft_outlines::font::Font::x_height(&self) -> core::option::Option<f64>
@@ -99,4 +102,5 @@ pub stitchcraft_outlines::Placed::y: i32
 pub const stitchcraft_outlines::MAX_FONT_BYTES: usize
 pub const stitchcraft_outlines::MAX_GLYPH_COMMANDS: usize
 pub const stitchcraft_outlines::MAX_LINE_CHARS: usize
+pub const stitchcraft_outlines::MEASURED_CAPITALS: [char; 4]
 pub fn stitchcraft_outlines::faces(&[u8]) -> u32
