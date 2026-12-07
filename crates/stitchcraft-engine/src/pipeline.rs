@@ -93,7 +93,7 @@ pub(crate) fn from_sewing(
     profile: &MachineProfile,
     budget: &Budget,
 ) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
-    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, framed } = sewn;
+    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, framed, .. } = sewn;
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);

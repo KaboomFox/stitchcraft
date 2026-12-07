@@ -191,3 +191,36 @@ fn req_font_062_a_text_digitizes_a_shape_s_way_only_for_a_glyph_at_the_limit() {
     assert_eq!(routed, ways(&[("l", Way::Rules), ("i", Way::Rules), ("t", Way::Rules)]));
     assert!(!said.iter().any(|said| said.code == Code::LettersSewnOtherWay), "{said:?}");
 }
+
+#[test]
+fn req_font_064_a_column_s_thread_is_its_length_times_its_width_crowded_where_it_crowds() {
+    assert_eq!(Crowding::column(2.5, 1.3, true), Crowding { crowded: 3.25, all: 3.25 });
+    assert_eq!(Crowding::column(3.5, 0.7, false), Crowding { crowded: 0.0, all: 2.4499999999999997 });
+    let both = Crowding { crowded: 1.5, all: 6.25 }.and(Crowding { crowded: 0.75, all: 3.5 });
+    assert_eq!(both, Crowding { crowded: 2.25, all: 9.75 });
+    // What a picture's digitizing crowds as well is the glyph's own: none of it counts.
+    let rules = Crowding { crowded: 2.25, all: 9.75 };
+    assert_eq!(rules.beside(Crowding { crowded: 0.001, all: 7.0 }), Crowding { crowded: 0.0, all: 9.75 });
+    assert_eq!(rules.beside(Crowding { crowded: 0.0, all: 7.0 }), rules);
+    assert_eq!((rules.share(), Crowding::default().share()), (Some(0.23076923076923078), None));
+}
+
+#[test]
+fn req_font_064_a_text_keeps_a_picture_s_digitizing_from_half_its_thread_crowded() {
+    assert_eq!(heavy(Crowding { crowded: 3.0, all: 6.0 }), Some(0.5));
+    assert_eq!(heavy(Crowding { crowded: 2.999, all: 6.0 }), None);
+    assert_eq!(heavy(Crowding { crowded: 5.25, all: 7.0 }), Some(0.75));
+    assert_eq!(heavy(Crowding::default()), None);
+}
+
+#[test]
+fn diag_sc_w1135_a_text_of_heavy_strokes_is_named_once() {
+    let said = heavy_told(&first(), "Cab", 0.8657);
+    assert_eq!((said.code, said.element), (Code::LettersSewnOtherWay, Some(ElementId::new("glyph-3").unwrap())));
+    assert_eq!(
+        said.message,
+        "The text `Cab` sews as a picture's shapes: by the rules of small lettering, 87 % of the thread of its satin columns would sew in \
+         columns that crowd more than 2 mm of one edge to 1 mm of the other, where a picture's shapes sew none, and their stitches would fan."
+    );
+    assert!(matches!(said.fix, Some(Fix::Hint(_))));
+}

@@ -100,6 +100,7 @@ mod wide;
 
 pub use expand::expand;
 pub(crate) use glyphs::Framed;
+use glyphs::least::Crowding;
 use guides::Guides;
 pub(crate) use holes::Open;
 use holes::clear;
@@ -344,6 +345,8 @@ pub struct Digitized {
     /// its parts' columns is satin columns. `None` when it sews nothing, or as it would without the switch
     /// because it paints nothing.
     pub stitches: Option<Stitches>,
+    /// The thread of its satin columns, and of those whose stitches crowd (`REQ-FONT-064`).
+    pub(crate) crowding: Crowding,
 }
 
 impl Digitized {
@@ -399,6 +402,8 @@ pub(crate) struct Sewing<'d> {
     /// The elements that sew a font file's glyphs, each in its glyph's frame (`REQ-FONT-047`): planning
     /// generates them there and moves their stitches into the design.
     pub(crate) framed: Framed,
+    /// The thread of the satin columns digitizing made, and of those whose stitches crowd (`REQ-FONT-064`).
+    pub(crate) crowding: Crowding,
 }
 
 /// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
@@ -419,7 +424,17 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         // The elements set as digitizing's own sew as it made them (`REQ-AUTO-143`).
         let elements = expand::marked(Cow::Borrowed(design.elements()), &mut base, &mut made);
         let limits = expand::limits(None, &made, &design.settings);
-        return Sewing { elements, diagnostics, base, made, limits, leaning: BTreeSet::new(), once: None, framed: Framed::default() };
+        return Sewing {
+            elements,
+            diagnostics,
+            base,
+            made,
+            limits,
+            leaning: BTreeSet::new(),
+            once: None,
+            framed: Framed::default(),
+            crowding: Crowding::default(),
+        };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
@@ -454,6 +469,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     tally.lines(merges.len(), would);
     // How each shape digitized sews, by its place in the design.
     let mut digitized = Vec::new();
+    let mut crowding = Crowding::default();
     let mut sewn = Vec::with_capacity(layers.elements.len());
     for (index, element) in layers.elements {
         if !element.automatic {
@@ -484,6 +500,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
             }
         };
         digitized.push((index, made.stitches));
+        crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);
         let part = |(element, part): (Element, Option<Polygon>)| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
@@ -542,7 +559,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default() }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default(), crowding }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour
@@ -834,8 +851,9 @@ fn sewn(
             narrow::Along::Columns(found) => {
                 let split = found.wide;
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
-                    columns::Sewn::Satin { path, width, push, even, holes } => {
+                    columns::Sewn::Satin { path, width, push, even, holes, thread } => {
                         satin = true;
+                        made.crowding = made.crowding.and(thread);
                         // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
                         let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
                         let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
@@ -899,6 +917,7 @@ fn itself(element: &Element, stitches: Option<Stitches>) -> Digitized {
         diagnostics: Vec::new(),
         refused: Vec::new(),
         stitches,
+        crowding: Crowding::default(),
     }
 }
 

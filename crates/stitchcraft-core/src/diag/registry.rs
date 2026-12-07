@@ -1435,9 +1435,9 @@ macro_rules! later_codes {
         /// counters are more open.
         LetterStrokesNear = "SC-W1134", Warning, "Strokes of a letter drawn too near";
 
-        /// Letters of a text in a font file laid more thread on a spot than the cap allows by the lettering's rules,
-        /// so each sews its strokes as a picture's shape's would, or as a picture's shape: the first way under the
-        /// cap, or else the least thick. Said once for a text. Set the text taller, or choose a more open font.
+        /// Letters of a text in a font file sew as a picture's shapes: each one that reached the warning's limit by
+        /// the lettering's rules and less so, or the whole text when half its satin thread would crowd by them.
+        /// Said once for a text. Set the text taller, or choose a more open or lighter font.
         LettersSewnOtherWay = "SC-W1135", Warning, "Letters sewn another way for their thread";
 
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with

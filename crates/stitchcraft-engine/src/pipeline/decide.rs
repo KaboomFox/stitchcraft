@@ -198,6 +198,7 @@ mod tests {
             leaning: BTreeSet::new(),
             once: None,
             framed: Framed::default(),
+            crowding: Default::default(),
         }
     }
 

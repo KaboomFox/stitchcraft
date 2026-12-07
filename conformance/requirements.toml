@@ -1035,6 +1035,15 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-064"
+area = "fonts"
+level = "L2"
+statement = "When a design is planned, each satin column that digitizing sews carries its thread, the mean length of its 2 rails times its width, crowded when its stitches crowd: when some stretch of one rail 1 mm long pairs with more than MOST_CROWDING, 2 mm, of the other, by the measure that refuses a crowded column (REQ-FONT-041). A glyph of a text whose strokes were measured (REQ-FONT-060), digitized by the rules (REQ-FONT-062), whose columns crowd anywhere is digitized again as any shape is; where that crowds too, none of the glyph's thread counts as crowded. Over the glyphs of the text, each glyph counted as often as it stands there, when the crowded thread is half the thread of the satin columns or more, every glyph of the text keeps its digitizing as any shape, routed as REQ-FONT-050 routes it, and SC-W1135 says so once for the text, with the share. Otherwise each glyph keeps the result REQ-FONT-062 gives it."
+rationale = "A stroke much wider than the bowl it runs round sews as a satin column whose stitches crowd inside the turn and open outside, so the column fans, spiky and sparse, where a picture's rules fill the stroke. Measured on 13 unlike fonts at 8, 16 and 25 mm, with the text line of the test, the share of a text's satin thread in such columns was 71 to 95 % in the 3 heaviest display fonts, whose letters read worse by the rules, and at most 37 % in every text font, whose letters read better. Half lies in that gap and is no number fitted to the fonts. The look is decided once for a text, as its strokes are, so that a word doesn't mix fans with fills."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

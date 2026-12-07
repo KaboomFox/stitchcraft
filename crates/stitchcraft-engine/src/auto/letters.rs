@@ -558,7 +558,7 @@ fn text_strokes<'g>(
 const SHOWN: usize = 12;
 
 /// The text of the glyphs `names`, its first [`SHOWN`] and an ellipsis after them when there are more.
-fn shown(names: &[&str]) -> String {
+pub(crate) fn shown(names: &[&str]) -> String {
     let mut text: String = names.iter().take(SHOWN).copied().collect();
     if names.len() > SHOWN {
         text.push('…');

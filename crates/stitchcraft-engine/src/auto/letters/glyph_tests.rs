@@ -252,11 +252,15 @@ fn req_font_061_strokes_and_counters_keep_the_narrowest_column_between_them() {
     let gap = right.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) - left.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max);
     assert!(gap >= 0.8 - 1e-9, "{gap}");
     // An O whose sides are 0.62 mm wide round a counter 1 mm across keeps the counter as drawn, and is widened
-    // outward by what it lacks of 0.8 mm: 0.18 mm.
+    // outward by what it lacks of 0.8 mm: 0.18 mm. Its corners crowd: after an I, under half of the text's
+    // satin thread, it sews by the rules (`REQ-FONT-064`).
     let outer = [(0.3, 0.0), (2.54, 0.0), (2.54, -8.0), (0.3, -8.0)];
     let hole = [(0.92, -0.5), (0.92, -7.5), (1.92, -7.5), (1.92, -0.5)];
-    let (plan, _) = planned(vec![glyph("O", &[&outer, &hole], 0.0, Some(0))]);
-    let top = points(&plan, Role::Top, (3.0, 5.0));
+    let (plan, _) = planned(vec![stem_i("I", 0.0, 0), glyph("O", &[&outer, &hole], 4.0, Some(1))]);
+    let both = points(&plan, Role::Top, (3.0, 5.0));
+    // The I's points lie within 2 mm of the left edge sewn, the O's from 3.7 mm on.
+    let start = both.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min);
+    let top: Vec<Point> = both.into_iter().filter(|p| p.x() > start + 3.0).collect();
     let left = top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min);
     let inside: Vec<f64> = top.iter().map(|p| p.x() - left).filter(|x| *x > 0.3 && *x < 2.0).collect();
     // The counter lies from 0.5 + 0.3 (the side widened outward by 0.3) to 1.5 + 0.3 from the left edge sewn.
@@ -399,4 +403,115 @@ fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digit
         ["In this text, the letter `X` sews as a picture's shape: by the rules of small lettering, each laid thread on a spot up to the \
           warning's limit, auto_thick_warn_fills, and more than as a picture's shape."]
     );
+}
+
+/// The points of an arc round (`cx`, `cy`), `r` mm from it, from `from` to `to` degrees (y down), in 60 steps.
+fn arc((cx, cy): (f64, f64), r: f64, (from, to): (f64, f64)) -> Vec<(f64, f64)> {
+    use stitchcraft_core::math::{cos, sin, to_radians};
+    (0..=60_u32)
+        .map(|k| {
+            let a = to_radians(from + (to - from) * f64::from(k) / 60.0);
+            (cx + r * cos(a), cy + r * sin(a))
+        })
+        .collect()
+}
+
+/// A b of a heavy face: a stem `stem` mm wide and 8 mm tall, and a bowl of radius `bowl` that reaches `into` mm
+/// into the stem, its counter a hole `hole` mm across and `tall` mm tall whose centre lies `off` mm right of the
+/// bowl's.
+fn heavy_b(name: &str, (stem, bowl, into): (f64, f64, f64), (hole, tall, off): (f64, f64, f64), pen: f64, at: usize) -> Element {
+    let (cx, cy) = (stem + bowl - into, -bowl);
+    // Where the stem's right side meets the bowl, above and below its centre.
+    let rise = (bowl * bowl - (cx - stem) * (cx - stem)).sqrt();
+    let top = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(-rise, stem - cx));
+    let mut ring = vec![(0.0, 0.0), (0.0, -8.0), (stem, -8.0)];
+    // From the upper meeting round the right to the lower meeting.
+    ring.extend(arc((cx, cy), bowl, (top + 360.0, 360.0 - top)).into_iter().rev());
+    ring.push((stem, 0.0));
+    let mut counter: Vec<(f64, f64)> =
+        arc((0.0, 0.0), 1.0, (0.0, 354.0)).into_iter().map(|(x, y)| (cx + off + x * hole / 2.0, cy + y * tall / 2.0)).collect();
+    // A hole winds against its outline, so that the fill rule leaves it out.
+    let area = |ring: &[(f64, f64)]| ring.iter().zip(ring.iter().cycle().skip(1)).map(|(a, b)| a.0 * b.1 - b.0 * a.1).sum::<f64>();
+    if area(&ring).signum() == area(&counter).signum() {
+        counter.reverse();
+    }
+    glyph(name, &[&ring, &counter], pen, Some(at))
+}
+
+/// An o: a ring round (2.8, -2.8) `outer` mm from it outside and `inner` mm inside.
+fn ring_o(name: &str, (outer, inner): (f64, f64), pen: f64, at: usize) -> Element {
+    let ring = arc((outer, -outer), outer, (0.0, 354.0));
+    let hole: Vec<(f64, f64)> = arc((outer, -outer), inner, (0.0, 354.0)).into_iter().rev().collect();
+    glyph(name, &[&ring, &hole], pen, Some(at))
+}
+
+/// A b of a heavy face as [`heavy_b`] draws it: a stem 1.6 mm wide, a bowl 2.8 mm round, and a counter 1 mm
+/// across and 4.2 mm tall, so that the bowl's sides are 2.3 mm wide round a turn 0.5 mm round inside.
+fn fat_b(name: &str, pen: f64, at: usize) -> Element {
+    heavy_b(name, (1.6, 2.8, 0.9), (1.0, 4.2, 0.0), pen, at)
+}
+
+/// The letter `name`, a stem 1.2 mm wide and 8 mm tall as an I is, the `at`th glyph of a text.
+fn stem_i(name: &str, pen: f64, at: usize) -> Element {
+    glyph(name, &[&bar(0.3, 1.5, 8.0)], pen, Some(at))
+}
+
+/// What `SC-W1135` says of `outcome`'s texts.
+fn other_way(outcome: &PlanOutcome) -> Vec<String> {
+    outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnOtherWay).map(|d| d.message.clone()).collect()
+}
+
+#[test]
+fn req_font_064_a_text_of_heavy_bowls_keeps_a_picture_s_digitizing_for_every_glyph() {
+    // Each b, d and p is a bowl whose sides, 2.3 mm wide, turn round a counter 0.5 mm round: by the rules its
+    // column crowds, where a picture's rules fill the letter for the unevenness of its width. All of the text's
+    // satin thread would crowd, so every glyph keeps a picture's digitizing: fills and their outlines and
+    // runs, no satin column.
+    let heavy = vec![fat_b("b", 0.0, 0), fat_b("d", 8.0, 1), fat_b("p", 16.0, 2)];
+    let (plan, outcome) = planned(heavy.clone());
+    assert_eq!((kinds(heavy), thousandths(thickest(&plan))), ([0, 27, 6], 3.084));
+    assert_eq!(
+        other_way(&outcome),
+        ["The text `bdp` sews as a picture's shapes: by the rules of small lettering, 100 % of the thread of its satin columns would sew in \
+          columns that crowd more than 2 mm of one edge to 1 mm of the other, where a picture's shapes sew none, and their stitches would fan."]
+    );
+    // With an I among them, a stem of 9.6 mm² of thread that doesn't crowd, the bowls' thread is 87 % of the
+    // text's: the I too keeps a picture's digitizing, one column as by the rules.
+    let with_i = vec![fat_b("b", 0.0, 0), stem_i("I", 8.0, 1), fat_b("d", 10.5, 2)];
+    let (plan, outcome) = planned(with_i.clone());
+    assert_eq!((kinds(with_i), thousandths(thickest(&plan))), ([1, 18, 4], 3.24));
+    assert_eq!(other_way(&outcome).len(), 1);
+    assert!(other_way(&outcome)[0].starts_with("The text `bId` sews as a picture's shapes: by the rules of small lettering, 87 % of"));
+}
+
+#[test]
+fn req_font_064_a_text_of_stems_and_light_rings_keeps_the_rules() {
+    // Stems 1.2 mm wide and rings 0.8 and 0.9 mm wide round counters 2 mm and more round: nothing crowds.
+    let plain = vec![stem_i("I", 0.0, 0), ring_o("o", (2.8, 2.0), 2.5, 1), stem_i("l", 9.0, 2), ring_o("c", (2.8, 1.9), 11.5, 3)];
+    let (plan, outcome) = planned(plain.clone());
+    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.496, Vec::<String>::new()));
+}
+
+#[test]
+fn req_font_064_one_heavy_bowl_among_five_plain_letters_keeps_the_rules() {
+    // The b's crowded thread is under half of the text's: 4 stems of 9.6 mm² each and a ring.
+    let one = vec![
+        stem_i("I", 0.0, 0),
+        stem_i("l", 2.5, 1),
+        ring_o("o", (2.8, 2.0), 5.0, 2),
+        stem_i("i", 11.5, 3),
+        stem_i("j", 14.0, 4),
+        fat_b("b", 16.5, 5),
+    ];
+    let (plan, outcome) = planned(one.clone());
+    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 1.94, Vec::<String>::new()));
+}
+
+#[test]
+fn req_font_064_rings_that_a_picture_s_digitizing_crowds_as_well_keep_the_rules() {
+    // Rings 1.9 mm wide round counters 0.9 mm round crowd by the rules and as a picture's shapes alike: what
+    // crowds is the letter's own, and the text keeps the rules.
+    let rings = vec![ring_o("o", (2.8, 0.9), 0.0, 0), ring_o("O", (2.8, 0.9), 6.5, 1)];
+    let (plan, outcome) = planned(rings.clone());
+    assert_eq!((kinds(rings), thousandths(thickest(&plan)), other_way(&outcome)), ([2, 0, 0], 3.17, Vec::<String>::new()));
 }
