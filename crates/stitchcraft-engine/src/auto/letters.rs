@@ -14,8 +14,9 @@
 //!   [`MEDIUM_SPACING`] times. A wider column sews as a picture's does.
 //! - **A text sews its strokes alike** ([`texts`], `REQ-FONT-060`): its median stroke, measured along the centre
 //!   lines of its glyphs ([`samples`], [`median`]), decides. At [`COLUMNS_FROM`] of the narrowest lettering
-//!   column (`auto_min_lettering_column_mm`) or wider, every stroke sews as a column and runs nowhere, a stretch
-//!   narrower than that column widened to it by its pull compensation ([`sides`]). Narrower, the text runs
+//!   column (`auto_min_lettering_column_mm`) or wider, every stroke sews as a column, a stretch narrower than
+//!   that column widened to it by its pull compensation ([`sides`]), but a [`hairline`]: a stroke under
+//!   [`HAIRLINE`] of the median runs where any shape's would, and is not widened. Narrower, the text runs
 //!   whole, and `SC-W1133` gives the height from which it would sew columns. A part too wide for a column stays
 //!   a fill either way. The text decides, not each word: decided word by word, 4 of 13 fonts' lines 6 mm tall
 //!   sewed some words as satin and the others as runs.
@@ -69,11 +70,23 @@ const MEETING: f64 = 1e-3;
 /// a column whose end is squared or pushed under the next leaves a sliver between them.
 const SAME_PART: f64 = 0.25;
 
+/// The share of its text's median stroke under which a stroke of a text sewn as columns is a hairline, and is
+/// held to the bounds of any shape: it runs where the narrowest satin stroke says, and is not widened. The
+/// hairlines and serifs of a font of thick and thin strokes, and the slivers left where 2 outlines of a glyph
+/// overlap, are a small share of their text's usual stroke: widened to the narrowest lettering column, each laid
+/// several times its own width of thread on the strokes it meets. The plain strokes that a text sews as columns
+/// lie near its median, and narrower ones than that are the strokes it was drawn thin on purpose.
+pub(crate) const HAIRLINE: f64 = 1.0 / 3.0;
+
 /// How a text of a font file sews its strokes (`REQ-FONT-060`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Strokes {
-    /// Every stroke as a satin column.
-    Columns,
+    /// Every stroke as a satin column, but a [`hairline`] of the text, whose median stroke is `median`
+    /// millimetres wide.
+    Columns {
+        /// The text's median stroke, in millimetres.
+        median: f64,
+    },
     /// Every stroke as a run along its middle.
     Run,
 }
@@ -130,15 +143,15 @@ pub(crate) fn own_pull(width: f64, rules: &AutoParams) -> f64 {
 }
 
 /// The pull compensation on each side of a glyph's column `width` millimetres wide, `own` on each by its width,
-/// none on a side along a hole kept `open`: the column is widened to `narrowest` by what it lacks, shared between
-/// its sides with no hole kept open (`REQ-FONT-060`). Then a side with only `room` millimetres of fabric beside it
+/// none on a side along a hole kept `open`: where it `widens`, the column is widened to `narrowest` by what it
+/// lacks, shared between its sides with no hole kept open (`REQ-FONT-060`). Then a side with only `room` millimetres of fabric beside it
 /// keeps `narrowest` of it: its compensation is cut back to half of the rest, or to none (`REQ-FONT-061`). Each
 /// to the micrometre.
-pub(crate) fn sides(width: f64, own: f64, narrowest: f64, open: [bool; 2], room: [Option<f64>; 2]) -> [f64; 2] {
+pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open: [bool; 2], room: [Option<f64>; 2]) -> [f64; 2] {
     let mut pull = open.map(|open| if open { 0.0 } else { own });
     let free = open.iter().filter(|open| !**open).count() as f64;
     let short = narrowest - (width + pull[0] + pull[1]);
-    if short > 0.0 && free > 0.0 {
+    if widens && short > 0.0 && free > 0.0 {
         for (side, open) in pull.iter_mut().zip(open) {
             if !open {
                 *side += short / free;
@@ -154,12 +167,14 @@ pub(crate) fn sides(width: f64, own: f64, narrowest: f64, open: [bool; 2], room:
 }
 
 /// The settings `shape`'s glyph column `width` wide gives by `rules` and `lettering`, along a hole kept `open` on
-/// each side where it says, with `room` of fabric beside each side: its pull compensation ([`sides`]), its spacing
+/// each side where it says, with `room` of fabric beside each side: its pull compensation ([`sides`], not widened
+/// for a [`hairline`] of a text sewn as columns), its spacing
 /// when it differs, its shape's or the satin column's default times [`spacing`], and whether it is [`bare`]. A
 /// shape whose satin settings don't read keeps its spacing, which planning then refuses with `SC-E0101`.
 pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering, (open, room): ([bool; 2], [Option<f64>; 2])) -> Column {
     let own = own_pull(width.get(), rules);
-    let pull = sides(width.get(), own, lettering.narrowest.get(), open, room);
+    let widens = !matches!(lettering.strokes, Some(Strokes::Columns { median }) if hairline(width.get(), median));
+    let pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);
     let factor = spacing(width);
     let spacing =
         SatinParams::from_set(shape).ok().filter(|_| factor != 1.0).map(|read| micrometres(read.params.zigzag_spacing_mm.get() * factor) / 1000.0);
@@ -194,6 +209,9 @@ struct Stroke {
     bounds: [f64; 4],
 }
 
+/// A counter of a part: how wide it is across, and its sides.
+type Counter = (f64, Vec<(Point, Point)>);
+
 /// The [`Rooms`] of a glyph whose parts are `sorted`, held to the narrowest lettering column `narrowest`, with
 /// `meter`'s work: a unit for each pair of pieces measured, and the work of measuring each counter ([`across`]).
 /// Two columns of different parts meet where they touch, and 2 of one part where they come within
@@ -204,7 +222,7 @@ pub(super) fn rooms(sorted: &Parts, narrowest: f64, meter: &mut Meter) -> Result
     // Each column with the part it is of, and that part's counters that are narrower than `far`, each with its
     // width and its sides.
     let mut strokes: Vec<(Stroke, Option<usize>)> = Vec::new();
-    let mut counters: Vec<Vec<(f64, Vec<(Point, Point)>)>> = Vec::new();
+    let mut counters: Vec<Vec<Counter>> = Vec::new();
     for along in &sorted.along {
         let Along::Columns(found) = along else { continue };
         let mut narrow = Vec::new();
@@ -399,7 +417,13 @@ pub(crate) fn median(mut samples: Vec<(f64, f64)>) -> Option<f64> {
 /// How a text whose median stroke is `median` millimetres wide sews its strokes, held to the narrowest lettering
 /// column `narrowest`: as columns from [`COLUMNS_FROM`] of it, to the micrometre, and as runs narrower.
 pub(crate) fn strokes_of(median: f64, narrowest: f64) -> Strokes {
-    if micrometres(median) >= micrometres(COLUMNS_FROM * narrowest) { Strokes::Columns } else { Strokes::Run }
+    if micrometres(median) >= micrometres(COLUMNS_FROM * narrowest) { Strokes::Columns { median } } else { Strokes::Run }
+}
+
+/// Whether a stroke `width` millimetres wide on average is a hairline of a text whose median stroke is `median`
+/// wide: narrower than [`HAIRLINE`] of it, to the micrometre.
+pub(crate) fn hairline(width: f64, median: f64) -> bool {
+    micrometres(width) < micrometres(HAIRLINE * median)
 }
 
 /// How tall a text set `height` millimetres tall with its median stroke `median` wide is to be set for it to sew
@@ -514,7 +538,7 @@ fn text_strokes<'g>(
     }
     let Some(median) = median(samples) else { return (None, None) };
     let strokes = strokes_of(median, narrowest);
-    if strokes == Strokes::Columns {
+    if matches!(strokes, Strokes::Columns { .. }) {
         return (Some(strokes), None);
     }
     let names: Vec<&str> = text.iter().filter_map(|glyph| glyph.element.name.as_deref()).collect();

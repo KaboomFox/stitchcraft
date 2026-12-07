@@ -322,3 +322,24 @@ fn req_auto_174_a_part_of_one_uneven_line_is_filled_when_it_is_as_wide_as_a_fill
     let raised = bounds(&[]);
     assert!(raised.one_uneven_line(1, 0.301) && !raised.one_uneven_line(1, 0.3) && !raised.one_uneven_line(2, 0.4));
 }
+
+#[test]
+fn req_font_060_a_text_of_columns_runs_only_its_hairlines() {
+    let text = |strokes| Bounds { lettering: Some(Lettering { narrowest: Mm::new(0.8).unwrap(), strokes }), ..bounds(&[]) };
+    let columns = |median| text(Some(Strokes::Columns { median }));
+    // A part: no wider than the narrowest satin stroke, 1 mm, nor than a third of the median stroke.
+    assert_eq!(columns(1.5).runs(), Mm::new(0.5).unwrap());
+    assert_eq!(columns(3.3).runs(), Mm::new(1.0).unwrap());
+    assert_eq!(columns(1.5).breadth(0.5), Breadth::Narrow);
+    assert_eq!(columns(1.5).breadth(0.501), Breadth::Medium);
+    // A column: a hairline at the narrowest satin stroke, as any shape's, any other stroke never.
+    assert_eq!(columns(1.5).runs_at(Mm::new(0.499).unwrap()), Mm::new(1.0).unwrap());
+    assert_eq!(columns(1.5).runs_at(Mm::new(0.003).unwrap()), Mm::new(1.0).unwrap());
+    assert_eq!(columns(1.5).runs_at(Mm::new(0.5).unwrap()), Mm::ZERO);
+    assert_eq!(columns(2.4).runs_at(Mm::new(0.79).unwrap()), Mm::new(1.0).unwrap());
+    assert_eq!(columns(2.4).runs_at(Mm::new(0.81).unwrap()), Mm::ZERO);
+    // A text that runs, a glyph outside a text, and any other shape, as Bounds::runs says.
+    assert_eq!(text(Some(Strokes::Run)).runs_at(Mm::new(0.45).unwrap()), bounds(&[]).max_satin);
+    assert_eq!(text(None).runs_at(Mm::new(0.45).unwrap()), Mm::new(1.0).unwrap());
+    assert_eq!(bounds(&[]).runs_at(Mm::new(0.45).unwrap()), Mm::new(1.0).unwrap());
+}

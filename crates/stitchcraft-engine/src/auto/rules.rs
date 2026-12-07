@@ -24,7 +24,7 @@
 
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm};
 
-use super::letters::{Lettering, Strokes};
+use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
 use super::params::{
     FILL_UNEVEN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_SLENDERNESS,
@@ -325,13 +325,25 @@ impl Bounds {
     }
 
     /// The width a part, or a stretch of a column, runs at or under, to the micrometre: the design's narrowest
-    /// satin stroke, but in a glyph whose word has been measured (`REQ-FONT-060`). A word sewn as columns runs
-    /// nowhere, and a word that runs runs wherever it is no wider than a satin column.
+    /// satin stroke, but in a glyph whose text has been measured (`REQ-FONT-060`). A text sewn as columns runs
+    /// only a part no wider than that stroke nor than a hairline ([`HAIRLINE`] of its median stroke), and a text
+    /// that runs runs wherever it is no wider than a satin column.
     pub(crate) fn runs(&self) -> Mm {
         match self.lettering.and_then(|lettering| lettering.strokes) {
             None => self.narrowest,
-            Some(Strokes::Columns) => Mm::ZERO,
+            Some(Strokes::Columns { median }) => Mm::new(self.narrowest.get().min(HAIRLINE * median)).unwrap_or(self.narrowest),
             Some(Strokes::Run) => self.max_satin,
+        }
+    }
+
+    /// The width a column `average` millimetres wide on average runs at or under, to the micrometre
+    /// ([`Bounds::runs`]): in a text sewn as columns, the design's narrowest satin stroke for a [`hairline`] of the
+    /// text, as for any shape, and nothing for any other of its strokes (`REQ-FONT-060`).
+    pub(crate) fn runs_at(&self, average: Mm) -> Mm {
+        match self.lettering.and_then(|lettering| lettering.strokes) {
+            Some(Strokes::Columns { median }) if hairline(average.get(), median) => self.narrowest,
+            Some(Strokes::Columns { .. }) => Mm::ZERO,
+            _ => self.runs(),
         }
     }
 

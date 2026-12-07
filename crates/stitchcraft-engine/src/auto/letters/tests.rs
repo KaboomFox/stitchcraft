@@ -58,34 +58,34 @@ fn req_font_058_pull_compensation_follows_the_width() {
 #[test]
 fn req_font_060_a_narrow_column_is_widened_to_the_narrowest() {
     // 0.53 wide with 0.1 on each side lacks 0.07 of 0.8: each side takes half.
-    assert_eq!(sides(0.53, 0.1, 0.8, [false; 2], [None; 2]), [0.135, 0.135]);
+    assert_eq!(sides(0.53, 0.1, (0.8, true), [false; 2], [None; 2]), [0.135, 0.135]);
     // Along a hole kept open, the other side takes it all.
-    assert_eq!(sides(0.53, 0.1, 0.8, [true, false], [None; 2]), [0.0, 0.27]);
-    assert_eq!(sides(0.53, 0.1, 0.8, [false, true], [None; 2]), [0.27, 0.0]);
+    assert_eq!(sides(0.53, 0.1, (0.8, true), [true, false], [None; 2]), [0.0, 0.27]);
+    assert_eq!(sides(0.53, 0.1, (0.8, true), [false, true], [None; 2]), [0.27, 0.0]);
     // Between 2 holes it stays as drawn.
-    assert_eq!(sides(0.53, 0.1, 0.8, [true; 2], [None; 2]), [0.0, 0.0]);
+    assert_eq!(sides(0.53, 0.1, (0.8, true), [true; 2], [None; 2]), [0.0, 0.0]);
     // As wide as the narrowest with its compensation, or wider, it keeps its own.
-    assert_eq!(sides(0.6, 0.1, 0.8, [false; 2], [None; 2]), [0.1, 0.1]);
-    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [None; 2]), [0.171, 0.171]);
+    assert_eq!(sides(0.6, 0.1, (0.8, true), [false; 2], [None; 2]), [0.1, 0.1]);
+    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [None; 2]), [0.171, 0.171]);
     // Held to a narrowest of 1.3 mm.
-    assert_eq!(sides(0.9, 0.1, 1.3, [false; 2], [None; 2]), [0.2, 0.2]);
+    assert_eq!(sides(0.9, 0.1, (1.3, true), [false; 2], [None; 2]), [0.2, 0.2]);
 }
 
 #[test]
 fn req_font_061_compensation_is_cut_back_to_keep_the_narrowest_beside_it() {
     // 1.3 mm beside a side leaves 0.25 for its compensation; 0.171 fits.
-    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [Some(1.3), None]), [0.171, 0.171]);
-    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [Some(1.04), Some(1.2)]), [0.12, 0.171]);
-    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [None, Some(0.97)]), [0.171, 0.085]);
+    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [Some(1.3), None]), [0.171, 0.171]);
+    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [Some(1.04), Some(1.2)]), [0.12, 0.171]);
+    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [None, Some(0.97)]), [0.171, 0.085]);
     // No room left, or less than none: no compensation.
-    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [Some(0.8), Some(0.7)]), [0.0, 0.0]);
+    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [Some(0.8), Some(0.7)]), [0.0, 0.0]);
     // A widened side is cut back too.
-    assert_eq!(sides(0.53, 0.1, 0.8, [false; 2], [Some(0.9), None]), [0.05, 0.135]);
+    assert_eq!(sides(0.53, 0.1, (0.8, true), [false; 2], [Some(0.9), None]), [0.05, 0.135]);
 }
 
 #[test]
 fn req_font_059_a_glyphs_column_settings() {
-    let lettering = Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Columns) };
+    let lettering = Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Columns { median: 1.5 }) };
     let rules = pulling("0.4");
     let narrow = column(&ParamSet::new(), mm(1.2), &rules, &lettering, ([false; 2], [None; 2]));
     assert_eq!(narrow, Column { pull: [0.12, 0.12], spacing: Some(0.5), bare: true });
@@ -113,13 +113,13 @@ fn req_font_060_the_median_stroke_is_weighed_by_length() {
 
 #[test]
 fn req_font_060_a_word_sews_columns_from_three_quarters_of_the_narrowest() {
-    assert_eq!(strokes_of(0.6, 0.8), Strokes::Columns);
-    assert_eq!(strokes_of(0.6004, 0.8), Strokes::Columns);
-    assert_eq!(strokes_of(0.5996, 0.8), Strokes::Columns);
+    assert_eq!(strokes_of(0.6, 0.8), Strokes::Columns { median: 0.6 });
+    assert_eq!(strokes_of(0.6004, 0.8), Strokes::Columns { median: 0.6004 });
+    assert_eq!(strokes_of(0.5996, 0.8), Strokes::Columns { median: 0.5996 });
     assert_eq!(strokes_of(0.599, 0.8), Strokes::Run);
-    assert_eq!(strokes_of(0.601, 0.8), Strokes::Columns);
+    assert_eq!(strokes_of(0.601, 0.8), Strokes::Columns { median: 0.601 });
     assert_eq!(strokes_of(0.97, 1.3), Strokes::Run);
-    assert_eq!(strokes_of(0.975, 1.3), Strokes::Columns);
+    assert_eq!(strokes_of(0.975, 1.3), Strokes::Columns { median: 0.975 });
 }
 
 #[test]
@@ -243,4 +243,36 @@ fn element(lettered: Option<crate::design::Lettered>) -> crate::design::Element 
         hints: Hints::default(),
         clips: Vec::new(),
     }
+}
+
+#[test]
+fn req_font_060_a_hairline_is_under_a_third_of_its_texts_median_stroke() {
+    // A third of 1.5 mm is 0.5 mm, to the micrometre.
+    assert!(hairline(0.4994, 1.5));
+    assert!(hairline(0.499, 1.5));
+    assert!(!hairline(0.5, 1.5));
+    assert!(!hairline(0.4996, 1.5));
+    assert!(!hairline(0.501, 1.5));
+    // A third of 2.7 mm is 0.9 mm.
+    assert!(hairline(0.899, 2.7));
+    assert!(!hairline(0.9, 2.7));
+    assert!(!hairline(0.95, 2.7));
+}
+
+#[test]
+fn req_font_060_a_hairline_is_not_widened() {
+    let rules = pulling("0.4");
+    let text = Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Columns { median: 1.5 }) };
+    // 0.45 mm, a hairline of a 1.5 mm median: its own 0.1 mm on each side.
+    assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &text, ([false; 2], [None; 2])).pull, [0.1, 0.1]);
+    // 0.53 mm, over a third of it: widened to 0.8 mm.
+    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &text, ([false; 2], [None; 2])).pull, [0.135, 0.135]);
+    // A text that runs, or a glyph outside a text, widens it.
+    for strokes in [Some(Strokes::Run), None] {
+        let other = Lettering { strokes, ..text };
+        assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &other, ([false; 2], [None; 2])).pull, [0.175, 0.175]);
+    }
+    // Not widened, a side keeps its own compensation, and its room still cuts it back.
+    assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [None; 2]), [0.1, 0.1]);
+    assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [Some(0.93), None]), [0.065, 0.1]);
 }

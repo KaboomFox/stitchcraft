@@ -250,7 +250,8 @@ pub(super) fn columns(
     let stroked = if cuts.is_empty() { strips::strokes(part, &found, reach, (narrowest.get(), bounds.max_satin.get()), meter)? } else { None };
     let mut chosen = None;
     if let Some(strokes) = stroked
-        && let Some(widths) = widths_of(part, &strokes, &edges, meter)?.filter(|widths| widths.iter().all(|measured| !runs(*measured, bounds.runs())))
+        && let Some(widths) = widths_of(part, &strokes, &edges, meter)?
+            .filter(|widths| widths.iter().all(|measured| !runs(*measured, bounds.runs_at(measured.average))))
     {
         chosen = Some((strokes, widths, false));
     }
@@ -282,12 +283,12 @@ pub(super) fn columns(
     // A satin column that walks its middle once ends where it started (`REQ-AUTO-075`).
     // A glyph's column too narrow for an underlay walks nothing (`REQ-FONT-059`).
     let walks = |width: Mm| super::walks_once(width) && !(bounds.lettering.is_some() && super::letters::bare(width));
-    let once: Vec<bool> = widths.iter().map(|measured| !runs(*measured, bounds.runs()) && walks(measured.average)).collect();
+    let once: Vec<bool> = widths.iter().map(|measured| !runs(*measured, bounds.runs_at(measured.average)) && walks(measured.average)).collect();
     let mut sewn = Vec::with_capacity(found.len());
     for (index, column) in ordered(&found, &once, meter)? {
         let Some(&measured) = widths.get(index) else { return Ok(Made::Unmade) };
         let width = measured.average;
-        if runs(measured, bounds.runs()) {
+        if runs(measured, bounds.runs_at(measured.average)) {
             sewn.push(Sewn::Running { line: column.walked, width });
             continue;
         }

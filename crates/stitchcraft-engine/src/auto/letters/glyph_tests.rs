@@ -115,13 +115,21 @@ fn kinds(elements: Vec<Element>) -> [usize; 3] {
     kinds
 }
 
+/// How many of the elements Expand makes of `elements` run along a stroke narrower than `under` mm.
+fn runs_under(elements: Vec<Element>, under: f64) -> usize {
+    let design = Design::new(elements, DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let thin = |element: &&Element| matches!(element.shape, Shape::Stroke { width, .. } if width.get() < under);
+    expanded.elements().iter().filter(|e| e.params.get("satin_column").is_none() && !e.id.as_str().contains('~')).filter(thin).count()
+}
+
 #[test]
 fn req_font_058_a_stem_1_71_mm_wide_sews_no_wider_than_2_06_mm() {
     let stem = bar(0.25, 1.96, 8.0);
     let (glyph_plan, _) = planned(vec![glyph("I", &[&stem], 0.0, Some(0))]);
     let wide = across(&points(&glyph_plan, Role::Top, (2.5, 5.5)));
     // 0.171 mm on each side.
-    assert!(wide <= 2.06 && wide >= 2.04, "{wide}");
+    assert!((2.04..=2.06).contains(&wide), "{wide}");
     // The same area as a picture's shape sews 0.4 mm on each side, as before.
     let picture = Element { lettered: None, ..glyph("I", &[&stem], 0.0, Some(0)) };
     let (picture_plan, _) = planned(vec![picture]);
@@ -147,7 +155,7 @@ fn i_and_n(wide: f64, diagonal: f64, at: [Option<usize>; 2]) -> Vec<Element> {
     let i = bar(0.3, 0.3 + wide, 8.0);
     // The diagonal runs from the left stem's top to the right stem's foot, 4.5 mm across and 8 tall: its width
     // across is its width along the baseline times 8 over its length.
-    let along = diagonal * (4.5_f64.powi(2) + 64.0).sqrt() / 8.0;
+    let along = diagonal * (4.5_f64 * 4.5 + 64.0).sqrt() / 8.0;
     let (left, right) = (0.3, 0.3 + wide + 4.5);
     let n = vec![
         (left, 0.0),
@@ -168,17 +176,41 @@ fn i_and_n(wide: f64, diagonal: f64, at: [Option<usize>; 2]) -> Vec<Element> {
 fn req_font_060_a_text_sews_its_strokes_alike_and_widens_a_narrow_one() {
     // At 0.95 mm the I's stem ran, and the N's diagonal sewed satin: now both are satin columns.
     // The corners of the N where its diagonal meets its stems are too wide for a column, and fill.
+    // The slivers left where the diagonal meets the stems, under a third of the median stroke, run.
     let [satin, run, _] = kinds(i_and_n(0.95, 1.05, [Some(0), Some(1)]));
-    assert!(satin >= 3 && run == 0, "{satin} {run}");
+    assert!(satin >= 3 && run == runs_under(i_and_n(0.95, 1.05, [Some(0), Some(1)]), 0.3), "{satin} {run}");
     // So do glyphs that lettering placed in no text: a row of them is one text.
     let [satin, run, _] = kinds(i_and_n(0.95, 1.05, [None, None]));
-    assert!(satin >= 3 && run == 0, "{satin} {run}");
+    assert!(satin >= 3 && run == runs_under(i_and_n(0.95, 1.05, [None, None]), 0.3), "{satin} {run}");
     // A stem 0.45 mm wide beside one 1 mm wide sews 0.8 mm wide: 0.1 mm on each side and what it lacks shared.
     let (plan, _) = planned(vec![glyph("Il", &[&bar(0.3, 1.3, 8.0), &bar(3.8, 4.25, 6.0)], 0.0, Some(0))]);
     let top = points(&plan, Role::Top, (2.0, 4.0));
     let middle = (top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) + top.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max)) / 2.0;
     let thin: Vec<Point> = top.into_iter().filter(|p| p.x() > middle).collect();
     assert!((across(&thin) - 0.8).abs() < 0.01, "{}", across(&thin));
+}
+
+/// 2 glyphs of a stem 1.5 mm wide and 8 mm tall, then one of a stem `thin` mm wide and 6 mm tall: a text whose
+/// median stroke is 1.5 mm wide.
+fn stems_and(thin: f64) -> Vec<Element> {
+    let wide = |id: &str, pen: f64, at: usize| glyph(id, &[&bar(0.3, 1.8, 8.0)], pen, Some(at));
+    vec![wide("I", 0.0, 0), wide("H", 3.0, 1), glyph("l", &[&bar(0.3, 0.3 + thin, 6.0)], 6.0, Some(2))]
+}
+
+#[test]
+fn req_font_060_a_hairline_of_a_text_of_columns_runs_as_any_shape_does() {
+    // 0.45 mm, under a third of the 1.5 mm median: it runs, as any shape's stroke narrower than the narrowest
+    // satin stroke does.
+    assert_eq!(kinds(stems_and(0.45)), [2, 1, 0]);
+    // 0.68 mm, 0.45 of the median: it sews a column with its text.
+    assert_eq!(kinds(stems_and(0.68)), [3, 0, 0]);
+    // An L whose foot falls from 0.7 mm at its stem to 0.1 at its end, 0.4 on average: the foot of the stem's
+    // part runs, as any shape's column under the narrowest satin stroke on average, at its widest and its reach.
+    let wide = |id: &str, pen: f64, at: usize| glyph(id, &[&bar(0.3, 1.8, 8.0)], pen, Some(at));
+    let l = [(0.3, 0.0), (5.0, 0.0), (5.0, -0.1), (1.8, -0.7), (1.8, -8.0), (0.3, -8.0)];
+    let [satin, run, fill] = kinds(vec![wide("I", 0.0, 0), wide("H", 3.0, 1), glyph("L", &[&l], 6.0, Some(2))]);
+    // Its stem and corner fill, and its foot runs: no stroke of the L is a column.
+    assert_eq!((satin, run > 0, fill > 0), (2, true, true));
 }
 
 #[test]
