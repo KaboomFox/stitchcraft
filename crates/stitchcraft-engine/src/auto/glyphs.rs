@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Point};
 
-use super::{CLAIM_ROOM, Sewing, glyph, keep_after, numbered, split_after};
+use super::{CLAIM_ROOM, Sewing, glyph, keep_after, letters, numbered, split_after};
 use crate::design::{Design, DesignSettings, Element, Frame, Lettered, Path, Shape, within_working_limit};
 use crate::generate::{Generated, Generation};
 
@@ -91,10 +91,25 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
     let alone = DesignSettings { origin: None, stop_position: None, ..design.settings };
     let mut kept: BTreeMap<String, Kept> = BTreeMap::new();
     let mut told: BTreeSet<(Code, String)> = BTreeSet::new();
+    let mut glyphs = Vec::new();
     for element in elements.iter().filter(lettered) {
         let Some(Lettered::Glyph(frame)) = &element.lettered else { continue };
         let (local, after) = in_frame(element, frame);
         let key = format!("{:?} {:?} {:?} {:?} {:?}", local.shape, local.params, local.thread, local.hints, local.clips);
+        glyphs.push((element, frame, local, after, key));
+    }
+    // The strokes of each word sew alike (`REQ-FONT-060`).
+    let words: Vec<letters::Glyph<'_>> =
+        glyphs.iter().map(|(element, _, local, _, key)| letters::Glyph { element, local, key: key.as_str() }).collect();
+    let (strokes, said) = letters::words(&words, budget);
+    sewing.diagnostics.extend(said);
+    for ((element, frame, local, after, key), strokes) in glyphs.iter().zip(strokes) {
+        let (local, key) = match (strokes, &local.lettered) {
+            (Some(strokes), Some(Lettered::Glyph(at))) => {
+                (Element { lettered: Some(Lettered::Glyph(at.clone().with_strokes(strokes))), ..local.clone() }, format!("{key} {strokes:?}"))
+            }
+            _ => (local.clone(), key.clone()),
+        };
         if !kept.contains_key(&key) {
             // A glyph whose frame lies far from it, or far away, can't be digitized there.
             let Some(one) = Design::new(vec![local.clone()], alone).ok().filter(|_| within_working_limit(frame.origin())) else {
@@ -111,7 +126,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
             sewing.framed.digitized += 1;
         }
         let Some(glyph) = kept.get(&key) else { continue };
-        let placing = placed(glyph, (element, frame, &after), &mut sewing, (&mut taken, &mut told), budget);
+        let placing = placed(glyph, (element, frame, after), &mut sewing, (&mut taken, &mut told), budget);
         sewing.diagnostics.extend(placing.err());
     }
     Some(sewing)

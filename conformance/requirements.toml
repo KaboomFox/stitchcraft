@@ -981,6 +981,42 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-058"
+area = "fonts"
+level = "L2"
+statement = "Each side of a satin column that automatic digitizing makes of a glyph of a font file gets the smaller of auto_pull_compensation_mm and 10 % of the column's width as its pull compensation, and never less than 0.1 mm but where REQ-FONT-061 cuts it back, rounded to the micrometre. A side along a hole kept open gets none (REQ-AUTO-084). A shape of a picture keeps auto_pull_compensation_mm on each side."
+rationale = "A fixed 0.4 mm on each side sewed a stem 1.5 mm wide 2.3 mm wide, half as wide again, and capitals 16 mm tall 16.8 to 17 mm tall. Published practice puts lettering's pull compensation at 0.2 to 0.3 mm a side on woven fabric, and a narrow column pulls in less than a wide one."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-059"
+area = "fonts"
+level = "L2"
+statement = "A satin column of a glyph of a font file narrower than 1.5 mm, to the micrometre, has no underlay and sews its stitches 1.25 times zigzag_spacing_mm apart, its shape's or the satin column's default. One from 1.5 mm to 2.5 mm wide sews them 1.1 times as far apart, rounded to the micrometre, and has its width's underlay (REQ-AUTO-018). A wider one sews as a picture's does."
+rationale = "A small letter's centre walk lays as much thread under its column as the column lays on top, and a narrow column's stitches at the full density pile into each other's holes. Published practice opens the spacing of narrow columns and gives small letters little or no underlay."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-060"
+area = "fonts"
+level = "L2"
+statement = "Lettering numbers each word of a text set in a font file through its lines, and each glyph's frame carries its word and the text's capitals' height. Before digitizing, the glyphs in a row whose frames name the same word are measured together: each piece of the centre lines of each part of each glyph in its frame, with its length and the mean of the widths at its ends, the pieces into a tip left out. The word's median stroke is the width at which half of that length is narrower. A word whose median stroke is at least 0.75 times auto_min_lettering_column_mm (0.8 mm by default), to the micrometre, sews no part and no stretch of a column as a run: each sews as a satin column, and a column narrower than the setting with its pull compensation is widened to it by more pull compensation, shared between its sides along no hole kept open. A narrower word sews every part no wider than a satin column as a run along its centre lines, and SC-W1133 names it with its median stroke and the heights, to the tenth of a millimetre above, at which it would sew columns and at which its median stroke would be the setting. A part wider than a satin column is split and filled as before either way."
+rationale = "A word whose strokes lie near the narrowest satin stroke sewed some letters as satin and others as runs: at 8 mm a font's M sewed solid and its other letters as thin outlines. A 75/11 needle is 0.75 mm across, and published practice sews satin letters down to about 5 mm capitals with 40 weight thread, and runs below that."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-061"
+area = "fonts"
+level = "L2"
+statement = "Where a side of a satin column of a glyph lies less than 3 times auto_min_lettering_column_mm from another of its columns that it doesn't meet, or from a filled part, or runs along a counter of its part narrower than that, the pull compensation on that side is at most half of what the distance, or the counter's width, exceeds the setting by, and none when it doesn't. Two columns of different parts meet where they touch, and 2 of one part where they lie within a quarter of the setting. A counter's width is the diameter of the widest circle that fits inside it, to a hundredth of a millimetre. SC-W1134 names a glyph with strokes or a counter drawn nearer than the setting, with how many places and the nearest."
+rationale = "Pull compensation and widening each push a column's sides out. Between 2 strokes or across a counter both push, and an e or an a closed at small heights. The narrowest column's width of fabric between them keeps the letter open."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"

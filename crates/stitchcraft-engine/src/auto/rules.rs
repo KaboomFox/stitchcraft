@@ -24,6 +24,7 @@
 
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm};
 
+use super::letters::{Lettering, Strokes};
 use super::neighbours::speck;
 use super::params::{
     FILL_UNEVEN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_SLENDERNESS,
@@ -293,6 +294,8 @@ pub(crate) struct Bounds {
     pub(crate) min_area: f64,
     /// The stitch the shape asks for.
     pub(crate) asked: Asked,
+    /// What a glyph of a font file is held to as well (`REQ-FONT-060`): `None` for any other shape.
+    pub(crate) lettering: Option<Lettering>,
 }
 
 impl Bounds {
@@ -317,6 +320,18 @@ impl Bounds {
             max_reach: rules.auto_max_reach,
             min_area: rules.auto_min_area_mm2,
             asked: Asked::named(rules.auto_stitch),
+            lettering: None,
+        }
+    }
+
+    /// The width a part, or a stretch of a column, runs at or under, to the micrometre: the design's narrowest
+    /// satin stroke, but in a glyph whose word has been measured (`REQ-FONT-060`). A word sewn as columns runs
+    /// nowhere, and a word that runs runs wherever it is no wider than a satin column.
+    pub(crate) fn runs(&self) -> Mm {
+        match self.lettering.and_then(|lettering| lettering.strokes) {
+            None => self.narrowest,
+            Some(Strokes::Columns) => Mm::ZERO,
+            Some(Strokes::Run) => self.max_satin,
         }
     }
 
@@ -356,7 +371,7 @@ impl Bounds {
 
     /// How broad a stroke `width` millimetres wide is, or a part that is that wide at its widest.
     pub(crate) fn breadth(&self, width: f64) -> Breadth {
-        if micrometres(width) <= micrometres(self.narrowest.get()) {
+        if micrometres(width) <= micrometres(self.runs().get()) {
             Breadth::Narrow
         } else if micrometres(width) <= micrometres(self.max_satin.get()) {
             Breadth::Medium
@@ -369,7 +384,7 @@ impl Bounds {
     /// inside it nowhere, or one as wide as the widest satin column ([`narrow::within`]). `None` when the
     /// part, shrunk, can't be joined, a bug.
     pub(super) fn breadth_of(&self, part: &Polygon, meter: &mut Meter) -> Result<Option<Breadth>, Exhausted> {
-        let Some(narrow) = narrow::within(part, self.narrowest, meter)? else { return Ok(None) };
+        let Some(narrow) = narrow::within(part, self.runs(), meter)? else { return Ok(None) };
         if narrow {
             return Ok(Some(Breadth::Narrow));
         }

@@ -1415,6 +1415,25 @@ macro_rules! later_codes {
         /// height. Nothing needs doing: tell the font's makers if its table is wrong.
         CapitalsHeightMeasured = "SC-W1132", Warning, "Font's capitals' height measured";
 
+        /// A word set in a font file is too thin for satin columns at the height it is set: its median stroke,
+        /// measured along the middles of its glyphs, is narrower than three quarters of the narrowest lettering
+        /// column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its stitches into each
+        /// other's holes, so the word runs along its strokes' middles instead, all of it, so that its letters
+        /// match. A part too wide for a column still fills.
+        ///
+        /// The message gives the median stroke and the height from which the word sews satin columns. Set the
+        /// text that tall, or choose a bolder font.
+        WordRuns = "SC-W1133", Warning, "Word too thin for satin columns";
+
+        /// Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
+        /// narrowest lettering column, `auto_min_lettering_column_mm`. Elsewhere a glyph's pull compensation is
+        /// cut back where 2 strokes come near, so that that much fabric stays between them. Here no compensation
+        /// is sewn between them, and their threads may still spread into each other and close the letter.
+        ///
+        /// The message gives the glyph, how many places and how near the nearest lies. Set the text taller, or
+        /// choose a font whose counters are more open.
+        LetterStrokesNear = "SC-W1134", Warning, "Strokes of a letter drawn too near";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing

@@ -295,8 +295,9 @@ fn req_font_040_an_i_dot_under_1_mm2_sews_and_no_glyph_is_the_background() {
 
 #[test]
 fn req_font_040_a_part_that_sews_nothing_is_named_with_its_letter() {
-    // At 6 mm the dot is 0.77 mm square, too small for a fill's rows: it sews nothing, and is said.
-    let outcome = planned("i", 6.0);
+    // At 4.5 mm the dot is 0.58 mm square, too small for a fill's rows: it sews nothing, and is said. (The word's
+    // median stroke, 0.58 mm, runs it: REQ-FONT-060.)
+    let outcome = planned("i", 4.5);
     assert_eq!(said(&outcome, Code::AutoSpeck), 0);
     let nothing: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::StrokeTooSmall).collect();
     assert!(!nothing.is_empty() && nothing.iter().all(|d| d.name.as_deref() == Some("i")), "{:?}", outcome.diagnostics);
@@ -372,4 +373,20 @@ fn diag_sc_w1128_a_piece_that_still_crowds_sews_as_satin_and_is_named() {
     let pieces: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn).collect();
     assert!(!pieces.is_empty(), "{:?}", outcome.diagnostics);
     assert!(pieces.iter().all(|d| d.name.as_deref() == Some("s") && d.message.contains("sews as a satin column all the same")), "{pieces:?}");
+}
+
+#[test]
+fn req_font_060_each_glyph_carries_its_word_numbered_through_the_text() {
+    // "vi H" on 2 lines, the second "vi": the words are numbered 0 to 2, and each carries the height.
+    let set = set_in("vi H\nvi", 7.5, &Lettering::default());
+    let words: Vec<Option<(usize, f64)>> = set
+        .design
+        .elements()
+        .iter()
+        .map(|element| match &element.lettered {
+            Some(Lettered::Glyph(frame)) => frame.word(),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(words, [Some((0, 7.5)), Some((0, 7.5)), Some((1, 7.5)), Some((2, 7.5)), Some((2, 7.5))]);
 }

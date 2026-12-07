@@ -1,0 +1,192 @@
+//! Cases for the rules of thin strokes and small letters, each comparison tried at its bound and on both sides,
+//! and each sum with values that make every operator matter.
+
+use stitchcraft_core::Budget;
+
+use super::*;
+
+fn p(x: f64, y: f64) -> Point {
+    Point::new(x, y).unwrap()
+}
+
+fn mm(width: f64) -> Mm {
+    Mm::new(width).unwrap()
+}
+
+/// The default settings of the rules with `pull` millimetres of pull compensation.
+fn pulling(pull: &str) -> AutoParams {
+    AutoParams::from_set(&[("auto_pull_compensation_mm", pull)].into_iter().collect()).unwrap().params
+}
+
+#[test]
+fn req_font_059_a_column_has_no_underlay_below_1_5_mm_to_the_micrometre() {
+    assert!(bare(mm(1.4994)));
+    assert!(bare(mm(1.499)));
+    assert!(!bare(mm(1.5)));
+    assert!(!bare(mm(1.4996)));
+    assert!(!bare(mm(1.501)));
+}
+
+#[test]
+fn req_font_059_spacing_opens_by_width() {
+    assert_eq!(spacing(mm(1.2)), 1.25);
+    assert_eq!(spacing(mm(1.499)), 1.25);
+    assert_eq!(spacing(mm(1.5)), 1.1);
+    assert_eq!(spacing(mm(2.5)), 1.1);
+    assert_eq!(spacing(mm(2.501)), 1.0);
+    assert_eq!(spacing(mm(6.3)), 1.0);
+}
+
+#[test]
+fn req_font_058_pull_compensation_follows_the_width() {
+    let rules = pulling("0.4");
+    // 10 % of the width, below the setting.
+    assert!((own_pull(1.71, &rules) - 0.171).abs() < 1e-12);
+    assert!((own_pull(3.7, &rules) - 0.37).abs() < 1e-12);
+    // The setting, below 10 %.
+    assert_eq!(own_pull(5.3, &rules), 0.4);
+    // Never under 0.1 mm.
+    assert_eq!(own_pull(0.6, &rules), 0.1);
+    assert!((own_pull(1.03, &rules) - 0.103).abs() < 1e-12);
+    let light = pulling("0.25");
+    assert_eq!(own_pull(3.7, &light), 0.25);
+    assert!((own_pull(2.3, &light) - 0.23).abs() < 1e-12);
+    let none = pulling("0");
+    assert_eq!(own_pull(3.7, &none), 0.1);
+}
+
+#[test]
+fn req_font_060_a_narrow_column_is_widened_to_the_narrowest() {
+    // 0.53 wide with 0.1 on each side lacks 0.07 of 0.8: each side takes half.
+    assert_eq!(sides(0.53, 0.1, 0.8, [false; 2], [None; 2]), [0.135, 0.135]);
+    // Along a hole kept open, the other side takes it all.
+    assert_eq!(sides(0.53, 0.1, 0.8, [true, false], [None; 2]), [0.0, 0.27]);
+    assert_eq!(sides(0.53, 0.1, 0.8, [false, true], [None; 2]), [0.27, 0.0]);
+    // Between 2 holes it stays as drawn.
+    assert_eq!(sides(0.53, 0.1, 0.8, [true; 2], [None; 2]), [0.0, 0.0]);
+    // As wide as the narrowest with its compensation, or wider, it keeps its own.
+    assert_eq!(sides(0.6, 0.1, 0.8, [false; 2], [None; 2]), [0.1, 0.1]);
+    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [None; 2]), [0.171, 0.171]);
+    // Held to a narrowest of 1.3 mm.
+    assert_eq!(sides(0.9, 0.1, 1.3, [false; 2], [None; 2]), [0.2, 0.2]);
+}
+
+#[test]
+fn req_font_061_compensation_is_cut_back_to_keep_the_narrowest_beside_it() {
+    // 1.3 mm beside a side leaves 0.25 for its compensation; 0.171 fits.
+    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [Some(1.3), None]), [0.171, 0.171]);
+    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [Some(1.04), Some(1.2)]), [0.12, 0.171]);
+    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [None, Some(0.97)]), [0.171, 0.085]);
+    // No room left, or less than none: no compensation.
+    assert_eq!(sides(1.71, 0.171, 0.8, [false; 2], [Some(0.8), Some(0.7)]), [0.0, 0.0]);
+    // A widened side is cut back too.
+    assert_eq!(sides(0.53, 0.1, 0.8, [false; 2], [Some(0.9), None]), [0.05, 0.135]);
+}
+
+#[test]
+fn req_font_059_a_glyphs_column_settings() {
+    let lettering = Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Columns) };
+    let rules = pulling("0.4");
+    let narrow = column(&ParamSet::new(), mm(1.2), &rules, &lettering, ([false; 2], [None; 2]));
+    assert_eq!(narrow, Column { pull: [0.12, 0.12], spacing: Some(0.5), bare: true });
+    let spaced: ParamSet = [("zigzag_spacing_mm", "0.36")].into_iter().collect();
+    let medium = column(&spaced, mm(2.3), &rules, &lettering, ([true, false], [None; 2]));
+    assert_eq!(medium, Column { pull: [0.0, 0.23], spacing: Some(0.396), bare: false });
+    let wide = column(&ParamSet::new(), mm(3.7), &rules, &lettering, ([false; 2], [None, Some(1.3)]));
+    assert_eq!(wide, Column { pull: [0.37, 0.25], spacing: None, bare: false });
+    // A shape whose satin settings don't read keeps its spacing.
+    let unread: ParamSet = [("zigzag_spacing_mm", "wide")].into_iter().collect();
+    assert_eq!(column(&unread, mm(1.2), &rules, &lettering, ([false; 2], [None; 2])).spacing, None);
+}
+
+#[test]
+fn req_font_060_the_median_stroke_is_weighed_by_length() {
+    assert_eq!(median(vec![(3.0, 1.0), (1.0, 2.0), (2.0, 4.0)]), Some(2.0));
+    // Half the length exactly: the narrower.
+    assert_eq!(median(vec![(2.3, 1.5), (1.7, 1.5)]), Some(1.7));
+    assert_eq!(median(vec![(2.3, 1.6), (1.7, 1.5)]), Some(2.3));
+    // Lengths of nothing, below nothing or no number, and widths of no number, count for nothing.
+    assert_eq!(median(vec![(0.4, 0.0), (0.9, -2.0), (1.3, 0.7), (f64::NAN, 3.0), (0.2, f64::INFINITY)]), Some(1.3));
+    assert_eq!(median(vec![(0.4, 0.0)]), None);
+    assert_eq!(median(Vec::new()), None);
+}
+
+#[test]
+fn req_font_060_a_word_sews_columns_from_three_quarters_of_the_narrowest() {
+    assert_eq!(strokes_of(0.6, 0.8), Strokes::Columns);
+    assert_eq!(strokes_of(0.6004, 0.8), Strokes::Columns);
+    assert_eq!(strokes_of(0.5996, 0.8), Strokes::Columns);
+    assert_eq!(strokes_of(0.599, 0.8), Strokes::Run);
+    assert_eq!(strokes_of(0.601, 0.8), Strokes::Columns);
+    assert_eq!(strokes_of(0.97, 1.3), Strokes::Run);
+    assert_eq!(strokes_of(0.975, 1.3), Strokes::Columns);
+}
+
+#[test]
+fn diag_sc_w1133_the_heights_a_thin_word_sews_columns_from() {
+    assert_eq!(heights(6.0, 0.45, 0.8), [8.0, 10.7]);
+    assert_eq!(heights(7.0, 0.37, 0.8), [11.4, 15.2]);
+    assert_eq!(heights(5.0, 0.5, 1.2), [9.0, 12.0]);
+    let said = thin(&ElementId::new("glyph-3").unwrap(), "fjord", (0.37, 0.8), Some(7.0));
+    assert_eq!(
+        said.to_string(),
+        "warning SC-W1133: The word `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
+         quarters of the narrowest lettering column. Set 11.4 mm tall or taller, it sews satin columns, and at 15.2 mm its median \
+         stroke is 0.8 mm wide."
+    );
+    assert_eq!(said.fix, Some(Fix::Hint("Set the text taller, or choose a bolder font, for satin letters.".to_string())));
+    assert_eq!(said.element.as_ref().map(ElementId::as_str), Some("glyph-3"));
+    let unknown = thin(&ElementId::new("glyph-3").unwrap(), "Elk", (0.37, 0.8), None);
+    assert!(unknown.message.ends_with("narrowest lettering column. Set 1.7 times as large, it sews satin columns."), "{}", unknown.message);
+}
+
+#[test]
+fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest() {
+    let id = ElementId::new("glyph-7").unwrap();
+    assert_eq!(crowded(&id, &[], 0.8), None);
+    let one = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8).unwrap();
+    assert_eq!(
+        one.to_string(),
+        "warning SC-W1134: Strokes of the glyph `glyph-7` are drawn nearer than the narrowest lettering column, 0.8 mm, in 1 place \
+         0.62 mm apart: no pull compensation is sewn between them, and they may sew into each other."
+    );
+    assert_eq!(one.at, Some(p(3.5, 7.25)));
+    let two = crowded(&id, &[(0.71, p(1.5, 2.5)), (0.43, p(4.25, 6.5)), (0.66, p(9.0, 1.0))], 0.8).unwrap();
+    assert!(two.message.contains("in 3 places, the nearest 0.43 mm apart"), "{}", two.message);
+    assert_eq!(two.at, Some(p(4.25, 6.5)));
+}
+
+#[test]
+fn pieces_are_measured_apart_and_across() {
+    let one = [(p(1.5, 2.5), p(4.5, 2.5))];
+    // A segment below it, its nearest point the end of the other.
+    let (gap, at) = nearest(&one, &[(p(5.5, 3.5), p(7.5, 6.5))], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!((gap - 2.0_f64.sqrt()).abs() < 1e-12 && at == p(4.5, 2.5), "{gap} {at:?}");
+    // Its nearest point an end of its own.
+    let (gap, at) = nearest(&one, &[(p(3.0, 3.25), p(3.0, 5.0))], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!((gap - 0.75).abs() < 1e-12 && at == p(3.0, 3.25), "{gap} {at:?}");
+    // Crossing: 0.
+    let (gap, _) = nearest(&one, &[(p(3.0, 1.75), p(3.5, 3.0))], &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(gap, 0.0);
+    // Out of work.
+    assert!(nearest(&one, &one, &mut Budget { max_work: 0, ..Budget::DEFAULT }.meter()).is_err());
+    assert!(crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(1.0, 3.0), p(3.0, 1.0))));
+    assert!(!crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(1.0, 3.0), p(1.5, 2.75))));
+    assert!(!crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(2.0, 2.0), p(3.0, 1.0))));
+    assert_eq!(boxed(&[(p(1.5, -2.5), p(4.25, 3.0)), (p(-0.5, 1.0), p(2.0, 7.5))]), [-0.5, 4.25, -2.5, 7.5]);
+    assert_eq!(apart(&[1.0, 2.0, 3.0, 5.0], &[5.0, 6.0, 9.0, 9.5]), 5.0);
+    assert_eq!(apart(&[5.0, 6.0, 9.0, 9.5], &[1.0, 2.0, 3.0, 5.0]), 5.0);
+    assert_eq!(apart(&[1.0, 4.0, 3.0, 5.0], &[2.0, 6.0, 4.0, 9.0]), 0.0);
+    assert_eq!(apart(&[1.0, 2.0, 3.0, 5.0], &[1.5, 6.0, 7.0, 9.0]), 2.0);
+}
+
+#[test]
+fn a_counter_is_as_wide_as_the_widest_circle_inside_it() {
+    // A hole 1.2 by 3, running the other way round from an outline.
+    let hole = [p(2.5, 3.5), p(3.7, 3.5), p(3.7, 6.5), p(2.5, 6.5)];
+    let width = across(&hole, &mut Budget::DEFAULT.meter()).unwrap();
+    assert!((width - 1.2).abs() <= 0.02, "{width}");
+    let width = across(&hole.iter().rev().copied().collect::<Vec<_>>(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!((width - 1.2).abs() <= 0.02, "{width}");
+    assert!(across(&hole, &mut Budget { max_work: 3, ..Budget::DEFAULT }.meter()).is_err());
+}

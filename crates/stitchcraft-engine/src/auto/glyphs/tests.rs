@@ -326,8 +326,9 @@ fn a_glyphs_element_ends_toward_the_next_of_the_same_glyph() {
 
 // ---- M15.8 routing inside a glyph (REQ-FONT-050 to REQ-FONT-054) ----
 
-/// An L of strokes 1.5 mm wide, 10 mm tall and 8 mm along its foot.
-const ELL: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (8.0, 0.0), (8.0, -1.5), (1.5, -1.5), (1.5, -10.0), (0.0, -10.0)]];
+/// An L of strokes 2 mm wide, 10 mm tall and 8 mm along its foot: columns wide enough for their underlay
+/// (`REQ-FONT-059`), which sew in one go.
+const ELL: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (8.0, 0.0), (8.0, -2.0), (2.0, -2.0), (2.0, -10.0), (0.0, -10.0)]];
 /// A T of strokes 1.5 mm wide, 10 mm tall and 8 mm across.
 const TEE: [&[(f64, f64)]; 1] = [&[(3.25, 0.0), (4.75, 0.0), (4.75, -8.5), (8.0, -8.5), (8.0, -10.0), (0.0, -10.0), (0.0, -8.5), (3.25, -8.5)]];
 /// An H of strokes 1.5 mm wide, 10 mm tall and 8 mm across.

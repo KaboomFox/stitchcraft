@@ -1,0 +1,236 @@
+//! The rules of thin strokes and small letters on glyphs built in code, planned whole (`REQ-FONT-058` to
+//! `REQ-FONT-061`): each glyph's outline in its frame, set as lettering sets a font file's word.
+
+// Test code may unwrap and index (clippy.toml allows it in tests).
+#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
+
+use std::sync::Arc;
+
+use stitchcraft_core::{Budget, Code, ElementId, Point};
+use stitchcraft_params::ParamSet;
+use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::{Rgb, Role, StitchKind, StitchPlan, Thread};
+
+use crate::design::{Design, DesignSettings, Element, FillRule, Frame, Hints, Lettered, Path, Segment, Shape, Subpath};
+use crate::pipeline::{PlanOutcome, plan};
+
+fn p(x: f64, y: f64) -> Point {
+    Point::new(x, y).unwrap()
+}
+
+/// The outline of the rings `rings`, as they are.
+fn outline(rings: &[&[(f64, f64)]]) -> Path {
+    let subpaths = rings
+        .iter()
+        .map(|ring| Subpath {
+            start: p(ring[0].0, ring[0].1),
+            segments: ring[1..].iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(),
+            closed: true,
+        })
+        .collect();
+    Path { subpaths }
+}
+
+/// A rectangle from `left` to `right` and from the baseline up to `top`, in a glyph's frame.
+fn bar(left: f64, right: f64, top: f64) -> Vec<(f64, f64)> {
+    vec![(left, 0.0), (right, 0.0), (right, -top), (left, -top)]
+}
+
+/// The automatic glyph `id` of the rings `rings`, the `word`th word's of a text 8 mm tall, its pen point at
+/// `pen` mm along the baseline from (3.5, 20.5), as lettering sets a font file's glyph.
+fn glyph(id: &str, rings: &[&[(f64, f64)]], pen: f64, word: Option<usize>) -> Element {
+    let frame = Frame::at(p(3.5 + pen, 20.5), Arc::new(outline(rings)));
+    let frame = match word {
+        Some(word) => frame.with_word(word, 8.0),
+        None => frame,
+    };
+    let path = Path { subpaths: frame.outline().subpaths.clone() };
+    let placed = Path {
+        subpaths: path
+            .subpaths
+            .iter()
+            .map(|s| Subpath {
+                start: frame.place(s.start),
+                segments: s.segments.iter().map(|g| Segment::Line(frame.place(g.end()))).collect(),
+                closed: s.closed,
+            })
+            .collect(),
+    };
+    Element {
+        id: ElementId::new(id).unwrap(),
+        name: Some(id.to_string()),
+        shape: Shape::Fill { path: placed, rule: FillRule::NonZero, gradient: None },
+        thread: Thread::new(Rgb::new(0, 0, 0)),
+        params: ParamSet::default(),
+        automatic: true,
+        lettered: Some(Lettered::Glyph(frame)),
+        hints: Hints::default(),
+        clips: Vec::new(),
+    }
+}
+
+fn planned(elements: Vec<Element>) -> (StitchPlan, PlanOutcome) {
+    let design = Design::new(elements, DesignSettings::default()).unwrap();
+    let outcome = plan(&design, REFERENCE, &Budget::DEFAULT);
+    (outcome.plan.clone().unwrap(), outcome)
+}
+
+/// The needle points of `plan` sewn in `role`, from `bottom` mm above the foot of the plan's stitches to `top`,
+/// the plan's stitches standing on the baseline.
+fn points(plan: &StitchPlan, role: Role, (bottom, top): (f64, f64)) -> Vec<Point> {
+    let sewn = || plan.blocks.iter().flat_map(|block| &block.stitches).filter(|s| s.kind == StitchKind::Normal);
+    let foot = sewn().map(|s| s.at.y()).fold(f64::NEG_INFINITY, f64::max);
+    sewn().filter(|s| s.origin.role == role && (foot - top..=foot - bottom).contains(&s.at.y())).map(|s| s.at).collect()
+}
+
+/// How far apart along y the middles of the stitches between `points` lie, in order along y.
+fn crossings(points: &[Point]) -> Vec<f64> {
+    let mut middles: Vec<f64> = points.windows(2).map(|w| (w[0].y() + w[1].y()) / 2.0).collect();
+    middles.sort_by(f64::total_cmp);
+    middles.windows(2).map(|w| w[1] - w[0]).collect()
+}
+
+/// How wide the needle points `points` lie across, from the least x to the greatest.
+fn across(points: &[Point]) -> f64 {
+    let xs = points.iter().map(|p| p.x());
+    xs.clone().fold(f64::NEG_INFINITY, f64::max) - xs.fold(f64::INFINITY, f64::min)
+}
+
+/// The kinds of the elements Expand makes of `elements`: satin columns, runs and fills.
+fn kinds(elements: Vec<Element>) -> [usize; 3] {
+    let design = Design::new(elements, DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let mut kinds = [0; 3];
+    for element in expanded.elements() {
+        let satin = element.params.get("satin_column") == Some("true");
+        // The outline round a fill sews with the fill.
+        let outline = element.id.as_str().contains('~');
+        kinds[match element.shape {
+            Shape::Fill { .. } => 2,
+            Shape::Stroke { .. } if satin => 0,
+            Shape::Stroke { .. } if outline => 2,
+            Shape::Stroke { .. } => 1,
+        }] += 1;
+    }
+    kinds
+}
+
+#[test]
+fn req_font_058_a_stem_1_71_mm_wide_sews_no_wider_than_2_06_mm() {
+    let stem = bar(0.25, 1.96, 8.0);
+    let (glyph_plan, _) = planned(vec![glyph("I", &[&stem], 0.0, Some(0))]);
+    let wide = across(&points(&glyph_plan, Role::Top, (2.5, 5.5)));
+    // 0.171 mm on each side.
+    assert!(wide <= 2.06 && wide >= 2.04, "{wide}");
+    // The same area as a picture's shape sews 0.4 mm on each side, as before.
+    let picture = Element { lettered: None, ..glyph("I", &[&stem], 0.0, Some(0)) };
+    let (picture_plan, _) = planned(vec![picture]);
+    let wide = across(&points(&picture_plan, Role::Top, (2.5, 5.5)));
+    assert!((wide - 2.51).abs() < 0.01, "{wide}");
+}
+
+#[test]
+fn req_font_059_a_column_1_2_mm_wide_has_no_walk_and_its_crossings_are_0_25_mm_apart() {
+    let (plan, _) = planned(vec![glyph("I", &[&bar(0.25, 1.45, 8.0)], 0.0, Some(0))]);
+    assert!(points(&plan, Role::Underlay, (-1.0, 9.0)).is_empty());
+    // Each stitch crosses the column 0.25 mm on from the one before: across, then on to the next pair 0.5 mm on.
+    let steps = crossings(&points(&plan, Role::Top, (1.0, 7.0)));
+    assert!(steps.iter().all(|step| *step >= 0.249), "{steps:?}");
+    // A picture's column as wide has a walk and its points lie 0.2 mm apart.
+    let (picture, _) = planned(vec![Element { lettered: None, ..glyph("I", &[&bar(0.25, 1.45, 8.0)], 0.0, Some(0)) }]);
+    assert!(crossings(&points(&picture, Role::Top, (1.0, 7.0))).iter().any(|step| *step < 0.21));
+}
+
+/// A stem `wide` mm wide, 8 mm tall, and an N whose diagonal is `diagonal` mm wide across it, between stems as
+/// wide, as glyphs of one word.
+fn i_and_n(wide: f64, diagonal: f64, word: Option<usize>) -> Vec<Element> {
+    let i = bar(0.3, 0.3 + wide, 8.0);
+    // The diagonal runs from the left stem's top to the right stem's foot, 4.5 mm across and 8 tall: its width
+    // across is its width along the baseline times 8 over its length.
+    let along = diagonal * (4.5_f64.powi(2) + 64.0).sqrt() / 8.0;
+    let (left, right) = (0.3, 0.3 + wide + 4.5);
+    let n = vec![
+        (left, 0.0),
+        (left + wide, 0.0),
+        (left + wide, -6.0),
+        (right - along, 0.0),
+        (right + wide, 0.0),
+        (right + wide, -8.0),
+        (right, -8.0),
+        (right, -2.0),
+        (left + along, -8.0),
+        (left, -8.0),
+    ];
+    vec![glyph("glyph-0", &[&i], 0.0, word), glyph("glyph-1", &[&n], 2.5, word)]
+}
+
+#[test]
+fn req_font_060_a_word_sews_its_strokes_alike_and_widens_a_narrow_one() {
+    // At 0.95 mm the I's stem ran, and the N's diagonal sewed satin: now both are satin columns.
+    // The corners of the N where its diagonal meets its stems are too wide for a column, and fill.
+    let [satin, run, _] = kinds(i_and_n(0.95, 1.05, Some(0)));
+    assert!(satin >= 3 && run == 0, "{satin} {run}");
+    // So do glyphs that lettering gave no word: a row of them is one word.
+    let [satin, run, _] = kinds(i_and_n(0.95, 1.05, None));
+    assert!(satin >= 3 && run == 0, "{satin} {run}");
+    // A stem 0.45 mm wide beside one 1 mm wide sews 0.8 mm wide: 0.1 mm on each side and what it lacks shared.
+    let (plan, _) = planned(vec![glyph("Il", &[&bar(0.3, 1.3, 8.0), &bar(3.8, 4.25, 6.0)], 0.0, Some(0))]);
+    let top = points(&plan, Role::Top, (2.0, 4.0));
+    let middle = (top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) + top.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max)) / 2.0;
+    let thin: Vec<Point> = top.into_iter().filter(|p| p.x() > middle).collect();
+    assert!((across(&thin) - 0.8).abs() < 0.01, "{}", across(&thin));
+}
+
+#[test]
+fn diag_sc_w1133_a_word_whose_median_stroke_is_under_0_6_mm_runs_whole() {
+    let [satin, run, _] = kinds(i_and_n(0.45, 0.5, Some(3)));
+    assert_eq!((satin, run > 0), (0, true));
+    let (_, outcome) = planned(i_and_n(0.45, 0.5, Some(3)));
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::WordRuns).collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].message.starts_with("The word `glyph-0glyph-1` runs along its strokes: its median stroke is 0.4"), "{}", said[0].message);
+    assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("glyph-0"));
+    // A word of 2 glyphs each as thin, one word each: both run, each said.
+    let mut apart = i_and_n(0.45, 0.5, Some(3));
+    apart[1] = i_and_n(0.45, 0.5, Some(4)).remove(1);
+    let (_, outcome) = planned(apart);
+    assert_eq!(outcome.diagnostics.iter().filter(|d| d.code == Code::WordRuns).count(), 2);
+}
+
+#[test]
+fn req_font_061_strokes_and_counters_keep_the_narrowest_column_between_them() {
+    // 2 stems 0.62 mm wide, 0.9 apart: with 0.1 mm on each side, they would leave 0.7 between them.
+    let (plan, _) = planned(vec![glyph("ll", &[&bar(0.3, 0.92, 8.0), &bar(1.82, 2.44, 8.0)], 0.0, Some(0))]);
+    let top = points(&plan, Role::Top, (2.5, 5.5));
+    let middle = (top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) + top.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max)) / 2.0;
+    let (left, right): (Vec<Point>, Vec<Point>) = top.iter().partition(|p| p.x() < middle);
+    let gap = right.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) - left.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max);
+    assert!(gap >= 0.8 - 1e-9, "{gap}");
+    // An O whose sides are 0.62 mm wide round a counter 1 mm across keeps the counter as drawn, and is widened
+    // outward by what it lacks of 0.8 mm: 0.18 mm.
+    let outer = [(0.3, 0.0), (2.54, 0.0), (2.54, -8.0), (0.3, -8.0)];
+    let hole = [(0.92, -0.5), (0.92, -7.5), (1.92, -7.5), (1.92, -0.5)];
+    let (plan, _) = planned(vec![glyph("O", &[&outer, &hole], 0.0, Some(0))]);
+    let top = points(&plan, Role::Top, (3.0, 5.0));
+    let left = top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min);
+    let inside: Vec<f64> = top.iter().map(|p| p.x() - left).filter(|x| *x > 0.3 && *x < 2.0).collect();
+    // The counter lies from 0.5 + 0.3 (the side widened outward by 0.3) to 1.5 + 0.3 from the left edge sewn.
+    assert!(inside.iter().all(|x| *x <= 0.81 || *x >= 1.79), "{inside:?}");
+    assert!(inside.iter().any(|x| *x <= 0.81) && inside.iter().any(|x| *x >= 1.79), "{inside:?}");
+    assert!(across(&top) > 2.24 + 0.3 && across(&top) < 2.7, "{}", across(&top));
+}
+
+#[test]
+fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest_column() {
+    let (plan, outcome) = planned(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, Some(0))]);
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].message.starts_with("Strokes of the glyph `ll` are drawn nearer than the narrowest lettering column, 0.8 mm, in 1 place 0."),
+        "{}",
+        said[0].message
+    );
+    // No compensation between them: they sew 0.6 apart, and 0.12 outside.
+    let top = points(&plan, Role::Top, (2.5, 5.5));
+    assert!((across(&top) - 3.24).abs() < 0.01, "{}", across(&top));
+}

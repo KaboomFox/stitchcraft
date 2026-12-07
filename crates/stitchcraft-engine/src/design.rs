@@ -328,13 +328,18 @@ pub struct Frame {
     outline: Arc<Path>,
     /// How far along its x the glyph moves the pen before kerning, when lettering knows it.
     advance: Option<f64>,
+    /// The word it is set in, numbered through the text, and the text's capitals' height in millimetres, when
+    /// lettering gave them (`REQ-FONT-060`).
+    word: Option<(usize, f64)>,
+    /// How the strokes of its word sew, once automatic digitizing has measured the word (`REQ-FONT-060`).
+    strokes: Option<crate::auto::letters::Strokes>,
 }
 
 impl Frame {
     /// The frame of a glyph with `outline`, set on a straight line, its baseline along the design's x, at
     /// `origin`.
     pub const fn at(origin: Point, outline: Arc<Path>) -> Frame {
-        Frame { origin, along: [1.0, 0.0], outline, advance: None }
+        Frame { origin, along: [1.0, 0.0], outline, advance: None, word: None, strokes: None }
     }
 
     /// The frame of a glyph with `outline` at `origin`, whose x runs in the direction `along`, as a glyph set
@@ -342,7 +347,14 @@ impl Frame {
     pub fn new(origin: Point, along: [f64; 2], outline: Arc<Path>) -> Option<Frame> {
         let [dx, dy] = along;
         let length = stitchcraft_core::math::hypot(dx, dy);
-        (length > 0.0 && length.is_finite()).then(|| Frame { origin, along: [dx / length, dy / length], outline, advance: None })
+        (length > 0.0 && length.is_finite()).then(|| Frame {
+            origin,
+            along: [dx / length, dy / length],
+            outline,
+            advance: None,
+            word: None,
+            strokes: None,
+        })
     }
 
     /// Its origin in the design: the glyph's pen point.
@@ -372,6 +384,30 @@ impl Frame {
     /// How far along the frame's x the glyph moves the pen before kerning, when lettering gave it.
     pub const fn advance(&self) -> Option<f64> {
         self.advance
+    }
+
+    /// The frame of a glyph set in the text's `word`th word, counted from 0 through all its lines, with its
+    /// capitals `height` millimetres tall. Automatic digitizing sews the strokes of a word alike: all of them
+    /// as satin columns, or all as runs (`REQ-FONT-060`). A height that is no number, or not above 0, is not
+    /// taken, and the frame stays as it was.
+    #[must_use]
+    pub fn with_word(self, word: usize, height: f64) -> Frame {
+        Frame { word: (height.is_finite() && height > 0.0).then_some((word, height)).or(self.word), ..self }
+    }
+
+    /// The word the glyph is set in and its text's capitals' height in millimetres, when lettering gave them.
+    pub const fn word(&self) -> Option<(usize, f64)> {
+        self.word
+    }
+
+    /// The frame with the strokes of its word sewn as `strokes` says.
+    pub(crate) fn with_strokes(self, strokes: crate::auto::letters::Strokes) -> Frame {
+        Frame { strokes: Some(strokes), ..self }
+    }
+
+    /// How the strokes of the glyph's word sew, once measured.
+    pub(crate) const fn strokes(&self) -> Option<crate::auto::letters::Strokes> {
+        self.strokes
     }
 
     /// The point `local` of the frame, in the design. A frame and the points it places lie within the

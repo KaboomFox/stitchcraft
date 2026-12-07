@@ -524,6 +524,31 @@ pub(super) fn spread(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result
     Ok(Mm::new(mean).ok().map(|mean| Spread { mean, deviation }))
 }
 
+/// The width of a part along `lines`, its centre lines, whose edges `edges` holds, piece by piece: each piece of a
+/// line between 2 of its points as the mean of the widths at its ends, with its length, as [`spread`] measures
+/// them, the pieces that lead into a tip left out unless the lines have no other. A unit of `meter`'s work for
+/// each point and edge.
+pub(super) fn pieces(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result<Vec<(f64, f64)>, Exhausted> {
+    let (mut kept, mut all) = (Vec::new(), Vec::new());
+    for line in lines {
+        let mut across = Vec::with_capacity(line.points.len());
+        for &p in &line.points {
+            across.push(2.0 * edges.nearest(p, meter)?);
+        }
+        let last = line.points.len().saturating_sub(1);
+        let closing = line.closed.then_some((last, 0));
+        for (i, j) in (1..line.points.len()).map(|j| (j - 1, j)).chain(closing) {
+            let (Some(a), Some(b), Some(wa), Some(wb)) = (line.points.get(i), line.points.get(j), across.get(i), across.get(j)) else { continue };
+            let piece = ((wa + wb) / 2.0, a.distance(*b));
+            all.push(piece);
+            if line.closed || !((i == 0 && *wa <= TIP) || (j == last && *wb <= TIP)) {
+                kept.push(piece);
+            }
+        }
+    }
+    Ok(if kept.is_empty() { all } else { kept })
+}
+
 /// The width of a part along `lines`, its centre lines, whose edges `edges` holds, averaged along them
 /// ([`spread`]). `None` for lines of no length, a dot's.
 pub(super) fn width(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result<Option<Mm>, Exhausted> {
@@ -643,7 +668,7 @@ impl Edges {
     /// The distance from `p` to the nearest edge, with `meter`'s work: a unit for each cell and each piece
     /// looked at. The cells are looked at in rings round `p`'s, and once the nearest piece found lies no
     /// farther than the cells beyond the ring could be, they aren't.
-    pub(super) fn nearest(&self, p: Point, meter: &mut Meter) -> Result<f64, Exhausted> {
+    pub(in crate::auto) fn nearest(&self, p: Point, meter: &mut Meter) -> Result<f64, Exhausted> {
         if self.cells.is_empty() {
             return Ok(f64::INFINITY);
         }
