@@ -748,12 +748,12 @@ A record is made once for each set of settings, and a solid paint once for each 
 them share the one made. TS-13F's 179 objects have 15 records and 2 paints, and making them for each
 object took it past a light filter's run.
 
-**What a filter makes is written once (M6.22).** serde_json 1.0.157 parses each raw value it makes once
-more, to check that it holds one JSON value. The filters made their records, paints, strokes and paths'
+**Made values written once (M6.22).** serde_json 1.0.157 parses each raw value it makes once more, to
+check that its text is one JSON value. The filters made their records, paints, strokes and paths'
 data into raw values on the way to their output, so each was written, parsed and written again, and the
 drawing of TS-13F went past a light filter's 50.1 million instructions. Now a value a filter makes stays the
 value it is until the output is written. Only the text VectorCraft gave, which a filter hands back as it
-was, stays text (`filter::Json`). What a filter writes is byte for byte what it wrote before. Setting a
+was, stays text (`filter::Json`). The output is byte for byte the same as before the step. Setting a
 record's parameters reads the record once. Reading the settings an effect's record holds took a quarter of
 the drawing, since it made the effect's whole dialog with its help. A record now reads the same rows
 without the help (`manifest::record_schemas`). Natively TS-13F's drawing took 10.7 million instructions on
@@ -1037,10 +1037,10 @@ alike: points as `{"x", "y"}` or `[x, y]` in any of them. A newer format is read
 MiB of any file (`REQ-CLI-005`), images included. A gzip stream is unpacked only up to the marker, and no
 further than the limit. Nesting deeper than the JSON reader allows (128 levels, about 40 levels of
 groups) refuses the file. VectorCraft itself keeps 32. Before serde_json 1.0.157 a key the reader keeps for
-its raw values started that count again in the string under it (RUSTSEC-2026-0650). A crafted document
-could then nest as deep as its size allows, read a field read as any JSON value, such as the format's
-version, and overflow the stack, which aborts the program. M6.22 measured where that reaches. `stitch plan`
-on a program's 8 MiB stack is out of reach: 64 MiB of JSON nests about 2,900 levels at most, and a level
+its raw values started that count again in the string under it (RUSTSEC-2026-0650). In a field read as
+any JSON value, such as the format's version, a crafted document could nest as deep as its size allows.
+Reading it overflowed the stack, which aborts the program. M6.22 measured where that reaches. `stitch plan`
+on a program's 8 MiB stack never overflows: 64 MiB of JSON nests about 2,900 levels at most, and a level
 takes about 1.2 KB of stack in a build without optimizations and 250 bytes in one with them. A small stack
 is not. A document of 4 KB overflows 256 KiB, and one of 36 KB a spawned thread's 2 MiB in a build without
 optimizations. The plug-ins run on a WebAssembly module's stack, which wasn't measured. From 1.0.157 the

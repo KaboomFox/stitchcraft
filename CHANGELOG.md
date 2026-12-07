@@ -2952,12 +2952,12 @@ What a user can do with this version, before its first release. The entries belo
   ([VectorCraft integration](docs/src/design/vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft)). A crafted
   `.vectorcraft` document that nests the JSON reader's raw-value key overflowed the stack of a small thread
   and aborted the program: a 4 KB document a thread of 256 KiB. It is refused with `SC-E0806`
-  (`diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash`). `stitch plan`'s 8 MiB stack was
-  out of reach, since a document holds at most 64 MiB of JSON. No code here made a raw value from a map or
-  a value, which RUSTSEC-2026-0649 is about. 1.0.157 parses each raw value it makes once more, so the
-  filters now keep what they make as values and write it once, with the output, and read a record's
-  settings without its dialog's help: natively the Test Sheet filter draws TS-13F in 8.3 million
-  instructions, from 10.7 million. What a filter writes is unchanged, byte for byte.
+  (`diag_sc_e0806_a_document_nesting_raw_values_is_refused_not_a_crash`). `stitch plan`'s 8 MiB stack
+  never overflowed, since a document holds at most 64 MiB of JSON. No code here made a raw value from a map
+  or a value, which RUSTSEC-2026-0649 is about. 1.0.157 parses each raw value it makes once more. So the
+  filters keep what they make as values until the output is written, and a record's settings are read
+  without its dialog's help. Natively the Test Sheet filter draws TS-13F in 8.3 million instructions, from
+  10.7 million. The filters' output is unchanged, byte for byte.
 - M15.17: a font's capital height is measured when its stated one is wrong
   ([fonts](docs/src/design/fonts.md#glyphs-digitized)). A font that stated its capitals 312 units tall where
   its H stood 694 sewed text asked 8 mm tall 23.6 mm tall. Lettering now measures the tops of the font's H,
