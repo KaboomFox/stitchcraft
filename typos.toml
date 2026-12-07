@@ -6,6 +6,8 @@ extend-exclude = [
   "*.vctemplate",
   # Third-party prose-lint rules, kept as their authors wrote them (vale-ai-tells, MIT).
   ".vale/styles/ai-tells/",
+  # The public API snapshots are a tool's listing of paths, other crates' among them (serde's `ser`).
+  "public-api.txt",
 ]
 
 [default.extend-words]
