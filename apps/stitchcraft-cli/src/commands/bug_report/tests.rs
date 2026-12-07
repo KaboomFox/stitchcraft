@@ -1,5 +1,5 @@
 //! Unit tests of bug-report bundles: writing one, replaying it, and what a panic leaves; `stitch` itself
-//! is run on files in `tests/binary.rs`.
+//! is run on files in `tests/suite/binary.rs`.
 
 use serde_json::Value;
 

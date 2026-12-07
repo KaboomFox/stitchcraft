@@ -38,7 +38,8 @@ gates catch anything you miss.
    at least two pictures.
 9. **Gate.** `cargo xtask prepush`, then open the PR with the roadmap step id. CI runs every gate
    (`cargo xtask ci`) on it. A test sheet drawn as a design is
-   checked mirrored, turned and drawn again too (`tests/transformed.rs`). The type's sheet must sew the same
+   checked mirrored, turned and drawn again too (`tests/suite/transformed.rs`; a new test file of the engine goes in `tests/suite/` with a `mod` line in
+   its `main.rs`). The type's sheet must sew the same
    whichever way it is drawn.
 10. **Ink/Stitch's fonts.** The glyph differential lists the glyphs of a type StitchCraft doesn't sew yet. Once
    it sews the type, they are compared, and the nightly sample and the weekly run of every glyph sew them

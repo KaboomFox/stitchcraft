@@ -1,4 +1,4 @@
-//! The neighbours' parts the cases in `tests/auto_neighbours.rs` can't reach: what an area becomes whose
+//! The neighbours' parts the cases in `tests/suite/auto_neighbours.rs` can't reach: what an area becomes whose
 //! neighbours need more work than its budget allows, how much work shapes far from it cost it, how long an
 //! edge a speck shares with an area, the area between a column's rails, and the bounds the shapes are found
 //! near by. The layers' own tests (`layers::tests`) share its shapes and `least_work`.
@@ -150,7 +150,7 @@ fn a_narrow_line_covered_whole_sews_nothing_unless_finding_that_needs_more_work_
 
 #[test]
 fn an_area_covered_whole_by_an_area_sewn_after_it_sews_nothing_and_is_said_to() {
-    // As the cases of `tests/auto_neighbours.rs` find it digitized: here beside its neighbours alone.
+    // As the cases of `tests/suite/auto_neighbours.rs` find it digitized: here beside its neighbours alone.
     let (elements, said) = reached(vec![area("hidden", (2.0, 2.0), (5.0, 5.0)), area("cover", (0.0, 0.0), (10.0, 10.0))], &Budget::DEFAULT);
     let [said] = said.as_slice() else { panic!("{said:?}") };
     assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoUnder, Some("hidden")));

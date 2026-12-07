@@ -1,4 +1,4 @@
-//! Unit tests of the running stitch's steps; the conformance cases are in `tests/running.rs`.
+//! Unit tests of the running stitch's steps; the conformance cases are in `tests/suite/running.rs`.
 
 use stitchcraft_core::Budget;
 
