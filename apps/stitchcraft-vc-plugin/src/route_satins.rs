@@ -213,14 +213,13 @@ fn drawn(made: Out, piece: &Piece, from: &Object, declared: &[(Family, Vec<(&'st
     let family = if piece.element.params.get(SATIN_COLUMN) == Some("true") { Family::Satin } else { Family::Stroke };
     let schemas = declared.iter().find(|(each, _)| *each == family).map_or(&[][..], |(_, schemas)| schemas.as_slice());
     let params = record_params(Module::Family(family), &piece.element.params, schemas).map_err(bug)?;
-    let record = Record::ours(family.id(), &params).map_err(bug)?;
+    let record = Record::ours(family.id(), &params);
     let paint = match from.stroke() {
         Some(followed) => followed.as_wide_as(Mm::SVG_PX),
-        None => solid(Rgb::new(0, 0, 0)).and_then(|black| stroke(&black, Mm::SVG_PX, Join::UNSET, Cap::Butt)),
-    }
-    .map_err(bug)?;
+        None => stroke(&solid(Rgb::new(0, 0, 0)), Mm::SVG_PX, Join::UNSET, Cap::Butt),
+    };
     let path = piece.element.shape.path();
-    let made = made.with_name(piece.element.name.clone().unwrap_or_default()).with_path(path, path.subpaths.len() > 1).map_err(bug)?;
+    let made = made.with_name(piece.element.name.clone().unwrap_or_default()).with_path(path, path.subpaths.len() > 1);
     Ok(made.with_fills(Vec::new()).with_strokes(vec![paint]).with_effects(in_place_of_ours(from.effects().unwrap_or_default(), record)))
 }
 

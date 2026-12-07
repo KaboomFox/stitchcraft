@@ -16,7 +16,7 @@ fn p(x: f64, y: f64) -> Point {
 
 /// `path`, in millimetres, as VectorCraft gives a filter a path.
 fn data(path: &Path) -> Value {
-    serde_json::from_str(path_data(path).unwrap().get()).unwrap()
+    serde_json::to_value(path_data(path)).unwrap()
 }
 
 /// A path of one open polyline through `points`, in millimetres.
@@ -269,4 +269,17 @@ fn req_vc_014_the_filter_s_manifest_is_a_heavy_filter_vectorcraft_accepts() {
     // Without parameters, VectorCraft runs it at once, as Ink/Stitch's Stroke to Satin.
     assert!(manifest.params.is_empty());
     assert_eq!(serde_json::to_value(&manifest).unwrap()["budget"], json!("heavy"));
+}
+
+/// A line as VectorCraft gives it, as text: a swatch on its stroke's paint, numbers with all their digits, an
+/// opacity, the record of another effect and the record of the satin effect.
+const GIVEN: &str = r#"{"objects": [{"id": 7, "type": "path", "name": "Stem", "path": {"subpaths": [{"anchors": [{"p": [10.5, 20.25], "out": [30.75, 0.1]}, {"p": [80.125, 22.5], "in": [60.0, 40.3]}, {"p": [120.0, 22.5]}], "closed": false}]}, "fillRule": "nonzero", "fills": [], "strokes": [{"paint": {"type": "solid", "color": {"model": "rgb", "r": 0.10196078431372549, "g": 0.3058823529411765, "b": 0.611764705882353}, "swatch": "Navy"}, "width": 8.5, "join": "round", "cap": "butt", "miterLimit": 10}], "effects": [{"id": "distort.roughen", "params": {"size": 0.30000000000000004}, "visible": false}, {"id": "plugin.dev.stitchcraft.satin", "params": {"zigzag_spacing_mm": 0.45000000000000007, "_context": {"item": "object"}}}], "opacity": 0.7000000000000001, "bounds": [0, 0, 1, 1]}]}"#;
+
+/// What the filter wrote for [`GIVEN`] before M6.22, byte for byte.
+const WRITTEN: &str = include_str!("written.json");
+
+#[test]
+fn req_vc_014_what_the_filter_writes_is_byte_for_byte_as_before() {
+    let written = run(GIVEN.as_bytes(), br#"{"_context": {"documentData": null}}"#).unwrap();
+    assert_eq!(String::from_utf8(written).unwrap(), WRITTEN.trim_end());
 }

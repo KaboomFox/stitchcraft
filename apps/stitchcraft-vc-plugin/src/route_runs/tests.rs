@@ -19,7 +19,7 @@ fn p(x: f64, y: f64) -> Point {
 fn polyline(points: &[(f64, f64)]) -> Value {
     let (first, rest) = points.split_first().unwrap();
     let subpath = Subpath { start: p(first.0, first.1), segments: rest.iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(), closed: false };
-    serde_json::from_str(path_data(&Path { subpaths: vec![subpath] }).unwrap().get()).unwrap()
+    serde_json::to_value(path_data(&Path { subpaths: vec![subpath] })).unwrap()
 }
 
 /// A red stroke, as VectorCraft gives a filter one.

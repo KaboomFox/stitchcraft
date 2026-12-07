@@ -41,7 +41,6 @@
 //! them, and only the `documentData` VectorCraft gives every filter from 0.16 tells them apart. So before 0.16
 //! the filter declines with `SC-E0813`.
 
-use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use stitchcraft_core::{Code, Diagnostic, Fix, Point};
 use stitchcraft_engine::design::{Design, Element, Shape, within_working_limit};
@@ -51,7 +50,7 @@ use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_engine::testsheets::{SHEETS, TestSheet};
 use stitchcraft_params::{ParamSet, ParamSpec, StitchType, find_for};
 use stitchcraft_plan::Rgb;
-use stitchcraft_vectorcraft::filter::{self, Given, Out, Record, gradient, solid, stroke};
+use stitchcraft_vectorcraft::filter::{self, Given, Json, Out, Record, gradient, solid, stroke};
 use stitchcraft_vectorcraft::{effect_error, param_text};
 
 use crate::Module;
@@ -132,7 +131,7 @@ fn objects(sheet: &TestSheet, given: &Given) -> Result<Vec<Out>, Diagnostic> {
 struct Made {
     declared: Vec<(Module, Vec<(&'static str, Schema)>)>,
     records: Vec<(Module, ParamSet, Record)>,
-    paints: Vec<(Rgb, Box<RawValue>)>,
+    paints: Vec<(Rgb, Json)>,
 }
 
 impl Made {
@@ -149,19 +148,19 @@ impl Made {
             }
         };
         let schemas = self.declared.get(at).map_or(&[][..], |(_, schemas)| schemas.as_slice());
-        let record = Record::ours(effect.name(), &record_params(effect, params, schemas)?).map_err(|e| format!("it can't be written: {e}"))?;
+        let record = Record::ours(effect.name(), &record_params(effect, params, schemas)?);
         self.records.push((effect, params.clone(), record.clone()));
         Ok(record)
     }
 
     /// The solid paint of `color` ([`solid`]).
-    fn solid(&mut self, color: Rgb) -> Result<Box<RawValue>, serde_json::Error> {
+    fn solid(&mut self, color: Rgb) -> Json {
         if let Some((_, paint)) = self.paints.iter().find(|(each, _)| *each == color) {
-            return Ok(paint.clone());
+            return paint.clone();
         }
-        let paint = solid(color)?;
+        let paint = solid(color);
         self.paints.push((color, paint.clone()));
-        Ok(paint)
+        paint
     }
 }
 
@@ -201,7 +200,6 @@ fn declared_of(effect: Module) -> Vec<(&'static str, Schema)> {
 fn object(sheet: &TestSheet, element: &Element, design: &Design, made: &mut Made) -> Result<Out, Diagnostic> {
     let bug =
         |why: String| Diagnostic::new(Code::InternalCheckFailed, format!("The test sheet {}'s {} can't be drawn: {why}.", sheet.id, element.id));
-    let written = |e: serde_json::Error| bug(format!("it can't be written: {e}"));
     let effect = if element.automatic {
         Module::Auto
     } else {
@@ -209,15 +207,15 @@ fn object(sheet: &TestSheet, element: &Element, design: &Design, made: &mut Made
     };
     let record = made.record(effect, &element.params).map_err(bug)?;
     let path = element.shape.path();
-    let out = Out::default().with_name(element.id.to_string()).with_path(path, path.subpaths.len() > 1).map_err(written)?;
+    let out = Out::default().with_name(element.id.to_string()).with_path(path, path.subpaths.len() > 1);
     // A linear gradient fill's paint is its gradient, which it sews.
     let paint = match &element.shape {
-        Shape::Fill { gradient: Some(painted), .. } => gradient(painted).map_err(written)?,
-        _ => made.solid(element.thread.color).map_err(written)?,
+        Shape::Fill { gradient: Some(painted), .. } => gradient(painted),
+        _ => made.solid(element.thread.color),
     };
     Ok(match &element.shape {
         Shape::Fill { rule, .. } => out.with_fill_rule(*rule).with_fills(vec![paint]),
-        Shape::Stroke { width, join, cap, .. } => out.with_strokes(vec![stroke(&paint, *width, *join, *cap).map_err(written)?]),
+        Shape::Stroke { width, join, cap, .. } => out.with_strokes(vec![stroke(&paint, *width, *join, *cap)]),
     }
     .with_effects(vec![record]))
 }

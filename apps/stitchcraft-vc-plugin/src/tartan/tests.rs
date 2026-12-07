@@ -185,8 +185,3 @@ fn parameters_that_aren_t_json_are_bad_input() {
     let (_, sett) = given_sett(&ran(&[object(2, &json!([]))], &json!({})), 0);
     assert!(sett.contains(r#""palette": "(#101010)/5 (#ffffff)/?5""#), "{sett}");
 }
-
-#[test]
-fn a_record_the_filter_can_t_write_is_a_bug_it_says_as_one() {
-    assert_eq!(bug("a reason").to_string(), "error SC-E0009: The sett could not be written: a reason.");
-}

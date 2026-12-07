@@ -260,9 +260,19 @@ fn req_vc_015_a_record_and_a_paint_are_made_once_for_the_settings_and_thread_the
     assert_eq!(record(Module::Family(Family::Fill), &none), fill);
     assert_eq!((made.records.len(), made.declared.len()), (3, 2));
     let (red, blue) = (Rgb::new(237, 23, 31), Rgb::new(10, 85, 163));
-    let paint = |made: &mut Made, color: Rgb| made.solid(color).unwrap().get().to_string();
+    let text = |json: &Json| serde_json::to_string(json).unwrap();
+    let paint = |made: &mut Made, color: Rgb| text(&made.solid(color));
     let first = paint(&mut made, red);
-    assert_eq!(first, solid(red).unwrap().get());
-    assert_eq!(paint(&mut made, blue), solid(blue).unwrap().get());
+    assert_eq!(first, text(&solid(red)));
+    assert_eq!(paint(&mut made, blue), text(&solid(blue)));
     assert_eq!((paint(&mut made, red), made.paints.len()), (first, 2));
+}
+
+/// What the filter wrote for TS-06 before M6.22, byte for byte: strokes, of 2 threads, each with a record.
+const TS_06_WRITTEN: &str = include_str!("ts-06-written.json");
+
+#[test]
+fn req_vc_015_a_sheet_is_written_byte_for_byte_as_before() {
+    let written = run(&serde_json::to_vec(&json!({ "objects": [] })).unwrap(), &params("TS-06", &letter())).unwrap();
+    assert_eq!(String::from_utf8(written).unwrap(), TS_06_WRITTEN.trim_end());
 }

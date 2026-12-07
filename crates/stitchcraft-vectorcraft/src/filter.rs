@@ -16,6 +16,11 @@
 //! the last place off (`crate::wire`). So a paint, a record and an opacity handed back are kept as their
 //! JSON text ([`RawValue`]), and written back as it.
 //!
+//! **What a filter makes is written once** ([`Json`]). A record, a paint, a stroke or a path's data the
+//! filter makes is kept as the value it is, and written when the output is. Made into JSON text on the way,
+//! it would be written twice, and serde_json from 1.0.157 parses each raw value it makes once more to check
+//! it, which took the drawing of the test sheet TS-13F past a light filter's budget.
+//!
 //! **What it writes** (Output). An object is given back by its id, changed or not, since VectorCraft deletes
 //! one a filter leaves out, or is new, and goes just above the object listed before it ([`Out`]). A path is
 //! written in points, each coordinate the shortest decimal that reads back to it, and the reader turns it
@@ -29,10 +34,11 @@
 //! them ([`Record::with`]).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use serde::de::IgnoredAny;
-use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::value::{RawValue, to_raw_value};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::value::RawValue;
 use serde_json::{Map, Value, json};
 use stitchcraft_core::units::MM_PER_POINT;
 use stitchcraft_core::{Diagnostic, Exhausted, Meter, Mm, Point};
@@ -151,7 +157,7 @@ impl Object {
         let strokes: Vec<EffectStroke> = self.strokes.iter().map(|raw| serde_json::from_str(raw.get()).unwrap_or_default()).collect();
         let (at, width, join, cap) = followed(&strokes)?;
         let painted: Painted<'_> = serde_json::from_str(self.strokes.get(at)?.get()).ok()?;
-        Some(Stroke { width, join, cap, paint: painted.paint?.to_owned() })
+        Some(Stroke { width, join, cap, paint: Json::given(painted.paint?) })
     }
 
     /// Its effect records, in order; `None` when VectorCraft gave it none, as before 0.15, which keeps no
@@ -177,13 +183,13 @@ pub struct Stroke {
     pub join: Join,
     /// How it ends.
     pub cap: Cap,
-    paint: Box<RawValue>,
+    paint: Json,
 }
 
 impl Stroke {
     /// The stroke as a filter gives it back, `width` wide: its paint as VectorCraft gave it, which so keeps
     /// its swatch, with its join and cap.
-    pub fn as_wide_as(&self, width: Mm) -> Result<Box<RawValue>, serde_json::Error> {
+    pub fn as_wide_as(&self, width: Mm) -> Json {
         stroke(&self.paint, width, self.join, self.cap)
     }
 }
@@ -195,7 +201,7 @@ pub struct Record {
     pub id: String,
     /// Whether it is on.
     pub visible: bool,
-    raw: Box<RawValue>,
+    json: Json,
 }
 
 /// What a record says of itself: its effect's id, and whether it is on.
@@ -212,29 +218,28 @@ impl Record {
     /// back as it is.
     fn given(raw: &RawValue) -> Record {
         let head: Head = serde_json::from_str(raw.get()).unwrap_or(Head { id: String::new(), visible: true });
-        Record { id: head.id, visible: head.visible, raw: raw.to_owned() }
+        Record { id: head.id, visible: head.visible, json: Json::given(raw) }
     }
 
     /// A new record of StitchCraft's live effect `name`, a stitch family's id, with `params`, which
     /// VectorCraft checks against the effect's manifest and fills in with the defaults of those left out.
-    pub fn ours(name: &str, params: &Map<String, Value>) -> Result<Record, serde_json::Error> {
+    pub fn ours(name: &str, params: &Map<String, Value>) -> Record {
         let id = effect_id(name);
-        let raw = to_raw_value(&json!({"id": id, "params": params}))?;
-        Ok(Record { id, visible: true, raw })
+        let json = Json::made(json!({"id": id, "params": params}));
+        Record { id, visible: true, json }
     }
 
-    /// The record with its parameters `changes` set, each to its value, and everything else as VectorCraft
-    /// gave it, written as it gave it: its other parameters, and whether it is on. Parameters that aren't names
-    /// and values are replaced by `changes` alone.
-    pub fn with(&self, changes: &[(&str, Value)]) -> Result<Record, serde_json::Error> {
-        let mut record: BTreeMap<String, Box<RawValue>> = serde_json::from_str(self.raw.get()).unwrap_or_default();
-        let held = record.get("params").and_then(|params| serde_json::from_str::<BTreeMap<String, Box<RawValue>>>(params.get()).ok());
-        let mut params = held.unwrap_or_default();
+    /// The record with its parameters `changes` set, each to its value, and everything else as it was,
+    /// written as VectorCraft gave it: its other parameters, and whether it is on. The record is read once,
+    /// whatever the number of changes. Parameters that aren't names and values are replaced by `changes` alone.
+    pub fn with(&self, changes: &[(&str, Value)]) -> Record {
+        let mut record = self.json.fields().unwrap_or_default();
+        let mut params = record.get("params").and_then(Json::fields).unwrap_or_default();
         for (key, value) in changes {
-            params.insert((*key).to_string(), to_raw_value(value)?);
+            params.insert((*key).to_string(), Json::made(value.clone()));
         }
-        record.insert("params".to_string(), to_raw_value(&params)?);
-        Ok(Record { id: self.id.clone(), visible: self.visible, raw: to_raw_value(&record)? })
+        record.insert("params".to_string(), Json(Arc::new(Form::Fields(params))));
+        Record { id: self.id.clone(), visible: self.visible, json: Json(Arc::new(Form::Fields(record))) }
     }
 
     /// The stitch family whose StitchCraft effect it is; `None` for any other effect.
@@ -257,7 +262,7 @@ impl Record {
             #[serde(default)]
             params: Map<String, Value>,
         }
-        serde_json::from_str::<Held>(self.raw.get()).map(|held| settings(&held.params)).unwrap_or_default()
+        serde_json::to_value(&self.json).and_then(Held::deserialize).map(|held| settings(&held.params)).unwrap_or_default()
     }
 }
 
@@ -280,17 +285,17 @@ pub struct Out {
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    path: Option<Box<RawValue>>,
+    path: Option<Json>,
     #[serde(rename = "fillRule", skip_serializing_if = "Option::is_none")]
     fill_rule: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fills: Option<Vec<Box<RawValue>>>,
+    fills: Option<Vec<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    strokes: Option<Vec<Box<RawValue>>>,
+    strokes: Option<Vec<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    effects: Option<Vec<Box<RawValue>>>,
+    effects: Option<Vec<Json>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    opacity: Option<Box<RawValue>>,
+    opacity: Option<Json>,
 }
 
 impl Out {
@@ -301,9 +306,9 @@ impl Out {
 
     /// The geometry `path`, in millimetres: a path, or when `compound` a compound path of a member for each
     /// subpath ([`path_data`]).
-    pub fn with_path(self, path: &Path, compound: bool) -> Result<Out, serde_json::Error> {
+    pub fn with_path(self, path: &Path, compound: bool) -> Out {
         let kind = if compound { Type::Compound } else { Type::Path };
-        Ok(Out { kind: Some(kind), path: Some(path_data(path)?), ..self })
+        Out { kind: Some(kind), path: Some(path_data(path)), ..self }
     }
 
     /// Its fill rule, for its fills.
@@ -316,19 +321,19 @@ impl Out {
     }
 
     /// Its fills' paints ([`solid`]), bottom first, replacing its own.
-    pub fn with_fills(self, fills: Vec<Box<RawValue>>) -> Out {
+    pub fn with_fills(self, fills: Vec<Json>) -> Out {
         Out { fills: Some(fills), ..self }
     }
 
     /// Its strokes ([`stroke`]), bottom first, replacing its own.
-    pub fn with_strokes(self, strokes: Vec<Box<RawValue>>) -> Out {
+    pub fn with_strokes(self, strokes: Vec<Json>) -> Out {
         Out { strokes: Some(strokes), ..self }
     }
 
     /// Its effect records, in order, replacing its own. VectorCraft keeps a record the object had as it
     /// was, and admits a new one as `effect.apply` would apply it.
     pub fn with_effects(self, effects: Vec<Record>) -> Out {
-        Out { effects: Some(effects.into_iter().map(|record| record.raw).collect()), ..self }
+        Out { effects: Some(effects.into_iter().map(|record| record.json).collect()), ..self }
     }
 
     /// Its name.
@@ -338,7 +343,7 @@ impl Out {
 
     /// The opacity `object` has, as VectorCraft gave it.
     pub fn with_opacity_of(self, object: &Object) -> Out {
-        Out { opacity: object.opacity.clone(), ..self }
+        Out { opacity: object.opacity.as_deref().map(Json::given), ..self }
     }
 }
 
@@ -354,15 +359,15 @@ pub fn output(objects: &[Out]) -> Result<Vec<u8>, serde_json::Error> {
 
 /// A solid paint of `color`, as a filter gives one: RGB components from 0 to 1, which the reader reads as
 /// `color` again.
-pub fn solid(color: Rgb) -> Result<Box<RawValue>, serde_json::Error> {
+pub fn solid(color: Rgb) -> Json {
     let c = color::component;
-    to_raw_value(&json!({"type": "solid", "color": {"model": "rgb", "r": c(color.r), "g": c(color.g), "b": c(color.b)}}))
+    Json::made(json!({"type": "solid", "color": {"model": "rgb", "r": c(color.r), "g": c(color.g), "b": c(color.b)}}))
 }
 
 /// A linear gradient paint of `gradient`, as a filter gives one (M10.12): `Linear`, each stop's offset,
 /// colour as [`solid`] writes one and opacity, and the gradient's start and end in points as its `geom`,
 /// which the reader places where they were (`src/gradient.rs`).
-pub fn gradient(gradient: &Gradient) -> Result<Box<RawValue>, serde_json::Error> {
+pub fn gradient(gradient: &Gradient) -> Json {
     let c = color::component;
     let stops: Vec<Value> = gradient
         .stops
@@ -373,7 +378,7 @@ pub fn gradient(gradient: &Gradient) -> Result<Box<RawValue>, serde_json::Error>
         })
         .collect();
     let point = |p: Point| json!({"x": p.x() / MM_PER_POINT, "y": p.y() / MM_PER_POINT});
-    to_raw_value(&json!({
+    Json::made(json!({
         "type": "gradient",
         "gradient": {"kind": "Linear", "stops": stops},
         "geom": {"start": point(gradient.start), "end": point(gradient.end)},
@@ -383,17 +388,7 @@ pub fn gradient(gradient: &Gradient) -> Result<Box<RawValue>, serde_json::Error>
 
 /// A stroke as a filter gives one: of `paint`, `width` wide, with `join`'s corners and `cap`'s ends, named
 /// as VectorCraft names them, which the reader reads as the same.
-pub fn stroke(paint: &RawValue, width: Mm, join: Join, cap: Cap) -> Result<Box<RawValue>, serde_json::Error> {
-    /// A stroke as a filter writes it.
-    #[derive(Serialize)]
-    struct Written<'a> {
-        paint: &'a RawValue,
-        width: f64,
-        join: &'static str,
-        cap: &'static str,
-        #[serde(rename = "miterLimit", skip_serializing_if = "Option::is_none")]
-        miter_limit: Option<f64>,
-    }
+pub fn stroke(paint: &Json, width: Mm, join: Join, cap: Cap) -> Json {
     let (join, miter_limit) = match join {
         Join::Miter { limit } => ("miter", Some(limit)),
         Join::Round => ("round", None),
@@ -404,24 +399,36 @@ pub fn stroke(paint: &RawValue, width: Mm, join: Join, cap: Cap) -> Result<Box<R
         Cap::Round => "round",
         Cap::Square => "square",
     };
-    to_raw_value(&Written { paint, width: width.get() / MM_PER_POINT, join, cap, miter_limit })
+    let paint = paint.clone();
+    Json(Arc::new(Form::Stroke(StrokeWritten { paint, width: width.get() / MM_PER_POINT, join, cap, miter_limit })))
+}
+
+/// A stroke as a filter writes it.
+#[derive(Debug, Serialize)]
+struct StrokeWritten {
+    paint: Json,
+    width: f64,
+    join: &'static str,
+    cap: &'static str,
+    #[serde(rename = "miterLimit", skip_serializing_if = "Option::is_none")]
+    miter_limit: Option<f64>,
 }
 
 /// A path as VectorCraft's `PathData`: its subpaths.
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 struct Written {
     subpaths: Vec<Run>,
 }
 
 /// A subpath as VectorCraft's `PathData` holds it.
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 struct Run {
     closed: bool,
     anchors: Vec<Anchor>,
 }
 
 /// An anchor and its handles, in points.
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 struct Anchor {
     p: [f64; 2],
     #[serde(rename = "in", skip_serializing_if = "Option::is_none")]
@@ -432,7 +439,7 @@ struct Anchor {
 
 /// `path`, in millimetres, as VectorCraft's `PathData` in points, which the reader reads as `path`, each
 /// coordinate to within a unit in its last place. A subpath without segments draws nothing, and is left out.
-pub fn path_data(path: &Path) -> Result<Box<RawValue>, serde_json::Error> {
+pub fn path_data(path: &Path) -> Json {
     let at = |p: Point| geometry::in_points(p);
     let subpaths = path
         .subpaths
@@ -468,11 +475,64 @@ pub fn path_data(path: &Path) -> Result<Box<RawValue>, serde_json::Error> {
             Run { closed: subpath.closed, anchors }
         })
         .collect();
-    to_raw_value(&Written { subpaths })
+    Json(Arc::new(Form::Path(Written { subpaths })))
+}
+
+/// JSON a filter writes: text VectorCraft gave it, handed back as it was, or a value the filter made, kept as
+/// it is and written once, when the output is. Copies share it.
+#[derive(Clone, Debug)]
+pub struct Json(Arc<Form>);
+
+/// What a [`Json`] holds.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum Form {
+    /// Text VectorCraft gave, written as it is.
+    Given(Box<RawValue>),
+    /// A value the filter made.
+    Made(Value),
+    /// An object of names and values: a record whose parameters a filter set.
+    Fields(BTreeMap<String, Json>),
+    /// A path's data ([`path_data`]).
+    Path(Written),
+    /// A stroke ([`stroke`]).
+    Stroke(StrokeWritten),
+}
+
+impl Json {
+    /// `text`, as VectorCraft gave it.
+    fn given(text: &RawValue) -> Json {
+        Json(Arc::new(Form::Given(text.to_owned())))
+    }
+
+    /// `value`, made by the filter.
+    fn made(value: Value) -> Json {
+        Json(Arc::new(Form::Made(value)))
+    }
+
+    /// Its names and values, each as it was; `None` when it isn't an object.
+    fn fields(&self) -> Option<BTreeMap<String, Json>> {
+        match &*self.0 {
+            Form::Given(text) => {
+                let fields: BTreeMap<String, Box<RawValue>> = serde_json::from_str(text.get()).ok()?;
+                Some(fields.into_iter().map(|(key, text)| (key, Json(Arc::new(Form::Given(text))))).collect())
+            }
+            Form::Made(Value::Object(fields)) => Some(fields.iter().map(|(key, value)| (key.clone(), Json::made(value.clone()))).collect()),
+            Form::Fields(fields) => Some(fields.clone()),
+            Form::Made(_) | Form::Path(_) | Form::Stroke(_) => None,
+        }
+    }
+}
+
+impl Serialize for Json {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use serde_json::value::to_raw_value;
     use stitchcraft_core::Budget;
     use stitchcraft_engine::design::Subpath;
 
@@ -482,6 +542,11 @@ mod tests {
 
     fn p(x: f64, y: f64) -> Point {
         Point::new(x, y).unwrap()
+    }
+
+    /// `json` as the output writes it.
+    fn text(json: &Json) -> String {
+        serde_json::to_string(json).unwrap()
     }
 
     /// What a filter is given for `objects`, with `context`.
@@ -546,8 +611,8 @@ mod tests {
         let followed = read.objects[0].stroke().unwrap();
         assert_eq!((followed.width, followed.join, followed.cap), (Mm::from_points(8.5).unwrap(), Join::Round, Cap::Square));
         // Given back thinner, its paint is the text VectorCraft gave, which keeps the swatch.
-        let back: Value = serde_json::from_str(followed.as_wide_as(Mm::SVG_PX).unwrap().get()).unwrap();
-        assert!(followed.as_wide_as(Mm::SVG_PX).unwrap().get().contains(blue));
+        let back: Value = serde_json::from_str(&text(&followed.as_wide_as(Mm::SVG_PX))).unwrap();
+        assert!(text(&followed.as_wide_as(Mm::SVG_PX)).contains(blue));
         assert!(back["width"].as_f64().is_some_and(|width| (width - 0.75).abs() < 1e-12), "{back}");
         assert_eq!((back["join"].as_str(), back["cap"].as_str()), (Some("round"), Some("square")));
         // A stroke without paint, without width, or that doesn't read, is none.
@@ -559,10 +624,10 @@ mod tests {
 
     #[test]
     fn a_stroke_written_reads_back_as_it_was() {
-        let black = to_raw_value(&json!({"type": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 0}})).unwrap();
+        let black = Json::made(json!({"type": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 0}}));
         for join in [Join::UNSET, Join::Miter { limit: 10.0 }, Join::Round, Join::Bevel] {
             for cap in [Cap::Butt, Cap::Round, Cap::Square] {
-                let written: EffectStroke = serde_json::from_str(stroke(&black, Mm::new(3.0).unwrap(), join, cap).unwrap().get()).unwrap();
+                let written: EffectStroke = serde_json::from_str(&text(&stroke(&black, Mm::new(3.0).unwrap(), join, cap))).unwrap();
                 let (width, read_join, read_cap) = stroke_style(written.width, written.join.as_deref(), written.miter_limit, written.cap.as_deref());
                 assert!(width.is_some_and(|width| (width.get() - 3.0).abs() < 1e-12), "{width:?}");
                 assert_eq!((read_join, read_cap), (join, cap));
@@ -573,7 +638,7 @@ mod tests {
     #[test]
     fn a_colour_written_reads_back_as_itself() {
         for color in [Rgb::new(0, 0, 0), Rgb::new(255, 255, 255), Rgb::new(26, 78, 156), Rgb::new(1, 254, 128)] {
-            let paint: Paint = serde_json::from_str(solid(color).unwrap().get()).unwrap();
+            let paint: Paint = serde_json::from_str(&text(&solid(color))).unwrap();
             assert_eq!(paint.color.as_ref().and_then(color::rgb), Some(color));
         }
     }
@@ -587,7 +652,7 @@ mod tests {
             GradientStop { offset: 1.0, colour: Rgb::new(237, 23, 31), opacity: 0.5 },
         ];
         let written = Gradient { start: p(10.0, 95.5), end: p(37.25, 120.0), stops };
-        let paint: Paint = serde_json::from_str(gradient(&written).unwrap().get()).unwrap();
+        let paint: Paint = serde_json::from_str(&text(&gradient(&written))).unwrap();
         let square = Path { subpaths: vec![Subpath { start: p(0.0, 0.0), segments: vec![Segment::Line(p(5.0, 5.0))], closed: true }] };
         let read = crate::gradient::linear(&paint, &square, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
         assert!(read.notes.is_empty(), "{:?}", read.notes);
@@ -610,11 +675,11 @@ mod tests {
         let read: Vec<(Option<Family>, bool, bool)> = records.iter().map(|r| (r.family(), r.is_stitchcraft(), r.visible)).collect();
         assert_eq!(read, [(Some(Family::Satin), true, false), (None, false, true), (None, false, true)]);
         for (record, text) in records.iter().zip(given) {
-            assert_eq!(record.raw.get(), text);
+            assert_eq!(self::text(&record.json), text);
         }
-        let new = Record::ours("fill", &Map::from_iter([("angle".to_string(), json!(30))])).unwrap();
+        let new = Record::ours("fill", &Map::from_iter([("angle".to_string(), json!(30))]));
         assert_eq!((new.family(), new.visible), (Some(Family::Fill), true));
-        assert_eq!(serde_json::from_str::<Value>(new.raw.get()).unwrap(), json!({"id": "plugin.dev.stitchcraft.fill", "params": {"angle": 30}}));
+        assert_eq!(serde_json::from_str::<Value>(&text(&new.json)).unwrap(), json!({"id": "plugin.dev.stitchcraft.fill", "params": {"angle": 30}}));
         // Another StitchCraft effect, from a newer StitchCraft, is StitchCraft's, of no family.
         let other = Record::given(&to_raw_value(&json!({"id": "plugin.dev.stitchcraft.auto"})).unwrap());
         assert_eq!((other.family(), other.is_stitchcraft()), (None, true));
@@ -625,16 +690,16 @@ mod tests {
         let given =
             r#"{"id":"plugin.dev.stitchcraft.fill","params":{"angle":0.30000000000000004,"fill_method":"auto_fill"},"visible":false,"x":[1]}"#;
         let record = Record::given(&RawValue::from_string(given.to_string()).unwrap());
-        let changed = record.with(&[("fill_method", json!("tartan_fill")), ("tartan", json!("{\"palette\": \"(#ff0000)/4\"}"))]).unwrap();
+        let changed = record.with(&[("fill_method", json!("tartan_fill")), ("tartan", json!("{\"palette\": \"(#ff0000)/4\"}"))]);
         // The number is written as it was given, to the last digit, and the record stays off.
         let expected = r#"{"id":"plugin.dev.stitchcraft.fill","params":{"angle":0.30000000000000004,"fill_method":"tartan_fill","tartan":"{\"palette\": \"(#ff0000)/4\"}"},"visible":false,"x":[1]}"#;
-        assert_eq!(changed.raw.get(), expected);
+        assert_eq!(text(&changed.json), expected);
         assert_eq!((changed.family(), changed.visible, changed.id.as_str()), (Some(Family::Fill), false, "plugin.dev.stitchcraft.fill"));
         // Parameters that aren't names and values, or none, are the changes alone.
         for given in [r#"{"id":"plugin.dev.stitchcraft.fill","params":7}"#, r#"{"id":"plugin.dev.stitchcraft.fill"}"#] {
             let record = Record::given(&RawValue::from_string(given.to_string()).unwrap());
-            let changed = record.with(&[("fill_method", json!("tartan_fill"))]).unwrap();
-            assert_eq!(changed.raw.get(), r#"{"id":"plugin.dev.stitchcraft.fill","params":{"fill_method":"tartan_fill"}}"#);
+            let changed = record.with(&[("fill_method", json!("tartan_fill"))]);
+            assert_eq!(text(&changed.json), r#"{"id":"plugin.dev.stitchcraft.fill","params":{"fill_method":"tartan_fill"}}"#);
         }
     }
 
@@ -651,8 +716,7 @@ mod tests {
 
     /// `path` written, as the reader reads it back.
     fn round_trip(path: &Path) -> Path {
-        let written = path_data(path).unwrap();
-        let data: PathData = serde_json::from_str(written.get()).unwrap();
+        let data: PathData = serde_json::from_str(&text(&path_data(path))).unwrap();
         geometry::path(&[&data], &mut Budget::DEFAULT.meter()).unwrap().unwrap()
     }
 
@@ -679,7 +743,7 @@ mod tests {
         let path = Path { subpaths: vec![line, circle.clone()] };
         assert!(alike(&round_trip(&path), &path));
         // The circle is 4 anchors: the last one is the first, whose handle in it holds.
-        let written: Value = serde_json::from_str(path_data(&Path { subpaths: vec![circle] }).unwrap().get()).unwrap();
+        let written: Value = serde_json::from_str(&text(&path_data(&Path { subpaths: vec![circle] }))).unwrap();
         let anchors = written["subpaths"][0]["anchors"].as_array().unwrap();
         assert_eq!((anchors.len(), written["subpaths"][0]["closed"].as_bool()), (4, Some(true)));
         assert!(anchors[0].get("in").is_some() && anchors[0].get("out").is_some());
@@ -698,18 +762,17 @@ mod tests {
     fn an_object_given_back_holds_only_what_changes() {
         let object: Object = serde_json::from_value(json!({"id": 12, "opacity": 0.5, "path": {"subpaths": []}})).unwrap();
         let line = Path { subpaths: vec![Subpath { start: p(0.0, 0.0), segments: vec![Segment::Line(p(25.4, 0.0))], closed: false }] };
-        let red = solid(Rgb::new(255, 0, 0)).unwrap();
+        let red = solid(Rgb::new(255, 0, 0));
         let new = Out::default()
             .with_path(&line, true)
-            .unwrap()
             .with_fill_rule(FillRule::EvenOdd)
             .with_fills(vec![red.clone()])
             .with_strokes(Vec::new())
-            .with_effects(vec![Record::ours("fill", &Map::new()).unwrap()])
+            .with_effects(vec![Record::ours("fill", &Map::new())])
             .with_name("ts03:a".to_string())
             .with_opacity_of(&object);
         let out: Value = serde_json::from_slice(&output(&[Out::given(&object), new]).unwrap()).unwrap();
-        let red: Value = serde_json::from_str(red.get()).unwrap();
+        let red: Value = serde_json::from_str(&text(&red)).unwrap();
         assert_eq!(
             out,
             json!({"objects": [
