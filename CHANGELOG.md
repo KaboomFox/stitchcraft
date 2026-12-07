@@ -2392,6 +2392,15 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M0.17: CI rounds are faster a second time, and every gate still runs on every pull request
+  ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)).
+  - The jobs of `ci.yml` and the Ink/Stitch differential build the workspace's own code at `opt-level` 1,
+    as the mutants jobs do. The golden files are the same at both levels.
+  - The changed-line mutants are counted first and run in parts of about 10, 32 parts at most. A part that
+    misses a mutant fails when it ends, and one notice lists every missed mutant. GitHub keeps
+    10 annotations of a kind for each step, and a round showed 10 missed mutants before.
+  - `cargo xtask corpus --font-files --glyphs` and `--sample` digitize the fonts on every processor of the
+    machine, and say their lines in the files' order.
 - M13.74: threaded once a little above the limit (`REQ-AUTO-215`, `REQ-AUTO-216`). A design that automatic
   digitizing threads once and whose thickest spot sews above the warning's limit by 0.25 fills or less stays
   threaded once, and the new warning `SC-W0928` says how far above the limit it is. Before, the guard of

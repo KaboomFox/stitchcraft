@@ -285,16 +285,28 @@ pub fn font(bytes: Vec<u8>, name: &str, heights: &[f64]) -> Result<Vec<Counts>, 
 }
 
 /// The report of the font files `files`, shown from `base`, at [`HEIGHTS`], each line given to `say` as it is
-/// made: a line for each font and height, and the totals for each height.
+/// made: a line for each font and height, and the totals for each height. The fonts are digitized as many at a
+/// time as there are processors, and their lines said in the files' order.
 pub fn report(base: &Path, files: &[PathBuf], say: &mut dyn FnMut(String)) -> Result<(), String> {
+    let shown = |file: &PathBuf| file.strip_prefix(base).unwrap_or(file).display().to_string();
     let mut totals = vec![Counts::default(); HEIGHTS.len()];
-    for file in files {
-        let shown = file.strip_prefix(base).unwrap_or(file).display().to_string();
-        let bytes = std::fs::read(file).map_err(|e| format!("{shown}: {e}"))?;
-        for ((height, counts), total) in HEIGHTS.iter().zip(font(bytes, &shown, &HEIGHTS)?).zip(totals.iter_mut()) {
-            say(format!("{shown} at {height} mm: {}", counts.line()));
-            total.add(&counts);
-        }
+    let mut failed = None;
+    crate::util::each_in_order(
+        files,
+        |file| std::fs::read(file).map_err(|e| format!("{}: {e}", shown(file))).and_then(|bytes| font(bytes, &shown(file), &HEIGHTS)),
+        |file, counted| match counted {
+            _ if failed.is_some() => {}
+            Err(why) => failed = Some(why),
+            Ok(counted) => {
+                for ((height, counts), total) in HEIGHTS.iter().zip(counted).zip(totals.iter_mut()) {
+                    say(format!("{} at {height} mm: {}", shown(file), counts.line()));
+                    total.add(&counts);
+                }
+            }
+        },
+    );
+    if let Some(why) = failed {
+        return Err(why);
     }
     for (height, total) in HEIGHTS.iter().zip(&totals) {
         say(format!("all {} files at {height} mm: {}", files.len(), total.line()));

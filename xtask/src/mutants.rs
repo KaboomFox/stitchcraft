@@ -6,8 +6,9 @@
 //! checks. Mutation testing runs at two scales:
 //!
 //! - **Every pull request** runs only the mutants in the lines it changes (`cargo mutants --in-diff`), in
-//!   16 parts dealt round-robin, so that a large change still fits the jobs' time. `--changed DIR…` adds
-//!   the parts up and fails for any mutant no test notices, unless it is a listed *equivalent*: a mutant
+//!   parts of about 10 dealt round-robin, 32 at most, so that a large change still fits the jobs' time and a
+//!   small one takes few runners. `--changed DIR…` adds the parts up, or judges one part when it ends, and
+//!   fails for any mutant no test notices, unless it is a listed *equivalent*: a mutant
 //!   that changes nothing a test could observe, recorded in `conformance/mutation.toml` with the source
 //!   line it changes and why. New code answers for itself.
 //! - **Every week** `mutants.yml` runs a sixteenth of all the mutants, so that each is tried once in 16
@@ -272,8 +273,9 @@ fn changed(dirs: &[&Path]) -> Result<(), String> {
     let root = util::root();
     let baseline: BaselineFile = toml::from_str(&util::read(&root.join(BASELINE))?).map_err(|e| format!("{BASELINE}: {e}"))?;
     let mut findings = Findings::default();
-    let (mut equivalents, mut summary) = (0, String::new());
-    for name in read("missed.txt").lines().filter(|l| !l.trim().is_empty()) {
+    let (mut equivalents, mut summary, mut unnoticed) = (0, String::new(), Vec::new());
+    let missed_list = read("missed.txt");
+    for name in missed_list.lines().filter(|l| !l.trim().is_empty()) {
         let Some(missed) = Missed::parse(name) else {
             findings.error(format!("cargo-mutants listed `{name}`, which is not `path:line:column: description`"));
             continue;
@@ -283,10 +285,14 @@ fn changed(dirs: &[&Path]) -> Result<(), String> {
             let _ = writeln!(summary, "- `{name}`: equivalent, {}", equivalent.why);
         } else {
             let _ = writeln!(summary, "- `{name}`: **no test notices it**");
+            unnoticed.push(name);
             findings.error(format!(
                 "`{name}`: no test notices this change. Test the behaviour it changes; if nothing observable changes, list it under [[equivalent]] in {BASELINE}"
             ));
         }
+    }
+    if let Some(all) = every_unnoticed(&unnoticed).filter(|_| util::in_ci()) {
+        println!("{}", util::annotation("notice", "mutants no test notices", &all));
     }
     let line = format!(
         "{} mutants in the changed lines: {} caught, {} missed ({equivalents} listed equivalents), {} timed out, {} unviable",
@@ -303,6 +309,34 @@ fn changed(dirs: &[&Path]) -> Result<(), String> {
         let _ = std::fs::write(&path, text);
     }
     findings.finish("mutants", &line)
+}
+
+/// The most of an annotation's text that names mutants: GitHub keeps 64 KiB of a message.
+const NAMES_IN_A_NOTICE: usize = 60 << 10;
+
+/// One text that names every mutant of `unnoticed`, for one annotation, or `None` when there is none.
+/// GitHub keeps 10 annotations of a kind for each step, so of the errors, one for each mutant, only 10
+/// reach the checks API, which is all that a session without the logs can read. The routing step (M15.8)
+/// missed 205, learned of 10 in each round of 2 hours, and so took 4 rounds to learn of 40. Names past
+/// [`NAMES_IN_A_NOTICE`] are counted and left out.
+fn every_unnoticed(unnoticed: &[&str]) -> Option<String> {
+    if unnoticed.is_empty() {
+        return None;
+    }
+    let mut text = format!("{} mutants in the changed lines that no test notices, every one of them", unnoticed.len());
+    let mut named = 0;
+    for name in unnoticed {
+        if text.len() + name.len() >= NAMES_IN_A_NOTICE {
+            break;
+        }
+        text.push('\n');
+        text.push_str(name);
+        named += 1;
+    }
+    if named < unnoticed.len() {
+        let _ = write!(text, "\nand {} more, in the job's summary", unnoticed.len() - named);
+    }
+    Some(text)
 }
 
 /// The outcome files of the parts of a run in `dirs`, each file's lists joined. `None` when no part found
@@ -391,6 +425,28 @@ fn render(baseline: &BaselineFile) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_unnoticed_mutant_is_named_in_one_text() {
+        assert_eq!(every_unnoticed(&[]), None);
+        let names = ["crates/a/src/x.rs:1:2: replace + with -", "crates/a/src/x.rs:3:4: delete !"];
+        let text = every_unnoticed(&names).unwrap();
+        assert_eq!(
+            text,
+            "2 mutants in the changed lines that no test notices, every one of them\ncrates/a/src/x.rs:1:2: replace + with -\ncrates/a/src/x.rs:3:4: delete !"
+        );
+        // The annotation is one notice, not placed on a file, with a line of the text for each name.
+        let notice = util::annotation("notice", "mutants no test notices", &text);
+        assert!(notice.starts_with("::notice title=mutants no test notices::2 mutants"), "{notice}");
+        assert_eq!(notice.matches("%0A").count(), 2);
+        // More names than a message holds are counted, and the text stays within GitHub's size.
+        let long = "crates/a/src/x.rs:1:2: ".to_string() + &"x".repeat(1000);
+        let many: Vec<&str> = std::iter::repeat_n(long.as_str(), 100).collect();
+        let text = every_unnoticed(&many).unwrap();
+        assert!(text.len() < 64 << 10 && text.ends_with(" more, in the job's summary"), "{}", text.len());
+        let named = text.matches("crates/a/src/x.rs").count();
+        assert!(text.ends_with(&format!("and {} more, in the job's summary", 100 - named)) && (55..=60).contains(&named), "{named}");
+    }
 
     #[test]
     fn outcomes_add_up_per_crate() {
