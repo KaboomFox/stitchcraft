@@ -498,7 +498,7 @@ mod tests {
     #[test]
     fn req_font_050_a_glyph_of_no_area_or_with_no_open_line_is_left_as_digitized() {
         let across = run("a", &[(1.0, -5.0), (9.0, -5.0)]);
-        assert!(routed_in(&[across.clone()], &fill("g", &[SQUARE])).is_some());
+        assert!(routed_in(std::slice::from_ref(&across), &fill("g", &[SQUARE])).is_some());
         assert_eq!(routed_in(&[across], &fill("g", &[&[(0.0, 0.0), (5.0, 0.0), (10.0, 0.0)]])), None);
         let ring = element("r", Shape::stroke(Path { subpaths: vec![line(&[(2.0, -2.0), (8.0, -2.0), (8.0, -8.0)], true)] }));
         assert_eq!(routed_in(&[fill("f", &[SQUARE]), ring], &fill("g", &[SQUARE])), None);
@@ -509,7 +509,7 @@ mod tests {
         let glyph = fill("g", &[SQUARE]);
         // A line of no length is routable as drawn, and the route leaves it out.
         let dot = run("dot", &[(5.0, -2.0), (5.0, -2.0)]);
-        assert_eq!(routed_in(&[dot.clone()], &glyph), Some((vec![dot.clone()], Vec::new())));
+        assert_eq!(routed_in(std::slice::from_ref(&dot), &glyph), Some((vec![dot.clone()], Vec::new())));
         let small = fill("f", &[&[(2.0, -8.0), (4.0, -8.0), (4.0, -6.0), (2.0, -6.0)]]);
         let (made, _) = routed_in(&[run("a", &[(1.0, -5.0), (9.0, -5.0)]), dot.clone(), small.clone()], &glyph).unwrap();
         let ids: Vec<&str> = made.iter().map(|element| element.id.as_str()).collect();
