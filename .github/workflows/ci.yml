@@ -26,6 +26,9 @@ env:
   # time, and at this level they run several times faster for a build that takes a little longer
   # (docs/src/design/guardrails.md). Dependencies are at 2 in every build (the root Cargo.toml).
   CARGO_PROFILE_DEV_OPT_LEVEL: "1"
+  # Line tables alone, which a backtrace needs for its files and lines: full debug information makes every
+  # build and link slower, most of all on Windows, and no job reads it.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   groups:

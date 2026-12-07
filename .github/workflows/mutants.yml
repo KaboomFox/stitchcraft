@@ -158,8 +158,12 @@ jobs:
           path: parts
       - name: Every one is noticed by a test, or a listed equivalent
         run: |
+          # One part alone is downloaded into `parts` itself, and several into a folder each.
+          shopt -s nullglob
+          parts=(parts/changed-part-*/)
+          if [ "${#parts[@]}" -eq 0 ]; then parts=(parts/); fi
           dirs=()
-          for part in parts/changed-part-*; do
+          for part in "${parts[@]}"; do
             mkdir -p "$part/mutants.out" && mv "$part"/*.txt "$part/mutants.out/"
             dirs+=("$part")
           done
