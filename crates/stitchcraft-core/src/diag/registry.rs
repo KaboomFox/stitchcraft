@@ -1356,11 +1356,12 @@ macro_rules! later_codes {
         LineTooLong = "SC-E1125", Error, "Line of text too long";
 
         /// Text in a font file is set at a height given as the capitals' height, which a font states in its
-        /// `OS/2` table. This font's table states none, or the font has no `OS/2` table, and nothing was set:
-        /// a height made up for it could be far from the one asked for.
+        /// `OS/2` table or which is measured on its flat-topped capitals, H, I, E and X. This font states none,
+        /// or has no `OS/2` table, and has none of those capitals, so nothing was set: a height made up for it
+        /// could be far from the one asked for.
         ///
         /// The message names the font. Choose another font, or a newer version of this one.
-        FontWithoutCapitalsHeight = "SC-E1126", Error, "Font states no capitals' height";
+        FontWithoutCapitalsHeight = "SC-E1126", Error, "Font has no capitals' height";
 
         /// A part of a letter that one satin column can't follow, because it turns a corner or bends too
         /// tightly for its width, was cut at its corners into pieces, each sewn as a satin column of its own,
@@ -1393,6 +1394,14 @@ macro_rules! later_codes {
         /// The message names what was left out and why. The report lists each glyph with what it said alone, and
         /// a glyph refused there is marked so.
         SampleLeftOut = "SC-W1130", Warning, "Left out of a font's sample sheet";
+
+        /// Text in a font file is set by the capitals' height its `OS/2` table states, unless the tops of its
+        /// flat-topped capitals, H, I, E and X, stand more than 5 % from it, or it states none. The text was then
+        /// set by their median top, so that its capitals sew as tall as asked.
+        ///
+        /// The message names the font, both heights in font units, and how tall the capitals would have sewn by
+        /// the stated height. Nothing needs doing: tell the font's makers if its table is wrong.
+        CapitalsHeightMeasured = "SC-W1132", Warning, "Font's capitals' height measured";
 
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your

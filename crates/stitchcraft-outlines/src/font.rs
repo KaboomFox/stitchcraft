@@ -155,6 +155,11 @@ impl Font {
         self.font.metrics().cap_height.map(|h| h.to_f64()).filter(|h| *h > 0.0)
     }
 
+    /// Stub (M15.17).
+    pub fn measured_cap_height(&self, _meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
+        Ok(None)
+    }
+
     /// The x-height from the font's `OS/2` table at this instance, in font units, when the font gives one
     /// above 0.
     pub fn x_height(&self) -> Option<f64> {
