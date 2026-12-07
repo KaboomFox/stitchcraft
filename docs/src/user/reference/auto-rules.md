@@ -73,3 +73,4 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_column_overlap_mm`](params/auto.md#auto_column_overlap_mm) |  mm | no: advanced |
 | [`auto_column_reach_mm`](params/auto.md#auto_column_reach_mm) | 0.4 mm | no: advanced |
 | [`auto_glyph_route`](params/auto.md#auto_glyph_route) | true | no: advanced |
+| [`auto_min_lettering_column_mm`](params/auto.md#auto_min_lettering_column_mm) | 0.8 mm | no: advanced |

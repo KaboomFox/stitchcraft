@@ -176,6 +176,9 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1130`](#sc-w1130) | Warning | Left out of a font's sample sheet |
 | [`SC-W1131`](#sc-w1131) | Warning | Run inside a glyph refused for its thread |
 | [`SC-W1132`](#sc-w1132) | Warning | Font's capitals' height measured |
+| [`SC-W1133`](#sc-w1133) | Warning | Text too thin for satin columns |
+| [`SC-W1134`](#sc-w1134) | Warning | Strokes of a letter drawn too near |
+| [`SC-W1135`](#sc-w1135) | Warning | Letters sewn another way for their thread |
 | [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
@@ -2447,6 +2450,40 @@ none. The text was then set by their median top, so that its capitals sew as tal
 
 The message gives both heights in font units, and how tall the capitals would have sewn by the stated
 height. Nothing needs doing: tell the font's makers if its table is wrong.
+
+## SC-W1133
+
+**Warning** — Text too thin for satin columns
+
+A text set in a font file is too thin for satin columns at the height it is set: its median stroke,
+measured along the middles of all its glyphs, is narrower than three quarters of the narrowest
+lettering column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its
+stitches into each other's holes, so the text runs along its strokes' middles instead, all of it, so
+that its letters match. A part too wide for a column still fills.
+
+The message gives the text, its median stroke and the height from which it sews satin columns. Set
+the text that tall, or choose a bolder font.
+
+## SC-W1134
+
+**Warning** — Strokes of a letter drawn too near
+
+Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
+narrowest lettering column, `auto_min_lettering_column_mm`. Elsewhere a glyph's pull compensation is
+cut back where 2 strokes come near, so that that much fabric stays between them. Here no compensation
+is sewn between them, and their threads may still spread into each other and close the letter.
+
+It is said once for a text, naming its letters that are drawn so, and once for a glyph outside a
+text with how many places and how near the nearest lies. Set the text taller, or choose a font whose
+counters are more open.
+
+## SC-W1135
+
+**Warning** — Letters sewn another way for their thread
+
+Letters of a text in a font file sew as a picture's shapes: each one that reached the warning's limit by
+the lettering's rules and less so, or the whole text when half its satin thread would crowd by them.
+Said once for a text. Set the text taller, or choose a more open or lighter font.
 
 ## SC-E1201
 

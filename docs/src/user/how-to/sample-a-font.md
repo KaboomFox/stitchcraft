@@ -48,7 +48,7 @@ kerned the most. The picture shows the sample
 of a small font built for StitchCraft's tests, which has 8 glyphs.
 
 <!-- shot: font-sample -->
-![TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as thin runs 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next.](../../images/generated/font-sample.png)
+![TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as narrow satin columns 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next.](../../images/generated/font-sample.png)
 <!-- /shot -->
 
 A glyph that can't be sewn alone at a height is left out of the sheet at that height, so that the others
