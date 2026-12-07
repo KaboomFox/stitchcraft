@@ -209,8 +209,9 @@ fn req_font_060_a_hairline_of_a_text_of_columns_runs_as_any_shape_does() {
     let wide = |id: &str, pen: f64, at: usize| glyph(id, &[&bar(0.3, 1.8, 8.0)], pen, Some(at));
     let l = [(0.3, 0.0), (5.0, 0.0), (5.0, -0.1), (1.8, -0.7), (1.8, -8.0), (0.3, -8.0)];
     let [satin, run, fill] = kinds(vec![wide("I", 0.0, 0), wide("H", 3.0, 1), glyph("L", &[&l], 6.0, Some(2))]);
-    // Its stem and corner fill, and its foot runs: no stroke of the L is a column.
-    assert_eq!((satin, run > 0, fill > 0), (2, true, true));
+    // Its stem is a column, as a glyph's part is never filled for its uneven width (`REQ-FONT-063`), and its
+    // foot runs.
+    assert_eq!((satin, run > 0, fill), (3, true, 0));
 }
 
 #[test]
@@ -289,4 +290,79 @@ fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest_column() {
     // No compensation between them: they sew 0.6 apart, and 0.12 outside.
     let top = points(&plan, Role::Top, (2.5, 5.5));
     assert!((across(&top) - 3.24).abs() < 0.01, "{}", across(&top));
+}
+
+/// A rectangle `w` wide and `h` tall whose top left corner lies at (`x`, `y`) in the study's drawing (y down,
+/// the glyph's foot at y 10), moved left by `left`, in a glyph's frame.
+fn rect(left: f64, (x, y): (f64, f64), (w, h): (f64, f64)) -> Vec<(f64, f64)> {
+    let (x, y) = (x - left, y - 10.0);
+    vec![(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+}
+
+/// An E 8 mm tall drawn in rectangles: a stem 1.2 by 8 mm, arms 0.55 mm thick and 4.4, 3.0 and 4.6 mm long
+/// from the stem, the top and bottom arms running on 0.6 mm past the stem's left side as slab serifs, and beaks
+/// 0.4 by 1.6 mm down from the top arm's end and up from the bottom arm's end.
+fn slab_e() -> Element {
+    let r = |at: (f64, f64), size: (f64, f64)| rect(1.4, at, size);
+    let rings = [
+        r((2.0, 2.0), (1.2, 8.0)),
+        r((1.4, 2.0), (6.2, 0.55)),
+        r((3.2, 5.75), (3.0, 0.55)),
+        r((1.4, 9.45), (6.4, 0.55)),
+        r((7.2, 2.0), (0.4, 1.6)),
+        r((7.4, 8.4), (0.4, 1.6)),
+    ];
+    let rings: Vec<&[(f64, f64)]> = rings.iter().map(Vec::as_slice).collect();
+    glyph("E", &rings, 2.5, Some(1))
+}
+
+/// An l 8 mm tall drawn in rectangles: a stem 1.0 by 8 mm, a foot serif 2.6 by 0.42 mm under its middle, and a
+/// head serif 1.6 by 0.42 mm to the left at its top.
+fn slab_l() -> Element {
+    let r = |at: (f64, f64), size: (f64, f64)| rect(2.2, at, size);
+    let rings = [r((3.0, 2.0), (1.0, 8.0)), r((2.2, 9.58), (2.6, 0.42)), r((2.4, 2.0), (1.6, 0.42))];
+    let rings: Vec<&[(f64, f64)]> = rings.iter().map(Vec::as_slice).collect();
+    glyph("l", &rings, 2.5, Some(1))
+}
+
+/// A text of an I, a stem 1.2 mm wide and 8 mm tall, and then `letter`.
+fn after_i(letter: Element) -> Vec<Element> {
+    vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), letter]
+}
+
+/// The most thread on a spot of `plan`, in fills.
+fn thickest(plan: &StitchPlan) -> f64 {
+    let reading = stitchcraft_plan::thickness::Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    reading.values(stitchcraft_plan::thickness::Measure::Fills).iter().copied().fold(0.0, f64::max)
+}
+
+/// `element` as an automatic shape of the same outline that is no glyph.
+fn no_glyph(element: Element) -> Element {
+    Element { lettered: None, ..element }
+}
+
+/// `value` to the thousandth.
+fn thousandths(value: f64) -> f64 {
+    (value * 1000.0).round() / 1000.0
+}
+
+#[test]
+fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
+    // The E's stem, arms and serifs are a part of 5 centre lines whose width varies by 0.41 of itself: drawn as
+    // a picture's shape, that part is filled by the rule `uneven`.
+    let (_, outcome) = planned(vec![no_glyph(slab_e())]);
+    assert!(outcome.diagnostics.iter().any(|d| d.code == Code::AutoRule && d.message.contains("part 1: uneven")), "{:?}", outcome.diagnostics);
+    assert!(kinds(vec![no_glyph(slab_e())])[2] > 0);
+    // As a glyph's, it goes by its columns: 7 columns (the I is the eighth), 2 corner pieces too short for a
+    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills.
+    let (plan, outcome) = planned(after_i(slab_e()));
+    assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
+    assert_eq!(thousandths(thickest(&plan)), 2.324);
+    assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
+    // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
+    assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
+    // The l, a stem with a slab serif at its foot and its head, is 3 columns and no fill.
+    let (plan, _) = planned(after_i(slab_l()));
+    assert_eq!(kinds(after_i(slab_l())), [4, 0, 0]);
+    assert_eq!(thousandths(thickest(&plan)), 2.540);
 }

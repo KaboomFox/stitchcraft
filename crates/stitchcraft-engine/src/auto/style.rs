@@ -50,9 +50,13 @@ pub(super) fn leaning(tally: &Tally, elements: &[Element], made: &BTreeSet<Eleme
 
 /// For each of `elements`, by its place, the settings of the rules that the other style gives it: its own
 /// settings, `rules`, with the other style's values set over them. `None` for an element without settings
-/// of the rules, and for one without another style.
+/// of the rules, for one without another style, and for a glyph of a font file, which is never filled for the
+/// unevenness of its width whatever its `auto_fill_uneven` (`REQ-FONT-063`), so that no style sews it otherwise.
 pub(super) fn others(elements: &[Element], rules: &[Option<AutoParams>]) -> Vec<Option<AutoParams>> {
     let of = |(element, rules): (&Element, &Option<AutoParams>)| {
+        if super::glyph(element) {
+            return None;
+        }
         let preset = other(rules.as_ref()?.auto_fill_uneven)?;
         let mut params = element.params.clone();
         for (key, value) in preset.values {

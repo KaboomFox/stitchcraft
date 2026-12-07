@@ -130,7 +130,7 @@ use stitchcraft_plan::thickness::THREAD;
 
 use crate::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE, STOP_AFTER, TRIM_AFTER};
 use crate::design::{
-    Cap, Design, DesignSettings, Element, FillRule, Guide, Hints, Join, Lettered, Path, Segment, Shape, Subpath, within_working_limit,
+    Cap, Design, DesignSettings, Element, FillRule, Frame, Guide, Hints, Join, Lettered, Path, Segment, Shape, Subpath, within_working_limit,
 };
 use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
@@ -277,15 +277,27 @@ fn read(element: &Element, said: &mut Vec<Diagnostic>) -> Option<AutoParams> {
         Err(problems) => (None, problems),
     };
     // A glyph's every contour sews: no part of it is a speck, and no glyph is the background (`REQ-FONT-040`).
-    let rules = rules.map(|rules| if glyph(element) { glyph_rules(&rules) } else { rules });
+    let rules = rules.map(|rules| held(element, rules));
     said.extend(diagnostics.into_iter().map(|d| d.with_element(element.id.clone())));
     rules
 }
 
-/// `rules` as a glyph of a font file goes by them: no part of it is a speck and it is never the background
-/// (`REQ-FONT-040`). The other settings stay as the element sets them.
-fn glyph_rules(rules: &AutoParams) -> AutoParams {
-    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, ..rules.clone() }
+/// `rules` as `element` goes by them: a glyph's as [`glyph_rules`] holds them, any other shape's as they are.
+pub(super) fn held(element: &Element, rules: AutoParams) -> AutoParams {
+    match &element.lettered {
+        Some(Lettered::Glyph(frame)) => glyph_rules(&rules, frame),
+        _ => rules,
+    }
+}
+
+/// `rules` as a glyph of a font file in `frame` goes by them: no part of it is a speck and it is never the
+/// background (`REQ-FONT-040`), and no part of it is filled for the unevenness of its width (`REQ-FONT-063`):
+/// a glyph is drawn thick and thin on purpose, so its parts go by their columns. A glyph digitized as any shape
+/// is ([`letters::Strokes::Shape`]) keeps the element's `auto_fill_uneven`. The other settings stay as the
+/// element sets them.
+fn glyph_rules(rules: &AutoParams, frame: &Frame) -> AutoParams {
+    let fill_uneven = rules.auto_fill_uneven && frame.strokes() == Some(letters::Strokes::Shape);
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: fill_uneven, ..rules.clone() }
 }
 
 /// Whether `element` is a glyph of a font file ([`Lettered::Glyph`]).
