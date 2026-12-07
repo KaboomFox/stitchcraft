@@ -6,8 +6,9 @@
 //! checks. Mutation testing runs at two scales:
 //!
 //! - **Every pull request** runs only the mutants in the lines it changes (`cargo mutants --in-diff`), in
-//!   16 parts dealt round-robin, so that a large change still fits the jobs' time. `--changed DIR…` adds
-//!   the parts up and fails for any mutant no test notices, unless it is a listed *equivalent*: a mutant
+//!   parts of about 10 dealt round-robin, 32 at most, so that a large change still fits the jobs' time and a
+//!   small one takes few runners. `--changed DIR…` adds the parts up, or judges one part when it ends, and
+//!   fails for any mutant no test notices, unless it is a listed *equivalent*: a mutant
 //!   that changes nothing a test could observe, recorded in `conformance/mutation.toml` with the source
 //!   line it changes and why. New code answers for itself.
 //! - **Every week** `mutants.yml` runs a sixteenth of all the mutants, so that each is tried once in 16

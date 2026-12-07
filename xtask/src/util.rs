@@ -184,6 +184,41 @@ pub fn output(cmd: &mut Command) -> std::io::Result<Output> {
     spawn(cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()))?.wait_with_output()
 }
 
+/// Does `work` on each of `items`, as many at a time as the machine has processors, and gives each result
+/// to `take` in the items' order, as soon as every item before it has been taken. A report made this way
+/// reads as one made one item after another, and a runner's 4 processors make it in about a quarter of the
+/// time (`docs/src/design/guardrails.md`).
+pub fn each_in_order<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync, mut take: impl FnMut(&T, R)) {
+    let workers = std::thread::available_parallelism().map_or(1, usize::from).min(items.len().max(1));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let (send, receive) = std::sync::mpsc::channel::<(usize, R)>();
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            let (send, next, work) = (send.clone(), &next, &work);
+            scope.spawn(move || {
+                loop {
+                    let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(item) = items.get(at) else { break };
+                    if send.send((at, work(item))).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        // The workers hold the other ends: the loop below ends when the last of them has.
+        drop(send);
+        let mut waiting = std::collections::BTreeMap::new();
+        let mut due = 0;
+        for (at, result) in receive {
+            waiting.insert(at, result);
+            while let Some((item, result)) = items.get(due).zip(waiting.remove(&due)) {
+                take(item, result);
+                due += 1;
+            }
+        }
+    });
+}
+
 /// Whether `program args…` runs successfully (used to detect optional tools).
 pub fn tool_available(program: &str, args: &[&str]) -> bool {
     Command::new(program).args(args).output().is_ok_and(|o| o.status.success())
@@ -264,6 +299,25 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn each_in_order_gives_every_result_in_the_items_order() {
+        // The first items take longest, so their results come last and have to be waited for.
+        let items: Vec<u64> = (0..40).collect();
+        let mut taken = Vec::new();
+        each_in_order(
+            &items,
+            |n| {
+                std::thread::sleep(std::time::Duration::from_millis(40 - n));
+                n * n
+            },
+            |n, square| taken.push((*n, square)),
+        );
+        assert_eq!(taken, items.iter().map(|n| (*n, n * n)).collect::<Vec<_>>());
+        let mut none = 0;
+        each_in_order(&[] as &[u64], |n| *n, |_, _| none += 1);
+        assert_eq!(none, 0);
+    }
 
     #[cfg(target_os = "linux")]
     #[test]

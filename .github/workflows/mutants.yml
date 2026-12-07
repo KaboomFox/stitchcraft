@@ -2,8 +2,9 @@
 # code in small ways and runs the changed crate's tests on each change (.cargo/mutants.toml); a change no
 # test notices is a behaviour nobody checks.
 #
-# Every pull request that touches Rust runs only the mutants in the lines it changes, in sixteen parts dealt
-# round-robin so that a large change fits the jobs' time: each one must be noticed by a test or be a listed
+# Every pull request that touches Rust runs only the mutants in the lines it changes, in parts of about 10
+# dealt round-robin, 32 parts at most, so that a large change fits the jobs' time and a small one takes few
+# runners: each one must be noticed by a test or be a listed
 # equivalent (conformance/mutation.toml). M13.5 changes lines that hold about 590 mutants, and 2 of 4 parts
 # ran past the jobs' 90 minutes. M7.7's hold 654, and 5 of 8 parts ran past them. Every week, and
 # on demand, a sixteenth of all the mutants runs, so that each one runs once in 16 weeks: the whole list
@@ -51,8 +52,44 @@ env:
   CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: prlimit --as=4294967296 --
 
 jobs:
+  counted:
+    name: mutants in the changed lines, counted
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.count.outputs.parts }}
+      of: ${{ steps.count.outputs.of }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base branch's history, to diff against.
+          fetch-depth: 0
+      - run: rustup toolchain install --profile minimal
+      - uses: ./.github/actions/tools
+        with:
+          tools: cargo-mutants
+      - name: As many parts as the changed lines' mutants need
+        # A part of 10 mutants takes about a quarter of an hour, at the 1.4 minutes a mutant that M13.37's
+        # 803 took in 16 parts. So a small change takes a few runners and not 16, which kept another pull
+        # request's jobs waiting 20 minutes on 2026-12-07, and a large one takes up to 32, where 16 parts
+        # of the routing step's ran 104 to 113 minutes each (docs/src/design/guardrails.md).
+        id: count
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git diff "origin/$BASE...HEAD" > pr.diff
+          cargo mutants --workspace --in-diff pr.diff --list > listed.txt
+          mutants=$(grep -c . listed.txt || true)
+          of=$(( (mutants + 9) / 10 ))
+          if [ "$of" -lt 1 ]; then of=1; fi
+          if [ "$of" -gt 32 ]; then of=32; fi
+          echo "$mutants mutants in the changed lines, in $of parts" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "of=$of" >> "$GITHUB_OUTPUT"
+          echo "parts=[$(seq -s, 1 "$of")]" >> "$GITHUB_OUTPUT"
+
   changed:
-    name: mutants in the changed lines, part ${{ matrix.part }} of 16
+    name: mutants in the changed lines, part ${{ matrix.part }} of ${{ needs.counted.outputs.of }}
+    needs: counted
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     # A part of a large change runs past 90 minutes: M13.37's 803 mutants took 63 to 78 minutes a part on
@@ -67,7 +104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        part: ${{ fromJSON(needs.counted.outputs.parts) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,14 +116,16 @@ jobs:
         with:
           tools: cargo-mutants
       - name: Run this part of the mutants in the lines this pull request changes
-        # cargo-mutants exits 2 when it finds missed mutants and 3 for timeouts; the last job decides.
-        # Anything else (a failing baseline, say) is a failure here. cargo-mutants writes its lists only
-        # when it tries a mutant, and an empty list stands in for a part with none to try.
+        # cargo-mutants exits 2 when it finds missed mutants and 3 for timeouts; the steps after this one
+        # and the last job decide. Anything else (a failing baseline, say) is a failure here. cargo-mutants
+        # writes its lists only when it tries a mutant, and an empty list stands in for a part with none to
+        # try.
         env:
           BASE: ${{ github.base_ref }}
+          OF: ${{ needs.counted.outputs.of }}
         run: |
           git diff "origin/$BASE...HEAD" > pr.diff
-          cargo mutants --workspace --in-diff pr.diff --shard $(( ${{ matrix.part }} - 1 ))/16 --sharding round-robin --jobs 2 --output "part-${{ matrix.part }}" || status=$?
+          cargo mutants --workspace --in-diff pr.diff --shard "$(( ${{ matrix.part }} - 1 ))/$OF" --sharding round-robin --jobs 2 --output "part-${{ matrix.part }}" || status=$?
           echo "cargo mutants exited with ${status:-0}"
           case "${status:-0}" in 0|2|3) ;; *) exit "$status" ;; esac
           mkdir -p "part-${{ matrix.part }}/mutants.out" && touch "part-${{ matrix.part }}/mutants.out/caught.txt"
@@ -94,11 +133,20 @@ jobs:
         with:
           name: changed-part-${{ matrix.part }}
           path: part-${{ matrix.part }}/mutants.out/*.txt
+      - name: This part's missed mutants are listed equivalents
+        # The part that misses a mutant says so when it ends, and fails. Before M0.17 only the last job
+        # said it, once the slowest part had ended. A part that missed none doesn't build xtask for it.
+        run: |
+          if [ -s "part-${{ matrix.part }}/mutants.out/missed.txt" ]; then
+            cargo xtask mutants --changed "part-${{ matrix.part }}"
+          fi
 
   changed-summary:
     name: no mutant in a changed line goes unnoticed
-    needs: changed
-    if: github.event_name == 'pull_request'
+    needs: [counted, changed]
+    # A part that missed a mutant has failed, and this job still adds up every part's lists. Without the
+    # count there are no parts to add up, and nothing to pass.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.counted.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
