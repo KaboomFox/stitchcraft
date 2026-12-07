@@ -183,12 +183,12 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
             let first = key.clone();
             key = format!("{key} {:?}", Way::Shape);
             let first = kept.get(&first).map(|glyph| (glyph.id.clone(), glyph.picture.clone()));
+            // The glyph was digitized alone by the rules, so it can be as a picture's shape: its design is the
+            // same but for how its text's strokes sew.
             if !kept.contains_key(&key)
                 && let Some((id, picture)) = first
+                && let Some((one, sewn)) = picture.or_else(|| digitized(local, (*strokes, Way::Shape), alone, (inner, budget, strict)))
             {
-                let Some((one, sewn)) = picture.or_else(|| digitized(local, (*strokes, Way::Shape), alone, (inner, budget, strict))) else {
-                    continue;
-                };
                 let sewn = match planner {
                     Some(planner) => (planner.route)(&one, sewn),
                     None => sewn,

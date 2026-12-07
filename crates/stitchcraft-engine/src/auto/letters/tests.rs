@@ -170,9 +170,15 @@ fn pieces_are_measured_apart_and_across() {
     assert_eq!(gap, 0.0);
     // Out of work.
     assert!(nearest(&one, &one, &mut Budget { max_work: 0, ..Budget::DEFAULT }.meter()).is_err());
+    // Of 2 pieces as near, the first.
+    let (gap, at) = nearest(&one, &[(p(2.0, 3.5), p(3.0, 3.5)), (p(2.0, 1.5), p(3.0, 1.5))], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(gap == 1.0 && at == p(2.0, 3.5), "{gap} {at:?}");
     assert!(crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(1.0, 3.0), p(3.0, 1.0))));
     assert!(!crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(1.0, 3.0), p(1.5, 2.75))));
     assert!(!crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(2.0, 2.0), p(3.0, 1.0))));
+    // A segment that ends on the other, from either side, doesn't cross it.
+    assert!(!crossing((p(1.0, 1.0), p(3.0, 3.0)), (p(3.0, 1.0), p(2.0, 2.0))));
+    assert!(!crossing((p(3.0, 1.0), p(2.0, 2.0)), (p(1.0, 1.0), p(3.0, 3.0))));
     assert_eq!(boxed(&[(p(1.5, -2.5), p(4.25, 3.0)), (p(-0.5, 1.0), p(2.0, 7.5))]), [-0.5, 4.25, -2.5, 7.5]);
     assert_eq!(apart(&[1.0, 2.0, 3.0, 5.0], &[5.0, 6.0, 9.0, 9.5]), 5.0);
     assert_eq!(apart(&[5.0, 6.0, 9.0, 9.5], &[1.0, 2.0, 3.0, 5.0]), 5.0);
@@ -207,6 +213,9 @@ fn req_font_060_a_text_starts_at_its_first_glyph_and_where_glyphs_without_a_plac
     let refs: Vec<&Element> = glyphs.iter().collect();
     assert_eq!(texts_of(&refs), [0..2, 2..5, 5..7, 7..9, 9..10]);
     assert_eq!(texts_of(&[]), Vec::<std::ops::Range<usize>>::new());
+    // A shape that no font file's glyph is has no place in a text, as a glyph without one.
+    let (plain, set, first) = (element(None), element(Some(Lettered::Set)), at(Some(0)));
+    assert_eq!(texts_of(&[&plain, &set, &first]), [0..2, 2..3]);
 }
 
 #[test]
@@ -313,4 +322,111 @@ fn req_font_063_a_glyph_is_not_filled_for_uneven_width_but_as_any_shape() {
     assert_eq!(crate::auto::held(&element(None), on.clone()), on);
     let glyph_rules = AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: false, ..on };
     assert_eq!(crate::auto::held(&glyph(None), on), glyph_rules);
+}
+
+/// A rail up x = `x` from y 0.5 to 9.5.
+fn rail(x: f64) -> crate::design::Subpath {
+    crate::design::Subpath { start: p(x, 0.5), segments: vec![crate::design::Segment::Line(p(x, 9.5))], closed: false }
+}
+
+/// A satin column whose rails run up x = `left` and x = `right` from y 0.5 to 9.5.
+fn satin(left: f64, right: f64) -> super::super::columns::Sewn {
+    drawn(vec![rail(left), rail(right)], right - left)
+}
+
+/// A satin column `width` wide whose path draws `lines`.
+fn drawn(lines: Vec<crate::design::Subpath>, width: f64) -> super::super::columns::Sewn {
+    super::super::columns::Sewn::Satin {
+        path: Path { subpaths: lines },
+        width: mm(width),
+        push: [0.0; 2],
+        even: true,
+        holes: [false; 2],
+        thread: super::super::glyphs::least::Crowding::default(),
+    }
+}
+
+/// A part sewn as the columns `sewn`, with the holes `holes`.
+fn along(sewn: Vec<super::super::columns::Sewn>, holes: Vec<Vec<Point>>) -> Along {
+    Along::Columns(super::super::columns::Columns { part: Polygon { outline: Vec::new(), holes }, sewn, wide: false })
+}
+
+/// A filled part, a box from x `left` to `right` and y 0.5 to 9.5, its outline from its foot's right end.
+fn filled(left: f64, right: f64) -> Polygon {
+    Polygon { outline: vec![p(right, 0.5), p(left, 0.5), p(left, 9.5), p(right, 9.5)], holes: Vec::new() }
+}
+
+fn rooms_of(sorted: &Parts, narrowest: f64) -> Rooms {
+    rooms(sorted, narrowest, &mut Budget::DEFAULT.meter()).unwrap()
+}
+
+#[test]
+fn req_font_061_a_column_s_side_has_the_fabric_to_the_nearest_stroke_beside_it() {
+    // Columns A from x 1 to 2 and B from 2.25 to 3.25 of one part, and C from -0.125 to 0.875 of another. A and
+    // B lie 0.25 mm apart, more than a quarter of the narrowest column apart, which the columns of one part
+    // meet within: they don't meet. A and C lie 0.125 mm apart, and columns of 2 parts meet only where they
+    // touch. Each side has the fabric to the nearest stroke beside it, and each pair nearer than the narrowest
+    // is told once, at the first column's point nearest the other.
+    let sorted = Parts {
+        along: vec![along(vec![satin(1.0, 2.0), satin(2.25, 3.25)], Vec::new()), along(vec![satin(-0.125, 0.875)], Vec::new())],
+        ..Parts::default()
+    };
+    let found = rooms_of(&sorted, 0.8);
+    assert_eq!(found.beside, [[Some(0.125), Some(0.25)], [Some(0.25), Some(1.25)], [Some(1.125), Some(0.125)]]);
+    assert_eq!(found.near, [(0.25, p(2.0, 0.5)), (0.125, p(1.0, 0.5))]);
+    // Its work: a unit for each pair of pieces measured, 2 by 2 between 2 columns and 1 by 2 from a rail, for
+    // each of the 3 columns and the 2 others beside it.
+    assert!(rooms(&sorted, 0.8, &mut Budget { max_work: 47, ..Budget::DEFAULT }.meter()).is_err());
+    assert_eq!(rooms(&sorted, 0.8, &mut Budget { max_work: 48, ..Budget::DEFAULT }.meter()).unwrap(), found);
+}
+
+#[test]
+fn req_font_061_a_stroke_three_narrowest_columns_away_or_farther_leaves_a_side_whole() {
+    // A filled part 3 mm from a column, 3.75 narrowest columns of 0.8 mm: nothing beside it.
+    let far = Parts { along: vec![along(vec![satin(1.0, 2.0)], Vec::new())], filled: vec![filled(5.0, 6.0)], ..Parts::default() };
+    assert_eq!(rooms_of(&far, 0.8), Rooms { beside: vec![[None; 2]], near: Vec::new() });
+    // A filled part 0.5 mm from it: the fabric beside each side, and the place where they lie nearer than the
+    // narrowest column, but not as near as the narrowest itself.
+    let near = Parts { filled: vec![filled(-0.5, 0.5)], ..far };
+    assert_eq!(rooms_of(&near, 0.8), Rooms { beside: vec![[Some(0.5), Some(1.5)]], near: vec![(0.5, p(1.0, 0.5))] });
+    assert_eq!(rooms_of(&near, 0.5), Rooms { beside: vec![[Some(0.5), Some(1.5)]], near: Vec::new() });
+    // A column whose path draws one line has no rails to keep fabric beside.
+    let line = drawn(vec![rail(1.0)], 1.0);
+    let lone = Parts { along: vec![along(vec![line], Vec::new())], filled: vec![filled(-0.5, 0.5)], ..Parts::default() };
+    assert_eq!(rooms_of(&lone, 0.8), Rooms { beside: vec![[None; 2]], near: Vec::new() });
+}
+
+#[test]
+fn req_font_061_a_rail_along_a_counter_has_the_counter_s_width_beside_it() {
+    // A column from x 1.5 to 2.5 whose right rail runs along a counter about 1.2 mm wide, from x 2.5 to 3.7.
+    let hole = vec![p(2.5, 3.5), p(3.7, 3.5), p(3.7, 6.5), p(2.5, 6.5)];
+    let width = across(&hole, &mut Budget::DEFAULT.meter()).unwrap();
+    let sorted = Parts { along: vec![along(vec![satin(1.5, 2.5)], vec![hole])], ..Parts::default() };
+    // Narrower than the narrowest column: told at the counter's first point.
+    assert_eq!(rooms_of(&sorted, 1.5), Rooms { beside: vec![[None, Some(width)]], near: vec![(width, p(2.5, 3.5))] });
+    // As wide as the narrowest column: not told.
+    assert_eq!(rooms_of(&sorted, width), Rooms { beside: vec![[None, Some(width)]], near: Vec::new() });
+    // As wide as 3 narrowest columns: the rail keeps its whole compensation.
+    let third = width / 3.0;
+    assert_eq!(Rooms::FAR * third, width);
+    assert_eq!(rooms_of(&sorted, third), Rooms { beside: vec![[None; 2]], near: Vec::new() });
+}
+
+#[test]
+fn req_font_060_a_text_not_measured_for_want_of_work_is_left_to_the_rules() {
+    use crate::design::{Frame, Lettered, Segment, Subpath};
+    let bar = [p(2.5, 3.5), p(3.7, 3.5), p(3.7, 9.5), p(2.5, 9.5)];
+    let path = Path { subpaths: vec![Subpath { start: bar[0], segments: bar[1..].iter().map(|&q| Segment::Line(q)).collect(), closed: true }] };
+    let frame = Frame::at(p(4.5, 7.5), std::sync::Arc::new(path.clone())).with_text(0, 6.5);
+    let glyph = Element {
+        shape: crate::design::Shape::Fill { path, rule: crate::design::FillRule::NonZero, gradient: None },
+        ..element(Some(Lettered::Glyph(frame)))
+    };
+    let one = [Glyph { element: &glyph, local: &glyph, key: "bar" }];
+    let (strokes, said) = texts(&one, &Budget::DEFAULT);
+    assert!(matches!(strokes.as_slice(), [Some(Strokes::Columns { .. })]), "{strokes:?} {said:?}");
+    let short = Budget { max_work: 0, ..Budget::DEFAULT };
+    let (strokes, said) = texts(&one, &short);
+    assert_eq!(strokes, [None]);
+    assert_eq!(said, [Exhausted::Work.diagnostic(&short, Some(glyph.id.clone()))]);
 }

@@ -175,6 +175,31 @@ fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
 }
 
 #[test]
+fn a_glyph_whose_rules_don_t_read_is_digitized_as_it_is_and_says_so() {
+    // Its text can't be measured without the rules' settings, so the glyph is digitized as it is: the rules
+    // refuse it with SC-E0101, once for the 2 glyphs alike.
+    let unread = |id: &str, x: f64| {
+        let mut glyph = glyph(id, &STEM, at(x, 0.0));
+        glyph.params.set("auto_pull_compensation_mm", "wide");
+        glyph
+    };
+    let design = design(vec![unread("u1", 0.0), unread("u2", 5.0)]);
+    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    assert_eq!(sewn.framed.digitized, 1);
+    let refused: Vec<(Code, Option<&str>)> = sewn.diagnostics.iter().map(|d| (d.code, d.element.as_ref().map(ElementId::as_str))).collect();
+    assert_eq!(refused, [(Code::ParamInvalid, Some("u1")), (Code::ParamInvalid, Some("u2"))]);
+}
+
+#[test]
+fn a_shape_that_is_no_glyph_has_no_strokes_of_a_text_to_take() {
+    let mut plain = glyph("plain", &STEM, at(0.0, 0.0));
+    plain.lettered = None;
+    assert_eq!(with_strokes(&plain, letters::Strokes::Run), plain);
+    let set = Element { lettered: Some(Lettered::Set), ..plain };
+    assert_eq!(with_strokes(&set, letters::Strokes::Run), set);
+}
+
+#[test]
 fn a_glyph_far_from_its_frame_is_left_out_with_sc_e0009() {
     // A frame past the working limit, and a glyph whose outline lies 12 m from its frame, can't be digitized there.
     let past = glyph("past", &STEM, at(10_001.0, 0.0));

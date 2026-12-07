@@ -482,6 +482,9 @@ fn req_font_064_a_text_of_heavy_bowls_keeps_a_picture_s_digitizing_for_every_gly
     assert_eq!((kinds(with_i), thousandths(thickest(&plan))), ([1, 18, 4], 3.24));
     assert_eq!(other_way(&outcome).len(), 1);
     assert!(other_way(&outcome)[0].starts_with("The text `bId` sews as a picture's shapes: by the rules of small lettering, 87 % of"));
+    // Each distinct glyph is digitized by the rules, then as a picture's shape: the b and the d are one glyph.
+    let design = Design::new(vec![fat_b("b", 0.0, 0), stem_i("I", 8.0, 1), fat_b("d", 10.5, 2)], DesignSettings::default()).unwrap();
+    assert_eq!(crate::auto::sewing(&design, &Budget::DEFAULT, false, None).framed.digitized, 4);
 }
 
 #[test]

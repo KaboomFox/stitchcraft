@@ -496,23 +496,12 @@ pub(super) fn spread(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result
     // The width times the length, the width squared times the length, and the length, of the pieces that lead
     // into no tip, then of all of them.
     let (mut kept, mut all) = ([0.0; 3], [0.0; 3]);
-    for line in lines {
-        let mut across = Vec::with_capacity(line.points.len());
-        for &p in &line.points {
-            across.push(2.0 * edges.nearest(p, meter)?);
-        }
-        let last = line.points.len().saturating_sub(1);
-        let closing = line.closed.then_some((last, 0));
-        for (i, j) in (1..line.points.len()).map(|j| (j - 1, j)).chain(closing) {
-            let (Some(a), Some(b), Some(wa), Some(wb)) = (line.points.get(i), line.points.get(j), across.get(i), across.get(j)) else { continue };
-            let piece = a.distance(*b);
-            // Along a piece the width runs straight from one end's to the other's.
-            let sums = [piece * (wa + wb) / 2.0, piece * (wa * wa + wa * wb + wb * wb) / 3.0, piece];
-            all = [all[0] + sums[0], all[1] + sums[1], all[2] + sums[2]];
-            let into_tip = !line.closed && ((i == 0 && *wa <= TIP) || (j == last && *wb <= TIP));
-            if !into_tip {
-                kept = [kept[0] + sums[0], kept[1] + sums[1], kept[2] + sums[2]];
-            }
+    for Piece { widths: [wa, wb], length: piece, into_tip } in walked(edges, lines, meter)? {
+        // Along a piece the width runs straight from one end's to the other's.
+        let sums = [piece * (wa + wb) / 2.0, piece * (wa * wa + wa * wb + wb * wb) / 3.0, piece];
+        all = [all[0] + sums[0], all[1] + sums[1], all[2] + sums[2]];
+        if !into_tip {
+            kept = [kept[0] + sums[0], kept[1] + sums[1], kept[2] + sums[2]];
         }
     }
     let [sum, squares, length] = if kept[2] > 0.0 { kept } else { all };
@@ -529,7 +518,28 @@ pub(super) fn spread(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result
 /// them, the pieces that lead into a tip left out unless the lines have no other. A unit of `meter`'s work for
 /// each point and edge.
 pub(super) fn pieces(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result<Vec<(f64, f64)>, Exhausted> {
-    let (mut kept, mut all) = (Vec::new(), Vec::new());
+    let walked = walked(edges, lines, meter)?;
+    let measured = |piece: &Piece| ((piece.widths[0] + piece.widths[1]) / 2.0, piece.length);
+    let kept: Vec<(f64, f64)> = walked.iter().filter(|piece| !piece.into_tip).map(measured).collect();
+    Ok(if kept.is_empty() { walked.iter().map(measured).collect() } else { kept })
+}
+
+/// A piece of a centre line between 2 of its points: the width at each end, its length, and whether it leads
+/// into a tip.
+struct Piece {
+    /// The width at its start, then at its end.
+    widths: [f64; 2],
+    /// Its length, in millimetres.
+    length: f64,
+    /// Whether it is the first or the last piece of an open line, and the line's width at that end is none.
+    into_tip: bool,
+}
+
+/// The pieces of `lines`, centre lines whose part's edges `edges` holds, in order, each closed line's last
+/// piece back to its first point, with a unit of `meter`'s work for each point and edge: the width at a point
+/// is the diameter of the largest circle centred on it that fits inside the part.
+fn walked(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result<Vec<Piece>, Exhausted> {
+    let mut walked = Vec::new();
     for line in lines {
         let mut across = Vec::with_capacity(line.points.len());
         for &p in &line.points {
@@ -538,15 +548,12 @@ pub(super) fn pieces(edges: &Edges, lines: &[Line], meter: &mut Meter) -> Result
         let last = line.points.len().saturating_sub(1);
         let closing = line.closed.then_some((last, 0));
         for (i, j) in (1..line.points.len()).map(|j| (j - 1, j)).chain(closing) {
-            let (Some(a), Some(b), Some(wa), Some(wb)) = (line.points.get(i), line.points.get(j), across.get(i), across.get(j)) else { continue };
-            let piece = ((wa + wb) / 2.0, a.distance(*b));
-            all.push(piece);
-            if line.closed || !((i == 0 && *wa <= TIP) || (j == last && *wb <= TIP)) {
-                kept.push(piece);
-            }
+            let (Some(a), Some(b), Some(&wa), Some(&wb)) = (line.points.get(i), line.points.get(j), across.get(i), across.get(j)) else { continue };
+            let into_tip = !line.closed && ((i == 0 && wa <= TIP) || (j == last && wb <= TIP));
+            walked.push(Piece { widths: [wa, wb], length: a.distance(*b), into_tip });
         }
     }
-    Ok(if kept.is_empty() { all } else { kept })
+    Ok(walked)
 }
 
 /// The width of a part along `lines`, its centre lines, whose edges `edges` holds, averaged along them
@@ -1081,6 +1088,33 @@ mod tests {
         let tapering = spread(&edges, &[from_the_tip], &mut meter).unwrap().unwrap();
         assert!(widest > 1.9 && (tapering.mean.get() - widest / 2.0).abs() < 1e-9, "{tapering:?} {widest}");
         assert!((tapering.deviation - widest / 12.0_f64.sqrt()).abs() < 1e-9, "{tapering:?} {widest}");
+    }
+
+    #[test]
+    fn req_font_060_a_part_s_width_piece_by_piece_leaves_out_the_pieces_into_a_tip() {
+        // A bar 1.4 mm wide from x 2.5 and 6 mm tall from y 3.5, and a line up its middle from its foot, 1.4
+        // mm wide 1.5 mm up and 0.4 mm wide 0.2 mm under its top: the piece from the foot leads into a tip.
+        let bar = outline(&[(2.5, 3.5), (3.9, 3.5), (3.9, 9.5), (2.5, 9.5)]);
+        let mut meter = Budget::DEFAULT.meter();
+        let edges = Edges::of(&bar, 0.5, &mut meter).unwrap();
+        let close = |found: Vec<(f64, f64)>, wanted: &[(f64, f64)]| {
+            assert_eq!(found.len(), wanted.len(), "{found:?}");
+            for (&(width, length), &(w, l)) in found.iter().zip(wanted) {
+                assert!((width - w).abs() < 1e-9 && (length - l).abs() < 1e-9, "{found:?} {wanted:?}");
+            }
+        };
+        let up = Line { points: vec![p(3.2, 3.5), p(3.2, 5.0), p(3.2, 9.3)], closed: false };
+        close(pieces(&edges, std::slice::from_ref(&up), &mut meter).unwrap(), &[(0.9, 4.3)]);
+        // Down to the foot, the last piece leads into the tip.
+        let down = Line { points: vec![p(3.2, 9.3), p(3.2, 5.0), p(3.2, 3.5)], closed: false };
+        close(pieces(&edges, &[down], &mut meter).unwrap(), &[(0.9, 4.3)]);
+        // A line of only a piece into a tip keeps it.
+        let foot = Line { points: vec![p(3.2, 3.5), p(3.2, 5.0)], closed: false };
+        close(pieces(&edges, &[foot], &mut meter).unwrap(), &[(0.7, 1.5)]);
+        // A closed line has no tip, and its last point runs back to its first.
+        let closed = Line { points: vec![p(3.2, 3.5), p(3.2, 5.0), p(3.6, 5.0)], closed: true };
+        close(pieces(&edges, &[closed], &mut meter).unwrap(), &[(0.7, 1.5), (1.0, 0.4), (0.3, 2.41_f64.sqrt())]);
+        assert!(pieces(&edges, &[up], &mut Budget { max_work: 0, ..Budget::DEFAULT }.meter()).is_err());
     }
 
     /// A star of `points` points round the origin, its points `outer` millimetres out and the corners between

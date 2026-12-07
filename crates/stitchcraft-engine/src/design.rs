@@ -826,6 +826,19 @@ mod tests {
         assert_eq!(set.with_advance(-5.5).advance(), Some(6.75), "below 0");
     }
 
+    #[test]
+    fn req_font_060_a_frame_takes_a_text_s_height_that_is_a_number_above_0() {
+        let frame = Frame::at(p(4.5, -7.25), std::sync::Arc::new(Path { subpaths: Vec::new() }));
+        assert_eq!(frame.clone().with_text(3, 6.5).text(), Some((3, 6.5)));
+        assert_eq!(frame.clone().with_text(0, 0.0).text(), None, "0");
+        let set = frame.with_text(2, 8.25);
+        assert_eq!(set.clone().with_text(4, 0.0).text(), Some((2, 8.25)), "0");
+        assert_eq!(set.clone().with_text(4, -6.5).text(), Some((2, 8.25)), "below 0");
+        assert_eq!(set.clone().with_text(4, f64::INFINITY).text(), Some((2, 8.25)), "no number");
+        assert_eq!(set.clone().with_text(4, f64::NAN).text(), Some((2, 8.25)));
+        assert_eq!(set.with_text(5, 0.25).text(), Some((5, 0.25)));
+    }
+
     fn element(id: &str, path: Path) -> Element {
         Element {
             id: ElementId::new(id).unwrap(),
