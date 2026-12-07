@@ -187,15 +187,12 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     said.extend(under::reached(&mut shapes, budget));
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
-    said.append(&mut laid.said);
+    said.extend(laid.said);
     let sewing = shapes.sewing();
     let mut elements = shapes.into_elements();
-    // The order leaves the base layer before the first element that automatic digitizing made, its pieces in
-    // a short tour that ends beside that element (`REQ-AUTO-219`).
-    let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
-    let before = first.checked_sub(1).and_then(|place| elements.get(place));
-    said.extend(laid.toured(before, elements.get(first), settings, budget));
     let base = laid.pieces.iter().map(|piece| piece.id.clone()).collect();
+    // The order leaves the base layer before the first element that automatic digitizing made.
+    let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
     elements.splice(first..first, laid.pieces);
     Beside { elements, said, sewing, base, outlines, strict: ordered.strict }
 }

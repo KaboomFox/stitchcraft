@@ -3972,15 +3972,6 @@ milestone = "M13"
 status = "planned"
 
 [[req]]
-id = "REQ-AUTO-219"
-area = "auto"
-level = "L2"
-statement = "The base layer's pieces (REQ-AUTO-028) sew in a short tour that ends beside the element sewn after them. It is found from that element backwards: the piece sewn last is the one whose box lies nearest that element's box, then whose box's centre does, then the one found first, and each piece before it is chosen so from the piece sewn after it. The pieces keep the order they were found in unless the tour moves less, as REQ-AUTO-218 weighs a batch, with the moves from the element sewn before the base layer and to the one sewn after it. A tour that needs more work than the budget allows leaves the pieces in the order they were found, and SC-I0907 says so."
-rationale = "The pieces sewed in the order their shape's parts were found, which follows the shapes over them, and their thread jumped back and forth between pieces. Found on 2026-12-06 on a sun of 8 rays round a disc, where 8 of the plan's moves were between the pieces under the rays. All the pieces sew in one thread, so their order changes the moves between them alone. Ending beside the next element puts the needle where that element starts."
-milestone = "M13"
-status = "active"
-
-[[req]]
 id = "REQ-AUTO-029"
 area = "auto"
 level = "L2"

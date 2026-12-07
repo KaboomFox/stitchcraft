@@ -1,8 +1,8 @@
 //! The moves between the shapes of an order, as the order can know them before any stitch is made
-//! (`REQ-AUTO-218`, `REQ-AUTO-219`).
+//! (`REQ-AUTO-218`).
 //!
-//! The order of the elements of a batch, and of the base layer's pieces, is a tour: the nearest next. A tour
-//! is a guess, and sometimes the order the shapes were drawn or found in moves less, as where the nearest
+//! The order of the elements of a batch is a tour: the nearest next. A tour is a guess, and sometimes the
+//! order the lines of a shape were drawn in moves less, as where the nearest
 //! next line leads away from the others. So the 2 are weighed, by one measure kept here. Each move is as long
 //! as the gap between the boxes of the 2 shapes, the least the plan's move can be: each shape starts and ends
 //! at its points nearest its neighbours. A move longer than the jump length of the shape it leaves leaves a
@@ -22,17 +22,17 @@ use crate::normalize::region::geom::Envelope;
 /// Of 2 orders, the one that moves less has fewer moves that leave a jump thread, longer than the jump length
 /// of the shape they leave, as assembly sews on across a shorter one; then, as many, the shorter travel.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(in crate::auto::neighbours) struct Moves {
+pub(super) struct Moves {
     /// The moves longer than the jump length of the shape they leave.
-    pub(in crate::auto::neighbours) jumps: usize,
+    pub(super) jumps: usize,
     /// The length of all the moves, in mm.
-    pub(in crate::auto::neighbours) travel: f64,
+    pub(super) travel: f64,
 }
 
 impl Moves {
     /// The moves between the shapes of `legs`, each its box and its jump length, in the order they sew, with
     /// `meter`'s work: a unit for each shape. A shape with no box adds no move.
-    pub(in crate::auto::neighbours) fn of(legs: impl IntoIterator<Item = (Option<Envelope>, f64)>, meter: &mut Meter) -> Result<Moves, Exhausted> {
+    pub(super) fn of(legs: impl IntoIterator<Item = (Option<Envelope>, f64)>, meter: &mut Meter) -> Result<Moves, Exhausted> {
         let mut moves = Moves { jumps: 0, travel: 0.0 };
         let mut from: Option<(Option<Envelope>, f64)> = None;
         for (reach, jump) in legs {
@@ -51,7 +51,7 @@ impl Moves {
 
     /// Whether these moves are less than `other`: fewer leave a jump thread, or as many and the travel is
     /// shorter. Equal moves are not less, so the order they are weighed against is kept.
-    pub(in crate::auto::neighbours) fn fewer(&self, other: &Moves) -> bool {
+    pub(super) fn fewer(&self, other: &Moves) -> bool {
         self.jumps.cmp(&other.jumps).then(self.travel.total_cmp(&other.travel)).is_lt()
     }
 }

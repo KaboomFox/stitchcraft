@@ -221,7 +221,9 @@ fn req_auto_010_the_lines_of_a_shape_sew_in_the_order_that_moves_less() {
     ));
     let (ids, said) = sewn(vec![line, square("square", (200.0, 0.0), 10.0, &RED)]);
     assert_eq!(ids, ["line", "line#3", "line#2", "square"]);
-    assert!(said.is_empty(), "{said:?}");
+    // The order is not paint order, which is said.
+    let told = "info SC-I0907: The elements are sewn in an order of their own: threaded once, with 0 thread changes, where paint order is threaded once.";
+    assert_eq!(said, [told]);
 }
 
 #[test]

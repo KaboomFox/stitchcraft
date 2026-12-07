@@ -1,12 +1,10 @@
-//! The parts of one thread sew in the order of a short tour (`REQ-AUTO-218`, `REQ-AUTO-219`): the lines of
-//! a stroke of several subpaths sew as shapes do, the nearest next, and the base layer's pieces sew in a
-//! tour that ends beside the element sewn after them.
+//! The lines of a stroke of several subpaths sew as shapes do, the nearest next, where that moves less than
+//! the order they were drawn in (`REQ-AUTO-218`).
 //!
-//! The failing case is a sun drawn in code: a disc 17.6 mm across in one thread and 8 rays round it in
+//! The failing case is a sun drawn in code: a disc 17.6 mm in radius in one thread and 8 rays round it in
 //! another, lines 5.6 mm wide with round ends, each from 21 to 35 mm from the middle. Drawn as one path
 //! whose subpaths cross the disc, top, bottom, left, right and then the diagonals, the rays sewed in that
-//! order and their thread moved across the disc again and again. The base layer's pieces under the rays
-//! sewed in the order of the shapes over them. A rule here names no picture: the sun is a test case.
+//! order and their thread moved across the disc again and again. A rule here names no picture: the sun is a test case.
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
@@ -75,13 +73,10 @@ fn direction(element: &Element) -> Option<i64> {
 }
 
 /// The directions of the elements of `design` as digitizing sews them, of the thread `thread`, that are
-/// strokes, or the base layer's pieces with `base`.
-fn sewn(design: &Design, thread: &Thread, base: bool) -> Vec<Option<i64>> {
+/// strokes.
+fn sewn(design: &Design, thread: &Thread) -> Vec<Option<i64>> {
     let (elements, _) = digitized(design, &Budget::DEFAULT);
-    let picked = |element: &&Element| {
-        let piece = element.id.as_str().starts_with("stitchcraft:base");
-        if base { piece } else { !piece && element.thread == *thread && matches!(element.shape, Shape::Stroke { .. }) }
-    };
+    let picked = |element: &&Element| element.thread == *thread && matches!(element.shape, Shape::Stroke { .. });
     elements.iter().filter(picked).map(direction).collect()
 }
 
@@ -118,7 +113,7 @@ fn req_auto_218_the_lines_of_a_stroke_sew_in_the_order_of_a_tour_whatever_order_
         .iter()
         .map(|&(order, one)| {
             let design = sun(&order, one);
-            (sewn(&design, &RED, false), travel(&in_place(&design).plan.unwrap(), &RED))
+            (sewn(&design, &RED), travel(&in_place(&design).plan.unwrap(), &RED))
         })
         .collect();
     let expected = [(clockwise, (7, 1491)), (anticlockwise, (7, 1487)), (clockwise, (7, 1491))];
@@ -140,21 +135,4 @@ fn req_auto_218_a_part_with_a_trim_after_it_sews_after_the_other_parts_of_its_sh
     let trims: Vec<(String, Option<&str>)> = elements.iter().map(|element| (element.id.to_string(), element.params.get("trim_after"))).collect();
     let expected = [("bars", None), ("bars#2", None), ("bars#3", Some("true"))];
     assert_eq!(trims, expected.map(|(id, trim)| (id.to_string(), trim)));
-}
-
-#[test]
-fn req_auto_219_the_base_layers_pieces_sew_round_the_sun_and_end_beside_the_disc() {
-    // Drawn either way, the 8 pieces under the rays sew round the disc, ending at the disc's own piece, and
-    // the disc's thread moves 7 times, 68.6 mm in all. Before M13.78 they sewed in the order the rays were
-    // drawn, the disc's piece first.
-    let found: Vec<_> = DRAWINGS
-        .iter()
-        .map(|&(order, one)| {
-            let design = sun(&order, one);
-            (sewn(&design, &GOLD, true), travel(&in_place(&design).plan.unwrap(), &GOLD))
-        })
-        .collect();
-    let (one_way, other_way) = ([0, 315, 270, 225, 180, 135, 90, 45], [90, 135, 180, 225, 270, 315, 0, 45]);
-    let pieces = |round: [i64; 8]| round.map(Some).into_iter().chain([None]).collect::<Vec<_>>();
-    assert_eq!(found, [(pieces(one_way), (7, 686)), (pieces(other_way), (7, 686)), (pieces(one_way), (7, 686))]);
 }

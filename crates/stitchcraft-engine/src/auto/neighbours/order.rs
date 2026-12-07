@@ -90,7 +90,7 @@ mod fewest;
 mod moves;
 mod once;
 
-pub(super) use moves::Moves;
+use moves::Moves;
 
 /// The share of the strip round an automatic area that the other shapes must cover for them to close in
 /// on it, so that it is a detail of the larger ones it meets ([`Order::closed_in`]): an eye or a mark on a
@@ -757,14 +757,14 @@ fn early(details: &[(usize, usize)], order: &[usize]) -> Option<Diagnostic> {
 }
 
 /// The square of the distance between boxes `a` and `b`: 0 when they overlap.
-pub(super) fn gap(a: &Envelope, b: &Envelope) -> f64 {
+fn gap(a: &Envelope, b: &Envelope) -> f64 {
     let x = (b.min_x - a.max_x).max(a.min_x - b.max_x).max(0.0);
     let y = (b.min_y - a.max_y).max(a.min_y - b.max_y).max(0.0);
     x * x + y * y
 }
 
 /// The square of the distance between the centres of boxes `a` and `b`.
-pub(super) fn apart(a: &Envelope, b: &Envelope) -> f64 {
+fn apart(a: &Envelope, b: &Envelope) -> f64 {
     let x = (a.min_x + a.max_x - b.min_x - b.max_x) / 2.0;
     let y = (a.min_y + a.max_y - b.min_y - b.max_y) / 2.0;
     x * x + y * y
