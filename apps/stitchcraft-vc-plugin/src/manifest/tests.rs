@@ -40,6 +40,16 @@ fn req_vc_002_each_family_s_manifest_is_one_vectorcraft_accepts() {
 }
 
 #[test]
+fn a_record_s_settings_are_those_its_effect_s_manifest_declares() {
+    let effects = Family::ALL.iter().map(|family| Module::Family(*family)).chain([Module::Auto, Module::Tartan]);
+    for effect in effects {
+        let declared = schemas(&effect.manifest().params);
+        assert!(declared.len() > 1, "{effect:?}");
+        assert_eq!(record_schemas(effect), declared, "{effect:?}");
+    }
+}
+
+#[test]
 fn req_vc_035_each_effect_declares_what_an_expanded_part_sets() {
     // VectorCraft admits a filter's new effect record with the parameters its manifest takes, so each
     // effect declares the settings an expanded part carries (docs/src/design/image-to-embroidery.md › Expand).

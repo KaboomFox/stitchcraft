@@ -49,7 +49,7 @@ use stitchcraft_vectorcraft::{RouteMarker, effect_error, route_marker};
 use crate::Module;
 use crate::dialog::own;
 use crate::effect::{RunError, too_old};
-use crate::manifest::{Param, Schema};
+use crate::manifest::{Param, Schema, record_schemas};
 use crate::preview::{HEAVY_FUEL, spendable, work};
 use crate::stroke_to_satin::in_place_of_ours;
 use crate::testsheet::record_params;
@@ -200,10 +200,7 @@ fn written(objects: &[Object], selection: &Selection, routed: &Routed, options: 
 
 /// The settings the satin and the stroke effects declare, by their keys, as their manifests declare them.
 fn declared() -> Vec<(Family, Vec<(&'static str, Schema)>)> {
-    [Family::Satin, Family::Stroke]
-        .into_iter()
-        .map(|family| (family, Module::Family(family).manifest().params.into_iter().map(|(key, param)| (key, param.schema)).collect()))
-        .collect()
+    [Family::Satin, Family::Stroke].into_iter().map(|family| (family, record_schemas(Module::Family(family)))).collect()
 }
 
 /// `made` drawn as `piece`, which comes from the path `from`: its path, its name, `from`'s stroke 1 CSS pixel

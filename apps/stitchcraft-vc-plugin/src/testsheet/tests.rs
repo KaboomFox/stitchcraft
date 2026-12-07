@@ -98,7 +98,7 @@ fn req_vc_015_the_objects_selected_stay_as_they_are_and_the_sheet_goes_above_the
 
 #[test]
 fn req_vc_015_a_record_holds_each_setting_as_its_dialog_row_takes_it() {
-    let schemas = |family: Family| declared_of(Module::Family(family));
+    let schemas = |family: Family| record_schemas(Module::Family(family));
     let set = |pairs: &[(&str, &str)]| pairs.iter().copied().collect::<ParamSet>();
     let held = record_params(
         Module::Family(Family::Stroke),
@@ -129,7 +129,7 @@ fn req_vc_015_a_record_holds_each_setting_as_its_dialog_row_takes_it() {
         Err("its setting `bean_stitch_repeats = 2.5` doesn't read back from its stroke effect's record".to_string())
     );
     // An automatic shape's settings of the rules are the Auto effect's, which declares no stitch's.
-    let auto = declared_of(Module::Auto);
+    let auto = record_schemas(Module::Auto);
     let rules = record_params(Module::Auto, &set(&[("auto_overlap_mm", "0.5"), ("auto_ignore_background", "false")]), &auto).unwrap();
     assert_eq!(Value::Object(rules), json!({"auto_ignore_background": false, "auto_overlap_mm": 0.5}));
     // A bound of the rules has no row in the dialog, so a sheet cannot record it.

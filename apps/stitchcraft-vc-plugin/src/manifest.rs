@@ -81,13 +81,13 @@ use stitchcraft_vectorcraft::AUTO;
 use stitchcraft_vectorcraft::settings::SETTINGS_FILTER;
 pub use stitchcraft_vectorcraft::{PREVIEW_LEVEL, plugin_id};
 
-use crate::dialog::{self, Ui, registry_ui};
+use crate::dialog::{self, Ui, visible_when};
 use crate::route_runs::ROUTE_RUNS;
 use crate::route_satins::ROUTE_SATINS;
 use crate::stroke_to_satin::STROKE_TO_SATIN;
 use crate::tartan::TARTAN;
 use crate::testsheet::TESTSHEET;
-use crate::{export, preview};
+use crate::{Module, export, preview};
 
 /// VectorCraft ABI v1 limits on manifests (VectorCraft `crates/plugins/src/manifest.rs`).
 pub mod limits {
@@ -303,17 +303,57 @@ pub fn auto() -> Manifest {
 /// The parameters of `registry` that the Auto effect's manifest declares: the settings of automatic
 /// digitizing but for the advanced ones ([`ADVANCED`]), in the registry's order, each as the dialog shows it.
 fn automatic(registry: &[&ParamGroup]) -> Vec<(&'static str, Param)> {
-    let mut params: Vec<(&'static str, Param)> = Vec::new();
-    for group in registry.iter().filter(|group| group.automatic()) {
+    shown(automatic_rows(registry))
+}
+
+/// The rows of [`automatic`], before how the dialog shows them.
+fn automatic_rows<'r>(registry: &[&'r ParamGroup]) -> Vec<Row<'r>> {
+    let mut rows: Vec<Row<'r>> = Vec::new();
+    for group in registry.iter().copied().filter(|group| group.automatic()) {
         // The advanced settings are the rules' bounds, which a document or `stitch plan --set` sets.
         for spec in group.specs.iter().filter(|spec| spec.group != ADVANCED) {
             let Some(schema) = schema(spec, group.specs) else { continue };
-            if let Some(ui) = registry_ui(spec, &schema, group, None, &params) {
-                params.push((spec.key, Param { schema, ui }));
+            if let Some(visible_when) = visible_when(spec, None, |key| declared(&rows, key)) {
+                rows.push(Row { spec: *spec, group, schema, visible_when });
             }
         }
     }
-    params
+    rows
+}
+
+/// A setting a dialog declares, before the help that shows it is made: its registry entry, the declaration
+/// it is in, its schema, and the values of the settings before it that show its row.
+struct Row<'r> {
+    spec: ParamSpec,
+    group: &'r ParamGroup,
+    schema: Schema,
+    visible_when: Vec<(&'static str, Vec<Value>)>,
+}
+
+/// The schema of the row of `rows` with `key`.
+fn declared<'s>(rows: &'s [Row<'_>], key: &str) -> Option<&'s Schema> {
+    rows.iter().find(|row| row.spec.key == key).map(|row| &row.schema)
+}
+
+/// `rows` as a manifest declares them, each with how the dialog shows it.
+fn shown(rows: Vec<Row<'_>>) -> Vec<(&'static str, Param)> {
+    rows.into_iter()
+        .map(|row| (row.spec.key, Param { ui: dialog::ui(&row.spec, &row.schema, row.group, row.visible_when), schema: row.schema }))
+        .collect()
+}
+
+/// The settings the record of `effect`, a stitch family's StitchCraft effect or the Auto effect, holds, by
+/// their keys, as its manifest declares them, without the help its dialog shows, which takes far more work
+/// to make: the Test Sheet filter makes a record for each set of settings of a sheet. Another module's are
+/// its manifest's.
+pub fn record_schemas(effect: Module) -> Vec<(&'static str, Schema)> {
+    let schemas =
+        |rows: Vec<Row<'_>>, level: Param| rows.into_iter().map(|row| (row.spec.key, row.schema)).chain([(PREVIEW_LEVEL, level.schema)]).collect();
+    match effect {
+        Module::Family(family) => schemas(params_rows(PARAMETERS, family), preview::param(family)),
+        Module::Auto => schemas(automatic_rows(PARAMETERS), preview::auto_param()),
+        _ => effect.manifest().params.into_iter().map(|(key, param)| (key, param.schema)).collect(),
+    }
 }
 
 /// The manifest of the Design Settings filter, which keeps a document's design settings and machine with it
@@ -476,23 +516,27 @@ fn params(family: Family) -> Vec<(&'static str, Param)> {
 /// dialog shows it. A key that several families declare is there as `family` declares it (REQ-PRM-005).
 /// One no method the dialog offers shows is left out.
 fn params_of(registry: &[&ParamGroup], family: Family) -> Vec<(&'static str, Param)> {
+    shown(params_rows(registry, family))
+}
+
+/// The rows of [`params_of`], before how the dialog shows them.
+fn params_rows<'r>(registry: &[&'r ParamGroup], family: Family) -> Vec<Row<'r>> {
     let default = find_for(registry, family.method_param(), family).and_then(|method| StitchType::from_id(family, method.default));
     let mut groups = registry.to_vec();
     groups.sort_by_key(|group| place(group, family, default));
-    let mut params: Vec<(&'static str, Param)> = Vec::new();
+    let mut rows: Vec<Row<'r>> = Vec::new();
     for group in groups {
-        let declared = |spec: &&ParamSpec| spec.key != SATIN_COLUMN && spec.applies_to.iter().any(|t| t.family() == family);
-        for spec in group.specs.iter().filter(declared) {
+        let applies = |spec: &&ParamSpec| spec.key != SATIN_COLUMN && spec.applies_to.iter().any(|t| t.family() == family);
+        for spec in group.specs.iter().filter(applies) {
             let spec = spec.in_family(family);
             let Some(schema) = schema(&spec, group.specs) else { continue };
             // The method comes first, so the rows of some methods only can say which.
-            let before = params.as_slice();
-            if let Some(ui) = registry_ui(&spec, &schema, group, Some(family), before) {
-                params.push((spec.key, Param { schema, ui }));
+            if let Some(visible_when) = visible_when(&spec, Some(family), |key| declared(&rows, key)) {
+                rows.push(Row { spec, group, schema, visible_when });
             }
         }
     }
-    params
+    rows
 }
 
 /// Where `group` comes in `family`'s dialog, from 0. First is the group with the family's method, then

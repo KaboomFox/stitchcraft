@@ -56,7 +56,7 @@ use stitchcraft_vectorcraft::{effect_error, param_text};
 use crate::Module;
 use crate::dialog::own;
 use crate::effect::{RunError, too_old};
-use crate::manifest::{Param, Schema};
+use crate::manifest::{Param, Schema, record_schemas};
 
 /// The filter's name: its module's, and its plug-in id's last part.
 pub const TESTSHEET: &str = "testsheet";
@@ -143,7 +143,7 @@ impl Made {
         let at = match self.declared.iter().position(|(each, _)| *each == effect) {
             Some(at) => at,
             None => {
-                self.declared.push((effect, declared_of(effect)));
+                self.declared.push((effect, record_schemas(effect)));
                 self.declared.len() - 1
             }
         };
@@ -186,12 +186,6 @@ pub fn placed(sheet: &TestSheet, centre: Option<Point>) -> Result<Design, Diagno
         return Err(Diagnostic::new(Code::VcSheetNotDrawn, message).with_fix(fix));
     }
     design.moved([dx, dy])
-}
-
-/// The settings `effect`, a stitch family's StitchCraft effect or the Auto effect, declares, by their keys,
-/// as its manifest declares them.
-fn declared_of(effect: Module) -> Vec<(&'static str, Schema)> {
-    effect.manifest().params.into_iter().map(|(key, param)| (key, param.schema)).collect()
 }
 
 /// `element` of `sheet`'s `design` as an object: its path, its thread as the paint its family sews with, and
