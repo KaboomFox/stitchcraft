@@ -520,6 +520,18 @@ line = "(Element { params, lettered, ..local }, after)"
 why = "the glyph's mark, moved into its frame, has its origin at the frame's own and only its direction differs; digitizing reads only that it is a glyph, the key leaves the mark out, and placing gives each element that is the glyph the glyph's frame"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/glyphs/grid.rs"
+mutant = "replace + with * in Grid::way"
+line = "while k + 1 < points.len() {"
+why = "the one more pass it makes, at the way's last point, finds no point after it, so it adds no corner and charges no work"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/glyphs/grid.rs"
+mutant = "replace < with <= in Grid::way"
+line = "while k + 1 < points.len() {"
+why = "the one more pass it makes, at the way's last point, finds no point after it, so it adds no corner and charges no work"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/mod.rs"
 mutant = "replace > with >= in along"
 line = "(length > 0.0).then(|| Point::new(at.x() + dx / length * by, at.y() + dy / length * by).ok()).flatten()"

@@ -461,3 +461,13 @@ fn req_font_043_a_font_lists_the_characters_it_maps_without_spaces() {
     assert!(font.characters(&mut Budget { max_stitches: 1, max_work: 9 }.meter()).is_ok());
     assert!(font.characters(&mut Budget { max_stitches: 1, max_work: 8 }.meter()).is_err());
 }
+
+#[test]
+fn req_font_055_a_glyphs_advance_is_the_fonts_before_kerning() {
+    let font = open(fonts::word());
+    // V and A kern by -90 units in a line, and their advances stay the font's.
+    assert_eq!(font.advance(u32::from(gid::V)), 640.0);
+    assert_eq!(font.advance(u32::from(gid::A)), 640.0);
+    assert_eq!(font.advance(u32::from(gid::E)), 540.0);
+    assert_eq!(font.advance(u32::from(gid::SPACE)), 260.0);
+}

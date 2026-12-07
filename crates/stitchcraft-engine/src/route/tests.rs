@@ -544,3 +544,16 @@ fn req_route_002_a_stroke_joining_the_ends_of_a_column_s_piece_is_sewn_and_so_is
     let satin: Vec<Vec<Point>> = both.pieces.iter().filter(|piece| piece.from == 0).map(|piece| lines_of(&piece.element)[0].clone()).collect();
     assert!(near(satin[0][0], (0.0, 0.0)) && near(satin[0][1], (satin[1][0].x(), satin[1][0].y())) && near(satin[1][1], (10.0, 0.0)), "{satin:?}");
 }
+
+#[test]
+fn req_font_050_the_places_of_a_stroke_are_its_ends_and_a_fill_has_none() {
+    let fill = element(
+        "f",
+        Shape::Fill { path: Path { subpaths: vec![line(&[(3.5, 4.25), (8.75, 4.25), (8.75, 9.5)])] }, rule: FillRule::NonZero, gradient: None },
+        &[],
+    );
+    let run = stroke("r", &[(3.25, 6.5), (5.75, 7.25), (9.5, 5.5)], &[]);
+    let places = places(&[run, fill], Tool::Runs, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    // The run is cut at its corner into 2 pieces, and each piece's ends are places.
+    assert_eq!(places, [Some(vec![p(3.25, 6.5), p(5.75, 7.25), p(5.75, 7.25), p(9.5, 5.5)]), None]);
+}

@@ -779,6 +779,17 @@ mod tests {
         Point::new(x, y).unwrap()
     }
 
+    #[test]
+    fn req_font_055_a_frame_takes_an_advance_that_is_a_number_at_or_above_0() {
+        let frame = Frame::at(p(4.5, -7.25), std::sync::Arc::new(Path { subpaths: Vec::new() }));
+        assert_eq!(frame.clone().with_advance(6.75).advance(), Some(6.75));
+        assert_eq!(frame.clone().with_advance(0.0).advance(), Some(0.0));
+        let set = frame.with_advance(6.75);
+        assert_eq!(set.clone().with_advance(f64::INFINITY).advance(), Some(6.75), "no number");
+        assert_eq!(set.clone().with_advance(f64::NAN).advance(), Some(6.75));
+        assert_eq!(set.with_advance(-5.5).advance(), Some(6.75), "below 0");
+    }
+
     fn element(id: &str, path: Path) -> Element {
         Element {
             id: ElementId::new(id).unwrap(),

@@ -136,3 +136,98 @@ fn apart(stitch: &SewnStitch, a: Point, b: Point) -> f64 {
         .into_iter()
         .fold(f64::INFINITY, f64::min)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use stitchcraft_core::Budget;
+    use stitchcraft_plan::plan::Role;
+
+    use super::*;
+    use crate::design::{Segment, Subpath};
+
+    fn p(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    fn stitch(from: Point, to: Point) -> SewnStitch {
+        SewnStitch { block: 0, index: 0, from, to, role: Role::Top, from_role: Role::Top }
+    }
+
+    fn near_each(got: &[(Point, Point)], want: &[((f64, f64), (f64, f64))]) {
+        assert_eq!(got.len(), want.len(), "{got:?}");
+        for (&(a, b), &((ax, ay), (bx, by))) in got.iter().zip(want) {
+            for (have, (x, y)) in [(a, (ax, ay)), (b, (bx, by))] {
+                assert!((have.x() - x).abs() < 1e-9 && (have.y() - y).abs() < 1e-9, "{got:?} against {want:?}");
+            }
+        }
+    }
+
+    /// A glyph's outline, a triangle from (-1.5, -4) to (3.5, -6) to (6.5, -1): it reaches left of its pen
+    /// point and right of an advance of 5.
+    fn frame() -> Frame {
+        let segments = vec![Segment::Line(p(3.5, -6.0)), Segment::Line(p(6.5, -1.0))];
+        let outline = Path { subpaths: vec![Subpath { start: p(-1.5, -4.0), segments, closed: true }] };
+        Frame::at(p(40.0, 30.0), Arc::new(outline))
+    }
+
+    #[test]
+    fn req_font_055_the_stretches_left_of_the_pen_point_and_right_of_the_advance_move_with_the_middle() {
+        let mut meter = Budget::DEFAULT.meter();
+        let middle = p(2.5, -3.25);
+        // Left of x = 0: A to (0, -4.6) and (0, -3.4375) back to A. Right of 5: (5, -3.5) to C and C to
+        // (5, -1.5625). Each moved by the middle.
+        let both = stretches(&frame().with_advance(5.0), middle, &mut meter).unwrap();
+        // The flattened ring ends on its start, so its closing stretch is that point alone, left of x = 0.
+        let left = [((-4.0, -0.75), (-2.5, -1.35)), ((-2.5, -0.1875), (-4.0, -0.75)), ((-4.0, -0.75), (-4.0, -0.75))];
+        let right = [((2.5, -0.25), (4.0, 2.25)), ((4.0, 2.25), (2.5, 1.6875))];
+        near_each(&both, &[left[0], right[0], left[1], right[1], left[2]]);
+        near_each(&stretches(&frame(), middle, &mut meter).unwrap(), &left);
+    }
+
+    #[test]
+    fn req_font_055_a_stretch_is_clipped_to_the_side_of_its_bound_and_dropped_on_it() {
+        let (a, b) = (p(-3.0, 5.0), p(5.0, 9.0));
+        // Below 0: up to a 3/8 of the way. Above 3: from 3/4 of the way. Both: the stretch between.
+        near_each(&[clipped(a, b, None, Some(0.0)).unwrap()], &[((-3.0, 5.0), (0.0, 6.5))]);
+        near_each(&[clipped(a, b, Some(3.0), None).unwrap()], &[((3.0, 8.0), (5.0, 9.0))]);
+        near_each(&[clipped(b, a, None, Some(0.0)).unwrap()], &[((0.0, 6.5), (-3.0, 5.0))]);
+        near_each(&[clipped(b, a, Some(3.0), None).unwrap()], &[((5.0, 9.0), (3.0, 8.0))]);
+        near_each(&[clipped(a, b, Some(-1.0), Some(3.0)).unwrap()], &[((-1.0, 6.0), (3.0, 8.0))]);
+        near_each(&[clipped(a, b, Some(-7.0), None).unwrap()], &[((-3.0, 5.0), (5.0, 9.0))]);
+        assert_eq!(clipped(a, b, Some(5.0), None), None, "its end on the bound");
+        assert_eq!(clipped(a, b, None, Some(-3.0)), None, "its start on the bound");
+        assert_eq!(clipped(a, b, Some(3.0), Some(-1.0)), None, "bounds that leave nothing");
+        near_each(&[clipped(a, b, Some(1.0), Some(1.0)).unwrap()], &[((1.0, 7.0), (1.0, 7.0))]);
+        // An edge lying on the bound is not past it.
+        assert_eq!(clipped(p(0.0, 3.0), p(0.0, 7.0), None, Some(0.0)), None);
+        near_each(&[clipped(p(-0.5, 3.0), p(-0.5, 7.0), None, Some(0.0)).unwrap()], &[((-0.5, 3.0), (-0.5, 7.0))]);
+    }
+
+    #[test]
+    fn req_font_055_a_stitch_lies_from_a_stretch_by_its_nearest_points_and_none_where_they_cross() {
+        let (a, b) = (p(4.0, 8.25), p(9.0, 8.25));
+        // Its start nearest, then its end, then the stretch's start, then its end.
+        let close = |got: f64, want: f64| assert!((got - want).abs() < 1e-12, "{got} against {want}");
+        close(apart(&stitch(p(5.5, 6.75), p(3.25, 3.5)), a, b), 1.5);
+        close(apart(&stitch(p(3.25, 3.5), p(5.5, 6.75)), a, b), 1.5);
+        close(apart(&stitch(p(2.75, 9.5), p(2.75, 3.0)), a, b), 1.25);
+        close(apart(&stitch(p(10.75, 9.5), p(10.75, 3.0)), a, b), 1.75);
+        assert_eq!(apart(&stitch(p(6.0, 5.5), p(7.0, 10.0)), a, b), 0.0, "crossing");
+    }
+
+    #[test]
+    fn req_font_055_a_stitch_is_near_a_stretch_under_the_reach_only() {
+        let mut meter = Budget::DEFAULT.meter();
+        let far = (p(-6.0, -3.0), p(-4.0, -7.0));
+        let stretch = (p(4.0, 8.25), p(9.0, 8.25));
+        // The stitch's start lies straight under the stretch's middle, y below it.
+        let at = |y: f64| stitch(p(6.5, y), p(6.5, y - 5.25));
+        assert!(!within(&at(7.25), &[far, stretch], &mut meter).unwrap(), "at the reach");
+        assert!(within(&at(7.5), &[far, stretch], &mut meter).unwrap(), "under it");
+        assert!(!within(&at(7.0), &[far, stretch], &mut meter).unwrap(), "past it");
+        assert!(!within(&at(7.5), &[far], &mut meter).unwrap());
+        assert!(!within(&at(7.5), &[], &mut meter).unwrap());
+    }
+}

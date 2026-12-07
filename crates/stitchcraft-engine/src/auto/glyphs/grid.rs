@@ -28,7 +28,7 @@ impl Grid {
     pub(crate) fn of(part: &Polygon, meter: &mut Meter) -> Result<Grid, Exhausted> {
         let Envelope { min_x, min_y, max_x, max_y } = Envelope::of(&part.outline);
         let origin = Point::new(min_x - REACH - CELL, min_y - REACH - CELL).unwrap_or(Point::ORIGIN);
-        let count = |span: f64| if span.is_finite() && span > 0.0 { whole((span / CELL).ceil()).saturating_add(1) } else { 1 };
+        let count = |span: f64| if span.is_finite() { whole((span / CELL).ceil()).saturating_add(1) } else { 1 };
         let (across, rows) = (count(max_x - min_x + 2.0 * (REACH + CELL)), count(max_y - min_y + 2.0 * (REACH + CELL)));
         let cells = across.saturating_mul(rows);
         meter.charge(u64::try_from(cells).unwrap_or(u64::MAX))?;
@@ -121,7 +121,7 @@ impl Grid {
                 }
             }
         }
-        if back.get(to).is_none_or(|&b| b == usize::MAX) && from != to {
+        if back.get(to).is_none_or(|&b| b == usize::MAX) {
             return Ok(None);
         }
         let mut cells_back = vec![to];
@@ -207,5 +207,120 @@ mod tests {
         assert_eq!(grid.way(p(-50.0, -50.0), a, &mut meter).unwrap(), None);
         // In the grid's last cell, which no open cell touches.
         assert_eq!(grid.way(p(12.0 + REACH + CELL + 0.1, REACH + CELL + 0.1), a, &mut meter).unwrap(), None);
+    }
+
+    /// A grid of `rows`, the first lowest, `#` for an open cell, with its origin at (3.5, 5.25).
+    fn maze(rows: &[&str]) -> Grid {
+        let across = rows.first().map_or(0, |row| row.len());
+        let open = rows.iter().flat_map(|row| row.chars().map(|c| c == '#')).collect();
+        Grid { origin: p(3.5, 5.25), across, rows: rows.len(), open }
+    }
+
+    /// The point `column` and `row` cells from the grid's origin.
+    fn on(grid: &Grid, column: f64, row: f64) -> Point {
+        p(grid.origin.x() + column * CELL, grid.origin.y() + row * CELL)
+    }
+
+    fn picture(grid: &Grid) -> Vec<String> {
+        grid.open.chunks(grid.across).map(|row| row.iter().map(|&open| if open { '#' } else { '.' }).collect()).collect()
+    }
+
+    fn cells_of(grid: &Grid, way: &[Point]) -> Vec<(f64, f64)> {
+        way.iter().map(|q| ((q.x() - grid.origin.x()) / CELL, (q.y() - grid.origin.y()) / CELL)).collect()
+    }
+
+    #[test]
+    fn req_font_050_a_grid_lies_round_its_part_with_room_and_opens_the_cells_inside_or_near_it() {
+        let mut meter = Budget::DEFAULT.meter();
+        // A triangle from (3.25, 5.5) to (4.5, 5.5) and (3.25, 6.25): its bounds, out by 0.75 on each side.
+        let ring = vec![p(3.25, 5.5), p(4.5, 5.5), p(3.25, 6.25), p(3.25, 5.5)];
+        let grid = Grid::of(&region::Polygon { outline: ring, holes: vec![] }, &mut meter).unwrap();
+        assert_eq!((grid.origin, grid.across, grid.rows), (p(2.5, 4.75), 12, 10));
+        let want = [
+            "............",
+            "..#######...",
+            ".#########..",
+            ".#########..",
+            ".########...",
+            ".#######....",
+            ".#####......",
+            "..##........",
+            "............",
+            "............",
+        ];
+        assert_eq!(picture(&grid), want);
+        assert_eq!(Grid::middle(grid.origin, grid.across, 27), p(3.375, 5.375));
+        // Bounds too wide for a number: one column, the rows as usual.
+        let ring = vec![p(-1e308, 5.5), p(1e308, 5.5), p(1e308, 6.75), p(-1e308, 6.75), p(-1e308, 5.5)];
+        let grid = Grid::of(&region::Polygon { outline: ring, holes: vec![] }, &mut meter).unwrap();
+        assert_eq!((grid.across, grid.rows), (1, 12));
+    }
+
+    #[test]
+    fn req_font_050_a_place_is_in_the_cell_under_it_and_in_none_past_the_grid() {
+        let grid = maze(&["#.....#", ".#...#.", "..#.#..", "...#..."]);
+        assert_eq!(grid.cell(on(&grid, 0.0, 0.0)), Some(0));
+        assert_eq!(grid.cell(on(&grid, 6.75, 3.75)), Some(27));
+        assert_eq!(grid.cell(on(&grid, 3.5, 2.25)), Some(17));
+        assert_eq!(grid.cell(on(&grid, -0.25, 1.5)), None, "left of it");
+        assert_eq!(grid.cell(on(&grid, 1.5, -0.25)), None, "below it");
+        assert_eq!(grid.cell(on(&grid, 7.0, 1.5)), None, "right of it");
+        assert_eq!(grid.cell(on(&grid, 1.5, 4.0)), None, "above it");
+    }
+
+    #[test]
+    fn req_font_050_a_straight_line_is_sampled_a_fifth_of_a_cell_apart_and_keeps_to_open_cells() {
+        let open = maze(&["############"; 8]);
+        let walled = maze(&["#####.######"; 8]);
+        let (a, b) = (on(&open, 0.5, 0.5), on(&open, 9.5, 5.5));
+        // 2.574 mm long: 52 steps of 0.05 mm, a unit of work each.
+        let mut meter = Budget::DEFAULT.meter();
+        let before = meter.work_left();
+        assert!(open.clear(a, b, &mut meter).unwrap());
+        assert_eq!(before - meter.work_left(), 52);
+        assert!(!walled.clear(a, b, &mut meter).unwrap(), "across the closed column");
+        assert!(!walled.clear(on(&open, 0.5, 7.5), on(&open, 9.5, 7.25), &mut meter).unwrap());
+        // Within a cell of either end, a closed cell doesn't matter.
+        assert!(walled.clear(on(&open, 5.75, 3.5), on(&open, 11.5, 6.5), &mut meter).unwrap());
+        assert!(walled.clear(on(&open, 0.5, 2.5), on(&open, 5.25, 4.5), &mut meter).unwrap());
+        // The cells the line from (0.5, 0.5) to (11.5, 5.5) cells passes through, and no more.
+        let corridor = maze(&["##..........", ".###........", "...####.....", ".....####...", "........###.", "..........##"]);
+        assert!(corridor.clear(on(&corridor, 0.5, 0.5), on(&corridor, 11.5, 5.5), &mut meter).unwrap());
+    }
+
+    #[test]
+    fn req_font_050_a_way_turns_in_each_of_the_8_directions_through_the_open_cells() {
+        let mut meter = Budget::DEFAULT.meter();
+        let v = maze(&["#.....#", ".#...#.", "..#.#..", "...#..."]);
+        let l = maze(&["#####", "....#", "....#", "....#"]);
+        let cases: [(&Grid, (f64, f64), (f64, f64), &[(f64, f64)]); 4] = [
+            (&v, (0.375, 0.625), (6.75, 0.25), &[(0.375, 0.625), (2.5, 2.5), (4.5, 2.5), (6.75, 0.25)]),
+            (&v, (6.75, 0.25), (0.375, 0.625), &[(6.75, 0.25), (3.5, 3.5), (1.5, 1.5), (0.375, 0.625)]),
+            (&l, (0.375, 0.625), (4.75, 3.25), &[(0.375, 0.625), (3.5, 0.5), (4.5, 2.5), (4.75, 3.25)]),
+            (&l, (4.75, 3.25), (0.375, 0.625), &[(4.75, 3.25), (4.5, 1.5), (3.5, 0.5), (0.375, 0.625)]),
+        ];
+        for (grid, a, b, want) in cases {
+            let way = grid.way(on(grid, a.0, a.1), on(grid, b.0, b.1), &mut meter).unwrap().unwrap();
+            assert_eq!(cells_of(grid, &way), want);
+        }
+        // The right end of a row does not lead on to the left end of the next.
+        let rows = maze(&["....#", "#...."]);
+        assert_eq!(rows.way(on(&rows, 4.5, 0.5), on(&rows, 0.5, 1.5), &mut meter).unwrap(), None);
+    }
+
+    #[test]
+    fn req_font_050_a_way_round_a_u_keeps_its_corners_exactly() {
+        let mut meter = Budget::DEFAULT.meter();
+        let grid = u();
+        let cases: [((f64, f64), (f64, f64), &[(f64, f64)]); 4] = [
+            ((0.375, -9.25), (11.625, -8.5), &[(0.375, -9.25), (1.375, -1.625), (1.875, -1.375), (10.375, -1.375), (10.625, -1.875), (11.625, -8.5)]),
+            ((11.625, -8.5), (0.375, -9.25), &[(11.625, -8.5), (10.625, -1.625), (10.125, -1.375), (1.625, -1.375), (1.375, -1.625), (0.375, -9.25)]),
+            ((0.25, -6.0), (11.25, -0.25), &[(0.25, -6.0), (1.375, -1.625), (1.875, -1.375), (11.25, -0.25)]),
+            ((11.75, -3.0), (0.875, -7.5), &[(11.75, -3.0), (10.375, -1.375), (1.625, -1.375), (1.375, -1.625), (0.875, -7.5)]),
+        ];
+        for (a, b, want) in cases {
+            let way = grid.way(p(a.0, a.1), p(b.0, b.1), &mut meter).unwrap().unwrap();
+            assert_eq!(way.iter().map(|q| (q.x(), q.y())).collect::<Vec<_>>(), want);
+        }
     }
 }

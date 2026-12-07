@@ -113,8 +113,16 @@ fn raises(grid: &mut Shared<'_>, k: usize, cap: f64, meter: &mut Meter) -> Resul
     }
     Ok(spots.iter().zip(&with).any(|(&p, &with)| {
         let (without, digitized) = (grid.routed.at_place(Measure::Fills, p), grid.digitized.at_place(Measure::Fills, p));
-        with > without && with >= cap && (digitized < cap || with > digitized)
+        raised(with, without, digitized, cap)
     }))
+}
+
+/// Whether a piece raises a spot that reads `with` with it, `without` it and `digitized` in the glyph as
+/// digitized: it lays thread there, and the spot then reaches `cap` and lies above the digitized glyph's.
+/// That holds where the digitized glyph's stays below the cap, and where it reaches the cap and the piece
+/// raises the spot past it.
+fn raised(with: f64, without: f64, digitized: f64, cap: f64) -> bool {
+    with > without && with >= cap && with > digitized
 }
 
 /// The places of the spots in whose windows `own` may lay thread: the box round each stitch and half a window
@@ -148,6 +156,7 @@ fn steps(value: f64) -> i64 {
 mod tests {
     use stitchcraft_core::Budget;
     use stitchcraft_plan::plan::Role;
+    use stitchcraft_plan::{ColorBlock, ElementRef, Provenance, Rgb, Stitch, StitchKind, Thread};
 
     use super::*;
 
@@ -162,5 +171,57 @@ mod tests {
         // The box from (-0.3, -0.2) to (1.2, 1.6), out to whole half windows.
         let expected: Vec<Point> = (-1..=3).flat_map(|i| (-1..=4).map(move |j| p(f64::from(i) * half, f64::from(j) * half))).collect();
         assert_eq!(touched(&[stitch], &mut Budget::DEFAULT.meter()).unwrap(), expected);
+    }
+
+    #[test]
+    fn req_font_051_a_stitch_away_from_the_origin_touches_the_spots_round_its_box() {
+        let stitch = SewnStitch { block: 0, index: 0, from: p(4.2, 6.3), to: p(4.7, 7.1), role: Role::Top, from_role: Role::Top };
+        let half = WINDOW / 2.0;
+        // The box from (3.7, 5.8) to (5.2, 7.6), out to whole half windows: 7 to 11 across, 11 to 16 up.
+        let expected: Vec<Point> = (7..=11).flat_map(|i| (11..=16).map(move |j| p(f64::from(i) * half, f64::from(j) * half))).collect();
+        assert_eq!(touched(&[stitch], &mut Budget::DEFAULT.meter()).unwrap(), expected);
+    }
+
+    #[test]
+    fn req_font_051_a_spot_is_raised_when_the_piece_lays_thread_up_to_the_cap_and_past_the_digitized() {
+        let cap = 3.25;
+        assert!(raised(3.5, 3.25, 3.0, cap));
+        assert!(!raised(3.5, 3.5, 3.0, cap), "no thread of its own there");
+        assert!(!raised(3.5, 3.75, 3.0, cap));
+        assert!(raised(3.25, 3.0, 2.75, cap), "at the cap");
+        assert!(!raised(3.0, 2.75, 2.5, cap), "below it");
+        assert!(!raised(3.5, 3.25, 3.5, cap), "as thick as digitized");
+        assert!(!raised(3.5, 3.25, 3.75, cap));
+        assert!(raised(4.25, 3.25, 3.75, cap), "past the digitized glyph's, at the cap");
+    }
+
+    /// A plan of 3 runs, each its own element after a jump: `base`, 6 mm above, then `a` and `b`, the
+    /// same line sewn twice.
+    fn stacked(runs: &[&str]) -> StitchPlan {
+        let mut stitches = Vec::new();
+        for (k, name) in runs.iter().enumerate() {
+            let origin = Provenance::new(ElementRef::from_index(k).unwrap(), Role::Top);
+            let y = if *name == "base" { 13.25 } else { 7.25 };
+            stitches.push(Stitch { at: p(3.5, y), kind: StitchKind::Jump, origin });
+            for x in [3.5, 4.75, 6.0, 7.25] {
+                stitches.push(Stitch { at: p(x, y), kind: StitchKind::Normal, origin });
+            }
+        }
+        let elements = runs.iter().map(|name| ElementId::new(*name).unwrap()).collect();
+        StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(Rgb::new(30, 60, 90)), stitches }], elements }
+    }
+
+    #[test]
+    fn req_font_051_a_piece_refused_stays_out_of_the_measure_of_the_pieces_after_it() {
+        let mut meter = Budget::DEFAULT.meter();
+        let at = p(1.5, 2.5);
+        let plan = stacked(&["base", "a", "b"]);
+        let routed = Thickness::on_grid(&plan, at, &mut meter).unwrap().unwrap();
+        let digitized = Thickness::on_grid(&stacked(&["base"]), at, &mut meter).unwrap().unwrap();
+        // The cap at the thickest spot of a and b together: a reaches it, and b alone stays below it.
+        let cap = routed.values(Measure::Fills).iter().copied().fold(0.0, f64::max);
+        let joins: Vec<Join> = ["a", "b"].iter().map(|id| Join { id: ElementId::new(*id).unwrap(), run: true }).collect();
+        let refused = refused(&plan, (vec![routed], &[digitized]), &joins, (cap, BTreeSet::new()), &mut meter).unwrap();
+        assert_eq!(refused, BTreeSet::from([ElementId::new("a").unwrap()]));
     }
 }
