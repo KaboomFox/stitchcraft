@@ -990,7 +990,8 @@ a stroke cut on the slant crowds at its end as well.
   piece whose column can't be drawn, or would sew a stitch longer than the widest satin column, runs along
   its centre line as a triple run. The rule fills no piece. `SC-W1128` names the glyph, the stitch the piece sews as
   and the reason, and `SC-I1127` names each part cut, with its pieces.
-- A refused part with a hole, or without a corner to cut at, sews as M13 sews it, filled with `SC-I0902`.
+- A refused part without a corner to cut at sews as M13 sews it, filled with `SC-I0902`. A refused part
+  with a hole is first opened at its counter ([ends and serifs](#ends-and-serifs)).
 - When the engine can't find the columns or the centre line of a piece, it would fill that piece with
   `SC-E0009`, an error that refuses the whole text. The part is then left uncut and sews as M13 sews it,
   filled with `SC-I0902`, and `SC-W1129` names it. The work spent on the pieces counts against the budget. Such a
@@ -1014,7 +1015,7 @@ turned 25 %. The measure over half the width turned at most 31 %. 11 % of refuse
 aren't cut. The pieces left after the cuts are refused at the stroke's own end on the slant in 68 % of
 cases, along the stroke in 15 % and for rails that can't be drawn in 15 %. A refused part is a stroke's end
 cut on the slant more often than a corner: the C, c, S, s, J and j of geometric fonts, commas and brackets.
-That is [ends and serifs](#glyph-rules) (M15.6), whose ends lie along the guide lines only.
+That is [ends and serifs](#ends-and-serifs) (M15.6).
 
 The probe also sewed the refused parts as satin columns, whole and cut by the rule. Cut, their thickest
 spot was 2.91 fills at the median and 3.99 at most: the cap pass keeps them under the limit of 4, and it
@@ -1022,7 +1023,7 @@ ran on 266 of 1,797. 111 of them kept a piece that a column can't sew, which the
 measure of Sancreek's capitals at 25 mm didn't end: its own loop along a sliver's centre line stepped by a
 tenth of a width near 0, as a debugger showed. The engine planned the same U in 0.45 s.
 
-**Not in this step**, each its own row: dots and marks as one column (M15.5), flat ends and serifs (M15.6),
+**Not in this step**, each its own row: dots and marks as one column (M15.5), flat ends and parts with a hole (M15.6) and serifs (M15.21),
 thin strokes, counters and one stitch type per word (M15.7), routing inside a glyph (M15.8), joined scripts
 and overlapping contours (M15.9), the range of heights (M15.10), ported font folders (M15.11), VectorCraft
 (M15.12) and text objects (M15.13).
@@ -1339,6 +1340,89 @@ glyphs of a serif text back to a picture's digitizing by differences under the n
 hollow outlines with solid letters. A bound for hairlines read from the strokes at the thickest spots
 overlapped the plain strokes of the text fonts, so the hairline is a share of the median stroke.
 
+## Ends and serifs
+
+A glyph's stroke cut on a slant ends flat along its cut, and a glyph's part with a hole is opened at its
+counter. Slab serifs are a row of their own (M15.21).
+
+**A slanted end** (`REQ-FONT-065`). A column's own end is flat when its edge lies within 20° of square to
+the column, and otherwise ends at the edge's farthest corner ([glyphs digitized](#glyphs-digitized)). The
+ends of a C, an s or a comma are cut on the slant, so a letter's column crowded or was refused at its end.
+`auto::flat` ends a glyph's column along such a cut:
+
+- **Which ends.** The column's own end, not under another column, whose edge is straight, lies more than
+  20° and no more than 55° from square to the column's way there, and is no longer than twice the column's
+  width. The rail that ran on along the edge stops at its near corner, and the column's last stitch lies
+  along the cut. An end cut more than 55° from square ends at a point as before.
+- **The turn.** The stitches turn to meet the cut from the column's last rung that lies 1.5 cut-lengths or
+  more back from the cut's middle, and the column's rungs past it are left out. Where a stitch so turned would
+  cross a rail, the turn starts 1 and then 0.5 cut-lengths back, and with none inside, at the cut's near
+  corner. A rung of its own, square to the end, met the column's rungs at an angle round a curve and crowded
+  there.
+- **Where it applies.** The rules that judge a part's columns see the flat end as the columns sew it, and
+  the squaring of a picture's slanted ends (`REQ-AUTO-177`) leaves it.
+
+The 20° bound stays the rule's lower edge. Taken only from 35° from square, as another open digitizer
+points a cut end only past 35°, the rule leaves the sans C of the test text filled, 723 stitches in place of
+436, and the sans text at 16 mm sews 6,137 stitches in place of 5,582. The open ring cut 20 and 30° from
+square then ends at points.
+
+<!-- shot: slanted-end-shape -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![An open ring of capitals 16 mm tall built in code, like a C, its 2 ends cut 40 degrees from square, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and each end closes to a point at the far corner of its cut., the stitches](../images/generated/slanted-end-shape-1.png) | ![An open ring of capitals 16 mm tall built in code, like a C, its 2 ends cut 40 degrees from square, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and each end closes to a point at the far corner of its cut., as they sew](../images/generated/slanted-end-shape-2.png) |
+<!-- /shot -->
+
+<!-- shot: slanted-end -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same open ring sewn as a glyph. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and at each end its last stitches turn to lie along the slanted cut, so the end is flat along the cut., the stitches](../images/generated/slanted-end-1.png) | ![The same open ring sewn as a glyph. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and at each end its last stitches turn to lie along the slanted cut, so the end is flat along the cut., as they sew](../images/generated/slanted-end-2.png) |
+<!-- /shot -->
+
+**What it changes.** Over the corpus's 97 font files at capitals 6, 8 and 16 mm, set in lines and digitized
+with both rules, filled parts fall from 979 to 948, 1,294 to 1,186 and 2,690 to 2,508. `SC-W1128` falls from
+386 to 332, 572 to 488 and 869 to 706, and runs along serifs from 450 to 433, 474 to 434 and 1,747 to 1,625.
+On the 6 texts of the test, a serif and a sans font at 6, 8 and 16 mm, stitches change by at most 0.3 % but on
+the sans text at 16 mm, which sews 5,582 in place of 6,165, its C a column in place of a fill. That text
+leaves one jump thread more, 33 in place of 32, with less jump travel, 746.9 mm in place of 750.6 mm. The é's
+tail now ends flat away from its accent, and the needle jumps to the accent where it ran inside the glyph.
+The thickest spot of a text moves by at most 0.03 fills.
+
+**A part with a hole** (`REQ-FONT-066`). The legs and bar of an A make one part round its counter, and the
+column rule can refuse such a part. Cut at its corners, it leaves a ring, so it was filled.
+`auto::corners::opened` opens it first:
+
+- **Its cuts.** A corner is a point of the outline or of the first hole where the ring turns inward by 45°
+  or more, as for the corner cut. From each corner, a cut runs straight to the nearest point of the other
+  ring. It is no longer than 1.5 widths of the part and lies inside it.
+- **Its pieces.** 2 cuts that don't cross leave 2 pieces without that hole. Each piece is then cut at its
+  own corners, and ends along its cuts.
+- **What is kept.** The pairs of cuts are tried shortest first, at most 12. The first pair whose every
+  piece sews as a clean satin column is kept, and `SC-I1127` names the part. A piece that crowds, runs, is
+  refused or is filled rules its pair out. A part with no such pair sews as it did, filled with `SC-I0902`.
+  A part with 2 holes is opened at its first hole, and its pieces keep the other.
+
+The picture is an A built in code at capitals 16 mm tall. As a picture's shape, its rails can't be drawn
+round the counter, and it is filled. As a glyph, 2 cuts from the corners under its bar to the counter open
+it, and it sews as satin columns.
+
+<!-- shot: counter-cut-shape -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![An A of capitals 16 mm tall built in code, with a flat top and a triangular counter, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. The whole letter is one tatami fill, its rows of stitches running across it., the stitches](../images/generated/counter-cut-shape-1.png) | ![An A of capitals 16 mm tall built in code, with a flat top and a triangular counter, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. The whole letter is one tatami fill, its rows of stitches running across it., as they sew](../images/generated/counter-cut-shape-2.png) |
+<!-- /shot -->
+
+<!-- shot: counter-cut -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same A sewn as a glyph, opened at its counter. The stitches are on the left and the letter as it sews on the right. Cuts from the corners under its bar to the counter part it into pieces, each a satin column whose stitches run across its stroke., the stitches](../images/generated/counter-cut-1.png) | ![The same A sewn as a glyph, opened at its counter. The stitches are on the left and the letter as it sews on the right. Cuts from the corners under its bar to the counter part it into pieces, each a satin column whose stitches run across its stroke., as they sew](../images/generated/counter-cut-2.png) |
+<!-- /shot -->
+
+**What it opens.** Over the corpus's 97 font files at capitals 6, 8 and 16 mm, digitized one glyph at a
+time, 216 refused parts have a hole, and 197 of them are refused for rails that can't be drawn. The rule
+opens 5: the A of Poppins at 16 mm in 2 styles, of Liberation Sans Bold at 16 mm and of Source Sans 3 Bold at
+8 mm, and an o of Jacquard 12 at 16 mm. Alone, without the slanted end, it opened 4.
+
 ## Sample sheets
 
 M15.4 built `stitch font sample`, the tool that judges a font at the machine and measures the later steps of
@@ -1431,8 +1515,9 @@ the fills of broad parts. The table lists what glyphs need beyond them, with the
 |---|---|---|
 | Every contour sews | A part under 1 mm² is a speck, and the lowest shape can be the background. Built in M15.3: a glyph has neither | M15.3 |
 | Dots and marks | A dot's centre line has no length, and the dot is filled, or merged as a speck | M15.5 |
-| Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise | M15.6 |
-| Serifs | A serif is an arm with a column of its own, or a bump | M15.6 |
+| Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise. Built in M15.6: a glyph's end cut up to 55° from square ends flat along its cut ([ends and serifs](#ends-and-serifs)) | M15.6 |
+| Serifs | A serif is an arm with a column of its own, or a bump | M15.21 |
+| Parts with a hole | Built in M15.6: a refused part with a hole is opened by cuts to its counter when every piece is a column ([ends and serifs](#ends-and-serifs)) | M15.6 |
 | Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide. Built in M15.7: by its median stroke, a text sews its strokes as columns or runs whole. A narrow column of a text of columns is widened to `auto_min_lettering_column_mm` ([thin strokes and small letters](#thin-strokes-and-small-letters)) | M15.7 |
 | Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: a column's pull compensation, spacing and underlay follow its width. Its pull compensation is cut back beside a counter (`SC-W1134`) | M15.7 |
 | Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads. Built in M15.8: runs inside the glyph join them ([routing inside a glyph](#routing-inside-a-glyph)) | M15.8 |

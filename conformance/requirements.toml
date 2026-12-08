@@ -1044,6 +1044,24 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-FONT-065"
+area = "fonts"
+level = "L2"
+statement = "A satin column of a glyph of a font file whose own end, not under another column, is cut by a straight edge that lies more than 20° and no more than 55° from square to the column's way there, and is no longer than twice the column's width, ends along that edge: the rail that ran on along it stops at its near corner, and the column's last stitch lies along it. An end whose edge is folded into both rails, or into neither while the rails meet, ends as before. Its stitches turn to meet the edge from the column's last rung that lies 1.5 times the edge's length or more back from the edge's middle, the column's rungs past it left out. Where a stitch so turned would cross a rail, the turn starts from the last rung 1 and then 0.5 times the edge's length back, and with none inside the stitches turn from the edge's near corner. An end cut more than 55° from square, or longer, ends as any shape's does (REQ-AUTO-177). A shape that is no glyph is digitized as before."
+rationale = "The ends of a C, an s or a comma are cut on the slant by design. Ended at the cut's far corner, one rail ran on along the cut and the column crowded or was refused there: 68 % of the pieces the corner cut left refused were refused at their own slanted end. A digitizer ends the column along the cut, its stitches turning to meet it. Turning from a rung of its own, square to the end, met the column's rungs at an angle on a curved stroke and crowded there."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-FONT-066"
+area = "fonts"
+level = "L2"
+statement = "A part of a glyph of a font file that the column rule refuses and that has a hole is opened by 2 cuts, each from a corner of its outline or of its first hole where the ring turns inward by 45° or more (REQ-FONT-041's corners) straight to the nearest point of the other ring, no longer than 1.5 of the part's widths and inside the part. The pairs of such cuts that don't cross are tried, shortest first, and at most 12; each leaves 2 pieces without that hole, and each piece is then cut at its corners as REQ-FONT-041 cuts a part. The first pair whose every piece sews as a satin column, none crowded, refused, run or filled, is kept, and SC-I1127 names the part with its pieces. A part with no such pair sews as it did, filled with SC-I0902. A shape that is no glyph is digitized as before."
+rationale = "11 % of the refused parts of the corpus's glyphs have a hole, as the bowl and bar of an e, and no corner cut leaves such a part in pieces without a hole, so they were filled beside satin strokes. Kept only when every piece is a column, the cuts never trade a fill for a crowded column or a run."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-SVG-009"
 area = "svg"
 level = "L2"
