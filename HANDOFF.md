@@ -104,3 +104,31 @@ The one extra jump on the sans text at 16 mm (`JUMP` rows, main → (b)+(c)):
 3. (b)+(c): 18.96 mm from the f (88.00, 23.72) to the é's bowl column at (106.46, 28.03). A jump of 11.99 mm inside the é from (108.36, 28.88), the flat end of the e's slanted tail, up to its accent at (102.50, 18.42). Then 107.51 mm from (99.48, 19.19) to the L.
 4. Elsewhere joins get shorter: C to a 28.31 → 12.65 mm, l to k 13.89 → 12.52, k inside 9.54 → 10.18, c leaving 24.41 → 12.28, so the text's jump travel falls 750.6 → 746.9 mm.
 5. Set alone, the é sews as 3 satin columns on both. With (b) its tail's column ends flat along its cut, rails 2.25 mm apart, where main's ends at a point. Inside the text the needle then leaves the tail's flat end and crosses to the accent by a jump, where main reached it inside the glyph. Why routing inside the glyph finds no run from there is not yet confirmed.
+
+(b)+(c) against main (texts measured again side by side, debug build):
+
+| text | main stitches / jumps / travel / thickest / ms | (b)+(c) | (b) from 35° only |
+|---|---|---|---|
+| serif 6 | 1,246 / 22 / 167.0 / 2.45 (2.60) / 447 | 1,246 / 22 / 167.0 / 2.45 (2.60) / 362 | 1,246 / 22 / 167.0 |
+| serif 8 | 2,719 / 22 / 187.7 / 3.22 (3.25) / 2,376 | 2,726 / 22 / 187.6 / 3.22 (3.25) / 2,388 | 2,719 / 22 / 187.7 |
+| serif 16 | 5,587 / 46 / 789.4 / 3.40 (3.49) / 4,933 | 5,576 / 46 / 790.2 / 3.40 (3.49) / 4,884 | 5,585 / 46 / 789.2 |
+| sans 6 | 1,923 / 23 / 190.0 / 2.86 (2.90) / 962 | 1,906 / 23 / 194.0 / 2.86 (2.90) / 883 | 1,923 / 23 / 190.2 |
+| sans 8 | 2,457 / 23 / 239.5 / 3.01 (3.11) / 1,539 | 2,449 / 23 / 243.7 / 3.01 (3.11) / 1,270 | 2,458 / 23 / 239.5 |
+| sans 16 | 6,165 / 32 / 750.6 / 3.35 (3.37) / 2,728 | 5,582 / 33 / 746.9 / 3.32 (3.37) / 2,267 | 6,137 / 32 / 749.0 |
+
+Corpus (97 files, lines digitized whole), main → (b)+(c):
+
+| height | satin | fill | run | runs along serifs | SC-W1128 |
+|---|---|---|---|---|---|
+| 6 | 11,392 → 11,424 | 979 → 948 | 6,460 → 6,216 | 450 → 433 | 386 → 332 |
+| 8 | 14,817 → 15,185 | 1,294 → 1,186 | 6,962 → 5,918 | 474 → 434 | 572 → 488 |
+| 16 | 15,534 → 15,924 | 2,690 → 2,508 | 13,206 → 11,939 | 1,747 → 1,625 | 869 → 706 |
+
+Refused parts with a hole, glyphs alone: 216, of which 5 open (main: 215, none).
+
+The 20° bound: no need to move it. Taking (b) only from 35° (the other digitizer's point bound) leaves
+the sans C filled (723 stitches in place of 436) and the sans text at 16 mm at 6,137 stitches; the ring cut
+20 and 30° ends at points. Most of the gain lies between 20 and 35°.
+
+Glyphs alone, thickness (4 placements, median, 25 grids): running on the 6,440 glyphs whose digitizing
+changed in the corpus run (`changed.tsv`), `run.sh main2 thick` and `run.sh bc thick`.
