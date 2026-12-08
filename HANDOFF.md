@@ -20,4 +20,15 @@ CARGO_TARGET_DIR=/home/claude/work/targets/m13.84 nice -n 19 cargo "$@"`.
 - Cap and warning: auto/thick.rs `finished`/`measured` call `Thickness::of`; cap.rs re-measures with it.
 
 ## Progress
-1. Proof (cap/tests/grid.rs probe): IN PROGRESS.
+1. Proof — DONE (2026-12-08). cap/tests/grid.rs probe (cap unit level, no finalize): a zigzag "mark" sewn first
+   at (x, 0.3+0.6x), then rows 4 mm turned 17 deg ("under", Top) with a zigzag over them ("over", 4 fills) at
+   (10.37, 5.21). Kept needle points of "under" (count; * = differ from x=0):
+   main (first-stitch anchor):
+     (0.25,0.0625): 29 | x0.01: 30* x0.03: 30* x0.05: 28* x0.08: 31* x0.2: 30* x0.37: 28* mark-last: 27*
+     (0.3125,0.078): 26 | 26 26* 22* 24* 26 24* last 24*
+     (0.29,0.081):  28 | 28 24* 27* 27* 27* 25* last 29*
+   fixed lattice at the plan origin (M1384=origin): every column identical (24 / 28 ...): mechanism PROVED.
+   Measuring switch (uncommitted, in the tree): env M1384 = (unset: main) | origin (lattice + rounding at plan
+   (0,0), i.e. the hoop centre after finalize's centring) | design (at -centre: design coordinates' origin,
+   set by finalize `centred` through `thickness::probe::set_anchor`) | max (max over 25 grids 0.1 mm apart,
+   a placement-robust READING for tables only).
