@@ -79,17 +79,17 @@ fn req_sat_033_the_whole_column_is_divided_and_its_rungs_only_map_the_steps() {
 }
 
 #[test]
-fn req_sat_033_a_section_counts_its_longer_part_and_lays_its_steps_at_one_fraction_of_both() {
-    // Both rails run 4 mm, cut by a rung that leans from 1 mm along the first to 2 mm along the second. The
-    // first section counts its second rail's 2 mm and the next its first rail's 3 mm: 5 mm in 10 steps of
-    // 0.5 mm, 20 half steps, the 8th at the rung. The open column takes the second rail's points at the even
-    // half steps and the first rail's at the odd ones, each at its fraction of the section.
-    let rails: [&[(f64, f64)]; 3] = [&[(0.0, 0.0), (4.0, 0.0)], &[(0.0, 2.0), (4.0, 2.0)], &[(0.75, -0.5), (2.25, 2.5)]];
-    let params = [("even_zigzag", "true"), ("zigzag_spacing_mm", "0.5"), NO_SHORT_STITCHES];
+fn req_sat_033_the_steps_are_measured_across_the_column() {
+    // Rails 20 mm long whose pairs lean at 45°, from (x, 0) to (x + 2, 2): the column is 20 × 0.707 = 14.14
+    // mm long across its pairs, 36 steps no longer than 0.4 mm, so a rail's needle holes lie 20 / 36 = 0.556
+    // mm apart along it.
+    let rails: [&[(f64, f64)]; 2] = [&[(0.0, 0.0), (20.0, 0.0)], &[(2.0, 2.0), (22.0, 2.0)]];
+    let params = [("even_zigzag", "true"), ("zigzag_spacing_mm", "0.4"), NO_SHORT_STITCHES];
     let (points, _) = sewn_satin(&polylines(&rails), &params);
-    let at = |x: f64, y: f64| points.iter().any(|q| (q.x() - x).abs() < 1e-9 && (q.y() - y).abs() < 1e-9);
-    assert!(at(1.0, 2.0) && at(2.0, 2.0), "the 4th and 8th half steps: {points:?}");
-    assert!(at(0.375, 0.0) && at(1.25, 0.0), "the 3rd and 9th: {points:?}");
+    assert_eq!(points.len(), 2 * 36 + 3);
+    let first: Vec<f64> = points.iter().filter(|q| q.y() < 1.0).map(|q| q.x()).collect();
+    let holes: Vec<f64> = first.windows(2).map(|w| w[1] - w[0]).collect();
+    assert!(holes[1..holes.len() - 1].iter().all(|hole| (hole - 20.0 / 36.0).abs() < 1e-6), "{holes:?}");
 }
 
 #[test]
@@ -117,4 +117,3 @@ fn req_sat_033_off_and_other_methods_sew_as_before() {
         assert_eq!(even, plain, "{method}");
     }
 }
-

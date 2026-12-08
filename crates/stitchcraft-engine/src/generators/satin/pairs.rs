@@ -108,36 +108,51 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
     Ok(pairs)
 }
 
+/// How many places per zigzag spacing the even zigzag measures its column at.
+const MEASURED_PER_SPACING: f64 = 8.0;
+
 /// The pairs of an even zigzag along `sections` (`REQ-SAT-033`), each widened by `processor`: the whole
-/// column divided into the fewest equal steps no longer than `spacing`, and a pair at every half step. Each
-/// section counts the larger of its nearer rail's length and its farther rail's over `open`, so that a step is
-/// no longer than the spacing on the nearer rail and `open` times it on the farther. A place along the column
-/// falls in a section, and each rail's point lies at that fraction of its part of the section: the rungs map
-/// the steps onto the rails and divide nothing. The random spacing is drawn once. A unit of `meter`'s work per
+/// column divided into the fewest equal steps no longer than `spacing`, and a pair at every half step. The
+/// column is measured as [`gap`] measures pairs apart with the opening `open`, across the column, between
+/// pairs at [`MEASURED_PER_SPACING`] places per spacing along each section's longer rail, each rail's point at
+/// the same fraction of its part of the section. A half step falls between 2 of those places, and its pair
+/// lies at the fraction between theirs that its distance is of theirs: the rungs map the steps onto the rails
+/// and divide nothing. The random spacing is drawn once. A unit of `meter`'s work per place measured and per
 /// pair, and room for their points in its stitches left.
 pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+    // Each place: its section, its fraction there, its pair, and how far along the column it lies.
+    let mut places: Vec<(usize, f64, f64)> = Vec::new();
     let mut rails = Vec::with_capacity(sections.len());
-    for [first, second] in sections {
+    let mut total = 0.0;
+    let mut previous: Option<Pair> = None;
+    for (k, [first, second]) in sections.iter().enumerate() {
         let (a, b) = (Along::new(first, meter)?, Along::new(second, meter)?);
-        let length = a.length().min(b.length()).max(a.length().max(b.length()) / open);
-        rails.push((a, b, length));
+        let count = fewest_parts(a.length().max(b.length()), spacing / MEASURED_PER_SPACING);
+        for step in u32::from(k > 0)..=count {
+            meter.charge(1)?;
+            let fraction = f64::from(step) / f64::from(count);
+            let pair = [a.point(fraction * a.length()), b.point(fraction * b.length())];
+            total += previous.map_or(0.0, |before| gap(pair, before, open));
+            places.push((k, fraction, total));
+            previous = Some(pair);
+        }
+        rails.push((a, b));
     }
-    let total: f64 = rails.iter().map(|(_, _, length)| length).sum();
     let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
-    let (mut pairs, mut section, mut before) = (Vec::new(), 0, 0.0);
+    let (mut pairs, mut place) = (Vec::new(), 0);
     for half in 0..=halves {
         meter.charge(1)?;
         meter.room(pairs.len() + 3)?;
         let at = total * f64::from(half) / f64::from(halves);
-        while let Some((_, _, length)) = rails.get(section)
-            && section + 1 < rails.len()
-            && before + length < at
-        {
-            before += length;
-            section += 1;
+        while place + 2 < places.len() && places.get(place + 1).is_some_and(|&(_, _, along)| along < at) {
+            place += 1;
         }
-        let Some((a, b, length)) = rails.get(section) else { break };
-        let fraction = if *length > 0.0 { ((at - before) / length).min(1.0) } else { 1.0 };
+        let (Some(&(k, from, start)), Some(&(next_k, to, end))) = (places.get(place), places.get(place + 1)) else { break };
+        let share = if end > start { ((at - start) / (end - start)).clamp(0.0, 1.0) } else { 1.0 };
+        // A place that starts a section after the first ends the one before at its fraction 1.
+        let (from, to) = if next_k == k { (from, to) } else { (0.0, to) };
+        let Some((a, b)) = rails.get(next_k) else { break };
+        let fraction = from + (to - from) * share;
         pairs.push(processor.widened([a.point(fraction * a.length()), b.point(fraction * b.length())]));
     }
     Ok(pairs)

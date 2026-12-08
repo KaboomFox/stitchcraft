@@ -6,7 +6,7 @@
 
 use std::time::Instant;
 
-use stitchcraft_core::{Budget, Point, math};
+use stitchcraft_core::{Budget, Point, Severity, math};
 use stitchcraft_engine::auto::EVEN_BELOW;
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Reading};
 use stitchcraft_engine::testsheets::SHEETS;
@@ -19,7 +19,10 @@ use stitchcraft_testkit::designs::{RED, along, capped, in_place, outlined, polyl
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
-const TEXT: &str = "Camp Elk fjord café Lakeside 1984";
+/// The sample text, in lines that fit the reference machine's hoop at each height.
+fn text(height: f64) -> &'static str {
+    if height > 10.0 { "Camp Elk\nfjord café\nLakeside\n1984" } else { "Camp Elk fjord\ncafé Lakeside 1984" }
+}
 
 fn moves(plan: &StitchPlan) -> usize {
     let (mut count, mut jumping, mut seen) = (0, false, false);
@@ -107,7 +110,10 @@ fn measure(name: &str, design: &Design, column: Option<(f64, (f64, f64))>) {
             let started = Instant::now();
             let outcome = in_place(&placed);
             ms.push(started.elapsed().as_secs_f64() * 1000.0);
-            let Some(plan) = outcome.plan else { return println!("ROW\t{name}\t{mode}\tno plan") };
+            let Some(plan) = outcome.plan else {
+                let said: Vec<String> = outcome.diagnostics.iter().filter(|d| d.severity() == Severity::Error).map(ToString::to_string).collect();
+                return println!("ROW\t{name}\t{mode}\tno plan\t{said:?}");
+            };
             thick.push(thickest(&plan));
             if k == 0 {
                 stitches = plan.stats().stitches;
@@ -169,7 +175,7 @@ fn texts() -> Vec<(String, Design, Option<(f64, (f64, f64))>)> {
         let bytes = std::fs::read(path).unwrap();
         let font = Font::open(bytes, 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
         for height in [6.0, 8.0, 16.0] {
-            let set = glyphs::set(&font, name, TEXT, height, &Lettering::default(), &Budget::DEFAULT).unwrap();
+            let set = glyphs::set(&font, name, text(height), height, &Lettering::default(), &Budget::DEFAULT).unwrap();
             all.push((format!("text-{name}-{height}"), set.design, None));
         }
     }
