@@ -371,7 +371,9 @@ fn req_auto_219_set_asks_a_font_file_s_glyphs_for_the_even_zigzag_on_open_column
         let output = dir.join(name);
         let out = run(&LetteringArgs { height: Some(8.0), set, ..args("iH", &font, output.clone()) });
         assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        std::fs::read(output).unwrap()
+        // The needle points; the file's header names the design after the file.
+        let decoded = stitchcraft_formats::decode(&std::fs::read(output).unwrap()).unwrap();
+        decoded.plan.stitches().map(|stitch| (stitch.at.x(), stitch.at.y())).collect::<Vec<_>>()
     };
     let plain = file("plain.pes", Vec::new());
     let rule = |key: &str, value: &str| (key.to_string(), value.to_string());
