@@ -39,6 +39,25 @@ The `4` is digitized alike on both (4 satin columns, `even_zigzag` on the branch
 piece was left out by `REQ-FONT-051`. The route is dropped by `REQ-FONT-052`'s choice. So 2 of the 4 new jumps
 come from the end rail and 2 from routing inside a glyph.
 
+## Variants of the column's ends (step 2), STOPPED: neither keeps every text's jumps at main's
+
+`pairs::VARIANT` (temporary switch, left at 0 = as built): P = one more half step so it starts on rail 1 and
+ends on rail 2 like main; S = starts on rail 2, ends on rail 2. Rows: stitches, jumps, thickest median (most).
+`notes/.../variant-1.tsv`, `variant-2.tsv`.
+
+| Sample | Main | As built | P | S |
+|---|---|---|---|---|
+| serif 6 mm | 1,246, 22, 2.45 (2.60) | 1,246, 22, 2.45 | 1,246, 22, 2.45 (2.60) | 1,246, 22, 2.45 (2.60) |
+| serif 8 mm | 2,719, 22, 3.22 (3.25) | 2,827, 24, 3.22 | 2,911, **33**, 3.20 (3.21) | 2,821, **25**, 3.31 (3.36) |
+| serif 16 mm | 5,587, 46, 3.40 (3.49) | 5,645, 47, 3.22 | 5,732, **47**, 3.60 (3.68) | 5,676, 45, 3.34 (3.62) |
+| sans 6 mm | 1,923, 23, 2.86 (2.90) | 1,983, 24, 2.97 | 2,018, 23, 3.15 (3.27) | 1,950, 23, 2.95 (3.09) |
+| sans 8 mm | 2,457, 23, 3.01 (3.11) | 2,539, 27, 3.24 | 2,584, **30**, 2.75 (2.76) | 2,508, **24**, 3.18 (3.27) |
+| sans 16 mm | 6,165, 32, 3.35 (3.37) | 6,130, 37, 3.33 | 6,188, **36**, 3.49 (3.52) | 6,132, **36**, 3.42 (3.50) |
+| kerned-word | 3,192, 25, 3.43 (3.66) | 3,233, 25, 3.76 | 3,297, 25, **3.88** (3.97) | 3,213, 23, 3.66 (3.79) |
+
+Pictures (scale 8, main above branch, as built): `notes/m15.19-even-zigzag-work/pics8/<text>-main-over-branch.png`
+for the 6 texts and kerned-word; the edge crop `pics8/edge-sans8-El-main-beside-branch.png` (scale 24).
+
 ## STOPPED on the brief's stop conditions (corrected code, commit 2652672f3)
 
 Main is the branch with `auto_even_zigzag_below_mm` 0; bound 2.5 mm; thickest = most fills over 25 grids laid

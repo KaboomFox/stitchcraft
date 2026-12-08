@@ -269,7 +269,11 @@ fn jumps(name: &str, mode: &str, plan: &StitchPlan) {
                     let kind = if jumping { "JUMP" } else { "JOIN" };
                     println!(
                         "{kind}\t{name}\t{mode}\t{from_id}\t{id}\t{:.2},{:.2}\t{:.2},{:.2}\t{:.2}",
-                        from.x(), from.y(), stitch.at.x(), stitch.at.y(), from.distance(stitch.at)
+                        from.x(),
+                        from.y(),
+                        stitch.at.x(),
+                        stitch.at.y(),
+                        from.distance(stitch.at)
                     );
                 }
                 jumping = false;
@@ -343,7 +347,7 @@ fn probe() {
         }
     }
     let only = std::env::var("ONLY").unwrap_or_default();
-    for (name, design, column) in all.iter().filter(|(name, ..)| name.contains(only.as_str())) {
+    for (name, design, column) in all.iter().filter(|(name, ..)| only.split(',').any(|o| name.contains(o))) {
         measure(name, design, *column);
     }
 }

@@ -138,7 +138,7 @@ pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mu
         }
         rails.push((a, b));
     }
-    let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
+    let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2).saturating_add(u32::from(VARIANT == 1 && !ring(sections)));
     let (mut pairs, mut place) = (Vec::new(), 0);
     for half in 0..=halves {
         meter.charge(1)?;
@@ -173,17 +173,22 @@ pub(crate) fn ring(sections: &[Section]) -> bool {
 /// across: it starts on the first rail at its first pair and takes the first rail's points at the even
 /// pairs, back to its start.
 pub(crate) fn even_run(placed: &[Pair], ring: bool) -> Vec<Point> {
-    let (rail_of_even, ends) = if ring { (0, None) } else { (1, placed.first().zip(placed.last())) };
+    let rail = |pair: &Pair, side: usize| if side % 2 == 0 { pair[0] } else { pair[1] };
+    if ring {
+        return placed.iter().enumerate().map(|(k, pair)| rail(pair, k)).collect();
+    }
+    let first = usize::from(VARIANT == 2);
+    let (Some(start), Some(end)) = (placed.first(), placed.last()) else { return Vec::new() };
     let mut run = Vec::with_capacity(placed.len() + 2);
-    if let Some(([start, _], _)) = ends {
-        run.push(*start);
-    }
-    run.extend(placed.iter().enumerate().map(|(k, &[a, b])| if (k + rail_of_even) % 2 == 0 { a } else { b }));
-    if let Some((_, [end, _])) = ends {
-        run.push(*end);
-    }
+    run.push(rail(start, first));
+    run.extend(placed.iter().enumerate().map(|(k, pair)| rail(pair, first + 1 + k)));
+    run.push(rail(end, first + placed.len() - 1));
     run
 }
+
+/// Which end the open column takes while the variants are measured: 0 as built, 1 one more half step (P), 2
+/// the second rail first (S).
+pub(crate) const VARIANT: u8 = 0;
 
 /// A zigzag satin's pairs, made from the pairs it placed at half the zigzag spacing: one point of each in
 /// turn, the first rail's of the first, the second rail's of the next, and on, each 2 in a row a pair from
