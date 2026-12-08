@@ -1288,10 +1288,11 @@ reads thinner at every width that sews satin up to 5 mm:
 
 At 1.5 mm the gain lies where the ring starts and ends. Away from there both read 1.63 to 1.64 fills on one
 grid. Rings narrower than
-1.5 mm sew as runs. A bound of 5 mm left the 6 texts of Liberation Serif and Poppins at 6, 8 and 16 mm, the
-word of `kerned-word.svg` and the test pictures as they were, since none of their columns is a ring. But a
-ring sewn so ends on its first rail, where Ink/Stitch's ends on its second, and TS-13C's digitized face then
-jumped 15 times against 13.
+1.5 mm sew as runs. Measured with a bound of 5 mm, only rings drawn as strokes sewed it: a part of an area
+that closes into a ring is drawn with open rails, and it was left out until the mutation tests found that. So
+the 6 texts of Liberation Serif and Poppins at 6, 8 and 16 mm, the word of `kerned-word.svg` and the test
+pictures sewed as before, and their ring-shaped parts are not measured with it. A ring sewn so ends on its
+first rail, where Ink/Stitch's ends on its second, and TS-13C's digitized face jumped 15 times against 13.
 
 An open column ends on its first rail too, and the order of a text's columns was chosen for the other end.
 On Poppins at 8 mm, the stem of an a twice left the needle 1.16 mm from its usual place, and a run of 2.8 mm

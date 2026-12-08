@@ -177,11 +177,13 @@ pub(crate) fn even_run(placed: &[Pair], ring: bool) -> Vec<Point> {
     if ring {
         return placed.iter().enumerate().map(|(k, pair)| rail(pair, k)).collect();
     }
-    let (Some(start), Some(end)) = (placed.first(), placed.last()) else { return Vec::new() };
+    // The pairs are an odd count, every half step of a whole number of steps: the last one's point is the
+    // second rail's, and the stitch straight across it ends on the first.
+    let (Some([start, _]), Some([end, _])) = (placed.first(), placed.last()) else { return Vec::new() };
     let mut run = Vec::with_capacity(placed.len() + 2);
-    run.push(rail(start, 0));
+    run.push(*start);
     run.extend(placed.iter().enumerate().map(|(k, pair)| rail(pair, k + 1)));
-    run.push(rail(end, placed.len() + 1));
+    run.push(*end);
     run
 }
 
@@ -321,5 +323,96 @@ mod tests {
         let sewn = placed(&[section], 0.4);
         assert_eq!(sewn.len(), 3, "0, 0.4 and 0.8, and the end 0.05 mm past the last: {sewn:?}");
         assert!(placed(&[], 0.4).is_empty());
+    }
+
+    /// The even zigzag's pairs along `sections`, `spacing` apart, with no compensation and nothing random.
+    fn evenly(sections: &[Section], spacing: f64) -> Vec<Pair> {
+        even(sections, spacing, 1.0, &mut Processor::inset([0.0; 2], [0.0; 2]), &mut Budget::DEFAULT.meter()).unwrap()
+    }
+
+    /// A section of 2 arcs about the origin, `radii` [outer, inner], from the x axis through `angle` radians,
+    /// each a polyline of 4,000 sides.
+    fn arc(radii: [f64; 2], angle: f64) -> Section {
+        radii.map(|radius| {
+            (0..=4000)
+                .map(|k| {
+                    let (sin, cos) = stitchcraft_core::math::sin_cos(angle * f64::from(k) / 4000.0);
+                    p(radius * cos, radius * sin)
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn req_sat_033_a_curve_is_measured_8_times_a_spacing_along_its_farther_rail() {
+        // An outer rail of radius 10 mm through 39.004 spacings of 0.4 mm: measured across, between pairs
+        // 0.05 mm apart, it is 39.0038 spacings, 40 steps and 81 pairs. Measured at every spacing, the
+        // chords would make it 38.994, 39 steps.
+        let pairs = evenly(&[arc([10.0, 8.0], 39.004 * 0.4 / 10.0)], 0.4);
+        assert_eq!(pairs.len(), 81);
+    }
+
+    #[test]
+    fn req_sat_033_a_random_spacing_is_drawn_once_and_scales_the_step() {
+        let set: ParamSet = [("random_zigzag_spacing_percent", "50")].into_iter().collect();
+        let params = SatinParams::from_set(&set).unwrap().params;
+        let pull = PullParams::from_set(&ParamSet::new()).unwrap().params;
+        let section = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 2.0), p(10.0, 2.0)]];
+        let (mut first, mut second) = (SplitMix64::new(7), SplitMix64::new(7));
+        let step = Processor::new(&params, &pull, &mut first).step();
+        assert!((step - 1.0).abs() > 0.1, "a draw far from 1: {step}");
+        let pairs = even(&[section], 0.4, 1.0, &mut Processor::new(&params, &pull, &mut second), &mut Budget::DEFAULT.meter()).unwrap();
+        let steps = (10.0 / (0.4 * step)).ceil();
+        assert_eq!(pairs.len() as f64, 2.0 * steps + 1.0, "a step of {step} spacings");
+    }
+
+    #[test]
+    fn req_sat_033_the_pairs_must_fit_in_the_stitches_left_and_spend_none() {
+        // 1 mm at 0.4 mm: 3 steps, 7 pairs, and 9 needle points with the 2 straight across the ends.
+        let section = [vec![p(0.0, 0.0), p(1.0, 0.0)], vec![p(0.0, 2.0), p(1.0, 2.0)]];
+        let laid = |stitches| {
+            let mut meter = Budget { max_stitches: stitches, max_work: u64::MAX }.meter();
+            let processor = &mut Processor::inset([0.0; 2], [0.0; 2]);
+            even(std::slice::from_ref(&section), 0.4, 1.0, processor, &mut meter).map(|pairs| (pairs.len(), meter.stitches_left()))
+        };
+        assert_eq!(laid(9), Ok((7, 9)));
+        assert_eq!(laid(8), Err(Exhausted::Stitches));
+    }
+
+    #[test]
+    fn req_sat_033_every_column_ends_with_a_pair_on_its_rails_ends() {
+        // Columns 0.01 to 20 mm long: the last half step lands on the ends, even where multiplying the
+        // length by the count of half steps and dividing by it again comes out a hair longer.
+        for hundredths in 1..=2000 {
+            let length = f64::from(hundredths) / 100.0;
+            let section = [vec![p(0.0, 0.0), p(length, 0.0)], vec![p(0.0, 2.0), p(length, 2.0)]];
+            let pairs = evenly(&[section], 0.4);
+            let [a, b] = pairs.last().copied().unwrap();
+            assert!(pairs.len() % 2 == 1 && a.distance(p(length, 0.0)) < 1e-9 && b.distance(p(length, 2.0)) < 1e-9, "{length}: {pairs:?}");
+        }
+    }
+
+    #[test]
+    fn req_sat_033_pairs_that_slide_along_their_own_line_add_no_length_and_stay_on_the_rails() {
+        // The rails run along the pairs' own line: the column is no length across, and its 3 pairs lie on
+        // the rails.
+        let section = [vec![p(0.0, 0.0), p(0.0, 1.0)], vec![p(0.0, 2.0), p(0.0, 3.0)]];
+        // Each half step falls on the first place measured, a 20th of the rails, 0.05 mm along them.
+        let pairs = evenly(&[section], 0.4);
+        assert_eq!(pairs, [[p(0.0, 0.05), p(0.0, 2.05)]; 3]);
+    }
+
+    #[test]
+    fn req_sat_033_a_ring_ends_where_it_starts_on_both_rails() {
+        let section =
+            |a_end: Point, b_end: Point| [vec![p(0.0, 0.0), p(5.0, 0.0), p(5.0, 5.0), a_end], vec![p(0.0, 2.0), p(3.0, 2.0), p(3.0, 3.0), b_end]];
+        assert!(ring(&[section(p(0.0, 0.0), p(0.0, 2.0))]));
+        assert!(!ring(&[section(p(0.0, 0.0), p(1.0, 2.0))]), "the first rail alone closes");
+        assert!(!ring(&[section(p(1.0, 0.0), p(0.0, 2.0))]), "the second rail alone closes");
+        // A hundredth of a CSS pixel apart is apart, on either rail.
+        assert!(!ring(&[section(p(NO_LENGTH, 0.0), p(0.0, 2.0))]));
+        assert!(!ring(&[section(p(0.0, 0.0), p(NO_LENGTH, 2.0))]));
+        assert!(ring(&[section(p(NO_LENGTH * 0.99, 0.0), p(NO_LENGTH * 0.99, 2.0))]));
+        assert!(!ring(&[]));
     }
 }

@@ -23,6 +23,7 @@ mod auto_columns;
 mod auto_cover;
 mod auto_details;
 mod auto_drawing;
+mod auto_even_zigzag;
 mod auto_expand;
 mod auto_fabric;
 mod auto_guides;

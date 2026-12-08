@@ -343,6 +343,7 @@ fn drawn(lines: Vec<crate::design::Subpath>, width: f64) -> super::super::column
         even: true,
         holes: [false; 2],
         thread: super::super::glyphs::least::Crowding::default(),
+        closed: false,
     }
 }
 
