@@ -132,6 +132,25 @@ impl<'r> Splitter<'r> {
         Ok(run)
     }
 
+    /// The needle points of an even zigzag whose points are `run` and their insets `short`, sewn in turn:
+    /// each inset point, and the splits of the stitch from it to the next, which the default method splits
+    /// into its own fewest parts. The run starts on the first rail, so its odd stitches go back. A unit of
+    /// `meter`'s work per split tried, and a stitch per needle point.
+    pub(crate) fn sew_run(&mut self, run: &[Point], short: &[Point], meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
+        let mut sewn = Vec::with_capacity(run.len());
+        let mut before: Option<(Point, Point)> = None;
+        for (row, (&point, &inset)) in (0_u32..).zip(run.iter().zip(short)) {
+            if let Some((from, inset_from)) = before {
+                let stitch = row.saturating_sub(1);
+                sewn.extend(self.split([from, point], [inset_from, inset], None, stitch, !stitch.is_multiple_of(2), meter)?.0);
+            }
+            meter.charge_stitches(1)?;
+            sewn.push(inset);
+            before = Some((point, inset));
+        }
+        Ok(sewn)
+    }
+
     /// The needle points of the E-stitch whose pairs are `pairs`, their insets `short` and its zigzag
     /// spacing `spacing`: at each pair a spike, from its first inset point through the splits of the
     /// stitch across to its second, and back down through the same splits. Between spikes the spine goes
@@ -309,7 +328,7 @@ pub(crate) fn evenly(a: Point, b: Point, longest: f64, meter: &mut Meter) -> Res
 
 /// The fewest parts no longer than `length` that `distance` divides into, at least 1, as Ink/Stitch
 /// counts them: the distance over the length, rounded up.
-fn fewest_parts(distance: f64, length: f64) -> u32 {
+pub(crate) fn fewest_parts(distance: f64, length: f64) -> u32 {
     // A whole number of at least 1, and `as` saturates: the budget refuses as many parts as that.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let parts = (distance / length).ceil().max(1.0) as u32;

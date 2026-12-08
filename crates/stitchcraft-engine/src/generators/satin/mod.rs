@@ -95,6 +95,10 @@ pub const SHORT_STITCH_INSET: &str = "short_stitch_inset";
 /// (`REQ-SAT-030`). Automatic digitizing sets it on its columns.
 pub const BEND_OPEN: &str = "bend_open_percent";
 
+/// The key of the setting that sews a satin column as an even zigzag (`REQ-SAT-033`). Automatic digitizing
+/// sets it on its narrow columns.
+pub const EVEN_ZIGZAG: &str = "even_zigzag";
+
 /// The key of the setting that tapers a satin column's pull compensation into an end whose rails meet, a point
 /// (`REQ-SAT-032`). Automatic digitizing sets it on its columns.
 pub const POINT_TAPER: &str = "point_taper_mm";
@@ -166,6 +170,16 @@ params! {
         /// is 0.8 of its outside's or more doesn't crowd at all. Automatic digitizing sets 25 on its
         /// columns.
         bend_open_percent: Percent = "0", label "Open bends", range (0.0, 100.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Sew the column as an even zigzag: the stitch over and the stitch back each slant half the
+        /// spacing along, so that the needle holes on each rail lie evenly apart, and one stitch goes
+        /// straight across each end of a column that is not a ring. Each section between rungs is divided
+        /// into the fewest equal steps no longer than the spacing, so the gaps are equal and the column
+        /// reaches its end. Off, one stitch lies straight across and the next slants a whole step, as
+        /// Ink/Stitch sews it. Only the satin column method sews it. Automatic digitizing turns it on for
+        /// its narrow columns (`auto_even_zigzag_below_mm`).
+        even_zigzag: Toggle = "false", label "Even zigzag", when satin_method == "satin_column",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
@@ -698,6 +712,15 @@ fn top_stitches(
     let (spacing, zigzag) = (params.zigzag_spacing_mm.get(), params.satin_method == StitchType::SatinZigzag.id());
     let open = 1.0 + params.bend_open_percent / 100.0;
     let mut processor = Processor::new(params, pull, rng).pointed(sections, params, lengths.min_stitch.get());
+    let insets: Vec<f64> = params.short_stitch_inset.iter().map(|percent| percent / 100.0).collect();
+    if params.even_zigzag && params.satin_method == StitchType::SatinColumn.id() {
+        let placed = pairs::even(sections, spacing, open, &mut processor, meter)?;
+        let run = pairs::even_run(&placed, pairs::ring(sections));
+        let mut splitter = Splitter::new(params, lengths.max_stitch.map(Mm::get), lengths.min_stitch.get(), rng);
+        let short = short::inset_run(&run, params.short_stitch_distance_mm.get(), &insets, splitter.inset_limit());
+        let stitches = splitter.sew_run(&run, &short, meter)?;
+        return Ok(Top { placed, stitches, peaks: None });
+    }
     let placed = pairs::opened(sections, if zigzag { spacing / 2.0 } else { spacing }, open, &mut processor, meter)?;
     let zigzagged;
     let sewn: &[Pair] = if zigzag {
@@ -707,7 +730,6 @@ fn top_stitches(
         &placed
     };
     let mut splitter = Splitter::new(params, lengths.max_stitch.map(Mm::get), lengths.min_stitch.get(), rng);
-    let insets: Vec<f64> = params.short_stitch_inset.iter().map(|percent| percent / 100.0).collect();
     let short = short::inset(sewn, params.short_stitch_distance_mm.get(), &insets, splitter.inset_limit());
     let stitches = if params.satin_method == StitchType::EStitch.id() {
         splitter.sew_e(sewn, &short, spacing, meter)?

@@ -28,6 +28,7 @@ use stitchcraft_core::{Exhausted, Meter, Point};
 
 use crate::generators::satin::column::Section;
 use crate::generators::satin::compensation::Processor;
+use crate::generators::satin::split::fewest_parts;
 use crate::normalize::along::Along;
 use crate::normalize::stroke::distance_to_segment;
 
@@ -105,6 +106,95 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         pairs.push(processor.widened(end));
     }
     Ok(pairs)
+}
+
+/// How an even zigzag divides its column into steps: each section on its own, or the whole column.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Division {
+    /// Each section into the fewest equal steps no longer than the spacing.
+    Sections,
+    /// The whole column into the fewest equal steps no longer than the spacing, laid along its sections.
+    Whole,
+}
+
+/// The division the even zigzag sews with, while both are measured.
+pub(crate) const DIVISION: Division = Division::Sections;
+
+/// The pairs of an even zigzag along `sections` (`REQ-SAT-033`), each widened by `processor`: a pair at every
+/// half step, each rail's points at the same fraction of its section. A section's length is the larger of its
+/// nearer rail's and its farther rail's over `open`, so that a step is no longer than `spacing` on its nearer
+/// rail and `open` times it on its farther. A unit of `meter`'s work per pair, and room for their points in
+/// its stitches left.
+pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+    let mut rails = Vec::with_capacity(sections.len());
+    for [first, second] in sections {
+        let (a, b) = (Along::new(first, meter)?, Along::new(second, meter)?);
+        let length = a.length().min(b.length()).max(a.length().max(b.length()) / open);
+        rails.push((a, b, length));
+    }
+    let mut pairs: Vec<Pair> = Vec::new();
+    let mut place = |a: &Along, b: &Along, fraction: f64, pairs: &mut Vec<Pair>, processor: &mut Processor| -> Result<(), Exhausted> {
+        meter.charge(1)?;
+        meter.room(pairs.len() + 3)?;
+        pairs.push(processor.widened([a.point(fraction * a.length()), b.point(fraction * b.length())]));
+        Ok(())
+    };
+    match DIVISION {
+        Division::Sections => {
+            for (k, (a, b, length)) in rails.iter().enumerate() {
+                let halves = fewest_parts(*length, spacing * processor.step()).saturating_mul(2);
+                for half in u32::from(k > 0)..=halves {
+                    place(a, b, f64::from(half) / f64::from(halves), &mut pairs, processor)?;
+                }
+            }
+        }
+        Division::Whole => {
+            let total: f64 = rails.iter().map(|(_, _, length)| length).sum();
+            let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
+            let (mut section, mut before) = (0, 0.0);
+            for half in 0..=halves {
+                let at = total * f64::from(half) / f64::from(halves);
+                while let Some((_, _, length)) = rails.get(section)
+                    && section + 1 < rails.len()
+                    && before + length < at
+                {
+                    before += length;
+                    section += 1;
+                }
+                let Some((a, b, length)) = rails.get(section) else { break };
+                let fraction = if *length > 0.0 { ((at - before) / length).clamp(0.0, 1.0) } else { 1.0 };
+                place(a, b, fraction, &mut pairs, processor)?;
+            }
+        }
+    }
+    Ok(pairs)
+}
+
+/// Whether the column of `sections` is a ring: its last section ends where its first starts, on both rails.
+pub(crate) fn ring(sections: &[Section]) -> bool {
+    let (Some([first, second]), Some(last)) = (sections.first(), sections.last()) else { return false };
+    let (Some(a), Some(b)) = (first.first(), second.first()) else { return false };
+    let [c, d] = end_of(last);
+    a.distance(c) < NO_LENGTH && b.distance(d) < NO_LENGTH
+}
+
+/// The needle points of an even zigzag whose pairs at every half step are `placed`, each on the other rail
+/// from the one before. An open column starts on the first rail at its first pair and goes straight across
+/// it, then takes the points of the pairs in turn, on the second rail at the even ones and the first at the
+/// odd, and goes straight across its last pair back to the first rail. A `ring` has no ends to go straight
+/// across: it starts on the first rail at its first pair and takes the first rail's points at the even
+/// pairs, back to its start.
+pub(crate) fn even_run(placed: &[Pair], ring: bool) -> Vec<Point> {
+    let (rail_of_even, ends) = if ring { (0, None) } else { (1, placed.first().zip(placed.last())) };
+    let mut run = Vec::with_capacity(placed.len() + 2);
+    if let Some(([start, _], _)) = ends {
+        run.push(*start);
+    }
+    run.extend(placed.iter().enumerate().map(|(k, &[a, b])| if (k + rail_of_even) % 2 == 0 { a } else { b }));
+    if let Some((_, [end, _])) = ends {
+        run.push(*end);
+    }
+    run
 }
 
 /// A zigzag satin's pairs, made from the pairs it placed at half the zigzag spacing: one point of each in

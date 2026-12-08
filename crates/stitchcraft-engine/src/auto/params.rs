@@ -73,6 +73,8 @@ pub const COLUMN_REACH: &str = "auto_column_reach_mm";
 pub const MIN_AREA: &str = "auto_min_area_mm2";
 /// The key of how far before a point a satin column's pull compensation tapers (`REQ-AUTO-183`).
 pub const TAPER: &str = "auto_point_taper_mm";
+/// The key of the width below which an automatic satin column sews as an even zigzag (`REQ-AUTO-219`).
+pub const EVEN_BELOW: &str = "auto_even_zigzag_below_mm";
 /// The key of the choice of where a satin column's crowded needle points move in.
 pub const SHORT_STITCHES: &str = "auto_short_stitches";
 /// The value of [`SHORT_STITCHES`] that moves a column's crowded points in as it is made (`REQ-AUTO-173`).
@@ -165,6 +167,14 @@ params! {
         /// `point_taper_mm` unless its shape sets that. At 0 a point keeps the whole compensation and ends
         /// blunt, as wide as twice the pull compensation.
         auto_point_taper_mm: Length = "2", label "Point taper", range (0.0, 5.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Below what width a satin column sews as an even zigzag: each satin column narrower than this gets
+        /// `even_zigzag` on unless its shape sets it, and so does each glyph's column of a text. On a narrow
+        /// column the needle holes of a stitch straight across and one slanting a whole step lie in pairs
+        /// along the edge, and the column ends up to half a spacing short. At 0 none does, and every column
+        /// sews as Ink/Stitch sews it.
+        auto_even_zigzag_below_mm: Length = "2.5", label "Even zigzag below", range (0.0, 10.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// Whether the lowest shape is left out when it is the picture's background: an area under the

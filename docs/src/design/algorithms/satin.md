@@ -355,6 +355,27 @@ along the column as it was.
    (A → B → A) spans `zigzag_spacing_mm`. The exit end is chosen by assembly (see *Start and end*).
    Random splits are drawn after the pairs are placed, in the order the stitches are sewn.
 
+### Even zigzag
+
+With `even_zigzag` on (`REQ-SAT-033`), StitchCraft's own and off by default, a satin column sews an even
+zigzag in place of steps 1 and 5. Only the `satin_column` method reads it. Automatic digitizing turns it
+on for its narrow columns (`REQ-AUTO-219`, [Thin strokes and small
+letters](../fonts.md#thin-strokes-and-small-letters)).
+
+1. **Equal steps.** Each section is divided into the fewest equal steps no longer than the zigzag spacing
+   on its nearer rail. On its farther rail a step may be the spacing opened by `bend_open_percent`. Each
+   section draws its random spacing once. A pair lies at every half step, each rail's point at the same
+   fraction of its section, and is widened as step 2 widens it.
+2. **Alternate rails.** The needle takes the pairs' points in turn, each on the other rail from the one
+   before. Every stitch over and every stitch back moves half a step along the column, and each rail's
+   needle holes lie a whole step apart.
+3. **Ends.** An open column starts on the first rail at its first pair and goes straight across it, and
+   ends with a stitch straight across its last pair, on the rails' ends. A ring, whose last section ends
+   where its first starts, has no stitch straight across. It starts on the first rail and comes back to
+   its first point.
+4. **Short stitches and splits** work as in steps 3 and 4. A crowded point moves in along its stitch to
+   the next point, and each stitch splits into its own fewest parts.
+
 **A column too small to sew.** A column whose needle points, underlays and travel included, all lie
 within its shortest stitch of its first, a speck a few tenths of a millimetre across, has no stitch the
 machine sews well. It sews nothing, and `SC-W0215` says so, as a stroke that small is left out

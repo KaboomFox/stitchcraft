@@ -1,0 +1,232 @@
+//! M15.19 probe, to be deleted before the pull request: main's sewing (`auto_even_zigzag_below_mm` 0, which
+//! sets nothing) beside the branch's, on single columns, texts set from font files and the test pictures.
+//! `PROBE=columns,texts,pictures,fixtures,sheets`, `FONTS=serif=PATH,sans=PATH`, `PES=DIR` writes each plan's
+//! PES there, `BOUND=2.5` sets the branch's bound, `SHIFTS=0,0.03,0.05,0.08` the placements.
+#![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing, missing_docs, clippy::disallowed_methods)]
+
+use std::time::Instant;
+
+use stitchcraft_core::{Budget, Point, math};
+use stitchcraft_engine::auto::EVEN_BELOW;
+use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Reading};
+use stitchcraft_engine::testsheets::SHEETS;
+use stitchcraft_formats::encode;
+use stitchcraft_outlines::{Font, Instance};
+use stitchcraft_plan::thickness::{CELL, Measure, Thickness};
+use stitchcraft_plan::{FormatId, StitchKind, StitchPlan};
+use stitchcraft_svg::lettering::{Lettering, glyphs};
+use stitchcraft_testkit::designs::{RED, along, capped, in_place, outlined, polylines, rings, widened};
+use stitchcraft_testkit::fabric;
+use stitchcraft_testkit::pictures::{self, Trace};
+
+const TEXT: &str = "Camp Elk fjord café Lakeside 1984";
+
+fn moves(plan: &StitchPlan) -> usize {
+    let (mut count, mut jumping, mut seen) = (0, false, false);
+    for stitch in plan.stitches() {
+        match stitch.kind {
+            StitchKind::Normal => {
+                if jumping && seen {
+                    count += 1;
+                }
+                jumping = false;
+                seen = true;
+            }
+            StitchKind::Jump => jumping = true,
+            _ => {}
+        }
+    }
+    count
+}
+
+/// The most thread on a spot over 25 grids laid from the design's origin.
+fn thickest(plan: &StitchPlan) -> f64 {
+    let shifts = [0.0, 0.2, 0.4, 0.6, 0.8].map(|s| s * CELL);
+    let mut most: f64 = 0.0;
+    for x in shifts {
+        for y in shifts {
+            let Some(measure) = Thickness::on_grid(plan, Point::new(x, y).unwrap(), &mut Budget::DEFAULT.meter()).unwrap() else { continue };
+            most = measure.values(Measure::Fills).iter().copied().fold(most, f64::max);
+        }
+    }
+    most
+}
+
+/// The slants (degrees) of the stitches that cross a straight column along x `width` wide, the gaps between
+/// their needle points along x, and the needle points' reach toward the column's ends at `x0` and `x1`.
+fn column_lie(plan: &StitchPlan, width: f64, (x0, x1): (f64, f64)) -> String {
+    let points: Vec<Point> = plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at).collect();
+    let crossing: Vec<(Point, Point)> =
+        points.windows(2).map(|w| (w[0], w[1])).filter(|(a, b)| (b.y() - a.y()).abs() > 0.6 * width && (b.x() - a.x()).abs() < width).collect();
+    if crossing.is_empty() {
+        return "-\t-\t-\t-\t-".into();
+    }
+    let slants: Vec<f64> = crossing.iter().map(|(a, b)| math::to_degrees(math::atan2((b.x() - a.x()).abs(), (b.y() - a.y()).abs()))).collect();
+    let mut sorted = slants.clone();
+    sorted.sort_by(f64::total_cmp);
+    let median = sorted[sorted.len() / 2];
+    let (first, last) = (slants[0], slants[slants.len() - 1]);
+    // The two slants of a pair: the mean of odd and of even stitches in the middle.
+    let middle = &slants[slants.len() / 4..3 * slants.len() / 4];
+    let mean = |k: usize| {
+        let v: Vec<f64> = middle.iter().skip(k).step_by(2).copied().collect();
+        v.iter().sum::<f64>() / v.len().max(1) as f64
+    };
+    let mut x: Vec<f64> = crossing.iter().flat_map(|(a, b)| [a.x(), b.x()]).collect();
+    x.sort_by(f64::total_cmp);
+    x.dedup_by(|a, b| (*a - *b).abs() < 0.005);
+    let gaps: Vec<f64> = x.windows(2).map(|w| w[1] - w[0]).collect();
+    let last_gap = gaps.last().copied().unwrap_or(0.0);
+    let (lo, hi) = gaps.iter().fold((f64::MAX, 0.0_f64), |(lo, hi), g| (lo.min(*g), hi.max(*g)));
+    let reach = (x[0] - x0).abs().max((x1 - x[x.len() - 1]).abs());
+    format!("{:.1}/{:.1}\t{median:.1}\t{first:.1},{last:.1}\t{last_gap:.3} [{lo:.3}..{hi:.3}]\t{reach:.3}", mean(0), mean(1))
+}
+
+/// `design` with the even zigzag's bound set to `bound` on every element.
+fn bounded(design: &Design, bound: &str) -> Design {
+    let elements: Vec<Element> = design
+        .elements()
+        .iter()
+        .cloned()
+        .map(|mut element| {
+            element.params.set(EVEN_BELOW, bound);
+            element
+        })
+        .collect();
+    design.with_elements(elements).unwrap()
+}
+
+fn measure(name: &str, design: &Design, column: Option<(f64, (f64, f64))>) {
+    let shifts: Vec<f64> = std::env::var("SHIFTS").unwrap_or_else(|_| "0,0.03,0.05,0.08".into()).split(',').map(|s| s.parse().unwrap()).collect();
+    let bound = std::env::var("BOUND").unwrap_or_else(|_| "2.5".into());
+    for (mode, bound) in [("main", "0"), ("branch", bound.as_str())] {
+        let mut thick = Vec::new();
+        let (mut stitches, mut moved, mut ms, mut lie) = (0, 0, Vec::new(), String::new());
+        for (k, &shift) in shifts.iter().enumerate() {
+            let placed = bounded(design, bound).moved([shift, shift]).unwrap();
+            let started = Instant::now();
+            let outcome = in_place(&placed);
+            ms.push(started.elapsed().as_secs_f64() * 1000.0);
+            let Some(plan) = outcome.plan else { return println!("ROW\t{name}\t{mode}\tno plan") };
+            thick.push(thickest(&plan));
+            if k == 0 {
+                stitches = plan.stats().stitches;
+                moved = moves(&plan);
+                let jumps = fabric::astray(&placed, &plan).jumps.len();
+                lie = match column {
+                    Some((width, ends)) => format!("{jumps}\t{}", column_lie(&plan, width, ends)),
+                    None => format!("{jumps}"),
+                };
+                if let Ok(dir) = std::env::var("PES") {
+                    let bytes = encode(&plan, FormatId::PesV1, "probe").unwrap().bytes;
+                    std::fs::write(format!("{dir}/{name}-{mode}.pes"), bytes).unwrap();
+                }
+            }
+        }
+        thick.sort_by(f64::total_cmp);
+        ms.sort_by(f64::total_cmp);
+        let median = (thick[(thick.len() - 1) / 2] + thick[thick.len() / 2]) / 2.0;
+        println!("ROW\t{name}\t{mode}\t{stitches}\t{moved}\t{median:.2}\t{:.2}\t{:.0}\t{lie}", thick[thick.len() - 1], ms[ms.len() / 2]);
+    }
+}
+
+fn design(elements: Vec<Element>) -> Design {
+    Design::new(elements, DesignSettings::default()).unwrap()
+}
+
+fn line(id: &str, points: &[(f64, f64)], width: f64) -> Element {
+    outlined(capped(widened(along(id, polylines(&[points]), &RED, &[]), width), Cap::Butt))
+}
+
+fn columns() -> Vec<(String, Design, Option<(f64, (f64, f64))>)> {
+    let mut all = Vec::new();
+    for width in [0.7, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0] {
+        all.push((format!("straight-{width}"), design(vec![line("column", &[(10.0, 10.0), (30.0, 10.0)], width)]), Some((width, (10.0, 30.0)))));
+        let arc: Vec<(f64, f64)> = (0..=48)
+            .map(|k| {
+                let (s, c) = math::sin_cos(math::to_radians(f64::from(k) * 180.0 / 48.0));
+                (20.0 + 8.0 * c, 20.0 - 8.0 * s)
+            })
+            .collect();
+        all.push((format!("curve-{width}"), design(vec![line("column", &arc, width)]), None));
+        let ring: Vec<(f64, f64)> = (0..64)
+            .map(|k| {
+                let (s, c) = math::sin_cos(math::to_radians(f64::from(k) * 360.0 / 64.0));
+                (20.0 + 6.0 * c, 20.0 + 6.0 * s)
+            })
+            .collect();
+        let closed = outlined(widened(along("ring", rings(&[&ring]), &RED, &[]), width));
+        all.push((format!("ring-{width}"), design(vec![closed]), None));
+    }
+    all
+}
+
+fn texts() -> Vec<(String, Design, Option<(f64, (f64, f64))>)> {
+    let fonts = std::env::var("FONTS").unwrap_or_default();
+    let mut all = Vec::new();
+    for entry in fonts.split(',').filter(|e| !e.is_empty()) {
+        let (name, path) = entry.split_once('=').unwrap();
+        let bytes = std::fs::read(path).unwrap();
+        let font = Font::open(bytes, 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+        for height in [6.0, 8.0, 16.0] {
+            let set = glyphs::set(&font, name, TEXT, height, &Lettering::default(), &Budget::DEFAULT).unwrap();
+            all.push((format!("text-{name}-{height}"), set.design, None));
+        }
+    }
+    all
+}
+
+fn fixtures() -> Vec<(String, Design, Option<(f64, (f64, f64))>)> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures");
+    let mut paths: Vec<_> =
+        std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "svg")).collect();
+    paths.sort();
+    let mut all = Vec::new();
+    for path in paths {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let reading = Reading { auto: true, marked_as_drawn: false, sort_colours: true };
+        if let Ok(svg) = stitchcraft_svg::read_with(text.as_bytes(), &Budget::DEFAULT, reading) {
+            all.push((path.file_stem().unwrap().to_string_lossy().into_owned(), svg.design, None));
+        }
+    }
+    all
+}
+
+#[test]
+#[ignore = "probe"]
+fn probe() {
+    let which = std::env::var("PROBE").unwrap_or_default();
+    let mut all = Vec::new();
+    if which.contains("columns") {
+        all.extend(columns());
+    }
+    if which.contains("texts") {
+        all.extend(texts());
+    }
+    if which.contains("pictures") {
+        let mut made = vec![pictures::stripes()];
+        for trace in [Trace::Abutting, Trace::Stacked] {
+            made.extend([pictures::badge(trace), pictures::badges(trace), pictures::emblem(trace), pictures::button(trace), pictures::marked(trace)]);
+        }
+        for picture in made {
+            all.push((picture.name.clone(), design(picture.elements), None));
+        }
+        all.push(("pear".into(), pictures::pear(), None));
+        all.push(("lettered-patch".into(), pictures::lettered_patch(), None));
+        all.extend(pictures::dogs().into_iter().map(|(name, design)| (name, design, None)));
+    }
+    if which.contains("fixtures") {
+        all.extend(fixtures());
+    }
+    if which.contains("sheets") {
+        for sheet in SHEETS {
+            if let Some(Ok(design)) = sheet.design() {
+                all.push((sheet.id.to_string(), design, None));
+            }
+        }
+    }
+    let only = std::env::var("ONLY").unwrap_or_default();
+    for (name, design, column) in all.iter().filter(|(name, ..)| name.contains(only.as_str())) {
+        measure(name, design, *column);
+    }
+}

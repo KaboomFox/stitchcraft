@@ -79,6 +79,7 @@ mod satin_centre_line;
 mod satin_compensation;
 mod satin_e_stitch;
 mod satin_ends;
+mod satin_even;
 mod satin_rings;
 mod satin_s_stitch;
 mod satin_short_stitches;

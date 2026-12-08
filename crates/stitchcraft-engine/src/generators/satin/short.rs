@@ -31,6 +31,21 @@ pub(crate) fn inset(pairs: &[Pair], distance: f64, insets: &[f64], limit: Option
         .collect()
 }
 
+/// The needle points of an even zigzag's `run` with its crowded ones inset as [`inset`] insets them, the
+/// points taking the rails in turn, each moved along its stitch to the next point, or the last point along
+/// its stitch from the one before.
+pub(crate) fn inset_run(run: &[Point], distance: f64, insets: &[f64], limit: Option<f64>) -> Vec<Point> {
+    let (mut first, mut second) = (Rail::default(), Rail::default());
+    let mut inset = Vec::with_capacity(run.len());
+    for (k, &point) in run.iter().enumerate() {
+        let other = run.get(k + 1).or_else(|| k.checked_sub(1).and_then(|before| run.get(before))).copied().unwrap_or(point);
+        let rail = if k % 2 == 0 { &mut first } else { &mut second };
+        let [moved, _] = offset([point, other], [rail.inset(point, other, distance, insets, limit), 0.0], [0.0, 0.0]);
+        inset.push(moved);
+    }
+    inset
+}
+
 /// What one rail remembers: the last point left in place there, and which inset comes next.
 #[derive(Default)]
 struct Rail {

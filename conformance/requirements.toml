@@ -1900,6 +1900,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-033"
+area = "satin"
+level = "L2"
+statement = "A satin column whose `even_zigzag` is on (StitchCraft's, off by default, read only with the satin column method) sews an even zigzag. Each section between rungs is divided into the fewest equal steps no longer than the zigzag spacing on its nearer rail and the spacing opened by `bend_open_percent` on its farther, and a pair of points across the column lies at every half step, each rail's point at the same fraction of its section. The needle takes the pairs' points in turn, each on the other rail from the one before, so that every stitch over and every stitch back moves half a step along. An open column starts with a stitch straight across its first pair and ends with one straight across its last, on its ends. A ring, whose last section ends where its first starts, has no stitch straight across: it starts on the first rail at its first pair and comes back to it. Short stitches inset a crowded point along its stitch to the next point. Off, and with another method, the column sews as before."
+rationale = "Ink/Stitch's satin lays one stitch straight across and the next slanted a whole step, which shows on a narrow column as pairs of needle holes along its edge, and ends an open column up to half a spacing short of its end. Measured 2026-12-08 (M15.19) on main: a column 2.0 mm wide sews pairs of stitches slanted 8.0° and 0.0°, the end stitches of one 0.7 mm wide slant 9.5°, and the last gap along a column 20.1 mm long is 0.1 mm against 0.4 mm."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-219"
+area = "auto"
+level = "L2"
+statement = "Automatic digitizing turns `even_zigzag` on for each satin column it makes narrower than `auto_even_zigzag_below_mm` to the micrometre, a picture's and a glyph's alike, unless the column's shape sets it, and sets nothing on a wider column. At 0 it sets it on no column."
+rationale = "The even zigzag closes the pairs of needle holes along a narrow column's edge and ends the column on its ends; on wide columns 4 test pictures didn't change visibly, so wide columns keep sewing as Ink/Stitch sews them. The bound is measured: see the rule's documentation and the fonts design page."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-ROUTE-001"
 area = "route"
 level = "L2"
