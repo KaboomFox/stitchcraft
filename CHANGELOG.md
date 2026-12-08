@@ -19,12 +19,14 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M15.6: ends and serifs ([fonts](docs/src/design/fonts.md#ends-and-serifs)). A glyph's part that the column
-  rule refuses and that has a hole is opened by 2 cuts from its inside corners to the other ring, then cut at
-  its corners, and the cuts are kept only when every piece sews as a satin column (`REQ-FONT-066`). Of 215
-  such parts in the corpus at capitals 6, 8 and 16 mm, 4 open, among them Poppins's A at 16 mm. Slanted ends
-  and slab serifs were measured alone against `main` and left out: each left a text with more jump threads
-  (M15.20, M15.21).
+- M15.6: ends and serifs ([fonts](docs/src/design/fonts.md#ends-and-serifs)). A glyph's stroke cut on a
+  slant more than 20° and no more than 55° from square ends flat along its cut, its stitches turning to meet it
+  (`REQ-FONT-065`). A glyph's part that the column rule refuses and that has a hole is opened by 2 cuts from
+  its inside corners to the other ring, then cut at its corners, kept only when every piece sews as a satin
+  column (`REQ-FONT-066`). Over the corpus at capitals 6, 8 and 16 mm, filled parts fall from 979, 1,294 and
+  2,690 to 948, 1,186 and 2,508, and `SC-W1128` from 386, 572 and 869 to 332, 488 and 706. The level cuts of
+  slanted strokes end flat too: a case's X reads 2.696 fills where it read 2.61. Slab serifs were measured
+  and left out (M15.21).
 - M15.7: thin strokes and small letters ([fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)). A
   glyph of a font file sews its satin columns with pull compensation of a tenth of their width, at most
   `auto_pull_compensation_mm` and at least 0.1 mm, and with wider spacing and no underlay when narrow
