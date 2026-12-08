@@ -81,6 +81,7 @@ mod corners;
 pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
 mod ends;
 mod expand;
+mod flat;
 pub(crate) mod glyphs;
 mod guides;
 mod holes;

@@ -556,3 +556,74 @@ fn req_font_066_a_refused_part_with_a_hole_is_opened_into_columns() {
     assert_eq!(said.len(), 1, "{:?}", glyph.diagnostics);
     assert!(!glyph.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn), "{:?}", glyph.diagnostics);
 }
+
+/// An open ring of capitals 16 mm tall: its outer edge `outer` mm from the centre and its inner `inner` mm, open
+/// on the right between 45° above and below, each end cut `slant` degrees from square, its outer corner turned
+/// toward the opening.
+fn open_ring(outer: f64, inner: f64, slant: f64) -> Vec<(f64, f64)> {
+    use stitchcraft_core::math::{cos, sin, to_radians};
+    let (cx, cy) = (outer + 0.5, -outer - 0.5);
+    // The outer corner of the end whose inner corner lies at `angle` degrees, the cut turned `turn` degrees off the radius.
+    let corner = |angle: f64, turn: f64| {
+        let (a, t) = (to_radians(angle), to_radians(angle + turn));
+        let (ix, iy) = (inner * cos(a), inner * sin(a));
+        let (dx, dy) = (cos(t), sin(t));
+        // |i + s d| = outer: s² + 2 s (i·d) + |i|² - outer² = 0.
+        let b = ix * dx + iy * dy;
+        let s = -b + (b * b + outer * outer - inner * inner).sqrt();
+        (ix + s * dx, iy + s * dy)
+    };
+    let (start, end) = (45.0, 315.0);
+    let mut ring = Vec::new();
+    let (ox, oy) = corner(start, -slant);
+    let first = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(oy, ox));
+    let (ex, ey) = corner(end, slant);
+    let last = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(ey, ex)).rem_euclid(360.0);
+    for k in 0..=90_u32 {
+        let a = to_radians(first + (last - first) * f64::from(k) / 90.0);
+        ring.push((cx + outer * cos(a), cy - outer * sin(a)));
+    }
+    for k in 0..=90_u32 {
+        let a = to_radians(end + (start - end) * f64::from(k) / 90.0);
+        ring.push((cx + inner * cos(a), cy - inner * sin(a)));
+    }
+    ring
+}
+
+/// How far apart the 2 rails of the satin column Expand makes of `element`, after an I, end at its start and
+/// at its end: 0 where they meet at a point.
+fn rail_ends(element: Element) -> Vec<[f64; 2]> {
+    let design = Design::new(after_i(element), DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let ends = |rail: &Subpath| (rail.start, rail.segments.last().map_or(rail.start, |segment| segment.end()));
+    expanded
+        .elements()
+        .iter()
+        .filter(|e| e.params.get("satin_column") == Some("true") && e.id.as_str().starts_with('C'))
+        .map(|e| {
+            let rails = &e.shape.path().subpaths;
+            let ((a0, a1), (b0, b1)) = (ends(&rails[0]), ends(&rails[1]));
+            [thousandths(a0.distance(b0)), thousandths(a1.distance(b1))]
+        })
+        .collect()
+}
+
+#[test]
+fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
+    // An open ring 1.6 mm wide, its ends cut 40° from square to the radius at their inner corner: each cut is
+    // 1.95 mm long.
+    let ring = open_ring(7.5, 5.9, 40.0);
+    let c = glyph_of("C", &[&ring], 2.5, Some(1), 16.0);
+    let ends = rail_ends(c.clone());
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    for end in ends[0] {
+        assert!((end - 1.95).abs() < 0.01, "{ends:?}");
+    }
+    // Nothing of it is refused, filled or run.
+    let (_, outcome) = planned(after_i(c.clone()));
+    assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn), "{:?}", outcome.diagnostics);
+    assert_eq!(kinds(after_i(c)), [2, 0, 0]);
+    // Cut 60° from square, past 55°, the ends close to a point as any shape's do.
+    let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
+    assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
+}
