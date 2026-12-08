@@ -218,9 +218,9 @@ mod tests {
     }
 
     #[test]
-    fn req_auto_219_by_default_a_narrow_ring_sews_an_even_zigzag_and_a_wide_one_or_an_open_one_doesn_t() {
-        assert_eq!(even(&[], 4.999, true, None).as_deref(), Some("true"));
+    fn req_auto_219_by_default_no_column_sews_an_even_zigzag() {
+        assert_eq!(even(&[], 1.0, true, None), None);
         assert_eq!(even(&[], 1.0, false, None), None);
-        assert_eq!(even(&[], 5.0, true, None), None);
+        assert_eq!(even(&[(EVEN_OPEN, "true")], 1.0, false, None), None);
     }
 }

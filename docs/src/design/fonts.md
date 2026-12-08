@@ -1264,6 +1264,36 @@ when it reads lower there, and `SC-W1135` names it once for the text.
 compensation is cut back to keep the setting's width of fabric between them. `SC-W1134` names the letters
 drawn nearer than that, once for a text.
 
+**7. An even zigzag, on request** (`REQ-AUTO-219`, M15.19). Ink/Stitch's satin lays one stitch straight
+across and the next slanted a whole step, so the needle holes along a narrow column's edge lie in pairs, and
+an open column stops up to half a spacing short of its end. The even zigzag slants every stitch half a step,
+and its holes lie evenly apart ([Even zigzag](algorithms/satin.md#even-zigzag)). Automatic digitizing sews
+it on a closed column, a ring, narrower than `auto_even_zigzag_below_mm`, and on an open column too with
+`auto_even_zigzag_open`. The bound is 0 by default, so no column sews it unless a design asks.
+`stitch lettering --set` asks for a font file's glyphs, for a sew-out of both edges.
+
+<!-- shot: even-zigzag -->
+<!-- /shot -->
+
+A ring sewed its first pair twice where it closes. Measured at the median of 4 placements, the even zigzag
+reads thinner at every width that sews satin up to 5 mm:
+
+| Ring width | 1.5 mm | 2.0 mm | 2.5 mm | 3.0 mm | 4.0 mm | 4.5 mm | 5.0 mm | 6.0 mm |
+|---|---|---|---|---|---|---|---|---|
+| As Ink/Stitch sews it, fills | 3.20 | 2.48 | 2.75 | 2.69 | 3.59 | 4.89 | 4.70 | 4.27 |
+| Even zigzag, fills | 2.27 | 2.35 | 2.52 | 2.67 | 2.96 | 3.99 | 4.37 | 4.37 |
+
+At 1.5 mm the gain is the seam: away from it both read 1.63 to 1.64 fills on one grid. Rings narrower than
+1.5 mm sew as runs. A bound of 5 mm left the 6 texts of Liberation Serif and Poppins at 6, 8 and 16 mm, the
+word of `kerned-word.svg` and the test pictures as they were, since none of their columns is a ring. But a
+ring sewn so ends on its first rail, where Ink/Stitch's ends on its second, and TS-13C's digitized face then
+jumped 15 times against 13.
+
+An open column ends on its first rail too, and the order of a text's columns was chosen for the other end.
+On Poppins at 8 mm, the stem of an a twice left the needle 1.16 mm from its usual place, and a run of 2.8 mm
+to the next letter became a jump of 3.97 mm. The 6 texts jumped 1 to 5 times more, and sewed no thinner.
+The even zigzag waits for M15.20, after M13.83 lets the order choose a column's ends.
+
 **How it was measured.** 13 fonts of the corpus, each glyph of A to Z, a to z and 0 to 9 alone and the line
 "Camp Elk fjord café Lakeside 1984", at capitals 6, 8, 16 and 25 mm, against main. A plan is centred on its
 stitches, and the thickness grid starts at its first stitch (M13.84), so a change in one glyph moved every

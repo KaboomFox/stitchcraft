@@ -363,8 +363,8 @@ fn req_font_038_what_a_glyph_says_several_times_is_said_once_with_its_count() {
 
 #[test]
 fn req_auto_219_set_asks_a_font_file_s_glyphs_for_the_even_zigzag_on_open_columns() {
-    // The letters of the code-built font at capitals 8 mm sew narrow open columns: with the rule set, their
-    // needle points change, and without it they sew as before.
+    // The letters of the code-built font at capitals 8 mm sew narrow open columns: with the rules set, their
+    // needle points change, and without them they sew as before.
     let dir = TempDir::new("lettering-set");
     let font = letters_in(&dir);
     let file = |name: &str, set: Vec<(String, String)>| {
@@ -374,8 +374,9 @@ fn req_auto_219_set_asks_a_font_file_s_glyphs_for_the_even_zigzag_on_open_column
         std::fs::read(output).unwrap()
     };
     let plain = file("plain.pes", Vec::new());
-    let even = file("even.pes", vec![("auto_even_zigzag_open".to_string(), "true".to_string())]);
-    let unset = file("unset.pes", vec![("auto_even_zigzag_open".to_string(), "false".to_string())]);
+    let rule = |key: &str, value: &str| (key.to_string(), value.to_string());
+    let even = file("even.pes", vec![rule("auto_even_zigzag_below_mm", "2.5"), rule("auto_even_zigzag_open", "true")]);
+    let unset = file("unset.pes", vec![rule("auto_even_zigzag_below_mm", "2.5")]);
     assert_ne!(plain, even);
     assert_eq!(plain, unset);
 }
