@@ -187,7 +187,7 @@ fn pieces(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, meter: &m
             continue;
         }
         // A piece that no area lies on, under lines and their columns alone, does no work (`REQ-AUTO-220`).
-        if std::env::var_os("M1382_KEEP").is_some() || area_of(&joined(intersection(std::slice::from_ref(&piece), &areas, meter))?) > 0.0 { // PROBE-REMOVE
+        if area_of(&joined(intersection(std::slice::from_ref(&piece), &areas, meter))?) > 0.0 {
             kept.push(piece);
         } else {
             bare += 1;

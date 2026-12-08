@@ -10,8 +10,11 @@ Step: a base piece that no automatic area lies on is left out. Brief:
   After the speck and room-for-a-row checks, a piece is kept only when `area_of(intersection(piece, areas))
   > 0`; otherwise it counts in `bare`. `SC-I0909` adds "N piece(s) that no area lies on is/are left out.";
   with no piece left it says "No area of the design lies on a part wide enough for a base layer, ...".
-- TEMPORARY: env `M1382_KEEP` keeps every piece (main's behaviour) for before/after measures. The line is
-  marked `PROBE-REMOVE`: remove it before the pull request.
+- The measuring switch `M1382_KEEP` is removed (it was in the first commit, 008d3e99d, to measure main).
+- Pictures (notes folder, pics/): sun-simple-before-after.png, sun-realistic-before-after.png,
+  sun-simple-ray-zoom.png. Simple: gold base rows under every ray before, none after. Realistic: the same
+  both ways (the base lay hidden under the rays). A thin strip of fabric shows where each ray meets the
+  disc in both: the base never reached it (pieces lie 0.4 mm inside the rails).
 
 ## Learned by the lost run (2026-12-07), to re-check
 - First rule "no FILL lies on it" opened 2 cover gaps on `docs/fixtures/glyphs-cut.svg` (letters whose areas

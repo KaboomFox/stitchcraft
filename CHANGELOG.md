@@ -2404,6 +2404,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.82: a piece of the base layer that no area lies on is left out (`REQ-AUTO-220`,
+  [a piece under lines alone](docs/src/design/image-to-embroidery.md#a-piece-under-lines-alone)). Such a
+  piece lay under stroked lines alone, whose satin columns sew their own underlay. A piece that an area lies
+  on, wholly or in part, sews whole, also where the area sews as columns, and `SC-I0909` says how many pieces
+  were left out. A sun of 8 rays round a filled disc leaves 7 jump threads where it left 14, and its thickest
+  spot reads 2.93 fills where it read 3.42. The test pictures, sheets and traced dogs sew as before, and no
+  golden file changes.
 - M13.78: the lines of a stroke sew in a short tour (`REQ-AUTO-218`,
   [a shape's lines](docs/src/design/image-to-embroidery.md#a-shapes-lines)). Each subpath of an automatic
   stroke is a line of its own, and the lines of a shape sew the nearest next, as shapes do, where they sewed

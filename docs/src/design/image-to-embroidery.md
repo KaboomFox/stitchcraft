@@ -2250,7 +2250,8 @@ StitchCraft's base layer (`REQ-AUTO-028`) is that fill, made by automatic digiti
    join styles differ only at the corners an offset makes, and a setting can follow when one is asked for.
    Its holes are kept unless `auto_base_keep_holes` is off. A piece smaller than the smallest area is left
    out, and so is one with no room for a row of the base layer's stitches. A part of the design narrower than twice the inset has no base layer. It sews as a line or a
-   column, and a column still sews the underlay of its width, which shapes its edges.
+   column, and a column still sews the underlay of its width, which shapes its edges. A piece that no
+   area lies on is left out too ([A piece under lines alone](#a-piece-under-lines-alone)).
 4. **Stitches.** Each piece is a tatami fill with the parameters Ink/Stitch's tool writes, at the stitch
    length `auto_base_stitch_length_mm`, 3 mm. StitchCraft's tatami fill has each of them, so no stitch code
    is new, and the nightly differential can sew Ink/Stitch's own knockdown path beside it.
@@ -2266,7 +2267,7 @@ StitchCraft's base layer (`REQ-AUTO-028`) is that fill, made by automatic digiti
    [Sewing order](#sewing-order) leaves it there.
 8. **The fills on it** sew no underlay of their own: digitizing turns their `fill_underlay` off. On the
    running dog in 9 threads the fills' own underlays were 601 of its 11,996 stitches on 2026-11-10.
-9. **Said.** `SC-I0909` says the base layer's area, pieces and thread. A base layer whose shape needs more
+9. **Said.** `SC-I0909` says the base layer's area, pieces and thread, and how many pieces it left out because no area lies on them. A base layer whose shape needs more
    work than the budget allows is left out with `SC-W0910`, and every fill then keeps its underlay. A
    design that turns the base layer off is told that fabric may show (`SC-I0911`). That is information and
    no warning, since the design sews as its settings ask. M13.21's specification planned that code for
@@ -2300,6 +2301,46 @@ fills sew their own underlays:
 Every picture sews fewer stitches on one base layer than with an underlay under each fill. Before M13.21
 the dogs sewed 675 to 1,027 more with it: most of their patches were satin columns then, which sew an underlay
 with or without the base layer.
+
+#### A piece under lines alone
+
+The base layer has 2 jobs: thread, not fabric, in a slit where 2 shapes meet, and the underlay of the
+fills on it. A piece of it that no automatic area lies on is left out (`REQ-AUTO-220`), whether the area
+sews as a fill or as the lines and columns of its parts. A piece that an area lies on, wholly or in part,
+sews whole, under the lines and columns on it too. So only a piece under stroked lines alone goes:
+
+- **An area's columns** leave slivers where they meet, and the base layer covers them. A first rule left
+  out every piece with no fill on it. Under letters that sew as columns it opened 2 gaps of 0.09 and
+  0.20 mm² that the cover check finds, so such a piece stays.
+- **A stroked line's column** sews the underlay of its width whether a base lies under it or not, and has
+  no slit of its own. Where it meets an area, a slit narrower than a thread is closed before the offset,
+  so the line's piece and the area's are one, and it stays. A line that ends 1 mm short of an area has a
+  piece of its own, and the millimetre between them is fabric in the drawing too.
+- **A running stitch** is never wider than the narrowest satin stroke, so the inset leaves no piece of its
+  own under it. A run across an area lies on the area's piece, which stays.
+
+`SC-I0909` gives the area and the count of the pieces that sew, and how many it left out. When no piece is
+left, as with a dot too small for a row beside a stroked line, it says that no area lies on a part wide
+enough for a base layer, and each fill keeps the underlay of its settings.
+
+<!-- shot: bare-base-sun -->
+![The sun in the simple style: a gold disc, filled, and 8 orange rays round it sewn as satin columns. The gold base layer lies only under the disc, 0.4 mm inside its edge, and its upright rows show through the fill. No gold row lies under the rays, which sew their own underlay over the fabric.](../images/generated/bare-base-sun.png)
+<!-- /shot -->
+
+Measured on 2026-12-08 with and without the rule, on the reference machine. The sun is
+`docs/fixtures/sun-crossing.svg`: a disc 17.6 mm in radius, filled, with 8 rays round it 5.6 mm wide that sew
+as satin columns. The corner is a line 4 mm wide that turns a right angle, beside a filled square 30 mm a side.
+
+| Design | Pieces | Jump threads | Travel | Stitches | Thickest spot |
+|---|---|---|---|---|---|
+| The sun | 9, now 1 | 14, now 7 | 379 mm, now 151 | 3,185, now 2,842 | 3.42 fills, now 2.93 |
+| The corner | 2, now 1 | 2, now 0 | 87 mm, now 30 | 1,876, now 1,773 | 3.10 fills, now 2.80 |
+
+Placed 0.03, 0.05 and 0.08 mm away, the sun reads 3.31 to 3.51 fills before and 2.78 to 3.09 after: the fall
+is larger than the reading's spread. The cover check finds no gap and no fault in either, before or after.
+The 13 other test pictures, the test sheets and their digitized halves, the pear, the lettered patch, the 4
+traced dogs and every SVG file in `docs/fixtures` but the 2 suns sew the same. That includes the lettered
+fixture whose letters sew as columns: no piece of their base layers lies under lines alone.
 
 ### Neighbours that overlap
 
