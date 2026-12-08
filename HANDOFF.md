@@ -58,3 +58,35 @@ Main (`41e92b6c2`), texts in lines that fit the hoop, 4 placements 0 to 0.08 mm,
 STOP: the sans text at 16 mm leaves one jump more than main. (b) is left out of this step, its code removed,
 these numbers kept for the pull request and a new roadmap row. The open ring of the row's case sews flat at
 30 to 50° with (b) (rails ending 1.79, 1.95 and 2.19 mm apart, the cut's length), and is filled on main.
+
+(a) slab serifs, measured alone against main ((c) switched off for the build):
+
+| text | stitches | jumps | travel mm | thickest median (max) | ms | SC-W1128 |
+|---|---|---|---|---|---|---|
+| serif 6 | 1,246 → 1,246 | 22 → 22 | 167.0 → 167.0 | 2.45 (2.60) → 2.45 (2.60) | 432 → 538 | 0 → 0 |
+| serif 8 | 2,719 → 2,509 | 22 → **24** | 187.7 → 202.8 | 3.22 (3.25) → 3.22 (3.25) | 2,667 → 2,624 | 1 → **3** |
+| serif 16 | 5,587 → 5,398 | 46 → 41 | 789.4 → 755.7 | 3.40 (3.49) → 3.53 (3.59) | 5,774 → 5,631 | 3 → 3 |
+| sans 6, 8, 16 | unchanged | unchanged | unchanged | unchanged | within noise | unchanged |
+
+STOP: the serif text at 8 mm leaves 2 jumps more than main and says SC-W1128 3 times against once. (a) is
+left out, its code kept in the notes folder (`wip/slab-left-out.rs`, `wip/a-measured.diff`). The l's foot
+serif becomes the flat end of its stem (picture `pics/a/word-serif-lEf-16-main-over-a-simple.png`); the E's
+and f's serifs are not taken (wider than 1.5 stem widths past the stem, or under a longer arm).
+
+(c) the hole cut, measured alone: every text sews as on main (same stitches, jumps, travel and thickness;
+planning 466, 2,614, 5,876, 1,176, 1,619 and 3,037 ms). Over the corpus's glyphs digitized alone at 6, 8
+and 16 mm, 215 refused parts have a hole; the cut opens 4 of them into columns (Poppins A at 16 mm in its
+Regular and Italic, Source Sans 3 Bold A at 8 mm, Merriweather Italic 8 at 16 mm), all refused for rails
+that can't be drawn. 197 of the 215 are refused for their rails, 10 along a bend, 4 at their end.
+The corpus run for (c) is under way (`run.sh c corpus`).
+
+Main's corpus (97 files, the probe's 4 lines, digitized whole per line):
+
+| height | glyphs | satin | fill | run | runs along serifs | SC-W1128 |
+|---|---|---|---|---|---|---|
+| 6 | 7,258 | 11,392 | 979 | 6,460 | 450 | 386 |
+| 8 | 7,258 | 14,817 | 1,294 | 6,962 | 474 | 572 |
+| 16 | 7,258 | 15,534 | 2,690 | 13,206 | 1,747 | 869 |
+
+(A run lies along a serif when its ends lie within 20° of level and all its points within 0.15 of the
+capitals' height of the glyph's top or foot.)
