@@ -1333,9 +1333,15 @@ points a cut end only past 35°, the rule leaves the sans C of the test text fil
 square then ends at points.
 
 <!-- shot: slanted-end-shape -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![An open ring of capitals 16 mm tall built in code, like a C, its 2 ends cut 40 degrees from square, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and each end closes to a point at the far corner of its cut., the stitches](../images/generated/slanted-end-shape-1.png) | ![An open ring of capitals 16 mm tall built in code, like a C, its 2 ends cut 40 degrees from square, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and each end closes to a point at the far corner of its cut., as they sew](../images/generated/slanted-end-shape-2.png) |
 <!-- /shot -->
 
 <!-- shot: slanted-end -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same open ring sewn as a glyph. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and at each end its last stitches turn to lie along the slanted cut, so the end is flat along the cut., the stitches](../images/generated/slanted-end-1.png) | ![The same open ring sewn as a glyph. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and at each end its last stitches turn to lie along the slanted cut, so the end is flat along the cut., as they sew](../images/generated/slanted-end-2.png) |
 <!-- /shot -->
 
 **What it changes.** Over the corpus's 97 font files at capitals 6, 8 and 16 mm, set in lines and digitized
