@@ -31,6 +31,21 @@ pub(crate) fn inset(pairs: &[Pair], distance: f64, insets: &[f64], limit: Option
         .collect()
 }
 
+/// The needle points of an even zigzag's `run` with its crowded ones inset as [`inset`] insets them, the
+/// points taking the rails in turn, each moved along its stitch to the next point, or the last point along
+/// its stitch from the one before.
+pub(crate) fn inset_run(run: &[Point], distance: f64, insets: &[f64], limit: Option<f64>) -> Vec<Point> {
+    let (mut first, mut second) = (Rail::default(), Rail::default());
+    let mut inset = Vec::with_capacity(run.len());
+    for (k, &point) in run.iter().enumerate() {
+        let other = run.get(k + 1).or_else(|| k.checked_sub(1).and_then(|before| run.get(before))).copied().unwrap_or(point);
+        let rail = if k % 2 == 0 { &mut first } else { &mut second };
+        let [moved, _] = offset([point, other], [rail.inset(point, other, distance, insets, limit), 0.0], [0.0, 0.0]);
+        inset.push(moved);
+    }
+    inset
+}
+
 /// What one rail remembers: the last point left in place there, and which inset comes next.
 #[derive(Default)]
 struct Rail {
@@ -120,5 +135,20 @@ mod tests {
         assert_eq!(inset(&crowded, 0.0, &[0.15], None), crowded);
         assert_eq!(inset(&crowded, 0.25, &[], None), crowded);
         assert_ne!(inset(&crowded, 0.25, &[0.15], None), crowded);
+    }
+
+    #[test]
+    fn req_sat_033_an_even_zigzag_s_crowded_points_are_inset_on_their_own_rail_along_the_stitch_to_the_next() {
+        // The needle goes from rail to rail 4 mm apart, 0.1 mm along each time: each rail's points lie 0.2 mm
+        // apart, closer than 0.25 mm, and every other one on each rail moves in by 10 % of its stitch to the
+        // next point. A point is 4 mm from the other rail's, which never crowds it.
+        let run: Vec<Point> = (0..8).map(|k| p(0.1 * f64::from(k), if k % 2 == 0 { 0.0 } else { 4.0 })).collect();
+        let sewn = inset_run(&run, 0.25, &[0.1], None);
+        let moved: Vec<bool> = sewn.iter().zip(&run).map(|(now, was)| now != was).collect();
+        assert_eq!(moved, [false, false, true, true, false, false, true, true]);
+        // The point at (0.2, 0) moves 10 % of the way to (0.3, 4).
+        assert!(sewn[2].distance(p(0.21, 0.4)) < 1e-12, "{:?}", sewn[2]);
+        // The last moves along its stitch from the one before.
+        assert!(sewn[7].distance(p(0.7 - 0.01, 3.6)) < 1e-12, "{:?}", sewn[7]);
     }
 }

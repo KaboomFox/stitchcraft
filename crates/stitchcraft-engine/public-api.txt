@@ -70,6 +70,8 @@ pub stitchcraft_engine::auto::AutoParams::auto_base_stitch_length_mm: <stitchcra
 pub stitchcraft_engine::auto::AutoParams::auto_column_overlap_mm: <stitchcraft_params::kinds::OptionalLengthWithZero as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_column_reach_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_details_last: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_even_zigzag_below_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_even_zigzag_open: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_angle: <stitchcraft_params::kinds::Angle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_outline: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_fill_uneven: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
@@ -136,6 +138,8 @@ pub const stitchcraft_engine::auto::CUT_REACH: f64
 pub const stitchcraft_engine::auto::DETAILS_LAST: &str
 pub const stitchcraft_engine::auto::EDGE_REACH: f64
 pub const stitchcraft_engine::auto::END_REACH: f64
+pub const stitchcraft_engine::auto::EVEN_BELOW: &str
+pub const stitchcraft_engine::auto::EVEN_OPEN: &str
 pub const stitchcraft_engine::auto::FILL_ANGLE: &str
 pub const stitchcraft_engine::auto::FILL_OUTLINE: &str
 pub const stitchcraft_engine::auto::FILL_UNEVEN: &str
@@ -797,6 +801,7 @@ pub stitchcraft_engine::generators::satin::SatinParams::contour_underlay_inset_p
 pub stitchcraft_engine::generators::satin::SatinParams::contour_underlay_stitch_length_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::contour_underlay_stitch_tolerance_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::end_at_nearest_point: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::generators::satin::SatinParams::even_zigzag: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::min_random_split_length_mm: <stitchcraft_params::kinds::OptionalLengthWithZero as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::point_taper_mm: <stitchcraft_params::kinds::LengthPair as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::push_compensation_mm: <stitchcraft_params::kinds::LengthPair as stitchcraft_params::kinds::ParamKind>::Value
@@ -831,6 +836,7 @@ pub const stitchcraft_engine::generators::satin::CENTER_WALK_UNDERLAY: &str
 pub const stitchcraft_engine::generators::satin::CENTER_WALK_UNDERLAY_REPEATS: &str
 pub const stitchcraft_engine::generators::satin::CONTOUR_UNDERLAY: &str
 pub const stitchcraft_engine::generators::satin::END_AT_NEAREST_POINT: &str
+pub const stitchcraft_engine::generators::satin::EVEN_ZIGZAG: &str
 pub const stitchcraft_engine::generators::satin::POINT_TAPER: &str
 pub const stitchcraft_engine::generators::satin::PUSH_COMPENSATION: &str
 pub const stitchcraft_engine::generators::satin::RANDOM_SPLIT_JITTER_PERCENT: &str

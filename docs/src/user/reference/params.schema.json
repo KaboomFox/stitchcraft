@@ -169,6 +169,33 @@
         "stability": "experimental"
       }
     },
+    "auto_even_zigzag_below_mm": {
+      "default": 0.0,
+      "description": "Below what width a closed satin column, a ring, sews as an even zigzag: each ring narrower than this gets `even_zigzag` on unless its shape sets it, a picture's and a glyph's alike. It then no longer sews its first stitch twice where it closes: measured, rings narrower than 5 mm sew thinner there. At 0, the default, none does, and every column sews as Ink/Stitch sews it: a ring sewn so leaves the needle on its other edge, and a test sheet jumped twice more.",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Even zigzag below",
+      "type": "number",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental",
+        "unit": "mm"
+      }
+    },
+    "auto_even_zigzag_open": {
+      "default": false,
+      "description": "Sew open satin columns narrower than `auto_even_zigzag_below_mm` as an even zigzag too. Off, only rings do. An open column sewn so ends on its first rail, where Ink/Stitch's ends on its second, and the order of a text's columns, chosen for those ends, leaves more jump threads. For a sew-out that compares the 2 edges of small letters.",
+      "title": "Even zigzag on open columns",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_fill_angle": {
       "default": 0.0,
       "description": "The angle of the rows of every fill that automatic digitizing makes, as a fill's `angle` gives it. One angle for the whole design lets a small filled part lie flat beside the fills round it.",
@@ -1115,6 +1142,20 @@
         "origin": "inkstitch-deviates",
         "stability": "stable",
         "unit": "mm"
+      }
+    },
+    "even_zigzag": {
+      "default": false,
+      "description": "Sew the column as an even zigzag: the stitch over and the stitch back each slant half the spacing along, so that the needle holes on each rail lie evenly apart, and one stitch goes straight across each end of a column that is not a ring. Each section between rungs is divided into the fewest equal steps no longer than the spacing, so the gaps are equal and the column reaches its end. Off, one stitch lies straight across and the next slants a whole step, as Ink/Stitch sews it. Only the satin column method sews it. Automatic digitizing turns it on for its narrow columns (`auto_even_zigzag_below_mm`).",
+      "title": "Even zigzag",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Satin column",
+        "origin": "stitchcraft",
+        "stability": "experimental"
       }
     },
     "expand_mm": {
@@ -3500,6 +3541,7 @@
           "satin_method",
           "zigzag_spacing_mm",
           "bend_open_percent",
+          "even_zigzag",
           "reverse_rails",
           "swap_satin_rails",
           "start_at_nearest_point",
@@ -3680,7 +3722,9 @@
           "auto_column_overlap_mm",
           "auto_column_reach_mm",
           "auto_glyph_route",
-          "auto_min_lettering_column_mm"
+          "auto_min_lettering_column_mm",
+          "auto_even_zigzag_below_mm",
+          "auto_even_zigzag_open"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

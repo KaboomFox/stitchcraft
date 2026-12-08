@@ -104,14 +104,14 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### auto
 
-151 active requirement(s), 2 of them checked only by the nightly comparison with Ink/Stitch (L3), and 8 planned, without a case.
+152 active requirement(s), 2 of them checked only by the nightly comparison with Ink/Stitch (L3), and 8 planned, without a case.
 
 - **A-AUTO-1** Thickness counted in fills on a 0.5 mm grid stands for how stiff a spot sews. The limit of 4 fills waits for sew-outs. Cited by REQ-AUTO-189.
 - **A-AUTO-2** The test set of pictures stands for the pictures users digitize. A rule is measured on that set, never on every picture.
 
 ### satin
 
-31 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+32 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-SATIN-1** Ink/Stitch's defaults for a satin column's density and pull compensation suit the reference machine until MC-3 measures them.
 

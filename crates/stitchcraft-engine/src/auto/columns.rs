@@ -68,9 +68,10 @@ pub(super) struct Columns {
 pub(super) enum Sewn {
     /// A satin column: the path that draws its rails and rungs, its width, how much shorter it is made at
     /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]), and for each
-    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), and its thread, crowded where its stitches
-    /// crowd (`REQ-FONT-064`).
-    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding },
+    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), its thread, crowded where its stitches
+    /// crowd (`REQ-FONT-064`), and whether it is closed, a ring, which its path drawn with open rails doesn't
+    /// say (`REQ-AUTO-219`).
+    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding, closed: bool },
     /// A running stitch along the column's centre line, too narrow for satin, and the column's width.
     Running { line: Line, width: Mm },
 }
@@ -305,10 +306,11 @@ pub(super) fn columns(
         let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
         let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
+        let closed = column.closed;
         let (rails, rungs) =
-            if column.closed { (column.rails, column.rungs) } else { super::ends::squared(column.rails, column.rungs, width.get(), meter)? };
+            if closed { (column.rails, column.rungs) } else { super::ends::squared(column.rails, column.rungs, width.get(), meter)? };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
-        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread });
+        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread, closed });
     }
     Ok(Made::Columns { sewn, rule, measures })
 }

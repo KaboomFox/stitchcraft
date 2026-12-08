@@ -55,7 +55,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
 | [Zigzag stroke parameters](params/zigzag-stroke.md) | 3 | Zigzag stitch |
-| [Satin parameters](params/satin.md) | 36 | Satin column, E-stitch, S-stitch, Zigzag satin |
+| [Satin parameters](params/satin.md) | 37 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
 | [Tatami parameters](params/tatami.md) | 16 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
@@ -65,7 +65,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 40 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 42 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -82,6 +82,8 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_column_overlap_mm`](params/auto.md#auto_column_overlap_mm) | Overlap under a column | Auto parameters |
 | [`auto_column_reach_mm`](params/auto.md#auto_column_reach_mm) | Reach under a column | Auto parameters |
 | [`auto_details_last`](params/auto.md#auto_details_last) | Details sew last | Auto parameters |
+| [`auto_even_zigzag_below_mm`](params/auto.md#auto_even_zigzag_below_mm) | Even zigzag below | Auto parameters |
+| [`auto_even_zigzag_open`](params/auto.md#auto_even_zigzag_open) | Even zigzag on open columns | Auto parameters |
 | [`auto_fill_angle`](params/auto.md#auto_fill_angle) | Fill angle | Auto parameters |
 | [`auto_fill_outline`](params/auto.md#auto_fill_outline) | Outline round fills | Auto parameters |
 | [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) | Fill uneven parts | Auto parameters |
@@ -138,6 +140,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`enable_random_stitch_length`](params/running.md#enable_random_stitch_length) | Random stitch length | Running parameters |
 | [`end_at_nearest_point`](params/satin.md#end_at_nearest_point) | End at nearest point | Satin parameters |
 | [`end_row_spacing_mm`](params/tatami.md#end_row_spacing_mm) | End row spacing | Tatami parameters |
+| [`even_zigzag`](params/satin.md#even_zigzag) | Even zigzag | Satin parameters |
 | [`expand_mm`](params/tatami.md#expand_mm) | Expand | Tatami parameters |
 | [`exponent`](params/ripple.md#exponent) | Spacing exponent | Ripple parameters |
 | [`fill`](params/fill.md#fill) | Sew the fill | Fill parameters |
