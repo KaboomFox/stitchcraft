@@ -35,7 +35,7 @@ fabric, and a test written before that pins down a guess. So a step there has tw
 2. **The proof.** A rule that is kept is hardened once, with its requirements, cases and docs, and merged
    through every gate.
 
-Every merge passes every gate, in both parts.
+The gates of a merge stay as they are, for the core and for a rule that is kept.
 
 ## Non-negotiables
 
