@@ -444,8 +444,36 @@ impl Thickness {
     /// step along it, and 3 for each cell. A plan whose grid would have more than [`MAX_CELLS`] is not
     /// measured, as one whose measuring runs out of work.
     pub fn of(plan: &StitchPlan, meter: &mut Meter) -> Result<Option<Thickness>, Exhausted> {
-        let origin = first(plan);
-        Thickness::measured(sewn(plan, origin), origin, Grid::round, meter)
+        match probe::mode().as_str() {
+            "origin" => Thickness::on_grid(plan, Point::ORIGIN, meter),
+            "design" => Thickness::on_grid(plan, probe::anchor(), meter),
+            "max" => {
+                let mut half = plan.clone();
+                let keep = std::env::var("M1384_HALF").unwrap_or_default();
+                for stitch in half.blocks.iter_mut().flat_map(|b| b.stitches.iter_mut()) {
+                    let y = stitch.at.y();
+                    if (keep == "neg" && y > 0.0) || (keep == "pos" && y < 0.0) {
+                        stitch.kind = crate::StitchKind::Jump;
+                    }
+                }
+                let plan = &half;
+                let mut best: Option<Thickness> = None;
+                for i in 0..5 {
+                    for j in 0..5 {
+                        let at = Point::new(f64::from(i) * 0.1, f64::from(j) * 0.1).unwrap_or(Point::ORIGIN);
+                        let Some(t) = Thickness::on_grid(plan, at, meter)? else { return Ok(None) };
+                        if best.as_ref().is_none_or(|b| t.most(Measure::Fills).value > b.most(Measure::Fills).value) {
+                            best = Some(t);
+                        }
+                    }
+                }
+                Ok(best)
+            }
+            _ => {
+                let origin = first(plan);
+                Thickness::measured(sewn(plan, origin), origin, Grid::round, meter)
+            }
+        }
     }
 
     /// The thickness of `plan` on the grid one of whose spots lies at `at`: its places are from `at`, and its
@@ -460,6 +488,10 @@ impl Thickness {
     /// The thickness of the stitches `sewn`, as they are: for a picture of what a machine file sews, whose
     /// stitches are read from the file.
     pub fn of_stitches(sewn: &[SewnStitch], meter: &mut Meter) -> Result<Option<Thickness>, Exhausted> {
+        if probe::mode() == "origin" || probe::mode() == "design" {
+            let sewn = sewn.iter().map(|stitch| SewnStitch { from: placed(stitch.from, Point::ORIGIN), to: placed(stitch.to, Point::ORIGIN), ..*stitch }).collect();
+            return Thickness::measured(sewn, Point::ORIGIN, Grid::laid, meter);
+        }
         let origin = sewn.first().map_or(Point::ORIGIN, |stitch| stitch.from);
         let from = |point: Point| Point::new(point.x() - origin.x(), point.y() - origin.y()).unwrap_or(point);
         let sewn = sewn.iter().map(|stitch| SewnStitch { from: from(stitch.from), to: from(stitch.to), ..*stitch }).collect();
@@ -824,3 +856,22 @@ impl Thickness {
 
 #[cfg(test)]
 mod tests;
+
+/// MEASURING ONLY (M13.84 probe, never committed): which anchor `Thickness::of` lays its grid from.
+#[allow(missing_docs, clippy::missing_panics_doc)]
+pub mod probe {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use stitchcraft_core::Point;
+    static X: AtomicU64 = AtomicU64::new(0);
+    static Y: AtomicU64 = AtomicU64::new(0);
+    pub fn mode() -> String {
+        std::env::var("M1384").unwrap_or_default()
+    }
+    pub fn set_anchor(at: Point) {
+        X.store(at.x().to_bits(), Ordering::Relaxed);
+        Y.store(at.y().to_bits(), Ordering::Relaxed);
+    }
+    pub fn anchor() -> Point {
+        Point::new(f64::from_bits(X.load(Ordering::Relaxed)), f64::from_bits(Y.load(Ordering::Relaxed))).unwrap_or(Point::ORIGIN)
+    }
+}

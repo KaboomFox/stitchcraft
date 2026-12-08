@@ -123,6 +123,7 @@ fn centred(mut plan: StitchPlan, origin: Option<Point>) -> StitchPlan {
     let sewn = plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at);
     let Some(origin) = origin.or_else(|| Rect::around(sewn).map(Rect::center)) else { return plan };
     reach!("REQ-ASM-005");
+    stitchcraft_plan::thickness::probe::set_anchor(Point::new(-origin.x(), -origin.y()).unwrap_or(Point::ORIGIN));
     for stitch in plan.blocks.iter_mut().flat_map(|b| b.stitches.iter_mut()) {
         stitch.at = Point::new(stitch.at.x() - origin.x(), stitch.at.y() - origin.y()).unwrap_or(stitch.at);
     }

@@ -1,4 +1,29 @@
-# M13.84 hand-off (in the branch; deleted before the pull request)
+# M13.84 — PARKED (2026-12-08) until the sew-outs settle the limit of 4 fills
+
+**Why parked.** Laying the thickness grid from a fixed point works (proof below), but it flips dog-on-turf-6
+across the thread-once guard's threshold (REQ-AUTO-189/215: limit 4 + tolerance 0.25). Threaded once, the cap's
+own reading becomes 4.28 fills (design anchor; 4.56 with the hoop-centre anchor) where main's grid read <= 4.25,
+so the design is planned again strictly: jump threads 54 -> 67, thread changes 5 -> 8, planning 1.26 -> 2.46 s
+(the brief's stop condition). The robust reading (largest over 25 grids) of main's own file is 4.48, of the
+branch's 4.42: a noise flip at a threshold, which only a decision on the limit or the guard can settle.
+
+**Anchor chosen: the design coordinates' origin** (the lattice fixed in the drawing's coordinates, i.e. at
+minus the centre finalize moves the plan by). Evidence: the cap-level probe (1. below) keeps identical points
+under a fixed lattice where main changes them; in the pipeline probe the design anchor's reading stays 4.174
+while the first shape moves (main 4.081 to 5.012); the hoop-centre anchor moves whenever the stitches' box
+moves and also fails TS-13B (SC-W0913 by needle points). No anchor makes a whole moved drawing read the same:
+digitizing itself changes with placement (spreads 0.21 to 0.49 fills under every anchor).
+
+**What a successor does first.** Read the lead's decision on the limit / the thread-once guard (e.g. a guard
+that reads the largest over several grids). Then rerun the table: build `stitch` release with the measuring
+switch (committed in this branch: `M1384` = "" main | origin | design | max; `parked/measuring.patch` is the
+same diff), run `python3 -I parked/measure.py OUT main,design` and `parked/spread.py`; the pipeline probe is
+`parked/probe_m1384.rs` (copy into crates/stitchcraft-engine/tests/ to run). Rows of the run measured here:
+`parked/rows-all.jsonl`; pictures (main left, branch right): `parked/pics/`. Before any pull request the
+measuring switch (thickness.rs `probe`, finalize.rs `set_anchor` call), `parked/` and this file come out, and
+the real change is built conformance-first (the probe test cap/tests/grid.rs becomes the requirement's case).
+
+## Details (as written while working)
 
 Brief: /home/claude/work/notes/m13.84-thickness-grid-prompt.md. Notes and pictures:
 /home/claude/work/notes/m13.84-thickness-grid-work/. Cargo: `bash /home/claude/work/notes/m13.84-thickness-grid-work/cargo.sh ARGS`
