@@ -2310,14 +2310,14 @@ sews as a fill or as the lines and columns of its parts. A piece that an area li
 sews whole, under the lines and columns on it too. So only a piece under stroked lines alone goes:
 
 - **An area's columns** leave slivers where they meet, and the base layer covers them. A first rule left
-  out every piece with no fill on it. Under letters that sew as columns it opened 2 gaps of 0.09 and
-  0.20 mm² that the cover check finds, so such a piece stays.
+  out every piece with no fill on it. On letters that sew as columns it opened 2 gaps of 0.09 and
+  0.20 mm² that the cover check finds. Such a piece stays.
 - **A stroked line's column** sews the underlay of its width whether a base lies under it or not, and has
   no slit of its own. Where it meets an area, a slit narrower than a thread is closed before the offset,
   so the line's piece and the area's are one, and it stays. A line that ends 1 mm short of an area has a
   piece of its own, and the millimetre between them is fabric in the drawing too.
-- **A running stitch** is never wider than the narrowest satin stroke, so the inset leaves no piece of its
-  own under it. A run across an area lies on the area's piece, which stays.
+- **A running stitch** is never wider than the narrowest satin stroke. The inset doesn't leave a piece of
+  its own under it. A run across an area lies on the area's piece, which stays.
 
 `SC-I0909` gives the area and the count of the pieces that sew, and how many it left out. When no piece is
 left, as with a dot too small for a row beside a stroked line, it says that no area lies on a part wide
@@ -2337,7 +2337,7 @@ as satin columns. The corner is a line 4 mm wide that turns a right angle, besid
 | The corner | 2, now 1 | 2, now 0 | 87 mm, now 30 | 1,876, now 1,773 | 3.10 fills, now 2.80 |
 
 Placed 0.03, 0.05 and 0.08 mm away, the sun reads 3.31 to 3.51 fills before and 2.78 to 3.09 after: the fall
-is larger than the reading's spread. The cover check finds no gap and no fault in either, before or after.
+is larger than the reading's spread. The cover check doesn't find a gap or a fault in either, before or after.
 The 13 other test pictures, the test sheets and their digitized halves, the pear, the lettered patch, the 4
 traced dogs and every SVG file in `docs/fixtures` but the 2 suns sew the same. That includes the lettered
 fixture whose letters sew as columns: no piece of their base layers lies under lines alone.

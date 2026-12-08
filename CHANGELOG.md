@@ -2404,7 +2404,7 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
-- M13.82: a piece of the base layer that no area lies on is left out (`REQ-AUTO-220`,
+- M13.82: a piece of the base layer outside every area is left out (`REQ-AUTO-220`,
   [a piece under lines alone](docs/src/design/image-to-embroidery.md#a-piece-under-lines-alone)). Such a
   piece lay under stroked lines alone, whose satin columns sew their own underlay. A piece that an area lies
   on, wholly or in part, sews whole, also where the area sews as columns, and `SC-I0909` says how many pieces
