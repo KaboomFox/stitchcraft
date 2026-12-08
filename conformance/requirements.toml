@@ -4044,6 +4044,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-220"
+area = "auto"
+level = "L2"
+statement = "A piece of the base layer of REQ-AUTO-028 that no automatic area lies on is left out: one whose overlap with what the automatic areas paint has no area, whether an area sews as a fill or as the lines and columns of its parts (REQ-AUTO-013). A piece that an area lies on, wholly or in part, sews whole, under the lines and columns on it too. A stroked line then sews over the fabric where only such a piece lay, with the underlay of its own settings. SC-I0909 gives the area and the count of the pieces that sew, and how many it left out because no area lies on them. When no piece is left, it says that no area of the design lies on a part wide enough for a base layer, and each fill sews the underlay of its settings."
+rationale = "The base layer has 2 jobs: thread, not fabric, in a slit where 2 shapes meet, and the underlay of the fills on it. The columns of an area's parts leave slivers where they meet, which the base layer covers: on a lettered fixture whose letters sew as columns, leaving out the pieces with no fill on them opened 2 gaps of 0.09 and 0.20 mm² in the cover check. A stroked line sews as one column with the underlay of its width and has no slit of its own, and where it meets an area closer than a thread, the closing makes its piece one with the area's, which stays. On a filled disc with 8 rays round it that sew as columns, 8 of the base layer's 9 pieces lay under the rays alone. A running stitch is never wider than the narrowest satin stroke, so the base layer's inset leaves no piece of its own under one."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-217"
 area = "auto"
 level = "L2"

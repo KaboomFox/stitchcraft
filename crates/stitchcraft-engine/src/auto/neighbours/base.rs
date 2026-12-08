@@ -17,6 +17,11 @@
 //!   A part smaller than the smallest area is left out, as a speck is, and so is a part with no room for a
 //!   row: one on which a disc as wide as the base layer's row spacing fits nowhere. Its fill would find no
 //!   row and sew round its outline with a warning, under a column that sews an underlay of its own.
+//! - **A piece that no area lies on** is left out too (`REQ-AUTO-220`), whether the area sews as a fill or as
+//!   the columns and lines of its parts. The base layer is the underlay of the fills on it and thread in the
+//!   slits between shapes, and the columns of an area's parts leave slivers where they meet. A piece under
+//!   stroked lines alone is neither: a line's column sews its own underlay and has no slit, and where it
+//!   meets an area closer than a thread, the closing has made its piece one with the area's.
 //! - **Thread.** The thread that paints the largest area, the first drawn of 2 as large. A part's columns
 //!   each paint their part, which counts once.
 //! - **Underlay.** Every automatic area then sews no underlay of its own: the base layer is its underlay.
@@ -32,14 +37,14 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Labels, Meter};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::Thread;
 
-use super::{Failed, Shapes, joined, outline, speck};
+use super::{Failed, Kind, Shapes, joined, outline, speck};
 use crate::auto::{AutoParams, numbered};
 use crate::common::MAX_STITCH_LENGTH;
 use crate::design::{Element, FillRule, Hints, Shape};
 use crate::generators::mm;
 use crate::generators::tatami::ANGLE;
 use crate::normalize::region::Polygon;
-use crate::normalize::region::ops::{area_of, buffered, union};
+use crate::normalize::region::ops::{area_of, buffered, intersection, union};
 
 /// The id of the base layer's first piece. The others are numbered from it, `#2` and so on.
 pub(crate) const BASE: &str = "stitchcraft:base";
@@ -64,6 +69,8 @@ pub(super) struct Laid {
     pub(super) said: Vec<Diagnostic>,
     /// Its area in mm², when it has pieces.
     area: f64,
+    /// How many pieces no area lies on, which are left out.
+    bare: usize,
 }
 
 impl Laid {
@@ -72,18 +79,21 @@ impl Laid {
         for piece in &mut self.pieces {
             piece.thread = thread.clone();
         }
-        let said = sews_first(&self.pieces, self.area);
+        let said = sews_first(&self.pieces, self.area, self.bare);
         for told in self.said.iter_mut().filter(|told| told.code == Code::AutoBase) {
             told.message.clone_from(&said.message);
         }
     }
 }
 
-/// `SC-I0909` of the base layer of `pieces` and `area` mm², in their thread.
-fn sews_first(pieces: &[Element], area: f64) -> Diagnostic {
+/// `SC-I0909` of the base layer of `pieces` and `area` mm², in their thread, with `bare` pieces left out
+/// because no area lies on them.
+fn sews_first(pieces: &[Element], area: f64, bare: usize) -> Diagnostic {
     let (count, thread) = (pieces.len(), pieces.first().map(|piece| piece.thread.color.to_string()).unwrap_or_default());
-    let parts = if count == 1 { "1 piece".to_string() } else { format!("{count} pieces") };
-    let message = format!("A base layer of {} mm² in {parts} sews first under the design, in the thread {thread}.", mm(area));
+    let mut message = format!("A base layer of {} mm² in {} sews first under the design, in the thread {thread}.", mm(area), counted(count));
+    if bare > 0 {
+        message = format!("{message} {} that no area lies on {} left out.", counted(bare), if bare == 1 { "is" } else { "are" });
+    }
     let off = Fix::Hint("To sew the design without a base layer, turn `auto_base_layer` off.".to_string());
     Diagnostic::new(Code::AutoBase, message).with_fix(off)
 }
@@ -95,17 +105,18 @@ fn sews_first(pieces: &[Element], area: f64) -> Diagnostic {
 pub(super) fn laid(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, budget: &Budget) -> Laid {
     match pieces(shapes, rules, taken, &mut budget.meter()) {
         Ok(None) => Laid::default(),
-        Ok(Some((pieces, area))) if pieces.is_empty() => {
-            let message = "No part of the design is wide enough for a base layer, so it sews none, and each fill sews the underlay of its settings.";
-            Laid { pieces, said: vec![Diagnostic::new(Code::AutoBase, message)], area }
+        Ok(Some((pieces, area, bare))) if pieces.is_empty() => {
+            let message = "No area of the design lies on a part wide enough for a base layer, so it sews none, and each fill sews the underlay of its settings.";
+            Laid { pieces, said: vec![Diagnostic::new(Code::AutoBase, message)], area, bare }
         }
-        Ok(Some((pieces, area))) => Laid { said: vec![sews_first(&pieces, area)], pieces, area },
+        Ok(Some((pieces, area, bare))) => Laid { said: vec![sews_first(&pieces, area, bare)], pieces, area, bare },
         Err(failed) => {
             let consequence = "the design sews no base layer, and each fill sews the underlay of its settings";
             Laid {
                 pieces: Vec::new(),
                 said: vec![failed.said_of_all(Code::AutoBaseLeftOut, "the shape of the base layer", consequence, budget.max_work)],
                 area: 0.0,
+                bare: 0,
             }
         }
     }
@@ -122,25 +133,31 @@ pub(in crate::auto) fn off() -> Diagnostic {
 /// The pieces of the base layer under the automatic elements of `shapes` and their area, with `meter`'s
 /// work; `None` when they paint nothing or none of them is an area. With a piece, the automatic areas'
 /// underlays are turned off.
-fn pieces(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, meter: &mut Meter) -> Result<Option<(Vec<Element>, f64)>, Failed> {
+fn pieces(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, meter: &mut Meter) -> Result<Option<(Vec<Element>, f64, usize)>, Failed> {
     let mut painted: Vec<Polygon> = Vec::new();
     // How much each thread paints, in the order the threads are first drawn.
     let mut threads: Vec<(Thread, f64)> = Vec::new();
     // Whether an automatic area sews: a design of lines and columns alone has no base layer.
     let mut filled = false;
+    // What the automatic areas paint, sewn as fills or as their parts' columns and lines: a piece of the base
+    // layer is the underlay of the fills on it, and covers the slivers where an area's columns meet.
+    let mut areas: Vec<Polygon> = Vec::new();
     for index in 0..shapes.len() {
         meter.charge(1)?;
         if !shapes.automatic(index) {
             continue;
         }
         shapes.find(index);
-        let (Some((_, parts)), Some(element)) = (shapes.paint(index), shapes.elements.get(index)) else { continue };
+        let (Some((kind, parts)), Some(element)) = (shapes.paint(index), shapes.elements.get(index)) else { continue };
         // Each column of a part paints the part.
         if painted.ends_with(parts) {
             continue;
         }
         painted.extend_from_slice(parts);
         filled |= shapes.is_area(index);
+        if matches!(kind, Kind::Area | Kind::Part) {
+            areas.extend_from_slice(parts);
+        }
         match threads.iter_mut().find(|(thread, _)| thread.color == element.thread.color) {
             Some((_, sum)) => *sum += area_of(parts),
             None => threads.push((element.thread.clone(), area_of(parts))),
@@ -157,6 +174,8 @@ fn pieces(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, meter: &m
     let shape = joined(buffered(&grown, rules.auto_base_offset_mm.get() - CLOSING, meter))?;
     let spacing = rules.auto_base_stitch_length_mm.get() * ROWS;
     let mut kept = Vec::new();
+    // The pieces left out because no area lies on them.
+    let mut bare = 0;
     for piece in shape {
         meter.charge(1)?;
         let piece = if rules.auto_base_keep_holes { piece } else { Polygon { holes: Vec::new(), ..piece } };
@@ -164,8 +183,14 @@ fn pieces(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, meter: &m
             continue;
         }
         // A piece has room for a row where a disc as wide as the row spacing fits on it.
-        if !joined(buffered(std::slice::from_ref(&piece), -spacing / 2.0, meter))?.is_empty() {
+        if joined(buffered(std::slice::from_ref(&piece), -spacing / 2.0, meter))?.is_empty() {
+            continue;
+        }
+        // A piece that no area lies on, under lines and their columns alone, does no work (`REQ-AUTO-220`).
+        if area_of(&joined(intersection(std::slice::from_ref(&piece), &areas, meter))?) > 0.0 {
             kept.push(piece);
+        } else {
+            bare += 1;
         }
     }
     let params = sewn_as(rules);
@@ -196,7 +221,12 @@ fn pieces(shapes: &mut Shapes, rules: &AutoParams, taken: &mut Labels, meter: &m
             element.params.set(UNDERLAY, "false");
         }
     }
-    Ok(Some((pieces, area_of(&kept))))
+    Ok(Some((pieces, area_of(&kept), bare)))
+}
+
+/// `count` pieces in words: "1 piece", "2 pieces".
+fn counted(count: usize) -> String {
+    if count == 1 { "1 piece".to_string() } else { format!("{count} pieces") }
 }
 
 /// The value of `auto_base_rows` that sews the base layer in 3 directions.
