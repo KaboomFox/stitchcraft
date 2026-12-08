@@ -15,6 +15,7 @@
 
 mod assembly;
 mod auto;
+mod auto_bare_base;
 mod auto_cap;
 mod auto_column_ends;
 mod auto_column_reach;
