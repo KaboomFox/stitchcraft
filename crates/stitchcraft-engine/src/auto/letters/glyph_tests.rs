@@ -363,10 +363,11 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     assert!(outcome.diagnostics.iter().any(|d| d.code == Code::AutoRule && d.message.contains("part 1: uneven")), "{:?}", outcome.diagnostics);
     assert!(kinds(vec![no_glyph(slab_e())])[2] > 0);
     // As a glyph's, it goes by its columns: 7 columns (the I is the eighth), 2 corner pieces too short for a
-    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills.
+    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills. The beaks' ends,
+    // cut on the slant, end flat along their cuts (`REQ-FONT-065`).
     let (plan, outcome) = planned(after_i(slab_e()));
     assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.324);
+    assert_eq!(thousandths(thickest(&plan)), 2.381);
     assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
     // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
     assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
@@ -396,9 +397,10 @@ fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digit
     let told = |outcome: &PlanOutcome| -> Vec<String> {
         outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnOtherWay).map(|d| d.message.clone()).collect()
     };
-    // Under the default limit, 4 fills, both columns sew by the rules where they cross.
+    // Under the default limit, 4 fills, both columns sew by the rules where they cross. Their ends, cut level
+    // across the slanted strokes, end flat along their cuts (`REQ-FONT-065`).
     let (plan, outcome) = planned(text("4"));
-    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.61, Vec::<String>::new()));
+    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.696, Vec::<String>::new()));
     // At a limit of 2 fills the rules' crossing reaches it, and as a picture's shape the X reads lower: it keeps
     // that, and the text says so.
     let (plan, outcome) = planned(text("2"));
