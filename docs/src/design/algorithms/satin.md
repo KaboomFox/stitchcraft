@@ -368,7 +368,7 @@ letters](../fonts.md#thin-strokes-and-small-letters)).
    point at the same fraction of its section. That length is divided into the fewest equal steps no longer
    than the zigzag spacing, and a pair lies at every half step. The rungs map the steps onto the rails, and
    no section is divided on its own. The random spacing is drawn once.
-2. **Alternate rails.** The pairs are widened as step 2 widens them. The needle takes their points in turn,
+2. **Alternate rails.** The pairs are widened as step 2 widens them. The needle takes their points one after another,
    each on the other rail from the one before. Every stitch over and every stitch back moves half a step
    along the column, and each rail's needle holes lie a whole step apart.
 3. **Ends.** An open column starts on the first rail at its first pair and goes straight across it. It

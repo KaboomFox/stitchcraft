@@ -171,21 +171,6 @@ params! {
         auto_point_taper_mm: Length = "2", label "Point taper", range (0.0, 5.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// Below what width a closed satin column, a ring, sews as an even zigzag: each ring narrower than this
-        /// gets `even_zigzag` on unless its shape sets it, a picture's and a glyph's alike. It then no longer
-        /// sews its first stitch twice where it closes: measured, rings narrower than 5 mm sew thinner there.
-        /// At 0, the default, none does, and every column sews as Ink/Stitch sews it: a ring sewn so leaves
-        /// the needle on its other edge, and a test sheet jumped twice more.
-        auto_even_zigzag_below_mm: Length = "0", label "Even zigzag below", range (0.0, 10.0),
-            origin Origin::StitchCraft, stability Stability::Experimental;
-
-        /// Sew open satin columns narrower than `auto_even_zigzag_below_mm` as an even zigzag too. Off, only
-        /// rings do. An open column sewn so ends on its first rail, where Ink/Stitch's ends on its second, and
-        /// the order of a text's columns, chosen for those ends, leaves more jump threads. For a sew-out that
-        /// compares the 2 edges of small letters.
-        auto_even_zigzag_open: Toggle = "false", label "Even zigzag on open columns",
-            origin Origin::StitchCraft, stability Stability::Experimental;
-
         /// Whether the lowest shape is left out when it is the picture's background: an area under the
         /// other shapes that covers the whole design. A background is usually the fabric's own colour, and
         /// sewing it doubles the stitches and stiffens the design. What shows of it inside the picture sews
@@ -464,6 +449,21 @@ params! {
         /// glyph's setting.
         auto_min_lettering_column_mm: Length = "0.8", label "Narrowest lettering column", range (0.3, 3.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Below what width a closed satin column, a ring, sews as an even zigzag: each ring narrower than this
+        /// gets `even_zigzag` on unless its shape sets it, a picture's and a glyph's alike. It then no longer
+        /// sews its first stitch twice where it closes: measured, rings narrower than 5 mm sew thinner there.
+        /// At 0, the default, none does, and every column sews as Ink/Stitch sews it: a ring sewn so leaves
+        /// the needle on its other edge, and a test sheet jumped twice more.
+        auto_even_zigzag_below_mm: Length = "0", label "Even zigzag below", range (0.0, 10.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Sew open satin columns narrower than `auto_even_zigzag_below_mm` as an even zigzag too. Off, only
+        /// rings do. An open column sewn so ends on its first rail, where Ink/Stitch's ends on its second, and
+        /// the order of a text's columns, chosen for those ends, leaves more jump threads. For a sew-out that
+        /// compares the 2 edges of small letters.
+        auto_even_zigzag_open: Toggle = "false", label "Even zigzag on open columns",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -486,7 +486,7 @@ mod tests {
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
         let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE];
-        let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, EVEN_BELOW, EVEN_OPEN, IGNORE_BACKGROUND];
+        let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
         let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
         let bounds = [
             MAX_SATIN_WIDTH,
@@ -518,7 +518,18 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE, LETTERING_COLUMN]
+                &[
+                    DETAILS_LAST,
+                    THREAD_ONCE,
+                    TOLERANCE,
+                    "auto_smooth_mm",
+                    COLUMN_OVERLAP,
+                    COLUMN_REACH,
+                    GLYPH_ROUTE,
+                    LETTERING_COLUMN,
+                    EVEN_BELOW,
+                    EVEN_OPEN
+                ]
             ]
             .concat()
         );
@@ -531,7 +542,18 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE, LETTERING_COLUMN]
+                &[
+                    DETAILS_LAST,
+                    THREAD_ONCE,
+                    TOLERANCE,
+                    "auto_smooth_mm",
+                    COLUMN_OVERLAP,
+                    COLUMN_REACH,
+                    GLYPH_ROUTE,
+                    LETTERING_COLUMN,
+                    EVEN_BELOW,
+                    EVEN_OPEN
+                ]
             ]
             .concat()
         );

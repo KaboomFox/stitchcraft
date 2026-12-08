@@ -76,16 +76,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     assert!(PARAMETERS.contains(&&AutoParams::GROUP) && AutoParams::GROUP.automatic());
     let defaults: Vec<(&str, &str)> = AutoParams::SPECS.iter().map(|spec| (spec.key, spec.default)).collect();
     let shape = [(STITCH, "auto"), (PREFER, "balanced"), (FILL_UNEVEN, "true"), (FILL_ANGLE, "0"), ("auto_fill_outline", "true")];
-    // A column's pull compensation tapers into its points over 2 mm (`REQ-AUTO-183`, M13.62). No column sews
-    // an even zigzag unless a design asks (`REQ-AUTO-219`, M15.19).
-    let neighbours = [
-        (OVERLAP, "1"),
-        (PULL, "0.4"),
-        ("auto_point_taper_mm", "2"),
-        ("auto_even_zigzag_below_mm", "0"),
-        ("auto_even_zigzag_open", "false"),
-        (IGNORE_BACKGROUND, "true"),
-    ];
+    // A column's pull compensation tapers into its points over 2 mm (`REQ-AUTO-183`, M13.62).
+    let neighbours = [(OVERLAP, "1"), (PULL, "0.4"), ("auto_point_taper_mm", "2"), (IGNORE_BACKGROUND, "true")];
     let base = [("auto_base_layer", "true"), ("auto_base_stitch_length_mm", "3"), ("auto_base_keep_holes", "true")];
     // The advanced settings: the rules' bounds, then the base layer's offset and the 2 limits of the cover's check.
     let bounds = [
@@ -118,7 +110,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     // And the overlap under a part's satin column, empty, which is the overlap (`REQ-AUTO-158`, M13.55).
     // And each thread threaded once, on by default (`REQ-AUTO-186`, M13.63), within 0.25 fills above the limit
     // too (`REQ-AUTO-215`, M13.74). And routing inside a glyph of a font file, on by default (`REQ-FONT-050`, M15.8).
-    // And the narrowest lettering column, 0.8 mm, a 75/11 needle's width (`REQ-FONT-060`, M15.7).
+    // And the narrowest lettering column, 0.8 mm, a 75/11 needle's width (`REQ-FONT-060`, M15.7). And no column
+    // sews an even zigzag unless a design asks (`REQ-AUTO-219`, M15.19).
     let details = [
         ("auto_details_last", "false"),
         ("auto_thread_once", "true"),
@@ -128,6 +121,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_column_reach_mm", "0.4"),
         ("auto_glyph_route", "true"),
         ("auto_min_lettering_column_mm", "0.8"),
+        ("auto_even_zigzag_below_mm", "0"),
+        ("auto_even_zigzag_open", "false"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();

@@ -173,7 +173,7 @@ pub(crate) fn ring(sections: &[Section]) -> bool {
 /// across: it starts on the first rail at its first pair and takes the first rail's points at the even
 /// pairs, back to its start.
 pub(crate) fn even_run(placed: &[Pair], ring: bool) -> Vec<Point> {
-    let rail = |pair: &Pair, side: usize| if side % 2 == 0 { pair[0] } else { pair[1] };
+    let rail = |pair: &Pair, side: usize| if side.is_multiple_of(2) { pair[0] } else { pair[1] };
     if ring {
         return placed.iter().enumerate().map(|(k, pair)| rail(pair, k)).collect();
     }

@@ -42,8 +42,6 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | 1 mm | yes |
 | [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) | 0.4 mm | yes |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | 2 mm | yes |
-| [`auto_even_zigzag_below_mm`](params/auto.md#auto_even_zigzag_below_mm) | 0 mm | yes |
-| [`auto_even_zigzag_open`](params/auto.md#auto_even_zigzag_open) | false | yes |
 | [`auto_ignore_background`](params/auto.md#auto_ignore_background) | true | yes |
 | [`auto_base_layer`](params/auto.md#auto_base_layer) | true | yes |
 | [`auto_base_stitch_length_mm`](params/auto.md#auto_base_stitch_length_mm) | 3 mm | yes |
@@ -76,3 +74,5 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_column_reach_mm`](params/auto.md#auto_column_reach_mm) | 0.4 mm | no: advanced |
 | [`auto_glyph_route`](params/auto.md#auto_glyph_route) | true | no: advanced |
 | [`auto_min_lettering_column_mm`](params/auto.md#auto_min_lettering_column_mm) | 0.8 mm | no: advanced |
+| [`auto_even_zigzag_below_mm`](params/auto.md#auto_even_zigzag_below_mm) | 0 mm | no: advanced |
+| [`auto_even_zigzag_open`](params/auto.md#auto_even_zigzag_open) | false | no: advanced |

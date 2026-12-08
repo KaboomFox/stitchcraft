@@ -178,7 +178,7 @@
       "type": "number",
       "x-stitchcraft": {
         "automatic": true,
-        "group": "Neighbours",
+        "group": "Advanced",
         "origin": "stitchcraft",
         "stability": "experimental",
         "unit": "mm"
@@ -191,7 +191,7 @@
       "type": "boolean",
       "x-stitchcraft": {
         "automatic": true,
-        "group": "Neighbours",
+        "group": "Advanced",
         "origin": "stitchcraft",
         "stability": "experimental"
       }
@@ -3700,8 +3700,6 @@
           "auto_overlap_mm",
           "auto_pull_compensation_mm",
           "auto_point_taper_mm",
-          "auto_even_zigzag_below_mm",
-          "auto_even_zigzag_open",
           "auto_ignore_background",
           "auto_base_layer",
           "auto_base_stitch_length_mm",
@@ -3733,7 +3731,9 @@
           "auto_column_overlap_mm",
           "auto_column_reach_mm",
           "auto_glyph_route",
-          "auto_min_lettering_column_mm"
+          "auto_min_lettering_column_mm",
+          "auto_even_zigzag_below_mm",
+          "auto_even_zigzag_open"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

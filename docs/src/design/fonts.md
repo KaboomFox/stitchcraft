@@ -1265,8 +1265,8 @@ compensation is cut back to keep the setting's width of fabric between them. `SC
 drawn nearer than that, once for a text.
 
 **7. An even zigzag, on request** (`REQ-AUTO-219`, M15.19). Ink/Stitch's satin lays one stitch straight
-across and the next slanted a whole step, so the needle holes along a narrow column's edge lie in pairs, and
-an open column stops up to half a spacing short of its end. The even zigzag slants every stitch half a step,
+across and the next slanted a whole step. The needle holes along a narrow column's edge then lie in pairs,
+and an open column stops up to half a spacing short of its end. The even zigzag slants every stitch half a step,
 and its holes lie evenly apart ([Even zigzag](algorithms/satin.md#even-zigzag)). Automatic digitizing sews
 it on a closed column, a ring, narrower than `auto_even_zigzag_below_mm`, and on an open column too with
 `auto_even_zigzag_open`. The bound is 0 by default, so no column sews it unless a design asks.
@@ -1275,7 +1275,7 @@ it on a closed column, a ring, narrower than `auto_even_zigzag_below_mm`, and on
 <!-- shot: even-zigzag -->
 | Ink/Stitch's satin | even zigzag |
 |:-:|:-:|
-| ![A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step, so the needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag: every stitch slants half a step, the holes along each edge lie evenly apart, and a stitch goes straight across each end., Ink/Stitch's satin](../images/generated/even-zigzag-1.png) | ![A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step, so the needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag: every stitch slants half a step, the holes along each edge lie evenly apart, and a stitch goes straight across each end., even zigzag](../images/generated/even-zigzag-2.png) |
+| ![A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step. Its needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag slants every stitch half a step. Its needle holes lie evenly apart, with a stitch straight across each end., Ink/Stitch's satin](../images/generated/even-zigzag-1.png) | ![A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step. Its needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag slants every stitch half a step. Its needle holes lie evenly apart, with a stitch straight across each end., even zigzag](../images/generated/even-zigzag-2.png) |
 <!-- /shot -->
 
 A ring sewed its first pair twice where it closes. Measured at the median of 4 placements, the even zigzag
@@ -1286,7 +1286,8 @@ reads thinner at every width that sews satin up to 5 mm:
 | As Ink/Stitch sews it, fills | 3.20 | 2.48 | 2.75 | 2.69 | 3.59 | 4.89 | 4.70 | 4.27 |
 | Even zigzag, fills | 2.27 | 2.35 | 2.52 | 2.67 | 2.96 | 3.99 | 4.37 | 4.37 |
 
-At 1.5 mm the gain is the seam: away from it both read 1.63 to 1.64 fills on one grid. Rings narrower than
+At 1.5 mm the gain lies where the ring starts and ends. Away from there both read 1.63 to 1.64 fills on one
+grid. Rings narrower than
 1.5 mm sew as runs. A bound of 5 mm left the 6 texts of Liberation Serif and Poppins at 6, 8 and 16 mm, the
 word of `kerned-word.svg` and the test pictures as they were, since none of their columns is a ring. But a
 ring sewn so ends on its first rail, where Ink/Stitch's ends on its second, and TS-13C's digitized face then
