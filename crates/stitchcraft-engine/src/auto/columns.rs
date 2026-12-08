@@ -264,6 +264,14 @@ pub(super) fn columns(
             (found, widths, true)
         }
     };
+    // A glyph's stroke cut on a slant ends flat along its cut (`REQ-FONT-065`).
+    let (found, flats) = if bounds.lettering.is_some() {
+        let averages: Vec<f64> = widths.iter().map(|measured| measured.average.get()).collect();
+        super::flat::flattened(found, &averages, meter)?
+    } else {
+        let flats = vec![[false, false]; found.len()];
+        (found, flats)
+    };
     // A satin stitch longer than the widest satin column lies loose: the part is filled instead.
     if let Some((stitch, spot)) = too_long(&found, bounds, meter)? {
         let place = super::corners::place(&spot.line.points, spot.line.closed, spot.at, measures.width, meter)?;
@@ -306,7 +314,10 @@ pub(super) fn columns(
         let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
         let (rails, rungs) =
-            if column.closed { (column.rails, column.rungs) } else { super::ends::squared(column.rails, column.rungs, width.get(), meter)? };
+            if column.closed { (column.rails, column.rungs) } else {
+                let kept = flats.get(index).copied().unwrap_or([false, false]);
+                super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
+            };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
         sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread });
     }
