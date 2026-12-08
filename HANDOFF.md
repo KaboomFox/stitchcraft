@@ -1,0 +1,36 @@
+# M13.82 hand-off (delete before the pull request)
+
+Step: a base piece that no automatic area lies on is left out. Brief:
+`/home/claude/work/notes/m13.82-bare-base-prompt.md`. Notes, probe and pictures:
+`/home/claude/work/notes/m13.82-bare-base-work/` (lost on a restart: the essentials are here).
+
+## Done
+- `crates/stitchcraft-engine/src/auto/neighbours/base.rs` `pieces()`: collects `areas`, the paint of every
+  element of `Kind::Area` or `Kind::Part` (an automatic area, sewn as a fill or as its parts' columns/lines).
+  After the speck and room-for-a-row checks, a piece is kept only when `area_of(intersection(piece, areas))
+  > 0`; otherwise it counts in `bare`. `SC-I0909` adds "N piece(s) that no area lies on is/are left out.";
+  with no piece left it says "No area of the design lies on a part wide enough for a base layer, ...".
+- TEMPORARY: env `M1382_KEEP` keeps every piece (main's behaviour) for before/after measures. The line is
+  marked `PROBE-REMOVE`: remove it before the pull request.
+
+## Learned by the lost run (2026-12-07), to re-check
+- First rule "no FILL lies on it" opened 2 cover gaps on `docs/fixtures/glyphs-cut.svg` (letters whose areas
+  sew as columns: their columns leave slivers where they meet) and moved TS-13B: hence the AREA rule.
+- With the AREA rule: only stroked-line cases changed (suns, an L-shaped line, a T of 2 lines); every test
+  picture, sheet, half, pear, lettered patch, 4 dogs, glyphs-cut and rules.svg identical; no gap.
+- A ray that ends on the disc's edge or < 0.4 mm from it is one piece with the disc (closing): it stays.
+- rules.svg's thickest spot at shifts 0/0.03/0.05/0.08 mm read 3.09/3.20/3.01/3.15 on main (spread 0.19).
+- In docs, a `<!-- shot: ID -->` block needs its `<!-- /shot -->`, or `cargo xtask docs` eats the page.
+
+## How to measure
+Probe (never committed): copy `notes/.../probe_m1382.rs` to `crates/stitchcraft-svg/tests/`, then
+`PROBE=cases,fixtures,pictures,halves,sheets,dogs [SAID=1] [ONLY=rules.svg SHIFTS=0,0.03,0.05,0.08]
+cargo test -p stitchcraft-svg --test probe_m1382 -- --ignored --nocapture`, once with `M1382_KEEP=1`.
+Columns: name, jump threads, moves, travel mm, thread changes, thickest fills, stitches, ms, largest sliver
+mm2, cover faults, base pieces, base stitches, open gaps, thickest spot's place.
+
+## Next
+1. Table main vs branch, pictures of the sun (simple and realistic at scale 8), noise test on rules.svg.
+2. REQ-AUTO-220 (after REQ-AUTO-028 in conformance/requirements.toml), cases in
+   `crates/stitchcraft-engine/tests/suite/auto_bare_base.rs`, SC-I0909 registry text, docs, roadmap row,
+   CHANGELOG, machine-testing row, shot `bare-base-sun`, docs/shots/api, prepush, draft PR.
