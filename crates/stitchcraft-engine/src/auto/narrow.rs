@@ -37,7 +37,7 @@ use std::collections::BTreeMap;
 
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm, Point};
 
-use super::columns::{self, Columns, Made};
+use super::columns::{self, Columns, Made, Sewn};
 use super::corners::{self, Cause, Refused};
 use super::marks::Marks;
 use super::rules::{Asked, Bounds, Breadth, Fired, Measures, RuleId, choose};
@@ -308,6 +308,9 @@ fn cut_at_corners(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, s
     if !by.glyph {
         return Ok(false);
     }
+    if !part.holes.is_empty() {
+        return opened(id, part, bounds, by, sorted, meter);
+    }
     let Some(pieces) = corners::cut(part, meter)? else { return Ok(false) };
     let count = pieces.len();
     let stroke = stroke(bounds);
@@ -326,6 +329,34 @@ fn cut_at_corners(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, s
     sorted.fired.append(&mut cut.fired);
     sorted.refused.append(&mut cut.refused);
     Ok(true)
+}
+
+/// Whether `part`, a glyph's refused part with a hole, of the automatic area `id` held to `bounds`, was opened
+/// by cuts from its inside corners to its hole and cut at its corners (`REQ-FONT-066`, `corners::opened`): the
+/// first set of cuts, shortest first, whose every piece sews as a satin column is sorted into `sorted`, and
+/// `SC-I1127` names the part. A set with a piece that sews otherwise is let go, its work charged, and a part
+/// with no such set sews as it did.
+fn opened(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, sorted: &mut Parts, meter: &mut Meter) -> Result<bool, Exhausted> {
+    let stroke = stroke(bounds);
+    for set in corners::opened(part, meter)? {
+        let count = set.len();
+        let mut cut = Parts::default();
+        for piece in set {
+            sort(id, piece.part, &stroke, by, Sorting::Corner(&piece.cuts), &mut cut, meter)?;
+        }
+        let columns = cut.along.iter().all(|along| match along {
+            Along::Columns(columns) => columns.sewn.iter().all(|sewn| matches!(sewn, Sewn::Satin { .. })),
+            Along::Narrow(_) => false,
+        });
+        if !columns || !cut.refused.is_empty() || !cut.filled.is_empty() || !cut.said.is_empty() {
+            continue;
+        }
+        sorted.said.push(corners::cut_said(id, count));
+        sorted.along.append(&mut cut.along);
+        sorted.fired.append(&mut cut.fired);
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 /// `bounds` for the pieces of a part cut at its corners, each a stretch of a stroke: the rules compact,

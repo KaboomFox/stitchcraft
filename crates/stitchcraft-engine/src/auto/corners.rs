@@ -447,5 +447,9 @@ fn lengths(points: &[Point]) -> Vec<f64> {
     along
 }
 
+mod opened;
+
+pub(super) use opened::opened;
+
 #[cfg(test)]
 mod tests;
