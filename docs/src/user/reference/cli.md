@@ -305,6 +305,9 @@ Options:
           
           [default: top]
 
+      --set <KEY=VALUE>
+          Set a setting of automatic digitizing's rules, as KEY=VALUE, on every glyph of a font file that is digitized automatically, such as auto_even_zigzag_open=true (docs/src/user/reference/params/auto.md). May be given several times. The last value of a key counts
+
   -h, --help
           Print help (see a summary with '-h')
 ```

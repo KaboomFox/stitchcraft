@@ -1273,6 +1273,9 @@ it on a closed column, a ring, narrower than `auto_even_zigzag_below_mm`, and on
 `stitch lettering --set` asks for a font file's glyphs, for a sew-out of both edges.
 
 <!-- shot: even-zigzag -->
+| Ink/Stitch's satin | even zigzag |
+|:-:|:-:|
+| ![A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step, so the needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag: every stitch slants half a step, the holes along each edge lie evenly apart, and a stitch goes straight across each end., Ink/Stitch's satin](../images/generated/even-zigzag-1.png) | ![A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step, so the needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag: every stitch slants half a step, the holes along each edge lie evenly apart, and a stitch goes straight across each end., even zigzag](../images/generated/even-zigzag-2.png) |
 <!-- /shot -->
 
 A ring sewed its first pair twice where it closes. Measured at the median of 4 placements, the even zigzag
