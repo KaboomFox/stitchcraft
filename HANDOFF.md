@@ -20,11 +20,12 @@ They are built in that order: (b) and (c) touch the fewest files, and (a) needs 
 - [x] measuring probe (outside the repository: the notes folder's `probe_m156.rs`, copied into
   `apps/stitchcraft-cli/tests/` and excluded from git; `state.sh STATE rings texts words` builds and runs it,
   `run.sh STATE corpus` runs the corpus) and main's texts
-- [ ] main's corpus (running, slow in a debug build)
-- [ ] (b) slanted ends
-- [ ] (c) the hole cut
-- [ ] (a) slab serifs
-- [ ] requirements, tests, docs, generated pages, pull request
+- [x] main's corpus
+- [x] (b) slanted ends: left out (jumps)
+- [x] (c) the hole cut: kept, REQ-FONT-066, case on an A built in code, unit cases, docs picture fixtures
+- [x] (a) slab serifs: left out (jumps, SC-W1128)
+- [x] requirement, cases, design section, roadmap rows M15.6 (built), M15.20, M15.21, CHANGELOG, machine list
+- [ ] (c)'s corpus numbers into fonts.md (CORPUSNUMBERS), `cargo xtask docs`, `shots`, prepush, pull request
 
 ## How to run
 

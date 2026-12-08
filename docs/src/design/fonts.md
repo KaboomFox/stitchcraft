@@ -1329,9 +1329,15 @@ round the counter, and it is filled. As a glyph, 2 cuts from the corners under i
 it, and it sews as satin columns.
 
 <!-- shot: counter-cut-shape -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![An A of capitals 16 mm tall built in code, with a flat top and a triangular counter, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. Its legs, its bar and its top are one tatami fill, rows of stitches across the whole letter., the stitches](../images/generated/counter-cut-shape-1.png) | ![An A of capitals 16 mm tall built in code, with a flat top and a triangular counter, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. Its legs, its bar and its top are one tatami fill, rows of stitches across the whole letter., as they sew](../images/generated/counter-cut-shape-2.png) |
 <!-- /shot -->
 
 <!-- shot: counter-cut -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same A sewn as a glyph, opened at its counter. The stitches are on the left and the letter as it sews on the right. Cuts from the corners under its bar to the counter part it into pieces, each a satin column whose stitches run across its stroke: the legs, the bar and the top., the stitches](../images/generated/counter-cut-1.png) | ![The same A sewn as a glyph, opened at its counter. The stitches are on the left and the letter as it sews on the right. Cuts from the corners under its bar to the counter part it into pieces, each a satin column whose stitches run across its stroke: the legs, the bar and the top., as they sew](../images/generated/counter-cut-2.png) |
 <!-- /shot -->
 
 **What it changes.** Over the corpus's 97 font files at capitals 6, 8 and 16 mm, digitized one glyph at a
@@ -1339,7 +1345,9 @@ time, 215 refused parts have a hole. The rule opens 4 of them, Poppins's A at 16
 Sans 3 Bold's A at 8 mm and Merriweather Italic's 8 at 16 mm. 197 of the 215 are refused for rails that
 can't be drawn. An A built in code with a pointed apex stays filled: the pieces its cuts leave are refused at
 their own slanted ends, the cut feet of its legs and its apex, which slanted ends (M15.20) would sew. Set in
-lines of capitals, small letters, digits and punctuation, the corpus has CORPUSNUMBERS.
+lines of capitals, small letters, digits and punctuation, the corpus has 2, 3 and 4 filled parts fewer at
+6, 8 and 16 mm. 8 of its 291 pairs of a font file and a height change. Runs along serifs and `SC-W1128` stay
+as many as before.
 The 6 texts of the test (a serif and a sans font at 6, 8 and 16 mm) sew as on `main`.
 
 ## Sample sheets

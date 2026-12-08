@@ -107,3 +107,20 @@ fn req_font_066_rings_are_turned_and_walked_round() {
     assert!(on_ring(&square, p(0.5, 0.0)));
     assert!(!on_ring(&square, p(0.5, 0.5)));
 }
+
+#[test]
+fn req_font_066_a_part_with_2_holes_is_opened_at_its_first_and_keeps_the_other() {
+    // A bar 18 mm long and 6 mm tall round 2 square holes 2 mm across, 2 mm apart.
+    let outline = points(&[(0.0, 0.0), (18.0, 0.0), (18.0, 6.0), (0.0, 6.0)]);
+    let first = points(&[(2.0, 2.0), (2.0, 4.0), (4.0, 4.0), (4.0, 2.0)]);
+    let second = points(&[(14.0, 2.0), (14.0, 4.0), (16.0, 4.0), (16.0, 2.0)]);
+    let part = Polygon { outline, holes: vec![first, second] };
+    let sets = opened(&part, &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(!sets.is_empty());
+    for set in &sets {
+        // The first hole is gone from every piece, and one piece keeps the second whole.
+        assert_eq!(set.iter().map(|piece| piece.part.holes.len()).sum::<usize>(), 1);
+        let kept = set.iter().find(|piece| !piece.part.holes.is_empty()).unwrap();
+        assert!(kept.part.holes[0].iter().all(|q| q.x() >= 14.0));
+    }
+}
