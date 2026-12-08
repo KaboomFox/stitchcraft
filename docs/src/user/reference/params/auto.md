@@ -544,3 +544,28 @@ glyph's setting.
 - **Default:** `0.8`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_even_zigzag_below_mm`
+
+**Even zigzag below.** Below what width a closed satin column, a ring, sews as an even zigzag: each ring narrower than this
+gets `even_zigzag` on unless its shape sets it, a picture's and a glyph's alike. It then no longer
+sews its first stitch twice where it closes: measured, rings narrower than 5 mm sew thinner there.
+At 0, the default, none does, and every column sews as Ink/Stitch sews it: a ring sewn so leaves
+the needle on its other edge, and a test sheet jumped twice more.
+
+- **Accepts:** a length from 0 to 10 mm
+- **Default:** `0`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_even_zigzag_open`
+
+**Even zigzag on open columns.** Sew open satin columns narrower than `auto_even_zigzag_below_mm` as an even zigzag too. Off, only
+rings do. An open column sewn so ends on its first rail, where Ink/Stitch's ends on its second, and
+the order of a text's columns, chosen for those ends, leaves more jump threads. For a sew-out that
+compares the 2 edges of small letters.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

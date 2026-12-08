@@ -93,3 +93,41 @@ fn req_font_065_turned_stitches_must_stay_inside() {
     // A rung whose points aren't on the rails has no tail.
     assert!(!inside(&rails, [p(5.0, 1.0), p(5.0, 2.0)], &mut meter).unwrap());
 }
+
+/// A column 2 mm wide along x whose rails meet at (12, 0), the second rail folded into the cut from (10, 2),
+/// through (11, `kink`): a straight cut 45° from square when `kink` is 1.
+fn folded_end(kink: f64) -> [Vec<Point>; 2] {
+    [vec![p(0.0, 0.0), p(12.0, 0.0)], vec![p(0.0, 2.0), p(10.0, 2.0), p(11.0, kink), p(12.0, 0.0)]]
+}
+
+#[test]
+fn req_font_065_a_folded_cut_ends_flat_only_when_straight() {
+    let mut meter = Budget::DEFAULT.meter();
+    // A folded edge bent 0.14 mm off its chord is no straight cut: the end stays as it is.
+    assert!(end(&mut folded_end(1.2), &[], 2.0, &mut meter).unwrap().is_none());
+    // Straight, it ends flat. The stitches turn from the column's last rung at or before 1.5 cut-lengths back
+    // from the cut's middle, station 11 - 1.5 × 2.83 = 6.76: the rung at x = 4, not the one at x = 8.
+    let rungs = [[p(4.0, 0.0), p(4.0, 2.0)], [p(8.0, 0.0), p(8.0, 2.0)]];
+    let mut rails = folded_end(1.0);
+    let ended = end(&mut rails, &rungs, 2.0, &mut meter).unwrap().unwrap();
+    assert!((ended.from - 4.0).abs() < 1e-9, "{}", ended.from);
+    // The folded rail stops at the cut's near corner.
+    assert_eq!(rails[1].last(), Some(&p(10.0, 2.0)));
+    // With no rung of the column, the stitches turn from the cut's near corner, at station 10.
+    let ended = end(&mut folded_end(1.0), &[], 2.0, &mut meter).unwrap().unwrap();
+    assert!((ended.from - (10.0 - 0.05)).abs() < 1e-9, "{}", ended.from);
+}
+
+#[test]
+fn req_font_065_a_column_without_rails_or_width_keeps_its_ends() {
+    let mut meter = Budget::DEFAULT.meter();
+    let short = [vec![p(0.0, 0.0)], vec![p(0.0, 2.0), p(12.0, 0.0)]];
+    let ((rails, _), flat_ends) = flat(short.clone(), Vec::new(), [false, false], 2.0, &mut meter).unwrap();
+    assert_eq!((rails, flat_ends), (short, [false, false]));
+    let slanted = folded_end(1.0);
+    let ((rails, _), flat_ends) = flat(slanted.clone(), Vec::new(), [false, false], 0.0, &mut meter).unwrap();
+    assert_eq!((rails, flat_ends), (slanted.clone(), [false, false]));
+    // With a width, the same column ends flat at its finish.
+    let (_, flat_ends) = flat(slanted, Vec::new(), [false, false], 2.0, &mut meter).unwrap();
+    assert_eq!(flat_ends, [false, true]);
+}

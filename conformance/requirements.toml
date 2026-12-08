@@ -1918,6 +1918,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-033"
+area = "satin"
+level = "L2"
+statement = "A satin column whose `even_zigzag` is on (StitchCraft's, off by default, read only with the satin column method) sews an even zigzag. The whole column is measured across, as the spacing is measured between pairs, at the farther end or the nearer end opened by `bend_open_percent`, and divided into the fewest equal steps no longer than the zigzag spacing. A pair of points across the column lies at every half step, each rail's point at the same fraction of its section; the rungs map the steps onto the rails. The needle takes the pairs' points in turn, each on the other rail from the one before, so that every stitch over and every stitch back moves half a step along. An open column starts with a stitch straight across its first pair and ends with one straight across its last, on its ends. A ring, whose last section ends where its first starts, has no stitch straight across: it starts on the first rail at its first pair and comes back to it. Short stitches inset a crowded point along its stitch to the next point. Off, and with another method, the column sews as before."
+rationale = "Ink/Stitch's satin lays one stitch straight across and the next slanted a whole step, which shows on a narrow column as pairs of needle holes along its edge, and ends an open column up to half a spacing short of its end. Measured 2026-12-08 (M15.19) on main: a column 2.0 mm wide sews pairs of stitches slanted 8.0° and 0.0°, the end stitches of one 0.7 mm wide slant 9.5°, and the last gap along a column 20.1 mm long is 0.1 mm against 0.4 mm."
+milestone = "M15"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-219"
+area = "auto"
+level = "L2"
+statement = "Automatic digitizing turns `even_zigzag` on for each closed satin column, a ring, that it makes narrower than `auto_even_zigzag_below_mm` to the micrometre, a picture's and a glyph's alike, unless the column's shape sets it. An open column gets it too only when `auto_even_zigzag_open` is on. Another column gets nothing set. At 0, the default, no column gets it."
+rationale = "A ring sewn so no longer sews its first pair twice where it closes. Measured 2026-12-08 (M15.19) on rings drawn as strokes, at the median of 4 placements, the even zigzag reads 2.27 against 3.20 fills at 1.5 mm, 2.96 against 3.59 at 4 mm and 3.99 against 4.89 at 4.5 mm, at the seam; at 5 mm 4.37 against 4.70, and at 6 mm thicker, 4.37 against 4.27. But it ends on the ring's first rail, where Ink/Stitch's ends on its second, and TS-13C's digitized half then jumped 15 times against 13. An open column ends so too, and on Poppins at capitals 8 mm a text jumped 27 times against 23. So the bound is 0 by default, and the even zigzag waits for M13.83, which lets the order choose a column's ends, and for a sew-out (M15.20)."
+milestone = "M15"
+status = "active"
+
+[[req]]
 id = "REQ-ROUTE-001"
 area = "route"
 level = "L2"

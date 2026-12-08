@@ -27,6 +27,14 @@ What a user can do with this version, before its first release. The entries belo
   2,690 to 948, 1,186 and 2,508, and `SC-W1128` from 386, 572 and 869 to 332, 488 and 706. The level cuts of
   slanted strokes end flat too: a case's X reads 2.696 fills where it read 2.61. Slab serifs were measured
   and left out (M15.21).
+- M15.19: an even zigzag, on request ([satin](docs/src/design/algorithms/satin.md#even-zigzag), [fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)).
+  A satin column's new setting `even_zigzag`, StitchCraft's own and off by default, sews every stitch over and
+  back slanted half a step, the whole column divided into equal steps measured across it, with a stitch
+  straight across each end of an open column and none on a ring (`REQ-SAT-033`). Automatic digitizing turns it
+  on for rings narrower than `auto_even_zigzag_below_mm`, 0 by default, and for open columns too with
+  `auto_even_zigzag_open` (`REQ-AUTO-219`). `stitch lettering --set KEY=VALUE` sets a rule on a font file's
+  glyphs. A ring 1.5 mm wide reads 2.27 fills at its thickest against 3.20, but sewn so it jumps more. No
+  design sews otherwise by default, and no golden file changed.
 - M15.7: thin strokes and small letters ([fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)). A
   glyph of a font file sews its satin columns with pull compensation of a tenth of their width, at most
   `auto_pull_compensation_mm` and at least 0.1 mm, and with wider spacing and no underlay when narrow

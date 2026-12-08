@@ -68,9 +68,10 @@ pub(super) struct Columns {
 pub(super) enum Sewn {
     /// A satin column: the path that draws its rails and rungs, its width, how much shorter it is made at
     /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]), and for each
-    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), and its thread, crowded where its stitches
-    /// crowd (`REQ-FONT-064`).
-    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding },
+    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), its thread, crowded where its stitches
+    /// crowd (`REQ-FONT-064`), and whether it is closed, a ring, which its path drawn with open rails doesn't
+    /// say (`REQ-AUTO-219`).
+    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding, closed: bool },
     /// A running stitch along the column's centre line, too narrow for satin, and the column's width.
     Running { line: Line, width: Mm },
 }
@@ -326,14 +327,15 @@ pub(super) fn columns(
         let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
         let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
-        let (rails, rungs) = if column.closed {
+        let closed = column.closed;
+        let (rails, rungs) = if closed {
             (column.rails, column.rungs)
         } else {
             let kept = flats.get(index).copied().unwrap_or([false, false]);
             super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
         };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
-        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread });
+        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread, closed });
     }
     Ok(Made::Columns { sewn, rule, measures })
 }
@@ -1201,6 +1203,60 @@ mod tests {
         let mut outline = arc(inner + width, 48, 0.0, turn);
         outline.extend(arc(inner, 48, turn, -turn));
         part(&outline, &[])
+    }
+
+    /// An open ring 1.6 mm wide round the origin, its outer edge 7.5 mm from it, open between 45° either side
+    /// of x, each end cut `slant` degrees from square to the radius at its inner corner.
+    fn open_ring(slant: f64) -> Polygon {
+        use stitchcraft_core::math::{atan2, cos, sin, to_degrees, to_radians};
+        let (outer, inner) = (7.5_f64, 5.9_f64);
+        let corner = |angle: f64, turn: f64| {
+            let (a, t) = (to_radians(angle), to_radians(angle + turn));
+            let (inner_x, inner_y) = (inner * cos(a), inner * sin(a));
+            let (dx, dy) = (cos(t), sin(t));
+            let b = inner_x * dx + inner_y * dy;
+            let s = -b + (b * b + outer * outer - inner * inner).sqrt();
+            (inner_x + s * dx, inner_y + s * dy)
+        };
+        let (ox, oy) = corner(45.0, -slant);
+        let first = to_degrees(atan2(oy, ox));
+        let (ex, ey) = corner(315.0, slant);
+        let last = to_degrees(atan2(ey, ex)).rem_euclid(360.0);
+        let mut ring = Vec::new();
+        for k in 0..=90_u32 {
+            let a = to_radians(first + (last - first) * f64::from(k) / 90.0);
+            ring.push((outer * cos(a), outer * sin(a)));
+        }
+        for k in 0..=90_u32 {
+            let a = to_radians(315.0 - 270.0 * f64::from(k) / 90.0);
+            ring.push((inner * cos(a), inner * sin(a)));
+        }
+        part(&ring, &[])
+    }
+
+    #[test]
+    fn req_font_065_the_rules_judge_a_glyph_s_slanted_end_as_it_sews() {
+        let set: &[(&str, &str)] = &[];
+        let rules = AutoParams::from_set(&set.iter().copied().collect()).unwrap().params;
+        let shape = Bounds::of(&rules, Mm::new(1.0).unwrap());
+        let glyph = Bounds { lettering: Some(crate::auto::letters::Lettering { narrowest: Mm::new(0.8).unwrap(), strokes: None }), ..shape };
+        // The ring's column ends at the far corner of each cut as a shape's, and flat along it, 1.95 mm, as a
+        // glyph's.
+        let ring = open_ring(40.0);
+        let mut meter = Budget::DEFAULT.meter();
+        let found = strips::columns(&ring, piece(&ring), &[], 0.4, &mut meter).unwrap().unwrap().unwrap();
+        let edges = Edges::of(&ring, piece(&ring), &mut meter).unwrap();
+        let ends = |columns: &[Column]| -> Vec<f64> {
+            let [one, other] = &columns[0].rails;
+            vec![one[0].distance(other[0]), one.last().unwrap().distance(*other.last().unwrap())]
+        };
+        let as_shape = lettered(&ring, found.clone(), &edges, &shape, &mut meter).unwrap();
+        assert_eq!(as_shape, found);
+        assert!(ends(&as_shape).iter().all(|&apart| apart < 1e-6), "{:?}", ends(&as_shape));
+        let as_glyph = lettered(&ring, found, &edges, &glyph, &mut meter).unwrap();
+        assert!(ends(&as_glyph).iter().all(|&apart| (apart - 1.95).abs() < 0.01), "{:?}", ends(&as_glyph));
+        // The rule the ring sews by is a column's either way.
+        assert_eq!(judged(&ring, &glyph, &mut meter).unwrap(), None);
     }
 
     #[test]

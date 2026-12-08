@@ -1195,6 +1195,18 @@ panels = [
 ]
 
 [[shot]]
+id = "even-zigzag"
+kind = "stitch"
+fixture = "docs/fixtures/even-zigzag.svg"
+style = "simple"
+scale = 24.0
+alt = "A satin column 2 mm wide and 12 mm long, sewn twice at a spacing of 0.4 mm, its needle points dotted along both edges. On the left, as Ink/Stitch sews it, every other stitch goes straight across and the next slants a whole step. Its needle holes along each edge lie in pairs, and the column stops short of its right end. On the right, the even zigzag slants every stitch half a step. Its needle holes lie evenly apart, with a stitch straight across each end."
+panels = [
+  { caption = "Ink/Stitch's satin", params = { satin_column = "true", zigzag_spacing_mm = "0.4" } },
+  { caption = "even zigzag", params = { satin_column = "true", zigzag_spacing_mm = "0.4", even_zigzag = "true" } },
+]
+
+[[shot]]
 id = "font-sample"
 kind = "stitch"
 sheet = "TS-15"

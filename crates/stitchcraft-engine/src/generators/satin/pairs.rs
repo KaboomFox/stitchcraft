@@ -28,6 +28,7 @@ use stitchcraft_core::{Exhausted, Meter, Point};
 
 use crate::generators::satin::column::Section;
 use crate::generators::satin::compensation::Processor;
+use crate::generators::satin::split::fewest_parts;
 use crate::normalize::along::Along;
 use crate::normalize::stroke::distance_to_segment;
 
@@ -105,6 +106,85 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         pairs.push(processor.widened(end));
     }
     Ok(pairs)
+}
+
+/// How many places per zigzag spacing the even zigzag measures its column at.
+const MEASURED_PER_SPACING: f64 = 8.0;
+
+/// The pairs of an even zigzag along `sections` (`REQ-SAT-033`), each widened by `processor`: the whole
+/// column divided into the fewest equal steps no longer than `spacing`, and a pair at every half step. The
+/// column is measured as [`gap`] measures pairs apart with the opening `open`, across the column, between
+/// pairs at [`MEASURED_PER_SPACING`] places per spacing along each section's longer rail, each rail's point at
+/// the same fraction of its part of the section. A half step falls between 2 of those places, and its pair
+/// lies at the fraction between theirs that its distance is of theirs: the rungs map the steps onto the rails
+/// and divide nothing. The random spacing is drawn once. A unit of `meter`'s work per place measured and per
+/// pair, and room for their points in its stitches left.
+pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+    // Each place: its section, its fraction there, its pair, and how far along the column it lies.
+    let mut places: Vec<(usize, f64, f64)> = Vec::new();
+    let mut rails = Vec::with_capacity(sections.len());
+    let mut total = 0.0;
+    let mut previous: Option<Pair> = None;
+    for (k, [first, second]) in sections.iter().enumerate() {
+        let (a, b) = (Along::new(first, meter)?, Along::new(second, meter)?);
+        let count = fewest_parts(a.length().max(b.length()), spacing / MEASURED_PER_SPACING);
+        for step in u32::from(k > 0)..=count {
+            meter.charge(1)?;
+            let fraction = f64::from(step) / f64::from(count);
+            let pair = [a.point(fraction * a.length()), b.point(fraction * b.length())];
+            total += previous.map_or(0.0, |before| gap(pair, before, open));
+            places.push((k, fraction, total));
+            previous = Some(pair);
+        }
+        rails.push((a, b));
+    }
+    let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
+    let (mut pairs, mut place) = (Vec::new(), 0);
+    for half in 0..=halves {
+        meter.charge(1)?;
+        meter.room(pairs.len() + 3)?;
+        let at = total * f64::from(half) / f64::from(halves);
+        while place + 2 < places.len() && places.get(place + 1).is_some_and(|&(_, _, along)| along < at) {
+            place += 1;
+        }
+        let (Some(&(k, from, start)), Some(&(next_k, to, end))) = (places.get(place), places.get(place + 1)) else { break };
+        let share = if end > start { ((at - start) / (end - start)).clamp(0.0, 1.0) } else { 1.0 };
+        // A place that starts a section after the first ends the one before at its fraction 1.
+        let (from, to) = if next_k == k { (from, to) } else { (0.0, to) };
+        let Some((a, b)) = rails.get(next_k) else { break };
+        let fraction = from + (to - from) * share;
+        pairs.push(processor.widened([a.point(fraction * a.length()), b.point(fraction * b.length())]));
+    }
+    Ok(pairs)
+}
+
+/// Whether the column of `sections` is a ring: its last section ends where its first starts, on both rails.
+pub(crate) fn ring(sections: &[Section]) -> bool {
+    let (Some([first, second]), Some(last)) = (sections.first(), sections.last()) else { return false };
+    let (Some(a), Some(b)) = (first.first(), second.first()) else { return false };
+    let [c, d] = end_of(last);
+    a.distance(c) < NO_LENGTH && b.distance(d) < NO_LENGTH
+}
+
+/// The needle points of an even zigzag whose pairs at every half step are `placed`, each on the other rail
+/// from the one before. An open column starts on the first rail at its first pair and goes straight across
+/// it, then takes the points of the pairs in turn, on the second rail at the even ones and the first at the
+/// odd, and goes straight across its last pair back to the first rail. A `ring` has no ends to go straight
+/// across: it starts on the first rail at its first pair and takes the first rail's points at the even
+/// pairs, back to its start.
+pub(crate) fn even_run(placed: &[Pair], ring: bool) -> Vec<Point> {
+    let rail = |pair: &Pair, side: usize| if side.is_multiple_of(2) { pair[0] } else { pair[1] };
+    if ring {
+        return placed.iter().enumerate().map(|(k, pair)| rail(pair, k)).collect();
+    }
+    // The pairs are an odd count, every half step of a whole number of steps: the last one's point is the
+    // second rail's, and the stitch straight across it ends on the first.
+    let (Some([start, _]), Some([end, _])) = (placed.first(), placed.last()) else { return Vec::new() };
+    let mut run = Vec::with_capacity(placed.len() + 2);
+    run.push(*start);
+    run.extend(placed.iter().enumerate().map(|(k, pair)| rail(pair, k + 1)));
+    run.push(*end);
+    run
 }
 
 /// A zigzag satin's pairs, made from the pairs it placed at half the zigzag spacing: one point of each in
@@ -243,5 +323,96 @@ mod tests {
         let sewn = placed(&[section], 0.4);
         assert_eq!(sewn.len(), 3, "0, 0.4 and 0.8, and the end 0.05 mm past the last: {sewn:?}");
         assert!(placed(&[], 0.4).is_empty());
+    }
+
+    /// The even zigzag's pairs along `sections`, `spacing` apart, with no compensation and nothing random.
+    fn evenly(sections: &[Section], spacing: f64) -> Vec<Pair> {
+        even(sections, spacing, 1.0, &mut Processor::inset([0.0; 2], [0.0; 2]), &mut Budget::DEFAULT.meter()).unwrap()
+    }
+
+    /// A section of 2 arcs about the origin, `radii` [outer, inner], from the x axis through `angle` radians,
+    /// each a polyline of 4,000 sides.
+    fn arc(radii: [f64; 2], angle: f64) -> Section {
+        radii.map(|radius| {
+            (0..=4000)
+                .map(|k| {
+                    let (sin, cos) = stitchcraft_core::math::sin_cos(angle * f64::from(k) / 4000.0);
+                    p(radius * cos, radius * sin)
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn req_sat_033_a_curve_is_measured_8_times_a_spacing_along_its_farther_rail() {
+        // An outer rail of radius 10 mm through 39.004 spacings of 0.4 mm: measured across, between pairs
+        // 0.05 mm apart, it is 39.0038 spacings, 40 steps and 81 pairs. Measured at every spacing, the
+        // chords would make it 38.994, 39 steps.
+        let pairs = evenly(&[arc([10.0, 8.0], 39.004 * 0.4 / 10.0)], 0.4);
+        assert_eq!(pairs.len(), 81);
+    }
+
+    #[test]
+    fn req_sat_033_a_random_spacing_is_drawn_once_and_scales_the_step() {
+        let set: ParamSet = [("random_zigzag_spacing_percent", "50")].into_iter().collect();
+        let params = SatinParams::from_set(&set).unwrap().params;
+        let pull = PullParams::from_set(&ParamSet::new()).unwrap().params;
+        let section = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 2.0), p(10.0, 2.0)]];
+        let (mut first, mut second) = (SplitMix64::new(7), SplitMix64::new(7));
+        let step = Processor::new(&params, &pull, &mut first).step();
+        assert!((step - 1.0).abs() > 0.1, "a draw far from 1: {step}");
+        let pairs = even(&[section], 0.4, 1.0, &mut Processor::new(&params, &pull, &mut second), &mut Budget::DEFAULT.meter()).unwrap();
+        let steps = (10.0 / (0.4 * step)).ceil();
+        assert_eq!(pairs.len() as f64, 2.0 * steps + 1.0, "a step of {step} spacings");
+    }
+
+    #[test]
+    fn req_sat_033_the_pairs_must_fit_in_the_stitches_left_and_spend_none() {
+        // 1 mm at 0.4 mm: 3 steps, 7 pairs, and 9 needle points with the 2 straight across the ends.
+        let section = [vec![p(0.0, 0.0), p(1.0, 0.0)], vec![p(0.0, 2.0), p(1.0, 2.0)]];
+        let laid = |stitches| {
+            let mut meter = Budget { max_stitches: stitches, max_work: u64::MAX }.meter();
+            let processor = &mut Processor::inset([0.0; 2], [0.0; 2]);
+            even(std::slice::from_ref(&section), 0.4, 1.0, processor, &mut meter).map(|pairs| (pairs.len(), meter.stitches_left()))
+        };
+        assert_eq!(laid(9), Ok((7, 9)));
+        assert_eq!(laid(8), Err(Exhausted::Stitches));
+    }
+
+    #[test]
+    fn req_sat_033_every_column_ends_with_a_pair_on_its_rails_ends() {
+        // Columns 0.01 to 20 mm long: the last half step lands on the ends, even where multiplying the
+        // length by the count of half steps and dividing by it again comes out a hair longer.
+        for hundredths in 1..=2000 {
+            let length = f64::from(hundredths) / 100.0;
+            let section = [vec![p(0.0, 0.0), p(length, 0.0)], vec![p(0.0, 2.0), p(length, 2.0)]];
+            let pairs = evenly(&[section], 0.4);
+            let [a, b] = pairs.last().copied().unwrap();
+            assert!(pairs.len() % 2 == 1 && a.distance(p(length, 0.0)) < 1e-9 && b.distance(p(length, 2.0)) < 1e-9, "{length}: {pairs:?}");
+        }
+    }
+
+    #[test]
+    fn req_sat_033_pairs_that_slide_along_their_own_line_add_no_length_and_stay_on_the_rails() {
+        // The rails run along the pairs' own line: the column is no length across, and its 3 pairs lie on
+        // the rails.
+        let section = [vec![p(0.0, 0.0), p(0.0, 1.0)], vec![p(0.0, 2.0), p(0.0, 3.0)]];
+        // Each half step falls on the first place measured, a 20th of the rails, 0.05 mm along them.
+        let pairs = evenly(&[section], 0.4);
+        assert_eq!(pairs, [[p(0.0, 0.05), p(0.0, 2.05)]; 3]);
+    }
+
+    #[test]
+    fn req_sat_033_a_ring_ends_where_it_starts_on_both_rails() {
+        let section =
+            |a_end: Point, b_end: Point| [vec![p(0.0, 0.0), p(5.0, 0.0), p(5.0, 5.0), a_end], vec![p(0.0, 2.0), p(3.0, 2.0), p(3.0, 3.0), b_end]];
+        assert!(ring(&[section(p(0.0, 0.0), p(0.0, 2.0))]));
+        assert!(!ring(&[section(p(0.0, 0.0), p(1.0, 2.0))]), "the first rail alone closes");
+        assert!(!ring(&[section(p(1.0, 0.0), p(0.0, 2.0))]), "the second rail alone closes");
+        // A hundredth of a CSS pixel apart is apart, on either rail.
+        assert!(!ring(&[section(p(NO_LENGTH, 0.0), p(0.0, 2.0))]));
+        assert!(!ring(&[section(p(0.0, 0.0), p(NO_LENGTH, 2.0))]));
+        assert!(ring(&[section(p(NO_LENGTH * 0.99, 0.0), p(NO_LENGTH * 0.99, 2.0))]));
+        assert!(!ring(&[]));
     }
 }

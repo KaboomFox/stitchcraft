@@ -73,6 +73,10 @@ pub const COLUMN_REACH: &str = "auto_column_reach_mm";
 pub const MIN_AREA: &str = "auto_min_area_mm2";
 /// The key of how far before a point a satin column's pull compensation tapers (`REQ-AUTO-183`).
 pub const TAPER: &str = "auto_point_taper_mm";
+/// The key of the width below which an automatic satin column sews as an even zigzag (`REQ-AUTO-219`).
+pub const EVEN_BELOW: &str = "auto_even_zigzag_below_mm";
+/// The key of the choice that sews open satin columns as an even zigzag too (`REQ-AUTO-219`).
+pub const EVEN_OPEN: &str = "auto_even_zigzag_open";
 /// The key of the choice of where a satin column's crowded needle points move in.
 pub const SHORT_STITCHES: &str = "auto_short_stitches";
 /// The value of [`SHORT_STITCHES`] that moves a column's crowded points in as it is made (`REQ-AUTO-173`).
@@ -445,6 +449,21 @@ params! {
         /// glyph's setting.
         auto_min_lettering_column_mm: Length = "0.8", label "Narrowest lettering column", range (0.3, 3.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Below what width a closed satin column, a ring, sews as an even zigzag: each ring narrower than this
+        /// gets `even_zigzag` on unless its shape sets it, a picture's and a glyph's alike. It then no longer
+        /// sews its first stitch twice where it closes: measured, rings narrower than 5 mm sew thinner there.
+        /// At 0, the default, none does, and every column sews as Ink/Stitch sews it: a ring sewn so leaves
+        /// the needle on its other edge, and a test sheet jumped twice more.
+        auto_even_zigzag_below_mm: Length = "0", label "Even zigzag below", range (0.0, 10.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Sew open satin columns narrower than `auto_even_zigzag_below_mm` as an even zigzag too. Off, only
+        /// rings do. An open column sewn so ends on its first rail, where Ink/Stitch's ends on its second, and
+        /// the order of a text's columns, chosen for those ends, leaves more jump threads. For a sew-out that
+        /// compares the 2 edges of small letters.
+        auto_even_zigzag_open: Toggle = "false", label "Even zigzag on open columns",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -499,7 +518,18 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE, LETTERING_COLUMN]
+                &[
+                    DETAILS_LAST,
+                    THREAD_ONCE,
+                    TOLERANCE,
+                    "auto_smooth_mm",
+                    COLUMN_OVERLAP,
+                    COLUMN_REACH,
+                    GLYPH_ROUTE,
+                    LETTERING_COLUMN,
+                    EVEN_BELOW,
+                    EVEN_OPEN
+                ]
             ]
             .concat()
         );
@@ -512,7 +542,18 @@ mod tests {
                 &bounds[..],
                 &cover[..],
                 &thick[..],
-                &[DETAILS_LAST, THREAD_ONCE, TOLERANCE, "auto_smooth_mm", COLUMN_OVERLAP, COLUMN_REACH, GLYPH_ROUTE, LETTERING_COLUMN]
+                &[
+                    DETAILS_LAST,
+                    THREAD_ONCE,
+                    TOLERANCE,
+                    "auto_smooth_mm",
+                    COLUMN_OVERLAP,
+                    COLUMN_REACH,
+                    GLYPH_ROUTE,
+                    LETTERING_COLUMN,
+                    EVEN_BELOW,
+                    EVEN_OPEN
+                ]
             ]
             .concat()
         );

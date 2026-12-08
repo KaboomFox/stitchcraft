@@ -1418,3 +1418,15 @@ file = "crates/stitchcraft-engine/src/auto/corners.rs"
 mutant = "replace * with / in cut"
 line = "points.get(before).zip(points.get(i)).zip(points.get(after)).map_or(0.0, |((a, b), c)| -turn(*a, *b, *c) * inward)"
 why = "inward is the sign of an area that isn't 0, 1 or -1, and dividing by either is multiplying by it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/pairs.rs"
+mutant = "replace > with < in even"
+line = "for step in u32::from(k > 0)..=count {"
+why = "a section after the first then measures its start again, a place on the one before's end, which adds no length and maps a half step there to the same point"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/satin/short.rs"
+mutant = "replace == with != in inset_run"
+line = "let rail = if k % 2 == 0 { &mut first } else { &mut second };"
+why = "the 2 rails' memories start alike and each serves one rail's points, so swapping which serves which insets the same points"

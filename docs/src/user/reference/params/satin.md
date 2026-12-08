@@ -61,6 +61,22 @@ columns.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `even_zigzag`
+
+**Even zigzag.** Sew the column as an even zigzag: the stitch over and the stitch back each slant half the
+spacing along, so that the needle holes on each rail lie evenly apart, and one stitch goes
+straight across each end of a column that is not a ring. Each section between rungs is divided
+into the fewest equal steps no longer than the spacing, so the gaps are equal and the column
+reaches its end. Off, one stitch lies straight across and the next slants a whole step, as
+Ink/Stitch sews it. Only the satin column method sews it. Automatic digitizing turns it on for
+its narrow columns (`auto_even_zigzag_below_mm`).
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Rails
 
 ### `reverse_rails`

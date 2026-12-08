@@ -124,6 +124,23 @@ fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile):
     written(args, (set, Vec::new(), true), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None))
 }
 
+/// `design` with the rules' settings `set` (`--set`) on each of its elements digitized automatically, the last
+/// of a key counting, or why it can't be made again.
+fn ruled(
+    design: &stitchcraft_engine::design::Design,
+    set: &[(String, String)],
+) -> Result<stitchcraft_engine::design::Design, stitchcraft_core::Diagnostic> {
+    let elements = design.elements().iter().cloned().map(|mut element| {
+        if element.automatic {
+            for (key, value) in set {
+                element.params.set(key.as_str(), value.as_str());
+            }
+        }
+        element
+    });
+    design.with_elements(elements.collect())
+}
+
 /// `set`, with `said` before it, planned for `profile`, written in `format` and summed up: the font as
 /// `described`, the size line `size` names, and the path the text lies along, when it does. With `per_glyph`,
 /// what a glyph says several times is said once with its count ([`per_glyph`]).
@@ -134,7 +151,11 @@ fn written(
     (described, (size_label, size), path): (String, (&str, String), Option<String>),
 ) -> Outcome {
     said.extend(set.warnings.iter().cloned());
-    let sewn = sew_design(&set.design, said, profile, format, design_name(&args.output));
+    let design = match ruled(&set.design, &args.set) {
+        Ok(design) => design,
+        Err(refused) => return Outcome::refuse(String::new(), &[refused]),
+    };
+    let sewn = sew_design(&design, said, profile, format, design_name(&args.output));
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
         let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
         return Outcome::refuse(String::new(), &said);

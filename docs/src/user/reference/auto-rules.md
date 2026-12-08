@@ -74,3 +74,5 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_column_reach_mm`](params/auto.md#auto_column_reach_mm) | 0.4 mm | no: advanced |
 | [`auto_glyph_route`](params/auto.md#auto_glyph_route) | true | no: advanced |
 | [`auto_min_lettering_column_mm`](params/auto.md#auto_min_lettering_column_mm) | 0.8 mm | no: advanced |
+| [`auto_even_zigzag_below_mm`](params/auto.md#auto_even_zigzag_below_mm) | 0 mm | no: advanced |
+| [`auto_even_zigzag_open`](params/auto.md#auto_even_zigzag_open) | false | no: advanced |

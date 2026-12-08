@@ -216,6 +216,11 @@ pub struct LetteringArgs {
     #[arg(long, value_name = lettering::VERTICAL_TEXT_POSITION.takes, value_parser = vertical_text_position, default_value = lettering::VERTICAL_TEXT_POSITION.default, requires = "path", help = lettering::VERTICAL_TEXT_POSITION.does)]
     #[allow(missing_docs)] // Its help is the setting's own, above.
     pub vertical_text_position: VerticalPosition,
+    /// Set a setting of automatic digitizing's rules, as KEY=VALUE, on every glyph of a font file that is
+    /// digitized automatically, such as auto_even_zigzag_open=true (docs/src/user/reference/params/auto.md).
+    /// May be given several times. The last value of a key counts.
+    #[arg(long = "set", value_name = "KEY=VALUE", value_parser = rule)]
+    pub set: Vec<(String, String)>,
 }
 
 /// `stitch font`.

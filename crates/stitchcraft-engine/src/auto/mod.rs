@@ -111,10 +111,10 @@ pub(crate) use neighbours::default_base_layer;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
-    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND,
-    LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH,
-    MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER, THICK_CAP_FILLS,
-    THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE,
+    IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
+    MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER,
+    THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -862,13 +862,13 @@ fn sewn(
             narrow::Along::Columns(found) => {
                 let split = found.wide;
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
-                    columns::Sewn::Satin { path, width, push, even, holes, thread } => {
+                    columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                         satin = true;
                         made.crowding = made.crowding.and(thread);
                         // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
                         let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
                         let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
-                        let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref());
+                        let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref(), closed);
                         if split {
                             wide::split(&mut params);
                         }
@@ -949,6 +949,8 @@ struct Style {
 fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, meter: &mut Meter) -> Result<Digitized, Exhausted> {
     let (rest, after) = split_after(&element.params);
     let mut column = satin_params(&rest, style.width, rules);
+    // Open columns, legs too, sew the even zigzag only when the rules ask for it; a ring is set below.
+    satin_settings::even_zigzag(&mut column, &rest, style.width, rules, false);
     if style.split {
         wide::split(&mut column);
     }
@@ -969,8 +971,10 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                 // A line that turns sharply sews a column per leg, mitred (`REQ-AUTO-178`).
                 let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
                 if legs.is_empty() {
+                    let mut params = column.clone();
+                    satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
                     let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
-                    made.add_on(n, part(element, id, shape, column.clone()));
+                    made.add_on(n, part(element, id, shape, params));
                 }
                 for leg in legs {
                     made.add_on(n, leg);
