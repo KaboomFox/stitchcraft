@@ -1701,10 +1701,12 @@ unless the design sets another offset (`auto_base_offset_mm`). It is an open fil
 long in 3 directions (`auto_base_stitch_length_mm`), in the thread that paints the largest area, and
 every stitch of it is underlay. The fills on it sew no underlay of their own. A piece of it that has
 no room for a row of those stitches is left out, as under a satin column that stands alone, which
-sews the underlay of its width.
+sews the underlay of its width. So is a piece that no area lies on, under stroked lines alone: a
+line's satin column sews the underlay of its width there too.
 
-The message gives its area, how many pieces it has and its thread. A design that is nowhere wide
-enough for one has none, and the message says so. A design whose shapes all sew as lines and
+The message gives its area, how many pieces it has and its thread, and how many pieces it left out
+because no area lies on them. A design with no area on a part wide enough for one has none, and
+the message says so. A design whose shapes all sew as lines and
 columns has none either, and nothing is said. To sew the design without a base layer, turn
 `auto_base_layer` off: each fill then sews the underlay of its settings (SC-I0911).
 

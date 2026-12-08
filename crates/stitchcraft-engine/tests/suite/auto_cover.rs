@@ -375,8 +375,7 @@ fn diag_sc_i0909_says_the_base_layers_area_pieces_and_thread() {
     // no room for a row: it has no base layer, that is said, and it keeps the underlay of its settings.
     let dot = design(vec![rect("dot", (0.0, 0.0), (2.0, 2.0), &RED)]);
     let (base, said, underlays) = based(&dot, work, Code::AutoBase);
-    let none =
-        "info SC-I0909: No area of the design lies on a part wide enough for a base layer, so it sews none, and each fill sews the underlay of its settings.";
+    let none = "info SC-I0909: No area of the design lies on a part wide enough for a base layer, so it sews none, and each fill sews the underlay of its settings.";
     assert_eq!((base, said, underlays), (Vec::new(), vec![none.to_string()], vec![None]));
     // An element that has the base layer's id already keeps it, and the base layer's steps aside.
     let named = design(vec![rect(BASE, (0.0, 0.0), (20.0, 20.0), &RED)]);

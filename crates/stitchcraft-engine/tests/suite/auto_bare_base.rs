@@ -92,9 +92,12 @@ fn req_auto_220_a_base_piece_that_no_area_lies_on_is_left_out() {
     let sun = sun(21.0, 35.0, Cap::Round);
     let (pieces, said) = based(&sun);
     assert_eq!(pieces, [BASE]);
-    assert_eq!(said, [
-        "info SC-I0909: A base layer of 927.86 mm² in 1 piece sews first under the design, in the thread #e6b41e. 8 pieces that no area lies on are left out."
-    ]);
+    assert_eq!(
+        said,
+        [
+            "info SC-I0909: A base layer of 927.86 mm² in 1 piece sews first under the design, in the thread #e6b41e. 8 pieces that no area lies on are left out."
+        ]
+    );
     // The base layer stays under the disc, 0.4 mm inside it. The cover check finds no fabric without thread,
     // with the rays over bare fabric.
     let plan = planned(&sun);
@@ -112,21 +115,23 @@ fn req_auto_220_a_piece_that_an_area_lies_on_in_part_stays_whole() {
     let sun = sun(17.6, 31.6, Cap::Butt);
     let (pieces, said) = based(&sun);
     assert_eq!(pieces, [BASE]);
-    assert_eq!(said, [
-        "info SC-I0909: A base layer of 1468.9 mm² in 1 piece sews first under the design, in the thread #e6b41e."
-    ]);
+    assert_eq!(said, ["info SC-I0909: A base layer of 1468.9 mm² in 1 piece sews first under the design, in the thread #e6b41e."]);
     let plan = planned(&sun);
     assert!(reach(&plan) > 30.0, "{}", reach(&plan));
     assert_eq!(base(&plan).len(), 470);
     // A line 4 mm wide that turns a right angle, beside a square, with no area near it: its piece is left
     // out, and only the square's sews. No base stitch lies past the square, and no fabric shows at the corner.
-    let corner = Design::new(vec![square(), line("corner", &[&[(60.0, 10.0), (60.0, 40.0), (90.0, 40.0)]], 4.0, Cap::Butt)], DesignSettings::default())
-        .unwrap();
+    let corner =
+        Design::new(vec![square(), line("corner", &[&[(60.0, 10.0), (60.0, 40.0), (90.0, 40.0)]], 4.0, Cap::Butt)], DesignSettings::default())
+            .unwrap();
     let (pieces, said) = based(&corner);
     assert_eq!(pieces, [BASE]);
-    assert_eq!(said, [
-        "info SC-I0909: A base layer of 852.64 mm² in 1 piece sews first under the design, in the thread #0000c8. 1 piece that no area lies on is left out."
-    ]);
+    assert_eq!(
+        said,
+        [
+            "info SC-I0909: A base layer of 852.64 mm² in 1 piece sews first under the design, in the thread #0000c8. 1 piece that no area lies on is left out."
+        ]
+    );
     let plan = planned(&corner);
     let stitches = base(&plan);
     assert!(stitches.iter().all(|stitch| stitch.from.x().max(stitch.to.x()) < 29.7), "a base stitch lies past the square");
@@ -142,9 +147,7 @@ fn req_auto_220_a_piece_under_an_area_sewn_as_columns_stays() {
     let design = Design::new(vec![square(), outlined(fill("tee", &[tee], &RED, &[]))], DesignSettings::default()).unwrap();
     let (pieces, said) = based(&design);
     assert_eq!(pieces, [BASE, "stitchcraft:base#2"]);
-    assert_eq!(said, [
-        "info SC-I0909: A base layer of 1080.44 mm² in 2 pieces sews first under the design, in the thread #0000c8."
-    ]);
+    assert_eq!(said, ["info SC-I0909: A base layer of 1080.44 mm² in 2 pieces sews first under the design, in the thread #0000c8."]);
     let (elements, _) = digitized(&design, &Budget::DEFAULT);
     let tee: Vec<&Element> = elements.iter().filter(|element| element.id.as_str().starts_with("tee")).collect();
     assert!(!tee.is_empty() && tee.iter().all(|element| matches!(element.shape, Shape::Stroke { .. })), "{tee:?}");
