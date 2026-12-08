@@ -131,7 +131,8 @@ pub(crate) fn from_sewing(
                 && ends::variable(element, &design.settings, budget)
         });
         let generation = match step.layer {
-            Layer::Whole if let Some(choices) = choose => {
+            Layer::Whole if choose.is_some() => {
+                let choices = choose.unwrap_or_default();
                 let joins = joins_of(choices, (&neighbours, needle), placing, after, &framed, design, budget);
                 ends::chosen(element, &design.settings, profile, &neighbours, budget, left, choices, &joins)
             }

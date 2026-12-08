@@ -32,13 +32,17 @@ pub(super) struct Choices {
     pub(super) ahead: bool,
     pub(super) pen: bool,
     pub(super) cross: bool,
+    /// How much shorter, in millimetres, a variant's joins must be to beat the drawn one with as many jumps
+    /// (`margin=0.5`): 0 takes any shorter.
+    margin: f64,
 }
 
 /// The choices `SC_X_ENDS` asks for: `None` when it asks for none.
 pub(super) fn choices() -> Option<Choices> {
     let text = std::env::var("SC_X_ENDS").ok()?;
     let has = |word: &str| text.split(',').any(|t| t.trim() == word);
-    let choices = Choices { end: has("end"), rail: has("rail"), ahead: has("ahead"), pen: has("pen"), cross: has("cross") };
+    let margin = text.split(',').find_map(|t| t.trim().strip_prefix("margin=")).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
+    let choices = Choices { end: has("end"), rail: has("rail"), ahead: has("ahead"), pen: has("pen"), cross: has("cross"), margin };
     (choices.end || choices.rail).then_some(choices)
 }
 
@@ -180,7 +184,10 @@ pub(super) fn chosen(
             continue;
         };
         let cost = weighed(first, last, joins, jump);
-        let better = best.as_ref().is_none_or(|(held, _)| cost.0 < held.0 || (cost.0 == held.0 && cost.1 < held.1 - 1e-9));
+        // The drawn variant comes first, and another beats what is held by fewer jumps, or as many and shorter
+        // by the margin.
+        let margin = if k == 0 { 0.0 } else { choices.margin.max(1e-9) };
+        let better = best.as_ref().is_none_or(|(held, _)| cost.0 < held.0 || (cost.0 == held.0 && cost.1 < held.1 - margin));
         if better {
             best = Some((cost, generation));
         }
