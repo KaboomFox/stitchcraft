@@ -32,3 +32,50 @@ CARGO_TARGET_DIR=/home/claude/work/targets/m13.84 nice -n 19 cargo "$@"`.
    (0,0), i.e. the hoop centre after finalize's centring) | design (at -centre: design coordinates' origin,
    set by finalize `centred` through `thickness::probe::set_anchor`) | max (max over 25 grids 0.1 mm apart,
    a placement-robust READING for tables only).
+
+2. Anchor data — DONE (2026-12-08). Release `stitch` built with the measuring switch (patch:
+   /home/claude/work/notes/m13.84-thickness-grid-work/measuring.patch; scripts in .../tools/measure.py, spread.py;
+   pipeline probe .../probe/probe_m1384.rs, copied into crates/stitchcraft-engine/tests/ to run). Rows:
+   .../runs/all/rows.jsonl. "Robust" = max over 25 grids 0.1 mm apart on the written PES (M1384=max inspect).
+   - Pipeline probe (mark + 3 turned squares, mark moved 0.013/0.05/0.05 out/0.37), the plan's own reading:
+     cap off (auto_thick_cap_fills 50): main 4.204, 4.204, 4.081, 4.165, 5.012 ; design 4.174 x4, then 4.120
+     (only at 0.37, where shape c's own digitizing changes: c differs with the cap off too, so the pipeline
+     probe can't isolate kept points; the cap-level probe in 1. does). cap on: main 3.757, 3.757, 3.905, 3.896,
+     3.720 ; origin 3.874, 3.874, 3.899, 3.787, 3.931 (the mark is at the box corner, so the box moves) ;
+     design 3.874, 3.874, 3.874, 3.874, 3.871.
+   - Whole drawing moved by d = 0, .03, .05, .08 mm (x) and 0.7 d (y), robust spread: rules.svg 0.211 under all
+     3 anchors; traced-badge 0.332 all 3; sun-crossing main 0.487, origin 0.136, design 0.329. The stitch count
+     changes with d on main too (rules 828/819/822/821): digitizing itself (fill rows) depends on where the
+     drawing lies, so no anchor makes a moved design read the same. One element moved (rules.svg): blob 0.048
+     all; nose main 0.071, origin/design 0.212.
+   - Choice on the data: design coordinates' origin ("design"): the only anchor under which a change to one
+     shape leaves the others' reading alone; origin (hoop centre) moves whenever the stitches' box moves.
+
+3. Table, all test pictures (secs = planning wall time, 1 run; thick/area4 = robust reading of the whole file;
+   auto = robust reading of the automatic half y<0 of a TS-13 sheet):
+   picture        main: stitches jumps chg thick auto secs | design: stitches jumps chg thick auto secs
+   TS-13A         23777 36 19 5.52 4.280 0.22 | 23771 36 19 5.52 4.299 0.23
+   TS-13B         14415 66 16 4.47 3.946 0.18 | 14415 66 16 4.47 3.946 0.22  (origin: SHEET FAILS, SC-W0913 by
+                  needle points 15/mm2 in 1 mm2, which the sheet forbids)
+   TS-13C          9971 27  9 4.43 4.329 0.17 |  9940 27  9 4.43 4.345 0.17
+   TS-13D         19534 23 10 6.28 4.634 0.16 | 19530 23 10 6.28 4.572 0.16
+   TS-13E          5822 10  8 6.13 4.101 0.11 |  5822 10  8 6.13 4.266 0.10
+   TS-13F         18543 21  1 12.38 12.38 0.07| same
+   dog-on-turf-6   9758 54  5 4.48  -   1.26  |  9559 67  8 4.42  -  2.46   <== STOP: +13 jumps, +3 changes, 2x time
+   dog-on-turf-9   9908 68  8 4.29       1.19 |  9929 68  8 4.23     1.17
+   dog-running-6  10406 46  5 4.81       1.17 | 10406 46  5 4.41     1.16
+   dog-running-9  11645 63  8 4.32       1.48 | 11664 63  8 4.51     1.55
+   pear            4681  4  2 4.50       0.18 |  4676  4  2 4.37     0.21
+   sun-crossing    3185 16  1 4.23       0.03 |  3182 16  1 3.78     0.03
+   sun-round       3189 16  1 3.96       0.03 |  3183 16  1 3.72     0.03
+   rules / traced-badge / round-patch: identical (the cap doesn't act)
+   origin anchor: same picture (dog-on-turf-6 67 jumps, 8 changes, 2.50 s) plus TS-13B failing.
+   WHY dog-on-turf-6: REQ-AUTO-189/215. Threaded once, the cap's own reading is 4.28 (design) / 4.56 (origin),
+   above limit 4 + tolerance 0.25, so the design is planned again strictly (SC-W0927: 3.85 fills, 3 more
+   threadings). On main its own grid read <= 4.25, although the robust reading of main's file is 4.48.
+   A threshold flip on the measure's noise, the case REQ-AUTO-215's rationale names.
+   Pictures (main left, branch=design right): .../pics/dog6-realistic-main-left-branch-right.png (the branch
+   shows more jump threads across the body), dog6-thickness-..., ts13e-thickness-...
+
+## STOPPED (brief's stop condition: a picture leaves more jump threads). Not done: lettering (fonts not
+fetched), requirements, code beyond the measuring switch, docs, PR. Decision needed from the lead.
