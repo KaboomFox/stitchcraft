@@ -547,7 +547,11 @@ fn req_font_066_a_refused_part_with_a_hole_is_opened_into_columns() {
     // As a glyph's, 2 cuts from its inside corners to the counter open it, and every piece is a satin column.
     let glyph = crate::auto::digitize(&counter_a(), &settings, &mut Budget::DEFAULT.meter()).unwrap();
     assert_eq!(glyph.refused.iter().map(|r| (r.hole, r.cut)).collect::<Vec<_>>(), [(true, true)]);
-    assert!(glyph.elements.iter().all(|e| e.params.get("satin_column") == Some("true")), "{:?}", glyph.elements.iter().map(|e| &e.id).collect::<Vec<_>>());
+    assert!(
+        glyph.elements.iter().all(|e| e.params.get("satin_column") == Some("true")),
+        "{:?}",
+        glyph.elements.iter().map(|e| &e.id).collect::<Vec<_>>()
+    );
     let said: Vec<&str> = glyph.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).map(|d| d.message.as_str()).collect();
     assert_eq!(said.len(), 1, "{:?}", glyph.diagnostics);
     assert!(!glyph.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn), "{:?}", glyph.diagnostics);

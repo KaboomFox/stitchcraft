@@ -38,10 +38,18 @@ fn rings() -> [Vec<(f64, f64)>; 2] {
 fn sewn(shape: bool) -> Vec<u8> {
     let subpaths = rings()
         .iter()
-        .map(|ring| Subpath { start: p(ring[0].0, ring[0].1), segments: ring[1..].iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(), closed: true })
+        .map(|ring| Subpath {
+            start: p(ring[0].0, ring[0].1),
+            segments: ring[1..].iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(),
+            closed: true,
+        })
         .collect();
     let frame = Frame::new(p(5.0, 25.0), [1.0, 0.0], Arc::new(Path { subpaths })).unwrap().with_text(0, 16.0);
-    let placed = |s: &Subpath| Subpath { start: frame.place(s.start), segments: s.segments.iter().map(|g| Segment::Line(frame.place(g.end()))).collect(), closed: true };
+    let placed = |s: &Subpath| Subpath {
+        start: frame.place(s.start),
+        segments: s.segments.iter().map(|g| Segment::Line(frame.place(g.end()))).collect(),
+        closed: true,
+    };
     let path = Path { subpaths: frame.outline().subpaths.iter().map(placed).collect() };
     let element = Element {
         id: ElementId::new("A").unwrap(),

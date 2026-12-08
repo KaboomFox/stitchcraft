@@ -54,7 +54,10 @@ fn req_font_066_a_part_without_a_hole_or_a_width_is_not_opened() {
     let bar = Polygon { outline: points(&[(0.0, 0.0), (10.0, 0.0), (10.0, 2.0), (0.0, 2.0)]), holes: Vec::new() };
     assert!(opened(&bar, &mut meter).unwrap().is_empty());
     // A hole as large as the outline leaves no area, and so no width.
-    let empty = Polygon { outline: points(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)]), holes: vec![points(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)])] };
+    let empty = Polygon {
+        outline: points(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)]),
+        holes: vec![points(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)])],
+    };
     assert!(opened(&empty, &mut meter).unwrap().is_empty());
 }
 
@@ -110,10 +113,10 @@ fn req_font_066_rings_are_turned_and_walked_round() {
 
 #[test]
 fn req_font_066_a_part_with_2_holes_is_opened_at_its_first_and_keeps_the_other() {
-    // A bar 18 mm long and 6 mm tall round 2 square holes 2 mm across, 2 mm apart.
-    let outline = points(&[(0.0, 0.0), (18.0, 0.0), (18.0, 6.0), (0.0, 6.0)]);
-    let first = points(&[(2.0, 2.0), (2.0, 4.0), (4.0, 4.0), (4.0, 2.0)]);
-    let second = points(&[(14.0, 2.0), (14.0, 4.0), (16.0, 4.0), (16.0, 2.0)]);
+    // A bar 26 mm long and 8 mm tall round 2 holes 6 by 4 mm, 10 mm apart, the bar 2 mm wide round each.
+    let outline = points(&[(0.0, 0.0), (26.0, 0.0), (26.0, 8.0), (0.0, 8.0)]);
+    let first = points(&[(2.0, 2.0), (2.0, 6.0), (8.0, 6.0), (8.0, 2.0)]);
+    let second = points(&[(18.0, 2.0), (18.0, 6.0), (24.0, 6.0), (24.0, 2.0)]);
     let part = Polygon { outline, holes: vec![first, second] };
     let sets = opened(&part, &mut Budget::DEFAULT.meter()).unwrap();
     assert!(!sets.is_empty());
@@ -121,6 +124,6 @@ fn req_font_066_a_part_with_2_holes_is_opened_at_its_first_and_keeps_the_other()
         // The first hole is gone from every piece, and one piece keeps the second whole.
         assert_eq!(set.iter().map(|piece| piece.part.holes.len()).sum::<usize>(), 1);
         let kept = set.iter().find(|piece| !piece.part.holes.is_empty()).unwrap();
-        assert!(kept.part.holes[0].iter().all(|q| q.x() >= 14.0));
+        assert!(kept.part.holes[0].iter().all(|q| q.x() >= 18.0));
     }
 }

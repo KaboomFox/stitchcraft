@@ -16,10 +16,13 @@
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::{
-    CORNER_TURN, CUT_REACH, FINEST_STEP, MOST_SAMPLES, Piece, STEP_SHARE, Sample, contains, crosses, cut, lengths_closed, sampled,
-    sharpest, signed_area, steps, thousandths, turn,
+    CORNER_TURN, CUT_REACH, FINEST_STEP, MOST_SAMPLES, Piece, STEP_SHARE, Sample, contains, crosses, cut, lengths_closed, sampled, sharpest,
+    signed_area, steps, thousandths, turn,
 };
 use crate::normalize::region::Polygon;
+
+/// A piece's outline and its cuts.
+type Half = (Vec<Point>, Vec<[Point; 2]>);
 
 /// How many pairs of cuts are tried, shortest first.
 const PAIRS: usize = 12;
@@ -214,7 +217,7 @@ fn stretch(ring: &[Point], from: usize, to: usize) -> Vec<Point> {
 
 /// The 2 pieces of the part between `outer` and `hole` cut along `a` and `b`, each with its 2 cuts: `None`
 /// when a piece would have no area.
-fn halves(outer: &Looked, hole: &Looked, (a, b): (Across, Across), step: f64) -> Option<Vec<(Vec<Point>, Vec<[Point; 2]>)>> {
+fn halves(outer: &Looked, hole: &Looked, (a, b): (Across, Across), step: f64) -> Option<Vec<Half>> {
     let (outline, [oa, ob]) = with_points(outer, [a.outer, b.outer], step)?;
     let (inner, [ha, hb]) = with_points(hole, [a.hole, b.hole], step)?;
     let cut_a = [*outline.get(oa)?, *inner.get(ha)?];
