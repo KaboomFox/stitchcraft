@@ -13,11 +13,29 @@ changes the code — people and AI agents alike. `CLAUDE.md` points here; there 
    describe a file. In Claude Code, a hook in `.claude/settings.json` names them after each edit.
 3. Work conformance-first: add requirements and failing cases, then the code that makes them pass, then
    the docs. A Rust test named `req_<area>_<nnn>_<what>` is a case for `REQ-<AREA>-<NNN>`, and one named
-   `diag_sc_<e|w|i><nnnn>_<what>` is the case that produces diagnostic `SC-<E|W|I><NNNN>`.
+   `diag_sc_<e|w|i><nnnn>_<what>` is the case that produces diagnostic `SC-<E|W|I><NNNN>`. A step of
+   automatic digitizing or of lettering from font files starts as an experiment instead: see
+   "Experiments before proof".
 4. Before you push, run `cargo xtask prepush` and the tests of the code you changed, and regenerate what
    the change touches (`cargo xtask docs`, `shots`, `api`). CI runs every gate (`cargo xtask ci`) on the
    pull request, side by side on machines of its own, and a pull request merges only once every check
    passes. Watch the checks, and run a gate locally only to reproduce a failure.
+
+## Experiments before proof
+
+Conformance-first fits work whose right answer is known before the code: the stitch generators, the file
+formats, what Ink/Stitch sews, the VectorCraft plug-in. Automatic digitizing and lettering from font files
+are different. Their right answer is seen in a picture and on fabric, and a test written before that
+pins down a guess. So a step there has two parts:
+
+1. **The experiment.** Build it on a branch, with the case that shows the problem and nothing else of the
+   proof. Validate it with pictures and measured numbers, main beside the branch, and with a sew-out where
+   only fabric can tell. An experiment isn't merged. One that fails is written into its roadmap row with
+   its numbers, and its branch is kept.
+2. **The proof.** A rule that survives is hardened once, with its requirements, cases and docs, and merged
+   through every gate.
+
+Nothing merges below the gates either way.
 
 ## Non-negotiables
 
