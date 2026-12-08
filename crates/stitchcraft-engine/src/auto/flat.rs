@@ -20,8 +20,9 @@
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::corners::crosses;
-use super::ends::{Rails, back, backwards, crossing, dot, folded, length, unit, way};
+use super::ends::{Rails, back, backwards, dot, folded, length, unit, way};
 use crate::normalize::strips::{Column, SQUARE};
+use crate::normalize::stroke::distance_to_segment;
 
 /// How far from square to a glyph's column its end edge may lie and the column still end flat along it: the
 /// sine of 55°.
@@ -56,9 +57,11 @@ pub(super) fn flattened(found: Vec<Column>, widths: &[f64], meter: &mut Meter) -
             continue;
         }
         let under = [column.under[0].is_some(), column.under[1].is_some()];
-        let (rails, rungs, flat) = flat(column.rails.clone(), column.rungs.clone(), under, width, meter)?;
+        let ((rails, rungs), flat) = flat(column.rails.clone(), column.rungs.clone(), under, width, meter)?;
         flats.push(flat);
-        made.push(Column { rails, rungs, ..column });
+        let mut column = column;
+        (column.rails, column.rungs) = (rails, rungs);
+        made.push(column);
     }
     Ok((made, flats))
 }
@@ -79,7 +82,7 @@ fn flat(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, under: [bool; 2], width:
         if start {
             own.iter_mut().for_each(|rail| rail.reverse());
         }
-        let Some(ended) = end(&mut own, width, meter)? else { continue };
+        let Some(ended) = end(&mut own, &rungs, width, meter)? else { continue };
         let station = |p: Point| p.x() * ended.way.0 + p.y() * ended.way.1;
         let tip = own[0].last().copied();
         // The column's rungs from where the stitches turn, near the end: a column that turns back on itself has
@@ -87,12 +90,9 @@ fn flat(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, under: [bool; 2], width:
         let reach = tip.map_or(0.0, |tip| station(tip) - ended.from).abs() + 3.0 * width;
         let near = |p: Point| tip.is_some_and(|tip| tip.distance(p) < reach);
         meter.charge(u64::try_from(rungs.len()).unwrap_or(u64::MAX))?;
-        rungs.retain(|rung| station(rung[0]).max(station(rung[1])) <= ended.from - 0.05 || !(near(rung[0]) || near(rung[1])));
+        rungs.retain(|rung| station(rung[0]).max(station(rung[1])) <= ended.from + 1e-9 || !(near(rung[0]) || near(rung[1])));
         if start {
             own.iter_mut().for_each(|rail| rail.reverse());
-            rungs.splice(0..0, ended.rung);
-        } else {
-            rungs.extend(ended.rung);
         }
         rails = own;
         if let Some(slot) = flat.get_mut(place) {
@@ -106,17 +106,16 @@ fn flat(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, under: [bool; 2], width:
 struct Ended {
     /// The column's way at the end.
     way: (f64, f64),
-    /// The station along the way from which the stitches turn to the cut.
+    /// The station along the way of the rung from which the stitches turn to the cut: the column's rungs past
+    /// it are left out.
     from: f64,
-    /// The rung square to the way there, when the turn stays inside the column.
-    rung: Option<[Point; 2]>,
 }
 
 /// One end of a column, its rails walked so that the end is their last point, `width` wide, ended flat along
 /// its cut ([`Ended`]): the rail that ran on along a folded cut stops at its near corner. `None` leaves the end
 /// as it is: no cut, a cut too far from square, too long or not straight, or one within 20° of square, which
 /// the column already ends along.
-fn end(rails: &mut [Vec<Point>; 2], width: f64, meter: &mut Meter) -> Result<Option<Ended>, Exhausted> {
+fn end(rails: &mut [Vec<Point>; 2], rungs: &[[Point; 2]], width: f64, meter: &mut Meter) -> Result<Option<Ended>, Exhausted> {
     let (Some(&first), Some(&second)) = (rails[0].last(), rails[1].last()) else { return Ok(None) };
     let fold = [folded(&rails[0], width, meter)?, folded(&rails[1], width, meter)?];
     // The cut, from its near corner to its far one, the rail that runs along it, and how far along the rail.
@@ -154,18 +153,23 @@ fn end(rails: &mut [Vec<Point>; 2], width: f64, meter: &mut Meter) -> Result<Opt
     let station = |p: Point| p.x() * way.0 + p.y() * way.1;
     let middle = (station(cut.0) + station(cut.1)) / 2.0;
     let near = station(cut.0).min(station(cut.1));
+    let tip = cut.1;
+    // The column's own rungs near the end, each with its farther station: the turn starts at one of them, so
+    // that its stitches meet the column's before it as they lie.
+    let reach = long + TURN * long + width;
+    let own: Vec<([Point; 2], f64)> =
+        rungs.iter().filter(|rung| rung.iter().all(|p| p.distance(tip) <= reach)).map(|rung| (*rung, station(rung[0]).max(station(rung[1])))).collect();
+    meter.charge(u64::try_from(own.len()).unwrap_or(u64::MAX))?;
     for share in TRIES {
         meter.charge(1)?;
         let from = middle - share * TURN * long;
-        if from >= near {
-            continue;
-        }
-        let (Some(p), Some(q)) = (crossing(&rails[0], way, from, meter)?, crossing(&rails[1], way, from, meter)?) else { continue };
-        if inside(rails, [p, q], way, from, meter)? {
-            return Ok(Some(Ended { way, from, rung: Some([p, q]) }));
+        // The column's last rung that lies wholly before the station.
+        let Some(&(rung, at)) = own.iter().filter(|(_, at)| *at <= from).max_by(|a, b| a.1.total_cmp(&b.1)) else { continue };
+        if inside(rails, rung, meter)? {
+            return Ok(Some(Ended { way, from: at }));
         }
     }
-    Ok(Some(Ended { way, from: near, rung: None }))
+    Ok(Some(Ended { way, from: near - 0.05 }))
 }
 
 /// Whether the points of `rail` within `reach` of its end lie within `tolerance` of the straight line `line`.
@@ -198,17 +202,15 @@ fn shortened(rail: &[Point], reach: f64, corner: Point) -> Vec<Point> {
     kept
 }
 
-/// The part of `rail` past the station `from` along `way`, from where it crosses it: walked from the end back,
-/// the first crossing, as [`crossing`] finds it.
-fn tail(rail: &[Point], way: (f64, f64), from: f64) -> Vec<Point> {
-    let station = |p: Point| p.x() * way.0 + p.y() * way.1;
+/// The part of `rail` from `point`, which lies on it, to its end: walked from the end back, from the first
+/// segment `point` lies on.
+fn tail(rail: &[Point], point: Point) -> Vec<Point> {
     let mut kept = Vec::new();
     for pair in rail.windows(2).rev() {
         let &[far, near] = pair else { continue };
         kept.push(near);
-        let fraction = (from - station(near)) / (station(far) - station(near));
-        if (0.0..=1.0).contains(&fraction) {
-            kept.push(near.lerp(far, fraction));
+        if distance_to_segment(point, far, near) < 1e-6 {
+            kept.push(point);
             break;
         }
     }
@@ -230,11 +232,11 @@ fn at_share(line: &[Point], share: f64) -> Option<Point> {
     line.last().copied()
 }
 
-/// Whether the stitches that turn from the rung `rung`, at station `from` along `way`, to the end of `rails`,
-/// following each rail in proportion, stay inside the column: none crosses a rail.
-fn inside(rails: &[Vec<Point>; 2], rung: [Point; 2], way: (f64, f64), from: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
-    let tails = [tail(&rails[0], way, from), tail(&rails[1], way, from)];
-    if tails.iter().any(|tail| tail.first().is_none_or(|first| first.distance(rung[0]).min(first.distance(rung[1])) > 1e-6)) {
+/// Whether the stitches that turn from `rung`, a rung of the column, to the end of `rails`, following each rail
+/// in proportion, stay inside the column: none crosses a rail.
+fn inside(rails: &[Vec<Point>; 2], rung: [Point; 2], meter: &mut Meter) -> Result<bool, Exhausted> {
+    let tails = [tail(&rails[0], rung[0]), tail(&rails[1], rung[1])];
+    if tails.iter().zip(rung).any(|(tail, end)| tail.first().is_none_or(|first| first.distance(end) > 1e-6)) {
         return Ok(false);
     }
     for k in 1..LOOKED {
@@ -242,7 +244,9 @@ fn inside(rails: &[Vec<Point>; 2], rung: [Point; 2], way: (f64, f64), from: f64,
         let (Some(a), Some(b)) = (at_share(&tails[0], share), at_share(&tails[1], share)) else { return Ok(false) };
         for tail in &tails {
             meter.charge(u64::try_from(tail.len()).unwrap_or(u64::MAX))?;
-            if tail.windows(2).any(|pair| matches!(pair, &[c, d] if crosses(a, b, c, d))) {
+            // The edges a stitch ends on only touch it.
+            let touches = |c: Point, d: Point| distance_to_segment(a, c, d) < 1e-9 || distance_to_segment(b, c, d) < 1e-9;
+            if tail.windows(2).any(|pair| matches!(pair, &[c, d] if !touches(c, d) && crosses(a, b, c, d))) {
                 return Ok(false);
             }
         }

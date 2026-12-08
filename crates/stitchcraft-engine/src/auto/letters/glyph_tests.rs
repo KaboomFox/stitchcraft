@@ -562,7 +562,7 @@ fn open_ring(outer: f64, inner: f64, slant: f64) -> Vec<(f64, f64)> {
 fn rail_ends(element: Element) -> Vec<[f64; 2]> {
     let design = Design::new(after_i(element), DesignSettings::default()).unwrap();
     let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
-    let ends = |rail: &Subpath| (rail.start, rail.segments.last().map_or(rail.start, Segment::end));
+    let ends = |rail: &Subpath| (rail.start, rail.segments.last().map_or(rail.start, |segment| segment.end()));
     expanded
         .elements()
         .iter()
@@ -577,13 +577,14 @@ fn rail_ends(element: Element) -> Vec<[f64; 2]> {
 
 #[test]
 fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
-    // An open ring 1.6 mm wide, its ends cut 40° from square: each cut is 1.6 / cos 40° = 2.09 mm long.
+    // An open ring 1.6 mm wide, its ends cut 40° from square to the radius at their inner corner: each cut is
+    // 1.95 mm long.
     let ring = open_ring(7.5, 5.9, 40.0);
     let c = glyph_of("C", &[&ring], 2.5, Some(1), 16.0);
     let ends = rail_ends(c.clone());
     assert_eq!(ends.len(), 1, "{ends:?}");
     for end in ends[0] {
-        assert!((end - 2.09).abs() < 0.05, "{ends:?}");
+        assert!((end - 1.95).abs() < 0.01, "{ends:?}");
     }
     // Nothing of it is refused, filled or run.
     let (_, outcome) = planned(after_i(c.clone()));

@@ -178,10 +178,23 @@ fn judged(part: &Polygon, bounds: &Bounds, meter: &mut Meter) -> Result<Option<R
     if bounds.splits && !bounds.one_even_line(measures.lines, measures.unevenness) {
         return Ok(Some(RuleId::Area));
     }
+    let found = lettered(part, found, &edges, bounds, meter)?;
     if too_long(&found, bounds, meter)?.is_some() {
         return Ok(Some(RuleId::Refused));
     }
     Ok(crowded(part, &found, rule, meter)?.map(|_| RuleId::Refused))
+}
+
+/// `found`, the columns of `part`, whose edges `edges` holds, held to `bounds`, with a glyph's stroke cut on a
+/// slant ended flat along its cut (`REQ-FONT-065`, `auto::flat`), as [`columns`] sews them: unchanged for a
+/// shape that is no glyph, or when a column has no width.
+fn lettered(part: &Polygon, found: Vec<Column>, edges: &Edges, bounds: &Bounds, meter: &mut Meter) -> Result<Vec<Column>, Exhausted> {
+    if bounds.lettering.is_none() {
+        return Ok(found);
+    }
+    let Some(widths) = widths_of(part, &found, edges, meter)? else { return Ok(found) };
+    let averages: Vec<f64> = widths.iter().map(|measured| measured.average.get()).collect();
+    Ok(super::flat::flattened(found, &averages, meter)?.0)
 }
 
 /// The longest stitch that one of the columns `found` would sew between its rails, in millimetres, when
