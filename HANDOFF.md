@@ -132,3 +132,16 @@ the sans C filled (723 stitches in place of 436) and the sans text at 16 mm at 6
 
 Glyphs alone, thickness (4 placements, median, 25 grids): running on the 6,440 glyphs whose digitizing
 changed in the corpus run (`changed.tsv`), `run.sh main2 thick` and `run.sh bc thick`.
+
+Glyphs alone (6,440 glyphs whose digitizing changed in the corpus run, each set alone and planned at 4
+placements, median of the thickest spot over 25 grids), main → (b)+(c): 455 read thicker by more than 0.30
+fills and 472 thinner by more than 0.30. 6 newly reach 4.0 fills and 7 no longer do.
+
+Newly at 4.0: Jersey 15 m at 8 mm 3.793 → 4.343, Amita Bold h at 6 mm 2.077 → 4.273, Jacquarda Bastarda 9 P
+at 8 mm 3.990 → 4.146, Jacquard 12 K at 16 mm 3.997 → 4.111, Inter Bold k at 16 mm 3.568 → 4.051, Poppins
+Bold K at 16 mm 3.253 → 4.018.
+
+Worst 10 thicker: Amita Bold h 6 mm +2.20, Jacquard 12 hyphen 16 mm +1.54, Inter Bold & 16 mm +1.46, Inter
+SemiBold 7 8 mm +1.45, Liberation Mono Bold Italic X 8 mm +1.38, Instrument Serif c 16 mm +1.37, Kaushan
+Script 2 16 mm +1.22, Inter Regular Z 8 mm +1.21, Inter SemiBold Z 8 mm +1.21, Source Serif 4 Semibold V 8 mm
++1.18.
