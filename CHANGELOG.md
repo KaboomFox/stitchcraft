@@ -19,6 +19,12 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.6: ends and serifs ([fonts](docs/src/design/fonts.md#ends-and-serifs)). A glyph's part that the column
+  rule refuses and that has a hole is opened by 2 cuts from its inside corners to the other ring, then cut at
+  its corners, and the cuts are kept only when every piece sews as a satin column (`REQ-FONT-066`). Of 215
+  such parts in the corpus at capitals 6, 8 and 16 mm, 4 open, among them Poppins's A at 16 mm. Slanted ends
+  and slab serifs were measured alone against `main` and left out: each left a text with more jump threads
+  (M15.20, M15.21).
 - M15.7: thin strokes and small letters ([fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)). A
   glyph of a font file sews its satin columns with pull compensation of a tenth of their width, at most
   `auto_pull_compensation_mm` and at least 0.1 mm, and with wider spacing and no underlay when narrow

@@ -990,7 +990,8 @@ a stroke cut on the slant crowds at its end as well.
   piece whose column can't be drawn, or would sew a stitch longer than the widest satin column, runs along
   its centre line as a triple run. The rule fills no piece. `SC-W1128` names the glyph, the stitch the piece sews as
   and the reason, and `SC-I1127` names each part cut, with its pieces.
-- A refused part with a hole, or without a corner to cut at, sews as M13 sews it, filled with `SC-I0902`.
+- A refused part without a corner to cut at sews as M13 sews it, filled with `SC-I0902`. A refused part
+  with a hole is first opened at its counter ([ends and serifs](#ends-and-serifs)).
 - When the engine can't find the columns or the centre line of a piece, it would fill that piece with
   `SC-E0009`, an error that refuses the whole text. The part is then left uncut and sews as M13 sews it,
   filled with `SC-I0902`, and `SC-W1129` names it. The work spent on the pieces counts against the budget. Such a
@@ -1014,7 +1015,7 @@ turned 25 %. The measure over half the width turned at most 31 %. 11 % of refuse
 aren't cut. The pieces left after the cuts are refused at the stroke's own end on the slant in 68 % of
 cases, along the stroke in 15 % and for rails that can't be drawn in 15 %. A refused part is a stroke's end
 cut on the slant more often than a corner: the C, c, S, s, J and j of geometric fonts, commas and brackets.
-That is [ends and serifs](#glyph-rules) (M15.6), whose ends lie along the guide lines only.
+That is slanted ends (M15.20), whose ends lie along the guide lines only.
 
 The probe also sewed the refused parts as satin columns, whole and cut by the rule. Cut, their thickest
 spot was 2.91 fills at the median and 3.99 at most: the cap pass keeps them under the limit of 4, and it
@@ -1022,7 +1023,7 @@ ran on 266 of 1,797. 111 of them kept a piece that a column can't sew, which the
 measure of Sancreek's capitals at 25 mm didn't end: its own loop along a sliver's centre line stepped by a
 tenth of a width near 0, as a debugger showed. The engine planned the same U in 0.45 s.
 
-**Not in this step**, each its own row: dots and marks as one column (M15.5), flat ends and serifs (M15.6),
+**Not in this step**, each its own row: dots and marks as one column (M15.5), parts with a hole (M15.6), flat ends (M15.20) and serifs (M15.21),
 thin strokes, counters and one stitch type per word (M15.7), routing inside a glyph (M15.8), joined scripts
 and overlapping contours (M15.9), the range of heights (M15.10), ported font folders (M15.11), VectorCraft
 (M15.12) and text objects (M15.13).
@@ -1058,7 +1059,7 @@ counted under the hole whatever refused it.
 | 25 mm | 365, 268, 29, 144, 111 (917) | 228, 48, 31, 111 (418) | 567, 13, 61 (641) |
 
 The corner rule leaves 28 to 46 % of the refused parts filled, counting those it leaves uncut. Most of its
-pieces are refused at a stroke's own end cut on the slant, which M15.6 takes on. A glyph that says an
+pieces are refused at a stroke's own end cut on the slant, which M15.20 takes on. A glyph that says an
 error writes nothing for its line. Before M13.75 fixed the centre lines of narrow tails, measured at main
 `99aaa396`, `SC-E0009` left 102, 177 and 201 of the 388 lines unwritten (637, 3,174 and 8,441 times). Now
 no glyph says it, and 75 of the 97 files set every line at every height. The lines written nothing are
@@ -1304,6 +1305,43 @@ glyphs of a serif text back to a picture's digitizing by differences under the n
 hollow outlines with solid letters. A bound for hairlines read from the strokes at the thickest spots
 overlapped the plain strokes of the text fonts, so the hairline is a share of the median stroke.
 
+## Ends and serifs
+
+A glyph's part with a hole is opened at its counter. Slanted ends and slab serifs are rows of their own
+(M15.20, M15.21).
+
+**A part with a hole** (`REQ-FONT-066`). A glyph's part that the column rule refuses can have a hole, as the
+bars and legs of an A do round its counter. A cut at its corners leaves a ring, so the part was filled.
+`auto::corners::opened` opens it first:
+
+- **Its cuts.** A corner is a point of the outline or of the first hole where the ring turns inward by 45°
+  or more, as for the corner cut. From each corner, a cut runs straight to the nearest point of the other
+  ring. It is no longer than 1.5 widths of the part and lies inside it.
+- **Its pieces.** 2 cuts that don't cross leave 2 pieces without that hole. Each piece is then cut at its
+  own corners, and ends along its cuts.
+- **What is kept.** The pairs of cuts are tried shortest first, at most 12. The first pair whose every
+  piece sews as a clean satin column is kept, and `SC-I1127` names the part. A piece that crowds, runs, is
+  refused or is filled rules its pair out. A part with no such pair sews as it did, filled with `SC-I0902`.
+  A part with 2 holes is opened at its first hole, and its pieces keep the other.
+
+The picture is an A built in code at capitals 16 mm tall. As a picture's shape, its rails can't be drawn
+round the counter, and it is filled. As a glyph, 2 cuts from the corners under its bar to the counter open
+it, and it sews as satin columns.
+
+<!-- shot: counter-cut-shape -->
+<!-- /shot -->
+
+<!-- shot: counter-cut -->
+<!-- /shot -->
+
+**What it changes.** Over the corpus's 97 font files at capitals 6, 8 and 16 mm, digitized one glyph at a
+time, 215 refused parts have a hole. The rule opens 4 of them, Poppins's A at 16 mm in 2 styles, Source
+Sans 3 Bold's A at 8 mm and Merriweather Italic's 8 at 16 mm. 197 of the 215 are refused for rails that
+can't be drawn. An A built in code with a pointed apex stays filled: the pieces its cuts leave are refused at
+their own slanted ends, the cut feet of its legs and its apex, which slanted ends (M15.20) would sew. Set in
+lines of capitals, small letters, digits and punctuation, the corpus has CORPUSNUMBERS.
+The 6 texts of the test (a serif and a sans font at 6, 8 and 16 mm) sew as on `main`.
+
 ## Sample sheets
 
 M15.4 built `stitch font sample`, the tool that judges a font at the machine and measures the later steps of
@@ -1396,8 +1434,9 @@ the fills of broad parts. The table lists what glyphs need beyond them, with the
 |---|---|---|
 | Every contour sews | A part under 1 mm² is a speck, and the lowest shape can be the background. Built in M15.3: a glyph has neither | M15.3 |
 | Dots and marks | A dot's centre line has no length, and the dot is filled, or merged as a speck | M15.5 |
-| Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise | M15.6 |
-| Serifs | A serif is an arm with a column of its own, or a bump | M15.6 |
+| Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise | M15.20 |
+| Serifs | A serif is an arm with a column of its own, or a bump | M15.21 |
+| Parts with a hole | Built in M15.6: a refused part with a hole is opened by cuts to its counter when every piece is a column ([ends and serifs](#ends-and-serifs)) | M15.6 |
 | Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide. Built in M15.7: by its median stroke, a text sews its strokes as columns or runs whole. A narrow column of a text of columns is widened to `auto_min_lettering_column_mm` ([thin strokes and small letters](#thin-strokes-and-small-letters)) | M15.7 |
 | Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: a column's pull compensation, spacing and underlay follow its width. Its pull compensation is cut back beside a counter (`SC-W1134`) | M15.7 |
 | Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads. Built in M15.8: runs inside the glyph join them ([routing inside a glyph](#routing-inside-a-glyph)) | M15.8 |

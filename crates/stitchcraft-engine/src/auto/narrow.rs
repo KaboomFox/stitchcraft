@@ -299,7 +299,8 @@ fn refused_and_cut(
 
 /// Whether `part`, refused by the column rule, of the automatic area `id` held to `bounds`, was cut at its
 /// corners into pieces and they sorted into `sorted` as stretches of a stroke, with `meter`'s work
-/// (`REQ-FONT-041`): only a glyph's part, and only one without a hole that has a corner to cut at. The rules
+/// (`REQ-FONT-041`): only a glyph's part, and only one that has a corner to cut at. A part with a hole is
+/// opened at its hole instead ([`opened`], `REQ-FONT-066`). The rules
 /// that fill a part for its shape, compact, uneven and arms, don't judge a piece. `SC-I1127` names the part.
 /// A piece whose columns or centre line can't be found would fill with `SC-E0009`, an error that refuses
 /// the whole text: the part is then left uncut, as M13 sews it, with `SC-W1129`, and its pieces' work stays

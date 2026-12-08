@@ -228,3 +228,6 @@ fn halves(outer: &Looked, hole: &Looked, (a, b): (Across, Across), step: f64) ->
     let pieces = vec![(one, vec![cut_b, cut_a]), (two, vec![cut_a, cut_b])];
     pieces.iter().all(|(ring, _)| signed_area(ring) > 0.0 && signed_area(ring).is_normal()).then_some(pieces)
 }
+
+#[cfg(test)]
+mod tests;
