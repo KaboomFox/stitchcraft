@@ -22,15 +22,23 @@ use crate::generators::satin::{
 /// of the rules `rules`, whose rails pair evenly when `even` and run along a hole kept open where `open` says:
 /// [`satin_params`] and [`edges`], with the pull compensation of the rules on each side. A glyph's column goes by
 /// `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-058`, `REQ-FONT-059`).
-pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, (even, open): (bool, [bool; 2]), glyph: Option<&Column>) -> ParamSet {
+pub(super) fn column(
+    shape: &ParamSet,
+    width: Mm,
+    rules: &AutoParams,
+    (even, open): (bool, [bool; 2]),
+    glyph: Option<&Column>,
+    closed: bool,
+) -> ParamSet {
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
+        even_zigzag(&mut params, shape, width, rules, closed);
         let reach = rules.auto_pull_compensation_mm.get();
         edges(&mut params, shape, width, [reach, reach], even, open);
         return params;
     };
     let mut params = if glyph.bare { bare_params(shape, rules) } else { satin_params(shape, width, rules) };
-    even_zigzag(&mut params, shape, width, rules);
+    even_zigzag(&mut params, shape, width, rules, closed);
     let [a, b] = glyph.pull;
     let pull = if a == b { a.to_string() } else { format!("{a} {b}") };
     params.set(PULL_COMPENSATION, pull.as_str());
@@ -113,7 +121,6 @@ pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> 
     if !crowded && column.get(BEND_OPEN).is_none() {
         column.set(BEND_OPEN, BEND_OPENED.to_string().as_str());
     }
-    even_zigzag(&mut column, params, width, rules);
     // Its pull compensation tapers into its points (`REQ-AUTO-183`), unless its shape says how. At 0 it sets
     // nothing, and the column sews as Ink/Stitch sews it, as the differential's files need.
     let taper = rules.auto_point_taper_mm.get();
@@ -124,10 +131,11 @@ pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> 
 }
 
 /// `params`, an automatic satin column's `width` wide, with `even_zigzag` on when it is narrower than the rules'
-/// `auto_even_zigzag_below_mm` to the micrometre, unless its shape's settings `shape` set it (`REQ-AUTO-219`).
-/// A wider column sets nothing, and sews as Ink/Stitch sews it, as the differential's files need.
-fn even_zigzag(params: &mut ParamSet, shape: &ParamSet, width: Mm, rules: &AutoParams) {
-    if shape.get(EVEN_ZIGZAG).is_none() && !at_most(rules.auto_even_zigzag_below_mm, width) {
+/// `auto_even_zigzag_below_mm` to the micrometre and is `closed`, a ring, or the rules'
+/// `auto_even_zigzag_open` is on, unless its shape's settings `shape` set it (`REQ-AUTO-219`). Another column
+/// sets nothing, and sews as Ink/Stitch sews it, as the differential's files need.
+pub(super) fn even_zigzag(params: &mut ParamSet, shape: &ParamSet, width: Mm, rules: &AutoParams, closed: bool) {
+    if shape.get(EVEN_ZIGZAG).is_none() && (closed || rules.auto_even_zigzag_open) && !at_most(rules.auto_even_zigzag_below_mm, width) {
         params.set(EVEN_ZIGZAG, "true");
     }
 }
@@ -162,51 +170,57 @@ fn edges(params: &mut ParamSet, shape: &ParamSet, width: Mm, reach: [f64; 2], ev
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::auto::EVEN_BELOW;
+    use crate::auto::{EVEN_BELOW, EVEN_OPEN};
 
-    /// The rules of a shape whose settings are `shape`.
-    fn rules(shape: &ParamSet) -> AutoParams {
-        crate::auto::rules(shape).unwrap()
-    }
-
-    /// The even zigzag setting of a column `width` wide of a shape with the settings `shape`, a picture's or,
-    /// with `glyph`, a glyph's whose column is bare when `bare`.
-    fn even(shape: &[(&str, &str)], width: f64, glyph: Option<bool>) -> Option<String> {
+    /// The even zigzag setting of a column `width` wide, a ring when `closed`, of a shape with the settings
+    /// `shape`: a picture's, or with `glyph` a glyph's whose column is bare when `bare`.
+    fn even(shape: &[(&str, &str)], width: f64, closed: bool, glyph: Option<bool>) -> Option<String> {
         let shape: ParamSet = shape.iter().copied().collect();
+        let rules = crate::auto::rules(&shape).unwrap();
         let glyph = glyph.map(|bare| Column { pull: [0.1, 0.1], spacing: None, bare });
-        let made = column(&shape, Mm::new(width).unwrap(), &rules(&shape), (false, [false; 2]), glyph.as_ref());
+        let made = column(&shape, Mm::new(width).unwrap(), &rules, (false, [false; 2]), glyph.as_ref(), closed);
         made.get(EVEN_ZIGZAG).map(str::to_string)
     }
 
     #[test]
-    fn req_auto_219_a_column_narrower_than_the_bound_sews_an_even_zigzag() {
+    fn req_auto_219_a_ring_narrower_than_the_bound_sews_an_even_zigzag() {
         let bound = [(EVEN_BELOW, "2")];
-        assert_eq!(even(&bound, 1.999, None).as_deref(), Some("true"));
-        assert_eq!(even(&bound, 2.0, None), None, "the bound itself, to the micrometre");
-        assert_eq!(even(&bound, 1.9995, None), None, "2.000 mm to the micrometre");
-        assert_eq!(even(&bound, 3.0, None), None);
+        assert_eq!(even(&bound, 1.999, true, None).as_deref(), Some("true"));
+        assert_eq!(even(&bound, 2.0, true, None), None, "the bound itself, to the micrometre");
+        assert_eq!(even(&bound, 1.9995, true, None), None, "2.000 mm to the micrometre");
+        assert_eq!(even(&bound, 3.0, true, None), None);
     }
 
     #[test]
-    fn req_auto_219_a_glyph_s_column_goes_by_its_own_width_bare_or_not() {
+    fn req_auto_219_an_open_column_sews_it_only_when_the_rules_ask() {
+        assert_eq!(even(&[(EVEN_BELOW, "2")], 1.0, false, None), None);
+        assert_eq!(even(&[(EVEN_BELOW, "2")], 1.0, false, Some(false)), None);
+        let asked = [(EVEN_BELOW, "2"), (EVEN_OPEN, "true")];
+        assert_eq!(even(&asked, 1.0, false, None).as_deref(), Some("true"));
+        assert_eq!(even(&asked, 2.0, false, None), None, "not at the bound");
+    }
+
+    #[test]
+    fn req_auto_219_a_glyph_s_ring_goes_by_its_own_width_bare_or_not() {
         let bound = [(EVEN_BELOW, "2")];
         // A bare glyph's column is made with a contour's width, 2 mm, and still goes by its own.
-        assert_eq!(even(&bound, 1.0, Some(true)).as_deref(), Some("true"));
-        assert_eq!(even(&bound, 1.8, Some(false)).as_deref(), Some("true"));
-        assert_eq!(even(&bound, 2.4, Some(false)), None);
+        assert_eq!(even(&bound, 1.0, true, Some(true)).as_deref(), Some("true"));
+        assert_eq!(even(&bound, 1.8, true, Some(false)).as_deref(), Some("true"));
+        assert_eq!(even(&bound, 2.4, true, Some(false)), None);
     }
 
     #[test]
     fn req_auto_219_at_0_no_column_and_a_shape_that_sets_it_keeps_its_own() {
-        assert_eq!(even(&[(EVEN_BELOW, "0")], 0.5, None), None);
-        assert_eq!(even(&[(EVEN_ZIGZAG, "false")], 0.5, None).as_deref(), Some("false"));
-        assert_eq!(even(&[(EVEN_ZIGZAG, "false")], 0.5, Some(true)).as_deref(), Some("false"));
-        assert_eq!(even(&[(EVEN_ZIGZAG, "true"), (EVEN_BELOW, "0")], 3.0, None).as_deref(), Some("true"));
+        assert_eq!(even(&[(EVEN_BELOW, "0"), (EVEN_OPEN, "true")], 0.5, true, None), None);
+        assert_eq!(even(&[(EVEN_ZIGZAG, "false")], 0.5, true, None).as_deref(), Some("false"));
+        assert_eq!(even(&[(EVEN_ZIGZAG, "false")], 0.5, true, Some(true)).as_deref(), Some("false"));
+        assert_eq!(even(&[(EVEN_ZIGZAG, "true"), (EVEN_BELOW, "0")], 3.0, false, None).as_deref(), Some("true"));
     }
 
     #[test]
-    fn req_auto_219_by_default_a_narrow_column_sews_an_even_zigzag_and_a_wide_one_doesn_t() {
-        assert_eq!(even(&[], 1.0, None).as_deref(), Some("true"));
-        assert_eq!(even(&[], 4.0, None), None);
+    fn req_auto_219_by_default_a_narrow_ring_sews_an_even_zigzag_and_a_wide_one_or_an_open_one_doesn_t() {
+        assert_eq!(even(&[], 4.999, true, None).as_deref(), Some("true"));
+        assert_eq!(even(&[], 1.0, false, None), None);
+        assert_eq!(even(&[], 5.0, true, None), None);
     }
 }

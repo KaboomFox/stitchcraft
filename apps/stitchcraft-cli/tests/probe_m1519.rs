@@ -146,7 +146,8 @@ fn line(id: &str, points: &[(f64, f64)], width: f64) -> Element {
 
 fn columns() -> Vec<(String, Design, Option<(f64, (f64, f64))>)> {
     let mut all = Vec::new();
-    for width in [0.7, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0] {
+    let widths: Vec<f64> = std::env::var("WIDTHS").unwrap_or_else(|_| "0.7,1,1.5,2,2.5,3,4".into()).split(',').map(|w| w.parse().unwrap()).collect();
+    for width in widths {
         all.push((format!("straight-{width}"), design(vec![line("column", &[(10.0, 10.0), (30.0, 10.0)], width)]), Some((width, (10.0, 30.0)))));
         let arc: Vec<(f64, f64)> = (0..=48)
             .map(|k| {
@@ -285,9 +286,31 @@ fn jumps(name: &str, mode: &str, plan: &StitchPlan) {
     }
 }
 
+/// The thickest spot of `plan` on one grid, and the thickest once the stitches within 2 mm of `seam` are left out.
+fn seam(plan: &StitchPlan, seam: Option<Point>) -> (Point, f64, f64) {
+    let sewn = plan.sewn_stitches();
+    let most = Thickness::of_stitches(&sewn, &mut Budget::DEFAULT.meter()).unwrap().unwrap().most(Measure::Fills);
+    let seam = seam.unwrap_or(most.at);
+    let away: Vec<_> = sewn.iter().copied().filter(|s| s.from.distance(seam) > 2.0 && s.to.distance(seam) > 2.0).collect();
+    let rest = Thickness::of_stitches(&away, &mut Budget::DEFAULT.meter()).unwrap().map_or(0.0, |t| t.most(Measure::Fills).value);
+    (most.at, most.value, rest)
+}
+
 #[test]
 #[ignore = "probe"]
 fn probe() {
+    if std::env::var("PROBE").unwrap_or_default().contains("seam") {
+        let bound = std::env::var("BOUND").unwrap_or_else(|_| "2.5".into());
+        for (name, design, _) in columns().iter().filter(|(name, ..)| name.starts_with("ring-")) {
+            let main = in_place(&bounded(design, "0")).plan.unwrap();
+            let (at, most, rest) = seam(&main, None);
+            println!("SEAM\t{name}\tmain\t{:.2},{:.2}\t{most:.2}\t{rest:.2}", at.x(), at.y());
+            let branch = in_place(&bounded(design, bound.as_str())).plan.unwrap();
+            let (b_at, b_most, b_rest) = seam(&branch, Some(at));
+            println!("SEAM\t{name}\tbranch\t{:.2},{:.2}\t{b_most:.2}\t{b_rest:.2}", b_at.x(), b_at.y());
+        }
+        return;
+    }
     if std::env::var("PROBE").unwrap_or_default().contains("jumps") {
         let bound = std::env::var("BOUND").unwrap_or_else(|_| "2.5".into());
         for (name, design, _) in texts().iter().filter(|(name, ..)| name.contains(std::env::var("ONLY").unwrap_or_default().as_str())) {

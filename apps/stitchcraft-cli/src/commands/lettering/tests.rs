@@ -65,6 +65,7 @@ fn args(text: &str, font: &Path, output: PathBuf) -> LetteringArgs {
         path: None,
         text_position: TextPosition::Left,
         vertical_text_position: VerticalPosition::Top,
+        set: Vec::new(),
     }
 }
 
@@ -358,4 +359,23 @@ fn req_font_038_what_a_glyph_says_several_times_is_said_once_with_its_count() {
     ]);
     let messages: Vec<&str> = folded.iter().map(|d| d.message.as_str()).collect();
     assert_eq!(messages, ["A part sews nothing. This letter says it 3 times.", "A part sews nothing.", "No element.", "No element."]);
+}
+
+#[test]
+fn req_auto_219_set_asks_a_font_file_s_glyphs_for_the_even_zigzag_on_open_columns() {
+    // The letters of the code-built font at capitals 8 mm sew narrow open columns: with the rule set, their
+    // needle points change, and without it they sew as before.
+    let dir = TempDir::new("lettering-set");
+    let font = letters_in(&dir);
+    let file = |name: &str, set: Vec<(String, String)>| {
+        let output = dir.join(name);
+        let out = run(&LetteringArgs { height: Some(8.0), set, ..args("iH", &font, output.clone()) });
+        assert_eq!(out.status, Status::Done, "{}", out.stderr);
+        std::fs::read(output).unwrap()
+    };
+    let plain = file("plain.pes", Vec::new());
+    let even = file("even.pes", vec![("auto_even_zigzag_open".to_string(), "true".to_string())]);
+    let unset = file("unset.pes", vec![("auto_even_zigzag_open".to_string(), "false".to_string())]);
+    assert_ne!(plain, even);
+    assert_eq!(plain, unset);
 }

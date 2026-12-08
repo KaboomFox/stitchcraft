@@ -359,22 +359,31 @@ along the column as it was.
 
 With `even_zigzag` on (`REQ-SAT-033`), StitchCraft's own and off by default, a satin column sews an even
 zigzag in place of steps 1 and 5. Only the `satin_column` method reads it. Automatic digitizing turns it
-on for its narrow columns (`REQ-AUTO-219`, [Thin strokes and small
+on for its narrow rings (`REQ-AUTO-219`, [Thin strokes and small
 letters](../fonts.md#thin-strokes-and-small-letters)).
 
-1. **Equal steps.** Each section is divided into the fewest equal steps no longer than the zigzag spacing
-   on its nearer rail. On its farther rail a step may be the spacing opened by `bend_open_percent`. Each
-   section draws its random spacing once. A pair lies at every half step, each rail's point at the same
-   fraction of its section, and is widened as step 2 widens it.
-2. **Alternate rails.** The needle takes the pairs' points in turn, each on the other rail from the one
-   before. Every stitch over and every stitch back moves half a step along the column, and each rail's
-   needle holes lie a whole step apart.
-3. **Ends.** An open column starts on the first rail at its first pair and goes straight across it, and
-   ends with a stitch straight across its last pair, on the rails' ends. A ring, whose last section ends
-   where its first starts, has no stitch straight across. It starts on the first rail and comes back to
-   its first point.
+1. **Equal steps over the whole column.** The column is measured as step 1 measures pairs apart: across
+   it, at right angles to the pair before, at the farther end or the nearer end opened by
+   `bend_open_percent`. The measure is taken between pairs 8 to a spacing along each section, each rail's
+   point at the same fraction of its section. That length is divided into the fewest equal steps no longer
+   than the zigzag spacing, and a pair lies at every half step. The rungs map the steps onto the rails, and
+   no section is divided on its own. The random spacing is drawn once.
+2. **Alternate rails.** The pairs are widened as step 2 widens them. The needle takes their points in turn,
+   each on the other rail from the one before. Every stitch over and every stitch back moves half a step
+   along the column, and each rail's needle holes lie a whole step apart.
+3. **Ends.** An open column starts on the first rail at its first pair and goes straight across it. It
+   ends with a stitch straight across its last pair, on the rails' ends, back on the first rail. A ring,
+   whose last section ends where its first starts, has no stitch straight across. It starts on the first
+   rail and comes back to its first point.
 4. **Short stitches and splits** work as in steps 3 and 4. A crowded point moves in along its stitch to
    the next point, and each stitch splits into its own fewest parts.
+
+A rail of 2 nodes gets a rung 0.2 CSS pixels from its start (*Correspondence*), and the rungs of a glyph's
+column lie unevenly. Divided section by section, a section 0.026 mm long took a whole step. On columns
+drawn with rails, at a spacing of 0.44 mm, a curved column sewed 139 stitches and 2.98 fills at its thickest
+so, against 97 and 2.47 with the whole column divided. A tapering column with uneven rungs sewed 109 and
+2.97 against 103 and 2.47. Measured along the rails, the pairs of a slanted stroke lay 7 % closer than the
+spacing.
 
 **A column too small to sew.** A column whose needle points, underlays and travel included, all lie
 within its shortest stitch of its first, a speck a few tenths of a millimetre across, has no stitch the

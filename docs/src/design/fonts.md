@@ -1173,7 +1173,7 @@ is not kept. The pen point and the advance are the glyph's own, before kerning.
 **What is kept.** A glyph whose plan alone has no jump inside it keeps its stitches exactly. A routed glyph
 keeps its route only when it jumps fewer times than as digitized and sews no more near the overhang. On each of
 the 25 grids it must also have no more spots at the cap's level, and no higher thickest spot at or above it.
-Else it sews as digitized. A glyph is planned at most 3 times.
+Else it sews as digitized. A glyph is planned at most 3 times. With M15.19's even zigzag on the open columns of Poppins at capitals 8 mm, the figure 4 lost its route by the rule of the 25 grids, and the needle jumped twice more inside it. That is read from the pieces its plan sews, and the decision itself was not traced.
 
 **What stays a jump.** A part apart from its letter, such as an accent or a dot, is reached by a jump across
 bare fabric, locked at both ends as every jump is. A piece the guard or the overhang refuses also stays

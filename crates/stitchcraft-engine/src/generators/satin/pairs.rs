@@ -138,7 +138,7 @@ pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mu
         }
         rails.push((a, b));
     }
-    let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2).saturating_add(u32::from(VARIANT == 1 && !ring(sections)));
+    let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
     let (mut pairs, mut place) = (Vec::new(), 0);
     for half in 0..=halves {
         meter.charge(1)?;
@@ -177,18 +177,13 @@ pub(crate) fn even_run(placed: &[Pair], ring: bool) -> Vec<Point> {
     if ring {
         return placed.iter().enumerate().map(|(k, pair)| rail(pair, k)).collect();
     }
-    let first = usize::from(VARIANT == 2);
     let (Some(start), Some(end)) = (placed.first(), placed.last()) else { return Vec::new() };
     let mut run = Vec::with_capacity(placed.len() + 2);
-    run.push(rail(start, first));
-    run.extend(placed.iter().enumerate().map(|(k, pair)| rail(pair, first + 1 + k)));
-    run.push(rail(end, first + placed.len() - 1));
+    run.push(rail(start, 0));
+    run.extend(placed.iter().enumerate().map(|(k, pair)| rail(pair, k + 1)));
+    run.push(rail(end, placed.len() + 1));
     run
 }
-
-/// Which end the open column takes while the variants are measured: 0 as built, 1 one more half step (P), 2
-/// the second rail first (S).
-pub(crate) const VARIANT: u8 = 0;
 
 /// A zigzag satin's pairs, made from the pairs it placed at half the zigzag spacing: one point of each in
 /// turn, the first rail's of the first, the second rail's of the next, and on, each 2 in a row a pair from
