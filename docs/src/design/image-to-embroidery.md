@@ -5048,7 +5048,8 @@ the rays end square where they were drawn round: M13.83 and M13.81 take those up
 in the order they were found, and cross the disc from piece to piece. The base layer's pieces sewn in a tour
 too take the sun drawn crossing to 218 mm, and TS-13C to 17 jump threads. But 4 digitized
 halves of the test sheets then read thicker, TS-13E's above the cap. That reading moves with the plan's first
-stitch, so M13.84 lays the thickness grid from a point the design fixes, and M13.85 then tours the pieces.
+stitch, and by less than a design's placement alone moves it (M13.84, parked after measuring). So M13.85
+tours the pieces and judges them against that spread.
 M13.82 leaves out a base piece with no fill on it, and M13.83 lets a column start at its nearer end.
 
 ### Runs in place of jumps
