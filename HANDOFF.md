@@ -26,6 +26,19 @@ Delete this file in the last commit before the pull request.
   (A, V) took steps 7 % too close, and the fixture `kerned-word` sewed 3,357 stitches against 3,192 (+5.2 %),
   thickest 3.94 against 3.43 fills.
 
+## Why the jumps rose: sans text (Poppins) at 8 mm, 23 to 27 (placement 0; `notes/.../joins-sans8.tsv`)
+
+| Join (glyph#piece) | Main: leaves → arrives, mm | Branch: leaves → arrives, mm | Cause |
+|---|---|---|---|
+| `a` stem (glyph-1#2) → `m` (glyph-2#1) | (15.82, 0.00) → (18.63, 0.00), 2.81 run | (14.66, 0.00) → (18.63, 0.00), 3.97 jump | the stem ends on rail 1, 1.16 mm left of main's rail-2 end |
+| `a` stem (glyph-17#2) → next (glyph-18#1) | (40.57, 17.19) → (43.37, 17.19), 2.80 run | (39.40, 17.19) → (43.37, 17.19), 3.97 jump | the same, line 2 |
+| `4` (glyph-27): #2 → #3 | routed: 12 joins of route pieces (`#n~2`), 0.33 to 2.33 mm, no jump | (103.83, 17.19) → (100.89, 13.61), 4.64 jump | the glyph's route is not kept |
+| `4` (glyph-27): #3 → #4 | (as above) | (104.92, 8.89) → (104.92, 14.89), 6.01 jump | the glyph's route is not kept |
+
+The `4` is digitized alike on both (4 satin columns, `even_zigzag` on the branch). No `SC-W1131`, so no route
+piece was left out by `REQ-FONT-051`. The route is dropped by `REQ-FONT-052`'s choice. So 2 of the 4 new jumps
+come from the end rail and 2 from routing inside a glyph.
+
 ## STOPPED on the brief's stop conditions (corrected code, commit 2652672f3)
 
 Main is the branch with `auto_even_zigzag_below_mm` 0; bound 2.5 mm; thickest = most fills over 25 grids laid

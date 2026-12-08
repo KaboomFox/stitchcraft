@@ -255,9 +255,60 @@ fn division() {
     }
 }
 
+/// Each jump of `plan`: the element left and the one arrived at, with the needle's points.
+fn jumps(name: &str, mode: &str, plan: &StitchPlan) {
+    let mut last: Option<(Point, String)> = None;
+    let mut jumping = false;
+    for stitch in plan.blocks.iter().flat_map(|block| &block.stitches) {
+        let id = stitch.origin.element.and_then(|e| plan.element(e)).map_or("-".to_string(), ToString::to_string);
+        match stitch.kind {
+            StitchKind::Normal => {
+                if let Some((from, from_id)) = &last
+                    && (jumping || *from_id != id)
+                {
+                    let kind = if jumping { "JUMP" } else { "JOIN" };
+                    println!(
+                        "{kind}\t{name}\t{mode}\t{from_id}\t{id}\t{:.2},{:.2}\t{:.2},{:.2}\t{:.2}",
+                        from.x(), from.y(), stitch.at.x(), stitch.at.y(), from.distance(stitch.at)
+                    );
+                }
+                jumping = false;
+                last = Some((stitch.at, id));
+            }
+            StitchKind::Jump => jumping = true,
+            _ => {}
+        }
+    }
+}
+
 #[test]
 #[ignore = "probe"]
 fn probe() {
+    if std::env::var("PROBE").unwrap_or_default().contains("jumps") {
+        let bound = std::env::var("BOUND").unwrap_or_else(|_| "2.5".into());
+        for (name, design, _) in texts().iter().filter(|(name, ..)| name.contains(std::env::var("ONLY").unwrap_or_default().as_str())) {
+            for (mode, bound) in [("main", "0"), ("branch", bound.as_str())] {
+                let plan = in_place(&bounded(design, bound)).plan.unwrap();
+                jumps(name, mode, &plan);
+                if let Ok(glyph) = std::env::var("GLYPH") {
+                    let bounded = bounded(design, bound);
+                    let (made, said) = stitchcraft_engine::auto::digitized(&bounded, &Budget::DEFAULT);
+                    for element in made.iter().filter(|e| e.id.as_str().split(['#', '~']).next() == Some(glyph.as_str())) {
+                        let kind = match &element.shape {
+                            stitchcraft_engine::design::Shape::Fill { .. } => "fill",
+                            stitchcraft_engine::design::Shape::Stroke { .. } if element.params.get("satin_column") == Some("true") => "satin",
+                            _ => "run",
+                        };
+                        println!("PART\t{mode}\t{}\t{kind}\teven={:?}", element.id, element.params.get("even_zigzag"));
+                    }
+                    for d in said.iter().filter(|d| d.code.id().starts_with("SC-W113")) {
+                        println!("SAID\t{mode}\t{}", d.message);
+                    }
+                }
+            }
+        }
+        return;
+    }
     if std::env::var("PROBE").unwrap_or_default().contains("division") {
         division();
     }
