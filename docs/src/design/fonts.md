@@ -1295,7 +1295,9 @@ script at 16 and 25 mm.
 blackletter font, where a column lies over or beside a fill. One is crowded on main too. 2 are single
 letters whose crowded share is just under half. The guard's own reading, the glyph planned alone, finds
 none of them at the warning's limit with main lower. The measure reads them 0.3 to 0.6 fills higher,
-because its grid starts at the plan's first stitch. They are measured again after M13.84.
+because its grid starts at the plan's first stitch. A grid laid from a fixed point wouldn't settle them: M13.84
+measured that a design's placement moves its reading as much under any grid. They wait for the review of the
+limit of 4 fills.
 
 **Tried and dropped.** A guard at the cap, 3.25 fills, that kept the least thick of 3 results sent 25 of 62
 glyphs of a serif text back to a picture's digitizing by differences under the noise, and its words mixed
