@@ -117,3 +117,25 @@ fn req_sat_033_off_and_other_methods_sew_as_before() {
         assert_eq!(even, plain, "{method}");
     }
 }
+
+#[test]
+fn req_sat_033_a_stitch_over_splits_from_the_first_rail_and_a_stitch_back_from_its_end() {
+    // A column 6 mm wide, split simply every 2.5 mm: the first stitch, straight across from (0, 0) to (0, 6),
+    // splits 2.5 and 5 mm from its start. The stitch back after it splits from its end on the first rail, so
+    // its splits lie as far from the first rail.
+    let points = even(2.0, 6.0, "0.4", &[("max_stitch_length_mm", "2.5"), ("split_method", "simple")]);
+    let near = |q: Point, x: f64, y: f64| (q.x() - x).abs() < 1e-9 && (q.y() - y).abs() < 1e-9;
+    assert!(near(points[0], 0.0, 0.0) && near(points[1], 0.0, 2.5) && near(points[2], 0.0, 5.0) && near(points[3], 0.0, 6.0), "{points:?}");
+    // The stitch back from (0, 6) to the first rail's next point, points[6], splits 5 and 2.5 mm from it.
+    let from_end = |q: Point| q.distance(points[6]);
+    assert!((from_end(points[4]) - 5.0).abs() < 1e-9 && (from_end(points[5]) - 2.5).abs() < 1e-9, "{points:?}");
+}
+
+#[test]
+fn req_sat_033_a_staggered_split_starts_from_the_stitch_s_own_number() {
+    // Staggered every 2.5 mm over 4 stitches: the first stitch, number 0, splits where the simple method
+    // does, 2.5 and 5 mm from its start; the next starts a quarter of 2.5 mm on.
+    let points = even(2.0, 6.0, "0.4", &[("max_stitch_length_mm", "2.5"), ("split_method", "staggered")]);
+    let near = |q: Point, x: f64, y: f64| (q.x() - x).abs() < 1e-9 && (q.y() - y).abs() < 1e-9;
+    assert!(near(points[1], 0.0, 2.5) && near(points[2], 0.0, 5.0), "{points:?}");
+}
