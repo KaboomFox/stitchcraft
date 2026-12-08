@@ -124,7 +124,17 @@ pub(crate) fn from_sewing(
             }
         };
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
+        // EXPERIMENT (x/column-ends): an open automatic column sews the variant whose joins are shortest.
+        let choose = ends::choices().filter(|_| {
+            step.layer == Layer::Whole
+                && (placing.is_some() || made.contains(&element.id))
+                && ends::variable(element, &design.settings, budget)
+        });
         let generation = match step.layer {
+            Layer::Whole if let Some(choices) = choose => {
+                let joins = joins_of(choices, (&neighbours, needle), placing, after, &framed, design, budget);
+                ends::chosen(element, &design.settings, profile, &neighbours, budget, left, choices, &joins)
+            }
             Layer::Whole | Layer::Base => generate_with(element, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
@@ -276,6 +286,55 @@ fn named(
 }
 
 mod decide;
+mod ends;
+
+/// EXPERIMENT (x/column-ends): what an element's variants are weighed against, in its frame when it sews a
+/// glyph (`placing`): the needle before it and what the next element offers, `after`.
+fn joins_of(
+    choices: ends::Choices,
+    (neighbours, needle): (&Neighbours, Option<Point>),
+    placing: Option<&crate::auto::glyphs::Placing>,
+    after: Option<&Element>,
+    framed: &crate::auto::glyphs::Framed,
+    design: &Design,
+    budget: &Budget,
+) -> ends::Joins {
+    let settings = &design.settings;
+    let mut joins = ends::Joins { before: neighbours.needle, ..ends::Joins::default() };
+    let Some(placing) = placing else {
+        if choices.ahead {
+            joins.after = after.map(|next| ends::targets(next, settings, budget, choices)).unwrap_or_default();
+        }
+        return joins;
+    };
+    let frame = &placing.frame;
+    let next_placing = after.and_then(|next| framed.placings.get(&next.id));
+    let same = next_placing.filter(|next| next.frame == *frame);
+    if joins.before.is_none() && choices.cross {
+        joins.before = needle.map(|p| ends::local(frame, p));
+    }
+    if choices.ahead {
+        if let Some(next) = same {
+            joins.after = ends::targets(&next.local, settings, budget, choices);
+        } else if choices.cross {
+            joins.after = match (next_placing, after) {
+                (Some(next), _) => ends::targets(&next.local, settings, budget, choices)
+                    .iter()
+                    .map(|a| ends::mapped(a, &|p| ends::local(frame, next.frame.place(p))))
+                    .collect(),
+                (None, Some(next)) => {
+                    ends::targets(next, settings, budget, choices).iter().map(|a| ends::mapped(a, &|p| ends::local(frame, p))).collect()
+                }
+                (None, None) => Vec::new(),
+            };
+        }
+    }
+    if choices.pen {
+        joins.soft_before = ends::pen_line(0.0);
+        joins.soft_after = frame.advance().and_then(ends::pen_line);
+    }
+    joins
+}
 
 #[cfg(test)]
 mod tests;

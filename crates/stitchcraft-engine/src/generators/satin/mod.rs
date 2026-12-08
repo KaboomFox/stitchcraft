@@ -46,7 +46,7 @@ use crate::design::{Hints, Join, Path};
 use crate::generators::pull::PullParams;
 use crate::generators::running::raised;
 pub(crate) use crate::generators::satin::column::Section;
-pub(crate) use crate::generators::satin::column::{first_point, sewn_rails};
+pub(crate) use crate::generators::satin::column::{first_point, sewn_rails, turned};
 use crate::generators::satin::compensation::Processor;
 use crate::generators::satin::ends::Guides;
 use crate::generators::satin::pairs::Pair;

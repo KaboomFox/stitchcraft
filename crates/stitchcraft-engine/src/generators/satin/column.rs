@@ -160,6 +160,11 @@ pub(crate) fn sewn_rails(satin: &Satin, params: &SatinParams, meter: &mut Meter)
     Ok(oriented(satin, params, meter)?.0)
 }
 
+/// EXPERIMENT (x/column-ends): which places, first and second, `params` turn on `satin`.
+pub(crate) fn turned(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<[bool; 2], Exhausted> {
+    Ok(oriented(satin, params, meter)?.1)
+}
+
 /// `satin`'s rails swapped and turned as `params` say, and which places, first and second, were turned.
 pub(super) fn oriented(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<([Vec<Point>; 2], [bool; 2]), Exhausted> {
     let mut rails = satin.rails.clone();
