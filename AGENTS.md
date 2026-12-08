@@ -23,19 +23,19 @@ changes the code — people and AI agents alike. `CLAUDE.md` points here; there 
 
 ## Experiments before proof
 
-Conformance-first fits work whose right answer is known before the code: the stitch generators, the file
-formats, what Ink/Stitch sews, the VectorCraft plug-in. Automatic digitizing and lettering from font files
-are different. Their right answer is seen in a picture and on fabric, and a test written before that
-pins down a guess. So a step there has two parts:
+Conformance-first fits work whose right answer is known before the code, as it is for a stitch generator
+or a file format. What Ink/Stitch sews is known too, and so is what the VectorCraft plug-in shows. Automatic
+digitizing and lettering from font files are different. Their right answer is seen in a picture and on
+fabric, and a test written before that pins down a guess. So a step there has two parts:
 
 1. **The experiment.** Build it on a branch, with the case that shows the problem and nothing else of the
    proof. Validate it with pictures and measured numbers, main beside the branch, and with a sew-out where
    only fabric can tell. An experiment isn't merged. One that fails is written into its roadmap row with
    its numbers, and its branch is kept.
-2. **The proof.** A rule that survives is hardened once, with its requirements, cases and docs, and merged
+2. **The proof.** A rule that is kept is hardened once, with its requirements, cases and docs, and merged
    through every gate.
 
-Nothing merges below the gates either way.
+Every merge passes every gate, in both parts.
 
 ## Non-negotiables
 
