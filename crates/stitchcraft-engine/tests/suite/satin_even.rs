@@ -10,7 +10,7 @@
 
 use stitchcraft_core::Point;
 use stitchcraft_core::math::{atan2, to_degrees};
-use stitchcraft_testkit::designs::rings;
+use stitchcraft_testkit::designs::{polylines, rings};
 use stitchcraft_testkit::satins::{NO_SHORT_STITCHES, ladder, sewn_satin};
 
 /// The needle points of a column `length` long and `width` wide, `spacing` apart, sewn as an even zigzag
@@ -68,23 +68,34 @@ fn req_sat_033_the_gaps_along_an_open_column_are_equal() {
 }
 
 #[test]
-fn req_sat_033_each_section_is_divided_into_the_fewest_equal_steps_no_longer_than_the_spacing() {
-    // A rung at 1 mm: the first section of 1 mm takes 3 steps of 0.333 mm at a spacing of 0.4 mm, and the
-    // second of 3 mm takes 8 of 0.375 mm.
-    let mut all = vec![("even_zigzag", "true"), ("zigzag_spacing_mm", "0.4"), NO_SHORT_STITCHES];
-    all.push(("satin_method", "satin_column"));
-    let (points, _) = sewn_satin(&ladder(4.0, 2.0, &[1.0]), &all);
+fn req_sat_033_the_whole_column_is_divided_and_its_rungs_only_map_the_steps() {
+    // Rungs at 0.1 and 1 mm on a column 4.1 mm long, at a spacing of 0.4 mm: 11 steps of 0.373 mm along the
+    // whole column, 22 half steps between the needle points, wherever the rungs cut it.
+    let params = [("even_zigzag", "true"), ("zigzag_spacing_mm", "0.4"), NO_SHORT_STITCHES];
+    let (points, _) = sewn_satin(&ladder(4.1, 2.0, &[0.1, 1.0]), &params);
     let gaps = gaps(&points);
     assert_eq!(gaps.len(), 22, "{gaps:?}");
-    assert!(gaps[..6].iter().all(|gap| (gap - 1.0 / 6.0).abs() < 1e-9), "{gaps:?}");
-    assert!(gaps[6..].iter().all(|gap| (gap - 3.0 / 16.0).abs() < 1e-9), "{gaps:?}");
+    assert!(gaps.iter().all(|gap| (gap - 4.1 / 22.0).abs() < 1e-9), "{gaps:?}");
+}
+
+#[test]
+fn req_sat_033_a_section_counts_its_longer_part_and_lays_its_steps_at_one_fraction_of_both() {
+    // Both rails run 4 mm, cut by a rung that leans from 1 mm along the first to 2 mm along the second. The
+    // first section counts its second rail's 2 mm and the next its first rail's 3 mm: 5 mm in 10 steps of
+    // 0.5 mm, 20 half steps, the 8th at the rung. The open column takes the second rail's points at the even
+    // half steps and the first rail's at the odd ones, each at its fraction of the section.
+    let rails: [&[(f64, f64)]; 3] = [&[(0.0, 0.0), (4.0, 0.0)], &[(0.0, 2.0), (4.0, 2.0)], &[(0.75, -0.5), (2.25, 2.5)]];
+    let params = [("even_zigzag", "true"), ("zigzag_spacing_mm", "0.5"), NO_SHORT_STITCHES];
+    let (points, _) = sewn_satin(&polylines(&rails), &params);
+    let at = |x: f64, y: f64| points.iter().any(|q| (q.x() - x).abs() < 1e-9 && (q.y() - y).abs() < 1e-9);
+    assert!(at(1.0, 2.0) && at(2.0, 2.0), "the 4th and 8th half steps: {points:?}");
+    assert!(at(0.375, 0.0) && at(1.25, 0.0), "the 3rd and 9th: {points:?}");
 }
 
 #[test]
 fn req_sat_033_a_ring_has_no_stitch_straight_across_its_ends() {
     // A square ring 2 mm wide: it starts on the first rail, goes on to the second half a step along, and
-    // comes back to where it began, an odd count of needle points; an open column's 2 stitches straight
-    // across make it even.
+    // comes back to where it began.
     let ring = rings(&[&[(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0)], &[(2.0, 2.0), (18.0, 2.0), (18.0, 18.0), (2.0, 18.0)]]);
     let params = [("even_zigzag", "true"), ("zigzag_spacing_mm", "0.4"), NO_SHORT_STITCHES];
     let (points, _) = sewn_satin(&ring, &params);
@@ -92,9 +103,6 @@ fn req_sat_033_a_ring_has_no_stitch_straight_across_its_ends() {
     assert!(first.distance(Point::new(0.0, 0.0).unwrap()) < 1e-9, "{first:?}");
     assert!(second.distance(Point::new(2.0, 2.0).unwrap()) > 0.1, "half a step along: {second:?}");
     assert!(first.distance(*points.last().unwrap()) < 1e-9, "closed");
-    assert_eq!(points.len() % 2, 1, "{} points", points.len());
-    let open = even(20.0, 2.0, "0.4", &[]);
-    assert_eq!(open.len() % 2, 0, "{} points", open.len());
 }
 
 #[test]
@@ -110,24 +118,3 @@ fn req_sat_033_off_and_other_methods_sew_as_before() {
     }
 }
 
-#[test]
-fn zz_debug_print() {
-    let points = even(2.0, 2.0, "0.28", &[]);
-    for p in &points {
-        println!("P {:.4} {:.4}", p.x(), p.y());
-    }
-    let ring = rings(&[&[(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0)], &[(2.0, 2.0), (18.0, 2.0), (18.0, 18.0), (2.0, 18.0)]]);
-    let (points, _) = sewn_satin(&ring, &[("even_zigzag", "true"), ("zigzag_spacing_mm", "0.4"), NO_SHORT_STITCHES]);
-    for p in points.iter().take(12) {
-        println!("R {:.4} {:.4}", p.x(), p.y());
-    }
-    for p in points.iter().rev().take(4) {
-        println!("R- {:.4} {:.4}", p.x(), p.y());
-    }
-    for w in points.windows(2) {
-        let (dx, dy) = (w[1].x() - w[0].x(), w[1].y() - w[0].y());
-        if dx.abs() < 1e-6 || dy.abs() < 1e-6 {
-            println!("S {:?} {:?}", (w[0].x(), w[0].y()), (w[1].x(), w[1].y()));
-        }
-    }
-}

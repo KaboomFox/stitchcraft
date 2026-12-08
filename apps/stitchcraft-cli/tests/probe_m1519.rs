@@ -192,9 +192,69 @@ fn fixtures() -> Vec<(String, Design, Option<(f64, (f64, f64))>)> {
     all
 }
 
+/// A satin column drawn with its rails and rungs, sewn as an even zigzag.
+fn satin(id: &str, rails: [&[(f64, f64)]; 2], rungs: &[[(f64, f64); 2]]) -> Element {
+    let mut parts: Vec<&[(f64, f64)]> = rails.to_vec();
+    parts.extend(rungs.iter().map(|rung| &rung[..]));
+    let params = [("satin_column", "true"), ("even_zigzag", "true"), ("zigzag_spacing_mm", "0.44"), ("pull_compensation_mm", "0.1")];
+    along(id, polylines(&parts), &RED, &params)
+}
+
+/// The divisions' measures: stitches, thickest, and the spread of the gaps between a rail's needle holes.
+fn division() {
+    let arc = |radius: f64, from: f64, to: f64| -> Vec<(f64, f64)> {
+        (0..=32)
+            .map(|k| {
+                let (s, c) = math::sin_cos(math::to_radians(from + (to - from) * f64::from(k) / 32.0));
+                (20.0 + radius * c, 20.0 + radius * s)
+            })
+            .collect()
+    };
+    let (outer, inner) = (arc(6.0, 0.0, 180.0), arc(4.5, 0.0, 180.0));
+    let taper_a = [(0.0, 0.0), (20.0, 0.0)];
+    let taper_b = [(0.0, 2.0), (20.0, 1.0)];
+    let uneven: Vec<[(f64, f64); 2]> = [0.3, 1.0, 1.15, 5.0, 5.4, 12.0, 19.9].iter().map(|&x| [(x, -0.5), (x, 2.5)]).collect();
+    let bend_rungs: Vec<[(f64, f64); 2]> = [3.0_f64, 7.0, 8.0, 40.0, 150.0, 175.0]
+        .iter()
+        .map(|&d| {
+            let (s, c) = math::sin_cos(math::to_radians(d));
+            [(20.0 + 3.5 * c, 20.0 + 3.5 * s), (20.0 + 7.0 * c, 20.0 + 7.0 * s)]
+        })
+        .collect();
+    let cases: Vec<(&str, Element)> = vec![
+        ("bend", satin("bend", [&outer, &inner], &[])),
+        ("bend-uneven", satin("bend", [&outer, &inner], &bend_rungs)),
+        ("taper-uneven", satin("taper", [&taper_a, &taper_b], &uneven)),
+        ("taper", satin("taper", [&taper_a, &taper_b], &[])),
+    ];
+    for (name, element) in cases {
+        let plan = in_place(&design(vec![element])).plan.unwrap();
+        let all: Vec<Point> = plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at).collect();
+        // The top stitches: the points of stitches across the column, at least 0.5 mm long.
+        let crossing = |k: usize| {
+            let next = all.get(k + 1).is_some_and(|q| q.distance(all[k]) > 0.5);
+            let before = k > 0 && all[k - 1].distance(all[k]) > 0.5;
+            next && (before || k == 0)
+        };
+        let points: Vec<Point> = (0..all.len()).filter(|&k| crossing(k) || (k > 0 && crossing(k - 1))).map(|k| all[k]).collect();
+        let holes: Vec<f64> = points.windows(3).map(|w| w[0].distance(w[2])).collect();
+        let inner = &holes[2..holes.len().saturating_sub(2)];
+        let (lo, hi) = inner.iter().fold((f64::MAX, 0.0_f64), |(lo, hi), g| (lo.min(*g), hi.max(*g)));
+        let mean = inner.iter().sum::<f64>() / inner.len() as f64;
+        let sd = (inner.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / inner.len() as f64).sqrt();
+        println!("DIV\t{name}\t{}\t{:.2}\t{lo:.3}\t{hi:.3}\t{mean:.3}\t{sd:.3}", plan.stats().stitches, thickest(&plan));
+        if let Ok(dir) = std::env::var("PES") {
+            std::fs::write(format!("{dir}/div-{name}.pes"), encode(&plan, FormatId::PesV1, "probe").unwrap().bytes).unwrap();
+        }
+    }
+}
+
 #[test]
 #[ignore = "probe"]
 fn probe() {
+    if std::env::var("PROBE").unwrap_or_default().contains("division") {
+        division();
+    }
     let which = std::env::var("PROBE").unwrap_or_default();
     let mut all = Vec::new();
     if which.contains("columns") {

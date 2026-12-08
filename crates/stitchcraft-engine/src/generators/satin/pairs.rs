@@ -108,23 +108,13 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
     Ok(pairs)
 }
 
-/// How an even zigzag divides its column into steps: each section on its own, or the whole column.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Division {
-    /// Each section into the fewest equal steps no longer than the spacing.
-    Sections,
-    /// The whole column into the fewest equal steps no longer than the spacing, laid along its sections.
-    Whole,
-}
-
-/// The division the even zigzag sews with, while both are measured.
-pub(crate) const DIVISION: Division = Division::Sections;
-
-/// The pairs of an even zigzag along `sections` (`REQ-SAT-033`), each widened by `processor`: a pair at every
-/// half step, each rail's points at the same fraction of its section. A section's length is the larger of its
-/// nearer rail's and its farther rail's over `open`, so that a step is no longer than `spacing` on its nearer
-/// rail and `open` times it on its farther. A unit of `meter`'s work per pair, and room for their points in
-/// its stitches left.
+/// The pairs of an even zigzag along `sections` (`REQ-SAT-033`), each widened by `processor`: the whole
+/// column divided into the fewest equal steps no longer than `spacing`, and a pair at every half step. Each
+/// section counts the larger of its nearer rail's length and its farther rail's over `open`, so that a step is
+/// no longer than the spacing on the nearer rail and `open` times it on the farther. A place along the column
+/// falls in a section, and each rail's point lies at that fraction of its part of the section: the rungs map
+/// the steps onto the rails and divide nothing. The random spacing is drawn once. A unit of `meter`'s work per
+/// pair, and room for their points in its stitches left.
 pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
     let mut rails = Vec::with_capacity(sections.len());
     for [first, second] in sections {
@@ -132,40 +122,23 @@ pub(crate) fn even(sections: &[Section], spacing: f64, open: f64, processor: &mu
         let length = a.length().min(b.length()).max(a.length().max(b.length()) / open);
         rails.push((a, b, length));
     }
-    let mut pairs: Vec<Pair> = Vec::new();
-    let mut place = |a: &Along, b: &Along, fraction: f64, pairs: &mut Vec<Pair>, processor: &mut Processor| -> Result<(), Exhausted> {
+    let total: f64 = rails.iter().map(|(_, _, length)| length).sum();
+    let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
+    let (mut pairs, mut section, mut before) = (Vec::new(), 0, 0.0);
+    for half in 0..=halves {
         meter.charge(1)?;
         meter.room(pairs.len() + 3)?;
+        let at = total * f64::from(half) / f64::from(halves);
+        while let Some((_, _, length)) = rails.get(section)
+            && section + 1 < rails.len()
+            && before + length < at
+        {
+            before += length;
+            section += 1;
+        }
+        let Some((a, b, length)) = rails.get(section) else { break };
+        let fraction = if *length > 0.0 { ((at - before) / length).min(1.0) } else { 1.0 };
         pairs.push(processor.widened([a.point(fraction * a.length()), b.point(fraction * b.length())]));
-        Ok(())
-    };
-    match DIVISION {
-        Division::Sections => {
-            for (k, (a, b, length)) in rails.iter().enumerate() {
-                let halves = fewest_parts(*length, spacing * processor.step()).saturating_mul(2);
-                for half in u32::from(k > 0)..=halves {
-                    place(a, b, f64::from(half) / f64::from(halves), &mut pairs, processor)?;
-                }
-            }
-        }
-        Division::Whole => {
-            let total: f64 = rails.iter().map(|(_, _, length)| length).sum();
-            let halves = fewest_parts(total, spacing * processor.step()).saturating_mul(2);
-            let (mut section, mut before) = (0, 0.0);
-            for half in 0..=halves {
-                let at = total * f64::from(half) / f64::from(halves);
-                while let Some((_, _, length)) = rails.get(section)
-                    && section + 1 < rails.len()
-                    && before + length < at
-                {
-                    before += length;
-                    section += 1;
-                }
-                let Some((a, b, length)) = rails.get(section) else { break };
-                let fraction = if *length > 0.0 { ((at - before) / length).clamp(0.0, 1.0) } else { 1.0 };
-                place(a, b, fraction, &mut pairs, processor)?;
-            }
-        }
     }
     Ok(pairs)
 }
