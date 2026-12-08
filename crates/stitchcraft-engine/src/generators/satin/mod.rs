@@ -122,6 +122,9 @@ pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 /// The stitch types of satin columns, one per method.
 const SATINS: &[StitchType] = &[StitchType::SatinColumn, StitchType::EStitch, StitchType::SStitch, StitchType::SatinZigzag];
 
+/// The stitch type of the satin column method alone, the only one that reads `even_zigzag`.
+const SATIN_COLUMNS: &[StitchType] = &[StitchType::SatinColumn];
+
 /// The stitch types the `satin_column` setting chooses between: those of strokes, with it off, and those
 /// of satin columns, with it on.
 const STROKES_AND_SATINS: &[StitchType] = &[
@@ -179,7 +182,7 @@ params! {
         /// reaches its end. Off, one stitch lies straight across and the next slants a whole step, as
         /// Ink/Stitch sews it. Only the satin column method sews it. Automatic digitizing turns it on for
         /// its narrow columns (`auto_even_zigzag_below_mm`).
-        even_zigzag: Toggle = "false", label "Even zigzag", when satin_method == "satin_column",
+        even_zigzag: Toggle = "false", label "Even zigzag", applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 

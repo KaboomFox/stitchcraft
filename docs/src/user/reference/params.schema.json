@@ -1151,20 +1151,11 @@
       "type": "boolean",
       "x-stitchcraft": {
         "applies_to": [
-          "satin_column",
-          "e_stitch",
-          "s_stitch",
-          "zigzag"
+          "satin_column"
         ],
         "group": "Satin column",
         "origin": "stitchcraft",
-        "stability": "experimental",
-        "visible_when": {
-          "any_of": [
-            "satin_column"
-          ],
-          "key": "satin_method"
-        }
+        "stability": "experimental"
       }
     },
     "expand_mm": {

@@ -73,7 +73,7 @@ its narrow columns (`auto_even_zigzag_below_mm`).
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `false`
-- **Shown when** [`satin_method`](#satin_method) is `satin_column`
+- **Applies to:** Satin column
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
