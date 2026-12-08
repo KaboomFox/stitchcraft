@@ -568,12 +568,12 @@ fn open_ring(outer: f64, inner: f64, slant: f64) -> Vec<(f64, f64)> {
     // The outer corner of the end whose inner corner lies at `angle` degrees, the cut turned `turn` degrees off the radius.
     let corner = |angle: f64, turn: f64| {
         let (a, t) = (to_radians(angle), to_radians(angle + turn));
-        let (ix, iy) = (inner * cos(a), inner * sin(a));
+        let (inner_x, inner_y) = (inner * cos(a), inner * sin(a));
         let (dx, dy) = (cos(t), sin(t));
         // |i + s d| = outer: s² + 2 s (i·d) + |i|² - outer² = 0.
-        let b = ix * dx + iy * dy;
+        let b = inner_x * dx + inner_y * dy;
         let s = -b + (b * b + outer * outer - inner * inner).sqrt();
-        (ix + s * dx, iy + s * dy)
+        (inner_x + s * dx, inner_y + s * dy)
     };
     let (start, end) = (45.0, 315.0);
     let mut ring = Vec::new();

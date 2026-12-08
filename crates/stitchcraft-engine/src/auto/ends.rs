@@ -376,7 +376,8 @@ mod tests {
     #[test]
     fn req_auto_177_a_slanted_end_gets_rungs_square_to_the_column_every_half_millimetre() {
         let mut meter = Budget::DEFAULT.meter();
-        let (rails, rungs) = squared(slanted(), vec![[p(20.0, 0.0), p(20.0, 5.0)], [p(42.0, 2.0), p(44.0, 5.0)]], 5.0, [false, false], &mut meter).unwrap();
+        let (rails, rungs) =
+            squared(slanted(), vec![[p(20.0, 0.0), p(20.0, 5.0)], [p(42.0, 2.0), p(44.0, 5.0)]], 5.0, [false, false], &mut meter).unwrap();
         // The rung across the slanted edge is replaced; the one in the middle stays first.
         assert_eq!(rungs.first(), Some(&[p(20.0, 0.0), p(20.0, 5.0)]));
         let added = rungs.get(1..).unwrap();

@@ -1315,9 +1315,9 @@ the column, and otherwise ends at the edge's farthest corner ([glyphs digitized]
 ends of a C, an s or a comma are cut on the slant, so a letter's column crowded or was refused at its end.
 `auto::flat` ends a glyph's column along such a cut:
 
-- **Which ends.** The column's own end, not under another column, whose edge is straight, lies more than
-  20° and no more than 55° from square to the column's way there, and is no longer than twice the column's
-  width. The rail that ran on along the edge stops at its near corner, and the column's last stitch lies
+- **Which ends.** The column's own end, not under another column, cut by a straight edge. The edge lies
+  more than 20° and no more than 55° from square to the column's way there. It is at most twice the
+  column's width long. The rail that ran on along the edge stops at its near corner, and the column's last stitch lies
   along the cut. An end cut more than 55° from square ends at a point as before.
 - **The turn.** The stitches turn to meet the cut from the column's last rung that lies 1.5 cut-lengths or
   more back from the cut's middle, and the column's rungs past it are left out. Where a stitch so turned would
@@ -1385,8 +1385,8 @@ it, and it sews as satin columns.
 
 **What it opens.** Over the corpus's 97 font files at capitals 6, 8 and 16 mm, digitized one glyph at a
 time, 216 refused parts have a hole, and 197 of them are refused for rails that can't be drawn. The rule
-opens 5: the A of Poppins at 16 mm in 2 styles, of Liberation Sans Bold at 16 mm and of Source Sans 3 Bold at
-8 mm, and an o of Jacquard 12 at 16 mm. Alone, without the slanted end, it opened 4.
+opens 5. Four are A's, of Poppins at 16 mm in 2 styles, of Liberation Sans Bold at 16 mm and of Source Sans
+3 Bold at 8 mm. The fifth is an o of Jacquard 12 at 16 mm. Alone, without the slanted end, it opened 4.
 
 ## Sample sheets
 

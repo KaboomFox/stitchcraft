@@ -29,11 +29,11 @@ fn rings() -> [Vec<(f64, f64)>; 1] {
     let (outer, inner, slant) = (7.5, 5.9, 40.0);
     let corner = |angle: f64, turn: f64| {
         let (a, t) = (to_radians(angle), to_radians(angle + turn));
-        let (ix, iy) = (inner * cos(a), inner * sin(a));
+        let (inner_x, inner_y) = (inner * cos(a), inner * sin(a));
         let (dx, dy) = (cos(t), sin(t));
-        let b = ix * dx + iy * dy;
+        let b = inner_x * dx + inner_y * dy;
         let s = -b + (b * b + outer * outer - inner * inner).sqrt();
-        (ix + s * dx, iy + s * dy)
+        (inner_x + s * dx, inner_y + s * dy)
     };
     let (start, end) = (45.0, 315.0);
     let (ox, oy) = corner(start, -slant);

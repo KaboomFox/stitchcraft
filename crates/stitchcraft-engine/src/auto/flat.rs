@@ -157,8 +157,11 @@ fn end(rails: &mut [Vec<Point>; 2], rungs: &[[Point; 2]], width: f64, meter: &mu
     // The column's own rungs near the end, each with its farther station: the turn starts at one of them, so
     // that its stitches meet the column's before it as they lie.
     let reach = long + TURN * long + width;
-    let own: Vec<([Point; 2], f64)> =
-        rungs.iter().filter(|rung| rung.iter().all(|p| p.distance(tip) <= reach)).map(|rung| (*rung, station(rung[0]).max(station(rung[1])))).collect();
+    let own: Vec<([Point; 2], f64)> = rungs
+        .iter()
+        .filter(|rung| rung.iter().all(|p| p.distance(tip) <= reach))
+        .map(|rung| (*rung, station(rung[0]).max(station(rung[1]))))
+        .collect();
     meter.charge(u64::try_from(own.len()).unwrap_or(u64::MAX))?;
     for share in TRIES {
         meter.charge(1)?;

@@ -326,11 +326,12 @@ pub(super) fn columns(
         let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
         let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
-        let (rails, rungs) =
-            if column.closed { (column.rails, column.rungs) } else {
-                let kept = flats.get(index).copied().unwrap_or([false, false]);
-                super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
-            };
+        let (rails, rungs) = if column.closed {
+            (column.rails, column.rungs)
+        } else {
+            let kept = flats.get(index).copied().unwrap_or([false, false]);
+            super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
+        };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
         sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread });
     }

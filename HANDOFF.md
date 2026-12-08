@@ -102,8 +102,8 @@ The one extra jump on the sans text at 16 mm (`JUMP` rows, main → (b)+(c)):
 1. It lies inside the é of "café" (glyph 15). Every other join changes length only.
 2. Main: 11.88 mm from the f (88.00, 23.72) into the é at (99.51, 20.80). The é's 11 parts are joined inside it, no jump, and it leaves from (105.24, 31.46) for the L, 107.93 mm.
 3. (b)+(c): 18.96 mm from the f (88.00, 23.72) to the é's bowl column at (106.46, 28.03). A jump of 11.99 mm inside the é from (108.36, 28.88), the flat end of the e's slanted tail, up to its accent at (102.50, 18.42). Then 107.51 mm from (99.48, 19.19) to the L.
-4. Elsewhere joins get shorter: C to a 28.31 → 12.65 mm, l to k 13.89 → 12.52, k inside 9.54 → 10.18, c leaving 24.41 → 12.28, so the text's jump travel falls 750.6 → 746.9 mm.
-5. Set alone, the é sews as 3 satin columns on both. With (b) its tail's column ends flat along its cut, rails 2.25 mm apart, where main's ends at a point. Inside the text the needle then leaves the tail's flat end and crosses to the accent by a jump, where main reached it inside the glyph. Why routing inside the glyph finds no run from there is not yet confirmed.
+4. Elsewhere joins get shorter, the C to the a 28.31 → 12.65 mm, l to k 13.89 → 12.52, k inside 9.54 → 10.18, c leaving 24.41 → 12.28, so the text's jump travel falls 750.6 → 746.9 mm.
+5. Set alone, the é sews as 3 satin columns on both. With (b) its tail's column ends flat along its cut, rails 2.25 mm apart, where main's ends at a point. Inside the text the needle then leaves the tail's flat end and crosses to the accent by a jump, where main reached it inside the glyph. Why routing inside the glyph doesn't find a run from there is not yet confirmed.
 
 (b)+(c) against main (texts measured again side by side, debug build):
 
@@ -137,11 +137,11 @@ Glyphs alone (6,440 glyphs whose digitizing changed in the corpus run, each set 
 placements, median of the thickest spot over 25 grids), main → (b)+(c): 455 read thicker by more than 0.30
 fills and 472 thinner by more than 0.30. 6 newly reach 4.0 fills and 7 no longer do.
 
-Newly at 4.0: Jersey 15 m at 8 mm 3.793 → 4.343, Amita Bold h at 6 mm 2.077 → 4.273, Jacquarda Bastarda 9 P
+Newly at 4.0, Jersey 15 m at 8 mm 3.793 → 4.343, Amita Bold h at 6 mm 2.077 → 4.273, Jacquarda Bastarda 9 P
 at 8 mm 3.990 → 4.146, Jacquard 12 K at 16 mm 3.997 → 4.111, Inter Bold k at 16 mm 3.568 → 4.051, Poppins
 Bold K at 16 mm 3.253 → 4.018.
 
-Worst 10 thicker: Amita Bold h 6 mm +2.20, Jacquard 12 hyphen 16 mm +1.54, Inter Bold & 16 mm +1.46, Inter
+Worst 10 thicker, Amita Bold h 6 mm +2.20, Jacquard 12 hyphen 16 mm +1.54, Inter Bold & 16 mm +1.46, Inter
 SemiBold 7 8 mm +1.45, Liberation Mono Bold Italic X 8 mm +1.38, Instrument Serif c 16 mm +1.37, Kaushan
 Script 2 16 mm +1.22, Inter Regular Z 8 mm +1.21, Inter SemiBold Z 8 mm +1.21, Source Serif 4 Semibold V 8 mm
 +1.18.
