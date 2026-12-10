@@ -18,8 +18,32 @@ A stack holds on a sample when it leaves no more jump threads than A, reads no t
 1. Merged: x/column-ends + origin/m15.19-even-zigzag (26514aa67) + origin/m15.6-ends-serifs (195d13a3e); rules a (slab, from the kept code), b (flat), c (hole) behind `SC_X_RULES`, the ring bound behind `SC_X_RING`.
 2. Measured: stacks A, B, Cb, Cc, C, Da, D, Eb, E, F, F5, Fr, Fr5, G (table below). Holds: b (flat) and c (hole, a no-op on these texts), rings at 2.5 and 5 mm (same numbers); fails: a (slab) on serif 8 (23 jumps against 22, SC-W1128 3 against 1); even zigzag on open columns holds alone on B (Eb) but not with b (E: serif 8 23, sans 8 24 against 22, 23).
 3. G as run = B + flat + hole + rings 2.5 (no open even zigzag): holds everywhere. G2 (B + hole + open even + rings, no flat) was running when stopped: not in the table.
-4. Half done / not done: the sew files (`probe_sheet.rs` written, never built or run), the pictures (A above G, letter crops), the per-rule lines in the report.
-5. Next: build and run `probe_sheet.rs` (`LABEL=A-main` with no switches, `LABEL=G-new` with G's switches and `EVEN=2.5:false`), preview with `stitch preview --style realistic --scale 8`, then the crops with `WORDS`.
+4. Done on 2026-12-10: the sew files and the pictures (below). G for the sew files is B + slanted ends (`flat`) + rings at 2.5 mm; the hole cut is left out, as `main` leaves it out since M15.6 merged (it changed nothing on these texts).
+5. Next: the owner sews the four files. Then M13.83 (the order chooses each column's end) in the proof lane.
+
+## The sew files (2026-12-10)
+
+One pair of files per face, since one file cannot hold six texts in 150 mm: the sample text at capitals 6, 8 and
+16 mm, baselines 1.5 capitals apart, texts 4 mm apart, one colour. `probe_sheet.rs` writes them to `$SHEET_DIR`
+(Cargo sets `OUT_DIR` itself for a test, so the probe reads another name). Runner: `sheet.sh` in the notes folder.
+
+- A: no switches, `EVEN=0:false`.
+- G: `SC_X_ENDS=end,rail,ahead,pen SC_X_RULES=flat SC_X_RING=2.5 EVEN=2.5:false`.
+
+| file | size mm | stitches | jump threads | jump travel mm | thickest median (max of 4) |
+|---|---|---|---|---|---|
+| letters-A-main-serif.pes | 97.8 x 133.4 | 9546 | 92 | 1285 | 3.37 (3.45) |
+| letters-G-new-serif.pes | 97.8 x 133.4 | 9528 | 84 | 1138 | 3.40 (3.47) |
+| letters-A-main-sans.pes | 108.0 x 134.1 | 10546 | 80 | 1345 | 3.44 (3.45) |
+| letters-G-new-sans.pes | 108.0 x 134.1 | 9880 | 75 | 1244 | 3.26 (3.28) |
+
+Single letters, A against G (stitches / jump threads / thickest): sans C 16 mm 453 / 0 / 2.80 (a fill and a
+run) against 188 / 0 / 1.86 (one satin column, ended flat at its cuts); serif s 16 mm 176 / 0 / 3.01 against
+150 / 0 / 2.19; sans o 8 mm 78 / 0 / 2.36 against 75 / 0 / 1.84 (the ring's seam no longer sewn twice); serif o
+8 mm 70 / 0 / 2.32 against 69 / 0 / 1.87; sans k 16 mm 215 / 1 / 3.01 against 199 / 0 / 3.38 (thicker where
+its arms meet the stem); sans 4 16 mm 264 / 0 / 2.92 against 264 / 0 / 3.01.
+
+The serif face at 6 mm sews as runs only (31 runs, no satin) on both, as on `main`.
 
 ## What was built
 

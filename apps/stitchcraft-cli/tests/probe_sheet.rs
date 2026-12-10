@@ -1,12 +1,13 @@
 //! EXPERIMENT probe (branch x/letters-stack, never merged): the sheet to sew and the letter crops.
 //!
 //! `sheet`: for each face of `FONTS=name=PATH,...`, the sample text at capitals 6, 8 and 16 mm, each in lines
-//! that fit, stacked one under the other 5 mm apart, planned as one design (the engine's run-time switches
-//! `SC_X_*` read as for any plan), written as `$OUT_DIR/letters-$LABEL-<face>.pes`, with a `SHEET` row:
+//! that fit, its baselines 1.5 capitals apart so a face's three texts fit 150 mm, stacked one under the other
+//! 4 mm apart, planned as one design (the engine's run-time switches
+//! `SC_X_*` read as for any plan), written as `$SHEET_DIR/letters-$LABEL-<face>.pes`, with a `SHEET` row:
 //! width and height in mm, stitches, jump threads, jump travel, thickest median and most over 4 placements,
 //! `SC-W1128`, and the parts digitizing makes of the whole sheet and of each text alone.
 //!
-//! `words`: `WORDS=face:word:height;...`, each planned once and written as `$OUT_DIR/word-<face>-<word>-<height>-$LABEL.pes`.
+//! `words`: `WORDS=face:word:height;...`, each planned once and written as `$SHEET_DIR/word-<face>-<word>-<height>-$LABEL.pes`.
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing, missing_docs, clippy::disallowed_methods)]
 
 use stitchcraft_core::{Budget, Code, ElementId, Point};
@@ -46,6 +47,13 @@ fn fonts() -> Vec<(String, Font)> {
             (name.to_string(), Font::open(std::fs::read(path).unwrap(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap())
         })
         .collect()
+}
+
+/// The lettering's settings with the baselines 1.5 capitals apart (the font's own line spacing when it gives
+/// no capitals' height), so the sheet fits the hoop.
+fn tight(font: &Font, height: f64) -> Lettering {
+    let line_height = font.cap_height().map_or(0.0, |capitals| 1.5 * height - font.line_spacing() * height / capitals);
+    Lettering { line_height, ..Lettering::default() }
 }
 
 /// Satin columns, fills and runs digitizing makes of `design`.
@@ -89,19 +97,19 @@ fn jumps(plan: &StitchPlan) -> (usize, f64) {
 #[ignore = "probe"]
 fn sheet() {
     let label = std::env::var("LABEL").unwrap_or_default();
-    let dir = std::env::var("OUT_DIR").unwrap();
+    let dir = std::env::var("SHEET_DIR").unwrap();
     for (face, font) in fonts() {
         let mut elements: Vec<Element> = Vec::new();
         let mut top = 0.0;
         let mut alone = Vec::new();
         let mut settings = None;
         for height in [6.0, 8.0, 16.0] {
-            let set = glyphs::set(&font, &face, text(height), height, &Lettering::default(), &Budget::DEFAULT).unwrap();
+            let set = glyphs::set(&font, &face, text(height), height, &tight(&font, height), &Budget::DEFAULT).unwrap();
             let design = bounded(&set.design);
             alone.push(parts(&design));
             let bounds = design.bounds().unwrap();
             let moved = design.moved([-bounds.min().x(), top - bounds.min().y()]).unwrap();
-            top += bounds.height() + 5.0;
+            top += bounds.height() + 4.0;
             settings.get_or_insert(moved.settings);
             for mut element in moved.elements().iter().cloned() {
                 element.id = ElementId::new(format!("h{height}-{}", element.id)).unwrap();
@@ -145,7 +153,7 @@ fn sheet() {
 #[ignore = "probe"]
 fn words() {
     let label = std::env::var("LABEL").unwrap_or_default();
-    let dir = std::env::var("OUT_DIR").unwrap();
+    let dir = std::env::var("SHEET_DIR").unwrap();
     let fonts = fonts();
     for entry in std::env::var("WORDS").unwrap_or_default().split(';').filter(|e| !e.is_empty()) {
         let mut it = entry.splitn(3, ':');
