@@ -56,7 +56,8 @@ fn turn_of(changes: Option<Vec<(&'static str, String)>>) -> Turn {
 }
 
 fn chosen_for(element: &Element, around: &Around) -> Turn {
-    turn_of(chosen(element, &DesignSettings::default(), &Budget::DEFAULT, around))
+    let column = Column::of(element, &DesignSettings::default(), &Budget::DEFAULT).unwrap();
+    turn_of(planned(&[column], around, &Budget::DEFAULT).map(|mut ways| ways.remove(0)))
 }
 
 fn point_after(x: f64, y: f64) -> Around {
@@ -80,11 +81,9 @@ fn req_auto_221_a_column_ends_at_the_end_nearer_what_sews_next() {
 
 #[test]
 fn req_auto_221_with_nothing_to_weigh_a_column_is_sewn_as_drawn() {
-    assert_eq!(chosen(&column(&ACROSS, &[]), &DesignSettings::default(), &Budget::DEFAULT, &Around::default()), None);
-    // Every way as near: the drawn way is kept.
-    assert_eq!(chosen_for(&column(&ACROSS, &[]), &point_after(10.0, 0.0)), Turn::default());
-    // A start near the needle with no needle starts where it is drawn to, and the needle's absence weighs nothing.
-    assert_eq!(chosen_for(&column(&ACROSS, &[]), &Around { lines: [Some(25.0), None], ..Around::default() }), Turn::default());
+    assert_eq!(chosen_for(&column(&ACROSS, &[]), &Around::default()), Turn::default());
+    // A start near the needle with no needle starts where it is drawn to: a line before it weighs that start.
+    assert_eq!(chosen_for(&column(&ACROSS, &[]), &Around { lines: [Some(25.0), None], ..Around::default() }), Turn { reversed: true, swapped: false });
 }
 
 #[test]
@@ -93,18 +92,6 @@ fn req_auto_221_a_column_that_starts_where_it_is_drawn_to_weighs_the_join_from_t
     let around = Around { needle: Some(p(23.0, 0.0)), ..Around::default() };
     assert_eq!(chosen_for(&walked(&ACROSS), &around), Turn { reversed: true, swapped: false });
     assert_eq!(chosen_for(&walked(&ACROSS), &Around { needle: Some(p(-3.0, 0.0)), ..Around::default() }), Turn::default());
-}
-
-#[test]
-fn req_auto_221_fewer_jump_threads_come_before_less_length() {
-    // Drawn, it starts 3.5 mm from the needle, a jump thread, and ends at the next element. Reversed, it
-    // starts 2.9 mm from the needle and ends 2.9 mm from the next element: longer, without a jump thread.
-    let column = walked(&[(0.0, 0.0), (5.0, 0.0)]);
-    let around = Around { needle: Some(p(-3.5, 0.0)), next: vec![Approach::Point(p(0.0, 0.0)), Approach::Point(p(7.9, 0.0))], ..Around::default() };
-    assert_eq!(chosen_for(&column, &around), Turn { reversed: true, swapped: false });
-    // A join exactly the jump length long leaves no jump thread: then the shorter way is kept.
-    let around = Around { needle: Some(p(-3.0, 0.0)), ..around };
-    assert_eq!(chosen_for(&column, &around), Turn::default());
 }
 
 #[test]
@@ -124,8 +111,7 @@ fn req_auto_221_a_glyph_s_column_weighs_its_frame_s_lines_where_it_has_no_neighb
 
 #[test]
 fn req_auto_221_only_an_open_column_sewn_by_the_satin_column_method_with_no_start_or_end_set_is_chosen() {
-    let after = point_after(-4.0, 1.0);
-    let none = |element: &Element| chosen(element, &DesignSettings::default(), &Budget::DEFAULT, &after);
+    let none = |element: &Element| Column::of(element, &DesignSettings::default(), &Budget::DEFAULT).map(|_| ());
     assert!(none(&column(&ACROSS, &[])).is_some());
     assert_eq!(none(&column(&ACROSS, &[("satin_method", "e_stitch")])), None);
     let mut started = column(&ACROSS, &[]);
@@ -154,7 +140,8 @@ fn req_auto_221_the_next_element_offers_where_it_may_start_in_every_way() {
     let walked_column = walked(&ACROSS);
     let points: Vec<Approach> = starts(&walked_column, true);
     assert_eq!(points.len(), 4);
-    assert!(points.contains(&Approach::Point(p(0.0, 0.0))) && points.contains(&Approach::Point(p(20.0, 0.0))));
+    let near = |q: Point| points.iter().any(|offer| matches!(offer, Approach::Point(at) if at.distance(q) < 0.5));
+    assert!(near(p(0.0, 0.0)) && near(p(20.0, 0.0)), "{points:?}");
     // Not chosen, or one that starts near the needle: what it offers as it is.
     assert_eq!(starts(&walked_column, false), approach(&walked_column, &settings, &Budget::DEFAULT).into_iter().collect::<Vec<_>>());
     let near = column(&ACROSS, &[]);

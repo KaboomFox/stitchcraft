@@ -128,6 +128,18 @@ fn measure(name: &str, design: &Design) {
                 if std::env::var("DETAIL").is_ok() {
                     joins(name, &label, &plan);
                 }
+                if let Ok(dir) = std::env::var("DUMP") {
+                    let mut text = String::new();
+                    for stitch in plan.stitches() {
+                        let kind = match stitch.kind {
+                            StitchKind::Normal => "S",
+                            StitchKind::Jump => "J",
+                            _ => "O",
+                        };
+                        text.push_str(&format!("{kind}\t{:.3}\t{:.3}\n", stitch.at.x(), stitch.at.y()));
+                    }
+                    std::fs::write(format!("{dir}/{name}-{label}.tsv"), text).unwrap();
+                }
                 if let Ok(dir) = std::env::var("PES") {
                     let bytes = encode(&plan, FormatId::PesV1, "probe").unwrap().bytes;
                     std::fs::write(format!("{dir}/{name}-{label}.pes"), bytes).unwrap();

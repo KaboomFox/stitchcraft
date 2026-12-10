@@ -29,7 +29,7 @@ use stitchcraft_plan::{MachineProfile, StitchPlan};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
-use crate::auto::glyphs::{Planner, last, moved};
+use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::{Sewing, sewing, thick};
 use crate::check;
@@ -42,7 +42,7 @@ use crate::generators::satin::SatinParams;
 use crate::generators::{Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
-use crate::underlays_first::{Candidate, alone, steps};
+use crate::underlays_first::{Candidate, Step, alone, steps};
 
 /// What planning a design gives.
 #[derive(Clone, Debug, PartialEq)]
@@ -107,6 +107,8 @@ pub(crate) fn from_sewing(
     };
     // The elements sewn another way than drawn, by their steps' places, which the plan records as sewn.
     let turned: Vec<OnceCell<Element>> = steps.iter().map(|_| OnceCell::new()).collect();
+    // The run of open columns being sewn, which the step at each of its places plans again from the needle.
+    let mut run: Option<ends::Run> = None;
     let mut generated: Vec<(&Element, Generated)> = Vec::new();
     let mut needle = None;
     let mut left = budget.max_stitches;
@@ -132,22 +134,12 @@ pub(crate) fn from_sewing(
                 (element, Neighbours { needle, next: after.and_then(|next| approach(next, &design.settings, budget)) })
             }
         };
-        // An open column sews from the ends the order chooses (`REQ-AUTO-221`), a glyph's in its frame.
-        // Its ends are weighed against the needle and what the next element offers, in every way it may be sewn.
-        // A glyph's element weighs the next element of its glyph alone, and its frame's lines at the pen point
-        // and at the advance in place of a missing needle or next element.
-        let around = || {
-            let next = match placing {
-                Some(placing) => after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame).map(|next| &next.local),
-                None => after,
-            };
-            ends::Around {
-                needle: neighbours.needle,
-                next: next.map(|next| ends::offers(next, may(i + 1), &design.settings, budget)).unwrap_or_default(),
-                lines: placing.map_or([None, None], |placing| [Some(0.0), placing.frame.advance()]),
-            }
-        };
-        let changes = may(i).then(|| ends::chosen(element, &design.settings, budget, &around())).flatten();
+        // A run of open columns sews from the ends the order chooses over the whole run (`REQ-AUTO-221`), a
+        // glyph's in its frame, planned at its first column.
+        if !run.as_ref().is_some_and(|run| run.holds(i)) {
+            run = may(i).then(|| run_from(i, placing, (&elements, &steps, &framed, &may), design, budget)).flatten();
+        }
+        let changes = run.as_ref().and_then(|run| run.way(i, neighbours.needle, budget)).filter(|changes| !changes.is_empty());
         // The plan records the design's element, turned as it is sewn.
         let recorded = elements.get(step.element).unwrap_or(element);
         let recorded = match (&changes, turned.get(i)) {
@@ -155,10 +147,11 @@ pub(crate) fn from_sewing(
             _ => recorded,
         };
         let sewn_as = changes.as_ref().map(|changes| with(element, changes));
-        let element = sewn_as.as_ref().unwrap_or(element);
+        // Only an element sewn whole is turned.
+        let whole = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
-            Layer::Whole | Layer::Base => generate_with(element, &design.settings, profile, &neighbours, budget, &mut meter),
+            Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
                 generation
@@ -306,6 +299,46 @@ fn named(
         diagnostics.push(exhausted.diagnostic(budget, None));
         Names::default()
     })
+}
+
+/// The run of open columns from the step at `first` (`REQ-AUTO-221`): the steps after it while their elements'
+/// ends `may` be chosen and they are open columns, a glyph's of the same glyph, in its frame, `placing` it. It
+/// is weighed to what the element after it offers, in every way it may be sewn, or the glyph's advance; and
+/// from the needle, or the glyph's pen point.
+fn run_from(
+    first: usize,
+    placing: Option<&Placing>,
+    (elements, steps, framed, may): (&[Element], &[Step], &Framed, &dyn Fn(usize) -> bool),
+    design: &Design,
+    budget: &Budget,
+) -> Option<ends::Run> {
+    let frame = placing.map(|placing| &placing.frame);
+    // The element of the step at a place as it is generated: a glyph's in its frame, when it is of `frame`'s glyph.
+    let local = |at: usize| -> Option<&Element> {
+        let element = elements.get(steps.get(at)?.element)?;
+        match (framed.placings.get(&element.id), frame) {
+            (Some(placing), Some(frame)) => (placing.frame == *frame).then_some(&placing.local),
+            (None, None) => Some(element),
+            _ => None,
+        }
+    };
+    let mut columns = Vec::new();
+    let mut at = first;
+    while may(at)
+        && let Some(column) = local(at).and_then(|element| ends::Column::of(element, &design.settings, budget))
+    {
+        columns.push(column);
+        at += 1;
+    }
+    if columns.is_empty() {
+        return None;
+    }
+    let next = match frame {
+        Some(_) => local(at),
+        None => steps.get(at).and_then(|step| elements.get(step.element)),
+    };
+    let next = next.map(|next| ends::offers(next, may(at), &design.settings, budget)).unwrap_or_default();
+    Some(ends::Run::new(first, columns, next, frame.map_or([None, None], |frame| [Some(0.0), frame.advance()])))
 }
 
 /// `element` with each setting of `changes` set.

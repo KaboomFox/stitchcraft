@@ -9,12 +9,14 @@
 //!
 //! **The choice.** Each open satin column that digitizing made, sewn whole and with no start or end set on
 //! it, may sew as drawn or from its other end, and with either rail first. Rings are left as they are, and
-//! so are the columns of a run of underlays first. Each way is weighed by its joins: the join from the needle
-//! to where it starts, when it starts there whatever the needle (a column that starts near the needle starts
-//! near it every way), and the join from where it ends to the nearest place the next element may start, in
-//! every way that one may be sewn. Fewer joins longer than the jump length come first, then less length;
-//! the drawn way is kept unless another is better. Without the join after, the choice of the end would
-//! follow nothing, and every text measured sewed more jump threads.
+//! so are the columns of a run of underlays first. Columns sewn one after the other are weighed as a run
+//! ([`Run`]), over every way of every column ([`planned`]): the join from the needle before the run, the
+//! joins between its columns, and the join from its last column to the nearest place the element after it
+//! may start, in every way that one may be sewn. A column that starts near the needle starts near it every
+//! way, so its join is measured to its rails; one that starts where it is drawn to, from its start. Fewer
+//! joins longer than the jump length come first, then less length; of ways as cheap, the drawn way. Each
+//! column of the run plans the rest of the run again from where the needle really is, which the ways read
+//! from the rails only approach.
 //!
 //! **A glyph.** A glyph is generated alone in its frame and sews the same wherever it stands
 //! (`REQ-FONT-047`), so its first column has no needle before it and its last no element after it. Those
@@ -95,42 +97,149 @@ impl Open {
 /// Rails whose ends are closer than this, in millimetres, are a ring: a hundredth of a CSS pixel.
 const RING: f64 = 0.01 * stitchcraft_core::units::MM_PER_SVG_PX;
 
-/// The settings that sew `element`, an element automatic digitizing made, the way whose joins with what is
-/// `around` it are shortest, when that isn't the way it is drawn: each a key and its value to set on it.
-/// `None` when the drawn way is kept, or `element` isn't an open column, in a design with `settings`, within
-/// `budget`'s work.
-pub(super) fn chosen(element: &Element, settings: &DesignSettings, budget: &Budget, around: &Around) -> Option<Vec<(&'static str, String)>> {
-    let meter = &mut budget.meter();
-    let open = Open::of(element, settings, meter)?;
-    let jump = jump_of(element, settings);
-    let fixed = !open.near_the_needle() || around.needle.is_none();
-    let mut best: Option<((usize, f64), Vec<(&'static str, String)>)> = None;
-    for turn in Turn::ALL {
-        let (changes, [start, end]) = open.turned(turn, meter)?;
-        let mut cost = (0, 0.0);
-        if fixed {
-            match (around.needle, around.lines[0]) {
-                (Some(needle), _) => add(&mut cost, length(needle, start), jump),
-                (None, Some(x)) => cost.1 += (start.x() - x).abs(),
-                (None, None) => {}
-            }
-        }
-        match (nearest(end, &around.next, meter)?, around.lines[1]) {
-            (Some(after), _) => add(&mut cost, after, jump),
-            (None, Some(x)) => cost.1 += (end.x() - x).abs(),
-            (None, None) => {}
-        }
-        if best.as_ref().is_none_or(|(held, _)| cost.0 < held.0 || (cost.0 == held.0 && cost.1 < held.1)) {
-            best = Some((cost, changes));
-        }
-    }
-    best.map(|(_, changes)| changes).filter(|changes| !changes.is_empty())
+/// A join's cost: how many jump threads it leaves, and its length.
+type Cost = (usize, f64);
+
+/// Whether `a` costs less than `b`: fewer jump threads, then less length.
+fn less(a: Cost, b: Cost) -> bool {
+    a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
 }
 
-/// `cost` with a join `distance` long, counted as a jump thread when it is longer than `jump`.
-fn add(cost: &mut (usize, f64), distance: f64, jump: f64) {
-    cost.0 += usize::from(distance > jump);
-    cost.1 += distance;
+/// One way to sew an open column: the settings that sew it so, and where it then starts and ends.
+struct Way {
+    changes: Vec<(&'static str, String)>,
+    start: Point,
+    end: Point,
+}
+
+/// An open column of a run, in every way it may be sewn.
+pub(super) struct Column {
+    ways: Vec<Way>,
+    /// Whether it starts near the needle, on the line under it, and then runs under itself to its start.
+    near: bool,
+    /// Its rails as drawn, which a column that starts near the needle is entered on.
+    rails: Vec<Vec<Point>>,
+    /// Its jump length.
+    jump: f64,
+}
+
+impl Column {
+    /// `element` as an open column in a design with `settings`, every way read within `budget`'s work: `None`
+    /// for another element, or when a way can't be read.
+    pub(super) fn of(element: &Element, settings: &DesignSettings, budget: &Budget) -> Option<Column> {
+        let meter = &mut budget.meter();
+        let open = Open::of(element, settings, meter)?;
+        let mut ways = Vec::new();
+        for turn in Turn::ALL {
+            let (changes, [start, end]) = open.turned(turn, meter)?;
+            ways.push(Way { changes, start, end });
+        }
+        let rails = satin::sewn_rails(&open.satin, &open.params, meter).ok()?.to_vec();
+        Some(Column { ways, near: open.near_the_needle(), rails, jump: jump_of(element, settings) })
+    }
+
+    /// The cost of coming to this column, sewn `way`, from `from`, or from the frame's line at `line` when there
+    /// is nothing before it. A column that starts near the needle is entered on its line, the same every way.
+    /// It then runs under itself to its start; weighing that run as a join was measured and made the texts and
+    /// the sun worse, so it isn't weighed.
+    fn into(&self, way: &Way, from: Option<Point>, line: Option<f64>, meter: &mut Meter) -> Option<Cost> {
+        let Some(from) = from else { return Some((0, line.map_or(0.0, |x| (way.start.x() - x).abs()))) };
+        if !self.near {
+            let d = length(from, way.start);
+            return Some((usize::from(d > self.jump), d));
+        }
+        let rails: Vec<&[Point]> = self.rails.iter().map(Vec::as_slice).collect();
+        let (_, d) = nearest_to_point(&rails, from, meter).ok()??;
+        Some((usize::from(d > self.jump), d))
+    }
+}
+
+
+/// The settings that sew each column of `run`, a run of open columns sewn one after the other, in the ways
+/// whose joins are cheapest over the whole run: from the needle or the frame's line before it, between its
+/// columns, and to what comes after it or the frame's line, as `around` says. Fewer jump threads come first,
+/// then less length, and of ways as cheap, the drawn way. Each column's settings are empty when it sews as
+/// drawn; `None` when a join can't be measured within `budget`'s work.
+pub(super) fn planned(run: &[Column], around: &Around, budget: &Budget) -> Option<Vec<Vec<(&'static str, String)>>> {
+    let meter = &mut budget.meter();
+    // For each column, the cheapest cost of the run up to it sewn each way, and the way of the column before.
+    let mut costs: Vec<Vec<(Cost, usize)>> = Vec::with_capacity(run.len());
+    for (k, column) in run.iter().enumerate() {
+        let mut row = Vec::with_capacity(column.ways.len());
+        for way in &column.ways {
+            let best = match k.checked_sub(1).and_then(|before| Some((run.get(before)?, costs.get(before)?))) {
+                None => (column.into(way, around.needle, around.lines[0], meter)?, 0),
+                Some((before, held)) => {
+                    let mut best: Option<(Cost, usize)> = None;
+                    for (w, (cost, _)) in held.iter().enumerate() {
+                        let end = before.ways.get(w)?.end;
+                        let join = column.into(way, Some(end), None, meter)?;
+                        let total = (cost.0 + join.0, cost.1 + join.1);
+                        if best.is_none_or(|(held, _)| less(total, held)) {
+                            best = Some((total, w));
+                        }
+                    }
+                    best?
+                }
+            };
+            row.push(best);
+        }
+        costs.push(row);
+    }
+    // The join after the last column.
+    let last = run.last()?;
+    let mut best: Option<(Cost, usize)> = None;
+    for (w, (cost, _)) in costs.last()?.iter().enumerate() {
+        let end = last.ways.get(w)?.end;
+        let after = match (nearest(end, &around.next, meter)?, around.lines[1]) {
+            (Some(d), _) => (usize::from(d > last.jump), d),
+            (None, Some(x)) => (0, (end.x() - x).abs()),
+            (None, None) => (0, 0.0),
+        };
+        let total = (cost.0 + after.0, cost.1 + after.1);
+        if best.is_none_or(|(held, _)| less(total, held)) {
+            best = Some((total, w));
+        }
+    }
+    // Back from the last column's way to the first's.
+    let mut way = best?.1;
+    let mut chosen = vec![Vec::new(); run.len()];
+    for k in (0..run.len()).rev() {
+        let (column, row) = (run.get(k)?, costs.get(k)?);
+        *chosen.get_mut(k)? = column.ways.get(way)?.changes.clone();
+        way = row.get(way)?.1;
+    }
+    Some(chosen)
+}
+
+/// A run of open columns sewn one after the other, from the step at `first`, and what is weighed after it.
+pub(super) struct Run {
+    first: usize,
+    columns: Vec<Column>,
+    next: Vec<Approach>,
+    lines: [Option<f64>; 2],
+}
+
+impl Run {
+    /// The run of `columns` from the step at `first`, weighed to the `next` element's offers, and in a glyph
+    /// against its frame's `lines`.
+    pub(super) const fn new(first: usize, columns: Vec<Column>, next: Vec<Approach>, lines: [Option<f64>; 2]) -> Run {
+        Run { first, columns, next, lines }
+    }
+
+    /// Whether the step at `at` is one of the run's.
+    pub(super) fn holds(&self, at: usize) -> bool {
+        at >= self.first && at - self.first < self.columns.len()
+    }
+
+    /// The settings that sew the column of the step at `at`, the run planned again from it, with the `needle`
+    /// where it is: the rest of the run sewn the cheapest way ([`planned`]). Empty when it sews as drawn;
+    /// `None` when the step isn't the run's, or a join can't be measured within `budget`'s work.
+    pub(super) fn way(&self, at: usize, needle: Option<Point>, budget: &Budget) -> Option<Vec<(&'static str, String)>> {
+        let rest = self.columns.get(at.checked_sub(self.first)?..)?;
+        let around = Around { needle, next: self.next.clone(), lines: self.lines };
+        planned(rest, &around, budget)?.into_iter().next()
+    }
 }
 
 /// How far `p` lies from the nearest place of `offers`, `None` with no offer; `None` in the outer option when
