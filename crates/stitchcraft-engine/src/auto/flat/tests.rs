@@ -140,7 +140,7 @@ fn folded_to(run: f64) -> [Vec<Point>; 2] {
 #[test]
 fn req_font_065_the_cut_s_slant_length_and_straightness_bound_the_flat_end() {
     let mut meter = Budget::DEFAULT.meter();
-    let ends = |rails: [Vec<Point>; 2], width: f64, meter: &mut Meter| end(&mut rails.clone(), &[], width, meter).unwrap().is_some();
+    let ends = |mut rails: [Vec<Point>; 2], width: f64, meter: &mut Meter| end(&mut rails, &[], width, meter).unwrap().is_some();
     // 45° from square ends flat, 60° doesn't.
     assert!(ends(folded_to(2.0), 2.1, &mut meter));
     assert!(!ends(folded_to(2.0 * tan(to_radians(60.0))), 2.1, &mut meter));

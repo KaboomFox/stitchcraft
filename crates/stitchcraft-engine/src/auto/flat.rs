@@ -87,7 +87,7 @@ fn flat(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, under: [bool; 2], width:
         let reach = tip.map_or(0.0, |tip| station(tip) - ended.from).abs() + 3.0 * width;
         let near = |p: Point| tip.is_some_and(|tip| tip.distance(p) < reach);
         meter.charge(u64::try_from(rungs.len()).unwrap_or(u64::MAX))?;
-        rungs.retain(|rung| station(rung[0]).max(station(rung[1])) <= ended.from + 1e-9 && !(near(rung[0]) || near(rung[1])));
+        rungs.retain(|rung| station(rung[0]).max(station(rung[1])) <= ended.from + 1e-9 || !(near(rung[0]) || near(rung[1])));
         if start {
             own.iter_mut().for_each(|rail| rail.reverse());
         }
