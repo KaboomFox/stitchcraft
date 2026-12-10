@@ -1430,3 +1430,129 @@ file = "crates/stitchcraft-engine/src/generators/satin/short.rs"
 mutant = "replace == with != in inset_run"
 line = "let rail = if k % 2 == 0 { &mut first } else { &mut second };"
 why = "the 2 rails' memories start alike and each serves one rail's points, so swapping which serves which insets the same points"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace > with >= in oriented"
+line = "if (signed_area(&ring) > 0.0) != anticlockwise {"
+why = "a ring of no area is never looked at: `opened` returns before it for a part whose area, and so width, is no normal number, and a hole of no area leaves no ring"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace + with * in opened"
+line = "meter.charge(u64::try_from(window + to.samples.len()).unwrap_or(u64::MAX))?;"
+why = "only the work charged changes"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace + with * in opened"
+line = "meter.charge(u64::try_from(outer.samples.len() + hole.samples.len()).unwrap_or(u64::MAX))?;"
+why = "only the work charged changes"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace + with - in opened"
+line = "meter.charge(u64::try_from(outer.samples.len() + hole.samples.len()).unwrap_or(u64::MAX))?;"
+why = "only the work charged changes"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace + with * in opened"
+line = "for b in cuts.iter().skip(k + 1) {"
+why = "the one more pair it makes is a cut with itself, which `apart` refuses: every other pair comes as before, in the same order"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace < with <= in with_points"
+line = "if sample.along < step {"
+why = "a sample lies exactly a step along its edge only by chance, and then it is a step from the point either way"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace < with <= in with_points"
+line = "} else if length - sample.along < step {"
+why = "a sample lies exactly a step before its edge's end only by chance, and then it is a step from the point either way"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace < with <= in with_points"
+line = "(index.iter().all(|&i| i < made.len()) && index[0] != index[1]).then_some((made, index))"
+why = "an index is never the ring's length: one set to the next point's place gets that point pushed after it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/corners/opened.rs"
+mutant = "replace > with >= in halves"
+line = "pieces.iter().all(|(ring, _)| signed_area(ring) > 0.0 && signed_area(ring).is_normal()).then_some(pieces)"
+why = "an area of 0 is no normal number, which the same test refuses"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in end"
+line = "let (cut, along) = if first.distance(second) > 1e-9 {"
+why = "rails that end exactly a nanometre apart come only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in end"
+line = "if (along.is_none() && across <= SQUARE) || across > FLAT || long > LONGEST * width {"
+why = "a cut exactly 55° from square, to the last bit of its sine, comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in straight"
+line = "if gone > reach {"
+why = "the point exactly the fold's reach back is the cut's near corner, which lies on the cut, so checking it or not gives the same answer"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with == in straight"
+line = "if gone > reach {"
+why = "the walk meets the point exactly the fold's reach back, the cut's near corner, which lies on the cut, before any point past it: stopping there gives the same answer"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in straight"
+line = "if ((near.x() - a.x()) * dy - (near.y() - a.y()) * dx).abs() > tolerance {"
+why = "a point exactly the tolerance off the cut comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace < with <= in shortened"
+line = "if gone < total - reach - 1e-9 {"
+why = "a point exactly a nanometre before the cut's near corner comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace < with <= in tail"
+line = "if distance_to_segment(point, far, near) < 1e-6 {"
+why = "a rung's point exactly a micrometre off the rail comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in at_share"
+line = "if left <= step && step > 0.0 {"
+why = "a step of no length lerps to its start, the point the next step starts at"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in inside"
+line = "if tails.iter().zip(rung).any(|(tail, end)| tail.first().is_none_or(|first| first.distance(end) > 1e-6)) {"
+why = "a tail that starts exactly a micrometre from its rung comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace < with <= in inside"
+line = "let touches = |c: Point, d: Point| distance_to_segment(a, c, d) < 1e-9 || distance_to_segment(b, c, d) < 1e-9;"
+why = "a stitch's end exactly a nanometre off a rail comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace < with <= in inside"
+line = "let touches = |c: Point, d: Point| distance_to_segment(a, c, d) < 1e-9 || distance_to_segment(b, c, d) < 1e-9;"
+why = "a stitch's end exactly a nanometre off a rail comes only by chance"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace < with <= in flat"
+line = "let near = |p: Point| tip.is_some_and(|tip| tip.distance(p) < reach);"
+why = "a rung exactly the reach from the end comes only by chance"

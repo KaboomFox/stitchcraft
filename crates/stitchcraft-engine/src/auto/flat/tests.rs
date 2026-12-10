@@ -173,7 +173,9 @@ fn req_font_065_the_rungs_past_the_turn_are_left_out_near_the_end_only() {
     // stretch of the column: the one 13.5 mm away is left out, the one 15.1 mm away kept.
     let near = [p(9.0, -13.2), p(9.0, -13.4)];
     let away = [p(9.0, -14.8), p(9.0, -15.0)];
-    let rungs = vec![[p(4.0, 0.0), p(4.0, 2.0)], [p(8.0, 0.0), p(8.0, 2.0)], near, away];
+    // A rung with one end near the end and the other far is near it.
+    let half = [p(9.0, -13.2), p(9.0, -30.0)];
+    let rungs = vec![[p(4.0, 0.0), p(4.0, 2.0)], [p(8.0, 0.0), p(8.0, 2.0)], near, away, half];
     let ((_, kept), flat_ends) = flat(folded_end(1.0), rungs, [false, false], 2.0, &mut meter).unwrap();
     assert_eq!(flat_ends, [false, true]);
     assert_eq!(kept, vec![[p(4.0, 0.0), p(4.0, 2.0)], away]);
@@ -183,4 +185,13 @@ fn req_font_065_the_rungs_past_the_turn_are_left_out_near_the_end_only() {
 fn req_font_065_a_share_of_a_line_is_measured_along_it() {
     let line = [p(0.0, 0.0), p(2.0, 0.0), p(2.0, 2.0)];
     assert_eq!(at_share(&line, 0.75), Some(p(2.0, 1.0)));
+}
+
+#[test]
+fn req_font_065_an_end_cut_more_than_55_degrees_from_square_stays_as_it_is() {
+    let mut meter = Budget::DEFAULT.meter();
+    // The rails end apart, along a cut from (12, 0) to (12 + run, 2).
+    let apart = |deg: f64| [vec![p(0.0, 0.0), p(12.0, 0.0)], vec![p(0.0, 2.0), p(12.0 + 2.0 * tan(to_radians(deg)), 2.0)]];
+    assert!(end(&mut apart(50.0), &[], 2.1, &mut meter).unwrap().is_some());
+    assert!(end(&mut apart(60.0), &[], 2.1, &mut meter).unwrap().is_none());
 }
