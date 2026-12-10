@@ -195,3 +195,124 @@ fn req_font_065_an_end_cut_more_than_55_degrees_from_square_stays_as_it_is() {
     assert!(end(&mut apart(50.0), &[], 2.1, &mut meter).unwrap().is_some());
     assert!(end(&mut apart(60.0), &[], 2.1, &mut meter).unwrap().is_none());
 }
+
+// Each case below sits exactly on one of the bounds of `flat`, `end` and their helpers, next to its neighbour
+// just past it, so that a bound moved by one value shows.
+
+/// The value nearest `start` for which `f` holds, looked for over 4,000 steps of one value each way.
+fn nearest_where(start: f64, f: impl Fn(f64) -> bool) -> f64 {
+    let (mut up, mut down) = (start, start);
+    for _ in 0..4_000 {
+        if f(up) {
+            return up;
+        }
+        if f(down) {
+            return down;
+        }
+        (up, down) = (up.next_up(), down.next_down());
+    }
+    panic!("no value near {start} holds");
+}
+
+#[test]
+fn req_font_065_rails_a_nanometre_apart_meet() {
+    let mut meter = Budget::DEFAULT.meter();
+    // The folded rail ends `gap` from the other: a nanometre is still the 2 rails meeting, and the folded rail
+    // stops at the cut's near corner; a hair more is a cut of its own, and the rail stays as it was.
+    let last = |gap: f64, meter: &mut Meter| {
+        let mut rails = folded_end(1.0);
+        rails[1].pop();
+        rails[1].push(p(12.0, gap));
+        end(&mut rails, &[], 2.0, meter).unwrap();
+        rails[1].last().copied().unwrap()
+    };
+    assert!(last(1e-9, &mut meter).distance(p(10.0, 2.0)) < 1e-6);
+    assert_eq!(last(1e-9_f64.next_up(), &mut meter), p(12.0, 1e-9_f64.next_up()));
+}
+
+#[test]
+fn req_font_065_a_cut_exactly_55_degrees_from_square_ends_flat() {
+    let mut meter = Budget::DEFAULT.meter();
+    let across = |run: f64| unit(p(12.0, 0.0), p(12.0 + run, 2.0)).unwrap().0;
+    let run = nearest_where(2.0 * tan(to_radians(55.0)), |run| across(run) == FLAT);
+    let ended = |run: f64, meter: &mut Meter| {
+        let mut rails = [vec![p(0.0, 0.0), p(12.0, 0.0)], vec![p(0.0, 2.0), p(12.0 + run, 2.0)]];
+        end(&mut rails, &[], 2.1, meter).unwrap().is_some()
+    };
+    assert!(ended(run, &mut meter));
+    let past = nearest_where(run.next_up(), |run| across(run) > FLAT);
+    assert!(!ended(past, &mut meter));
+}
+
+#[test]
+fn req_font_065_a_folded_cut_exactly_its_tolerance_off_straight_is_straight() {
+    let mut meter = Budget::DEFAULT.meter();
+    let rail = [p(0.0, 2.0), p(0.1, 1.0), p(0.0, 0.0)];
+    assert!(straight(&rail, (p(0.0, 2.0), p(0.0, 0.0)), 10.0, 0.1, &mut meter).unwrap());
+    assert!(!straight(&rail, (p(0.0, 2.0), p(0.0, 0.0)), 10.0, 0.1_f64.next_down(), &mut meter).unwrap());
+}
+
+#[test]
+fn req_font_065_a_rail_shortened_to_a_point_exactly_on_its_bound_leaves_it_out() {
+    let rail = [p(0.0, 0.0), p(4.0, 0.0), p(10.0, 0.0)];
+    let reach = nearest_where(6.0 - 1e-9, |reach| 10.0 - reach - 1e-9 == 4.0);
+    assert_eq!(shortened(&rail, reach, p(5.0, 0.0)), vec![p(0.0, 0.0), p(5.0, 0.0)]);
+    assert_eq!(shortened(&rail, reach.next_down(), p(5.0, 0.0)), vec![p(0.0, 0.0), p(4.0, 0.0), p(5.0, 0.0)]);
+}
+
+#[test]
+fn req_font_065_a_point_a_micrometre_off_a_rail_is_not_on_it() {
+    let rail = [p(0.0, 0.0), p(10.0, 0.0)];
+    assert_eq!(tail(&rail, p(5.0, 1e-6)), vec![p(10.0, 0.0)]);
+    let near = 1e-6_f64.next_down();
+    assert_eq!(tail(&rail, p(5.0, near)), vec![p(5.0, near), p(10.0, 0.0)]);
+}
+
+#[test]
+fn req_font_065_a_rung_a_micrometre_from_its_tail_still_starts_it() {
+    let mut meter = Budget::DEFAULT.meter();
+    // The first rail comes up to the column from below: a rung a micrometre to its left is off both its
+    // segments, so its tail starts at the corner, a micrometre from the rung.
+    let rails = [vec![p(0.0, -5.0), p(0.0, 0.0), p(10.0, 0.0)], vec![p(0.0, 2.0), p(10.0, 2.0)]];
+    assert!(inside(&rails, [p(-1e-6, 0.0), p(0.0, 2.0)], &mut meter).unwrap());
+    assert!(!inside(&rails, [p(-1e-6_f64.next_up(), 0.0), p(0.0, 2.0)], &mut meter).unwrap());
+}
+
+/// Rails between which the middle stitch turned from the rung at their start, from (4, -`below`) to (5, 2),
+/// crosses the floor of a notch in the second rail, `below` above the first: of the 7 stitches turned, only that
+/// one crosses a rail. The rails are 8 and 16 mm long, so that every stitch ends exactly where it is planned.
+fn notched(below: f64) -> [Vec<Point>; 2] {
+    [vec![p(0.0, -below), p(8.0, -below)], vec![p(1.0, 2.0), p(3.0, 2.0), p(3.0, 0.0), p(5.0, 0.0), p(5.0, 2.0), p(13.0, 2.0)]]
+}
+
+#[test]
+fn req_font_065_a_stitch_a_nanometre_across_a_rail_leaves_the_column() {
+    let mut meter = Budget::DEFAULT.meter();
+    let rung = |below: f64| [p(0.0, -below), p(1.0, 2.0)];
+    // The stitch's first end a nanometre below the floor crosses it; a hair nearer it only touches it.
+    let near = 1e-9_f64.next_down();
+    assert!(!inside(&notched(1e-9), rung(1e-9), &mut meter).unwrap());
+    assert!(inside(&notched(near), rung(near), &mut meter).unwrap());
+    // The same with the rails the other way round: the stitch's second end lies below the floor.
+    let swapped = |below: f64, meter: &mut Meter| {
+        let [first, second] = notched(below);
+        let [a, b] = rung(below);
+        inside(&[second, first], [b, a], meter).unwrap()
+    };
+    assert!(!swapped(1e-9, &mut meter));
+    assert!(swapped(near, &mut meter));
+}
+
+#[test]
+fn req_font_065_a_rung_exactly_its_reach_from_the_end_stays() {
+    let mut meter = Budget::DEFAULT.meter();
+    // The turn starts at the rung at x = 4, 8 mm before the tip at (12, 0): rungs past it within 8 mm and 3
+    // widths of the tip are left out, and one exactly that far away stays.
+    let kept = |far: f64, meter: &mut Meter| {
+        let rungs = vec![[p(4.0, 0.0), p(4.0, 2.0)], [p(12.0, -far), p(12.0, -far)]];
+        let ((_, kept), _) = flat(folded_end(1.0), rungs, [false, false], 2.0, meter).unwrap();
+        kept.len()
+    };
+    assert_eq!(kept(14.0, &mut meter), 2);
+    assert_eq!(kept(14.0_f64.next_down(), &mut meter), 1);
+}
