@@ -163,6 +163,11 @@ fn req_font_065_the_turn_starts_at_a_rung_near_the_cut() {
     let far = [[p(3.1, 0.0), p(3.1, 2.0)]];
     let ended = end(&mut folded_end(1.0), &far, 2.0, &mut meter).unwrap().unwrap();
     assert!((ended.from - 9.95).abs() < 1e-9, "{}", ended.from);
+    // A rung near the cut whose ends aren't on the rails isn't one the stitches can turn from: every try passes
+    // it by, and they turn from the cut's near corner too.
+    let off = [[p(5.0, 0.5), p(5.0, 1.5)]];
+    let ended = end(&mut folded_end(1.0), &off, 2.0, &mut meter).unwrap().unwrap();
+    assert!((ended.from - 9.95).abs() < 1e-9, "{}", ended.from);
 }
 
 #[test]
