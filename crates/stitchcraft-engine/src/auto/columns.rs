@@ -190,10 +190,19 @@ fn judged(part: &Polygon, bounds: &Bounds, meter: &mut Meter) -> Result<Option<R
 /// slant ended flat along its cut (`REQ-FONT-065`, `auto::flat`), as [`columns`] sews them: unchanged for a
 /// shape that is no glyph, or when a column has no width.
 fn lettered(part: &Polygon, found: Vec<Column>, edges: &Edges, bounds: &Bounds, meter: &mut Meter) -> Result<Vec<Column>, Exhausted> {
-    if bounds.lettering.is_none() {
+    let Some(lettering) = bounds.lettering else { return Ok(found) };
+    if !super::x_rule("flat") && !super::x_rule("slab") {
         return Ok(found);
     }
     let Some(widths) = widths_of(part, &found, edges, meter)? else { return Ok(found) };
+    let (found, widths) = if super::x_rule("slab") {
+        super::slab::merged(found, widths, |measured: &Width| measured.average.get(), lettering.narrowest.get(), meter)?
+    } else {
+        (found, widths)
+    };
+    if !super::x_rule("flat") {
+        return Ok(found);
+    }
     let averages: Vec<f64> = widths.iter().map(|measured| measured.average.get()).collect();
     Ok(super::flat::flattened(found, &averages, meter)?.0)
 }
@@ -279,7 +288,14 @@ pub(super) fn columns(
         }
     };
     // A glyph's stroke cut on a slant ends flat along its cut (`REQ-FONT-065`).
-    let (found, flats) = if bounds.lettering.is_some() {
+    // EXPERIMENT: a glyph's short slab serif is the end of its stem's column (`SC_X_RULES=slab`).
+    let (found, widths) = match bounds.lettering {
+        Some(lettering) if super::x_rule("slab") => {
+            super::slab::merged(found, widths, |measured: &Width| measured.average.get(), lettering.narrowest.get(), meter)?
+        }
+        _ => (found, widths),
+    };
+    let (found, flats) = if bounds.lettering.is_some() && super::x_rule("flat") {
         let averages: Vec<f64> = widths.iter().map(|measured| measured.average.get()).collect();
         super::flat::flattened(found, &averages, meter)?
     } else {

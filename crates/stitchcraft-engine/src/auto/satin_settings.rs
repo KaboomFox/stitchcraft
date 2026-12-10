@@ -135,8 +135,16 @@ pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> 
 /// `auto_even_zigzag_open` is on, unless its shape's settings `shape` set it (`REQ-AUTO-219`). Another column
 /// sets nothing, and sews as Ink/Stitch sews it, as the differential's files need.
 pub(super) fn even_zigzag(params: &mut ParamSet, shape: &ParamSet, width: Mm, rules: &AutoParams, closed: bool) {
-    if shape.get(EVEN_ZIGZAG).is_none() && (closed || rules.auto_even_zigzag_open) && !at_most(rules.auto_even_zigzag_below_mm, width) {
-        params.set(EVEN_ZIGZAG, "true");
+    if shape.get(EVEN_ZIGZAG).is_none() {
+        // EXPERIMENT: rings may have a bound of their own, or none (`SC_X_RING`).
+        let even = match (closed, super::x_ring()) {
+            (true, Some(None)) => false,
+            (true, Some(Some(bound))) => super::micrometres(width.get()) < super::micrometres(bound),
+            _ => (closed || rules.auto_even_zigzag_open) && !at_most(rules.auto_even_zigzag_below_mm, width),
+        };
+        if even {
+            params.set(EVEN_ZIGZAG, "true");
+        }
     }
 }
 

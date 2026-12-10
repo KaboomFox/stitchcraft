@@ -92,6 +92,7 @@ mod neighbours;
 mod params;
 pub mod rules;
 mod satin_settings;
+mod slab;
 mod smooth;
 mod split;
 mod style;
@@ -1448,4 +1449,18 @@ mod tests {
             }
         }
     }
+}
+
+/// EXPERIMENT (branch `x/letters-stack`, never merged): whether the run-time switch `SC_X_RULES` (words by
+/// commas) turns the rule `word` on: `flat` (M15.6's slanted ends, b), `hole` (M15.6's hole cut, c), `slab`
+/// (the slab serif left out of M15.6, a). Unset: every rule off, as on `main`.
+pub(crate) fn x_rule(word: &str) -> bool {
+    std::env::var("SC_X_RULES").is_ok_and(|text| text.split(',').any(|t| t.trim() == word))
+}
+
+/// EXPERIMENT: the even zigzag's bound for rings, `SC_X_RING`: `off` keeps rings out of it, a number of
+/// millimetres is their own bound, unset is the rules' bound (`auto_even_zigzag_below_mm`).
+pub(crate) fn x_ring() -> Option<Option<f64>> {
+    let text = std::env::var("SC_X_RING").ok()?;
+    if text.trim() == "off" { Some(None) } else { text.trim().parse::<f64>().ok().map(Some) }
 }

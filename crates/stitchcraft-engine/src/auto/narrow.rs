@@ -309,7 +309,7 @@ fn cut_at_corners(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, s
     if !by.glyph {
         return Ok(false);
     }
-    if !part.holes.is_empty() {
+    if !part.holes.is_empty() && super::x_rule("hole") {
         return opened(id, part, bounds, by, sorted, meter);
     }
     let Some(pieces) = corners::cut(part, meter)? else { return Ok(false) };
