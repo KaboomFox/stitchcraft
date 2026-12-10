@@ -67,6 +67,13 @@ from 2 mm, where main's column changes (216 stitches against 200 at 1.8 mm), the
 holes fall in one square millimetre. So 2.5 mm is too high a bound by this: the gain ends where the column
 changes at 2 mm. A stroke 1.0 mm wide sews as one run on main (59 % of the ring bare): not this rule's.
 
+Other closed outlines and open columns (`x-notes/rings/closed.py`), main against even, most thread in 1 mm2:
+square 1.5 mm wide 12.3 / 11.9, triangle 9.9 / 9.0, hexagon 10.3 / 8.7, star 13.6 / 13.5, oval 11.2 / 8.6, heart
+13.5 / 13.8, drop 9.5 / 9.6; at 2.4 mm wide square 14.5 / 14.9, star 16.8 / 15.4, oval 12.3 / 10.2, the rest within
+0.4. Bare stroke the same within 0.5 points on every one. Open columns of the ten shapes with the bound at 5 mm:
+moves the same or one fewer, thread within 1.5 mm either way. Verdict given to the owner on 2026-12-10: the ring
+rule is not worth a step; the setting stays off by default.
+
 ## Ten invented shapes, main against the newest (2026-12-10)
 
 `x-notes/shapes/shapes.py` writes the drawings, `run.sh` plans each with `stitch plan --auto` three ways
