@@ -45,6 +45,28 @@ its arms meet the stem); sans 4 16 mm 264 / 0 / 2.92 against 264 / 0 / 3.01.
 
 The serif face at 6 mm sews as runs only (31 runs, no satin) on both, as on `main`.
 
+## Correction (2026-12-10): A is not main since M15.6 merged
+
+A (every switch off) is `main` before #402. `main` since d1b184a59 ends slanted strokes flat, so its true
+baseline here is M: `SC_X_RULES=flat` alone, `EVEN=0:false`. What G adds over M is the ends chosen by the
+order and the rings at 2.5 mm, nothing else. Sew sheets, M against G:
+
+| sheet | stitches | jump threads | jump travel mm | thickest median (max of 4) |
+|---|---|---|---|---|
+| serif | 9542 / 9528 | 92 / 84 | 1285 / 1138 | 3.37 (3.45) / 3.40 (3.47) |
+| sans | 9937 / 9880 | 81 / 75 | 1335 / 1244 | 3.28 (3.35) / 3.26 (3.28) |
+
+Words alone, M against G (stitches / jump threads / travel / thickest): sans Camp 16 965 / 3 / 38.1 / 3.27
+against 965 / 3 / 36.2 / 3.15; sans café 16 761 / 4 / 56.1 / 2.63 against 784 / 3 / 37.2 / 2.90; sans Elk 16
+515 / 3 / 41.2 / 3.27 against 510 / 2 / 29.8 / 3.38; serif Elk 16 706 / 9 / 97.9 / 2.86 against 691 / 7 / 75.3 /
+2.83; sans Lakeside 8 688 / 6 / 46.6 / 2.77 against 698 / 7 / 49.2 / 2.77; serif Lakeside 8 753 / 4 / 21.6 /
+2.99 against 739 / 3 / 16.1 / 3.00; sans 1984 8 398 / 3 / 15.1 / 2.99 against 381 / 2 / 14.1 / 2.24; sans k 16
+204 / 1 / 10.2 / 3.09 against 199 / 0 / 0 / 3.38 (needle holes per mm2 9 against 13); serif s 16 170 / 0 / 0 /
+2.92 against 150 / 0 / 0 / 2.19. The sans é's accent is joined to its letter by a sewn stitch with G (0.63 mm
+past the outline) where M leaves a jump thread.
+
+The table "Measured against the outline" below compares A with G: its C and c rows show M15.6's change, not G's.
+
 ## Measured against the outline, without sewing (2026-12-10)
 
 `probe_sheet.rs dump` writes each of `WORDS` as its outlines and stitches in the same millimetres;
