@@ -131,3 +131,56 @@ fn req_font_065_a_column_without_rails_or_width_keeps_its_ends() {
     let (_, flat_ends) = flat(slanted, Vec::new(), [false, false], 2.0, &mut meter).unwrap();
     assert_eq!(flat_ends, [false, true]);
 }
+
+/// [`folded_end`] with its cut running from (10, 2) to (10 + `run`, 0), straight.
+fn folded_to(run: f64) -> [Vec<Point>; 2] {
+    [vec![p(0.0, 0.0), p(10.0 + run, 0.0)], vec![p(0.0, 2.0), p(10.0, 2.0), p(10.0 + run, 0.0)]]
+}
+
+#[test]
+fn req_font_065_the_cut_s_slant_length_and_straightness_bound_the_flat_end() {
+    let mut meter = Budget::DEFAULT.meter();
+    let ends = |rails: [Vec<Point>; 2], width: f64, meter: &mut Meter| end(&mut rails.clone(), &[], width, meter).unwrap().is_some();
+    // 45° from square ends flat, 60° doesn't.
+    assert!(ends(folded_to(2.0), 2.1, &mut meter));
+    assert!(!ends(folded_to(2.0 * tan(to_radians(60.0))), 2.1, &mut meter));
+    // A cut no longer than twice the width ends flat, to the last bit; a longer one doesn't.
+    let long = p(10.0, 2.0).distance(p(12.0, 0.0));
+    assert!(ends(folded_to(2.0), long / 2.0, &mut meter));
+    assert!(!ends(folded_to(2.0), 1.2, &mut meter));
+    // A square end with its rails apart stays as it is.
+    assert!(!ends([vec![p(0.0, 0.0), p(12.0, 0.0)], vec![p(0.0, 2.0), p(12.0, 2.0)]], 2.0, &mut meter));
+    // A folded cut 0.04 mm off its chord is straight, within a twentieth of the width; 0.14 mm isn't.
+    assert!(ends(folded_end(1.06), 2.0, &mut meter));
+    assert!(!ends(folded_end(1.2), 2.0, &mut meter));
+}
+
+#[test]
+fn req_font_065_the_turn_starts_at_a_rung_near_the_cut() {
+    let mut meter = Budget::DEFAULT.meter();
+    // The column's rungs at most a cut, 1.5 cut-lengths and a width, 9.07 mm, from the cut's far corner count:
+    // one 9.12 mm away doesn't, and the stitches turn from the cut's near corner.
+    let far = [[p(3.1, 0.0), p(3.1, 2.0)]];
+    let ended = end(&mut folded_end(1.0), &far, 2.0, &mut meter).unwrap().unwrap();
+    assert!((ended.from - 9.95).abs() < 1e-9, "{}", ended.from);
+}
+
+#[test]
+fn req_font_065_the_rungs_past_the_turn_are_left_out_near_the_end_only() {
+    let mut meter = Budget::DEFAULT.meter();
+    // The turn starts at the rung at x = 4. The rung at x = 8 lies past it, near the end, and is left out. Rungs
+    // as far along but farther from the end than the turn's reach, 8 mm and 3 widths, 14 mm, belong to another
+    // stretch of the column: the one 13.5 mm away is left out, the one 15.1 mm away kept.
+    let near = [p(9.0, -13.2), p(9.0, -13.4)];
+    let away = [p(9.0, -14.8), p(9.0, -15.0)];
+    let rungs = vec![[p(4.0, 0.0), p(4.0, 2.0)], [p(8.0, 0.0), p(8.0, 2.0)], near, away];
+    let ((_, kept), flat_ends) = flat(folded_end(1.0), rungs, [false, false], 2.0, &mut meter).unwrap();
+    assert_eq!(flat_ends, [false, true]);
+    assert_eq!(kept, vec![[p(4.0, 0.0), p(4.0, 2.0)], away]);
+}
+
+#[test]
+fn req_font_065_a_share_of_a_line_is_measured_along_it() {
+    let line = [p(0.0, 0.0), p(2.0, 0.0), p(2.0, 2.0)];
+    assert_eq!(at_share(&line, 0.75), Some(p(2.0, 1.0)));
+}

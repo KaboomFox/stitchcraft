@@ -127,3 +127,49 @@ fn req_font_066_a_part_with_2_holes_is_opened_at_its_first_and_keeps_the_other()
         assert!(kept.part.holes[0].iter().all(|q| q.x() >= 18.0));
     }
 }
+
+#[test]
+fn req_font_066_a_cut_is_no_longer_than_1_5_widths() {
+    // A frame 3.5 mm thick round a square hole, with a hair 0.2 mm wide and 23.5 mm long off its side: the
+    // part's width, its area over half its perimeter, falls to 2.15 mm, and no cut of 3.5 mm reaches the hole.
+    // Without the hair it opens.
+    let hole = points(&[(3.5, 3.5), (3.5, 8.5), (8.5, 8.5), (8.5, 3.5)]);
+    let plain = points(&[(0.0, 0.0), (12.0, 0.0), (12.0, 12.0), (0.0, 12.0)]);
+    let haired = points(&[(0.0, 0.0), (12.0, 0.0), (12.0, 5.9), (35.5, 5.9), (35.5, 6.1), (12.0, 6.1), (12.0, 12.0), (0.0, 12.0)]);
+    assert!(!opened(&Polygon { outline: plain, holes: vec![hole.clone()] }, &mut Budget::DEFAULT.meter()).unwrap().is_empty());
+    assert!(opened(&Polygon { outline: haired, holes: vec![hole] }, &mut Budget::DEFAULT.meter()).unwrap().is_empty());
+}
+
+#[test]
+fn req_font_066_a_frame_is_cut_at_its_hole_s_corners_each_pair_once() {
+    let sets = opened(&frame(), &mut Budget::DEFAULT.meter()).unwrap();
+    // 4 cuts, one from each corner of the hole: 6 pairs, each tried once.
+    assert_eq!(sets.len(), 6);
+    let corners = points(&[(2.0, 2.0), (2.0, 8.0), (8.0, 8.0), (8.0, 2.0)]);
+    for set in &sets {
+        for [a, b] in set.iter().flat_map(|piece| &piece.cuts).filter(|[a, b]| (a.distance(*b) - 2.0).abs() < 1e-6) {
+            assert!(corners.iter().any(|c| c.distance(*a) < 0.25 || c.distance(*b) < 0.25), "{a:?} {b:?}");
+        }
+    }
+    // A cut lying inside the hole isn't inside the part.
+    assert!(!within(&frame(), p(3.0, 5.0), p(7.0, 5.0)));
+}
+
+#[test]
+fn req_font_066_a_cut_s_ends_are_added_to_its_ring_or_taken_to_a_point_near_them() {
+    let ring = points(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)]);
+    let sample = |edge: usize, along: f64| {
+        let (a, b) = (ring[edge], ring[(edge + 1) % 4]);
+        Sample { at: a.lerp(b, along / 4.0), edge, along }
+    };
+    // Near the start of edge 0, in the middle of edge 1, near the end of the last edge, and again near (0, 0).
+    let samples = vec![sample(0, 0.05), sample(1, 2.0), sample(3, 3.9), sample(0, 0.1)];
+    let looked = Looked { ring: ring.clone(), samples, turns: vec![0.0; 4] };
+    // Taken to the ring's first point, and added in edge 1.
+    let (made, index) = with_points(&looked, [0, 1], 0.2).unwrap();
+    assert_eq!((made.len(), index), (5, [0, 2]));
+    // Taken to the last edge's end, the first point, again: 2 ends at one point make no cut.
+    assert!(with_points(&looked, [2, 1], 0.2).is_some_and(|(made, index)| made.len() == 5 && index[0] == 0));
+    assert!(with_points(&looked, [0, 2], 0.2).is_none());
+    assert!(with_points(&looked, [0, 3], 0.2).is_none());
+}

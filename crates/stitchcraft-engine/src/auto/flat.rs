@@ -42,7 +42,7 @@ const STRAIGHT: f64 = 0.05;
 const LOOKED: u32 = 8;
 
 /// The shares of [`TURN`] tried, longest first.
-const TRIES: [f64; 3] = [1.0, 2.0 / 3.0, 1.0 / 3.0];
+const TRIES: [f64; 3] = [1.0, 0.666_666_666_666_666_6, 0.333_333_333_333_333_3];
 
 /// `found`, the columns of a glyph's part, each `widths` wide, with each own end cut on a slant ended flat
 /// along its cut, and for each column which of its ends, its start then its finish, so ended: those the
@@ -71,9 +71,6 @@ pub(super) fn flattened(found: Vec<Column>, widths: &[f64], meter: &mut Meter) -
 fn flat(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, under: [bool; 2], width: f64, meter: &mut Meter) -> Result<(Rails, [bool; 2]), Exhausted> {
     let (mut rails, mut rungs) = (rails, rungs);
     let mut flat = [false, false];
-    if rails.iter().any(|rail| rail.len() < 2) || !width.is_normal() {
-        return Ok(((rails, rungs), flat));
-    }
     for (place, start) in [(1, false), (0, true)] {
         if under.get(place).copied().unwrap_or(true) {
             continue;

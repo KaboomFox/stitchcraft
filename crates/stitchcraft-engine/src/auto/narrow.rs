@@ -349,7 +349,8 @@ fn opened(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, sorted: &
             Along::Columns(columns) => columns.sewn.iter().all(|sewn| matches!(sewn, Sewn::Satin { .. })),
             Along::Narrow(_) => false,
         });
-        if !columns || !cut.refused.is_empty() || !cut.filled.is_empty() || !cut.said.is_empty() {
+        // A piece the column rule refuses always says so (`SC-W1128`).
+        if !columns || !cut.filled.is_empty() || !cut.said.is_empty() {
             continue;
         }
         sorted.said.push(corners::cut_said(id, count));
