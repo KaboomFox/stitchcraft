@@ -45,6 +45,28 @@ its arms meet the stem); sans 4 16 mm 264 / 0 / 2.92 against 264 / 0 / 3.01.
 
 The serif face at 6 mm sews as runs only (31 runs, no satin) on both, as on `main`.
 
+## The ring rule alone (2026-12-10)
+
+`x-notes/rings/rings.py`: circles stroked 1.0 to 4 mm wide, 6 to 20 mm across, planned with `stitch plan --auto`
+as main sews them and with `--set auto_even_zigzag_below_mm=5`. Thread laid 0.4 mm wide over the ring itself.
+Main against even: most thread in any 1 mm2 (mm, the worst of 25 placements of the cells) / needle holes per
+mm2 / bare ring %:
+
+| ring | thread in 1 mm2 | holes | bare % |
+|---|---|---|---|
+| 12 mm, 1.5 wide | 10.9 / 9.2 | 9 / 9 | 0.9 / 1.0 |
+| 8 mm, 1.5 wide, a filled ring | 10.4 / 7.9 | 10 / 9 | 0.4 / 0.5 |
+| 6 mm, 1.2 wide | 11.6 / 11.0 | 10 / 10 | 1.3 / 1.2 |
+| 20 mm, 1.5 wide | 9.7 / 9.4 | 8 / 8 | 0.3 / 0.4 |
+| 12 mm, 2.0 wide | 10.4 / 9.5 | 10 / 14 | 1.1 / 1.1 |
+| 12 mm, 2.4 wide | 10.2 / 10.0 | 9 / 14 | 1.3 / 1.3 |
+| 12 mm, 3.0 wide | 10.0 / 10.2 | 9 / 13 | 1.4 / 1.5 |
+
+The two look the same and cover the same. Below 2 mm wide the even zigzag piles less thread at the seam;
+from 2 mm, where main's column changes (216 stitches against 200 at 1.8 mm), there is no gain and more needle
+holes fall in one square millimetre. So 2.5 mm is too high a bound by this: the gain ends where the column
+changes at 2 mm. A stroke 1.0 mm wide sews as one run on main (59 % of the ring bare): not this rule's.
+
 ## Ten invented shapes, main against the newest (2026-12-10)
 
 `x-notes/shapes/shapes.py` writes the drawings, `run.sh` plans each with `stitch plan --auto` three ways
