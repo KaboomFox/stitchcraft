@@ -20,8 +20,7 @@
 //!
 //! The 45° and the 1.5 widths come from the corpus of real fonts, at 3 heights, not from one letter: over
 //! the width before and after, 45° turned 32 % of the refused parts into columns, 30° turned 35 % by cutting
-//! gentle bends too, and 60° turned 25 %. A part with a hole isn't cut here: a cut across a ring leaves a
-//! ring. [`opened`] opens it first, by cuts from its inside corners to the hole (M15.6, `REQ-FONT-066`).
+//! gentle bends too, and 60° turned 25 %. A part with a hole isn't cut: a ring's column runs round it.
 //!
 //! [`place`] says where a column sews what refuses it, for the counts that the later steps of M15 are
 //! measured against: at a stroke's own end, at a turn sharper than [`SHARP`], or along a gentler bend.
@@ -447,10 +446,6 @@ fn lengths(points: &[Point]) -> Vec<f64> {
     }
     along
 }
-
-mod opened;
-
-pub(super) use opened::opened;
 
 #[cfg(test)]
 mod tests;

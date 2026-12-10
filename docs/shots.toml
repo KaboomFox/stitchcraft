@@ -1173,28 +1173,6 @@ panels = [
 ]
 
 [[shot]]
-id = "counter-cut-shape"
-kind = "stitch"
-file = "docs/fixtures/counter-cut-shape.pes"
-scale = 8.0
-alt = "An A of capitals 16 mm tall built in code, with a flat top and a triangular counter, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. The whole letter is one tatami fill, its rows of stitches running across it."
-panels = [
-  { caption = "the stitches", style = "simple" },
-  { caption = "as they sew", style = "realistic" },
-]
-
-[[shot]]
-id = "counter-cut"
-kind = "stitch"
-file = "docs/fixtures/counter-cut.pes"
-scale = 8.0
-alt = "The same A sewn as a glyph, opened at its counter. The stitches are on the left and the letter as it sews on the right. Cuts from the corners under its bar to the counter part it into pieces, each a satin column whose stitches run across its stroke."
-panels = [
-  { caption = "the stitches", style = "simple" },
-  { caption = "as they sew", style = "realistic" },
-]
-
-[[shot]]
 id = "even-zigzag"
 kind = "stitch"
 fixture = "docs/fixtures/even-zigzag.svg"

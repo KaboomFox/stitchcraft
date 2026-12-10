@@ -11,7 +11,6 @@
 
 mod auto_default;
 mod binary;
-mod counter_cut;
 mod expand;
 mod inspect_limits;
 mod names;

@@ -526,39 +526,6 @@ fn req_font_064_rings_that_a_picture_s_digitizing_crowds_as_well_keep_the_rules(
     assert_eq!((kinds(rings), thousandths(thickest(&plan)), other_way(&outcome)), ([2, 0, 0], 3.17, Vec::<String>::new()));
 }
 
-/// An A of capitals 16 mm tall, 14 mm wide, drawn as an outline and a hole: legs 2 mm wide along the baseline,
-/// a flat top 3 mm wide, a bar 1.4 mm thick whose foot lies 5.6 mm up, and the counter's apex 2 mm under the top.
-fn counter_a() -> Element {
-    let (h, w, s, top, apex) = (16.0, 14.0, 2.0, 3.0, 2.0);
-    let c = w / 2.0;
-    let left = |y: f64| s + (c - s) * (-y) / (h - apex);
-    let right = |y: f64| w - left(y);
-    let (foot, head) = (-5.6, -7.0);
-    let outer = [(0.0, 0.0), (s, 0.0), (left(foot), foot), (right(foot), foot), (w - s, 0.0), (w, 0.0), (c + top / 2.0, -h), (c - top / 2.0, -h)];
-    let hole = [(c, -h + apex), (right(head), head), (left(head), head)];
-    glyph_of("A", &[&outer, &hole], 0.0, Some(0), 16.0)
-}
-
-#[test]
-fn req_font_066_a_refused_part_with_a_hole_is_opened_into_columns() {
-    let settings = DesignSettings::default();
-    // As a picture's shape, the A's one part has a hole and rails that can't be drawn: it is filled.
-    let shape = crate::auto::digitize(&no_glyph(counter_a()), &settings, &mut Budget::DEFAULT.meter()).unwrap();
-    assert_eq!(shape.refused.iter().map(|r| (r.hole, r.cut)).collect::<Vec<_>>(), [(true, false)]);
-    assert!(shape.elements.iter().any(|e| matches!(e.shape, Shape::Fill { .. })));
-    // As a glyph's, 2 cuts from its inside corners to the counter open it, and every piece is a satin column.
-    let glyph = crate::auto::digitize(&counter_a(), &settings, &mut Budget::DEFAULT.meter()).unwrap();
-    assert_eq!(glyph.refused.iter().map(|r| (r.hole, r.cut)).collect::<Vec<_>>(), [(true, true)]);
-    assert!(
-        glyph.elements.iter().all(|e| e.params.get("satin_column") == Some("true")),
-        "{:?}",
-        glyph.elements.iter().map(|e| &e.id).collect::<Vec<_>>()
-    );
-    let said: Vec<&str> = glyph.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).map(|d| d.message.as_str()).collect();
-    assert_eq!(said.len(), 1, "{:?}", glyph.diagnostics);
-    assert!(!glyph.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn), "{:?}", glyph.diagnostics);
-}
-
 /// An open ring of capitals 16 mm tall: its outer edge `outer` mm from the centre and its inner `inner` mm, open
 /// on the right between 45° above and below, each end cut `slant` degrees from square, its outer corner turned
 /// toward the opening.
@@ -628,21 +595,4 @@ fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
     // Cut 60° from square, past 55°, the ends close to a point as any shape's do.
     let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
     assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
-}
-
-#[test]
-fn req_font_066_a_part_whose_pieces_are_refused_stays_filled_and_says_why() {
-    // An A with a pointed apex: the 2 cuts to its counter leave pieces refused at their slanted ends, so the
-    // part isn't opened. It is filled, as before the rule, and says why with `SC-I0902`, not `SC-W1128`.
-    let (h, w, s) = (16.0, 14.0, 2.4);
-    let c = w / 2.0;
-    let left = [(0.0, 0.0), (s, 0.0), (c + s / 2.0, -h), (c - s / 2.0, -h)];
-    let right = [(w - s, 0.0), (w, 0.0), (c + s / 2.0, -h), (c - s / 2.0, -h)];
-    let bar = [(1.0, -5.6), (w - 1.0, -5.6), (w - 1.0, -6.4), (1.0, -6.4)];
-    let a = glyph_of("A", &[&left, &right, &bar], 0.0, Some(0), 16.0);
-    let made = crate::auto::digitize(&a, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
-    assert!(made.refused.iter().any(|r| r.hole && !r.cut), "{:?}", made.refused);
-    assert!(made.elements.iter().any(|e| matches!(e.shape, Shape::Fill { .. })));
-    assert!(made.diagnostics.iter().any(|d| d.code == Code::AutoSatinFilled), "{:?}", made.diagnostics);
-    assert!(!made.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn || d.code == Code::GlyphPartCut), "{:?}", made.diagnostics);
 }
