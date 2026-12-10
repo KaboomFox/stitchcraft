@@ -45,6 +45,25 @@ its arms meet the stem); sans 4 16 mm 264 / 0 / 2.92 against 264 / 0 / 3.01.
 
 The serif face at 6 mm sews as runs only (31 runs, no satin) on both, as on `main`.
 
+## Measured against the outline, without sewing (2026-12-10)
+
+`probe_sheet.rs dump` writes each of `WORDS` as its outlines and stitches in the same millimetres;
+`cover.py` in the notes folder lays thread 0.4 mm wide over the outline. A against G, letters at 16 mm:
+
+| letter | bare letter % | widest bare spot mm | farthest thread past the edge mm | needle holes per mm2 |
+|---|---|---|---|---|
+| sans C | 0.0 / 3.1 | 0.00 / 0.18 | 0.31 / 0.42 | 16 / 6 |
+| sans c | 0.0 / 3.6 | 0.00 / 0.20 | 0.28 / 0.42 | 15 / 6 |
+| sans é | 2.2 / 2.9 | 0.21 / 0.25 | 0.61 / 0.63 | 9 / 8 |
+| sans k | 0.6 / 1.1 | 0.14 / 0.16 | 0.43 / 0.43 | 13 / 13 |
+| sans s | 4.0 / 5.1 | 0.21 / 0.25 | 0.41 / 0.41 | 9 / 9 |
+| serif s | 5.0 / 4.9 | 0.38 / 0.27 | 0.31 / 0.39 | 14 / 8 |
+| serif k | 0.9 / 0.9 | 0.22 / 0.22 | 1.15 / 1.15 | 9 / 9 |
+
+The flat ends' last stitches reach no farther past the edge than a satin's sides do (the pull compensation).
+The sans k's joint has as many needle holes with G as on `main`; `main`'s sans sheet has spots with 18 per mm2.
+Found on `main` too, not from these rules: the serif k has thread 1.15 mm past its outline.
+
 ## What was built
 
 1. Branch from x/column-ends (457dc9d84), merged `origin/m15.19-even-zigzag` (26514aa67) and

@@ -168,3 +168,67 @@ fn words() {
         println!("WORD\t{face}\t{word}\t{height}\t{label}\t{}\t{moves}\t{travel:.1}\t{:.2}\t{:?}", plan.stats().stitches, thickest(&plan), parts(&design));
     }
 }
+
+/// A subpath as points: its curves in 16 straight pieces each.
+fn flat(subpath: &stitchcraft_engine::design::Subpath) -> Vec<[f64; 2]> {
+    use stitchcraft_engine::design::Segment;
+    let mut points = vec![[subpath.start.x(), subpath.start.y()]];
+    let mut from = subpath.start;
+    for segment in &subpath.segments {
+        match *segment {
+            Segment::Line(end) => points.push([end.x(), end.y()]),
+            Segment::Quad(c, end) => {
+                for k in 1..=16 {
+                    let t = f64::from(k) / 16.0;
+                    let u = 1.0 - t;
+                    points.push([u * u * from.x() + 2.0 * u * t * c.x() + t * t * end.x(), u * u * from.y() + 2.0 * u * t * c.y() + t * t * end.y()]);
+                }
+            }
+            Segment::Cubic(a, b, end) => {
+                for k in 1..=16 {
+                    let t = f64::from(k) / 16.0;
+                    let u = 1.0 - t;
+                    let at = |p0: f64, p1: f64, p2: f64, p3: f64| u * u * u * p0 + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * p3;
+                    points.push([at(from.x(), a.x(), b.x(), end.x()), at(from.y(), a.y(), b.y(), end.y())]);
+                }
+            }
+        }
+        from = match *segment {
+            Segment::Line(end) | Segment::Quad(_, end) | Segment::Cubic(_, _, end) => end,
+        };
+    }
+    points
+}
+
+/// `dump`: each of `WORDS`, its outlines and its stitches in the same millimetres, as
+/// `$SHEET_DIR/dump-<face>-<word>-<height>-$LABEL.json`: `{"outlines": [[[x, y], ...], ...], "stitches": [[x, y, jump, "Role"], ...]}`.
+#[test]
+#[ignore = "probe"]
+fn dump() {
+    let label = std::env::var("LABEL").unwrap_or_default();
+    let dir = std::env::var("SHEET_DIR").unwrap();
+    let fonts = fonts();
+    for entry in std::env::var("WORDS").unwrap_or_default().split(';').filter(|e| !e.is_empty()) {
+        let mut it = entry.splitn(3, ':');
+        let (face, word, height) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap().parse::<f64>().unwrap());
+        let (_, font) = fonts.iter().find(|(n, _)| n == face).unwrap();
+        let set = glyphs::set(font, face, word, height, &Lettering::default(), &Budget::DEFAULT).unwrap();
+        let design = bounded(&set.design);
+        let plan = in_place(&design).plan.unwrap();
+        let mut outlines = Vec::new();
+        for element in design.elements() {
+            if let Shape::Fill { path, .. } = &element.shape {
+                outlines.extend(path.subpaths.iter().map(flat));
+            }
+        }
+        let stitches: Vec<String> = plan
+            .stitches()
+            .map(|s| format!("[{:.3},{:.3},{},\"{:?}\"]", s.at.x(), s.at.y(), u8::from(s.kind == stitchcraft_plan::StitchKind::Jump), s.origin.role))
+            .collect();
+        let rings: Vec<String> =
+            outlines.iter().map(|ring| format!("[{}]", ring.iter().map(|p| format!("[{:.3},{:.3}]", p[0], p[1])).collect::<Vec<_>>().join(","))).collect();
+        let file: String = word.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+        std::fs::write(format!("{dir}/dump-{face}-{file}-{height}-{label}.json"), format!("{{\"outlines\":[{}],\"stitches\":[{}]}}", rings.join(","), stitches.join(","))).unwrap();
+        println!("WORD\tdump\t{face}\t{word}\t{height}\t{label}\t{}", stitches.len());
+    }
+}
