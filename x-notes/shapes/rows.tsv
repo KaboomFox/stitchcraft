@@ -1,0 +1,150 @@
+anchor main exit 0
+anchor main   stitches  1501 stitches, 4 jumps, 3 trims, 0 colour changes, 0 stops
+anchor main   lengths   1497 stitches from 0.30 to 4.22 mm
+anchor main   travel    4 moves without sewing, 90.2 mm in all, the longest 34.7 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+anchor main   thickness thickest 3.79 fills, at x 1.0, y -13.0 mm
+anchor ends exit 0
+anchor ends   stitches  1493 stitches, 3 jumps, 2 trims, 0 colour changes, 0 stops
+anchor ends   lengths   1490 stitches from 0.30 to 4.22 mm
+anchor ends   travel    3 moves without sewing, 55.0 mm in all, the longest 29.3 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+anchor ends   thickness thickest 3.80 fills, at x -0.5, y 29.5 mm
+anchor newest exit 0
+anchor newest   stitches  1493 stitches, 3 jumps, 2 trims, 0 colour changes, 0 stops
+anchor newest   lengths   1490 stitches from 0.30 to 4.22 mm
+anchor newest   travel    3 moves without sewing, 55.0 mm in all, the longest 29.3 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+anchor newest   thickness thickest 3.80 fills, at x -0.5, y 29.5 mm
+block-letters main exit 0
+block-letters main   stitches  3484 stitches, 10 jumps, 9 trims, 0 colour changes, 0 stops
+block-letters main   lengths   3474 stitches from 0.28 to 4.87 mm
+block-letters main   travel    10 moves without sewing, 261.4 mm in all, the longest 63.1 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+block-letters main   thickness thickest 3.88 fills, at x 31.8, y 19.1 mm
+block-letters ends exit 0
+block-letters ends   stitches  3469 stitches, 10 jumps, 9 trims, 0 colour changes, 0 stops
+block-letters ends   lengths   3459 stitches from 0.28 to 4.95 mm
+block-letters ends   travel    10 moves without sewing, 198.3 mm in all, the longest 46.0 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+block-letters ends   thickness thickest 3.73 fills, at x 33.3, y 16.6 mm
+block-letters newest exit 0
+block-letters newest   stitches  3469 stitches, 10 jumps, 9 trims, 0 colour changes, 0 stops
+block-letters newest   lengths   3459 stitches from 0.28 to 4.95 mm
+block-letters newest   travel    10 moves without sewing, 198.3 mm in all, the longest 46.0 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+block-letters newest   thickness thickest 3.73 fills, at x 33.3, y 16.6 mm
+chevrons main exit 0
+chevrons main   stitches  1795 stitches, 5 jumps, 4 trims, 0 colour changes, 0 stops
+chevrons main   lengths   1790 stitches from 0.32 to 4.22 mm
+chevrons main   travel    5 moves without sewing, 86.8 mm in all, the longest 41.5 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+chevrons main   thickness thickest 2.28 fills, at x 25.7, y 20.1 mm
+chevrons ends exit 0
+chevrons ends   stitches  1795 stitches, 5 jumps, 4 trims, 0 colour changes, 0 stops
+chevrons ends   lengths   1790 stitches from 0.32 to 4.22 mm
+chevrons ends   travel    5 moves without sewing, 86.8 mm in all, the longest 41.5 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+chevrons ends   thickness thickest 2.28 fills, at x 25.7, y 20.1 mm
+chevrons newest exit 0
+chevrons newest   stitches  1795 stitches, 5 jumps, 4 trims, 0 colour changes, 0 stops
+chevrons newest   lengths   1790 stitches from 0.32 to 4.22 mm
+chevrons newest   travel    5 moves without sewing, 86.8 mm in all, the longest 41.5 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+chevrons newest   thickness thickest 2.28 fills, at x 25.7, y 20.1 mm
+dashes main exit 0
+dashes main   stitches  1147 stitches, 12 jumps, 11 trims, 0 colour changes, 0 stops
+dashes main   lengths   1135 stitches from 0.20 to 4.00 mm
+dashes main   travel    12 moves without sewing, 205.7 mm in all, the longest 34.7 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+dashes main   thickness thickest 2.47 fills, at x -13.5, y -25.4 mm
+dashes ends exit 0
+dashes ends   stitches  1121 stitches, 11 jumps, 10 trims, 0 colour changes, 0 stops
+dashes ends   lengths   1110 stitches from 0.20 to 4.00 mm
+dashes ends   travel    11 moves without sewing, 140.4 mm in all, the longest 34.7 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+dashes ends   thickness thickest 2.47 fills, at x -13.5, y -25.4 mm
+dashes newest exit 0
+dashes newest   stitches  1121 stitches, 11 jumps, 10 trims, 0 colour changes, 0 stops
+dashes newest   lengths   1110 stitches from 0.20 to 4.00 mm
+dashes newest   travel    11 moves without sewing, 140.4 mm in all, the longest 34.7 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+dashes newest   thickness thickest 2.47 fills, at x -13.5, y -25.4 mm
+fence main exit 0
+fence main   stitches  5023 stitches, 12 jumps, 11 trims, 0 colour changes, 0 stops
+fence main   lengths   5011 stitches from 0.20 to 4.42 mm
+fence main   travel    12 moves without sewing, 305.0 mm in all, the longest 56.0 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+fence main   thickness thickest 4.27 fills, at x -13.5, y 14.5 mm
+fence ends exit 0
+fence ends   stitches  5026 stitches, 12 jumps, 11 trims, 0 colour changes, 0 stops
+fence ends   lengths   5014 stitches from 0.20 to 4.42 mm
+fence ends   travel    12 moves without sewing, 292.1 mm in all, the longest 56.0 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+fence ends   thickness thickest 4.33 fills, at x -13.5, y 14.5 mm
+fence newest exit 0
+fence newest   stitches  5026 stitches, 12 jumps, 11 trims, 0 colour changes, 0 stops
+fence newest   lengths   5014 stitches from 0.20 to 4.42 mm
+fence newest   travel    12 moves without sewing, 292.1 mm in all, the longest 56.0 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+fence newest   thickness thickest 4.33 fills, at x -13.5, y 14.5 mm
+flower main exit 0
+flower main   stitches  2297 stitches, 12 jumps, 11 trims, 2 colour changes, 0 stops
+flower main   lengths   2285 stitches from 0.22 to 6.08 mm
+flower main   travel    12 moves without sewing, 202.7 mm in all, the longest 46.0 mm; 1 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+flower main   thickness thickest 4.44 fills, at x 0.0, y -6.5 mm
+flower ends exit 0
+flower ends   stitches  2248 stitches, 11 jumps, 10 trims, 2 colour changes, 0 stops
+flower ends   lengths   2237 stitches from 0.22 to 6.10 mm
+flower ends   travel    11 moves without sewing, 101.3 mm in all, the longest 30.1 mm; 1 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+flower ends   thickness thickest 4.12 fills, at x -4.4, y -8.5 mm
+flower newest exit 0
+flower newest   stitches  2248 stitches, 11 jumps, 10 trims, 2 colour changes, 0 stops
+flower newest   lengths   2237 stitches from 0.22 to 6.10 mm
+flower newest   travel    11 moves without sewing, 101.3 mm in all, the longest 30.1 mm; 1 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+flower newest   thickness thickest 4.12 fills, at x -4.4, y -8.5 mm
+snowflake main exit 0
+snowflake main   stitches  2733 stitches, 17 jumps, 16 trims, 0 colour changes, 0 stops
+snowflake main   lengths   2716 stitches from 0.22 to 4.20 mm
+snowflake main   travel    17 moves without sewing, 196.9 mm in all, the longest 26.1 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+snowflake main   thickness thickest 3.70 fills, at x -20.2, y 14.0 mm
+snowflake ends exit 0
+snowflake ends   stitches  2673 stitches, 14 jumps, 13 trims, 0 colour changes, 0 stops
+snowflake ends   lengths   2659 stitches from 0.22 to 4.20 mm
+snowflake ends   travel    14 moves without sewing, 152.5 mm in all, the longest 26.1 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+snowflake ends   thickness thickest 3.92 fills, at x -20.2, y -13.5 mm
+snowflake newest exit 0
+snowflake newest   stitches  2673 stitches, 14 jumps, 13 trims, 0 colour changes, 0 stops
+snowflake newest   lengths   2659 stitches from 0.22 to 4.20 mm
+snowflake newest   travel    14 moves without sewing, 152.5 mm in all, the longest 26.1 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+snowflake newest   thickness thickest 3.92 fills, at x -20.2, y -13.5 mm
+stripes main exit 0
+stripes main   stitches  2468 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops
+stripes main   lengths   2461 stitches from 0.30 to 4.82 mm
+stripes main   travel    7 moves without sewing, 105.9 mm in all, the longest 37.5 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+stripes main   thickness thickest 1.94 fills, at x -27.5, y 0.1 mm
+stripes ends exit 0
+stripes ends   stitches  2468 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops
+stripes ends   lengths   2461 stitches from 0.30 to 4.82 mm
+stripes ends   travel    7 moves without sewing, 79.3 mm in all, the longest 39.7 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+stripes ends   thickness thickest 1.94 fills, at x -27.5, y 0.1 mm
+stripes newest exit 0
+stripes newest   stitches  2468 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops
+stripes newest   lengths   2461 stitches from 0.30 to 4.82 mm
+stripes newest   travel    7 moves without sewing, 79.3 mm in all, the longest 39.7 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+stripes newest   thickness thickest 1.94 fills, at x -27.5, y 0.1 mm
+tree main exit 0
+tree main   stitches  1050 stitches, 7 jumps, 6 trims, 0 colour changes, 0 stops
+tree main   lengths   1043 stitches from 0.28 to 4.12 mm
+tree main   travel    7 moves without sewing, 143.4 mm in all, the longest 30.5 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+tree main   thickness thickest 3.99 fills, at x -0.2, y -16.5 mm
+tree ends exit 0
+tree ends   stitches  1055 stitches, 4 jumps, 3 trims, 0 colour changes, 0 stops
+tree ends   lengths   1051 stitches from 0.28 to 4.12 mm
+tree ends   travel    4 moves without sewing, 68.8 mm in all, the longest 27.6 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+tree ends   thickness thickest 3.84 fills, at x 0.3, y 11.5 mm
+tree newest exit 0
+tree newest   stitches  1055 stitches, 4 jumps, 3 trims, 0 colour changes, 0 stops
+tree newest   lengths   1051 stitches from 0.28 to 4.12 mm
+tree newest   travel    4 moves without sewing, 68.8 mm in all, the longest 27.6 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+tree newest   thickness thickest 3.84 fills, at x 0.3, y 11.5 mm
+web main exit 0
+web main   stitches  4193 stitches, 4 jumps, 3 trims, 0 colour changes, 0 stops
+web main   lengths   4189 stitches from 0.22 to 3.28 mm
+web main   travel    4 moves without sewing, 44.2 mm in all, the longest 22.1 mm; 1 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+web main   thickness thickest 4.00 fills, at x -1.0, y -0.5 mm
+web ends exit 0
+web ends   stitches  4086 stitches, 4 jumps, 3 trims, 0 colour changes, 0 stops
+web ends   lengths   4082 stitches from 0.22 to 3.28 mm
+web ends   travel    4 moves without sewing, 64.5 mm in all, the longest 33.6 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+web ends   thickness thickest 3.98 fills, at x 0.0, y -0.0 mm
+web newest exit 0
+web newest   stitches  4085 stitches, 4 jumps, 3 trims, 0 colour changes, 0 stops
+web newest   lengths   4081 stitches from 0.28 to 3.28 mm
+web newest   travel    4 moves without sewing, 58.8 mm in all, the longest 33.6 mm; 0 no longer than 3 mm (collapse_len_mm), which StitchCraft sews on
+web newest   thickness thickest 3.98 fills, at x 0.0, y -0.0 mm

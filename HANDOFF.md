@@ -45,6 +45,29 @@ its arms meet the stem); sans 4 16 mm 264 / 0 / 2.92 against 264 / 0 / 3.01.
 
 The serif face at 6 mm sews as runs only (31 runs, no satin) on both, as on `main`.
 
+## Ten invented shapes, main against the newest (2026-12-10)
+
+`x-notes/shapes/shapes.py` writes the drawings, `run.sh` plans each with `stitch plan --auto` three ways
+(main: `SC_X_RULES=flat`; ends: + `SC_X_ENDS=end,rail,ahead,pen`; newest: + rings at 2.5 mm). Moves without
+sewing counted from the files / their travel in mm / thickest fills (`stitch inspect`, one placement):
+
+| shape | main | newest |
+|---|---|---|
+| tree | 7 / 134 / 3.99 | 4 / 60 / 3.84 |
+| flower | 12 / 192 / 4.44 | 11 / 90 / 4.12 |
+| snowflake | 17 / 188 / 3.70 | 14 / 144 / 3.92 |
+| dashes | 12 / 194 / 2.47 | 11 / 129 / 2.47 |
+| anchor | 4 / 80 / 3.79 | 3 / 45 / 3.80 |
+| block-letters | 10 / 249 / 3.88 | 10 / 186 / 3.73 |
+| stripes | 7 / 93 / 1.94 | 7 / 66 / 1.94 |
+| fence | 12 / 295 / 4.27 | 12 / 282 / 4.33 |
+| chevrons | 5 / 73 / 2.28 | 5 / 73 / 2.28 |
+| web | 3 / 43 / 4.00 | 4 / 48 / 3.98 |
+
+All ten: 89 to 81 moves, 1541 to 1123 mm. The ends alone bring all of it; the rings change only the web's
+travel. The web is the one that gets worse (one more move, 5 mm more): spokes and closed rings as strokes.
+The stripes still sew every bar the same way: 66 mm where back and forth would need about 30.
+
 ## Correction (2026-12-10): A is not main since M15.6 merged
 
 A (every switch off) is `main` before #402. `main` since d1b184a59 ends slanted strokes flat, so its true
