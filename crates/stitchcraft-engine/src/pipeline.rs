@@ -20,6 +20,7 @@
 //! the ones before it left (`REQ-GEN-004`), and one that needs more ends planning there: the design needs
 //! more stitches than it may have, so no plan could come of it, and making the rest would only fill memory.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point};
@@ -98,6 +99,14 @@ pub(crate) fn from_sewing(
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);
     diagnostics.extend(lone.into_iter().filter_map(|(k, why)| elements.get(k).map(|element| alone(element, why))));
+    // Whether the order may choose the ends of the element of the step at a place (`REQ-AUTO-221`): one that
+    // digitizing made, or a glyph's, sewn whole.
+    let may = |at: usize| {
+        let step = steps.get(at).filter(|step| step.layer == Layer::Whole);
+        step.and_then(|step| elements.get(step.element)).is_some_and(|element| made.contains(&element.id) || framed.placings.contains_key(&element.id))
+    };
+    // The elements sewn another way than drawn, by their steps' places, which the plan records as sewn.
+    let turned: Vec<OnceCell<Element>> = steps.iter().map(|_| OnceCell::new()).collect();
     let mut generated: Vec<(&Element, Generated)> = Vec::new();
     let mut needle = None;
     let mut left = budget.max_stitches;
@@ -123,6 +132,30 @@ pub(crate) fn from_sewing(
                 (element, Neighbours { needle, next: after.and_then(|next| approach(next, &design.settings, budget)) })
             }
         };
+        // An open column sews from the ends the order chooses (`REQ-AUTO-221`), a glyph's in its frame.
+        // Its ends are weighed against the needle and what the next element offers, in every way it may be sewn.
+        // A glyph's element weighs the next element of its glyph alone, and its frame's lines at the pen point
+        // and at the advance in place of a missing needle or next element.
+        let around = || {
+            let next = match placing {
+                Some(placing) => after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame).map(|next| &next.local),
+                None => after,
+            };
+            ends::Around {
+                needle: neighbours.needle,
+                next: next.map(|next| ends::offers(next, may(i + 1), &design.settings, budget)).unwrap_or_default(),
+                lines: placing.map_or([None, None], |placing| [Some(0.0), placing.frame.advance()]),
+            }
+        };
+        let changes = may(i).then(|| ends::chosen(element, &design.settings, budget, &around())).flatten();
+        // The plan records the design's element, turned as it is sewn.
+        let recorded = elements.get(step.element).unwrap_or(element);
+        let recorded = match (&changes, turned.get(i)) {
+            (Some(changes), Some(cell)) => cell.get_or_init(|| with(recorded, changes)),
+            _ => recorded,
+        };
+        let sewn_as = changes.as_ref().map(|changes| with(element, changes));
+        let element = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
             Layer::Whole | Layer::Base => generate_with(element, &design.settings, profile, &neighbours, budget, &mut meter),
@@ -143,7 +176,7 @@ pub(crate) fn from_sewing(
             }
             _ => generation,
         });
-        let element = elements.get(step.element).unwrap_or(element);
+        let element = recorded;
         let Generation { generated: sewn, diagnostics: said } = match generation {
             Ok(generation) => generation,
             Err(said) => {
@@ -275,7 +308,17 @@ fn named(
     })
 }
 
+/// `element` with each setting of `changes` set.
+fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
+    let mut params = element.params.clone();
+    for (key, value) in changes {
+        params.set(*key, value.as_str());
+    }
+    Element { params, ..element.clone() }
+}
+
 mod decide;
+mod ends;
 
 #[cfg(test)]
 mod tests;

@@ -35,6 +35,7 @@ mod pairs;
 pub(crate) use pairs::OFF;
 mod short;
 mod split;
+mod turn;
 mod underlay;
 
 use stitchcraft_core::rng::SplitMix64;
@@ -47,6 +48,7 @@ use crate::generators::pull::PullParams;
 use crate::generators::running::raised;
 pub(crate) use crate::generators::satin::column::Section;
 pub(crate) use crate::generators::satin::column::{first_point, sewn_rails};
+pub(crate) use crate::generators::satin::turn::{Turn, ends, turned};
 use crate::generators::satin::compensation::Processor;
 use crate::generators::satin::ends::Guides;
 use crate::generators::satin::pairs::Pair;
