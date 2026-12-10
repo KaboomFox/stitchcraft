@@ -1430,3 +1430,21 @@ file = "crates/stitchcraft-engine/src/generators/satin/short.rs"
 mutant = "replace == with != in inset_run"
 line = "let rail = if k % 2 == 0 { &mut first } else { &mut second };"
 why = "the 2 rails' memories start alike and each serves one rail's points, so swapping which serves which insets the same points"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in straight"
+line = "if gone > reach {"
+why = "the point exactly the fold's reach back is the cut's near corner, which lies on the cut, so checking it or not gives the same answer"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with == in straight"
+line = "if gone > reach {"
+why = "the walk meets the point exactly the fold's reach back, the cut's near corner, which lies on the cut, before any point past it: stopping there gives the same answer"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in at_share"
+line = "if left <= step && step > 0.0 {"
+why = "a step of no length lerps to its start, which is the next step's start, so the point found is the same"

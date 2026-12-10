@@ -179,10 +179,23 @@ fn judged(part: &Polygon, bounds: &Bounds, meter: &mut Meter) -> Result<Option<R
     if bounds.splits && !bounds.one_even_line(measures.lines, measures.unevenness) {
         return Ok(Some(RuleId::Area));
     }
+    let found = lettered(part, found, &edges, bounds, meter)?;
     if too_long(&found, bounds, meter)?.is_some() {
         return Ok(Some(RuleId::Refused));
     }
     Ok(crowded(part, &found, rule, meter)?.map(|_| RuleId::Refused))
+}
+
+/// `found`, the columns of `part`, whose edges `edges` holds, held to `bounds`, with a glyph's stroke cut on a
+/// slant ended flat along its cut (`REQ-FONT-065`, `auto::flat`), as [`columns`] sews them: unchanged for a
+/// shape that is no glyph, or when a column has no width.
+fn lettered(part: &Polygon, found: Vec<Column>, edges: &Edges, bounds: &Bounds, meter: &mut Meter) -> Result<Vec<Column>, Exhausted> {
+    if bounds.lettering.is_none() {
+        return Ok(found);
+    }
+    let Some(widths) = widths_of(part, &found, edges, meter)? else { return Ok(found) };
+    let averages: Vec<f64> = widths.iter().map(|measured| measured.average.get()).collect();
+    Ok(super::flat::flattened(found, &averages, meter)?.0)
 }
 
 /// The longest stitch that one of the columns `found` would sew between its rails, in millimetres, when
@@ -265,6 +278,14 @@ pub(super) fn columns(
             (found, widths, true)
         }
     };
+    // A glyph's stroke cut on a slant ends flat along its cut (`REQ-FONT-065`).
+    let (found, flats) = if bounds.lettering.is_some() {
+        let averages: Vec<f64> = widths.iter().map(|measured| measured.average.get()).collect();
+        super::flat::flattened(found, &averages, meter)?
+    } else {
+        let flats = vec![[false, false]; found.len()];
+        (found, flats)
+    };
     // A satin stitch longer than the widest satin column lies loose: the part is filled instead.
     if let Some((stitch, spot)) = too_long(&found, bounds, meter)? {
         let place = super::corners::place(&spot.line.points, spot.line.closed, spot.at, measures.width, meter)?;
@@ -307,8 +328,12 @@ pub(super) fn columns(
         let thread = Crowding::column(rails, width.get(), crowds(crowds_most));
         // Its ends that close in after a straight stretch stay square to it (`REQ-AUTO-177`).
         let closed = column.closed;
-        let (rails, rungs) =
-            if closed { (column.rails, column.rungs) } else { super::ends::squared(column.rails, column.rungs, width.get(), meter)? };
+        let (rails, rungs) = if closed {
+            (column.rails, column.rungs)
+        } else {
+            let kept = flats.get(index).copied().unwrap_or([false, false]);
+            super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
+        };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
         sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread, closed });
     }
@@ -1446,3 +1471,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod slanted_tests;

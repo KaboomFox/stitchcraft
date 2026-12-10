@@ -1151,6 +1151,28 @@ panels = [
 ]
 
 [[shot]]
+id = "slanted-end-shape"
+kind = "stitch"
+file = "docs/fixtures/slanted-end-shape.pes"
+scale = 8.0
+alt = "An open ring of capitals 16 mm tall built in code, like a C, its 2 ends cut 40 degrees from square, sewn as a picture's shape in dark blue on cream. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and each end closes to a point at the far corner of its cut."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
+id = "slanted-end"
+kind = "stitch"
+file = "docs/fixtures/slanted-end.pes"
+scale = 8.0
+alt = "The same open ring sewn as a glyph. The stitches are on the left and the letter as it sews on the right. It is one satin column round the ring, and at each end its last stitches turn to lie along the slanted cut, so the end is flat along the cut."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
 id = "even-zigzag"
 kind = "stitch"
 fixture = "docs/fixtures/even-zigzag.svg"

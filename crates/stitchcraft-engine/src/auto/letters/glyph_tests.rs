@@ -39,9 +39,14 @@ fn bar(left: f64, right: f64, top: f64) -> Vec<(f64, f64)> {
 /// The automatic glyph `id` of the rings `rings`, the `at`th glyph of a text 8 mm tall, its pen point at
 /// `pen` mm along the baseline from (3.5, 20.5), as lettering sets a font file's glyph.
 fn glyph(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>) -> Element {
+    glyph_of(id, rings, pen, at, 8.0)
+}
+
+/// [`glyph`] in a text whose capitals are `height` mm tall.
+fn glyph_of(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>, height: f64) -> Element {
     let frame = Frame::at(p(3.5 + pen, 20.5), Arc::new(outline(rings)));
     let frame = match at {
-        Some(at) => frame.with_text(at, 8.0),
+        Some(at) => frame.with_text(at, height),
         None => frame,
     };
     let path = Path { subpaths: frame.outline().subpaths.clone() };
@@ -358,10 +363,11 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     assert!(outcome.diagnostics.iter().any(|d| d.code == Code::AutoRule && d.message.contains("part 1: uneven")), "{:?}", outcome.diagnostics);
     assert!(kinds(vec![no_glyph(slab_e())])[2] > 0);
     // As a glyph's, it goes by its columns: 7 columns (the I is the eighth), 2 corner pieces too short for a
-    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills.
+    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills. The beaks' ends,
+    // cut on the slant, end flat along their cuts (`REQ-FONT-065`).
     let (plan, outcome) = planned(after_i(slab_e()));
     assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.324);
+    assert_eq!(thousandths(thickest(&plan)), 2.381);
     assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
     // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
     assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
@@ -391,9 +397,10 @@ fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digit
     let told = |outcome: &PlanOutcome| -> Vec<String> {
         outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnOtherWay).map(|d| d.message.clone()).collect()
     };
-    // Under the default limit, 4 fills, both columns sew by the rules where they cross.
+    // Under the default limit, 4 fills, both columns sew by the rules where they cross. Their ends, cut level
+    // across the slanted strokes, end flat along their cuts (`REQ-FONT-065`).
     let (plan, outcome) = planned(text("4"));
-    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.61, Vec::<String>::new()));
+    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.696, Vec::<String>::new()));
     // At a limit of 2 fills the rules' crossing reaches it, and as a picture's shape the X reads lower: it keeps
     // that, and the text says so.
     let (plan, outcome) = planned(text("2"));
@@ -517,4 +524,75 @@ fn req_font_064_rings_that_a_picture_s_digitizing_crowds_as_well_keep_the_rules(
     let rings = vec![ring_o("o", (2.8, 0.9), 0.0, 0), ring_o("O", (2.8, 0.9), 6.5, 1)];
     let (plan, outcome) = planned(rings.clone());
     assert_eq!((kinds(rings), thousandths(thickest(&plan)), other_way(&outcome)), ([2, 0, 0], 3.17, Vec::<String>::new()));
+}
+
+/// An open ring of capitals 16 mm tall: its outer edge `outer` mm from the centre and its inner `inner` mm, open
+/// on the right between 45° above and below, each end cut `slant` degrees from square, its outer corner turned
+/// toward the opening.
+fn open_ring(outer: f64, inner: f64, slant: f64) -> Vec<(f64, f64)> {
+    use stitchcraft_core::math::{cos, sin, to_radians};
+    let (cx, cy) = (outer + 0.5, -outer - 0.5);
+    // The outer corner of the end whose inner corner lies at `angle` degrees, the cut turned `turn` degrees off the radius.
+    let corner = |angle: f64, turn: f64| {
+        let (a, t) = (to_radians(angle), to_radians(angle + turn));
+        let (inner_x, inner_y) = (inner * cos(a), inner * sin(a));
+        let (dx, dy) = (cos(t), sin(t));
+        // |i + s d| = outer: s² + 2 s (i·d) + |i|² - outer² = 0.
+        let b = inner_x * dx + inner_y * dy;
+        let s = -b + (b * b + outer * outer - inner * inner).sqrt();
+        (inner_x + s * dx, inner_y + s * dy)
+    };
+    let (start, end) = (45.0, 315.0);
+    let mut ring = Vec::new();
+    let (ox, oy) = corner(start, -slant);
+    let first = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(oy, ox));
+    let (ex, ey) = corner(end, slant);
+    let last = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(ey, ex)).rem_euclid(360.0);
+    for k in 0..=90_u32 {
+        let a = to_radians(first + (last - first) * f64::from(k) / 90.0);
+        ring.push((cx + outer * cos(a), cy - outer * sin(a)));
+    }
+    for k in 0..=90_u32 {
+        let a = to_radians(end + (start - end) * f64::from(k) / 90.0);
+        ring.push((cx + inner * cos(a), cy - inner * sin(a)));
+    }
+    ring
+}
+
+/// How far apart the 2 rails of the satin column Expand makes of `element`, after an I, end at its start and
+/// at its end: 0 where they meet at a point.
+fn rail_ends(element: Element) -> Vec<[f64; 2]> {
+    let design = Design::new(after_i(element), DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let ends = |rail: &Subpath| (rail.start, rail.segments.last().map_or(rail.start, |segment| segment.end()));
+    expanded
+        .elements()
+        .iter()
+        .filter(|e| e.params.get("satin_column") == Some("true") && e.id.as_str().starts_with('C'))
+        .map(|e| {
+            let rails = &e.shape.path().subpaths;
+            let ((a0, a1), (b0, b1)) = (ends(&rails[0]), ends(&rails[1]));
+            [thousandths(a0.distance(b0)), thousandths(a1.distance(b1))]
+        })
+        .collect()
+}
+
+#[test]
+fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
+    // An open ring 1.6 mm wide, its ends cut 40° from square to the radius at their inner corner: each cut is
+    // 1.95 mm long.
+    let ring = open_ring(7.5, 5.9, 40.0);
+    let c = glyph_of("C", &[&ring], 2.5, Some(1), 16.0);
+    let ends = rail_ends(c.clone());
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    for end in ends[0] {
+        assert!((end - 1.95).abs() < 0.01, "{ends:?}");
+    }
+    // Nothing of it is refused, filled or run.
+    let (_, outcome) = planned(after_i(c.clone()));
+    assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn), "{:?}", outcome.diagnostics);
+    assert_eq!(kinds(after_i(c)), [2, 0, 0]);
+    // Cut 60° from square, past 55°, the ends close to a point as any shape's do.
+    let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
+    assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
 }

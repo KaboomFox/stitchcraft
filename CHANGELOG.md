@@ -19,6 +19,13 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M15.6: ends and serifs ([fonts](docs/src/design/fonts.md#ends-and-serifs)). A glyph's stroke cut on a
+  slant more than 20° and no more than 55° from square ends flat along its cut, its stitches turning to meet it
+  (`REQ-FONT-065`). Over the corpus at capitals 6, 8 and 16 mm, measured with the hole cut of M15.22 that
+  this step left out, filled parts fall from 979, 1,294 and
+  2,690 to 948, 1,186 and 2,508, and `SC-W1128` from 386, 572 and 869 to 332, 488 and 706. The level cuts of
+  slanted strokes end flat too: a case's X reads 2.696 fills where it read 2.61. Slab serifs (M15.21) and the
+  hole cut (M15.22) were measured and left out.
 - M15.19: an even zigzag, on request ([satin](docs/src/design/algorithms/satin.md#even-zigzag), [fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)).
   A satin column's new setting `even_zigzag`, StitchCraft's own and off by default, sews every stitch over and
   back slanted half a step, the whole column divided into equal steps measured across it, with a stitch
