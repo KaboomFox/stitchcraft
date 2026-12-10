@@ -629,3 +629,20 @@ fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
     let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
     assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
 }
+
+#[test]
+fn req_font_066_a_part_whose_pieces_are_refused_stays_filled_and_says_why() {
+    // An A with a pointed apex: the 2 cuts to its counter leave pieces refused at their slanted ends, so the
+    // part isn't opened. It is filled, as before the rule, and says why with `SC-I0902`, not `SC-W1128`.
+    let (h, w, s) = (16.0, 14.0, 2.4);
+    let c = w / 2.0;
+    let left = [(0.0, 0.0), (s, 0.0), (c + s / 2.0, -h), (c - s / 2.0, -h)];
+    let right = [(w - s, 0.0), (w, 0.0), (c + s / 2.0, -h), (c - s / 2.0, -h)];
+    let bar = [(1.0, -5.6), (w - 1.0, -5.6), (w - 1.0, -6.4), (1.0, -6.4)];
+    let a = glyph_of("A", &[&left, &right, &bar], 0.0, Some(0), 16.0);
+    let made = crate::auto::digitize(&a, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(made.refused.iter().any(|r| r.hole && !r.cut), "{:?}", made.refused);
+    assert!(made.elements.iter().any(|e| matches!(e.shape, Shape::Fill { .. })));
+    assert!(made.diagnostics.iter().any(|d| d.code == Code::AutoSatinFilled), "{:?}", made.diagnostics);
+    assert!(!made.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn || d.code == Code::GlyphPartCut), "{:?}", made.diagnostics);
+}
