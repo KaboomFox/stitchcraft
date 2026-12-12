@@ -25,7 +25,7 @@ capitals 5 mm (measured: 9 stitches of 1.47 to 1.51 mm), each needle point turni
 generator already puts points where the curve needs them; its tolerance is too loose for letters this small.
 Tried: tolerance 0.1 mm (the value automatic outlines round a fill already take, `OUTLINE_TOLERANCE`) and
 0.05 mm. 0.1 cuts the run stitches straying more than 0.1 mm from their line from 35-53 % to 5-14 % for 12-18 %
-more stitches; 0.05 looks the same at twice life size and costs 30-41 % more stitches. Kept: 0.1.
+more stitches; 0.05 looks the same at twice life size and costs 31-44 % more stitches. Kept: 0.1.
 
 **(b) Weight.** Base already mixes weights inside one text: a run is tripled (bean) from 0.5 mm wide, so at
 Liberation Serif 5 mm some strokes sew once and others three times (thickest 2.11 against 1.13 for one pass),
@@ -45,13 +45,13 @@ be), the l's top to the k's (reads as a pi), a diagonal across the m. Case: `SHO
 the E, 21.99,-0.22 to 21.84,-2.02, 0.88 mm off). General fix tried: a glyph's run jumps any move longer than
 0.5 mm (`min_jump_stitch_length_mm`), so the glyph has jumps and the existing routing inside a glyph (M15.8)
 routes its pieces along its lines. Joins off the lines fall from 8-23 to 2-10 per sample text, farthest stray
-from 0.76-1.23 mm to 0.13-0.27 (serif 4: 0.23), sewn joins between glyphs from 4-14 to 0-1; jumps rise by 3 to
+from 0.76-1.23 mm to 0.19-0.36, sewn joins between glyphs from 4-14 to 0-1; jumps rise by 3 to
 12 a sample (serif 4 mm 16 to 25), and those jump threads now show between letters (Poppins 4 mm "lk": a jump
 from the l's top to the k reads as an N where trimming is off). Kept, with that cost.
 
 **(d) Where to change from satin to runs.** Pictures only, the rule unchanged: `d-<face>.png`, each size 4 to
 8 mm sewn as satin (every text as columns) above runs ((a)+(c)). Satin at 4-5 mm is crowded in every face
-(thickest 2.4-3.7 fills, counters closed); runs read at every size but are thin beside satin and carry 25-30
+(thickest 2.4-3.7 fills, letters run together); runs read at every size but are thin beside satin and carry 23-30
 jumps a sample against 8-24. Odd: Noto Sans Condensed's "fj" sews as "rj" as runs at every size (the f's top
 lost); not looked into.
 
