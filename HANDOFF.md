@@ -77,9 +77,56 @@ Read:
 - Pictures: `/home/claude/work/notes/x-point-work/pics/point-<sample>-w<width>.png` (base mitre, point mitre, base
   square, point square, C; thread 0.4 mm with both painted outlines; realistic preview --scale 8 below).
 
+## Part 2: a thin stroke's corners (`SC_X_THIN=column` with `SC_X_CORNERS`), measured
+
+Samples (`thin2.py`): square, triangle, star (8 / 3.6 mm) at 0.8, 1.0, 1.2 mm. Fan = x/narrow's thin column,
+one column round the corners (`SC_X_THIN_SIDES_FROM=99`); sides = a column per side, mitre or square join. All
+with `SC_X_BEVEL=1`. Measures as part 1 (stroke as Chromium paints it, limit 4).
+
+| sample | way | past stroke mm | bare % | thread mm/mm2 | holes/mm2 | shortest mm | longest mm | stitches | jumps |
+|---|---|---|---|---|---|---|---|---|---|
+| square-w0.8 | fan | 0.15 | 2.6 | 8.0 | 10 | 0.30 | 1.66 | 230 | 0 |
+| square-w0.8 | sides mitre | 0.15 | 1.0 | 7.0 | 16 | 0.28 | 1.12 | 245 | 0 |
+| square-w0.8 | sides square | 0.16 | 0.9 | 7.2 | 12 | 0.30 | 1.12 | 243 | 0 |
+| square-w1.0 | fan | 0.15 | 3.1 | 8.3 | 10 | 0.30 | 1.94 | 232 | 0 |
+| square-w1.0 | sides mitre | 0.15 | 1.3 | 6.1 | 14 | 0.28 | 1.30 | 245 | 0 |
+| square-w1.0 | sides square | 0.16 | 1.2 | 7.3 | 12 | 0.30 | 1.30 | 243 | 0 |
+| square-w1.2 | fan | 0.21 | 4.0 | 7.4 | 8 | 0.30 | 2.28 | 234 | 0 |
+| square-w1.2 | sides mitre | 0.15 | 2.5 | 6.5 | 14 | 0.20 | 1.49 | 245 | 0 |
+| square-w1.2 | sides square | 0.16 | 2.4 | 7.1 | 12 | 0.30 | 1.49 | 243 | 0 |
+| triangle-w0.8 | fan | 0.21 | 3.7 | 7.1 | 13 | 0.22 | 1.71 | 200 | 0 |
+| triangle-w0.8 | sides mitre | 0.21 | 1.7 | 5.4 | 15 | 0.20 | 1.22 | 215 | 0 |
+| triangle-w0.8 | sides square | 0.21 | 1.8 | 5.7 | 10 | 0.32 | 1.22 | 206 | 0 |
+| triangle-w1.0 | fan | 0.21 | 4.3 | 7.9 | 9 | 0.28 | 2.08 | 202 | 0 |
+| triangle-w1.0 | sides mitre | 0.21 | 2.0 | 5.9 | 15 | 0.22 | 1.36 | 220 | 0 |
+| triangle-w1.0 | sides square | 0.21 | 2.3 | 5.6 | 9 | 0.32 | 1.36 | 210 | 0 |
+| triangle-w1.2 | fan | 0.22 | 4.2 | 10.3 | 9 | 0.28 | 2.61 | 206 | 0 |
+| triangle-w1.2 | sides mitre | 0.22 | 2.5 | 6.1 | 16 | 0.28 | 1.63 | 224 | 0 |
+| triangle-w1.2 | sides square | 0.21 | 2.6 | 5.8 | 9 | 0.28 | 1.56 | 212 | 0 |
+| star8-w0.8 | fan | 0.21 | 6.7 | 8.0 | 10 | 0.22 | 2.34 | 216 | 0 |
+| star8-w0.8 | sides mitre | 0.21 | 2.1 | 5.7 | 13 | 0.22 | 1.21 | 258 | 0 |
+| star8-w0.8 | sides square | 0.20 | 1.7 | 6.1 | 11 | 0.20 | 1.20 | 253 | 0 |
+| star8-w1.0 | fan | 0.20 | 6.9 | 10.1 | 10 | 0.22 | 2.78 | 224 | 0 |
+| star8-w1.0 | sides mitre | 0.21 | 2.3 | 5.6 | 12 | 0.20 | 1.41 | 269 | 0 |
+| star8-w1.0 | sides square | 0.21 | 2.1 | 6.3 | 10 | 0.22 | 1.40 | 273 | 0 |
+| star8-w1.2 | fan | 0.22 | 9.9 | 8.4 | 8 | 0.32 | 4.11 | 186 | 0 |
+| star8-w1.2 | sides mitre | 0.22 | 2.1 | 5.8 | 14 | 0.30 | 1.63 | 289 | 0 |
+| star8-w1.2 | sides square | 0.21 | 2.3 | 6.1 | 10 | 0.22 | 1.63 | 273 | 0 |
+
+Read:
+- Sides cover the corners: bare 2.6-9.9 % -> 0.9-2.6 %, longest stitch 1.66-4.11 -> 1.12-1.63 mm (the fan's
+  long spokes at the star's tips go), thread in 1 mm2 7.1-10.3 -> 5.4-7.3. Past the stroke unchanged (0.15-0.22).
+- Holes in 1 mm2: mitre sides add 2 to 7 at every width (square 0.8: 10 -> 16); square sides add 0 to 4
+  (square 1.2: 8 -> 12) and none on the triangle. No width from 0.8 to 1.2 where the sides come out worse than
+  the fan as a whole, so no width keeps the fan (`SC_X_THIN_SIDES_FROM` stays 0); for a thin stroke the square
+  join is the one to keep, the mitre's two seams of holes are the cost.
+- Shortest stitch: fan 0.22-0.32, square sides 0.20-0.32, mitre sides 0.20-0.30 (square 1.2 mitre 0.20).
+- Pictures: `/home/claude/work/notes/x-point-work/pics/thin-<square|triangle|star8>.png` (5 mm round a corner at
+  60 px/mm over the realistic preview, --scale 8, of the whole outline).
+
 ## Status
 
-- Part 1 done (table above). Part 2 and part 3: code in, measures next (`thin2.py run pics`, `letters3.py`).
+- Parts 1 and 2 done (tables above). Part 3: code in, measures next (`letters3.py`).
 
 ## How to run (x/point)
 
