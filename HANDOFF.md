@@ -149,3 +149,30 @@ one pass, bean, two passes; scale 30, the line "Camp Elk fjord") and `d-<face>.p
 
 A sew-out of (b) (one pass, bean, two passes at serif 5 mm and Poppins 4 mm) and of the (d) sheet the owner
 picks; the jump threads between run letters (trim them, or order a glyph's route to end near the next glyph).
+
+## Task 2: "fj" sews as "rj", and every glyph that loses a piece
+
+Probe test `pieces` (`TEXTS=a|b`, `QUIET`, `DUMPJSON`, `PES`): each glyph's outline against its own stitches;
+a glyph "loses a piece" when 2 % or more of its area lies farther than its thickest half-width plus 0.5 mm from
+every stitch (below 2 % it is a serif tip short of the line's end: Playfair, 50-60 glyphs, not counted).
+`SC_X_DEBUG=1` prints what routing inside a glyph made, added and refused (pipeline/decide.rs).
+
+- Shaping gives 2 glyphs for "fj" in every face (no ligature); "fi", "fl", "ff" are 1 ligature glyph in Playfair
+  and Noto Sans Condensed. The f's hook and the j's dot do not touch.
+- Cause 1, the f: routing inside a glyph (M15.8, `auto/glyphs/inside.rs` `part_routed`) marks every piece of
+  a glyph sewn as runs as "added by the route" (the run under, then the same element "again"), so the refusal
+  of pieces near the outline beyond the advance (`overhang`) or too thick (`guard`) removes the glyph's OWN
+  strokes. Noto Sans Condensed's f hook overhangs its advance: both passes over it were refused, the f lost the
+  part above its crossbar (reads r). The only diagnostic is SC-W1131, which says a jump was kept: a stroke
+  left unsewn under a message that says something else. Same cause: Playfair V (79 % lost), v (50 %), W, y, A, Y,
+  f. My (c) switch (jumps from 0.5 mm) sends more glyphs to that routing, so the branch lost more than base
+  (28 glyphs against 16): the "rj" in d-condensed.png was made worse by (c); base loses the f at 8 mm.
+  Fix (`SC_X_RUNS_OWN`): a run's piece sewn on top is the glyph's own stitches even when its element sewed
+  before (under it); only the pieces under and the runs joining groups count as added.
+- Cause 2, the dots of i and j (serif 4-5, sans 4, Playfair 4-5 mm): the dot's centre line is shorter than the
+  shortest stitch, so the run sews nothing (SC-W0401, coded) and the letter loses its dot. Fix (`SC_X_DOTS`): a
+  glyph's part whose centre lines are shorter than 2 shortest stitches runs round its outline.
+- Counts, glyphs losing a piece (A-Z a-z 0-9 é, as runs: serif 4,5,6; sans 4; Playfair 4,5,6; Condensed 5,8):
+  base 16, branch (a)+(c) 28, base + both fixes 0, (a)+(c) + both fixes 0.
+- Sample text, (a)+(c) against fixed: stitches +2 to +8 %, jumps +0 to +2, thickest median +0 to +0.7 fills
+  (dots sewn round, serif 4 mm 1.32 to 1.99). Rows: notes folder rows-fix.tsv.
