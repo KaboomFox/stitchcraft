@@ -194,9 +194,9 @@ fn a_glyph_whose_rules_don_t_read_is_digitized_as_it_is_and_says_so() {
 fn a_shape_that_is_no_glyph_has_no_strokes_of_a_text_to_take() {
     let mut plain = glyph("plain", &STEM, at(0.0, 0.0));
     plain.lettered = None;
-    assert_eq!(with_strokes(&plain, letters::Strokes::Run), plain);
+    assert_eq!(with_strokes(&plain, letters::Strokes::Run { median: 0.5 }), plain);
     let set = Element { lettered: Some(Lettered::Set), ..plain };
-    assert_eq!(with_strokes(&set, letters::Strokes::Run), set);
+    assert_eq!(with_strokes(&set, letters::Strokes::Run { median: 0.5 }), set);
 }
 
 #[test]

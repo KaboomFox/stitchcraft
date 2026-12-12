@@ -176,3 +176,18 @@ every stitch (below 2 % it is a serif tip short of the line's end: Playfair, 50-
   base 16, branch (a)+(c) 28, base + both fixes 0, (a)+(c) + both fixes 0.
 - Sample text, (a)+(c) against fixed: stitches +2 to +8 %, jumps +0 to +2, thickest median +0 to +0.7 fills
   (dots sewn round, serif 4 mm 1.32 to 1.99). Rows: notes folder rows-fix.tsv.
+
+## Task 3: one weight per text
+
+- Where the weight is decided today: `running()` in `crates/stitchcraft-engine/src/auto/mod.rs` sets
+  `bean_stitch_repeats` 1 when `tripled(width)`: each run's own average width against
+  `auto_min_triple_run_width_mm` (0.5 mm), run by run, for a narrow part and for a column's stretch that runs.
+- Tried (`SC_X_TEXT_WEIGHT`): `letters::Strokes::Run` now carries the text's median stroke, and every run of a
+  text that runs takes the weight its median takes by the same 0.5 mm. `SC_X_RUN_WEIGHT` still forces one.
+- Sample text, runs tripled of all runs (31; Playfair 29), base -> one weight: serif 4 2 -> 0, serif 5 5 -> 0,
+  serif 6 30 -> 31, sans 4 6 -> 0, Playfair 4 1 -> 0, Playfair 5 3 -> 0, Playfair 6 15 -> 29. Jump threads
+  unchanged everywhere. Stitches / thickest median (max), base -> one weight: serif 5 614 / 2.11 (2.17) -> 550 /
+  1.24 (1.33); Playfair 5 625 / 1.80 (1.92) -> 597 / 1.69 (1.71); Playfair 6 1043 / 2.19 (2.23) -> 1387 / 2.90
+  (3.00); sans 4 469 / 1.41 (1.45) -> 449 / 1.17 (1.18). Rows: notes folder rows-w.tsv.
+- Weight pictures (weight.py, from the plan's stitches): weight-serif-5.png, weight-playfair-5.png. They also
+  show the other source of uneven weight: routing inside a glyph sews some stretches twice (mid grey).

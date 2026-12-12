@@ -22,6 +22,11 @@ use stitchcraft_plan::{FormatId, StitchKind, StitchPlan};
 use stitchcraft_svg::lettering::{Lettering, glyphs};
 use stitchcraft_testkit::designs::in_place;
 
+thread_local! {
+    /// The runs digitizing tripled (bean) in the last design [`runs_of`] read.
+    static TRIPLED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 const SAMPLE: &str = "Camp Elk fjord\nLakeside 1984\ncafé";
 const LINE: &str = "Camp Elk fjord";
 
@@ -85,12 +90,16 @@ fn to_lines(p: Point, lines: &[Vec<Point>]) -> f64 {
 /// What digitizing makes of `design`: the runs' centre lines by glyph (routing inside a glyph renames its
 /// pieces, which still sew along these lines), and the counts of runs and satin columns.
 fn runs_of(design: &Design) -> (BTreeMap<String, Vec<Vec<Point>>>, usize, usize) {
+    TRIPLED.with(|t| t.set(0));
     let (made, _) = stitchcraft_engine::auto::digitized(design, &Budget::DEFAULT);
     let (mut runs, mut satin) = (BTreeMap::new(), 0);
     for element in made.iter() {
         match &element.shape {
             Shape::Stroke { .. } if element.params.get("satin_column") == Some("true") => satin += 1,
             Shape::Stroke { .. } => {
+                if element.params.get("bean_stitch_repeats") == Some("1") {
+                    TRIPLED.with(|t| t.set(t.get() + 1));
+                }
                 let id = element.id.to_string();
                 runs.entry(glyph_of(&id).to_string()).or_insert_with(Vec::new).extend(polylines(element));
             }
@@ -234,8 +243,9 @@ fn row(name: &str, design: &Design) {
     thick.sort_by(f64::total_cmp);
     let median = (thick[1] + thick[2]) / 2.0;
     println!(
-        "ROW\t{name}\t{label}\t{stitches}\t{jumps}\t{travel:.1}\t{median:.2}\t{:.2}\t{longest:.2}\t{p95:.1}%\t{farthest:.3}\t{across}\t{widest:.2}\t{between}\t{longest_between:.2}\t{run_count}\t{satin}",
-        thick[3]
+        "ROW\t{name}\t{label}\t{stitches}\t{jumps}\t{travel:.1}\t{median:.2}\t{:.2}\t{longest:.2}\t{p95:.1}%\t{farthest:.3}\t{across}\t{widest:.2}\t{between}\t{longest_between:.2}\t{run_count}\t{satin}\ttripled {}",
+        thick[3],
+        TRIPLED.with(std::cell::Cell::get)
     );
 }
 
@@ -272,6 +282,14 @@ fn small() {
             let line = glyphs::set(&font, &face, LINE, height, &Lettering::default(), &Budget::DEFAULT).unwrap().design;
             if let Ok(letter) = std::env::var("DUMP") {
                 dump(&line, &letter);
+            }
+            if let Ok(dir) = std::env::var("STITCHES") {
+                let plan = in_place(&line).plan.unwrap();
+                let rows: Vec<String> = plan
+                    .stitches()
+                    .map(|st| format!("{}\t{:.3}\t{:.3}", match st.kind { StitchKind::Normal => "S", StitchKind::Jump => "J", _ => "O" }, st.at.x(), st.at.y()))
+                    .collect();
+                std::fs::write(format!("{dir}/{label}-{name}.tsv"), rows.join("\n")).unwrap();
             }
             if let Ok(dir) = std::env::var("PES") {
                 let plan = in_place(&line).plan.unwrap();

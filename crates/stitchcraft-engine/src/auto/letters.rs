@@ -87,8 +87,12 @@ pub(crate) enum Strokes {
         /// The text's median stroke, in millimetres.
         median: f64,
     },
-    /// Every stroke as a run along its middle.
-    Run,
+    /// Every stroke as a run along its middle, the text's median stroke `median` millimetres wide (kept for the
+    /// EXPERIMENT of one weight per text, branch x/small-letters).
+    Run {
+        /// The text's median stroke, in millimetres.
+        median: f64,
+    },
     /// As any shape is digitized, with none of this module's rules: the second way a glyph of a text is
     /// digitized when the first lays too much thread (`REQ-FONT-062`).
     Shape,
@@ -430,7 +434,7 @@ pub(crate) fn median(mut samples: Vec<(f64, f64)>) -> Option<f64> {
 #[allow(clippy::disallowed_methods)]
 pub(crate) fn strokes_of(median: f64, narrowest: f64) -> Strokes {
     let from = std::env::var("SC_X_COLUMNS_FROM").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(COLUMNS_FROM);
-    if micrometres(median) >= micrometres(from * narrowest) { Strokes::Columns { median } } else { Strokes::Run }
+    if micrometres(median) >= micrometres(from * narrowest) { Strokes::Columns { median } } else { Strokes::Run { median } }
 }
 
 /// Whether a stroke `width` millimetres wide on average is a hairline of a text whose median stroke is `median`

@@ -339,7 +339,7 @@ fn req_font_060_a_text_of_columns_runs_only_its_hairlines() {
     assert_eq!(columns(2.4).runs_at(Mm::new(0.79).unwrap()), Mm::new(1.0).unwrap());
     assert_eq!(columns(2.4).runs_at(Mm::new(0.81).unwrap()), Mm::ZERO);
     // A text that runs, a glyph outside a text, and any other shape, as Bounds::runs says.
-    assert_eq!(text(Some(Strokes::Run)).runs_at(Mm::new(0.45).unwrap()), bounds(&[]).max_satin);
+    assert_eq!(text(Some(Strokes::Run { median: 0.5 })).runs_at(Mm::new(0.45).unwrap()), bounds(&[]).max_satin);
     assert_eq!(text(None).runs_at(Mm::new(0.45).unwrap()), Mm::new(1.0).unwrap());
     assert_eq!(bounds(&[]).runs_at(Mm::new(0.45).unwrap()), Mm::new(1.0).unwrap());
     // A glyph digitized as any shape runs as any shape's (REQ-FONT-062).

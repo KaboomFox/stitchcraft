@@ -116,9 +116,9 @@ fn req_font_060_a_word_sews_columns_from_three_quarters_of_the_narrowest() {
     assert_eq!(strokes_of(0.6, 0.8), Strokes::Columns { median: 0.6 });
     assert_eq!(strokes_of(0.6004, 0.8), Strokes::Columns { median: 0.6004 });
     assert_eq!(strokes_of(0.5996, 0.8), Strokes::Columns { median: 0.5996 });
-    assert_eq!(strokes_of(0.599, 0.8), Strokes::Run);
+    assert_eq!(strokes_of(0.599, 0.8), Strokes::Run { median: 0.599 });
     assert_eq!(strokes_of(0.601, 0.8), Strokes::Columns { median: 0.601 });
-    assert_eq!(strokes_of(0.97, 1.3), Strokes::Run);
+    assert_eq!(strokes_of(0.97, 1.3), Strokes::Run { median: 0.97 });
     assert_eq!(strokes_of(0.975, 1.3), Strokes::Columns { median: 0.975 });
 }
 
@@ -277,7 +277,7 @@ fn req_font_060_a_hairline_is_not_widened() {
     // 0.53 mm, over a third of it: widened to 0.8 mm.
     assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &text, ([false; 2], [None; 2])).pull, [0.135, 0.135]);
     // A text that runs, or a glyph outside a text, widens it.
-    for strokes in [Some(Strokes::Run), None] {
+    for strokes in [Some(Strokes::Run { median: 0.5 }), None] {
         let other = Lettering { strokes, ..text };
         assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &other, ([false; 2], [None; 2])).pull, [0.175, 0.175]);
     }
@@ -293,7 +293,7 @@ fn req_font_062_a_glyph_digitized_as_a_shape_is_held_to_no_rule_of_lettering() {
     let frame = Frame::at(p(3.5, 20.5), std::sync::Arc::new(crate::design::Path { subpaths: Vec::new() }));
     let with = |strokes| Some(Lettered::Glyph(frame.clone().with_strokes(strokes)));
     assert_eq!(of(&element(with(Strokes::Shape)), &rules), None);
-    assert_eq!(of(&element(with(Strokes::Run)), &rules), Some(Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Run) }));
+    assert_eq!(of(&element(with(Strokes::Run { median: 0.5 })), &rules), Some(Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Run { median: 0.5 }) }));
     assert_eq!(of(&element(Some(Lettered::Glyph(frame))), &rules), Some(Lettering { narrowest: mm(0.8), strokes: None }));
     assert_eq!(of(&element(None), &rules), None);
 }
@@ -314,7 +314,7 @@ fn req_font_063_a_glyph_is_not_filled_for_uneven_width_but_as_any_shape() {
     let held = |element: crate::design::Element, rules: &AutoParams| crate::auto::held(&element, rules.clone()).auto_fill_uneven;
     // A shape that is no glyph keeps its own setting; a glyph is never filled for uneven width ...
     assert_eq!([held(element(None), &on), held(element(None), &off)], [true, false]);
-    let measured = [None, Some(Strokes::Columns { median: 1.3 }), Some(Strokes::Run)];
+    let measured = [None, Some(Strokes::Columns { median: 1.3 }), Some(Strokes::Run { median: 0.5 })];
     assert_eq!(measured.map(|strokes| held(glyph(strokes), &on)), [false; 3]);
     // ... but where it is digitized as any shape is, by its own setting.
     assert_eq!([held(glyph(Some(Strokes::Shape)), &on), held(glyph(Some(Strokes::Shape)), &off)], [true, false]);

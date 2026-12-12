@@ -333,7 +333,7 @@ impl Bounds {
         match self.lettering.and_then(|lettering| lettering.strokes) {
             None | Some(Strokes::Shape) => self.narrowest,
             Some(Strokes::Columns { median }) => Mm::new(self.narrowest.get().min(HAIRLINE * median)).unwrap_or(self.narrowest),
-            Some(Strokes::Run) => self.max_satin,
+            Some(Strokes::Run { .. }) => self.max_satin,
         }
     }
 

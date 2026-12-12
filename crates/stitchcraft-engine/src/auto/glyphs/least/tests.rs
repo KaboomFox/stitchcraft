@@ -54,7 +54,7 @@ fn req_font_062_a_way_that_cant_be_read_is_passed_over() {
 fn req_font_062_each_way_sews_its_strokes_as_it_says() {
     let text = Strokes::Columns { median: 1.35 };
     assert_eq!(Way::Rules.strokes(text), text);
-    assert_eq!(Way::Rules.strokes(Strokes::Run), Strokes::Run);
+    assert_eq!(Way::Rules.strokes(Strokes::Run { median: 0.5 }), Strokes::Run { median: 0.5 });
     assert_eq!(Way::Shape.strokes(text), Strokes::Shape);
 }
 
