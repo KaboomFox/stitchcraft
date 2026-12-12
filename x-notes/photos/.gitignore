@@ -1,0 +1,6 @@
+# What the scripts write: drawings, stitch files of both programs, pictures. None of it is kept here.
+out/
+svg/
+traced/
+pics/
+__pycache__/
