@@ -79,6 +79,14 @@ use crate::generators::satin::drawn::from_rails;
 use crate::normalize::centre_line::rails_and_rungs;
 use crate::normalize::strips::CORNER;
 
+/// Nothing, with why `sides` gave up said on stderr when `SC_X_DUMP` is set: the outline then sews as base.
+fn gave_up(why: &str) -> Vec<Element> {
+    if std::env::var("SC_X_DUMP").is_ok() {
+        eprintln!("XSIDES gave up: {why}");
+    }
+    Vec::new()
+}
+
 /// A line through `at` along `way`.
 #[derive(Clone, Copy, Debug)]
 struct Cut {
@@ -201,7 +209,8 @@ pub(super) fn sides(
         let Segment::Line(to) = segment else { return Ok(Vec::new()) };
         ring.push(*to);
     }
-    if ring.first() == ring.last() {
+    let closed = subpath.closed;
+    if closed && ring.first() == ring.last() {
         ring.pop();
     }
     let n = ring.len();
@@ -210,7 +219,7 @@ pub(super) fn sides(
     }
     let at = |k: usize| ring.get(k % n).copied();
     let mut found: Vec<(usize, Corner)> = Vec::new();
-    for k in 0..n {
+    for k in if closed { 0..n } else { 1..n - 1 } {
         meter.charge(1)?;
         let (Some(a), Some(b), Some(c)) = (at(k + n - 1), at(k), at(k + 1)) else { continue };
         if let (Some(into), Some(out)) = (unit(a, b), unit(b, c))
@@ -219,7 +228,9 @@ pub(super) fn sides(
             found.push((k, Corner { at: b, into, out }));
         }
     }
-    if found.is_empty() {
+    // A ring with one corner would be one column all round, which pairs its rails worse than the ring's own
+    // column does (the drop: most thread in 1 mm2 up from 10.8 to 16.6 at 2.4 mm, longest stitch 6.0 to 11.8 mm).
+    if found.is_empty() || (closed && found.len() < 2) {
         return Ok(Vec::new());
     }
     let width = style.width.get();
@@ -227,14 +238,31 @@ pub(super) fn sides(
     let reach = limit * half + width;
     let mut legs: Vec<[Vec<Point>; 2]> = Vec::new();
     let mut leg_rungs: Vec<Vec<[Point; 2]>> = Vec::new();
-    let count = found.len();
+    // An open line's ends are corners that cut nothing.
+    if !closed {
+        let none = Corner { at: subpath.start, into: (0.0, 0.0), out: (0.0, 0.0) };
+        found.insert(0, (0, none));
+        found.push((n - 1, none));
+    }
+    let count = if closed { found.len() } else { found.len() - 1 };
     for j in 0..count {
-        let (Some(&(from, start)), Some(&(to, end))) = (found.get(j), found.get((j + 1) % count)) else { return Ok(Vec::new()) };
+        let (Some(&(from, start)), Some(&(to, end))) = (found.get(j), found.get((j + 1) % found.len())) else { return Ok(Vec::new()) };
         let steps = if to > from { to - from } else { to + n - from };
-        let line: Vec<Point> = (0..=steps).filter_map(|s| at(from + s)).collect();
-        let Some(made) = rails_and_rungs(&line, false, width, style.join, meter)? else { return Ok(Vec::new()) };
+        let mut line: Vec<Point> = (0..=steps).filter_map(|s| at(from + s)).collect();
+        // A side that goes all round, from its outline's only corner back to it, would be read as a loop and
+        // started in its first segment's middle: it ends a micrometre short of the corner instead.
+        if line.len() > 2 && line.first() == line.last() {
+            let k = line.len() - 1;
+            if let (Some(&a), Some(&b)) = (line.get(k - 1), line.get(k)) {
+                let d = a.distance(b);
+                if let Some(slot) = line.get_mut(k).filter(|_| d > 0.0) {
+                    *slot = b.lerp(a, 1e-3 / d);
+                }
+            }
+        }
+        let Some(made) = rails_and_rungs(&line, false, width, style.join, meter)? else { return Ok(gave_up("rails")) };
         if made.left_out > 0 {
-            return Ok(Vec::new());
+            return Ok(gave_up("left out"));
         }
         let mut rails = made.rails;
         // The rails of an open line both run from its start; each end is cut as its corner's join says.
@@ -258,7 +286,7 @@ pub(super) fn sides(
                     Cut { at: p, way: corner.into }
                 }
             };
-            let Some(cut_rails) = both_ended(&rails, cut, at_end, reach, meter)? else { return Ok(Vec::new()) };
+            let Some(cut_rails) = both_ended(&rails, cut, at_end, reach, meter)? else { return Ok(gave_up("cut")) };
             rails = cut_rails;
         }
         legs.push(rails);
@@ -267,8 +295,13 @@ pub(super) fn sides(
     let once = walks_once(style.width);
     let mut drawn = Vec::new();
     for (rails, rungs) in legs.into_iter().zip(leg_rungs) {
-        let (rails, rungs) = squared(rails, rungs, width, [false, false], meter)?;
-        let Ok(leg) = from_rails(rails, rungs, [0.0, 0.0], meter)? else { return Ok(Vec::new()) };
+        let (mut rails, mut rungs) = squared(rails, rungs, width, [false, false], meter)?;
+        // An open line walked once is sewn back from its far end, each side backwards.
+        if once && !closed {
+            rails.iter_mut().for_each(|rail| rail.reverse());
+            rungs.reverse();
+        }
+        let Ok(leg) = from_rails(rails, rungs, [0.0, 0.0], meter)? else { return Ok(gave_up("from_rails")) };
         drawn.push(leg.path());
     }
     let mut leg_params = column.clone();
@@ -280,8 +313,8 @@ pub(super) fn sides(
     let mut made = Vec::with_capacity(drawn.len() + 1);
     if once {
         // The ring's middle walked once, from the first corner round to it, as the legs' underlay.
-        let start = found.first().map_or(0, |&(k, _)| k);
-        let points: Vec<Point> = (0..=n).filter_map(|s| at(start + s)).collect();
+        let start = if closed { found.first().map_or(0, |&(k, _)| k) } else { 0 };
+        let points: Vec<Point> = (0..=n).filter(|&s| closed || s < n).filter_map(|s| at(start + s)).collect();
         if let Some((&first, others)) = points.split_first() {
             let walk = Subpath { start: first, segments: others.iter().map(|&p| Segment::Line(p)).collect(), closed: false };
             made.push(part(
@@ -292,9 +325,14 @@ pub(super) fn sides(
             ));
         }
     }
+    let mut legs_made = Vec::with_capacity(drawn.len());
     for (k, path) in drawn.into_iter().enumerate() {
         let Some(leg_id) = suffixed(id, &format!("~side{}", k + 1)) else { continue };
-        made.push(part(element, leg_id, Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap }, leg_params.clone()));
+        legs_made.push(part(element, leg_id, Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap }, leg_params.clone()));
     }
+    if once && !closed {
+        legs_made.reverse();
+    }
+    made.extend(legs_made);
     Ok(made)
 }
