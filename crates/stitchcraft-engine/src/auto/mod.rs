@@ -1023,7 +1023,9 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
         // A subpath that does not move is a dot, which no column sews.
         let directions = stroke::end_directions(subpath, meter)?;
         // EXPERIMENT (x/corners, `SC_X_CORNERS`): a closed outline with sharp corners sews a column per side.
-        if let Some((corners, directions)) = x_corners::corners().filter(|_| !style.thin).zip(directions) {
+        // EXPERIMENT (x/point): a thin stroke (`SC_X_THIN`) takes a column per side too, from the width
+        // `x_corners::THIN_SIDES_FROM`.
+        if let Some((corners, directions)) = x_corners::corners().filter(|_| x_corners::takes_sides(style)).zip(directions) {
             let line = centre_line(subpath, directions, style);
             let sides = x_corners::sides(element, &id, &line, style, corners, (&column, &rest), meter)?;
             if !sides.is_empty() {

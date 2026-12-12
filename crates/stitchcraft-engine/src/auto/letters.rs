@@ -169,11 +169,15 @@ pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open
         }
     }
     for (side, room) in pull.iter_mut().zip(room) {
-        if let Some(room) = room {
-            *side = side.min(((room - narrowest) / 2.0).max(0.0));
-        }
+        *side = roomy(*side, narrowest, room);
     }
     pull.map(|side| micrometres(side) / 1000.0)
+}
+
+/// A side's compensation `side` cut back so that, with `room` millimetres of fabric beside it, `narrowest` of it
+/// stays bare: to half of the rest, or to none (`REQ-FONT-061`).
+fn roomy(side: f64, narrowest: f64, room: Option<f64>) -> f64 {
+    room.map_or(side, |room| side.min(((room - narrowest) / 2.0).max(0.0)))
 }
 
 /// The settings `shape`'s glyph column `width` wide gives by `rules` and `lettering`, along a hole kept `open` on
@@ -187,15 +191,18 @@ pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering:
         Some(Strokes::Columns { median }) => !hairline(width.get(), median),
         _ => true,
     };
-    let mut pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);
     // EXPERIMENT (x/narrow, `SC_X_STEM_WIDER`): every glyph column sews wider in all, half on each side that
-    // is not along a hole kept open, on top of its own pull compensation.
+    // is not along a hole kept open, on top of its own pull compensation. x/point: the widening comes before
+    // the room kept beside each side (`REQ-FONT-061`), so a side beside another stroke widens only as far as
+    // the room allows; with the switch off nothing changes.
     let wider = super::x_corners::stem_wider();
+    let mut pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, if wider > 0.0 { [None; 2] } else { room });
     if wider > 0.0 {
-        for (side, open) in pull.iter_mut().zip(open) {
+        for ((side, open), room) in pull.iter_mut().zip(open).zip(room) {
             if !open {
-                *side = micrometres(*side + wider / 2.0) / 1000.0;
+                *side += wider / 2.0;
             }
+            *side = micrometres(roomy(*side, lettering.narrowest.get(), room)) / 1000.0;
         }
     }
     let factor = spacing(width);

@@ -1,3 +1,21 @@
+# HANDOFF: x/point (EXPERIMENT lane, never merged)
+
+Cut from x/fixes (f0914c1f). The x/narrow hand-off below is kept as it was. "Base" here is this branch with the
+lead's retest switches: `SC_X_BEVEL=1 SC_X_CORNERS=mitre|square` for outlines, `SC_X_THIN=column` for thin
+strokes, `SC_X_STEM_WIDER=MM` for letters. Scripts and pictures: `/home/claude/work/notes/x-point-work/`.
+
+## Switches added (read in `crates/stitchcraft-engine/src/auto/x_corners.rs`)
+
+- `SC_X_POINT=1` (part 1, with `SC_X_CORNERS`): a corner sharper than its miter limit sews a short point
+  (`x_corners::pointed`). Work in progress: see "Part 1" below.
+
+## Status
+
+- Part 1: built; heart 2.4 mm measured (point 2.50 mm past the limit-4 stroke, as C; thread 16.1 -> 14.3 mm/mm2,
+  holes 11, longest 3.35, shortest 0.30). Next: all six samples at 1.5, 2.4, 4 (`python3 -I point.py run pics`).
+- Part 2 (`SC_X_THIN` + `SC_X_CORNERS`, sides for thin strokes) and part 3 (`SC_X_STEM_WIDER` before the room):
+  code in, not measured yet.
+
 # HANDOFF: x/narrow (EXPERIMENT lane, never merged)
 
 M15.26 (small letters' columns) and M13.91 (a stroke about 1 mm wide). Cut from x/corners (a0aa4990), whose own
