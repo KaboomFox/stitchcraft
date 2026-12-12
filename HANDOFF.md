@@ -6,15 +6,87 @@ strokes, `SC_X_STEM_WIDER=MM` for letters. Scripts and pictures: `/home/claude/w
 
 ## Switches added (read in `crates/stitchcraft-engine/src/auto/x_corners.rs`)
 
-- `SC_X_POINT=1` (part 1, with `SC_X_CORNERS`): a corner sharper than its miter limit sews a short point
-  (`x_corners::pointed`). Work in progress: see "Part 1" below.
+- `SC_X_POINT=1` (part 1, with `SC_X_CORNERS=mitre|square`): a corner sharper than its miter limit, which base
+  leaves as it comes (each side ended square at the corner, the two overlapping), sews a short point
+  (`x_corners::pointed`). Rule, for any open or closed polyline: the inner rails of the 2 sides are cut where
+  they cross each other (on the bisector when the sides run straight); from there a divider runs to the tip,
+  which lies on the bisector `POINT_CAP` (1) stroke widths past where the bevel lies, never past the miter's own
+  tip. Each side's outer rail runs straight from the bevel to the tip; the tip ends square, `POINT_FLAT`
+  (0.3 mm, the shortest stitch) on each side of the divider. The side's own rungs are cut where they cross the
+  divider (those wholly past it go), and rungs square to the side's way into the corner follow every 0.5 mm to
+  the tip. A ring with one such corner (the drop) is cut into 2 sides at the point halfway round. Both joins
+  give the same point. Corners within the limit are untouched (diamond 30 deg, star 36 deg at limit 4: same
+  stitches).
+- `SC_X_THIN_SIDES_FROM=MM` (part 2): with `SC_X_THIN=column` and `SC_X_CORNERS`, a thin stroke at least MM wide
+  takes a column per side (`x_corners::takes_sides`); default 0 (all). Sides of a thin stroke walk nothing under
+  them.
+- Part 3 changes `SC_X_STEM_WIDER` itself (no new switch): the widening is added before the room kept beside a
+  side (`letters::column`, `letters::roomy`); with the switch off nothing moves.
+
+## Why the heart sewed flat (found first)
+
+With the drawing's limit (4) `sides` did not give up: it made 2 sides and left each end at the notch and the
+point as it came, square to the line at the corner, so the two ends overlap and cover the bevel (331 stitches,
+by chance as many as base without `SC_X_BEVEL`; 304 with the bevel and no sides). `SC_X_DUMP=1` shows the sides
+(`XDUMP ...~side`) and, now, why a point gives up (`XSIDES gave up: point: ...`).
+
+## Part 1: the point (`SC_X_POINT=1`), measured
+
+Samples (`point.py`, invented): heart (cusps 6 and 8 deg), drop (one cusp, 18 deg; closed.py's drop turns only
+115 deg), narrow diamond (30 / 150 deg), 5-point star (36 deg tips), crescent (2 cusps, 24 deg; body 7.5 mm), open
+V (20 deg), at 1.5, 2.4, 4 mm, miter limit 4 (the default). Base = `SC_X_BEVEL=1 SC_X_CORNERS=mitre`; point = base
++ `SC_X_POINT=1`; C = the other program. "Past stroke": farthest thread centre beyond the stroke as Chromium
+paints it (limit 4 / limit 100), 0.05 mm raster. Thread mm/mm2 and holes: worst of 25 placements of 1 mm cells
+(one plan each; the noted spread is 0.16-0.30 fills). Square corners give the same numbers as mitre at every
+past-limit corner; full table with square rows: `table-point-full.md`.
+
+| sample | past stroke (limit 4) mm: base / point / C | past stroke (limit 100) mm: point | thread mm/mm2: base / point / C | holes/mm2: base / point / C | longest mm: base / point | shortest mm: base / point | stitches: base / point | jumps (point) |
+|---|---|---|---|---|---|---|---|---|
+| heart-w1.5 | 0.50 / 1.50 / 1.55 | 0.50 | 14.2 / 11.2 / 27.8 | 10 / 14 / 11 | 2.44 / 2.47 | 0.32 / 0.30 | 280 / 310 | 0 |
+| heart-w2.4 | 0.50 / 2.50 / 2.50 | 0.49 | 16.1 / 14.3 / 42.4 | 11 / 11 / 10 | 3.32 / 3.35 | 0.30 / 0.30 | 331 / 368 | 0 |
+| heart-w4 | 0.50 / 4.00 / 4.00 | 0.50 | 16.0 / 13.4 / 59.9 | 9 / 20 / 15 | 4.93 / 4.97 | 0.30 / 0.30 | 360 / 419 | 0 |
+| drop-w1.5 | 0.51 / 1.50 / 1.40 | 0.50 | 12.7 / 12.3 / 26.6 | 10 / 11 / 12 | 3.32 / 2.51 | 0.32 / 0.30 | 234 / 254 | 0 |
+| drop-w2.4 | 0.51 / 2.40 / 2.10 | 0.50 | 12.9 / 12.7 / 39.6 | 13 / 14 / 12 | 4.02 / 3.35 | 0.22 / 0.30 | 256 / 300 | 0 |
+| drop-w4 | 0.49 / 4.00 / 3.80 | 0.50 | 14.7 / 14.5 / 59.2 | 14 / 11 / 20 | 6.58 / 4.92 | 0.22 / 0.30 | 266 / 331 | 0 |
+| diamond-w1.5 | 0.47 / 0.47 / 0.25 | 0.47 | 12.5 / 12.5 / 28.0 | 12 / 12 / 14 | 2.90 / 2.90 | 0.32 / 0.32 | 264 / 264 | 0 |
+| diamond-w2.4 | 0.49 / 0.49 / 0.25 | 0.49 | 13.5 / 13.5 / 40.4 | 19 / 19 / 12 | 3.31 / 3.31 | 0.30 / 0.30 | 326 / 326 | 0 |
+| diamond-w4 | 0.50 / 0.50 / 0.25 | 0.50 | 16.1 / 16.1 / 59.4 | 13 / 13 / 19 | 11.49 / 11.49 | 0.22 / 0.22 | 245 / 245 | 0 |
+| star-w1.5 | 0.50 / 0.50 / 0.29 | 0.50 | 13.2 / 13.2 / 28.5 | 12 / 12 / 15 | 2.43 / 2.43 | 0.30 / 0.30 | 500 / 500 | 0 |
+| star-w2.4 | 0.49 / 0.49 / 0.25 | 0.49 | 14.0 / 14.0 / 40.2 | 17 / 17 / 12 | 3.31 / 3.31 | 0.22 / 0.22 | 674 / 674 | 0 |
+| star-w4 | 0.51 / 0.51 / 0.25 | 0.51 | 13.9 / 13.9 / 56.6 | 19 / 19 / 18 | 4.53 / 4.53 | 0.20 / 0.20 | 858 / 858 | 0 |
+| crescent-w1.5 | 0.50 / 1.56 / 1.35 | 0.51 | 13.2 / 12.6 / 28.3 | 9 / 11 / 14 | 2.53 / 2.53 | 0.30 / 0.30 | 571 / 605 | 0 |
+| crescent-w2.4 | 0.50 / 2.53 / 2.27 | 0.51 | 14.0 / 14.4 / 37.2 | 10 / 15 / 10 | 3.33 / 3.58 | 0.30 / 0.30 | 607 / 634 | 0 |
+| crescent-w4 | 0.50 / 4.22 / 3.63 | 0.50 | 14.0 / 13.4 / 58.2 | 11 / 13 / 18 | 4.92 / 5.78 | 0.32 / 0.28 | 585 / 650 | 0 |
+| vee-w1.5 | 0.50 / 1.50 / 1.45 | 0.49 | 12.9 / 12.1 / 27.0 | 7 / 8 / 9 | 2.45 / 2.45 | 0.20 / 0.20 | 143 / 159 | 0 |
+| vee-w2.4 | 0.50 / 2.45 / 2.20 | 0.50 | 14.0 / 11.8 / 39.2 | 8 / 12 / 9 | 3.26 / 3.26 | 0.30 / 0.30 | 153 / 183 | 0 |
+| vee-w4 | 0.49 / 4.00 / 3.45 | 0.50 | 13.7 / 12.8 / 54.5 | 8 / 12 / 12 | 4.88 / 4.87 | 0.22 / 0.22 | 158 / 205 | 0 |
+
+Read:
+- The point reaches 1.00-1.06 stroke widths past the limit-4 stroke; C's reaches 0.86-1.04 widths (heart exactly
+  1.0: 1.55 / 2.50 / 4.00). The cap of 1 width is C's longest; nothing reaches past the full miter (limit 100:
+  0.49-0.51, the pull, as elsewhere).
+- Thickness: the point lowers thread in 1 mm2 in 16 of 18 rows (heart 4 mm 16.0 -> 13.4), because base's two
+  overlapping square ends go; crescent 2.4 +0.4 (within the spread). C piles 26.6-59.9.
+- Cost: needle holes at the tip, where both sides' last stitches, their underlay and their ends meet: heart 4 mm
+  9 -> 20 (at the notch's tip), heart 1.5 10 -> 14, vee 8 -> 12, crescent 2.4 10 -> 15. C: 10-20.
+- Longest stitch unchanged or shorter (drop 6.58 -> 4.92) but the crescent: 3.33 -> 3.58 (2.4) and 4.92 -> 5.78
+  (4 mm), next to where the inner rail turns onto the divider (the sides overlap 8 mm there). A rung at that
+  turn was tried and made it worse (heart 4 mm then gave up): reverted.
+- Shortest stitch 0.30 (0.28 once, the DST's 0.1 mm grid) once the tip ends square at 0.3 a side; a tip
+  tapered to nothing sewed 0.22.
+- Pictures: `/home/claude/work/notes/x-point-work/pics/point-<sample>-w<width>.png` (base mitre, point mitre, base
+  square, point square, C; thread 0.4 mm with both painted outlines; realistic preview --scale 8 below).
 
 ## Status
 
-- Part 1: built; heart 2.4 mm measured (point 2.50 mm past the limit-4 stroke, as C; thread 16.1 -> 14.3 mm/mm2,
-  holes 11, longest 3.35, shortest 0.30). Next: all six samples at 1.5, 2.4, 4 (`python3 -I point.py run pics`).
-- Part 2 (`SC_X_THIN` + `SC_X_CORNERS`, sides for thin strokes) and part 3 (`SC_X_STEM_WIDER` before the room):
-  code in, not measured yet.
+- Part 1 done (table above). Part 2 and part 3: code in, measures next (`thin2.py run pics`, `letters3.py`).
+
+## How to run (x/point)
+
+Build `cargo build -p stitchcraft-cli --bin stitch` with the machine's settings, target
+`/home/claude/work/targets/x-point`. In `/home/claude/work/notes/x-point-work/`: `python3 point.py run pics`
+(part 1), `python3 thin2.py run pics` (part 2), `python3 letters3.py` (part 3; `bin/stitch-base` is the x/fixes
+build, "before").
 
 # HANDOFF: x/narrow (EXPERIMENT lane, never merged)
 
