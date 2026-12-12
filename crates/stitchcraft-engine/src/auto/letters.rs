@@ -425,8 +425,12 @@ pub(crate) fn median(mut samples: Vec<(f64, f64)>) -> Option<f64> {
 
 /// How a text whose median stroke is `median` millimetres wide sews its strokes, held to the narrowest lettering
 /// column `narrowest`: as columns from [`COLUMNS_FROM`] of it, to the micrometre, and as runs narrower.
+// EXPERIMENT (branch x/small-letters): `SC_X_COLUMNS_FROM` stands in for [`COLUMNS_FROM`] at run time, so that a
+// text can be made to sew both ways: 0 sews every text as columns, 100 every text as runs.
+#[allow(clippy::disallowed_methods)]
 pub(crate) fn strokes_of(median: f64, narrowest: f64) -> Strokes {
-    if micrometres(median) >= micrometres(COLUMNS_FROM * narrowest) { Strokes::Columns { median } } else { Strokes::Run }
+    let from = std::env::var("SC_X_COLUMNS_FROM").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(COLUMNS_FROM);
+    if micrometres(median) >= micrometres(from * narrowest) { Strokes::Columns { median } } else { Strokes::Run }
 }
 
 /// Whether a stroke `width` millimetres wide on average is a hairline of a text whose median stroke is `median`

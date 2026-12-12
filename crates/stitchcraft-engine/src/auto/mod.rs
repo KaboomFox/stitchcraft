@@ -857,7 +857,7 @@ fn sewn(
         let (pieces, painted) = match along {
             narrow::Along::Narrow(narrow) => {
                 let path = Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() };
-                (vec![running(&rest, path, narrow.width, rules)], narrow.part)
+                (vec![x_small(running(&rest, path, narrow.width, rules), glyph)], narrow.part)
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
@@ -877,7 +877,9 @@ fn sewn(
                         }
                         (Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params)
                     }
-                    columns::Sewn::Running { line, width } => running(&rest, Path { subpaths: subpath(&line).into_iter().collect() }, width, rules),
+                    columns::Sewn::Running { line, width } => {
+                        x_small(running(&rest, Path { subpaths: subpath(&line).into_iter().collect() }, width, rules), glyph)
+                    }
                 });
                 (pieces.collect(), found.part)
             }
@@ -918,6 +920,33 @@ fn running(params: &ParamSet, path: Path, width: Mm, rules: &AutoParams) -> (Sha
         params.set(BEAN_STITCH_REPEATS, "1");
     }
     (Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params)
+}
+
+/// EXPERIMENT (branch x/small-letters, never merged): a glyph's run with the run-time switches read: the
+/// tolerance `SC_X_RUN_TOL` and stitch length `SC_X_RUN_LEN` of any glyph's run, and in a text that runs
+/// (`letters::Strokes::Run`) its weight `SC_X_RUN_WEIGHT`: `bean` (each stitch 3 times) or `double` (there
+/// and back).
+#[allow(clippy::disallowed_methods)]
+fn x_small((shape, mut params): (Shape, ParamSet), glyph: Option<&(letters::Lettering, letters::Rooms)>) -> (Shape, ParamSet) {
+    let Some((lettering, _)) = glyph else { return (shape, params) };
+    if let Ok(tolerance) = std::env::var("SC_X_RUN_TOL") {
+        params.set(TOLERANCE, tolerance.as_str());
+    }
+    if let Ok(length) = std::env::var("SC_X_RUN_LEN") {
+        params.set("running_stitch_length_mm", length.as_str());
+    }
+    if lettering.strokes == Some(letters::Strokes::Run) {
+        match std::env::var("SC_X_RUN_WEIGHT").as_deref() {
+            Ok("bean") => {
+                params.set(BEAN_STITCH_REPEATS, "1");
+            }
+            Ok("double") => {
+                params.set("repeats", "2");
+            }
+            _ => {}
+        }
+    }
+    (shape, params)
 }
 
 /// The automatic `element` sewn as itself, an ordinary element, counted as `stitches`.
