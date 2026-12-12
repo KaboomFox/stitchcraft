@@ -275,7 +275,8 @@ impl Generator {
         let reach = limit * self.distance;
         if let Some(p) = lines_meet(a, b, c, d).filter(|&p| length(p, corner) <= reach) {
             self.curve.add(p);
-        } else if to_side(corner, b, c) >= reach {
+        } else if to_side(corner, b, c) >= reach || crate::auto::x_corners::bevel() {
+            // EXPERIMENT (x/corners, `SC_X_BEVEL`): past its limit a miter is a plain bevel, as SVG paints it.
             self.curve.add(b);
             self.curve.add(c);
         } else {

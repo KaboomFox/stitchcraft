@@ -98,6 +98,7 @@ mod style;
 pub(crate) mod thick;
 mod thin;
 mod wide;
+pub(crate) mod x_corners;
 
 pub use expand::expand;
 pub(crate) use glyphs::Framed;
@@ -1009,10 +1010,29 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
         let Some(id) = id else { continue };
         // A subpath that does not move is a dot, which no column sews.
         let directions = stroke::end_directions(subpath, meter)?;
+        // EXPERIMENT (x/corners, `SC_X_CORNERS`): a closed outline with sharp corners sews a column per side.
+        if let Some(corners) = x_corners::corners().filter(|_| subpath.closed && directions.is_some()) {
+            let sides = x_corners::sides(element, &id, subpath, style, corners, (&column, &rest), meter)?;
+            if !sides.is_empty() {
+                for side in sides {
+                    made.add_on(n, side);
+                }
+                satin = true;
+                continue;
+            }
+        }
         if let Some(directions) = directions {
             let line = Path { subpaths: vec![centre_line(subpath, directions, style)] };
             // The column's rails as the satin column makes them; what it would say of them it says itself.
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
+                if let Some(sub) = line.subpaths.first() {
+                    let centre: Vec<Point> = std::iter::once(sub.start).chain(sub.segments.iter().map(|s| s.end())).collect();
+                    let rungs: Vec<[Point; 2]> = match &found.pairing {
+                        crate::normalize::satin::Pairing::Rungs(rungs) => rungs.iter().map(|r| r.points).collect(),
+                        crate::normalize::satin::Pairing::Nodes => Vec::new(),
+                    };
+                    x_corners::dump(id.as_str(), &centre, &found.rails, &rungs);
+                }
                 // A line that turns sharply sews a column per leg, mitred (`REQ-AUTO-178`).
                 let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
                 if legs.is_empty() {
