@@ -111,6 +111,37 @@ probe's jump-thread count says 7); realistic previews of the texts, main above b
   against 40); the serif 16 mm difference comes through the glyph routing decision (decide), whose glyph-alone
   plans change with the ends, not from a join the planner misjudged.
 
+## M15.20 on this branch (2026-12-12)
+
+Probe `apps/stitchcraft-cli/tests/probe_ends.rs` (SETTINGS `a:-:-` leaves the settings as the design has them;
+`b:2.0:true` and `c:2.5:true` set `auto_even_zigzag_below_mm` and `auto_even_zigzag_open` on every element).
+Cells: jump threads / jump travel mm / stitches / thickest median (max of 4 placements), fills / most needle points
+in one square millimetre (grid from the design's origin, first placement).
+
+| sample | (a) branch as it is | (b) even zigzag below 2.0 mm, open | (c) below 2.5 mm, open |
+|---|---|---|---|
+| text-serif-6 | 22 / 167.0 / 1246 / 2.45 (2.60) / 14 | 22 / 167.0 / 1246 / 2.45 (2.60) / 14 | 22 / 167.0 / 1246 / 2.45 (2.60) / 14 |
+| text-serif-8 | 21 / 177.6 / 2688 / 3.23 (3.36) / 14 | 22 / 193.9 / 2764 / 3.23 (3.25) / 14 | 22 / 193.9 / 2764 / 3.23 (3.25) / 14 |
+| text-serif-16 | 42 / 691.5 / 5556 / 3.32 (3.51) / 14 | 45 / 716.9 / 5606 / 3.13 (3.28) / 14 | 45 / 716.9 / 5608 / 3.14 (3.22) / 14 |
+| text-sans-6 | 20 / 174.9 / 1868 / 2.75 (2.83) / 13 | 22 / 179.5 / 1938 / 2.84 (2.90) / 13 | 22 / 179.5 / 1938 / 2.84 (2.90) / 13 |
+| text-sans-8 | 23 / 237.5 / 2427 / 2.78 (2.83) / 13 | 24 / 239.2 / 2509 / 3.18 (3.27) / 13 | 24 / 239.2 / 2509 / 3.18 (3.27) / 13 |
+| text-sans-16 | 30 / 675.2 / 5574 / 3.29 (3.45) / 13 | 29 / 667.5 / 5600 / 3.25 (3.37) / 12 | 30 / 676.6 / 5605 / 3.24 (3.48) / 12 |
+| kerned-word | 18 / 198.6 / 3120 / 3.43 (3.66) / 14 | 18 / 198.6 / 3169 / 3.71 (3.83) / 16 | 18 / 198.6 / 3169 / 3.71 (3.83) / 16 |
+
+Read: the even zigzag on open columns still costs jump threads on the branch where it changes anything: serif 8
+21 to 22, serif 16 42 to 45, sans 6 20 to 22, sans 8 23 to 24; sans 16 30 to 29 (b) and 30 (c); the kerned word
+18 either way. Thickness: lower on serif 16 (median 3.32 to 3.13, max 3.51 to 3.22 at 2.5) and sans 16 (max 3.45
+to 3.37 at 2.0), higher on sans 8 (median 2.78 to 3.18) and the kerned word (3.43 to 3.71, max 3.66 to 3.83),
+beyond the 0.36 spread on sans 8. Serif 6 doesn't change at all. Needle points per square millimetre: the same, but
+the kerned word 14 to 16 and sans 16 13 to 12. Before M13.83 (row M15.20) the even zigzag cost jumps on every text;
+on the branch it still costs them on 4 of 6, so the finding holds.
+
+Pictures (`stitch preview --style realistic --scale 16`, first line, (a) above (c)):
+- /home/claude/work/notes/m13.83-column-ends-work/pics/M15.20-text-sans-8-a-above-c.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/M15.20-text-serif-8-a-above-c.png
+
+Also in /home/claude/work/notes/m13.83-column-ends-work/M15.20.md.
+
 ## How to run
 
 Notes folder `/home/claude/work/notes/m13.83-column-ends-work/`: `cargo.sh` (rules' cargo settings; `SRC=main-src`

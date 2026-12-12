@@ -93,8 +93,11 @@ fn bounded(design: &Design, bound: &str, open: &str) -> Design {
         .iter()
         .cloned()
         .map(|mut element| {
-            element.params.set(EVEN_BELOW, bound);
-            element.params.set("auto_even_zigzag_open", open);
+            // A bound of `-` leaves both settings as the design has them.
+            if bound != "-" {
+                element.params.set(EVEN_BELOW, bound);
+                element.params.set("auto_even_zigzag_open", open);
+            }
             element
         })
         .collect();
@@ -109,7 +112,7 @@ fn measure(name: &str, design: &Design) {
         let parts: Vec<&str> = setting.split(':').collect();
         let (label, bound, open) = (format!("{}{tag}", parts[0]), parts[1], parts[2]);
         let mut thick = Vec::new();
-        let (mut stitches, mut jumps, mut travel, mut ms) = (0, 0, 0.0, Vec::new());
+        let (mut stitches, mut jumps, mut travel, mut ms, mut holes) = (0, 0, 0.0, Vec::new(), 0);
         for (k, &shift) in shifts.iter().enumerate() {
             let placed = bounded(design, bound, open).moved([shift, shift]).unwrap();
             let started = Instant::now();
@@ -122,6 +125,12 @@ fn measure(name: &str, design: &Design) {
             thick.push(thickest(&plan));
             if k == 0 {
                 stitches = plan.stats().stitches;
+                // The most needle points in one square millimetre, on a grid from the design's origin.
+                let mut cells: std::collections::BTreeMap<(i64, i64), usize> = std::collections::BTreeMap::new();
+                for stitch in plan.stitches().filter(|s| s.kind == StitchKind::Normal) {
+                    *cells.entry((stitch.at.x().floor() as i64, stitch.at.y().floor() as i64)).or_default() += 1;
+                }
+                holes = cells.values().copied().max().unwrap_or(0);
                 let threads = stitchcraft_testkit::stitches::jump_threads(&plan);
                 jumps = threads.len();
                 travel = threads.iter().map(|t| t.ends[0].distance(t.ends[1])).sum::<f64>();
@@ -149,7 +158,7 @@ fn measure(name: &str, design: &Design) {
         thick.sort_by(f64::total_cmp);
         ms.sort_by(f64::total_cmp);
         let median = (thick[(thick.len() - 1) / 2] + thick[thick.len() / 2]) / 2.0;
-        println!("ROW\t{name}\t{label}\t{stitches}\t{jumps}\t{travel:.1}\t{median:.2}\t{:.2}\t{:.0}", thick[thick.len() - 1], ms[ms.len() / 2]);
+        println!("ROW\t{name}\t{label}\t{stitches}\t{jumps}\t{travel:.1}\t{median:.2}\t{:.2}\t{:.0}\t{holes}", thick[thick.len() - 1], ms[ms.len() / 2]);
     }
 }
 
