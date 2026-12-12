@@ -29,6 +29,39 @@ pub(crate) fn bevel() -> bool {
     std::env::var("SC_X_BEVEL").is_ok()
 }
 
+/// EXPERIMENT (x/narrow, M15.26): how much wider `SC_X_STEM_WIDER=MM` sews every glyph column in all, half on
+/// each side on top of its own pull compensation; 0 for base.
+pub(crate) fn stem_wider() -> f64 {
+    std::env::var("SC_X_STEM_WIDER").ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(0.0)
+}
+
+/// EXPERIMENT (x/narrow, M15.26): whether `SC_X_STEM_UNDERLAY=1` asks a centre walk under every glyph column that
+/// has none, down to the narrowest that can hold one (`letters::x_underlaid`).
+pub(crate) fn stem_underlay() -> bool {
+    std::env::var("SC_X_STEM_UNDERLAY").is_ok_and(|v| v == "1")
+}
+
+/// How `SC_X_THIN` asks an automatic stroke about 1 mm wide to sew (x/narrow, M13.91); `None` for base.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Thin {
+    /// `column`: a satin column with a glyph's pull compensation (a share of its width), no underlay and a
+    /// narrow glyph column's spacing.
+    Column,
+}
+
+/// The narrowest and widest automatic stroke, in millimetres, that `SC_X_THIN` reaches.
+pub(crate) const THIN_FROM: f64 = 0.6;
+/// See [`THIN_FROM`].
+pub(crate) const THIN_TO: f64 = 1.5;
+
+/// The way `SC_X_THIN` asks for.
+pub(crate) fn thin() -> Option<Thin> {
+    match std::env::var("SC_X_THIN").as_deref() {
+        Ok("column") => Some(Thin::Column),
+        _ => None,
+    }
+}
+
 /// The join `SC_X_CORNERS` asks for, `None` for base.
 pub(super) fn corners() -> Option<Corners> {
     match std::env::var("SC_X_CORNERS").as_deref() {

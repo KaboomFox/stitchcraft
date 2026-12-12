@@ -49,6 +49,20 @@ pub(super) fn column(
     params
 }
 
+/// EXPERIMENT (x/narrow, `SC_X_THIN=column`): the settings of an automatic stroke's column `width` wide, about
+/// 1 mm, whose shape's settings are `shape`, as a glyph's narrow column has them: pull compensation on each side
+/// a share of its width (`letters::own_pull`), no underlay, and the spacing of a glyph's column as wide.
+pub(super) fn x_thin(shape: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
+    let pull = super::letters::own_pull(width.get(), rules);
+    let factor = super::letters::spacing(width);
+    let spacing = crate::generators::satin::SatinParams::from_set(shape)
+        .ok()
+        .filter(|_| factor != 1.0)
+        .map(|read| (read.params.zigzag_spacing_mm.get() * factor * 1000.0).round() / 1000.0);
+    let glyph = Column { pull: [pull, pull], spacing, bare: true };
+    column(shape, width, rules, (false, [false; 2]), Some(&glyph), false)
+}
+
 /// [`satin_params`] of a column with no underlay, a glyph's too narrow for one (`REQ-FONT-059`): its stitches
 /// sew straight onto the fabric, and it starts where the order brings the needle.
 fn bare_params(shape: &ParamSet, rules: &AutoParams) -> ParamSet {
