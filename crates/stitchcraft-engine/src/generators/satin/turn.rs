@@ -105,28 +105,39 @@ fn swapped(value: &str) -> Option<String> {
     Some(format!("{b} {a}"))
 }
 
-/// Where `satin`, sewn by the satin column method as `params` say, starts and ends when nothing before it
-/// or after it moves its ends: its start, at its centre walk's place between the rails' starts, or at its
-/// first rail's start without a walk; and its end, its last top stitch, at the second rail's end, the first
-/// rail's for an even zigzag, or the first rail's start after an odd centre walk, which sews the top
-/// stitches back. Read on its rails, turned as `params` say: the pull and push compensation move the
-/// stitches a little off them. `None` for another method, or rails without points. Turning the rails costs
-/// `meter` as [`oriented`] does.
-pub(crate) fn ends(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<Option<[Point; 2]>, Exhausted> {
+/// The rails of `satin` as `params` sew them, and where the column, sewn by the satin column method, starts and
+/// ends each way it may be turned, in [`Turn::ALL`]'s order, when nothing before it or after it moves its ends.
+/// It starts at its centre walk's place between the rails' starts, or at its first rail's start without a walk;
+/// it ends on its last top stitch, at the second rail's end, the first rail's for an even zigzag, or the first
+/// rail's start after an odd centre walk, which sews the top stitches back. Read on the rails, turned as each
+/// way turns them: the pull and push compensation move the stitches a little off them. `None` for another
+/// method, or rails without points. Turning the rails costs `meter` as [`oriented`] does, once.
+#[allow(clippy::type_complexity)]
+pub(crate) fn ends(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<Option<([Vec<Point>; 2], [[Point; 2]; 4])>, Exhausted> {
     if params.satin_method != StitchType::SatinColumn.id() {
         return Ok(None);
     }
-    let ([first, second], _) = oriented(satin, params, meter)?;
+    let (rails, _) = oriented(satin, params, meter)?;
+    let [first, second] = &rails;
     let (Some(&a0), Some(&a1), Some(&b0), Some(&b1)) = (first.first(), first.last(), second.first(), second.last()) else { return Ok(None) };
-    let start = if params.center_walk_underlay { between(a0, b0, params.center_walk_underlay_position / 100.0) } else { a0 };
-    let end = if ends_at_end(params) {
-        a0
-    } else if params.even_zigzag {
-        a1
-    } else {
-        b1
+    let share = params.center_walk_underlay_position / 100.0;
+    let way = |turn: Turn| {
+        // Each rail's start and end as the way sews it, the first sewn rail's first.
+        let (a, b) = if turn.reversed { ((a1, a0), (b1, b0)) } else { ((a0, a1), (b0, b1)) };
+        let ((f0, f1), (_, s1)) = if turn.swapped { (b, a) } else { (a, b) };
+        // The walk's line lies at its share from the drawn first rail, whichever rail sews first.
+        let start = if params.center_walk_underlay { between(a.0, b.0, share) } else { f0 };
+        let end = if ends_at_end(params) {
+            f0
+        } else if params.even_zigzag {
+            f1
+        } else {
+            s1
+        };
+        [start, end]
     };
-    Ok(Some([start, end]))
+    let ends = Turn::ALL.map(way);
+    Ok(Some((rails, ends)))
 }
 
 /// The point `share` of the way from `a` to `b`.

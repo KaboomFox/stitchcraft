@@ -48,16 +48,10 @@ fn walked(points: &[(f64, f64)]) -> Element {
 
 const ACROSS: [(f64, f64); 2] = [(0.0, 0.0), (20.0, 0.0)];
 
-/// The turn `changes` say, read back from the settings they set.
-fn turn_of(changes: Option<Vec<(&'static str, String)>>) -> Turn {
-    let changes = changes.unwrap_or_default();
-    let get = |key: &str| changes.iter().find(|(k, _)| *k == key).map(|(_, v)| v.as_str());
-    Turn { reversed: get("reverse_rails") == Some("both"), swapped: get("swap_satin_rails") == Some("true") }
-}
-
 fn chosen_for(element: &Element, around: &Around) -> Turn {
     let column = Column::of(element, &DesignSettings::default(), &Budget::DEFAULT).unwrap();
-    turn_of(planned(&[column], around, &Budget::DEFAULT).map(|mut ways| ways.remove(0)))
+    let way = planned(&[column], around, &Budget::DEFAULT).unwrap()[0];
+    Turn::ALL[way]
 }
 
 fn point_after(x: f64, y: f64) -> Around {

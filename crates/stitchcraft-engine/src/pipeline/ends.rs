@@ -75,19 +75,6 @@ impl Open {
         Some(Open { set: element.params.clone(), params, satin })
     }
 
-    /// The settings that sew the column as `turn` says, and its start and end then: `None` when they can't be
-    /// read.
-    fn turned(&self, turn: Turn, meter: &mut Meter) -> Option<(Vec<(&'static str, String)>, [Point; 2])> {
-        let changes = satin::turned(&self.set, &self.satin, &self.params, turn, meter).ok()?;
-        let mut set = self.set.clone();
-        for (key, value) in &changes {
-            set.set(*key, value.as_str());
-        }
-        let params = SatinParams::from_set_as(&set, StitchType::SatinColumn).ok()?.params;
-        let ends = satin::ends(&self.satin, &params, meter).ok()??;
-        Some((changes, ends))
-    }
-
     /// Whether the column starts near the needle, where there is one: then it starts there every way.
     const fn near_the_needle(&self) -> bool {
         self.params.start_at_nearest_point
@@ -105,15 +92,15 @@ fn less(a: Cost, b: Cost) -> bool {
     a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
 }
 
-/// One way to sew an open column: the settings that sew it so, and where it then starts and ends.
+/// Where an open column starts and ends sewn one way, of [`Turn::ALL`].
 struct Way {
-    changes: Vec<(&'static str, String)>,
     start: Point,
     end: Point,
 }
 
 /// An open column of a run, in every way it may be sewn.
 pub(super) struct Column {
+    open: Open,
     ways: Vec<Way>,
     /// Whether it starts near the needle, on the line under it, and then runs under itself to its start.
     near: bool,
@@ -125,17 +112,20 @@ pub(super) struct Column {
 
 impl Column {
     /// `element` as an open column in a design with `settings`, every way read within `budget`'s work: `None`
-    /// for another element, or when a way can't be read.
+    /// for another element, or when its ways can't be read.
     pub(super) fn of(element: &Element, settings: &DesignSettings, budget: &Budget) -> Option<Column> {
         let meter = &mut budget.meter();
         let open = Open::of(element, settings, meter)?;
-        let mut ways = Vec::new();
-        for turn in Turn::ALL {
-            let (changes, [start, end]) = open.turned(turn, meter)?;
-            ways.push(Way { changes, start, end });
-        }
-        let rails = satin::sewn_rails(&open.satin, &open.params, meter).ok()?.to_vec();
-        Some(Column { ways, near: open.near_the_needle(), rails, jump: jump_of(element, settings) })
+        let (rails, ends) = satin::ends(&open.satin, &open.params, meter).ok()??;
+        let ways = ends.iter().map(|&[start, end]| Way { start, end }).collect();
+        let near = open.near_the_needle();
+        Some(Column { open, ways, near, rails: rails.to_vec(), jump: jump_of(element, settings) })
+    }
+
+    /// The settings that sew the column the way at `way` of [`Turn::ALL`]: empty as drawn.
+    fn changes(&self, way: usize, budget: &Budget) -> Option<Vec<(&'static str, String)>> {
+        let turn = *Turn::ALL.get(way)?;
+        satin::turned(&self.open.set, &self.open.satin, &self.open.params, turn, &mut budget.meter()).ok()
     }
 
     /// The cost of coming to this column, sewn `way`, from `from`, or from the frame's line at `line` when there
@@ -154,13 +144,12 @@ impl Column {
     }
 }
 
-
-/// The settings that sew each column of `run`, a run of open columns sewn one after the other, in the ways
-/// whose joins are cheapest over the whole run: from the needle or the frame's line before it, between its
-/// columns, and to what comes after it or the frame's line, as `around` says. Fewer jump threads come first,
-/// then less length, and of ways as cheap, the drawn way. Each column's settings are empty when it sews as
-/// drawn; `None` when a join can't be measured within `budget`'s work.
-pub(super) fn planned(run: &[Column], around: &Around, budget: &Budget) -> Option<Vec<Vec<(&'static str, String)>>> {
+/// The way each column of `run`, a run of open columns sewn one after the other, is sewn, by its place in
+/// [`Turn::ALL`]: the ways whose joins are cheapest over the whole run, from the needle or the frame's line
+/// before it, between its columns, and to what comes after it or the frame's line, as `around` says. Fewer
+/// jump threads come first, then less length, and of ways as cheap, the drawn way. `None` when a join can't be
+/// measured within `budget`'s work.
+pub(super) fn planned(run: &[Column], around: &Around, budget: &Budget) -> Option<Vec<usize>> {
     let meter = &mut budget.meter();
     // For each column, the cheapest cost of the run up to it sewn each way, and the way of the column before.
     let mut costs: Vec<Vec<(Cost, usize)>> = Vec::with_capacity(run.len());
@@ -203,11 +192,10 @@ pub(super) fn planned(run: &[Column], around: &Around, budget: &Budget) -> Optio
     }
     // Back from the last column's way to the first's.
     let mut way = best?.1;
-    let mut chosen = vec![Vec::new(); run.len()];
+    let mut chosen = vec![0; run.len()];
     for k in (0..run.len()).rev() {
-        let (column, row) = (run.get(k)?, costs.get(k)?);
-        *chosen.get_mut(k)? = column.ways.get(way)?.changes.clone();
-        way = row.get(way)?.1;
+        *chosen.get_mut(k)? = way;
+        way = costs.get(k)?.get(way)?.1;
     }
     Some(chosen)
 }
@@ -238,7 +226,8 @@ impl Run {
     pub(super) fn way(&self, at: usize, needle: Option<Point>, budget: &Budget) -> Option<Vec<(&'static str, String)>> {
         let rest = self.columns.get(at.checked_sub(self.first)?..)?;
         let around = Around { needle, next: self.next.clone(), lines: self.lines };
-        planned(rest, &around, budget)?.into_iter().next()
+        let way = planned(rest, &around, budget)?.into_iter().next()?;
+        rest.first()?.changes(way, budget)
     }
 }
 
@@ -273,7 +262,10 @@ pub(super) fn offers(next: &Element, may: bool, settings: &DesignSettings, budge
     let meter = &mut budget.meter();
     let open = Open::of(next, settings, meter).filter(|open| may && !open.near_the_needle());
     match open {
-        Some(open) => Turn::ALL.iter().filter_map(|turn| open.turned(*turn, meter)).map(|(_, [start, _])| Approach::Point(start)).collect(),
+        Some(open) => match satin::ends(&open.satin, &open.params, meter) {
+            Ok(Some((_, ends))) => ends.iter().map(|&[start, _]| Approach::Point(start)).collect(),
+            _ => approach(next, settings, budget).into_iter().collect(),
+        },
         None => approach(next, settings, budget).into_iter().collect(),
     }
 }

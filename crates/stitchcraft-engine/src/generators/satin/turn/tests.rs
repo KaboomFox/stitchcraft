@@ -98,7 +98,7 @@ fn req_auto_221_a_column_turned_by_its_settings_sews_as_the_column_drawn_that_wa
     // Reversed with its rails swapped, it sews the stitches of the column drawn the other way, underlay and all.
     let both = sewn(&turned_to(&drawn, Turn { reversed: true, swapped: true }));
     let drawn_back = sewn(&other_way);
-    assert!(same(&both, &sewn(&other_way)));
+    assert!(same(&both, &drawn_back));
     // Reversed alone, the column drawn the other way with its rails swapped.
     // Its swapped settings for each side and each line go by place, the first sewn rail's first, so they are
     // the drawn column's again; its ends' settings stay the other way's.
@@ -158,20 +158,21 @@ fn req_auto_221_every_setting_given_for_each_side_or_each_end_turns_with_the_col
     assert!(ACROSS.iter().all(|key| SatinParams::SPECS.iter().any(|spec| spec.key == *key && matches!(spec.kind, Kind::Percent { .. }))));
 }
 
-/// Where `element`, a column, starts and ends, as [`ends`] reads it.
-fn read_ends(element: &Element) -> Option<[Point; 2]> {
+/// Where `element`, a column, starts and ends sewn as `turn` says, as [`ends`] reads it.
+fn read_ends(element: &Element, turn: Turn) -> Option<[Point; 2]> {
     let Shape::Stroke { path, width, join, .. } = &element.shape else { panic!() };
     let satin = rails(path, *width, *join, &mut Vec::new(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
     let stitch_type = crate::generate::stitch_type_of(element, &DesignSettings::default()).unwrap();
     let params = SatinParams::from_set_as(&element.params, stitch_type).unwrap().params;
-    ends(&satin, &params, &mut Budget::DEFAULT.meter()).unwrap()
+    let (_, ends) = ends(&satin, &params, &mut Budget::DEFAULT.meter()).unwrap()?;
+    Some(ends[Turn::ALL.iter().position(|t| *t == turn).unwrap()])
 }
 
 #[test]
 fn req_auto_221_a_column_s_ends_are_read_from_its_rails_where_it_sews_them() {
     // Each way, with a walk there and back, a walk once, which sews the top stitches back, a contour alone, an
-    // even zigzag and nothing under it: the first and last needle points lie within the compensation of where
-    // they are read.
+    // even zigzag and nothing under it: the first and last needle points of the column turned by its settings
+    // lie within the compensation and the contour's inset of where they are read on the drawn column.
     let ways: [&[(&str, &str)]; 5] = [
         &[("center_walk_underlay", "true")],
         &[("center_walk_underlay", "true"), ("center_walk_underlay_repeats", "1"), ("center_walk_underlay_position", "30")],
@@ -183,14 +184,13 @@ fn req_auto_221_a_column_s_ends_are_read_from_its_rails_where_it_sews_them() {
         for turn in Turn::ALL {
             let mut set = settings.to_vec();
             set.push(("pull_compensation_mm", "0.2"));
-            let element = turned_to(&column(&BENT, &set), turn);
-            let points = sewn(&element);
-            let [start, end] = read_ends(&element).unwrap();
+            let drawn = column(&BENT, &set);
+            let points = sewn(&turned_to(&drawn, turn));
+            let [start, end] = read_ends(&drawn, turn).unwrap();
             let (first, last) = (points[0], points[points.len() - 1]);
             assert!(first.distance(start) < 0.6 && last.distance(end) < 0.6, "{settings:?} {turn:?}: {first:?} {start:?}, {last:?} {end:?}");
         }
     }
     // Another method's ends aren't read.
-    assert_eq!(read_ends(&column(&BENT, &[("satin_method", "e_stitch")])), None);
+    assert_eq!(read_ends(&column(&BENT, &[("satin_method", "e_stitch")]), Turn::default()), None);
 }
-
