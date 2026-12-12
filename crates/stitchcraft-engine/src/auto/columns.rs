@@ -306,7 +306,10 @@ pub(super) fn columns(
     }
     // A satin column that walks its middle once ends where it started (`REQ-AUTO-075`).
     // A glyph's column too narrow for an underlay walks nothing (`REQ-FONT-059`).
-    let walks = |width: Mm| super::walks_once(width) && !(bounds.lettering.is_some() && super::letters::bare(width));
+    let walks = |width: Mm| {
+        super::walks_once(width)
+            && !bounds.lettering.is_some_and(|lettering| super::letters::bare(width) && !super::letters::x_underlaid(width, rules, &lettering))
+    };
     let once: Vec<bool> = widths.iter().map(|measured| !runs(*measured, bounds.runs_at(measured.average)) && walks(measured.average)).collect();
     let mut sewn = Vec::with_capacity(found.len());
     for (index, column) in ordered(&found, &once, meter)? {

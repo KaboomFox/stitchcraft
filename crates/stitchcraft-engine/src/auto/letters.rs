@@ -187,12 +187,45 @@ pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering:
         Some(Strokes::Columns { median }) => !hairline(width.get(), median),
         _ => true,
     };
-    let pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);
+    let mut pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);
+    // EXPERIMENT (x/narrow, `SC_X_STEM_WIDER`): every glyph column sews wider in all, half on each side that
+    // is not along a hole kept open, on top of its own pull compensation.
+    let wider = super::x_corners::stem_wider();
+    if wider > 0.0 {
+        for (side, open) in pull.iter_mut().zip(open) {
+            if !open {
+                *side = micrometres(*side + wider / 2.0) / 1000.0;
+            }
+        }
+    }
     let factor = spacing(width);
     let spacing =
         SatinParams::from_set(shape).ok().filter(|_| factor != 1.0).map(|read| micrometres(read.params.zigzag_spacing_mm.get() * factor) / 1000.0);
-    Column { pull, spacing, bare: bare(width) }
+    Column { pull, spacing, bare: bare(width) && !x_underlaid(width, rules, lettering) }
 }
+
+/// EXPERIMENT (x/narrow, `SC_X_STEM_UNDERLAY`): whether a glyph's column `width` wide that has no underlay today
+/// ([`bare`]) walks its middle under its stitches: when the switch is on and the column sews at least
+/// [`WALK_HELD_FROM`] wide, its width with its own pull compensation on each side, widened to the narrowest
+/// lettering column but for a hairline, and `SC_X_STEM_WIDER` added. The room beside a side is not counted.
+pub(crate) fn x_underlaid(width: Mm, rules: &AutoParams, lettering: &Lettering) -> bool {
+    if !super::x_corners::stem_underlay() || !bare(width) {
+        return false;
+    }
+    let w = width.get();
+    let widens = match lettering.strokes {
+        Some(Strokes::Columns { median }) => !hairline(w, median),
+        _ => true,
+    };
+    let own = w + 2.0 * own_pull(w, rules);
+    let sewn = if widens { own.max(lettering.narrowest.get()) } else { own } + super::x_corners::stem_wider();
+    micrometres(sewn) >= micrometres(WALK_HELD_FROM)
+}
+
+/// EXPERIMENT (x/narrow): the narrowest a column sews, in millimetres, that holds a centre walk: twice the
+/// thread's width (0.4 mm), so that its top stitches reach a thread's width past the walk's on each side and
+/// the walk cannot show at its edges or lift them.
+pub(crate) const WALK_HELD_FROM: f64 = 0.8;
 
 /// The fabric beside each side of each satin column of a glyph whose parts are `sorted`, in the order they are
 /// sewn, and the places where 2 of its strokes lie nearer than `narrowest`, with `meter`'s work.

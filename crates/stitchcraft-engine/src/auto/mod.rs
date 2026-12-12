@@ -714,8 +714,18 @@ fn made_by(
     let bounds = Bounds { lettering: letters::of(element, rules), ..Bounds::of(rules, settings.min_satin_stroke_width) };
     let (mut made, fired) = match &element.shape {
         Shape::Stroke { path, width, join, cap } => {
-            let (fired, stitches) = of_stroke(*width, &bounds);
-            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
+            let (fired, mut stitches) = of_stroke(*width, &bounds);
+            // EXPERIMENT (x/narrow, `SC_X_THIN=column`): an automatic stroke about 1 mm wide, that would run or
+            // sew a picture's column, sews a narrow column of its own instead (`satin_settings::x_thin`).
+            let thin = x_corners::thin().is_some()
+                && bounds.lettering.is_none()
+                && matches!(fired.rule, RuleId::Line | RuleId::Column)
+                && micrometres(width.get()) >= micrometres(x_corners::THIN_FROM)
+                && micrometres(width.get()) <= micrometres(x_corners::THIN_TO);
+            if thin {
+                stitches = Stitches::Satin;
+            }
+            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide, thin };
             (stroke(element, path, style, stitches, rules, meter)?, vec![fired])
         }
         Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element) }, shown), meter)?,
@@ -985,6 +995,8 @@ struct Style {
     cap: Cap,
     /// Whether a satin column's stitches are split: a wide line's (`REQ-AUTO-156`).
     split: bool,
+    /// EXPERIMENT (x/narrow): whether it sews as `SC_X_THIN=column` asks.
+    thin: bool,
 }
 
 /// The satin columns of `element`, a stroke along `path` drawn with `style`, by `rules`: one for each
@@ -994,7 +1006,7 @@ struct Style {
 /// left out, with `SC-W0401`.
 fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, meter: &mut Meter) -> Result<Digitized, Exhausted> {
     let (rest, after) = split_after(&element.params);
-    let mut column = satin_params(&rest, style.width, rules);
+    let mut column = if style.thin { satin_settings::x_thin(&rest, style.width, rules) } else { satin_params(&rest, style.width, rules) };
     // Open columns, legs too, sew the even zigzag only when the rules ask for it; a ring is set below.
     satin_settings::even_zigzag(&mut column, &rest, style.width, rules, false);
     if style.split {
@@ -1011,7 +1023,7 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
         // A subpath that does not move is a dot, which no column sews.
         let directions = stroke::end_directions(subpath, meter)?;
         // EXPERIMENT (x/corners, `SC_X_CORNERS`): a closed outline with sharp corners sews a column per side.
-        if let Some((corners, directions)) = x_corners::corners().zip(directions) {
+        if let Some((corners, directions)) = x_corners::corners().filter(|_| !style.thin).zip(directions) {
             let line = centre_line(subpath, directions, style);
             let sides = x_corners::sides(element, &id, &line, style, corners, (&column, &rest), meter)?;
             if !sides.is_empty() {
@@ -1035,10 +1047,23 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                     x_corners::dump(id.as_str(), &centre, &found.rails, &rungs);
                 }
                 // A line that turns sharply sews a column per leg, mitred (`REQ-AUTO-178`).
-                let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
+                // EXPERIMENT (x/narrow): a thin column has no underlay, which legs that walk once would lay.
+                let legs = if style.thin { Vec::new() } else { ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)? };
                 if legs.is_empty() {
                     let mut params = column.clone();
                     satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
+                    // EXPERIMENT (x/narrow): a thin column is drawn by its rails, as a glyph's column is, so that a
+                    // column no wider than the design's narrowest satin stroke is not sewn as a run (`SC-W0212`).
+                    let mut line = line;
+                    if style.thin {
+                        let rungs: Vec<[Point; 2]> = match &found.pairing {
+                            crate::normalize::satin::Pairing::Rungs(rungs) => rungs.iter().map(|r| r.points).collect(),
+                            crate::normalize::satin::Pairing::Nodes => Vec::new(),
+                        };
+                        if let Ok(drawn) = crate::generators::satin::drawn::from_rails(found.rails.clone(), rungs, [0.0, 0.0], meter)? {
+                            line = drawn.path();
+                        }
+                    }
                     let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
                 }
