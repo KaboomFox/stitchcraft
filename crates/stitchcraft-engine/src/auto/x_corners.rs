@@ -25,7 +25,14 @@ pub(super) enum Corners {
     Mitre,
     /// The side coming in runs on to the corner's outer point; the side going out starts against it.
     Square,
+    /// EXPERIMENT (x/point, `SC_X_CORNERS=angle`): square where the sides meet at [`SQUARE_FROM`] degrees or
+    /// more, near a right angle; mitre where they meet more sharply.
+    ByAngle,
 }
+
+/// The angle between a corner's sides from which `SC_X_CORNERS=angle` joins them square, a right angle less 15°
+/// (75°), as the sine of its half (sin 37.5°).
+pub(super) const SQUARE_FROM: f64 = 0.608_761_429_008_720_7;
 
 /// Whether `SC_X_BEVEL` asks a miter past its limit to bevel.
 pub(crate) fn bevel() -> bool {
@@ -68,8 +75,34 @@ pub(crate) fn thin() -> Option<Thin> {
 /// EXPERIMENT (x/point): whether `SC_X_POINT=1` asks a corner sharper than its miter limit to sew a short point
 /// instead of the flat bevel (see [`pointed`]).
 pub(super) fn point() -> bool {
-    std::env::var("SC_X_POINT").is_ok_and(|v| v == "1")
+    point_way().is_some()
 }
+
+/// The way `SC_X_POINT` asks a point to be made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum PointWay {
+    /// `1`: the tip [`POINT_CAP`] widths past where the bevel lies, the satin to a square end.
+    Bevel,
+    /// `corner`: the tip [`POINT_CAP`] widths from the corner of the centre line (as far as C's reaches), the
+    /// satin to a square end.
+    Corner,
+    /// `run`: as `1`, but the satin stops where the 2 sides together are [`RUN_BELOW`] wide, and a running
+    /// stitch goes on to the tip and back.
+    Run,
+}
+
+/// The way `SC_X_POINT` asks for, `None` for base.
+pub(super) fn point_way() -> Option<PointWay> {
+    match std::env::var("SC_X_POINT").as_deref() {
+        Ok("1") => Some(PointWay::Bevel),
+        Ok("corner") => Some(PointWay::Corner),
+        Ok("run") => Some(PointWay::Run),
+        _ => None,
+    }
+}
+
+/// How wide, both sides together, a point's satin ends when `SC_X_POINT=run`, in millimetres.
+pub(super) const RUN_BELOW: f64 = 1.0;
 
 /// How far a point reaches past where the bevel would lie, in stroke widths (`SC_X_POINT`). The stroke's own
 /// width is the scale a person reads a corner by; the measures of x/point justify the 1 (HANDOFF.md).
@@ -93,6 +126,7 @@ pub(super) fn corners() -> Option<Corners> {
     match std::env::var("SC_X_CORNERS").as_deref() {
         Ok("mitre") => Some(Corners::Mitre),
         Ok("square") => Some(Corners::Square),
+        Ok("angle") => Some(Corners::ByAngle),
         _ => None,
     }
 }
@@ -273,18 +307,18 @@ fn pointed(
     rails: &[Vec<Point>; 2],
     rungs: &mut Vec<[Point; 2]>,
     other: &[Point],
-    corner: Corner,
+    (corner, way_made): (Corner, PointWay),
     at_end: bool,
     width: f64,
     meter: &mut Meter,
-) -> Result<Option<[Vec<Point>; 2]>, Exhausted> {
+) -> Result<Option<([Vec<Point>; 2], Option<[Point; 2]>)>, Exhausted> {
     let half = width / 2.0;
     let Some(o) = corner.outward() else { return Ok(None) };
     let s = corner.sin_half();
     // The bevel lies half a width times sin(angle / 2) past the corner along its bisector, the miter's tip half a
     // width over it.
     let miter = if s > 0.0 { half / s } else { f64::INFINITY };
-    let length = miter.min(half * s + POINT_CAP * width);
+    let length = if way_made == PointWay::Corner { miter.min(POINT_CAP * width) } else { miter.min(half * s + POINT_CAP * width) };
     let Some(tip) = shifted(corner.at, o, length) else { return Ok(None) };
     let (mut first, mut second) = (walked(&rails[0], at_end), walked(&rails[1], at_end));
     let first_outer = outward_of(&first, corner) >= outward_of(&second, corner);
@@ -311,9 +345,18 @@ fn pointed(
         gave_up("point: the bevel lies within the square end");
         return Ok(None);
     }
-    let Some(edge) = shifted(tip, lateral, POINT_FLAT) else { return Ok(None) };
+    // `SC_X_POINT=run`: the satin ends where the side is half of RUN_BELOW wide, on the straight line from the
+    // bevel to the tip, and a running stitch goes from there along the divider to the tip and back.
+    let (edge, end_in, run) = if way_made == PointWay::Run && foot.distance(bevel) > RUN_BELOW / 2.0 {
+        let q = bevel.lerp(tip, 1.0 - RUN_BELOW / 2.0 / foot.distance(bevel));
+        let Some(q_in) = shifted(met, d, station(q)) else { return Ok(None) };
+        (q, q_in, Some([q_in, tip]))
+    } else {
+        let Some(edge) = shifted(tip, lateral, POINT_FLAT) else { return Ok(None) };
+        (edge, tip, None)
+    };
     outer.push(edge);
-    inner.push(tip);
+    inner.push(end_in);
     let bisector = divider;
     // The side's own side of the divider, where its outer rail's end, at the bevel, lies.
     let own = |p: Point| bisector.side(p) * bisector.side(bevel) >= 0.0;
@@ -351,7 +394,7 @@ fn pointed(
     let way = if at_end { corner.into } else { (-corner.out.0, -corner.out.1) };
     let at_way = |p: Point| station_abs(p, way);
     let mut at = kept.last().map_or(at_way(met), |r| at_way(r[0]).max(at_way(r[1]))) + POINT_SPACING;
-    let end = at_way(tip).max(at_way(edge)) - POINT_SPACING / 2.0;
+    let end = at_way(end_in).max(at_way(edge)) - POINT_SPACING / 2.0;
     while at < end {
         meter.charge(1)?;
         let across = (super::ends::crossing(outer, way, at, meter)?, super::ends::crossing(inner, way, at, meter)?);
@@ -370,7 +413,7 @@ fn pointed(
         first.reverse();
         second.reverse();
     }
-    Ok(Some([first, second]))
+    Ok(Some(([first, second], run)))
 }
 
 /// Whether `p` lies on `rail`, within a micrometre.
@@ -510,7 +553,7 @@ pub(super) fn sides(
     let half = width / 2.0;
     let reach = limit * half + width;
     let mut legs: Vec<[Vec<Point>; 2]> = Vec::new();
-    let mut leg_rungs: Vec<(Vec<[Point; 2]>, [bool; 2])> = Vec::new();
+    let mut leg_rungs: Vec<(Vec<[Point; 2]>, [bool; 2], Option<[Point; 2]>)> = Vec::new();
     // An open line's ends are corners that cut nothing.
     if !closed {
         let none = Corner { at: subpath.start, into: (0.0, 0.0), out: (0.0, 0.0) };
@@ -547,6 +590,8 @@ pub(super) fn sides(
         let mut rungs = made.rungs;
         // Ends sewn in a point keep the rungs the point gave them (x/point): its start's, then its finish's.
         let mut pointed_ends = [false, false];
+        // `SC_X_POINT=run`: the running stitch to the tip at this side's end, sewn after it.
+        let mut tip_run = None;
         // The rails of an open line both run from its start; each end is cut as its corner's join says.
         for (corner, at_end) in [(start, false), (end, true)] {
             if !corner.within(limit) {
@@ -558,8 +603,15 @@ pub(super) fn sides(
                     let Some(next) = made_rails.get(across) else { return Ok(gave_up("point")) };
                     let (a, b) = (walked(&next[0], !at_end), walked(&next[1], !at_end));
                     let other = if outward_of(&a, corner) >= outward_of(&b, corner) { b } else { a };
-                    let Some(made) = pointed(&rails, &mut rungs, &other, corner, at_end, width, meter)? else { return Ok(gave_up("point")) };
+                    let Some(way_made) = point_way() else { continue };
+                    let Some((made, run)) = pointed(&rails, &mut rungs, &other, (corner, way_made), at_end, width, meter)? else {
+                        return Ok(gave_up("point"));
+                    };
                     rails = made;
+                    // The run at a corner is sewn once, after the side that ends there.
+                    if at_end {
+                        tip_run = run;
+                    }
                     if let Some(slot) = pointed_ends.get_mut(usize::from(at_end)) {
                         *slot = true;
                     }
@@ -569,8 +621,14 @@ pub(super) fn sides(
             let (Some(o), Some(n_in), Some(n_out)) = (corner.outward(), corner.normal_out(corner.into), corner.normal_out(corner.out)) else {
                 return Ok(Vec::new());
             };
-            let cut = match corners {
-                Corners::Mitre => Cut { at: corner.at, way: o },
+            // `SC_X_CORNERS=angle`: square near a right angle, mitre where sharper.
+            let join = match corners {
+                Corners::ByAngle if corner.sin_half() >= SQUARE_FROM => Corners::Square,
+                Corners::ByAngle => Corners::Mitre,
+                other => other,
+            };
+            let cut = match join {
+                Corners::Mitre | Corners::ByAngle => Cut { at: corner.at, way: o },
                 // The side coming in runs on to the outer edge of the side going out; that one starts against the
                 // inner edge of the side coming in.
                 Corners::Square if at_end => {
@@ -586,12 +644,12 @@ pub(super) fn sides(
             rails = cut_rails;
         }
         legs.push(rails);
-        leg_rungs.push((rungs, pointed_ends));
+        leg_rungs.push((rungs, pointed_ends, tip_run));
     }
     // A thin stroke's column has no underlay, and its sides walk nothing under them (x/point).
     let once = walks_once(style.width) && !style.thin;
     let mut drawn = Vec::new();
-    for (rails, (rungs, kept)) in legs.into_iter().zip(leg_rungs) {
+    for (rails, (rungs, kept, run)) in legs.into_iter().zip(leg_rungs) {
         let (mut rails, mut rungs) = squared(rails, rungs, width, kept, meter)?;
         dump(&format!("{}~side", id.as_str()), &[], &rails, &rungs);
         // An open line walked once is sewn back from its far end, each side backwards.
@@ -600,7 +658,7 @@ pub(super) fn sides(
             rungs.reverse();
         }
         let Ok(leg) = from_rails(rails, rungs, [0.0, 0.0], meter)? else { return Ok(gave_up("from_rails")) };
-        drawn.push(leg.path());
+        drawn.push((leg.path(), run));
     }
     let mut leg_params = column.clone();
     if once {
@@ -624,9 +682,15 @@ pub(super) fn sides(
         }
     }
     let mut legs_made = Vec::with_capacity(drawn.len());
-    for (k, path) in drawn.into_iter().enumerate() {
+    for (k, (path, run)) in drawn.into_iter().enumerate() {
         let Some(leg_id) = suffixed(id, &format!("~side{}", k + 1)) else { continue };
         legs_made.push(part(element, leg_id, Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap }, leg_params.clone()));
+        // `SC_X_POINT=run`: from the satin's end along the divider to the tip and back, a running stitch.
+        if let (Some([from, tip]), Some(run_id)) = (run, suffixed(id, &format!("~tip{}", k + 1))) {
+            let there = Subpath { start: from, segments: vec![Segment::Line(tip), Segment::Line(from)], closed: false };
+            let shape = Shape::Stroke { path: Path { subpaths: vec![there] }, width: style.width, join: style.join, cap: style.cap };
+            legs_made.push(part(element, run_id, shape, rest.clone()));
+        }
     }
     if once && !closed {
         legs_made.reverse();

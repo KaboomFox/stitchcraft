@@ -20,6 +20,7 @@ import letters as L  # x-narrow's: glyphs, stems, counters, align (its own __mai
 from common import segs_of, numbers, Raster, envelope, F, run
 
 SIZES = (5, 6, 8)
+AGAIN = 'again' in sys.argv  # measure the files already sewn
 WAYS = [('base', NEW, {}), ('wider 0.2 before', OLD, {'SC_X_STEM_WIDER': '0.2'}), ('wider 0.2 after', NEW, {'SC_X_STEM_WIDER': '0.2'})]
 
 
@@ -33,8 +34,8 @@ def counters(gl):
 
 
 def e_gaps(r, e_geom):
-    """The bare gaps between the E's arms: at x every 0.05 mm over the middle arm's length (past the stem, 0.2 mm
-    in from its end), the bare runs between covered ones in the E's height; the narrowest upper and lower gap."""
+    """The bare gaps between the E's arms: at x every 0.05 mm over the middle arm's length (0.6 mm past the stem's
+    drawn edge, where its widened stitches end, to 0.3 mm in from the arm's end), the bare runs between covered ones in the E's height; the narrowest upper and lower gap."""
     x0, y0, x1, y1 = e_geom.bounds
     # the stem's right edge: the E cut across at its middle height, its first part's right end
     mid = (y0 + y1) / 2
@@ -46,7 +47,7 @@ def e_gaps(r, e_geom):
     stem_right = min(rights)
     arm_end = min(v for v in rights if v > stem_right + 0.5)
     ups, downs = [], []
-    for x in np.arange(stem_right + 0.3, arm_end - 0.2, 0.05):
+    for x in np.arange(stem_right + 0.6, arm_end - 0.3, 0.05):
         ys = np.arange(y0 - 0.3, y1 + 0.3, 0.02)
         cov = np.array([r.at(x, y) for y in ys])
         runs = []; k = 0
@@ -71,9 +72,10 @@ def main():
             e_geom = next(g for c, g in gl if c == 'E')
             for label, binary, env in WAYS:
                 out = f'{HERE}/out/letters-{face}-{size}-{label.replace(" ", "-")}'
-                rc, log = run([binary, 'lettering', '--font', L.FONTS[face], '--height', str(size), '-o', out + '.pes', L.TEXT], env)
-                if rc: print('FAILED', out, log[-300:]); continue
-                run([NEW, 'convert', '-o', out + '.dst', out + '.pes'])
+                if not (AGAIN and os.path.exists(out + '.dst')):
+                    rc, log = run([binary, 'lettering', '--font', L.FONTS[face], '--height', str(size), '-o', out + '.pes', L.TEXT], env)
+                    if rc: print('FAILED', out, log[-300:]); continue
+                    run([NEW, 'convert', '-o', out + '.dst', out + '.pes'])
                 pts = common.dst2json.decode(out + '.dst'); a, segs = segs_of(pts); m = numbers(pts)
                 dx, dy = L.align(segs, text)
                 tb = shapely.affinity.translate(text, dx, dy).bounds; r = Raster(segs, (tb[0] - 2, tb[1] - 2, tb[2] + 2, tb[3] + 2), 50)
@@ -88,22 +90,22 @@ def main():
                 e_out = e_gaps_outline(e_geom)
                 m.update(face=face, size=size, way=label, e_outline=e_out)
                 rows.append(m)
-                rc, plog = run([NEW, 'preview', '--style', 'realistic', '--scale', '8', '-o', out + '-real.png', out + '.pes'])
+                rc, plog = (0, '') if AGAIN and os.path.exists(out + '-real.png') else run([NEW, 'preview', '--style', 'realistic', '--scale', '8', '-o', out + '-real.png', out + '.pes'])
                 previews[(face, size, label)] = Image.open(out + '-real.png').convert('RGB') if rc == 0 else None
                 im = common.draw(pts, 30, shapely.affinity.translate(text, dx, dy)); im.save(out + '-diagram.png')
                 print(face, size, label, m['stitches'], m['moves'], 'E gaps', [round(v, 2) for v in m['e_gaps']], 'outline', [round(v, 2) for v in e_out],
                       [f'{c}:{o:.2f}->{s:.2f}' for c, o, s in m['stems']], [f'{c}:{a:.2f}->{b:.2f}' for c, a, b in bare_c], flush=True)
     json.dump(rows, open(f'{HERE}/rows-letters.json', 'w'), indent=1)
     with open(f'{HERE}/table-letters.md', 'w') as f:
-        f.write('E gaps: the narrowest bare gap between the E\'s arms (upper / lower), mm, outline -> sewn. Stems: outline -> sewn width (thread 0.4 mm). '
+        f.write('E gaps: the bare gap between the E\'s arms (upper / lower), its narrowest and its median along the middle arm, mm, outline -> sewn (thread drawn 0.4 mm). Stems: outline -> sewn width (thread 0.4 mm). '
                 'Counters: bare area of the hole, outline -> sewn, mm2.\n\n')
-        f.write('| face | caps mm | way | E gaps up / down | E stem | l stem | d stem | counters a / p / d / o / e | stitches | jumps |\n|---|---|---|---|---|---|---|---|---|---|\n')
+        f.write('| face | caps mm | way | E gaps up / down (narrowest; median) | E stem | l stem | d stem | counters a / p / d / o / e | stitches | jumps |\n|---|---|---|---|---|---|---|---|---|---|\n')
         for m in rows:
             s = ' | '.join(f'{o:.2f} -> {w:.2f}' for _, o, w in m['stems'])
             order = {c: (a, b) for c, a, b in m['counters']}
             c = ' / '.join(f'{order[k][0]:.2f} -> {order[k][1]:.2f}' if k in order else '-' for k in 'apdoe')
             g = m['e_gaps']; go = m['e_outline']
-            f.write(f"| {m['face']} | {m['size']} | {m['way']} | {go[0]:.2f} -> {g[0]:.2f} / {go[1]:.2f} -> {g[1]:.2f} | {s} | {c} | {m['stitches']} | {m['moves']} |\n")
+            f.write(f"| {m['face']} | {m['size']} | {m['way']} | {go[0]:.2f} -> {g[0]:.2f} / {go[1]:.2f} -> {g[1]:.2f}; {go[2]:.2f} -> {g[2]:.2f} / {go[3]:.2f} -> {g[3]:.2f} | {s} | {c} | {m['stitches']} | {m['moves']} |\n")
     print(open(f'{HERE}/table-letters.md').read())
     for size in SIZES:
         blocks = []

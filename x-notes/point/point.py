@@ -165,6 +165,7 @@ def numbers(pts, masks, shift=(0.0, 0.0)):
         ij = np.clip(np.round((s[:, :2] + SIZE / 2) * PX).astype(int), 0, SIZE * PX - 1)
         m[f'past{lim}'] = float(dist[ij[:, 1], ij[:, 0]].max())
         m[f'bare{lim}'] = float(100 * (mask & ~th).sum() / mask.sum())
+        m[f'outside{lim}'] = float((th & ~mask).sum() / PX ** 2)
     return m, segs
 
 
