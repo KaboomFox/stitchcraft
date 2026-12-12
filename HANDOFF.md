@@ -170,9 +170,147 @@ Read:
 - Pictures: `/home/claude/work/notes/x-point-work/pics/letters-<5|6|8>mm.png` (realistic preview --scale 8: base |
   before | after); the outline over the thread: `out/letters-<face>-<size>-<way>-diagram.png`.
 
+## The lead's follow-ups to part 1 (switch values, none the default)
+
+- `SC_X_POINT=corner`: the tip one stroke width from the corner of the centre line, as far as C's reaches (C,
+  read by the lead: one column, rails on the bisector pushed out 1 / cos(half the turn), capped at 2 half
+  widths). `SC_X_POINT=run`: the satin stops where both sides together are `RUN_BELOW` (1 mm) wide, and a
+  running stitch (the element's own running settings) goes along the divider to the tip and back, sewn after
+  the side that ends there (`~tip<k>`).
+- `SC_X_CORNERS=angle`: square where the sides meet at 75 deg or more (`SQUARE_FROM`, as the sine of half),
+  mitre where sharper, the point past the limit (with `SC_X_POINT`). Corners of 120 deg and more are no corners
+  (`CORNER`), so the diamond's 150 deg corners never take a join.
+- "Net of pull" = past the limit-4 stroke less past the limit-100 one (only the sides' pull reaches past the
+  full miter): ours 0.50, C 0.25-0.30. "Outside" = thread outside the limit-4 stroke, mm2 (the lead's measure).
+
+`ideas.py`; tables `table-tips.md`, `table-joins.md` in the notes folder:
+
+| sample | way | past stroke (limit 4) mm | net of pull mm | thread outside the stroke mm2 | thread mm/mm2 | holes/mm2 | longest mm | shortest mm | stitches | jumps |
+|---|---|---|---|---|---|---|---|---|---|---|
+| heart-w1.5 | base | 0.50 | 0.00 | 50.9 | 14.2 | 10 | 2.44 | 0.32 | 280 | 0 |
+| heart-w1.5 | point 1 | 1.50 | 1.00 | 55.5 | 11.2 | 14 | 2.47 | 0.30 | 310 | 0 |
+| heart-w1.5 | point corner | 1.50 | 0.99 | 56.3 | 11.1 | 14 | 2.44 | 0.30 | 311 | 0 |
+| heart-w1.5 | point run | 1.50 | 1.00 | 54.0 | 13.6 | 16 | 2.44 | 0.30 | 295 | 0 |
+| heart-w1.5 | C | 1.55 | 1.30 | 34.1 | 27.8 | 11 | 3.10 | 0.40 | 326 | 0 |
+| heart-w2.4 | base | 0.50 | 0.00 | 48.6 | 16.1 | 11 | 3.32 | 0.30 | 331 | 0 |
+| heart-w2.4 | point 1 | 2.50 | 2.01 | 61.0 | 14.3 | 11 | 3.35 | 0.30 | 368 | 0 |
+| heart-w2.4 | point corner | 2.40 | 1.90 | 59.4 | 14.0 | 20 | 3.33 | 0.30 | 368 | 0 |
+| heart-w2.4 | point run | 2.50 | 2.00 | 57.1 | 13.9 | 15 | 3.34 | 0.30 | 351 | 0 |
+| heart-w2.4 | C | 2.50 | 2.25 | 39.3 | 42.4 | 10 | 5.00 | 0.40 | 395 | 0 |
+| heart-w4 | base | 0.50 | 0.00 | 45.1 | 16.0 | 9 | 4.93 | 0.30 | 360 | 0 |
+| heart-w4 | point 1 | 4.00 | 3.50 | 71.1 | 13.4 | 20 | 4.97 | 0.30 | 419 | 0 |
+| heart-w4 | point corner | 3.90 | 3.41 | 70.5 | 13.4 | 13 | 4.94 | 0.30 | 416 | 0 |
+| heart-w4 | point run | 4.00 | 3.50 | 67.7 | 14.2 | 15 | 4.91 | 0.30 | 404 | 0 |
+| heart-w4 | C | 4.00 | 3.75 | 48.8 | 59.9 | 15 | 7.20 | 0.40 | 541 | 0 |
+| drop-w1.5 | base | 0.51 | 0.00 | 45.6 | 12.7 | 10 | 3.32 | 0.32 | 234 | 0 |
+| drop-w1.5 | point 1 | 1.50 | 1.00 | 48.6 | 12.3 | 11 | 2.51 | 0.30 | 254 | 0 |
+| drop-w1.5 | point corner | 1.40 | 0.90 | 47.5 | 11.3 | 12 | 2.51 | 0.30 | 254 | 0 |
+| drop-w1.5 | point run | 1.50 | 1.00 | 47.1 | 13.1 | 15 | 2.51 | 0.30 | 249 | 0 |
+| drop-w1.5 | C | 1.40 | 0.97 | 28.6 | 26.6 | 12 | 3.20 | 0.40 | 258 | 0 |
+| drop-w2.4 | base | 0.51 | 0.00 | 44.0 | 12.9 | 13 | 4.02 | 0.22 | 256 | 0 |
+| drop-w2.4 | point 1 | 2.40 | 1.90 | 49.2 | 12.7 | 14 | 3.35 | 0.30 | 300 | 0 |
+| drop-w2.4 | point corner | 2.20 | 1.70 | 49.7 | 14.7 | 12 | 3.35 | 0.30 | 298 | 0 |
+| drop-w2.4 | point run | 2.40 | 1.90 | 48.3 | 13.7 | 12 | 3.35 | 0.30 | 295 | 0 |
+| drop-w2.4 | C | 2.10 | 1.81 | 31.3 | 39.6 | 12 | 4.90 | 0.40 | 300 | 0 |
+| drop-w4 | base | 0.49 | 0.00 | 41.7 | 14.7 | 14 | 6.58 | 0.22 | 266 | 0 |
+| drop-w4 | point 1 | 4.00 | 3.50 | 55.3 | 14.5 | 11 | 4.92 | 0.30 | 331 | 0 |
+| drop-w4 | point corner | 3.70 | 3.20 | 54.2 | 14.7 | 11 | 4.92 | 0.30 | 327 | 0 |
+| drop-w4 | point run | 4.00 | 3.50 | 52.9 | 13.5 | 12 | 4.92 | 0.30 | 323 | 0 |
+| drop-w4 | C | 3.80 | 3.50 | 35.7 | 59.2 | 20 | 7.80 | 0.22 | 387 | 0 |
+| crescent-w1.5 | base | 0.50 | 0.00 | 110.9 | 13.2 | 9 | 2.53 | 0.30 | 571 | 0 |
+| crescent-w1.5 | point 1 | 1.56 | 1.05 | 117.2 | 12.6 | 11 | 2.53 | 0.30 | 605 | 0 |
+| crescent-w1.5 | point corner | 1.40 | 0.90 | 114.3 | 12.4 | 13 | 2.53 | 0.30 | 600 | 0 |
+| crescent-w1.5 | point run | 1.55 | 1.05 | 114.5 | 13.2 | 13 | 2.53 | 0.30 | 587 | 0 |
+| crescent-w1.5 | C | 1.35 | 1.05 | 66.7 | 28.3 | 14 | 3.22 | 0.40 | 593 | 0 |
+| crescent-w2.4 | base | 0.50 | 0.00 | 103.0 | 14.0 | 10 | 3.33 | 0.30 | 607 | 0 |
+| crescent-w2.4 | point 1 | 2.53 | 2.02 | 114.0 | 14.4 | 15 | 3.58 | 0.30 | 634 | 0 |
+| crescent-w2.4 | point corner | 2.26 | 1.76 | 112.6 | 13.7 | 13 | 3.61 | 0.22 | 627 | 0 |
+| crescent-w2.4 | point run | 2.48 | 1.98 | 110.8 | 14.5 | 15 | 3.54 | 0.30 | 620 | 0 |
+| crescent-w2.4 | C | 2.27 | 1.97 | 67.7 | 37.2 | 10 | 4.96 | 0.30 | 626 | 0 |
+| crescent-w4 | base | 0.50 | 0.00 | 91.3 | 14.0 | 11 | 4.92 | 0.32 | 585 | 0 |
+| crescent-w4 | point 1 | 4.22 | 3.72 | 114.7 | 13.4 | 13 | 5.78 | 0.28 | 650 | 0 |
+| crescent-w4 | point corner | 3.81 | 3.31 | 112.1 | 14.3 | 13 | 5.72 | 0.22 | 644 | 0 |
+| crescent-w4 | point run | 4.03 | 3.53 | 110.9 | 13.3 | 11 | 5.75 | 0.30 | 633 | 0 |
+| crescent-w4 | C | 3.63 | 3.38 | 75.9 | 58.2 | 18 | 7.76 | 0.32 | 853 | 0 |
+| vee-w1.5 | base | 0.50 | 0.00 | 22.2 | 12.9 | 7 | 2.45 | 0.20 | 143 | 0 |
+| vee-w1.5 | point 1 | 1.50 | 1.01 | 25.3 | 12.1 | 8 | 2.45 | 0.20 | 159 | 0 |
+| vee-w1.5 | point corner | 1.40 | 0.91 | 24.3 | 11.6 | 8 | 2.45 | 0.30 | 158 | 0 |
+| vee-w1.5 | point run | 1.50 | 1.01 | 23.9 | 11.8 | 8 | 2.45 | 0.32 | 154 | 0 |
+| vee-w1.5 | C | 1.45 | 1.20 | 14.3 | 27.0 | 9 | 3.20 | 0.20 | 147 | 0 |
+| vee-w2.4 | base | 0.50 | 0.00 | 19.8 | 14.0 | 8 | 3.26 | 0.30 | 153 | 0 |
+| vee-w2.4 | point 1 | 2.45 | 1.95 | 25.3 | 11.8 | 12 | 3.26 | 0.30 | 183 | 0 |
+| vee-w2.4 | point corner | 2.25 | 1.75 | 24.7 | 12.6 | 10 | 3.26 | 0.30 | 179 | 0 |
+| vee-w2.4 | point run | 2.45 | 1.95 | 24.3 | 13.2 | 9 | 3.26 | 0.30 | 174 | 0 |
+| vee-w2.4 | C | 2.20 | 1.91 | 15.9 | 39.2 | 9 | 5.00 | 0.41 | 169 | 0 |
+| vee-w4 | base | 0.49 | 0.00 | 15.7 | 13.7 | 8 | 4.88 | 0.22 | 158 | 0 |
+| vee-w4 | point 1 | 4.00 | 3.50 | 29.0 | 12.8 | 12 | 4.87 | 0.22 | 205 | 0 |
+| vee-w4 | point corner | 3.70 | 3.21 | 28.4 | 13.9 | 8 | 4.88 | 0.22 | 203 | 0 |
+| vee-w4 | point run | 4.00 | 3.51 | 27.5 | 13.4 | 11 | 4.85 | 0.22 | 200 | 0 |
+| vee-w4 | C | 3.45 | 3.18 | 18.8 | 54.5 | 12 | 6.95 | 0.41 | 221 | 0 |
+
+| sample | way | past stroke (limit 4) mm | net of pull mm | thread outside the stroke mm2 | thread mm/mm2 | holes/mm2 | longest mm | shortest mm | stitches | jumps |
+|---|---|---|---|---|---|---|---|---|---|---|
+| square-w1.5 | mitre | 0.45 | 0.00 | 61.0 | 10.8 | 14 | 2.40 | 0.30 | 342 | 0 |
+| square-w1.5 | square | 0.46 | 0.00 | 61.8 | 10.8 | 9 | 2.40 | 0.30 | 321 | 0 |
+| square-w1.5 | angle | 0.46 | 0.00 | 61.8 | 10.8 | 9 | 2.40 | 0.30 | 321 | 0 |
+| square-w2.4 | mitre | 0.45 | 0.00 | 61.3 | 11.6 | 18 | 3.22 | 0.22 | 404 | 0 |
+| square-w2.4 | square | 0.45 | 0.00 | 60.9 | 12.9 | 14 | 3.22 | 0.30 | 347 | 0 |
+| square-w2.4 | angle | 0.45 | 0.00 | 60.9 | 12.9 | 14 | 3.22 | 0.30 | 347 | 0 |
+| square-w4 | mitre | 0.45 | 0.00 | 61.1 | 11.5 | 20 | 4.82 | 0.22 | 448 | 0 |
+| square-w4 | square | 0.45 | 0.00 | 58.4 | 13.0 | 14 | 4.82 | 0.30 | 355 | 0 |
+| square-w4 | angle | 0.45 | 0.00 | 58.4 | 13.0 | 14 | 4.82 | 0.30 | 355 | 0 |
+| triangle-w1.5 | mitre | 0.50 | 0.00 | 52.2 | 11.3 | 11 | 2.34 | 0.30 | 309 | 0 |
+| triangle-w1.5 | square | 0.50 | 0.00 | 50.3 | 9.6 | 9 | 2.34 | 0.28 | 286 | 0 |
+| triangle-w1.5 | angle | 0.50 | 0.00 | 52.2 | 11.3 | 11 | 2.34 | 0.30 | 309 | 0 |
+| triangle-w2.4 | mitre | 0.49 | 0.00 | 51.8 | 11.5 | 18 | 3.28 | 0.22 | 366 | 0 |
+| triangle-w2.4 | square | 0.47 | 0.00 | 49.8 | 11.4 | 13 | 3.28 | 0.22 | 321 | 0 |
+| triangle-w2.4 | angle | 0.49 | 0.00 | 51.8 | 11.5 | 18 | 3.28 | 0.22 | 366 | 0 |
+| triangle-w4 | mitre | 0.49 | 0.00 | 51.3 | 12.2 | 18 | 4.88 | 0.22 | 413 | 0 |
+| triangle-w4 | square | 0.50 | 0.00 | 48.0 | 11.3 | 14 | 4.88 | 0.28 | 363 | 2 |
+| triangle-w4 | angle | 0.49 | 0.00 | 51.3 | 12.2 | 18 | 4.88 | 0.22 | 413 | 0 |
+| diamond-w1.5 | mitre | 0.47 | 0.00 | 38.4 | 12.5 | 12 | 2.90 | 0.32 | 264 | 0 |
+| diamond-w1.5 | square | 0.50 | 0.00 | 37.5 | 10.6 | 9 | 3.01 | 0.22 | 237 | 0 |
+| diamond-w1.5 | angle | 0.47 | 0.00 | 38.4 | 12.5 | 12 | 2.90 | 0.32 | 264 | 0 |
+| diamond-w2.4 | mitre | 0.49 | 0.00 | 37.7 | 13.5 | 19 | 3.31 | 0.30 | 326 | 0 |
+| diamond-w2.4 | square | 0.50 | 0.00 | 37.4 | 13.2 | 11 | 3.31 | 0.22 | 287 | 0 |
+| diamond-w2.4 | angle | 0.49 | 0.00 | 37.7 | 13.5 | 19 | 3.31 | 0.30 | 326 | 0 |
+| diamond-w4 | mitre | 0.50 | 0.00 | 23.0 | 16.1 | 13 | 11.49 | 0.22 | 245 | 0 |
+| diamond-w4 | square | 0.49 | 0.00 | 34.9 | 14.0 | 15 | 8.71 | 0.22 | 288 | 0 |
+| diamond-w4 | angle | 0.50 | 0.00 | 23.0 | 16.1 | 13 | 11.49 | 0.22 | 245 | 0 |
+| star-w1.5 | mitre | 0.50 | 0.00 | 61.9 | 13.2 | 12 | 2.43 | 0.30 | 500 | 0 |
+| star-w1.5 | square | 0.50 | 0.00 | 57.6 | 11.4 | 8 | 2.59 | 0.20 | 408 | 0 |
+| star-w1.5 | angle | 0.50 | 0.00 | 60.7 | 13.2 | 12 | 2.59 | 0.22 | 475 | 0 |
+| star-w2.4 | mitre | 0.49 | 0.00 | 63.1 | 14.0 | 17 | 3.31 | 0.22 | 674 | 0 |
+| star-w2.4 | square | 0.50 | 0.00 | 56.8 | 12.7 | 13 | 3.48 | 0.28 | 561 | 0 |
+| star-w2.4 | angle | 0.49 | 0.00 | 60.7 | 13.3 | 17 | 3.40 | 0.30 | 638 | 0 |
+| star-w4 | mitre | 0.51 | 0.00 | 64.4 | 13.9 | 19 | 4.53 | 0.20 | 858 | 0 |
+| star-w4 | square | 0.49 | 0.00 | 59.8 | 14.3 | 14 | 5.06 | 0.22 | 659 | 0 |
+| star-w4 | angle | 0.43 | 0.00 | 32.3 | 17.1 | 11 | 11.98 | 0.28 | 299 | 0 |
+
+Read:
+- The cap: net of pull, `SC_X_POINT=1` reaches 1.00-1.05 widths (heart 1.00 / 2.01 / 3.50 at 1.5 / 2.4 / 4), C
+  0.92-0.87 to 0.87-1.30 widths (heart 1.30 / 2.25 / 3.75, vee 1.20 / 1.91 / 3.18), `corner` 0.90-0.99 / 1.70-1.90
+  / 3.20-3.41, always the shortest. `1` lies inside C's range net of pull; `corner` is shorter than C on the
+  heart. The cap stays one width past the bevel (`1`).
+- The run to the tip: needle holes in 1 mm2 for 1 / run: heart 14 / 16, 11 / 15, 20 / 15; drop 11 / 15, 14 / 12,
+  11 / 12; crescent 11 / 13, 15 / 15, 13 / 11; vee 8 / 8, 12 / 9, 12 / 11. No steady gain: the tip's count moves
+  by up to 5 between points that differ by fractions of a millimetre (where the 1 mm cells fall), more than
+  either way changes it. Shortest stitch 0.30-0.32 (vee 4 mm 0.22, as base). Look: a single thread pokes out
+  past the satin at the tip (realistic preview, heart 4 mm). Not worth it on these numbers.
+- The join by angle: right angles sew as square (square outline holes 9 / 14 / 14 against mitre 14 / 18 / 20);
+  the triangle (60 deg) and diamond (30 deg) as mitre, unchanged; the star mixes mitre tips with square inner
+  corners: holes as mitre (12 / 17), and at 4 mm it gives up ("cut": a square cut on the star's short sides
+  does not meet both rails) and sews base's ring column (longest stitch 11.98 mm). Square everywhere has the
+  fewest holes on every sample (star 8 / 13 / 14).
+- Pictures: `/home/claude/work/notes/x-point-work/pics/tips-<heart|drop|crescent|vee>-w<1.5|2.4|4>.png` (base |
+  point 1 | point corner | point run | C) and `pics/joins-<square|triangle|diamond|star>-w2.4.png` (mitre |
+  square | angle).
+
 ## Status
 
-- Parts 1, 2 and 3 done (tables above). The lead's follow-ups (cap as C, run to the tip, join by angle): measuring.
+- Parts 1, 2 and 3 and the lead's follow-ups done (tables above). Not done: a coded diagnostic where a point or
+  a side gives up (today only `SC_X_DUMP` says it, and the ring sews base); the crescent's stitches by the turn
+  onto the divider (5.78 mm at 4 mm); holes at a 4 mm tip; the star's join by angle at 4 mm; no sew-out.
 
 ## How to run (x/point)
 
