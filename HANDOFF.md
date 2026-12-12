@@ -124,9 +124,55 @@ Read:
 - Pictures: `/home/claude/work/notes/x-point-work/pics/thin-<square|triangle|star8>.png` (5 mm round a corner at
   60 px/mm over the realistic preview, --scale 8, of the whole outline).
 
+## Part 3: `SC_X_STEM_WIDER` before the room kept (REQ-FONT-061), measured
+
+`letters3.py`: `Camp Elk fjord` in Poppins (sans) and Liberation Serif at capitals 5, 6, 8 mm. Base = no widening;
+"before" = `SC_X_STEM_WIDER=0.2` on the x/fixes build (widening added after the room is kept); "after" = the same
+on this branch (widening added first, then cut back to the room). E gaps: bare gap between the E's arms with
+the thread drawn 0.4 mm, from 0.6 mm past the stem's drawn edge to 0.3 mm short of the middle arm's end. The
+text has no lowercase e, so its counter is not measured.
+
+E gaps: the bare gap between the E's arms (upper / lower), its narrowest and its median along the middle arm, mm, outline -> sewn (thread drawn 0.4 mm). Stems: outline -> sewn width (thread 0.4 mm). Counters: bare area of the hole, outline -> sewn, mm2.
+
+| face | caps mm | way | E gaps up / down (narrowest; median) | E stem | l stem | d stem | counters a / p / d / o / e | stitches | jumps |
+|---|---|---|---|---|---|---|---|---|---|
+| sans | 5 | base | 1.66 -> 0.98 / 1.70 -> 0.98; 1.66 -> 1.06 / 1.70 -> 1.06 | 0.65 -> 1.22 | 0.65 -> 1.22 | 0.66 -> 1.22 | 6.22 -> 4.86 / 6.23 -> 4.77 / 6.22 -> 4.88 / 6.21 -> 4.79 / - | 673 | 9 |
+| sans | 5 | wider 0.2 before | 1.66 -> 0.78 / 1.70 -> 0.78; 1.66 -> 0.86 / 1.70 -> 0.86 | 0.65 -> 1.52 | 0.65 -> 1.42 | 0.66 -> 1.32 | 6.22 -> 4.87 / 6.23 -> 4.77 / 6.22 -> 4.89 / 6.21 -> 4.80 / - | 676 | 9 |
+| sans | 5 | wider 0.2 after | 1.66 -> 0.78 / 1.70 -> 0.78; 1.66 -> 0.86 / 1.70 -> 0.86 | 0.65 -> 1.52 | 0.65 -> 1.42 | 0.66 -> 1.32 | 6.22 -> 4.61 / 6.23 -> 4.77 / 6.22 -> 4.89 / 6.21 -> 4.80 / - | 672 | 8 |
+| sans | 6 | base | 1.98 -> 1.38 / 2.06 -> 1.44; 1.98 -> 1.48 / 2.06 -> 1.52 | 0.78 -> 1.42 | 0.78 -> 1.32 | 0.79 -> 1.22 | 8.96 -> 7.08 / 8.97 -> 7.09 / 8.96 -> 7.09 / 8.95 -> 7.11 / - | 798 | 10 |
+| sans | 6 | wider 0.2 before | 1.98 -> 1.18 / 2.06 -> 1.24; 1.98 -> 1.28 / 2.06 -> 1.32 | 0.78 -> 1.62 | 0.78 -> 1.52 | 0.79 -> 1.32 | 8.96 -> 7.07 / 8.97 -> 7.09 / 8.96 -> 7.09 / 8.95 -> 7.11 / - | 800 | 10 |
+| sans | 6 | wider 0.2 after | 1.98 -> 1.18 / 2.06 -> 1.24; 1.98 -> 1.28 / 2.06 -> 1.32 | 0.78 -> 1.62 | 0.78 -> 1.52 | 0.79 -> 1.32 | 8.96 -> 7.07 / 8.97 -> 7.09 / 8.96 -> 7.09 / 8.95 -> 7.11 / - | 800 | 10 |
+| sans | 8 | base | 2.64 -> 1.98 / 2.74 -> 2.08; 2.64 -> 2.10 / 2.74 -> 2.20 | 1.04 -> 1.62 | 1.04 -> 1.72 | 1.06 -> 1.52 | 15.93 -> 13.65 / 15.95 -> 13.62 / 15.93 -> 13.64 / 15.90 -> 13.45 / - | 1010 | 10 |
+| sans | 8 | wider 0.2 before | 2.64 -> 1.80 / 2.74 -> 1.88; 2.64 -> 1.90 / 2.74 -> 1.96 | 1.04 -> 1.82 | 1.04 -> 1.92 | 1.06 -> 1.62 | 15.93 -> 13.66 / 15.95 -> 13.60 / 15.93 -> 13.62 / 15.90 -> 13.43 / - | 1010 | 10 |
+| sans | 8 | wider 0.2 after | 2.64 -> 1.78 / 2.74 -> 1.88; 2.64 -> 1.90 / 2.74 -> 2.00 | 1.04 -> 1.82 | 1.04 -> 1.92 | 1.06 -> 1.62 | 15.93 -> 13.65 / 15.95 -> 13.62 / 15.93 -> 13.64 / 15.90 -> 13.45 / - | 1010 | 10 |
+| serif | 5 | base | 1.58 -> 1.32 / 1.68 -> 1.40; 1.94 -> 1.86 / 2.02 -> 2.04 | 0.72 -> 0.40 | 0.62 -> 0.46 | 0.62 -> 0.54 | 1.72 -> 1.40 / 4.46 -> 4.19 / 4.61 -> 4.43 / 4.93 -> 4.56 / - | 275 | 8 |
+| serif | 5 | wider 0.2 before | 1.58 -> 1.32 / 1.68 -> 1.40; 1.94 -> 1.86 / 2.02 -> 2.04 | 0.72 -> 0.40 | 0.62 -> 0.46 | 0.62 -> 0.54 | 1.72 -> 1.40 / 4.46 -> 4.19 / 4.61 -> 4.43 / 4.93 -> 4.56 / - | 275 | 8 |
+| serif | 5 | wider 0.2 after | 1.58 -> 1.32 / 1.68 -> 1.40; 1.94 -> 1.86 / 2.02 -> 2.04 | 0.72 -> 0.40 | 0.62 -> 0.46 | 0.62 -> 0.54 | 1.72 -> 1.40 / 4.46 -> 4.19 / 4.61 -> 4.43 / 4.93 -> 4.56 / - | 275 | 8 |
+| serif | 6 | base | 1.76 -> 1.64 / 1.86 -> 1.72; 2.32 -> 2.28 / 2.42 -> 2.48 | 0.86 -> 0.42 | 0.74 -> 0.42 | 0.74 -> 0.60 | 2.47 -> 2.33 / 6.43 -> 6.21 / 6.63 -> 6.44 / 7.10 -> 6.82 / - | 571 | 10 |
+| serif | 6 | wider 0.2 before | 1.76 -> 1.64 / 1.86 -> 1.72; 2.32 -> 2.28 / 2.42 -> 2.48 | 0.86 -> 0.42 | 0.74 -> 0.42 | 0.74 -> 0.60 | 2.47 -> 2.33 / 6.43 -> 6.21 / 6.63 -> 6.44 / 7.10 -> 6.82 / - | 571 | 10 |
+| serif | 6 | wider 0.2 after | 1.76 -> 1.64 / 1.86 -> 1.72; 2.32 -> 2.28 / 2.42 -> 2.48 | 0.86 -> 0.42 | 0.74 -> 0.42 | 0.74 -> 0.60 | 2.47 -> 2.33 / 6.43 -> 6.21 / 6.63 -> 6.44 / 7.10 -> 6.82 / - | 571 | 10 |
+| serif | 8 | base | 2.14 -> 1.58 / 2.26 -> 1.78; 3.12 -> 2.48 / 3.26 -> 2.60 | 1.15 -> 1.72 | 0.99 -> 1.62 | 0.99 -> 1.52 | 4.39 -> 3.21 / 11.42 -> 9.59 / 11.79 -> 9.68 / 12.62 -> 10.56 / - | 1207 | 9 |
+| serif | 8 | wider 0.2 before | 2.14 -> 1.48 / 2.26 -> 1.58; 3.12 -> 2.20 / 3.26 -> 2.40 | 1.15 -> 2.02 | 0.99 -> 1.82 | 0.99 -> 1.60 | 4.39 -> 3.09 / 11.42 -> 9.44 / 11.79 -> 9.91 / 12.62 -> 10.60 / - | 1206 | 8 |
+| serif | 8 | wider 0.2 after | 2.14 -> 1.58 / 2.26 -> 1.58; 3.12 -> 2.30 / 3.26 -> 2.40 | 1.15 -> 2.02 | 0.99 -> 1.82 | 0.99 -> 1.60 | 4.39 -> 3.09 / 11.42 -> 9.44 / 11.79 -> 9.91 / 12.62 -> 10.60 / - | 1203 | 8 |
+
+Read:
+- After equals before almost everywhere: at the E (sans 5: gap 1.66 drawn, 1.06 sewn in base, 0.86 with the
+  widening, before and after alike; sans 6 1.28 / 1.32 both; sans 8 1.90 / 1.96 against 1.90 / 2.00). The room
+  rule keeps the narrowest lettering column (0.8 mm) of fabric between the needle points of 2 strokes; the E's
+  arms are 1.66 mm apart at 5 mm, so each side may take 0.43 mm, and its pull (0.1) with the widening (0.1) stays
+  under that. The order of the 2 was not what closes the E: the widening itself narrows the visible gap by
+  0.2 mm, and the realistic preview draws thread wider than 0.4 mm, so the arms look nearly merged there.
+- It moves 2 things: serif 8's upper E gap at its narrowest 1.48 -> 1.58 (the room binds there), and sans 5's
+  route (jumps 9 -> 8, stitches 676 -> 672), whose travel now runs inside the a: its counter 4.87 -> 4.61 mm2.
+- Serif at 5 and 6 mm sews as runs; nothing reaches it (as x/narrow found).
+- If the E must stay open with wider stems, the room to keep has to count the thread (0.8 mm of fabric between
+  needle points shows 0.4 mm); that is a new rule, not tried.
+- Pictures: `/home/claude/work/notes/x-point-work/pics/letters-<5|6|8>mm.png` (realistic preview --scale 8: base |
+  before | after); the outline over the thread: `out/letters-<face>-<size>-<way>-diagram.png`.
+
 ## Status
 
-- Parts 1 and 2 done (tables above). Part 3: code in, measures next (`letters3.py`).
+- Parts 1, 2 and 3 done (tables above). The lead's follow-ups (cap as C, run to the tip, join by angle): measuring.
 
 ## How to run (x/point)
 
