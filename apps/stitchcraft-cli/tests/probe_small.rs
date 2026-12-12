@@ -280,3 +280,181 @@ fn small() {
         }
     }
 }
+
+/// The rings of a fill's outline, curves flattened in 16 steps.
+fn rings(element: &Element) -> Vec<Vec<Point>> {
+    let Shape::Fill { path, .. } = &element.shape else { return Vec::new() };
+    let lerp = |a: Point, b: Point, t: f64| (a.x() + t * (b.x() - a.x()), a.y() + t * (b.y() - a.y()));
+    path.subpaths
+        .iter()
+        .map(|sub| {
+            let mut points = vec![sub.start];
+            for segment in &sub.segments {
+                let from = *points.last().unwrap();
+                match *segment {
+                    Segment::Line(p) => points.push(p),
+                    Segment::Quad(c, p) => {
+                        for k in 1..=16 {
+                            let t = f64::from(k) / 16.0;
+                            let (a, b) = (lerp(from, c, t), lerp(c, p, t));
+                            points.push(Point::new(a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1)).unwrap());
+                        }
+                    }
+                    Segment::Cubic(c1, c2, p) => {
+                        for k in 1..=16 {
+                            let t = f64::from(k) / 16.0;
+                            let u = 1.0 - t;
+                            let (w0, w1, w2, w3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
+                            points.push(
+                                Point::new(
+                                    w0 * from.x() + w1 * c1.x() + w2 * c2.x() + w3 * p.x(),
+                                    w0 * from.y() + w1 * c1.y() + w2 * c2.y() + w3 * p.y(),
+                                )
+                                .unwrap(),
+                            );
+                        }
+                    }
+                }
+            }
+            points.push(sub.start);
+            points
+        })
+        .collect()
+}
+
+/// Whether `p` lies inside `rings` by the non-zero rule.
+fn inside(p: Point, rings: &[Vec<Point>]) -> bool {
+    let mut winding = 0;
+    for ring in rings {
+        for w in ring.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let cross = (b.x() - a.x()) * (p.y() - a.y()) - (p.x() - a.x()) * (b.y() - a.y());
+            if a.y() <= p.y() && b.y() > p.y() && cross > 0.0 {
+                winding += 1;
+            } else if a.y() > p.y() && b.y() <= p.y() && cross < 0.0 {
+                winding -= 1;
+            }
+        }
+    }
+    winding != 0
+}
+
+/// For a glyph's outline `rings` and the stitches sewn for it `sewn` (segments): the half-width of its
+/// thickest stroke (the deepest point's distance to the outline), the farthest any point inside it lies from
+/// a stitch, and the share of its area lying farther than that half-width plus 0.5 mm from every stitch.
+fn bare(rings: &[Vec<Point>], sewn: &[(Point, Point)]) -> (f64, f64, f64, Option<Point>) {
+    let all: Vec<Point> = rings.iter().flatten().copied().collect();
+    let (x0, x1) = all.iter().fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p.x()), b.max(p.x())));
+    let (y0, y1) = all.iter().fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p.y()), b.max(p.y())));
+    let step = 0.05;
+    let mut samples = Vec::new();
+    let mut y = y0;
+    while y <= y1 {
+        let mut x = x0;
+        while x <= x1 {
+            let p = Point::new(x, y).unwrap();
+            if inside(p, rings) {
+                samples.push(p);
+            }
+            x += step;
+        }
+        y += step;
+    }
+    let edge = |p: Point| rings.iter().flat_map(|r| r.windows(2)).map(|w| to_segment(p, w[0], w[1])).fold(f64::MAX, f64::min);
+    let half = samples.iter().map(|&p| edge(p)).fold(0.0, f64::max);
+    let near = |p: Point| sewn.iter().map(|&(a, b)| to_segment(p, a, b)).fold(f64::MAX, f64::min);
+    let (mut far, mut at, mut lost) = (0.0_f64, None, 0);
+    for &p in &samples {
+        let d = near(p);
+        if d > far {
+            far = d;
+            at = Some(p);
+        }
+        if d > half + 0.5 {
+            lost += 1;
+        }
+    }
+    (half, far, 100.0 * f64::from(lost) / samples.len().max(1) as f64, at)
+}
+
+/// `TEXTS=fj|f|fi` (by `|`), for each face and height: each glyph of the text, its outline's thickest
+/// half-width, the farthest a point inside it lies from its stitches, the share of it farther than that
+/// half-width plus 0.5 mm (`LOST` when over 0), its centre lines and stitches. `DUMPJSON=DIR` writes each
+/// text's outlines, centre lines and stitches as `DIR/LABEL-face-height-text.json`.
+#[test]
+#[ignore = "probe"]
+fn pieces() {
+    let heights: Vec<f64> = std::env::var("HEIGHTS").unwrap_or_else(|_| "5".into()).split(',').map(|h| h.parse().unwrap()).collect();
+    let label = std::env::var("LABEL").unwrap_or_default();
+    let texts = std::env::var("TEXTS").unwrap_or_else(|_| "fj".into());
+    for (face, font) in fonts() {
+        for &height in &heights {
+            for text in texts.split('|') {
+                let design = glyphs::set(&font, &face, text, height, &Lettering::default(), &Budget::DEFAULT).unwrap().design;
+                let (runs, ..) = runs_of(&design);
+                let outcome = in_place(&design);
+                let said: Vec<String> = outcome.diagnostics.iter().map(|d| format!("{:?}", d.code)).collect();
+                println!("SAID\t{face}-{height}\t{label}\t{text:?}\t{said:?}");
+                let plan = outcome.plan.unwrap();
+                let mut last: Option<(Point, String)> = None;
+                let mut sewn: BTreeMap<String, Vec<(Point, Point)>> = BTreeMap::new();
+                let mut points: BTreeMap<String, Vec<(f64, f64)>> = BTreeMap::new();
+                for stitch in plan.stitches() {
+                    let id = stitch.origin.element.and_then(|e| plan.element(e)).map_or("-".to_string(), |e| glyph_of(&e.to_string()).to_string());
+                    if stitch.kind == StitchKind::Normal {
+                        points.entry(id.clone()).or_default().push((stitch.at.x(), stitch.at.y()));
+                        if let Some((from, from_id)) = &last
+                            && *from_id == id
+                        {
+                            sewn.entry(id.clone()).or_default().push((*from, stitch.at));
+                        }
+                        last = Some((stitch.at, id));
+                    } else {
+                        last = None;
+                    }
+                }
+                let glyphs: Vec<&Element> = design.elements().iter().filter(|e| matches!(e.shape, Shape::Fill { .. })).collect();
+                let mut lost_count = 0;
+                let mut json = Vec::new();
+                for glyph in &glyphs {
+                    let id = glyph.id.to_string();
+                    let outline = rings(glyph);
+                    let mine = sewn.get(&id).cloned().unwrap_or_default();
+                    let (half, far, lost, at) = bare(&outline, &mine);
+                    let lines = runs.get(&id).cloned().unwrap_or_default();
+                    let length: f64 = lines.iter().flat_map(|l| l.windows(2)).map(|w| w[0].distance(w[1])).sum();
+                    if lost > 0.0 {
+                        lost_count += 1;
+                        let index: usize = id.trim_start_matches("glyph-").parse().unwrap_or(usize::MAX);
+                        let letter = text.chars().filter(|c| !c.is_whitespace()).nth(index).unwrap_or('?');
+                        println!("LOSTGLYPH\t{face}-{height}\t{label}\t{letter}\t{id}\tfar {far:.2}\tlost {lost:.1}%");
+                    }
+                    if std::env::var("QUIET").is_ok() {
+                        continue;
+                    }
+                    println!(
+                        "GLYPH\t{face}-{height}\t{label}\t{text:?}\t{id}\t{} glyphs\thalf {half:.2}\tfar {far:.2} at {}\tlost {lost:.1}%{}\tlines {} ({length:.1} mm)\tstitches {}",
+                        glyphs.len(),
+                        at.map_or("-".into(), |p| format!("{:.2},{:.2}", p.x(), p.y())),
+                        if lost > 0.0 { "\tLOST" } else { "" },
+                        lines.len(),
+                        points.get(&id).map_or(0, Vec::len)
+                    );
+                    let ring_text: Vec<String> = outline.iter().map(|r| format!("[{}]", r.iter().map(|p| format!("[{:.3},{:.3}]", p.x(), p.y())).collect::<Vec<_>>().join(","))).collect();
+                    let line_text: Vec<String> = lines.iter().map(|r| format!("[{}]", r.iter().map(|p| format!("[{:.3},{:.3}]", p.x(), p.y())).collect::<Vec<_>>().join(","))).collect();
+                    let stitch_text: Vec<String> = points.get(&id).map(|v| v.iter().map(|(x, y)| format!("[{x:.3},{y:.3}]")).collect()).unwrap_or_default();
+                    json.push(format!("{{\"id\":\"{id}\",\"rings\":[{}],\"lines\":[{}],\"stitches\":[{}]}}", ring_text.join(","), line_text.join(","), stitch_text.join(",")));
+                }
+                println!("COUNT\t{face}-{height}\t{label}\t{} glyphs ({} letters)\t{lost_count} lost a piece", glyphs.len(), text.chars().filter(|c| !c.is_whitespace()).count());
+                if let Ok(dir) = std::env::var("DUMPJSON") {
+                    let safe: String = text.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
+                    std::fs::write(format!("{dir}/{label}-{face}-{height}-{safe}.json"), format!("[{}]", json.join(","))).unwrap();
+                }
+                if let Ok(dir) = std::env::var("PES") {
+                    let safe: String = text.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
+                    std::fs::write(format!("{dir}/{label}-{face}-{height}-{safe}.pes"), encode(&plan, FormatId::PesV1, "probe").unwrap().bytes).unwrap();
+                }
+            }
+        }
+    }
+}

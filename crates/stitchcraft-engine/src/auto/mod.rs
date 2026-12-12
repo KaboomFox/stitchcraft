@@ -856,7 +856,17 @@ fn sewn(
     for along in sorted.along {
         let (pieces, painted) = match along {
             narrow::Along::Narrow(narrow) => {
-                let path = Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() };
+                let mut path = Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() };
+                // EXPERIMENT (x/small-letters, `SC_X_DOTS`): a glyph's part whose centre lines are too short for
+                // 2 of the shortest stitches (a dot) runs round its outline instead, which the shortest stitch
+                // can sew, where its centre lines would sew nothing (`SC-W0401`) and the glyph lose the part.
+                #[allow(clippy::disallowed_methods)]
+                if glyph.is_some() && std::env::var("SC_X_DOTS").is_ok() {
+                    let length: f64 = narrow.lines.iter().map(|line| line.points.windows(2).map(|w| w.first().zip(w.last()).map_or(0.0, |(a, b)| a.distance(*b))).sum::<f64>()).sum();
+                    if length < 2.0 * REFERENCE.min_stitch.get() {
+                        path = outline(std::slice::from_ref(&narrow.part));
+                    }
+                }
                 (vec![x_small(running(&rest, path, narrow.width, rules), glyph)], narrow.part)
             }
             narrow::Along::Columns(found) => {

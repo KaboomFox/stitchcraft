@@ -341,6 +341,11 @@ fn part_routed(
         meter.charge(1)?;
         let run = piece.from >= count;
         let again = !sewn.insert(piece.from) && stitch_type_of(&piece.element, settings).is_some_and(|stitch| stitch.family() != Family::Satin);
+        // EXPERIMENT (x/small-letters, `SC_X_RUNS_OWN`): a glyph's run sewn twice by the route is sewn under,
+        // then on top, and the piece on top is the stretch's own stitches whatever the element sewed before:
+        // counted per element, a stretch whose under and top pieces both count as added can be left out whole.
+        #[allow(clippy::disallowed_methods)]
+        let again = again && std::env::var("SC_X_RUNS_OWN").is_err();
         out.push((piece.element, run, piece.under || run || again));
     }
     Ok((out, kept))

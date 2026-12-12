@@ -59,6 +59,13 @@ pub(super) fn decided(one: &Design, sewn: Sewing<'static>, profile: &MachineProf
     let Some((mut after, measures)) = measured(&plan, (cap, pen, &stretches), budget) else { return sewn };
     let Ok(overhang) = overhang::refused(&plan, &joins, &stretches, &mut budget.meter()) else { return sewn };
     let Ok(refused) = guard::refused(&plan, (measures, &digitized), &joins, (cap, overhang), &mut budget.meter()) else { return sewn };
+    // EXPERIMENT (x/small-letters): what the route made, which of it the route added, and what was refused.
+    #[allow(clippy::disallowed_methods, clippy::print_stderr)]
+    if std::env::var("SC_X_DEBUG").is_ok() {
+        let added: Vec<&str> = joins.iter().map(|join| join.id.as_str()).collect();
+        let made: Vec<String> = routed.elements.iter().map(|e| format!("{}:{:?}", e.id.as_str(), Rect::around(e.shape.path().points()).map(|b| ((b.min().x() * 100.0).round() / 100.0, (b.min().y() * 100.0).round() / 100.0, (b.max().x() * 100.0).round() / 100.0, (b.max().y() * 100.0).round() / 100.0)))).collect();
+        eprintln!("ROUTE\t{}\tmade {made:?}\tadded {added:?}\trefused {refused:?}", glyph.id.as_str());
+    }
     if !refused.is_empty() {
         routed.elements.to_mut().retain(|element| !refused.contains(&element.id));
         let again = from_sewing(&placed, routed.clone(), profile, budget).0.plan.filter(fewer);
