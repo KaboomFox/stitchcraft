@@ -4,7 +4,7 @@ Roadmap row M13.83: the sewing order chooses where an open automatic satin colum
 prototype is `origin/x/column-ends`. The lead moved this step to the experiment lane after ten more shapes; a
 proof may follow on the lead's word.
 
-Branch m13.83-column-ends, last pushed commit 935e9c29c. Lane: EXPERIMENT (no proof work).
+Branch m13.83-column-ends (the code at 935e9c29c). Lane: EXPERIMENT (no proof work).
 
 ## What the branch does
 
@@ -53,10 +53,34 @@ Prototype column: texts from its hand-off; shapes marked * are the coordinator's
 Thickness spread to judge by: 0.36 fills for a text, 0.30 for a shape. Nothing reads thicker beyond it (largest:
 sun max 3.63 to 3.83, anchor max 4.43 to 4.63, flower median 4.27 to 4.44).
 
-Planning time: the ms column is from one run of each, the same session; the branch is 1.15 to 1.32 times main on
-the texts. A clean alternating timing run of the current code is below once done.
+Planning time (debug build, ms, median of 4 placements). The ms column above is one run each on 2026-12-10, of
+the code before the last refactor (the branch 1.15 to 1.32 times main on the texts). The current code (935e9c29c),
+timed in turns main, branch, main, branch on 2026-12-12, each in its own target folder:
+
+| text | main run 1 / run 2 | branch run 1 / run 2 | branch / main, means |
+|---|---|---|---|
+| serif 6 | 248 / 233 | 239 / 285 | 1.09 |
+| serif 8 | 2035 / 1465 | 1696 / 2050 | 1.07 |
+| serif 16 | 3330 / 2536 | 2936 / 3938 | 1.17 |
+| sans 6 | 694 / 828 | 747 / 636 | 0.91 |
+| sans 8 | 930 / 1205 | 1198 / 815 | 0.94 |
+| sans 16 | 1745 / 2015 | 1421 / 1580 | 0.80 |
+| kerned word | 322 / 362 | 474 / 360 | 1.22 |
+| all 7 | 9304 / 8644 | 8711 / 9664 | 1.02 |
+
+The same code differs by up to 35 % between its own 2 runs on this shared machine, so the branch is within
+noise of main: about 1.0 times overall, no sample above 1.22 on its means. Only the chosen way of a column is
+generated; the ways are read from the rails.
+
+Caution found on the way: Cargo names a workspace's packages' artifacts the same wherever the workspace lies, so
+main's source copy and the worktree built into one target folder mixed their engines. Every number above was
+checked against that: branch rows differ from main, main rows match the first baseline, and the current code
+was rebuilt after a clean and gave the branch rows again (sun-round 77.3 mm, sans 8 mm 23 / 237.5).
 
 ## Pictures
+
+Moves without sewing in red, main left, branch right (the drawing counts every jump, so the sun shows 8 where the
+probe's jump-thread count says 7); realistic previews of the texts, main above branch:
 
 - /home/claude/work/notes/m13.83-column-ends-work/pics/shape-anchor-moves.png
 - /home/claude/work/notes/m13.83-column-ends-work/pics/shape-block-letters-moves.png
@@ -69,6 +93,10 @@ the texts. A clean alternating timing run of the current code is below once done
 - /home/claude/work/notes/m13.83-column-ends-work/pics/shape-tree-moves.png
 - /home/claude/work/notes/m13.83-column-ends-work/pics/shape-web-moves.png
 - /home/claude/work/notes/m13.83-column-ends-work/pics/sun-round-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/text-sans-16-realistic-main-above-branch.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/text-sans-8-realistic-main-above-branch.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/text-serif-16-realistic-main-above-branch.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/text-serif-8-realistic-main-above-branch.png
 
 ## Findings so far
 
