@@ -3,8 +3,9 @@
 //! `FONTS=name=PATH,...` the faces, `HEIGHTS=4,5,6` the capitals' heights in mm, `LABEL` added to each row.
 //! For each face and height, the sample text (three lines) planned at 4 placements gives a `ROW`: stitches,
 //! jump threads, jump travel, thickest median and max (fills), the longest stitch, how far a run's stitch
-//! strays from the centre line it follows (95th percentile), the farthest any run's stitch strays, the run's
-//! stitches that join 2 centre lines off both (count, farthest), the runs' and satin columns' counts. `PES=DIR` writes one line of the
+//! strays from the centre line it follows (the share over 0.1 mm), the farthest any run's stitch strays, the run's
+//! stitches that join 2 centre lines off both (count, farthest), the stitches of 0.5 mm or more sewn from one glyph to another (count,
+//! longest), the runs' and satin columns' counts. `PES=DIR` writes one line of the
 //! sample (`Camp Elk fjord`) as `DIR/LABEL-face-height.pes`. `DUMP=letter` prints, for the first line, each
 //! run element whose glyph is that letter: its centre line's points and its stitches. The engine's
 //! run-time switches `SC_X_*` are read as for any plan.
@@ -81,7 +82,8 @@ fn to_lines(p: Point, lines: &[Vec<Point>]) -> f64 {
     lines.iter().flat_map(|l| l.windows(2)).map(|w| to_segment(p, w[0], w[1])).fold(f64::MAX, f64::min)
 }
 
-/// What digitizing makes of `design`: the run elements by id, and the counts of runs and satin columns.
+/// What digitizing makes of `design`: the runs' centre lines by glyph (routing inside a glyph renames its
+/// pieces, which still sew along these lines), and the counts of runs and satin columns.
 fn runs_of(design: &Design) -> (BTreeMap<String, Vec<Vec<Point>>>, usize, usize) {
     let (made, _) = stitchcraft_engine::auto::digitized(design, &Budget::DEFAULT);
     let (mut runs, mut satin) = (BTreeMap::new(), 0);
@@ -89,12 +91,13 @@ fn runs_of(design: &Design) -> (BTreeMap<String, Vec<Vec<Point>>>, usize, usize)
         match &element.shape {
             Shape::Stroke { .. } if element.params.get("satin_column") == Some("true") => satin += 1,
             Shape::Stroke { .. } => {
-                runs.insert(element.id.to_string(), polylines(element));
+                let id = element.id.to_string();
+                runs.entry(glyph_of(&id).to_string()).or_insert_with(Vec::new).extend(polylines(element));
             }
             Shape::Fill { .. } => {}
         }
     }
-    let count = runs.len();
+    let count = made.iter().filter(|e| matches!(e.shape, Shape::Stroke { .. }) && e.params.get("satin_column") != Some("true")).count();
     (runs, count, satin)
 }
 
@@ -150,12 +153,19 @@ fn stray(a: Point, b: Point, lines: &[Vec<Point>]) -> f64 {
         .fold(0.0, f64::max)
 }
 
+/// The glyph an element of a text comes from: its id up to the glyph's number (`glyph-12`, `glyph-12-3`).
+fn glyph_of(id: &str) -> &str {
+    let end = id.char_indices().skip(6).find(|(_, c)| !c.is_ascii_digit()).map_or(id.len(), |(k, _)| k);
+    id.get(..end).unwrap_or(id)
+}
+
 /// The longest stitch of `plan`; the farthest a run's stitch that follows one of its centre lines strays from
-/// it (the sagitta, stitches of 0.5 mm or more), at the 95th percentile and the farthest any run's stitch strays;
+/// it (the sagitta, stitches of 0.5 mm or more), as the share (%) of them straying over 0.1 mm, and the farthest any run's stitch strays;
 /// and the run's stitches that join 2 centre lines straying more
 /// than 0.1 mm from both: how many, and the farthest they stray.
-fn lengths(plan: &StitchPlan, runs: &BTreeMap<String, Vec<Vec<Point>>>) -> (f64, f64, f64, usize, f64) {
+fn lengths(plan: &StitchPlan, runs: &BTreeMap<String, Vec<Vec<Point>>>) -> (f64, f64, f64, usize, f64, usize, f64) {
     let (mut longest, mut sags, mut across, mut widest) = (0.0_f64, Vec::new(), 0, 0.0_f64);
+    let (mut between, mut longest_between) = (0, 0.0_f64);
     let mut last: Option<(Point, String)> = None;
     for stitch in plan.stitches() {
         let id = stitch.origin.element.and_then(|e| plan.element(e)).map_or("-".to_string(), ToString::to_string);
@@ -163,8 +173,14 @@ fn lengths(plan: &StitchPlan, runs: &BTreeMap<String, Vec<Vec<Point>>>) -> (f64,
             StitchKind::Normal => {
                 if let Some((from, from_id)) = &last {
                     longest = longest.max(from.distance(stitch.at));
-                    if *from_id == id
-                        && let Some(lines) = runs.get(&id)
+                    // A stitch sewn from one glyph to another, 0.5 mm or longer: a join between glyphs that the
+                    // needle sews straight rather than jumps.
+                    if glyph_of(from_id) != glyph_of(&id) && from.distance(stitch.at) >= 0.5 {
+                        between += 1;
+                        longest_between = longest_between.max(from.distance(stitch.at));
+                    }
+                    if glyph_of(from_id) == glyph_of(&id)
+                        && let Some(lines) = runs.get(glyph_of(&id))
                     {
                         // A lock's stitches are shorter than half a millimetre: only longer ones are judged.
                         if from.distance(stitch.at) >= 0.5 {
@@ -195,15 +211,15 @@ fn lengths(plan: &StitchPlan, runs: &BTreeMap<String, Vec<Vec<Point>>>) -> (f64,
         }
     }
     sags.sort_by(f64::total_cmp);
-    let p95 = sags.get(sags.len() * 95 / 100).copied().unwrap_or(0.0);
-    (longest, p95, sags.last().copied().unwrap_or(0.0).max(widest), across, widest)
+    let p95 = 100.0 * sags.iter().filter(|&&s| s > 0.1).count() as f64 / sags.len().max(1) as f64;
+    (longest, p95, sags.last().copied().unwrap_or(0.0).max(widest), across, widest, between, longest_between)
 }
 
 fn row(name: &str, design: &Design) {
     let label = std::env::var("LABEL").unwrap_or_default();
     let (runs, run_count, satin) = runs_of(design);
     let mut thick = Vec::new();
-    let (mut stitches, mut jumps, mut travel, mut longest, mut p95, mut farthest, mut across, mut widest) = (0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0.0);
+    let (mut stitches, mut jumps, mut travel, mut longest, mut p95, mut farthest, mut across, mut widest, mut between, mut longest_between) = (0, 0, 0.0, 0.0, 0.0, 0.0, 0, 0.0, 0, 0.0);
     for (k, shift) in [0.0, 0.03, 0.05, 0.08].into_iter().enumerate() {
         let plan = in_place(&design.moved([shift, shift]).unwrap()).plan.unwrap();
         thick.push(thickest(&plan));
@@ -212,13 +228,13 @@ fn row(name: &str, design: &Design) {
             let threads = stitchcraft_testkit::stitches::jump_threads(&plan);
             jumps = threads.len();
             travel = threads.iter().map(|t| t.ends[0].distance(t.ends[1])).sum::<f64>();
-            (longest, p95, farthest, across, widest) = lengths(&plan, &runs);
+            (longest, p95, farthest, across, widest, between, longest_between) = lengths(&plan, &runs);
         }
     }
     thick.sort_by(f64::total_cmp);
     let median = (thick[1] + thick[2]) / 2.0;
     println!(
-        "ROW\t{name}\t{label}\t{stitches}\t{jumps}\t{travel:.1}\t{median:.2}\t{:.2}\t{longest:.2}\t{p95:.3}\t{farthest:.3}\t{across}\t{widest:.2}\t{run_count}\t{satin}",
+        "ROW\t{name}\t{label}\t{stitches}\t{jumps}\t{travel:.1}\t{median:.2}\t{:.2}\t{longest:.2}\t{p95:.1}%\t{farthest:.3}\t{across}\t{widest:.2}\t{between}\t{longest_between:.2}\t{run_count}\t{satin}",
         thick[3]
     );
 }
@@ -227,13 +243,14 @@ fn dump(design: &Design, letter: &str) {
     let (runs, ..) = runs_of(design);
     let plan = in_place(design).plan.unwrap();
     for (id, lines) in runs.iter().filter(|(id, _)| id.contains(letter)) {
+        let id = &id.clone();
         for line in lines {
             let pieces: Vec<String> = line.windows(2).map(|w| format!("{:.2}", w[0].distance(w[1]))).collect();
             println!("LINE\t{id}\t{} points\t{}", line.len(), pieces.join(" "));
         }
         let points: Vec<String> = plan
             .stitches()
-            .filter(|s| s.kind == StitchKind::Normal && s.origin.element.and_then(|e| plan.element(e)).is_some_and(|e| e.to_string() == *id))
+            .filter(|s| s.kind == StitchKind::Normal && s.origin.element.and_then(|e| plan.element(e)).is_some_and(|e| glyph_of(&e.to_string()) == id.as_str()))
             .map(|s| format!("{:.2},{:.2}", s.at.x(), s.at.y()))
             .collect();
         println!("STITCHES\t{id}\t{}\t{}", points.len(), points.join(" "));

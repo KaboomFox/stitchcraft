@@ -923,28 +923,31 @@ fn running(params: &ParamSet, path: Path, width: Mm, rules: &AutoParams) -> (Sha
 }
 
 /// EXPERIMENT (branch x/small-letters, never merged): a glyph's run with the run-time switches read: the
-/// tolerance `SC_X_RUN_TOL` and stitch length `SC_X_RUN_LEN` of any glyph's run, and in a text that runs
-/// (`letters::Strokes::Run`) its weight `SC_X_RUN_WEIGHT`: `bean` (each stitch 3 times) or `double` (there
-/// and back).
+/// tolerance `SC_X_RUN_TOL`, stitch length `SC_X_RUN_LEN` and shortest jump `SC_X_RUN_JUMP` of any glyph's run, and in a text that runs
+/// (`letters::Strokes::Run`) its weight `SC_X_RUN_WEIGHT`, whatever its width: `single` (one pass), `bean` (each
+/// stitch 3 times) or `double` (the run there and back).
 #[allow(clippy::disallowed_methods)]
 fn x_small((shape, mut params): (Shape, ParamSet), glyph: Option<&(letters::Lettering, letters::Rooms)>) -> (Shape, ParamSet) {
     let Some((lettering, _)) = glyph else { return (shape, params) };
     if let Ok(tolerance) = std::env::var("SC_X_RUN_TOL") {
         params.set(TOLERANCE, tolerance.as_str());
     }
+    if let Ok(jump) = std::env::var("SC_X_RUN_JUMP") {
+        params.set(crate::common::MIN_JUMP_STITCH_LENGTH, jump.as_str());
+    }
     if let Ok(length) = std::env::var("SC_X_RUN_LEN") {
         params.set("running_stitch_length_mm", length.as_str());
     }
     if lettering.strokes == Some(letters::Strokes::Run) {
-        match std::env::var("SC_X_RUN_WEIGHT").as_deref() {
-            Ok("bean") => {
-                params.set(BEAN_STITCH_REPEATS, "1");
-            }
-            Ok("double") => {
-                params.set("repeats", "2");
-            }
-            _ => {}
-        }
+        // One pass, each stitch 3 times (bean), or the whole run there and back (double), whatever the width.
+        let (bean, repeats) = match std::env::var("SC_X_RUN_WEIGHT").as_deref() {
+            Ok("single") => ("0", "1"),
+            Ok("bean") => ("1", "1"),
+            Ok("double") => ("0", "2"),
+            _ => return (shape, params),
+        };
+        params.set(BEAN_STITCH_REPEATS, bean);
+        params.set("repeats", repeats);
     }
     (shape, params)
 }
