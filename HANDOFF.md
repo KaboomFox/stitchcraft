@@ -288,10 +288,10 @@ Read:
 | star-w4 | angle | 0.43 | 0.00 | 32.3 | 17.1 | 11 | 11.98 | 0.28 | 299 | 0 |
 
 Read:
-- The cap: net of pull, `SC_X_POINT=1` reaches 1.00-1.05 widths (heart 1.00 / 2.01 / 3.50 at 1.5 / 2.4 / 4), C
-  0.92-0.87 to 0.87-1.30 widths (heart 1.30 / 2.25 / 3.75, vee 1.20 / 1.91 / 3.18), `corner` 0.90-0.99 / 1.70-1.90
-  / 3.20-3.41, always the shortest. `1` lies inside C's range net of pull; `corner` is shorter than C on the
-  heart. The cap stays one width past the bevel (`1`).
+- The cap: net of pull, `SC_X_POINT=1` reaches 0.67-0.93 stroke widths (heart 1.00 / 2.01 / 3.50 mm at 1.5 / 2.4 /
+  4), C 0.65-0.94 (heart 1.30 / 2.25 / 3.75, vee 1.20 / 1.91 / 3.18), `corner` 0.60-0.85, always the shortest.
+  `1` lies within C's range net of pull, sample by sample within -0.30 to +0.34 mm of it; `corner` falls short of
+  C on the heart by 0.31-0.35 mm. The cap stays one width past the bevel (`1`).
 - The run to the tip: needle holes in 1 mm2 for 1 / run: heart 14 / 16, 11 / 15, 20 / 15; drop 11 / 15, 14 / 12,
   11 / 12; crescent 11 / 13, 15 / 15, 13 / 11; vee 8 / 8, 12 / 9, 12 / 11. No steady gain: the tip's count moves
   by up to 5 between points that differ by fractions of a millimetre (where the 1 mm cells fall), more than
