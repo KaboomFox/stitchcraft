@@ -1,36 +1,96 @@
-# HANDOFF: m13.83-column-ends (PROOF lane, deleted before the pull request)
+# HANDOFF: m13.83-column-ends (EXPERIMENT lane since 2026-12-10; not merged from this state)
 
-Roadmap row M13.83: the sewing order chooses where an open automatic satin column starts and ends. The
-accepted prototype is `origin/x/column-ends` (setting `end,rail,ahead,pen`); this branch builds it for real.
+Roadmap row M13.83: the sewing order chooses where an open automatic satin column starts and ends. The accepted
+prototype is `origin/x/column-ends`. The lead moved this step to the experiment lane after ten more shapes; a
+proof may follow on the lead's word.
 
-## Design (what differs from the prototype)
+Branch m13.83-column-ends, last pushed commit 935e9c29c. Lane: EXPERIMENT (no proof work).
 
-- `crates/stitchcraft-engine/src/generators/satin/turn.rs`: a `Turn` (reversed, swapped), the settings that
-  sew a column turned (`turned`: `reverse_rails`, `swap_satin_rails`, the per-side `SIDES`, per-end `ENDS`
-  and `ACROSS` positions), and `ends`: where a column starts and ends, read from its rails without sewing it.
-- `crates/stitchcraft-engine/src/pipeline/ends.rs`: the choice. Every turn is weighed from `ends` (no
-  generation); only the chosen turn is generated, once. Join before counted only when the column starts
-  where it is drawn to (a column that starts near the needle starts there every way). Join after to what the
-  next element offers in every way. A glyph weighs the pen line and the advance line in place of a missing
-  neighbour.
-- `pipeline.rs` (`from_sewing`): the plan records the design element with the turned settings (`turned`
-  cells), not the drawn element.
-- Requirement: `REQ-AUTO-221` (to be written in `conformance/requirements.toml`).
-- No setting and no environment switch.
+## What the branch does
 
-## Numbers so far
+- Open satin columns that automatic digitizing made (and glyphs' columns), sewn whole, satin column method, no
+  start or end set, not rings: each may sew as drawn or reversed, either rail first. A turn is made only by
+  settings (reverse_rails, swap_satin_rails, per-side, per-end and across settings swapped), so underlay and
+  ties turn with the column (generators/satin/turn.rs).
+- Where each way starts and ends is read from the rails, without generating (satin::ends); only the chosen way
+  is generated, once.
+- Consecutive open columns form a run; the run is weighed as a whole (dynamic programming over the 4 ways of
+  every column: fewest joins above the jump length, then least length; ties keep the drawn way), from the
+  needle (or a glyph's pen line) to the element after the run in every way it may start (or the glyph's
+  advance line). At each column the rest of the run is planned again from the real needle (pipeline/ends.rs).
+- The plan records the design element with the turned settings, not the drawn one.
 
-Baseline on main (d1b184a5) in the notes folder `rows.tsv` (probe `apps/stitchcraft-cli/tests/probe_ends.rs`,
-copied from the prototype, plus `shapes`; it is removed before the pull request).
+## Table: main (d1b184a5) against branch, probe of the prototype (median of 4 placements for thickness and ms)
 
-## Next
+| sample | main: jumps / travel mm / stitches / thickest median (max) / ms | branch: same | prototype jumps |
+|---|---|---|---|
+| text-serif-6 | 22 / 167.0 / 1246 / 2.45 (2.60) / 288 | 22 / 167.0 / 1246 / 2.45 (2.60) / 332 | 22 |
+| text-serif-8 | 22 / 187.6 / 2726 / 3.22 (3.25) / 1625 | 21 / 177.6 / 2688 / 3.23 (3.36) / 1965 | 20 |
+| text-serif-16 | 46 / 790.2 / 5576 / 3.40 (3.49) / 3103 | 42 / 691.5 / 5556 / 3.32 (3.51) / 3787 | 40 |
+| text-sans-6 | 23 / 194.0 / 1906 / 2.86 (2.90) / 639 | 20 / 174.9 / 1868 / 2.75 (2.83) / 773 | 22 |
+| text-sans-8 | 23 / 243.7 / 2449 / 3.01 (3.11) / 837 | 23 / 237.5 / 2427 / 2.78 (2.83) / 1079 | 23 |
+| text-sans-16 | 33 / 746.9 / 5582 / 3.32 (3.37) / 1611 | 30 / 675.2 / 5574 / 3.29 (3.45) / 2128 | 29 |
+| kerned-word | 25 / 287.2 / 3192 / 3.43 (3.66) / 284 | 18 / 198.6 / 3120 / 3.43 (3.66) / 352 | 19 |
+| sun-crossing | 7 / 148.7 / 2842 / 3.56 (3.63) / 186 | 7 / 77.3 / 2862 / 3.62 (3.83) / 280 | 7 / 77.3 |
+| sun-round | 7 / 148.7 / 2841 / 3.56 (3.63) / 185 | 7 / 77.3 / 2861 / 3.62 (3.83) / 285 | 7 / 77.3 |
+| shape-anchor | 3 / 60.8 / 1501 / 4.40 (4.43) / 213 | 2 / 25.7 / 1493 / 4.44 (4.63) / 296 | 3/45* |
+| shape-block-letters | 9 / 224.0 / 3484 / 4.35 (4.41) / 303 | 9 / 163.4 / 3475 / 4.27 (4.37) / 456 | 10/186* |
+| shape-chevrons | 4 / 45.2 / 1795 / 2.37 (2.39) / 61 | 4 / 45.2 / 1795 / 2.38 (2.39) / 119 | 5/73* |
+| shape-dashes | 11 / 171.0 / 1147 / 2.73 (2.79) / 87 | 10 / 105.9 / 1125 / 2.73 (2.79) / 153 | 11/129* |
+| shape-fence | 11 / 273.5 / 5023 / 4.69 (5.35) / 920 | 11 / 260.6 / 5026 / 4.76 (5.35) / 1203 | 12/282* |
+| shape-flower | 9 / 133.8 / 2297 / 4.27 (4.55) / 353 | 8 / 48.5 / 2251 / 4.44 (4.60) / 447 | 11/90* |
+| shape-snowflake | 16 / 171.2 / 2733 / 3.92 (3.97) / 361 | 13 / 126.7 / 2677 / 3.92 (4.02) / 462 | 14/144* |
+| shape-stripes | 6 / 68.4 / 2468 / 2.46 (2.59) / 48 | 6 / 39.6 / 2468 / 2.41 (2.50) / 52 | 7/66* |
+| shape-tree | 6 / 115.7 / 1050 / 4.62 (4.67) / 127 | 3 / 41.1 / 1055 / 4.74 (4.76) / 123 | 4/60* |
+| shape-web | 3 / 43.3 / 4193 / 4.52 (4.69) / 630 | 3 / 30.9 / 4086 / 4.51 (4.65) / 880 | 4/48* |
+| TS-13B-auto | 47 / 530.1 / 6790 / 4.15 (4.18) / 1023 | 40 / 418.4 / 6741 / 4.10 (4.18) / 1478 | 42 |
+| TS-13C-auto | 9 / 142.3 / 5704 / 4.58 (4.99) / 1381 | 9 / 142.3 / 5688 / 4.58 (4.99) / 1707 | 9 |
+| pear | 2 / 72.0 / 4681 / 4.45 (4.54) / 1762 | 2 / 63.0 / 4682 / 4.37 (4.66) / 1748 | 2 |
+| dog-on-turf-6 | 49 / 539.2 / 9758 / 4.46 (4.55) / 13025 | 47 / 520.6 / 9752 / 4.52 (4.57) / 14501 | 47 |
 
-1. Build, run the new tests, measure the branch, compare with the prototype's table and main.
-2. The web shape (coordinator): the prototype makes it worse by one move; find why with a failing case.
-3. Pictures, STATUS.md, then the full bar.
+Prototype column: texts from its hand-off; shapes marked * are the coordinator's numbers counted by
+`stitch inspect` (main counted that way differs from the probe's count, e.g. tree 7/134 there, 6/115.7 here).
+Thickness spread to judge by: 0.36 fills for a text, 0.30 for a shape. Nothing reads thicker beyond it (largest:
+sun max 3.63 to 3.83, anchor max 4.43 to 4.63, flower median 4.27 to 4.44).
+
+Planning time: the ms column is from one run of each, the same session; the branch is 1.15 to 1.32 times main on
+the texts. A clean alternating timing run of the current code is below once done.
+
+## Pictures
+
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-anchor-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-block-letters-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-chevrons-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-dashes-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-fence-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-flower-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-snowflake-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-stripes-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-tree-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/shape-web-moves.png
+- /home/claude/work/notes/m13.83-column-ends-work/pics/sun-round-moves.png
+
+## Findings so far
+
+- Web: not worse on the branch (3 / 43.3 mm to 3 / 30.9 mm).
+- Stripes: still every bar the same way. The moves are short (39.6 mm against 68.4), but each bar is entered at
+  its left end, runs under itself to its right end and sews back: a column that starts near the needle starts
+  there whichever way it sews, so its run under itself isn't in the cost. Weighing that run (as join length)
+  was measured: it made sans 8 mm 24 jumps (main 23), the sun 117.6 mm (77.3 without) and the web thicker (5.16
+  against 4.51 fills). Not kept.
+- Whole-run planning against one-step lookahead (both measured): the same totals over the texts (176 against
+  175 jumps), better on TS-13B (40 against 42) and the kerned word (18 against 19), worse on serif 16 mm (42
+  against 40); the serif 16 mm difference comes through the glyph routing decision (decide), whose glyph-alone
+  plans change with the ends, not from a join the planner misjudged.
 
 ## How to run
 
-Notes folder `/home/claude/work/notes/m13.83-column-ends-work/`: `cargo.sh` (rules' cargo settings; `SRC=`
-another source folder), `measure.sh` (`TAG`, `ONLY`, `PROBE`, `OUT`), `main-src/` (main's source, for
-baselines), `shapes/shapes.py` (the ten invented drawings, written to `shapes/svg`).
+Notes folder `/home/claude/work/notes/m13.83-column-ends-work/`: `cargo.sh` (rules' cargo settings; `SRC=main-src`
+builds main's source copy in its own target folder `/home/claude/work/targets/m13.83-main`, because Cargo names a
+workspace's artifacts the same wherever the workspace lies, and a shared target folder mixed main's and the
+branch's engine), `measure.sh` (`TAG`, `ONLY`, `PROBE`, `OUT`, `DUMP`, `PES`), `main-src/` (main d1b184a5),
+`shapes/shapes.py` (the ten invented drawings), `draw.py` (main beside branch, moves without sewing in red),
+`rows.tsv` (every measured row; tags: 1main/1main2 main, 1greedy one-step lookahead, 1dp whole run with the run
+under the column weighed, 1dp0/1rh0 whole run, 1branch the branch).
+The probe `apps/stitchcraft-cli/tests/probe_ends.rs` is the prototype's with shapes and dumps added; it is not
+for a pull request.
