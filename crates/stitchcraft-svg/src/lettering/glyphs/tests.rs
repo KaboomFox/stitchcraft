@@ -295,9 +295,12 @@ fn req_font_040_an_i_dot_under_1_mm2_sews_and_no_glyph_is_the_background() {
 
 #[test]
 fn req_font_040_a_part_that_sews_nothing_is_named_with_its_letter() {
-    // At 4.5 mm the dot is 0.58 mm square, too small for a fill's rows: it sews nothing, and is said. (The word's
-    // median stroke, 0.58 mm, runs it: REQ-FONT-060.)
+    // At 4.5 mm the dot is 0.58 mm square, too small for a fill's rows, and its centre line too short for a run:
+    // it runs round its outline (REQ-FONT-067). (The word's median stroke, 0.58 mm, runs it: REQ-FONT-060.)
     let outcome = planned("i", 4.5);
+    assert_eq!(said(&outcome, Code::StrokeTooSmall), 0, "{:?}", outcome.diagnostics);
+    // At 1.2 mm the dot is 0.15 mm square, too small to sew even round its outline: it sews nothing, and is said.
+    let outcome = planned("i", 1.2);
     assert_eq!(said(&outcome, Code::AutoSpeck), 0);
     let nothing: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::StrokeTooSmall).collect();
     assert!(!nothing.is_empty() && nothing.iter().all(|d| d.name.as_deref() == Some("i")), "{:?}", outcome.diagnostics);
@@ -391,3 +394,4 @@ fn req_font_060_each_glyph_carries_its_place_in_the_text() {
         .collect();
     assert_eq!(places, [Some((0, 7.5)), Some((1, 7.5)), Some((2, 7.5)), Some((3, 7.5)), Some((4, 7.5))]);
 }
+
