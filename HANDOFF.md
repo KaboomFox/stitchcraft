@@ -1,0 +1,30 @@
+# Hand-off: compat-craft-geom (removed before the pull request)
+
+Brief: the nightly `compat` workflow fails on main (runs 48729137733 of 2026-12-11, 48941853921 of 2026-12-12).
+
+## Causes, verified
+
+1. `track (main)`, Level A: `no matching package named vectorcraft-geom` (run 48941853921, track (main) log).
+   VectorCraft `e9f767728a` (2026-12-06) removed `crates/geom`; its workspace takes `craft-geom` from
+   `storytold/craft-libs` at a pinned `rev` (`abf735f1…` on main `6c265235f4`). v0.25.2, v0.25.3 and the
+   `release` branch (`c390b247d7` = v0.25.3) still have `vectorcraft-geom`. The contract uses `BezPath`,
+   `FillRule`, `PathData::from_bezpath`, `Point`, `Rect`, `shapes::{rectangle, ellipse}`: same exports and
+   signatures in both; `rectangle` and `ellipse` are identical; `from_bezpath` differs only for a closed
+   contour of one curve or of zero length.
+2. `moves into VectorCraft (main)`: not geometry. Log: `rustc 1.99.0 is not supported by the following
+   packages: stitchcraft-* requires rustc 1.100`. VectorCraft `64249d1ce7` (2026-12-07) raised
+   `workspace.package.rust-version` to 1.100 and pins `rust-toolchain.toml` 1.100.0; joined, our crates
+   inherit 1.100 while the folder's own `rust-toolchain.toml` pins 1.99.0.
+3. `traced-photo` (not ours): main says "stopped at its instruction budget (up to 11456936000 …)" where the
+   scenario expects "exceeded its instruction budget".
+
+## Plan
+
+- Contract: the template has no geometry line; `prepare_contract` asks `cargo metadata` which geometry
+  crate the target's `vectorcraft-plugins` depends on, and adds it as `geom` (code `use geom::…`).
+- Join: when VectorCraft pins a toolchain, joining removes ours as it removes our Cargo.toml and lock.
+
+## Settings
+
+`CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/home/claude/work/targets/compat-geom nice -n 19 cargo …`
+VectorCraft clone: /home/claude/work/notes/compat-geom-work/vc (read-only).
