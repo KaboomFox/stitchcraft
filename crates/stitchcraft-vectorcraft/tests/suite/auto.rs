@@ -157,7 +157,10 @@ fn req_auto_003_a_line_traced_in_vectorcraft_sews_as_wide_and_as_long_as_drawn()
     let (left, right) = extent(points.iter().map(|q| q.x()).collect());
     let (top, bottom) = extent(points.iter().map(|q| q.y()).collect());
     let length = 50.0 * MM_PER_POINT;
-    let pull = auto::rules(&stitchcraft_params::ParamSet::new()).unwrap().auto_pull_compensation_mm.get();
+    // A line's column takes a tenth of its width past each edge, 0.25 mm, where main's 0.4 mm sewed it 1.65 mm
+    // each side of its centre (REQ-AUTO-018).
+    let rule = auto::rules(&stitchcraft_params::ParamSet::new()).unwrap().auto_pull_compensation_mm.get();
+    let pull = (0.1 * 2.5_f64).min(rule);
     assert!((top + 1.25 + pull).abs() < 0.05 && (bottom - 1.25 - pull).abs() < 0.05, "as wide as drawn: {top} to {bottom}");
     assert!((left + 1.25).abs() < 0.05 && (right - length - 1.25).abs() < 0.05, "caps included: {left} to {right}");
     assert_eq!(read.warnings.len(), 0, "{:?}", read.warnings);

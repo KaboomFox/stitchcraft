@@ -2431,6 +2431,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
+  [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
+  drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,
+  as a glyph's column does, where it sewed 0.4 mm. Outlines 1.5 and 2.4 mm wide sew 0.32 to 0.46 mm past their
+  painted edge where they sewed 0.55 to 0.60, with as many stitches. A part's column keeps 0.4 mm until a
+  sew-out says (M13.93). TS-13C, whose face is drawn in lines, sews 9,953 stitches where it sewed 9,955.
+  Golden file moved: TS-13C, below.
 - M13.82: a piece of the base layer outside every area is left out (`REQ-AUTO-220`,
   [a piece under lines alone](docs/src/design/image-to-embroidery.md#a-piece-under-lines-alone)). Such a
   piece lay under stroked lines alone, whose satin columns sew their own underlay. A piece that an area lies
@@ -3963,6 +3970,10 @@ What a user can do with this version, before its first release. The entries belo
   shortens a value nor refuses the file.
 
 ### Golden files
+- Changed `conformance/golden/testsheets/TS-13C.pes` (M13.92, a line's column's pull compensation by its
+  width). The face's lines in the digitized half sew a tenth of their width past their edges where they sewed
+  0.4 mm: 9,953 stitches where 9,955, its thickest spot 3.93 fills with `crowded` where 3.92. Its size, thread
+  changes and jumps are as they were.
 - Changed `conformance/golden/testsheets/TS-13A.pes`, `TS-13B.pes`, `TS-13C.pes`, `TS-13D.pes` and
   `TS-13E.pes` (M13.73, the cap's knots by default). In the digitized half of each, the cap pulls in a
   column's points at tight turns and under later shapes below the warning's limit too. TS-13A sews 23,777

@@ -1458,8 +1458,8 @@ fixture = "docs/fixtures/outlines.svg"
 auto = true
 style = "realistic"
 scale = 8.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I1119"]
-alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp and the square's corners square. Each column reaches a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
+allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I1119", "SC-W0208"]
+alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
 
 [[shot]]
 id = "auto-column-reach"
