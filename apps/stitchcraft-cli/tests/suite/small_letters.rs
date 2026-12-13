@@ -5,6 +5,8 @@
 //! sews the same outlines as a picture's shapes, which is how a glyph's columns sewed before those rules. The
 //! docs' shots read both as `stitch inspect` does. A case fails when its file isn't what the crates sew: run it
 //! with `STITCHCRAFT_WRITE_FIXTURE=1` to write the file, then `cargo xtask shots` for the pictures.
+//! `docs/fixtures/thin-letters-3mm.pes` and `thin-letters-4mm.pes` sew the same text at capitals 3 and 4 mm tall,
+//! under and over the median stroke from which a text sews columns (`REQ-FONT-060`).
 #![allow(clippy::unwrap_used)]
 
 use stitchcraft_core::Budget;
@@ -57,4 +59,26 @@ fn req_font_058_the_small_letters_files_are_what_the_crates_sew() {
     assert_ne!(glyphs, shapes);
     fixture("small-letters.pes", &glyphs);
     fixture("small-letters-shapes.pes", &shapes);
+}
+
+/// The PES file of [`TEXT`] in the letters font sewn as glyphs at capitals `height` millimetres tall, and whether
+/// its plan says `SC-W1133`, that the text runs along its strokes.
+fn thin(height: f64) -> (Vec<u8>, bool) {
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", TEXT, height, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
+    let runs = outcome.diagnostics.iter().any(|d| d.code.id() == "SC-W1133");
+    (encode(&outcome.plan.unwrap(), FormatId::PesV1, "letters").unwrap().bytes, runs)
+}
+
+#[test]
+fn req_font_060_the_thin_letters_files_are_what_the_crates_sew() {
+    // The letters font's median stroke is 0.39 mm wide at capitals 3 mm tall and 0.51 mm at 4 mm: under half of the
+    // narrowest lettering column, 0.4 mm, the text runs, and from it it sews columns. On main, from three quarters,
+    // 0.6 mm, both ran.
+    let (three, runs_at_three) = thin(3.0);
+    let (four, runs_at_four) = thin(4.0);
+    assert!(runs_at_three && !runs_at_four);
+    fixture("thin-letters-3mm.pes", &three);
+    fixture("thin-letters-4mm.pes", &four);
 }

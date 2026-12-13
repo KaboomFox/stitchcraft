@@ -112,32 +112,36 @@ fn req_font_060_the_median_stroke_is_weighed_by_length() {
 }
 
 #[test]
-fn req_font_060_a_word_sews_columns_from_three_quarters_of_the_narrowest() {
-    assert_eq!(strokes_of(0.6, 0.8), Strokes::Columns { median: 0.6 });
-    assert_eq!(strokes_of(0.6004, 0.8), Strokes::Columns { median: 0.6004 });
-    assert_eq!(strokes_of(0.5996, 0.8), Strokes::Columns { median: 0.5996 });
-    assert_eq!(strokes_of(0.599, 0.8), Strokes::Run);
-    assert_eq!(strokes_of(0.601, 0.8), Strokes::Columns { median: 0.601 });
-    assert_eq!(strokes_of(0.97, 1.3), Strokes::Run);
-    assert_eq!(strokes_of(0.975, 1.3), Strokes::Columns { median: 0.975 });
+fn req_font_060_a_word_sews_columns_from_half_of_the_narrowest() {
+    // Half of the narrowest lettering column, to the micrometre: 0.4 mm of 0.8 (main, three quarters: 0.6).
+    assert_eq!(strokes_of(0.4, 0.8), Strokes::Columns { median: 0.4 });
+    assert_eq!(strokes_of(0.4004, 0.8), Strokes::Columns { median: 0.4004 });
+    assert_eq!(strokes_of(0.3996, 0.8), Strokes::Columns { median: 0.3996 });
+    assert_eq!(strokes_of(0.399, 0.8), Strokes::Run);
+    assert_eq!(strokes_of(0.401, 0.8), Strokes::Columns { median: 0.401 });
+    // A serif text at 5 mm, its median stroke 0.49 mm, ran on main and sews columns.
+    assert_eq!(strokes_of(0.49, 0.8), Strokes::Columns { median: 0.49 });
+    assert_eq!(strokes_of(0.64, 1.3), Strokes::Run);
+    assert_eq!(strokes_of(0.65, 1.3), Strokes::Columns { median: 0.65 });
 }
 
 #[test]
 fn diag_sc_w1133_the_heights_a_thin_text_sews_columns_from() {
-    assert_eq!(heights(6.0, 0.45, 0.8), [8.0, 10.7]);
-    assert_eq!(heights(7.0, 0.37, 0.8), [11.4, 15.2]);
-    assert_eq!(heights(5.0, 0.5, 1.2), [9.0, 12.0]);
+    // From half of the narrowest column (main, three quarters: 8.0, 11.4 and 9.0 mm).
+    assert_eq!(heights(6.0, 0.35, 0.8), [6.9, 13.8]);
+    assert_eq!(heights(7.0, 0.37, 0.8), [7.6, 15.2]);
+    assert_eq!(heights(5.0, 0.5, 1.2), [6.0, 12.0]);
     let said = thin(&ElementId::new("glyph-3").unwrap(), "fjord", (0.37, 0.8), Some(7.0));
     assert_eq!(
         said.to_string(),
-        "warning SC-W1133: The text `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
-         quarters of the narrowest lettering column. Set 11.4 mm tall or taller, it sews satin columns, and at 15.2 mm its median \
+        "warning SC-W1133: The text `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.4 mm, half of \
+         the narrowest lettering column. Set 7.6 mm tall or taller, it sews satin columns, and at 15.2 mm its median \
          stroke is 0.8 mm wide."
     );
     assert_eq!(said.fix, Some(Fix::Hint("Set the text taller, or choose a bolder font, for satin letters.".to_string())));
     assert_eq!(said.element.as_ref().map(ElementId::as_str), Some("glyph-3"));
     let unknown = thin(&ElementId::new("glyph-3").unwrap(), "Elk", (0.37, 0.8), None);
-    assert!(unknown.message.ends_with("narrowest lettering column. Set 1.7 times as large, it sews satin columns."), "{}", unknown.message);
+    assert!(unknown.message.ends_with("narrowest lettering column. Set 1.1 times as large, it sews satin columns."), "{}", unknown.message);
 }
 
 #[test]

@@ -2431,6 +2431,11 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M15.28: serif letters sew satin from capitals 5 mm ([thin strokes and small letters](docs/src/design/fonts.md#thin-strokes-and-small-letters)).
+  A text sews its strokes as columns from a median stroke of half of `auto_min_lettering_column_mm`, 0.4 mm,
+  where it was three quarters, 0.6 mm (`REQ-FONT-060`), and `SC-W1133` names a text under it. The sample text
+  in Liberation Serif at 5 and 6 mm sews satin columns where it ran along its strokes: 9 and 6 jump threads
+  where 9 and 11, 4.1 % and 4.4 % of the text bare where 27.2 % and 30.9 %. No golden file changes.
 - M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
   [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
   drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,

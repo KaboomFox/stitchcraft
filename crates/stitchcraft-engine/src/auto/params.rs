@@ -442,7 +442,7 @@ params! {
 
         /// The narrowest satin column a glyph of a font file sews: a 75/11 needle is 0.75 mm across, and a
         /// narrower column sews its stitches into each other's holes. A word whose median stroke is at least
-        /// three quarters of this sews all its strokes as satin columns, each stretch narrower than this
+        /// half of this sews all its strokes as satin columns, each stretch narrower than this
         /// widened to it by its pull compensation. A word whose median stroke is narrower runs whole, along
         /// its strokes' middles, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
         /// glyph keep at least this much fabric between them: their pull compensation is cut back where they

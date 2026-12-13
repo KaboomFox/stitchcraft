@@ -1243,13 +1243,33 @@ A small letter's walk lays as much thread under its column as the column lays on
 
 **2. One stitch type for a text** (`REQ-FONT-060`, `SC-W1133`). The glyphs of a text are measured together
 before they are digitized. The text's median stroke is the width at which half of its centre lines' length
-is narrower. From 0.75 times `auto_min_lettering_column_mm` (0.8 mm by default) the text sews columns, and
+is narrower. From 0.5 times `auto_min_lettering_column_mm` (0.8 mm by default) the text sews columns, and
 narrower it runs whole, and `SC-W1133` says at which heights it would sew columns. In a text of columns, a
 column narrower than the setting is widened to it by more pull compensation. A hairline, a column under a
 third of the text's median stroke, sews as a picture's column does: it is not widened, and it runs where it
 is no wider than the design's narrowest satin stroke. Decided word by word, 4 of 13 fonts' lines 6 mm tall
 sewed some words as satin and the others as runs. A widened hairline or serif laid several times its own
 width of thread on the stem it meets.
+
+From M15.28 a text sews columns from half of `auto_min_lettering_column_mm`, 0.4 mm, a thread's width; it was
+three quarters, 0.6 mm. The owner set it as the default on 2026-12-13 from pictures and measured numbers, before
+a sew-out, which the next machine checkpoint sews. Liberation Serif's median stroke is 0.49 mm at capitals 5 mm
+and 0.58 mm at 6 mm, so it ran at both. The sample text `Camp Elk fjord`, `main` before M15.28 and after, the
+thread drawn 0.4 mm wide over the text as a browser paints it:
+
+| Text | Stitches | Jump threads | Thickest, fills | Text left bare | Counters open |
+|---|---:|---:|---:|---:|---|
+| Serif, 5 mm | 288 → 696 | 9 → 9 | 2.13 → 1.87 | 27.2 % → 4.1 % | 77 to 95 % → 76 to 92 % |
+| Serif, 6 mm | 580 → 883 | 11 → 6 | 2.11 → 2.63 | 30.9 % → 4.4 % | 92 to 97 % → 81 to 94 % |
+
+The serif at 8 and 16 mm and a sans serif at 5, 6, 8 and 16 mm sewed columns already and sew as before. The
+letters font built in code shows the bound: its median stroke is 0.39 mm at capitals 3 mm and 0.51 mm at 4 mm.
+
+<!-- shot: thin-letters-3mm -->
+<!-- /shot -->
+
+<!-- shot: thin-letters-4mm -->
+<!-- /shot -->
 
 **3. No fill for uneven width** (`REQ-FONT-063`). The rule that fills a part whose width varies too much
 doesn't judge a glyph's part, and the part sews as columns. A font draws its strokes thick and thin on

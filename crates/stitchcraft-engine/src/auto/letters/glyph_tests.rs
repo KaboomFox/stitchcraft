@@ -220,29 +220,32 @@ fn req_font_060_a_hairline_of_a_text_of_columns_runs_as_any_shape_does() {
 }
 
 #[test]
-fn diag_sc_w1133_a_text_whose_median_stroke_is_under_0_6_mm_runs_whole() {
-    let [satin, run, _] = kinds(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
+fn diag_sc_w1133_a_text_whose_median_stroke_is_under_0_4_mm_runs_whole() {
+    // Under half of the narrowest lettering column, 0.4 mm (main: 0.45 and 0.5 mm wide, under 0.6 mm).
+    let [satin, run, _] = kinds(i_and_n(0.3, 0.35, [Some(3), Some(4)]));
     assert_eq!((satin, run > 0), (0, true));
-    let (_, outcome) = planned(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
+    let (_, outcome) = planned(i_and_n(0.3, 0.35, [Some(3), Some(4)]));
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::TextRuns).collect();
     assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].message.starts_with("The text `glyph-0glyph-1` runs along its strokes: its median stroke is 0.4"), "{}", said[0].message);
+    assert!(said[0].message.starts_with("The text `glyph-0glyph-1` runs along its strokes: its median stroke is 0.3"), "{}", said[0].message);
     assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("glyph-0"));
     // 2 texts of a glyph each as thin, the second's glyph the first of its text: both run, each said.
-    let (_, outcome) = planned(i_and_n(0.45, 0.5, [Some(3), Some(0)]));
+    let (_, outcome) = planned(i_and_n(0.3, 0.35, [Some(3), Some(0)]));
     assert_eq!(outcome.diagnostics.iter().filter(|d| d.code == Code::TextRuns).count(), 2);
 }
 
 #[test]
 fn req_font_060_a_thin_word_in_a_text_of_wider_strokes_sews_columns_as_the_text_does() {
-    // A stem 1.2 mm wide 8 mm tall, then 2 glyphs whose stems are 0.5 mm wide and 3 mm tall: a word of its own,
-    // they would run. In one text, the text's median stroke is the wide stem's, and every stroke is a column.
-    let thin = |id: &str, pen: f64, at: usize| glyph(id, &[&bar(0.3, 0.8, 3.0)], pen, Some(at));
-    let text = vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), thin("i", 4.0, 1), thin("l", 6.0, 2)];
+    // A stem 0.9 mm wide 8 mm tall, then 2 glyphs whose stems are 0.35 mm wide and 3 mm tall: a word of its own,
+    // they would run, under half of the narrowest lettering column. In one text, the text's median stroke is the
+    // wide stem's, the thin stems are no hairlines of it, and every stroke is a column. (Main: a stem 1.2 mm wide
+    // and stems 0.5 mm wide, under three quarters of the narrowest column.)
+    let thin = |id: &str, pen: f64, at: usize| glyph(id, &[&bar(0.3, 0.65, 3.0)], pen, Some(at));
+    let text = vec![glyph("I", &[&bar(0.3, 1.2, 8.0)], 0.0, Some(0)), thin("i", 4.0, 1), thin("l", 6.0, 2)];
     let [satin, run, _] = kinds(text);
     assert_eq!((satin, run), (3, 0));
     // The same 2 thin glyphs as a text of their own run, with the wide stem a text of its own.
-    let apart = vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), thin("i", 4.0, 0), thin("l", 6.0, 1)];
+    let apart = vec![glyph("I", &[&bar(0.3, 1.2, 8.0)], 0.0, Some(0)), thin("i", 4.0, 0), thin("l", 6.0, 1)];
     let [satin, run, _] = kinds(apart);
     assert_eq!((satin, run), (1, 2));
 }

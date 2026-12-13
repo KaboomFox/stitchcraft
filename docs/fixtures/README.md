@@ -34,6 +34,7 @@ traced: `traced-pear.vectorcraft` ([below](#the-traced-pear)) and the owner's do
 | `sun-crossing-main-02918670.pes` | The sun of `sun-crossing.svg` as StitchCraft's `main` at 02918670 planned it, before M13.83 chose its columns' ends, written by the experiment's probe for the reference machine | automatic digitizing's column ends: the `sun-far-ends` shot |
 | `crossing.svg` | 2 bands 5 mm wide and 16 mm long between 2 rails each, a bar and a post that cross at their middles | satin columns sewn as drawn and with their underlays first |
 | `outlines.svg` | A star outline 1.5 mm wide and a square outline 2.4 mm wide, drawn as strokes with mitred corners, none with settings | a satin column's pull compensation by its width (the `auto-outlines` shot) |
+| `thin-letters-3mm.pes`, `thin-letters-4mm.pes` | The letters s, v, 7, i and H of the letters font built in code, set at capitals 3 and 4 mm tall as `stitch lettering` sews them, written by the case `req_font_060_the_thin_letters_files_are_what_the_crates_sew` | the median stroke from which a text sews columns: the `thin-letters-3mm` and `thin-letters-4mm` shots |
 | `joins.svg` | 3 pairs of red and blue bars side by side, 2 to 4 mm wide and 30 mm long, and a red ring 3 mm wide round a blue one | where automatic satin columns meet (the `auto-column-reach` shot), and the machine checkpoint's test piece of joins |
 | `half-disc.svg` | A half disc: a straight side with 2 corners, and a curve | running stitch tolerance |
 | `parallel.svg` | 14 rows 0.6 mm apart, sewn as one path | random stitch length |

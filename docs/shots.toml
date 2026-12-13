@@ -1152,6 +1152,22 @@ panels = [
 ]
 
 [[shot]]
+id = "thin-letters-3mm"
+kind = "stitch"
+file = "docs/fixtures/thin-letters-3mm.pes"
+scale = 24.0
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 3 mm tall, their median stroke 0.39 mm wide, in black on cream. Under half of the narrowest lettering column, the text runs: each letter is a thin running stitch along its strokes' middles, and jump threads join the letters."
+panels = [{ caption = "3 mm: runs", style = "realistic" }]
+
+[[shot]]
+id = "thin-letters-4mm"
+kind = "stitch"
+file = "docs/fixtures/thin-letters-4mm.pes"
+scale = 18.0
+alt = "The same letters at capitals 4 mm tall, their median stroke 0.51 mm wide, in black on cream. From half of the narrowest lettering column the text sews satin columns: every stroke is a narrow column of zigzag stitches, widened to 0.8 mm, and the dot of the i sews round."
+panels = [{ caption = "4 mm: satin columns", style = "realistic" }]
+
+[[shot]]
 id = "slanted-end-shape"
 kind = "stitch"
 file = "docs/fixtures/slanted-end-shape.pes"

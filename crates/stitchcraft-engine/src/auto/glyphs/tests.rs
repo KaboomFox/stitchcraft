@@ -713,9 +713,9 @@ fn req_font_066_a_glyph_sewn_as_lines_keeps_every_stroke_its_route_passes_twice(
     assert!(unsewn < 0.5, "a needle point of the V lies {unsewn:.2} mm from every stitch routed: {:?}", outcome.diagnostics);
 }
 
-/// An i of a hairline 0.4 mm wide and 6 mm tall, and its dot, a square 0.5 mm wide 1 mm above it: its dot's centre
-/// line is shorter than 2 shortest stitches.
-const DOTTED: [&[(f64, f64)]; 2] = [&[(0.0, 0.0), (0.4, 0.0), (0.4, -6.0), (0.0, -6.0)], &[(-0.05, -7.0), (0.45, -7.0), (0.45, -7.5), (-0.05, -7.5)]];
+/// An i of a hairline 0.3 mm wide and 6 mm tall, a text that runs (main: 0.4 mm, which now sews columns), and its
+/// dot, a square 0.5 mm wide 1 mm above it: its dot's centre line is shorter than 2 shortest stitches.
+const DOTTED: [&[(f64, f64)]; 2] = [&[(0.0, 0.0), (0.3, 0.0), (0.3, -6.0), (0.0, -6.0)], &[(-0.05, -7.0), (0.45, -7.0), (0.45, -7.5), (-0.05, -7.5)]];
 
 /// The needle points of `plan` sewn between 2 normal stitches higher than `y`, up from the baseline.
 fn sewn_above(plan: &StitchPlan, y: f64) -> usize {

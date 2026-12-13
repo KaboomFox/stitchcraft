@@ -64,8 +64,10 @@ pub(crate) const PULL_SHARE: f64 = 0.1;
 pub(crate) const LEAST_PULL: f64 = 0.1;
 
 /// The share of the narrowest lettering column that a text's median stroke reaches for the text to sew its
-/// strokes as columns.
-pub(crate) const COLUMNS_FROM: f64 = 0.75;
+/// strokes as columns: half, 0.4 mm of the default 0.8 mm, a thread's width. At three quarters a serif text
+/// at 5 and 6 mm, its median stroke 0.49 and 0.58 mm, ran along its strokes with 12 jump threads, where as
+/// columns it sews 7.
+pub(crate) const COLUMNS_FROM: f64 = 0.5;
 
 /// How near 2 strokes of a glyph lie, in millimetres, for them to meet: they touch.
 const MEETING: f64 = 1e-3;
@@ -598,7 +600,7 @@ fn thin(id: &ElementId, text: &str, (median, narrowest): (f64, f64), height: Opt
         None => format!("Set {} times as large, it sews satin columns.", mm(tenths_above(COLUMNS_FROM * narrowest / median))),
     };
     let message = format!(
-        "The text `{text}` runs along its strokes: its median stroke is {} mm wide, narrower than {} mm, three quarters of the narrowest lettering column. {from}",
+        "The text `{text}` runs along its strokes: its median stroke is {} mm wide, narrower than {} mm, half of the narrowest lettering column. {from}",
         mm(median),
         mm(COLUMNS_FROM * narrowest)
     );
