@@ -4134,6 +4134,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-222"
+area = "auto"
+level = "L2"
+statement = "In the photo style every part of an automatic shape that isn't a speck is filled: the style sets `auto_stitch` to `fill` (REQ-AUTO-030), so no part of a shape sews as a line or a satin column on top of the fills. The logo style, and a design digitized without a style, choose each part's stitches by its measures as before. A value of `auto_stitch` that the shape sets itself, or that `stitch plan --set` gives, goes before the style's. A part too small or too narrow for a fill's rows says the diagnostic it says in any style, and nothing is left out without one."
+rationale = "A photo's shapes are patches of colour. Sewn by their width, its small and narrow patches sew as lines and satin columns over the fills beside them, in their own directions, and the picture looks busier than the same patches filled in rows of one direction. M13.89 measured the 9 photos of M13.86 both ways."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-160"
 area = "auto"
 level = "L2"
