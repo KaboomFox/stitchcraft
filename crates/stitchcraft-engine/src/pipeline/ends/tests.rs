@@ -301,6 +301,8 @@ fn req_auto_223_a_column_whose_rails_close_within_a_hundredth_of_a_pixel_is_a_ri
     let of = |gap: f64| Column::of(&rails(gap), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().is_some();
     // The rails are read on the precision grid, so the bound is checked a hundredth of it either side.
     assert!(of(RING * 1.01) && of(1.0));
+    // A hundredth of a CSS pixel is 0.0026 mm: rails ending a fiftieth of a millimetre apart are no ring.
+    assert!(of(0.02));
     assert!(!of(RING * 0.99));
 }
 
