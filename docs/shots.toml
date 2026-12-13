@@ -1452,6 +1452,16 @@ allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908",
 alt = "The same shapes digitized automatically, with their jump threads cut by hand, as a person cuts them after the machine has sewn the design: no thread joins one shape to the next."
 
 [[shot]]
+id = "auto-outlines"
+kind = "stitch"
+fixture = "docs/fixtures/outlines.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I1119"]
+alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp and the square's corners square. Each column reaches a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
+
+[[shot]]
 id = "auto-column-reach"
 kind = "stitch"
 fixture = "docs/fixtures/joins.svg"

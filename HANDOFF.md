@@ -9,7 +9,15 @@ Proof lane. Brief: the lead's notes (margins and serif proofs), step 1. Deleted 
 - Code: `satin_settings::{column, satin_params}` and the end push in `columns.rs` use `letters::own_pull`.
 - Docs: parameter text, `docs/src/user/stitches/automatic.md`, `image-to-embroidery.md` › Settings by width.
 
-## Next
+## STOPPED (2026-12-13): the brief's stop conditions are met; no pull request
+The engine's suite fails 30 cases (list in the lead's work folder). Two cannot pass without weakening:
+- REQ-AUTO-073 (`auto_peaks.rs`, list that only shrinks): the 2 buttons come back above the cap,
+  button-abutting 3.233 -> 3.314, button-stacked 3.175 -> 3.363 fills; TS-13B 3.397 -> 3.510, TS-13D 3.746 -> 3.902.
+  Lower: badges 3.989 -> 3.850, pear 3.977 -> 3.686, lettered patch 3.857 -> 3.732.
+- REQ-AUTO-007 (`auto_pictures.rs`): the badges' shared edges covered once pulled in 0.9720 -> 0.9596, under 0.96.
+Outlines (strokes) sew far nearer their painted edge: star 1.5 mm 0.60 -> 0.38 mm past, square 2.4 mm 0.55 -> 0.40.
+
+## Next (if the lead decides to go on)
 - Build, run the engine's and the CLI's whole suites, fix moved cases (main's number in the comment).
 - Measure main beside the branch (photos, outlines, texts), held-out once, docs section + shots, PR draft.
 
