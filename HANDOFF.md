@@ -18,13 +18,28 @@ Brief: the nightly `compat` workflow fails on main (runs 48729137733 of 2026-12-
 3. `traced-photo` (not ours): main says "stopped at its instruction budget (up to 11456936000 …)" where the
    scenario expects "exceeded its instruction budget".
 
-## Done (not yet compiled or run when written)
+## Done
 
 - `xtask/src/compat/geometry.rs` + `prepare_contract`: template without a geometry line, `geom` added from
   `cargo metadata`; contract imports `geom::`.
 - `xtask/src/join.rs`: `toolchain()` and its test; run() removes our `rust-toolchain.toml` when VectorCraft
   pins one.
 - Docs: compatibility-gate.md (Level A), ADR-0011 (Joined), vectorcraft-integration.md (facts table).
+
+## Measured
+
+- Reproduced cause 2 locally (VectorCraft main 6c265235f4 + this branch's HEAD at 9d4fd5c8 as `stitchcraft/`,
+  `cargo xtask compat join ..` then `cargo xtask ci --group lint`): exit 101, `stitchcraft-* requires rustc 1.100`.
+- `cargo test -p stitchcraft-xtask`: 367 + 2 passed (with geometry.rs and the toolchain test).
+- Item 3: VectorCraft `a44087b097` ("Fix #8352: a stopped export names the plug-in and the limit", in main on
+  2026-12-09, in no release) rewords a stopped export to "the exporter “…” stopped at its instruction budget
+  (up to N instructions for this export): no file was written"; the scenario's `fails` and `OVER_BUDGET`
+  (`xtask/src/compat/scenario.rs`) say "exceeded its instruction budget". Not changed (brief).
+
+## How to run the gate here
+
+`target` in the worktree is a link to /home/claude/work/targets/compat-geom (the gate reads `<root>/target`).
+`cargo xtask compat contract --ref <sha>`; log in /home/claude/work/notes/compat-geom-work/contract-main.log.
 
 ## Plan
 
