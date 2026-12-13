@@ -21,3 +21,12 @@ Numbers and pictures: the lead's notes folder (margins-serif-work, xs_measure.py
   shapes, which at that size runs, as on main. Over a-z, A-Z and 0-9 only s and S change.
 - `runwhole`: the s runs along its middle among satin letters: 17 to 24 % of the text bare. Not kept.
 - Held-out set with `whole`: level with main on every measure on all 60.
+
+## Why `sass Roses eggs` trips SC-W1135 at 6 and 7 mm (2026-12-13)
+SC-W1135 (REQ-FONT-064, `glyphs::least::heavy`) sums, over every glyph of a text, the satin thread (rail length
+times width) of columns that crowd, and keeps a picture's digitizing for the whole text when that share reaches
+half. A glyph's crowded thread isn't counted where its picture digitizing crowds too (`Crowding::beside`). The s
+kept whole crowds; its picture digitizing sews no satin column at 5 to 7 mm (it runs) and so isn't counted as
+crowding, but at 8 mm it sews satin that crowds, and the s is excused. Share with `whole`: 0.455, 0.514, 0.514,
+0.166 at 5, 6, 7, 8 mm (PR 421: 0.344, 0.404, 0.404, 0.168). `SC_X_NO_HEAVY=1` skips the fallback: at 6 mm the
+text sews 798 stitches, 5 jumps, thickest 2.11 fills (fallback: 628, 12, 2.30).

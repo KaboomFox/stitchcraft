@@ -162,6 +162,10 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
             let rules = by_rules.get();
             let picture = if rules.crowded > 0.0 { digitized(Way::Shape) } else { None };
             let crowding = rules.beside(picture.as_ref().map_or_else(Crowding::default, |(_, sewn)| sewn.crowding));
+            if std::env::var_os("SC_X_DEBUG").is_some() {
+                let p = picture.as_ref().map_or_else(Crowding::default, |(_, sewn)| sewn.crowding);
+                eprintln!("XPICTURE glyph {} rules crowded {:.3}/{:.3}, picture crowded {:.3}/{:.3}", element.id, rules.crowded, rules.all, p.crowded, p.all);
+            }
             kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn, way, crowding, picture });
             sewing.framed.digitized += 1;
         }
@@ -174,7 +178,20 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
         .iter()
         .map(|text| {
             let each = text.clone().filter_map(|n| keys.get(n).cloned().flatten()).filter_map(|key| kept.get(&key).map(|glyph| glyph.crowding));
-            least::heavy(each.fold(Crowding::default(), Crowding::and))
+            let total = each.fold(Crowding::default(), Crowding::and);
+            if std::env::var_os("SC_X_DEBUG").is_some() {
+                for n in text.clone() {
+                    if let Some(glyph) = keys.get(n).cloned().flatten().and_then(|key| kept.get(&key)) {
+                        eprintln!("XHEAVY glyph {} crowded {:.3} all {:.3}", glyph.id, glyph.crowding.crowded, glyph.crowding.all);
+                    }
+                }
+                eprintln!("XHEAVY text crowded {:.3} all {:.3} share {:.3}", total.crowded, total.all, total.share().unwrap_or(0.0));
+            }
+            // EXPERIMENT (x/serif-s, `SC_X_NO_HEAVY=1`): the text never keeps a picture's digitizing for its weight.
+            if std::env::var_os("SC_X_NO_HEAVY").is_some() {
+                return None;
+            }
+            least::heavy(total)
         })
         .collect();
     for (n, ((element, frame, local, after, _), strokes)) in glyphs.iter().zip(&strokes).enumerate() {
