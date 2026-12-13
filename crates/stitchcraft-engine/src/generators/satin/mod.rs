@@ -35,6 +35,7 @@ mod pairs;
 pub(crate) use pairs::OFF;
 mod short;
 mod split;
+mod turn;
 mod underlay;
 
 use stitchcraft_core::rng::SplitMix64;
@@ -51,10 +52,12 @@ use crate::generators::satin::compensation::Processor;
 use crate::generators::satin::ends::Guides;
 use crate::generators::satin::pairs::Pair;
 use crate::generators::satin::split::Splitter;
+pub(crate) use crate::generators::satin::turn::{Turn, ends, turned};
 use crate::generators::satin::underlay::Peaks;
 use crate::generators::{Layer, Neighbours, Stitched, method, mm, settled};
 use crate::normalize::centre_line::{Made, rails_and_rungs};
 use crate::normalize::satin::{Pairing, Recognition, Rung, Satin, Shape, recognize};
+use crate::thin::thin_on;
 
 /// The satin methods `satin_method` offers, in Ink/Stitch's order, which its files count on: Ink/Stitch
 /// gives the parameter's default as the first one's place in this list.
@@ -106,6 +109,10 @@ pub const POINT_TAPER: &str = "point_taper_mm";
 /// The key of the setting that starts a satin column near where the needle is, which Ink/Stitch's update of
 /// a file older than its version 3 turns off, as it does [`END_AT_NEAREST_POINT`].
 pub const START_AT_NEAREST_POINT: &str = "start_at_nearest_point";
+
+/// The key of the setting that sews a satin column from its end, the same needle points the other way round
+/// (`REQ-SAT-034`). The order of automatic digitizing sets it on a column it starts at its end (`REQ-AUTO-223`).
+pub const SEWN_FROM_END: &str = "sewn_from_end";
 
 /// The key of the setting that ends a satin column near where the next element starts, which automatic
 /// digitizing turns off: its order starts the next element near the column's end already.
@@ -210,6 +217,14 @@ params! {
         /// Where the line the needle follows to the start and to the end runs, in percent of the way from
         /// the first rail to the second: 50 is the middle.
         running_stitch_position: Percent = "50", label "Running stitch position", range (0.0, 100.0);
+
+        /// Sew the column from its end. Its underlays and its top stitches lay the needle points they lay sewn
+        /// from its start, each part sewn the other way round, so the column is the same, mirrored, and its
+        /// ties go with its ends. Drawing the column the other way, or `reverse_rails`, places its stitches
+        /// from the other end instead. Only the satin column method sews it. The order of automatic digitizing
+        /// turns it on for a column whose end lies nearer the needle.
+        sewn_from_end: Toggle = "false", label "Sew from the end", applies SATIN_COLUMNS,
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Compensation" {
@@ -354,11 +369,23 @@ params! {
 /// `width` wide with `join` at its corners (`REQ-SAT-016`). What recognition took by length, stood in for
 /// or left out is added to `diagnostics`; `None`, with the reason added, when the column has no rails.
 pub fn rails(path: &Path, width: Mm, join: Join, diagnostics: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Option<Satin>, Exhausted> {
+    Ok(drawn_or_made(path, width, join, diagnostics, meter)?.map(|(satin, _)| satin))
+}
+
+/// [`rails`], and whether they are made from a centre line: then each pair lies square across the line, the
+/// same on both sides of it.
+pub(crate) fn drawn_or_made(
+    path: &Path,
+    width: Mm,
+    join: Join,
+    diagnostics: &mut Vec<Diagnostic>,
+    meter: &mut Meter,
+) -> Result<Option<(Satin, bool)>, Exhausted> {
     let Recognition { shape, warnings } = recognize(path, meter)?;
     diagnostics.extend(warnings);
     match shape {
-        Ok(Shape::Rails(satin)) => Ok(Some(satin)),
-        Ok(Shape::CentreLine { line, closed }) => from_centre_line(&line, closed, width, join, diagnostics, meter),
+        Ok(Shape::Rails(satin)) => Ok(Some((satin, false))),
+        Ok(Shape::CentreLine { line, closed }) => Ok(from_centre_line(&line, closed, width, join, diagnostics, meter)?.map(|satin| (satin, true))),
         Err(error) => {
             diagnostics.push(error);
             Ok(None)
@@ -493,6 +520,8 @@ pub(crate) struct Column {
     across: bool,
     /// Whether its centre walk ends at its end, after which the rest of it is sewn from its end.
     odd: bool,
+    /// Whether it is sewn from its end, each part the other way round (`REQ-SAT-034`).
+    from_end: bool,
     /// Its pairs at the zigzag spacing, with no compensation and nothing random, which places are found by.
     cuts: Vec<Pair>,
     /// Its underlays, in the order they are sewn.
@@ -527,6 +556,7 @@ impl Column {
             top: Vec::new(),
             across: false,
             odd: underlay::ends_at_end(params),
+            from_end: params.sewn_from_end && params.satin_method == StitchType::SatinColumn.id(),
             cuts: Vec::new(),
             layers: Vec::new(),
             travel: lengths.travel.get(),
@@ -586,6 +616,18 @@ impl Column {
         if odd {
             top.reverse();
         }
+        // Sewn from its end, each layer and the top stitches lay the same needle points the other way round
+        // (`REQ-SAT-034`).
+        let layers = if self.from_end {
+            // A top stitch too short to sew loses its second point, as it does sewn from the start, before the
+            // stitches are turned: turned first, it would lose its other point, the column's edge at a
+            // pointed end.
+            top = thin_on(top, |a, b| !at_least(a.distance(*b), min_stitch));
+            top.reverse();
+            layers.into_iter().map(underlay::Layer::mirrored).collect()
+        } else {
+            layers
+        };
         // A start or end position takes the place of the needle or the next element, whatever the settings say.
         let needle = neighbours.needle.filter(|_| params.start_at_nearest_point && hints.start.is_none());
         let next = neighbours.next.as_ref().filter(|_| params.end_at_nearest_point && hints.end.is_none());
@@ -609,7 +651,7 @@ impl Column {
                 }
                 (None, None) => None,
             };
-            guides.pieces(layers, top, start, end, odd, meter)?
+            guides.pieces(layers, top, [start, end], [odd, self.from_end], meter)?
         };
         let mut warnings: Vec<Diagnostic> = lie::longest(pieces.iter().filter_map(ends::Piece::top)).into_iter().collect();
         let (run, under) = ends::joined(pieces, self.travel, min_stitch, meter)?;

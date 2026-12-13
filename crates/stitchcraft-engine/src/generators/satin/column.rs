@@ -54,6 +54,7 @@
 
 use stitchcraft_core::units::MM_PER_SVG_PX;
 use stitchcraft_core::{Code, Diagnostic, Exhausted, Fix, Meter, Point};
+use stitchcraft_params::StitchType;
 
 use crate::generators::satin::SatinParams;
 use crate::generators::satin::compensation::pushed;
@@ -151,6 +152,10 @@ fn meets_more_than_twice((a, b): (Point, Point), rails: [&[Point]; 2], meter: &m
 /// point). `None` when the rail has no point.
 pub(crate) fn first_point(satin: &Satin, params: &SatinParams, meter: &mut Meter) -> Result<Option<Point>, Exhausted> {
     let [first, _] = sewn_rails(satin, params, meter)?;
+    // A column sewn from its end starts at that end (`REQ-SAT-034`).
+    if params.sewn_from_end && params.satin_method == StitchType::SatinColumn.id() {
+        return Ok(first.last().copied());
+    }
     Ok(first.first().copied())
 }
 

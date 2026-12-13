@@ -106,6 +106,11 @@ Adapters have already applied transforms and converted units, so normalization n
 
 ## 3. Generate
 
+Before an automatic satin column is generated, the order may turn it by its own settings, so that it
+starts at its end nearer the needle and ends nearer what comes next
+([automatic digitizing](image-to-embroidery.md#a-columns-nearer-end), `REQ-AUTO-223`). The plan records the
+column with the settings it was sewn with.
+
 Each element becomes stitch groups (`stitchcraft_engine::generate`): the needle points of each part of it
 that a jump may separate from the next, in sewing order. A stroke gives one group per subpath, and a part
 too small for a stitch gives none (`SC-W0401`). The element's own settings stay with the element, and

@@ -31,6 +31,7 @@ traced: `traced-pear.vectorcraft` ([below](#the-traced-pear)) and the owner's do
 | `ripple-satin-guide.svg` | A zigzag, grouped with a satin guide: a curved band 12 mm wide between 2 rails, with 3 rungs | the ripple stitch's satin guides |
 | `e-stitch.svg` | A curved band 4 mm wide between 2 rails | the E-stitch's spacing and swapped rails |
 | `s-stitch.svg` | A curved band 6 mm wide between 2 rails | the S-stitch's spacing and split stitches, the zigzag satin's spacing and its look beside a satin column, and the satin column's spacing and underlays |
+| `sun-crossing-main-02918670.pes` | The sun of `sun-crossing.svg` as StitchCraft's `main` at 02918670 planned it, before M13.83 chose its columns' ends, written by the experiment's probe for the reference machine | automatic digitizing's column ends: the `sun-far-ends` shot |
 | `crossing.svg` | 2 bands 5 mm wide and 16 mm long between 2 rails each, a bar and a post that cross at their middles | satin columns sewn as drawn and with their underlays first |
 | `joins.svg` | 3 pairs of red and blue bars side by side, 2 to 4 mm wide and 30 mm long, and a red ring 3 mm wide round a blue one | where automatic satin columns meet (the `auto-column-reach` shot), and the machine checkpoint's test piece of joins |
 | `half-disc.svg` | A half disc: a straight side with 2 corners, and a curve | running stitch tolerance |

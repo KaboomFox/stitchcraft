@@ -1936,6 +1936,15 @@ milestone = "M15"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-034"
+area = "satin"
+level = "L2"
+statement = "A satin column whose `sewn_from_end` is on (StitchCraft's, off by default, read only with the satin column method) is sewn from its end. Its centre walk, its contour, its zigzag underlay and its top stitches lay the needle points they lay sewn from its start, each part sewn the other way round and the parts in the same order, so that the column is the same, mirrored: it starts at the end where it would end, and its ties lie at its ends as sewn. A top stitch shorter than the shortest stitch loses its second point as sewn from the start before the top stitches are turned, so finalize keeps of it, in a run that goes on into the column and out of it, the needle point it keeps sewn from the start: the edge where 2 rails end closer than the shortest stitch stays. Where an end point cuts the column in 2 passes, the needle goes between them along the line to its start, the end it is sewn to. It starts near the needle and ends near the next element as any column does. Drawing the column the other way, or `reverse_rails`, still places its pairs from the other end. Off, and with another method, the column sews as before."
+rationale = "A column's pairs are placed from its start, so drawn the other way the same column lays other needle points: on a ray of a sun measured by M13.78 on 2026-12-07, the zigzag underlay laid every needle point elsewhere and the centre walk turned at the other end. On TS-13B's traced c at 6 mm, a column whose rails end 0.2 to 0.3 mm apart kept, sewn from its end, the other rail's end point there, and its edge showed a pit (M13.83, 2026-12-13). The order of automatic digitizing chooses which end a column starts at (REQ-AUTO-223), and a column must sew the same from either end for that to be the order's choice alone."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-219"
 area = "auto"
 level = "L2"
@@ -4139,6 +4148,15 @@ area = "auto"
 level = "L2"
 statement = "In the photo style every part of an automatic shape that isn't a speck is filled: the style sets `auto_stitch` to `fill` (REQ-AUTO-030), so no part of a shape sews as a line or a satin column on top of the fills. The logo style, and a design digitized without a style, choose each part's stitches by its measures as before. A value of `auto_stitch` that the shape sets itself, or that `stitch plan --set` gives, goes before the style's. A part too small or too narrow for a fill's rows says the diagnostic it says in any style, and nothing is left out without one."
 rationale = "A photo's shapes are patches of colour. Sewn by their width, its small and narrow patches sew as lines and satin columns over the fills beside them, in their own directions, and the picture looks busier than the same patches filled in rows of one direction. M13.89 measured the 9 photos of M13.86 both ways."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-223"
+area = "auto"
+level = "L2"
+statement = "The order chooses the ends of each open satin column that automatic digitizing made, and of each glyph's, sewn whole by the satin column method with no start or end position: from either end (REQ-SAT-034), and a column made from a centre line also with either rail first, which `swap_satin_rails` with the settings given for each side swapped makes: its pairs lie square across its line, so that it sews its mirror image. It turns a column by its own settings alone, and the plan records the column with them. Columns sewn one after the other are weighed as a run, every way of every column: the join from the needle before the run, the joins between its columns, and the join to the nearest place where the element after the run may start, in every way that element may be sewn. Fewer joins longer than the jump length come first, then less length, and of ways as cheap, the way the settings sew it. A column that starts near the needle is weighed by its rails, and is sewn only the ways whose run under itself, from where it is entered to its start, is no longer than the run of the way its settings sew it. Each column plans the rest of its run again from where the needle is. A glyph's column with no needle before it, or no element after it in the glyph, weighs the distance across to the pen point's line, or to the advance's. Rings, a run of underlays first and a column a person drew, from a file with its own settings, keep their way. Choosing has the work budget once for the whole design: when it runs out, the column it ran out at and those after it sew as their settings say, and SC-I0929 names that column."
+rationale = "A column sewed from its drawn start, and digitizing draws a column the way its shape's outline runs, not the way the order goes. On a sun of 8 rays round a disc (M13.78) 4 of the rays' moves ran 24.5 mm from a ray's outer end to the middle of the next. Measured on 2026-12-13 on 23 test pictures (M13.83): the sun's rays travel 104.1 mm where they travelled 148.7, a tree 92.7 mm where it travelled 115.7, a text at 16 mm leaves 45 jump threads where it left 46, and none leaves more. The experiment branch m13.83-column-ends found that a one-step lookahead and whole-run weighing reach the same totals, and that weighing the run a column makes under itself to its start made the texts and the sun worse. Not weighing it let a web's spokes, each sewn from its outer end, run under their whole length from the hub and back: 6.17 fills at the hub where main read 4.52. A column drawn as rails, a letter's diagonal cut flat by the cap line, sewn with its other rail first leaned a stitch 37.8° (the 6 mm M of TS-13B), since the swap turns each advancing stitch of a zigzag whose pairs are skewed to its line."
 milestone = "M13"
 status = "active"
 

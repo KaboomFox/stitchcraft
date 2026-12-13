@@ -33,6 +33,7 @@ mod auto_likeness;
 mod auto_lines;
 mod auto_marks;
 mod auto_narrow;
+mod auto_nearer_end;
 mod auto_neighbours;
 mod auto_one_pass;
 mod auto_one_shape;

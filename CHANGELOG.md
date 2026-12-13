@@ -19,6 +19,18 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.83: an automatic column starts at the nearer end ([automatic digitizing](docs/src/design/image-to-embroidery.md#a-columns-nearer-end),
+  [satin](docs/src/design/algorithms/satin.md#sewn-from-its-end)). A satin column's new setting `sewn_from_end`,
+  StitchCraft's own and off by default, sews the column from its end with the needle points it lays from its
+  start, its underlay and ties included (`REQ-SAT-034`). The order of automatic digitizing chooses, for each
+  open column that digitizing made and each glyph's, which end it starts at and which rail it starts on,
+  weighed over each run of columns (`REQ-AUTO-223`), and `SC-I0929` says where its work budget ran out. The
+  sun's rays travel 77.3 mm where they travelled 148.7, TS-13B's digitized half leaves 40 jump threads where
+  it left 47, and the sample text in a sans serif at 8 mm leaves 24 where it left 23. Golden files moved:
+  TS-13B, TS-13C and TS-13D, whose digitized halves sew their columns from other ends, the 5 traced pictures
+  of the perf job, and the docs' fixtures `small-letters.pes`, `small-letters-shapes.pes` and `glyphs-cut.svg`.
+  The routing picture `glyphs-routed.svg` shows 2 Hs of the letters font in place of the word font's ELL,
+  whose glyphs no longer jump inside them.
 - M15.6: ends and serifs ([fonts](docs/src/design/fonts.md#ends-and-serifs)). A glyph's stroke cut on a
   slant more than 20° and no more than 55° from square ends flat along its cut, its stitches turning to meet it
   (`REQ-FONT-065`). Over the corpus at capitals 6, 8 and 16 mm, measured with the hole cut of M15.22 that

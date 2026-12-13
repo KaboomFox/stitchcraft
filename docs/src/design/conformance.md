@@ -163,7 +163,8 @@ There are 3 stripes side by side, and a badge, a row of badges, an emblem and a 
 abutting or stacked ([image to embroidery](image-to-embroidery.md#testing)). The cases sew the pear that the
 docs show too, a photo that VectorCraft traced into ragged shapes (`stitchcraft_testkit::pictures::pear`). The
 cases of letters sewn as strokes measure how far each satin stitch of the traced M and A lies from square
-to the stroke a person draws it with, `stitchcraft_testkit::strokes`, which holds those strokes.
+to the stroke a person draws it with, `stitchcraft_testkit::strokes`, which holds those strokes. The 2
+stitches at each end of a column's zigzag are left out of that measure, where they follow the column's end.
 `stitchcraft_testkit::pictures::marked` draws a patch of 2 halves with a ring, a dot and a mark on it,
 traced either way, for the cases of details sewn last.
 

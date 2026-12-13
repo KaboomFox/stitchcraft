@@ -235,6 +235,20 @@ fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
 }
 
 #[test]
+fn req_auto_223_a_run_of_a_shape_s_columns_ends_before_a_glyph() {
+    // A stem of the design's own, digitized as a column whose ends the order chooses, sews before a glyph: its
+    // run ends there, and the glyph sews as it sews alone (`REQ-FONT-047`).
+    let mut shape = glyph("shape", &STEM, at(-20.0, 0.0));
+    shape.lettered = None;
+    let lone = at(0.0, 0.0);
+    let both = planned(vec![shape, glyph("g", &BLOCK, lone)]);
+    let alone = planned(vec![glyph("g", &BLOCK, lone)]);
+    if let Err(differs) = same(&sewn(&both, "g", &frame(&BLOCK, lone)), &sewn(&alone, "g", &frame(&BLOCK, lone))) {
+        panic!("{differs}");
+    }
+}
+
+#[test]
 fn moved_stitches_keep_all_but_their_places() {
     let frame = frame(&STEM, (p(10.0, 5.0), [0.0, 1.0]));
     let generated = Generated {
@@ -338,15 +352,21 @@ fn what_is_still_the_glyph_stands_in_the_glyphs_frame() {
 
 #[test]
 fn a_glyphs_element_ends_toward_the_next_of_the_same_glyph() {
-    // A stem left of a block: the block's top, sewn before the stem, ends at its corner nearest the stem.
+    // A stem left of a block: each of the glyph's elements ends at its place nearest the next one sewn, the
+    // stem at its end nearest the block since M13.83 (`REQ-AUTO-223`), the block's top at its corner nearest
+    // what follows it.
     let parts: [&[(f64, f64)]; 2] = [&[(4.0, 0.0), (16.0, 0.0), (16.0, -10.0), (4.0, -10.0)], &[(0.0, 0.0), (1.5, 0.0), (1.5, -10.0), (0.0, -10.0)]];
     let plan = planned(vec![glyph("g", &parts, at(0.0, 0.0))]);
-    let of = |id: &str| -> Vec<Point> {
-        let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
-        stitches.filter(|stitch| stitch.origin.element.is_some_and(|e| plan.elements[e.index()].as_str() == id)).map(|stitch| stitch.at).collect()
-    };
-    let (top, stem) = (*of("g").last().unwrap(), of("g#2")[0]);
-    assert!(stitchcraft_core::math::hypot(stem.x() - top.x(), stem.y() - top.y()) < 4.0, "{top:?} to {stem:?}");
+    let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.kind == StitchKind::Normal).collect();
+    let mut changes = 0;
+    for pair in stitches.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        if a.origin.element != b.origin.element {
+            changes += 1;
+            assert!(a.at.distance(b.at) < 4.0, "{:?} to {:?}", a.at, b.at);
+        }
+    }
+    assert!(changes >= 2, "{changes}");
 }
 
 // ---- M15.8 routing inside a glyph (REQ-FONT-050 to REQ-FONT-054) ----
@@ -407,10 +427,15 @@ fn req_font_050_a_glyph_whose_columns_meet_sews_without_a_jump() {
     for (name, parts) in [("T", &TEE[..]), ("H", &AITCH[..])] {
         let off = planned(vec![routing("g", parts, at(0.0, 0.0), false)]);
         let on = planned(vec![roomy("g", parts, at(0.0, 0.0))]);
-        assert!(jumps(&off) >= 1, "{name} jumps as digitized");
         assert_eq!(jumps(&on), 0, "{name} routed");
-        // The route adds runs and cuts columns: more pieces than digitizing made.
-        assert!(on.elements.len() > off.elements.len(), "{name}: {:?}", on.elements);
+        // Since M13.83 a T's 2 columns, digitized, meet without a jump: their ends are chosen (`REQ-AUTO-223`).
+        // The H's still jump, and its route adds runs and cuts columns: more pieces than digitizing made.
+        if name == "T" {
+            assert_eq!(jumps(&off), 0, "T digitized");
+        } else {
+            assert!(jumps(&off) >= 1, "{name} jumps as digitized");
+            assert!(on.elements.len() > off.elements.len(), "{name}: {:?}", on.elements);
+        }
     }
 }
 
@@ -474,7 +499,8 @@ fn req_font_052_a_glyph_that_jumps_nowhere_keeps_its_stitches() {
 
 #[test]
 fn req_font_052_a_move_after_a_trim_is_no_jump_between_2_stitches() {
-    let mut plan = planned(vec![routing("g", &TEE, at(0.0, 0.0), false)]);
+    // An H, which jumps as digitized: since M13.83 a T's columns meet without one (`REQ-AUTO-223`).
+    let mut plan = planned(vec![routing("g", &AITCH, at(0.0, 0.0), false)]);
     let before = jumps(&plan);
     assert!(before >= 1);
     // The first jump that leaves a stitch becomes a trim.
@@ -552,12 +578,15 @@ fn req_font_055_a_route_that_sews_more_thread_past_the_advance_is_not_kept() {
 
 #[test]
 fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not_kept() {
-    // The T's route lays its runs on its stem and its bar. Against a cap just above the thickest spot of the
-    // route on the grid it lays from its own stitches, the route reaches the cap nowhere there, as the T
-    // digitized does not, and jumps nowhere: read on its own grid, it would be kept. On some of the grids it
-    // shares with the T digitized it reaches the cap, so it is not.
+    // The H's route lays its runs on its stems and its bar. Against a cap above the thickest spot of the route
+    // on the grid it lays from its own stitches, the route reaches the cap nowhere there, as the H digitized
+    // does not, and jumps nowhere: read on its own grid, it would be kept. On some of the grids it shares with
+    // the H digitized it reaches the cap, and the H digitized on none, so it is not. Since M13.83 a T's
+    // columns meet without a jump (`REQ-AUTO-223`), so the case is an H. Its route reads 2.43 fills on its own
+    // grid, and on the shared grids up to 3.06 where the H digitized reads up to 2.73: the cap lies between,
+    // where main's T took the route's own reading.
     let with = |route: bool| {
-        let mut element = routing("g", &TEE, at(0.0, 0.0), route);
+        let mut element = routing("g", &AITCH, at(0.0, 0.0), route);
         element.params.set(crate::auto::THICK_CAP_FILLS, "5.9");
         element.params.set(crate::auto::THICK_WARN_FILLS, "5.95");
         planned(vec![element])
@@ -565,7 +594,8 @@ fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not
     let (whole, off) = (with(true), with(false));
     let fills = stitchcraft_plan::thickness::Measure::Fills;
     let own = |plan: &StitchPlan| stitchcraft_plan::thickness::Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
-    let cap = own(&whole).most(fills).value + 0.01;
+    let cap = 2.9;
+    assert!(own(&whole).most(fills).value < cap);
     let thick = |plan: &StitchPlan| own(plan).values(fills).iter().filter(|value| **value >= cap).count();
     assert_eq!((thick(&whole), thick(&off), jumps(&whole)), (0, 0, 0));
     assert!(jumps(&off) >= 1);

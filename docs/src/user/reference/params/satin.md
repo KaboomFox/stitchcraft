@@ -129,6 +129,20 @@ the first rail to the second: 50 is the middle.
 - **Default:** `50`
 - **Ink/Stitch:** same key, meaning and default
 
+### `sewn_from_end`
+
+**Sew from the end.** Sew the column from its end. Its underlays and its top stitches lay the needle points they lay sewn
+from its start, each part sewn the other way round, so the column is the same, mirrored, and its
+ties go with its ends. Drawing the column the other way, or `reverse_rails`, places its stitches
+from the other end instead. Only the satin column method sews it. The order of automatic digitizing
+turns it on for a column whose end lies nearer the needle.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Compensation
 
 ### `push_compensation_mm`
