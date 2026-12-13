@@ -1,11 +1,12 @@
 //! The order chooses an open column's ends (`REQ-AUTO-223`).
 
-use stitchcraft_core::{Budget, ElementId, Mm, Point};
+use stitchcraft_core::{Budget, ElementId, Meter, Mm, Point};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
 
 use super::*;
 use crate::design::{Cap, FillRule, Hints, Join, Path, Segment, Subpath};
+use crate::generate::approach;
 use crate::normalize::region::Polygon;
 
 fn p(x: f64, y: f64) -> Point {
@@ -55,10 +56,23 @@ fn walked(points: &[(f64, f64)]) -> Element {
 
 const ACROSS: [(f64, f64); 2] = [(0.0, 0.0), (20.0, 0.0)];
 
+/// What a column is weighed against: the needle before it, what comes next, and a glyph's lines.
+#[derive(Default)]
+struct Around {
+    needle: Option<Point>,
+    next: Vec<Approach>,
+    lines: [Option<f64>; 2],
+}
+
+/// The way `column`, a run of its own, is sewn, by its place in [`Turn::ALL`].
+fn way_of(column: Column, around: &Around) -> usize {
+    let run = Run::new(0, vec![column], around.next.clone(), around.lines, &mut Budget::DEFAULT.meter()).unwrap();
+    run.chosen(0, around.needle, &mut Budget::DEFAULT.meter()).unwrap().unwrap().1
+}
+
 fn chosen_for(element: &Element, around: &Around) -> Turn {
     let column = Column::of(element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
-    let way = planned(&[column], around, &mut Budget::DEFAULT.meter()).unwrap()[0];
-    Turn::ALL[way]
+    Turn::ALL[way_of(column, around)]
 }
 
 fn point_after(x: f64, y: f64) -> Around {
@@ -79,6 +93,64 @@ fn req_auto_223_a_column_ends_at_the_end_nearer_what_sews_next() {
     // It starts near the needle whichever way, so where the needle is chooses nothing.
     let needle = Around { needle: Some(p(-6.0, 0.0)), ..point_after(24.0, 1.0) };
     assert_eq!(chosen_for(&drawn, &needle), Turn::default());
+}
+
+/// A column of 2 rails drawn 2 mm apart along `ACROSS`, the first above, with `more`.
+fn railed(more: &[(&str, &str)]) -> Element {
+    let rail = |y: f64| Subpath { start: p(0.0, y), segments: vec![Segment::Line(p(20.0, y))], closed: false };
+    let path = Path { subpaths: vec![rail(-1.0), rail(1.0)] };
+    let mut params = vec![("satin_column", "true"), ("contour_underlay", "true"), ("end_at_nearest_point", "false")];
+    params.extend_from_slice(more);
+    element("rails", Shape::Stroke { path, width: Mm::new(0.1).unwrap(), join: Join::UNSET, cap: Cap::Butt }, &params)
+}
+
+#[test]
+fn req_auto_223_only_a_column_made_from_a_centre_line_sews_its_other_rail_first() {
+    // Past its end above it, on its first rail's side: a column made from its centre line swaps its rails.
+    assert_eq!(chosen_for(&column(&ACROSS, &[]), &point_after(21.0, -5.0)), Turn { reversed: false, swapped: true });
+    // Drawn as rails, whose pairs may lie skewed to its line, it doesn't: its other rail first would lean its
+    // stitches the other way. It keeps its way, and sewn from its end ends on its first rail past its start.
+    assert_eq!(chosen_for(&railed(&[]), &point_after(21.0, -5.0)), Turn::default());
+    assert_eq!(chosen_for(&railed(&[]), &point_after(-4.0, -1.0)), Turn { reversed: true, swapped: false });
+    let ways = |element: &Element| Column::of(element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap().ways.len();
+    assert_eq!((ways(&column(&ACROSS, &[])), ways(&railed(&[]))), (4, 2));
+    // As the element after a run, it offers the start of its 2 ways.
+    let starting = railed(&[("start_at_nearest_point", "false")]);
+    let points = offers(&starting, true, &DesignSettings::default(), || None, &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(points.len(), 2);
+}
+
+#[test]
+fn req_auto_223_a_column_entered_near_the_needle_runs_under_itself_no_farther_than_its_settings_sew_it() {
+    // What comes next lies past its start, so sewn from its end it would end nearer it.
+    let drawn = column(&ACROSS, &[]);
+    let from = |x: f64, y: f64| Around { needle: Some(p(x, y)), ..point_after(-4.0, -1.0) };
+    // The needle behind its start: it is entered at its start, and from its end it would run under its whole
+    // length to its end and back. It is sewn from its start.
+    assert!(!chosen_for(&drawn, &from(-6.0, 0.0)).reversed);
+    // Entered nearer its end, it is sewn from its end, and nearer its start, it isn't.
+    assert!(chosen_for(&drawn, &from(15.0, -3.0)).reversed);
+    assert!(!chosen_for(&drawn, &from(5.0, -3.0)).reversed);
+    // The way its settings sew it runs as far as it does: entered nearer its end, with what comes next past
+    // its end, it is sewn from its start.
+    assert!(!chosen_for(&drawn, &Around { needle: Some(p(15.0, -3.0)), ..point_after(24.0, 1.0) }).reversed);
+    // Set to sew from its end, it runs to its end: entered nearer its start, it is sewn from its start.
+    let back = column(&ACROSS, &[(crate::generators::satin::SEWN_FROM_END, "true")]);
+    let after_end = |x: f64| Around { needle: Some(p(x, -3.0)), ..point_after(24.0, 1.0) };
+    assert_eq!(chosen_for(&back, &after_end(5.0)), Turn { reversed: true, swapped: false });
+    assert!(!chosen_for(&back, &after_end(15.0)).reversed);
+}
+
+#[test]
+fn req_auto_223_the_share_along_a_rail_is_where_its_nearest_point_lies() {
+    let rails = [vec![p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0)], vec![p(0.0, 5.0), p(0.0, 5.0)]];
+    let meter = &mut Budget::DEFAULT.meter();
+    // Beside the first rail's second side, 3/4 of the way along it; before its start, at its start.
+    assert_eq!(entry(&rails[..1], p(12.0, 5.0), meter).unwrap(), (2.0, 0.75));
+    assert_eq!(entry(&rails[..1], p(-2.0, 0.0), meter).unwrap(), (2.0, 0.0));
+    // A rail of no length is at its start; without a rail, infinitely far.
+    assert_eq!(entry(&rails[1..], p(0.0, 7.0), meter).unwrap(), (2.0, 0.0));
+    assert_eq!(entry(&[], p(0.0, 7.0), meter).unwrap(), (f64::INFINITY, 0.0));
 }
 
 #[test]
@@ -146,7 +218,9 @@ fn req_auto_223_only_an_open_column_sewn_by_the_satin_column_method_with_no_star
 #[test]
 fn req_auto_223_the_next_element_offers_where_it_may_start_in_every_way() {
     let settings = DesignSettings::default();
-    let starts = |element: &Element, may: bool| offers(element, may, &settings, &Budget::DEFAULT, &mut Budget::DEFAULT.meter()).unwrap();
+    let starts = |element: &Element, may: bool| {
+        offers(element, may, &settings, || approach(element, &settings, &Budget::DEFAULT), &mut Budget::DEFAULT.meter()).unwrap()
+    };
     // A column that starts where it is drawn to, chosen too: the start of each of its 4 ways.
     let walked_column = walked(&ACROSS);
     let points: Vec<Approach> = starts(&walked_column, true);
@@ -190,12 +264,13 @@ fn req_auto_223_a_join_as_long_as_the_jump_length_leaves_no_jump_thread() {
     let way = &column.ways[0];
     let at = |d: f64| Some(p(way.start.x() - d, way.start.y()));
     let meter = &mut Budget::DEFAULT.meter();
-    assert_eq!(column.entered(way, at(column.jump), None, meter).unwrap().0, 0);
-    assert_eq!(column.entered(way, at(column.jump + 0.01), None, meter).unwrap().0, 1);
+    let first = |from: Option<Point>, line: Option<f64>, meter: &mut Meter| column.entered(from, line, meter).unwrap()[0];
+    assert_eq!(first(at(column.jump), None, meter).map(|cost| cost.0), Some(0));
+    assert_eq!(first(at(column.jump + 0.01), None, meter).map(|cost| cost.0), Some(1));
     // With no needle, the distance across to the pen point's line, either side of it.
-    assert_eq!(column.entered(way, None, Some(way.start.x() - 2.0), meter).unwrap(), (0, 2.0));
-    assert_eq!(column.entered(way, None, Some(way.start.x() + 2.0), meter).unwrap(), (0, 2.0));
-    assert_eq!(column.entered(way, None, None, meter).unwrap(), (0, 0.0));
+    assert_eq!(first(None, Some(way.start.x() - 2.0), meter), Some((0, 2.0)));
+    assert_eq!(first(None, Some(way.start.x() + 2.0), meter), Some((0, 2.0)));
+    assert_eq!(first(None, None, meter), Some((0, 0.0)));
 }
 
 #[test]
@@ -221,7 +296,7 @@ fn req_auto_223_a_column_whose_rails_close_within_a_hundredth_of_a_pixel_is_a_ri
 #[test]
 fn req_auto_223_a_run_holds_the_steps_of_its_columns() {
     let column = || Column::of(&column(&ACROSS, &[]), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
-    let run = Run::new(3, vec![column(), column()], Vec::new(), [None, None]);
+    let run = Run::new(3, vec![column(), column()], Vec::new(), [None, None], &mut Budget::DEFAULT.meter()).unwrap();
     assert_eq!((2..6).map(|at| run.holds(at)).collect::<Vec<_>>(), [false, true, true, false]);
     // A step before it, or past it, sews as its settings say.
     let meter = &mut Budget::DEFAULT.meter();
@@ -248,6 +323,5 @@ fn req_auto_223_a_join_to_what_comes_next_as_long_as_the_jump_length_leaves_no_j
     let x = (a * a - b * b + d * d) / (2.0 * d);
     let needle = p(start.x() + x, start.y() + (a * a - x * x).sqrt());
     let around = Around { needle: Some(needle), next: vec![Approach::Point(next)], ..Around::default() };
-    let way = planned(&[column], &around, &mut Budget::DEFAULT.meter()).unwrap()[0];
-    assert_eq!(Turn::ALL[way], Turn::default());
+    assert_eq!(Turn::ALL[way_of(column, &around)], Turn::default());
 }

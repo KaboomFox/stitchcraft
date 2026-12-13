@@ -11,8 +11,10 @@
 //! same, mirrored. Drawing it the other way, or `reverse_rails`, would place its pairs from the other end,
 //! and its zigzag underlay would lay every needle point elsewhere. `swap_satin_rails` makes the other rail
 //! the first. The settings given once for each side (`SIDES`) are swapped with it, and the 2 lines set by
-//! their place from the first rail to the second (`ACROSS`) are set from the other rail, so the swapped
-//! column is the same column too.
+//! their place from the first rail to the second (`ACROSS`) are set from the other rail. Its needle points
+//! stay, but each stitch that advances the zigzag goes the other way, so the swapped column is its mirror
+//! image only where its pairs lie square across its line: the order swaps only a column made from a centre
+//! line (`REQ-AUTO-223`).
 //!
 //! **Its ends.** Where a turned column starts and ends is read from its rails, without sewing it ([`ends`]),
 //! so that the order can weigh every turn for a fraction of the work of generating it.

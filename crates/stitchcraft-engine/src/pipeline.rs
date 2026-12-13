@@ -39,7 +39,7 @@ use crate::generate::layered::{Layered, underlay};
 use crate::generate::{Generated, Generation, approach, generate_with};
 use crate::generators::pull::PullParams;
 use crate::generators::satin::SatinParams;
-use crate::generators::{Layer, Neighbours};
+use crate::generators::{Approach, Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
 use crate::underlays_first::{Candidate, Step, alone, steps};
@@ -109,6 +109,14 @@ pub(crate) fn from_sewing(
     // The elements sewn another way than their settings say, by their steps' places, which the plan records as
     // sewn.
     let turned: Vec<OnceCell<Element>> = steps.iter().map(|_| OnceCell::new()).collect();
+    // What the element of the step at a place offers the element before it, as it is or, a glyph's, in its
+    // frame (`local`): read once for the step before it and for the run of columns before it.
+    let offered: Vec<[OnceCell<Option<Approach>>; 2]> = steps.iter().map(|_| [OnceCell::new(), OnceCell::new()]).collect();
+    let offer = |at: usize, local: bool| -> Option<Approach> {
+        let element = elements.get(steps.get(at)?.element)?;
+        let element = if local { &framed.placings.get(&element.id)?.local } else { element };
+        offered.get(at)?.get(usize::from(local))?.get_or_init(|| approach(element, &design.settings, budget)).clone()
+    };
     // The run of open columns being sewn, which the step at each of its places plans again from the needle.
     let mut run: Option<ends::Run> = None;
     // Choosing the columns' ends has the work budget once for the whole design, and stops where it runs out.
@@ -131,18 +139,18 @@ pub(crate) fn from_sewing(
                 let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
-                (&placing.local, Neighbours { needle: within, next: next.and_then(|next| approach(&next.local, &design.settings, budget)) })
+                (&placing.local, Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) })
             }
             None => {
                 glyph = None;
-                (element, Neighbours { needle, next: after.and_then(|next| approach(next, &design.settings, budget)) })
+                (element, Neighbours { needle, next: after.and_then(|_| offer(i + 1, false)) })
             }
         };
         // A run of open columns sews from the ends the order chooses over the whole run (`REQ-AUTO-223`), a
         // glyph's in its frame, planned at its first column.
         let mut changes = Vec::new();
         if let Some(meter) = choosing.as_mut() {
-            let order = Order { elements: &elements, steps: &steps, framed: &framed, may: &may, design, budget };
+            let order = Order { elements: &elements, steps: &steps, framed: &framed, may: &may, offer: &offer, design };
             match order.chosen(i, placing, neighbours.needle, &mut run, meter) {
                 Ok(chosen) => changes = chosen,
                 Err(_) => {
@@ -314,14 +322,15 @@ fn named(
 
 /// What the order reads to choose a run of open columns' ends (`REQ-AUTO-223`): the design's elements as
 /// digitizing made them, the steps they are sewn in, the glyphs' frames, whether the order `may` choose the
-/// ends of the element of the step at a place, and the design and the budget of one element.
+/// ends of the element of the step at a place, what it `offer`s as it is, or in its glyph's frame, and the
+/// design.
 struct Order<'a> {
     elements: &'a [Element],
     steps: &'a [Step],
     framed: &'a Framed,
     may: &'a dyn Fn(usize) -> bool,
+    offer: &'a dyn Fn(usize, bool) -> Option<Approach>,
     design: &'a Design,
-    budget: &'a Budget,
 }
 
 impl Order<'_> {
@@ -379,10 +388,10 @@ impl Order<'_> {
             None => self.steps.get(at).and_then(|step| self.elements.get(step.element)),
         };
         let next = match next {
-            Some(next) => ends::offers(next, (self.may)(at), &self.design.settings, self.budget, meter)?,
+            Some(next) => ends::offers(next, (self.may)(at), &self.design.settings, || (self.offer)(at, frame.is_some()), meter)?,
             None => Vec::new(),
         };
-        Ok(Some(ends::Run::new(first, columns, next, frame.map_or([None, None], |frame| [Some(0.0), frame.advance()]))))
+        Ok(Some(ends::Run::new(first, columns, next, frame.map_or([None, None], |frame| [Some(0.0), frame.advance()]), meter)?))
     }
 }
 

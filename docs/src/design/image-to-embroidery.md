@@ -5202,11 +5202,15 @@ short join became a jump thread where the next letter's column started at its fa
 
 **The rule** (`REQ-AUTO-223`, M13.83, `stitchcraft_engine::pipeline` and its `ends` module). The order chooses
 the ends of each open satin column that automatic digitizing made, and of each glyph's column, sewn whole by
-the satin column method with no start or end position. A column may sew from its start or from its end, and
-with either rail first: 4 ways. Sewn from its end, it lays the same needle points, its underlay and its ties
-included ([satin columns](algorithms/satin.md#sewn-from-its-end), `REQ-SAT-034`). The order turns a column by
-its own settings, `sewn_from_end` and `swap_satin_rails` with the settings given for each side swapped, and
-the plan records the column with them.
+the satin column method with no start or end position. A column may sew from its start or from its end.
+Sewn from its end, it lays the same needle points, its underlay and its ties included
+([satin columns](algorithms/satin.md#sewn-from-its-end), `REQ-SAT-034`). A column made from a centre line may
+also sew with either rail first: 4 ways. The other rail first is offered only to a column made from a centre
+line, whose pairs lie square across its line, so that swapping its rails sews its mirror image. A column
+drawn as rails can have pairs skewed to its line, as a letter's diagonal cut flat by the cap line has, and
+with its other rail first each stitch that advances its zigzag leans the other way: the 6 mm M of TS-13B
+leaned 37.8°. The order turns a column by its own settings, `sewn_from_end`, and `swap_satin_rails` with the
+settings given for each side swapped, and the plan records the column with them.
 
 - Columns sewn one after the other are a run. Every way of every column is weighed over the whole run: the
   join from the needle before the run, the joins between its columns, and the join to the nearest place
@@ -5214,10 +5218,11 @@ the plan records the column with them.
 - A join longer than the jump length leaves a jump thread. Fewer jump threads come first, then less
   travel. Of ways as cheap, the column keeps the way its settings sew it.
 - A column that starts near the needle is entered on its line, the same every way, and is weighed by its
-  rails. One that starts where it is drawn to is weighed from that start.
+  rails. It then runs under itself to its start, and it is sewn only the ways whose run isn't longer than
+  the run of the way its settings sew it. One that starts where it is drawn to is weighed from that start.
 - Where each way starts and ends is read from the column's rails. The chosen way is generated once.
-  Each column plans the rest of its run again from where the needle is, since the ends read from the rails
-  lie a little off the stitches.
+  The cost of the rest of the run after each column, each way, is weighed once. Each column is chosen from
+  where the needle is, since the ends read from the rails lie a little off the stitches.
 - A glyph is planned alone in its frame (`REQ-FONT-047`). Its first column has no needle before it, so it
   weighs the distance across to the line of the glyph's pen point, and its last column the distance to the
   line of its advance.
@@ -5240,35 +5245,38 @@ from the end of one ray at the disc to the next ray's end beside it.
 | ![A blue satin column 6 mm wide along a curve, with a contour and a zigzag underlay, its stitches 1.2 mm apart so that the underlay shows, sewn twice. Sewn from its start and from its end, it lays the same needle points. The orange rings of its lock stitches lie at both ends in each, where it starts and where it stops, and they lie on other rails at its right end., From its start](../images/generated/column-from-each-end-1.png) | ![A blue satin column 6 mm wide along a curve, with a contour and a zigzag underlay, its stitches 1.2 mm apart so that the underlay shows, sewn twice. Sewn from its start and from its end, it lays the same needle points. The orange rings of its lock stitches lie at both ends in each, where it starts and where it stops, and they lie on other rails at its right end., From its end](../images/generated/column-from-each-end-2.png) |
 <!-- /shot -->
 
-**Measured** on 2026-12-13 against `main` 02918670, with the probe of the experiment branch
+**Measured** on 2026-12-13 against `main` 02918670, with the rule as it stands, with the probe of the experiment branch
 `m13.83-column-ends`. Each cell gives the jump threads and their length in millimetres on the first of 4
 placements. Then it gives the thickest spot over 25 grids, the median of the 4 placements. A text's reading moves by
 up to 0.36 fills with placement, and a drawing's by 0.30.
 
 | Design | `main` | With the rule |
 |---|---|---|
-| Sun drawn crossing its disc | 7, 148.7 mm, 3.56 fills | 7, 77.3 mm, 3.56 fills |
-| Text in a serif, capitals 8 mm | 22, 187.6 mm, 3.22 fills | 20, 175.8 mm, 3.23 fills |
-| Text in a serif, capitals 16 mm | 46, 790.2 mm, 3.40 fills | 42, 693.1 mm, 3.32 fills |
-| Text in a sans serif, capitals 6 mm | 23, 194.0 mm, 2.86 fills | 20, 169.1 mm, 2.75 fills |
-| Text in a sans serif, capitals 8 mm | 23, 243.7 mm, 3.01 fills | 24, 230.6 mm, 2.78 fills |
-| Text in a sans serif, capitals 16 mm | 33, 746.9 mm, 3.32 fills | 30, 653.7 mm, 3.23 fills |
-| A kerned word | 25, 287.2 mm, 3.43 fills | 18, 198.6 mm, 3.60 fills |
-| TS-13B's digitized half | 47, 530.1 mm, 4.15 fills | 40, 418.4 mm, 4.11 fills |
-| A tree drawn as lines | 6, 115.7 mm, 4.62 fills | 3, 41.2 mm, 4.76 fills |
-| A flower drawn as lines | 9, 133.8 mm, 4.27 fills | 8, 47.4 mm, 4.44 fills |
-| The dog on turf, traced in 6 threads | 49, 539.2 mm, 4.46 fills | 47, 520.6 mm, 4.52 fills |
+| Sun drawn crossing its disc | 7, 148.7 mm, 3.56 fills | 7, 104.1 mm, 3.56 fills |
+| Text in a serif, capitals 8 mm | 22, 187.6 mm, 3.22 fills | 22, 184.3 mm, 3.22 fills |
+| Text in a serif, capitals 16 mm | 46, 790.2 mm, 3.40 fills | 45, 736.0 mm, 3.40 fills |
+| Text in a sans serif, capitals 6 mm | 23, 194.0 mm, 2.86 fills | 21, 174.1 mm, 2.86 fills |
+| Text in a sans serif, capitals 8 mm | 23, 243.7 mm, 3.01 fills | 23, 226.1 mm, 3.03 fills |
+| Text in a sans serif, capitals 16 mm | 33, 746.9 mm, 3.32 fills | 30, 698.1 mm, 3.32 fills |
+| A kerned word | 25, 287.2 mm, 3.43 fills | 20, 220.7 mm, 3.65 fills |
+| TS-13B's digitized half | 47, 530.1 mm, 4.15 fills | 42, 475.1 mm, 4.15 fills |
+| A tree drawn as lines | 6, 115.7 mm, 4.62 fills | 5, 92.7 mm, 4.56 fills |
+| A flower drawn as lines | 9, 133.8 mm, 4.27 fills | 9, 100.0 mm, 4.37 fills |
+| The dog on turf, traced in 6 threads | 49, 539.2 mm, 4.46 fills | 47, 522.3 mm, 4.52 fills |
 
-Every design changes thread as often as on `main`. The serif text at 6 mm, TS-13C's digitized half and the chevrons
-leave as many jump threads, as long, as on `main`. The text in a sans serif at 8 mm leaves 1 jump thread more. Its glyphs are planned alone,
-and a glyph's last column weighs only the distance across to its advance's line, so 2 of its joins between
-letters became longer than the jump length and 1 became shorter. M15.27 is to weigh where the next letter
-starts. No thickest spot rises by more than a reading moves with placement. The largest rises are the tree's
-most over the 4 placements, 4.67 to 4.89 fills, and the pear's, 4.54 to 4.74.
+Every design changes thread as often as on `main`, and none leaves more jump threads. The serif text at 6 mm,
+TS-13C's digitized half and the chevrons leave as many jump threads, as long, as on `main`. A web of 8 spokes
+round a hub travels 43.3 mm, as on `main`, and its thickest spot reads 4.36 fills where it read 4.52. No
+thickest spot rises by more than a reading moves with placement. The largest rises are the kerned word's,
+3.43 to 3.65 fills, and the pear's, 4.45 to 4.60.
 
 Parallel stripes still sew every bar the same way. A column that starts near the needle starts there
-whichever way it sews, and runs under itself to its start: that run isn't weighed. Weighing it was measured
-and made the texts and the sun worse.
+whichever way it sews, and runs under itself to its start. Weighing that run as a join was measured and made
+the texts and the sun worse. Not weighing it at all made a web of 8 spokes round a hub sew thicker: each
+spoke, sewn from its outer end, was entered at the hub, where the spoke before it ended, ran under its whole
+length, and sewed back. With 2 ways, every spoke put 2 more stitches through the hub's middle, and the hub's
+thickest spot read 6.17 fills where it read 4.52 on `main`. So a way that runs farther under the column than
+the way its settings sew it isn't offered.
 
 ### Runs in place of jumps
 

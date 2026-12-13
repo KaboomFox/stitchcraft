@@ -84,9 +84,9 @@ pub fn outside(stroke: &Stroke, p: Point) -> f64 {
 /// the letter's elements, the letter's own or one named after it with `#2`, `#3` and so on, that zigzags:
 /// the stitches before and after it, those it has, go back the other way, within 60°, each to a point of
 /// its own. A run along the column, as a column that walks its middle sews, goes on the same way, also
-/// where it turns at an end, and a triple run goes back to the point it came from. The [`ENDS`] stitches at
-/// each end of a column's run, and within [`ENDS`] of a stitch that doesn't zigzag, are left out: they follow
-/// the column's end, as drawn, on the slant where the letter's foot is.
+/// where it turns at an end, and a triple run goes back to the point it came from. The [`ENDS`] satin stitches
+/// at each end of a column's run, a run along its middle before or after them aside, are left out: they
+/// follow the column's end, as drawn, on the slant where the letter's foot is.
 pub fn leans(plan: &StitchPlan, id: &str, strokes: &[Stroke], shortest: f64) -> Vec<(Point, f64)> {
     let ours = |stitch: &stitchcraft_plan::Stitch| {
         let named = stitch.origin.element.and_then(|e| plan.element(e)).map(ToString::to_string);
@@ -123,14 +123,12 @@ pub fn leans(plan: &StitchPlan, id: &str, strokes: &[Stroke], shortest: f64) -> 
                     before.unwrap_or(true) && after.unwrap_or(true) && (before.is_some() || after.is_some())
                 })
                 .collect();
-            // The 2 stitches at each end of a column's run, and at each end of a stretch of zigzag after or
-            // before a run along it, follow the column's end as drawn: a column sewn from its end walks its
-            // middle to its start and then zigzags from there (`REQ-AUTO-223`).
-            let near_an_end = |k: usize| {
-                let from = k.saturating_sub(ENDS);
-                let to = (k + ENDS).min(zigzags.len().saturating_sub(1));
-                k < ENDS || k + 1 + ENDS > points.len() || (from..=to).any(|j| !zigzags[j])
-            };
+            // The 2 satin stitches at each end of a column's run follow the column's end as drawn. A column that
+            // walks its middle once walks to one end and zigzags back from there: its first satin stitches
+            // follow that end, whichever end it is sewn from (`REQ-AUTO-223`).
+            let first = zigzags.iter().position(|&zigzag| zigzag).unwrap_or(0);
+            let last = zigzags.iter().rposition(|&zigzag| zigzag).unwrap_or(0);
+            let near_an_end = |k: usize| k < first + ENDS || k + ENDS > last;
             for k in 0..zigzags.len() {
                 let (a, b) = (points[k], points[k + 1]);
                 if !zigzags[k] || near_an_end(k) || a.distance(b) < shortest {

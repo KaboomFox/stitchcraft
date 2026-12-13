@@ -369,11 +369,23 @@ params! {
 /// `width` wide with `join` at its corners (`REQ-SAT-016`). What recognition took by length, stood in for
 /// or left out is added to `diagnostics`; `None`, with the reason added, when the column has no rails.
 pub fn rails(path: &Path, width: Mm, join: Join, diagnostics: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Option<Satin>, Exhausted> {
+    Ok(drawn_or_made(path, width, join, diagnostics, meter)?.map(|(satin, _)| satin))
+}
+
+/// [`rails`], and whether they are made from a centre line: then each pair lies square across the line, the
+/// same on both sides of it.
+pub(crate) fn drawn_or_made(
+    path: &Path,
+    width: Mm,
+    join: Join,
+    diagnostics: &mut Vec<Diagnostic>,
+    meter: &mut Meter,
+) -> Result<Option<(Satin, bool)>, Exhausted> {
     let Recognition { shape, warnings } = recognize(path, meter)?;
     diagnostics.extend(warnings);
     match shape {
-        Ok(Shape::Rails(satin)) => Ok(Some(satin)),
-        Ok(Shape::CentreLine { line, closed }) => from_centre_line(&line, closed, width, join, diagnostics, meter),
+        Ok(Shape::Rails(satin)) => Ok(Some((satin, false))),
+        Ok(Shape::CentreLine { line, closed }) => Ok(from_centre_line(&line, closed, width, join, diagnostics, meter)?.map(|satin| (satin, true))),
         Err(error) => {
             diagnostics.push(error);
             Ok(None)
