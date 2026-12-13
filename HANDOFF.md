@@ -9,7 +9,12 @@ The pull request is opened only once #416 is merged.
   (crates/stitchcraft-engine/tests/suite/auto_settings.rs): on the M13.86 branch the stem sews satin and the
   wire a line in the photo style.
 
-## Next
+## Measured (2026-12-13)
+/home/claude/work/notes/m13.89-work/table.md (photos.py, M13.86 vs M13.89), nothing-m1386.txt / nothing-m1389.txt
+(shapes that sew nothing: 2 to 26 per trace before, 0 after). Landscape is unchanged byte for byte; pond-patches.svg
+added for the docs picture.
+
+## Next (rule committed)
 - `(STITCH, "fill")` in the photo preset; check nothing is lost silently (a narrow part filled).
 - Measure the 9 photos (photos.py vt cutout / vt stacked) with release builds of M13.86 (notes/m13.86-work/stitch-branch)
   and this branch; count shapes that sew nothing (svg paths minus SC-I0901's count).
