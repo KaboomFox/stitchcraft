@@ -139,6 +139,10 @@ fn req_sat_034_a_column_sewn_from_its_end_starts_near_the_needle_and_ends_near_w
         // The same needle points as sewn from its start, but where the passes are joined.
         let there = sewn_with(&with(&walked, &[(SEWN_FROM_END, "false")]), &next);
         assert!(apart(&points, &there, 1e-6) <= 12, "{repeats:?}: {}", apart(&points, &there, 1e-6));
+        // Between its passes the needle follows the line to its start, the end it is sewn to, as far as it
+        // follows it to its end sewn from its start. After a walk once it goes to where the second pass starts.
+        let thread = |run: &[Point]| run.windows(2).map(|w| w[0].distance(w[1])).sum::<f64>();
+        assert!(repeats.is_some() || (thread(&points) - thread(&there)).abs() < 5.0, "{} {}", thread(&points), thread(&there));
     }
 }
 
@@ -247,4 +251,21 @@ fn req_auto_223_a_column_s_ends_are_read_from_its_rails_where_it_sews_them() {
     }
     // Another method's ends aren't read, nor those of rails without points.
     assert_eq!(read_ends(&column(&BENT, &[("satin_method", "e_stitch")]), Turn::default()), None);
+}
+
+#[test]
+fn req_sat_034_a_column_sewn_from_its_end_offers_its_end_to_the_element_before_it() {
+    // Started where it is drawn to, it offers its first rail's start, or its end sewn from its end; another
+    // method sews from its start whatever the setting says.
+    let offer = |more: &[(&str, &str)]| {
+        let mut set = vec![("start_at_nearest_point", "false")];
+        set.extend_from_slice(more);
+        match crate::generate::approach(&column(&BENT, &set), &DesignSettings::default(), &Budget::DEFAULT) {
+            Some(crate::generators::Approach::Point(at)) => at,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert!(offer(&[]).distance(p(0.0, 0.0)) < 2.0);
+    assert!(offer(&[(SEWN_FROM_END, "true")]).distance(p(20.0, 9.0)) < 2.0);
+    assert!(offer(&[(SEWN_FROM_END, "true"), ("satin_method", "e_stitch")]).distance(p(0.0, 0.0)) < 2.0);
 }

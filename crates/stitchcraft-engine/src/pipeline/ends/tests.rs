@@ -154,3 +154,83 @@ fn req_auto_223_a_join_is_measured_to_the_nearest_place_offered() {
     assert_eq!(nearest(p(30.0, 29.0), &offers, meter), Ok(Some(1.0)));
     assert_eq!(nearest(p(30.0, 29.0), &[], meter), Ok(None));
 }
+
+#[test]
+fn req_auto_223_fewer_jump_threads_come_first_then_less_length() {
+    assert!(less((0, 9.0), (1, 1.0)));
+    assert!(!less((1, 1.0), (0, 9.0)));
+    assert!(less((1, 3.0), (1, 5.0)));
+    assert!(!less((1, 5.0), (1, 3.0)));
+    // As cheap is not less: the way found first stays.
+    assert!(!less((1, 3.0), (1, 3.0)));
+}
+
+#[test]
+fn req_auto_223_a_join_as_long_as_the_jump_length_leaves_no_jump_thread() {
+    // A column that starts where it is drawn to, weighed from a needle the jump length from its start, and a
+    // hundredth more.
+    let column = Column::of(&walked(&ACROSS), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let way = &column.ways[0];
+    let at = |d: f64| Some(p(way.start.x() - d, way.start.y()));
+    let meter = &mut Budget::DEFAULT.meter();
+    assert_eq!(column.entered(way, at(column.jump), None, meter).unwrap().0, 0);
+    assert_eq!(column.entered(way, at(column.jump + 0.01), None, meter).unwrap().0, 1);
+    // With no needle, the distance across to the pen point's line, either side of it.
+    assert_eq!(column.entered(way, None, Some(way.start.x() - 2.0), meter).unwrap(), (0, 2.0));
+    assert_eq!(column.entered(way, None, Some(way.start.x() + 2.0), meter).unwrap(), (0, 2.0));
+    assert_eq!(column.entered(way, None, None, meter).unwrap(), (0, 0.0));
+}
+
+#[test]
+fn req_auto_223_a_column_whose_rails_close_within_a_hundredth_of_a_pixel_is_a_ring() {
+    // 2 rails drawn as open squares round each other, each ending `gap` from its start.
+    let rails = |gap: f64| {
+        let outer = [(0.0, 0.0), (0.0, 10.0), (10.0, 10.0), (10.0, 0.0), (gap, 0.0)];
+        let inner = [(2.0, 2.0), (2.0, 8.0), (8.0, 8.0), (8.0, 2.0), (2.0 + gap, 2.0)];
+        let subpath = |points: &[(f64, f64)]| Subpath {
+            start: p(points[0].0, points[0].1),
+            segments: points[1..].iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(),
+            closed: false,
+        };
+        let path = Path { subpaths: vec![subpath(&outer), subpath(&inner)] };
+        element("rails", Shape::Stroke { path, width: Mm::new(0.1).unwrap(), join: Join::UNSET, cap: Cap::Butt }, &[("satin_column", "true")])
+    };
+    let of = |gap: f64| Column::of(&rails(gap), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().is_some();
+    // The rails are read on the precision grid, so the bound is checked a hundredth of it either side.
+    assert!(of(RING * 1.01) && of(1.0));
+    assert!(!of(RING * 0.99));
+}
+
+#[test]
+fn req_auto_223_a_run_holds_the_steps_of_its_columns() {
+    let column = || Column::of(&column(&ACROSS, &[]), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let run = Run::new(3, vec![column(), column()], Vec::new(), [None, None]);
+    assert_eq!((2..6).map(|at| run.holds(at)).collect::<Vec<_>>(), [false, true, true, false]);
+    // A step before it, or past it, sews as its settings say.
+    let meter = &mut Budget::DEFAULT.meter();
+    assert_eq!(run.way(2, None, meter).unwrap(), Vec::<(&str, String)>::new());
+    assert_eq!(run.way(5, None, meter).unwrap(), Vec::<(&str, String)>::new());
+    // Out of work, it says so.
+    let mut none = Budget { max_work: 0, ..Budget::DEFAULT }.meter();
+    assert!(run.way(3, Some(p(-5.0, 0.0)), &mut none).is_err());
+}
+
+#[test]
+fn req_auto_223_a_join_to_what_comes_next_as_long_as_the_jump_length_leaves_no_jump_thread() {
+    // A column that walks once, as long as its jump length. Sewn from its start, it ends the jump length from
+    // what comes next and starts near the needle. Sewn from its end with its rails swapped, it starts just
+    // past the jump length from the needle and ends at what comes next: shorter in all, with a jump thread.
+    let jump = Column::of(&walked(&ACROSS), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap().jump;
+    let element = walked(&[(0.0, 0.0), (jump, 0.0)]);
+    let column = Column::of(&element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let (start, end) = (column.ways[0].start, column.ways[0].end);
+    let next = p(end.x() + jump, end.y());
+    assert!(column.ways[3].end.distance(next) < 1e-3, "{:?}", column.ways[3].end);
+    // The needle half the jump length from the first way's start and 1.02 times it from the last's.
+    let (a, b, d) = (0.5 * jump, 1.02 * jump, column.ways[3].start.distance(start));
+    let x = (a * a - b * b + d * d) / (2.0 * d);
+    let needle = p(start.x() + x, start.y() + (a * a - x * x).sqrt());
+    let around = Around { needle: Some(needle), next: vec![Approach::Point(next)], ..Around::default() };
+    let way = planned(&[column], &around, &mut Budget::DEFAULT.meter()).unwrap()[0];
+    assert_eq!(Turn::ALL[way], Turn::default());
+}

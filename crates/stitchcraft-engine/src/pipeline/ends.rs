@@ -133,7 +133,7 @@ impl Column {
     /// is nothing before it. A column that starts near the needle is entered on its line, the same every way.
     /// It then runs under itself to its start; weighing that run as a join was measured and made the texts and
     /// the sun worse, so it isn't weighed.
-    fn into(&self, way: &Way, from: Option<Point>, line: Option<f64>, meter: &mut Meter) -> Result<Cost, Exhausted> {
+    fn entered(&self, way: &Way, from: Option<Point>, line: Option<f64>, meter: &mut Meter) -> Result<Cost, Exhausted> {
         let Some(from) = from else { return Ok((0, line.map_or(0.0, |x| (way.start.x() - x).abs()))) };
         let d = if self.near {
             let rails: Vec<&[Point]> = self.rails.iter().map(Vec::as_slice).collect();
@@ -162,7 +162,7 @@ pub(super) fn planned(run: &[Column], around: &Around, meter: &mut Meter) -> Res
                 (Some(before), Some(held)) => {
                     let mut best = ((usize::MAX, f64::INFINITY), 0);
                     for (w, (end, (cost, _))) in before.ways.iter().map(|way| way.end).zip(held).enumerate() {
-                        let join = column.into(way, Some(end), None, meter)?;
+                        let join = column.entered(way, Some(end), None, meter)?;
                         let total = (cost.0.saturating_add(join.0), cost.1 + join.1);
                         if less(total, best.0) {
                             best = (total, w);
@@ -170,7 +170,7 @@ pub(super) fn planned(run: &[Column], around: &Around, meter: &mut Meter) -> Res
                     }
                     best
                 }
-                _ => (column.into(way, around.needle, around.lines[0], meter)?, 0),
+                _ => (column.entered(way, around.needle, around.lines[0], meter)?, 0),
             };
             row.push(best);
         }
