@@ -60,10 +60,15 @@ impl Crowding {
         Crowding { crowded: self.crowded + other.crowded, all: self.all + other.all }
     }
 
-    /// This, but with none of it crowded where a picture's digitizing of the same glyph crowds too:
-    /// `picture`. Its thread in crowded columns is then the glyph's own, not the rules'.
-    pub(crate) fn beside(self, picture: Crowding) -> Crowding {
-        if picture.crowded > 0.0 { Crowding { crowded: 0.0, ..self } } else { self }
+    /// This, but with none of it crowded where a picture's digitizing of the same glyph, `picture`, crowds too,
+    /// or sews no satin column at all: there is then no column of a picture's to set it beside, and its thread
+    /// in crowded columns is the glyph's own, not the rules'. A glyph a picture's digitizing couldn't digitize
+    /// keeps its own.
+    pub(crate) fn beside(self, picture: Option<Crowding>) -> Crowding {
+        match picture {
+            Some(picture) if picture.crowded > 0.0 || picture.all <= 0.0 => Crowding { crowded: 0.0, ..self },
+            _ => self,
+        }
     }
 
     /// The share of the thread in crowded columns: `None` for no thread.

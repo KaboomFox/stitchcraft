@@ -146,6 +146,19 @@ pub(super) fn crowded_piece(id: &ElementId, most: f64) -> Diagnostic {
     Diagnostic::new(Code::GlyphPieceNotColumn, message).with_element(id.clone())
 }
 
+/// `SC-W1128` for a part of the glyph `id` whose column would sew `most` millimetres of one edge to 1 mm of the
+/// other, and whose cut at its corners would leave a piece that crowds as well, so it sews as one satin column all
+/// the same.
+pub(super) fn crowded_whole(id: &ElementId, most: f64) -> Diagnostic {
+    let message = format!(
+        "A part of this letter would sew {} mm of one edge to 1 mm of the other, more than {} mm, and cut at its corners it would \
+         still crowd, so it sews as one satin column all the same: the cap at the end of planning takes thread where it sews thick.",
+        mm(most),
+        mm(MOST_CROWDING)
+    );
+    Diagnostic::new(Code::GlyphPieceNotColumn, message).with_element(id.clone())
+}
+
 /// `SC-W1128` for a piece of the glyph `id` whose column would sew a stitch `stitch` millimetres long, and
 /// runs along its middle as a triple run.
 pub(super) fn long_piece(id: &ElementId, stitch: f64) -> Diagnostic {

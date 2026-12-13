@@ -1409,7 +1409,7 @@ mod tests {
             clips: Vec::new(),
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
-        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
+        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new(), crowded: 0 };
         assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None).diagnostics, said);
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
@@ -1419,6 +1419,7 @@ mod tests {
             said: said.clone(),
             fired: Vec::new(),
             refused: Vec::new(),
+            crowded: 0,
         };
         let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None);
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
