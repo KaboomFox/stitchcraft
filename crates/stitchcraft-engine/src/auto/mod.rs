@@ -894,7 +894,31 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
-                let pieces = found.sewn.into_iter().map(|sewn| match sewn {
+                // EXPERIMENT (x/thin-parts, `SC_X_THIN_PARTS`): a run among a picture's columns, too narrow for satin,
+                // sews about as wide as its part is drawn there.
+                let mut thin = Vec::new();
+                let kept = match x_thin::way().filter(|_| glyph.is_none()) {
+                    Some(way) => {
+                        let mut kept = Vec::with_capacity(found.sewn.len());
+                        for sewn in found.sewn {
+                            match sewn {
+                                columns::Sewn::Running { line, width } => {
+                                    let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
+                                    let (pieces, said) = x_thin::sewn(&element.id, &rest, &one, rules, way, meter)?;
+                                    thin.extend(pieces);
+                                    made.diagnostics.extend(said);
+                                }
+                                other => kept.push(other),
+                            }
+                        }
+                        kept
+                    }
+                    None => found.sewn,
+                };
+                if thin.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some()) {
+                    satin = true;
+                }
+                let pieces = kept.into_iter().map(|sewn| match sewn {
                     columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                         satin = true;
                         made.crowding = made.crowding.and(thread);
@@ -914,7 +938,7 @@ fn sewn(
                         x_small(running(&rest, Path { subpaths: subpath(&line).into_iter().collect() }, width, rules), glyph, rules)
                     }
                 });
-                (pieces.collect(), found.part)
+                (pieces.chain(thin).collect(), found.part)
             }
         };
         for (shape, params) in pieces {

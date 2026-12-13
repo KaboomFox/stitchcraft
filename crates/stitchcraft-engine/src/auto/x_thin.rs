@@ -184,7 +184,7 @@ fn mean(points: &[Point], widths: &[f64]) -> f64 {
 }
 
 /// A satin column along `points`, as wide as `widths` says at each, never narrower than `floor`: its rails, a
-/// point on each side of each point square to the line there, paired as drawn, and its mean width; `None` when
+/// point on each side of each point square to the line there, a rung across each point between the ends, and its mean width; `None` when
 /// the column cannot be drawn so.
 fn column(points: &[Point], widths: &[f64], floor: f64, meter: &mut Meter) -> Result<Option<(Path, Mm)>, Exhausted> {
     if points.len() < 2 {
@@ -209,7 +209,9 @@ fn column(points: &[Point], widths: &[f64], floor: f64, meter: &mut Meter) -> Re
     }
     let width = Mm::new(mean(points, &sewn)).ok();
     let Some(width) = width else { return Ok(None) };
-    match crate::generators::satin::drawn::from_rails([left, right], Vec::new(), [0.0, 0.0], meter)? {
+    // A rung across every point between the ends, so the rails pair as drawn, the closer of 2 points apart.
+    let rungs: Vec<[Point; 2]> = left.iter().zip(&right).skip(1).take(last.saturating_sub(1)).map(|(&l, &r)| [l, r]).collect();
+    match crate::generators::satin::drawn::from_rails([left, right], rungs, [0.0, 0.0], meter)? {
         Ok(drawn) => Ok(Some((drawn.path(), width))),
         Err(_) => Ok(None),
     }
