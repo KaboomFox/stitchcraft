@@ -1146,7 +1146,7 @@ it still sews the same wherever it stands. In each connected part of its outline
 to end are groups, and the shortest set of runs inside the part joins the groups. The engine's one routing
 function (ADR-0017) then routes each part without trims, Auto-Route Satin Columns where the part has a column
 and Auto-Route Running Stitch where it has none. A piece the route passes twice sews first under what sews
-after it. The parts sew from the glyph's lower left to its lower right, in the order whose jumps are the
+after it, then on top. The parts sew from the glyph's lower left to its lower right, in the order whose jumps are the
 shortest.
 
 <!-- shot: glyphs-routed -->
@@ -1155,7 +1155,7 @@ shortest.
 
 **The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
 the runs alone raised the spots at the cap's level from 5,839 to 9,144. So each piece the route adds, a run
-joining 2 groups or a stretch sewn twice, is measured in the plan of the glyph alone, in the order it sews.
+joining 2 groups or a stretch it runs under, is measured in the plan of the glyph alone, in the order it sews.
 It is refused when it brings a spot up to `auto_thick_cap_fills` where the digitized glyph's stays below,
 or raises a spot that is already there. A piece refused is left out, and the needle jumps across it.
 
@@ -1178,6 +1178,17 @@ Else it sews as digitized. A glyph is planned at most 3 times. With M15.19's eve
 **What stays a jump.** A part apart from its letter, such as an accent or a dot, is reached by a jump across
 bare fabric, locked at both ends as every jump is. A piece the guard or the overhang refuses also stays
 a jump, and `SC-W1131` names the glyph and how many pieces were left out.
+
+**A line's own stitches** (`REQ-FONT-066`, M15.23). The route adds the pieces it runs under and the runs that
+join groups. A piece on top is the glyph's own stitches, even where its element sewed before. Before M15.23,
+every piece of a glyph sewn as lines after its first counted as added, since such a glyph is one element of
+several centre lines. The guard and the overhang then left strokes of the letter out, and `SC-W1131` was
+the one message. Measured on 2026-12-13 on Liberation Serif and Playfair Display at capitals 4, 5 and 6 mm,
+Poppins at 4 mm and Noto Sans Condensed SemiBold at 5 and 8 mm, each set as lines, A to Z, a to z, 0 to 9 and é:
+16 glyphs lost a piece before, and none after. Playfair's V lost 79 % of its outline at 5 mm and 81 % at 6 mm,
+its v half, and the condensed f its hook, so that fjord read rjord. A glyph loses a piece here when 2 % of its
+outline or more lies farther from its stitches than half its thickest stroke and 0.5 mm. Below 2 % lie the tips
+of serifs that a line stops short of.
 
 **Measured.** 13 fonts, each glyph of Basic Latin and Latin-1 alone (1,222 glyphs) and the line "Camp Elk at
 Lakeside: jöurney, façade & 9", on 2026-12-06, the branch against main:
@@ -1298,6 +1309,32 @@ An open column ends on its first rail too, and the order of a text's columns was
 On Poppins at 8 mm, the stem of an a twice left the needle 1.16 mm from its usual place, and a run of 2.8 mm
 to the next letter became a jump of 3.97 mm. The 6 texts jumped 1 to 5 times more, and sewed no thinner.
 The even zigzag waits for M15.20, after M13.83 lets the order choose a column's ends.
+
+**8. A dot too short for its line runs round** (`REQ-FONT-067`, M15.23). A glyph's part that runs, whose centre
+lines are shorter together than 2 shortest stitches, runs round its outline. The dot of an i or a j at
+capitals 4 and 5 mm has a centre line shorter than the shortest stitch, 0.3 mm, so a run along it sewed nothing
+and `SC-W0401` said so: the dots were 10 of the 16 glyphs that lost a piece in the measure of
+[routing inside a glyph](#routing-inside-a-glyph). A picture's shapes keep their lines.
+
+Both rules together, on the text "Camp Elk fjord", "Lakeside 1984" and "café" in the same faces and heights, each
+at 4 placements:
+
+| Text sewn as lines | Stitches | Jumps | Thickest, median of 4, fills |
+|---|---|---|---|
+| Liberation Serif 4 mm | 479 to 507 | 16 to 17 | 1.32 to 1.80 |
+| Liberation Serif 5 mm | 614 to 640 | 20 to 20 | 2.12 to 2.25 |
+| Liberation Serif 6 mm | 1,246 to 1,264 | 22 to 22 | 2.44 to 2.59 |
+| Playfair Display 4 mm | 445 to 458 | 11 to 11 | 1.27 to 2.01 |
+| Playfair Display 5 mm | 625 to 646 | 21 to 22 | 1.80 to 2.47 |
+| Playfair Display 6 mm | 1,043 to 1,052 | 22 to 22 | 2.22 to 2.30 |
+| Poppins 4 mm | 469 to 495 | 23 to 23 | 1.41 to 1.88 |
+| Noto Sans Condensed 5 mm | 916 to 933 | 19 to 19 | 2.39 to 2.52 |
+| Noto Sans Condensed 8 mm | 1,310 to 1,371 | 26 to 27 | 2.42 to 2.42 |
+
+A text sews 1 to 6 % more stitches and at most one more jump. The thickest spot rises where a dot sews round:
+the same text without its i and j reads as before at every height, to the hundredth. Each stays under the
+cap of 3.25 fills. Noto Sans Condensed sews satin at both heights by its own measure, and was set as lines with
+`auto_min_lettering_column_mm` at 3 mm. As satin, it sews as before.
 
 **How it was measured.** 13 fonts of the corpus, each glyph of A to Z, a to z and 0 to 9 alone and the line
 "Camp Elk fjord café Lakeside 1984", at capitals 6, 8, 16 and 25 mm, against main. A plan is centred on its

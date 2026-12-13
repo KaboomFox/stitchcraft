@@ -261,7 +261,7 @@ another.
 | `SC-W1128` | Warning | Piece of a letter not a clean satin column (it sews as satin all the same, or as a triple run) | M15 |
 | `SC-W1129` | Warning | Letter left uncut at its corners (a piece's columns or centre line can't be found: the part sews as M13 fills it) | M15 |
 | `SC-W1130` | Warning | Left out of a font's sample sheet (a glyph refused alone at a height, a glyph, word or pair wider than the hoop, or characters past the most a sample sews) | M15 |
-| `SC-W1131` | Warning | Run inside a glyph refused for its thread (a run or a stretch sewn twice that would raise the glyph's thickness, or lies within 1 mm of its outline past its advance: the needle jumps across it) | M15 |
+| `SC-W1131` | Warning | Run inside a glyph refused for its thread (a run, or a stretch the route runs under, that would raise the glyph's thickness, or lies within 1 mm of its outline past its advance: the needle jumps across it) | M15 |
 | `SC-W1132` | Warning | Font's capitals' height measured (the height a font states lies more than 5 % outside the range of the tops of its flat-topped capitals, or it states none: its text is set by their median) | M15 |
 | `SC-W1133` | Warning | Text too thin for satin columns (its median stroke is under 0.75 times `auto_min_lettering_column_mm`: the text runs whole) | M15 |
 | `SC-W1134` | Warning | Strokes of a letter drawn too near (strokes or a counter nearer than `auto_min_lettering_column_mm`: pull compensation is cut back there) | M15 |

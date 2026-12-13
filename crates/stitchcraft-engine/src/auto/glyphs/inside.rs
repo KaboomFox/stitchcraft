@@ -19,7 +19,8 @@
 //!    can go on one group to one on the other, the nearest 2, along the shortest way inside the part.
 //! 3. Each part is routed with Auto-Route Satin Columns when it has a column, and else with Auto-Route Running
 //!    Stitch, without trims, from where the needle comes in to where it leaves for the next part. A piece the
-//!    route passes twice sews first under what sews after it, and a line passed twice sews twice.
+//!    route passes twice sews first under what sews after it, then on top: the piece on top is the glyph's own
+//!    stitches, a line's too, and only the piece under is added (`REQ-FONT-066`).
 //! 4. The parts are put in the order whose jumps are the shortest in all, from the glyph's lower left in its
 //!    frame to its lower right: text set left to right goes on from there. Nothing outside the glyph moves
 //!    its route. The jumps between parts are locked at both ends by plan assembly, as every jump is.
@@ -45,7 +46,7 @@ use crate::route::{self, Options, Route, Tool};
 const ORDERED: usize = 6;
 
 /// A piece of a glyph's route that the glyph's own stitches don't sew: a run joining 2 groups, each time it
-/// passes, a run under a column passed twice, and a line's second pass.
+/// passes, and a stretch the route runs under what sews after it, a column's or a line's (`REQ-FONT-066`).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Join {
     /// Its element.
@@ -333,15 +334,14 @@ fn part_routed(
         return Ok((Vec::new(), elements));
     }
     let kept = elements.iter().enumerate().filter(|(k, _)| !routed.replaced.contains(k)).map(|(_, element)| element.clone()).collect();
-    // A piece is the glyph's own stitches the first time its element sews, and a run it adds after that, and
-    // whenever it runs under a column or along a run joining 2 groups.
-    let mut sewn = std::collections::BTreeSet::new();
+    // A piece sewn on top is the glyph's own stitches, even where its element sewed before: a line the route
+    // passes twice sews under first, then on top, and its piece on top is the line itself (`REQ-FONT-066`).
+    // Only a piece under and a run joining 2 groups are pieces the route adds.
     let mut out = Vec::with_capacity(routed.pieces.len());
     for piece in routed.pieces {
         meter.charge(1)?;
         let run = piece.from >= count;
-        let again = !sewn.insert(piece.from) && stitch_type_of(&piece.element, settings).is_some_and(|stitch| stitch.family() != Family::Satin);
-        out.push((piece.element, run, piece.under || run || again));
+        out.push((piece.element, run, piece.under || run));
     }
     Ok((out, kept))
 }

@@ -364,10 +364,12 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     assert!(kinds(vec![no_glyph(slab_e())])[2] > 0);
     // As a glyph's, it goes by its columns: 7 columns (the I is the eighth), 2 corner pieces too short for a
     // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills. The beaks' ends,
-    // cut on the slant, end flat along their cuts (`REQ-FONT-065`).
+    // cut on the slant, end flat along their cuts (`REQ-FONT-065`). The corner pieces' centre lines are too
+    // short for a run along them, so they run round their outlines (`REQ-FONT-067`), where they sewed nothing
+    // and the spot read 2.381 fills.
     let (plan, outcome) = planned(after_i(slab_e()));
     assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.381);
+    assert_eq!(thousandths(thickest(&plan)), 2.513);
     assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
     // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
     assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
