@@ -99,6 +99,7 @@ pub(crate) mod thick;
 mod thin;
 mod wide;
 pub(crate) mod x_corners;
+mod x_thin;
 
 pub use expand::expand;
 pub(crate) use glyphs::Framed;
@@ -789,7 +790,7 @@ fn areas(
         None => None,
     };
     let near = rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
-    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref());
+    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
 }
@@ -852,9 +853,10 @@ fn sewn(
     rules: &AutoParams,
     (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides),
     glyph: Option<&(letters::Lettering, letters::Rooms)>,
-) -> Digitized {
+    meter: &mut Meter,
+) -> Result<Digitized, Exhausted> {
     if sorted.along.is_empty() && guided.is_empty() {
-        return Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) };
+        return Ok(Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) });
     }
     let (rest, after) = split_after(&element.params);
     let mut made = Digitized { diagnostics: sorted.said, ..Digitized::default() };
@@ -866,6 +868,16 @@ fn sewn(
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     for along in sorted.along {
         let (pieces, painted) = match along {
+            // EXPERIMENT (x/thin-parts, `SC_X_THIN_PARTS`): a narrow part of a picture sews about as wide as drawn.
+            narrow::Along::Narrow(narrow) if glyph.is_none() && x_thin::way().is_some() => {
+                let way = x_thin::way().unwrap_or(x_thin::Way::Triple);
+                let (pieces, said) = x_thin::sewn(&element.id, &rest, &narrow, rules, way, meter)?;
+                if pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some()) {
+                    satin = true;
+                }
+                made.diagnostics.extend(said);
+                (pieces, narrow.part)
+            }
             narrow::Along::Narrow(narrow) => {
                 let mut path = Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() };
                 // EXPERIMENT (x/small-letters, `SC_X_DOTS`): a glyph's part whose centre lines are too short for
@@ -930,7 +942,7 @@ fn sewn(
         (true, false) => Stitches::Running,
     });
     keep_after(&mut made.elements, &after);
-    made
+    Ok(made)
 }
 
 /// A running stitch along `path` with the settings `params`, as wide as `width`: tripled from the narrowest
