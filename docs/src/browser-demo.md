@@ -29,7 +29,7 @@ The panel's exports run StitchCraft's own engine in the page, beside the editor.
 panel says for how long, and you can go on using the editor. A small design takes about a second, and a traced
 photo a few seconds. Afterwards the panel says the file's size and lists what the export said about the
 design. **File › Export › Export As…** writes the same files for a small design. It stops a large one,
-such as a traced photo with the Auto effect, with "plug-in exceeded its instruction budget": VectorCraft
+such as a traced photo with the Auto effect, with a message that names its "instruction budget": VectorCraft
 lets an export do only so much work. Use the panel's buttons then.
 
 The button does what the menus do. To do the first step by hand, choose **Select › All**, then
