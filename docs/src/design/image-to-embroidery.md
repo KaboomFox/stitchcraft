@@ -345,7 +345,7 @@ said so with `SC-I0915`. A part smaller than `auto_min_area_mm2` is a speck as b
 with `SC-I0905`.
 
 The style notice (`SC-I0923`) isn't changed by this step. In the logo style, the photo style is the other
-style, and it now fills every line, so the notice counts no line that would merge. It counts such a line
+style, and it now fills every line. The notice counts no line that would merge. It counts such a line
 among the parts that would be filled, and calls it a part sewn as satin columns though it sews as a
 running stitch. That wording is a follow-up.
 
