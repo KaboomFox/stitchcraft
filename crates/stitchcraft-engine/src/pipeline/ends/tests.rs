@@ -42,7 +42,15 @@ fn column(points: &[(f64, f64)], more: &[(&str, &str)]) -> Element {
 
 /// A column that walks its middle once and starts where it is drawn to: it ends where it starts.
 fn walked(points: &[(f64, f64)]) -> Element {
-    column(points, &[("contour_underlay", "false"), ("center_walk_underlay", "true"), ("center_walk_underlay_repeats", "1"), ("start_at_nearest_point", "false")])
+    column(
+        points,
+        &[
+            ("contour_underlay", "false"),
+            ("center_walk_underlay", "true"),
+            ("center_walk_underlay_repeats", "1"),
+            ("start_at_nearest_point", "false"),
+        ],
+    )
 }
 
 const ACROSS: [(f64, f64); 2] = [(0.0, 0.0), (20.0, 0.0)];
@@ -77,7 +85,10 @@ fn req_auto_223_a_column_ends_at_the_end_nearer_what_sews_next() {
 fn req_auto_223_with_nothing_to_weigh_a_column_is_sewn_as_drawn() {
     assert_eq!(chosen_for(&column(&ACROSS, &[]), &Around::default()), Turn::default());
     // A start near the needle with no needle starts where it is drawn to: a line before it weighs that start.
-    assert_eq!(chosen_for(&column(&ACROSS, &[]), &Around { lines: [Some(25.0), None], ..Around::default() }), Turn { reversed: true, swapped: false });
+    assert_eq!(
+        chosen_for(&column(&ACROSS, &[]), &Around { lines: [Some(25.0), None], ..Around::default() }),
+        Turn { reversed: true, swapped: false }
+    );
 }
 
 #[test]
@@ -116,11 +127,17 @@ fn req_auto_223_only_an_open_column_sewn_by_the_satin_column_method_with_no_star
     assert_eq!(none(&ended), None);
     let ring = element(
         "ring",
-        Shape::Stroke { path: line(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0)], true), width: Mm::new(2.0).unwrap(), join: Join::UNSET, cap: Cap::Butt },
+        Shape::Stroke {
+            path: line(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0)], true),
+            width: Mm::new(2.0).unwrap(),
+            join: Join::UNSET,
+            cap: Cap::Butt,
+        },
         &[("satin_column", "true")],
     );
     assert_eq!(none(&ring), None);
-    let fill = element("fill", Shape::Fill { path: line(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)], true), rule: FillRule::NonZero, gradient: None }, &[]);
+    let fill =
+        element("fill", Shape::Fill { path: line(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)], true), rule: FillRule::NonZero, gradient: None }, &[]);
     assert_eq!(none(&fill), None);
     let running = element("run", Shape::Stroke { path: line(&ACROSS, false), width: Mm::new(2.0).unwrap(), join: Join::UNSET, cap: Cap::Butt }, &[]);
     assert_eq!(none(&running), None);

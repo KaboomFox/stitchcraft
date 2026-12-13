@@ -135,4 +135,3 @@ fn req_font_050_the_routing_picture_is_what_the_crates_sew() {
     assert!(routed < digitized, "{routed} jumps routed, {digitized} digitized");
     fixture("glyphs-routed.svg", &drawn);
 }
-

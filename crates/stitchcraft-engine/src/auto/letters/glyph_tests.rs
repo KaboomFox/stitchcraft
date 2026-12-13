@@ -601,4 +601,3 @@ fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
     let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
     assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
 }
-

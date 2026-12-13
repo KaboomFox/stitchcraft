@@ -98,7 +98,12 @@ fn req_sat_034_a_column_sewn_from_its_end_lays_the_needle_points_it_lays_from_it
         let (there, back) = (sewn(&drawn), sewn(&with(&drawn, &[(SEWN_FROM_END, "true")])));
         // The same needle points, within the precision grid: only the stitches joining 2 parts lie elsewhere,
         // and those are no more than a part's ends.
-        assert!(apart(&back, &there, 1e-6) <= 6 && apart(&there, &back, 1e-6) <= 6, "{repeats}: {} {}", apart(&back, &there, 1e-6), apart(&there, &back, 1e-6));
+        assert!(
+            apart(&back, &there, 1e-6) <= 6 && apart(&there, &back, 1e-6) <= 6,
+            "{repeats}: {} {}",
+            apart(&back, &there, 1e-6),
+            apart(&there, &back, 1e-6)
+        );
         assert!(back.len().abs_diff(there.len()) <= 6, "{repeats}: {} {}", back.len(), there.len());
         // From its end: it starts where the column sewn from its start ends its walk or its top stitches, and
         // ends where it starts them.
@@ -128,7 +133,8 @@ fn req_sat_034_a_column_sewn_from_its_end_starts_near_the_needle_and_ends_near_w
     // With an end near its middle, it is sewn in 2 passes and ends there; the way between them runs to the
     // line's start, the end it is sewn to.
     for repeats in [None, Some("1")] {
-        let walked = repeats.map_or_else(|| back.clone(), |repeats| with(&back, &[("center_walk_underlay", "true"), ("center_walk_underlay_repeats", repeats)]));
+        let walked = repeats
+            .map_or_else(|| back.clone(), |repeats| with(&back, &[("center_walk_underlay", "true"), ("center_walk_underlay_repeats", repeats)]));
         let next = Neighbours { needle: None, next: Some(crate::generators::Approach::Point(p(12.0, 6.0))) };
         let points = sewn_with(&walked, &next);
         // It ends on its outline, at the point nearest what comes next.
@@ -143,6 +149,55 @@ fn req_sat_034_a_column_sewn_from_its_end_starts_near_the_needle_and_ends_near_w
         // follows it to its end sewn from its start. After a walk once it goes to where the second pass starts.
         let thread = |run: &[Point]| run.windows(2).map(|w| w[0].distance(w[1])).sum::<f64>();
         assert!(repeats.is_some() || (thread(&points) - thread(&there)).abs() < 5.0, "{} {}", thread(&points), thread(&there));
+    }
+}
+
+/// The needle points of the column `element`'s top stitches and underlays, in sewing order, planned between 2
+/// lines of running stitch in its thread, above and below its middle, and fitted to the reference machine, all without ties: the needle
+/// runs on into the column and out of it, as it does in a run of a picture's shapes.
+fn planned_between(element: &Element) -> Vec<Point> {
+    let line = |id: &str, from: f64, to: f64| Element {
+        id: ElementId::new(id).unwrap(),
+        shape: Shape::Stroke {
+            path: Path { subpaths: vec![Subpath { start: p(6.0, from), segments: vec![Segment::Line(p(6.0, to))], closed: false }] },
+            width: Mm::new(0.1).unwrap(),
+            join: Join::UNSET,
+            cap: Cap::Butt,
+        },
+        params: [("ties", "3"), ("min_jump_stitch_length_mm", "20")].into_iter().collect(),
+        ..element.clone()
+    };
+    let design =
+        crate::design::Design::new(vec![line("before", 8.0, 3.0), element.clone(), line("after", -3.0, -8.0)], DesignSettings::default()).unwrap();
+    let plan = crate::pipeline::plan(&design, REFERENCE, &Budget::DEFAULT).plan.unwrap();
+    let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
+    let own = |stitch: &&stitchcraft_plan::Stitch| stitch.origin.element.and_then(|e| plan.element(e)) == Some(&element.id);
+    let sewn = |stitch: &&stitchcraft_plan::Stitch| matches!(stitch.origin.role, stitchcraft_plan::Role::Top | stitchcraft_plan::Role::Underlay);
+    stitches.filter(own).filter(sewn).map(|stitch| stitch.at).collect()
+}
+
+#[test]
+fn req_sat_034_a_column_whose_rails_end_closer_than_the_shortest_stitch_keeps_its_end_points_sewn_from_its_end() {
+    // Rails 3 mm apart at the start that end 0.2 mm apart, a pointed end, as a traced letter's flat-cut
+    // stroke: the top stitch across that end is shorter than the shortest stitch, 0.3 mm, and finalize leaves
+    // out its second point. Sewn from its start that is one rail's end; turned round, it would be the other's.
+    let rail = |y0: f64, y1: f64| Subpath { start: p(0.0, y0), segments: vec![Segment::Line(p(12.0, y1))], closed: false };
+    let path = Path { subpaths: vec![rail(-1.5, -0.1), rail(1.5, 0.1)] };
+    let shape = Shape::Stroke { path, width: Mm::new(3.0).unwrap(), join: Join::UNSET, cap: Cap::Butt };
+    // Drawn by a person, so that the order keeps the way its settings say.
+    let settings = [("ties", "3"), ("min_jump_stitch_length_mm", "20"), ("start_at_nearest_point", "false"), ("end_at_nearest_point", "false")];
+    let drawn = Element { shape, automatic: false, ..column(&BENT, &settings) };
+    let shortest = REFERENCE.min_stitch.get();
+    // An even and an odd count of top stitches, each ending with the short stitch, and with a walk under them.
+    for more in [[("zigzag_spacing_mm", "0.4"), ("center_walk_underlay", "false")], [("zigzag_spacing_mm", "0.45"), ("center_walk_underlay", "true")]]
+    {
+        let there = planned_between(&with(&drawn, &more));
+        let back = planned_between(&with(&with(&drawn, &more), &[(SEWN_FROM_END, "true")]));
+        // Sewn from its end, no stitch of it is shorter than the shortest stitch either.
+        assert!(back.windows(2).all(|w| w[0].distance(w[1]) >= shortest - 1e-9), "{more:?}");
+        // It lays the needle points finalize keeps of it sewn from its start, the one at the pointed end
+        // included, and no other.
+        assert_eq!((apart(&back, &there, 1e-6), apart(&there, &back, 1e-6)), (0, 0), "{more:?}");
     }
 }
 

@@ -711,4 +711,3 @@ fn req_font_067_lines_twice_the_shortest_stitch_long_run_along_and_shorter_run_r
     assert!(!crate::auto::letters::round(&[line(shortest), line(shortest)], shortest));
     assert!(crate::auto::letters::round(&[], shortest));
 }
-

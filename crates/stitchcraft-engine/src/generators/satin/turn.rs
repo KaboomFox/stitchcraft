@@ -65,7 +65,13 @@ impl Turn {
 /// The settings that sew `satin`, read with `params` from `set`, as `turn` says: each a key and its value,
 /// to be set on the column's settings. Not turned, none. Measuring the rails' way costs `meter` as
 /// [`oriented`] does.
-pub(crate) fn turned(set: &ParamSet, satin: &Satin, params: &SatinParams, turn: Turn, meter: &mut Meter) -> Result<Vec<(&'static str, String)>, Exhausted> {
+pub(crate) fn turned(
+    set: &ParamSet,
+    satin: &Satin,
+    params: &SatinParams,
+    turn: Turn,
+    meter: &mut Meter,
+) -> Result<Vec<(&'static str, String)>, Exhausted> {
     let mut changes = Vec::new();
     if turn.reversed {
         changes.push((SEWN_FROM_END, (!params.sewn_from_end).to_string()));

@@ -265,7 +265,13 @@ fn nearest(p: Point, offers: &[Approach], meter: &mut Meter) -> Result<Option<f6
 /// ends may be chosen (`may`) and it starts where it is drawn to, the start of each way it may be sewn; else
 /// what it offers as it is ([`approach`], within `budget`'s work for one element). A column that starts near
 /// the needle offers its rails every way. Reading the ways costs `meter`.
-pub(super) fn offers(next: &Element, may: bool, settings: &DesignSettings, budget: &stitchcraft_core::Budget, meter: &mut Meter) -> Result<Vec<Approach>, Exhausted> {
+pub(super) fn offers(
+    next: &Element,
+    may: bool,
+    settings: &DesignSettings,
+    budget: &stitchcraft_core::Budget,
+    meter: &mut Meter,
+) -> Result<Vec<Approach>, Exhausted> {
     let open = if may { Open::of(next, settings, meter)?.filter(|open| !open.near_the_needle()) } else { None };
     if let Some(open) = open
         && let Some((_, ends)) = satin::ends(&open.satin, &open.params, meter)?

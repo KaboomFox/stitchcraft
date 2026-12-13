@@ -681,6 +681,12 @@ ways of the zigzag underlay and the top stitches. The column lays the same needl
 ties lie at its ends as sewn. A column sewn from its end starts at its rails' ends, and offers the end of its
 first rail to the element before it.
 
+Rails can end closer together than the shortest stitch, at a pointed or a flat-cut end. The top stitch across
+that end is then too short, and finalize leaves out its second point. Sewn from the start, that point is one
+rail's end. Turned round, it would be the other rail's end, and the column would keep another needle point at
+its edge. So the top stitches lose that point before they are turned, and the column sewn from its end keeps
+the point it keeps sewn from its start.
+
 Drawing a column the other way, or `reverse_rails`, places its pairs from its other end. The zigzag underlay
 then lays its needle points elsewhere where the column's length isn't a whole number of its spacing, and the
 top stitches' last pair moves. `sewn_from_end` keeps every needle point where it is.

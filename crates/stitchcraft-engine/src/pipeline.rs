@@ -103,7 +103,8 @@ pub(crate) fn from_sewing(
     // digitizing made, or a glyph's, sewn whole.
     let may = |at: usize| {
         let step = steps.get(at).filter(|step| step.layer == Layer::Whole);
-        step.and_then(|step| elements.get(step.element)).is_some_and(|element| made.contains(&element.id) || framed.placings.contains_key(&element.id))
+        step.and_then(|step| elements.get(step.element))
+            .is_some_and(|element| made.contains(&element.id) || framed.placings.contains_key(&element.id))
     };
     // The elements sewn another way than their settings say, by their steps' places, which the plan records as
     // sewn.
@@ -328,7 +329,14 @@ impl Order<'_> {
     /// glyph's, the needle at `needle`: those of the way the order chooses for it in the `run` of open columns
     /// it is one of, found at its first column. Empty when it sews as its settings say. Reading and weighing
     /// the ways costs `meter`.
-    fn chosen(&self, at: usize, placing: Option<&Placing>, needle: Option<Point>, run: &mut Option<ends::Run>, meter: &mut Meter) -> Result<Vec<(&'static str, String)>, Exhausted> {
+    fn chosen(
+        &self,
+        at: usize,
+        placing: Option<&Placing>,
+        needle: Option<Point>,
+        run: &mut Option<ends::Run>,
+        meter: &mut Meter,
+    ) -> Result<Vec<(&'static str, String)>, Exhausted> {
         if !run.as_ref().is_some_and(|run| run.holds(at)) {
             *run = if (self.may)(at) { self.run_from(at, placing, meter)? } else { None };
         }

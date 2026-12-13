@@ -48,15 +48,16 @@ use crate::generators::pull::PullParams;
 use crate::generators::running::raised;
 pub(crate) use crate::generators::satin::column::Section;
 pub(crate) use crate::generators::satin::column::{first_point, sewn_rails};
-pub(crate) use crate::generators::satin::turn::{Turn, ends, turned};
 use crate::generators::satin::compensation::Processor;
 use crate::generators::satin::ends::Guides;
 use crate::generators::satin::pairs::Pair;
 use crate::generators::satin::split::Splitter;
+pub(crate) use crate::generators::satin::turn::{Turn, ends, turned};
 use crate::generators::satin::underlay::Peaks;
 use crate::generators::{Layer, Neighbours, Stitched, method, mm, settled};
 use crate::normalize::centre_line::{Made, rails_and_rungs};
 use crate::normalize::satin::{Pairing, Recognition, Rung, Satin, Shape, recognize};
+use crate::thin::thin_on;
 
 /// The satin methods `satin_method` offers, in Ink/Stitch's order, which its files count on: Ink/Stitch
 /// gives the parameter's default as the first one's place in this list.
@@ -606,6 +607,10 @@ impl Column {
         // Sewn from its end, each layer and the top stitches lay the same needle points the other way round
         // (`REQ-SAT-034`).
         let layers = if self.from_end {
+            // A top stitch too short to sew loses its second point, as it does sewn from the start, before the
+            // stitches are turned: turned first, it would lose its other point, the column's edge at a
+            // pointed end.
+            top = thin_on(top, |a, b| !at_least(a.distance(*b), min_stitch));
             top.reverse();
             layers.into_iter().map(underlay::Layer::mirrored).collect()
         } else {

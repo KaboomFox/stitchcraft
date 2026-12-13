@@ -145,4 +145,3 @@ fn req_auto_088_a_traced_letter_sews_no_thicker_than_a_fonts() {
         }
     }
 }
-

@@ -103,7 +103,8 @@ fn row(count: u32) -> Design {
 #[test]
 fn diag_sc_i0929_choosing_ends_stops_where_the_work_runs_out() {
     // With the default budget the order chooses every column's ends and says nothing.
-    let said = |budget: &Budget| plan(&row(40), REFERENCE, budget).diagnostics.into_iter().filter(|d| d.code == Code::AutoEndsLeft).collect::<Vec<_>>();
+    let said =
+        |budget: &Budget| plan(&row(40), REFERENCE, budget).diagnostics.into_iter().filter(|d| d.code == Code::AutoEndsLeft).collect::<Vec<_>>();
     assert!(said(&Budget::DEFAULT).is_empty());
     // With work enough for each element but not for weighing every column of the row, it stops and names the
     // column it stopped at; the design still sews.
@@ -116,4 +117,3 @@ fn diag_sc_i0929_choosing_ends_stops_where_the_work_runs_out() {
 
 /// The work budget of the case above.
 const WORK: u64 = 7_000;
-
