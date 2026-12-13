@@ -198,13 +198,15 @@ fn req_auto_173_crowded_gives_today_s_columns() {
         [setting(SHORT_STITCH_DISTANCE), setting(SHORT_STITCH_INSET), setting(BEND_OPEN)],
         [Some("0.35".to_string()), Some("13.2 50".to_string()), None]
     );
-    // TS-13C's digitized half plans as on main 1952f48c: 3.92 fills at its thickest, and nothing pulled in.
+    // TS-13C's digitized half plans as on main 1952f48c, but for its face's lines, whose columns take the pull
+    // compensation of their width (M13.92, `REQ-AUTO-018`): 3.93 fills at its thickest where main sews 3.92, and
+    // nothing pulled in.
     let mut ts13c = sheet("TS-13C").elements().to_vec();
     for element in &mut ts13c {
         element.params.set(SHORT_STITCHES, "crowded");
     }
     let (thickest, count) = pulled_in(&Design::new(ts13c, sheet("TS-13C").settings).unwrap());
-    assert_eq!(((thickest * 100.0).round() / 100.0, count), (3.92, 0));
+    assert_eq!(((thickest * 100.0).round() / 100.0, count), (3.93, 0));
 }
 
 #[test]

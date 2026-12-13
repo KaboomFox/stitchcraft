@@ -38,12 +38,12 @@ fn with(element: Element, params: &[(&str, &str)]) -> Element {
     Element { params: set, ..element }
 }
 
-/// The settings automatic digitizing gives a satin column `width` millimetres wide (`REQ-AUTO-018`): the
-/// satin column on, the underlay of its width, the rules' pull compensation, and no end near the next
+/// The settings automatic digitizing gives a line's satin column `width` millimetres wide (`REQ-AUTO-018`): the
+/// satin column on, the underlay of its width, the pull compensation of its width, and no end near the next
 /// element.
 fn satin(width: f64) -> Vec<(&'static str, String)> {
     let mut params =
-        vec![("satin_column", "true".to_string()), ("pull_compensation_mm", pull().to_string()), ("end_at_nearest_point", "false".to_string())];
+        vec![("satin_column", "true".to_string()), ("pull_compensation_mm", pull(width).to_string()), ("end_at_nearest_point", "false".to_string())];
     params.extend(underlay(Mm::new(width).unwrap()).iter().map(|&key| (key, "true".to_string())));
     // It moves no crowded point in as it is made, and keeps its spacing on the inside of a bend (`REQ-AUTO-170`).
     params.extend([(SHORT_STITCH_DISTANCE, "0".to_string()), (SHORT_STITCH_INSET, CROWDED_INSETS.to_string()), (BEND_OPEN, BEND_OPENED.to_string())]);
@@ -87,9 +87,11 @@ fn stitches(width: f64) -> Stitches {
     Stitches::of_stroke(Mm::new(width).unwrap(), &DesignSettings::default(), &rules())
 }
 
-/// How far a satin column sews past a rail with no shape sewn after it beside it by default, in millimetres.
-fn pull() -> f64 {
-    rules().auto_pull_compensation_mm.get()
+/// How far a line's satin column `width` millimetres wide sews past a rail with no shape sewn after it beside it
+/// by default, in millimetres: a tenth of its width, from 0.1 mm up to the rules' 0.4 mm, to the micrometre
+/// (`REQ-AUTO-018`).
+fn pull(width: f64) -> f64 {
+    ((0.1 * width).min(rules().auto_pull_compensation_mm.get()).max(0.1) * 1000.0).round() / 1000.0
 }
 
 #[test]
@@ -135,9 +137,9 @@ fn req_auto_003_a_line_up_to_7_mm_is_a_satin_column_as_wide_as_it_is_drawn() {
     let sewn = needle_points(&planned(vec![automatic(with(line, &[("auto_thick_cap_fills", "50")]))]));
     assert_eq!(sewn, needle_points(&planned(vec![locked(column)])));
     // As wide as drawn once the thread pulls it in: its stitches cross the line from one edge to the other
-    // and reach its pull compensation past each, 1.9 mm each side of it (REQ-AUTO-018).
+    // and reach its pull compensation past each, 1.8 mm each side of it (REQ-AUTO-018; main, 0.4 mm a side: 1.9).
     let off_the_first_leg = sewn.iter().filter(|q| q.x() < 15.0).map(|q| q.y().abs()).fold(0.0, f64::max);
-    assert!((off_the_first_leg - 1.5 - pull()).abs() < 0.05, "{off_the_first_leg}");
+    assert!((off_the_first_leg - 1.5 - pull(3.0)).abs() < 0.05, "{off_the_first_leg}");
 }
 
 #[test]

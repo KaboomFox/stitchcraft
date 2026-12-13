@@ -1304,7 +1304,25 @@ stroke's sides, and a narrow column pulls in less than a wide one.
 <!-- shot: auto-outlines -->
 <!-- /shot -->
 
-MEASURES_TABLE
+Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
+pixels to the millimetre with the thread 0.4 mm wide. Outside is the thread that lies outside the painted
+stroke, and past the farthest it reaches. Before is `main` at M13.83, with 0.4 mm on each side:
+
+| Outline | Outside, mm², before → after | Past, mm | Thickest, fills | Stitches |
+|---|---:|---:|---:|---:|
+| Star, 1.5 mm | 32.2 → 15.4 | 0.60 → 0.38 | 3.06 → 3.01 | 266 → 266 |
+| Ring, 1.5 mm | 30.1 → 13.1 | 0.57 → 0.32 | 2.37 → 2.53 | 200 → 200 |
+| Square, 1.5 mm | 45.6 → 20.0 | 0.55 → 0.35 | 2.94 → 2.51 | 316 → 316 |
+| Star, 2.4 mm | 30.7 → 20.7 | 0.60 → 0.46 | 3.45 → 3.35 | 331 → 331 |
+| Square, 2.4 mm | 45.0 → 25.1 | 0.55 → 0.40 | 3.32 → 3.22 | 352 → 352 |
+| Triangle, 2.4 mm | 30.1 → 19.6 | 0.58 → 0.45 | 2.94 → 2.79 | 238 → 238 |
+
+The thickest spot is the median of 4 placements 0.03 to 0.08 mm apart. The ring reads 0.16 fills more, as
+much as the reading varies between placements. A part's column keeps 0.4 mm. Given its width too, it covered
+less of the edges the badges' shapes share, 0.960 where it covered 0.972, and brought the 2 buttons back above
+the cap, 3.31 and 3.36 fills. There the compensation also covers an edge against another colour, and a sew-out
+decides it with the smaller margins of M13.93. Traced photos sew no part's column in the photo style, and a
+glyph's column already went by its width: both sew as before.
 
 ### Holes and edges of columns
 

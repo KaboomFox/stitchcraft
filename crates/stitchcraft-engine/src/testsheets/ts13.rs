@@ -194,10 +194,12 @@ mod tests {
         // changes with any change to what a picture sews. With the cap's knots by default (M13.73) TS-13A sews
         // 23,777 stitches where it sewed 23,779. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`)
         // TS-13B sews 14,353 where main sewed 14,415, TS-13C 9,955 where 9,971 and TS-13D 19,509 where 19,534.
+        // With a line's column's pull compensation by its width (M13.92, `REQ-AUTO-018`) TS-13C, whose face is drawn
+        // in lines, sews 9,953 where main sews 9,955.
         let recorded = [
             ("TS-13A", [126.001, 167.98], 23_777),
             ("TS-13B", [110.511, 148.4], 14_353),
-            ("TS-13C", [111.397, 107.75], 9_955),
+            ("TS-13C", [111.397, 107.75], 9_953),
             ("TS-13D", [89.8, 100.4], 19_509),
             ("TS-13E", [23.998, 108.395], 5_822),
         ];
