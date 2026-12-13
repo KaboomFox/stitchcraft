@@ -41,7 +41,7 @@ VectorCraft's root `Cargo.toml` in place, keeping its comments and layout:
   than ours is raised to ours. The lockfile left is VectorCraft's, so a version we need is built only if
   the merged manifest requires it. The first such requirement is on the JSON reader
   ([reading VectorCraft files](../vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft));
-- our root `Cargo.toml` and `Cargo.lock` are removed, leaving one workspace and one lockfile;
+- our root `Cargo.toml` and `Cargo.lock` are removed: one workspace and one lockfile are left;
 - our `rust-toolchain.toml` is removed too when VectorCraft pins a toolchain of its own, so the folder
   builds with VectorCraft's. Joined, our crates inherit VectorCraft's `rust-version`, and VectorCraft's
   `main` raised it to 1.100 on 2026-12-07 (`64249d1ce7`), with 1.100.0 pinned, while we pin 1.99.0: under

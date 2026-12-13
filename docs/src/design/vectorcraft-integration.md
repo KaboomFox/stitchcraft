@@ -17,7 +17,7 @@ File references below are to the first unless a version is named. The
 |---|---|---|
 | What | Clean-room reimplementation of Illustrator in pure Rust; desktop (macOS, Windows, Linux, FreeBSD) and web (wasm) | `README.md` |
 | Licence | MIT OR Apache-2.0; no GPL code allowed in the tree | `Cargo.toml`, `AGENTS.md` |
-| Toolchain | Rust 2024, `rust-version = 1.95` up to 0.25.3; 1.100 on `main` from 2026-12-07, which joining heeds ([ADR-0011](adr/0011-movable-into-vectorcraft.md)) | `Cargo.toml`, `rust-toolchain.toml` |
+| Toolchain | Rust 2024, `rust-version = 1.95` up to 0.25.3, and 1.100 on `main` from 2026-12-07, which joining heeds ([ADR-0011](adr/0011-movable-into-vectorcraft.md)) | `Cargo.toml`, `rust-toolchain.toml` |
 | Layers | `geom` (craft-libs' `craft-geom` on `main` from 2026-12-06, which [the gate](compatibility-gate.md) builds against), `color` L0 → `doc` L1 → `pathops`, `brush`, `trace`, `text`, `effects`, `plugins` L2 → `render`, `svg`, `pdf`, `format`, `cad`, `eps`, `metafile` L3 → `tools` L4 → `engine` L5 → `ui-egui`, `mcp` L6 → apps | `xtask/src/layers.rs` |
 | Commands | Declarative `cmd!` registry: id, label, menu path, shortcut, params doc, `enabled`, `run`; reachable from UI, JSON control channel and MCP | `crates/engine/src/cmd/*` |
 | Headless CLI | `vectorcraft-cli run [--in FILE] [--cmd ID [--params JSON]]... [--export FILE]...`, `convert`, `info`, `commands`, `mcp` | `apps/vectorcraft-cli/src/main.rs` |

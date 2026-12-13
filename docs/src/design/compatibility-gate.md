@@ -33,7 +33,7 @@ editor is built from ([browser distribution](vectorcraft-integration.md#browser-
 `cargo xtask compat`). It loads our freshly built `.wasm` files into VectorCraft's real host code and
 checks the facts below.
 
-The tests hand the host paths and rectangles, built with the geometry crate the host reads them with. Up to
+The tests pass paths and rectangles to the host, built with the geometry crate the host reads them with. Up to
 VectorCraft 0.25.3, and on its `release` branch at that version, that crate is VectorCraft's own
 `vectorcraft-geom`. On 2026-12-06 VectorCraft's `main` removed it (`e9f767728a`) and took `craft-geom` from
 craft-libs instead, at the revision its workspace pins. So the contract's manifest names neither. Before the

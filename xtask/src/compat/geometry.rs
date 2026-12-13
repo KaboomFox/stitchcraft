@@ -125,7 +125,7 @@ mod tests {
 
     /// What `cargo metadata` says of the plug-in host whose dependencies are `dependencies`, beside
     /// another package with a geometry crate of its own.
-    fn metadata(dependencies: Value) -> Value {
+    fn metadata(dependencies: &Value) -> Value {
         json!({ "packages": [
             { "name": "vectorcraft-doc", "dependencies": [
                 { "name": "vectorcraft-geom", "source": "git+https://github.com/storytold/vectorcraft?tag=v0.1.0", "kind": null }
@@ -136,7 +136,7 @@ mod tests {
 
     /// VectorCraft 0.25.3's host, as `cargo metadata` lists it with the contract at that tag.
     fn release() -> Value {
-        metadata(json!([
+        metadata(&json!([
             { "name": "serde", "source": "registry+https://github.com/rust-lang/crates.io-index", "kind": null },
             { "name": "vectorcraft-geom", "source": "git+https://github.com/storytold/vectorcraft?tag=v0.25.3", "kind": null },
             { "name": "craft-geom", "source": "git+https://github.com/storytold/craft-libs?rev=0123", "kind": "dev" },
@@ -145,7 +145,7 @@ mod tests {
 
     /// VectorCraft's `main` from 2026-12-06, at a commit.
     fn main() -> Value {
-        metadata(json!([
+        metadata(&json!([
             { "name": "craft-geom", "source": "git+https://github.com/storytold/craft-libs?rev=abf735f10810141f074e3fe20acd74b06a05a24c", "kind": null },
         ]))
     }
@@ -175,19 +175,19 @@ mod tests {
 
     #[test]
     fn a_host_with_no_geometry_crate_or_two_is_refused() {
-        let none = metadata(json!([{ "name": "serde", "source": "registry+x", "kind": null }]));
+        let none = metadata(&json!([{ "name": "serde", "source": "registry+x", "kind": null }]));
         assert_eq!(from_metadata(&none).unwrap_err(), "vectorcraft-plugins should depend on one of vectorcraft-geom or craft-geom, and depends on 0");
-        let both = metadata(json!([
+        let both = metadata(&json!([
             { "name": "vectorcraft-geom", "source": "git+https://a?tag=v1.0.0" },
             { "name": "craft-geom", "source": "git+https://b?rev=1" },
         ]));
         assert!(from_metadata(&both).unwrap_err().ends_with("and depends on 2"));
-        let local = metadata(json!([{ "name": "craft-geom", "source": "registry+https://index", "kind": null }]));
+        let local = metadata(&json!([{ "name": "craft-geom", "source": "registry+https://index", "kind": null }]));
         assert_eq!(
             from_metadata(&local).unwrap_err(),
             "vectorcraft-plugins's craft-geom comes from `registry+https://index`, not from a Git repository"
         );
-        let sourceless = metadata(json!([{ "name": "craft-geom", "kind": null }]));
+        let sourceless = metadata(&json!([{ "name": "craft-geom", "kind": null }]));
         assert_eq!(from_metadata(&sourceless).unwrap_err(), "vectorcraft-plugins's craft-geom has no source");
         assert_eq!(from_metadata(&json!({ "packages": [] })).unwrap_err(), "cargo metadata lists no vectorcraft-plugins");
         assert_eq!(from_metadata(&json!({})).unwrap_err(), "cargo metadata lists no packages");
