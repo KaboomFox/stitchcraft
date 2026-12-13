@@ -685,7 +685,8 @@ mod tests {
 
     #[test]
     fn a_panel_digitizes_in_the_style_it_names_as_stitch_plan_style_does() {
-        let panel = |style: Option<&str>| Panel { caption: "probe".to_string(), params: BTreeMap::new(), style: None, auto_style: style.map(str::to_string) };
+        let panel =
+            |style: Option<&str>| Panel { caption: "probe".to_string(), params: BTreeMap::new(), style: None, auto_style: style.map(str::to_string) };
         assert_eq!(styled(&panel(None)), Ok(Vec::new()));
         let photo = PRESETS.iter().find(|preset| preset.name == "photo").unwrap();
         let set: Vec<(String, String)> = photo.values.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
@@ -694,9 +695,12 @@ mod tests {
         // On a layered picture the photo style sews the lowest shape, which the logo style leaves out.
         let shot = Shot {
             auto: true,
-            allow: ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902"]
-                .map(str::to_string)
-                .to_vec(),
+            allow: [
+                "SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915",
+                "SC-I0907", "SC-I0902",
+            ]
+            .map(str::to_string)
+            .to_vec(),
             ..probe(None, Some("docs/fixtures/layered-landscape.svg"), &[])
         };
         let plans = planned(&util::root(), "docs/fixtures/layered-landscape.svg", &shot, &[panel(Some("logo")), panel(Some("photo"))]).unwrap();

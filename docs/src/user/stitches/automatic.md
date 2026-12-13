@@ -96,13 +96,13 @@ A tracer can write a photo's colours stacked: each colour one shape, whole under
 and its commonest colour lowest, under the whole picture. That lowest shape is part of the photo, and not
 the fabric. Plan such a photo with `--style photo`, which sews it. Without a style, and in the `logo` style,
 it is taken for the ground of a logo and left out (`SC-W0906`), and the picture sews with a hole where it
-shows. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so: a sky over the whole
-picture, and hills, a sun, a tree and a path over it.
+shows. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so. Its sky lies under the
+whole picture, and the hills with a tree and a path lie over it, with the sun.
 
 **The picture**
 
 <!-- shot: auto-layered-picture -->
-![A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo: a light blue sky over the whole picture, green hills with a wavy top across its lower part, a yellow sun in the sky, a dark green tree on the hills and a brown path up them.](../../images/generated/auto-layered-picture.png)
+![A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo. A light blue sky lies under the whole picture with a yellow sun in it. Green hills with a wavy top cross its lower part, with a dark green tree on them and a brown path up them.](../../images/generated/auto-layered-picture.png)
 <!-- /shot -->
 
 **Digitized in the 2 styles**

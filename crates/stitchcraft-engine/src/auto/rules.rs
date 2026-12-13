@@ -27,8 +27,8 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm};
 use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
 use super::params::{
-    FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_SLENDERNESS,
-    MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH,
+    FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
+    MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH,
 };
 use super::{AutoParams, micrometres, narrow};
 use crate::design::DesignSettings;

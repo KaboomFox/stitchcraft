@@ -1233,7 +1233,7 @@ id = "auto-layered-picture"
 kind = "picture"
 fixture = "docs/fixtures/layered-landscape.svg"
 scale = 6.0
-alt = "A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo: a light blue sky over the whole picture, green hills with a wavy top across its lower part, a yellow sun in the sky, a dark green tree on the hills and a brown path up them."
+alt = "A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo. A light blue sky lies under the whole picture with a yellow sun in it. Green hills with a wavy top cross its lower part, with a dark green tree on them and a brown path up them."
 
 [[shot]]
 id = "auto-layered"

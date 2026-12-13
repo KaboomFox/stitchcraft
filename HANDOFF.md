@@ -17,7 +17,7 @@ Tables: /home/claude/work/notes/m13.86-work/photos-main.txt and photos-branch.tx
 "A photo's lowest shape, measured". All 18 traces 0.3 % bare at most on the branch (main up to 74.7 %).
 
 ## Next (after the fix, committed)
-- The fix: `(IGNORE_BACKGROUND, "false")` in the photo preset (crates/stitchcraft-engine/src/auto/rules.rs),
+- Done: `(IGNORE_BACKGROUND, "false")` in the photo preset (crates/stitchcraft-engine/src/auto/rules.rs),
   help text, docs, a shot of the layered landscape (picture + logo/photo panels), machine-testing list,
   roadmap row, ROADMAP.md.
 - Measure the 9 photos with /home/claude/work/notes/x-photos-work/photos.py (PHOTOS_US, PHOTOS_TAG=-m1386,

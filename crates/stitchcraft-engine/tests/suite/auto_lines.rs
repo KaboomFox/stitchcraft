@@ -111,8 +111,8 @@ fn diag_sc_i0923_the_other_style_would_sew_the_ragged_line_otherwise() {
     assert_eq!(
         notice.fix,
         Some(Fix::Hint(
-            "`--style photo` sets `auto_prefer` to `balanced` and `auto_fill_uneven` to `true` on every automatic shape. In VectorCraft, set \
-             them in the dialog of StitchCraft's Auto effect."
+            "`--style photo` sets `auto_prefer` to `balanced`, `auto_fill_uneven` to `true` and `auto_ignore_background` to `false` on every \
+             automatic shape. In VectorCraft, set them in the dialog of StitchCraft's Auto effect."
                 .to_string()
         ))
     );

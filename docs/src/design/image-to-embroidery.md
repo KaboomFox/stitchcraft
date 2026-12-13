@@ -2086,12 +2086,11 @@ thread covers. Stitches and the thickest spot, in fills, are as `stitch inspect`
 | flower 4, stacked | 71.0 → 0.1 | 12,405 → 18,135 | 4.72 → 4.21 |
 | flower 10, stacked | 71.0 → 0.1 | 12,174 → 17,812 | 4.33 → 4.18 |
 
-Every photo sews 0.3 % bare at the most. A photo whose lowest shape `main` sewed already, as the rule
-found no background, sews the same stitches. A photo whose lowest shape `main` left out sews 2 to 85 %
-more stitches, since the shape under the picture sews now. Its thickest spot moves by -0.51 to +0.31
-fills: the lowest shape adds a layer under the others in some places, and the cap of 3.25 fills
-([The thickest spot](#the-thickest-spot)) takes it off in others. The 2 stacked cats were 1.9 % bare
-on `main`, where their lowest shape was left out but for what showed of it inside the picture. A rocket drawn in layers by a script, in 5 colours, was 31.7 % bare and is 0.0 %.
+Every photo sews 0.3 % bare at the most. Where the rule didn't find a background on `main`, the photo
+sews the same stitches. Where it left the lowest shape out, the photo sews 2 to 85 % more stitches,
+since that shape sews now, and its thickest spot moves by -0.51 to +0.31 fills. The 2 stacked cats were
+1.9 % bare on `main`, where their lowest shape was left out but for what showed of it inside the picture. A rocket drawn in layers by a script, in 5
+colours, was 31.7 % bare and is 0.0 %.
 
 ### An outline round a fill
 
