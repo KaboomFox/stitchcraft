@@ -5,7 +5,8 @@
 //!   with the pins in `compat/vectorcraft.toml`.
 //! - `contract --ref <tag|sha>`: Level A — builds the plug-in's modules for wasm32, *hello*, one for each
 //!   stitch family and one for each machine format, prints their sizes, loads them into VectorCraft's real
-//!   plug-in host at that ref and runs `compat/vc-contract`'s tests.
+//!   plug-in host at that ref and runs `compat/vc-contract`'s tests, with the geometry crate that host
+//!   has (`geometry.rs`), built with the toolchain VectorCraft pins there, if any (`toolchain.rs`).
 //! - `e2e (--ref <tag> | --cli <file>)`: Level B — runs the scenarios of `compat/scenarios/` with a
 //!   release's `vectorcraft-cli`, fetched and checked by its SHA-256 (`release.rs`), or with one built from
 //!   a branch (`scenario.rs`).
@@ -21,9 +22,11 @@
 //! - `window [--app <file>]`: runs `compat/vc-window`'s tests against VectorCraft's window, the pinned
 //!   stable release's by default, in a private desktop without a screen (`window.rs`; spike M0.8).
 
+pub mod geometry;
 pub mod release;
 pub mod report;
 pub mod scenario;
+pub mod toolchain;
 
 use std::cmp::Ordering;
 use std::path::{Path, PathBuf};
@@ -185,8 +188,9 @@ pub(crate) fn pinned_tag<'a>(pins: &'a toml::Table, track: &str) -> &'a str {
     pins.get("tracks").and_then(|t| t.get(track)).and_then(|t| t.get("tag")).and_then(toml::Value::as_str).unwrap_or("")
 }
 
-/// A copy of the contract crate whose VectorCraft dependencies point at `reference`.
-fn prepare_contract(reference: &str) -> Result<PathBuf, String> {
+/// A copy of the contract crate whose VectorCraft dependencies point at `reference`, with the geometry
+/// crate VectorCraft has there, and the toolchain VectorCraft pins there, which builds it.
+fn prepare_contract(reference: &str) -> Result<(PathBuf, Option<toolchain::Pin>), String> {
     let safe: String = reference.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' }).collect();
     let root = util::root();
     let dest = root.join("target/compat").join(format!("vc-contract-{safe}"));
@@ -203,8 +207,22 @@ fn prepare_contract(reference: &str) -> Result<PathBuf, String> {
     if !manifest.contains(&pinned) {
         return Err(format!("{CONTRACT}/Cargo.toml must pin the stable tag of {PINS} (`{pinned}`)"));
     }
-    std::fs::write(dest.join("Cargo.toml"), manifest.replace(&pinned, &selector)).map_err(|e| format!("write manifest: {e}"))?;
-    Ok(dest)
+    let manifest = manifest.replace(&pinned, &selector);
+    let write = |text: &str| std::fs::write(dest.join("Cargo.toml"), text).map_err(|e| format!("write manifest: {e}"));
+    write(&manifest)?;
+    // The geometry crate the tests build their paths with is the one VectorCraft's plug-in host has at
+    // `reference` (`geometry.rs`).
+    let metadata = geometry::metadata(&dest)?;
+    let found = geometry::from_metadata(&metadata)?;
+    println!("compat: VectorCraft {reference} takes its geometry from {found}");
+    write(&geometry::add(&manifest, &found)?)?;
+    // VectorCraft's code builds with the toolchain VectorCraft pins, where it pins one (`toolchain.rs`).
+    let pin = toolchain::pinned(&toolchain::host_workspace(&metadata)?)?;
+    match &pin {
+        Some(pin) => println!("compat: VectorCraft {reference} pins Rust {} in its {}, which builds the contract tests", pin.channel, pin.file),
+        None => println!("compat: VectorCraft {reference} pins no toolchain: the contract tests build with this one"),
+    }
+    Ok((dest, pin))
 }
 
 pub fn contract(reference: &str) -> Result<(), String> {
@@ -213,8 +231,8 @@ pub fn contract(reference: &str) -> Result<(), String> {
 
 /// Level A with the modules in `modules`: the contract crate's tests against VectorCraft at `reference`.
 fn run_contract(modules: &Path, reference: &str) -> Result<(), String> {
-    let dir = prepare_contract(reference)?;
-    let mut cmd = util::cargo();
+    let (dir, pin) = prepare_contract(reference)?;
+    let mut cmd = toolchain::cargo(pin.as_ref())?;
     // Optimized, as VectorCraft builds its host for release, so that the tests time it as users run it.
     // What they measure, such as the plug-in's budget, is printed even when they pass.
     cmd.args(["test", "--release", "--manifest-path"])

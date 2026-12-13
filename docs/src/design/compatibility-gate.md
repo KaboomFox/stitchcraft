@@ -31,7 +31,28 @@ editor is built from ([browser distribution](vectorcraft-integration.md#browser-
 `compat/vc-contract` is a small crate **outside the workspace** that depends on VectorCraft's
 `vectorcraft-plugins` crate at the track's ref (a git dependency rewritten per track by
 `cargo xtask compat`). It loads our freshly built `.wasm` files into VectorCraft's real host code and
-checks:
+checks the facts below.
+
+The tests pass paths and rectangles to the host, built with the geometry crate the host reads them with. Up to
+VectorCraft 0.25.3, and on its `release` branch at that version, that crate is VectorCraft's own
+`vectorcraft-geom`. On 2026-12-06 VectorCraft's `main` removed it (`e9f767728a`) and took `craft-geom` from
+craft-libs instead, at the revision its workspace pins. So the contract's manifest names neither. Before the
+tests build, `cargo metadata` says which of the 2 `vectorcraft-plugins` depends on at the ref, and from
+where, and the gate adds that crate to its copy of the manifest as `geom`, the name the tests import
+(`xtask/src/compat/geometry.rs`). The run prints which it took. What the tests use of it, `PathData`,
+`FillRule`, `shapes::rectangle` and `shapes::ellipse` and kurbo's points, rectangles and paths, has the same
+names and signatures in both, so the tests are the same and check the same facts against either. Only
+`PathData::from_bezpath` differs between them, on a closed contour of one curve or of no length, which no
+test builds. A host that depends on neither, or on both, stops the run with a message naming them.
+
+The contract crate builds VectorCraft's crates, so it builds with the Rust VectorCraft builds them with.
+Where the version under test pins a toolchain in its `rust-toolchain.toml`, as `main` does from 2026-12-07
+and newer than ours ([ADR-0011](adr/0011-movable-into-vectorcraft.md) gives the versions), rustup installs
+that one if it has to, and the tests build with it (`xtask/src/compat/toolchain.rs`). The run prints which.
+Where it pins none, as its releases up to 0.25.3, they build with ours. Our plug-ins build with ours on
+every track: they are what people install.
+
+The tests check:
 
 1. Each module installs (`vectorcraft_plugins::registry::install_bytes`), and its manifest is accepted
    (id, kind, parameter count and types).
@@ -86,7 +107,7 @@ what sews leaves its count as it is. A change to a sheet's shapes moves it. TS-1
 43.3 million of the 50.1 million instructions, 86 %, when M13.32 added the check. The others took 15 to
 55 %.
 
-`vectorcraft-plugins` depends only on `geom`, `color`, `doc` and `wasmi`, so this builds quickly.
+`vectorcraft-plugins` depends only on its geometry crate, `color`, `doc` and `wasmi`, so this builds quickly.
 
 ### Level B — end to end (slower, tens of minutes)
 
