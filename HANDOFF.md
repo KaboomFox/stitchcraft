@@ -13,3 +13,11 @@ spurs: 3 small pieces (0.04, 0.49 and 0.70 mm²) and the spine, which still crow
 same. At 5 mm the small pieces' columns fan across the spine.
 
 Numbers and pictures: the lead's notes folder (margins-serif-work, xs_measure.py, xs-rows.json, pics/xs-*).
+
+## Results (2026-12-13)
+- `whole`: the serif s sews as one satin column (SC-W1128 still says it crowds). sass Roses eggs, serif 5 mm:
+  655 stitches, 4 threads to cut, thickest 1.80 (PR 421: 746, 9, 1.85). 8 mm: 1,096, 8, 2.43 (PR: 1,230, 12, 2.36).
+  At 6 mm the s-heavy text trips the existing text fallback (SC-W1135): the whole text sews as a picture's
+  shapes, which at that size runs, as on main. Over a-z, A-Z and 0-9 only s and S change.
+- `runwhole`: the s runs along its middle among satin letters: 17 to 24 % of the text bare. Not kept.
+- Held-out set with `whole`: level with main on every measure on all 60.
