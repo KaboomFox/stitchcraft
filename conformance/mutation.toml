@@ -10,6 +10,12 @@
 # changes (`cargo xtask mutants --changed`); any other mutant there that no test notices fails it.
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/pipeline.rs"
+mutant = "delete ! in from_sewing"
+line = "let recorded = match turned.get(i).filter(|_| !changes.is_empty()) {"
+why = "the plan's record of an element is read after generation only for its ties, trims, short-stitch inset, zigzag spacing and knots, which a turn doesn't change, and for lettering its pull, the larger of its 2 sides' pull compensation (`Pull::of`), which swapping the sides keeps: the element recorded turned or as drawn reads the same; with no change, the record turned is the element itself"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/pipeline/ends.rs"
 mutant = "replace < with <= in Open::of"
 line = "let ring = |rail: &[Point]| matches!((rail.first(), rail.last()), (Some(a), Some(b)) if length(*a, *b) < RING);"

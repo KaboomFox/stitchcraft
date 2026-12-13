@@ -187,6 +187,8 @@ fn req_auto_223_a_glyph_s_column_weighs_its_frame_s_lines_where_it_has_no_neighb
     assert_eq!(chosen_for(&drawn, &Around { lines: [None, Some(-2.0)], ..Around::default() }), Turn { reversed: true, swapped: false });
     // What comes next, where something does, is weighed instead.
     assert_eq!(chosen_for(&drawn, &Around { lines: [None, Some(-2.0)], ..point_after(22.0, 1.0) }), Turn::default());
+    // With the advance's line past its end, it keeps its way.
+    assert_eq!(chosen_for(&drawn, &Around { lines: [None, Some(25.0)], ..Around::default() }), Turn::default());
 }
 
 #[test]
@@ -257,6 +259,12 @@ fn req_auto_223_fewer_jump_threads_come_first_then_less_length() {
     assert!(!less((1, 5.0), (1, 3.0)));
     // As cheap is not less: the way found first stays.
     assert!(!less((1, 3.0), (1, 3.0)));
+    // A way's cost is coming to it and the rest after it, jump threads and length alike: the second way here
+    // leaves 1 jump thread in all where the first leaves 2, though the first is shorter.
+    assert_eq!(plus((1, 2.0), (2, 3.5)), (3, 5.5));
+    let ways = [(Some((1, 0.5)), (1, 0.5)), (Some((0, 9.0)), (1, 0.5)), (None, (0, 0.0))];
+    assert_eq!(cheapest(ways.into_iter()), Some((1, (1, 9.5))));
+    assert_eq!(cheapest([(None, (0, 0.0))].into_iter()), None);
 }
 
 #[test]
@@ -305,6 +313,10 @@ fn req_auto_223_a_run_holds_the_steps_of_its_columns() {
     let meter = &mut Budget::DEFAULT.meter();
     assert_eq!(run.way(2, None, meter).unwrap(), Vec::<(&str, String)>::new());
     assert_eq!(run.way(5, None, meter).unwrap(), Vec::<(&str, String)>::new());
+    // Its second column, with what comes next past its start, sews from its end.
+    let next = vec![Approach::Point(p(-4.0, -1.0))];
+    let ending = Run::new(3, vec![column(), column()], next, [None, None], &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(ending.chosen(4, Some(p(26.0, 0.0)), meter).unwrap().map(|(_, way)| Turn::ALL[way].reversed), Some(true));
     // Out of work, it says so.
     let mut none = Budget { max_work: 0, ..Budget::DEFAULT }.meter();
     assert!(run.way(3, Some(p(-5.0, 0.0)), &mut none).is_err());
