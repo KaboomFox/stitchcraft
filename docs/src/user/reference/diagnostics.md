@@ -2472,8 +2472,8 @@ height. Nothing needs doing: tell the font's makers if its table is wrong.
 **Warning** — Text too thin for satin columns
 
 A text set in a font file is too thin for satin columns at the height it is set: its median stroke,
-measured along the middles of all its glyphs, is narrower than three quarters of the narrowest
-lettering column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its
+measured along the middles of all its glyphs, is narrower than half of the narrowest lettering
+column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its
 stitches into each other's holes, so the text runs along its strokes' middles instead, all of it, so
 that its letters match. A part too wide for a column still fills.
 

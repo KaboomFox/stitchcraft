@@ -1164,7 +1164,7 @@ id = "thin-letters-4mm"
 kind = "stitch"
 file = "docs/fixtures/thin-letters-4mm.pes"
 scale = 18.0
-alt = "The same letters at capitals 4 mm tall, their median stroke 0.51 mm wide, in black on cream. From half of the narrowest lettering column the text sews satin columns: every stroke is a narrow column of zigzag stitches, widened to 0.8 mm, and the dot of the i sews round."
+alt = "The same letters at capitals 4 mm tall, their median stroke 0.51 mm wide, in black on cream. From half of the narrowest lettering column the text sews satin columns. Each straight stroke is a narrow column of zigzag stitches. The s's short columns cross each other at its tight bends."
 panels = [{ caption = "4 mm: satin columns", style = "realistic" }]
 
 [[shot]]

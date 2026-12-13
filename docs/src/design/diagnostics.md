@@ -264,7 +264,7 @@ another.
 | `SC-W1130` | Warning | Left out of a font's sample sheet (a glyph refused alone at a height, a glyph, word or pair wider than the hoop, or characters past the most a sample sews) | M15 |
 | `SC-W1131` | Warning | Run inside a glyph refused for its thread (a run, or a stretch the route runs under, that would raise the glyph's thickness, or lies within 1 mm of its outline past its advance: the needle jumps across it) | M15 |
 | `SC-W1132` | Warning | Font's capitals' height measured (the height a font states lies more than 5 % outside the range of the tops of its flat-topped capitals, or it states none: its text is set by their median) | M15 |
-| `SC-W1133` | Warning | Text too thin for satin columns (its median stroke is under 0.75 times `auto_min_lettering_column_mm`: the text runs whole) | M15 |
+| `SC-W1133` | Warning | Text too thin for satin columns (its median stroke is under 0.5 times `auto_min_lettering_column_mm`: the text runs whole) | M15 |
 | `SC-W1134` | Warning | Strokes of a letter drawn too near (strokes or a counter nearer than `auto_min_lettering_column_mm`: pull compensation is cut back there) | M15 |
 | `SC-W1135` | Warning | Letters sewn another way for their thread (half or more of a text's satin thread crowds, or a glyph sews up to the warning's limit and reads lower as a picture's shape) | M15 |
 | `SC-E1201` | Error | Subject cut-out's models not ready (a model that couldn't be fetched, or isn't the file pinned: the message names every file and the folder they belong in) | M13 |

@@ -1266,9 +1266,15 @@ The serif at 8 and 16 mm and a sans serif at 5, 6, 8 and 16 mm sewed columns alr
 letters font built in code shows the bound: its median stroke is 0.39 mm at capitals 3 mm and 0.51 mm at 4 mm.
 
 <!-- shot: thin-letters-3mm -->
+| 3 mm: runs |
+|:-:|
+| ![The letters s, v, 7, i and H of a font built in code, capitals 3 mm tall, their median stroke 0.39 mm wide, in black on cream. Under half of the narrowest lettering column, the text runs: each letter is a thin running stitch along its strokes' middles, and jump threads join the letters., 3 mm: runs](../images/generated/thin-letters-3mm-1.png) |
 <!-- /shot -->
 
 <!-- shot: thin-letters-4mm -->
+| 4 mm: satin columns |
+|:-:|
+| ![The same letters at capitals 4 mm tall, their median stroke 0.51 mm wide, in black on cream. From half of the narrowest lettering column the text sews satin columns. Each straight stroke is a narrow column of zigzag stitches. The s's short columns cross each other at its tight bends., 4 mm: satin columns](../images/generated/thin-letters-4mm-1.png) |
 <!-- /shot -->
 
 **3. No fill for uneven width** (`REQ-FONT-063`). The rule that fills a part whose width varies too much
