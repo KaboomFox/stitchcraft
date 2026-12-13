@@ -1286,15 +1286,25 @@ compared to the micrometre. These are starting values, and MC-8 confirms or chan
 | 2 to 4 mm | Contour |
 | Above 4 mm | Contour and zigzag |
 
-A stroke's column is as wide as the stroke, and a part's as its width along its line. Each has the pull
-compensation of its width on each side: a tenth of its width, up to `auto_pull_compensation_mm`, 0.4 mm, and
-0.1 mm at the least, the rule a glyph's column goes by (`REQ-FONT-058`). The thread pulls a column in from its
-rails, a narrow column less than a wide one, and stitches that reach that far past them sew the column as wide
-as drawn ([pull compensation by width](#pull-compensation-by-width)). Past a rail
+A stroke's column is as wide as the stroke, and a part's as its width along its line. Each has a pull
+compensation, up to 0.4 mm ([by width](#pull-compensation-by-width)): the thread pulls a column in from its
+rails, and stitches that reach that far past them sew the column as wide as drawn. Past a rail
 that a shape sewn after the column runs along, the column sews by the overlap instead
 ([Neighbours that overlap](#neighbours-that-overlap)). A column ends at its rails' ends rather
 than at the point nearest the next shape, which would join its ends to the next shape with a straight run
 across it. Fills keep the tatami fill's defaults, underlay included.
+
+#### Pull compensation by width
+
+A part's column has a pull compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`). A
+stroke's column has that of its width, the rule a glyph's column goes by (`REQ-FONT-058`, M13.92): on each side
+a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least. Nothing is sewn against a
+stroke's sides, and a narrow column pulls in less than a wide one.
+
+<!-- shot: auto-outlines -->
+<!-- /shot -->
+
+MEASURES_TABLE
 
 ### Holes and edges of columns
 

@@ -157,10 +157,10 @@ params! {
         auto_overlap_mm: Length = "1", label "Overlap", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// How far a satin column sews past a rail with no shape sewn after the column beside it, at the most:
-        /// its pull compensation there. Each column takes the smaller of this and a tenth of its width, and
-        /// 0.1 mm at the least, since a narrow column pulls in less than a wide one. The thread pulls a column
-        /// in from its rails, and a column that sews this far past them is as wide as drawn. Along a rail where a shape sewn after the column runs for more
+        /// How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
+        /// compensation there. The thread pulls a column in from its rails, and a column that sews this far
+        /// past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
+        /// width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
         /// than half the rail's length, the column sews past the rail by the overlap instead.
         auto_pull_compensation_mm: Length = "0.4", label "Pull compensation", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;

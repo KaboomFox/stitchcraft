@@ -1,10 +1,7 @@
 //! The settings of a satin column that automatic digitizing makes: its underlay by its width (`REQ-AUTO-018`,
-//! `REQ-AUTO-075`), its pull compensation by its width, and what keeps its edges (`REQ-AUTO-084`,
-//! `REQ-AUTO-085`, `REQ-AUTO-086`). A picture's column and a glyph's take their pull compensation by one rule,
-//! [`super::letters::own_pull`]: a narrow column pulls in less than a wide one, and 0.4 mm on each side of every
-//! column sewed outlines 1.5 and 2.4 mm wide 0.51 to 0.57 mm past their painted edge. A glyph of a font file's
-//! column also takes its own spacing and underlay by its width, and its pull compensation along its letter's
-//! counters ([`super::letters`], `REQ-FONT-058` to `REQ-FONT-061`).
+//! `REQ-AUTO-075`), its pull compensation, and what keeps its edges (`REQ-AUTO-084`, `REQ-AUTO-085`,
+//! `REQ-AUTO-086`). A glyph of a font file's column takes its own pull compensation, spacing and underlay by its
+//! width ([`super::letters`], `REQ-FONT-058`, `REQ-FONT-059`).
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › Which stitch a shape gets, and `docs/src/design/fonts.md`
 //! › Thin strokes and small letters. They are one place, so that a picture's column and a glyph's differ only
@@ -13,7 +10,7 @@
 use stitchcraft_core::Mm;
 use stitchcraft_params::ParamSet;
 
-use super::letters::{Column, own_pull};
+use super::letters::Column;
 use super::{AutoParams, BEND_OPENED, CONTOUR_FROM, CROWDED_CLOSER_THAN, CROWDED_INSETS, EDGE_REACH, ZIGZAG_ABOVE, at_most, params};
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::satin::{
@@ -23,9 +20,8 @@ use crate::generators::satin::{
 
 /// The settings of a satin column of an area's part `width` wide, whose shape's settings are `shape` and settings
 /// of the rules `rules`, whose rails pair evenly when `even` and run along a hole kept open where `open` says:
-/// [`satin_params`] and [`edges`], with the pull compensation of its width on each side (`REQ-AUTO-018`). A
-/// glyph's column goes by `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-058`,
-/// `REQ-FONT-059`).
+/// [`satin_params`] and [`edges`], with the pull compensation of the rules on each side. A glyph's column goes by
+/// `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-058`, `REQ-FONT-059`).
 pub(super) fn column(
     shape: &ParamSet,
     width: Mm,
@@ -37,7 +33,7 @@ pub(super) fn column(
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
         even_zigzag(&mut params, shape, width, rules, closed);
-        let reach = own_pull(width.get(), rules);
+        let reach = rules.auto_pull_compensation_mm.get();
         edges(&mut params, shape, width, [reach, reach], even, open);
         return params;
     };
@@ -86,8 +82,8 @@ pub(crate) fn walks_once(width: Mm) -> bool {
 }
 
 /// The settings of an automatic satin column `width` wide whose shape's settings of the rules are `rules`:
-/// `params`, the column's, with `satin_column` on, the underlay of its width, the pull compensation of its width
-/// ([`own_pull`], `REQ-AUTO-018`) and `end_at_nearest_point` off, and `start_at_nearest_point` off for one that walks its middle
+/// `params`, the column's, with `satin_column` on, the underlay of its width, pull compensation of the
+/// overlap and `end_at_nearest_point` off, and `start_at_nearest_point` off for one that walks its middle
 /// once (`REQ-AUTO-086`). Started at the point nearest the needle, such a column first runs along its
 /// middle under itself to its start, then walks it, and its top stitches come back to where it began: the
 /// run, the walk, the lock and the column's last stitches piled up there. The thread pulls a
@@ -99,7 +95,7 @@ pub(crate) fn walks_once(width: Mm) -> bool {
 pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
     let mut column = params.clone();
     column.set(SATIN_COLUMN, "true");
-    column.set(PULL_COMPENSATION, own_pull(width.get(), rules).to_string().as_str());
+    column.set(PULL_COMPENSATION, rules.auto_pull_compensation_mm.get().to_string().as_str());
     column.set(END_AT_NEAREST_POINT, "false");
     for key in underlay(width) {
         column.set(*key, "true");

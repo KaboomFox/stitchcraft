@@ -9,6 +9,15 @@ Proof lane. Brief: the lead's notes (margins and serif proofs), step 1. Deleted 
 - Code: `satin_settings::{column, satin_params}` and the end push in `columns.rs` use `letters::own_pull`.
 - Docs: parameter text, `docs/src/user/stitches/automatic.md`, `image-to-embroidery.md` › Settings by width.
 
+## Narrowed (lead's decision, 2026-12-13)
+The rule is for a line's column only (`auto::columns` in mod.rs sets `letters::own_pull`); a part's column keeps
+`auto_pull_compensation_mm` as on main, and `columns.rs` is as on main. Outlines keep the whole gain (same
+numbers as the first build). Target folder for this branch: /home/claude/work/targets/m13.92.
+
+## Next
+- Engine suite on the narrowed rule; re-record moved cases with main's number; held-out run 2; docs numbers,
+  roadmap row; shots, api, fmt, prepush; draft PR.
+
 ## STOPPED (2026-12-13): the brief's stop conditions are met; no pull request
 The engine's suite fails 30 cases (list in the lead's work folder). Two cannot pass without weakening:
 - REQ-AUTO-073 (`auto_peaks.rs`, list that only shrinks): the 2 buttons come back above the cap,
