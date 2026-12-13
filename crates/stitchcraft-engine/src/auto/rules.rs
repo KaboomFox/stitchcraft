@@ -230,10 +230,10 @@ pub const PRESETS: [Preset; 2] = [
     },
     Preset {
         name: "photo",
-        help: "A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: the rules as \
-               they are by default, which fill a ragged patch and merge a ragged thin line into the patch beside it, and the lowest \
-               shape sewn though it covers the whole picture (`REQ-AUTO-221`).",
-        values: &[(PREFER, "balanced"), (FILL_UNEVEN, "true"), (IGNORE_BACKGROUND, "false")],
+        help: "A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: every shape \
+               filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the \
+               lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`).",
+        values: &[(PREFER, "balanced"), (FILL_UNEVEN, "true"), (IGNORE_BACKGROUND, "false"), (STITCH, "fill")],
     },
 ];
 
