@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use serde_json::{Value, json};
 use vectorcraft_doc::{Appearance, Document, Effect, Node, NodeId};
-use vectorcraft_geom::{BezPath, FillRule, PathData, Point, Rect, shapes};
+use geom::{BezPath, FillRule, PathData, Point, Rect, shapes};
 use vectorcraft_plugins::effect::Paints;
 use vectorcraft_plugins::objects::{self, Output};
 use vectorcraft_plugins::{

@@ -5,7 +5,8 @@
 //!   with the pins in `compat/vectorcraft.toml`.
 //! - `contract --ref <tag|sha>`: Level A — builds the plug-in's modules for wasm32, *hello*, one for each
 //!   stitch family and one for each machine format, prints their sizes, loads them into VectorCraft's real
-//!   plug-in host at that ref and runs `compat/vc-contract`'s tests.
+//!   plug-in host at that ref and runs `compat/vc-contract`'s tests, with the geometry crate that host
+//!   has (`geometry.rs`).
 //! - `e2e (--ref <tag> | --cli <file>)`: Level B — runs the scenarios of `compat/scenarios/` with a
 //!   release's `vectorcraft-cli`, fetched and checked by its SHA-256 (`release.rs`), or with one built from
 //!   a branch (`scenario.rs`).
@@ -21,6 +22,7 @@
 //! - `window [--app <file>]`: runs `compat/vc-window`'s tests against VectorCraft's window, the pinned
 //!   stable release's by default, in a private desktop without a screen (`window.rs`; spike M0.8).
 
+pub mod geometry;
 pub mod release;
 pub mod report;
 pub mod scenario;
@@ -185,7 +187,8 @@ pub(crate) fn pinned_tag<'a>(pins: &'a toml::Table, track: &str) -> &'a str {
     pins.get("tracks").and_then(|t| t.get(track)).and_then(|t| t.get("tag")).and_then(toml::Value::as_str).unwrap_or("")
 }
 
-/// A copy of the contract crate whose VectorCraft dependencies point at `reference`.
+/// A copy of the contract crate whose VectorCraft dependencies point at `reference`, with the geometry
+/// crate VectorCraft has there.
 fn prepare_contract(reference: &str) -> Result<PathBuf, String> {
     let safe: String = reference.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' { c } else { '_' }).collect();
     let root = util::root();
@@ -203,7 +206,14 @@ fn prepare_contract(reference: &str) -> Result<PathBuf, String> {
     if !manifest.contains(&pinned) {
         return Err(format!("{CONTRACT}/Cargo.toml must pin the stable tag of {PINS} (`{pinned}`)"));
     }
-    std::fs::write(dest.join("Cargo.toml"), manifest.replace(&pinned, &selector)).map_err(|e| format!("write manifest: {e}"))?;
+    let manifest = manifest.replace(&pinned, &selector);
+    let write = |text: &str| std::fs::write(dest.join("Cargo.toml"), text).map_err(|e| format!("write manifest: {e}"));
+    write(&manifest)?;
+    // The geometry crate the tests build their paths with is the one VectorCraft's plug-in host has at
+    // `reference` (`geometry.rs`).
+    let found = geometry::resolve(&dest)?;
+    println!("compat: VectorCraft {reference} takes its geometry from {found}");
+    write(&geometry::add(&manifest, &found)?)?;
     Ok(dest)
 }
 

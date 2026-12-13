@@ -132,7 +132,7 @@ fn adopting_writes_the_pins_the_contract_s_tag_and_the_record() {
     let old = pinned_tag(&pins, "stable").to_string();
     // The VectorCraft crates the contract tests build, each at the stable tag.
     let crates = util::read(&dir.join(CONTRACT).join("Cargo.toml")).unwrap().matches(&format!("tag = \"{old}\"")).count();
-    assert!(crates >= 2, "the contract tests build VectorCraft's plug-in host and its geometry at the least");
+    assert!(crates >= 2, "the contract tests build VectorCraft's plug-in host and its document model at the least");
     let found = results(vec![result("stable", "v0.12.0", None), result("prerelease", "v0.13.0-rc.1", None)]);
     let (supported, discovered) = (load_supported(&dir).unwrap(), discovered());
     let inputs = Inputs { discovered: Some(&discovered), results: &found, moved: Some(true), pins: &pins, supported: &supported, run_url: "RUN" };

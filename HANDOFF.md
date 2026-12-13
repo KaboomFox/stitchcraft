@@ -18,6 +18,14 @@ Brief: the nightly `compat` workflow fails on main (runs 48729137733 of 2026-12-
 3. `traced-photo` (not ours): main says "stopped at its instruction budget (up to 11456936000 …)" where the
    scenario expects "exceeded its instruction budget".
 
+## Done (not yet compiled or run when written)
+
+- `xtask/src/compat/geometry.rs` + `prepare_contract`: template without a geometry line, `geom` added from
+  `cargo metadata`; contract imports `geom::`.
+- `xtask/src/join.rs`: `toolchain()` and its test; run() removes our `rust-toolchain.toml` when VectorCraft
+  pins one.
+- Docs: compatibility-gate.md (Level A), ADR-0011 (Joined), vectorcraft-integration.md (facts table).
+
 ## Plan
 
 - Contract: the template has no geometry line; `prepare_contract` asks `cargo metadata` which geometry
