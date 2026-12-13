@@ -150,8 +150,12 @@ mod tests {
             ] })
         };
         assert_eq!(host_workspace(&metadata(&host)).unwrap(), dir);
-        std::fs::write(dir.join("Cargo.toml"), "[package]\nname = \"other\"\n").unwrap();
-        assert!(host_workspace(&metadata(&host)).unwrap_err().starts_with("no workspace holds "));
+        // A manifest between them that is no workspace is passed over, for the nearest above it that is.
+        std::fs::write(dir.join("crates/Cargo.toml"), "[package]\nname = \"other\"\n").unwrap();
+        assert_eq!(host_workspace(&metadata(&host)).unwrap(), dir);
+        // No folder above a manifest outside every workspace has one. (This folder is inside StitchCraft's.)
+        let outside = Path::new("/stitchcraft-xtask-tests-nowhere/crates/plugins");
+        assert_eq!(host_workspace(&metadata(outside)).unwrap_err(), format!("no workspace holds {}", outside.join("Cargo.toml").display()));
         std::fs::write(dir.join("Cargo.toml"), "[").unwrap();
         assert!(host_workspace(&metadata(&host)).is_err());
         assert_eq!(host_workspace(&json!({ "packages": [] })).unwrap_err(), "cargo metadata gives no manifest of vectorcraft-plugins");
