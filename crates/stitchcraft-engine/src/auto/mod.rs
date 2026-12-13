@@ -867,13 +867,19 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
+                // EXPERIMENT (x/serif-s, `SC_X_SERIF_S=nowiden`): a crowded piece cut at its corners isn't widened
+                // to the narrowest lettering column: it sews its drawn width and its own pull compensation.
+                let keep = found.crowded && std::env::var("SC_X_SERIF_S").is_ok_and(|v| v == "nowiden");
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
                     columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                         satin = true;
                         made.crowding = made.crowding.and(thread);
                         // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
                         let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
-                        let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
+                        let own = glyph.map(|(lettering, _)| {
+                            let unwidened = letters::Lettering { strokes: Some(letters::Strokes::Columns { median: f64::INFINITY }), ..*lettering };
+                            letters::column(&rest, width, rules, if keep { &unwidened } else { lettering }, (holes, room))
+                        });
                         let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref(), closed);
                         if split {
                             wide::split(&mut params);

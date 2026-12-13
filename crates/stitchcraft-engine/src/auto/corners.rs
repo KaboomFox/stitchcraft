@@ -157,6 +157,18 @@ pub(super) fn long_piece(id: &ElementId, stitch: f64) -> Diagnostic {
     Diagnostic::new(Code::GlyphPieceNotColumn, message).with_element(id.clone())
 }
 
+/// EXPERIMENT (x/serif-s): `SC-W1128` for a piece of the glyph `id` whose column would crowd `most` millimetres of
+/// one edge to 1 mm of the other, which runs along its middle as a triple run.
+pub(super) fn crowded_run(id: &ElementId, most: f64) -> Diagnostic {
+    let message = format!(
+        "A piece of this letter, cut at its corners, would sew {} mm of one edge to 1 mm of the other, more than {} mm, so it runs along \
+         its middle as a triple run.",
+        mm(most),
+        mm(MOST_CROWDING)
+    );
+    Diagnostic::new(Code::GlyphPieceNotColumn, message).with_element(id.clone())
+}
+
 /// `SC-W1128` for a piece of the glyph `id` whose column can't be drawn, which runs along its middle as a
 /// triple run.
 pub(super) fn unmade_piece(id: &ElementId) -> Diagnostic {

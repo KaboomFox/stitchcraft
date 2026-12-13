@@ -61,6 +61,9 @@ pub(super) struct Columns {
     pub(super) sewn: Vec<Sewn>,
     /// Whether it is a wide part, whose column's stitches are split (`auto::wide`).
     pub(super) wide: bool,
+    /// EXPERIMENT (x/serif-s): whether it is a glyph's piece cut at its corners that crowds and sews as satin all
+    /// the same (`SC-W1128`).
+    pub(super) crowded: bool,
 }
 
 /// A column of a part as it is sewn.
@@ -233,6 +236,9 @@ fn crowded<'f>(part: &Polygon, found: &'f [Column], rule: RuleId, meter: &mut Me
         return Ok(None);
     }
     let (most, at) = crowding_at(&column.rails, &column.rungs, meter)?;
+    if std::env::var_os("SC_X_DEBUG").is_some() {
+        eprintln!("XDEBUG crowding {most:.2} of a column, area {:.3}", part.area());
+    }
     Ok(crowds(most).then_some((most, Spot { at, line: &column.line })))
 }
 

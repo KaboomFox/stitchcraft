@@ -353,7 +353,7 @@ fn drawn(lines: Vec<crate::design::Subpath>, width: f64) -> super::super::column
 
 /// A part sewn as the columns `sewn`, with the holes `holes`.
 fn along(sewn: Vec<super::super::columns::Sewn>, holes: Vec<Vec<Point>>) -> Along {
-    Along::Columns(super::super::columns::Columns { part: Polygon { outline: Vec::new(), holes }, sewn, wide: false })
+    Along::Columns(super::super::columns::Columns { part: Polygon { outline: Vec::new(), holes }, sewn, wide: false, crowded: false })
 }
 
 /// A filled part, a box from x `left` to `right` and y 0.5 to 9.5, its outline from its foot's right end.

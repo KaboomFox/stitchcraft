@@ -192,7 +192,7 @@ fn sort(
             }
             Made::Columns { sewn, rule, measures } => {
                 sorted.fired.push(fired(rule, Some(measures)));
-                sorted.along.push(Along::Columns(Columns { part, sewn, wide: false }));
+                sorted.along.push(Along::Columns(Columns { part, sewn, wide: false, crowded: false }));
             }
             // A part of one line, a leaf, is filled whole (`REQ-AUTO-174`): its outline draws its points.
             Made::Filled(RuleId::Uneven, measures) if !matches!(sorting, Sorting::Tail(_)) && measures.is_some_and(|m| m.lines > 1) => {
@@ -213,6 +213,9 @@ fn sort(
                     sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     return run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter);
                 }
+                if std::env::var_os("SC_X_DEBUG").is_some() {
+                    eprintln!("XDEBUG {id}: refused long stitch {stitch:.2} at {place:?}, width {:.3}, area {:.3}", measures.width, part.area());
+                }
                 if !refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
                     sorted.fired.push(fired(RuleId::Refused, Some(measures)));
                     kept(sorted, part, columns::long(id, stitch, bounds));
@@ -222,6 +225,35 @@ fn sort(
                 if let Sorting::Corner(cuts) = sorting {
                     sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     return satin_all_the_same(id, part, cuts, (bounds, by), (most, measures), sorted, meter);
+                }
+                if std::env::var_os("SC_X_DEBUG").is_some() {
+                    eprintln!("XDEBUG {id}: refused crowded {most:.2} at {place:?}, width {:.3}, area {:.3}", measures.width, part.area());
+                }
+                // EXPERIMENT (x/serif-s, `SC_X_SERIF_S=whole`): a cut that leaves a piece that still crowds isn't
+                // made: the part sews as one satin column all the same, as one of its pieces would.
+                // With `SC_X_SERIF_S=runwhole` such a part runs along its middle whole instead.
+                let way = std::env::var("SC_X_SERIF_S").unwrap_or_default();
+                if by.glyph && (way == "whole" || way == "runwhole") {
+                    let mut trial = Parts::default();
+                    let cut = refused_and_cut(id, &part, Cause::from(place), (bounds, by), &mut trial, meter)?;
+                    let unresolved = cut && trial.said.iter().any(|said| said.code == Code::GlyphPieceNotColumn);
+                    if unresolved {
+                        sorted.refused.push(refused(Cause::from(place), &part, false, false));
+                        if way == "runwhole" {
+                            return run_along(id, part, measures, corners::crowded_run(id, most), sorted, meter);
+                        }
+                        return satin_all_the_same(id, part, &[], (bounds, by), (most, measures), sorted, meter);
+                    }
+                    sorted.filled.append(&mut trial.filled);
+                    sorted.along.append(&mut trial.along);
+                    sorted.said.append(&mut trial.said);
+                    sorted.fired.append(&mut trial.fired);
+                    sorted.refused.append(&mut trial.refused);
+                    if !cut {
+                        sorted.fired.push(fired(RuleId::Refused, Some(measures)));
+                        kept(sorted, part, columns::piled(id, most));
+                    }
+                    return Ok(());
                 }
                 if !refused_and_cut(id, &part, Cause::from(place), (bounds, by), sorted, meter)? {
                     sorted.fired.push(fired(RuleId::Refused, Some(measures)));
@@ -245,7 +277,7 @@ fn sort(
             match wide::tried(id, &part, bounds, by, meter)? {
                 Tried::Wide(wide) => {
                     sorted.fired.push(fired(RuleId::Wide, Some(wide.measures)));
-                    sorted.along.push(Along::Columns(Columns { part, sewn: wide.sewn, wide: true }));
+                    sorted.along.push(Along::Columns(Columns { part, sewn: wide.sewn, wide: true, crowded: false }));
                     return Ok(());
                 }
                 Tried::Refused(said) => sorted.said.push(said),
@@ -348,11 +380,18 @@ fn satin_all_the_same(
     meter: &mut Meter,
 ) -> Result<(), Exhausted> {
     let asked = Bounds { asked: Asked::Satin, ..*bounds };
+    if std::env::var_os("SC_X_DEBUG").is_some() {
+        eprintln!("XDEBUG {id}: piece crowds {most:.2}, width {:.3}, area {:.3}, length {:.3}, lines {}", measures.width, part.area(), part.area() / measures.width.max(1e-9), measures.lines);
+    }
+    // EXPERIMENT (x/serif-s, `SC_X_SERIF_S=run`): a piece that crowds runs along its middle instead.
+    if std::env::var("SC_X_SERIF_S").is_ok_and(|v| v == "run") {
+        return run_along(id, part, measures, corners::crowded_run(id, most), sorted, meter);
+    }
     match columns::columns(&part, &asked, by.rules, cuts, by.open, meter)? {
         Made::Columns { sewn, .. } => {
             sorted.fired.push(Fired { rule: RuleId::Refused, measures: Some(measures) });
             sorted.said.push(corners::crowded_piece(id, most));
-            sorted.along.push(Along::Columns(Columns { part, sewn, wide: false }));
+            sorted.along.push(Along::Columns(Columns { part, sewn, wide: false, crowded: true }));
             Ok(())
         }
         Made::Long(stitch, ..) => run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter),
