@@ -102,15 +102,19 @@ picture, and hills, a sun, a tree and a path over it.
 **The picture**
 
 <!-- shot: auto-layered-picture -->
+![A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo: a light blue sky over the whole picture, green hills with a wavy top across its lower part, a yellow sun in the sky, a dark green tree on the hills and a brown path up them.](../../images/generated/auto-layered-picture.png)
 <!-- /shot -->
 
 **Digitized in the 2 styles**
 
 <!-- shot: auto-layered -->
+| logo style | photo style |
+|:-:|:-:|
+| ![The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., logo style](../../images/generated/auto-layered-1.png) | ![The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., photo style](../../images/generated/auto-layered-2.png) |
 <!-- /shot -->
 
-On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no more than 1 % of the picture
-bare, where leaving the lowest shape out left up to 75 % bare. To leave the lowest shape out in the `photo`
+On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no more than 0.3 % of the
+picture bare, where leaving the lowest shape out left up to 74.7 % bare. To leave the lowest shape out in the `photo`
 style, as for a photo whose backdrop is the fabric's colour, add `--set auto_ignore_background=true`.
 
 ## A photo with its background removed

@@ -2058,6 +2058,41 @@ stacked it sews the abutting row's stitches. Without pull, every edge is covered
 digitized alike, to within a hundredth. `tests/auto_pictures.rs` keeps the numbers
 from falling back, and MC-8 tells whether 0.4 mm is the pull on the machine.
 
+### A photo's lowest shape, measured
+
+M13.86 measured 9 photos on 2026-12-13, each traced by a tracer 90 mm across into 4 to 10 colours, once
+with its colours cut out side by side and once stacked, and planned with `--style photo`, on `main` at
+`cb90aa93` and with the photo style that sews the lowest shape. Bare is the share of the picture that no
+thread covers. Stitches and the thickest spot, in fills, are as `stitch inspect` reads them.
+
+| Photo, colours, trace | Bare, % | Stitches | Thickest, fills |
+|---|---|---|---|
+| cat 4, side by side | 0.1 → 0.1 | 23,329 → 23,329 | 4.05 → 4.05 |
+| cat 8, side by side | 0.2 → 0.2 | 28,326 → 28,326 | 4.11 → 4.11 |
+| coffee 6, side by side | 0.1 → 0.1 | 19,277 → 19,277 | 4.30 → 4.30 |
+| coffee 10, side by side | 0.1 → 0.1 | 22,665 → 22,665 | 4.00 → 4.00 |
+| rocket 5, side by side | 0.1 → 0.1 | 14,600 → 14,600 | 3.89 → 3.89 |
+| motorcycle 7, side by side | 0.2 → 0.2 | 28,589 → 28,589 | 4.18 → 4.18 |
+| temple 8, side by side | 36.5 → 0.1 | 20,681 → 23,504 | 4.14 → 4.29 |
+| flower 4, side by side | 74.7 → 0.1 | 6,928 → 12,811 | 3.78 → 4.09 |
+| flower 10, side by side | 72.3 → 0.0 | 9,186 → 14,987 | 3.96 → 4.10 |
+| cat 4, stacked | 1.9 → 0.2 | 34,589 → 35,439 | 4.92 → 4.93 |
+| cat 8, stacked | 1.9 → 0.2 | 34,433 → 35,330 | 5.40 → 5.32 |
+| coffee 6, stacked | 0.2 → 0.2 | 32,480 → 32,480 | 4.67 → 4.67 |
+| coffee 10, stacked | 0.2 → 0.2 | 32,310 → 32,310 | 4.54 → 4.54 |
+| rocket 5, stacked | 61.9 → 0.1 | 15,121 → 20,412 | 4.35 → 4.50 |
+| motorcycle 7, stacked | 0.3 → 0.3 | 34,037 → 34,037 | 4.65 → 4.65 |
+| temple 8, stacked | 0.2 → 0.2 | 29,197 → 29,197 | 4.37 → 4.37 |
+| flower 4, stacked | 71.0 → 0.1 | 12,405 → 18,135 | 4.72 → 4.21 |
+| flower 10, stacked | 71.0 → 0.1 | 12,174 → 17,812 | 4.33 → 4.18 |
+
+Every photo sews 0.3 % bare at the most. A photo whose lowest shape `main` sewed already, as the rule
+found no background, sews the same stitches. A photo whose lowest shape `main` left out sews 2 to 85 %
+more stitches, since the shape under the picture sews now. Its thickest spot moves by -0.51 to +0.31
+fills: the lowest shape adds a layer under the others in some places, and the cap of 3.25 fills
+([The thickest spot](#the-thickest-spot)) takes it off in others. The 2 stacked cats were 1.9 % bare
+on `main`, where their lowest shape was left out but for what showed of it inside the picture. A rocket drawn in layers by a script, in 5 colours, was 31.7 % bare and is 0.0 %.
+
 ### An outline round a fill
 
 A tatami fill's rows end at its edge, and the thread pulls each row's end in. On a small shape with points,

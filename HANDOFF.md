@@ -12,7 +12,11 @@ Deleted in the last commit before the pull request.
   (apps/stitchcraft-cli/src/commands/plan/tests.rs).
 - docs/fixtures/layered-landscape.svg, drawn by hand, for the docs picture.
 
-## Next
+## Measured (2026-12-13, release builds, photos.py vt cutout / vt stacked)
+Tables: /home/claude/work/notes/m13.86-work/photos-main.txt and photos-branch.txt, and the design doc's
+"A photo's lowest shape, measured". All 18 traces 0.3 % bare at most on the branch (main up to 74.7 %).
+
+## Next (after the fix, committed)
 - The fix: `(IGNORE_BACKGROUND, "false")` in the photo preset (crates/stitchcraft-engine/src/auto/rules.rs),
   help text, docs, a shot of the layered landscape (picture + logo/photo panels), machine-testing list,
   roadmap row, ROADMAP.md.
