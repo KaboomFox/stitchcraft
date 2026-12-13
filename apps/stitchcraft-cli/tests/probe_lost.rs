@@ -223,7 +223,8 @@ fn sample() {
     let label = std::env::var("LABEL").unwrap_or_default();
     for (face, font) in fonts() {
         for height in heights() {
-            let design = set(&font, &face, SAMPLE, height);
+            let text = std::env::var("TEXT").unwrap_or_else(|_| SAMPLE.to_string());
+            let design = set(&font, &face, &text, height);
             let plan = in_place(&design).plan.unwrap();
             let stitches = plan.stitches().filter(|s| s.kind == StitchKind::Normal).count();
             let mut jumps = 0;
