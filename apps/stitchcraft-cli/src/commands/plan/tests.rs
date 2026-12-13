@@ -180,7 +180,7 @@ fn req_auto_150_the_style_is_the_persons_choice_and_none_is_guessed() {
     let refused = plan_t(&dir, THICK_AND_THIN, &["--style", "auto"]).unwrap_err().to_string();
     assert!(refused.contains("`auto` isn't a style: the styles are logo, photo"), "{refused}");
     // Without the option no setting is set, so every automatic shape has the rules' defaults, the photo
-    // style's: the T is filled as uneven, as with `--style photo`.
+    // style's but for the background (REQ-AUTO-221): the T is filled as uneven, as with `--style photo`.
     assert!(plan_t(&dir, THICK_AND_THIN, &[]).unwrap().reading.rules().is_empty());
     let rule = |options: &[&str]| {
         let out = run(&plan_t(&dir, THICK_AND_THIN, options).unwrap());
@@ -211,6 +211,26 @@ fn req_auto_151_stitch_plan_says_when_the_other_style_would_sew_a_design_otherwi
     assert!(logo[0].contains("1 part sewn as satin columns would be filled") && logo[0].contains("`--style photo`"), "{logo:?}");
     // A rectangle sews alike in both styles, and nothing is said.
     assert!(notice(PLAIN, &[]).is_empty() && notice(PLAIN, &["--style", "logo"]).is_empty());
+}
+
+/// A picture in layers, as a tracer writes a photo: a blue sky over the whole of it, and a red hill from
+/// side to side over its lower half.
+const LAYERED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="30mm" viewBox="0 0 40 30"><rect id="sky" width="40" height="30" fill="blue"/><rect id="hill" y="15" width="40" height="15" fill="red"/></svg>"#;
+
+#[test]
+fn req_auto_221_stitch_plan_sews_the_lowest_shape_in_the_photo_style_unless_a_setting_says_otherwise() {
+    let dir = TempDir::new("plan-style-ground");
+    let left = |options: &[&str]| {
+        let out = run(&plan_t(&dir, LAYERED, options).unwrap());
+        assert_eq!(out.status, Status::Done, "{options:?}: {}", out.stderr);
+        out.stderr.lines().any(|line| line.starts_with("warning SC-W0906"))
+    };
+    // The photo style sews the sky. Without a style, and in the logo style, it is left out and said.
+    assert!(!left(&["--style", "photo"]));
+    assert!(left(&[]) && left(&["--style", "logo"]));
+    // A setting given goes before the style's.
+    assert!(left(&["--style", "photo", "--set", "auto_ignore_background=true"]));
+    assert!(!left(&["--style", "logo", "--set", "auto_ignore_background=false"]));
 }
 
 /// `stitch plan picture.png` with `options`, parsed, for the cases of the kept and dropped colours: the

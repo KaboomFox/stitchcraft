@@ -236,7 +236,7 @@ fn req_auto_032_filling_uneven_parts_is_a_switch_and_its_bound_a_setting() {
         let out = made(&shape("t", &thick_and_thin(), &params));
         assert_eq!((kinds(&out.elements), rule(&out).starts_with("column (")), (vec!["satin", "satin"], true), "{params:?}");
     }
-    // A design drawn in strokes keeps them with the logo style, and the photo style is the rules' defaults.
+    // A design drawn in strokes keeps them with the logo style, and the photo style's rules are the defaults.
     let logo = PRESETS.iter().find(|preset| preset.name == "logo").unwrap();
     let drawn = made(&shape("t", &thick_and_thin(), logo.values));
     assert_eq!((kinds(&drawn.elements), rule(&drawn).starts_with("column (")), (vec!["satin", "satin"], true));

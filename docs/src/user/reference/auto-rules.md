@@ -26,7 +26,7 @@ Automatic digitizing chooses the stitches of each part of a shape by the first o
 | Style | For | Sets |
 |---|---|---|
 | `logo` | Flat art drawn in strokes, such as a logo, lettering or an ink drawing: more parts sew as satin columns, a part of several strokes keeps its columns though its width varies, and a thin line sews as a line. | [`auto_prefer`](params/auto.md#auto_prefer) to `satin`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `false` |
-| `photo` | A traced photo, whose shapes are patches and not strokes: the rules as they are by default, which fill a ragged patch and merge a ragged thin line into the patch beside it. | [`auto_prefer`](params/auto.md#auto_prefer) to `balanced`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `true` |
+| `photo` | A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: the rules as they are by default, which fill a ragged patch and merge a ragged thin line into the patch beside it, and the lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`). | [`auto_prefer`](params/auto.md#auto_prefer) to `balanced`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `true`, [`auto_ignore_background`](params/auto.md#auto_ignore_background) to `false` |
 
 ## Where each setting is set
 

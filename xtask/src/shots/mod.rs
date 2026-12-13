@@ -34,6 +34,7 @@ use std::path::Path;
 use serde::Deserialize;
 use stitchcraft_cli::commands::plan::Source;
 use stitchcraft_core::Budget;
+use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::design::{Design, Element, Path as Outline, Shape};
 use stitchcraft_engine::normalize::stroke;
 use stitchcraft_engine::testsheets;
@@ -200,6 +201,11 @@ pub struct Panel {
     /// `stitch` shots of a machine file: the panel's style, the shot's own when absent.
     #[serde(default)]
     pub style: Option<String>,
+    /// `stitch` shots of a design read with `auto`: the style of automatic digitizing, `logo` or `photo`,
+    /// whose values are set on every automatic element that doesn't set them, after `params`, as
+    /// `stitch plan --style` sets them.
+    #[serde(default)]
+    pub auto_style: Option<String>,
 }
 
 impl Shot {
@@ -511,7 +517,7 @@ fn differential(root: &Path, shot: &Shot) -> Result<Vec<u8>, String> {
 /// The plans of the design in `fixture`, read as `stitch plan` reads it: one per panel of `shot`, each with
 /// its panel's parameters set on every element, or the design as it is without panels.
 fn designs(root: &Path, fixture: &str, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
-    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None }];
+    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None, auto_style: None }];
     planned(root, fixture, shot, if shot.panels.is_empty() { &unchanged[..] } else { &shot.panels[..] })
 }
 
@@ -535,7 +541,7 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
                     element
                 })
                 .collect();
-            let design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?;
+            let design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?.automatic_with(&styled(panel)?);
             let outcome = stitchcraft_engine::plan(&design, REFERENCE, &Budget::DEFAULT);
             let said: Vec<String> = warnings
                 .iter()
@@ -549,6 +555,14 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
             outcome.plan.ok_or_else(|| format!("{fixture} {} has no plan", panel.caption))
         })
         .collect()
+}
+
+/// The settings that `panel`'s style of automatic digitizing sets, as `stitch plan --style` names it: none
+/// without one, and an error for a name that is no style.
+fn styled(panel: &Panel) -> Result<Vec<(String, String)>, String> {
+    let Some(name) = panel.auto_style.as_deref() else { return Ok(Vec::new()) };
+    let preset = PRESETS.iter().find(|preset| preset.name == name).ok_or_else(|| format!("{}: `{name}` isn't a style", panel.caption))?;
+    Ok(preset.values.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect())
 }
 
 /// How a new picture is the same as the committed one.
@@ -601,6 +615,7 @@ mod tests {
                 caption: format!("{length} mm"),
                 params: BTreeMap::from([("running_stitch_length_mm".to_string(), (*length).to_string())]),
                 style: None,
+                auto_style: None,
             })
             .collect();
         Shot {
@@ -666,6 +681,32 @@ mod tests {
         for bad in ["black", "000000", "#00000", "#0000000", "#00000g", "#+00000"] {
             assert_eq!(corner(Some(bad)), Err(format!("the fabric colour `{bad}` is not written `#rrggbb`")));
         }
+    }
+
+    #[test]
+    fn a_panel_digitizes_in_the_style_it_names_as_stitch_plan_style_does() {
+        let panel =
+            |style: Option<&str>| Panel { caption: "probe".to_string(), params: BTreeMap::new(), style: None, auto_style: style.map(str::to_string) };
+        assert_eq!(styled(&panel(None)), Ok(Vec::new()));
+        let photo = PRESETS.iter().find(|preset| preset.name == "photo").unwrap();
+        let set: Vec<(String, String)> = photo.values.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
+        assert_eq!(styled(&panel(Some("photo"))), Ok(set));
+        assert_eq!(styled(&panel(Some("fur"))), Err("probe: `fur` isn't a style".to_string()));
+        // On a layered picture the photo style sews the lowest shape, which the logo style leaves out.
+        let shot = Shot {
+            auto: true,
+            allow: [
+                "SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915",
+                "SC-I0907", "SC-I0902",
+            ]
+            .map(str::to_string)
+            .to_vec(),
+            ..probe(None, Some("docs/fixtures/layered-landscape.svg"), &[])
+        };
+        let plans = planned(&util::root(), "docs/fixtures/layered-landscape.svg", &shot, &[panel(Some("logo")), panel(Some("photo"))]).unwrap();
+        let [logo, photo] = plans.as_slice() else { panic!("2 plans") };
+        let count = |plan: &StitchPlan| plan.stitches().count();
+        assert!(count(photo) > count(logo), "{} against {}", count(photo), count(logo));
     }
 
     #[test]

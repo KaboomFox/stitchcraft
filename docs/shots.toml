@@ -24,7 +24,8 @@
 # `<!-- shot: <id> -->` and `<!-- /shot -->`, which `cargo xtask docs` fills in. `layout = "rows"` shows
 # them one under another instead, each as wide as the page, for pictures too wide to share it. The plan of
 # a design may report only the diagnostic codes its shot lists in `allow = ["SC-W0402"]`. `auto = true` reads
-# the design as `--auto` does, its shapes without settings digitized automatically.
+# the design as `--auto` does, its shapes without settings digitized automatically, and a panel's
+# `auto_style = "photo"` digitizes them in that style, as `--style photo` does.
 #
 # A "picture" shot shows a picture before it is digitized: a design's areas filled flat in their threads'
 # colours (`fixture`, at `scale` pixels per millimetre), or a photo drawn in code (`picture = "pear"`).
@@ -1226,6 +1227,24 @@ style = "realistic"
 scale = 6.0
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
 alt = "The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars as satin columns. The white round the square is left out."
+
+[[shot]]
+id = "auto-layered-picture"
+kind = "picture"
+fixture = "docs/fixtures/layered-landscape.svg"
+scale = 6.0
+alt = "A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo. A light blue sky lies under the whole picture with a yellow sun in it. Green hills with a wavy top cross its lower part, with a dark green tree on them and a brown path up them."
+
+[[shot]]
+id = "auto-layered"
+kind = "stitch"
+fixture = "docs/fixtures/layered-landscape.svg"
+auto = true
+style = "realistic"
+scale = 6.0
+panels = [{ caption = "logo style", auto_style = "logo" }, { caption = "photo style", auto_style = "photo" }]
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902"]
+alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
 
 [[shot]]
 id = "auto-pear-photo"
