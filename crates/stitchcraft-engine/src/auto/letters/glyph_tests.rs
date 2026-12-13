@@ -369,14 +369,15 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     // and the spot read 2.381 fills.
     let (plan, outcome) = planned(after_i(slab_e()));
     assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.513);
+    // Since M13.83 the columns' ends are chosen (`REQ-AUTO-223`): 2.542 fills where they read 2.513.
+    assert_eq!(thousandths(thickest(&plan)), 2.542);
     assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
     // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
     assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
     // The l, a stem with a slab serif at its foot and its head, is 3 columns and no fill.
     let (plan, _) = planned(after_i(slab_l()));
     assert_eq!(kinds(after_i(slab_l())), [4, 0, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.540);
+    assert_eq!(thousandths(thickest(&plan)), 2.324);
 }
 
 /// A stroke `width` mm wide from (`x0`, 0) on the baseline to (`x1`, -`tall`), its ends cut level.
@@ -387,13 +388,13 @@ fn diagonal(x0: f64, x1: f64, tall: f64, width: f64) -> Vec<(f64, f64)> {
 
 #[test]
 fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digitizing() {
-    // An X of strokes 2.0 and 1.6 mm wide crossing, after an I, in a text whose warning's limit is `warn` fills.
+    // An X of strokes 2.2 mm wide crossing, after an I, in a text whose warning's limit is `warn` fills.
     let text = |warn: &str| {
         let set = |mut element: Element| {
             element.params.set("auto_thick_warn_fills", warn);
             element
         };
-        let x = glyph("X", &[&diagonal(0.6, 5.2, 8.0, 2.0), &diagonal(5.2, 0.6, 8.0, 1.6)], 2.5, Some(1));
+        let x = glyph("X", &[&diagonal(0.6, 5.2, 8.0, 2.2), &diagonal(5.2, 0.6, 8.0, 2.2)], 2.5, Some(1));
         vec![set(glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0))), set(x)]
     };
     let told = |outcome: &PlanOutcome| -> Vec<String> {
@@ -402,11 +403,13 @@ fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digit
     // Under the default limit, 4 fills, both columns sew by the rules where they cross. Their ends, cut level
     // across the slanted strokes, end flat along their cuts (`REQ-FONT-065`).
     let (plan, outcome) = planned(text("4"));
-    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.696, Vec::<String>::new()));
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`) the X is of strokes 2.2 mm wide, where it was of
+    // strokes 2.0 and 1.6 mm wide: those now cross no thicker by the rules than as a picture's shape.
+    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.795, Vec::<String>::new()));
     // At a limit of 2 fills the rules' crossing reaches it, and as a picture's shape the X reads lower: it keeps
     // that, and the text says so.
     let (plan, outcome) = planned(text("2"));
-    assert_eq!(thousandths(thickest(&plan)), 2.351);
+    assert_eq!(thousandths(thickest(&plan)), 2.313);
     assert_eq!(
         told(&outcome),
         ["In this text, the letter `X` sews as a picture's shape: by the rules of small lettering, each laid thread on a spot up to the \
@@ -501,7 +504,7 @@ fn req_font_064_a_text_of_stems_and_light_rings_keeps_the_rules() {
     // Stems 1.2 mm wide and rings 0.8 and 0.9 mm wide round counters 2 mm and more round: nothing crowds.
     let plain = vec![stem_i("I", 0.0, 0), ring_o("o", (2.8, 2.0), 2.5, 1), stem_i("l", 9.0, 2), ring_o("c", (2.8, 1.9), 11.5, 3)];
     let (plan, outcome) = planned(plain.clone());
-    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.496, Vec::<String>::new()));
+    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.43, Vec::<String>::new()));
 }
 
 #[test]
@@ -516,7 +519,7 @@ fn req_font_064_one_heavy_bowl_among_five_plain_letters_keeps_the_rules() {
         fat_b("b", 16.5, 5),
     ];
     let (plan, outcome) = planned(one.clone());
-    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 1.94, Vec::<String>::new()));
+    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 2.147, Vec::<String>::new()));
 }
 
 #[test]
@@ -598,3 +601,4 @@ fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
     let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
     assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
 }
+

@@ -2763,6 +2763,20 @@
         "unit": "%"
       }
     },
+    "sewn_from_end": {
+      "default": false,
+      "description": "Sew the column from its end. Its underlays and its top stitches lay the needle points they lay sewn from its start, each part sewn the other way round, so the column is the same, mirrored, and its ties go with its ends. Drawing the column the other way, or `reverse_rails`, places its stitches from the other end instead. Only the satin column method sews it. The order of automatic digitizing turns it on for a column whose end lies nearer the needle.",
+      "title": "Sew from the end",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Start and end",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "short_stitch_distance_mm": {
       "default": 0.25,
       "description": "How close a needle point may come to the last one left in place on its rail before it is moved in. 0 moves none.",
@@ -3547,6 +3561,7 @@
           "start_at_nearest_point",
           "end_at_nearest_point",
           "running_stitch_position",
+          "sewn_from_end",
           "push_compensation_mm",
           "point_taper_mm",
           "random_width_decrease_percent",

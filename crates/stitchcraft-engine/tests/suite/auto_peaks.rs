@@ -100,16 +100,18 @@ fn hundredths(value: f64) -> f64 {
 /// and a narrower point changes where it stops. Their area above the cap falls. With each thread threaded once
 /// (M13.63) TS-13B's digitized half sews in another order, its base layer red, and sews 3.40 at its thickest.
 /// With the cap's knots by default (M13.73) the lettered patch falls from 3.95 to 3.86, TS-13C's digitized half
-/// from 3.93 to 3.89 and TS-13D's from 3.79 to 3.75.
+/// from 3.93 to 3.89 and TS-13D's from 3.79 to 3.75. With each automatic column's ends chosen (M13.83,
+/// `REQ-AUTO-223`) the badges fall to 3.98, the pear to 3.93 and TS-13A to 3.94, and the lettered patch rises to
+/// 3.92 and TS-13D to 3.82, within the 0.30 fills a shape's reading moves with its placement.
 const ABOVE: [(&str, f64); 8] = [
-    ("badges-abutting", 3.99),
-    ("badges-stacked", 3.99),
-    ("pear", 3.95),
-    ("lettered-patch", 3.86),
-    ("ts-13a", 3.99),
+    ("badges-abutting", 3.98),
+    ("badges-stacked", 3.98),
+    ("pear", 3.93),
+    ("lettered-patch", 3.92),
+    ("ts-13a", 3.94),
     ("ts-13b", 3.4),
     ("ts-13c", 3.89),
-    ("ts-13d", 3.75),
+    ("ts-13d", 3.82),
 ];
 
 /// The designs whose thickest spot sews above the cap with no satin column there, with it in fills

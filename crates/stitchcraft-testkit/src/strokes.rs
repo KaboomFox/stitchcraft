@@ -85,8 +85,8 @@ pub fn outside(stroke: &Stroke, p: Point) -> f64 {
 /// the stitches before and after it, those it has, go back the other way, within 60°, each to a point of
 /// its own. A run along the column, as a column that walks its middle sews, goes on the same way, also
 /// where it turns at an end, and a triple run goes back to the point it came from. The [`ENDS`] stitches at
-/// each end of a column's run are left out: they follow the column's end, as drawn, on the slant where the
-/// letter's foot is.
+/// each end of a column's run, and within [`ENDS`] of a stitch that doesn't zigzag, are left out: they follow
+/// the column's end, as drawn, on the slant where the letter's foot is.
 pub fn leans(plan: &StitchPlan, id: &str, strokes: &[Stroke], shortest: f64) -> Vec<(Point, f64)> {
     let ours = |stitch: &stitchcraft_plan::Stitch| {
         let named = stitch.origin.element.and_then(|e| plan.element(e)).map(ToString::to_string);
@@ -109,18 +109,31 @@ pub fn leans(plan: &StitchPlan, id: &str, strokes: &[Stroke], shortest: f64) -> 
             }
         }
         for points in &runs {
-            // The 2 stitches at each end of a column follow its end as drawn.
-            for k in ENDS..points.len().saturating_sub(1 + ENDS) {
+            // Whether the stitch from each point zigzags: the stitches next to it, those it has, go back within
+            // 60° of the way it came.
+            let zigzags: Vec<bool> = (0..points.len().saturating_sub(1))
+                .map(|k| {
+                    let (a, b) = (points[k], points[k + 1]);
+                    let back = |c: Point, d: Point, from: Point| {
+                        let dot = (d.x() - c.x()) * (b.x() - a.x()) + (d.y() - c.y()) * (b.y() - a.y());
+                        dot < -0.5 * c.distance(d) * a.distance(b) && d.distance(from) > 0.05
+                    };
+                    let before = (k > 0).then(|| back(points[k - 1], a, b));
+                    let after = points.get(k + 2).map(|&c| back(b, c, a));
+                    before.unwrap_or(true) && after.unwrap_or(true) && (before.is_some() || after.is_some())
+                })
+                .collect();
+            // The 2 stitches at each end of a column's run, and at each end of a stretch of zigzag after or
+            // before a run along it, follow the column's end as drawn: a column sewn from its end walks its
+            // middle to its start and then zigzags from there (`REQ-AUTO-223`).
+            let near_an_end = |k: usize| {
+                let from = k.saturating_sub(ENDS);
+                let to = (k + ENDS).min(zigzags.len().saturating_sub(1));
+                k < ENDS || k + 1 + ENDS > points.len() || (from..=to).any(|j| !zigzags[j])
+            };
+            for k in 0..zigzags.len() {
                 let (a, b) = (points[k], points[k + 1]);
-                // The stitch next to it goes back within 60° of the way it came.
-                let back = |c: Point, d: Point, from: Point| {
-                    let dot = (d.x() - c.x()) * (b.x() - a.x()) + (d.y() - c.y()) * (b.y() - a.y());
-                    dot < -0.5 * c.distance(d) * a.distance(b) && d.distance(from) > 0.05
-                };
-                let before = (k > 0).then(|| back(points[k - 1], a, b));
-                let after = points.get(k + 2).map(|&c| back(b, c, a));
-                let zigzags = before.unwrap_or(true) && after.unwrap_or(true) && (before.is_some() || after.is_some());
-                if !zigzags || a.distance(b) < shortest {
+                if !zigzags[k] || near_an_end(k) || a.distance(b) < shortest {
                     continue;
                 }
                 let middle = a.lerp(b, 0.5);
