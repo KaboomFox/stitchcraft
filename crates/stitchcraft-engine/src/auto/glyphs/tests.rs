@@ -631,3 +631,54 @@ fn req_font_055_a_route_adds_no_run_where_the_outline_reaches_past_the_advance()
     let (_, left_kept) = said(roomy("g", &rings, at(0.0, 0.0)));
     assert_eq!(left_kept, 1);
 }
+
+// ---- M15.23 a glyph sewn as lines keeps every stroke (REQ-FONT-066) ----
+
+/// A V of hairlines 0.4 mm wide, 10 mm tall, with a serif 2.6 mm wide atop each arm: a glyph that sews as
+/// lines, in parts that meet, and whose right serif reaches to 9.8 mm.
+const VEE: [&[(f64, f64)]; 1] = [&[
+    (4.8, 0.0),
+    (5.2, 0.0),
+    (8.7, -9.7),
+    (9.8, -9.7),
+    (9.8, -10.0),
+    (7.2, -10.0),
+    (7.2, -9.7),
+    (8.3, -9.7),
+    (5.0, -1.1),
+    (1.7, -9.7),
+    (2.8, -9.7),
+    (2.8, -10.0),
+    (0.2, -10.0),
+    (0.2, -9.7),
+    (1.3, -9.7),
+]];
+
+/// The farthest a needle point of `of` lies from every stitch of `on` sewn between 2 normal stitches, each
+/// plan's glyph standing at (0, 0): how much of `of`'s thread `on` leaves unsewn.
+fn farthest_unsewn(of: &StitchPlan, on: &StitchPlan) -> f64 {
+    let frame = frame(&VEE, at(0.0, 0.0));
+    let (of, on) = (sewn(of, "g", &frame), sewn(on, "g", &frame));
+    let segments: Vec<(Point, Point)> =
+        on.windows(2).filter(|pair| pair.iter().all(|(kind, _)| *kind == StitchKind::Normal)).map(|pair| (pair[0].1, pair[1].1)).collect();
+    let to = |q: Point, (a, b): (Point, Point)| {
+        let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
+        let len = dx * dx + dy * dy;
+        let t = if len > 0.0 { (((q.x() - a.x()) * dx + (q.y() - a.y()) * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+        stitchcraft_core::math::hypot(q.x() - a.x() - t * dx, q.y() - a.y() - t * dy)
+    };
+    let normal = of.iter().filter(|(kind, _)| *kind == StitchKind::Normal);
+    normal.map(|&(_, q)| segments.iter().map(|&s| to(q, s)).fold(f64::MAX, f64::min)).fold(0.0, f64::max)
+}
+
+#[test]
+fn req_font_066_a_glyph_sewn_as_lines_keeps_every_stroke_its_route_passes_twice() {
+    // The V sews as lines. Its right serif reaches past an advance of 9 mm, where the pieces its route adds
+    // are left out: the stretches the route runs under and the runs joining its groups, never its own lines.
+    let digitized = planned(vec![advancing(routing("g", &VEE, at(0.0, 0.0), false), 9.0)]);
+    let outcome = crate::plan(&design(vec![advancing(routing("g", &VEE, at(0.0, 0.0), true), 9.0)]), REFERENCE, &Budget::DEFAULT);
+    let routed = outcome.plan.unwrap();
+    assert!(jumps(&digitized) >= 1, "the V jumps as digitized, so it is routed");
+    let unsewn = farthest_unsewn(&digitized, &routed);
+    assert!(unsewn < 0.5, "a needle point of the V lies {unsewn:.2} mm from every stitch routed: {:?}", outcome.diagnostics);
+}
