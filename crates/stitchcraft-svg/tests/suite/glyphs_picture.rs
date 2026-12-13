@@ -87,18 +87,19 @@ fn svg() -> (String, usize) {
     (drawn(&[stitches(outcome, 0.0)]), cut)
 }
 
-/// The text of the routing picture: an E and 2 Ls of the word font, whose columns digitizing joins by jumps
-/// at [`ROUTED_HEIGHT`].
-const ROUTED: &str = "ELL";
+/// The text of the routing picture: 2 Hs of the letters font, whose columns digitizing joins by jumps at
+/// [`ROUTED_HEIGHT`]. The word font's ELL was the text before M13.83: with its columns' ends chosen
+/// (`REQ-AUTO-223`), no glyph of the word font jumps inside it.
+const ROUTED: &str = "HH";
 
 /// The capitals' height of the routing picture, in millimetres.
 const ROUTED_HEIGHT: f64 = 6.0;
 
-/// The word font's [`ROUTED`] sewn as digitized, `auto_glyph_route` off, above the same routed inside each
+/// The letters font's [`ROUTED`] sewn as digitized, `auto_glyph_route` off, above the same routed inside each
 /// glyph, as SVG, with the jumps of each row.
 fn routed() -> (String, [usize; 2]) {
-    let font = Font::open(fonts::word(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
-    let set = glyphs::set(&font, "word", ROUTED, ROUTED_HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", ROUTED, ROUTED_HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let row = |route: &str, down: f64| {
         let design = set.design.clone().automatic_with(&[("auto_glyph_route".to_string(), route.to_string())]);
         stitches(plan(&design, REFERENCE, &Budget::DEFAULT), down)
@@ -134,3 +135,4 @@ fn req_font_050_the_routing_picture_is_what_the_crates_sew() {
     assert!(routed < digitized, "{routed} jumps routed, {digitized} digitized");
     fixture("glyphs-routed.svg", &drawn);
 }
+

@@ -672,6 +672,26 @@ the shortest stitch of the column's last needle point moves that point to the en
 stitch, often a top stitch, then goes to the end in one stitch. Ink/Stitch sews the end as a stitch of
 its own, which its stitch plan drops when it is no longer than its shortest stitch.
 
+## Sewn from its end
+
+A column whose `sewn_from_end` is on, StitchCraft's own setting, is sewn from its end (`REQ-SAT-034`,
+M13.83). Only the satin column method reads it. The column is placed as from its start, and each part is
+then sewn the other way round, in the same order: the centre walk's way, both sides of the contour, both
+ways of the zigzag underlay and the top stitches. The column lays the same needle points, mirrored, and its
+ties lie at its ends as sewn. A column sewn from its end starts at its rails' ends, and offers the end of its
+first rail to the element before it.
+
+Drawing a column the other way, or `reverse_rails`, places its pairs from its other end. The zigzag underlay
+then lays its needle points elsewhere where the column's length isn't a whole number of its spacing, and the
+top stitches' last pair moves. `sewn_from_end` keeps every needle point where it is.
+
+The needle's travel between 2 parts is made as for a column sewn from its start, so a stitch that joins 2
+parts can lie elsewhere. An underlay's last point within the shortest stitch of the next part's first moves
+there ([Underlays](#underlays)), and that is a point at the column's other end. Where an end point cuts the
+column in 2 passes, the needle goes between them along the line to its start, the end the column is sewn
+to. The order of automatic digitizing turns this setting on for a column it starts at its end
+([automatic digitizing](../image-to-embroidery.md#a-columns-nearer-end), `REQ-AUTO-223`).
+
 ## Cut in 2
 
 From M10.4 the [routing tools](../routing.md) cut satin columns into pieces, each of which sews the pairs

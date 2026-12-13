@@ -1127,7 +1127,7 @@ id = "glyphs-routed"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-routed.svg"
 scale = 36.0
-alt = "The word ELL of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, runs cross the open side of the E from the end of its top bar down to its foot. Thin grey jump threads lead to the top of each L. Below, routed inside the glyph, the needle goes back along the E's stem instead. No stitch crosses the E's open side, and no jump thread shows. The 2 Ls sew the same in both."
+alt = "2 letters H of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet."
 
 [[shot]]
 id = "small-letters-shapes"
@@ -1364,7 +1364,7 @@ auto = true
 style = "simple"
 scale = 6.0
 allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
-alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the moves between them, each from the outer end of a ray to the next ray at the right and the bottom. No move crosses the disc. The rays end square where they were drawn round."
+alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the short moves between them, each from the end of a ray at the disc to the next ray's end beside it. No move crosses the disc. The rays end square where they were drawn round."
 
 [[shot]]
 id = "sun-order-round"
@@ -1374,7 +1374,27 @@ auto = true
 style = "simple"
 scale = 6.0
 allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
-alt = "The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same moves from the outer end of each ray to the next at the right and the bottom."
+alt = "The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same short moves between the rays' ends at the disc."
+
+[[shot]]
+id = "sun-far-ends"
+kind = "stitch"
+file = "docs/fixtures/sun-crossing-main-02918670.pes"
+style = "simple"
+scale = 6.0
+alt = "The sun drawn crossing its disc, as main sewed it before M13.83: the gold disc and 8 orange rays round it, the moves between the rays dashed. 4 of the moves run from the outer end of a ray to the middle of the next ray, past the disc."
+
+[[shot]]
+id = "column-from-each-end"
+kind = "stitch"
+fixture = "docs/fixtures/s-stitch.svg"
+style = "simple"
+scale = 12.0
+alt = "A blue satin column 6 mm wide along a curve, with a contour and a zigzag underlay, its stitches 1.2 mm apart so that the underlay shows, sewn twice. Sewn from its start and from its end, it lays the same needle points. The orange rings of its lock stitches lie at both ends in each, where it starts and where it stops, and they lie on other rails at its right end."
+panels = [
+  { caption = "From its start", params = { satin_column = "true", contour_underlay = "true", zigzag_underlay = "true", zigzag_spacing_mm = "1.2" } },
+  { caption = "From its end", params = { satin_column = "true", contour_underlay = "true", zigzag_underlay = "true", zigzag_spacing_mm = "1.2", sewn_from_end = "true" } },
+]
 
 [[shot]]
 id = "bare-base-sun"
