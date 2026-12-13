@@ -1127,7 +1127,7 @@ id = "glyphs-routed"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-routed.svg"
 scale = 36.0
-alt = "2 letters H of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet."
+alt = "2 letters H of a font built in code sewn twice in dark blue on cream. Their capitals are 6 mm tall, and their strokes are narrow satin columns. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet."
 
 [[shot]]
 id = "small-letters-shapes"

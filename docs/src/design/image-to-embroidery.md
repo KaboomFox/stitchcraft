@@ -5196,7 +5196,7 @@ M13.82 leaves out a base piece with no fill on it.
 ### A column's nearer end
 
 Digitizing draws a column the way its shape's outline runs, and the order goes another way. A column sewn
-from its drawn start to its drawn end made the needle travel to its far end. On the sun above, 4 of the
+from its drawn start to its drawn end made the needle go to its far end. On the sun above, 4 of the
 rays' moves ran 24.5 mm, each from a ray's outer end to the middle of the next ray. Between 2 letters, a
 short join became a jump thread where the next letter's column started at its far end.
 
@@ -5215,7 +5215,7 @@ the plan records the column with them.
   travel. Of ways as cheap, the column keeps the way its settings sew it.
 - A column that starts near the needle is entered on its line, the same every way, and is weighed by its
   rails. One that starts where it is drawn to is weighed from that start.
-- Where each way starts and ends is read from the column's rails, and only the chosen way is generated.
+- Where each way starts and ends is read from the column's rails. The chosen way is generated once.
   Each column plans the rest of its run again from where the needle is, since the ends read from the rails
   lie a little off the stitches.
 - A glyph is planned alone in its frame (`REQ-FONT-047`). Its first column has no needle before it, so it
@@ -5241,8 +5241,8 @@ from the end of one ray at the disc to the next ray's end beside it.
 <!-- /shot -->
 
 **Measured** on 2026-12-13 against `main` 02918670, with the probe of the experiment branch
-`m13.83-column-ends`: jump threads, then the travel of the jump threads in millimetres, on the first of 4
-placements, and the thickest spot over 25 grids, the median of the 4 placements. A text's reading moves by
+`m13.83-column-ends`. Each cell gives the jump threads and their length in millimetres on the first of 4
+placements. Then it gives the thickest spot over 25 grids, the median of the 4 placements. A text's reading moves by
 up to 0.36 fills with placement, and a drawing's by 0.30.
 
 | Design | `main` | With the rule |
@@ -5259,7 +5259,7 @@ up to 0.36 fills with placement, and a drawing's by 0.30.
 | A flower drawn as lines | 9, 133.8 mm, 4.27 fills | 8, 47.4 mm, 4.44 fills |
 | The dog on turf, traced in 6 threads | 49, 539.2 mm, 4.46 fills | 47, 520.6 mm, 4.52 fills |
 
-No design changes thread more often. The serif text at 6 mm, TS-13C's digitized half and the chevrons
+Every design changes thread as often as on `main`. The serif text at 6 mm, TS-13C's digitized half and the chevrons
 leave as many jump threads, as long, as on `main`. The text in a sans serif at 8 mm leaves 1 jump thread more. Its glyphs are planned alone,
 and a glyph's last column weighs only the distance across to its advance's line, so 2 of its joins between
 letters became longer than the jump length and 1 became shorter. M15.27 is to weigh where the next letter

@@ -412,14 +412,12 @@ fn unrouted(glyphs: Vec<Element>) -> StitchPlan {
 fn req_font_050_a_glyph_whose_columns_meet_sews_without_a_jump() {
     // Since M13.83 a T's 2 columns, digitized, meet without a jump: their ends are chosen (`REQ-AUTO-223`).
     assert_eq!(jumps(&planned(vec![routing("g", &TEE, at(0.0, 0.0), false)])), 0);
-    for (name, parts) in [("H", &AITCH[..])] {
-        let off = planned(vec![routing("g", parts, at(0.0, 0.0), false)]);
-        let on = planned(vec![roomy("g", parts, at(0.0, 0.0))]);
-        assert!(jumps(&off) >= 1, "{name} jumps as digitized");
-        assert_eq!(jumps(&on), 0, "{name} routed");
-        // The route adds runs and cuts columns: more pieces than digitizing made.
-        assert!(on.elements.len() > off.elements.len(), "{name}: {:?}", on.elements);
-    }
+    let off = planned(vec![routing("g", &AITCH, at(0.0, 0.0), false)]);
+    let on = planned(vec![roomy("g", &AITCH, at(0.0, 0.0))]);
+    assert!(jumps(&off) >= 1, "H jumps as digitized");
+    assert_eq!(jumps(&on), 0, "H routed");
+    // The route adds runs and cuts columns: more pieces than digitizing made.
+    assert!(on.elements.len() > off.elements.len(), "{:?}", on.elements);
 }
 
 /// The plan of an H whose limits of thickness refuse every piece its route adds.

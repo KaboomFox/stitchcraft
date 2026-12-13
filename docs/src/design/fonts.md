@@ -1150,7 +1150,7 @@ after it, then on top. The parts sew from the glyph's lower left to its lower ri
 shortest.
 
 <!-- shot: glyphs-routed -->
-![2 letters H of a font built in code, capitals 6 mm tall, as narrow satin columns in dark blue on cream, sewn twice. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet.](../images/generated/glyphs-routed.png)
+![2 letters H of a font built in code sewn twice in dark blue on cream. Their capitals are 6 mm tall, and their strokes are narrow satin columns. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet.](../images/generated/glyphs-routed.png)
 <!-- /shot -->
 
 **The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
