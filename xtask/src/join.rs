@@ -499,7 +499,10 @@ lto = "thin"
             whose_toolchain(Some("rust-toolchain.toml"), ours, &main).unwrap(),
             (Some("rust-toolchain.toml"), format!("{removed}rust-toolchain.toml pins"))
         );
-        assert_eq!(whose_toolchain(Some("rust-toolchain"), ours, &main).unwrap(), (Some("rust-toolchain.toml"), format!("{removed}rust-toolchain pins")));
+        assert_eq!(
+            whose_toolchain(Some("rust-toolchain"), ours, &main).unwrap(),
+            (Some("rust-toolchain.toml"), format!("{removed}rust-toolchain pins"))
+        );
         // Without a pin of VectorCraft's, ours stays where it is at least VectorCraft's `rust-version`.
         let stays = (None, "StitchCraft's rust-toolchain.toml stays: VectorCraft pins no toolchain".to_string());
         assert_eq!(whose_toolchain(None, ours, THEIRS).unwrap(), stays);

@@ -51,10 +51,8 @@ impl std::fmt::Display for Geometry {
 /// contract crate.
 pub fn from_metadata(metadata: &Value) -> Result<Geometry, String> {
     let packages = metadata.get("packages").and_then(Value::as_array).ok_or("cargo metadata lists no packages")?;
-    let host = packages
-        .iter()
-        .find(|package| package.get("name").and_then(Value::as_str) == Some(HOST))
-        .ok_or(format!("cargo metadata lists no {HOST}"))?;
+    let host =
+        packages.iter().find(|package| package.get("name").and_then(Value::as_str) == Some(HOST)).ok_or(format!("cargo metadata lists no {HOST}"))?;
     let found: Vec<&Value> = host
         .get("dependencies")
         .and_then(Value::as_array)
@@ -89,8 +87,7 @@ fn git_source(source: &str) -> Option<(String, Option<(String, String)>)> {
 /// `manifest` with `geometry` added to its dependencies as [`NAME`].
 pub fn add(manifest: &str, geometry: &Geometry) -> Result<String, String> {
     let mut doc: DocumentMut = manifest.parse().map_err(|e| format!("the contract's manifest: {e}"))?;
-    let dependencies =
-        doc.get_mut("dependencies").and_then(Item::as_table_mut).ok_or("the contract's manifest has no [dependencies] table")?;
+    let dependencies = doc.get_mut("dependencies").and_then(Item::as_table_mut).ok_or("the contract's manifest has no [dependencies] table")?;
     if dependencies.contains_key(NAME) {
         return Err(format!("the contract's manifest names a `{NAME}` of its own: the gate adds the one VectorCraft has"));
     }
@@ -186,7 +183,10 @@ mod tests {
         ]));
         assert!(from_metadata(&both).unwrap_err().ends_with("and depends on 2"));
         let local = metadata(json!([{ "name": "craft-geom", "source": "registry+https://index", "kind": null }]));
-        assert_eq!(from_metadata(&local).unwrap_err(), "vectorcraft-plugins's craft-geom comes from `registry+https://index`, not from a Git repository");
+        assert_eq!(
+            from_metadata(&local).unwrap_err(),
+            "vectorcraft-plugins's craft-geom comes from `registry+https://index`, not from a Git repository"
+        );
         let sourceless = metadata(json!([{ "name": "craft-geom", "kind": null }]));
         assert_eq!(from_metadata(&sourceless).unwrap_err(), "vectorcraft-plugins's craft-geom has no source");
         assert_eq!(from_metadata(&json!({ "packages": [] })).unwrap_err(), "cargo metadata lists no vectorcraft-plugins");
@@ -216,11 +216,12 @@ mod tests {
              \"https://github.com/storytold/craft-libs\", rev = \"abf735f10810141f074e3fe20acd74b06a05a24c\" }\n"
         );
         let geometry = Geometry { selector: None, ..from_metadata(&release()).unwrap() };
-        assert!(add(manifest, &geometry).unwrap().ends_with("geom = { package = \"vectorcraft-geom\", git = \"https://github.com/storytold/vectorcraft\" }\n"));
-        assert_eq!(
-            add(&added, &geometry).unwrap_err(),
-            "the contract's manifest names a `geom` of its own: the gate adds the one VectorCraft has"
+        assert!(
+            add(manifest, &geometry)
+                .unwrap()
+                .ends_with("geom = { package = \"vectorcraft-geom\", git = \"https://github.com/storytold/vectorcraft\" }\n")
         );
+        assert_eq!(add(&added, &geometry).unwrap_err(), "the contract's manifest names a `geom` of its own: the gate adds the one VectorCraft has");
         assert_eq!(add("[package]\n", &geometry).unwrap_err(), "the contract's manifest has no [dependencies] table");
         assert!(add("[", &geometry).unwrap_err().starts_with("the contract's manifest: "));
     }

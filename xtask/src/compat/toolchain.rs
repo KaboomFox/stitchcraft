@@ -164,10 +164,7 @@ mod tests {
         assert_eq!(cmd.get_program(), "cargo");
         let mut envs: Vec<(&OsStr, Option<&OsStr>)> = cmd.get_envs().collect();
         envs.sort();
-        assert_eq!(
-            envs,
-            [(OsStr::new("RUSTC"), None), (OsStr::new("RUSTDOC"), None), (OsStr::new("RUSTUP_TOOLCHAIN"), Some(OsStr::new("1.100.0")))]
-        );
+        assert_eq!(envs, [(OsStr::new("RUSTC"), None), (OsStr::new("RUSTDOC"), None), (OsStr::new("RUSTUP_TOOLCHAIN"), Some(OsStr::new("1.100.0")))]);
         // Without a pin, the cargo this command runs with, as before.
         assert_eq!(cargo(None).unwrap().get_program(), util::cargo().get_program());
     }
