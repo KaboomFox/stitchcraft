@@ -6,6 +6,7 @@
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Mm, Severity};
+use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::auto::{
     ADVANCED, AutoParams, Digitized, FILL_ANGLE, FILL_UNEVEN, IGNORE_BACKGROUND, MAX_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH,
     MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, STITCH, Stitches, digitize, digitized,
@@ -235,6 +236,62 @@ fn req_auto_020_the_lowest_shape_sews_when_it_switches_the_background_off() {
     assert_eq!((out.len(), messages(&said, Code::AutoBackground).len()), (1, 1));
     let (out, said) = sewn(vec![with(ground, &[(IGNORE_BACKGROUND, "false")]), badge]);
     assert_eq!((out.len(), messages(&said, Code::AutoBackground).len()), (2, 0));
+}
+
+/// A picture in layers, as a tracer writes a photo: a sky over the whole picture, a hill over its lower part
+/// from side to side, and a sun and a hut on them, each layer whole under the layers drawn over it. Its
+/// lowest shape covers the whole picture, as a ground under a logo does.
+fn layered() -> Vec<Element> {
+    vec![
+        rectangle("sky", (0.0, 0.0), (60.0, 40.0), false),
+        rectangle("hill", (0.0, 24.0), (60.0, 40.0), true),
+        rectangle("sun", (8.0, 6.0), (16.0, 14.0), true),
+        rectangle("hut", (36.0, 16.0), (48.0, 30.0), false),
+    ]
+}
+
+/// What the automatic `elements` sew as in the style `style`, as `stitch plan --style` sets its values on
+/// every automatic shape, after the settings `given`, as `--set` gives them, and after each shape's own.
+fn styled(elements: Vec<Element>, style: Option<&str>, given: &[(&str, &str)]) -> (Vec<Element>, Vec<Diagnostic>) {
+    let preset = style.map(|name| PRESETS.iter().find(|preset| preset.name == name).unwrap());
+    let mut rules: Vec<(String, String)> = given.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
+    for (key, value) in preset.map_or(&[][..], |preset| preset.values) {
+        if rules.iter().all(|(set, _)| set != key) {
+            rules.push((key.to_string(), value.to_string()));
+        }
+    }
+    let design = Design::new(unbased(elements.into_iter().map(automatic).collect()), DesignSettings::default()).unwrap();
+    let (out, said) = digitized(&design.automatic_with(&rules), &Budget::DEFAULT);
+    (out.into_owned(), said)
+}
+
+#[test]
+fn req_auto_221_the_photo_style_sews_the_lowest_shape_and_other_styles_leave_their_ground_out() {
+    let ids = |out: &[Element]| out.iter().map(|element| element.id.as_str().to_string()).collect::<Vec<_>>();
+    let left = "This area covers the whole design under the other shapes, so it is left out as the picture's background.";
+    // In the photo style the sky sews what shows of it, from side to side, and nothing is said of it.
+    let (out, said) = styled(layered(), Some("photo"), &[]);
+    assert!(ids(&out).contains(&"sky".to_string()), "{:?}", ids(&out));
+    let sky = out.iter().find(|element| element.id.as_str() == "sky").unwrap();
+    assert_eq!(across(sky), (0.0, 60.0));
+    assert!(messages(&said, Code::AutoBackground).is_empty(), "{said:?}");
+    // The logo style and a design without a style leave it out as the ground of a logo, and say so.
+    for style in [Some("logo"), None] {
+        let (out, said) = styled(layered(), style, &[]);
+        assert!(!ids(&out).contains(&"sky".to_string()), "{style:?}: {:?}", ids(&out));
+        assert_eq!(messages(&said, Code::AutoBackground), [left], "{style:?}");
+    }
+    // A setting given wins over the style's, either way: the photo style with the background left out leaves
+    // it out and says so, and the logo style with it kept sews it.
+    let (out, said) = styled(layered(), Some("photo"), &[(IGNORE_BACKGROUND, "true")]);
+    assert!(!ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground) == [left], "{said:?}");
+    let (out, said) = styled(layered(), Some("logo"), &[(IGNORE_BACKGROUND, "false")]);
+    assert!(ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground).is_empty(), "{said:?}");
+    // So does the shape's own setting, as the Auto effect's dialog sets it in VectorCraft.
+    let mut own = layered();
+    own[0] = with(own[0].clone(), &[(IGNORE_BACKGROUND, "true")]);
+    let (out, said) = styled(own, Some("photo"), &[]);
+    assert!(!ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground) == [left], "{said:?}");
 }
 
 #[test]
