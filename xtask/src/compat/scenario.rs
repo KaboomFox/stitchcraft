@@ -124,9 +124,12 @@ const NO_PREFS: &str = "VECTORCRAFT_NO_PREFS";
 /// (its `docs/control-protocol.md`).
 pub(crate) const PROFILE: &str = "VECTORCRAFT_CONFIG_DIR";
 const LOOKS: u32 = 12_000;
-/// What VectorCraft says of a plug-in it stopped for running more instructions than it allows the run (its
-/// `docs/plugins.md`, Limits). An export that must be stopped so names it with `fails`.
-pub(crate) const OVER_BUDGET: &str = "exceeded its instruction budget";
+/// VectorCraft's name for the limit it stops a plug-in at for running more instructions than it allows the
+/// run (its `docs/plugins.md`, Limits: `Limit("instruction budget")`). An export that must be stopped so
+/// names it with `fails`. It is the limit's name and not the sentence around it, which VectorCraft's `main`
+/// reworded on 2026-12-09 (`a44087b097`): up to 0.25.3 "plug-in exceeded its instruction budget", from then
+/// "the exporter … stopped at its instruction budget (up to N instructions for this export)".
+pub(crate) const OVER_BUDGET: &str = "instruction budget";
 /// The design name the machine files compared are written with, so that only the stitches differ.
 const NAME: &str = "compat";
 
@@ -732,6 +735,12 @@ fn takes_grants(cli: &Path) -> Result<bool, String> {
     Ok(String::from_utf8_lossy(&help.stdout).contains(GRANTS))
 }
 
+/// Whether `failure`, what `vectorcraft-cli` says of the step it stopped at, is the export of `file` failing
+/// with `code`: it names the file, and the code of StitchCraft's error or the limit VectorCraft stopped it at.
+fn failed_as(failure: &str, file: &str, code: &str) -> bool {
+    failure.contains(&format!("{file}: ")) && failure.contains(code)
+}
+
 /// One run: `vectorcraft-cli` and what its results say, and its last step's error when it must fail. Its
 /// exports' effects go to `ran`. It keeps its preferences and plug-ins in `profile`, or has none.
 fn run_once(run: &Run, number: usize, cli: &Path, plugins: &Path, out: &Path, ran: &mut Ran, profile: Option<&Path>) -> Result<(), String> {
@@ -743,7 +752,7 @@ fn run_once(run: &Run, number: usize, cli: &Path, plugins: &Path, out: &Path, ra
     match (failed, failing) {
         (Some(failure), None) => return Err(format!("run {number}: {failure}")),
         (None, Some((file, code))) => return Err(format!("run {number}: exporting {file} doesn't fail with {code}")),
-        (Some(failure), Some((file, code))) if !failure.contains(&format!("{file}: ")) || !failure.contains(code) => {
+        (Some(failure), Some((file, code))) if !failed_as(&failure, file, code) => {
             return Err(format!("run {number}: exporting {file} doesn't fail with {code}: {failure}"));
         }
         _ => {}
