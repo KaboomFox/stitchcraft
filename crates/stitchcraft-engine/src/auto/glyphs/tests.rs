@@ -235,6 +235,20 @@ fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
 }
 
 #[test]
+fn req_auto_223_a_run_of_a_shape_s_columns_ends_before_a_glyph() {
+    // A stem of the design's own, digitized as a column whose ends the order chooses, sews before a glyph: its
+    // run ends there, and the glyph sews as it sews alone (`REQ-FONT-047`).
+    let mut shape = glyph("shape", &STEM, at(-20.0, 0.0));
+    shape.lettered = None;
+    let lone = at(0.0, 0.0);
+    let both = planned(vec![shape, glyph("g", &BLOCK, lone)]);
+    let alone = planned(vec![glyph("g", &BLOCK, lone)]);
+    if let Err(differs) = same(&sewn(&both, "g", &frame(&BLOCK, lone)), &sewn(&alone, "g", &frame(&BLOCK, lone))) {
+        panic!("{differs}");
+    }
+}
+
+#[test]
 fn moved_stitches_keep_all_but_their_places() {
     let frame = frame(&STEM, (p(10.0, 5.0), [0.0, 1.0]));
     let generated = Generated {
