@@ -1179,11 +1179,11 @@ Else it sews as digitized. A glyph is planned at most 3 times. With M15.19's eve
 bare fabric, locked at both ends as every jump is. A piece the guard or the overhang refuses also stays
 a jump, and `SC-W1131` names the glyph and how many pieces were left out.
 
-**A line's own stitches** (`REQ-FONT-066`, M15.23). The pieces the route adds are the pieces under and the runs
-joining groups, and nothing else. A piece on top is the glyph's own stitches, even where its element sewed
-before. A glyph sewn as lines is one element of several centre lines, and every piece of it after the first
-was once counted as added: the guard and the overhang then left strokes of the letter out, and only
-`SC-W1131` said so. Measured on 2026-12-13 on Liberation Serif and Playfair Display at capitals 4, 5 and 6 mm,
+**A line's own stitches** (`REQ-FONT-066`, M15.23). The route adds the pieces it runs under and the runs that
+join groups. A piece on top is the glyph's own stitches, even where its element sewed before. Before M15.23,
+every piece of a glyph sewn as lines after its first counted as added, since such a glyph is one element of
+several centre lines. The guard and the overhang then left strokes of the letter out, and `SC-W1131` was
+the one message. Measured on 2026-12-13 on Liberation Serif and Playfair Display at capitals 4, 5 and 6 mm,
 Poppins at 4 mm and Noto Sans Condensed SemiBold at 5 and 8 mm, each set as lines, A to Z, a to z, 0 to 9 and é:
 16 glyphs lost a piece before, and none after. Playfair's V lost 79 % of its outline at 5 mm and 81 % at 6 mm,
 its v half, and the condensed f its hook, so that fjord read rjord. A glyph loses a piece here when 2 % of its

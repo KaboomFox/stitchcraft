@@ -394,4 +394,3 @@ fn req_font_060_each_glyph_carries_its_place_in_the_text() {
         .collect();
     assert_eq!(places, [Some((0, 7.5)), Some((1, 7.5)), Some((2, 7.5)), Some((3, 7.5)), Some((4, 7.5))]);
 }
-

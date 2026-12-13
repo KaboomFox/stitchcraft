@@ -701,7 +701,8 @@ fn req_font_067_a_glyphs_dot_too_short_for_its_line_runs_round_its_outline() {
     let plan = outcome.plan.unwrap();
     assert!(sewn_above(&plan, -6.8) >= 3, "the dot sews round: {:?}", plan.blocks);
     // Its needle points lie round it, not along a line: 0.1 mm or more apart across and up.
-    let dot: Vec<Point> = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.at.y() < -6.8).map(|stitch| stitch.at).collect();
+    let dot: Vec<Point> =
+        plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.at.y() < -6.8).map(|stitch| stitch.at).collect();
     let spread = |f: fn(Point) -> f64| dot.iter().copied().map(f).fold(f64::MIN, f64::max) - dot.iter().copied().map(f).fold(f64::MAX, f64::min);
     assert!(spread(Point::x) >= 0.1 && spread(Point::y) >= 0.1, "{dot:?}");
 }
