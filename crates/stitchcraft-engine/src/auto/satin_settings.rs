@@ -33,7 +33,7 @@ pub(super) fn column(
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
         even_zigzag(&mut params, shape, width, rules, closed);
-        let reach = rules.auto_pull_compensation_mm.get();
+        let reach = picture_pull(width, rules);
         edges(&mut params, shape, width, [reach, reach], even, open);
         return params;
     };
@@ -47,6 +47,12 @@ pub(super) fn column(
     }
     edges(&mut params, shape, width, glyph.pull, even, open);
     params
+}
+
+/// The pull compensation on each side of a picture's column `width` wide: the rules', or with the experiment
+/// `SC_X_PULL_SHARE=1` a glyph's column's by its width (`letters::own_pull`).
+fn picture_pull(width: Mm, rules: &AutoParams) -> f64 {
+    if super::x_corners::pull_share() { super::letters::own_pull(width.get(), rules) } else { rules.auto_pull_compensation_mm.get() }
 }
 
 /// EXPERIMENT (x/narrow, `SC_X_THIN=column`): the settings of an automatic stroke's column `width` wide, about
@@ -109,7 +115,7 @@ pub(crate) fn walks_once(width: Mm) -> bool {
 pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
     let mut column = params.clone();
     column.set(SATIN_COLUMN, "true");
-    column.set(PULL_COMPENSATION, rules.auto_pull_compensation_mm.get().to_string().as_str());
+    column.set(PULL_COMPENSATION, picture_pull(width, rules).to_string().as_str());
     column.set(END_AT_NEAREST_POINT, "false");
     for key in underlay(width) {
         column.set(*key, "true");

@@ -39,6 +39,13 @@ pub(crate) fn bevel() -> bool {
     std::env::var("SC_X_BEVEL").is_ok()
 }
 
+/// EXPERIMENT (x/fixes, 2026-12-13): whether `SC_X_PULL_SHARE=1` gives a picture's satin column the pull
+/// compensation a glyph's column has, the smaller of the rules' and a share of its width (`letters::own_pull`), in
+/// place of the rules' on every column whatever its width.
+pub(crate) fn pull_share() -> bool {
+    std::env::var("SC_X_PULL_SHARE").is_ok_and(|v| v == "1")
+}
+
 /// EXPERIMENT (x/narrow, M15.26): how much wider `SC_X_STEM_WIDER=MM` sews every glyph column in all, half on
 /// each side on top of its own pull compensation; 0 for base.
 pub(crate) fn stem_wider() -> f64 {
