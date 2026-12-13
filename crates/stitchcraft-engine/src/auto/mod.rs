@@ -856,7 +856,12 @@ fn sewn(
     for along in sorted.along {
         let (pieces, painted) = match along {
             narrow::Along::Narrow(narrow) => {
-                let path = Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() };
+                // A glyph's part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`).
+                let path = if glyph.is_some() && letters::round(&narrow.lines, REFERENCE.min_stitch.get()) {
+                    outline(std::slice::from_ref(&narrow.part))
+                } else {
+                    Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() }
+                };
                 (vec![running(&rest, path, narrow.width, rules)], narrow.part)
             }
             narrow::Along::Columns(found) => {

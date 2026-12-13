@@ -25,6 +25,9 @@
 //!   compensation adds, each side's compensation is cut back so that the narrowest column's width of fabric stays
 //!   between them. Where they are drawn nearer than that, nothing keeps it, and `SC-W1134` names the letters, once
 //!   for a text ([`crowded_text`]).
+//! - **A part too short for its lines sews round** ([`round`], `REQ-FONT-067`): a glyph's part that runs, whose
+//!   centre lines are shorter than [`ROUND_BELOW`] shortest stitches, the dot of an i at capitals 4 mm, runs round
+//!   its outline. Along its centre lines it would sew nothing (`SC-W0401`), and the letter would lose its dot.
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point};
 use stitchcraft_params::ParamSet;
@@ -122,6 +125,17 @@ pub(super) fn of(element: &Element, rules: &AutoParams) -> Option<Lettering> {
         Some(Strokes::Shape) => None,
         strokes => Some(Lettering { narrowest: rules.auto_min_lettering_column_mm, strokes }),
     }
+}
+
+/// How many shortest stitches long a glyph's running part's centre lines are, at the least, to run along them
+/// ([`round`]).
+pub(crate) const ROUND_BELOW: f64 = 2.0;
+
+/// Whether a glyph's part that runs, whose centre lines are `lines`, runs round its outline instead: when they
+/// are shorter, together, than [`ROUND_BELOW`] times `shortest`, the shortest stitch, in millimetres
+/// (`REQ-FONT-067`).
+pub(crate) fn round(lines: &[strips::Line], shortest: f64) -> bool {
+    lines.iter().map(strips::Line::length).sum::<f64>() < ROUND_BELOW * shortest
 }
 
 /// Whether a glyph's column `width` wide is narrower than [`BARE_BELOW`], to the micrometre, and has no underlay.

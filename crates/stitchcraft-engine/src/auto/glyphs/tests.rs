@@ -682,3 +682,37 @@ fn req_font_066_a_glyph_sewn_as_lines_keeps_every_stroke_its_route_passes_twice(
     let unsewn = farthest_unsewn(&digitized, &routed);
     assert!(unsewn < 0.5, "a needle point of the V lies {unsewn:.2} mm from every stitch routed: {:?}", outcome.diagnostics);
 }
+
+/// An i of a hairline 0.4 mm wide and 6 mm tall, and its dot, a square 0.5 mm wide 1 mm above it: its dot's centre
+/// line is shorter than 2 shortest stitches.
+const DOTTED: [&[(f64, f64)]; 2] = [&[(0.0, 0.0), (0.4, 0.0), (0.4, -6.0), (0.0, -6.0)], &[(-0.05, -7.0), (0.45, -7.0), (0.45, -7.5), (-0.05, -7.5)]];
+
+/// The needle points of `plan` sewn between 2 normal stitches higher than `y`, up from the baseline.
+fn sewn_above(plan: &StitchPlan, y: f64) -> usize {
+    let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).collect();
+    stitches.windows(2).filter(|pair| pair.iter().all(|stitch| stitch.kind == StitchKind::Normal && stitch.at.y() < y)).count()
+}
+
+#[test]
+fn req_font_067_a_glyphs_dot_too_short_for_its_line_runs_round_its_outline() {
+    let outcome = crate::plan(&design(vec![glyph("g", &DOTTED, at(0.0, 0.0))]), REFERENCE, &Budget::DEFAULT);
+    let said: Vec<Code> = outcome.diagnostics.iter().map(|said| said.code).collect();
+    assert!(said.contains(&Code::TextRuns) && !said.contains(&Code::StrokeTooSmall), "{said:?}");
+    let plan = outcome.plan.unwrap();
+    assert!(sewn_above(&plan, -6.8) >= 3, "the dot sews round: {:?}", plan.blocks);
+    // Its needle points lie round it, not along a line: 0.1 mm or more apart across and up.
+    let dot: Vec<Point> = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.at.y() < -6.8).map(|stitch| stitch.at).collect();
+    let spread = |f: fn(Point) -> f64| dot.iter().copied().map(f).fold(f64::MIN, f64::max) - dot.iter().copied().map(f).fold(f64::MAX, f64::min);
+    assert!(spread(Point::x) >= 0.1 && spread(Point::y) >= 0.1, "{dot:?}");
+}
+
+#[test]
+fn req_font_067_lines_twice_the_shortest_stitch_long_run_along_and_shorter_run_round() {
+    let shortest = REFERENCE.min_stitch.get();
+    let line = |length: f64| crate::normalize::strips::Line { points: vec![p(0.0, 0.0), p(length, 0.0)], closed: false };
+    assert!(!crate::auto::letters::round(&[line(2.0 * shortest)], shortest));
+    assert!(crate::auto::letters::round(&[line(2.0 * shortest - 0.01)], shortest));
+    // Lines are counted together.
+    assert!(!crate::auto::letters::round(&[line(shortest), line(shortest)], shortest));
+    assert!(crate::auto::letters::round(&[], shortest));
+}

@@ -7,7 +7,7 @@
 //! glyph's route is decided from the glyph alone, which has no neighbour, so the place is told from the glyph
 //! alone too: the glyph then still sews the same wherever it stands.
 //!
-//! **The rule.** A piece the route adds, a run joining 2 groups or a stretch sewn twice, is refused when a
+//! **The rule.** A piece the route adds, a run joining 2 groups or a stretch it runs under, is refused when a
 //! stitch of it comes within [`REACH`] of the glyph's outline where that lies left of the pen point (x below 0
 //! in the glyph's frame) or right of the advance. A glyph whose frame carries no advance is checked on its
 //! left only. And a route that sews more thread than the glyph as digitized there, near those parts of its
