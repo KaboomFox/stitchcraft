@@ -20,15 +20,16 @@
 //! the ones before it left (`REQ-GEN-004`), and one that needs more ends planning there: the design needs
 //! more stitches than it may have, so no plan could come of it, and making the rest would only fill memory.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::Family;
 use stitchcraft_plan::{MachineProfile, StitchPlan};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
-use crate::auto::glyphs::{Planner, last, moved};
+use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::{Sewing, sewing, thick};
 use crate::check;
@@ -41,7 +42,7 @@ use crate::generators::satin::SatinParams;
 use crate::generators::{Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
-use crate::underlays_first::{Candidate, alone, steps};
+use crate::underlays_first::{Candidate, Step, alone, steps};
 
 /// What planning a design gives.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,6 +99,19 @@ pub(crate) fn from_sewing(
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);
     diagnostics.extend(lone.into_iter().filter_map(|(k, why)| elements.get(k).map(|element| alone(element, why))));
+    // Whether the order may choose the ends of the element of the step at a place (`REQ-AUTO-223`): one that
+    // digitizing made, or a glyph's, sewn whole.
+    let may = |at: usize| {
+        let step = steps.get(at).filter(|step| step.layer == Layer::Whole);
+        step.and_then(|step| elements.get(step.element)).is_some_and(|element| made.contains(&element.id) || framed.placings.contains_key(&element.id))
+    };
+    // The elements sewn another way than their settings say, by their steps' places, which the plan records as
+    // sewn.
+    let turned: Vec<OnceCell<Element>> = steps.iter().map(|_| OnceCell::new()).collect();
+    // The run of open columns being sewn, which the step at each of its places plans again from the needle.
+    let mut run: Option<ends::Run> = None;
+    // Choosing the columns' ends has the work budget once for the whole design, and stops where it runs out.
+    let mut choosing = Some(budget.meter());
     let mut generated: Vec<(&Element, Generated)> = Vec::new();
     let mut needle = None;
     let mut left = budget.max_stitches;
@@ -123,9 +137,31 @@ pub(crate) fn from_sewing(
                 (element, Neighbours { needle, next: after.and_then(|next| approach(next, &design.settings, budget)) })
             }
         };
+        // A run of open columns sews from the ends the order chooses over the whole run (`REQ-AUTO-223`), a
+        // glyph's in its frame, planned at its first column.
+        let mut changes = Vec::new();
+        if let Some(meter) = choosing.as_mut() {
+            let order = Order { elements: &elements, steps: &steps, framed: &framed, may: &may, design, budget };
+            match order.chosen(i, placing, neighbours.needle, &mut run, meter) {
+                Ok(chosen) => changes = chosen,
+                Err(_) => {
+                    choosing = None;
+                    diagnostics.extend(elements.get(step.element).map(|element| ends::left(&element.id, budget.max_work)));
+                }
+            }
+        }
+        // The plan records the design's element, turned as it is sewn.
+        let recorded = elements.get(step.element).unwrap_or(element);
+        let recorded = match turned.get(i).filter(|_| !changes.is_empty()) {
+            Some(cell) => cell.get_or_init(|| with(recorded, &changes)),
+            None => recorded,
+        };
+        let sewn_as = (!changes.is_empty()).then(|| with(element, &changes));
+        // Only an element sewn whole is turned.
+        let whole = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
-            Layer::Whole | Layer::Base => generate_with(element, &design.settings, profile, &neighbours, budget, &mut meter),
+            Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
                 generation
@@ -143,7 +179,7 @@ pub(crate) fn from_sewing(
             }
             _ => generation,
         });
-        let element = elements.get(step.element).unwrap_or(element);
+        let element = recorded;
         let Generation { generated: sewn, diagnostics: said } = match generation {
             Ok(generation) => generation,
             Err(said) => {
@@ -275,7 +311,84 @@ fn named(
     })
 }
 
+/// What the order reads to choose a run of open columns' ends (`REQ-AUTO-223`): the design's elements as
+/// digitizing made them, the steps they are sewn in, the glyphs' frames, whether the order `may` choose the
+/// ends of the element of the step at a place, and the design and the budget of one element.
+struct Order<'a> {
+    elements: &'a [Element],
+    steps: &'a [Step],
+    framed: &'a Framed,
+    may: &'a dyn Fn(usize) -> bool,
+    design: &'a Design,
+    budget: &'a Budget,
+}
+
+impl Order<'_> {
+    /// The settings that sew the element of the step at `at`, in the glyph `placing` places when it is a
+    /// glyph's, the needle at `needle`: those of the way the order chooses for it in the `run` of open columns
+    /// it is one of, found at its first column. Empty when it sews as its settings say. Reading and weighing
+    /// the ways costs `meter`.
+    fn chosen(&self, at: usize, placing: Option<&Placing>, needle: Option<Point>, run: &mut Option<ends::Run>, meter: &mut Meter) -> Result<Vec<(&'static str, String)>, Exhausted> {
+        if !run.as_ref().is_some_and(|run| run.holds(at)) {
+            *run = if (self.may)(at) { self.run_from(at, placing, meter)? } else { None };
+        }
+        match run {
+            Some(run) => run.way(at, needle, meter),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// The run of open columns from the step at `first`: the steps after it while their elements' ends may be
+    /// chosen and they are open columns, a glyph's of the same glyph, in its frame, `placing` it. It is weighed
+    /// to what the element after it offers, in every way it may be sewn, or the glyph's advance; and from the
+    /// needle, or the glyph's pen point. Reading the columns costs `meter`.
+    fn run_from(&self, first: usize, placing: Option<&Placing>, meter: &mut Meter) -> Result<Option<ends::Run>, Exhausted> {
+        let frame = placing.map(|placing| &placing.frame);
+        // The element of the step at a place as it is generated: a glyph's in its frame, when it is of `frame`'s
+        // glyph.
+        let local = |at: usize| -> Option<&Element> {
+            let element = self.elements.get(self.steps.get(at)?.element)?;
+            match (self.framed.placings.get(&element.id), frame) {
+                (Some(placing), Some(frame)) => (placing.frame == *frame).then_some(&placing.local),
+                (None, None) => Some(element),
+                _ => None,
+            }
+        };
+        let mut columns = Vec::new();
+        let mut at = first;
+        while (self.may)(at)
+            && let Some(element) = local(at)
+            && let Some(column) = ends::Column::of(element, &self.design.settings, meter)?
+        {
+            columns.push(column);
+            at += 1;
+        }
+        if columns.is_empty() {
+            return Ok(None);
+        }
+        let next = match frame {
+            Some(_) => local(at),
+            None => self.steps.get(at).and_then(|step| self.elements.get(step.element)),
+        };
+        let next = match next {
+            Some(next) => ends::offers(next, (self.may)(at), &self.design.settings, self.budget, meter)?,
+            None => Vec::new(),
+        };
+        Ok(Some(ends::Run::new(first, columns, next, frame.map_or([None, None], |frame| [Some(0.0), frame.advance()]))))
+    }
+}
+
+/// `element` with each setting of `changes` set.
+fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
+    let mut params = element.params.clone();
+    for (key, value) in changes {
+        params.set(*key, value.as_str());
+    }
+    Element { params, ..element.clone() }
+}
+
 mod decide;
+mod ends;
 
 #[cfg(test)]
 mod tests;

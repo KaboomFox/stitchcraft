@@ -18,6 +18,7 @@ mod auto;
 mod auto_bare_base;
 mod auto_cap;
 mod auto_column_ends;
+mod auto_nearer_end;
 mod auto_column_reach;
 mod auto_columns;
 mod auto_cover;

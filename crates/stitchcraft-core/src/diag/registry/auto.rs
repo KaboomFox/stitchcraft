@@ -373,6 +373,14 @@ macro_rules! auto_codes {
         /// is then planned again with each line after the fills it borders, which may keep it under the limit
         /// with more threadings (`SC-W0927`).
         AutoThreadedOnceAbove = "SC-W0928", Warning, "Threaded once a little above the thickness limit";
+
+        /// The order of automatic digitizing chooses where each open satin column that digitizing made starts
+        /// and ends: from either end, and with either rail first, so that the needle travels less between the
+        /// pieces (`REQ-AUTO-223`). Reading and weighing the columns' ways has the work budget once for the whole
+        /// design. This design needed more, so from the column named on, the columns start where their settings
+        /// say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
+        /// have. To have every column's ends chosen, plan it with a larger work budget.
+        AutoEndsLeft = "SC-I0929", Info, "Columns sewn from their drawn ends";
         } }
     };
 }
