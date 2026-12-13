@@ -24,7 +24,7 @@ use super::{AutoParams, satin_settings};
 use crate::design::{Cap, Join, Path, Shape};
 use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
-use crate::generators::satin::{CENTER_WALK_UNDERLAY, CENTER_WALK_UNDERLAY_REPEATS};
+use crate::generators::satin::{CENTER_WALK_UNDERLAY, CENTER_WALK_UNDERLAY_REPEATS, ZIGZAG_SPACING};
 use crate::normalize::strips::Line;
 
 /// The way `SC_X_THIN_PARTS` asks a narrow part to sew.
@@ -95,18 +95,87 @@ pub(super) fn sewn(
             Way::Triple => false,
             Way::Mixed => drawn >= split(),
         };
-        if satin {
-            match column(&points, &widths, floor(), meter)? {
-                Some((path, width)) => {
-                    pieces.push((Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params(rest, width, rules)));
-                    continue;
-                }
-                None => said.push(refused(id)),
-            }
+        if !satin {
+            pieces.push(tripled(rest, line, narrow.width));
+            continue;
         }
-        pieces.push(tripled(rest, line, narrow.width));
+        // The line is cut at its sharp corners, each stretch a column of its own that ends at the corner, and a
+        // stretch whose column cannot be drawn is halved, twice at most; what still cannot runs, tripled.
+        let mut left: Vec<(Vec<Point>, Vec<f64>, u8)> = stretches(&points, &widths, meter)?.into_iter().rev().map(|(p, w)| (p, w, 0)).collect();
+        while let Some((p, w, depth)) = left.pop() {
+            meter.charge(1)?;
+            if let Some((path, width)) = column(&p, &w, floor(), meter)? {
+                pieces.push((Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params(rest, width, rules)));
+                continue;
+            }
+            let half = p.len() / 2;
+            if depth < HALVINGS && p.len() >= 6 {
+                left.push((p.get(half..).unwrap_or_default().to_vec(), w.get(half..).unwrap_or_default().to_vec(), depth + 1));
+                left.push((p.get(..=half).unwrap_or_default().to_vec(), w.get(..=half).unwrap_or_default().to_vec(), depth + 1));
+                continue;
+            }
+            said.push(refused(id));
+            pieces.push(tripled(rest, &Line { points: p, closed: false }, narrow.width));
+        }
     }
     Ok((pieces, said))
+}
+
+/// How many times a stretch whose column cannot be drawn is halved before it runs.
+const HALVINGS: u8 = 2;
+
+/// How far before and after a point the line's way in and way out are read, in millimetres.
+const REACH: f64 = 0.4;
+
+/// The cosine of the sharpest turn a column follows: a line that turns more than 55 degrees at a point is cut
+/// there.
+const SHARP: f64 = 0.574;
+
+/// `points` with their `widths` cut at each sharp corner: where the way in and the way out, each read [`REACH`]
+/// from the point, turn more than [`SHARP`] allows, at the sharpest point of each such run of points. Each
+/// stretch keeps the corner's point.
+fn stretches(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Vec<(Vec<Point>, Vec<f64>)>, Exhausted> {
+    let n = points.len();
+    let mut cos = vec![1.0_f64; n];
+    for i in 1..n.saturating_sub(1) {
+        meter.charge(1)?;
+        let Some(&p) = points.get(i) else { continue };
+        let before = (0..i).rev().filter_map(|j| points.get(j)).find(|q| q.distance(p) >= REACH).or_else(|| points.first());
+        let after = (i + 1..n).filter_map(|j| points.get(j)).find(|q| q.distance(p) >= REACH).or_else(|| points.last());
+        let (Some(a), Some(b)) = (before, after) else { continue };
+        let (ux, uy, vx, vy) = (p.x() - a.x(), p.y() - a.y(), b.x() - p.x(), b.y() - p.y());
+        let (lu, lv) = (stitchcraft_core::math::hypot(ux, uy), stitchcraft_core::math::hypot(vx, vy));
+        if let Some(slot) = cos.get_mut(i)
+            && lu > 0.0
+            && lv > 0.0
+        {
+            *slot = (ux * vx + uy * vy) / (lu * lv);
+        }
+    }
+    let mut cuts = Vec::new();
+    let mut i = 1;
+    while i + 1 < n {
+        if cos.get(i).is_some_and(|c| *c < SHARP) {
+            let mut sharpest = i;
+            while i + 1 < n && cos.get(i).is_some_and(|c| *c < SHARP) {
+                if cos.get(i) < cos.get(sharpest) {
+                    sharpest = i;
+                }
+                i += 1;
+            }
+            cuts.push(sharpest);
+        }
+        i += 1;
+    }
+    let mut out = Vec::with_capacity(cuts.len() + 1);
+    let mut from = 0;
+    for cut in cuts.into_iter().chain(std::iter::once(n.saturating_sub(1))) {
+        if cut > from {
+            out.push((points.get(from..=cut).unwrap_or_default().to_vec(), widths.get(from..=cut).unwrap_or_default().to_vec()));
+        }
+        from = cut;
+    }
+    Ok(out)
 }
 
 /// `line` as a tripled run with the settings `rest`, `width` wide.
@@ -122,6 +191,9 @@ fn tripled(rest: &ParamSet, line: &Line, width: Mm) -> (Shape, ParamSet) {
 fn params(rest: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
     let mut params = satin_settings::x_thin(rest, width, rules);
     params.set(PULL_COMPENSATION, pull().to_string().as_str());
+    if let Ok(spacing) = std::env::var("SC_X_THIN_SPACING") {
+        params.set(ZIGZAG_SPACING, spacing.as_str());
+    }
     if walk() {
         params.set(CENTER_WALK_UNDERLAY, "true");
         params.set(CENTER_WALK_UNDERLAY_REPEATS, "1");
