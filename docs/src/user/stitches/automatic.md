@@ -154,7 +154,7 @@ Then `stitch plan dog.png --colours 9 --size 100 -o dog.pes`, or Image Trace in 
 digitizes it as any photo. The owner's photos of her dog were made that way. A mask checked by hand cut
 each out, as `--subject` will from M13.14.
 
-In the `photo` style a lowest shape that covers the whole picture sews, such as a white ground that a
+In the `photo` style the lowest shape sews when it covers the whole picture, such as a white ground that a
 tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-layers)). To leave it out, add
 `--set auto_ignore_background=true`.
 
@@ -696,7 +696,7 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
 prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` suits a traced
-photo: it fills every shape, and sews the lowest shape, which the defaults leave out as a background. The
+photo. It fills every shape. It also sews the lowest shape, which the defaults leave out as a background. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice: StitchCraft doesn't guess it. Flat art, lettering and ink
