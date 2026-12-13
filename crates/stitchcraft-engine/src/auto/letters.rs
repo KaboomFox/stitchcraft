@@ -1,14 +1,14 @@
 //! Thin strokes and small letters: the rules a glyph of a font file sews its columns by, beside the rules every
 //! automatic shape goes by (M15.7, `REQ-FONT-058` to `REQ-FONT-061`).
 //!
-//! Design: `docs/src/design/fonts.md` › Thin strokes and small letters. A picture's satin columns take 0.4 mm of
-//! pull compensation on each side, a centre walk under every column narrower than 2 mm, and the spacing of the
-//! shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a stem
+//! Design: `docs/src/design/fonts.md` › Thin strokes and small letters. A picture's satin columns take a centre
+//! walk under every column narrower than 2 mm and the spacing of the shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a stem
 //! 1.5 mm wide sewed 2.3 mm wide, a small letter's columns lay as much thread under their stitches as on top,
 //! and a line whose strokes lie near 1 mm sewed some letters as satin and others as runs. So a glyph's column:
 //!
 //! - **Pull compensation follows its width** ([`own_pull`], `REQ-FONT-058`): each side gets the smaller of
 //!   `auto_pull_compensation_mm` and [`PULL_SHARE`] of the column's width, and never less than [`LEAST_PULL`].
+//!   A picture's column takes it by the same rule (`REQ-AUTO-018`).
 //! - **Spacing and underlay follow its width** ([`spacing`], [`bare`], `REQ-FONT-059`): narrower than
 //!   [`BARE_BELOW`] it sews [`NARROW_SPACING`] times its spacing apart with no underlay, and up to [`OPENED_TO`]
 //!   [`MEDIUM_SPACING`] times. A wider column sews as a picture's does.
@@ -56,7 +56,8 @@ pub(crate) const NARROW_SPACING: f64 = 1.25;
 /// stitches.
 pub(crate) const MEDIUM_SPACING: f64 = 1.1;
 
-/// The share of a glyph's column's width that each side's pull compensation is held to.
+/// The share of an automatic satin column's width that each side's pull compensation is held to, a glyph's or a
+/// picture's.
 pub(crate) const PULL_SHARE: f64 = 0.1;
 
 /// The least pull compensation on each side of a glyph's column, in millimetres, but where its letter would close.
@@ -155,9 +156,9 @@ pub(crate) fn spacing(width: Mm) -> f64 {
     }
 }
 
-/// The pull compensation on each side of a glyph's column `width` millimetres wide by `rules`: the smaller of
-/// theirs and [`PULL_SHARE`] of the width, and [`LEAST_PULL`] at the least, to the micrometre (`REQ-FONT-058`). A
-/// column that ends under another reaches under it by as much.
+/// The pull compensation on each side of an automatic satin column `width` millimetres wide by `rules`, a glyph's
+/// or a picture's: the smaller of theirs and [`PULL_SHARE`] of the width, and [`LEAST_PULL`] at the least, to the
+/// micrometre (`REQ-FONT-058`, `REQ-AUTO-018`). A column that ends under another reaches under it by as much.
 pub(crate) fn own_pull(width: f64, rules: &AutoParams) -> f64 {
     micrometres(rules.auto_pull_compensation_mm.get().min(PULL_SHARE * width).max(LEAST_PULL)) / 1000.0
 }

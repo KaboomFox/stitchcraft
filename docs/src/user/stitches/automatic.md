@@ -350,7 +350,8 @@ in 6 steps:
    fabric between them once sewn. Each area reaches 1 mm under the shapes sewn after it that it
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,
    1 mm inside their edges, so that each place sews once. A satin column sews 1 mm past a side that a
-   shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`).
+   shape sewn after it runs along, and a tenth of its width past any other side, 0.4 mm at the most
+   (`auto_pull_compensation_mm`).
 6. **The base layer.** One open underlay sews first under the whole design
    ([covering the fabric](#covering-the-fabric)).
 
@@ -496,7 +497,8 @@ allows to look for them, and then sews with its jumps.
 
 ### Settings by width
 
-Each satin column digitizing makes has the underlay of its width, and 0.4 mm of pull compensation:
+Each satin column digitizing makes has the underlay of its width, and pull compensation of a tenth of its
+width on each side, up to 0.4 mm (`auto_pull_compensation_mm`) and 0.1 mm at the least:
 
 | Column width | Underlay |
 |---|---|
@@ -605,7 +607,7 @@ satin column you drew as a stroke or as lettering keeps its overlap. Left empty,
 and nothing sews differently.
 
 It is empty by default until a sew-out shows how little is enough, and no dialog shows it. A column's thread
-pulls in by about 0.4 mm, its pull compensation, so with less than that fabric may show between the fill and
+pulls in by up to 0.4 mm, its pull compensation, so with less than that fabric may show between the fill and
 the column. At 0.4 mm the test pictures sewed less area at 3 fills of thread or more, most of all a traced
 patch whose letters are columns on a field. Sew a small piece first, and look along each column's inner edge
 for fabric showing between it and the fill, and for a ridge where the two lie on each other.

@@ -474,15 +474,23 @@ fn req_auto_018_a_column_has_the_underlay_and_settings_of_its_width() {
     let contour: &[&str] = &[CONTOUR_UNDERLAY];
     let both: &[&str] = &[CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY];
     let (from, above) = (CONTOUR_FROM.get(), ZIGZAG_ABOVE.get());
-    for (width, expected) in
-        [(1.5, walk), (from - 0.001, walk), (from, contour), (3.0, contour), (above, contour), (above + 0.001, both), (5.0, both)]
-    {
+    // The pull compensation of its width: a tenth of it, to the micrometre, up to the rules' 0.4 mm.
+    assert_eq!(rules().auto_pull_compensation_mm.get(), 0.4);
+    for (width, expected, pull) in [
+        (1.5, walk, "0.15"),
+        (from - 0.001, walk, "0.2"),
+        (from, contour, "0.2"),
+        (3.0, contour, "0.3"),
+        (above, contour, "0.4"),
+        (above + 0.001, both, "0.4"),
+        (5.0, both, "0.4"),
+    ] {
         for made in [made(&stroke(width)), made(&band(width))] {
             assert_eq!(made.stitches, Some(Stitches::Satin), "{width} mm");
             let column = &made.elements[0];
             assert_eq!(underlays(column), expected, "{width} mm: {}", column.id);
-            // The rules' pull compensation, and no end near the next shape.
-            assert_eq!(setting(column, PULL_COMPENSATION), Some(rules().auto_pull_compensation_mm.get().to_string().as_str()));
+            // The pull compensation of its width, and no end near the next shape.
+            assert_eq!(setting(column, PULL_COMPENSATION), Some(pull), "{width} mm: {}", column.id);
             assert_eq!(setting(column, END_AT_NEAREST_POINT), Some("false"));
         }
     }
