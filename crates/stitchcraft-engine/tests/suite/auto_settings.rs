@@ -151,8 +151,10 @@ fn req_auto_020_a_line_is_a_satin_column_up_to_its_own_widest_satin_column() {
         assert_eq!(Stitches::of_stroke(Mm::new(5.0).unwrap(), &settings, &own), stitches, "{widest}");
         assert_eq!(made(&element).stitches, Some(stitches), "{widest}");
     }
-    // A satin column has the pull compensation of the line it sews, whatever the line's overlap.
-    let column = made(&with(line, &[(PULL, "0.6"), (OVERLAP, "1.5")]));
+    // A satin column has the pull compensation of the line it sews, whatever the line's overlap: a line 7 mm wide,
+    // whose tenth is more than the setting (REQ-AUTO-018; on main the line 5 mm wide showed it).
+    let wide = drawn("line", &[(0.0, 0.0), (30.0, 0.0)], 7.0);
+    let column = made(&with(wide, &[(PULL, "0.6"), (OVERLAP, "1.5")]));
     assert_eq!(setting(&column.elements[0], PULL_COMPENSATION), Some("0.6"));
 }
 

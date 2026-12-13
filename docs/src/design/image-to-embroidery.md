@@ -1287,12 +1287,43 @@ compared to the micrometre. These are starting values, and MC-8 confirms or chan
 | Above 4 mm | Contour and zigzag |
 
 A stroke's column is as wide as the stroke, and a part's as its width along its line. Each has a pull
-compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`): the thread pulls a column in
-from its rails, and stitches that reach that far past them sew the column as wide as drawn. Past a rail
+compensation, up to 0.4 mm ([by width](#pull-compensation-by-width)): the thread pulls a column in from its
+rails, and stitches that reach that far past them sew the column as wide as drawn. Past a rail
 that a shape sewn after the column runs along, the column sews by the overlap instead
 ([Neighbours that overlap](#neighbours-that-overlap)). A column ends at its rails' ends rather
 than at the point nearest the next shape, which would join its ends to the next shape with a straight run
 across it. Fills keep the tatami fill's defaults, underlay included.
+
+#### Pull compensation by width
+
+A part's column has a pull compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`). A
+stroke's column has that of its width, the rule a glyph's column goes by (`REQ-FONT-058`, M13.92): on each side
+a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least. Nothing is sewn against a
+stroke's sides, and a narrow column pulls in less than a wide one.
+
+<!-- shot: auto-outlines -->
+![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
+<!-- /shot -->
+
+Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
+pixels to the millimetre with the thread 0.4 mm wide. Outside is the thread that lies outside the painted
+stroke, and past how far its farthest stitch lies from the painted edge. Before is `main` at M13.83, with 0.4 mm on each side:
+
+| Outline | Outside, mm², before → after | Past, mm | Thickest, fills | Stitches |
+|---|---:|---:|---:|---:|
+| Star, 1.5 mm | 32.2 → 15.4 | 0.60 → 0.38 | 3.06 → 3.01 | 266 → 266 |
+| Ring, 1.5 mm | 30.1 → 13.1 | 0.57 → 0.32 | 2.37 → 2.53 | 200 → 200 |
+| Square, 1.5 mm | 45.6 → 20.0 | 0.55 → 0.35 | 2.94 → 2.51 | 316 → 316 |
+| Star, 2.4 mm | 30.7 → 20.7 | 0.60 → 0.46 | 3.45 → 3.35 | 331 → 331 |
+| Square, 2.4 mm | 45.0 → 25.1 | 0.55 → 0.40 | 3.32 → 3.22 | 352 → 352 |
+| Triangle, 2.4 mm | 30.1 → 19.6 | 0.58 → 0.45 | 2.94 → 2.79 | 238 → 238 |
+
+The thickest spot is the median of 4 placements 0.03 to 0.08 mm apart. The ring reads 0.16 fills more, as
+much as the reading varies between placements. A part's column keeps 0.4 mm. Given its width too, it covered
+less of the edges the badges' shapes share, 0.960 where it covered 0.972, and brought the 2 buttons back above
+the cap, 3.31 and 3.36 fills. There the compensation also covers an edge against another colour, and a sew-out
+decides it with the smaller margins of M13.93. Traced photos sew no part's column in the photo style, and a
+glyph's column already went by its width: both sew as before.
 
 ### Holes and edges of columns
 

@@ -228,9 +228,10 @@ fn req_gen_005_an_automatic_shape_is_cut_to_its_clips_before_it_is_digitized() {
     let line = automatic(clipped(widened(axis(&[]), 3.0), &clip));
     let outcome = planned(vec![line]);
     assert!(messages(&outcome).iter().all(|m| m.contains("SC-I0901")), "{:?}", messages(&outcome));
-    // Its pull compensation widens it a little across the line, not along it.
+    // Its pull compensation, a tenth of its width (REQ-AUTO-018), widens it a little across the line, not along
+    // it: 1.8 mm each side of it, where main's 0.4 mm sewed 1.9.
     let sewn = sewn_by(&outcome, "axis");
-    assert!(about(bounds(&sewn), [-10.0, -1.9, 10.0, 1.9], 0.01), "{:?}", bounds(&sewn));
+    assert!(about(bounds(&sewn), [-10.0, -1.8, 10.0, 1.8], 0.01), "{:?}", bounds(&sewn));
     let area = automatic(clipped(square(&[]), &[&rect(0.0, 5.0, 30.0, 15.0)]));
     let sewn = sewn_by(&planned(vec![area]), "square");
     assert!(about(bounds(&sewn), [0.0, 5.0, 10.0, 15.0], 0.3), "{:?}", bounds(&sewn));

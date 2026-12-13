@@ -91,7 +91,8 @@ meet. A satin column reaches as far past a rail that a shape sewn after it runs 
 
 **Pull compensation.** How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
 compensation there. The thread pulls a column in from its rails, and a column that sews this far
-past them is as wide as drawn. Along a rail where a shape sewn after the column runs for more
+past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
+width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
 than half the rail's length, the column sews past the rail by the overlap instead.
 
 - **Accepts:** a length from 0 to 2 mm

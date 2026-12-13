@@ -136,6 +136,7 @@ use crate::design::{
 };
 use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
+use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
 use crate::generators::satin::{self, PUSH_COMPENSATION};
 use crate::generators::tatami::{ANGLE, TURN_STITCHES};
@@ -948,12 +949,15 @@ struct Style {
 
 /// The satin columns of `element`, a stroke along `path` drawn with `style`, by `rules`: one for each
 /// subpath, whose open ends reach as far as their caps do, each with the settings of `element`,
-/// `satin_column` on, the underlay of the stroke's width and the pull compensation of its overlap. A subpath
+/// `satin_column` on, the underlay of the stroke's width and the pull compensation of its width, as a glyph's
+/// column has it ([`letters::own_pull`], `REQ-AUTO-018`): nothing is sewn against a stroke's sides, so its column
+/// sews as wide as drawn with no more than the thread pulls in. A subpath
 /// a column cannot follow is the fill of the area it paints, with `SC-I0902`, and one that draws nothing is
 /// left out, with `SC-W0401`.
 fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, meter: &mut Meter) -> Result<Digitized, Exhausted> {
     let (rest, after) = split_after(&element.params);
     let mut column = satin_params(&rest, style.width, rules);
+    column.set(PULL_COMPENSATION, letters::own_pull(style.width.get(), rules).to_string().as_str());
     // Open columns, legs too, sew the even zigzag only when the rules ask for it; a ring is set below.
     satin_settings::even_zigzag(&mut column, &rest, style.width, rules, false);
     if style.split {

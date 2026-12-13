@@ -350,7 +350,8 @@ in 6 steps:
    fabric between them once sewn. Each area reaches 1 mm under the shapes sewn after it that it
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,
    1 mm inside their edges, so that each place sews once. A satin column sews 1 mm past a side that a
-   shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`).
+   shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`). A line's
+   column sews a tenth of its width past its sides, 0.4 mm at the most.
 6. **The base layer.** One open underlay sews first under the whole design
    ([covering the fabric](#covering-the-fabric)).
 
@@ -496,7 +497,8 @@ allows to look for them, and then sews with its jumps.
 
 ### Settings by width
 
-Each satin column digitizing makes has the underlay of its width, and 0.4 mm of pull compensation:
+Each satin column digitizing makes has the underlay of its width. A shape's column has 0.4 mm of pull
+compensation, and a line's column a tenth of its width on each side, from 0.1 mm up to 0.4 mm:
 
 | Column width | Underlay |
 |---|---|
