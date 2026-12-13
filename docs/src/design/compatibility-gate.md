@@ -45,6 +45,13 @@ names and signatures in both, so the tests are the same and check the same facts
 `PathData::from_bezpath` differs between them, on a closed contour of one curve or of no length, which no
 test builds. A host that depends on neither, or on both, stops the run with a message naming them.
 
+The contract crate builds VectorCraft's crates, so it builds with the Rust VectorCraft builds them with.
+Where the version under test pins a toolchain in its `rust-toolchain.toml`, as `main` does from 2026-12-07
+and newer than ours ([ADR-0011](adr/0011-movable-into-vectorcraft.md) gives the versions), rustup installs
+that one if it has to, and the tests build with it (`xtask/src/compat/toolchain.rs`). The run prints which.
+Where it pins none, as its releases up to 0.25.3, they build with ours. Our plug-ins build with ours on
+every track: they are what people install.
+
 The tests check:
 
 1. Each module installs (`vectorcraft_plugins::registry::install_bytes`), and its manifest is accepted

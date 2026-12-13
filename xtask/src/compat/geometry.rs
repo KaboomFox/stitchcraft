@@ -24,7 +24,7 @@ pub const CRATES: [&str; 2] = ["vectorcraft-geom", "craft-geom"];
 pub const NAME: &str = "geom";
 
 /// VectorCraft's plug-in host, whose geometry crate the contract tests use.
-const HOST: &str = "vectorcraft-plugins";
+pub(crate) const HOST: &str = "vectorcraft-plugins";
 
 /// A geometry crate, and the Git repository and version Cargo takes it from.
 #[derive(Debug, PartialEq, Eq)]
@@ -104,9 +104,9 @@ pub fn add(manifest: &str, geometry: &Geometry) -> Result<String, String> {
     Ok(doc.to_string())
 }
 
-/// The geometry crate VectorCraft's plug-in host depends on, for the contract crate in `dir`, whose
-/// manifest names VectorCraft's crates at the version under test.
-pub fn resolve(dir: &Path) -> Result<Geometry, String> {
+/// `cargo metadata` for the contract crate in `dir`, whose manifest names VectorCraft's crates at the
+/// version under test: what [`from_metadata`] reads.
+pub fn metadata(dir: &Path) -> Result<Value, String> {
     let output = util::cargo()
         .args(["metadata", "--format-version", "1", "--manifest-path"])
         .arg(dir.join("Cargo.toml"))
@@ -116,8 +116,7 @@ pub fn resolve(dir: &Path) -> Result<Geometry, String> {
     if !output.status.success() {
         return Err(format!("cargo metadata for {}: {}", util::rel(dir), String::from_utf8_lossy(&output.stderr).trim()));
     }
-    let metadata: Value = serde_json::from_slice(&output.stdout).map_err(|e| format!("cargo metadata's output: {e}"))?;
-    from_metadata(&metadata)
+    serde_json::from_slice(&output.stdout).map_err(|e| format!("cargo metadata's output: {e}"))
 }
 
 #[cfg(test)]

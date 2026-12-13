@@ -31,14 +31,12 @@ use std::path::{Component, Path};
 
 use toml_edit::{Array, DocumentMut, InlineTable, Item, Table, Value};
 
+use crate::compat::toolchain;
 use crate::layers::{self, Class, TABLE};
 use crate::util;
 
 /// The comment above the dependencies joining adds to VectorCraft's manifest.
 const MARKER: &str = "\n# StitchCraft (machine embroidery), joined by `cargo xtask compat join`: see\n# stitchcraft/docs/src/design/adr/0011-movable-into-vectorcraft.md\n";
-
-/// The files rustup reads a toolchain pin from, the one it prefers first.
-const TOOLCHAIN_FILES: [&str; 2] = ["rust-toolchain.toml", "rust-toolchain"];
 
 /// `cargo xtask compat join [--nested] <vectorcraft>`.
 pub fn run(nested: bool, target: &Path) -> Result<(), String> {
@@ -62,9 +60,9 @@ pub fn run(nested: bool, target: &Path) -> Result<(), String> {
     // The rows for VectorCraft's layering table, while this folder is still a workspace of its own.
     let rows = layering_rows(&layers::ranks(&layers::model()?));
     let (merged, mut report) = merge(&theirs, &ours, &prefix)?;
-    let their_pin = TOOLCHAIN_FILES.into_iter().find(|file| vectorcraft.join(file).is_file());
-    let our_pin = util::read(&folder.join(TOOLCHAIN_FILES[0]))?;
-    let (removed, note) = toolchain(their_pin, &our_pin, &theirs)?;
+    let their_pin = toolchain::pinned(&vectorcraft)?;
+    let our_pin = util::read(&folder.join(toolchain::FILES[0]))?;
+    let (removed, note) = whose_toolchain(their_pin.map(|pin| pin.file), &our_pin, &theirs)?;
     report.push(note);
     write(&theirs_path, &merged)?;
     for file in ["Cargo.toml", "Cargo.lock"].into_iter().chain(removed) {
@@ -309,14 +307,14 @@ fn class(requirement: &str) -> String {
 /// Whose toolchain builds the joined folder: VectorCraft's when it pins one in `their_pin`, and then our
 /// pin is the file to remove, else ours, `our_pin`, which must be at least VectorCraft's `rust-version`
 /// in its manifest `theirs`. A note for the report, or why the two cannot join.
-fn toolchain(their_pin: Option<&str>, our_pin: &str, theirs: &str) -> Result<(Option<&'static str>, String), String> {
+fn whose_toolchain(their_pin: Option<&str>, our_pin: &str, theirs: &str) -> Result<(Option<&'static str>, String), String> {
     if let Some(file) = their_pin {
         return Ok((
-            Some(TOOLCHAIN_FILES[0]),
-            format!("StitchCraft's {} is removed: the folder builds with the toolchain VectorCraft's {file} pins", TOOLCHAIN_FILES[0]),
+            Some(toolchain::FILES[0]),
+            format!("StitchCraft's {} is removed: the folder builds with the toolchain VectorCraft's {file} pins", toolchain::FILES[0]),
         ));
     }
-    let pins: toml::Table = toml::from_str(our_pin).map_err(|e| format!("StitchCraft's {}: {e}", TOOLCHAIN_FILES[0]))?;
+    let pins: toml::Table = toml::from_str(our_pin).map_err(|e| format!("StitchCraft's {}: {e}", toolchain::FILES[0]))?;
     let channel = pins.get("toolchain").and_then(|t| t.get("channel")).and_then(toml::Value::as_str).unwrap_or_default();
     let manifest: toml::Table = toml::from_str(theirs).map_err(|e| format!("VectorCraft's Cargo.toml: {e}"))?;
     let needed = manifest.get("workspace").and_then(|w| w.get("package")).and_then(|p| p.get("rust-version")).and_then(toml::Value::as_str);
@@ -325,9 +323,9 @@ fn toolchain(their_pin: Option<&str>, our_pin: &str, theirs: &str) -> Result<(Op
             "cannot join:\n  `workspace.package.rust-version`: VectorCraft's is {}, newer than the Rust {channel} StitchCraft's {} \
              pins, and VectorCraft pins no toolchain of its own",
             needed.unwrap_or_default(),
-            TOOLCHAIN_FILES[0]
+            toolchain::FILES[0]
         )),
-        _ => Ok((None, format!("StitchCraft's {} stays: VectorCraft pins no toolchain", TOOLCHAIN_FILES[0]))),
+        _ => Ok((None, format!("StitchCraft's {} stays: VectorCraft pins no toolchain", toolchain::FILES[0]))),
     }
 }
 
@@ -498,24 +496,24 @@ lto = "thin"
         let main = THEIRS.replace("rust-version = \"1.95\"", "rust-version = \"1.100\"");
         let removed = "StitchCraft's rust-toolchain.toml is removed: the folder builds with the toolchain VectorCraft's ";
         assert_eq!(
-            toolchain(Some("rust-toolchain.toml"), ours, &main).unwrap(),
+            whose_toolchain(Some("rust-toolchain.toml"), ours, &main).unwrap(),
             (Some("rust-toolchain.toml"), format!("{removed}rust-toolchain.toml pins"))
         );
-        assert_eq!(toolchain(Some("rust-toolchain"), ours, &main).unwrap(), (Some("rust-toolchain.toml"), format!("{removed}rust-toolchain pins")));
+        assert_eq!(whose_toolchain(Some("rust-toolchain"), ours, &main).unwrap(), (Some("rust-toolchain.toml"), format!("{removed}rust-toolchain pins")));
         // Without a pin of VectorCraft's, ours stays where it is at least VectorCraft's `rust-version`.
         let stays = (None, "StitchCraft's rust-toolchain.toml stays: VectorCraft pins no toolchain".to_string());
-        assert_eq!(toolchain(None, ours, THEIRS).unwrap(), stays);
-        assert_eq!(toolchain(None, "[toolchain]\nchannel = \"1.100.0\"\n", &main).unwrap(), stays);
+        assert_eq!(whose_toolchain(None, ours, THEIRS).unwrap(), stays);
+        assert_eq!(whose_toolchain(None, "[toolchain]\nchannel = \"1.100.0\"\n", &main).unwrap(), stays);
         assert_eq!(
-            toolchain(None, ours, &main).unwrap_err(),
+            whose_toolchain(None, ours, &main).unwrap_err(),
             "cannot join:\n  `workspace.package.rust-version`: VectorCraft's is 1.100, newer than the Rust 1.99.0 StitchCraft's \
              rust-toolchain.toml pins, and VectorCraft pins no toolchain of its own"
         );
         // A channel that names no version, or a workspace without a `rust-version`, compares nothing.
-        assert_eq!(toolchain(None, "[toolchain]\nchannel = \"stable\"\n", &main).unwrap(), stays);
-        assert_eq!(toolchain(None, ours, "[workspace]\n").unwrap(), stays);
-        assert!(toolchain(None, "[", THEIRS).unwrap_err().starts_with("StitchCraft's rust-toolchain.toml: "));
-        assert!(toolchain(None, ours, "[").unwrap_err().starts_with("VectorCraft's Cargo.toml: "));
+        assert_eq!(whose_toolchain(None, "[toolchain]\nchannel = \"stable\"\n", &main).unwrap(), stays);
+        assert_eq!(whose_toolchain(None, ours, "[workspace]\n").unwrap(), stays);
+        assert!(whose_toolchain(None, "[", THEIRS).unwrap_err().starts_with("StitchCraft's rust-toolchain.toml: "));
+        assert!(whose_toolchain(None, ours, "[").unwrap_err().starts_with("VectorCraft's Cargo.toml: "));
     }
 
     #[test]

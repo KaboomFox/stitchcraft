@@ -36,6 +36,13 @@ Brief: the nightly `compat` workflow fails on main (runs 48729137733 of 2026-12-
   (up to N instructions for this export): no file was written"; the scenario's `fails` and `OVER_BUDGET`
   (`xtask/src/compat/scenario.rs`) say "exceeded its instruction budget". Not changed (brief).
 
+- Cause 1b, hidden behind cause 1: with the geometry fixed, the contract against main stopped at
+  `vectorcraft-js@0.25.3 requires rustc 1.100` (contract built with our 1.99.0). Fix: `compat/toolchain.rs`,
+  the contract builds with the toolchain VectorCraft pins at the ref (1.100.0 on main), ours where none.
+- `cargo xtask compat contract --ref 6c265235f4…` (main): 25 passed, geometry craft-geom rev abf735f1, Rust
+  1.100.0 (log notes/compat-geom-work/contract-main-6c265235-pass.log). Without the fonts CI builds in.
+- rustup updated itself 1.28.2 -> 1.29.3 during the first toolchain check; `--no-self-update` added since.
+
 ## How to run the gate here
 
 `target` in the worktree is a link to /home/claude/work/targets/compat-geom (the gate reads `<root>/target`).
