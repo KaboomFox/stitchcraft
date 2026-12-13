@@ -128,11 +128,11 @@ fn req_auto_030_stitch_plan_sets_the_rules_settings_and_a_style_on_every_automat
         out.stderr.lines().find(|line| line.contains("SC-I0912")).unwrap().to_string()
     };
     // By default the T is uneven, and filled. The logo style keeps its 2 columns, and so does the switch
-    // alone. The photo style is the defaults.
+    // alone. The photo style fills it as asked (REQ-AUTO-222).
     assert!(said(&[]).starts_with("info SC-I0912 (\"Fill 1, #ff0000\", svg:t:fill): This shape sews by the rule uneven ("), "{}", said(&[]));
     assert!(said(&["--style", "logo"]).contains("the rule column ("));
     assert!(said(&["--set", "auto_fill_uneven=false"]).contains("the rule column ("));
-    assert!(said(&["--style", "photo"]).contains("the rule uneven ("));
+    assert!(said(&["--style", "photo"]).contains("the rule asked."));
     // A setting given goes before the style's, and the last of a key given twice counts.
     assert!(said(&["--style", "logo", "--set", "auto_fill_uneven=true", "--set", "auto_prefer=balanced"]).contains("the rule uneven ("));
     assert!(said(&["--set", "auto_fill_uneven=true", "--set", " auto_fill_uneven = false "]).contains("the rule column ("));
@@ -179,15 +179,15 @@ fn req_auto_150_the_style_is_the_persons_choice_and_none_is_guessed() {
     // There is no `auto` style: it is refused, as any other name, with the list of styles.
     let refused = plan_t(&dir, THICK_AND_THIN, &["--style", "auto"]).unwrap_err().to_string();
     assert!(refused.contains("`auto` isn't a style: the styles are logo, photo"), "{refused}");
-    // Without the option no setting is set, so every automatic shape has the rules' defaults, the photo
-    // style's but for the background (REQ-AUTO-221): the T is filled as uneven, as with `--style photo`.
+    // Without the option no setting is set, so every automatic shape has the rules' defaults: the T is filled
+    // as uneven. The photo style fills it too, as it asks every shape to be (REQ-AUTO-222).
     assert!(plan_t(&dir, THICK_AND_THIN, &[]).unwrap().reading.rules().is_empty());
     let rule = |options: &[&str]| {
         let out = run(&plan_t(&dir, THICK_AND_THIN, options).unwrap());
         out.stderr.lines().find(|line| line.contains("SC-I0912")).unwrap().to_string()
     };
     assert!(rule(&[]).contains("the rule uneven ("));
-    assert_eq!(rule(&[]), rule(&["--style", "photo"]));
+    assert!(rule(&["--style", "photo"]).contains("the rule asked."));
 }
 
 /// A rectangle 20 mm by 10 mm: an area that both styles sew alike.

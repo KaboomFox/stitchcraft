@@ -87,7 +87,7 @@ fn diag_sc_i0915_a_ragged_thin_line_merges_into_the_area_it_shares_the_longest_e
 
 #[test]
 fn diag_sc_i0923_the_other_style_would_sew_the_ragged_line_otherwise() {
-    // The line of the case above merges in the photo style, the defaults, and the logo style keeps it.
+    // The line of the case above merges by default, and the logo style keeps it.
     let design = || vec![rect("left", (0.0, 0.0), (10.0, 10.0), &RED), merging("line"), rect("right", (10.7, 0.0), (20.0, 10.0), &BLUE)];
     let (_, merged) = sewn(design());
     // Planned again, it says the same.
@@ -105,14 +105,14 @@ fn diag_sc_i0923_the_other_style_would_sew_the_ragged_line_otherwise() {
     let notice = kept.iter().find(|said| said.code == Code::AutoStyle).unwrap();
     assert_eq!(
         notice.to_string(),
-        "info SC-I0923: The photo style (`--style photo`) would sew this design otherwise: 1 thin line sewn as a line may merge into its \
-         neighbour."
+        // The photo style fills every part (REQ-AUTO-222): the line is filled, and merges into nothing.
+        "info SC-I0923: The photo style (`--style photo`) would sew this design otherwise: 1 part sewn as satin columns would be filled."
     );
     assert_eq!(
         notice.fix,
         Some(Fix::Hint(
-            "`--style photo` sets `auto_prefer` to `balanced`, `auto_fill_uneven` to `true` and `auto_ignore_background` to `false` on every \
-             automatic shape. In VectorCraft, set them in the dialog of StitchCraft's Auto effect."
+            "`--style photo` sets `auto_prefer` to `balanced`, `auto_fill_uneven` to `true`, `auto_ignore_background` to `false` and \
+             `auto_stitch` to `fill` on every automatic shape. In VectorCraft, set them in the dialog of StitchCraft's Auto effect."
                 .to_string()
         ))
     );

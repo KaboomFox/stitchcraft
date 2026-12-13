@@ -1247,6 +1247,24 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909",
 alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
 
 [[shot]]
+id = "auto-pond-picture"
+kind = "picture"
+fixture = "docs/fixtures/pond-patches.svg"
+scale = 6.0
+alt = "A pond 50 mm by 35 mm drawn in layers, as a tracer writes a photo. A light green meadow lies under the whole picture with a blue pond on it. 3 dark green reeds stand at the pond's left, 2 pale wavy ripples cross the water, and a grey stone lies on the bank."
+
+[[shot]]
+id = "auto-pond"
+kind = "stitch"
+fixture = "docs/fixtures/pond-patches.svg"
+auto = true
+style = "realistic"
+scale = 6.0
+panels = [{ caption = "by width", auto_style = "photo", params = { auto_stitch = "auto" } }, { caption = "photo style", auto_style = "photo" }]
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-W0307"]
+alt = "The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction."
+
+[[shot]]
 id = "auto-pear-photo"
 kind = "picture"
 picture = "pear"

@@ -294,8 +294,60 @@ engine records where each column is refused: at a stroke's end, along a bend or 
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
-flat art drawn in strokes, and `--style photo` for a traced photo, which is the defaults but for the
-background: it sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)).
+flat art drawn in strokes, and `--style photo` for a traced photo. The photo style is the defaults but for
+2 values: it sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)), and it fills every shape
+(`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)).
+
+### The photo style fills every shape
+
+The photo style sets `auto_stitch` to `fill` (`REQ-AUTO-222`, M13.89). A photo's shapes are patches of
+colour. By their width, its small and narrow patches sewed as lines and satin columns over the fills beside
+them, in their own directions, and its ragged thin lines merged into their neighbours. In the photo style
+every part that isn't a speck is filled whole, in rows of the fill's direction, and no line merges, since
+each is filled where it lies. The logo style and a design without a style choose by each part's measures
+as before, and a value the shape sets, or that `--set` gives, goes before the style's.
+
+M13.89 measured the 9 photos of [a photo's lowest shape](#a-photos-lowest-shape-measured) on 2026-12-13,
+in release builds, in the photo style with M13.86 before and with M13.89 after. Right thread on top is the
+share of the picture whose top thread is the colour the trace drew there, and threads to cut are the jump
+threads the reference machine leaves.
+
+| Photo, colours, trace | Right thread on top, % | Bare, % | Threads to cut | Stitches | Thickest, fills |
+|---|---|---|---|---|---|
+| cat 4, side by side | 89.2 → 90.2 | 0.1 → 0.1 | 83 → 60 | 23,329 → 24,063 | 4.05 → 4.22 |
+| cat 8, side by side | 86.0 → 87.5 | 0.2 → 0.1 | 122 → 66 | 28,326 → 29,761 | 4.11 → 3.86 |
+| coffee 6, side by side | 91.7 → 92.2 | 0.1 → 0.0 | 61 → 43 | 19,277 → 20,653 | 4.30 → 3.70 |
+| coffee 10, side by side | 87.6 → 90.2 | 0.1 → 0.0 | 87 → 70 | 22,665 → 24,742 | 4.00 → 4.15 |
+| rocket 5, side by side | 95.5 → 95.6 | 0.1 → 0.1 | 39 → 29 | 14,600 → 15,888 | 3.89 → 3.99 |
+| motorcycle 7, side by side | 83.9 → 86.6 | 0.2 → 0.2 | 151 → 77 | 28,589 → 31,156 | 4.18 → 4.35 |
+| temple 8, side by side | 89.0 → 89.5 | 0.1 → 0.1 | 96 → 53 | 23,504 → 24,097 | 4.29 → 4.46 |
+| flower 4, side by side | 96.4 → 96.6 | 0.1 → 0.0 | 27 → 20 | 12,811 → 13,219 | 4.09 → 3.63 |
+| flower 10, side by side | 94.7 → 95.4 | 0.0 → 0.0 | 49 → 45 | 14,987 → 15,356 | 4.10 → 4.13 |
+| cat 4, stacked | 88.1 → 90.0 | 0.2 → 0.2 | 319 → 238 | 35,439 → 37,029 | 4.93 → 5.61 |
+| cat 8, stacked | 85.1 → 87.2 | 0.2 → 0.2 | 260 → 229 | 35,330 → 37,031 | 5.32 → 4.70 |
+| coffee 6, stacked | 89.1 → 91.7 | 0.2 → 0.2 | 220 → 179 | 32,480 → 34,670 | 4.67 → 5.28 |
+| coffee 10, stacked | 87.1 → 89.4 | 0.2 → 0.2 | 202 → 189 | 32,310 → 34,549 | 4.54 → 4.52 |
+| rocket 5, stacked | 94.9 → 95.6 | 0.1 → 0.1 | 137 → 107 | 20,412 → 22,544 | 4.50 → 4.32 |
+| motorcycle 7, stacked | 82.7 → 86.2 | 0.3 → 0.4 | 236 → 222 | 34,037 → 36,846 | 4.65 → 5.72 |
+| temple 8, stacked | 87.4 → 89.1 | 0.2 → 0.3 | 220 → 179 | 29,197 → 29,765 | 4.37 → 4.64 |
+| flower 4, stacked | 96.1 → 96.5 | 0.1 → 0.1 | 129 → 100 | 18,135 → 18,643 | 4.21 → 4.30 |
+| flower 10, stacked | 94.9 → 95.3 | 0.1 → 0.1 | 126 → 80 | 17,812 → 18,396 | 4.18 → 4.49 |
+
+The right thread shows on more of every picture, by 0.1 to 3.5 points, and fewer threads are left to cut
+on every picture, 4 to 81 fewer. The pictures sew 1.9 to 10.4 % more stitches. The thickest spot moves
+both ways: down on 6 of the 18 traces by up to 0.62 fills, and up on 12 by up to 1.07. It reaches 5.72
+fills on the stacked motorcycle, where it was 4.65, and 5.61 on the stacked cat in 4 colours, where it was
+4.93. No thickness rule changed for it: the limit of 4 fills waits for sew-outs.
+
+No shape sews nothing in the photo style now: every shape of the 18 traces is counted by `SC-I0901`. With
+M13.86, 2 to 26 shapes of each trace sewed nothing, the thin lines that merged into their neighbours and
+said so with `SC-I0915`. A part smaller than `auto_min_area_mm2` is a speck as before, merged or left out
+with `SC-I0905`.
+
+The style notice (`SC-I0923`) isn't changed by this step. In the logo style, the photo style is the other
+style, and it now fills every line. The notice counts no line that would merge. It counts such a line
+among the parts that would be filled, and calls it a part sewn as satin columns though it sews as a
+running stitch. That wording is a follow-up.
 
 ### Choosing a style
 
@@ -303,8 +355,9 @@ The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style wo
 from the picture's own measures, and no measure tried chooses well on a varied set. This section keeps
 the evidence, measured on 2026-11-20 on `main` at `6c565e4c`.
 
-**What the choice changes.** The 2 styles differ in 2 settings of the rules, and in the background, which
-the photo style sews (`REQ-AUTO-221`, from M13.86). `auto_prefer` of `satin` leans 3 bounds
+**What the choice changes.** The 2 styles differed in 2 settings of the rules when this was measured.
+Since M13.86 the photo style also sews the background (`REQ-AUTO-221`), and since M13.89 it fills every
+shape (`REQ-AUTO-222`). `auto_prefer` of `satin` leans 3 bounds
 towards columns. `auto_fill_uneven` off keeps the columns of an uneven part and sews each ragged thin line
 as a line where `photo` merges it into its neighbour. So the wrong style costs:
 
@@ -352,7 +405,8 @@ choice matters for this design and which way the other style goes. The other sty
 `auto_fill_uneven` differs from the shape's, with its values set over the shape's settings as `--style`
 sets them. The notice counts 2 things:
 
-- **Thin lines.** In the photo style, the lines that merged into their neighbours. In the logo style, the
+- **Thin lines.** With `auto_fill_uneven` on, the lines that merged into their neighbours: by default, since
+  the photo style fills every line and merges none (M13.89). In the logo style, the
   ragged thin lines that merging would take, found as merging finds them, which stay as they are. A merge
   keeps some of them for the picture's likeness, so the notice says that they may merge.
 - **Parts.** Each part is decided again from the measures that decided it, under the other style's

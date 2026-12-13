@@ -295,6 +295,45 @@ fn req_auto_221_the_photo_style_sews_the_lowest_shape_and_other_styles_leave_the
     assert!(!ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground) == [left], "{said:?}");
 }
 
+/// How each element of `out` made from the shape `id` sews: `fill`, `satin` or `run`.
+fn sewn_as<'e>(out: &'e [Element], id: &str) -> Vec<&'e str> {
+    let kind = |element: &Element| match &element.shape {
+        Shape::Fill { .. } => "fill",
+        Shape::Stroke { .. } if setting(element, "satin_column") == Some("true") => "satin",
+        Shape::Stroke { .. } => "run",
+    };
+    out.iter().filter(|element| element.id.as_str().starts_with(id)).map(kind).collect()
+}
+
+/// The layered picture with a stem 2 mm wide and a wire 0.5 mm wide drawn on its sky, as a tracer writes a
+/// photo's narrow patches: by width alone, a satin column and a line on top of the sky's fill.
+fn with_narrow_shapes() -> Vec<Element> {
+    let mut picture = layered();
+    picture.push(rectangle("stem", (24.0, 2.0), (26.0, 22.0), true));
+    picture.push(rectangle("wire", (30.0, 3.0), (30.5, 15.0), true));
+    picture
+}
+
+#[test]
+fn req_auto_222_the_photo_style_fills_every_shape_and_other_styles_choose_by_width() {
+    // In the photo style the stem and the wire are filled, as a photo's patches are.
+    let (out, _) = styled(with_narrow_shapes(), Some("photo"), &[]);
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["fill"], vec!["fill"]));
+    // The logo style and a design without a style sew them by their width: a satin column and a line.
+    for style in [Some("logo"), None] {
+        let (out, _) = styled(with_narrow_shapes(), style, &[]);
+        assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["run"]), "{style:?}");
+    }
+    // A setting given wins over the style's, and so does the shape's own.
+    let (out, _) = styled(with_narrow_shapes(), Some("photo"), &[(STITCH, "auto")]);
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["run"]));
+    let mut own = with_narrow_shapes();
+    let stem = own.len() - 2;
+    own[stem] = with(own[stem].clone(), &[(STITCH, "satin")]);
+    let (out, _) = styled(own, Some("photo"), &[]);
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["fill"]));
+}
+
 #[test]
 fn req_auto_020_a_value_out_of_range_is_its_nearest_and_one_that_doesnt_read_sews_nothing() {
     // A pull compensation of 5 mm is read as 2 mm, the most it takes, and said.

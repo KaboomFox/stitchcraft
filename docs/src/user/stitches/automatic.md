@@ -117,6 +117,33 @@ On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no mor
 picture bare, where leaving the lowest shape out left up to 74.7 % bare. To leave the lowest shape out in the `photo`
 style, as for a photo whose backdrop is the fabric's colour, add `--set auto_ignore_background=true`.
 
+## The photo style fills every shape
+
+In the `photo` style every shape is filled whole, a small or narrow patch too, in rows of the fill's
+direction: no part of it sews as a line or a satin column on top of the fills, and no thin line merges
+into its neighbour. A photo's narrow patches then sew in the direction of the patches round them. On 9 photos traced into 4 to 10 colours, the right thread showed on 0.1 to 3.5
+points more of each picture, and 4 to 81 fewer jump threads were left to cut, for 2 to 10 % more stitches.
+The thickest spot moved by -0.62 to +1.07 fills ([the numbers](../../design/image-to-embroidery.md#the-photo-style-fills-every-shape)),
+so check `SC-W0913` and the thickness preview. To sew a shape by its width in the `photo` style, give it
+**Stitch** `auto`, or add `--set auto_stitch=auto` for every shape.
+
+The pond below, `docs/fixtures/pond-patches.svg`, is drawn by hand in layers with narrow patches: reeds
+1.2 mm wide and ripples 0.5 mm wide.
+
+**The picture**
+
+<!-- shot: auto-pond-picture -->
+![A pond 50 mm by 35 mm drawn in layers, as a tracer writes a photo. A light green meadow lies under the whole picture with a blue pond on it. 3 dark green reeds stand at the pond's left, 2 pale wavy ripples cross the water, and a grey stone lies on the bank.](../../images/generated/auto-pond-picture.png)
+<!-- /shot -->
+
+**Sewn by width, and filled**
+
+<!-- shot: auto-pond -->
+| by width | photo style |
+|:-:|:-:|
+| ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., by width](../../images/generated/auto-pond-1.png) | ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., photo style](../../images/generated/auto-pond-2.png) |
+<!-- /shot -->
+
 ## A photo with its background removed
 
 A photo's background, such as the turf a dog stands on, traces into shapes of its own, which sew too. To sew
@@ -126,6 +153,10 @@ shapes alone ([subject cut-out](../../design/image-to-embroidery.md#subject-cut-
 Then `stitch plan dog.png --colours 9 --size 100 -o dog.pes`, or Image Trace in VectorCraft, traces and
 digitizes it as any photo. The owner's photos of her dog were made that way. A mask checked by hand cut
 each out, as `--subject` will from M13.14.
+
+In the `photo` style the lowest shape sews when it covers the whole picture, such as a white ground that a
+tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-layers)). To leave it out, add
+`--set auto_ignore_background=true`.
 
 **The photo, cut out**
 
@@ -302,6 +333,8 @@ in 6 steps:
    narrower than a satin column can be, whose width varies along it, sews as part of the fill of the shape
    it shares the longest edge with (`SC-I0915`). A line of even width, as a pen draws it, sews as a
    line. Turn **Fill uneven parts** off (`auto_fill_uneven`) to keep every line, as the `logo` style does.
+   The `photo` style fills every shape, a thin line too, so in it no line merges and none sews as a line
+   ([the photo style](#the-photo-style-fills-every-shape)).
    A line that doesn't touch another piece of its colour, such as a twig or the pale rim of a petal, is a detail
    of its own, and merged it is lost. So lines merge only while the picture keeps a share of its detail,
    **Least likeness kept when lines merge** (`auto_min_likeness`), those of the colours with the most
@@ -662,8 +695,8 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
   `stitch plan photo.jpg -o photo.pes --set auto_min_slenderness=4`.
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
-prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` is the defaults,
-but it sews the lowest shape, which the defaults leave out as a background. The
+prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` suits a traced
+photo. It fills every shape. It also sews the lowest shape, which the defaults leave out as a background. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice: StitchCraft doesn't guess it. Flat art, lettering and ink
