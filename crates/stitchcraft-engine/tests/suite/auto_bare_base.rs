@@ -103,10 +103,10 @@ fn req_auto_220_a_base_piece_that_no_area_lies_on_is_left_out() {
     let plan = planned(&sun);
     assert!(reach(&plan) < 17.3, "{}", reach(&plan));
     // It sews 164 stitches, where it sewed 465 under the rays too, and the plan leaves 7 jump threads where
-    // it left 14. Its thickest spot reads 2.80 fills where it read 3.38, and 2.86 since M13.83 starts each ray
-    // at its nearer end (REQ-AUTO-223), within the 0.20 fills a reading moves with placement.
+    // it left 14. Its thickest spot reads 2.74 fills where it read 3.38, and 2.80 on main before M13.83 started
+    // each ray at the end its run under itself allows (`REQ-AUTO-223`).
     assert_eq!(base(&plan).len(), 164);
-    assert_eq!(measured(&sun, &plan), (7, "2.86".to_string(), 0, 0));
+    assert_eq!(measured(&sun, &plan), (7, "2.74".to_string(), 0, 0));
 }
 
 #[test]
@@ -154,8 +154,8 @@ fn req_auto_220_a_piece_under_an_area_sewn_as_columns_stays() {
     assert!(!tee.is_empty() && tee.iter().all(|element| matches!(element.shape, Shape::Stroke { .. })), "{tee:?}");
     let plan = planned(&design);
     assert_eq!(base(&plan).len(), 263);
-    // Since M13.83 chose the columns' ends (REQ-AUTO-223) it leaves 2 jump threads where it left 3, and reads
-    // 3.19 fills where it read 3.29.
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`) it leaves 2 jump threads and reads 3.19 fills, where
+    // main left 3 and read 3.29.
     assert_eq!(measured(&design, &plan), (2, "3.19".to_string(), 0, 0));
 }
 

@@ -235,7 +235,7 @@ fn lined(width: f64, params: &[(&str, &str)]) -> Vec<Element> {
 /// satin stroke sews as a running stitch along its middle, and the cream fill's rows, sewn after it, reach
 /// their pull compensation onto it. The line 1.5 mm wide sews as a satin column, which sews after the fill
 /// either way (rule 4). With the cap's knots by default (M13.73) the column's corners pull points in, and its
-/// share is 521 thousandths where it was 514, and 519 since M13.83 chooses the column's ends.
+/// share is 521 thousandths where it was 514.
 #[test]
 fn req_auto_188_a_line_sewn_before_the_fill_beside_it_keeps_the_share_recorded() {
     let share = |width: f64, params: &[(&str, &str)]| {
@@ -249,7 +249,7 @@ fn req_auto_188_a_line_sewn_before_the_fill_beside_it_keeps_the_share_recorded()
     // lies farther from the fill's edge. Off, the line's thread shows whole. The column is the same either way.
     assert_eq!(
         (on, off),
-        (vec![(0.3, 491.0), (0.6, 823.0), (0.8, 924.0), (1.5, 519.0)], vec![(0.3, 1000.0), (0.6, 1000.0), (0.8, 1000.0), (1.5, 519.0)])
+        (vec![(0.3, 491.0), (0.6, 823.0), (0.8, 924.0), (1.5, 521.0)], vec![(0.3, 1000.0), (0.6, 1000.0), (0.8, 1000.0), (1.5, 521.0)])
     );
 }
 

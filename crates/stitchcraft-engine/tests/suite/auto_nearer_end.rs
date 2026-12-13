@@ -11,6 +11,8 @@
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use stitchcraft_core::{Budget, Code, math};
+use stitchcraft_engine::auto::expand;
+use stitchcraft_engine::common::{DIGITIZED_AS, NOT_DIGITIZED, PART};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element};
 use stitchcraft_engine::plan;
 use stitchcraft_plan::profiles::REFERENCE;
@@ -63,16 +65,35 @@ fn moves(plan: &StitchPlan, thread: &Thread) -> Vec<f64> {
     moves
 }
 
+/// `design` as digitizing makes it, each element set by hand: its columns sew the way they are drawn, as on
+/// `main` before M13.83, since only the columns digitizing made are turned.
+fn as_drawn(design: &Design) -> Design {
+    let (expanded, _) = expand(design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let elements: Vec<Element> = expanded
+        .elements()
+        .iter()
+        .cloned()
+        .map(|mut element| {
+            element.params.set(DIGITIZED_AS, NOT_DIGITIZED);
+            element
+        })
+        .collect();
+    expanded.with_elements(elements).unwrap()
+}
+
 #[test]
 fn req_auto_223_the_rays_of_a_sun_start_and_end_at_their_nearer_ends() {
-    let plan = in_place(&sun()).plan.unwrap();
-    let rays = moves(&plan, &RED);
-    // The rays' thread moves as often as before, 7 times, and no move runs from a ray's far end to the middle
-    // of the next: each is shorter than the 24.5 mm such a move was, and together they are far shorter than
-    // the 148.7 mm they were.
-    let total: f64 = rays.iter().sum();
-    assert_eq!(rays.len(), 7, "{rays:?}");
-    assert!(rays.iter().all(|&length| length < 20.0) && total < 100.0, "{rays:?} {total}");
+    let rays = moves(&in_place(&sun()).plan.unwrap(), &RED);
+    let drawn = moves(&in_place(&as_drawn(&sun())).plan.unwrap(), &RED);
+    // The rays' thread moves as often as sewn as drawn, 7 times, no move is longer, and together they are
+    // shorter by more than a tenth (measured on 2026-12-13: 131.0 mm against 148.7). 4 of the moves still run
+    // 24.5 mm from a ray's outer end to the middle of the next, as drawn: the ray after each is entered there,
+    // and sewn from its other end it would run under its whole length (`REQ-AUTO-223`). The other 3 fall
+    // from 16.9 to 11.0 mm.
+    let (total, drawn_total): (f64, f64) = (rays.iter().sum(), drawn.iter().sum());
+    let longest = drawn.iter().copied().fold(0.0, f64::max);
+    assert_eq!((rays.len(), drawn.len()), (7, 7), "{rays:?} {drawn:?}");
+    assert!(rays.iter().all(|&length| length <= longest + 1e-3) && total < 0.9 * drawn_total, "{rays:?} {drawn:?}");
 }
 
 #[test]
@@ -88,32 +109,42 @@ fn req_auto_223_a_column_a_person_drew_sews_the_way_it_is_drawn() {
     assert!(first[0] < 2.0, "{first:?}");
 }
 
-/// Rows of automatic lines 1.5 mm wide, `count` in all, 10 to a row, each 4 mm long and drawn right to left,
-/// 2 mm apart: each sews as a satin column that the order may turn.
-fn row(count: u32) -> Design {
-    let lines: Vec<Element> = (0..count)
+/// Rows of satin columns 1.5 mm wide, `count` in all, 10 to a row 9 mm apart, each along an arc of 60° 4 mm round
+/// drawn with 5 nodes, set as digitizing makes them (`digitized_as`): the order may turn each. Making a curved
+/// column's rails from its line is most of the work of reading it, so the order reads them for more work than
+/// joining their stitches takes, as it did not for straight lines once it read each column once.
+fn arcs(count: u32) -> Design {
+    let columns: Vec<Element> = (0..count)
         .map(|k| {
-            let (x, y) = (f64::from(k % 10) * 6.0, f64::from(k / 10) * 5.0);
-            outlined(widened(along(&format!("line-{k}"), polylines(&[&[(x + 4.0, y), (x, y)]]), &RED, &[]), 1.5))
+            let (x, y) = (f64::from(k % 10) * 9.0, f64::from(k / 10) * 9.0);
+            let nodes: Vec<(f64, f64)> = (0..=4)
+                .map(|j| {
+                    let (sin, cos) = math::sin_cos((15.0 * f64::from(j)).to_radians());
+                    (x + 4.0 * cos, y + 4.0 * sin)
+                })
+                .collect();
+            widened(along(&format!("arc-{k}"), polylines(&[&nodes]), &RED, &[("satin_column", "true"), (DIGITIZED_AS, PART)]), 1.5)
         })
         .collect();
-    Design::new(lines, DesignSettings::default()).unwrap()
+    Design::new(columns, DesignSettings::default()).unwrap()
 }
 
 #[test]
 fn diag_sc_i0929_choosing_ends_stops_where_the_work_runs_out() {
     // With the default budget the order chooses every column's ends and says nothing.
     let said =
-        |budget: &Budget| plan(&row(40), REFERENCE, budget).diagnostics.into_iter().filter(|d| d.code == Code::AutoEndsLeft).collect::<Vec<_>>();
+        |budget: &Budget| plan(&arcs(40), REFERENCE, budget).diagnostics.into_iter().filter(|d| d.code == Code::AutoEndsLeft).collect::<Vec<_>>();
     assert!(said(&Budget::DEFAULT).is_empty());
     // With work enough for each element but not for weighing every column of the row, it stops and names the
-    // column it stopped at; the design still sews.
+    // column it stopped at; the design still sews. Since M13.83 reads each column of a run once, main's row of
+    // 40 automatic straight lines took more work to join than to choose their ends, so the case is curved
+    // columns.
     let budget = Budget { max_work: WORK, ..Budget::DEFAULT };
     let found = said(&budget);
     assert_eq!(found.len(), 1, "{found:?}");
-    assert!(found[0].element.as_ref().is_some_and(|id| id.as_str().starts_with("line-")) && found[0].message.contains(&format!("{WORK} units")));
-    assert!(plan(&row(40), REFERENCE, &budget).plan.is_some());
+    assert!(found[0].element.as_ref().is_some_and(|id| id.as_str().starts_with("arc-")) && found[0].message.contains(&format!("{WORK} units")));
+    assert!(plan(&arcs(40), REFERENCE, &budget).plan.is_some());
 }
 
 /// The work budget of the case above.
-const WORK: u64 = 7_000;
+const WORK: u64 = 64_000;

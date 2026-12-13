@@ -148,6 +148,9 @@ fn req_auto_223_the_share_along_a_rail_is_where_its_nearest_point_lies() {
     // Beside the first rail's second side, 3/4 of the way along it; before its start, at its start.
     assert_eq!(entry(&rails[..1], p(12.0, 5.0), meter).unwrap(), (2.0, 0.75));
     assert_eq!(entry(&rails[..1], p(-2.0, 0.0), meter).unwrap(), (2.0, 0.0));
+    // As near 2 rails, the first: the second, drawn the other way, would put it 0.8 of the way along.
+    let both = [vec![p(0.0, 0.0), p(10.0, 0.0)], vec![p(10.0, 4.0), p(0.0, 4.0)]];
+    assert_eq!(entry(&both, p(2.0, 2.0), meter).unwrap(), (2.0, 0.2));
     // A rail of no length is at its start; without a rail, infinitely far.
     assert_eq!(entry(&rails[1..], p(0.0, 7.0), meter).unwrap(), (2.0, 0.0));
     assert_eq!(entry(&[], p(0.0, 7.0), meter).unwrap(), (f64::INFINITY, 0.0));

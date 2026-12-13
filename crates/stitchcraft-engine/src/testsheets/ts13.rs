@@ -192,13 +192,13 @@ mod tests {
     fn ts13_sheets_have_the_sizes_and_stitches_their_cases_and_the_changelog_give() {
         // Each sheet's size, its conformance case's to the micrometre, and its stitches: what MC-8 sews, which
         // changes with any change to what a picture sews. With the cap's knots by default (M13.73) TS-13A sews
-        // 23,777 stitches where it sewed 23,779. With the columns' ends chosen (M13.83) TS-13B sews 14,352 where it
-        // sewed 14,415, TS-13C 9,955 where 9,971 and TS-13D 19,513 where 19,534.
+        // 23,777 stitches where it sewed 23,779. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`)
+        // TS-13B sews 14,353 where main sewed 14,415, TS-13C 9,955 where 9,971 and TS-13D 19,509 where 19,534.
         let recorded = [
             ("TS-13A", [126.001, 167.98], 23_777),
-            ("TS-13B", [110.511, 148.4], 14_352),
+            ("TS-13B", [110.511, 148.4], 14_353),
             ("TS-13C", [111.397, 107.75], 9_955),
-            ("TS-13D", [89.8, 100.4], 19_513),
+            ("TS-13D", [89.8, 100.4], 19_509),
             ("TS-13E", [23.998, 108.395], 5_822),
         ];
         let found: Vec<(&str, [f64; 2], usize)> = recorded

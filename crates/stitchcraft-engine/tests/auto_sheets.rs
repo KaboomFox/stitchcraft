@@ -338,13 +338,14 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // of TS-13B's 46. With a star's points kept in its fill (REQ-AUTO-175), TS-13C's digitized half leaves 9,
     // 1 of them sewn down, where it left 13, and TS-13D's, its white disc filled whole under its star, sews
     // down 4 of its 11. With each thread threaded once (M13.63) TS-13B's black sews once, after its base layer in
-    // red, and a later stitch sews down 22 of its 46. With each column's ends chosen (M13.83, REQ-AUTO-223),
-    // TS-13B's leaves 39, 22 of them sewn down, and TS-13D's 7, 2 of them sewn down.
+    // red, and a later stitch sews down 22 of its 46. With each automatic column's ends chosen (M13.83,
+    // `REQ-AUTO-223`) TS-13B's leaves 41 where main left 46, 22 of them sewn down, and TS-13D's 9, 3 of them sewn
+    // down, where main left 11, 4 sewn down.
     for (id, recorded) in [
         ("TS-13A", [(8, 0), (18, 8)]),
-        ("TS-13B", [(6, 0), (39, 22)]),
+        ("TS-13B", [(6, 0), (41, 22)]),
         ("TS-13C", [(9, 4), (9, 1)]),
-        ("TS-13D", [(1, 0), (7, 2)]),
+        ("TS-13D", [(1, 0), (9, 3)]),
         ("TS-13E", [(0, 0), (4, 1)]),
     ] {
         let threads = jump_threads(&sheet(id).1);

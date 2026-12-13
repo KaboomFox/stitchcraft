@@ -118,8 +118,9 @@ fn req_auto_218_the_lines_of_a_stroke_sew_in_the_order_of_a_tour_whatever_order_
             (sewn(&design, &RED), travel(&in_place(&design).plan.unwrap(), &RED))
         })
         .collect();
-    // Since M13.83 each ray starts and ends at its nearer end (`REQ-AUTO-223`): 77.3 mm in all either way.
-    let expected = [(clockwise, (7, 773)), (anticlockwise, (7, 773)), (clockwise, (7, 773))];
+    // Since M13.83 each ray starts and ends at its nearer end its run under itself allows (`REQ-AUTO-223`):
+    // 131.0 mm either way, where main travelled 149.1, 148.7 and 149.1.
+    let expected = [(clockwise, (7, 1310)), (anticlockwise, (7, 1310)), (clockwise, (7, 1310))];
     assert_eq!(found, expected.map(|(order, moved)| (order.map(Some).to_vec(), moved)));
 }
 

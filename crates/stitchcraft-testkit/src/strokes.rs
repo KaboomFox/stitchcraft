@@ -172,4 +172,37 @@ mod tests {
         assert!((x0 - 12.5).abs() < 1e-9 && (x1 - 12.5).abs() < 1e-9 && y0 == 2.0 && (y1 - 12.0).abs() < 1e-9, "{placed:?}");
         assert!((placed[0].half - 0.9).abs() < 1e-12);
     }
+
+    /// A plan of one element `m` whose top stitches are a walk up the middle of a stem 2 mm wide along y, from 0
+    /// to 8 mm, then a zigzag across it back down, 0.4 mm a step, the stitch from the point at `lean` going
+    /// 1.2 mm down as it crosses.
+    fn zigzag_after_walk(lean: usize) -> StitchPlan {
+        use stitchcraft_plan::{ColorBlock, ElementRef, Provenance, Rgb, Stitch, Thread};
+        let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+        let mut points: Vec<Point> = (0..=8).map(|k| p(0.0, f64::from(k))).collect();
+        let mut y = 8.0;
+        for k in 0..18 {
+            let x = if k % 2 == 0 { -1.0 } else { 1.0 };
+            y -= if k == lean { 1.2 } else { 0.4 };
+            points.push(p(x, y));
+        }
+        let origin = Provenance { element: ElementRef::from_index(0), role: Role::Top };
+        let stitches = points.into_iter().map(|at| Stitch { at, kind: StitchKind::Normal, origin }).collect();
+        let elements = vec![stitchcraft_core::ElementId::new("m").unwrap()];
+        StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(Rgb::new(0, 0, 0)), stitches }], elements }
+    }
+
+    #[test]
+    fn a_leaning_stitch_in_the_middle_of_a_column_s_run_is_reported() {
+        let stem = [Stroke { ends: [(0.0, 0.0), (0.0, 8.0)], half: 1.0 }];
+        // A zigzag 0.4 mm a step leans 11.3°: the 17 satin stitches but the 2 at each end of the zigzag are
+        // measured, none above 30°. The walk is no satin stitch.
+        let square = leans(&zigzag_after_walk(usize::MAX), "m", &stem, 0.4);
+        assert_eq!(square.len(), 13);
+        assert!(square.iter().all(|(_, degrees)| *degrees < 30.0), "{square:?}");
+        // One 1.2 mm a step in the middle leans 31° and is reported.
+        let leaning = leans(&zigzag_after_walk(8), "m", &stem, 0.4);
+        assert_eq!(leaning.len(), 13);
+        assert_eq!(leaning.iter().filter(|(_, degrees)| *degrees > 30.0).count(), 1, "{leaning:?}");
+    }
 }
