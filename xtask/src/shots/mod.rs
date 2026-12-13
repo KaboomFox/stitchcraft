@@ -34,6 +34,7 @@ use std::path::Path;
 use serde::Deserialize;
 use stitchcraft_cli::commands::plan::Source;
 use stitchcraft_core::Budget;
+use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::design::{Design, Element, Path as Outline, Shape};
 use stitchcraft_engine::normalize::stroke;
 use stitchcraft_engine::testsheets;
@@ -200,6 +201,11 @@ pub struct Panel {
     /// `stitch` shots of a machine file: the panel's style, the shot's own when absent.
     #[serde(default)]
     pub style: Option<String>,
+    /// `stitch` shots of a design read with `auto`: the style of automatic digitizing, `logo` or `photo`,
+    /// whose values are set on every automatic element that doesn't set them, after `params`, as
+    /// `stitch plan --style` sets them.
+    #[serde(default)]
+    pub auto_style: Option<String>,
 }
 
 impl Shot {
@@ -511,7 +517,7 @@ fn differential(root: &Path, shot: &Shot) -> Result<Vec<u8>, String> {
 /// The plans of the design in `fixture`, read as `stitch plan` reads it: one per panel of `shot`, each with
 /// its panel's parameters set on every element, or the design as it is without panels.
 fn designs(root: &Path, fixture: &str, shot: &Shot) -> Result<Vec<StitchPlan>, String> {
-    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None }];
+    let unchanged = [Panel { caption: String::new(), params: BTreeMap::new(), style: None, auto_style: None }];
     planned(root, fixture, shot, if shot.panels.is_empty() { &unchanged[..] } else { &shot.panels[..] })
 }
 
@@ -535,7 +541,7 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
                     element
                 })
                 .collect();
-            let design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?;
+            let design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?.automatic_with(&styled(panel)?);
             let outcome = stitchcraft_engine::plan(&design, REFERENCE, &Budget::DEFAULT);
             let said: Vec<String> = warnings
                 .iter()
@@ -549,6 +555,14 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
             outcome.plan.ok_or_else(|| format!("{fixture} {} has no plan", panel.caption))
         })
         .collect()
+}
+
+/// The settings that `panel`'s style of automatic digitizing sets, as `stitch plan --style` names it: none
+/// without one, and an error for a name that is no style.
+fn styled(panel: &Panel) -> Result<Vec<(String, String)>, String> {
+    let Some(name) = panel.auto_style.as_deref() else { return Ok(Vec::new()) };
+    let preset = PRESETS.iter().find(|preset| preset.name == name).ok_or_else(|| format!("{}: `{name}` isn't a style", panel.caption))?;
+    Ok(preset.values.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect())
 }
 
 /// How a new picture is the same as the committed one.
@@ -601,6 +615,7 @@ mod tests {
                 caption: format!("{length} mm"),
                 params: BTreeMap::from([("running_stitch_length_mm".to_string(), (*length).to_string())]),
                 style: None,
+                auto_style: None,
             })
             .collect();
         Shot {

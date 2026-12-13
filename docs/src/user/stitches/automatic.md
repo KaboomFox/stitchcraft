@@ -90,6 +90,29 @@ To digitize a photo:
   Auto effect
   ([from a picture to a machine file](../tutorials/picture-to-machine-file.md#2-trace-the-picture-in-those-threads)).
 
+## A photo traced in layers
+
+A tracer can write a photo's colours stacked: each colour one shape, whole under the colours drawn over it,
+and its commonest colour lowest, under the whole picture. That lowest shape is part of the photo, and not
+the fabric. Plan such a photo with `--style photo`, which sews it. Without a style, and in the `logo` style,
+it is taken for the ground of a logo and left out (`SC-W0906`), and the picture sews with a hole where it
+shows. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so: a sky over the whole
+picture, and hills, a sun, a tree and a path over it.
+
+**The picture**
+
+<!-- shot: auto-layered-picture -->
+<!-- /shot -->
+
+**Digitized in the 2 styles**
+
+<!-- shot: auto-layered -->
+<!-- /shot -->
+
+On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no more than 1 % of the picture
+bare, where leaving the lowest shape out left up to 75 % bare. To leave the lowest shape out in the `photo`
+style, as for a photo whose backdrop is the fabric's colour, add `--set auto_ignore_background=true`.
+
 ## A photo with its background removed
 
 A photo's background, such as the turf a dog stands on, traces into shapes of its own, which sew too. To sew
@@ -261,7 +284,8 @@ in 6 steps:
 
 1. **The background.** The lowest shape, when it covers the whole picture with the other shapes drawn
    on it, is the background, the fabric's own colour, and is left out (`SC-W0906`, and
-   `auto_ignore_background` to keep it). What shows of it inside the picture still sews, such as a white
+   `auto_ignore_background` to keep it). The `photo` style keeps it, since a photo traced in layers has
+   its commonest colour under the whole picture ([a photo traced in layers](#a-photo-traced-in-layers)). What shows of it inside the picture still sews, such as a white
    disc on a badge whose colours are stacked.
 2. **Layers.** VectorCraft's Image Trace draws a picture's colours abutting, each area with a hole where
    the next one lies, or stacked, each colour whole under the colours drawn over it. Each shape sews only
@@ -634,7 +658,8 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
   `stitch plan photo.jpg -o photo.pes --set auto_min_slenderness=4`.
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
-prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` is the defaults. The
+prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` is the defaults,
+but it sews the lowest shape, which the defaults leave out as a background. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice: StitchCraft doesn't guess it. Flat art, lettering and ink

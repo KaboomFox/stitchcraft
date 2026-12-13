@@ -89,14 +89,16 @@ macro_rules! auto_codes {
         /// `--auto` takes the lowest shape of the design for the picture's background when it is an automatic
         /// area, a shape on another path than its own is drawn on it, and it covers the whole design to within
         /// 0.5 mm of each side, its holes aside, and the notches aside that the shapes drawn on it fill where
-        /// they touch the picture's edge. It is left out, unless it switches `auto_ignore_background` off, but
+        /// they touch the picture's edge. It is left out, unless it switches `auto_ignore_background` off, as the
+        /// photo style does (`--style photo`), where the lowest shape is part of a traced photo. It is left out but
         /// for what shows of it inside the picture once the layers are flattened (SC-I0908): its parts that come
         /// no nearer than 0.5 mm to the design's sides, such as a white disc on a badge traced with its colours
         /// stacked, which sew, and which the message counts. A background is usually the fabric's own colour, and
         /// sewing it doubles the stitches and stiffens the design. A background that needs more work to find than
         /// the budget allows is sewn, and the message says so.
         ///
-        /// To sew it, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
+        /// To sew it, plan a photo with `--style photo`, or give it settings: in VectorCraft, apply StitchCraft's
+        /// Fill, Stroke or Satin effect to it.
         /// Ignore White in VectorCraft's Image Trace leaves a white background out of the trace.
         AutoBackground = "SC-W0906", Warning, "Background left out";
 

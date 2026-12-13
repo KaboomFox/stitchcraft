@@ -209,7 +209,8 @@ fn req_auto_030_a_style_is_a_named_set_of_the_rules_settings() {
         assert!(read.warnings.is_empty() && !preset.help.is_empty(), "{}", preset.name);
         assert!(preset.values.iter().all(|(key, _)| AutoParams::SPECS.iter().any(|spec| spec.key == *key && spec.group != crate::auto::ADVANCED)));
     }
-    // The photo style is the rules' defaults, and the logo style keeps the columns of a ragged part.
+    // The photo style's bounds are the rules' defaults (it differs from them only in sewing the background,
+    // REQ-AUTO-221), and the logo style keeps the columns of a ragged part.
     let [logo, photo] = PRESETS.map(|preset| bounds(preset.values));
     assert_eq!(photo, bounds(&[]));
     let ragged = part(40.0, 2.0, 0.6, 3);

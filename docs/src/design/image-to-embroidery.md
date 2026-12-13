@@ -294,7 +294,8 @@ engine records where each column is refused: at a stroke's end, along a bend or 
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
-flat art drawn in strokes, and `--style photo` for a traced photo, which is the defaults.
+flat art drawn in strokes, and `--style photo` for a traced photo, which is the defaults but for the
+background: it sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)).
 
 ### Choosing a style
 
@@ -302,7 +303,8 @@ The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style wo
 from the picture's own measures, and no measure tried chooses well on a varied set. This section keeps
 the evidence, measured on 2026-11-20 on `main` at `6c565e4c`.
 
-**What the choice changes.** The 2 styles differ in 2 settings. `auto_prefer` of `satin` leans 3 bounds
+**What the choice changes.** The 2 styles differ in 2 settings of the rules, and in the background, which
+the photo style sews (`REQ-AUTO-221`, from M13.86). `auto_prefer` of `satin` leans 3 bounds
 towards columns. `auto_fill_uneven` off keeps the columns of an uneven part and sews each ragged thin line
 as a line where `photo` merges it into its neighbour. So the wrong style costs:
 
@@ -1885,6 +1887,15 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    colours draws the background whole under the picture, a white disc on a badge included, which a trace
    whose colours abut draws as a shape of its own. Such a part sews as the background's own area, and
    `SC-W0906` counts it.
+
+   The photo style sews the lowest shape (`REQ-AUTO-221`, M13.86): it sets `auto_ignore_background` off. A
+   tracer that stacks a photo's colours draws its commonest colour as one shape under the whole picture,
+   and that shape is part of the photo. Measured on 2026-12-12 on 9 photos traced so into 4 to 10 colours,
+   leaving it out left a temple 36.5 % bare and 2 flowers 72.3 and 74.7 %. The logo style and a design
+   without a style leave it out as before, since a logo's ground is the fabric's own colour. A value the
+   shape sets, or that `--set` gives, goes before the style's, so `--set auto_ignore_background=true` leaves
+   a photo's backdrop out with `SC-W0906` as before. [M13.86's numbers](#a-photos-lowest-shape-measured)
+   are below.
 2. **Layers** (`REQ-AUTO-023`, M13.12). Digitized as drawn, a stacked colour's stitches would be chosen for
    its whole shape, though most of it is hidden. Taken as it shows, a broad area with details on it splits
    into narrow columns between them, traced either way, as a flower's middle does round its dots. A

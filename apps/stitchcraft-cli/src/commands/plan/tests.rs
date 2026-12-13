@@ -180,7 +180,7 @@ fn req_auto_150_the_style_is_the_persons_choice_and_none_is_guessed() {
     let refused = plan_t(&dir, THICK_AND_THIN, &["--style", "auto"]).unwrap_err().to_string();
     assert!(refused.contains("`auto` isn't a style: the styles are logo, photo"), "{refused}");
     // Without the option no setting is set, so every automatic shape has the rules' defaults, the photo
-    // style's: the T is filled as uneven, as with `--style photo`.
+    // style's but for the background (REQ-AUTO-221): the T is filled as uneven, as with `--style photo`.
     assert!(plan_t(&dir, THICK_AND_THIN, &[]).unwrap().reading.rules().is_empty());
     let rule = |options: &[&str]| {
         let out = run(&plan_t(&dir, THICK_AND_THIN, options).unwrap());
