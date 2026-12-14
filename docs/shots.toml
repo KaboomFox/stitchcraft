@@ -1113,14 +1113,14 @@ id = "glyphs-cut"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-cut.svg"
 scale = 6.0
-alt = "The letters s, v, 7, i and H of a font built in code, capitals 25 mm tall, sewn by stitch lettering with a font file, each stitch a dark blue line on cream and each jump a thin grey line. The s is cut at its corners into pieces, each a satin column whose stitches fan steeply round its tight bends. The v sews as 2 satin columns meeting at its foot, and the 7, the i and the H as a column for each of their strokes. Grey jump threads lead from each letter to the next, left to right."
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 25 mm tall, sewn by stitch lettering with a font file, each stitch a dark blue line on cream and each jump a thin grey line. The s sews as one satin column whose stitches fan round its 2 tight bends, kept whole since a cut would leave a piece that crowds as much. The v sews as 2 satin columns meeting at its foot, and the 7, the i and the H as a column for each of their strokes. Grey jump threads lead from each letter to the next, left to right."
 
 [[shot]]
 id = "glyphs-sewn"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-cut.svg"
 scale = 4.0
-alt = "The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads."
+alt = "The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s as one satin column that fans round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads."
 
 [[shot]]
 id = "glyphs-routed"
@@ -1141,11 +1141,22 @@ panels = [
 ]
 
 [[shot]]
+id = "small-letters-main"
+kind = "stitch"
+file = "docs/fixtures/small-letters-main-6ea87d3c.pes"
+scale = 12.0
+alt = "The letters s, v, 7, i and H, capitals 8 mm tall, as main sewed them before M15.29, by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. The s is cut at its corners into short satin pieces, each a small fan of stitches round its bend. The v, the 7, the i and the H are satin columns."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
 id = "small-letters"
 kind = "stitch"
 file = "docs/fixtures/small-letters.pes"
 scale = 12.0
-alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters."
+alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s sews as one satin column whose stitches fan round its bends and cross each other along its spine, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },

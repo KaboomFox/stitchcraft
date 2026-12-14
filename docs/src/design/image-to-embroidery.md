@@ -278,7 +278,7 @@ one rung to the next, at a corner of either rail. A part with a column that woul
 filled, unless it is wide ([Wide columns](#wide-columns)), and `SC-I0902` gives the stitch's length. The widest satin column is the longest satin stitch a
 machine sews well, so a shape may set it lower and never higher. It is the same for every machine profile,
 for the reason [wide columns](#wide-columns) gives. A glyph of a font file has its refused part cut at its corners
-into columns ([glyphs digitized](fonts.md#glyphs-digitized)). For the counts M15's steps are measured by, the
+into columns ([glyphs digitized](fonts.md#glyphs-digitized)), unless its pieces would still crowd ([a part kept whole](fonts.md#a-part-kept-whole)). For the counts M15's steps are measured by, the
 engine records where each column is refused: at a stroke's end, along a bend or at a corner.
 
 ### Seeing and changing the choice

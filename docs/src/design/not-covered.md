@@ -17,7 +17,7 @@ A green run of `cargo xtask ci` says that every case passed. This page lists wha
 
 Counted when this page was written: 1 requirement(s) of level L4, checked by a sew-out, of which 0 active. The docs show 0 photo(s) of a sew-out. Line coverage may stay below 100 % in 11 crate(s): `stitchcraft-cli` 91 %, `stitchcraft-core` 96 %, `stitchcraft-cutout` 98 %, `stitchcraft-formats` 97 %, `stitchcraft-outlines` 95 %, `stitchcraft-params` 96 %, `stitchcraft-plan` 98 %, `stitchcraft-render` 96 %, `stitchcraft-svg` 97 %, `stitchcraft-vc-plugin` 94 %, `stitchcraft-vectorcraft` 99 %. `conformance/reach.toml` excuses 0 code(s) or rule(s) that no input can run and 2 case(s) that don't run their own.
 
-![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../images/generated/glyphs-sewn.png)
+![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s as one satin column that fans round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../images/generated/glyphs-sewn.png)
 
 *Letters from a font file. The thin grey lines are jumps, between letters and between the parts of one letter, such as the i and its dot. The font samples count the jumps inside a letter, and no case limits them yet.*
 

@@ -864,7 +864,7 @@ fn sewn(
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
-            narrow::Along::Narrow(narrow) if picture => {
+            narrow::Along::Narrow(narrow) if picture || (thin_glyph && !letters::round(&narrow.lines, REFERENCE.min_stitch.get())) => {
                 let (pieces, said) = hairline::sewn(&element.id, &rest, &narrow, rules, meter)?;
                 satin |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
                 made.diagnostics.extend(said);
@@ -881,12 +881,13 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
+                let whole = found.whole;
                 let mut pieces = Vec::with_capacity(found.sewn.len());
                 for sewn in found.sewn {
                     match sewn {
                         columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                             satin = true;
-                            made.crowding = made.crowding.and(thread);
+                            made.crowding = made.crowding.and(if whole { Crowding { whole: thread.crowded, ..thread } } else { thread });
                             // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
                             let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
                             let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
@@ -1436,7 +1437,8 @@ mod tests {
             clips: Vec::new(),
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
-        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
+        let filled =
+            narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new(), crowded: 0 };
         assert_eq!(
             sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap().diagnostics,
             said
@@ -1449,6 +1451,7 @@ mod tests {
             said: said.clone(),
             fired: Vec::new(),
             refused: Vec::new(),
+            crowded: 0,
         };
         let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));

@@ -31,6 +31,7 @@ traced: `traced-pear.vectorcraft` ([below](#the-traced-pear)) and the owner's do
 | `ripple-satin-guide.svg` | A zigzag, grouped with a satin guide: a curved band 12 mm wide between 2 rails, with 3 rungs | the ripple stitch's satin guides |
 | `e-stitch.svg` | A curved band 4 mm wide between 2 rails | the E-stitch's spacing and swapped rails |
 | `s-stitch.svg` | A curved band 6 mm wide between 2 rails | the S-stitch's spacing and split stitches, the zigzag satin's spacing and its look beside a satin column, and the satin column's spacing and underlays |
+| `small-letters-main-6ea87d3c.pes` | `small-letters.pes` as `main` at 6ea87d3c sewed it, before M15.29 stopped cutting a part whose pieces would still crowd: its s cut at its corners into pieces | the s kept whole: the `small-letters-main` shot |
 | `sun-crossing-main-02918670.pes` | The sun of `sun-crossing.svg` as StitchCraft's `main` at 02918670 planned it, before M13.83 chose its columns' ends, written by the experiment's probe for the reference machine | automatic digitizing's column ends: the `sun-far-ends` shot |
 | `crossing.svg` | 2 bands 5 mm wide and 16 mm long between 2 rails each, a bar and a post that cross at their middles | satin columns sewn as drawn and with their underlays first |
 | `thin-text.svg` | The words LIVE TEN in capitals 4 mm tall, each letter drawn by hand as straight bars 0.55 mm wide in one filled path, as a drawing program writes text turned into outlines | a picture's hairlines (the `auto-hairlines` shot) |
