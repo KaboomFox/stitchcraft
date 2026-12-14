@@ -1321,6 +1321,20 @@ allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904",
 alt = "The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as 2 satin columns side by side, olive and dark olive, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut."
 
 [[shot]]
+id = "auto-photo-outline"
+kind = "stitch"
+fixture = "docs/fixtures/traced-pear.vectorcraft"
+auto = true
+style = "realistic"
+scale = 5.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0915", "SC-I0908", "SC-I0902", "SC-W0307"]
+alt = "PENDING"
+panels = [
+  { caption = "the photo style", auto_style = "photo" },
+  { caption = "with an outline, as before", auto_style = "photo", params = { auto_fill_outline = "true" } },
+]
+
+[[shot]]
 id = "auto-pear-black"
 kind = "stitch"
 fixture = "docs/fixtures/traced-pear.vectorcraft"
