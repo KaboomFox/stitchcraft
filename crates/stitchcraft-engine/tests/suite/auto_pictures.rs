@@ -224,3 +224,4 @@ fn req_auto_037_the_test_pictures_and_the_pear_change_thread_once_for_each_threa
         .collect();
     assert_eq!(found, CHANGES.map(|(name, changes, floor)| (name.to_string(), changes, floor)));
 }
+

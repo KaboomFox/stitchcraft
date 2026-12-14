@@ -11,7 +11,7 @@ use stitchcraft_core::Code;
 use stitchcraft_core::math::sin_cos;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
-use stitchcraft_testkit::designs::{RED, along, automatic, in_place, planned, polylines, rules, widened};
+use stitchcraft_testkit::designs::{RED, along, automatic, in_place, planned, polylines, rules, widened, with_outlines};
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -51,9 +51,12 @@ fn req_auto_194_a_spot_the_cap_cannot_lower_does_not_stop_it_lowering_the_others
     // stops there: the whole sheet has 39.50 mm² at 4 fills or more, the hand-set half alone 39.25, and the
     // shapes that digitizing made keep spots above 4 that the cap could lower. It still does with
     // `above_limit`. With `knots` on the shapes digitizing made, the default since M13.73, it goes on to the next
-    // spot, and takes the whole sheet under what the hand-set half has alone.
+    // spot, and takes the whole sheet under what the hand-set half has alone. The digitized half sews an
+    // outline round each fill, as it did until M13.95 (`REQ-AUTO-051`): without them it has no spot above 4
+    // that the cap must lower, with `above_limit` either.
     let sheet = SHEETS.iter().find(|sheet| sheet.id == "TS-13A").unwrap();
     let whole = sheet.design().unwrap().unwrap();
+    let whole = Design::new(with_outlines(whole.elements().to_vec()), whole.settings).unwrap();
     let hand: Vec<Element> = whole.elements().iter().filter(|element| !element.automatic).cloned().collect();
     let hand = Design::new(hand, whole.settings).unwrap();
     let mut above = whole.elements().to_vec();

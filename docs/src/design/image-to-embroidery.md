@@ -2196,9 +2196,27 @@ cut into pieces no longer than 0.5 mm, and a piece shows when its middle lies in
 pieces that show in a row are one line, a ring where the whole edge shows. A line shorter than 3 mm is left
 out, since 2 stitches beside a neighbour's edge sew a knot.
 
-The setting is on by default since M13.28. M13.27 left it off, for the jumps it cost a traced photo.
-Shown the badge's stars with and without it, the owner said that outlines were better all along. The Auto
-effect's dialog has a row for it ([Settings](#settings)).
+M13.27 left the setting off, for the jumps it cost a traced photo. Shown the badge's stars with and without
+it, the owner said that outlines were better all along, and M13.28 turned it on by default. M13.95 turns it
+off by default again, from a measure of 226 pictures on 2026-12-14, each sewn with the outline on and off
+beside C, the other open digitizer:
+
+| Pictures | Measure | Outline on | Outline off | C |
+|---|---|---|---|---|
+| 31 traced photos | thickest spot of the fills, median | 4.06 | 3.62 | 3.93 |
+| | as thick as C's or thinner, within the noise, of 31 | 18 | 26 | |
+| 60 traced photos not looked at | thickest spot of the fills, median | 4.08 | 3.58 | 3.90 |
+| | stitches | 22,472 | 19,946 | 23,860 |
+| | threads to cut by hand | 56 | 45 | 172 |
+| | jump threads left in sight | 48 | 36 | 92 |
+| | the right thread on top | 93.0 % | 94.4 % | 92.1 % |
+| 30 logos not looked at | thickest spot / threads to cut | 3.09 / 19 | 3.02 / 17 | 2.23 / 18 |
+| 30 patches not looked at | thickest spot / threads to cut | 3.88 / 21 | 3.88 / 20 | 3.74 / 20 |
+| 30 texts not looked at | thickest spot | 3.07 | 2.92 | 2.14 |
+
+No picture leaves fabric bare without the outline. On traced photos the outline showed as a dark line round
+each patch, and without it no edge looked blunter. The setting stays, for a design that wants the line, and
+the Auto effect's dialog has a row for it ([Settings](#settings)).
 
 An outline's stitches follow a round edge. A running stitch keeps to its path within its tolerance, which
 is 0.2 mm unless a shape sets it. Stitches 2.5 mm long stray 0.16 mm from a circle 9.6 mm across, so the

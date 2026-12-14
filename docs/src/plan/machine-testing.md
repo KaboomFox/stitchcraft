@@ -148,7 +148,8 @@ jumps and colour changes, which the rethreads and the cuts at the machine are co
 | MATCH 15 mm tall, traced, in Small Font and in Barstitch Bold | M14.8 | The traced word is TS-13B's word 15 mm tall. `stitch lettering "MATCH" --font FOLDER --height 15` sets it in each font |
 | The lettered patch, traced, and the same patch with its word as text | M13.36, M13.37, M13.50, M14.5 | Made by hand. The cases draw the patch in code (`lettered_patch` in `crates/stitchcraft-testkit/src/pictures.rs`), and no command writes it to a file. Draw it as an SVG file, plan it with `--auto`, and again with `--text` round the word |
 | A drawn badge with a word typed on it | M14.7 | Made by hand: no file of the repository holds text. Plan it with `--auto` |
-| The demo's badge, with and without outlines | M13.27, M13.28, M13.17 | `stitch plan web/templates/alpine-night.svg --auto -o badge.pes`, and again with `--set auto_fill_outline=false` |
+| The demo's badge, with and without outlines | M13.27, M13.28, M13.17 | `stitch plan web/templates/alpine-night.svg --auto -o badge.pes`, which sews no outline since M13.95, and again with `--set auto_fill_outline=true` |
+| The traced pear and the running dog in 9 threads, without and with an outline round each fill | M13.95 | `stitch plan docs/fixtures/traced-pear.vectorcraft --auto -o pear.pes`, which sews no outline, and again with `--set auto_fill_outline=true -o pear-outline.pes`, and so for `traced-dog-running-9.vectorcraft`. Without the outline, does any edge read blunter, and is the line round each patch gone? |
 | The traced pear, as planned and with a lattice base layer | M13.30, M13.35 | `stitch plan docs/fixtures/traced-pear.vectorcraft --auto -o pear.pes`, and again with `--set auto_base_rows=lattice` |
 | The traced dogs | M13.16 to M13.55 | `stitch plan docs/fixtures/traced-dog-running-9.vectorcraft --auto -o dog.pes`, and the other 3 documents `traced-dog-*.vectorcraft` in `docs/fixtures/` the same way. For a step's setting, add its `--set`, such as `--set auto_fill_uneven=false` |
 | The running dog traced from its photo, with and without `--fewer-points` | M13.51 | `stitch plan docs/fixtures/dog-running-cutout.png --auto --size 100 --colours 9 -o dog-traced.pes`, and again with `--fewer-points`. Both trace with VectorCraft's command line |
@@ -284,7 +285,7 @@ snip? 3 rows of its fills show beside thin lines of fur of another colour (M13.1
 M13.27 changed what the dog sews: 2 blobs of its fur that sewed as satin columns are fills now, as a small
 star is ([which stitch a shape gets](../design/image-to-embroidery.md#which-stitch-a-shape-gets)). MC-8 also sews the demo's badge, `web/templates/alpine-night.svg`, twice:
 `stitch plan web/templates/alpine-night.svg --auto -o badge.pes`, and the same with
-`--set auto_fill_outline=false`.
+`--set auto_fill_outline=true`: since M13.95 a design sews no outline unless it asks for one.
 
 - Do the 2 stars, 5.3 and 4 mm across, read as stars of 4 points when they are filled?
 - With the outline, are the stars' points sharper, and is the run round the moon and the mountains on the

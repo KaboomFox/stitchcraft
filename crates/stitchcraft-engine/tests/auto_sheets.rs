@@ -343,7 +343,7 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // down, where main left 11, 4 sewn down.
     for (id, recorded) in [
         ("TS-13A", [(8, 0), (18, 8)]),
-        ("TS-13B", [(6, 0), (41, 22)]),
+        ("TS-13B", [(6, 0), (41, 21)]),
         ("TS-13C", [(9, 4), (9, 1)]),
         ("TS-13D", [(1, 0), (9, 3)]),
         ("TS-13E", [(0, 0), (4, 1)]),

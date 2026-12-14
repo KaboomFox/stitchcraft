@@ -15,7 +15,7 @@ use stitchcraft_engine::auto::{ADVANCED, AutoParams, LONGEST_SATIN_STITCH};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::find;
 use stitchcraft_plan::{Role, Stitch, StitchKind, StitchPlan};
-use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, in_place, letter, polylines, rules, widened};
+use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, in_place, letter, polylines, rules, widened, with_outlines};
 use stitchcraft_testkit::fabric::{self, GAP, Limits};
 use stitchcraft_testkit::metrics::edge_coverage;
 use stitchcraft_testkit::pictures;
@@ -45,7 +45,11 @@ fn set(design: &Design, key: &str, value: &str) -> Design {
 fn designs() -> Vec<(&'static str, Design)> {
     let sheet = find("TS-13A").unwrap().design().unwrap().unwrap();
     let shapes: Vec<Element> = sheet.elements().iter().filter(|element| element.automatic).cloned().collect();
-    vec![("pear", pictures::pear()), ("ts-13a", Design::new(shapes, sheet.settings).unwrap())]
+    // The pear with an outline round each fill, as it sewed until M13.95 (`REQ-AUTO-051`): without them its
+    // thickest spot is 3.96 fills before the cap, and the cases need a design that the cap lowers from above 4.
+    let pear = pictures::pear();
+    let pear = Design::new(with_outlines(pear.elements().to_vec()), pear.settings).unwrap();
+    vec![("pear", pear), ("ts-13a", Design::new(shapes, sheet.settings).unwrap())]
 }
 
 /// Whether the stitches of `some` are those of `all`, in the same order, with some of `all`'s left out.

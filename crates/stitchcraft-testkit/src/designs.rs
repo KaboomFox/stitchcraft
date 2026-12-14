@@ -81,11 +81,15 @@ pub fn clipped(element: Element, parts: &[&[(f64, f64)]]) -> Element {
     Element { clips, ..element }
 }
 
-/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), each rule's setting at its
-/// default unless it sets one: without the outline round its fills (`REQ-AUTO-051`). The cases of the rules
-/// for a shape and its neighbours draw their shapes so, and then read only the elements those shapes sew as.
-/// A case of the outline draws its shapes with [`outlined`].
-pub fn automatic(element: Element) -> Element {
+/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), without the outline round its
+/// fills unless it sets `auto_fill_outline` itself (`REQ-AUTO-051`): it sets the setting off, its default,
+/// so that the cases that read a shape's settings read it as they did while the outline was on by default.
+/// The cases of the rules for a shape and its neighbours draw their shapes so, and then read only the
+/// elements those shapes sew as. A case of the outline draws its shapes with [`outlined`].
+pub fn automatic(mut element: Element) -> Element {
+    if element.params.get(FILL_OUTLINE).is_none() {
+        element.params.set(FILL_OUTLINE, "false");
+    }
     Element { automatic: true, ..element }
 }
 
@@ -114,6 +118,16 @@ pub fn unbased(mut elements: Vec<Element>) -> Vec<Element> {
 pub fn plain(mut elements: Vec<Element>) -> Vec<Element> {
     if let Some(lowest) = elements.iter_mut().find(|element| element.automatic) {
         lowest.params.set(FILL_OUTLINE, "false");
+    }
+    elements
+}
+
+/// `elements` as a design that sews an outline round each fill (`REQ-AUTO-051`): the lowest automatic one
+/// turns `auto_fill_outline` on, and the design goes by its settings. The cases that measure a design as it
+/// sewed while the outline was on by default, until M13.95, draw it so.
+pub fn with_outlines(mut elements: Vec<Element>) -> Vec<Element> {
+    if let Some(lowest) = elements.iter_mut().find(|element| element.automatic) {
+        lowest.params.set(FILL_OUTLINE, "true");
     }
     elements
 }

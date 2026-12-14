@@ -253,7 +253,7 @@ parts** off, or use the `logo` style ([changing the choice](#changing-the-choice
 satin columns.
 
 A part whose width swells and tapers is filled whole when it is 4 mm wide somewhere
-(`auto_min_fill_width_mm`), such as a leaf or a petal. Its outline runs to its points, and 2 like leaves sew
+(`auto_min_fill_width_mm`), such as a leaf or a petal. Its fill runs to its points, and 2 like leaves sew
 alike. A narrower one, such as a ray, keeps its satin column. Where a broad shape narrows to a point, as a
 crescent moon's tips do, the point stays in the shape's fill, while an even stick or string still sews as a
 column over it. The `satin` choice of **Prefer** keeps a leaf a column, and so does the `logo` style.
@@ -264,13 +264,20 @@ shape lies from its centre line on both sides, and fills one that lies much fart
 does. A cross with square arms sews a column along each arm, and a letter V keeps its columns: its corner
 lies on one side only.
 
-Each fill sews an outline: a running stitch round its edge in its own thread, sewn after its rows. The outline
-draws the points of a small shape, which the ends of a fill's rows leave blunt, and its stitches are
-shorter where the edge bends, so that the outline of a round shape is round. It sews where the edge shows, and not along
-an edge that a shape sewn later covers. To sew without outlines, turn **Outline round fills** off in the
-Auto effect's dialog, or on the command line:
-`stitch plan badge.svg --auto -o badge.pes --set auto_fill_outline=false`. A traced photo then sews about
-a tenth fewer stitches, and leaves a few jump threads fewer to cut.
+A fill sews no outline round its edge by default. Turned on, the outline is a running stitch round the
+fill's edge in its own thread, sewn after its rows. It draws the points of a small shape, which the ends of a
+fill's rows leave blunt, and its stitches are shorter where the edge bends, so that the outline of a round
+shape is round. It sews where the edge shows, and not along an edge that a shape sewn later covers. To sew
+outlines, turn **Outline round fills** on in the Auto effect's dialog, or on the command line:
+`stitch plan badge.svg --auto -o badge.pes --set auto_fill_outline=true`. On traced photos the outline shows
+as a line round each patch and sews thicker where patches meet. Without it, 60 traced pictures sewed 11 %
+fewer stitches, a fifth fewer threads to cut and 3.58 fills at their thickest spot at the median, where
+they sewed 4.08 with it.
+
+**The traced pear, without and with an outline round each fill**
+
+<!-- shot: auto-fill-outline -->
+<!-- /shot -->
 
 ### Stitches by width
 
@@ -690,7 +697,7 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
 - **For a design**, **Satin or fill** (`auto_prefer`) leans the rules towards satin columns or towards
   fills, **Fill uneven parts** (`auto_fill_uneven`) turns the filling of ragged patches off, **Fill
   angle** (`auto_fill_angle`) turns every fill's rows, and **Outline round fills** (`auto_fill_outline`)
-  turns the outlines off. In VectorCraft, apply StitchCraft's Auto effect to
+  sews an outline round each fill. In VectorCraft, apply StitchCraft's Auto effect to
   the layer or the group, and set them in its dialog.
 - **Advanced**, each rule's bound is a setting too, such as the least slenderness of a column, and so is
   the base layer's offset (`auto_base_offset_mm`). No dialog shows these. On the command line, `--set` sets one on every shape digitized automatically:

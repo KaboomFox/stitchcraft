@@ -242,10 +242,11 @@ fn req_font_060_a_thin_word_in_a_text_of_wider_strokes_sews_columns_as_the_text_
     let text = vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), thin("i", 4.0, 1), thin("l", 6.0, 2)];
     let [satin, run, _] = kinds(text);
     assert_eq!((satin, run), (3, 0));
-    // The same 2 thin glyphs as a text of their own run, with the wide stem a text of its own.
+    // The same 2 thin glyphs as a text of their own run, with the wide stem a text of its own: a running
+    // text's narrow parts sew as rows (`REQ-FONT-068`), 2 fills with no outline round them (`REQ-AUTO-051`).
+    // Until M13.95 each fill's outline, a running stitch, was counted as a run.
     let apart = vec![glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0)), thin("i", 4.0, 0), thin("l", 6.0, 1)];
-    let [satin, run, _] = kinds(apart);
-    assert_eq!((satin, run), (1, 2));
+    assert_eq!(kinds(apart), [1, 0, 2]);
 }
 
 #[test]
@@ -482,21 +483,23 @@ fn other_way(outcome: &PlanOutcome) -> Vec<String> {
 fn req_font_064_a_text_of_heavy_bowls_keeps_a_picture_s_digitizing_for_every_glyph() {
     // Each b, d and p is a bowl whose sides, 2.3 mm wide, turn round a counter 0.5 mm round: by the rules its
     // column crowds, where a picture's rules fill the letter for the unevenness of its width. All of the text's
-    // satin thread would crowd, so every glyph keeps a picture's digitizing: fills and their outlines and
-    // runs, no satin column.
+    // satin thread would crowd, so every glyph keeps a picture's digitizing: fills and runs, no satin column.
+    // With an outline round each fill, as until M13.95 (`REQ-AUTO-051`), it sewed 6 fills' elements and 3.084
+    // fills at its thickest.
     let heavy = vec![fat_b("b", 0.0, 0), fat_b("d", 8.0, 1), fat_b("p", 16.0, 2)];
     let (plan, outcome) = planned(heavy.clone());
-    assert_eq!((kinds(heavy), thousandths(thickest(&plan))), ([0, 27, 6], 3.084));
+    assert_eq!((kinds(heavy), thousandths(thickest(&plan))), ([0, 27, 3], 3.214));
     assert_eq!(
         other_way(&outcome),
         ["The text `bdp` sews as a picture's shapes: by the rules of small lettering, 100 % of the thread of its satin columns would sew in \
           columns that crowd more than 2 mm of one edge to 1 mm of the other, where a picture's shapes sew none, and their stitches would fan."]
     );
     // With an I among them, a stem of 9.6 mm² of thread that doesn't crowd, the bowls' thread is 87 % of the
-    // text's: the I too keeps a picture's digitizing, one column as by the rules.
+    // text's: the I too keeps a picture's digitizing, one column as by the rules. With an outline round each
+    // fill, until M13.95, it sewed 4 fills' elements and 3.24 fills at its thickest.
     let with_i = vec![fat_b("b", 0.0, 0), stem_i("I", 8.0, 1), fat_b("d", 10.5, 2)];
     let (plan, outcome) = planned(with_i.clone());
-    assert_eq!((kinds(with_i), thousandths(thickest(&plan))), ([1, 18, 4], 3.24));
+    assert_eq!((kinds(with_i), thousandths(thickest(&plan))), ([1, 18, 2], 3.23));
     assert_eq!(other_way(&outcome).len(), 1);
     assert!(other_way(&outcome)[0].starts_with("The text `bId` sews as a picture's shapes: by the rules of small lettering, 87 % of"));
     // Each distinct glyph is digitized by the rules, then as a picture's shape: the b and the d are one glyph.
@@ -692,9 +695,9 @@ fn req_font_068_a_running_text_s_narrow_parts_sew_rows_with_no_underlay() {
     let design = Design::new(text.clone(), DesignSettings::default()).unwrap();
     let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
     let of_i: Vec<&Element> = expanded.elements().iter().filter(|e| e.id.as_str().starts_with("glyph-0")).collect();
-    // Its fill keeps the outline run any automatic fill sews along its edge (`auto_fill_outline`), named `#2`.
+    // Its fill sews no outline round its edge, as no automatic fill does by default (`auto_fill_outline`).
     let ids: Vec<(&str, bool)> = of_i.iter().map(|e| (e.id.as_str(), matches!(e.shape, Shape::Fill { .. }))).collect();
-    assert_eq!(ids, [("glyph-0", true), ("glyph-0#2", false)]);
+    assert_eq!(ids, [("glyph-0", true)]);
     for element in expanded.elements().iter().filter(|e| matches!(e.shape, Shape::Fill { .. })) {
         assert_eq!(element.params.get("fill_method"), Some("tatami_fill"), "{:?}", element.params);
         assert_eq!(element.params.get("fill_underlay"), Some("false"));

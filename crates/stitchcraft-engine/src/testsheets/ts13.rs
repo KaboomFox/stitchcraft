@@ -91,18 +91,17 @@ pub(super) const LINES_AND_PARTS_SAY: [Code; 15] = [
 
 /// What the engine says of TS-13D, in order: how many shapes it digitized; the areas that sew only what
 /// shows of them and those digitized whole under their details; the order; the areas that reach under
-/// others and those cut away under their details; the base layer; and where the design sews thick. The
-/// white round each emblem, a square ring along which no satin column could be drawn, was filled until
-/// M13.37, and an outline then started at its fill's last stitch, which left needle points out
-/// (`REQ-AUTO-051`): drawn in straight strokes, it sews a column along each (`REQ-AUTO-087`). The white disc
-/// round the abutting emblem's star, whose width swells and tapers between the star's points, is filled whole
-/// under the star since M13.59 (`REQ-AUTO-174`), and its outline starting at its fill's last stitch leaves
-/// needle points out again.
-pub(super) const LAYERS_SAY: [Code; 8] = [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, StitchesMerged, AutoThinned, AutoThick];
+/// others and those cut away under their details; the base layer; what the last pass took; and where the
+/// design sews thick. The white round each emblem, a square ring along which no satin column could be drawn,
+/// was filled until M13.37: drawn in straight strokes, it sews a column along each (`REQ-AUTO-087`). The white
+/// disc round the abutting emblem's star, whose width swells and tapers between the star's points, is filled
+/// whole under the star since M13.59 (`REQ-AUTO-174`). Until M13.95 an outline round each fill
+/// (`REQ-AUTO-051`) started at its fill's last stitch, and the needle points left out there were said.
+pub(super) const LAYERS_SAY: [Code; 7] = [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, AutoThinned, AutoThick];
 
-/// What the engine says of TS-13E, in order: as of TS-13D, and the needle points left out where an outline
-/// starts at its fill's last stitch. A button's rim is a ring a column follows.
-pub(super) const BUTTONS_SAY: [Code; 8] = [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, StitchesMerged, AutoThinned, AutoThick];
+/// What the engine says of TS-13E, in order: as of TS-13D. A button's rim is a ring a column follows. Until
+/// M13.95 the needle points left out where an outline started at its fill's last stitch were said too.
+pub(super) const BUTTONS_SAY: [Code; 7] = [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, AutoThinned, AutoThick];
 
 /// The check of every TS-13 sheet that asks where a jump thread is sewn down: the reference machine cuts
 /// none (MC-1), and the sheets sew their pictures as the engine plans any design.
@@ -195,13 +194,16 @@ mod tests {
         // 23,777 stitches where it sewed 23,779. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`)
         // TS-13B sews 14,353 where main sewed 14,415, TS-13C 9,955 where 9,971 and TS-13D 19,509 where 19,534.
         // With a line's column's pull compensation by its width (M13.92, `REQ-AUTO-018`) TS-13C, whose face is drawn
-        // in lines, sews 9,953 where main sews 9,955.
+        // in lines, sews 9,953 where main sews 9,955. With no outline round the fills by default (M13.95,
+        // `REQ-AUTO-051`) TS-13A sews 23,384 where main sews 23,777, TS-13B 14,210 where 14,353, TS-13C 9,812
+        // where 9,953, TS-13D 19,409 where 19,509 and TS-13E 5,697 where 5,822, and TS-13A and TS-13C are
+        // 0.23 and 0.25 mm less tall, the outlines' stitches gone from their tops.
         let recorded = [
-            ("TS-13A", [126.001, 167.98], 23_777),
-            ("TS-13B", [110.511, 148.4], 14_353),
-            ("TS-13C", [111.397, 107.75], 9_953),
-            ("TS-13D", [89.8, 100.4], 19_509),
-            ("TS-13E", [23.998, 108.395], 5_822),
+            ("TS-13A", [126.001, 167.75], 23_384),
+            ("TS-13B", [110.511, 148.4], 14_210),
+            ("TS-13C", [111.397, 107.5], 9_812),
+            ("TS-13D", [89.8, 100.4], 19_409),
+            ("TS-13E", [23.998, 108.395], 5_697),
         ];
         let found: Vec<(&str, [f64; 2], usize)> = recorded
             .iter()
