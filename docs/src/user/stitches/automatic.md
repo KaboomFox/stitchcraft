@@ -156,6 +156,9 @@ To sew the outlines in the `photo` style, add `--set auto_fill_outline=true`.
 **The traced pear in the photo style, without and with an outline round each fill**
 
 <!-- shot: auto-photo-outline -->
+| the photo style | with an outline, as before |
+|:-:|:-:|
+| ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut., the photo style](../../images/generated/auto-photo-outline-1.png) | ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut., with an outline, as before](../../images/generated/auto-photo-outline-2.png) |
 <!-- /shot -->
 
 ## A photo with its background removed
