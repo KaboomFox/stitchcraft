@@ -864,10 +864,16 @@ fn sewn(
     // EXPERIMENT (x/glyph-hairlines, SC_X_GLYPH_HAIRLINES): a glyph whose text runs, its median stroke narrower
     // than `COLUMNS_FROM` of the narrowest lettering column, sews its strokes by the hairline rule, as a
     // picture's thin part does. A dot too short for its lines still runs round (`REQ-FONT-067`). Off by default.
-    let thin_glyph =
-        std::env::var_os("SC_X_GLYPH_HAIRLINES").is_some() && glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
+    let running_text = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
+    let thin_glyph = std::env::var_os("SC_X_GLYPH_HAIRLINES").is_some() && running_text;
+    // EXPERIMENT, variant B (SC_X_SMALL_ROWS): the same reach, but each narrow part sews as a plain fill of
+    // straight rows one way, with no underlay and no pull compensation ([`small_rows`]). Off by default.
+    let rows_glyph = std::env::var_os("SC_X_SMALL_ROWS").is_some() && running_text;
     for along in sorted.along {
         let (pieces, painted) = match along {
+            narrow::Along::Narrow(narrow) if rows_glyph && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
+                (vec![small_rows(&rest, &narrow.part)], narrow.part)
+            }
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
             narrow::Along::Narrow(narrow) if picture || (thin_glyph && !letters::round(&narrow.lines, REFERENCE.min_stitch.get())) => {
                 let (pieces, said) = hairline::sewn(&element.id, &rest, &narrow, rules, meter)?;
@@ -947,6 +953,18 @@ fn sewn(
     });
     keep_after(&mut made.elements, &after);
     Ok(made)
+}
+
+/// EXPERIMENT, variant B (x/glyph-hairlines, SC_X_SMALL_ROWS): `part` as a plain tatami fill of straight rows
+/// at the fill's own angle and row spacing, with the settings `params` but no underlay, no pull compensation
+/// and no expansion. Rows shorter than the shortest stitch thin away as any fill's do.
+fn small_rows(params: &ParamSet, part: &Polygon) -> (Shape, ParamSet) {
+    let mut params = params.clone();
+    params.set(Family::Fill.method_param(), StitchType::TatamiFill.id());
+    params.set("fill_underlay", "false");
+    params.set("pull_compensation_mm", "0");
+    params.set("expand_mm", "0");
+    (Shape::Fill { path: outline(std::slice::from_ref(part)), rule: FillRule::NonZero, gradient: None }, params)
 }
 
 /// A running stitch along `path` with the settings `params`, as wide as `width`: tripled from the narrowest

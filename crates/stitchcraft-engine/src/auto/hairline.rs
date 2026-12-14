@@ -194,10 +194,26 @@ fn mean(points: &[Point], widths: &[f64]) -> f64 {
     if length > 0.0 { sum / length } else { 0.0 }
 }
 
+/// [`drawn`]'s column along `points`, `None` too when it has no section with length on both rails, which the
+/// satin column would refuse whole (`SC-E0216`): such a stretch runs, as one that cannot be drawn does.
+fn column(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Option<(Path, Mm)>, Exhausted> {
+    let Some((path, width)) = drawn(points, widths, meter)? else { return Ok(None) };
+    Ok(if sews(&path, width, meter)? { Some((path, width)) } else { None })
+}
+
+/// Whether the satin column along `path`, `width` wide, with a hairline's settings (no pull and no push), has a
+/// section with length on both rails, as the satin column's own reading finds its sections.
+fn sews(path: &Path, width: Mm, meter: &mut Meter) -> Result<bool, Exhausted> {
+    let mut said = Vec::new();
+    let Some(satin) = crate::generators::satin::rails(path, width, Join::Round, &mut said, meter)? else { return Ok(false) };
+    let Ok(read) = crate::generators::satin::SatinParams::from_set(&ParamSet::new()) else { return Ok(true) };
+    Ok(!crate::generators::satin::ripple_sections(&satin, &read.params, &mut said, meter)?.is_empty())
+}
+
 /// A satin column along `points`, as wide as `widths` says at each, never narrower than [`FLOOR`]: its rails, a
 /// point on each side of each point square to the line there, a rung across each point between the ends, and
 /// its mean width; `None` when the column cannot be drawn so.
-fn column(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Option<(Path, Mm)>, Exhausted> {
+fn drawn(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Option<(Path, Mm)>, Exhausted> {
     let last = points.len().saturating_sub(1);
     let (mut left, mut right) = (Vec::with_capacity(points.len()), Vec::with_capacity(points.len()));
     let mut sewn = Vec::with_capacity(points.len());
@@ -238,7 +254,7 @@ mod tests {
     use stitchcraft_core::{Code, ElementId, Mm};
     use stitchcraft_params::ParamSet;
 
-    use super::{STEP, measured, sewn, stretches};
+    use super::{STEP, column, drawn, measured, sewn, sews, stretches};
     use crate::auto::AutoParams;
     use crate::auto::narrow::Narrow;
     use crate::auto::narrow::{Edges, piece};
@@ -343,6 +359,19 @@ mod tests {
         assert!((points[0].x() - 0.1).abs() < 1e-9 && (points[4].x() - 1.0).abs() < 1e-9, "{points:?}");
         assert!(points.windows(2).all(|pair| pair[0].distance(pair[1]) >= STEP - 1e-9), "{points:?}");
         assert!(widths.iter().all(|w| (w - 0.6).abs() < 0.05), "{widths:?}");
+    }
+
+    #[test]
+    fn diag_sc_i0930_a_stretch_whose_column_has_no_section_runs() {
+        // A stretch 0.11 mm long between 2 points, as a script font's s at capitals 5 mm left one: its column
+        // is drawn and reads back, but no section of it has length on both rails, so a satin column of it
+        // fails whole (`SC-E0216`) and fails its text. It is no column: it runs, with `SC-I0930`.
+        let points = [p(1.4395446507551242, -2.9940318302542437), p(1.3649195033913202, -3.0732965848901586)];
+        let widths = [0.7116526323896141, 0.6016951867848385];
+        let mut meter = Budget::DEFAULT.meter();
+        let (path, width) = drawn(&points, &widths, &mut meter).unwrap().unwrap();
+        assert!(!sews(&path, width, &mut meter).unwrap());
+        assert_eq!(column(&points, &widths, &mut meter).unwrap(), None);
     }
 
     #[test]
