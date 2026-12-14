@@ -110,6 +110,8 @@ pub(crate) fn joined(parts: &[crate::normalize::region::Polygon]) -> Option<Vec<
 /// underlay rows in 0.4 mm (and none under 1.1 mm, the set-in at both ends and a shortest stitch), it shrank letters into slivers
 /// that each ran round their outline (`SC-I0308`) and sewed thicker than with none (logos 2.78 against 2.51
 /// fills, 4 grids' median). On a design with a base layer, the base layer is its underlay either way.
+/// With `ends` (`SC_X_ROWFIX=ends`) each row is [`ROW_PULL`] longer at each end, C's pull compensation, and nothing
+/// else grows it.
 pub(crate) fn rows_settings(params: &stitchcraft_params::ParamSet, widest: f64, twice: bool) -> stitchcraft_params::ParamSet {
     let mut params = params.clone();
     params.set(stitchcraft_params::Family::Fill.method_param(), stitchcraft_params::StitchType::TatamiFill.id());
@@ -117,8 +119,15 @@ pub(crate) fn rows_settings(params: &stitchcraft_params::ParamSet, widest: f64, 
     if twice || widest < super::letters::BARE_BELOW.get() {
         params.set(crate::generators::tatami::FILL_UNDERLAY, "false");
     }
+    if fix("ends") {
+        params.set(crate::generators::pull::PULL_COMPENSATION, ROW_PULL.to_string().as_str());
+        params.set(crate::generators::tatami::EXPAND, "0");
+    }
     params
 }
+
+/// How much longer a rows fill's row is at each end, in millimetres: C's pull compensation for a fill's rows.
+pub(crate) const ROW_PULL: f64 = 0.2;
 
 #[cfg(test)]
 mod tests {
