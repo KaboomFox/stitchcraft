@@ -230,3 +230,137 @@ fn runs(id: &ElementId) -> Diagnostic {
     .with_element(id.clone())
     .with_fix(Fix::Hint("Draw the hairline with gentler turns, or wider than the design's narrowest satin stroke.".to_string()))
 }
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::{Budget, Point};
+
+    use stitchcraft_core::{Code, ElementId, Mm};
+    use stitchcraft_params::ParamSet;
+
+    use super::{STEP, measured, sewn, stretches};
+    use crate::auto::AutoParams;
+    use crate::auto::narrow::Narrow;
+    use crate::auto::narrow::{Edges, piece};
+    use crate::generators::satin::SATIN_COLUMN;
+    use crate::normalize::region::Polygon;
+    use crate::normalize::strips::Line;
+
+    fn p(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    /// The points every 0.1 mm from `from` along each of `legs` in turn, a leg a direction and a count of steps.
+    fn walked(from: (f64, f64), legs: &[((f64, f64), usize)]) -> Vec<Point> {
+        let (mut x, mut y) = from;
+        let mut points = vec![p(x, y)];
+        for &((dx, dy), steps) in legs {
+            for _ in 0..steps {
+                (x, y) = (x + 0.1 * dx, y + 0.1 * dy);
+                points.push(p(x, y));
+            }
+        }
+        points
+    }
+
+    /// The sizes of `points`' stretches, cut at their sharp corners, each with its first and last point.
+    fn cut(points: &[Point]) -> Vec<(usize, Point, Point)> {
+        let widths = vec![0.6; points.len()];
+        let found = stretches(points, &widths, &mut Budget::DEFAULT.meter()).unwrap();
+        found.into_iter().map(|(stretch, _)| (stretch.len(), stretch[0], *stretch.last().unwrap())).collect()
+    }
+
+    /// The width of `part`'s middle measured along `line` and smoothed, with the line's points.
+    fn along(part: &Polygon, line: &Line) -> (Vec<Point>, Vec<f64>) {
+        let mut meter = Budget::DEFAULT.meter();
+        let edges = Edges::of(part, piece(part), &mut meter).unwrap();
+        measured(line, &edges, &mut meter).unwrap()
+    }
+
+    #[test]
+    fn req_auto_224_a_line_is_cut_at_each_sharp_corner_and_nowhere_else() {
+        // Straight: one stretch. An L: 2, which share the corner. A Z: 3, its 2 corners 2 mm apart.
+        let straight = walked((0.0, 0.0), &[((1.0, 0.0), 20)]);
+        assert_eq!(cut(&straight), [(21, straight[0], straight[20])]);
+        let l = walked((0.0, 0.0), &[((1.0, 0.0), 10), ((0.0, 1.0), 10)]);
+        assert_eq!(cut(&l), [(11, l[0], l[10]), (11, l[10], l[20])]);
+        let z = walked((0.0, 0.0), &[((1.0, 0.0), 20), ((0.0, 1.0), 20), ((1.0, 0.0), 20)]);
+        assert_eq!(cut(&z), [(21, z[0], z[20]), (21, z[20], z[40]), (21, z[40], z[60])]);
+        // A U 0.1 mm across, read 0.4 mm before and after each point, is one run of sharp points, and 0.8 mm along
+        // either leg it turns back as sharply, to the bit. It is cut once, at the first of them.
+        let mut u: Vec<Point> = (0..=10).map(|k| p(f64::from(k) / 10.0, 0.0)).collect();
+        u.extend((0..=10).rev().map(|k| p(f64::from(k) / 10.0, 0.1)));
+        assert_eq!(cut(&u), [(9, u[0], u[8]), (14, u[8], u[21])]);
+    }
+
+    #[test]
+    fn req_auto_224_a_line_s_points_closer_than_the_step_are_dropped_at_the_step_kept() {
+        // Points exactly the step apart are kept, at 0, 0.15 and 0.3 mm; of 2 points 0.1 mm apart both are kept,
+        // the line's ends.
+        let bar = Polygon { outline: vec![p(-2.0, 0.0), p(-2.0, 0.6), p(3.0, 0.6), p(3.0, 0.0)], holes: Vec::new() };
+        let (points, _) = along(&bar, &Line { points: vec![p(0.0, 0.3), p(0.15, 0.3), p(0.3, 0.3)], closed: false });
+        assert_eq!(points.len(), 3, "{points:?}");
+        let (points, _) = along(&bar, &Line { points: vec![p(0.0, 0.3), p(0.1, 0.3)], closed: false });
+        assert_eq!(points, [p(0.0, 0.3), p(0.1, 0.3)]);
+    }
+
+    #[test]
+    fn req_auto_224_smoothing_keeps_a_straight_line_and_a_steady_taper() {
+        // A part that narrows steadily, from 1.4 mm wide at x -3 to 0.6 mm at x 5, its line every 0.2 mm from 0 to
+        // 1 mm: smoothed, the points stay where they are and the widths still change by as much at each.
+        let taper = Polygon { outline: vec![p(-3.0, -0.4), p(-3.0, 1.0), p(5.0, 0.6), p(5.0, 0.0)], holes: Vec::new() };
+        let line: Vec<Point> = (0..6).map(|k| p(0.2 * f64::from(k), 0.3)).collect();
+        let (points, widths) = along(&taper, &Line { points: line.clone(), closed: false });
+        assert!(points.iter().zip(&line).all(|(a, b)| a.distance(*b) < 1e-9), "{points:?}");
+        assert!(widths.windows(3).all(|w| (w[1] - (w[0] + w[2]) / 2.0).abs() < 1e-6), "{widths:?}");
+        assert!(widths[0] > widths[5], "{widths:?}");
+    }
+
+    #[test]
+    fn req_auto_224_a_closed_line_ends_where_it_starts() {
+        // A square ring 0.6 mm wide round a square 2 mm across: its closed line, a point every 0.5 mm, comes back
+        // to its first point.
+        let ring = Polygon {
+            outline: vec![p(-0.3, -0.3), p(-0.3, 2.3), p(2.3, 2.3), p(2.3, -0.3)],
+            holes: vec![vec![p(0.3, 0.3), p(1.7, 0.3), p(1.7, 1.7), p(0.3, 1.7)]],
+        };
+        let square = walked((0.0, 0.0), &[((5.0, 0.0), 4), ((0.0, 5.0), 4), ((-5.0, 0.0), 4), ((0.0, -5.0), 4)]);
+        let (points, _) = along(&ring, &Line { points: square[..square.len() - 1].to_vec(), closed: true });
+        assert_eq!((points.len(), points.first(), points.last()), (square.len(), Some(&square[0]), Some(&square[0])), "{points:?}");
+    }
+
+    #[test]
+    fn req_auto_224_a_line_s_points_are_a_step_apart_and_it_keeps_its_last() {
+        // A bar 0.6 mm wide and 5 mm long, its line a point every 0.1 mm from 0.1 to 1.0 mm along its middle: no 2 points
+        // kept closer than the step, and the last point kept as drawn in place of the one it is too close to.
+        let bar = Polygon { outline: vec![p(-2.0, 0.0), p(-2.0, 0.6), p(3.0, 0.6), p(3.0, 0.0)], holes: Vec::new() };
+        let mut meter = Budget::DEFAULT.meter();
+        let edges = Edges::of(&bar, piece(&bar), &mut meter).unwrap();
+        let line = Line { points: (1..=10).map(|k| p(0.1 * f64::from(k), 0.3)).collect(), closed: false };
+        let (points, widths) = measured(&line, &edges, &mut meter).unwrap();
+        // Kept: 0.1, 0.3, 0.5, 0.7 and 0.9, then 1.0 in place of 0.9; smoothing moves the points between the ends.
+        assert_eq!(points.len(), 5, "{points:?}");
+        assert!((points[0].x() - 0.1).abs() < 1e-9 && (points[4].x() - 1.0).abs() < 1e-9, "{points:?}");
+        assert!(points.windows(2).all(|pair| pair[0].distance(pair[1]) >= STEP - 1e-9), "{points:?}");
+        assert!(widths.iter().all(|w| (w - 0.6).abs() < 0.05), "{widths:?}");
+    }
+
+    #[test]
+    fn diag_sc_i0930_a_stretch_still_folding_halved_twice_runs_in_quarters() {
+        // A half circle 1 mm round, in a part 4 mm wide: it turns gently, so it isn't cut, but its inner rail,
+        // 2 mm in, folds over itself at any length. Halved twice, each quarter runs and says so: 4 runs, no column.
+        let part = Polygon { outline: vec![p(-3.0, -3.0), p(-3.0, 3.0), p(3.0, 3.0), p(3.0, -3.0)], holes: Vec::new() };
+        let arc: Vec<Point> = (0..=20)
+            .map(|k| {
+                let (sin, cos) = stitchcraft_core::math::sin_cos(std::f64::consts::PI * f64::from(k) / 20.0);
+                p(cos, sin)
+            })
+            .collect();
+        let narrow = Narrow { part, lines: vec![Line { points: arc, closed: false }], width: Mm::new(4.0).unwrap() };
+        let id = ElementId::new("arc").unwrap();
+        let (pieces, said) = sewn(&id, &ParamSet::new(), &narrow, &AutoParams::defaults(), &mut Budget::DEFAULT.meter()).unwrap();
+        let columns = pieces.iter().filter(|(_, params)| params.get(SATIN_COLUMN).is_some()).count();
+        assert_eq!((pieces.len(), columns), (4, 0), "{pieces:?}");
+        assert!(said.len() == 4 && said.iter().all(|d| d.code == Code::AutoHairlineRuns && d.element.as_ref() == Some(&id)), "{said:?}");
+    }
+}

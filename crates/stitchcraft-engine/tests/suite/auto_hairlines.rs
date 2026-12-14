@@ -130,6 +130,18 @@ fn diag_sc_i0930_a_hairline_too_tight_for_a_column_runs_there() {
         "info SC-I0930: A satin column cannot follow this hairline where it turns, so it sews there as a running stitch along its middle."
     );
     assert_eq!(said[0].fix, Some(Fix::Hint("Draw the hairline with gentler turns, or wider than the design's narrowest satin stroke.".to_string())));
+    // Its centre line, as the cases measure it: a column down the left leg, the point halved twice and still
+    // folding, a run of 5 points, then 2 columns up the right leg, one of them a half of a half.
+    let pieces: Vec<(bool, Vec<usize>)> = out
+        .elements
+        .iter()
+        .map(|element| {
+            let Shape::Stroke { path, .. } = &element.shape else { panic!("{element:?}") };
+            (setting(element, SATIN_COLUMN).is_some(), path.subpaths.iter().map(|subpath| subpath.segments.len() + 1).take(2).collect())
+        })
+        .collect();
+    assert_eq!(pieces, [(true, vec![15, 15]), (false, vec![5]), (true, vec![5, 5]), (true, vec![8, 8])]);
+    assert_eq!(said.len(), 1, "{said:?}");
     let runs: Vec<_> = out.elements.iter().filter(|element| setting(element, SATIN_COLUMN).is_none()).collect();
     // The V's strokes are under 0.5 mm wide on average, the narrowest triple run, so its run is single.
     assert!(!runs.is_empty() && runs.iter().all(|run| setting(run, BEAN_STITCH_REPEATS).is_none()), "{:?}", out.elements);

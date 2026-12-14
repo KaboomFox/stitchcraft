@@ -12,7 +12,7 @@
 //! **What is compared.** Each shape of the case that automatic digitizing sews wholly along its centre lines,
 //! as running stitches ([`Stitches::Running`]) or a picture's hairlines (`REQ-AUTO-224`), digitized alone: a test sheet's automatic shapes, the shapes of an SVG file
 //! read as `--auto` reads it, or letters drawn by [`letter`]. StitchCraft's lines are the paths of the
-//! running stitches it sews the shape with, asked to run (`auto_stitch`), which a hairline's columns follow. Ink/Stitch's are the paths Fill to Stroke draws for it, with
+//! running stitches it sews the shape with, or the lines down the middles of its hairlines' columns. Ink/Stitch's are the paths Fill to Stroke draws for it, with
 //! its threshold at the shape's width, the widest of its lines, to the hundredth of a millimetre. Fill to
 //! Stroke leaves out a branch to an end shorter than its threshold, and joins the 2 short spurs of a square
 //! end into one line to the end's middle. A spur into a corner of a square end is about 0.7 of a width long,
@@ -307,8 +307,11 @@ pub(super) fn drawn(letters: &Letters) -> Result<Vec<(String, Element)>, String>
     Ok(shapes)
 }
 
-/// The shapes of `shapes` that automatic digitizing, with the design's `settings`, sews wholly as running
-/// stitches, each digitized alone, with its lines.
+/// The shapes of `shapes` that automatic digitizing, with the design's `settings`, sews wholly along their
+/// centre lines, each digitized alone, with its lines: a running stitch's path, or the line down the middle of
+/// a hairline's column, between its rails (`REQ-AUTO-224`). A shape's width is the widest of its lines', a
+/// running stitch's as it is drawn and a hairline's twice how far its line lies from the part's outline on
+/// average, as wide as the part is drawn, under the column's floor too.
 fn narrow(shapes: Vec<(String, Element)>, settings: &DesignSettings) -> Result<Vec<Narrow>, String> {
     let mut found = Vec::new();
     for (name, element) in shapes {
@@ -317,28 +320,52 @@ fn narrow(shapes: Vec<(String, Element)>, settings: &DesignSettings) -> Result<V
         }
         let digitized = digitize(&element, settings, &mut Budget::DEFAULT.meter())
             .map_err(|_| format!("{name}: digitizing it needs more work than the budget allows"))?;
-        // A picture's narrow shape sews as hairlines, narrow columns along the centre lines it ran along
-        // (`REQ-AUTO-224`): bare, with no pull compensation. Its lines are read from the shape asked to run.
-        let hairline = |sewn: &Element| sewn.params.get(SATIN_COLUMN) == Some("true") && sewn.params.get(PULL_COMPENSATION) == Some("0");
         let along =
             digitized.stitches == Some(Stitches::Running) || (digitized.stitches == Some(Stitches::Satin) && digitized.elements.iter().all(hairline));
         if !along {
             continue;
         }
-        let mut asked = element.clone();
-        asked.params.set("auto_stitch", "run");
-        let digitized = digitize(&asked, settings, &mut Budget::DEFAULT.meter())
-            .map_err(|_| format!("{name}: digitizing it needs more work than the budget allows"))?;
         let (mut lines, mut width) = (Vec::new(), 0.0_f64);
-        for sewn in &digitized.elements {
-            if let Shape::Stroke { width: wide, .. } = &sewn.shape {
-                width = width.max(wide.get());
+        for (sewn, part) in digitized.elements.iter().zip(&digitized.parts) {
+            if !hairline(sewn) {
+                if let Shape::Stroke { width: wide, .. } = &sewn.shape {
+                    width = width.max(wide.get());
+                }
+                lines.extend(polylines(sewn)?);
+                continue;
             }
-            lines.extend(polylines(sewn)?);
+            let middle = middle(sewn)?;
+            if let Some(part) = part {
+                let outline: Vec<Vec<Point>> =
+                    std::iter::once(&part.outline).chain(&part.holes).map(|ring| ring.iter().chain(ring.first()).copied().collect()).collect();
+                let reach: Vec<f64> = middle.iter().map(|&q| distance(q, &outline)).collect();
+                if !reach.is_empty() {
+                    width = width.max(2.0 * reach.iter().sum::<f64>() / reach.len() as f64);
+                }
+            }
+            lines.push(middle);
         }
         found.push(Narrow { name, element, width, lines });
     }
     Ok(found)
+}
+
+/// Whether `sewn` is a hairline's column (`REQ-AUTO-224`): a satin column with no pull compensation.
+fn hairline(sewn: &Element) -> bool {
+    sewn.params.get(SATIN_COLUMN) == Some("true") && sewn.params.get(PULL_COMPENSATION) == Some("0")
+}
+
+/// The line down the middle of the hairline column `sewn`: the midpoints of its rails' points, which it
+/// draws a point on each side of each point of its line.
+fn middle(sewn: &Element) -> Result<Vec<Point>, String> {
+    let Shape::Stroke { path, .. } = &sewn.shape else { return Err(format!("{}: a column that is no stroke", sewn.id)) };
+    let rail = |at: usize| {
+        path.subpaths
+            .get(at)
+            .map(|subpath| std::iter::once(subpath.start).chain(subpath.segments.iter().map(|segment| segment.end())).collect::<Vec<Point>>())
+    };
+    let (Some(left), Some(right)) = (rail(0), rail(1)) else { return Err(format!("{}: a column without 2 rails", sewn.id)) };
+    Ok(left.iter().zip(&right).filter_map(|(a, b)| Point::new((a.x() + b.x()) / 2.0, (a.y() + b.y()) / 2.0).ok()).collect())
 }
 
 /// Ink/Stitch's lines of each of `shapes`, written in order as the SVG file `file`, its `e<index>`: the paths
@@ -506,6 +533,10 @@ mod tests {
         assert_eq!(narrow.len(), 1);
         let [shape] = narrow.as_slice() else { panic!() };
         assert!((shape.width - 0.5).abs() < 0.01, "{}", shape.width);
-        assert_eq!(ends(&shape.lines).len(), 3, "{:?}", shape.lines);
+        // The T's 3 arms end where it is drawn; its hairline's column down the stem stops at the bar, a fourth end
+        // on the bar's line (`REQ-AUTO-224`).
+        let ends = ends(&shape.lines);
+        assert_eq!(ends.len(), 4, "{:?}", shape.lines);
+        assert!(ends.iter().all(|&q| q.y() < 0.4 || q.y() > 4.6 || q.x() < 0.3 || q.x() > 2.7), "{ends:?}");
     }
 }

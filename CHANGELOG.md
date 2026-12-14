@@ -3980,6 +3980,11 @@ What a user can do with this version, before its first release. The entries belo
   shortens a value nor refuses the file.
 
 ### Golden files
+- Changed `conformance/golden/pictures/dog-on-turf-6.pes`, `dog-on-turf-9.pes`, `dog-running-6.pes` and
+  `dog-running-9.pes` (M13.94, a picture's hairlines). The traced dogs' narrow patches sew as narrow satin columns
+  where they ran: 9,740 to 9,435, 9,895 to 9,843, 10,404 to 10,452 and 11,618 to 11,761 stitches, and 52 to 58,
+  67 to 63, 46 to 42 and 62 to 54 jumps. Their thickest spot by `stitch inspect` reads 4.07 to 4.35, 3.81 to 4.06,
+  4.23 to 4.34 and 4.24 to 4.00 fills, one placement each, with no area at 4 fills in any.
 - Changed `conformance/golden/testsheets/TS-13B.pes` (M13.94, a picture's hairlines). The digitized half's
   window lines and its 4 mm letters sew as narrow satin columns where they ran along their middles: 14,815
   stitches where 14,353, 43 jumps where 45, its thickest spot 3.48 fills where 3.40 by the cases' measure, and a

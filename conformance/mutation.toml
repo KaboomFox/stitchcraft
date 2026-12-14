@@ -1460,3 +1460,81 @@ file = "crates/stitchcraft-engine/src/auto/flat.rs"
 mutant = "replace > with >= in at_share"
 line = "if left <= step && step > 0.0 {"
 why = "a step of no length lerps to its start, which is the next step's start, so the point found is the same"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace + with * in stretches"
+line = "let after = (i + 1..n).filter_map(|j| points.get(j)).find(|q| q.distance(p) >= REACH).or_else(|| points.last());"
+why = "searching from the point itself finds the same point: it lies no distance from itself, never the reach, so it is passed over"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace + with - in stretches"
+line = "while i + 1 < n && cos.get(i).is_some_and(|c| *c < SHARP) {"
+why = "the last point's cosine is never set and stays 1, never sharp, and past it there is none: the run of sharp points stops before the last point either way"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace < with <= in stretches"
+line = "while i + 1 < n && cos.get(i).is_some_and(|c| *c < SHARP) {"
+why = "either `<` of the line: the last point's cosine stays 1, never sharp, so reading it as well ends no run; and a turn's cosine, read from 2 measured directions, is never exactly the bound's 0.574"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace + with * in stretches"
+line = "while i + 1 < n && cos.get(i).is_some_and(|c| *c < SHARP) {"
+why = "the last point's cosine is never set and stays 1, never sharp, and past it there is none: the run of sharp points stops before the last point either way"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace > with >= in stretches"
+line = "&& lu > 0.0"
+why = "the way in has no length only where 2 points of the line coincide, which `measured` never keeps; were it so, the cosine read is not a number, and no comparison with the bound holds, as when it is left at 1"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace > with >= in stretches"
+line = "&& lv > 0.0"
+why = "the way out has no length only where 2 points of the line coincide, which `measured` never keeps; were it so, the cosine read is not a number, and no comparison with the bound holds, as when it is left at 1"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace + with * in stretches"
+line = "while i + 1 < n {"
+why = "the last point's cosine is never set and stays 1, never sharp: going on to it starts no run"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace + with - in stretches"
+line = "while i + 1 < n {"
+why = "the last point's cosine is never set and stays 1, never sharp, and past it `get` reads nothing: going on to it starts no run"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace < with <= in stretches"
+line = "while i + 1 < n {"
+why = "the last point's cosine is never set and stays 1, never sharp: going on to it starts no run"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace < with <= in stretches"
+line = "if cos.get(i).is_some_and(|c| *c < SHARP) {"
+why = "a turn's cosine, read from 2 measured directions, is never exactly the bound's 0.574"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace > with >= in stretches"
+line = "if cut > from {"
+why = "a line `measured` keeps has 2 points at the least, so the last cut, its last point, lies past every corner cut and past the first point: no cut equals the one before it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace > with >= in mean"
+line = "if length > 0.0 { sum / length } else { 0.0 }"
+why = "a column's points are those `measured` keeps, no 2 of them at one place, so its line always has length"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/hairline.rs"
+mutant = "replace > with >= in column"
+line = "let Some(length) = Some(stitchcraft_core::math::hypot(dx, dy)).filter(|length| *length > 0.0) else { return Ok(None) };"
+why = "the 2 points read lie apart, no 2 points `measured` keeps being at one place; were they at one place, the offset is not a number, the rail's point is refused, and the column is not drawn either way"
