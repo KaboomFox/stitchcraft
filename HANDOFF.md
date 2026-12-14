@@ -1,4 +1,4 @@
-# x/glyph-hairlines: a letter's thin stroke sewn by the hairline rule (experiment)
+# x/glyph-hairlines: a letter's thin stroke as hairline columns (A) or as rows (B) (experiment)
 
 An experiment branch, never merged: `x/glyph-hairlines` is `m13-thin-parts` at a6b2dbfb with `main` at 65837cf2
 merged in, and one switch.
@@ -86,8 +86,64 @@ The 97 font files of the corpus at capitals 4 to 8 mm, with `Sages` over `eggs 2
   Travel runs cross inside some g's and e's.
 - **4 mm:** the columns crowd. Letters of a serif text close up, and Caladea's s sews as small rosettes.
 
+## Round 2: variant B, rows (2026-12-14)
+
+`SC_X_SMALL_ROWS=1` (off by default) has the same reach as `SC_X_GLYPH_HAIRLINES`: a glyph whose text runs. Each
+of the glyph's narrow parts sews as a plain tatami fill (`small_rows` in `auto/mod.rs`). It keeps the fill's own
+angle and row spacing, with `fill_underlay` false, `pull_compensation_mm` 0 and `expand_mm` 0. A dot too short for
+its lines still runs round. The existing fill generator does this without change:
+
+- It runs no edge round the part. Between rows the needle travels under the rows.
+- It has no limit on a row's length. A needle point nearer the one before than the shortest stitch, 0.3 mm, is
+  left out (`generators/tatami/sew/mod.rs`, `thinned`), so a row shorter than that sews as no stitch of its own.
+
+In the same round, a hairline stretch whose column has no section with length on both rails now runs with
+`SC-I0930` (`hairline::sews`, case `diag_sc_i0930_a_stretch_whose_column_has_no_section_runs`). The 4 Lobster Two
+texts that A failed with `SC-E0216` now sew. Playfair Display Italic `Camp` at 8 mm fails on `main` too.
+
+### The corpus, 1,455 texts beside `main` 65837cf2
+
+The same texts as round 1: `s5-summary.txt` in the notes has every row.
+
+- **Texts that change:** A and B change the same texts, 606 of them.
+- **Stitches:** A sews 3.1 times `main`'s at the median, 5.0 at most. B sews 4.3 times at the median, 7.0 at most.
+- **Jump threads:** A has fewer on most changed texts. B has more on about half of them.
+- **Thickest:** both are higher on nearly every changed text. Over 3.25 fills where `main` held, A has 4 texts
+  (display, 4 mm) and B has 30: 3 serif, the rest display and script. Neither has a text over 4 fills where
+  `main` held.
+- **Failures:** neither fails a text that `main` sews.
+- **Diagnostics:**
+  - A gains `SC-I0930` and `SC-W0401` (pieces under 0.3 mm left out).
+  - B gains `SC-I0909` on every changed text, `SC-W0304` on 12 to 18 texts per size in sans and display, and
+    `SC-W0913` in display.
+  - B no longer gives `SC-W0401` or `SC-W1131`.
+
+### Beside C: 14 one-line texts, from serif, sans, mono and display
+
+Bare share inside the letters, the median over the texts that run on `main` at that size:
+
+| mm | texts | main | A | B | C |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 14 | 25.8 % | 2.5 % | 0.1 % | 0.5 % |
+| 5 | 12 | 31.9 % | 4.8 % | 0.1 % | 0.2 % |
+| 6 | 5 | 35.6 % | 6.3 % | 0.0 % | 0.6 % |
+
+At least as covered as C: A on 3, 1 and 1 texts; B on 12, 9 and 5 texts.
+
+Each way beside C, the median over the same texts:
+
+| mm | A stitches | A thickest | B stitches | B thickest |
+|---:|---|---|---|---|
+| 4 | 1.15 times C's | +0.26 fills | 1.73 times C's | +0.75 fills |
+| 5 | 1.02 times C's | +0.09 fills | 1.61 times C's | +0.52 fills |
+| 6 | 1.05 times C's | +0.21 fills | 1.55 times C's | +0.34 fills |
+
+Jump threads are about level with C for both.
+
+C leaves Sacramento's script 30 to 45 % bare at 4 and 5 mm. A and B leave it 3 to 6 % bare.
+
 ## Rerun
 
-Build `stitch` from this branch, set `SC_X_GLYPH_HAIRLINES=1`, and sew each text with `stitch lettering` beside
+Build `stitch` from this branch, set `SC_X_GLYPH_HAIRLINES=1` (A) or `SC_X_SMALL_ROWS=1` (B), and sew each text with `stitch lettering` beside
 `main`'s build. The scripts that made the numbers and pictures are kept in the notes, outside the repository:
-`s4_corpus.py`, `s4_summary.py` and `s4_pics.py`.
+`s4_corpus.py`, `s4_summary.py` and `s4_pics.py` for round 1; `s5_corpus.py`, `s5_summary.py` and `s5_pics.py` (`bare` for the bare shares) for round 2.
