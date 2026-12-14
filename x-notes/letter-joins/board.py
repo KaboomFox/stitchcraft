@@ -29,4 +29,9 @@ for kind in ('logos', 'text', 'patches'):
         up = [(n, a, b) for n, a, b, c in t if a is not None and b is not None and b > a + 0.3]
         over = [(n, b) for n, a, b, c in t if b is not None and b > 3.25 and (a or 0) <= 3.25]
         within = sum(1 for n, a, b, c in t if b is not None and c is not None and b <= c + 0.3)
-        print(f'{l}: thicker than main by more than 0.3: {up}; newly over 3.25: {over}; within 0.3 of C: {within} of {len(t)}')
+        st = [(rows[l][n]['main'].get('stitches'), rows[l][n]['C'].get('stitches')) for n in names]
+        st5 = sum(1 for b, c in st if b and c and abs(b - c) <= 0.05 * c)
+        both = sum(1 for n, a, b, c in t if b is not None and c is not None and b <= c + 0.3
+                   and abs(rows[l][n]['main']['stitches'] - rows[l][n]['C']['stitches']) <= 0.05 * rows[l][n]['C']['stitches'])
+        print(f'{l}: thicker than main by more than 0.3: {up}; newly over 3.25: {over}; within 0.3 of C: {within} of {len(t)}; '
+              f'stitches within 5 % of C: {st5}; both (parity): {both}')
