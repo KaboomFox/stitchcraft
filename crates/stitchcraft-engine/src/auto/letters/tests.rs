@@ -130,7 +130,7 @@ fn diag_sc_w1133_the_heights_a_thin_text_sews_columns_from() {
     let said = thin(&ElementId::new("glyph-3").unwrap(), "fjord", (0.37, 0.8), Some(7.0));
     assert_eq!(
         said.to_string(),
-        "warning SC-W1133: The text `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
+        "warning SC-W1133: The text `fjord` sews its strokes as rows: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
          quarters of the narrowest lettering column. Set 11.4 mm tall or taller, it sews satin columns, and at 15.2 mm its median \
          stroke is 0.8 mm wide."
     );

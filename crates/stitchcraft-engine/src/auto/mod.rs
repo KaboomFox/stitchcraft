@@ -92,6 +92,7 @@ mod neighbours;
 mod params;
 pub mod rules;
 mod satin_settings;
+mod small_rows;
 mod smooth;
 mod split;
 mod style;
@@ -855,8 +856,14 @@ fn sewn(
     }
     let mut satin = false;
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
+    // A glyph whose text runs sews its narrow parts as rows (`REQ-FONT-068`).
+    let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
     for along in sorted.along {
         let (pieces, painted) = match along {
+            // A glyph's part too short for its lines, a dot, still runs round its outline (`REQ-FONT-067`).
+            narrow::Along::Narrow(narrow) if rows && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
+                (vec![small_rows::sewn(&rest, &narrow.part)], narrow.part)
+            }
             narrow::Along::Narrow(narrow) => {
                 // A glyph's part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`).
                 let path = if glyph.is_some() && letters::round(&narrow.lines, REFERENCE.min_stitch.get()) {

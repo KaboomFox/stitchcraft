@@ -1276,7 +1276,8 @@ A small letter's walk lays as much thread under its column as the column lays on
 **2. One stitch type for a text** (`REQ-FONT-060`, `SC-W1133`). The glyphs of a text are measured together
 before they are digitized. The text's median stroke is the width at which half of its centre lines' length
 is narrower. From 0.75 times `auto_min_lettering_column_mm` (0.8 mm by default) the text sews columns, and
-narrower it runs whole, and `SC-W1133` says at which heights it would sew columns. In a text of columns, a
+narrower its strokes sew as rows ([small letters as rows](#small-letters-as-rows)), and `SC-W1133` says at
+which heights it would sew columns. In a text of columns, a
 column narrower than the setting is widened to it by more pull compensation. A hairline, a column under a
 third of the text's median stroke, sews as a picture's column does: it is not widened, and it runs where it
 is no wider than the design's narrowest satin stroke. Decided word by word, 4 of 13 fonts' lines 6 mm tall
@@ -1407,6 +1408,50 @@ limit of 4 fills.
 glyphs of a serif text back to a picture's digitizing by differences under the noise, and its words mixed
 hollow outlines with solid letters. A bound for hairlines read from the strokes at the thickest spots
 overlapped the plain strokes of the text fonts, so the hairline is a share of the median stroke.
+
+### Small letters as rows
+
+M15.30 sews a text too thin for satin columns as rows (`REQ-FONT-068`). Each part of its glyphs no wider than
+a satin column sews as a plain tatami fill, in straight rows at the fill's own angle and row spacing. The
+fill sews straight onto the fabric and covers the part as drawn: its underlay, pull compensation and
+expansion are set to none. It keeps the run along its edge that any automatic fill sews. A dot too short for its lines still runs round its outline (`REQ-FONT-067`). Before M15.30 such a
+text ran along its strokes' middles. A running line lays about 0.4 mm of thread on a stroke 0.4 to 0.6 mm
+wide, and at capitals 4 to 6 mm it left a quarter to a third of each letter bare. The code is
+`stitchcraft_engine::auto::small_rows`.
+
+Of 3 ways tried, the rows left the least bare, and they read best. Satin columns along the strokes fanned
+round tight bends, and 2 ways of linking the rows end to end sewed diagonals across the letters. Measured
+on 14 one-line texts from serif, sans, mono and display fonts, with C beside them, the median over the
+texts that ran:
+
+| capitals | texts | bare inside the letters, before | rows | C | stitches, rows over C | thickest, rows over C |
+|---:|---:|---:|---:|---:|---:|---:|
+| 4 mm | 14 | 25.8 % | 0.1 % | 0.5 % | 1.73 times | 0.75 fills more |
+| 5 mm | 12 | 31.9 % | 0.1 % | 0.2 % | 1.61 times | 0.52 fills more |
+| 6 mm | 5 | 35.6 % | 0.0 % | 0.6 % | 1.55 times | 0.34 fills more |
+
+The rows cost more stitches and more thread on the thickest spot than C's do. Most of the stitches are the
+fill's travel under its rows between the short stretches a letter cuts it into. That cost is still open on
+the [roadmap](../plan/roadmap.md).
+
+On the font corpus, 97 font files at capitals 4 to 8 mm with 3 texts, 606 of 1,455 texts sew otherwise:
+every one with more stitches, 4.31 times at the median, and a thicker spot. 30 texts reach 3.25 fills
+where they didn't, most of them script and display faces, the highest at 3.74. None reaches 4 fills
+where it didn't, and no text fails. A text that sews columns, and a picture's shapes, sew as before.
+
+The letters font built in code at capitals 4 mm: as it ran before M15.30, then as rows.
+
+<!-- shot: small-rows-main -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30. The text is too thin for satin. Each letter is one running line along the middle of its strokes, and jump threads join the letters. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-main-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30. The text is too thin for satin. Each letter is one running line along the middle of its strokes, and jump threads join the letters. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-main-2.png) |
+<!-- /shot -->
+
+<!-- shot: small-rows -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-2.png) |
+<!-- /shot -->
 
 ## Ends and serifs
 

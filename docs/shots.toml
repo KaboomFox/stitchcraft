@@ -1163,6 +1163,28 @@ panels = [
 ]
 
 [[shot]]
+id = "small-rows-main"
+kind = "stitch"
+file = "docs/fixtures/small-rows-main-65837cf2.pes"
+scale = 24.0
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30. The text is too thin for satin. Each letter is one running line along the middle of its strokes, and jump threads join the letters. The stitches are on the left and the letters as they sew on the right."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
+id = "small-rows"
+kind = "stitch"
+file = "docs/fixtures/small-rows.pes"
+scale = 24.0
+alt = "The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
 id = "slanted-end-shape"
 kind = "stitch"
 file = "docs/fixtures/slanted-end-shape.pes"
