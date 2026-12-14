@@ -861,6 +861,11 @@ fn sewn(
     // A picture's hairlines sew as columns; a glyph of a font file, and a shape that asks to run, keep their runs
     // (`REQ-AUTO-224`).
     let picture = !self::glyph(element) && Asked::named(rules.auto_stitch) != Asked::Run;
+    // EXPERIMENT (x/glyph-hairlines, SC_X_GLYPH_HAIRLINES): a glyph whose text runs, its median stroke narrower
+    // than `COLUMNS_FROM` of the narrowest lettering column, sews its strokes by the hairline rule, as a
+    // picture's thin part does. A dot too short for its lines still runs round (`REQ-FONT-067`). Off by default.
+    let thin_glyph =
+        std::env::var_os("SC_X_GLYPH_HAIRLINES").is_some() && glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
@@ -901,7 +906,7 @@ fn sewn(
                             pieces.push((Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params));
                         }
                         // A run among a picture's columns, too narrow for satin, is a hairline (`REQ-AUTO-224`).
-                        columns::Sewn::Running { line, width } if picture => {
+                        columns::Sewn::Running { line, width } if picture || thin_glyph => {
                             let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
                             let (hairline, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
                             satin |= hairline.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
