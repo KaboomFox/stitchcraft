@@ -27,6 +27,24 @@ Branch `m13-fill-outline-off`, from origin/main d016230c. Brief: `/home/claude/w
 3. `transformed::every_test_sheet_sews_the_same_mirrored_turned_or_drawn_again` (bound 0.98): TS-13A
    `ts13a:auto:badges-abutting:blue-1` keeps 0.969 (MirrorX), 0.974 (MirrorY), 0.968 (Restart).
 
+## Causes found (2026-12-14, after the lead asked for them; probes in /home/claude/work/notes/fill-outline-off-work/scratch_probes.rs)
+1. Edge cover of the 3-badge pictures: NOT the outline's thread. Pulled-in cover with the cap off
+   (`auto_thick_cap_fills=50`) is 0.9998 with the outline on and off; with the cap 0.9720 on, 0.9492 off.
+   The lost points are all on the gold discs' edges (radius 3 mm). Order (thread once): red, gold, then
+   the blue ring sewn as 2 satin columns over the gold's 1 mm reach. Spots there read above 4 fills before
+   the cap, and the cap above the warning's limit (`hot`) takes 16 of gold-1's row-end needle points
+   (Kind::Doubled / Under), judging the blue column's cover as drawn (REQ-AUTO-112). The joined stitches
+   turn, and REQ-AUTO-007's pull of 1 mm leaves the edge. With the outline on, the same happens at other
+   points (order differs). Tries: (a) fill ribbons pulled in the cap's cover model: 0.9515; (b) and counted
+   only as pulled above the limit too: 0.9515. Both reverted. A fix means changing REQ-AUTO-112's
+   above-the-limit rule (column cover as drawn), which trades thickness for cover: not a small rule.
+2. TS-13C rung 22.1 deg: cap-made. Passes with the cap off either way. Outline off, one spot reads above 4
+   before the cap and the last resort takes 7.2 mm of a column's top stitches ("satin columns' top stitches
+   above the warning's limit in 1 place"); outline on, none. Left 4.1 fills vs 4.0.
+3. TS-13A mirror: NOT the cap (cap off gives the same 0.969 / 0.974 / 0.968). blue-1 (a ring column at
+   0.6 scale) sews differently mirrored on main too: 0.986 / 0.985 / 0.986 with the outline on, just over
+   0.98. Likely where the column starts (M13.83 chooses ends by the element sewn before): not traced further.
+
 ## Not done (after the lead decides)
 Goldens (TS-13A..E, the 5 traced pictures of perf.toml), perf records, `cargo xtask docs`/`shots`/`api`,
 changelog, roadmap row M13.95 and ROADMAP.md, before/after numbers on the traced dogs/pear/logos
