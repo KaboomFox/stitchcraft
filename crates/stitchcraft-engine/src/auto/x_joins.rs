@@ -15,3 +15,62 @@ pub(crate) fn pull_share() -> bool {
 pub(crate) fn butt() -> bool {
     std::env::var("SC_X_JOIN").is_ok_and(|value| value == "butt")
 }
+
+/// How `SC_X_ROWS` asks a part of an automatic area, a glyph's too, to sew as rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Rows {
+    /// `all` (try 1): every part narrow enough for a satin column or a line, but a dot, sews as rows.
+    All,
+    /// `fans` (try 2): a part sews as rows where its satin columns would pile or fan: 2 columns or more,
+    /// which meet in it, or a column that crowds or whose rails don't pair evenly. A part of one even column
+    /// keeps its satin, as a border, a ring as wide as it is round, or an even stroke does.
+    Fans,
+}
+
+/// What `SC_X_ROWS` asks: `None` when unset or unknown.
+pub(crate) fn rows() -> Option<Rows> {
+    match std::env::var("SC_X_ROWS").ok().as_deref() {
+        Some("all") => Some(Rows::All),
+        Some("fans") => Some(Rows::Fans),
+        _ => None,
+    }
+}
+
+/// Whether a part whose columns are `sewn` sews as rows by `rows`.
+pub(crate) fn as_rows(rows: Rows, sewn: &[super::columns::Sewn]) -> bool {
+    let satin: Vec<(bool, f64)> = sewn
+        .iter()
+        .filter_map(|column| match column {
+            super::columns::Sewn::Satin { even, thread, .. } => Some((*even, thread.crowded)),
+            super::columns::Sewn::Running { .. } => None,
+        })
+        .collect();
+    match rows {
+        Rows::All => true,
+        Rows::Fans => satin.len() >= 2 || satin.iter().any(|(even, crowded)| !even || *crowded > 0.0),
+    }
+}
+
+/// The widest of the columns `sewn`, in millimetres.
+pub(crate) fn widest(sewn: &[super::columns::Sewn]) -> f64 {
+    sewn.iter()
+        .map(|column| match column {
+            super::columns::Sewn::Satin { width, .. } | super::columns::Sewn::Running { width, .. } => width.get(),
+        })
+        .fold(0.0, f64::max)
+}
+
+/// `part`, whose widest column is `widest` millimetres wide, as rows of a plain tatami fill with its shape's
+/// settings `params`: narrower than a glyph's bare column (`letters::BARE_BELOW`, 1.5 mm, under which a glyph's
+/// satin and C's have no underlay, and C's fill has none under about 1.1 mm) with no underlay, no pull
+/// compensation and no expansion, as small letters' rows (`small_rows`); wider with its area's own fill
+/// settings.
+pub(crate) fn rows_sewn(params: &stitchcraft_params::ParamSet, part: &crate::normalize::region::Polygon, widest: f64) -> (crate::design::Shape, stitchcraft_params::ParamSet) {
+    if widest < super::letters::BARE_BELOW.get() {
+        return super::small_rows::sewn(params, part);
+    }
+    let mut params = params.clone();
+    params.set(stitchcraft_params::Family::Fill.method_param(), stitchcraft_params::StitchType::TatamiFill.id());
+    let path = super::outline(std::slice::from_ref(part));
+    (crate::design::Shape::Fill { path, rule: crate::design::FillRule::NonZero, gradient: None }, params)
+}

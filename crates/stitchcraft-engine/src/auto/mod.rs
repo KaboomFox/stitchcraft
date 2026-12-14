@@ -858,11 +858,26 @@ fn sewn(
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     // A glyph whose text runs sews its narrow parts as rows (`REQ-FONT-068`).
     let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
+    // EXPERIMENT (x/letter-joins, `SC_X_ROWS`): parts as rows ([`x_joins::Rows`]).
+    let x_rows = x_joins::rows();
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A glyph's part too short for its lines, a dot, still runs round its outline (`REQ-FONT-067`).
-            narrow::Along::Narrow(narrow) if rows && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
+            narrow::Along::Narrow(narrow)
+                if (rows || x_rows == Some(x_joins::Rows::All)) && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) =>
+            {
                 (vec![small_rows::sewn(&rest, &narrow.part)], narrow.part)
+            }
+            narrow::Along::Columns(found) if x_rows.is_some_and(|how| x_joins::as_rows(how, &found.sewn)) => {
+                // The part's columns keep their place in the glyph's rooms, which go column by column.
+                let columns = found.sewn.iter().filter(|column| matches!(column, columns::Sewn::Satin { .. })).count();
+                if let Some(rooms) = rooms.as_mut() {
+                    for _ in 0..columns {
+                        rooms.next();
+                    }
+                }
+                let widest = x_joins::widest(&found.sewn);
+                (vec![x_joins::rows_sewn(&rest, &found.part, widest)], found.part)
             }
             narrow::Along::Narrow(narrow) => {
                 // A glyph's part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`).

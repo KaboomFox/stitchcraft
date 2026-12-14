@@ -14,13 +14,22 @@ Cut from `origin/main` 65837cf2. With no `SC_X_` variable set this branch sews a
 - `SC_X_PULL=share` (`crates/stitchcraft-engine/src/auto/x_joins.rs`, try 1): an area's satin column takes its
   pull compensation by its width, as glyphs and lines do (`letters::own_pull`: a tenth of the width, 0.1 to
   0.4 mm), on its sides and at an end that reaches under another column.
-- `SC_X_JOIN=butt` (same file, try 2): a column that ends under another ends at the chord, not pushed past it.
+- `SC_X_JOIN=butt` (same file): a column that ends under another ends at the chord, not pushed past it.
+- `SC_X_ROWS=all` (same file, hooked in `auto::sewn`, TRY 1): every part of an automatic area, a glyph's too,
+  narrow enough for satin columns or a line, but a dot, sews as rows of a plain tatami fill
+  (`x_joins::rows_sewn`): narrower than 1.5 mm (its widest column) with no underlay, no pull compensation and no
+  expansion, as M15.30's small rows (`small_rows::sewn`); wider with its area's fill settings.
+- `SC_X_ROWS=fans` (TRY 2): only a part whose satin columns would pile or fan sews as rows: 2 columns or more
+  (they meet in it), or a column that crowds (`thread.crowded`) or whose rails don't pair within 1.5 to 1
+  (`even`). A part of one even, uncrowded column keeps its satin (borders, wide rings, even strokes).
 
 ## Status
 
 1. [x] Measure where the thread of the thickest spots comes from (logos and text design sets): below.
-2. [ ] Try 1.
-3. [ ] Try 2 (only if try 1 misses the stop).
+2. [x] Pull by width and butt joins measured (satin kept): neither comes near the stop (below).
+3. On 2026-12-14 the coordinator redirected both tries to rows, from the lead's runs of main with
+   `auto_stitch=fill` and `auto_fill_outline=false` (logos 2.81, text 2.83 against satin's 3.19, 3.00):
+   [ ] try 1 `SC_X_ROWS=all`; [ ] try 2 `SC_X_ROWS=fans`. Merged main d016230c (M15.30) first.
 
 ## How to run
 
@@ -74,6 +83,9 @@ main 3.21 / 3.27 / 3.00; `auto_pull_compensation_mm=0` 2.94 / 2.95 / 2.94; `auto
 changes; `auto_overlap_mm=0` 3.13 / 3.13 / 3.00; `auto_base_layer=false` 3.26 / 3.31 / 3.00. With pull at 0, satin
 on satin at the thickest spot falls from 0.64 to 0.29 fills and the spots of 3 fills or more from 859 to 392:
 the pull compensation makes about half of the joins' pile. Even at 0 it misses the stop (2.79 logos, 2.60 text).
+
+The 2 satin switches, built and measured (median thickest, 4 grids, all / logos / text): `SC_X_PULL=share`
+3.00 / 3.12 / 2.92; `SC_X_JOIN=butt` 3.13 / 3.25 / 3.11; both 3.09 / 3.12 / 3.06; main 3.21 / 3.27 / 3.00.
 
 Already tried, not repeated blindly: M13.92 gave a part's column the line's pull by width on traced badges and
 photos (2 buttons above the cap, shared edges 0.960 covered against 0.972), parked for a sew-out; M13.59 (a)
