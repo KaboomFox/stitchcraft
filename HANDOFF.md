@@ -358,3 +358,23 @@ to the collapse length, 3 mm (`collapse_len_mm`, REQ-ASM-002), across fabric too
 (`max_jump_no_trim`, 10 of its 0.1 mm units) or where the line stays inside the shape it fills, and cuts the rest.
 Ours: 56 moves cross 1 mm of fabric or more (median 1 a picture, longest 1.2 mm at the median); C's: 3, longest
 0.6 mm. Jumped, ours would cost threads to cut 7 to 9 at the median (C 17).
+
+**Images design with A+B** (`board-AB-images.md`; A doesn't reach photos, whose style fills every shape whole): main |
+A+B | C thickest 4.06 | 4.93 | 3.93, stitches 24,097 | 24,676 | 27,873, bare 0.09 | 0.32 | 0.00 %, threads to cut 67 |
+67 | 247. 23 of 31 photos thicker than main by more than 0.3 fills: the passes' sections, taken nearest first, travel
+over rows already sewn in a photo's many small parts as in letters.
+
+**Pictures** (realistic, scale 8; main and the try above, C below), all looked at: A, the same 17 design pictures,
+`/home/claude/work/notes/letter-joins-work/pics/side-lj-sA-NAME.png`: words sew letter by letter, dl3's and qt02's
+criss-cross gone, letters as clean as step 3's. A+B, the 4 photos, `.../pics/side-lj-sAB-NAME.png` (cat-8,
+temple-8-vt-cutout, k08-town-8-vt-stacked, dog-on-turf-9): at this scale close to main's; the temple's sky shows its
+rows more plainly. The numbers above say thicker.
+
+## Next (after A and B)
+
+1. Proof of the rows rule for letters and a picture's narrow parts: `SC_X_ROWS=all` with `one,pieces,twice,ends`,
+   one roadmap step: requirements, cases, docs, and a sew-out of text with no base layer (no underlay of its own).
+2. Moves sewn across bare cloth: sew a move only up to 1 mm, or where it stays inside the shape, and jump the rest,
+   as C does (threads to cut 7 to 9 at the median, C 17), its own step.
+3. The tatami route on small parts, for every fill: C's passes with C's section order (the search over the orders of
+   a part's sections, weighing the rows each way crosses), its own step, measured on the squares, letters and photos.
