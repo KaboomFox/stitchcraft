@@ -1342,20 +1342,20 @@ A hairline sews as narrow satin columns along its centre lines instead:
   line is cut where it turns by more than 55 degrees, read 0.4 mm before and after the point, and each stretch is
   a column that ends at the turn. A stretch that still folds is halved, twice at the most. What still can't be a
   column runs along its middle as before, tripled from the narrowest triple run, and `SC-I0930` says so.
-- **Bare and dense.** A column this narrow has no room for an underlay or a pull compensation: it sews straight
-  onto the fabric, as a glyph's bare column does, at a spacing of 0.4 mm.
+- **Bare and dense.** A column this narrow has no room for an underlay or a pull compensation. It sews straight
+  onto the fabric at a spacing of 0.4 mm. A glyph's bare column sews so too.
 
-A glyph of a font file goes by the lettering rules, and its narrow parts still run, as do those of a shape that asks
-to run (`auto_stitch` `run`).
+A glyph of a font file goes by the lettering rules, and its narrow parts still run. A shape that asks to run
+(`auto_stitch` `run`) keeps its running stitches too.
 
 Before, `main` at 6ea87d3c, and after, the words LIVE TEN in capitals 4 mm tall drawn as bars 0.55 mm wide:
 
 <!-- shot: auto-hairlines-before -->
-![The words LIVE TEN, capitals 4 mm tall drawn as outlines with strokes 0.55 mm wide, as main sewed them before M13.94: each stroke a single thin line of thread along its middle, much narrower than the drawn letter, with long moves between the letters.](../images/generated/auto-hairlines-before.png)
+![The words LIVE TEN, capitals 4 mm tall drawn as outlines with strokes 0.55 mm wide, as main sewed them before M13.94. Each stroke is a thin line of thread along its middle. The line is much narrower than the drawn letter, and long moves join the letters.](../images/generated/auto-hairlines-before.png)
 <!-- /shot -->
 
 <!-- shot: auto-hairlines -->
-![The same words as they sew now: each stroke a narrow satin column about as wide as it is drawn, its stitches across the stroke, so the letters read solid. A stroke ends square where the letter turns sharply. Moves still join the letters.](../images/generated/auto-hairlines.png)
+![The same words as they sew now. Each stroke is a narrow satin column about as wide as it is drawn, with its stitches across the stroke. The letters read solid. A stroke ends square where the letter turns sharply. Moves still join the letters.](../images/generated/auto-hairlines.png)
 <!-- /shot -->
 
 Measured on 2026-12-14, `main` at 6ea87d3c against the rule, each picture placed 4 ways and the thickest spot the
@@ -1375,7 +1375,8 @@ The bare share of the italic line went from 51.1 to 6.8 %, of the capitals from 
 from 50.1 to 6.4 %. The accented text's thickest spot went from 3.95 to 4.13 fills, with no area of it at 4 fills.
 The thread farther past the edge comes from the moves between the letters, which a column's end now starts, and
 from the square ends at the cuts. The floor and the spacing come from the experiment x/thin-parts: floors of 0.8
-and 1 mm left as much bare and sewed thicker. No sew-out has been made ([machine testing](../plan/machine-testing.md)).
+and 1 mm left as much bare and sewed thicker. The rule waits for its sew-out at the next machine checkpoint
+([machine testing](../plan/machine-testing.md)).
 
 ### Holes and edges of columns
 

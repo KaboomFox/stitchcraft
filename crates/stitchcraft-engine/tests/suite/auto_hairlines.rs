@@ -9,6 +9,7 @@
 
 use std::sync::Arc;
 
+use stitchcraft_core::math::{cos, sin, sin_cos};
 use stitchcraft_core::{Budget, Code, Fix};
 use stitchcraft_engine::auto::{Digitized, Stitches, digitize};
 use stitchcraft_engine::design::{DesignSettings, Element, FillRule, Frame, Lettered, Shape};
@@ -49,12 +50,12 @@ fn bar(width: f64) -> Vec<(f64, f64)> {
 /// middle line by 0.3 mm on each side and mitred at the bend.
 fn bent(degrees: f64) -> Vec<(f64, f64)> {
     let turn = degrees.to_radians();
-    let (h, (s, c)) = (0.3, turn.sin_cos());
+    let (h, (s, c)) = (0.3, sin_cos(turn));
     // The middle line: (0, 0) to (10, 0) to the bend's end; the mitre lies along the bisector.
     let end = (10.0 + 10.0 * c, 10.0 * s);
     let (nx, ny) = (-s, c); // the second leg's left normal
-    let miter = h / (turn / 2.0).cos();
-    let (bx, by) = (-(turn / 2.0).sin(), (turn / 2.0).cos()); // the bisector's left normal
+    let miter = h / cos(turn / 2.0);
+    let (bx, by) = (-sin(turn / 2.0), cos(turn / 2.0)); // the bisector's left normal
     vec![
         (0.0, -h),
         (10.0 - miter * bx, -miter * by),

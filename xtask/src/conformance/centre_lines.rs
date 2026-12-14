@@ -9,10 +9,10 @@
 //! program leaves out, or a line that strays from the middle, shows as a difference. Run on the Ts that
 //! lost an arm before it was fixed, this comparison finds each missing branch.
 //!
-//! **What is compared.** Each shape of the case that automatic digitizing sews wholly as running stitches
-//! ([`Stitches::Running`]), digitized alone: a test sheet's automatic shapes, the shapes of an SVG file
+//! **What is compared.** Each shape of the case that automatic digitizing sews wholly along its centre lines,
+//! as running stitches ([`Stitches::Running`]) or a picture's hairlines (`REQ-AUTO-224`), digitized alone: a test sheet's automatic shapes, the shapes of an SVG file
 //! read as `--auto` reads it, or letters drawn by [`letter`]. StitchCraft's lines are the paths of the
-//! running stitches it sews the shape with. Ink/Stitch's are the paths Fill to Stroke draws for it, with
+//! running stitches it sews the shape with, asked to run (`auto_stitch`), which a hairline's columns follow. Ink/Stitch's are the paths Fill to Stroke draws for it, with
 //! its threshold at the shape's width, the widest of its lines, to the hundredth of a millimetre. Fill to
 //! Stroke leaves out a branch to an end shorter than its threshold, and joins the 2 short spurs of a square
 //! end into one line to the end's middle. A spur into a corner of a square end is about 0.7 of a width long,
@@ -38,6 +38,8 @@ use stitchcraft_cli::commands::plan::Source;
 use stitchcraft_core::{Budget, Point, Rect};
 use stitchcraft_engine::auto::{Stitches, digitize};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Reading, Shape};
+use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
+use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::normalize::stroke::{distance_to_segment, flatten};
 use stitchcraft_engine::testsheets;
 use stitchcraft_testkit::designs::{LETTERS, RED, automatic, fill, letter};
@@ -315,9 +317,18 @@ fn narrow(shapes: Vec<(String, Element)>, settings: &DesignSettings) -> Result<V
         }
         let digitized = digitize(&element, settings, &mut Budget::DEFAULT.meter())
             .map_err(|_| format!("{name}: digitizing it needs more work than the budget allows"))?;
-        if digitized.stitches != Some(Stitches::Running) {
+        // A picture's narrow shape sews as hairlines, narrow columns along the centre lines it ran along
+        // (`REQ-AUTO-224`): bare, with no pull compensation. Its lines are read from the shape asked to run.
+        let hairline = |sewn: &Element| sewn.params.get(SATIN_COLUMN) == Some("true") && sewn.params.get(PULL_COMPENSATION) == Some("0");
+        let along =
+            digitized.stitches == Some(Stitches::Running) || (digitized.stitches == Some(Stitches::Satin) && digitized.elements.iter().all(hairline));
+        if !along {
             continue;
         }
+        let mut asked = element.clone();
+        asked.params.set("auto_stitch", "run");
+        let digitized = digitize(&asked, settings, &mut Budget::DEFAULT.meter())
+            .map_err(|_| format!("{name}: digitizing it needs more work than the budget allows"))?;
         let (mut lines, mut width) = (Vec::new(), 0.0_f64);
         for sewn in &digitized.elements {
             if let Shape::Stroke { width: wide, .. } = &sewn.shape {

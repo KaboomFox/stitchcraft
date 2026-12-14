@@ -1134,7 +1134,7 @@ id = "small-letters-shapes"
 kind = "stitch"
 file = "docs/fixtures/small-letters-shapes.pes"
 scale = 12.0
-alt = "The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v sews as 2 narrow columns along its strokes, as thin as they are drawn, as a picture's hairlines do since M13.94. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters."
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v sews as 2 narrow columns along its strokes since M13.94. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
@@ -1467,7 +1467,7 @@ kind = "stitch"
 file = "docs/fixtures/thin-text-main-6ea87d3c.pes"
 style = "realistic"
 scale = 16.0
-alt = "The words LIVE TEN, capitals 4 mm tall drawn as outlines with strokes 0.55 mm wide, as main sewed them before M13.94: each stroke a single thin line of thread along its middle, much narrower than the drawn letter, with long moves between the letters."
+alt = "The words LIVE TEN, capitals 4 mm tall drawn as outlines with strokes 0.55 mm wide, as main sewed them before M13.94. Each stroke is a thin line of thread along its middle. The line is much narrower than the drawn letter, and long moves join the letters."
 
 [[shot]]
 id = "auto-hairlines"
@@ -1477,7 +1477,7 @@ auto = true
 style = "realistic"
 scale = 16.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0915", "SC-I0923", "SC-I0504", "SC-I1119"]
-alt = "The same words as they sew now: each stroke a narrow satin column about as wide as it is drawn, its stitches across the stroke, so the letters read solid. A stroke ends square where the letter turns sharply. Moves still join the letters."
+alt = "The same words as they sew now. Each stroke is a narrow satin column about as wide as it is drawn, with its stitches across the stroke. The letters read solid. A stroke ends square where the letter turns sharply. Moves still join the letters."
 
 [[shot]]
 id = "auto-column-reach"
