@@ -1346,12 +1346,13 @@ A hairline sews as narrow satin columns along its centre lines instead:
   onto the fabric at a spacing of 0.4 mm. A glyph's bare column sews so too.
 
 - **Never thicker over the limit.** A hairline's column lies on the shapes it meets where a running line lay
-  beside them, and where fills' rows and a column cross, the cap has no row end to take. So a design whose plan
-  with its hairlines reaches the warning's limit, 4 fills, anywhere is planned again with its pictures' narrow
-  parts run along their middles. Both plans are measured as the machine file holds them, each needle point at
-  the nearest 0.1 mm, which is what `stitch inspect` reads. The hairlines stay only when their plan is no thicker
-  at its thickest spot and has no more area at the limit or above it. Otherwise the design sews its narrow parts
-  as runs and `SC-I0931` says so. A hairline may thicken a spot that stays under the limit, never one above it.
+  beside them, and where fills' rows and a column cross, the cap has no row end to take. So when a design's plan
+  with its hairlines has a spot at the warning's limit, 4 fills, or above it, the pipeline plans it again with its
+  pictures' narrow parts run along their middles. Both plans are measured as the machine file holds them, each
+  needle point at the nearest 0.1 mm, which is what `stitch inspect` reads. The design keeps its hairlines when
+  their plan is as thin or thinner at its thickest spot and has as little area or less at the limit or above it.
+  Otherwise it sews its narrow parts as runs and `SC-I0931` says so. A hairline may thicken a spot that stays under
+  the limit, never one above it.
 
 A glyph of a font file goes by the lettering rules, and its narrow parts still run. A shape that asks to run
 (`auto_stitch` `run`) keeps its running stitches too.
@@ -1390,11 +1391,12 @@ and their thickest spot reads 3.97 and 3.96 fills, where `main` reads 3.99 and 3
 from the machine file with their hairlines and sew as `main`. Which way a design goes can change with where it is
 placed, since the file rounds each needle point to 0.1 mm from there.
 
-On 91 pictures of this page's sets, each planned with no style, the logo style and the photo style, and read by
-`stitch inspect` from the file: no spot above 4 fills sews thicker than on `main`, no area at 4 fills or more
-grows, and the photo style changes nothing. With no style 38 pictures change and 19 are planned again with their
-narrow parts run; their area at 4 fills or more goes from 13.2 to 9.4 mm² in all. With the logo style 34 change
-and 23 are planned again, 20.9 mm² either way.
+91 pictures of this page's sets were each planned with no style, the logo style and the photo style, and read by
+`stitch inspect` from the file. Each spot above 4 fills sews as thin as on `main` or thinner, and each picture's
+area at 4 fills or more stays as small or gets smaller. The photo style sews every picture as `main` does. With
+no style 38 pictures change, 19 of them planned again with their narrow parts run, and their area at 4 fills or
+more goes from 13.2 to 9.4 mm² in all. With the logo style 34 change and 23 are planned again, at 20.9 mm² either
+way.
 The floor and the spacing come from the experiment x/thin-parts: floors of 0.8
 and 1 mm left as much bare and sewed thicker. The rule waits for its sew-out at the next machine checkpoint
 ([machine testing](../plan/machine-testing.md)).

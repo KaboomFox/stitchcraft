@@ -2439,13 +2439,14 @@ What a user can do with this version, before its first release. The entries belo
   stretch still too tight runs as before and says so (`SC-I0930`). A glyph of a font file keeps its runs. On 60
   held-out pictures: bare share better on 7 (51.1 to 6.8 %, 30.5 to 2.7 %, 50.1 to 6.4 %) and worse on none,
   threads to cut better on 9 and worse on 1, past the drawn edge worse on 4, the thickest spot higher on 3 (a
-  seal 3.46 to 3.83 fills). A design whose plan with its hairlines reaches the thickness limit, as the machine file
-  reads it, is planned again with them run, and keeps them only where their plan is no thicker and has no more
-  area at the limit (`SC-I0931`): the accented text, 4.13 fills with them, sews as before at 3.95. On 91 pictures,
-  each planned with no style, the logo style and the photo style, no spot above 4 fills sews thicker than before,
-  no area at 4 fills grows, and the photo style changes nothing. On the traced dogs nothing shows; the 2 that keep
-  their hairlines sew 73.5 and 108.25 mm² at 3 fills or more where they sewed 72.5 and 86.75. No sew-out has
-  been made. Golden files moved: listed below.
+  seal 3.46 to 3.83 fills). When a design's plan with its hairlines has a spot at the thickness limit or above it,
+  as the machine file reads it, the pipeline plans it again with them run. The design keeps them when their plan
+  is as thin or thinner and has as little area at the limit or less (`SC-I0931`). So the accented text, 4.13 fills
+  with them, sews as before at 3.95. On 91 pictures, each planned with no style, the logo style and the photo
+  style, each spot above 4 fills sews as thin as before or thinner, each area at 4 fills stays as small or gets
+  smaller, and the photo style sews as before. On the traced dogs nothing shows. The 2 that keep their hairlines
+  sew 73.5 and 108.25 mm² at 3 fills or more where they sewed 72.5 and 86.75. The rule waits for its sew-out. Golden
+  files moved: listed below.
 - M15.29: a letter's part whose cut at its corners would still crowd sews whole
   ([a part kept whole](docs/src/design/fonts.md#a-part-kept-whole)). A glyph sewn by the rules of lettering
   keeps such a part, a serif s's spine, as one satin column with `SC-W1128`, where it was cut into pieces
