@@ -2439,11 +2439,13 @@ What a user can do with this version, before its first release. The entries belo
   stretch still too tight runs as before and says so (`SC-I0930`). A glyph of a font file keeps its runs. On 60
   held-out pictures: bare share better on 7 (51.1 to 6.8 %, 30.5 to 2.7 %, 50.1 to 6.4 %) and worse on none,
   threads to cut better on 9 and worse on 1, past the drawn edge worse on 4, the thickest spot higher on 3 (a
-  seal 3.46 to 3.83 fills), an accented text's thickest spot 3.95 to 4.13 fills with no area at 4 fills. A design whose plan
-  with its hairlines sews above the thickness limit is planned again with them run, and sews that way when that is
-  thinner (`SC-I0931`): the running dog in 6 threads with details last, 4.37 fills with them, sews 3.94 as before.
-  On the traced dogs nothing shows, and their area at 3 fills or more grows from 72.5, 50.5, 51.75 and 86.75 mm²
-  to 73.5, 79.75, 64.25 and 108.25. No sew-out has been made. Golden files moved: listed below.
+  seal 3.46 to 3.83 fills). A design whose plan with its hairlines reaches the thickness limit, as the machine file
+  reads it, is planned again with them run, and keeps them only where their plan is no thicker and has no more
+  area at the limit (`SC-I0931`): the accented text, 4.13 fills with them, sews as before at 3.95. On 91 pictures,
+  each planned with no style, the logo style and the photo style, no spot above 4 fills sews thicker than before,
+  no area at 4 fills grows, and the photo style changes nothing. On the traced dogs nothing shows; the 2 that keep
+  their hairlines sew 73.5 and 108.25 mm² at 3 fills or more where they sewed 72.5 and 86.75. No sew-out has
+  been made. Golden files moved: listed below.
 - M15.29: a letter's part whose cut at its corners would still crowd sews whole
   ([a part kept whole](docs/src/design/fonts.md#a-part-kept-whole)). A glyph sewn by the rules of lettering
   keeps such a part, a serif s's spine, as one satin column with `SC-W1128`, where it was cut into pieces
@@ -3990,11 +3992,11 @@ What a user can do with this version, before its first release. The entries belo
   shortens a value nor refuses the file.
 
 ### Golden files
-- Changed `conformance/golden/pictures/dog-on-turf-6.pes`, `dog-on-turf-9.pes`, `dog-running-6.pes` and
-  `dog-running-9.pes` (M13.94, a picture's hairlines). The traced dogs' narrow patches sew as narrow satin columns
-  where they ran: 9,740 to 9,435, 9,895 to 9,843, 10,404 to 10,452 and 11,618 to 11,761 stitches, and 52 to 58,
-  67 to 63, 46 to 42 and 62 to 54 jumps. Their thickest spot by `stitch inspect` reads 4.07 to 4.35, 3.81 to 4.06,
-  4.23 to 4.34 and 4.24 to 4.00 fills, one placement each, with no area at 4 fills in any.
+- Changed `conformance/golden/pictures/dog-running-9.pes` (M13.94, a picture's hairlines). The running dog in 9
+  threads sews its narrow patches as narrow satin columns where they ran: 11,618 to 11,761 stitches, 62 to 54
+  jumps, and its thickest spot by `stitch inspect` reads 4.00 fills where it read 4.24, with no area at 4 fills.
+  The other 3 dogs read thicker from the file with their hairlines, so they sew as before, and their files are
+  unchanged.
 - Changed `conformance/golden/testsheets/TS-13B.pes` (M13.94, a picture's hairlines). The digitized half's
   window lines and its 4 mm letters sew as narrow satin columns where they ran along their middles: 14,815
   stitches where 14,353, 43 jumps where 45, its thickest spot 3.48 fills where 3.40 by the cases' measure, and a

@@ -1380,13 +1380,21 @@ median bare share went from 34.2 to 3.7 %, the right thread on top from 65.8 to 
 | Stitches | 0 | 53 | 7 | |
 
 The bare share of the italic line went from 51.1 to 6.8 %, of the capitals from 30.5 to 2.7 % and of the long line
-from 50.1 to 6.4 %. The accented text's thickest spot went from 3.95 to 4.13 fills, with no area of it at 4 fills.
+from 50.1 to 6.4 %. The accented text reached 4.13 fills with its hairlines, so it sews its narrow parts as runs,
+as `main` does, at 3.95.
 The thread farther past the edge comes from the moves between the letters, which a column's end now starts, and
 from the square ends at the cuts. On the traced dogs the rule shows nothing to see: their bare share stays under a
-tenth of a percent. Their area at 3 fills or more grows from 72.5, 50.5, 51.75 and 86.75 mm² to 73.5, 79.75, 64.25 and 108.25 mm², and their thickest spot
-reads 3.97, 3.95, 3.88 and 3.96 fills, where `main` reads 3.99, 3.80, 3.92 and 3.96, with nothing at 4 fills. With
-details last, the running dog in 6 threads sewed 4.37 fills with its hairlines, where 2 fills, a line and a column
-cross. Planned again with its narrow parts run, it sews 3.94, as `main` does.
+tenth of a percent. Planned in place, as their cases plan them, the dog on turf in 6 threads and the running dog
+in 9 keep their hairlines: their area at 3 fills or more grows from 72.5 and 86.75 mm² to 73.5 and 108.25 mm²,
+and their thickest spot reads 3.97 and 3.96 fills, where `main` reads 3.99 and 3.96. The other 2 read thicker
+from the machine file with their hairlines and sew as `main`. Which way a design goes can change with where it is
+placed, since the file rounds each needle point to 0.1 mm from there.
+
+On 91 pictures of this page's sets, each planned with no style, the logo style and the photo style, and read by
+`stitch inspect` from the file: no spot above 4 fills sews thicker than on `main`, no area at 4 fills or more
+grows, and the photo style changes nothing. With no style 38 pictures change and 19 are planned again with their
+narrow parts run; their area at 4 fills or more goes from 13.2 to 9.4 mm² in all. With the logo style 34 change
+and 23 are planned again, 20.9 mm² either way.
 The floor and the spacing come from the experiment x/thin-parts: floors of 0.8
 and 1 mm left as much bare and sewed thicker. The rule waits for its sew-out at the next machine checkpoint
 ([machine testing](../plan/machine-testing.md)).
