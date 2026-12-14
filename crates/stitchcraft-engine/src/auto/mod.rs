@@ -21,7 +21,7 @@
 //! - An area is a tatami fill, with the fill's defaults (`REQ-AUTO-002`), apart from its parts sewn along
 //!   their middles. A part narrower than the design's narrowest satin stroke, `min_satin_stroke_width_mm`,
 //!   everywhere is sewn along its centre line (`narrow`, `REQ-AUTO-013`): a picture's as a hairline, narrow
-//!   satin columns as wide as it is drawn ([`hairline`], `REQ-AUTO-224`), a glyph's as a running stitch. A part no wider
+//!   satin columns as wide as it is drawn (`hairline`, `REQ-AUTO-224`), a glyph's as a running stitch. A part no wider
 //!   than the widest satin column everywhere is satin columns between its own outlines (`columns`,
 //!   `REQ-AUTO-016`). A part wider than that in places is split (`split`, `REQ-AUTO-019`): its broad parts
 //!   are filled, and its narrow parts, cut square where they meet them, are sorted by their width as a part
@@ -1437,7 +1437,10 @@ mod tests {
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
         let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
-        assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap().diagnostics, said);
+        assert_eq!(
+            sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap().diagnostics,
+            said
+        );
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
         let both = narrow::Parts {

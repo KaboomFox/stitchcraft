@@ -1138,8 +1138,9 @@ Every automatic satin column, a stroke's as well as a shape's, has the settings 
 parts as wide as a satin column (M13.5) and the narrow parts of its broad ones (M13.6).
 
 **Narrow parts** (M13.4, `REQ-AUTO-013`). A part of a shape that is narrower than
-`min_satin_stroke_width_mm` everywhere sews as a running stitch along its centre line, as a stroke that
-narrow does. No circle that wide fits inside such a part: shrunk by half the width with the polygon buffer
+`min_satin_stroke_width_mm` everywhere sews along its centre line: a picture's as a hairline, narrow satin
+columns as wide as it is drawn ([hairlines](#hairlines), M13.94), and a glyph's as a running stitch, as a stroke
+that narrow does. No circle that wide fits inside such a part: shrunk by half the width with the polygon buffer
 of M5.7, nothing of it is left. The width is taken half a micrometre wider, so that a part as wide as the
 bound, give or take a rounding error, is narrow, as a stroke is. Before that, a part smaller than 1 mm² is a
 speck ([Neighbours](#neighbours)), and stays in the area. So does a part whose centre line has no length, a
@@ -1194,7 +1195,7 @@ part sews a satin column along each of its centre lines, between its own outline
   first in that order sews first, and the last ends on top of it.
 - **Their width.** A column is as wide as the circles that fit inside the part along its line, as a narrow
   part is, without the piece of its line into a tip's corner. One no wider than the design's narrowest
-  satin stroke runs along its line as a triple run, unless the column is wider than that stroke somewhere
+  satin stroke runs along its line as a triple run, in a picture a hairline's column ([hairlines](#hairlines)), unless the column is wider than that stroke somewhere
   along its line, but at its 2 ends, or reaches farther than that from its line beside it. Both are
   measured inside the column's own outline, the triangles round its line. A running stitch covers a
   thread's width along its line, so where the column is wider, the fabric beside the line shows unless an
@@ -1350,9 +1351,11 @@ to run (`auto_stitch` `run`).
 Before, `main` at 6ea87d3c, and after, the words LIVE TEN in capitals 4 mm tall drawn as bars 0.55 mm wide:
 
 <!-- shot: auto-hairlines-before -->
+![The words LIVE TEN, capitals 4 mm tall drawn as outlines with strokes 0.55 mm wide, as main sewed them before M13.94: each stroke a single thin line of thread along its middle, much narrower than the drawn letter, with long moves between the letters.](../images/generated/auto-hairlines-before.png)
 <!-- /shot -->
 
 <!-- shot: auto-hairlines -->
+![The same words as they sew now: each stroke a narrow satin column about as wide as it is drawn, its stitches across the stroke, so the letters read solid. A stroke ends square where the letter turns sharply. Moves still join the letters.](../images/generated/auto-hairlines.png)
 <!-- /shot -->
 
 Measured on 2026-12-14, `main` at 6ea87d3c against the rule, each picture placed 4 ways and the thickest spot the

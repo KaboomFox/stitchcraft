@@ -60,13 +60,7 @@ type Stretches = Vec<(Vec<Point>, Vec<f64>)>;
 /// The pieces that sew `narrow`, a narrow part of the area `id` whose settings are `rest`, by `rules`: each of
 /// its centre lines as columns, or a running stitch where a column cannot be drawn, and what is said of such
 /// a stretch.
-pub(super) fn sewn(
-    id: &ElementId,
-    rest: &ParamSet,
-    narrow: &Narrow,
-    rules: &AutoParams,
-    meter: &mut Meter,
-) -> Result<Sewn, Exhausted> {
+pub(super) fn sewn(id: &ElementId, rest: &ParamSet, narrow: &Narrow, rules: &AutoParams, meter: &mut Meter) -> Result<Sewn, Exhausted> {
     let edges = narrow::Edges::of(&narrow.part, narrow::piece(&narrow.part), meter)?;
     let (mut pieces, mut said) = (Vec::new(), Vec::new());
     for line in &narrow.lines {
@@ -229,7 +223,10 @@ fn column(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Option<
 
 /// `SC-I0930` for a stretch of a hairline of the area `id` whose column cannot be drawn, which runs.
 fn runs(id: &ElementId) -> Diagnostic {
-    Diagnostic::new(Code::AutoHairlineRuns, "A satin column cannot follow this hairline where it turns, so it sews there as a running stitch along its middle.")
-        .with_element(id.clone())
-        .with_fix(Fix::Hint("Draw the hairline with gentler turns, or wider than the design's narrowest satin stroke.".to_string()))
+    Diagnostic::new(
+        Code::AutoHairlineRuns,
+        "A satin column cannot follow this hairline where it turns, so it sews there as a running stitch along its middle.",
+    )
+    .with_element(id.clone())
+    .with_fix(Fix::Hint("Draw the hairline with gentler turns, or wider than the design's narrowest satin stroke.".to_string()))
 }

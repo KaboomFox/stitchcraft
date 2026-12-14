@@ -141,6 +141,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0927`](#sc-w0927) | Warning | Threads threaded again to stay under the thickness limit |
 | [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
 | [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
+| [`SC-I0930`](#sc-i0930) | Info | Hairline turns too tightly for a column; runs |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2001,6 +2002,21 @@ pieces (`REQ-AUTO-223`). Reading and weighing the columns' ways has the work bud
 design. This design needed more, so from the column named on, the columns start where their settings
 say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
 have. To have every column's ends chosen, plan it with a larger work budget.
+
+## SC-I0930
+
+**Info** — Hairline turns too tightly for a column; runs
+
+`--auto` sews a hairline of a picture, a part of an area narrower than the design's narrowest satin
+stroke everywhere or a run among a part's columns too narrow for satin, as a narrow satin column as
+wide as the part is drawn, 0.6 mm at the least (`REQ-AUTO-224`). It cuts the part's centre line at
+each turn sharper than 55 degrees and halves a stretch whose column still folds over itself, twice at
+the most. This stretch turns too tightly for its column's edges even then, so it sews as a running
+stitch along its middle, tripled, as a hairline sewed before: about 0.4 mm of thread on a part drawn
+wider, part of it left bare.
+
+The message names the shape. To sew the hairline as a column, draw it with gentler turns, or wider
+than the design's narrowest satin stroke so that it is no hairline.
 
 ## SC-E1001
 

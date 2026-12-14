@@ -141,7 +141,7 @@ The pond below, `docs/fixtures/pond-patches.svg`, is drawn by hand in layers wit
 <!-- shot: auto-pond -->
 | by width | photo style |
 |:-:|:-:|
-| ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., by width](../../images/generated/auto-pond-1.png) | ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., photo style](../../images/generated/auto-pond-2.png) |
+| ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as narrow satin columns over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., by width](../../images/generated/auto-pond-1.png) | ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as narrow satin columns over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., photo style](../../images/generated/auto-pond-2.png) |
 <!-- /shot -->
 
 ## A photo with its background removed
@@ -173,7 +173,7 @@ tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-la
 **Digitized**
 
 <!-- shot: auto-dog -->
-![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns and triple runs, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../../images/generated/auto-dog.png)
+![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns, the thinnest narrow ones, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../../images/generated/auto-dog.png)
 <!-- /shot -->
 
 **Digitized, on black fabric**
@@ -244,7 +244,7 @@ thin stroke, a blob with 2 tails, a nose with 2 nostrils and a leaf.
 **Digitized**
 
 <!-- shot: auto-rules -->
-![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a triple run along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip.](../../images/generated/auto-rules.png)
+![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a narrow satin column along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip.](../../images/generated/auto-rules.png)
 <!-- /shot -->
 
 The T shows the rule's limit. Each of its strokes is even, but they are unlike each other, so the letter as
@@ -290,7 +290,7 @@ pictures are drawn from `docs/fixtures/widths.svg`, a line 0.6 mm wide, a letter
 **Digitized**
 
 <!-- shot: auto-widths -->
-![The same shapes digitized automatically. The line runs along its middle, tripled, and the C sews as a satin column between its edges. The disc sews as a tatami fill.](../../images/generated/auto-widths.png)
+![The same shapes digitized automatically. The line, a hairline, sews as a narrow satin column along its middle, as wide as it is drawn, and the C sews as a satin column between its edges. The disc sews as a tatami fill.](../../images/generated/auto-widths.png)
 <!-- /shot -->
 
 ### Shapes in parts
@@ -309,7 +309,7 @@ balloon on a string 0.8 mm wide, each one area.
 **Digitized**
 
 <!-- shot: auto-parts -->
-![The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a triple run, each into its fill.](../../images/generated/auto-parts.png)
+![The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a narrow one, as thin as it is drawn, each into its fill.](../../images/generated/auto-parts.png)
 <!-- /shot -->
 
 ### Neighbours

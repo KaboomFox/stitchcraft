@@ -3980,6 +3980,12 @@ What a user can do with this version, before its first release. The entries belo
   shortens a value nor refuses the file.
 
 ### Golden files
+- Changed `conformance/golden/testsheets/TS-13B.pes` (M13.94, a picture's hairlines). The digitized half's
+  window lines and its 4 mm letters sew as narrow satin columns where they ran along their middles: 14,815
+  stitches where 14,353, 43 jumps where 45, its thickest spot 3.48 fills where 3.40 by the cases' measure, and a
+  spot of 4.17 fills at the 0.6 mm window, threaded once (`SC-W0928`, `SC-W0913`). Its size and thread changes
+  are as they were. The docs fixture `small-letters-shapes.pes`, the font's letters sewn as a picture's shapes,
+  moves with it: its v sews as 2 narrow columns where it ran round its outline.
 - Changed `conformance/golden/testsheets/TS-13C.pes` (M13.92, a line's column's pull compensation by its
   width). The face's lines in the digitized half sew a tenth of their width past their edges where they sewed
   0.4 mm: 9,953 stitches where 9,955, its thickest spot 3.93 fills with `crowded` where 3.92. Its size, thread

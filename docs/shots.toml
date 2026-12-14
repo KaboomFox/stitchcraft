@@ -201,7 +201,7 @@ kind = "stitch"
 sheet = "TS-13B"
 style = "realistic"
 scale = 3.0
-alt = "TS-13B as it will sew: the word MATCH in black block letters of 4 sizes, and 3 windows of red, blue and gold areas between black lines, twice. At the top, digitized, the letters are satin columns and the smallest thin runs, and the lines thin runs. At the bottom, in paint order, every letter and line is filled."
+alt = "TS-13B as it will sew: the word MATCH in black block letters of 4 sizes, and 3 windows of red, blue and gold areas between black lines, twice. At the top, digitized, the letters are satin columns, the smallest narrow ones, and the lines narrow columns as wide as they are drawn. At the bottom, in paint order, every letter and line is filled."
 
 [[shot]]
 id = "testsheet-ts-13c"
@@ -1134,7 +1134,7 @@ id = "small-letters-shapes"
 kind = "stitch"
 file = "docs/fixtures/small-letters-shapes.pes"
 scale = 12.0
-alt = "The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v is a thin run round its outline, hollow. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters."
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 8 mm tall, sewn as a picture's shapes, as glyphs sewed before M15.7, in black on cream. The stitches are on the left and the letters as they sew on the right. The s is filled. The v sews as 2 narrow columns along its strokes, as thin as they are drawn, as a picture's hairlines do since M13.94. The 7, the i and the H are satin columns with 0.4 mm of pull compensation on each side. Their stems stand wide and dense. Jump threads join the letters."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
@@ -1262,7 +1262,7 @@ style = "realistic"
 scale = 6.0
 panels = [{ caption = "by width", auto_style = "photo", params = { auto_stitch = "auto" } }, { caption = "photo style", auto_style = "photo" }]
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-W0307"]
-alt = "The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction."
+alt = "The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as narrow satin columns over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction."
 
 [[shot]]
 id = "auto-pear-photo"
@@ -1319,7 +1319,7 @@ auto = true
 style = "realistic"
 scale = 4.5
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926"]
-alt = "The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns and triple runs, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut."
+alt = "The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns, the thinnest narrow ones, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut."
 
 [[shot]]
 id = "auto-dog-thickness"
@@ -1421,7 +1421,7 @@ auto = true
 style = "realistic"
 scale = 10.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0907", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119"]
-alt = "The same shapes digitized automatically. The line runs along its middle, tripled, and the C sews as a satin column between its edges. The disc sews as a tatami fill."
+alt = "The same shapes digitized automatically. The line, a hairline, sews as a narrow satin column along its middle, as wide as it is drawn, and the C sews as a satin column between its edges. The disc sews as a tatami fill."
 
 [[shot]]
 id = "auto-rules-drawn"
@@ -1438,7 +1438,7 @@ auto = true
 style = "realistic"
 scale = 10.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
-alt = "The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a triple run along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip."
+alt = "The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a narrow satin column along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip."
 
 [[shot]]
 id = "auto-rules-cut"
@@ -1477,7 +1477,7 @@ auto = true
 style = "realistic"
 scale = 16.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0915", "SC-I0923", "SC-I0504", "SC-I1119"]
-alt = "The same words as they sew now: each stroke a narrow satin column about as wide as it is drawn, its stitches across the stroke, so the letters read solid. A stroke ends square where the letter turns sharply."
+alt = "The same words as they sew now: each stroke a narrow satin column about as wide as it is drawn, its stitches across the stroke, so the letters read solid. A stroke ends square where the letter turns sharply. Moves still join the letters."
 
 [[shot]]
 id = "auto-column-reach"
@@ -1536,7 +1536,7 @@ auto = true
 style = "realistic"
 scale = 8.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
-alt = "The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a triple run, each into its fill."
+alt = "The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a narrow one, as thin as it is drawn, each into its fill."
 [[shot]]
 id = "badge-simple"
 kind = "stitch"
