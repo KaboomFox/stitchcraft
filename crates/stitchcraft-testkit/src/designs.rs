@@ -10,7 +10,7 @@
 
 use stitchcraft_core::{Budget, Code, ElementId, Mm, Point};
 use stitchcraft_engine::assemble::{Assembled, assemble};
-use stitchcraft_engine::auto::{self, AutoParams, FILL_OUTLINE};
+use stitchcraft_engine::auto::{self, AutoParams, FILL_OUTLINE, NARROW_ROWS};
 use stitchcraft_engine::design::{Cap, Clip, Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::finalize::{Finalized, finalize};
 use stitchcraft_engine::generate::{approach, generate};
@@ -82,19 +82,42 @@ pub fn clipped(element: Element, parts: &[&[(f64, f64)]]) -> Element {
 }
 
 /// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), without the outline round its
-/// fills unless it sets `auto_fill_outline` itself (`REQ-AUTO-051`). The cases of the rules for a shape and
-/// its neighbours draw their shapes so, and then read only the elements those shapes sew as. A case of the
-/// outline draws its shapes with [`outlined`].
-pub fn automatic(mut element: Element) -> Element {
+/// fills unless it sets `auto_fill_outline` itself (`REQ-AUTO-051`), and with its narrow parts sewn as satin
+/// columns and lines, as the rules choose, unless it sets `auto_narrow_rows` itself (`REQ-AUTO-226`). The cases
+/// of the rules for a shape and its neighbours draw their shapes so, and then read only the elements those
+/// shapes sew as. A case of the outline draws its shapes with [`outlined`], and a case of the rows with
+/// [`in_rows`].
+pub fn automatic(element: Element) -> Element {
+    let mut element = columns(element);
     if element.params.get(FILL_OUTLINE).is_none() {
         element.params.set(FILL_OUTLINE, "false");
+    }
+    element
+}
+
+/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]): each rule's setting at its
+/// default, the outline round its fills among them, but its narrow parts sewn as satin columns and lines
+/// unless it sets `auto_narrow_rows` itself, as the cases of the outline were written for.
+pub fn outlined(element: Element) -> Element {
+    columns(element)
+}
+
+/// `element` as a shape that StitchCraft digitizes with its narrow parts sewn as satin columns and lines, as
+/// the rules choose, unless it sets `auto_narrow_rows` itself (`REQ-AUTO-226`).
+fn columns(mut element: Element) -> Element {
+    if element.params.get(NARROW_ROWS).is_none() {
+        element.params.set(NARROW_ROWS, "false");
     }
     Element { automatic: true, ..element }
 }
 
-/// `element` as a shape without settings that StitchCraft digitizes ([`Element::automatic`]): each rule's
-/// setting at its default, the outline round its fills among them.
-pub fn outlined(element: Element) -> Element {
+/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), its narrow parts sewn as rows
+/// (`auto_narrow_rows` at its default, `REQ-AUTO-226`), without the outline round its fills unless it sets
+/// `auto_fill_outline` itself.
+pub fn in_rows(mut element: Element) -> Element {
+    if element.params.get(FILL_OUTLINE).is_none() {
+        element.params.set(FILL_OUTLINE, "false");
+    }
     Element { automatic: true, ..element }
 }
 
