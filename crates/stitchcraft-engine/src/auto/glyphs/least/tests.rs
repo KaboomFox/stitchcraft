@@ -194,22 +194,40 @@ fn req_font_062_a_text_digitizes_a_shape_s_way_only_for_a_glyph_at_the_limit() {
 
 #[test]
 fn req_font_064_a_column_s_thread_is_its_length_times_its_width_crowded_where_it_crowds() {
-    assert_eq!(Crowding::column([3.5, 1.5], 1.3, true), Crowding { crowded: 3.25, all: 3.25 });
-    assert_eq!(Crowding::column([4.5, 2.5], 0.7, false), Crowding { crowded: 0.0, all: 2.4499999999999997 });
-    let both = Crowding { crowded: 1.5, all: 6.25 }.and(Crowding { crowded: 0.75, all: 3.5 });
-    assert_eq!(both, Crowding { crowded: 2.25, all: 9.75 });
+    assert_eq!(Crowding::column([3.5, 1.5], 1.3, true), Crowding { crowded: 3.25, all: 3.25, whole: 0.0 });
+    assert_eq!(Crowding::column([4.5, 2.5], 0.7, false), Crowding { crowded: 0.0, all: 2.4499999999999997, whole: 0.0 });
+    let both = Crowding { crowded: 1.5, all: 6.25, whole: 0.0 }.and(Crowding { crowded: 0.75, all: 3.5, whole: 0.0 });
+    assert_eq!(both, Crowding { crowded: 2.25, all: 9.75, whole: 0.0 });
     // What a picture's digitizing crowds as well is the glyph's own: none of it counts.
-    let rules = Crowding { crowded: 2.25, all: 9.75 };
-    assert_eq!(rules.beside(Crowding { crowded: 0.001, all: 7.0 }), Crowding { crowded: 0.0, all: 9.75 });
-    assert_eq!(rules.beside(Crowding { crowded: 0.0, all: 7.0 }), rules);
+    let rules = Crowding { crowded: 2.25, all: 9.75, whole: 0.0 };
+    assert_eq!(rules.beside(Some(Crowding { crowded: 0.001, all: 7.0, whole: 0.0 })), Crowding { crowded: 0.0, all: 9.75, whole: 0.0 });
+    assert_eq!(rules.beside(Some(Crowding { crowded: 0.0, all: 7.0, whole: 0.0 })), rules);
     assert_eq!((rules.share(), Crowding::default().share()), (Some(0.23076923076923078), None));
 }
 
 #[test]
+fn req_font_064_crowding_only_in_parts_kept_whole_beside_no_satin_of_a_picture_s_is_the_glyph_s_own() {
+    let whole = Crowding { crowded: 5.4, all: 5.4, whole: 5.4 };
+    let none = Crowding { crowded: 0.0, all: 0.0, whole: 0.0 };
+    // All of its crowded thread in a part kept whole, and a picture's digitizing that sews no satin: excused.
+    assert_eq!(whole.beside(Some(none)), Crowding { crowded: 0.0, all: 5.4, whole: 0.0 });
+    // A picture's digitizing whose satin doesn't crowd: counted, as on main.
+    assert_eq!(whole.beside(Some(Crowding { crowded: 0.0, all: 3.0, whole: 0.0 })), whole);
+    // Some of it crowded outside a part kept whole: counted.
+    let partly = Crowding { crowded: 5.4, all: 8.0, whole: 2.0 };
+    assert_eq!(partly.beside(Some(none)), partly);
+    // Crowded with no part kept whole: counted, as on main.
+    let cut = Crowding { crowded: 5.4, all: 5.4, whole: 0.0 };
+    assert_eq!(cut.beside(Some(none)), cut);
+    // No picture's digitizing to set it beside: counted.
+    assert_eq!(whole.beside(None), whole);
+}
+
+#[test]
 fn req_font_064_a_text_keeps_a_picture_s_digitizing_from_half_its_thread_crowded() {
-    assert_eq!(heavy(Crowding { crowded: 3.0, all: 6.0 }), Some(0.5));
-    assert_eq!(heavy(Crowding { crowded: 2.999, all: 6.0 }), None);
-    assert_eq!(heavy(Crowding { crowded: 5.25, all: 7.0 }), Some(0.75));
+    assert_eq!(heavy(Crowding { crowded: 3.0, all: 6.0, whole: 0.0 }), Some(0.5));
+    assert_eq!(heavy(Crowding { crowded: 2.999, all: 6.0, whole: 0.0 }), None);
+    assert_eq!(heavy(Crowding { crowded: 5.25, all: 7.0, whole: 0.0 }), Some(0.75));
     assert_eq!(heavy(Crowding::default()), None);
 }
 

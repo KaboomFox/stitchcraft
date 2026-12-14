@@ -2431,6 +2431,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M15.29: a letter's part whose cut at its corners would still crowd sews whole
+  ([a part kept whole](docs/src/design/fonts.md#a-part-kept-whole)). A glyph sewn by the rules of lettering
+  keeps such a part, a serif s's spine, as one satin column with `SC-W1128`, where it was cut into pieces
+  whose columns fanned across it (`REQ-FONT-041`). Such a glyph's crowding no longer counts toward its text's
+  heavy share where a picture's digitizing of it sews no satin (`REQ-FONT-064`). Over the corpus at 6, 12 and
+  25 mm, 108 of 286 texts sew other stitches: thickest lower on 55, higher on 25; 3 bold texts at 12 mm go
+  over 3.25 fills and 4 texts come under it.
 - M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
   [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
   drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,

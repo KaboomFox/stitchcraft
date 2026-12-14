@@ -61,6 +61,9 @@ pub(super) struct Columns {
     pub(super) sewn: Vec<Sewn>,
     /// Whether it is a wide part, whose column's stitches are split (`auto::wide`).
     pub(super) wide: bool,
+    /// Whether it is a glyph's part kept whole, as its cut at its corners would leave a piece that crowds as
+    /// well (`REQ-FONT-041`).
+    pub(super) whole: bool,
 }
 
 /// A column of a part as it is sewn.

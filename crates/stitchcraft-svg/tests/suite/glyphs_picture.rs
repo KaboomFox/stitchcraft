@@ -15,7 +15,8 @@ use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_svg::lettering::{Lettering, glyphs};
 use stitchcraft_testkit::fonts;
 
-/// The text: an s, which is cut at its corners, beside letters that sew as columns.
+/// The text: an s, whose cut at its corners would leave a piece that crowds, so it sews whole (M15.29), beside
+/// letters that sew as columns.
 const TEXT: &str = "sv7 iH";
 
 /// The capitals' height, in millimetres.
@@ -78,13 +79,15 @@ fn drawn(rows: &[Vec<(f64, f64, StitchKind)>]) -> String {
     out
 }
 
-/// The letters font's [`TEXT`] as SVG, and how many of its parts were cut.
-fn svg() -> (String, usize) {
+/// The letters font's [`TEXT`] as SVG, and how many of its parts were cut and kept whole.
+fn svg() -> (String, [usize; 2]) {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
     let cut = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).count();
-    (drawn(&[stitches(outcome, 0.0)]), cut)
+    let whole =
+        outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn && d.message.contains("it sews as one satin column")).count();
+    (drawn(&[stitches(outcome, 0.0)]), [cut, whole])
 }
 
 /// The text of the routing picture: 2 Hs of the letters font, whose columns digitizing joins by jumps at
@@ -122,9 +125,9 @@ fn fixture(name: &str, drawn: &str) {
 
 #[test]
 fn req_font_041_the_pictures_are_what_the_crates_sew() {
-    let (drawn, cut) = svg();
-    // The s is cut at its corners.
-    assert!(cut >= 1);
+    let (drawn, [cut, whole]) = svg();
+    // The s's cut would leave a piece that crowds: it sews whole (main: cut at its corners, `cut >= 1`).
+    assert_eq!((cut, whole), (0, 1));
     fixture("glyphs-cut.svg", &drawn);
 }
 

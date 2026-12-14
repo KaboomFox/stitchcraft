@@ -128,19 +128,46 @@ fn req_font_041_a_piece_that_crowds_sews_as_satin_and_others_run() {
     let rules = AutoParams::defaults();
     let measures = Measures::of_breadth(10.0, Breadth::Medium);
     let mut crowded = Parts::default();
-    satin_all_the_same(&id, band(), &[], (&bounds(), glyph(&rules)), (3.5, measures), &mut crowded, &mut Budget::DEFAULT.meter()).unwrap();
+    satin_all_the_same(
+        &id,
+        band(),
+        &[],
+        (&bounds(), glyph(&rules)),
+        (measures, corners::crowded_piece(&id, 3.5), false),
+        &mut crowded,
+        &mut Budget::DEFAULT.meter(),
+    )
+    .unwrap();
     assert!(matches!(crowded.along.as_slice(), [Along::Columns(_)]), "{:?}", crowded.said);
     assert_eq!(codes(&crowded), [Code::GlyphPieceNotColumn]);
     assert!(crowded.said[0].message.contains("3.5 mm of one edge"), "{}", crowded.said[0]);
     // A square 8 mm across sews too long a stitch as a column, and runs.
     let mut long = Parts::default();
     let square = outline(&[(0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (0.0, 8.0)]);
-    satin_all_the_same(&id, square, &[], (&bounds(), glyph(&rules)), (3.0, measures), &mut long, &mut Budget::DEFAULT.meter()).unwrap();
+    satin_all_the_same(
+        &id,
+        square,
+        &[],
+        (&bounds(), glyph(&rules)),
+        (measures, corners::crowded_piece(&id, 3.0), false),
+        &mut long,
+        &mut Budget::DEFAULT.meter(),
+    )
+    .unwrap();
     assert!(matches!(long.along.as_slice(), [Along::Narrow(_)]), "{:?}", long.said);
     assert!(long.said[0].message.contains("mm long"), "{}", long.said[0]);
     // A ring whose column would touch itself makes none: it runs.
     let mut none = Parts::default();
-    satin_all_the_same(&id, pinched(), &[], (&bounds(), glyph(&rules)), (3.0, measures), &mut none, &mut Budget::DEFAULT.meter()).unwrap();
+    satin_all_the_same(
+        &id,
+        pinched(),
+        &[],
+        (&bounds(), glyph(&rules)),
+        (measures, corners::crowded_piece(&id, 3.0), false),
+        &mut none,
+        &mut Budget::DEFAULT.meter(),
+    )
+    .unwrap();
     assert!(matches!(none.along.as_slice(), [Along::Narrow(_)]) && none.said[0].message.contains("can't be drawn"), "{:?}", none.said);
 }
 

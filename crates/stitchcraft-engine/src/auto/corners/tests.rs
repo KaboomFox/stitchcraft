@@ -335,9 +335,36 @@ fn req_font_042_digitizing_a_glyph_records_each_refusal_and_its_cut() {
     };
     let turn = 1.5 * std::f64::consts::PI;
     let band: Vec<(f64, f64)> = arc(3.5, 0.0, turn).chain(arc(1.0, turn, 0.0)).collect();
+    // Digitized as any shape is: by the lettering rules its cut would leave a piece that crowds, and it is kept
+    // whole (`req_font_041_a_part_whose_cut_would_still_crowd_sews_as_one_column`); on main it was cut either way.
+    let mut element = glyph_element("band", &[&band]);
+    if let Some(crate::design::Lettered::Glyph(frame)) = element.lettered.take() {
+        element.lettered = Some(crate::design::Lettered::Glyph(frame.with_strokes(crate::auto::letters::Strokes::Shape)));
+    }
+    let made = crate::auto::digitize(&element, &crate::design::DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(made.refused.first().is_some_and(|first| first.cut && !first.piece), "{:?}", made.refused);
+}
+
+#[test]
+fn req_font_041_a_part_whose_cut_would_still_crowd_sews_as_one_column() {
+    // The band bent three quarters of the way round, by the lettering rules: cut at its corners, a piece would
+    // crowd as the band does, so it isn't cut and sews as one satin column, said by SC-W1128.
+    use stitchcraft_core::Code;
+    let arc = |radius: f64, from: f64, to: f64| {
+        (0..=48).map(move |i| {
+            let (sin, cos) = math::sin_cos(from + (to - from) * f64::from(i) / 48.0);
+            (radius * cos, radius * sin)
+        })
+    };
+    let turn = 1.5 * std::f64::consts::PI;
+    let band: Vec<(f64, f64)> = arc(3.5, 0.0, turn).chain(arc(1.0, turn, 0.0)).collect();
     let made =
         crate::auto::digitize(&glyph_element("band", &[&band]), &crate::design::DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
-    assert!(made.refused.first().is_some_and(|first| first.cut && !first.piece), "{:?}", made.refused);
+    assert!(made.refused.first().is_some_and(|first| !first.cut && !first.piece), "{:?}", made.refused);
+    assert!(made.diagnostics.iter().all(|d| d.code != Code::GlyphPartCut), "{:?}", made.diagnostics);
+    let whole: Vec<_> = made.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn).collect();
+    assert!(whole.len() == 1 && whole[0].message.contains("cut at its corners it would still crowd"), "{:?}", made.diagnostics);
+    assert_eq!(made.stitches, Some(crate::auto::Stitches::Satin), "{:?}", made.diagnostics);
 }
 
 #[test]

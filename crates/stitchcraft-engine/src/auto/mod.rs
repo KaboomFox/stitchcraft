@@ -867,10 +867,11 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
+                let whole = found.whole;
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
                     columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                         satin = true;
-                        made.crowding = made.crowding.and(thread);
+                        made.crowding = made.crowding.and(if whole { Crowding { whole: thread.crowded, ..thread } } else { thread });
                         // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
                         let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
                         let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
@@ -1409,7 +1410,8 @@ mod tests {
             clips: Vec::new(),
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
-        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
+        let filled =
+            narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new(), crowded: 0 };
         assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None).diagnostics, said);
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
@@ -1419,6 +1421,7 @@ mod tests {
             said: said.clone(),
             fired: Vec::new(),
             refused: Vec::new(),
+            crowded: 0,
         };
         let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None);
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
