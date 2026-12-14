@@ -68,7 +68,8 @@ impl Crowding {
     /// there is then no column of a picture's to set it beside, and its thread in crowded columns is the glyph's
     /// own, not the rules'. A glyph a picture's digitizing couldn't digitize keeps its own.
     pub(crate) fn beside(self, picture: Option<Crowding>) -> Crowding {
-        let only_whole = self.crowded > 0.0 && self.whole >= self.crowded;
+        // With nothing crowded there is nothing to excuse, so it may count as all whole.
+        let only_whole = self.whole >= self.crowded;
         match picture {
             Some(picture) if picture.crowded > 0.0 || (only_whole && picture.all <= 0.0) => Crowding { crowded: 0.0, whole: 0.0, ..self },
             _ => self,

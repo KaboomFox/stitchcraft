@@ -85,14 +85,14 @@ pub(super) struct Parts {
 }
 
 impl Parts {
-    /// `other`'s parts, said, fired and refused after this one's.
+    /// `other`'s parts, said, fired and refused after this one's. Its count of pieces that crowd is read only
+    /// where a part is cut, so it isn't carried.
     fn take(&mut self, mut other: Parts) {
         self.filled.append(&mut other.filled);
         self.along.append(&mut other.along);
         self.said.append(&mut other.said);
         self.fired.append(&mut other.fired);
         self.refused.append(&mut other.refused);
-        self.crowded += other.crowded;
     }
 }
 

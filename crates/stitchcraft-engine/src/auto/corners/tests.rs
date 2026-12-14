@@ -365,6 +365,24 @@ fn req_font_041_a_part_whose_cut_would_still_crowd_sews_as_one_column() {
     let whole: Vec<_> = made.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn).collect();
     assert!(whole.len() == 1 && whole[0].message.contains("cut at its corners it would still crowd"), "{:?}", made.diagnostics);
     assert_eq!(made.stitches, Some(crate::auto::Stitches::Satin), "{:?}", made.diagnostics);
+    // Its crowded thread is all in the part kept whole (`REQ-FONT-064`).
+    assert!(made.crowding.crowded > 0.0 && made.crowding.whole >= made.crowding.crowded, "{:?}", made.crowding);
+}
+
+#[test]
+fn req_font_041_a_part_whose_cut_doesn_t_crowd_is_cut_by_the_lettering_rules() {
+    // An L 2.5 mm wide with a sharp inside corner and its outside corner round: its column crowds round the
+    // bend, and cut at the inside corner its 2 arms are clean columns, so it is cut as before M15.29.
+    use stitchcraft_core::Code;
+    let mut l = vec![(10.0, 0.0), (10.0, 2.5), (2.5, 2.5), (2.5, 10.0), (0.0, 10.0)];
+    l.extend((0..=24).map(|i| {
+        let (sin, cos) = math::sin_cos(std::f64::consts::PI + std::f64::consts::FRAC_PI_2 * f64::from(i) / 24.0);
+        (2.5 + 2.5 * cos, 2.5 + 2.5 * sin)
+    }));
+    let made = crate::auto::digitize(&glyph_element("L", &[&l]), &crate::design::DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(made.refused.first().is_some_and(|first| first.cut && !first.piece), "{:?}", made.refused);
+    assert!(made.diagnostics.iter().any(|d| d.code == Code::GlyphPartCut), "{:?}", made.diagnostics);
+    assert!(made.diagnostics.iter().all(|d| !d.message.contains("would still crowd")), "{:?}", made.diagnostics);
 }
 
 #[test]
