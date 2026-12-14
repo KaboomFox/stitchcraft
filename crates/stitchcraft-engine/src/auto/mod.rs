@@ -874,7 +874,7 @@ fn sewn(
     for along in sorted.along {
         let (pieces, painted) = match along {
             narrow::Along::Narrow(narrow) if rows_glyph && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
-                (small_rows::sewn(&rest, &narrow.part, meter)?, narrow.part)
+                (small_rows::sewn(&rest, &narrow.part, REFERENCE.min_stitch.get(), meter)?, narrow.part)
             }
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
             narrow::Along::Narrow(narrow) if picture || (thin_glyph && !letters::round(&narrow.lines, REFERENCE.min_stitch.get())) => {

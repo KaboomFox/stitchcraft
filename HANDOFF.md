@@ -181,6 +181,33 @@ rows' ends at the edge go bare. Keeping full rows needs the rows sewn in passes,
 rows between on the way back, so that each turn spans 2 rows. That would be a second change, and this round
 allowed one.
 
+## Round 4: rows in 2 passes (2026-12-14), the bar not met; this gap is parked
+
+**The change,** behind `SC_X_SMALL_ROWS`: `small_rows::passes`. Each chain of rows sews every second row on the way
+out, back and forth, each turn spanning 2 rows (0.5 mm), then the rows between on the way back. Every row is sewn
+whole, edge to edge. The way back starts at the near end of its first row when the stitch there is at least the
+shortest stitch. Otherwise it starts at the far end, and the stitch between the passes lies along that row. A
+single row is sewn as it is. A row shorter than the shortest stitch is left to the manual stitch, which says so
+with `SC-W0403` or `SC-W0401`.
+
+**Against the bar,** on the 14 one-line texts beside C, medians:
+
+| mm | texts | stitches | thickest | bare, B | bare, C |
+|---:|---:|---|---|---:|---:|
+| 4 | 14 | 0.95 times C's | C − 0.06 | 1.8 % | 0.5 % |
+| 5 | 12 | 1.06 times C's | C + 0.58 | 1.2 % | 0.2 % |
+| 6 | 5 | 1.28 times C's | C + 0.65 | 0.9 % | 0.6 % |
+
+The bar is missed at every size:
+
+- 4 mm: bare is C + 1.4 points.
+- 5 mm: the thickest spot is C + 0.58 fills.
+- 6 mm: stitches are 1.28 times C's, and the thickest spot is C + 0.65 fills.
+
+Jump threads are 2 to 4 fewer than C's. The corpus wasn't run, and the pictures weren't drawn.
+
+B as a plain tatami fill (commit a0830671, round 2) stays the best result.
+
 ## Rerun
 
 Build `stitch` from this branch, set `SC_X_GLYPH_HAIRLINES=1` (A) or `SC_X_SMALL_ROWS=1` (B), and sew each text with `stitch lettering` beside
