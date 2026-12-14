@@ -332,7 +332,8 @@ mod tests {
 
     #[test]
     fn req_font_042_the_baseline_counts_a_font_built_in_code() {
-        let counts = font(stitchcraft_testkit::fonts::letters(), "letters", &[25.0]).unwrap();
+        // At 40 mm (main: 25 mm, where the s's cut would leave a piece that crowds and it now sews whole, M15.29).
+        let counts = font(stitchcraft_testkit::fonts::letters(), "letters", &[40.0]).unwrap();
         let [at] = counts.as_slice() else { panic!("{counts:?}") };
         // v, s, 7, i and H have outlines; the s is refused by M13 alone and cut at its corners.
         assert!(at.glyphs >= 5, "{}", at.line());

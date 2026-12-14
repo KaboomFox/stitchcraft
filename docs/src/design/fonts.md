@@ -986,7 +986,9 @@ a stroke cut on the slant crowds at its end as well.
   that fill a part for its shape, compact, uneven and arms, don't judge a piece, which is a stretch of a
   stroke.
 - A piece that still crowds sews as a satin column all the same, and the cap at the end of planning takes
-  thread where it sews thick ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)). A
+  thread where it sews thick ([the cap and lettering](image-to-embroidery.md#the-cap-and-lettering)). From
+  M15.29, a glyph sewn by the lettering rules isn't cut where a piece would still crowd: the part sews as one
+  satin column all the same ([a part kept whole](#a-part-kept-whole)). A
   piece whose column can't be drawn, or would sew a stitch longer than the widest satin column, runs along
   its centre line as a triple run. The rule fills no piece. `SC-W1128` names the glyph, the stitch the piece sews as
   and the reason, and `SC-I1127` names each part cut, with its pieces.
@@ -1000,11 +1002,12 @@ a stroke cut on the slant crowds at its end as well.
 
 `auto::corners` measures the turn with `stitchcraft_core::math`. The cut then lies in the same place on
 every computer. The picture is the letters font built in code at capitals 25 mm tall: its s bends round bowls
-tighter than its stroke is wide, and is cut into pieces whose stitches still fan round the bends. The v, 7,
-i and H sew as satin columns without a cut.
+tighter than its stroke is wide. Before M15.29 it was cut into pieces whose stitches still fanned round the
+bends; a piece would still crowd, so it now sews as one satin column ([a part kept whole](#a-part-kept-whole)).
+The v, 7, i and H sew as satin columns without a cut.
 
 <!-- shot: glyphs-cut -->
-![The letters s, v, 7, i and H of a font built in code, capitals 25 mm tall, sewn by stitch lettering with a font file, each stitch a dark blue line on cream and each jump a thin grey line. The s is cut at its corners into pieces, each a satin column whose stitches fan steeply round its tight bends. The v sews as 2 satin columns meeting at its foot, and the 7, the i and the H as a column for each of their strokes. Grey jump threads lead from each letter to the next, left to right.](../images/generated/glyphs-cut.png)
+![The letters s, v, 7, i and H of a font built in code, capitals 25 mm tall, sewn by stitch lettering with a font file, each stitch a dark blue line on cream and each jump a thin grey line. The s sews as one satin column whose stitches fan round its 2 tight bends, kept whole since a cut would leave a piece that crowds as much. The v sews as 2 satin columns meeting at its foot, and the 7, the i and the H as a column for each of their strokes. Grey jump threads lead from each letter to the next, left to right.](../images/generated/glyphs-cut.png)
 <!-- /shot -->
 
 The numbers come from the corpus, measured on 2026-11-30 by a probe outside the repository with 2
@@ -1021,6 +1024,35 @@ spot was 2.91 fills at the median and 3.99 at most: the cap pass keeps them unde
 ran on 266 of 1,797. 111 of them kept a piece that a column can't sew, which the triple run takes. A probe's
 measure of Sancreek's capitals at 25 mm didn't end: its own loop along a sliver's centre line stepped by a
 tenth of a width near 0, as a debugger showed. The engine planned the same U in 0.45 s.
+
+#### A part kept whole
+
+M15.29 doesn't cut a glyph's part where the cut would leave a piece that still crowds (`REQ-FONT-041`). A
+serif s bends tighter than its stroke is wide all along its spine. The cut finds corners only at its ends and
+serifs, so it cuts off small pieces and leaves the spine, which crowds as much as before. At 5 to 8 mm those
+small pieces' columns fanned across the spine. Kept whole, the part sews as one satin column all the same,
+and `SC-W1128` says so. The rule is for a glyph sewn by the lettering rules alone. A glyph that a text sews as any
+shape is sewn (`REQ-FONT-062`, `REQ-FONT-064`) is cut as before.
+
+A glyph whose crowded thread lies all in parts kept whole, and whose picture digitizing sews no satin
+column, no longer counts toward the text's heavy share (`REQ-FONT-064`). A thin serif s at 6 and 7 mm runs
+when digitized as a picture's shape, so there was no column to set its crowding beside. On `main` such a
+text flipped to a picture's digitizing at 6 and 7 mm and back to satin at 8 mm.
+
+Measured on 2026-12-14 over the 97 font files of the corpus, at capitals 6, 12 and 25 mm, with the text
+`Sages` over `eggs 2`, `main` beside M15.29. Of 286 texts, 108 sew other stitches. Their thickest spot is
+lower on 55, the same on 28 and higher on 25. 4 texts come under 3.25 fills and 3 go over it, all bold at
+12 mm with a capital S kept whole 2.1 to 2.3 mm wide. They have fewer jump threads on 49, as many on 54 and
+more on 5. The held-out set of 60 pictures sews as before. The letters font built in code at 8 mm, as `main`
+sewed it before M15.29, its s cut into pieces. M15.29 sews it as the picture of
+[thin strokes and small letters](#thin-strokes-and-small-letters) shows, its s one column. At 8 mm this s
+reads no better either way: its stitches fan and cross on both.
+
+<!-- shot: small-letters-main -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The letters s, v, 7, i and H, capitals 8 mm tall, as main sewed them before M15.29, by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. The s is cut at its corners into short satin pieces, each a small fan of stitches round its bend. The v, the 7, the i and the H are satin columns., the stitches](../images/generated/small-letters-main-1.png) | ![The letters s, v, 7, i and H, capitals 8 mm tall, as main sewed them before M15.29, by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. The s is cut at its corners into short satin pieces, each a small fan of stitches round its bend. The v, the 7, the i and the H are satin columns., as they sew](../images/generated/small-letters-main-2.png) |
+<!-- /shot -->
 
 **Not in this step**, each its own row: dots and marks as one column (M15.5), flat ends (M15.6), serifs (M15.21), parts with a hole (M15.22),
 thin strokes, counters and one stitch type per word (M15.7), routing inside a glyph (M15.8), joined scripts
@@ -1231,7 +1263,7 @@ they had.
 <!-- shot: small-letters -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., the stitches](../images/generated/small-letters-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s is cut at its corners into satin pieces that fan round its bends, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., as they sew](../images/generated/small-letters-2.png) |
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s sews as one satin column whose stitches fan round its bends and cross each other along its spine, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., the stitches](../images/generated/small-letters-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s sews as one satin column whose stitches fan round its bends and cross each other along its spine, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., as they sew](../images/generated/small-letters-2.png) |
 <!-- /shot -->
 
 **1. The settings follow the width** (`REQ-FONT-058`, `REQ-FONT-059`). Pull compensation on each side of a
