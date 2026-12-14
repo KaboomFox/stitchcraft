@@ -102,27 +102,23 @@ pub(crate) fn joined(parts: &[crate::normalize::region::Polygon]) -> Option<Vec<
     }
 }
 
-/// The settings of a shape sewn as one rows fill (`SC_X_ROWFIX=one`), from its shape's `params`: a plain tatami
-/// fill with no outline, and no underlay when every part of it is `bare`, narrower than 1.5 mm, as those
-/// parts' own rows had none. With `twice` (`SC_X_ROWFIX=twice`) its underlay is kept off its edges as C keeps
-/// it: [`UNDERLAY_INSET`] in from the edge and its rows [`UNDERLAY_ROWS`] apart.
-pub(crate) fn rows_settings(params: &stitchcraft_params::ParamSet, bare: bool, twice: bool) -> stitchcraft_params::ParamSet {
-    let _ = twice;
+/// The settings of a shape sewn as one rows fill (`SC_X_ROWFIX=one`), from its shape's `params`, the widest of its
+/// parts `widest` millimetres wide (infinite for a part too wide for a column): a plain tatami fill with no outline.
+/// Without `twice` it has no underlay where every part is narrower than 1.5 mm, as those parts' own rows had none.
+/// With `twice` (`SC_X_ROWFIX=twice`) it sews no underlay of its own at all. An underlay over a small part sewed a
+/// second layer on it, and the run round its edge to reach it (qt07). Set in from the edges, as C sets its
+/// underlay rows in 0.4 mm (and none under 1.1 mm, the set-in at both ends and a shortest stitch), it shrank letters into slivers
+/// that each ran round their outline (`SC-I0308`) and sewed thicker than with none (logos 2.78 against 2.51
+/// fills, 4 grids' median). On a design with a base layer, the base layer is its underlay either way.
+pub(crate) fn rows_settings(params: &stitchcraft_params::ParamSet, widest: f64, twice: bool) -> stitchcraft_params::ParamSet {
     let mut params = params.clone();
     params.set(stitchcraft_params::Family::Fill.method_param(), stitchcraft_params::StitchType::TatamiFill.id());
     params.set(super::params::FILL_OUTLINE, "false");
-    if bare {
+    if twice || widest < super::letters::BARE_BELOW.get() {
         params.set(crate::generators::tatami::FILL_UNDERLAY, "false");
     }
     params
 }
-
-/// How far inside a rows fill's edge its underlay stops, in millimetres: C sets its underlay rows in by as much
-/// at each end.
-pub(crate) const UNDERLAY_INSET: f64 = 0.4;
-
-/// How far apart a rows fill's underlay rows lie, in millimetres, as C's do.
-pub(crate) const UNDERLAY_ROWS: f64 = 1.5;
 
 #[cfg(test)]
 mod tests {
@@ -162,12 +158,15 @@ mod tests {
     }
 
     #[test]
-    fn x_a_small_rows_fill_lays_one_layer_of_thread() {
-        // A part 1.3 mm across, as the small fill at the thickest spot of a sans word 10 mm tall (qt07):
-        // its rows alone are one layer, and their turns add a little.
-        for side in [1.0, 1.3, 2.0] {
-            let ratio = thread_over_one_layer(side, super::rows_settings(&ParamSet::default(), false, true));
-            assert!(ratio <= 1.4, "{side} mm: {ratio:.2} times one layer");
+    fn x_a_rows_fill_too_narrow_for_an_underlay_sews_none() {
+        // The small fill at the thickest spot of a sans word 10 mm tall (qt07) sewed a whole underlay across
+        // itself, and a run round its edge to reach it. A part as narrow as C sews no underlay under, a set-in
+        // at each end and a shortest row, lays no more thread than with its underlay off.
+        let no_underlay: ParamSet = [("fill_underlay", "false")].into_iter().collect();
+        for side in [0.8, 1.0] {
+            let rows = thread_over_one_layer(side, super::rows_settings(&ParamSet::default(), side, true));
+            let bare = thread_over_one_layer(side, no_underlay.clone());
+            assert!(rows <= bare * 1.02, "{side} mm: {rows:.2} times one layer, {bare:.2} with no underlay");
         }
     }
 }

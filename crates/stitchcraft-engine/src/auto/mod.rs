@@ -854,8 +854,8 @@ fn sewn(
     // rows parts joined, sewn after the loop.
     let one = x_joins::rows() == Some(x_joins::Rows::All) && x_joins::fix("one");
     let mut merged: Vec<Polygon> = if one { sorted.filled.clone() } else { Vec::new() };
-    // Whether every part of the one fill is narrower than 1.5 mm, a part whose own rows had no underlay.
-    let mut bare = sorted.filled.is_empty();
+    // The widest part of the one fill, in millimetres: infinite with a part too wide for a column.
+    let mut widest_part = if sorted.filled.is_empty() { 0.0_f64 } else { f64::INFINITY };
     if !sorted.filled.is_empty() && !one {
         let shape = Shape::Fill { path: outline(&sorted.filled), rule: FillRule::NonZero, gradient: None };
         made.add(part(element, element.id.clone(), shape, rest.clone()), None);
@@ -897,7 +897,7 @@ fn sewn(
                 let widest = x_joins::widest(&found.sewn);
                 rowed = true;
                 if one {
-                    bare = bare && widest < letters::BARE_BELOW.get();
+                    widest_part = widest_part.max(widest);
                     merged.push(found.part.clone());
                     (Vec::new(), found.part)
                 } else {
@@ -954,7 +954,7 @@ fn sewn(
             None => merged.iter().map(|part| vec![part.clone()]).collect(),
         };
         for region in regions {
-            let params = x_joins::rows_settings(&rest, bare, x_joins::fix("twice"));
+            let params = x_joins::rows_settings(&rest, widest_part, x_joins::fix("twice"));
             let shape = Shape::Fill { path: outline(&region), rule: FillRule::NonZero, gradient: None };
             let id = if made.elements.is_empty() { Some(element.id.clone()) } else { numbered(&element.id, made.elements.len() + 1) };
             let Some(id) = id else { continue };
