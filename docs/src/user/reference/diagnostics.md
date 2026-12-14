@@ -142,6 +142,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
 | [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
 | [`SC-I0930`](#sc-i0930) | Info | Hairline sewn as a run where it turns tightly |
+| [`SC-I0931`](#sc-i0931) | Info | Hairlines sewn as runs: too thick as columns |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2017,6 +2018,22 @@ wider, part of it left bare.
 
 The message names the shape. To sew the hairline as a column, draw it with gentler turns, or wider
 than the design's narrowest satin stroke so that it is no hairline.
+
+## SC-I0931
+
+**Info** — Hairlines sewn as runs: too thick as columns
+
+`--auto` sews a picture's hairlines as narrow satin columns (`REQ-AUTO-224`), and with them this
+design reached the thickness limit, `auto_thick_warn_fills`, 4 fills unless the design sets another,
+as the machine file holds it (each needle point at the nearest 0.1 mm): a column lies on the shapes it
+meets where a running line lay beside them, and the cap takes no thread from rows and stitches that
+cross. So the design was planned again with its pictures' narrow parts sewn as running stitches along
+their middles, as they sewed before, and that plan sews thinner at its thickest spot, or has less area
+at the limit or above it, so the design sews that way. Its thin parts lay less thread and leave more of
+the fabric bare.
+
+The message gives the thickest spot and the area at the limit each way. To sew the hairlines as columns, draw the shapes that
+meet at the spot apart, or wider than the design's narrowest satin stroke.
 
 ## SC-E1001
 

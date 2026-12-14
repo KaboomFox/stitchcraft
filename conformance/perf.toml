@@ -24,6 +24,8 @@ instructions = 5362000000
 # `-o FILE`, built with the `profiling` profile, writes the `golden` file when it has one. `instructions` is
 # what the run takes, counted by valgrind's callgrind, and more than it plus 2 % fails. `--record` lowers a
 # count and never raises it: raise it by hand, in a pull request that says why.
+# M13.94 raised TS-13B and 3 of the dogs about 1.9 times: with their hairlines they reach the thickness limit as
+# the machine file reads them, so each is planned again with its narrow parts run (`SC-I0931`).
 
 [pictures.TS-13A]
 args = ["testsheet", "TS-13A"]
@@ -33,7 +35,7 @@ instructions = 1884000000
 [pictures.TS-13B]
 args = ["testsheet", "TS-13B"]
 golden = "conformance/golden/testsheets/TS-13B.pes"
-instructions = 1563000000
+instructions = 3207000000
 
 [pictures.TS-13C]
 args = ["testsheet", "TS-13C"]
@@ -58,17 +60,17 @@ instructions = 582000000
 [pictures.dog-on-turf-6]
 args = ["export", "docs/fixtures/traced-dog-on-turf-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-on-turf-6.pes"
-instructions = 12889000000
+instructions = 23395000000
 
 [pictures.dog-on-turf-9]
 args = ["export", "docs/fixtures/traced-dog-on-turf-9.vectorcraft"]
 golden = "conformance/golden/pictures/dog-on-turf-9.pes"
-instructions = 12330000000
+instructions = 23535000000
 
 [pictures.dog-running-6]
 args = ["export", "docs/fixtures/traced-dog-running-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-running-6.pes"
-instructions = 11627000000
+instructions = 22377000000
 
 [pictures.dog-running-9]
 args = ["export", "docs/fixtures/traced-dog-running-9.vectorcraft"]

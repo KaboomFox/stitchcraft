@@ -37,6 +37,7 @@ pub stitchcraft_core::diag::Code::AutoExpandLost
 pub stitchcraft_core::diag::Code::AutoGuideUnused
 pub stitchcraft_core::diag::Code::AutoGuided
 pub stitchcraft_core::diag::Code::AutoHairlineRuns
+pub stitchcraft_core::diag::Code::AutoHairlinesRun
 pub stitchcraft_core::diag::Code::AutoKept
 pub stitchcraft_core::diag::Code::AutoLayers
 pub stitchcraft_core::diag::Code::AutoLineMerged
@@ -362,6 +363,7 @@ pub stitchcraft_core::Code::AutoExpandLost
 pub stitchcraft_core::Code::AutoGuideUnused
 pub stitchcraft_core::Code::AutoGuided
 pub stitchcraft_core::Code::AutoHairlineRuns
+pub stitchcraft_core::Code::AutoHairlinesRun
 pub stitchcraft_core::Code::AutoKept
 pub stitchcraft_core::Code::AutoLayers
 pub stitchcraft_core::Code::AutoLineMerged
