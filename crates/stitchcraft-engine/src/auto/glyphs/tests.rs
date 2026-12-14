@@ -610,6 +610,14 @@ fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not
 }
 
 /// `element`, a glyph, whose frame carries `advance`.
+/// `element`, a glyph, placed `at`th in a text whose capitals are 10 mm tall.
+fn in_text(mut element: Element, at: usize) -> Element {
+    if let Some(Lettered::Glyph(frame)) = element.lettered.take() {
+        element.lettered = Some(Lettered::Glyph(frame.with_text(at, 10.0)));
+    }
+    element
+}
+
 fn advancing(mut element: Element, advance: f64) -> Element {
     if let Some(Lettered::Glyph(frame)) = element.lettered.take() {
         element.lettered = Some(Lettered::Glyph(frame.with_advance(advance)));
@@ -703,12 +711,19 @@ fn farthest_unsewn(of: &StitchPlan, on: &StitchPlan) -> f64 {
 
 #[test]
 fn req_font_066_a_glyph_sewn_as_lines_keeps_every_stroke_its_route_passes_twice() {
-    // The V sews as lines. Its right serif reaches past an advance of 9 mm, where the pieces its route adds
-    // are left out: the stretches the route runs under and the runs joining its groups, never its own lines.
-    let digitized = planned(vec![advancing(routing("g", &VEE, at(0.0, 0.0), false), 9.0)]);
-    let outcome = crate::plan(&design(vec![advancing(routing("g", &VEE, at(0.0, 0.0), true), 9.0)]), REFERENCE, &Budget::DEFAULT);
+    // The V sews as lines: a hairline of a text of columns, after an I 1.5 mm wide and 40 mm tall, the text's
+    // median stroke (`REQ-FONT-060`). Alone, it would be a text that runs, which sews rows since M15.30
+    // (`REQ-FONT-068`). Its right serif reaches past an advance of 9 mm, where the pieces its route adds are left
+    // out: the stretches the route runs under and the runs joining its groups, never its own lines.
+    let text = |route: bool| {
+        let stem: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (1.5, 0.0), (1.5, -40.0), (0.0, -40.0)]];
+        vec![in_text(routing("i", &stem, at(-20.0, 0.0), route), 0), in_text(advancing(routing("g", &VEE, at(0.0, 0.0), route), 9.0), 1)]
+    };
+    let digitized = planned(text(false));
+    let outcome = crate::plan(&design(text(true)), REFERENCE, &Budget::DEFAULT);
     let routed = outcome.plan.unwrap();
-    assert!(jumps(&digitized) >= 1, "the V jumps as digitized, so it is routed");
+    let of_v = sewn(&digitized, "g", &frame(&VEE, at(0.0, 0.0)));
+    assert!(of_v.iter().any(|(kind, _)| *kind == StitchKind::Jump), "the V jumps as digitized, so it is routed");
     let unsewn = farthest_unsewn(&digitized, &routed);
     assert!(unsewn < 0.5, "a needle point of the V lies {unsewn:.2} mm from every stitch routed: {:?}", outcome.diagnostics);
 }

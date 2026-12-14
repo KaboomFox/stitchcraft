@@ -17,8 +17,9 @@
 //!   lines of its glyphs ([`samples`], [`median`]), decides. At [`COLUMNS_FROM`] of the narrowest lettering
 //!   column (`auto_min_lettering_column_mm`) or wider, every stroke sews as a column, a stretch narrower than
 //!   that column widened to it by its pull compensation ([`sides`]), but a [`hairline`]: a stroke under
-//!   [`HAIRLINE`] of the median runs where any shape's would, and is not widened. Narrower, the text runs
-//!   whole, and `SC-W1133` gives the height from which it would sew columns. A part too wide for a column stays
+//!   [`HAIRLINE`] of the median runs where any shape's would, and is not widened. Narrower, the text sews its
+//!   strokes as rows of a plain fill (`small_rows`, `REQ-FONT-068`), and `SC-W1133` gives the height from which
+//!   it would sew columns. A part too wide for a column stays
 //!   a fill either way. The text decides, not each word: decided word by word, 4 of 13 fonts' lines 6 mm tall
 //!   sewed some words as satin and the others as runs.
 //! - **A glyph keeps its letters open** ([`rooms`], `REQ-FONT-061`): where 2 of its columns, a column and a
@@ -598,7 +599,7 @@ fn thin(id: &ElementId, text: &str, (median, narrowest): (f64, f64), height: Opt
         None => format!("Set {} times as large, it sews satin columns.", mm(tenths_above(COLUMNS_FROM * narrowest / median))),
     };
     let message = format!(
-        "The text `{text}` runs along its strokes: its median stroke is {} mm wide, narrower than {} mm, three quarters of the narrowest lettering column. {from}",
+        "The text `{text}` sews its strokes as rows: its median stroke is {} mm wide, narrower than {} mm, three quarters of the narrowest lettering column. {from}",
         mm(median),
         mm(COLUMNS_FROM * narrowest)
     );

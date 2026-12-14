@@ -84,6 +84,9 @@ pub(crate) const UNDERLAID: &[StitchType] = &[
 /// of a run of underlays first reads alone (`crate::underlays_first`).
 pub(crate) const FILL_UNDERLAY: &str = "fill_underlay";
 
+/// The key of how far a fill's area grows before its rows are laid ([`TatamiParams::expand_mm`]).
+pub(crate) const EXPAND: &str = "expand_mm";
+
 /// The stitch types each part of whose area grows by `expand_mm`: those [`UNDERLAID`], and a cross stitch
 /// fill, whose cells the grown part covers, as in Ink/Stitch.
 const EXPANDED: &[StitchType] = &[

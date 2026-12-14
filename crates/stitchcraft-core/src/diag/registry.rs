@@ -1418,8 +1418,8 @@ macro_rules! later_codes {
         /// A text set in a font file is too thin for satin columns at the height it is set: its median stroke,
         /// measured along the middles of all its glyphs, is narrower than three quarters of the narrowest
         /// lettering column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its
-        /// stitches into each other's holes, so the text runs along its strokes' middles instead, all of it, so
-        /// that its letters match. A part too wide for a column still fills.
+        /// stitches into each other's holes, so the text sews its strokes as rows of a plain fill instead, all
+        /// of it, so that its letters match. A part too wide for a column still fills.
         ///
         /// The message gives the text, its median stroke and the height from which it sews satin columns. Set
         /// the text that tall, or choose a bolder font.
