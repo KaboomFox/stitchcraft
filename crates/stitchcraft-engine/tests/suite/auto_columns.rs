@@ -12,7 +12,6 @@ use stitchcraft_engine::auto::{
     CONTOUR_FROM, CROWDED_INSETS, Digitized, EDGE_REACH, OPEN_HOLE, SHORT_STITCHES, Stitches, ZIGZAG_ABOVE, digitize, digitized,
 };
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
-use stitchcraft_engine::generators::passes::BEAN_STITCH_REPEATS;
 use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
 use stitchcraft_engine::generators::satin::{
     CENTER_WALK_UNDERLAY, CENTER_WALK_UNDERLAY_REPEATS, CONTOUR_UNDERLAY, END_AT_NEAREST_POINT, PUSH_COMPENSATION, SATIN_COLUMN,
@@ -181,11 +180,12 @@ fn req_auto_016_a_v_sews_as_2_columns_one_ending_under_the_other() {
 }
 
 #[test]
-fn req_auto_016_a_column_too_narrow_for_satin_runs_along_its_line() {
+fn req_auto_016_a_column_too_narrow_for_satin_sews_as_a_hairline() {
     // A T whose bar is 4 mm wide and whose stem is 1.5 mm wide, in a design whose narrowest satin stroke is
-    // 2 mm: the stem's column runs along its line as a triple run, as a stroke that narrow would, and the
-    // bar's sews as a satin column. Its 2 strokes are each even and unlike each other, so the T keeps its
-    // columns only with `auto_fill_uneven` off: left on, the rules fill the bar and run the stem.
+    // 2 mm: the stem's column is too narrow for a part's satin column and sews as a hairline, a bare column as
+    // wide as the stem (REQ-AUTO-224), where it ran along its line before M13.94, and the bar's sews as a
+    // satin column. Its 2 strokes are each even and unlike each other, so the T keeps its columns only with
+    // `auto_fill_uneven` off: left on, the rules fill the bar and sew the stem as a hairline.
     let outline = [(0.0, 0.0), (20.0, 0.0), (20.0, 4.0), (10.75, 4.0), (10.75, 16.0), (9.25, 16.0), (9.25, 4.0), (0.0, 4.0)];
     let t = fill("t", &[&outline], &RED, &[("auto_fill_uneven", "false")]);
     let settings = DesignSettings { min_satin_stroke_width: Mm::new(2.0).unwrap(), ..DesignSettings::default() };
@@ -193,8 +193,9 @@ fn req_auto_016_a_column_too_narrow_for_satin_runs_along_its_line() {
     assert_eq!(out.stitches, Some(Stitches::Satin));
     let [stem, bar] = out.elements.as_slice() else { panic!("{:?}", out.elements) };
     let Shape::Stroke { width, .. } = stem.shape else { panic!("{:?}", stem.shape) };
-    assert!((width.get() - 1.5).abs() < 0.1, "{width:?}");
-    assert_eq!((setting(stem, SATIN_COLUMN), setting(stem, BEAN_STITCH_REPEATS)), (None, Some("1")));
+    // As wide as the stem on average, a little wider where it meets the bar.
+    assert!((width.get() - 1.5).abs() < 0.2, "{width:?}");
+    assert_eq!((setting(stem, SATIN_COLUMN), setting(stem, PULL_COMPENSATION)), (Some("true"), Some("0")));
     assert_eq!(setting(bar, SATIN_COLUMN), Some("true"));
 }
 

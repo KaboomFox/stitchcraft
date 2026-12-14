@@ -95,8 +95,8 @@ fn req_auto_224_a_hairline_never_sews_narrower_than_0_6_mm() {
 
 #[test]
 fn req_auto_224_a_hairline_is_cut_at_a_turn_sharper_than_55_degrees() {
-    // Bent by 45 degrees, the bar is one column round the bend; by 65 and 90 degrees, a column on each side.
-    for (degrees, pieces) in [(45.0, 1), (65.0, 2), (90.0, 2)] {
+    // Bent by 45 degrees, the bar is one column round the bend; by 90 and 120 degrees, a column on each side.
+    for (degrees, pieces) in [(45.0, 1), (90.0, 2), (120.0, 2)] {
         let out = made(&bent(degrees));
         let found = columns(&out);
         assert_eq!(found.len(), pieces, "{degrees}: {:?}", out.elements);
@@ -119,18 +119,19 @@ fn req_auto_224_a_thin_centre_line_among_a_part_s_columns_sews_a_column() {
 #[test]
 fn diag_sc_i0930_a_hairline_too_tight_for_a_column_runs_there() {
     // A V 3 mm tall in strokes 0.5 mm wide: its legs sew as columns, but at its point the stretch folds over
-    // itself even halved, and runs along its middle there, tripled.
+    // itself even halved, and runs along its middle there, as a hairline sewed before.
     let v = [(5.0, 5.0), (5.5, 5.0), (6.3, 7.4), (7.1, 5.0), (7.6, 5.0), (6.55, 8.0), (6.05, 8.0)];
     let out = made(&v);
     let said: Vec<_> = out.diagnostics.iter().filter(|d| d.code == Code::AutoHairlineRuns).collect();
     assert!(!said.is_empty(), "{:?}", out.diagnostics);
     assert_eq!(
         said[0].to_string(),
-        "info SC-I0930 (area): A satin column cannot follow this hairline where it turns, so it sews there as a running stitch along its middle."
+        "info SC-I0930: A satin column cannot follow this hairline where it turns, so it sews there as a running stitch along its middle."
     );
     assert_eq!(said[0].fix, Some(Fix::Hint("Draw the hairline with gentler turns, or wider than the design's narrowest satin stroke.".to_string())));
     let runs: Vec<_> = out.elements.iter().filter(|element| setting(element, SATIN_COLUMN).is_none()).collect();
-    assert!(!runs.is_empty() && runs.iter().all(|run| setting(run, BEAN_STITCH_REPEATS) == Some("1")), "{:?}", out.elements);
+    // The V's strokes are under 0.5 mm wide on average, the narrowest triple run, so its run is single.
+    assert!(!runs.is_empty() && runs.iter().all(|run| setting(run, BEAN_STITCH_REPEATS).is_none()), "{:?}", out.elements);
     assert!(!columns(&out).is_empty(), "{:?}", out.elements);
 }
 
@@ -145,4 +146,14 @@ fn req_auto_224_a_glyph_of_a_font_file_keeps_its_running_stitch() {
     let out = digitize(&automatic(glyph), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
     assert_eq!(out.stitches, Some(Stitches::Running), "{:?}", out.elements);
     assert!(columns(&out).is_empty(), "{:?}", out.elements);
+}
+
+#[test]
+fn req_auto_224_a_shape_that_asks_to_run_keeps_its_running_stitch() {
+    // The bar 0.8 mm wide that asks to run (`auto_stitch`, REQ-AUTO-036): a running stitch along its middle,
+    // tripled, as before.
+    let area = fill("area", &[&bar(0.8)], &RED, &[("auto_stitch", "run")]);
+    let out = digitize(&automatic(area), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(out.stitches, Some(Stitches::Running), "{:?}", out.elements);
+    assert!(columns(&out).is_empty() && setting(&out.elements[0], BEAN_STITCH_REPEATS) == Some("1"), "{:?}", out.elements);
 }

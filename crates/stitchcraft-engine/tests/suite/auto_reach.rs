@@ -14,6 +14,7 @@ use proptest::prelude::*;
 use stitchcraft_core::{Budget, Point};
 use stitchcraft_engine::auto::{Digitized, digitize};
 use stitchcraft_engine::design::{DesignSettings, Element, Shape};
+use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
 use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::normalize::region::Polygon;
 use stitchcraft_engine::normalize::satin::{Shape as Read, recognize};
@@ -101,10 +102,14 @@ fn unreached(out: &Digitized) -> Vec<(Point, f64)> {
     let mut far = Vec::new();
     for (part, elements) in parts {
         let outline = rings(part);
+        // A hairline's columns sew along a narrow part's centre lines as its line did (`REQ-AUTO-224`): bare,
+        // with no pull compensation, at a spacing of 0.4 mm. Each reaches as a line as wide as it sews does.
+        let hairline = |e: &Element| setting(e, PULL_COMPENSATION) == Some("0") && setting(e, "zigzag_spacing_mm") == Some("0.4");
         let (columns, lines): (Vec<&Element>, Vec<&Element>) = elements.into_iter().partition(|e| setting(e, SATIN_COLUMN) == Some("true"));
+        let (hairlines, columns): (Vec<&Element>, Vec<&Element>) = columns.into_iter().partition(|e| hairline(e));
         let columns: Vec<Vec<Point>> = columns.into_iter().map(column).collect();
         // Each line, with how far a point of the outline may lie from it.
-        let lines: Vec<(Vec<Vec<Point>>, f64)> = lines
+        let mut lines: Vec<(Vec<Vec<Point>>, f64)> = lines
             .into_iter()
             .map(polylines)
             .map(|line| {
@@ -112,6 +117,10 @@ fn unreached(out: &Digitized) -> Vec<(Point, f64)> {
                 (line, LINE_REACH * width)
             })
             .collect();
+        lines.extend(hairlines.into_iter().map(|e| {
+            let Shape::Stroke { width, .. } = &e.shape else { panic!("`{}` is not a stroke", e.id) };
+            (vec![column(e)], LINE_REACH * width.get())
+        }));
         for point in along(&outline) {
             let to_columns = distance(point, &columns);
             let reached = to_columns <= COLUMN_REACH || lines.iter().any(|(line, reach)| distance(point, line) <= *reach);

@@ -17,6 +17,7 @@ use stitchcraft_engine::auto::rules::{PRESETS, RULES};
 use stitchcraft_engine::auto::{Digitized, LONGEST_SATIN_STITCH, Stitches, digitize, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
 use stitchcraft_engine::generators::passes::BEAN_STITCH_REPEATS;
+use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
 use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::generators::tatami::ANGLE;
 use stitchcraft_plan::Role;
@@ -204,18 +205,20 @@ fn req_auto_032_a_branching_patch_is_filled() {
     let (elements, said) = digitized(&patch, &Budget::DEFAULT);
     let said: Vec<&str> = said.iter().filter(|said| said.code == Code::AutoRule).map(|said| said.message.as_str()).collect();
     assert!(matches!(said.as_slice(), [one] if one.contains("uneven (")), "{said:?}");
+    // Its tail leaves the fill as a line, a hairline (REQ-AUTO-224): a bare column with no pull compensation.
     let sewn: Vec<&Element> = elements.iter().filter(|element| element.id.as_str().starts_with("vc:103:")).collect();
-    assert!(sewn.iter().all(|element| setting(element, SATIN_COLUMN).is_none()), "{sewn:?}");
+    let hairline = |element: &Element| setting(element, PULL_COMPENSATION) == Some("0");
+    assert!(sewn.iter().all(|element| setting(element, SATIN_COLUMN).is_none() || hairline(element)), "{sewn:?}");
     assert!(matches!(sewn[0].shape, Shape::Fill { .. }), "{:?}", sewn[0].shape);
 }
 
 #[test]
 fn req_auto_032_an_uneven_part_s_tails_leave_its_fill_as_lines() {
     // A blob 3 mm square with 2 tails 0.6 mm wide: uneven, so the blob is filled, and each tail, narrower
-    // than the narrowest satin stroke, leaves the fill as a running stitch, tripled from 0.5 mm wide.
+    // than the narrowest satin stroke, leaves the fill as a line, a picture's hairline, a column as wide as the
+    // tail (REQ-AUTO-224).
     let out = made(&shape("blob", &blob_with_tails(), &[]));
-    assert_eq!((kinds(&out.elements), out.stitches), (vec!["fill", "run", "run"], Some(Stitches::Fill)));
-    assert!(out.elements[1..].iter().all(|tail| setting(tail, BEAN_STITCH_REPEATS) == Some("1")), "{:?}", out.elements);
+    assert_eq!((kinds(&out.elements), out.stitches), (vec!["fill", "satin", "satin"], Some(Stitches::Fill)));
     let said = rule(&out);
     assert!(said.starts_with("This shape's 3 parts sew by these rules, part 1: uneven ("), "{said}");
     assert!(said.ends_with("2 centre lines), part 2: line (0.6 mm wide), part 3: line (0.6 mm wide)"), "{said}");
@@ -596,11 +599,12 @@ fn req_auto_036_auto_stitch_overrides_the_table() {
     assert_eq!([kinds(&bar("auto").elements), kinds(&bar("fill").elements), kinds(&bar("run").elements)], [["satin"], ["fill"], ["run"]]);
     assert_eq!((rule(&bar("fill")), rule(&bar("run"))), ("asked".to_string(), "asked (3 mm wide)".to_string()));
     assert_eq!((bar("run").stitches, setting(&bar("run").elements[0], BEAN_STITCH_REPEATS)), (Some(Stitches::Running), Some("1")));
-    // A part that can't sew as asked goes by the table: a bar 0.6 mm wide that asks for satin columns runs,
+    // A part that can't sew as asked goes by the table: a bar 0.6 mm wide that asks for satin columns is a line,
+    // a picture's hairline (REQ-AUTO-224),
     // and a body with an arm that asks for them is filled, with its arm a column. One that asks to be filled
     // is one fill, its arm too.
     let thin = made(&shape("thin", &rectangle(0.6, 30.0), &[("auto_stitch", "satin")]));
-    assert_eq!((kinds(&thin.elements), rule(&thin)), (vec!["run"], "line (0.6 mm wide)".to_string()));
+    assert_eq!((kinds(&thin.elements), rule(&thin)), (vec!["satin"], "line (0.6 mm wide)".to_string()));
     let arm = |stitch: &str| kinds(&made(&shape("arm", &body_with_arm(3.0), &[("auto_stitch", stitch)])).elements);
     assert_eq!([arm("satin"), arm("fill")], [vec!["fill", "satin"], vec!["fill"]]);
     // A line goes by it too: 3 mm wide, it runs or fills the area it paints as asked, and 10 mm wide it can't

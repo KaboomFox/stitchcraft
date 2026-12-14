@@ -10,9 +10,14 @@ use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Mm, Point};
 use stitchcraft_engine::auto::{Digitized, Stitches, digitize, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
 use stitchcraft_engine::generators::passes::BEAN_STITCH_REPEATS;
+use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
 use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::stroke::distance_to_segment;
 use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, p, planned, polylines, unbased, widened};
+
+/// The settings of a shape that asks to run (`auto_stitch`, `REQ-AUTO-036`): its narrow parts run along their
+/// centre lines, where a picture's are hairlines (`REQ-AUTO-224`).
+const RUN: &[(&str, &str)] = &[("auto_stitch", "run")];
 
 /// What the automatic `element` sews as, in a design with `settings`.
 fn made_with(element: &Element, settings: &DesignSettings) -> Digitized {
@@ -61,9 +66,10 @@ fn sewn(elements: Vec<Element>) -> (Vec<Element>, Vec<Diagnostic>) {
 
 #[test]
 fn req_auto_013_a_narrow_area_runs_along_its_centre_line() {
-    // An L 0.6 mm wide: one running stitch along its middle, from near one end round the corner to near the
-    // other, tripled since it is 0.5 mm wide or wider.
-    let l = shape("l", &[vec![(0.0, 0.0), (20.0, 0.0), (20.0, 10.0), (19.4, 10.0), (19.4, 0.6), (0.0, 0.6)]], &[]);
+    // An L 0.6 mm wide that asks to run, as a glyph's part runs (a picture's is a hairline, REQ-AUTO-224): one
+    // running stitch along its middle, from near one end round the corner to near the other, tripled since it
+    // is 0.5 mm wide or wider.
+    let l = shape("l", &[vec![(0.0, 0.0), (20.0, 0.0), (20.0, 10.0), (19.4, 10.0), (19.4, 0.6), (0.0, 0.6)]], RUN);
     let out = made(&l);
     assert_eq!(out.stitches, Some(Stitches::Running));
     assert_eq!(out.elements.len(), 1, "{:?}", out.elements);
@@ -95,16 +101,19 @@ fn req_auto_013_a_narrow_area_runs_along_its_centre_line() {
 #[test]
 fn req_auto_013_the_bound_is_the_designs_narrowest_satin_stroke_to_the_micrometre() {
     let strip = |width: f64| shape("strip", &[rectangle((0.0, 0.0), (20.0, width))], &[]);
-    // 1 mm wide, the narrowest satin stroke unless the design sets it, runs; 2 micrometres wider is a satin
-    // column (REQ-AUTO-016).
-    assert_eq!(made(&strip(1.0)).stitches, Some(Stitches::Running));
-    assert_eq!(made(&strip(1.002)).stitches, Some(Stitches::Satin));
+    // A narrow part is a hairline, a bare column with no pull compensation (REQ-AUTO-224), and a part's column
+    // has the rules' pull compensation (REQ-AUTO-016).
+    let hairline = |out: Digitized| setting(&out.elements[0], PULL_COMPENSATION) == Some("0");
+    // 1 mm wide, the narrowest satin stroke unless the design sets it, is narrow; 2 micrometres wider is a
+    // part's satin column.
+    assert!(hairline(made(&strip(1.0))));
+    assert!(!hairline(made(&strip(1.002))));
     // The design's own narrowest satin stroke moves the bound.
     let settings = DesignSettings { min_satin_stroke_width: Mm::new(2.0).unwrap(), ..DesignSettings::default() };
-    assert_eq!(made_with(&strip(1.5), &settings).stitches, Some(Stitches::Running));
-    assert_eq!(made_with(&strip(2.5), &settings).stitches, Some(Stitches::Satin));
-    // A ring narrow everywhere runs round, its hole kept empty: a closed line.
-    let ring = shape("ring", &[rectangle((0.0, 0.0), (10.0, 10.0)), rectangle((0.5, 9.5), (9.5, 0.5))], &[]);
+    assert!(hairline(made_with(&strip(1.5), &settings)));
+    assert!(!hairline(made_with(&strip(2.5), &settings)));
+    // A ring narrow everywhere that asks to run runs round, its hole kept empty: a closed line.
+    let ring = shape("ring", &[rectangle((0.0, 0.0), (10.0, 10.0)), rectangle((0.5, 9.5), (9.5, 0.5))], RUN);
     let out = made(&ring);
     assert_eq!(out.stitches, Some(Stitches::Running));
     let Shape::Stroke { path, .. } = &out.elements[0].shape else { panic!() };
@@ -130,8 +139,9 @@ fn req_auto_013_broad_parts_and_specks_stay_filled_and_the_narrow_ones_run_after
     // The trim follows the last part.
     assert_eq!(setting(&out.elements[0], "trim_after"), None);
     assert_eq!(setting(&out.elements[1], "trim_after"), Some("true"));
-    // An area all of whose parts are narrow runs, each part a line of its own, the first with its name.
-    let two = shape("two", &[rectangle((0.0, 0.0), (20.0, 0.6)), rectangle((0.0, 5.0), (20.0, 5.4))], &[]);
+    // An area all of whose parts are narrow, asked to run, runs, each part a line of its own, the first with its
+    // name.
+    let two = shape("two", &[rectangle((0.0, 0.0), (20.0, 0.6)), rectangle((0.0, 5.0), (20.0, 5.4))], RUN);
     let out = made(&two);
     assert_eq!(out.stitches, Some(Stitches::Running));
     assert_eq!(out.elements.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["two", "two#2"]);
@@ -147,7 +157,8 @@ fn req_auto_013_the_areas_sewn_before_a_narrow_part_reach_under_it() {
     // and its whole overlap under the right square beyond it, and the right square gives the strip up
     // (REQ-AUTO-067).
     let red = |id: &str, from: (f64, f64), to: (f64, f64)| automatic(shape(id, &[rectangle(from, to)], &[]));
-    let blue = automatic(fill("strip", &[&rectangle((10.0, 0.0), (10.6, 10.0))], &BLUE, &[]));
+    // The strip asks to run: a picture's hairline is a column, which the squares reach under by less (REQ-AUTO-224).
+    let blue = automatic(fill("strip", &[&rectangle((10.0, 0.0), (10.6, 10.0))], &BLUE, RUN));
     let (out, said) = sewn(vec![red("left", (0.0, 0.0), (10.0, 10.0)), blue, red("right", (10.6, 0.0), (20.6, 10.0))]);
     let ids: Vec<&str> = out.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["left", "right", "strip"]);
@@ -191,7 +202,7 @@ fn req_auto_015_a_running_stitch_is_tripled_from_half_a_millimetre() {
     }
     // Narrow parts, by the circles that fit inside them centred on their centre lines: a strip's width.
     for (width, tripled) in [(0.45, false), (0.55, true)] {
-        let out = made(&shape("strip", &[rectangle((0.0, 0.0), (20.0, width))], &[]));
+        let out = made(&shape("strip", &[rectangle((0.0, 0.0), (20.0, width))], RUN));
         assert_eq!(setting(&out.elements[0], BEAN_STITCH_REPEATS).is_some(), tripled, "{width} mm");
         let Shape::Stroke { width: measured, .. } = out.elements[0].shape else { panic!() };
         assert!((measured.get() - width).abs() < 0.01, "{measured:?} for {width} mm");

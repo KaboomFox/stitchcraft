@@ -181,11 +181,14 @@ fn req_auto_010_ts13_no_shape_sews_over_one_drawn_over_it() {
 fn req_auto_014_ts13b_a_line_traced_as_an_area_runs_to_within_its_width_of_its_ends_and_its_branch_to_the_line() {
     // Each window's line runs down it from top to bottom, with a branch across to its right side from
     // halfway down. The line along its middle ends at the middle of the last chord its end's cap grew
-    // across: inside the line, and no further from its end than the line is wide.
+    // across: inside the line, and no further from its end than the line is wide. It sews as a hairline, a
+    // column as wide as the line and 0.6 mm at the least along that middle (REQ-AUTO-224), so its needle points
+    // lie up to half that from it.
     let (design, plan) = sheet("TS-13B");
     for width in ["0.3", "0.6", "0.9"] {
         let line = corners(drawn(design, &format!("ts13b:auto:window-{width}:line")));
-        let w: f64 = width.parse().unwrap();
+        let drawn_width: f64 = width.parse().unwrap();
+        let w = drawn_width.max(0.6) + 0.1;
         let (down, across, top, right, bottom) =
             ((line[0].x() + line[1].x()) / 2.0, (line[2].y() + line[5].y()) / 2.0, line[0].y(), line[3].x(), line[6].y());
         let needles = needles(plan, &format!("ts13b:auto:window-{width}:line"));
@@ -340,10 +343,11 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // down 4 of its 11. With each thread threaded once (M13.63) TS-13B's black sews once, after its base layer in
     // red, and a later stitch sews down 22 of its 46. With each automatic column's ends chosen (M13.83,
     // `REQ-AUTO-223`) TS-13B's leaves 41 where main left 46, 22 of them sewn down, and TS-13D's 9, 3 of them sewn
-    // down, where main left 11, 4 sewn down.
+    // down, where main left 11, 4 sewn down. With its window lines sewn as hairlines (M13.94, `REQ-AUTO-224`)
+    // TS-13B's leaves 39, 20 of them sewn down.
     for (id, recorded) in [
         ("TS-13A", [(8, 0), (18, 8)]),
-        ("TS-13B", [(6, 0), (41, 22)]),
+        ("TS-13B", [(6, 0), (39, 20)]),
         ("TS-13C", [(9, 4), (9, 1)]),
         ("TS-13D", [(1, 0), (9, 3)]),
         ("TS-13E", [(0, 0), (4, 1)]),

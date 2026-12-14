@@ -24,7 +24,8 @@
 //! its pictures: which shapes it digitized, what it did with the specks and the stacked badge, and so on.
 
 use stitchcraft_core::Code::{
-    self, AutoBase, AutoDigitized, AutoLayers, AutoOrder, AutoSatinFilled, AutoSpeck, AutoStyle, AutoThick, AutoThinned, AutoUnder, FillPartsApart,
+    self, AutoBase, AutoDigitized, AutoLayers, AutoOrder, AutoSatinFilled, AutoSpeck, AutoStyle, AutoThick, AutoThinned, AutoThreadedOnceAbove, AutoUnder,
+    FillPartsApart,
     LockStitchLengthened, StitchesMerged,
 };
 
@@ -63,8 +64,12 @@ pub(super) const NEIGHBOURS_SAY: [Code; 16] = [
 /// its strokes meet, as 6 did until M13.37. No place of 1 mm² sews 4 fills, the warning's limit since M13.46
 /// (`REQ-AUTO-113`). With each thread threaded once (M13.63) a letter's column sews into its end from the
 /// other side, and its end lock, inside the column since M13.62, would sew a stitch of 0.14 mm: it is sewn
-/// along the last stitch, and said.
-pub(super) const LETTERS_SAY: [Code; 7] = [AutoDigitized, AutoOrder, AutoUnder, AutoBase, LockStitchLengthened, StitchesMerged, AutoThinned];
+/// along the last stitch, and said. With its window lines sewn as hairlines (M13.94, `REQ-AUTO-224`) a spot of
+/// 0.6 mm window, where its line's column lies over the blue and the red, sews 4.17 fills, a spot and no area:
+/// each thread is still threaded once, within `auto_thread_once_tolerance_fills` (`SC-W0928`), and the
+/// thickness warning says where (`SC-W0913`).
+pub(super) const LETTERS_SAY: [Code; 9] =
+    [AutoDigitized, AutoOrder, AutoUnder, AutoBase, LockStitchLengthened, StitchesMerged, AutoThinned, AutoThick, AutoThreadedOnceAbove];
 
 /// What the engine says of TS-13C, in order: how many shapes it digitized, the pupils and hairs that no
 /// satin column can follow, filled; the face, digitized whole under the eyes in its holes; the order; the
@@ -195,10 +200,11 @@ mod tests {
         // 23,777 stitches where it sewed 23,779. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`)
         // TS-13B sews 14,353 where main sewed 14,415, TS-13C 9,955 where 9,971 and TS-13D 19,509 where 19,534.
         // With a line's column's pull compensation by its width (M13.92, `REQ-AUTO-018`) TS-13C, whose face is drawn
-        // in lines, sews 9,953 where main sews 9,955.
+        // in lines, sews 9,953 where main sews 9,955. With its window lines sewn as hairlines (M13.94, `REQ-AUTO-224`)
+        // TS-13B sews 14,815 where main sews 14,353.
         let recorded = [
             ("TS-13A", [126.001, 167.98], 23_777),
-            ("TS-13B", [110.511, 148.4], 14_353),
+            ("TS-13B", [110.511, 148.4], 14_815),
             ("TS-13C", [111.397, 107.75], 9_953),
             ("TS-13D", [89.8, 100.4], 19_509),
             ("TS-13E", [23.998, 108.395], 5_822),

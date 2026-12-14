@@ -74,14 +74,14 @@ fn req_auto_019_a_shapes_narrow_part_sews_as_a_column_over_the_fill_of_its_broad
 }
 
 #[test]
-fn req_auto_019_a_narrow_part_too_narrow_for_satin_runs_along_its_centre_line() {
-    // A square with a tab 0.8 mm wide: the tab is narrow, and runs along its middle after the square's fill,
-    // tripled, as a line 0.8 mm wide is.
+fn req_auto_019_a_narrow_part_too_narrow_for_satin_sews_as_a_hairline() {
+    // A square with a tab 0.8 mm wide: the tab is narrow, and sews after the square's fill as a hairline, a
+    // bare column as wide as the tab along its middle (REQ-AUTO-224), where it ran there, tripled, before M13.94.
     let out = made(&flag(0.8));
     let [square, tab] = out.elements.as_slice() else { panic!("{:?}", out.elements) };
     assert!(matches!(square.shape, Shape::Fill { .. }) && (area(square) - 400.0).abs() < 0.1, "{:?}", square.shape);
-    let Shape::Stroke { path, .. } = &tab.shape else { panic!("{:?}", tab.shape) };
-    assert!(path.subpaths.len() == 1 && setting(tab, BEAN_STITCH_REPEATS) == Some("1") && setting(tab, SATIN_COLUMN).is_none());
+    let Shape::Stroke { width, .. } = &tab.shape else { panic!("{:?}", tab.shape) };
+    assert!((width.get() - 0.8).abs() < 0.02 && setting(tab, SATIN_COLUMN) == Some("true") && setting(tab, BEAN_STITCH_REPEATS).is_none(), "{tab:?}");
 }
 
 #[test]

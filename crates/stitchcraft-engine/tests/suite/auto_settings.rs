@@ -321,14 +321,15 @@ fn req_auto_222_the_photo_style_fills_every_shape_and_other_styles_choose_by_wid
     // In the photo style the stem and the wire are filled, as a photo's patches are.
     let (out, _) = styled(with_narrow_shapes(), Some("photo"), &[]);
     assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["fill"], vec!["fill"]));
-    // The logo style and a design without a style sew them by their width: a satin column and a line.
+    // The logo style and a design without a style sew them by their width: a satin column and a line, a
+    // picture's hairline, a narrow column (REQ-AUTO-224).
     for style in [Some("logo"), None] {
         let (out, _) = styled(with_narrow_shapes(), style, &[]);
-        assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["run"]), "{style:?}");
+        assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["satin"]), "{style:?}");
     }
     // A setting given wins over the style's, and so does the shape's own.
     let (out, _) = styled(with_narrow_shapes(), Some("photo"), &[(STITCH, "auto")]);
-    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["run"]));
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["satin"]));
     let mut own = with_narrow_shapes();
     let stem = own.len() - 2;
     own[stem] = with(own[stem].clone(), &[(STITCH, "satin")]);

@@ -256,7 +256,7 @@ pub(crate) enum Asked {
 
 impl Asked {
     /// The stitch that the setting's value `id` names: the rules' choice for `auto`, and for any other.
-    fn named(id: &str) -> Asked {
+    pub(super) fn named(id: &str) -> Asked {
         match id {
             "run" => Asked::Run,
             "satin" => Asked::Satin,

@@ -47,10 +47,13 @@ fn req_auto_189_an_order_the_strict_rules_allow_is_planned_once() {
     // allow, so the design, above its limit, isn't planned again.
     assert!(!guarded(vec![area("navy", &[[0.0, 0.0, 20.0, 20.0]], NAVY), area("gold", &[[40.0, 0.0, 60.0, 20.0]], GOLD)]));
     // The sew-out piece: its navy line sews with the navy fill, before the cream fill it borders, which the
-    // strict rules don't allow, so the design, above its limit, may be planned again.
+    // strict rules don't allow, so the design, above its limit, may be planned again. The line asks to run, as
+    // it sewed at the sew-out: a picture's hairline is a column (REQ-AUTO-224), which sews after the fill.
+    let mut line = area("line", &[[15.2, 11.2, 44.8, 32.8], [16.0, 12.0, 44.0, 32.0]], NAVY);
+    line.params.set("auto_stitch", "run");
     assert!(guarded(vec![
         area("dark", &[[2.0, 2.0, 58.0, 42.0]], NAVY),
-        area("line", &[[15.2, 11.2, 44.8, 32.8], [16.0, 12.0, 44.0, 32.0]], NAVY),
+        line,
         area("light", &[[16.0, 12.0, 44.0, 32.0]], CREAM),
         area("gold", &[[62.0, 32.0, 70.0, 42.0]], GOLD),
     ]));

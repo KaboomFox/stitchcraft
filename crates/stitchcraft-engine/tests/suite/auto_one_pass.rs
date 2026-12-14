@@ -74,9 +74,13 @@ fn plan_of(outcome: &PlanOutcome) -> &StitchPlan {
 /// and a gold square beside them. Each shape has `params`.
 fn piece(params: &[(&str, &str)]) -> Vec<Element> {
     let shape = |id: &str, rings: &[&[Pt]], thread: &Thread| automatic(fill(id, rings, thread, params));
+    // The line asks to run, as it sewed at the sew-out: a picture's hairline is a column (REQ-AUTO-224), which
+    // sews after the fill it borders either way.
+    let ran: Vec<(&str, &str)> = params.iter().copied().chain([("auto_stitch", "run")]).collect();
+    let line = |id: &str, rings: &[&[Pt]], thread: &Thread| automatic(fill(id, rings, thread, &ran));
     vec![
         shape("dark", &[&rect(2.0, 2.0, 58.0, 42.0)], &NAVY),
-        shape("line", &[&rect(15.2, 11.2, 44.8, 32.8), &hole(16.0, 12.0, 44.0, 32.0)], &NAVY),
+        line("line", &[&rect(15.2, 11.2, 44.8, 32.8), &hole(16.0, 12.0, 44.0, 32.0)], &NAVY),
         shape("light", &[&rect(16.0, 12.0, 44.0, 32.0)], &CREAM),
         shape("gold", &[&rect(62.0, 32.0, 70.0, 42.0)], &GOLD),
     ]
@@ -221,9 +225,13 @@ fn shown(plan: &StitchPlan, id: &str) -> f64 {
 /// The sew-out piece with its navy line `width` mm wide, each shape with `params`.
 fn lined(width: f64, params: &[(&str, &str)]) -> Vec<Element> {
     let shape = |id: &str, rings: &[&[Pt]], thread: &Thread| automatic(fill(id, rings, thread, params));
+    // A line narrower than the narrowest satin stroke asks to run, as it sewed when the shares were recorded: a
+    // picture's hairline is a column (REQ-AUTO-224), which sews after the fill it borders either way. A line from
+    // 1 mm wide is a satin column, and asks nothing.
+    let ran: Vec<(&str, &str)> = params.iter().copied().chain((width < 1.0).then_some(("auto_stitch", "run"))).collect();
     vec![
         shape("dark", &[&rect(2.0, 2.0, 58.0, 42.0)], &NAVY),
-        shape("line", &[&rect(16.0 - width, 12.0 - width, 44.0 + width, 32.0 + width), &hole(16.0, 12.0, 44.0, 32.0)], &NAVY),
+        automatic(fill("line", &[&rect(16.0 - width, 12.0 - width, 44.0 + width, 32.0 + width), &hole(16.0, 12.0, 44.0, 32.0)], &NAVY, &ran)),
         shape("light", &[&rect(16.0, 12.0, 44.0, 32.0)], &CREAM),
         shape("gold", &[&rect(62.0, 32.0, 70.0, 42.0)], &GOLD),
     ]

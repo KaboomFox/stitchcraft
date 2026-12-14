@@ -858,8 +858,9 @@ fn sewn(
     }
     let mut satin = false;
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
-    // A picture's hairlines sew as columns; a glyph of a font file keeps its runs (`REQ-AUTO-224`).
-    let picture = !self::glyph(element);
+    // A picture's hairlines sew as columns; a glyph of a font file, and a shape that asks to run, keep their runs
+    // (`REQ-AUTO-224`).
+    let picture = !self::glyph(element) && Asked::named(rules.auto_stitch) != Asked::Run;
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
@@ -880,40 +881,38 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
-                // A run among a picture's columns, too narrow for satin, is a hairline (`REQ-AUTO-224`).
-                let mut hairlines = Vec::new();
-                let mut kept = Vec::with_capacity(found.sewn.len());
+                let mut pieces = Vec::with_capacity(found.sewn.len());
                 for sewn in found.sewn {
                     match sewn {
+                        columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
+                            satin = true;
+                            made.crowding = made.crowding.and(thread);
+                            // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
+                            let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
+                            let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
+                            let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref(), closed);
+                            if split {
+                                wide::split(&mut params);
+                            }
+                            if push != [0.0, 0.0] {
+                                params.set(PUSH_COMPENSATION, format!("{} {}", push[0], push[1]).as_str());
+                            }
+                            pieces.push((Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params));
+                        }
+                        // A run among a picture's columns, too narrow for satin, is a hairline (`REQ-AUTO-224`).
                         columns::Sewn::Running { line, width } if picture => {
                             let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
-                            let (pieces, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
-                            hairlines.extend(pieces);
+                            let (hairline, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
+                            satin |= hairline.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                            pieces.extend(hairline);
                             made.diagnostics.extend(said);
                         }
-                        other => kept.push(other),
+                        columns::Sewn::Running { line, width } => {
+                            pieces.push(running(&rest, Path { subpaths: subpath(&line).into_iter().collect() }, width, rules));
+                        }
                     }
                 }
-                satin |= hairlines.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
-                let pieces = kept.into_iter().map(|sewn| match sewn {
-                    columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
-                        satin = true;
-                        made.crowding = made.crowding.and(thread);
-                        // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
-                        let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
-                        let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
-                        let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref(), closed);
-                        if split {
-                            wide::split(&mut params);
-                        }
-                        if push != [0.0, 0.0] {
-                            params.set(PUSH_COMPENSATION, format!("{} {}", push[0], push[1]).as_str());
-                        }
-                        (Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params)
-                    }
-                    columns::Sewn::Running { line, width } => running(&rest, Path { subpaths: subpath(&line).into_iter().collect() }, width, rules),
-                });
-                (pieces.chain(hairlines).collect(), found.part)
+                (pieces, found.part)
             }
         };
         for (shape, params) in pieces {

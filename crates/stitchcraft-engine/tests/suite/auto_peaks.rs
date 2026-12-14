@@ -101,14 +101,15 @@ fn hundredths(value: f64) -> f64 {
 /// (M13.63) TS-13B's digitized half sews in another order, its base layer red, and sews 3.40 at its thickest.
 /// With the cap's knots by default (M13.73) the lettered patch falls from 3.95 to 3.86, TS-13C's digitized half
 /// from 3.93 to 3.89 and TS-13D's from 3.79 to 3.75. With each automatic column's ends chosen (M13.83,
-/// `REQ-AUTO-223`) the pear reads 3.98 where main read 3.95.
+/// `REQ-AUTO-223`) the pear reads 3.98 where main read 3.95. With its window lines sewn as hairlines (M13.94,
+/// `REQ-AUTO-224`) TS-13B sews 3.48 where it sewed 3.40, still on a satin column.
 const ABOVE: [(&str, f64); 8] = [
     ("badges-abutting", 3.99),
     ("badges-stacked", 3.99),
     ("pear", 3.98),
     ("lettered-patch", 3.86),
     ("ts-13a", 3.99),
-    ("ts-13b", 3.4),
+    ("ts-13b", 3.48),
     ("ts-13c", 3.89),
     ("ts-13d", 3.75),
 ];

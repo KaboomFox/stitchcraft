@@ -1344,7 +1344,8 @@ A hairline sews as narrow satin columns along its centre lines instead:
 - **Bare and dense.** A column this narrow has no room for an underlay or a pull compensation: it sews straight
   onto the fabric, as a glyph's bare column does, at a spacing of 0.4 mm.
 
-A glyph of a font file goes by the lettering rules, and its narrow parts still run.
+A glyph of a font file goes by the lettering rules, and its narrow parts still run, as do those of a shape that asks
+to run (`auto_stitch` `run`).
 
 Before, `main` at 6ea87d3c, and after, the words LIVE TEN in capitals 4 mm tall drawn as bars 0.55 mm wide:
 
