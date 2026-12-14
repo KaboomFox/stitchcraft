@@ -2439,8 +2439,11 @@ What a user can do with this version, before its first release. The entries belo
   stretch still too tight runs as before and says so (`SC-I0930`). A glyph of a font file keeps its runs. On 60
   held-out pictures: bare share better on 7 (51.1 to 6.8 %, 30.5 to 2.7 %, 50.1 to 6.4 %) and worse on none,
   threads to cut better on 9 and worse on 1, past the drawn edge worse on 4, the thickest spot higher on 3 (a
-  seal 3.46 to 3.83 fills), an accented text's thickest spot 3.95 to 4.13 fills with no area at 4 fills. No
-  sew-out has been made. Golden files moved: listed below.
+  seal 3.46 to 3.83 fills), an accented text's thickest spot 3.95 to 4.13 fills with no area at 4 fills. A design whose plan
+  with its hairlines sews above the thickness limit is planned again with them run, and sews that way when that is
+  thinner (`SC-I0931`): the running dog in 6 threads with details last, 4.37 fills with them, sews 3.94 as before.
+  On the traced dogs nothing shows, and their area at 3 fills or more grows from 72.5, 50.5, 51.75 and 86.75 mm²
+  to 73.5, 79.75, 64.25 and 108.25. No sew-out has been made. Golden files moved: listed below.
 - M15.29: a letter's part whose cut at its corners would still crowd sews whole
   ([a part kept whole](docs/src/design/fonts.md#a-part-kept-whole)). A glyph sewn by the rules of lettering
   keeps such a part, a serif s's spine, as one satin column with `SC-W1128`, where it was cut into pieces

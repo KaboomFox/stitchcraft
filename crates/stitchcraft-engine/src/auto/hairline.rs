@@ -86,6 +86,11 @@ pub(super) fn sewn(id: &ElementId, rest: &ParamSet, narrow: &Narrow, rules: &Aut
     Ok((pieces, said))
 }
 
+/// Whether `pieces` sew a column: a hairline's, where one could be drawn.
+pub(super) fn columns(pieces: &[(Shape, ParamSet)]) -> bool {
+    pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some())
+}
+
 /// `points` with their `widths` cut at each sharp corner: where the way in and the way out, each read [`REACH`]
 /// from the point, turn more than [`SHARP`] allows, at the sharpest point of each such run of points. Each
 /// stretch keeps the corner's point.

@@ -21,6 +21,22 @@ use stitchcraft_plan::StitchPlan;
 
 use crate::PlanOutcome;
 
+/// How a design is digitized for a plan: `strict`, each line after the fills it borders, as with
+/// `auto_thread_once` off (`REQ-AUTO-189`); and `hairlines`, a picture's narrow parts as hairlines' columns
+/// (`REQ-AUTO-224`), or as running stitches when a plan of them sews above the thickness limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Planning {
+    /// Each line after the fills it borders.
+    pub(crate) strict: bool,
+    /// A picture's narrow parts as hairlines' columns.
+    pub(crate) hairlines: bool,
+}
+
+impl Planning {
+    /// The first plan of a design: threaded once where the shapes allow it, with its hairlines.
+    pub(crate) const FIRST: Planning = Planning { strict: false, hairlines: true };
+}
+
 /// `outcome`, the plan of a design that threaded each thread once in an order that the strict rules wouldn't
 /// allow, whose thickest spot sews `once` fills against the warning's `limit`, or else the plan that `strict`
 /// makes with each line after the fills it borders, with its thickest spot. When `once` is above the limit by

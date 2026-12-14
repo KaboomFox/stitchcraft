@@ -122,6 +122,7 @@ use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
 pub use satin_settings::underlay;
 pub(crate) use satin_settings::walks_once;
+pub(crate) use thick::Planning;
 pub use thick::{Held, WARNING_CHARS};
 
 use std::borrow::Cow;
@@ -419,25 +420,8 @@ pub(crate) struct Sewing<'d> {
     pub(crate) framed: Framed,
     /// The thread of the satin columns digitizing made, and of those whose stitches crowd (`REQ-FONT-064`).
     pub(crate) crowding: Crowding,
-    /// Whether digitizing made a hairline's column (`REQ-AUTO-224`): a plan of it that sews above the
-    /// thickness limit is planned again with the hairlines run (`crate::pipeline`).
+    /// Whether digitizing made a hairline's column (`REQ-AUTO-224`, planned again when too thick).
     pub(crate) hairlines: bool,
-}
-
-/// How a design is digitized for a plan: `strict`, each line after the fills it borders, as with
-/// `auto_thread_once` off (`REQ-AUTO-189`); and `hairlines`, a picture's narrow parts as hairlines' columns
-/// (`REQ-AUTO-224`), or as running stitches when a plan of them sews above the thickness limit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Planning {
-    /// Each line after the fills it borders.
-    pub(crate) strict: bool,
-    /// A picture's narrow parts as hairlines' columns.
-    pub(crate) hairlines: bool,
-}
-
-impl Planning {
-    /// The first plan of a design: threaded once where the shapes allow it, with its hairlines.
-    pub(crate) const FIRST: Planning = Planning { strict: false, hairlines: true };
 }
 
 /// [`digitized`], with the ids of the base layer's pieces, digitized as `planning` says.
@@ -881,16 +865,14 @@ fn sewn(
     }
     let mut satin = false;
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
-    // A picture's hairlines sew as columns; a glyph of a font file, and a shape that asks to run, keep their runs
-    // (`REQ-AUTO-224`).
+    // A picture's hairlines sew as columns, not a glyph's or a run asked for (`REQ-AUTO-224`).
     let picture = hairlines && !self::glyph(element) && Asked::named(rules.auto_stitch) != Asked::Run;
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
             narrow::Along::Narrow(narrow) if picture => {
                 let (pieces, said) = hairline::sewn(&element.id, &rest, &narrow, rules, meter)?;
-                satin |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
-                made.hairlines |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                (satin, made.hairlines) = (satin || hairline::columns(&pieces), made.hairlines || hairline::columns(&pieces));
                 made.diagnostics.extend(said);
                 (pieces, narrow.part)
             }
@@ -928,8 +910,7 @@ fn sewn(
                         columns::Sewn::Running { line, width } if picture => {
                             let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
                             let (hairline, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
-                            satin |= hairline.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
-                            made.hairlines |= hairline.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                            (satin, made.hairlines) = (satin || hairline::columns(&hairline), made.hairlines || hairline::columns(&hairline));
                             pieces.extend(hairline);
                             made.diagnostics.extend(said);
                         }
@@ -1462,7 +1443,7 @@ mod tests {
             clips: Vec::new(),
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
-        let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new(), crowded: 0 };
+        let filled = narrow::Parts { filled: vec![square.clone()], along: vec![], said: said.clone(), fired: vec![], refused: vec![], crowded: 0 };
         assert_eq!(
             sewn(&area, filled, (&AutoParams::defaults(), true), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter())
                 .unwrap()

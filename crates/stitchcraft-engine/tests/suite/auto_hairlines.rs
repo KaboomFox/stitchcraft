@@ -171,6 +171,22 @@ fn req_auto_224_a_shape_that_asks_to_run_keeps_its_running_stitch() {
     assert!(columns(&out).is_empty() && setting(&out.elements[0], BEAN_STITCH_REPEATS) == Some("1"), "{:?}", out.elements);
 }
 
+#[test]
+fn req_auto_224_a_run_asked_for_sews_before_the_column_of_another_shape_beside_it() {
+    // A red bar 0.8 mm wide that asks to run, and beside it a blue bar 2 mm wide, a satin column: the column sews
+    // after the running line it borders, as a column does after a part's running line with `auto_thread_once` on.
+    let red = automatic(fill("run", &[&[(0.0, 0.0), (20.0, 0.0), (20.0, 0.8), (0.0, 0.8)]], &RED, &[("auto_stitch", "run")]));
+    let blue = automatic(fill("column", &[&[(0.0, 0.8), (20.0, 0.8), (20.0, 2.8), (0.0, 2.8)]], &BLUE, &[]));
+    let design = stitchcraft_engine::design::Design::new(vec![red, blue], DesignSettings::default()).unwrap();
+    let (out, _) = stitchcraft_engine::auto::digitized(&design, &Budget::DEFAULT);
+    let at = |id: &str| out.iter().position(|element| element.id.as_str().starts_with(id)).unwrap();
+    assert!(
+        setting(&out[at("column")], SATIN_COLUMN) == Some("true") && at("run") < at("column"),
+        "{:?}",
+        out.iter().map(|e| e.id.as_str()).collect::<Vec<_>>()
+    );
+}
+
 /// A red square and a blue hairline 0.6 mm wide drawn across it, each shape with the warning's limit of
 /// thickness `limit`, planned.
 fn crossing(limit: &str) -> stitchcraft_engine::PlanOutcome {
@@ -184,17 +200,17 @@ fn diag_sc_i0931_a_plan_too_thick_with_its_hairlines_sews_them_as_runs() {
     // At the default limit of 4 fills the hairline sews as a column over the square, and nothing is said.
     let column = crossing("4");
     assert!(column.diagnostics.iter().all(|said| said.code != Code::AutoHairlinesRun), "{:?}", messages(&column));
-    // Held to 2 fills, its column over the square's rows sews above the limit, which the cap can't lower where
-    // they cross. Planned again with the hairline run along its middle, the design sews thinner, so it sews that
-    // way, and says so.
+    // Held to 2 fills, its column over the square's rows sews above the limit, as the machine file reads it, which
+    // the cap can't lower where they cross. Planned again with the hairline run along its middle, the design sews
+    // thinner, so it sews that way, and says so.
     let run = crossing("2");
     let said: Vec<_> = run.diagnostics.iter().filter(|said| said.code == Code::AutoHairlinesRun).collect();
     assert_eq!(said.len(), 1, "{:?}", messages(&run));
     let message = said[0].to_string();
     assert!(
-        message.starts_with("info SC-I0931: With its narrow parts sewn as hairlines' columns, a spot of the design sews ")
-            && message.contains(" fills, above the thickness limit. Sewn as running stitches along their middles, as before, it sews ")
-            && message.ends_with(" fills at the most, so it sews that way."),
+        message.starts_with("info SC-I0931: With its narrow parts sewn as hairlines' columns, the design sews ")
+            && message.contains(" mm² at 2 fills or more. Sewn as running stitches along their middles, as before, it sews ")
+            && message.ends_with(" mm², so it sews that way."),
         "{message}"
     );
     let stitches = |outcome: &stitchcraft_engine::PlanOutcome| outcome.plan.as_ref().unwrap().stats().stitches;

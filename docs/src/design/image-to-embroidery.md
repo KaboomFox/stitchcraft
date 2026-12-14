@@ -1345,6 +1345,14 @@ A hairline sews as narrow satin columns along its centre lines instead:
 - **Bare and dense.** A column this narrow has no room for an underlay or a pull compensation. It sews straight
   onto the fabric at a spacing of 0.4 mm. A glyph's bare column sews so too.
 
+- **Never thicker over the limit.** A hairline's column lies on the shapes it meets where a running line lay
+  beside them, and where fills' rows and a column cross, the cap has no row end to take. So a design whose plan
+  with its hairlines reaches the warning's limit, 4 fills, anywhere is planned again with its pictures' narrow
+  parts run along their middles. Both plans are measured as the machine file holds them, each needle point at
+  the nearest 0.1 mm, which is what `stitch inspect` reads. The hairlines stay only when their plan is no thicker
+  at its thickest spot and has no more area at the limit or above it. Otherwise the design sews its narrow parts
+  as runs and `SC-I0931` says so. A hairline may thicken a spot that stays under the limit, never one above it.
+
 A glyph of a font file goes by the lettering rules, and its narrow parts still run. A shape that asks to run
 (`auto_stitch` `run`) keeps its running stitches too.
 
@@ -1374,7 +1382,12 @@ median bare share went from 34.2 to 3.7 %, the right thread on top from 65.8 to 
 The bare share of the italic line went from 51.1 to 6.8 %, of the capitals from 30.5 to 2.7 % and of the long line
 from 50.1 to 6.4 %. The accented text's thickest spot went from 3.95 to 4.13 fills, with no area of it at 4 fills.
 The thread farther past the edge comes from the moves between the letters, which a column's end now starts, and
-from the square ends at the cuts. The floor and the spacing come from the experiment x/thin-parts: floors of 0.8
+from the square ends at the cuts. On the traced dogs the rule shows nothing to see: their bare share stays under a
+tenth of a percent. Their area at 3 fills or more grows from 72.5, 50.5, 51.75 and 86.75 mm² to 73.5, 79.75, 64.25 and 108.25 mm², and their thickest spot
+reads 3.97, 3.95, 3.88 and 3.96 fills, where `main` reads 3.99, 3.80, 3.92 and 3.96, with nothing at 4 fills. With
+details last, the running dog in 6 threads sewed 4.37 fills with its hairlines, where 2 fills, a line and a column
+cross. Planned again with its narrow parts run, it sews 3.94, as `main` does.
+The floor and the spacing come from the experiment x/thin-parts: floors of 0.8
 and 1 mm left as much bare and sewed thicker. The rule waits for its sew-out at the next machine checkpoint
 ([machine testing](../plan/machine-testing.md)).
 

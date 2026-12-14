@@ -338,7 +338,7 @@ fn stacked(plan: &StitchPlan, stack: &[Layer], names: &Names, named: usize) -> S
 }
 
 mod under;
-pub(crate) use under::under;
+pub(crate) use under::{Planning, under};
 
 #[cfg(test)]
 mod tests {
