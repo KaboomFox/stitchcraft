@@ -58,3 +58,24 @@ fn req_font_058_the_small_letters_files_are_what_the_crates_sew() {
     fixture("small-letters.pes", &glyphs);
     fixture("small-letters-shapes.pes", &shapes);
 }
+
+/// The capitals' height at which the letters font's text runs (`REQ-FONT-060`): it sews rows (`REQ-FONT-068`).
+const SMALL: f64 = 4.0;
+
+/// The PES file of [`TEXT`] in the letters font at [`SMALL`], sewn as glyphs, and whether its text was too thin
+/// for satin columns (`SC-W1133`).
+fn small() -> (Vec<u8>, bool) {
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", TEXT, SMALL, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
+    let thin = outcome.diagnostics.iter().any(|d| d.code == stitchcraft_core::Code::TextRuns);
+    (encode(&outcome.plan.unwrap(), FormatId::PesV1, "letters").unwrap().bytes, thin)
+}
+
+#[test]
+fn req_font_068_the_small_rows_file_is_what_the_crates_sew() {
+    // At capitals 4 mm the letters' text is too thin for satin columns, and its narrow parts sew rows.
+    let (sewn, thin) = small();
+    assert!(thin);
+    fixture("small-rows.pes", &sewn);
+}

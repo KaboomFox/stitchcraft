@@ -2431,6 +2431,12 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M15.30: small letters sew as rows ([small letters as rows](docs/src/design/fonts.md#small-letters-as-rows)).
+  A text too thin for satin columns sews each narrow part of its glyphs as a plain tatami fill, with no
+  underlay, no pull compensation and no expansion, where it ran along its strokes (`REQ-FONT-068`). A dot too
+  short for its lines still runs round. `SC-W1133` says the text sews its strokes as rows. Bare inside the
+  letters at capitals 4 to 6 mm falls from a quarter to a third to under 1 %. Of 1,455 corpus texts at 4 to
+  8 mm, 606 sew otherwise, at 4.31 times the stitches at the median, and 30 reach 3.25 fills where they didn't.
 - M15.29: a letter's part whose cut at its corners would still crowd sews whole
   ([a part kept whole](docs/src/design/fonts.md#a-part-kept-whole)). A glyph sewn by the rules of lettering
   keeps such a part, a serif s's spine, as one satin column with `SC-W1128`, where it was cut into pieces
