@@ -1,6 +1,6 @@
 //! A hairline of a picture: a narrow part of an automatic area, narrower than the design's narrowest satin
 //! stroke everywhere (`narrow`, `REQ-AUTO-013`), or a run among a part's columns too narrow for satin
-//! (`columns`), sews as a narrow satin column about as wide as it is drawn (`REQ-AUTO-236`).
+//! (`columns`), sews as a narrow satin column about as wide as it is drawn (`REQ-AUTO-224`).
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › Hairlines. A running line along such a part's centre
 //! line lays about 0.4 mm of thread, and a part 0.5 to 1 mm wide is left half bare: text that a drawing
@@ -14,8 +14,8 @@
 //! - **Cut at sharp corners.** A column follows a gentle bend, but its rails cross at a sharp turn. So each
 //!   centre line is cut where it turns more than [`SHARP`] allows, read [`REACH`] before and after a point, and
 //!   each stretch is a column of its own that ends at the corner. A stretch whose column still cannot be drawn
-//!   is halved, [`HALVINGS`] times at most, and what still cannot runs as the base rule runs it, tripled, and
-//!   says so (`SC-I0918`).
+//!   is halved, [`HALVINGS`] times at most, and what still cannot sews as a hairline sewed before, a running
+//!   stitch along its middle tripled from the narrowest triple run, and says so (`SC-I0930`).
 //! - **Its settings.** A column this narrow has no room for an underlay and none for pull compensation: it
 //!   sews straight onto the fabric, as a glyph's bare column does (`REQ-FONT-059`), at the spacing [`SPACING`],
 //!   denser than a wider column's, so that its stitches close up across a width of 0.6 mm.
@@ -27,9 +27,8 @@ use stitchcraft_params::ParamSet;
 
 use super::letters::Column;
 use super::narrow::{self, Narrow};
-use super::{AutoParams, satin_settings};
+use super::{AutoParams, running, satin_settings, subpath};
 use crate::design::{Cap, Join, Path, Shape};
-use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::normalize::strips::Line;
 
 /// The narrowest a hairline's column sews, in millimetres: a part drawn narrower is sewn this wide, so that
@@ -52,16 +51,22 @@ const REACH: f64 = 0.4;
 /// there.
 const SHARP: f64 = 0.574;
 
+/// Pieces of an element, each a shape with its settings, and what is said of them.
+type Sewn = (Vec<(Shape, ParamSet)>, Vec<Diagnostic>);
+
+/// Stretches of a centre line: each one's points and the part's width at each.
+type Stretches = Vec<(Vec<Point>, Vec<f64>)>;
+
 /// The pieces that sew `narrow`, a narrow part of the area `id` whose settings are `rest`, by `rules`: each of
-/// its centre lines as columns, or a tripled run where a column cannot be drawn, and what is said of such a
-/// line.
+/// its centre lines as columns, or a running stitch where a column cannot be drawn, and what is said of such
+/// a stretch.
 pub(super) fn sewn(
     id: &ElementId,
     rest: &ParamSet,
     narrow: &Narrow,
     rules: &AutoParams,
     meter: &mut Meter,
-) -> Result<(Vec<(Shape, ParamSet)>, Vec<Diagnostic>), Exhausted> {
+) -> Result<Sewn, Exhausted> {
     let edges = narrow::Edges::of(&narrow.part, narrow::piece(&narrow.part), meter)?;
     let (mut pieces, mut said) = (Vec::new(), Vec::new());
     for line in &narrow.lines {
@@ -79,8 +84,9 @@ pub(super) fn sewn(
                 left.push((p.get(..=half).unwrap_or_default().to_vec(), w.get(..=half).unwrap_or_default().to_vec(), depth + 1));
                 continue;
             }
-            said.push(refused(id));
-            pieces.push(tripled(rest, &Line { points: p, closed: false }, narrow.width));
+            said.push(runs(id));
+            let line = Line { points: p, closed: false };
+            pieces.push(running(rest, Path { subpaths: subpath(&line).into_iter().collect() }, narrow.width, rules));
         }
     }
     Ok((pieces, said))
@@ -89,7 +95,7 @@ pub(super) fn sewn(
 /// `points` with their `widths` cut at each sharp corner: where the way in and the way out, each read [`REACH`]
 /// from the point, turn more than [`SHARP`] allows, at the sharpest point of each such run of points. Each
 /// stretch keeps the corner's point.
-fn stretches(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Vec<(Vec<Point>, Vec<f64>)>, Exhausted> {
+fn stretches(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Stretches, Exhausted> {
     let n = points.len();
     let mut cos = vec![1.0_f64; n];
     for i in 1..n.saturating_sub(1) {
@@ -131,14 +137,6 @@ fn stretches(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Vec<
         from = cut;
     }
     Ok(out)
-}
-
-/// `line` as a tripled run with the settings `rest`, `width` wide.
-fn tripled(rest: &ParamSet, line: &Line, width: Mm) -> (Shape, ParamSet) {
-    let mut params = rest.clone();
-    params.set(BEAN_STITCH_REPEATS, "1");
-    let path = Path { subpaths: super::subpath(line).into_iter().collect() };
-    (Shape::Stroke { path, width, join: Join::Round, cap: Cap::Round }, params)
 }
 
 /// The settings of a hairline's column `width` wide whose shape's settings are `rest`: a bare column's, with no
@@ -206,19 +204,13 @@ fn mean(points: &[Point], widths: &[f64]) -> f64 {
 /// point on each side of each point square to the line there, a rung across each point between the ends, and
 /// its mean width; `None` when the column cannot be drawn so.
 fn column(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Option<(Path, Mm)>, Exhausted> {
-    if points.len() < 2 {
-        return Ok(None);
-    }
-    let last = points.len() - 1;
+    let last = points.len().saturating_sub(1);
     let (mut left, mut right) = (Vec::with_capacity(points.len()), Vec::with_capacity(points.len()));
     let mut sewn = Vec::with_capacity(points.len());
     for (i, (&p, &w)) in points.iter().zip(widths).enumerate() {
         let (Some(a), Some(b)) = (points.get(i.saturating_sub(1)), points.get((i + 1).min(last))) else { return Ok(None) };
         let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
-        let length = stitchcraft_core::math::hypot(dx, dy);
-        if length <= 0.0 {
-            return Ok(None);
-        }
+        let Some(length) = Some(stitchcraft_core::math::hypot(dx, dy)).filter(|length| *length > 0.0) else { return Ok(None) };
         let half = w.max(FLOOR) / 2.0;
         sewn.push(2.0 * half);
         let (nx, ny) = (-dy / length * half, dx / length * half);
@@ -235,9 +227,9 @@ fn column(points: &[Point], widths: &[f64], meter: &mut Meter) -> Result<Option<
     }
 }
 
-/// `SC-I0918` for a centre line of the area `id` whose column cannot be drawn, which keeps its tripled run.
-fn refused(id: &ElementId) -> Diagnostic {
-    Diagnostic::new(Code::AutoSatinFilled, "A satin column cannot follow this hairline, so it runs, tripled.")
+/// `SC-I0930` for a stretch of a hairline of the area `id` whose column cannot be drawn, which runs.
+fn runs(id: &ElementId) -> Diagnostic {
+    Diagnostic::new(Code::AutoHairlineRuns, "A satin column cannot follow this hairline where it turns, so it sews there as a running stitch along its middle.")
         .with_element(id.clone())
-        .with_fix(Fix::Hint("Draw the part with gentler turns.".to_string()))
+        .with_fix(Fix::Hint("Draw the hairline with gentler turns, or wider than the design's narrowest satin stroke.".to_string()))
 }

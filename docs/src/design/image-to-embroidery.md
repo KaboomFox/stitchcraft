@@ -1325,6 +1325,54 @@ the cap, 3.31 and 3.36 fills. There the compensation also covers an edge against
 decides it with the smaller margins of M13.93. Traced photos sew no part's column in the photo style, and a
 glyph's column already went by its width: both sew as before.
 
+### Hairlines
+
+A hairline is a part of a picture narrower than the design's narrowest satin stroke everywhere, or a centre line
+among a part's columns too narrow for satin (`REQ-AUTO-224`, M13.94). Text that a drawing program turned into
+outlines arrives so, its strokes 0.5 to 0.7 mm wide, and so do thin rules and petals. A running stitch along
+its middle lays about 0.4 mm of thread, and left such a part half bare.
+
+A hairline sews as narrow satin columns along its centre lines instead:
+
+- **As wide as drawn.** Each column's rails lie square to the centre line, as far apart as the part is wide
+  there, the largest circle inside it, smoothed along the line. A part drawn narrower than 0.6 mm sews 0.6 mm
+  wide, so that its stitches still cross it.
+- **Cut at sharp turns.** A column follows a gentle bend, but its edges fold over at a sharp turn. So the centre
+  line is cut where it turns by more than 55 degrees, read 0.4 mm before and after the point, and each stretch is
+  a column that ends at the turn. A stretch that still folds is halved, twice at the most. What still can't be a
+  column runs along its middle as before, tripled from the narrowest triple run, and `SC-I0930` says so.
+- **Bare and dense.** A column this narrow has no room for an underlay or a pull compensation: it sews straight
+  onto the fabric, as a glyph's bare column does, at a spacing of 0.4 mm.
+
+A glyph of a font file goes by the lettering rules, and its narrow parts still run.
+
+Before, `main` at 6ea87d3c, and after, the words LIVE TEN in capitals 4 mm tall drawn as bars 0.55 mm wide:
+
+<!-- shot: auto-hairlines-before -->
+<!-- /shot -->
+
+<!-- shot: auto-hairlines -->
+<!-- /shot -->
+
+Measured on 2026-12-14, `main` at 6ea87d3c against the rule, each picture placed 4 ways and the thickest spot the
+median. On 21 drawings made for it (words in 4 faces at 4 to 8 mm, a badge, a snowflake, rings, a sprig), the
+median bare share went from 34.2 to 3.7 %, the right thread on top from 65.8 to 96.3 %, and the threads to cut from
+12 to 7, for 1.87 times the stitches. On the 60 held-out pictures, 12 changed:
+
+| Measure | Better | Level | Worse | Worse on |
+|---|---:|---:|---:|---|
+| Bare share | 7 | 53 | 0 | |
+| Threads to cut | 9 | 50 | 1 | a shield patch, 19 → 20 |
+| Past the drawn edge | 1 | 55 | 4 | an italic line 1.03 → 1.25 mm, capitals 4 mm 0.64 → 1.15, a long line 0.50 → 0.75, accented text 0.88 → 1.12 |
+| Thickest spot | 0 | 57 | 3 | a seal 3.46 → 3.83 fills, capitals 4 mm 1.27 → 2.20, a long line 2.11 → 2.53 |
+| Stitches | 0 | 53 | 7 | |
+
+The bare share of the italic line went from 51.1 to 6.8 %, of the capitals from 30.5 to 2.7 % and of the long line
+from 50.1 to 6.4 %. The accented text's thickest spot went from 3.95 to 4.13 fills, with no area of it at 4 fills.
+The thread farther past the edge comes from the moves between the letters, which a column's end now starts, and
+from the square ends at the cuts. The floor and the spacing come from the experiment x/thin-parts: floors of 0.8
+and 1 mm left as much bare and sewed thicker. No sew-out has been made ([machine testing](../plan/machine-testing.md)).
+
 ### Holes and edges of columns
 
 A letter traced as an area is cut into columns, and the reader has to see its counters and straight

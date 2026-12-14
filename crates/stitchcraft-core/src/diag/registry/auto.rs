@@ -381,6 +381,18 @@ macro_rules! auto_codes {
         /// say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
         /// have. To have every column's ends chosen, plan it with a larger work budget.
         AutoEndsLeft = "SC-I0929", Info, "Columns sewn from their drawn ends";
+
+        /// `--auto` sews a hairline of a picture, a part of an area narrower than the design's narrowest satin
+        /// stroke everywhere or a run among a part's columns too narrow for satin, as a narrow satin column as
+        /// wide as the part is drawn, 0.6 mm at the least (`REQ-AUTO-224`). It cuts the part's centre line at
+        /// each turn sharper than 55 degrees and halves a stretch whose column still folds over itself, twice at
+        /// the most. This stretch turns too tightly for its column's edges even then, so it sews as a running
+        /// stitch along its middle, tripled, as a hairline sewed before: about 0.4 mm of thread on a part drawn
+        /// wider, part of it left bare.
+        ///
+        /// The message names the shape. To sew the hairline as a column, draw it with gentler turns, or wider
+        /// than the design's narrowest satin stroke so that it is no hairline.
+        AutoHairlineRuns = "SC-I0930", Info, "Hairline turns too tightly for a column; runs";
         } }
     };
 }

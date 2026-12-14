@@ -20,7 +20,8 @@
 //!
 //! - An area is a tatami fill, with the fill's defaults (`REQ-AUTO-002`), apart from its parts sewn along
 //!   their middles. A part narrower than the design's narrowest satin stroke, `min_satin_stroke_width_mm`,
-//!   everywhere is a running stitch along its centre line (`narrow`, `REQ-AUTO-013`), and a part no wider
+//!   everywhere is sewn along its centre line (`narrow`, `REQ-AUTO-013`): a picture's as a hairline, narrow
+//!   satin columns as wide as it is drawn ([`hairline`], `REQ-AUTO-224`), a glyph's as a running stitch. A part no wider
 //!   than the widest satin column everywhere is satin columns between its own outlines (`columns`,
 //!   `REQ-AUTO-016`). A part wider than that in places is split (`split`, `REQ-AUTO-019`): its broad parts
 //!   are filled, and its narrow parts, cut square where they meet them, are sorted by their width as a part
@@ -833,7 +834,8 @@ fn guided(
 /// itself as it is when no part of it is sewn along its middle, or else the fill of its other parts, if any,
 /// then for each narrow part a running stitch along its centre lines, and for each part no wider than a satin
 /// column its columns, a running stitch along each too narrow for satin, each running stitch tripled from the
-/// narrowest triple run, then for each guide that parts of it follow (`guided`, by their guide's place among
+/// narrowest triple run; in a picture, not a glyph of a font file (`glyph`), each such running stitch is a
+/// hairline's columns instead ([`hairline`], `REQ-AUTO-224`), with `meter`'s work; then for each guide that parts of it follow (`guided`, by their guide's place among
 /// `guides`) a guided fill of those parts along it. The first keeps the area's name and those after it are
 /// numbered, and a trim or a stop after the area follows the last. What was said of its parts is said either
 /// way.
@@ -856,10 +858,12 @@ fn sewn(
     }
     let mut satin = false;
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
+    // A picture's hairlines sew as columns; a glyph of a font file keeps its runs (`REQ-AUTO-224`).
+    let picture = !self::glyph(element);
     for along in sorted.along {
         let (pieces, painted) = match along {
-            // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-236`).
-            narrow::Along::Narrow(narrow) if glyph.is_none() => {
+            // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
+            narrow::Along::Narrow(narrow) if picture => {
                 let (pieces, said) = hairline::sewn(&element.id, &rest, &narrow, rules, meter)?;
                 satin |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
                 made.diagnostics.extend(said);
@@ -876,12 +880,12 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
-                // A run among a picture's columns, too narrow for satin, is a hairline (`REQ-AUTO-236`).
+                // A run among a picture's columns, too narrow for satin, is a hairline (`REQ-AUTO-224`).
                 let mut hairlines = Vec::new();
                 let mut kept = Vec::with_capacity(found.sewn.len());
                 for sewn in found.sewn {
                     match sewn {
-                        columns::Sewn::Running { line, width } if glyph.is_none() => {
+                        columns::Sewn::Running { line, width } if picture => {
                             let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
                             let (pieces, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
                             hairlines.extend(pieces);
@@ -1434,7 +1438,7 @@ mod tests {
         };
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
         let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
-        assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None).diagnostics, said);
+        assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap().diagnostics, said);
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
         let both = narrow::Parts {
@@ -1444,7 +1448,7 @@ mod tests {
             fired: Vec::new(),
             refused: Vec::new(),
         };
-        let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None);
+        let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
     }
 

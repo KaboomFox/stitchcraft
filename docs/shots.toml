@@ -1462,6 +1462,24 @@ allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I1119", "SC-W0208"]
 alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
 
 [[shot]]
+id = "auto-hairlines-before"
+kind = "stitch"
+file = "docs/fixtures/thin-text-main-6ea87d3c.pes"
+style = "realistic"
+scale = 16.0
+alt = "The words LIVE TEN, capitals 4 mm tall drawn as outlines with strokes 0.55 mm wide, as main sewed them before M13.94: each stroke a single thin line of thread along its middle, much narrower than the drawn letter, with long moves between the letters."
+
+[[shot]]
+id = "auto-hairlines"
+kind = "stitch"
+fixture = "docs/fixtures/thin-text.svg"
+auto = true
+style = "realistic"
+scale = 16.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0915", "SC-I0923", "SC-I0504", "SC-I1119"]
+alt = "The same words as they sew now: each stroke a narrow satin column about as wide as it is drawn, its stitches across the stroke, so the letters read solid. A stroke ends square where the letter turns sharply."
+
+[[shot]]
 id = "auto-column-reach"
 kind = "stitch"
 fixture = "docs/fixtures/joins.svg"

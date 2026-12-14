@@ -2431,6 +2431,16 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.94: a picture's hairlines sew as narrow satin columns (`REQ-AUTO-224`,
+  [hairlines](docs/src/design/image-to-embroidery.md#hairlines)). A part of an automatic area narrower than the
+  narrowest satin stroke everywhere, and a centre line among a part's columns too narrow for satin, sewed as a
+  running stitch along its middle and left text drawn as outlines a third to a half bare. It now sews as bare
+  satin columns of its own width, 0.6 mm at the least, spacing 0.4 mm, cut at turns sharper than 55 degrees; a
+  stretch still too tight runs as before and says so (`SC-I0930`). A glyph of a font file keeps its runs. On 60
+  held-out pictures: bare share better on 7 (51.1 to 6.8 %, 30.5 to 2.7 %, 50.1 to 6.4 %) and worse on none,
+  threads to cut better on 9 and worse on 1, past the drawn edge worse on 4, the thickest spot higher on 3 (a
+  seal 3.46 to 3.83 fills), an accented text's thickest spot 3.95 to 4.13 fills with no area at 4 fills. No
+  sew-out has been made. Golden files moved: listed below.
 - M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
   [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
   drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,
