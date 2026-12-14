@@ -29,6 +29,12 @@ Cut from `origin/main` 65837cf2. With no `SC_X_` variable set this branch sews a
   - `twice`: a rows fill sews no underlay of its own (`x_joins::rows_settings`). Case and test:
     `x_a_rows_fill_too_narrow_for_an_underlay_sews_none` (in `auto/x_joins.rs`).
   - `ends`: each row 0.2 mm longer at each end (C's pull), `expand_mm` 0, nothing else.
+  - `pieces` (A): each connected piece of a rows shape, a letter or a dot, is a fill of its own, ordered with
+    the other elements (nearest next, `neighbours::order` rule 6); the pieces of one shape reach under none of
+    each other (`neighbours/under.rs`, as fills that guides split).
+  - `passes` (B, `generators/tatami/route.rs` `passes`, every tatami fill): rows closer than the shortest stitch
+    cut into sections (a branch starts a section of its own) and each section sewn in k passes; sections nearest
+    first. `passes1`: only a part of one section.
 - `SC_X_ROWS=fans` (TRY 2, dropped): only a part whose satin columns would pile or fan sews as rows: 2 columns or more
   (they meet in it), or a column that crowds (`thread.crowded`) or whose rails don't pair within 1.5 to 1
   (`even`). A part of one even, uncrowded column keeps its satin (borders, wide rings, even strokes).
@@ -42,6 +48,8 @@ Cut from `origin/main` 65837cf2. With no `SC_X_` variable set this branch sews a
    [x] try 1 `SC_X_ROWS=all`; [x] try 2 `SC_X_ROWS=fans`. Merged main d016230c (M15.30) first.
 4. Stopped after the 2 tries (the brief's stop): logos meet the stop with either try, text misses it with both
    (2.68 against 2.60 needed).
+6. Then A (a word sews letter by letter, `pieces`) and B (C's passes, `passes`): section 6 below. A holds;
+   B as built makes letters thicker and is not a small general rule (what it would take is below).
 5. The coordinator carried try 1 forward (try 2 dropped) toward parity with C per picture, in 4 steps behind
    `SC_X_ROWFIX` on top of `SC_X_ROWS=all`, one commit each: [x] 1 `one`, [x] 2 `twice`, [x] 3 `ends`,
    [x] 4 locks and the sans corpus rises (no code). Stopped after the 4 steps: parity per picture is not met
@@ -293,3 +301,60 @@ fill visits a word's letters in its own order). The photos are main's stitches.
    `x-notes/letter-joins/twice/retrace.py` (squares 1 to 5 mm).
 2. The order of a word's letters inside one rows fill (step 1), which adds jump threads on some pictures.
 3. A sew-out of rows with no underlay (step 2) on text with no base layer, before any proof.
+
+## 6. A and B (2026-12-14)
+
+Wrappers `bin/stitch-sA` (`one,pieces,twice,ends`), `bin/stitch-sAB` (+ `passes`); labels lj-sA, lj-sAB;
+`board-AB.md`, `board-AB-images.md` in the notes.
+
+| logos (15) | main | step 3 | A | A+B | C |
+|---|---:|---:|---:|---:|---:|
+| thickest, fills | 3.19 | 2.53 | 2.59 | 3.21 | 2.28 |
+| stitches | 1868 | 2261 | 2344 | 2363 | 2210 |
+| threads to cut | 19 | 8 | 7 | 7 | 18 |
+| jumps left visible | 16 | 6 | 4 | 4 | 15 |
+| needle holes in 1 mm² | 18 | 17 | 17 | 17 | 16 |
+| past the drawn edge, mm | 0.84 | 0.88 | 1.01 | 1.01 | 0.64 |
+| bare % | 5.06 | 0.29 | 0.38 | 0.50 | 0.56 |
+| small text bare % | 19.80 | 0.68 | 0.44 | 0.45 | 1.55 |
+| parity, pictures | | 5 | 6 | 0 | |
+
+| text (15) | main | step 3 | A | A+B | C |
+|---|---:|---:|---:|---:|---:|
+| thickest, fills | 3.00 | 2.03 | 2.04 | 2.57 | 2.24 |
+| stitches | 1366 | 1638 | 1638 | 1849 | 1524 |
+| threads to cut | 11 | 5 | 7 | 7 | 15 |
+| jumps left visible | 11 | 5 | 7 | 7 | 15 |
+| needle holes in 1 mm² | 19 | 14 | 15 | 16 | 14 |
+| past the drawn edge, mm | 1.07 | 1.07 | 0.88 | 0.88 | 0.62 |
+| bare % | 5.15 | 0.68 | 0.64 | 0.51 | 0.33 |
+| parity, pictures | | 8 | 8 | 4 | |
+
+| patches (15) | main | step 3 | A | A+B | C |
+|---|---:|---:|---:|---:|---:|
+| thickest, fills | 3.70 | 3.28 | 3.26 | 3.44 | 3.67 |
+| stitches | 5132 | 5926 | 5973 | 5985 | 6641 |
+| threads to cut | 18 | 6 | 6 | 6 | 18 |
+| parity, pictures | | 4 | 4 | 3 | |
+
+**A holds.** Visible jumps at try 1's level (logos 4, text 7 against try 1's 4 and 8); dl3 13 to 5, qt02 10 to 7.
+`SC-W0307` on 1 corpus text (step 3: 296). Thickest no worse than step 3 within the spread (logos +0.06, text +0.01);
+stitches on logos 3.7 % more than step 3. Corpus as step 3: lower on 1,277, higher on 164, median −0.46, no failure.
+First built without the reach rule: pieces then lay on each other (qt08 1.26 fills); with it, as above.
+
+**B as built does not hold.** On the squares it does what C's passes do: no row sewn twice, thread per area 1.85 to
+1.33 (1 mm), 1.47 to 1.21 (2 mm), 1.18 to 1.09 (5 mm), against main's walk with turns kept as automatic fills keep
+them (`turn_stitches`, on for automatic fills: no row is lost on letters, only on plain fills). On letters a piece
+is many sections, and taken nearest first the travel between them lies over rows already sewn (ql08's drawing): A+B
+logos 3.21, text 2.57, 4 logos and 5 typed texts thicker than main by more than 0.3; corpus higher on 799 texts,
+median +0.05. `passes1` (a part of one section only) changes letters by nothing that matters (2.37 to 2.36).
+What it would take: C's section order (`section_order`, design.rs): it tries every order of up to 6 or 7 sections
+and weighs each way between them by the rows it crosses, sewn and still to come, preferring a way under rows still
+to come or round the edge, with the end point the order must finish near. That is a route planner of its own beside
+the walk, a step of its own, measured on the squares and on letters before any proof.
+
+**Stitches across bare cloth** (`crossing.py lj-s3`, 30 logos and text pictures, placement 0). We sew every move up
+to the collapse length, 3 mm (`collapse_len_mm`, REQ-ASM-002), across fabric too. C sews a move only up to 1 mm
+(`max_jump_no_trim`, 10 of its 0.1 mm units) or where the line stays inside the shape it fills, and cuts the rest.
+Ours: 56 moves cross 1 mm of fabric or more (median 1 a picture, longest 1.2 mm at the median); C's: 3, longest
+0.6 mm. Jumped, ours would cost threads to cut 7 to 9 at the median (C 17).
