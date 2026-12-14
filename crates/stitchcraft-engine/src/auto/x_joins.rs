@@ -67,10 +67,23 @@ pub(crate) fn widest(sewn: &[super::columns::Sewn]) -> f64 {
 /// settings.
 pub(crate) fn rows_sewn(params: &stitchcraft_params::ParamSet, part: &crate::normalize::region::Polygon, widest: f64) -> (crate::design::Shape, stitchcraft_params::ParamSet) {
     if widest < super::letters::BARE_BELOW.get() {
-        return super::small_rows::sewn(params, part);
+        let (shape, mut params) = super::small_rows::sewn(params, part);
+        params.set(super::params::FILL_OUTLINE, "false");
+        return (shape, params);
     }
     let mut params = params.clone();
     params.set(stitchcraft_params::Family::Fill.method_param(), stitchcraft_params::StitchType::TatamiFill.id());
+    params.set(super::params::FILL_OUTLINE, "false");
     let path = super::outline(std::slice::from_ref(part));
     (crate::design::Shape::Fill { path, rule: crate::design::FillRule::NonZero, gradient: None }, params)
+}
+
+/// The rules `rules` of an area that automatic digitizing made, whose own settings are `own`: with no outline
+/// when `SC_X_ROWS` is set and the area is rows of a part that says `auto_fill_outline` false ([`rows_sewn`]).
+pub(crate) fn unoutlined(rules: &super::AutoParams, own: &stitchcraft_params::ParamSet) -> super::AutoParams {
+    let mut rules = rules.clone();
+    if rows().is_some() && own.get(super::params::FILL_OUTLINE) == Some("false") {
+        rules.auto_fill_outline = false;
+    }
+    rules
 }

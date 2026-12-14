@@ -516,7 +516,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
-            area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
+            area: matches!(element.shape, Shape::Fill { .. }).then(|| x_joins::unoutlined(rules, &element.params)),
             reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
             element: turning(element),
             automatic: true,
@@ -860,13 +860,19 @@ fn sewn(
     let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
     // EXPERIMENT (x/letter-joins, `SC_X_ROWS`): parts as rows ([`x_joins::Rows`]).
     let x_rows = x_joins::rows();
+    let mut rowed = false;
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A glyph's part too short for its lines, a dot, still runs round its outline (`REQ-FONT-067`).
             narrow::Along::Narrow(narrow)
                 if (rows || x_rows == Some(x_joins::Rows::All)) && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) =>
             {
-                (vec![small_rows::sewn(&rest, &narrow.part)], narrow.part)
+                let (shape, mut params) = small_rows::sewn(&rest, &narrow.part);
+                if x_rows.is_some() {
+                    params.set(params::FILL_OUTLINE, "false");
+                    rowed = true;
+                }
+                (vec![(shape, params)], narrow.part)
             }
             narrow::Along::Columns(found) if x_rows.is_some_and(|how| x_joins::as_rows(how, &found.sewn)) => {
                 // The part's columns keep their place in the glyph's rooms, which go column by column.
@@ -877,6 +883,7 @@ fn sewn(
                     }
                 }
                 let widest = x_joins::widest(&found.sewn);
+                rowed = true;
                 (vec![x_joins::rows_sewn(&rest, &found.part, widest)], found.part)
             }
             narrow::Along::Narrow(narrow) => {
@@ -936,6 +943,13 @@ fn sewn(
         (true, true) => Stitches::Satin,
         (true, false) => Stitches::Running,
     });
+    // EXPERIMENT (x/letter-joins, `SC_X_ROWS`): a shape that sews rows sews them edge to edge, its other fills
+    // with no outline either.
+    if rowed {
+        for element in made.elements.iter_mut().filter(|element| matches!(element.shape, Shape::Fill { .. })) {
+            element.params.set(params::FILL_OUTLINE, "false");
+        }
+    }
     keep_after(&mut made.elements, &after);
     made
 }

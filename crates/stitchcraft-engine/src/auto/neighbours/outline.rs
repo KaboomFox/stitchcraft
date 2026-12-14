@@ -69,6 +69,10 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
     let (mut found, mut said) = (Vec::new(), Vec::new());
     for index in 0..shapes.len() {
         let (Some(id), Some(region)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec)) else { continue };
+        // EXPERIMENT (x/letter-joins, `SC_X_ROWS`): rows of a part sew no outline.
+        if crate::auto::x_joins::rows().is_some() && shapes.rules(index).is_some_and(|rules| !rules.auto_fill_outline) {
+            continue;
+        }
         match shown(shapes, index, &region, &mut budget.meter()) {
             Ok(lines) if lines.is_empty() => {}
             Ok(lines) => found.push((id, lines)),
