@@ -162,11 +162,11 @@ pub(crate) fn framed<'d>(
                 (Some(sewn), read)
             };
             let (Some(sewn), way) = least(sewn) else { continue };
-            // A glyph whose rules crowd is digitized as a picture's shape too: what crowds there as well is
-            // the glyph's own, not the rules'.
+            // A glyph whose rules crowd is digitized as a picture's shape too: what crowds there as well, or where
+            // that sews no satin column, is the glyph's own, not the rules'.
             let rules = by_rules.get();
             let picture = if rules.crowded > 0.0 { digitized(Way::Shape) } else { None };
-            let crowding = rules.beside(picture.as_ref().map_or_else(Crowding::default, |(_, sewn)| sewn.crowding));
+            let crowding = rules.beside(picture.as_ref().map(|(_, sewn)| sewn.crowding));
             kept.insert(key.clone(), Kept { id: element.id.as_str().to_string(), sewn, way, crowding, picture });
             sewing.framed.digitized += 1;
         }
