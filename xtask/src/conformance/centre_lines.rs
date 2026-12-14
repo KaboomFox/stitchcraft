@@ -11,8 +11,9 @@
 //!
 //! **What is compared.** Each shape of the case that automatic digitizing sews wholly along its centre lines,
 //! as running stitches ([`Stitches::Running`]) or a picture's hairlines (`REQ-AUTO-224`), digitized alone: a test sheet's automatic shapes, the shapes of an SVG file
-//! read as `--auto` reads it, or letters drawn by [`letter`]. StitchCraft's lines are the paths of the
-//! running stitches it sews the shape with, or the lines down the middles of its hairlines' columns. Ink/Stitch's are the paths Fill to Stroke draws for it, with
+//! read as `--auto` reads it, or letters drawn by [`letter`], a hairline's only where the rules call each of
+//! the shape's parts a line. StitchCraft's lines are the paths of the running stitches it sews the shape with,
+//! asked to run (`auto_stitch`) when it sews as hairlines, whose columns follow those lines. Ink/Stitch's are the paths Fill to Stroke draws for it, with
 //! its threshold at the shape's width, the widest of its lines, to the hundredth of a millimetre. Fill to
 //! Stroke leaves out a branch to an end shorter than its threshold, and joins the 2 short spurs of a square
 //! end into one line to the end's middle. A spur into a corner of a square end is about 0.7 of a width long,
@@ -35,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use stitchcraft_cli::commands::plan::Source;
-use stitchcraft_core::{Budget, Point, Rect};
+use stitchcraft_core::{Budget, Code, Point, Rect};
 use stitchcraft_engine::auto::{Stitches, digitize};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Reading, Shape};
 use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
@@ -307,11 +308,10 @@ pub(super) fn drawn(letters: &Letters) -> Result<Vec<(String, Element)>, String>
     Ok(shapes)
 }
 
-/// The shapes of `shapes` that automatic digitizing, with the design's `settings`, sews wholly along their
-/// centre lines, each digitized alone, with its lines: a running stitch's path, or the line down the middle of
-/// a hairline's column, between its rails (`REQ-AUTO-224`). A shape's width is the widest of its lines', a
-/// running stitch's as it is drawn and a hairline's twice how far its line lies from the part's outline on
-/// average, as wide as the part is drawn, under the column's floor too.
+/// The shapes of `shapes` that automatic digitizing, with the design's `settings`, sews wholly along the
+/// centre lines of their narrow parts, each digitized alone, with its lines: as running stitches, or as a
+/// picture's hairlines (`REQ-AUTO-224`) of parts the rules call lines, not columns. A hairline's columns
+/// follow the centre lines the shape runs along when it asks to run (`auto_stitch`), which are its lines.
 fn narrow(shapes: Vec<(String, Element)>, settings: &DesignSettings) -> Result<Vec<Narrow>, String> {
     let mut found = Vec::new();
     for (name, element) in shapes {
@@ -320,30 +320,22 @@ fn narrow(shapes: Vec<(String, Element)>, settings: &DesignSettings) -> Result<V
         }
         let digitized = digitize(&element, settings, &mut Budget::DEFAULT.meter())
             .map_err(|_| format!("{name}: digitizing it needs more work than the budget allows"))?;
-        let along =
-            digitized.stitches == Some(Stitches::Running) || (digitized.stitches == Some(Stitches::Satin) && digitized.elements.iter().all(hairline));
+        let lines_only = digitized.diagnostics.iter().filter(|said| said.code == Code::AutoRule).all(|said| !said.message.contains("column"));
+        let along = digitized.stitches == Some(Stitches::Running)
+            || (digitized.stitches == Some(Stitches::Satin) && lines_only && digitized.elements.iter().all(hairline));
         if !along {
             continue;
         }
+        let mut asked = element.clone();
+        asked.params.set("auto_stitch", "run");
+        let digitized = digitize(&asked, settings, &mut Budget::DEFAULT.meter())
+            .map_err(|_| format!("{name}: digitizing it needs more work than the budget allows"))?;
         let (mut lines, mut width) = (Vec::new(), 0.0_f64);
-        for (sewn, part) in digitized.elements.iter().zip(&digitized.parts) {
-            if !hairline(sewn) {
-                if let Shape::Stroke { width: wide, .. } = &sewn.shape {
-                    width = width.max(wide.get());
-                }
-                lines.extend(polylines(sewn)?);
-                continue;
+        for sewn in &digitized.elements {
+            if let Shape::Stroke { width: wide, .. } = &sewn.shape {
+                width = width.max(wide.get());
             }
-            let middle = middle(sewn)?;
-            if let Some(part) = part {
-                let outline: Vec<Vec<Point>> =
-                    std::iter::once(&part.outline).chain(&part.holes).map(|ring| ring.iter().chain(ring.first()).copied().collect()).collect();
-                let reach: Vec<f64> = middle.iter().map(|&q| distance(q, &outline)).collect();
-                if !reach.is_empty() {
-                    width = width.max(2.0 * reach.iter().sum::<f64>() / reach.len() as f64);
-                }
-            }
-            lines.push(middle);
+            lines.extend(polylines(sewn)?);
         }
         found.push(Narrow { name, element, width, lines });
     }
@@ -353,19 +345,6 @@ fn narrow(shapes: Vec<(String, Element)>, settings: &DesignSettings) -> Result<V
 /// Whether `sewn` is a hairline's column (`REQ-AUTO-224`): a satin column with no pull compensation.
 fn hairline(sewn: &Element) -> bool {
     sewn.params.get(SATIN_COLUMN) == Some("true") && sewn.params.get(PULL_COMPENSATION) == Some("0")
-}
-
-/// The line down the middle of the hairline column `sewn`: the midpoints of its rails' points, which it
-/// draws a point on each side of each point of its line.
-fn middle(sewn: &Element) -> Result<Vec<Point>, String> {
-    let Shape::Stroke { path, .. } = &sewn.shape else { return Err(format!("{}: a column that is no stroke", sewn.id)) };
-    let rail = |at: usize| {
-        path.subpaths
-            .get(at)
-            .map(|subpath| std::iter::once(subpath.start).chain(subpath.segments.iter().map(|segment| segment.end())).collect::<Vec<Point>>())
-    };
-    let (Some(left), Some(right)) = (rail(0), rail(1)) else { return Err(format!("{}: a column without 2 rails", sewn.id)) };
-    Ok(left.iter().zip(&right).filter_map(|(a, b)| Point::new((a.x() + b.x()) / 2.0, (a.y() + b.y()) / 2.0).ok()).collect())
 }
 
 /// Ink/Stitch's lines of each of `shapes`, written in order as the SVG file `file`, its `e<index>`: the paths
@@ -533,10 +512,6 @@ mod tests {
         assert_eq!(narrow.len(), 1);
         let [shape] = narrow.as_slice() else { panic!() };
         assert!((shape.width - 0.5).abs() < 0.01, "{}", shape.width);
-        // The T's 3 arms end where it is drawn; its hairline's column down the stem stops at the bar, a fourth end
-        // on the bar's line (`REQ-AUTO-224`).
-        let ends = ends(&shape.lines);
-        assert_eq!(ends.len(), 4, "{:?}", shape.lines);
-        assert!(ends.iter().all(|&q| q.y() < 0.4 || q.y() > 4.6 || q.x() < 0.3 || q.x() > 2.7), "{ends:?}");
+        assert_eq!(ends(&shape.lines).len(), 3, "{:?}", shape.lines);
     }
 }
