@@ -352,7 +352,7 @@ running stitch. That wording is a follow-up.
 ### The photo style sews no outline
 
 The photo style sets `auto_fill_outline` off (M13.95, `REQ-AUTO-224`): no fill of a photo sews
-[an outline](#an-outline-round-a-fill). A photo's patches all meet other patches, and each fill reaches
+[an outline](#an-outline-round-a-fill). A photo's patches all meet other patches, and digitizing grows each fill
 under the shapes sewn after it, so the outline ran only along edges that fills already cover, and laid
 thread where patches meet. Measured on 2026-12-14 on traced photos sewn in the photo style, with the
 outline and without it, beside C, the other open digitizer:
@@ -367,9 +367,9 @@ outline and without it, beside C, the other open digitizer:
 | | jump threads left in sight | 48 | 36 | 92 |
 | | the right thread on top | 93.0 % | 94.4 % | 92.1 % |
 
-No photo leaves fabric bare either way. Pictures of the photos showed the outline as a dark line round each
-patch, and no edge looked blunter without it. On the test badges, with the cap at the end of planning out
-of reach, the edges where shapes meet stay covered once pulled in as far without the outline as with it,
+The photos leave as little fabric bare without the outline as with it. Pictures of the photos showed the outline as a dark line round each
+patch, and no edge looked blunter without it. On the test badges, with the cap at the end of planning set to
+50 fills, the edges where shapes meet stay covered once pulled in as far without the outline as with it,
 0.9998 of them.
 
 The logo style and a design without a style keep the outline. Turned off there, it changed 3 cases of the

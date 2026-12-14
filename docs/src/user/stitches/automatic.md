@@ -147,7 +147,7 @@ The pond below, `docs/fixtures/pond-patches.svg`, is drawn by hand in layers wit
 ## The photo style sews no outline
 
 In the `photo` style no fill sews an outline round its edge. A photo's patches all meet other patches, and
-the fills already reach under each other there, so an outline only drew a line round each patch and
+the fills already reach under each other there, so an outline only ran a line of thread round each patch and
 added thread where patches meet. On 91 traced photos, the thickest spot fell from 4.06 to 3.62 fills at
 the median, and on 60 of them the photos sewed 11 % fewer stitches and left a fifth fewer threads to cut,
 with no fabric more bare ([the numbers](../../design/image-to-embroidery.md#the-photo-style-sews-no-outline)).

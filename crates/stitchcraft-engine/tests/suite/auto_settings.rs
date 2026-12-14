@@ -347,7 +347,9 @@ fn req_auto_222_the_photo_style_fills_every_shape_and_other_styles_choose_by_wid
 fn req_auto_224_the_photo_style_sews_no_outline_round_its_fills_and_other_styles_do() {
     // The layered picture's shapes, automatic, each with every rule's setting at its default.
     let shapes = || layered().into_iter().map(|element| Element { automatic: true, ..element }).collect::<Vec<_>>();
-    let outlines = |out: &[Element]| out.iter().filter(|element| element.id.as_str().ends_with("#2")).map(|element| element.id.as_str().to_string()).collect::<Vec<_>>();
+    let outlines = |out: &[Element]| {
+        out.iter().filter(|element| element.id.as_str().ends_with("#2")).map(|element| element.id.as_str().to_string()).collect::<Vec<_>>()
+    };
     // In the photo style no fill is followed by an outline.
     let (out, _) = styled_as(shapes(), Some("photo"), &[]);
     assert_eq!(outlines(&out), Vec::<String>::new());
