@@ -923,3 +923,151 @@ mod tests {
         assert!(paired > 500, "nodes of odd degree are common on the grid: {paired}");
     }
 }
+
+/// EXPERIMENT (x/letter-joins, `SC_X_ROWFIX=passes`): the route through `rows`, the row of each given by
+/// `levels` and the rows `spacing` apart, sewn in passes where they lie closer together than `min_stitch`, as
+/// C sews them: `None` where they lie as far apart as that, or where the rows are lines. The rows are cut into
+/// sections, each a run of rows one after another across whose segments overlap one by one: a row whose segment
+/// meets 2 of the row before, or 2 of the row after, starts a section of its own, so that no branch is followed
+/// from another. Each section sews every k-th row one way, back and forth, and the rows between on the next
+/// passes, k the fewest rows apart whose turn is no shorter than `min_stitch`: every row once, each turn k
+/// rows long, and after an even number of passes the section ends beside where it began. The sections are taken
+/// nearest first from where the needle is, each from its end row nearer it, and the needle travels between them
+/// along the part's ways (`super::travel`); the fill starts and ends as [`route`] has it. One unit of `meter`
+/// for each row and each section looked at.
+pub(crate) fn passes(
+    rings: &Rings<'_>,
+    rows: Rows<'_>,
+    (levels, spacing, min_stitch): (&[usize], f64, f64),
+    start: Option<Point>,
+    end: Option<Point>,
+    meter: &mut Meter,
+) -> Result<Option<Route>, Exhausted> {
+    let Rows::Straight(segments) = rows else { return Ok(None) };
+    if !(spacing > 0.0) || spacing >= min_stitch || segments.is_empty() {
+        return Ok(None);
+    }
+    let k = ((min_stitch / spacing) - 1e-9).ceil().max(1.0) as usize;
+    let mut built = Built::new(rings, rows, meter)?;
+    let Some(first) = built.nodes.first().map(|n| n.point) else { return Ok(None) };
+    built.join_rings();
+    for p in [start, end].into_iter().flatten() {
+        built.insert(rings, p, meter)?;
+    }
+    let starting = nearest(&built.nodes, start.unwrap_or(first), meter)?.unwrap_or(0);
+    let ending = match end {
+        Some(p) => nearest(&built.nodes, p, meter)?.unwrap_or(starting),
+        None => starting,
+    };
+    let ends = built.rows(segments.len());
+    // The rows' way along, and each segment's stretch along it.
+    let Some(&(a, b)) = segments.first() else { return Ok(None) };
+    let length = a.distance(b);
+    if !(length > 0.0) {
+        return Ok(None);
+    }
+    let along = ((b.x() - a.x()) / length, (b.y() - a.y()) / length);
+    let stretch = |i: usize| {
+        segments.get(i).map_or((0.0, 0.0), |&(p, q)| {
+            let (s, t) = (p.x() * along.0 + p.y() * along.1, q.x() * along.0 + q.y() * along.1);
+            (s.min(t), s.max(t))
+        })
+    };
+    let overlap = |i: usize, j: usize| {
+        let ((a, b), (c, d)) = (stretch(i), stretch(j));
+        a <= d && c <= b
+    };
+    // Sections: segments of consecutive rows that overlap one by one, a branch starting a section of its own.
+    let mut by_level: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (i, &level) in levels.iter().enumerate().take(segments.len()) {
+        meter.charge(1)?;
+        by_level.entry(level).or_default().push(i);
+    }
+    let mut sections: Vec<Vec<usize>> = Vec::new();
+    let mut open: Vec<(usize, usize)> = Vec::new(); // (section, level of its last row)
+    for (&level, here) in &by_level {
+        let mut next = Vec::new();
+        for &segment in here {
+            meter.charge(1)?;
+            let before: Vec<usize> = open
+                .iter()
+                .filter(|(section, last)| {
+                    *last + 1 == level && sections.get(*section).and_then(|rows| rows.last()).is_some_and(|&row| overlap(row, segment))
+                })
+                .map(|(section, _)| *section)
+                .collect();
+            let only = match before.as_slice() {
+                [section] => {
+                    let row = sections.get(*section).and_then(|rows| rows.last()).copied();
+                    // The row before meets no other segment of this row.
+                    row.filter(|&row| here.iter().filter(|&&other| overlap(row, other)).count() == 1).map(|_| *section)
+                }
+                _ => None,
+            };
+            match only {
+                Some(section) => {
+                    if let Some(rows) = sections.get_mut(section) {
+                        rows.push(segment);
+                    }
+                    next.push((section, level));
+                }
+                None => {
+                    sections.push(vec![segment]);
+                    next.push((sections.len() - 1, level));
+                }
+            }
+        }
+        open = next;
+    }
+    // Of several sections, only in their order as C searches it (the rows each way between them crosses, the way
+    // under rows still to come preferred), which this doesn't: taken nearest first, the travel between them lay
+    // over rows already sewn (letters 2.37 to 3.00 fills). With `SC_X_ROWFIX=passes1` a part of several sections
+    // is left to the walk.
+    if sections.len() > 1 && std::env::var("SC_X_ROWFIX").is_ok_and(|value| value.split(',').any(|step| step == "passes1")) {
+        return Ok(None);
+    }
+    // Sections nearest first, each from its end row nearer the needle, in passes.
+    let point = |node: NodeId| built.nodes.get(node).map_or(Point::ORIGIN, |n| n.point);
+    let row_ends = |row: usize| ends.get(row).map(|&(_, ends)| ends);
+    let mut raw = Vec::new();
+    let mut at = starting;
+    let mut left: Vec<Vec<usize>> = sections;
+    while !left.is_empty() {
+        meter.charge(1)?;
+        let here = point(at);
+        let mut best: Option<(f64, usize, bool)> = None;
+        for (s, rows) in left.iter().enumerate() {
+            for (reversed, row) in [(false, rows.first()), (true, rows.last())] {
+                let Some(ends) = row.and_then(|&row| row_ends(row)) else { continue };
+                let d = ends.iter().map(|&n| here.distance(point(n))).fold(f64::INFINITY, f64::min);
+                if best.is_none_or(|(b, ..)| d < b) {
+                    best = Some((d, s, reversed));
+                }
+            }
+        }
+        let Some((_, s, reversed)) = best else { break };
+        let mut rows = left.remove(s);
+        if reversed {
+            rows.reverse();
+        }
+        for pass in 0..k {
+            let mut these: Vec<usize> = rows.iter().enumerate().filter(|(n, _)| n % k == pass).map(|(_, &row)| row).collect();
+            if pass % 2 == 1 {
+                these.reverse();
+            }
+            for row in these {
+                let Some([p, q]) = row_ends(row) else { continue };
+                let (from, to) = if point(at).distance(point(p)) <= point(at).distance(point(q)) { (p, q) } else { (q, p) };
+                if from != at {
+                    raw.push(Step::Travel { from: at, to: from, beside: built.graph.beside(at, from), leaves: false });
+                }
+                raw.push(Step::Row { segment: row, from, to });
+                at = to;
+            }
+        }
+    }
+    if at != ending {
+        raw.push(Step::Travel { from: at, to: ending, beside: built.graph.beside(at, ending), leaves: false });
+    }
+    Ok(Some(Route { steps: collapse(&built.graph, raw, meter)?, nodes: built.nodes }))
+}

@@ -541,7 +541,17 @@ impl Part<'_> {
         let (segments, rows) = segments(part, stitching, meter)?;
         let joints = joints(&segments, meter)?;
         let across = Rows::Straight(&segments);
-        let Some(route) = route(rings, across, start, end, meter)? else {
+        // EXPERIMENT (x/letter-joins, `SC_X_ROWFIX=passes`): rows closer than the shortest stitch sewn in passes.
+        let passed = if std::env::var("SC_X_ROWFIX").is_ok_and(|value| value.split(',').any(|step| step == "passes")) {
+            super::route::passes(rings, across, (&rows, stitching.grid.spacing, travel.min_stitch), start, end, meter)?
+        } else {
+            None
+        };
+        let routed = match passed {
+            Some(route) => Some(route),
+            None => route(rings, across, start, end, meter)?,
+        };
+        let Some(route) = routed else {
             return Ok((vec![along_line(&part.outline, travel.length, travel.tolerance, travel.min_stitch, meter)?], true));
         };
         let ways = Ways::new(part, rings, &route, across, stitching.grid.angle, *travel, start, meter)?;
