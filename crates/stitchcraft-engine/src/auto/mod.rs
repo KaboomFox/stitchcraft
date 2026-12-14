@@ -84,6 +84,7 @@ mod expand;
 mod flat;
 pub(crate) mod glyphs;
 mod guides;
+mod hairline;
 mod holes;
 pub(crate) mod letters;
 mod marks;
@@ -779,7 +780,7 @@ fn areas(
         None => None,
     };
     let near = rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
-    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref());
+    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
 }
@@ -842,9 +843,10 @@ fn sewn(
     rules: &AutoParams,
     (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides),
     glyph: Option<&(letters::Lettering, letters::Rooms)>,
-) -> Digitized {
+    meter: &mut Meter,
+) -> Result<Digitized, Exhausted> {
     if sorted.along.is_empty() && guided.is_empty() {
-        return Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) };
+        return Ok(Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) });
     }
     let (rest, after) = split_after(&element.params);
     let mut made = Digitized { diagnostics: sorted.said, ..Digitized::default() };
@@ -856,6 +858,13 @@ fn sewn(
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     for along in sorted.along {
         let (pieces, painted) = match along {
+            // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-236`).
+            narrow::Along::Narrow(narrow) if glyph.is_none() => {
+                let (pieces, said) = hairline::sewn(&element.id, &rest, &narrow, rules, meter)?;
+                satin |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                made.diagnostics.extend(said);
+                (pieces, narrow.part)
+            }
             narrow::Along::Narrow(narrow) => {
                 // A glyph's part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`).
                 let path = if glyph.is_some() && letters::round(&narrow.lines, REFERENCE.min_stitch.get()) {
@@ -867,7 +876,22 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
-                let pieces = found.sewn.into_iter().map(|sewn| match sewn {
+                // A run among a picture's columns, too narrow for satin, is a hairline (`REQ-AUTO-236`).
+                let mut hairlines = Vec::new();
+                let mut kept = Vec::with_capacity(found.sewn.len());
+                for sewn in found.sewn {
+                    match sewn {
+                        columns::Sewn::Running { line, width } if glyph.is_none() => {
+                            let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
+                            let (pieces, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
+                            hairlines.extend(pieces);
+                            made.diagnostics.extend(said);
+                        }
+                        other => kept.push(other),
+                    }
+                }
+                satin |= hairlines.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                let pieces = kept.into_iter().map(|sewn| match sewn {
                     columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                         satin = true;
                         made.crowding = made.crowding.and(thread);
@@ -885,7 +909,7 @@ fn sewn(
                     }
                     columns::Sewn::Running { line, width } => running(&rest, Path { subpaths: subpath(&line).into_iter().collect() }, width, rules),
                 });
-                (pieces.collect(), found.part)
+                (pieces.chain(hairlines).collect(), found.part)
             }
         };
         for (shape, params) in pieces {
@@ -913,7 +937,7 @@ fn sewn(
         (true, false) => Stitches::Running,
     });
     keep_after(&mut made.elements, &after);
-    made
+    Ok(made)
 }
 
 /// A running stitch along `path` with the settings `params`, as wide as `width`: tripled from the narrowest
