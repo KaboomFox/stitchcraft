@@ -351,6 +351,8 @@ pub struct Digitized {
     pub stitches: Option<Stitches>,
     /// The thread of its satin columns, and of those whose stitches crowd (`REQ-FONT-064`).
     pub(crate) crowding: Crowding,
+    /// Whether it sews a hairline's column (`REQ-AUTO-224`).
+    pub(crate) hairlines: bool,
     /// Each element's line, its subpath's place in a stroke of several subpaths: the lines of one shape tour
     /// as shapes do (`REQ-AUTO-218`). An element past its end is of the first line, as any other shape's.
     pub(crate) lines: Vec<usize>,
@@ -380,7 +382,7 @@ impl Digitized {
 /// `SC-I0907`, `SC-I0904`). A design without automatic elements that doesn't ask for its threads sorted
 /// comes back as it is.
 pub fn digitized<'d>(design: &'d Design, budget: &Budget) -> (Cow<'d, [Element]>, Vec<Diagnostic>) {
-    let Sewing { elements, diagnostics, .. } = sewing(design, budget, false, None);
+    let Sewing { elements, diagnostics, .. } = sewing(design, budget, Planning::FIRST, None);
     (elements, diagnostics)
 }
 
@@ -417,19 +419,37 @@ pub(crate) struct Sewing<'d> {
     pub(crate) framed: Framed,
     /// The thread of the satin columns digitizing made, and of those whose stitches crowd (`REQ-FONT-064`).
     pub(crate) crowding: Crowding,
+    /// Whether digitizing made a hairline's column (`REQ-AUTO-224`): a plan of it that sews above the
+    /// thickness limit is planned again with the hairlines run (`crate::pipeline`).
+    pub(crate) hairlines: bool,
 }
 
-/// [`digitized`], with the ids of the base layer's pieces. When `strict`, each line sews after the fills it
-/// borders, as with `auto_thread_once` off (`REQ-AUTO-189`).
+/// How a design is digitized for a plan: `strict`, each line after the fills it borders, as with
+/// `auto_thread_once` off (`REQ-AUTO-189`); and `hairlines`, a picture's narrow parts as hairlines' columns
+/// (`REQ-AUTO-224`), or as running stitches when a plan of them sews above the thickness limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Planning {
+    /// Each line after the fills it borders.
+    pub(crate) strict: bool,
+    /// A picture's narrow parts as hairlines' columns.
+    pub(crate) hairlines: bool,
+}
+
+impl Planning {
+    /// The first plan of a design: threaded once where the shapes allow it, with its hairlines.
+    pub(crate) const FIRST: Planning = Planning { strict: false, hairlines: true };
+}
+
+/// [`digitized`], with the ids of the base layer's pieces, digitized as `planning` says.
 /// Each glyph of a font file is planned alone by `planner`, when there is one: routed inside it (`REQ-FONT-050`),
 /// and digitized the least thick way (`REQ-FONT-062`).
-pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
+pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, planning: Planning, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
     // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
-    glyphs::framed(design, budget, strict, (inner, planner)).unwrap_or_else(|| inner(design, budget, strict))
+    glyphs::framed(design, budget, planning, (inner, planner)).unwrap_or_else(|| inner(design, budget, planning))
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
-fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
+fn inner<'d>(design: &'d Design, budget: &Budget, planning: Planning) -> Sewing<'d> {
     let automatic = design.elements().iter().any(|element| element.automatic);
     if !design.sort_colours && !automatic {
         let diagnostics = marks::unused_all(&design.marks, &design.guides);
@@ -447,6 +467,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
             once: None,
             framed: Framed::default(),
             crowding: Crowding::default(),
+            hairlines: false,
         };
     }
     let mut diagnostics = Vec::new();
@@ -483,6 +504,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     // How each shape digitized sews, by its place in the design.
     let mut digitized = Vec::new();
     let mut crowding = Crowding::default();
+    let mut hairlines = false;
     let mut sewn = Vec::with_capacity(layers.elements.len());
     for (index, element) in layers.elements {
         if !element.automatic {
@@ -497,7 +519,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         let open = |hole: Rect, meter: &mut Meter| clear(later, hole, meter);
         // A guide steers an area digitized whole under its details only where it shows (`REQ-AUTO-109`).
         let shown = layers.shown.get(&index).map(Vec::as_slice);
-        let made = match made_by(&element, &design.settings, rules, (&open, &marks, shown), &mut meter)
+        let made = match made_by(&element, &design.settings, rules, (&open, &marks, shown, planning.hairlines), &mut meter)
             .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
         {
             Ok((made, fired)) => {
@@ -514,6 +536,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         };
         digitized.push((index, made.stitches));
         crowding = crowding.and(made.crowding);
+        hairlines |= made.hairlines;
         diagnostics.extend(made.diagnostics);
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
@@ -542,7 +565,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     let last = lowest.is_some_and(|rules| rules.auto_details_last);
     // Each thread is threaded once where the shapes allow it unless the lowest automatic shape turns it off
     // (`REQ-AUTO-184`, `REQ-AUTO-186`).
-    let once = !strict && lowest.is_none_or(|rules| rules.auto_thread_once);
+    let once = !planning.strict && lowest.is_none_or(|rules| rules.auto_thread_once);
     let limits = lowest.map(thick::held);
     // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
     let glyphs: BTreeSet<usize> = elements.iter().enumerate().filter(|(_, element)| glyph(element)).map(|(index, _)| index).collect();
@@ -573,7 +596,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default(), crowding }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default(), crowding, hairlines }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour
@@ -695,7 +718,7 @@ pub fn digitize(element: &Element, settings: &DesignSettings, meter: &mut Meter)
     let Some(rules) = read(element, &mut said) else { return Ok(Digitized { diagnostics: said, ..Digitized::default() }) };
     // Alone, an element has no shape drawn after it, each of its holes wide enough to read is open, and no
     // mark keeps its specks.
-    let (mut made, _) = made_by(element, settings, &rules, (&|_, _| Ok(true), &Marks::default(), None), meter)?;
+    let (mut made, _) = made_by(element, settings, &rules, (&|_, _| Ok(true), &Marks::default(), None, true), meter)?;
     made.diagnostics.splice(0..0, said);
     Ok(made)
 }
@@ -710,7 +733,7 @@ fn made_by(
     element: &Element,
     settings: &DesignSettings,
     rules: &AutoParams,
-    (open, marks, shown): (&Open<'_>, &Marks, Option<&[Polygon]>),
+    (open, marks, shown, hairlines): (&Open<'_>, &Marks, Option<&[Polygon]>, bool),
     meter: &mut Meter,
 ) -> Result<(Digitized, Vec<Fired>), Exhausted> {
     let bounds = Bounds { lettering: letters::of(element, rules), ..Bounds::of(rules, settings.min_satin_stroke_width) };
@@ -720,7 +743,7 @@ fn made_by(
             let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
             (stroke(element, path, style, stitches, rules, meter)?, vec![fired])
         }
-        Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element) }, shown), meter)?,
+        Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element), hairlines }, shown), meter)?,
     };
     if made.stitches.is_some() {
         made.diagnostics.extend(rules::said(&element.id, &fired));
@@ -781,7 +804,7 @@ fn areas(
         None => None,
     };
     let near = rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
-    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
+    let mut made = sewn(element, sorted, (by.rules, by.hairlines), (guided, &by.marks.guides), rooms.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
 }
@@ -842,7 +865,7 @@ fn guided(
 fn sewn(
     element: &Element,
     sorted: narrow::Parts,
-    rules: &AutoParams,
+    (rules, hairlines): (&AutoParams, bool),
     (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides),
     glyph: Option<&(letters::Lettering, letters::Rooms)>,
     meter: &mut Meter,
@@ -860,13 +883,14 @@ fn sewn(
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     // A picture's hairlines sew as columns; a glyph of a font file, and a shape that asks to run, keep their runs
     // (`REQ-AUTO-224`).
-    let picture = !self::glyph(element) && Asked::named(rules.auto_stitch) != Asked::Run;
+    let picture = hairlines && !self::glyph(element) && Asked::named(rules.auto_stitch) != Asked::Run;
     for along in sorted.along {
         let (pieces, painted) = match along {
             // A picture's narrow part is a hairline, a column about as wide as drawn (`REQ-AUTO-224`).
             narrow::Along::Narrow(narrow) if picture => {
                 let (pieces, said) = hairline::sewn(&element.id, &rest, &narrow, rules, meter)?;
                 satin |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                made.hairlines |= pieces.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
                 made.diagnostics.extend(said);
                 (pieces, narrow.part)
             }
@@ -904,6 +928,7 @@ fn sewn(
                             let one = narrow::Narrow { part: found.part.clone(), lines: vec![line], width };
                             let (hairline, said) = hairline::sewn(&element.id, &rest, &one, rules, meter)?;
                             satin |= hairline.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
+                            made.hairlines |= hairline.iter().any(|(_, params)| params.get(crate::generators::satin::SATIN_COLUMN).is_some());
                             pieces.extend(hairline);
                             made.diagnostics.extend(said);
                         }
@@ -1438,7 +1463,9 @@ mod tests {
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
         let filled = narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new() };
         assert_eq!(
-            sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap().diagnostics,
+            sewn(&area, filled, (&AutoParams::defaults(), true), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter())
+                .unwrap()
+                .diagnostics,
             said
         );
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
@@ -1450,7 +1477,7 @@ mod tests {
             fired: Vec::new(),
             refused: Vec::new(),
         };
-        let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap();
+        let made = sewn(&area, both, (&AutoParams::defaults(), true), (Vec::new(), &Guides::default()), None, &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
     }
 

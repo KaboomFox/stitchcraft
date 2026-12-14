@@ -38,7 +38,7 @@ fn area(id: &str, rings: &[[f64; 4]], color: Rgb) -> Element {
 /// Whether the plan of `elements` may be planned again with each line after its fills.
 fn guarded(elements: Vec<Element>) -> bool {
     let design = Design::new(elements, DesignSettings::default()).unwrap();
-    planned(&design, REFERENCE, &Budget::DEFAULT, false).1.is_some()
+    planned(&design, REFERENCE, &Budget::DEFAULT, crate::auto::Planning::FIRST).1.is_some()
 }
 
 #[test]

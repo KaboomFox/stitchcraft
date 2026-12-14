@@ -51,7 +51,7 @@ pub(crate) struct Framed {
 }
 
 /// How a design without glyphs is sewn: `auto::sewing`'s own work.
-pub(crate) type Inner = for<'a> fn(&'a Design, &Budget, bool) -> Sewing<'a>;
+pub(crate) type Inner = for<'a> fn(&'a Design, &Budget, super::Planning) -> Sewing<'a>;
 
 /// What plans a glyph alone in its frame (`crate::pipeline`), given the design of the glyph alone there and
 /// what digitizing it made.
@@ -84,10 +84,15 @@ struct Kept {
 
 /// [`Sewing`] of `design` when it has glyphs of a font file, `None` when it has none: its other shapes sewn
 /// by `inner` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
-/// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`),
+/// the first time a glyph like it comes, each with `budget`'s work, as `planning` says (`REQ-AUTO-189`),
 /// and planned there by `planner` when there is one: routed inside it (`REQ-FONT-050`), and a glyph of a text
 /// that the rules sew too thick digitized as any shape (`REQ-FONT-062`, [`least`]).
-pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, planner): (Inner, Option<&Planner<'_>>)) -> Option<Sewing<'d>> {
+pub(crate) fn framed<'d>(
+    design: &'d Design,
+    budget: &Budget,
+    planning: super::Planning,
+    (inner, planner): (Inner, Option<&Planner<'_>>),
+) -> Option<Sewing<'d>> {
     let lettered = |element: &&Element| element.automatic && glyph(element);
     let elements = design.elements();
     if !elements.iter().any(|element| lettered(&element)) {
@@ -98,7 +103,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
     let mut sewing = match Design::new(rest, design.settings).ok().filter(|rest| !rest.elements().is_empty()) {
         Some(mut rest) => {
             (rest.sort_colours, rest.marks, rest.guides) = (design.sort_colours, design.marks.clone(), design.guides.clone());
-            owned(inner(&rest, budget, strict))
+            owned(inner(&rest, budget, planning))
         }
         None => nothing(),
     };
@@ -142,7 +147,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
                 sewing.diagnostics.push(far(element));
                 continue;
             }
-            let digitized = |way: Way| digitized(local, (*strokes, way), alone, (inner, budget, strict));
+            let digitized = |way: Way| digitized(local, (*strokes, way), alone, (inner, budget, planning));
             // The thread of the rules' satin columns, for the text's look (`REQ-FONT-064`).
             let by_rules = std::cell::Cell::new(Crowding::default());
             let sewn = |way: Way| -> Tried<Option<Sewing<'static>>> {
@@ -187,7 +192,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
             // same but for how its text's strokes sew.
             if !kept.contains_key(&key)
                 && let Some((id, picture)) = first
-                && let Some((one, sewn)) = picture.or_else(|| digitized(local, (*strokes, Way::Shape), alone, (inner, budget, strict)))
+                && let Some((one, sewn)) = picture.or_else(|| digitized(local, (*strokes, Way::Shape), alone, (inner, budget, planning)))
             {
                 let sewn = match planner {
                     Some(planner) => (planner.route)(&one, sewn),
@@ -234,17 +239,17 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
 }
 
 /// What `inner` makes of `local`, a glyph in its frame, alone with the design's settings `alone`, its text's
-/// strokes sewn as `strokes` says the `way` does, with `budget`'s work, strictly when `strict`; and the design of
+/// strokes sewn as `strokes` says the `way` does, with `budget`'s work, as `planning` says; and the design of
 /// it alone. `None` when it can't stand alone.
 fn digitized(
     local: &Element,
     (strokes, way): (Option<letters::Strokes>, Way),
     alone: DesignSettings,
-    (inner, budget, strict): (Inner, &Budget, bool),
+    (inner, budget, planning): (Inner, &Budget, super::Planning),
 ) -> Option<(Design, Sewing<'static>)> {
     let local = strokes.map_or_else(|| local.clone(), |text| with_strokes(local, way.strokes(text)));
     let one = Design::new(vec![local], alone).ok()?;
-    let sewn = owned(inner(&one, budget, strict));
+    let sewn = owned(inner(&one, budget, planning));
     Some((one, sewn))
 }
 
@@ -384,13 +389,14 @@ fn nothing() -> Sewing<'static> {
         once: None,
         framed: Framed::default(),
         crowding: Crowding::default(),
+        hairlines: false,
     }
 }
 
 /// `sewing` with its elements its own.
 fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
-    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed, crowding } = sewing;
-    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed, crowding }
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed, crowding, hairlines } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed, crowding, hairlines }
 }
 
 mod grid;

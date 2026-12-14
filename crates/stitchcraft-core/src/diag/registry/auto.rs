@@ -393,6 +393,19 @@ macro_rules! auto_codes {
         /// The message names the shape. To sew the hairline as a column, draw it with gentler turns, or wider
         /// than the design's narrowest satin stroke so that it is no hairline.
         AutoHairlineRuns = "SC-I0930", Info, "Hairline sewn as a run where it turns tightly";
+
+        /// `--auto` sews a picture's hairlines as narrow satin columns (`REQ-AUTO-224`), and with them this
+        /// design sewed a spot above the thickness limit, `auto_thick_warn_fills`, 4 fills unless the design
+        /// sets another, which the last pass and the cap could not lower: a column lies on the shapes it meets
+        /// where a running line lay beside them, and the cap takes no thread from rows and stitches that cross.
+        /// A design threaded once within `auto_thread_once_tolerance_fills` of the limit is let be (`SC-W0928`).
+        /// So the design was planned again with its pictures' narrow parts sewn as running stitches along their
+        /// middles, as they sewed before, and that plan sews thinner, so the design sews that way. Its thin
+        /// parts lay less thread and leave more of the fabric bare.
+        ///
+        /// The message gives the thickest spot each way. To sew the hairlines as columns, draw the shapes that
+        /// meet at the spot apart, or wider than the design's narrowest satin stroke.
+        AutoHairlinesRun = "SC-I0931", Info, "Hairlines sewn as runs: too thick as columns";
         } }
     };
 }

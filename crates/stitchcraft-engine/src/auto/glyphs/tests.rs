@@ -125,7 +125,7 @@ fn req_font_047_a_glyph_sews_the_same_wherever_it_stands() {
 fn req_font_048_a_wide_neighbour_leaves_a_glyph_its_underlay() {
     let made = |glyphs: Vec<Element>| {
         let design = design(glyphs);
-        let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+        let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
         let of = |element: &&Element| element.id.as_str() == "b" || element.id.as_str().starts_with("b#");
         sewn.elements.iter().filter(of).map(|element| (element.id.clone(), element.params.clone())).collect::<Vec<_>>()
     };
@@ -142,9 +142,9 @@ fn req_font_048_a_glyph_alone_keeps_the_marks_digitizing_gives_its_elements() {
     // placed, the glyph's elements keep those marks.
     let design = design(vec![glyph("g", &BLOCK, at(0.0, 0.0))]);
     let marks = |sewn: Sewing<'_>| sewn.elements.iter().map(|element| element.lettered.clone()).collect::<Vec<_>>();
-    let before = marks(crate::auto::inner(&design, &Budget::DEFAULT, false));
+    let before = marks(crate::auto::inner(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST));
     assert!(before.iter().any(Option::is_none), "{before:?}");
-    assert_eq!(marks(sewing(&design, &Budget::DEFAULT, false, None)), before);
+    assert_eq!(marks(sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None)), before);
 }
 
 #[test]
@@ -163,7 +163,7 @@ fn req_font_049_a_text_digitizes_each_distinct_glyph_once() {
         glyph("g8", &BLOCK, at(220.3, 0.0)),
     ];
     let design = design(glyphs);
-    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
     assert_eq!(sewn.framed.digitized, 3);
     // Each glyph sews, in the order it was set in, and the trim comes after the last element of its glyph.
     let firsts: Vec<&str> = sewn.elements.iter().map(|element| element.id.as_str()).filter(|id| !id.contains('#')).collect();
@@ -184,7 +184,7 @@ fn a_glyph_whose_rules_don_t_read_is_digitized_as_it_is_and_says_so() {
         glyph
     };
     let design = design(vec![unread("u1", 0.0), unread("u2", 5.0)]);
-    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
     assert_eq!(sewn.framed.digitized, 1);
     let refused: Vec<(Code, Option<&str>)> = sewn.diagnostics.iter().map(|d| (d.code, d.element.as_ref().map(ElementId::as_str))).collect();
     assert_eq!(refused, [(Code::ParamInvalid, Some("u1")), (Code::ParamInvalid, Some("u2"))]);
@@ -208,7 +208,7 @@ fn a_glyph_far_from_its_frame_is_left_out_with_sc_e0009() {
     let away = glyph("away", &far_stem, at(-9_000.0, 0.0));
     let kept = glyph("kept", &STEM, at(9_990.0, 0.0));
     let design = design(vec![past, away, kept]);
-    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
     let far: Vec<&str> =
         sewn.diagnostics.iter().filter(|d| d.code == Code::InternalCheckFailed).filter_map(|d| d.element.as_ref()).map(ElementId::as_str).collect();
     assert_eq!(far, ["past", "away"]);
@@ -224,7 +224,7 @@ fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
     shape.lettered = None;
     let glyphs = vec![glyph(&long('x'), &BLOCK, at(0.0, 0.0)), shape, glyph(&long('y'), &BLOCK, at(30.0, 0.0))];
     let design = design(glyphs);
-    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
     let ids: Vec<&str> = sewn.elements.iter().map(|element| element.id.as_str()).collect();
     assert_eq!(ids[0], "shape", "{ids:?}");
     let unique: BTreeSet<&str> = ids.iter().copied().collect();
@@ -291,7 +291,7 @@ fn req_font_047_a_glyph_is_digitized_from_its_outline_as_lettering_made_it() {
     // Every instance's elements in its frame are those of the glyph alone at the design's origin, bit for bit.
     let locals = |glyphs: Vec<Element>, id: &str| {
         let design = design(glyphs);
-        let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+        let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
         let of = |(name, _): &(&ElementId, &Placing)| name.as_str() == id || name.as_str().starts_with(&format!("{id}#"));
         let made: Vec<Element> = sewn.framed.placings.iter().filter(of).map(|(_, placing)| placing.local.clone()).collect();
         made.into_iter().map(|local| (local.shape, local.params, local.hints, local.clips)).collect::<Vec<_>>()
@@ -344,7 +344,7 @@ fn what_is_still_the_glyph_stands_in_the_glyphs_frame() {
     let stand = at(30.0, 4.0);
     // A wide glyph's fill is still the glyph.
     let design = design(vec![glyph("g", &WIDE, stand)]);
-    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
     let marks: Vec<Option<Lettered>> = sewn.elements.iter().map(|element| element.lettered.clone()).collect();
     assert!(marks.iter().any(Option::is_some), "{marks:?}");
     assert!(marks.iter().flatten().all(|mark| *mark == Lettered::Glyph(frame(&WIDE, stand))), "{marks:?}");
@@ -418,7 +418,7 @@ fn jumps(plan: &StitchPlan) -> usize {
 /// The stitches of the design of `glyphs` planned without routing inside a glyph, as before M15.8.
 fn unrouted(glyphs: Vec<Element>) -> StitchPlan {
     let design = design(glyphs);
-    let sewn = sewing(&design, &Budget::DEFAULT, false, None);
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, None);
     crate::pipeline::from_sewing(&design, sewn, REFERENCE, &Budget::DEFAULT).0.plan.unwrap()
 }
 

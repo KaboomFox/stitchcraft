@@ -78,6 +78,9 @@ const ACROSS: &str = "A row of an automatic fill shows on another colour for 1 m
 /// Why a stitch of an outline shows on another colour.
 const OUTLINE: &str = "A stitch of a fill's outline (REQ-AUTO-051) shows on another colour for 1 mm or more. The outline is one ring round its fill, and the stitch lies along it, its ends within 0.15 mm of the ring. The fill is a thin, ragged shape of a traced photo beside others of its kind. What lies beside the ring there was not traced.";
 
+/// Why a stitch shows on another colour since hairlines sew as columns.
+const HAIRLINES: &str = "A row of an automatic fill, or a stitch of a fill's outline, shows on another colour for 1 mm or more since M13.94 sews a picture's narrow parts as hairlines' columns (REQ-AUTO-224). The columns lie on the parts' neighbours and sew in another place of the order, so the fills start, end and turn elsewhere. Not traced further.";
+
 /// Why a stitch shows on another colour since each thread is threaded once.
 const ONE_PASS: &str = "A row of an automatic fill, or a stitch of a fill's outline, shows on another colour for 1 mm or more since M13.63 threads each thread once (REQ-AUTO-184). The blocks sew in another order, so the fill starts, ends and turns elsewhere, and a line sews before a fill beside it. Not traced further.";
 
@@ -115,15 +118,23 @@ const ONE_PASS: &str = "A row of an automatic fill, or a stitch of a fill's outl
 /// others do ([`ONE_PASS`]), and the outline of `vc:26` on the running dog in 6 threads is sewn the other way: 8.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`) the row of `vc:23:fill` on the dog on turf
 /// in 6 threads shows for 2.98 mm from (41.98, 61.72), where on main it showed for 3.96 mm from (42.96, 61.73).
-const ASTRAY: [Astray; 8] = [
-    Astray { dog: "dog-on-turf-6", element: "vc:23:fill", stitch: [(41.98, 61.72), (39.0, 61.75)], length: 2.98, cause: ONE_PASS, step: "M13.38" },
+const ASTRAY: [Astray; 9] = [
+    Astray { dog: "dog-on-turf-6", element: "vc:66:fill", stitch: [(54.61, 50.92), (55.69, 49.73)], length: 1.6, cause: HAIRLINES, step: "M13.38" },
+    Astray { dog: "dog-on-turf-6", element: "vc:65:fill#4", stitch: [(50.13, 45.9), (48.79, 45.02)], length: 1.6, cause: HAIRLINES, step: "M13.38" },
+    Astray {
+        dog: "dog-on-turf-6",
+        element: "vc:81:fill#2",
+        stitch: [(49.08, 80.85), (49.52, 82.56)],
+        length: 1.76,
+        cause: HAIRLINES,
+        step: "M13.38",
+    },
     Astray { dog: "dog-on-turf-6", element: "vc:71:fill#2", stitch: [(51.96, 22.56), (51.83, 24.9)], length: 2.34, cause: OUTLINE, step: "M13.38" },
-    Astray { dog: "dog-on-turf-9", element: "vc:6:fill", stitch: [(53.0, 44.25), (55.14, 44.25)], length: 2.14, cause: ACROSS, step: "M13.38" },
     Astray { dog: "dog-on-turf-9", element: "vc:67:fill#2", stitch: [(49.18, 78.94), (49.45, 80.75)], length: 1.83, cause: ONE_PASS, step: "M13.38" },
-    Astray { dog: "dog-running-6", element: "vc:9:fill", stitch: [(56.0, 32.0), (53.99, 31.98)], length: 2.01, cause: ONE_PASS, step: "M13.38" },
     Astray { dog: "dog-running-6", element: "vc:38:fill", stitch: [(43.64, 44.5), (41.31, 44.33)], length: 2.34, cause: ONE_PASS, step: "M13.38" },
     Astray { dog: "dog-running-6", element: "vc:26:fill#2", stitch: [(38.98, 4.59), (41.19, 4.89)], length: 2.24, cause: OUTLINE, step: "M13.38" },
-    Astray { dog: "dog-running-9", element: "vc:33:fill#2", stitch: [(55.64, 34.0), (54.3, 32.39)], length: 2.1, cause: LINES, step: "M13.38" },
+    Astray { dog: "dog-running-9", element: "vc:86:fill", stitch: [(44.59, 46.06), (42.65, 47.78)], length: 2.6, cause: HAIRLINES, step: "M13.38" },
+    Astray { dog: "dog-running-9", element: "vc:59:fill#3", stitch: [(55.84, 28.37), (54.58, 29.35)], length: 1.6, cause: HAIRLINES, step: "M13.38" },
 ];
 
 /// How each traced dog's shapes sew, as `SC-I0901` counts them: as running stitches, as satin columns and as
@@ -134,8 +145,10 @@ const ASTRAY: [Astray; 8] = [
 /// With the ragged thin lines merged into their neighbours (REQ-AUTO-090, M13.18), the dogs sew 3, 4, 1 and 3 shapes
 /// as running stitches, where they sewed 25, 34, 15 and 18. With lines merged only while the picture keeps 0.85
 /// of its likeness, by default since M13.45 (REQ-AUTO-095), the dogs on turf keep 3 and 4 lines more: 6 and 8.
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`), no shape runs, and 16, 20, 7
+/// and 14 sew as satin columns, where main ran 6, 8, 1 and 3 and sewed 10, 12, 6 and 11 as columns.
 const SEWN: [(&str, [usize; 3]); 4] =
-    [("dog-on-turf-6", [6, 10, 62]), ("dog-on-turf-9", [8, 12, 70]), ("dog-running-6", [1, 6, 62]), ("dog-running-9", [3, 11, 78])];
+    [("dog-on-turf-6", [0, 16, 62]), ("dog-on-turf-9", [0, 20, 70]), ("dog-running-6", [0, 7, 62]), ("dog-running-9", [0, 14, 78])];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -235,8 +248,10 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not_but_
     // With a column 0.4 mm under a later column (M13.57), the running dog in 9 threads shows 9 moves.
     // With each thread threaded once (M13.63), fewer thread changes leave fewer jump threads: 49, 59, 41 and
     // 56, and 2, 5, 4 and 10 moves. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), 47, 58, 41
-    // and 55, where main left 49, 59, 41 and 56, and the same moves.
-    let recorded = [("dog-on-turf-6", 2, 47), ("dog-on-turf-9", 5, 58), ("dog-running-6", 4, 41), ("dog-running-9", 10, 55)];
+    // and 55, where main left 49, 59, 41 and 56, and the same moves. With a picture's narrow parts sewn as
+    // hairlines' columns (M13.94, `REQ-AUTO-224`), 54, 54, 37 and 46 jump threads, and 3, 7, 4 and 11 moves, where
+    // main left 47, 58, 41 and 55, and 2, 5, 4 and 10.
+    let recorded = [("dog-on-turf-6", 3, 54), ("dog-on-turf-9", 7, 54), ("dog-running-6", 4, 37), ("dog-running-9", 11, 46)];
     let recorded = recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps));
     assert_eq!((found, apart), (listed, recorded.to_vec()), "the stitches astray, as found and as listed in ASTRAY, and the moves and jumps");
 }
@@ -260,8 +275,10 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not_but_
 /// the fill's rows end on it: 68, 44, 31 and 56, and the dog on turf in 6 threads leaves a sliver of 0.18 mm² beside a
 /// line, still far under the limits. With the cap's knots by default (M13.73), whose pulled-in column points
 /// end a little short, 69, 45, 32 and 56. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), 71, 45, 31 and 56.
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`), 32, 40, 22 and 25, and the
+/// sliver moves from the dog on turf in 6 threads, 0.18 mm², to the one in 9, 0.13 mm²; main left 71, 45, 31 and 56.
 const SLIVERS: [(&str, usize, usize, f64, f64); 4] =
-    [("dog-on-turf-6", 1, 0, 18.0, 71.0), ("dog-on-turf-9", 0, 0, 0.0, 45.0), ("dog-running-6", 0, 0, 0.0, 31.0), ("dog-running-9", 0, 0, 0.0, 56.0)];
+    [("dog-on-turf-6", 0, 0, 0.0, 32.0), ("dog-on-turf-9", 1, 0, 13.0, 40.0), ("dog-running-6", 0, 0, 0.0, 22.0), ("dog-running-9", 0, 0, 0.0, 25.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -308,8 +325,11 @@ fn req_auto_027_digitized_dogs_show_no_fabric_and_leave_the_slivers_recorded() {
 /// before it can't be taken as the rows under a later line were. The cap's step owns the area. With the cap's
 /// knots by default (M13.73), 72.25, 48.5, 52.0 and 88.25: the cap pulls in columns' points below the limit too.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), 72.5, 50.5, 51.75 and 86.75.
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`), 73.5, 79.75, 64.25 and
+/// 108.25, where main sews 72.5, 50.5, 51.75 and 86.75: a hairline's column lies on the fills it meets, and reaches
+/// past its rails under the shapes sewn after it, where a running line lay beside them. Still nothing at 6 fills.
 const THICK: [(&str, f64, f64); 4] =
-    [("dog-on-turf-6", 7250.0, 0.0), ("dog-on-turf-9", 5050.0, 0.0), ("dog-running-6", 5175.0, 0.0), ("dog-running-9", 8675.0, 0.0)];
+    [("dog-on-turf-6", 7350.0, 0.0), ("dog-on-turf-9", 7975.0, 0.0), ("dog-running-6", 6425.0, 0.0), ("dog-running-9", 10825.0, 0.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -349,7 +369,9 @@ fn req_auto_067_digitized_dogs_sew_thick_on_the_area_recorded() {
 /// With the cap's knots by default (M13.73), the dog on turf in 9 threads sews 3.80 and the running dog in 9
 /// threads 3.96, at its spot of fills alone.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), the running dog in 6 threads sews 3.92 where main sewed 3.91.
-const THICKEST: [(&str, f64); 4] = [("dog-on-turf-6", 399.0), ("dog-on-turf-9", 380.0), ("dog-running-6", 392.0), ("dog-running-9", 396.0)];
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`), 3.97, 3.95, 3.88 and 3.96,
+/// where main sews 3.99, 3.80, 3.92 and 3.96: none above main's highest, 3.99.
+const THICKEST: [(&str, f64); 4] = [("dog-on-turf-6", 397.0), ("dog-on-turf-9", 395.0), ("dog-running-6", 388.0), ("dog-running-9", 396.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -374,7 +396,9 @@ fn req_auto_073_digitized_dogs_sew_their_thickest_spot_as_recorded() {
 /// its columns' spot under its spot of fills alone, which it can't lower.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), the dog on turf in 6 threads and the running dog in 6 leave it, where main listed them at 3.99 and
 /// 3.91.
-const FILLS_ALONE: [(&str, f64); 1] = [("dog-running-9", 396.0)];
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`), the running dog in 9 threads
+/// leaves it, where main listed it at 3.96: its thickest spot, 3.96, lies where a column sews. The list is empty.
+const FILLS_ALONE: [(&str, f64); 0] = [];
 
 /// The cap at the end of planning (REQ-AUTO-100) takes thread wherever a dog still sews above the cap, so
 /// that what is left above it is satin columns' top stitches, which it leaves below the warning's limit
@@ -424,7 +448,10 @@ fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_ca
         }
     }
     // With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`) the running dog in 6 threads sews 3.94 fills, under the limit, where main sewed 4.18.
-    assert_eq!(above, [("dog-on-turf-6".to_string(), 407.0)]);
+    // With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`) the dog on turf in 6 threads
+    // sews 3.99, under the limit, where main sewed 4.07; the running dog in 6 sewed 4.37 with its hairlines, above
+    // the limit and its tolerance, and sews its narrow parts as runs again, 3.94, as `SC-I0931` says.
+    assert_eq!(above, Vec::<(String, f64)>::new());
 }
 
 /// The dogs with details last, as REQ-AUTO-103 sews them: each one's thickest spot in hundredths of a fill and
@@ -438,11 +465,16 @@ fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_ca
 /// threads with 5 changes, where the guard threaded them 9 times, and `SC-W0928` is said in place of `SC-W0927`.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), the running dogs sew 3.94 fills each threaded once, where main sewed 4.18 and 3.83, the threads as
 /// before.
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`): 3.99, 3.95, 3.94 and 4.00
+/// fills on, where main sewed 4.07, 3.80, 3.94 and 3.94, the dog on turf in 9 threads now threaded for thickness, 9
+/// times with `SC-W0927`; and 3.99, 3.95, 3.96 and 4.00 off, threaded 5, 9, 8 and 8 times, where main sewed 3.95,
+/// 3.76, 3.96 and 3.97 threaded 8, 12, 8 and 11 times. The running dog in 6 threads sews its narrow parts as runs,
+/// as main does, since its hairlines sewed 4.37 (`SC-I0931`).
 const DETAILS_LAST: [(&str, f64, usize, bool, f64, usize); 4] = [
-    ("dog-on-turf-6", 407.0, 5, false, 395.0, 8),
-    ("dog-on-turf-9", 380.0, 8, false, 376.0, 12),
+    ("dog-on-turf-6", 399.0, 5, false, 399.0, 5),
+    ("dog-on-turf-9", 395.0, 9, true, 395.0, 9),
     ("dog-running-6", 394.0, 5, false, 396.0, 8),
-    ("dog-running-9", 394.0, 8, false, 397.0, 11),
+    ("dog-running-9", 400.0, 8, false, 400.0, 8),
 ];
 
 #[test]
@@ -546,8 +578,11 @@ fn req_auto_094_digitized_dogs_keep_their_likeness_as_recorded() {
 /// guard sewed each line after its fills, and keeps 97 parts and all its likeness again, as with M13.63.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), the dog on turf in 9 threads keeps 106 parts and 0.963 of its likeness, and the running dog in 6
 /// threads 75 and 0.984, where main kept 105 and 0.960, and 74 and 0.977.
+/// With a picture's narrow parts sewn as hairlines' columns (M13.94, `REQ-AUTO-224`), 97, 110, 77 and 98 parts and
+/// 1.000, 0.988, 1.000 and 0.988 of their likeness, where main kept 97, 106, 75 and 95, and 1.000, 0.963, 0.984 and
+/// 0.945.
 const LINED: [(&str, usize, usize, f64); 4] =
-    [("dog-on-turf-6", 97, 97, 1000.0), ("dog-on-turf-9", 111, 106, 963.0), ("dog-running-6", 77, 75, 984.0), ("dog-running-9", 100, 95, 945.0)];
+    [("dog-on-turf-6", 97, 97, 1000.0), ("dog-on-turf-9", 111, 110, 988.0), ("dog-running-6", 77, 77, 1000.0), ("dog-running-9", 100, 98, 988.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]

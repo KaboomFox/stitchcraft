@@ -19,7 +19,7 @@ fn bounds() -> Bounds {
 }
 
 fn glyph(rules: &AutoParams) -> By<'_> {
-    By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: true }
+    By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: true, hairlines: true }
 }
 
 fn codes(sorted: &Parts) -> Vec<Code> {

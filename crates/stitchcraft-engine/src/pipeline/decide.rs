@@ -199,6 +199,7 @@ mod tests {
             once: None,
             framed: Framed::default(),
             crowding: Default::default(),
+            hairlines: false,
         }
     }
 

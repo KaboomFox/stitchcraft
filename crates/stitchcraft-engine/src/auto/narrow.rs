@@ -115,6 +115,9 @@ pub(super) struct By<'b> {
     /// Whether the shape is a glyph of a font file, whose refused parts are cut at their corners
     /// (`REQ-FONT-041`, [`corners`]).
     pub(super) glyph: bool,
+    /// Whether its narrow parts sew as hairlines' columns, in a picture (`REQ-AUTO-224`): not in a plan made
+    /// again because one with them sewed above the thickness limit.
+    pub(super) hairlines: bool,
 }
 
 /// What is sorted.
@@ -746,7 +749,7 @@ mod tests {
 
     /// What a part of a shape with `rules` is sorted by: every hole kept open, and no marks.
     fn by(rules: &AutoParams) -> By<'_> {
-        By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: false }
+        By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: false, hairlines: true }
     }
     use crate::normalize::region::geom;
 
@@ -869,7 +872,7 @@ mod tests {
             &area,
             tabbed.clone(),
             &narrowest,
-            By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false },
+            By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false, hairlines: true },
             Sorting::Piece(&[]),
             &mut piece,
             &mut Budget::DEFAULT.meter(),
@@ -961,7 +964,7 @@ mod tests {
             &area,
             blob.clone(),
             &bounds(1.0),
-            By { rules: &AutoParams::defaults(), open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false },
+            By { rules: &AutoParams::defaults(), open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false, hairlines: true },
             Sorting::Tail(&[]),
             &mut tail,
             &mut Budget::DEFAULT.meter(),
@@ -1189,7 +1192,7 @@ mod tests {
             (outline(&[(0.0, 0.0), (1.6, 0.0), (1.6, 0.5), (0.0, 0.5)]), outline(&[(5.0, 0.0), (6.6, 0.0), (6.6, 0.5), (5.0, 0.5)]));
         let marks = Marks::of(&[crate::auto::marks::tests::edged("eye", [-0.5, -0.5, 2.0, 1.0], 1)], &Budget::DEFAULT);
         let (area, rules) = (ElementId::new("area").unwrap(), AutoParams::defaults());
-        let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &marks, glyph: false };
+        let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &marks, glyph: false, hairlines: true };
         let sorted = sorted(&area, vec![inside.clone(), outside.clone()], &bounds(1.0), by, &mut Budget::DEFAULT.meter()).unwrap();
         // Narrower than the narrowest satin stroke, the first runs along its middle, and the other stays in
         // the fill as a speck.

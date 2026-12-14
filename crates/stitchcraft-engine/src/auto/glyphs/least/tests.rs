@@ -152,7 +152,7 @@ fn planned(glyphs: Vec<Element>, readings: &[(&str, [f64; 2])]) -> (Vec<Element>
     };
     let design = Design::new(glyphs, DesignSettings::default()).unwrap();
     let planner = crate::auto::glyphs::Planner { route: &route, read: &reading };
-    let sewn = sewing(&design, &Budget::DEFAULT, false, Some(&planner));
+    let sewn = sewing(&design, &Budget::DEFAULT, crate::auto::Planning::FIRST, Some(&planner));
     (sewn.elements.into_owned(), sewn.diagnostics, routed.into_inner(), read.into_inner())
 }
 

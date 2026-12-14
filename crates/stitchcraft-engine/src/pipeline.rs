@@ -25,13 +25,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::Family;
+use stitchcraft_plan::thickness::{Measure, Thickness};
 use stitchcraft_plan::{MachineProfile, StitchPlan};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
-use crate::auto::{Sewing, sewing, thick};
+use crate::auto::{Planning, Sewing, sewing, thick};
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -62,29 +63,71 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    let (outcome, once, thickest) = planned(design, profile, budget, false);
-    // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
-    // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
-    match once.zip(thickest) {
-        Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most), || {
-            let (outcome, _, thickest) = planned(design, profile, budget, true);
-            (outcome, thickest)
-        }),
-        None => outcome,
+    let (outcome, above) = threaded(design, profile, budget, true);
+    // A design whose hairlines' plan sews above the thickness limit is planned again with its pictures' narrow
+    // parts run, and sews that way when that is thinner (`REQ-AUTO-224`): a hairline's column lies on what
+    // meets it where a running line lay beside it, and the cap can't take thread from rows that cross.
+    let Some(most) = above else { return outcome };
+    let (mut again, _) = threaded(design, profile, budget, false);
+    let measured = again.plan.as_ref().and_then(|plan| Thickness::of(plan, &mut budget.meter()).ok().flatten());
+    match measured.map(|thickness| thickness.most(Measure::Fills).value) {
+        Some(thinner) if thinner < most => {
+            again.diagnostics.push(Diagnostic::new(Code::AutoHairlinesRun, hairlines_run(most, thinner)));
+            again
+        }
+        _ => outcome,
     }
 }
 
-/// [`plan`] once, each line after the fills it borders when `strict` (`REQ-AUTO-189`); the warning's limit of
-/// thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic digitizing threaded each
-/// thread once in an order that the strict rules wouldn't allow; and the plan's thickest spot, in fills, as the
-/// cap at the end of planning measured it.
+/// [`plan`] as `hairlines` says, a picture's narrow parts as hairlines' columns (`REQ-AUTO-224`) or as running
+/// stitches, and the plan's thickest spot, in fills, when it has a hairline's column and sews above the warning's
+/// limit, but within the tolerance threaded once as `SC-W0928` says. Thickness comes before threading: a design
+/// threaded once that sews too thick is planned again with each line after the fills it borders
+/// (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
+fn threaded(design: &Design, profile: &MachineProfile, budget: &Budget, hairlines: bool) -> (PlanOutcome, Option<f64>) {
+    let (outcome, once, thickest, (made, limit)) = planned(design, profile, budget, Planning { strict: false, hairlines });
+    let outcome = match once.zip(thickest) {
+        Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most), || {
+            let (outcome, _, thickest, _) = planned(design, profile, budget, Planning { strict: true, hairlines });
+            (outcome, thickest)
+        }),
+        None => outcome,
+    };
+    // Planned again with each line after its fills, it sews at the limit or under it (`SC-W0927`); threaded
+    // once within the tolerance, it is let be (`SC-W0928`).
+    let held = outcome.diagnostics.iter().any(|said| matches!(said.code, Code::AutoThreadedForThickness | Code::AutoThreadedOnceAbove));
+    let above = thickest.zip(limit).filter(|&(most, limit)| made && !held && most > limit).map(|(most, _)| most);
+    (outcome, above)
+}
+
+/// What `SC-I0931` says: the thickest spot with hairlines' columns, `most`, and with the narrow parts run,
+/// `thinner`, in fills.
+fn hairlines_run(most: f64, thinner: f64) -> String {
+    format!(
+        "With its narrow parts sewn as hairlines' columns, a spot of the design sews {most:.2} fills, above the thickness limit. Sewn as running stitches along their middles, as before, it sews {thinner:.2} fills at the most, so it sews that way."
+    )
+}
+
+/// [`plan`] once, digitized as `planning` says: each line after the fills it borders when `strict`
+/// (`REQ-AUTO-189`), and a picture's narrow parts as hairlines' columns when `hairlines` (`REQ-AUTO-224`); the
+/// warning's limit of thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic
+/// digitizing threaded each thread once in an order that the strict rules wouldn't allow; the plan's thickest
+/// spot, in fills, as the cap at the end of planning measured it; and whether digitizing made a hairline's
+/// column, with the warning's limit of the design's thickness when it is measured.
 /// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`), and
 /// a glyph of a text is digitized the least thick way, read alone (`decide::thickest`, `REQ-FONT-062`).
-fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
+fn planned(
+    design: &Design,
+    profile: &MachineProfile,
+    budget: &Budget,
+    planning: Planning,
+) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>, (bool, Option<f64>)) {
     let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, profile, budget);
     let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, profile, budget);
-    let sewn = sewing(design, budget, strict, Some(&Planner { route: &route, read: &read }));
-    from_sewing(design, sewn, profile, budget)
+    let sewn = sewing(design, budget, planning, Some(&Planner { route: &route, read: &read }));
+    let hairlines = (sewn.hairlines, sewn.limits.as_ref().map(|held| held.limits.warn_fills));
+    let (outcome, once, thickest) = from_sewing(design, sewn, profile, budget);
+    (outcome, once, thickest, hairlines)
 }
 
 /// [`planned`] from what automatic digitizing made of `design`, `sewn`.
