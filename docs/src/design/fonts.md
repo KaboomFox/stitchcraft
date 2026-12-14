@@ -1412,9 +1412,9 @@ overlapped the plain strokes of the text fonts, so the hairline is a share of th
 ### Small letters as rows
 
 M15.30 sews a text too thin for satin columns as rows (`REQ-FONT-068`). Each part of its glyphs no wider than
-a satin column sews as a plain tatami fill: straight rows at the fill's own angle and row spacing, with no
-underlay, no pull compensation and no expansion. The fill keeps the run along its edge that any automatic
-fill sews. A dot too short for its lines still runs round its outline (`REQ-FONT-067`). Before M15.30 such a
+a satin column sews as a plain tatami fill, in straight rows at the fill's own angle and row spacing. The
+fill sews straight onto the fabric and covers the part as drawn: its underlay, pull compensation and
+expansion are set to none. It keeps the run along its edge that any automatic fill sews. A dot too short for its lines still runs round its outline (`REQ-FONT-067`). Before M15.30 such a
 text ran along its strokes' middles. A running line lays about 0.4 mm of thread on a stroke 0.4 to 0.6 mm
 wide, and at capitals 4 to 6 mm it left a quarter to a third of each letter bare. The code is
 `stitchcraft_engine::auto::small_rows`.
@@ -1444,13 +1444,13 @@ The letters font built in code at capitals 4 mm: as it ran before M15.30, then a
 <!-- shot: small-rows-main -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30: the text is too thin for satin, so each letter is a single running line along the middle of its strokes, thinner than the letter, with jump threads between the letters. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-main-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30: the text is too thin for satin, so each letter is a single running line along the middle of its strokes, thinner than the letter, with jump threads between the letters. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-main-2.png) |
+| ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30. The text is too thin for satin. Each letter is one running line along the middle of its strokes, and jump threads join the letters. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-main-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, as main sewed them before M15.30. The text is too thin for satin. Each letter is one running line along the middle of its strokes, and jump threads join the letters. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-main-2.png) |
 <!-- /shot -->
 
 <!-- shot: small-rows -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters, capitals 4 mm tall, sewn as rows: each stroke is filled edge to edge with short straight rows across it and a run along its edge, so the letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows: each stroke is filled edge to edge with short straight rows across it and a run along its edge, so the letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-2.png) |
+| ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-2.png) |
 <!-- /shot -->
 
 ## Ends and serifs

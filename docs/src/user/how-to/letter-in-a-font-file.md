@@ -56,13 +56,13 @@ measured, and the letter's part sews filled instead, with `SC-W1129`. The pictur
 column beside letters that sew as columns, at capitals 25 mm tall.
 
 Letters too thin for satin columns, small letters of a light face, sew as rows of a plain fill, with
-`SC-W1133`. The rows reach each stroke's edges, where a run along its middle left a third of the letter
+`SC-W1133`. The rows fill each stroke edge to edge. A run along its middle left a third of the letter
 bare. A dot too small for rows runs round its outline. The picture shows letters at capitals 4 mm.
 
 <!-- shot: small-rows -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters, capitals 4 mm tall, sewn as rows: each stroke is filled edge to edge with short straight rows across it and a run along its edge, so the letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows: each stroke is filled edge to edge with short straight rows across it and a run along its edge, so the letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../../images/generated/small-rows-2.png) |
+| ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../../images/generated/small-rows-2.png) |
 <!-- /shot -->
 
 <!-- shot: glyphs-sewn -->

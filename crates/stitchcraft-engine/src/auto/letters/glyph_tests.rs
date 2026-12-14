@@ -657,7 +657,7 @@ fn bare(elements: &[Element], plan: &StitchPlan) -> f64 {
             let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
             let t = (((q.x() - a.x()) * dx + (q.y() - a.y()) * dy) / (dx * dx + dy * dy).max(1e-12)).clamp(0.0, 1.0);
             let (x, y) = (a.x() + t * dx, a.y() + t * dy);
-            ((q.x() - x).powi(2) + (q.y() - y).powi(2)).sqrt() <= stitchcraft_plan::thickness::THREAD / 2.0
+            stitchcraft_core::math::hypot(q.x() - x, q.y() - y) <= stitchcraft_plan::thickness::THREAD / 2.0
         })
     };
     let (x0, x1) = (all.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min), all.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max));
