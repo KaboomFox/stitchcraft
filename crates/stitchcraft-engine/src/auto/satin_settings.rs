@@ -33,7 +33,12 @@ pub(super) fn column(
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
         even_zigzag(&mut params, shape, width, rules, closed);
-        let reach = rules.auto_pull_compensation_mm.get();
+        let mut reach = rules.auto_pull_compensation_mm.get();
+        // EXPERIMENT (x/letter-joins, `SC_X_PULL=share`): the pull compensation by the column's width.
+        if super::x_joins::pull_share() {
+            reach = super::letters::own_pull(width.get(), rules);
+            params.set(PULL_COMPENSATION, reach.to_string().as_str());
+        }
         edges(&mut params, shape, width, [reach, reach], even, open);
         return params;
     };

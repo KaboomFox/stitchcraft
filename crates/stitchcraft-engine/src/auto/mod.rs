@@ -98,6 +98,7 @@ mod style;
 pub(crate) mod thick;
 mod thin;
 mod wide;
+mod x_joins;
 
 pub use expand::expand;
 pub(crate) use glyphs::Framed;

@@ -322,7 +322,9 @@ pub(super) fn columns(
         // A column that ends under another is its pull compensation longer there, not the overlap: pushed
         // on by 1 mm, a column skews its last stitch across what lies beside the other column (`REQ-AUTO-029`).
         // A glyph's column reaches by its own pull compensation (`REQ-FONT-058`).
-        let own = if bounds.lettering.is_some() { super::letters::own_pull(width.get(), rules) } else { reach };
+        let own = if bounds.lettering.is_some() || super::x_joins::pull_share() { super::letters::own_pull(width.get(), rules) } else { reach };
+        // EXPERIMENT (x/letter-joins, `SC_X_JOIN=butt`): an end under another column is not pushed past the chord.
+        let own = if super::x_joins::butt() { 0.0 } else { own };
         let push = column.under.map(|under| if pushed && under.is_some() { -own } else { 0.0 });
         let holes = [along(&column.rails[0], &kept, meter)?, along(&column.rails[1], &kept, meter)?];
         let crowds_most = crowding(&column.rails, &column.rungs, meter)?;
