@@ -272,3 +272,24 @@ brings the worst back (3.21 to 1.93). With step 3: thickest lower on 1,276 of 1,
 263), median change −0.45; over 3.25 serif, sans and mono 0 (main 3 to 16 per row), display 24 (main 108); over 4 1 to 0;
 no failure; stitches 0.73 to 0.88 times main's at 4 and 5 mm, 1.34 to 1.45 for sans and mono at 6 to 8 mm; most raised
 Pacifico 5 mm `camp` 2.17 to 3.39 and Grand Hotel at 6 and 7 mm (+0.68 to +0.75), both scripts.
+
+**Images design (31 photos, `--style photo` as `run_ql.py` sews them).** All 31 sew the same stitches with step 3 as
+with main (same file hash): the photo style sets `auto_stitch=fill` (`REQ-AUTO-222`), so every traced shape is filled
+whole and no part reaches the rows code. Medians, main = step 3 | C: thickest 4.06 | 3.93, stitches 24,097 | 27,873,
+threads to cut 67 | 247, bare 0.09 | 0.00 %. Without the photo style the switches do change a photo (cat-8).
+
+**Pictures** (realistic, scale 8; main and step 3 above, C below):
+`/home/claude/work/notes/letter-joins-work/pics/side-lj-s3-NAME.png` for the same 17 (dl1, dl3, dl4, dl5, ql11, ql14,
+qt01, qt02, qt04, qt07, qt08, qt10 to qt14, dp2) and 4 photos (cat-8, temple-8-vt-cutout, k08-town-8-vt-stacked,
+dog-on-turf-9). All 21 looked at. Step 3 sews letters as rows edge to edge with no fans, close to C's look, small and
+thin lettering covered. Jump threads run back and forth across dl3's arc lettering and qt02's italic line (step 1's one
+fill visits a word's letters in its own order). The photos are main's stitches.
+
+## Next
+
+1. The tatami route on small parts, on main for every fill: rows closer than the shortest stitch sewn in 2 passes, as C
+   does (every second row out, the rows between back), so no turn is thinned away, no row is lost or sewn twice, and a
+   section ends where it began. It is the largest cause left (a fill on itself, 57 %), and the case is in
+   `x-notes/letter-joins/twice/retrace.py` (squares 1 to 5 mm).
+2. The order of a word's letters inside one rows fill (step 1), which adds jump threads on some pictures.
+3. A sew-out of rows with no underlay (step 2) on text with no base layer, before any proof.

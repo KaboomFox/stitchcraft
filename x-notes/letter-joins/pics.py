@@ -10,7 +10,7 @@ label = '+'.join(labels)
 
 
 def kind_of(name):
-    for kind in ('logos', 'text', 'patches'):
+    for kind in ('logos', 'text', 'patches', 'images'):
         if os.path.isdir(f'{QL}/{kind}/design-lj-m2/sewn') and os.path.exists(f'{QL}/{kind}/design-lj-m2/sewn/{name}-main-0.pes'):
             return kind
     raise SystemExit(f'no sewn file for {name}')

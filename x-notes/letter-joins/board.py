@@ -7,7 +7,7 @@ MEASURES = [('thick', 'thickest, fills (median of 4)'), ('stitches', 'stitches')
             ('past', 'past the drawn edge, mm'), ('bare', 'bare %'), ('text_bare', 'all text bare %'), ('small_bare', 'small text bare %'),
             ('jumps_visible', 'jumps left visible'), ('longest', 'longest stitch, mm')]
 labels = sys.argv[1:]
-for kind in ('logos', 'text', 'patches'):
+for kind in os.environ.get('KINDS', 'logos text patches').split():
     rows = {l: {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(f'{QL}/{kind}/design-{l}/rows/*.json')} for l in labels}
     names = sorted(set.intersection(*[set(r) for r in rows.values()]))
     print(f'\n### {kind}: {len(names)} design pictures\n')
