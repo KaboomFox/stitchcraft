@@ -50,8 +50,8 @@ embroidery fonts, and setting text in a font file along a path comes later, so t
 Each letter is digitized by width. A stroke too narrow for satin stitches runs, and a stroke as wide as a
 satin column sews as one. A part as wide as a fill is filled. A letter's stroke that turns a corner, as in s, v
 or 7, is cut there into columns. A piece that still can't be a clean satin column sews as one all the same,
-or as a triple run, with `SC-W1128`. Where a cut would leave a piece as crowded as the whole, as along an s's
-spine, the part isn't cut and sews as one satin column, with `SC-W1128`. Now and then a piece can't be
+or as a triple run, with `SC-W1128`. An s's spine bends so tightly that its cut would
+still crowd. Such a part isn't cut: it is one satin column, with `SC-W1128`. Now and then a piece can't be
 measured, and the letter's part sews filled instead, with `SC-W1129`. The picture shows an s sewn as one
 column beside letters that sew as columns, at capitals 25 mm tall.
 

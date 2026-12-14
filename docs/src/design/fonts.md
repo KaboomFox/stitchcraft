@@ -1027,12 +1027,12 @@ tenth of a width near 0, as a debugger showed. The engine planned the same U in 
 
 #### A part kept whole
 
-M15.29 keeps a glyph's part whole where its cut would leave a piece that still crowds (`REQ-FONT-041`). A
+M15.29 doesn't cut a glyph's part where the cut would leave a piece that still crowds (`REQ-FONT-041`). A
 serif s bends tighter than its stroke is wide all along its spine. The cut finds corners only at its ends and
 serifs, so it cuts off small pieces and leaves the spine, which crowds as much as before. At 5 to 8 mm those
 small pieces' columns fanned across the spine. Kept whole, the part sews as one satin column all the same,
-and `SC-W1128` says so. Only a glyph sewn by the lettering rules is kept whole: a glyph a text sews as any
-shape is (`REQ-FONT-062`, `REQ-FONT-064`) is cut as before.
+and `SC-W1128` says so. The rule is for a glyph sewn by the lettering rules alone. A glyph that a text sews as any
+shape is sewn (`REQ-FONT-062`, `REQ-FONT-064`) is cut as before.
 
 A glyph whose crowded thread lies all in parts kept whole, and whose picture digitizing sews no satin
 column, no longer counts toward the text's heavy share (`REQ-FONT-064`). A thin serif s at 6 and 7 mm runs
@@ -1044,7 +1044,7 @@ Measured on 2026-12-14 over the 97 font files of the corpus, at capitals 6, 12 a
 lower on 55, the same on 28 and higher on 25. 4 texts come under 3.25 fills and 3 go over it, all bold at
 12 mm with a capital S kept whole 2.1 to 2.3 mm wide. They have fewer jump threads on 49, as many on 54 and
 more on 5. The held-out set of 60 pictures sews as before. The letters font built in code at 8 mm, as `main`
-sewed it before M15.29, its s cut into pieces; M15.29 sews it as the picture of
+sewed it before M15.29, its s cut into pieces. M15.29 sews it as the picture of
 [thin strokes and small letters](#thin-strokes-and-small-letters) shows, its s one column. At 8 mm this s
 reads no better either way: its stitches fan and cross on both.
 

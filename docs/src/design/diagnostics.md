@@ -259,7 +259,7 @@ another.
 | `SC-E1125` | Error | Line of text too long (more than 1,000 characters) | M15 |
 | `SC-E1126` | Error | Font has no capitals' height (none in its `OS/2` table and no H, I, E or X to measure one on, so a font file's text can't be set at a height) | M15 |
 | `SC-I1127` | Info | Letter cut at its corners (a part one satin column can't follow, cut into columns) | M15 |
-| `SC-W1128` | Warning | Piece of a letter not a clean satin column (it sews as satin all the same, or as a triple run) | M15 |
+| `SC-W1128` | Warning | Piece of a letter not a clean satin column (it sews as satin all the same, or as a triple run), or a part left uncut whose pieces would still crowd | M15 |
 | `SC-W1129` | Warning | Letter left uncut at its corners (a piece's columns or centre line can't be found: the part sews as M13 fills it) | M15 |
 | `SC-W1130` | Warning | Left out of a font's sample sheet (a glyph refused alone at a height, a glyph, word or pair wider than the hoop, or characters past the most a sample sews) | M15 |
 | `SC-W1131` | Warning | Run inside a glyph refused for its thread (a run, or a stretch the route runs under, that would raise the glyph's thickness, or lies within 1 mm of its outline past its advance: the needle jumps across it) | M15 |

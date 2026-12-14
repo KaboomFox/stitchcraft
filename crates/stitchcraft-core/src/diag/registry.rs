@@ -1370,12 +1370,10 @@ macro_rules! later_codes {
         /// The message names the letter and how many pieces its part was cut into. Nothing needs doing.
         GlyphPartCut = "SC-I1127", Info, "Letter cut at its corners";
 
-        /// A piece of a letter cut at its corners still isn't what a satin column sews well. One whose stitches
-        /// crowd on one edge sews as a satin column all the same, and the cap at the end of planning takes
-        /// thread where it sews thick. One whose column can't be drawn, or would sew a stitch longer than the
-        /// widest satin column, runs along its middle as a triple run. No piece is filled. A part of a letter sewn
-        /// by the lettering rules whose cut would leave a piece that crowds as well isn't cut: it sews as one satin
-        /// column all the same, and this names it too.
+        /// A piece of a letter cut at its corners still isn't what a satin column sews well. One that crowds on
+        /// one edge sews as satin all the same, and the cap at the end of planning takes thread where it sews
+        /// thick. One whose column can't be drawn, or would pass the widest column, runs as a triple run. No piece
+        /// is filled. A part sewn by the lettering rules whose cut would still crowd sews whole, named here too.
         ///
         /// The message names the letter, what the piece sews as and why. A larger or smaller height can change
         /// it, and so can another font.
