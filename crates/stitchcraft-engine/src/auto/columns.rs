@@ -61,6 +61,9 @@ pub(super) struct Columns {
     pub(super) sewn: Vec<Sewn>,
     /// Whether it is a wide part, whose column's stitches are split (`auto::wide`).
     pub(super) wide: bool,
+    /// Whether it is a glyph's part kept whole, as its cut at its corners would leave a piece that crowds as
+    /// well (`REQ-FONT-041`).
+    pub(super) whole: bool,
 }
 
 /// A column of a part as it is sewn.
@@ -233,6 +236,10 @@ fn crowded<'f>(part: &Polygon, found: &'f [Column], rule: RuleId, meter: &mut Me
         return Ok(None);
     }
     let (most, at) = crowding_at(&column.rails, &column.rungs, meter)?;
+    if std::env::var_os("SC_X_LOG").is_some() && crowds(most) {
+        let rung = column.rungs.iter().map(|[a, b]| stitchcraft_core::math::hypot(b.x() - a.x(), b.y() - a.y())).fold(0.0, f64::max);
+        eprintln!("XCROWD crowding {most:.3} area {:.3} longest rung {rung:.3}", part.area());
+    }
     Ok(crowds(most).then_some((most, Spot { at, line: &column.line })))
 }
 

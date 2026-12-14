@@ -867,10 +867,11 @@ fn sewn(
             }
             narrow::Along::Columns(found) => {
                 let split = found.wide;
+                let whole = found.whole;
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
                     columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
                         satin = true;
-                        made.crowding = made.crowding.and(thread);
+                        made.crowding = made.crowding.and(if whole { Crowding { whole: thread.crowded, ..thread } } else { thread });
                         // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
                         let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
                         let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));

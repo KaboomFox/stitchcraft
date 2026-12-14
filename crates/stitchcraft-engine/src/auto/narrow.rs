@@ -207,7 +207,7 @@ fn sort(
             }
             Made::Columns { sewn, rule, measures } => {
                 sorted.fired.push(fired(rule, Some(measures)));
-                sorted.along.push(Along::Columns(Columns { part, sewn, wide: false }));
+                sorted.along.push(Along::Columns(Columns { part, sewn, wide: false, whole: false }));
             }
             // A part of one line, a leaf, is filled whole (`REQ-AUTO-174`): its outline draws its points.
             Made::Filled(RuleId::Uneven, measures) if !matches!(sorting, Sorting::Tail(_)) && measures.is_some_and(|m| m.lines > 1) => {
@@ -238,16 +238,20 @@ fn sort(
                     sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     sorted.crowded += 1;
                     let said = corners::crowded_piece(id, most);
-                    return satin_all_the_same(id, part, cuts, (bounds, by), (measures, said), sorted, meter);
+                    return satin_all_the_same(id, part, cuts, (bounds, by), (measures, said, false), sorted, meter);
                 }
                 // A cut that leaves a piece that still crowds isn't made: the part sews as one satin column all
                 // the same, as that piece would, without the joins of the other pieces across it (`REQ-FONT-041`).
+                // Only a glyph sewn by the rules of lettering: one sewn as any shape is cut as M15.3 cuts it.
                 let mut cut = Parts::default();
                 let made = refused_and_cut(id, &part, Cause::from(place), (bounds, by), &mut cut, meter)?;
-                if made && cut.crowded > 0 {
+                if made && cut.crowded > 0 && bounds.lettering.is_some() {
+                    if std::env::var_os("SC_X_LOG").is_some() {
+                        eprintln!("XKEPT {id} width {:.3} crowding {most:.3} area {:.3}", measures.width, part.area());
+                    }
                     sorted.refused.push(refused(Cause::from(place), &part, false, false));
                     let said = corners::crowded_whole(id, most);
-                    return satin_all_the_same(id, part, &[], (bounds, by), (measures, said), sorted, meter);
+                    return satin_all_the_same(id, part, &[], (bounds, by), (measures, said, true), sorted, meter);
                 }
                 sorted.take(cut);
                 if !made {
@@ -272,7 +276,7 @@ fn sort(
             match wide::tried(id, &part, bounds, by, meter)? {
                 Tried::Wide(wide) => {
                     sorted.fired.push(fired(RuleId::Wide, Some(wide.measures)));
-                    sorted.along.push(Along::Columns(Columns { part, sewn: wide.sewn, wide: true }));
+                    sorted.along.push(Along::Columns(Columns { part, sewn: wide.sewn, wide: true, whole: false }));
                     return Ok(());
                 }
                 Tried::Refused(said) => sorted.said.push(said),
@@ -372,7 +376,7 @@ fn satin_all_the_same(
     part: Polygon,
     cuts: &[[Point; 2]],
     (bounds, by): (&Bounds, By<'_>),
-    (measures, said): (Measures, Diagnostic),
+    (measures, said, whole): (Measures, Diagnostic, bool),
     sorted: &mut Parts,
     meter: &mut Meter,
 ) -> Result<(), Exhausted> {
@@ -381,7 +385,7 @@ fn satin_all_the_same(
         Made::Columns { sewn, .. } => {
             sorted.fired.push(Fired { rule: RuleId::Refused, measures: Some(measures) });
             sorted.said.push(said);
-            sorted.along.push(Along::Columns(Columns { part, sewn, wide: false }));
+            sorted.along.push(Along::Columns(Columns { part, sewn, wide: false, whole }));
             Ok(())
         }
         Made::Long(stitch, ..) => run_along(id, part, measures, corners::long_piece(id, stitch), sorted, meter),
