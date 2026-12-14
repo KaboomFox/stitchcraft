@@ -850,7 +850,13 @@ fn sewn(
     }
     let (rest, after) = split_after(&element.params);
     let mut made = Digitized { diagnostics: sorted.said, ..Digitized::default() };
-    if !sorted.filled.is_empty() {
+    // EXPERIMENT (x/letter-joins, `SC_X_ROWFIX=one`): a shape sewn as rows is one fill: its wide parts and its
+    // rows parts joined, sewn after the loop.
+    let one = x_joins::rows() == Some(x_joins::Rows::All) && x_joins::fix("one");
+    let mut merged: Vec<Polygon> = if one { sorted.filled.clone() } else { Vec::new() };
+    // Whether every part of the one fill is narrower than 1.5 mm, a part whose own rows had no underlay.
+    let mut bare = sorted.filled.is_empty();
+    if !sorted.filled.is_empty() && !one {
         let shape = Shape::Fill { path: outline(&sorted.filled), rule: FillRule::NonZero, gradient: None };
         made.add(part(element, element.id.clone(), shape, rest.clone()), None);
     }
@@ -867,12 +873,18 @@ fn sewn(
             narrow::Along::Narrow(narrow)
                 if (rows || x_rows == Some(x_joins::Rows::All)) && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) =>
             {
-                let (shape, mut params) = small_rows::sewn(&rest, &narrow.part);
-                if x_rows.is_some() {
-                    params.set(params::FILL_OUTLINE, "false");
+                if one {
                     rowed = true;
+                    merged.push(narrow.part.clone());
+                    (Vec::new(), narrow.part)
+                } else {
+                    let (shape, mut params) = small_rows::sewn(&rest, &narrow.part);
+                    if x_rows.is_some() {
+                        params.set(params::FILL_OUTLINE, "false");
+                        rowed = true;
+                    }
+                    (vec![(shape, params)], narrow.part)
                 }
-                (vec![(shape, params)], narrow.part)
             }
             narrow::Along::Columns(found) if x_rows.is_some_and(|how| x_joins::as_rows(how, &found.sewn)) => {
                 // The part's columns keep their place in the glyph's rooms, which go column by column.
@@ -884,7 +896,13 @@ fn sewn(
                 }
                 let widest = x_joins::widest(&found.sewn);
                 rowed = true;
-                (vec![x_joins::rows_sewn(&rest, &found.part, widest)], found.part)
+                if one {
+                    bare = bare && widest < letters::BARE_BELOW.get();
+                    merged.push(found.part.clone());
+                    (Vec::new(), found.part)
+                } else {
+                    (vec![x_joins::rows_sewn(&rest, &found.part, widest)], found.part)
+                }
             }
             narrow::Along::Narrow(narrow) => {
                 // A glyph's part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`).
@@ -924,6 +942,23 @@ fn sewn(
             // A numbered id fits by construction ([`numbered`]); one that did not would only leave the part out.
             let Some(id) = id else { continue };
             made.add(part(element, id, shape, params), Some(painted.clone()));
+        }
+    }
+    if one && !merged.is_empty() {
+        let joined = x_joins::joined(&merged);
+        if joined.is_none() {
+            eprintln!("SC_X_ROWFIX=one: the parts of {} could not be joined; they sew apart", element.id.as_str());
+        }
+        let regions: Vec<Vec<Polygon>> = match joined {
+            Some(joined) => vec![joined],
+            None => merged.iter().map(|part| vec![part.clone()]).collect(),
+        };
+        for region in regions {
+            let params = x_joins::rows_settings(&rest, bare, x_joins::fix("twice"));
+            let shape = Shape::Fill { path: outline(&region), rule: FillRule::NonZero, gradient: None };
+            let id = if made.elements.is_empty() { Some(element.id.clone()) } else { numbered(&element.id, made.elements.len() + 1) };
+            let Some(id) = id else { continue };
+            made.add(part(element, id, shape, params), None);
         }
     }
     for (at, parts) in &guided {

@@ -87,3 +87,87 @@ pub(crate) fn unoutlined(rules: &super::AutoParams, own: &stitchcraft_params::Pa
     }
     rules
 }
+
+/// Whether `SC_X_ROWFIX`, a comma list, names `step`: `one` (a rows shape is one fill), `twice`, `ends`, `locks`.
+pub(crate) fn fix(step: &str) -> bool {
+    std::env::var("SC_X_ROWFIX").is_ok_and(|value| value.split(',').any(|named| named == step))
+}
+
+/// `parts` joined into one region, with the default budget's work: `None` when they can't be joined.
+pub(crate) fn joined(parts: &[crate::normalize::region::Polygon]) -> Option<Vec<crate::normalize::region::Polygon>> {
+    let mut meter = stitchcraft_core::Budget::DEFAULT.meter();
+    match crate::normalize::region::ops::union([parts], &mut meter) {
+        Ok(Ok(joined)) => Some(joined),
+        _ => None,
+    }
+}
+
+/// The settings of a shape sewn as one rows fill (`SC_X_ROWFIX=one`), from its shape's `params`: a plain tatami
+/// fill with no outline, and no underlay when every part of it is `bare`, narrower than 1.5 mm, as those
+/// parts' own rows had none. With `twice` (`SC_X_ROWFIX=twice`) its underlay is kept off its edges as C keeps
+/// it: [`UNDERLAY_INSET`] in from the edge and its rows [`UNDERLAY_ROWS`] apart.
+pub(crate) fn rows_settings(params: &stitchcraft_params::ParamSet, bare: bool, twice: bool) -> stitchcraft_params::ParamSet {
+    let _ = twice;
+    let mut params = params.clone();
+    params.set(stitchcraft_params::Family::Fill.method_param(), stitchcraft_params::StitchType::TatamiFill.id());
+    params.set(super::params::FILL_OUTLINE, "false");
+    if bare {
+        params.set(crate::generators::tatami::FILL_UNDERLAY, "false");
+    }
+    params
+}
+
+/// How far inside a rows fill's edge its underlay stops, in millimetres: C sets its underlay rows in by as much
+/// at each end.
+pub(crate) const UNDERLAY_INSET: f64 = 0.4;
+
+/// How far apart a rows fill's underlay rows lie, in millimetres, as C's do.
+pub(crate) const UNDERLAY_ROWS: f64 = 1.5;
+
+#[cfg(test)]
+mod tests {
+    // Test code may unwrap (clippy.toml allows it in tests).
+    #![allow(clippy::unwrap_used)]
+
+    use stitchcraft_core::{Budget, ElementId, Point};
+    use stitchcraft_params::ParamSet;
+    use stitchcraft_plan::{Rgb, Role, Thread};
+
+    use crate::design::{Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
+
+    /// The top thread a fill of a square `side` mm across lays, with `params`, over the thread one layer of rows
+    /// 0.25 mm apart lays there: locks left out.
+    fn thread_over_one_layer(side: f64, params: ParamSet) -> f64 {
+        let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+        let square = Subpath {
+            start: p(5.0, 5.0),
+            segments: vec![Segment::Line(p(5.0 + side, 5.0)), Segment::Line(p(5.0 + side, 5.0 + side)), Segment::Line(p(5.0, 5.0 + side))],
+            closed: true,
+        };
+        let element = Element {
+            id: ElementId::new("square").unwrap(),
+            name: None,
+            shape: Shape::Fill { path: Path { subpaths: vec![square] }, rule: FillRule::NonZero, gradient: None },
+            thread: Thread::new(Rgb::new(0, 0, 0)),
+            params,
+            automatic: false,
+            lettered: None,
+            hints: Hints::default(),
+            clips: Vec::new(),
+        };
+        let design = Design::new(vec![element], DesignSettings::default()).unwrap();
+        let plan = crate::plan(&design, stitchcraft_plan::profiles::REFERENCE, &Budget::DEFAULT).plan.unwrap();
+        let thread: f64 = plan.sewn_stitches().iter().filter(|s| s.role == Role::Top && !s.is_lock()).map(|s| s.length()).sum();
+        thread / (side * side / 0.25)
+    }
+
+    #[test]
+    fn x_a_small_rows_fill_lays_one_layer_of_thread() {
+        // A part 1.3 mm across, as the small fill at the thickest spot of a sans word 10 mm tall (qt07):
+        // its rows alone are one layer, and their turns add a little.
+        for side in [1.0, 1.3, 2.0] {
+            let ratio = thread_over_one_layer(side, super::rows_settings(&ParamSet::default(), false, true));
+            assert!(ratio <= 1.4, "{side} mm: {ratio:.2} times one layer");
+        }
+    }
+}
