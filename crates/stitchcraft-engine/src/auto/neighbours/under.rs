@@ -215,7 +215,10 @@ fn guided_apart(shapes: &Shapes, index: usize, later: usize) -> bool {
     let guided = |at: usize| {
         shapes.elements.get(at).is_some_and(|element| element.params.get(Family::Fill.method_param()) == Some(StitchType::GuidedFill.id()))
     };
-    shapes.is_area(index) && shapes.is_area(later) && shapes.of_shape.get(index) == shapes.of_shape.get(later) && (guided(index) || guided(later))
+    // EXPERIMENT (x/letter-joins, `SC_X_ROWFIX=pieces`): the pieces a rows shape sews one by one lie apart as the
+    // fills that guides split do, and none reaches under another.
+    let pieces = crate::auto::x_joins::rows().is_some() && crate::auto::x_joins::fix("pieces");
+    shapes.is_area(index) && shapes.is_area(later) && shapes.of_shape.get(index) == shapes.of_shape.get(later) && (pieces || guided(index) || guided(later))
 }
 
 /// What the shape `later` of `shapes` covers of element `index`, sewn before it: an area what it paints, and

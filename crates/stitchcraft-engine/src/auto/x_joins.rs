@@ -88,7 +88,8 @@ pub(crate) fn unoutlined(rules: &super::AutoParams, own: &stitchcraft_params::Pa
     rules
 }
 
-/// Whether `SC_X_ROWFIX`, a comma list, names `step`: `one` (a rows shape is one fill), `twice`, `ends`, `locks`.
+/// Whether `SC_X_ROWFIX`, a comma list, names `step`: `one` (a rows shape is one fill), `pieces` (one fill for each
+/// connected piece of it), `twice`, `ends`, `passes`.
 pub(crate) fn fix(step: &str) -> bool {
     std::env::var("SC_X_ROWFIX").is_ok_and(|value| value.split(',').any(|named| named == step))
 }

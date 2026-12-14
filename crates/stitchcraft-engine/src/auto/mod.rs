@@ -949,7 +949,10 @@ fn sewn(
         if joined.is_none() {
             eprintln!("SC_X_ROWFIX=one: the parts of {} could not be joined; they sew apart", element.id.as_str());
         }
+        // EXPERIMENT (`SC_X_ROWFIX=pieces`, A): one fill for each connected piece, a letter or a dot, so that a
+        // word sews letter by letter in the order of the elements (nearest next), not in one fill's own order.
         let regions: Vec<Vec<Polygon>> = match joined {
+            Some(joined) if x_joins::fix("pieces") => joined.into_iter().map(|piece| vec![piece]).collect(),
             Some(joined) => vec![joined],
             None => merged.iter().map(|part| vec![part.clone()]).collect(),
         };
