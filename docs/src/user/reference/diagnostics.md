@@ -141,7 +141,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0927`](#sc-w0927) | Warning | Threads threaded again to stay under the thickness limit |
 | [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
 | [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
-| [`SC-I0930`](#sc-i0930) | Info | Hairline turns too tightly for a column; runs |
+| [`SC-I0930`](#sc-i0930) | Info | Hairline sewn as a run where it turns tightly |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2005,7 +2005,7 @@ have. To have every column's ends chosen, plan it with a larger work budget.
 
 ## SC-I0930
 
-**Info** — Hairline turns too tightly for a column; runs
+**Info** — Hairline sewn as a run where it turns tightly
 
 `--auto` sews a hairline of a picture, a part of an area narrower than the design's narrowest satin
 stroke everywhere or a run among a part's columns too narrow for satin, as a narrow satin column as

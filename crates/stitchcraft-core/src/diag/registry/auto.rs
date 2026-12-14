@@ -392,7 +392,7 @@ macro_rules! auto_codes {
         ///
         /// The message names the shape. To sew the hairline as a column, draw it with gentler turns, or wider
         /// than the design's narrowest satin stroke so that it is no hairline.
-        AutoHairlineRuns = "SC-I0930", Info, "Hairline turns too tightly for a column; runs";
+        AutoHairlineRuns = "SC-I0930", Info, "Hairline sewn as a run where it turns tightly";
         } }
     };
 }

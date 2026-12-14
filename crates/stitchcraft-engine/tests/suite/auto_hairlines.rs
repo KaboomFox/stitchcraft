@@ -140,7 +140,7 @@ fn diag_sc_i0930_a_hairline_too_tight_for_a_column_runs_there() {
 fn req_auto_224_a_glyph_of_a_font_file_keeps_its_running_stitch() {
     // The same bar 0.4 mm wide, as a glyph's part: it runs along its middle, as before.
     let mut glyph = fill("glyph", &[&bar(0.4)], &RED, &[]);
-    let Shape::Fill { path, .. } = &glyph.shape else { unreachable!() };
+    let Shape::Fill { path, .. } = &glyph.shape else { panic!("a fill") };
     let frame = Frame::new(p(0.0, 0.0), [1.0, 0.0], Arc::new(path.clone())).unwrap();
     glyph.lettered = Some(Lettered::Glyph(frame));
     glyph.shape = Shape::Fill { path: path.clone(), rule: FillRule::NonZero, gradient: None };
