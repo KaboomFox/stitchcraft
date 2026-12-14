@@ -81,20 +81,20 @@ pub fn clipped(element: Element, parts: &[&[(f64, f64)]]) -> Element {
     Element { clips, ..element }
 }
 
-/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), without the outline round its
-/// fills unless it sets `auto_fill_outline` itself (`REQ-AUTO-051`). The cases of the rules for a shape and
-/// its neighbours draw their shapes so, and then read only the elements those shapes sew as. A case of the
-/// outline draws its shapes with [`outlined`].
-pub fn automatic(mut element: Element) -> Element {
-    if element.params.get(FILL_OUTLINE).is_none() {
-        element.params.set(FILL_OUTLINE, "false");
-    }
+/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), each rule's setting at its
+/// default unless it sets one: without the outline round its fills (`REQ-AUTO-051`). The cases of the rules
+/// for a shape and its neighbours draw their shapes so, and then read only the elements those shapes sew as.
+/// A case of the outline draws its shapes with [`outlined`].
+pub fn automatic(element: Element) -> Element {
     Element { automatic: true, ..element }
 }
 
-/// `element` as a shape without settings that StitchCraft digitizes ([`Element::automatic`]): each rule's
-/// setting at its default, the outline round its fills among them.
-pub fn outlined(element: Element) -> Element {
+/// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]) with the outline round its fills
+/// (`REQ-AUTO-051`), unless it sets `auto_fill_outline` itself, and each other rule's setting at its default.
+pub fn outlined(mut element: Element) -> Element {
+    if element.params.get(FILL_OUTLINE).is_none() {
+        element.params.set(FILL_OUTLINE, "true");
+    }
     Element { automatic: true, ..element }
 }
 

@@ -917,11 +917,10 @@ fn diag_sc_w0906_the_background_is_left_out() {
 }
 
 #[test]
-fn req_auto_051_a_design_sews_an_outline_round_each_fill_where_its_edge_shows_unless_it_turns_them_off() {
+fn req_auto_051_a_design_sews_an_outline_round_each_fill_where_its_edge_shows_only_when_it_asks_for_them() {
     use stitchcraft_engine::auto::{OUTLINE_TOLERANCE, OUTLINE_WIDTH};
-    use stitchcraft_testkit::designs::outlined;
     // 2 squares 30 mm across side by side, the red one sewn first and the blue one after it. The blue one
-    // asks for no outline, and the design goes by the red one, its lowest shape.
+    // asks for nothing, and the design goes by the red one, its lowest shape.
     let squares = |outline: Option<&str>| {
         let red = fill(
             "red",
@@ -929,14 +928,15 @@ fn req_auto_051_a_design_sews_an_outline_round_each_fill_where_its_edge_shows_un
             &RED,
             &outline.map(|outline| ("auto_fill_outline", outline)).into_iter().collect::<Vec<_>>(),
         );
-        sewn(vec![outlined(red), automatic(fill("blue", &[&[(30.0, 0.0), (60.0, 0.0), (60.0, 30.0), (30.0, 30.0)]], &BLUE, &[]))])
+        let blue = fill("blue", &[&[(30.0, 0.0), (60.0, 0.0), (60.0, 30.0), (30.0, 30.0)]], &BLUE, &[]);
+        sewn(vec![Element { automatic: true, ..red }, Element { automatic: true, ..blue }])
     };
-    // Asked not to, the design sews its 2 fills alone.
+    // Unasked, the design sews its 2 fills alone, as when asked not to: the outline is off by default.
+    assert_eq!(ids(&squares(None).0), ["red", "blue"]);
     assert_eq!(ids(&squares(Some("false")).0), ["red", "blue"]);
-    // Unasked, each fill is followed by its outline, as when asked: a line a thread wide in the fill's thread,
-    // which keeps to the edge within 0.1 mm.
-    assert_eq!(ids(&squares(None).0), ids(&squares(Some("true")).0));
-    let (elements, said) = squares(None);
+    // Asked, each fill is followed by its outline: a line a thread wide in the fill's thread, which keeps to
+    // the edge within 0.1 mm.
+    let (elements, said) = squares(Some("true"));
     assert_eq!(ids(&elements), ["red", "red#2", "blue", "blue#2"]);
     assert_eq!(named(&elements, "red#2").params.get("running_stitch_tolerance_mm"), Some(OUTLINE_TOLERANCE.get().to_string().as_str()));
     let lines = |id: &str| {

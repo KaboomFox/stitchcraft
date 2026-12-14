@@ -140,11 +140,12 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// Whether each fill that automatic digitizing makes sews an outline: a running stitch round its
-        /// edge, after its rows, in its own thread. The outline draws the edge of a small shape as one
-        /// line, where the ends of its rows would leave its points blunt. It sews only where the edge
-        /// shows: not where a shape sewn after the fill covers the edge. The design goes by the setting of
-        /// its lowest automatic shape.
-        auto_fill_outline: Toggle = "true", label "Outline round fills",
+        /// edge, after its rows, in its own thread. Off by default: on traced pictures the outline shows as
+        /// a line round each shape and sews thicker where shapes meet. On, it draws the edge of a small
+        /// shape as one line, where the ends of its rows would leave its points blunt. It sews only where
+        /// the edge shows: not where a shape sewn after the fill covers the edge. The design goes by the
+        /// setting of its lowest automatic shape.
+        auto_fill_outline: Toggle = "false", label "Outline round fills",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
