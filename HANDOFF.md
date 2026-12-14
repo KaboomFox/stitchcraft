@@ -142,8 +142,47 @@ Jump threads are about level with C for both.
 
 C leaves Sacramento's script 30 to 45 % bare at 4 and 5 mm. A and B leave it 3 to 6 % bare.
 
+## Round 3: B's rows linked end to end (2026-12-14), the bar not met
+
+**Where B's extra stitches went.** At 5 mm, read from the files with one reader. Between B as a tatami fill and
+C, on Liberation Serif `sass Roses eggs`:
+
+| | B | C |
+|---|---:|---:|
+| needle moves | 1,226 | 708 |
+| stitches along the rows | 453 (median 0.70 mm) | 347 (median 1.10 mm) |
+| other stitches: travel under the rows and between parts | 379 | 63 |
+| short turns and edge steps | 310 | 238 |
+| locks | 73 | 52 |
+
+Of the 518 more, 316 (61 %) are travel, 106 (20 %) rows split at the staggered needle points, 72 (14 %) turns and
+21 (4 %) locks. Liberation Sans `sass Roses eggs` (1,356 against 857) and Merriweather `Camp Elk fjord` (1,294
+against 888) split alike.
+
+**The change.** `auto/small_rows.rs`, behind `SC_X_SMALL_ROWS`. Each run of rows that touch across one row
+spacing sews back and forth as a manual stitch, a needle point at each row's ends: no travel under the rows, no
+staggered points.
+
+**Against the bar,** on the 14 one-line texts beside C, medians:
+
+| mm | texts | stitches | thickest | bare, B | bare, C |
+|---:|---:|---|---|---:|---:|
+| 4 | 14 | 0.69 times C's | C − 0.24 | 5.1 % | 0.5 % |
+| 5 | 12 | 0.74 times C's | C + 0.07 | 4.1 % | 0.2 % |
+| 6 | 5 | 0.93 times C's | C + 0.18 | 2.7 % | 0.6 % |
+
+Stitches and thickest meet the bar. Bare doesn't: it is 2.7 to 3.8 points over C, where the bar allows 1. The
+letters read worse than B as a fill: the strokes zigzag and diagonals cross the bowls.
+
+**What stands in the way.** The rows are 0.25 mm apart, closer than the shortest stitch, 0.3 mm. So each turn from
+one row to the next is too short a stitch, and its needle point is left out (`SC-W0403` on most letters). Each
+pair of rows then sews as a diagonal (363 of 746 stitches on the serif text are neither rows nor turns), and the
+rows' ends at the edge go bare. Keeping full rows needs the rows sewn in passes, every second row one way and the
+rows between on the way back, so that each turn spans 2 rows. That would be a second change, and this round
+allowed one.
+
 ## Rerun
 
 Build `stitch` from this branch, set `SC_X_GLYPH_HAIRLINES=1` (A) or `SC_X_SMALL_ROWS=1` (B), and sew each text with `stitch lettering` beside
 `main`'s build. The scripts that made the numbers and pictures are kept in the notes, outside the repository:
-`s4_corpus.py`, `s4_summary.py` and `s4_pics.py` for round 1; `s5_corpus.py`, `s5_summary.py` and `s5_pics.py` (`bare` for the bare shares) for round 2.
+`s4_corpus.py`, `s4_summary.py` and `s4_pics.py` for round 1; `s5_corpus.py`, `s5_summary.py` and `s5_pics.py` (`bare` for the bare shares) for round 2; `s6_breakdown.py` and `s6_pics.py` for round 3.
