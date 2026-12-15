@@ -249,6 +249,7 @@ pub fn sew_design(design: &Design, warnings: Vec<Diagnostic>, profile: &MachineP
     diagnostics.extend(outcome.diagnostics);
     let counted = Counted::default();
     let Some(plan) = outcome.plan else { return Sewn { diagnostics, plan: None, file: None, back: None, names, counted } };
+    xdump::dump(design, &plan);
     match stitchcraft_formats::encode(&plan, format, name) {
         Ok(Encoded { bytes, notes }) => {
             diagnostics.extend(notes);
@@ -595,6 +596,7 @@ fn round(mm: f64) -> f64 {
 }
 
 mod shares;
+mod xdump;
 
 #[cfg(test)]
 mod tests;

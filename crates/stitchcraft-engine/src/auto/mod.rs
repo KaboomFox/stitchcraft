@@ -102,6 +102,7 @@ mod style;
 pub(crate) mod thick;
 mod thin;
 mod wide;
+mod x_script;
 
 pub use expand::expand;
 pub(crate) use glyphs::Framed;
@@ -429,6 +430,15 @@ pub(crate) struct Sewing<'d> {
 /// Each glyph of a font file is planned alone by `planner`, when there is one: routed inside it (`REQ-FONT-050`),
 /// and digitized the least thick way (`REQ-FONT-062`).
 pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
+    // EXPERIMENT (x/script-joins): the overlapping glyphs of a text joined into one (`SC_X_SCRIPT=join`).
+    if let Some(joined) = x_script::joined(design, budget) {
+        return x_script::owned(sewing_of(&joined, budget, strict, planner));
+    }
+    sewing_of(design, budget, strict, planner)
+}
+
+/// [`sewing`] of `design` as it is.
+fn sewing_of<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
     // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
     glyphs::framed(design, budget, strict, (inner, planner)).unwrap_or_else(|| inner(design, budget, strict))
 }
