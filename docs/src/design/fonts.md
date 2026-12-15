@@ -1458,8 +1458,8 @@ The letters font built in code at capitals 4 mm: as it ran before M15.30, then a
 Since M13.97 a glyph's every part narrow enough for satin columns or a running stitch sews as rows, as any
 automatic shape's does ([narrow parts sew as rows](image-to-embroidery.md#narrow-parts-sew-as-rows),
 `REQ-AUTO-226`). Each connected piece of a glyph, a letter or a dot, is one fill of straight rows edge to
-edge. Its rows reach 0.2 mm past the edge at each end, and it sews straight onto the base layer or the fabric,
-without an outline or an underlay of its own. A dot too short for its
+edge. Each row runs 0.2 mm past the edge at each end, and the fill sews only its rows, straight onto the base
+layer or the fabric. A dot too short for its
 lines still runs round its outline (`REQ-FONT-067`). The rules of thin strokes and small letters above, and
 [small letters as rows](#small-letters-as-rows), are what a text sews with `auto_narrow_rows` off: `stitch
 lettering --set auto_narrow_rows=false`.
@@ -1475,7 +1475,7 @@ The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 <!-- shot: letters-rows -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one fill of short straight rows edge to edge, without an outline or a fan: the s lies flat round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one fill of short straight rows edge to edge, without an outline or a fan: the s lies flat round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
 ## Ends and serifs

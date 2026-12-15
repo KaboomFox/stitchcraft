@@ -23,8 +23,8 @@ What a user can do with this version, before its first release. The entries belo
   [fonts](docs/src/design/fonts.md#letters-as-rows)). A new setting of automatic digitizing, `auto_narrow_rows`, on by
   default, sews every part that the rules would sew as satin columns or a running stitch, a glyph's included, as
   rows of a plain tatami fill (`REQ-AUTO-226`). Each connected piece, a letter or a dot, is a fill of its own, sewn
-  nearest next and reaching under none of the others (`REQ-AUTO-227`). Its rows reach 0.2 mm past the edge at each
-  end, and it sews without an outline, an underlay of its own or expansion (`REQ-AUTO-228`). Off, the parts sew as before, and a shape
+  nearest next and reaching under none of the others (`REQ-AUTO-227`). Each row runs 0.2 mm past the edge at each
+  end, and the piece sews only its rows (`REQ-AUTO-228`). Off, the parts sew as before, and a shape
   that names its stitch with `auto_stitch` sews as named. `REQ-FONT-068`, small letters as rows, is now what a text
   sews with the setting off. On the design sets of logos, text and patches the thickest spot falls from 3.19 to
   2.59, 3.00 to 2.04 and 3.70 to 3.26 fills at the median, and threads to cut from 19 to 7, 11 to 7 and 18 to 6.
