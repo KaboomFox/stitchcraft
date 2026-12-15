@@ -32,6 +32,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
 
+use stitchcraft_core::units::at_least;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Mm, Point};
 use stitchcraft_params::Family;
 use stitchcraft_plan::Rgb;
@@ -52,6 +53,12 @@ const STUB: f64 = 0.8;
 /// The stretch of a move sewn on, in millimetres, that shows on another colour before a run is looked for:
 /// the stretch at which a stitch counts as showing (`REQ-AUTO-026`).
 pub(crate) const SHOWS: f64 = 1.0;
+/// The longest move sewn on wherever it lies, in millimetres. Longer, a move is sewn on only where it lies on
+/// the stitches of the group it leaves or the one it reaches ([`ON`]), and is otherwise a jump.
+pub(crate) const SEWN_ANYWHERE: f64 = 1.0;
+/// How near a stitch of the group a move leaves or reaches each point of the move lies, in millimetres, for
+/// the move to lie on that group's stitches: half a thread's width and a little more.
+pub(crate) const ON: f64 = 0.3;
 /// How many cells on every side of a hidden cell are covered later too: 0.4 mm, as far as an underlay keeps
 /// from a fill's edge. The rows of a fill end at its edge, where they cover least, and the fabric pulls
 /// them in.
@@ -377,6 +384,30 @@ impl<'c> Move<'c> {
     }
 }
 
+/// Whether every point of the straight move between `ends`, a half cell apart, lies within [`ON`] of a
+/// stitch of `groups`; a group's last needle point counts as a stitch of no length. Only the stitches within
+/// [`ON`] of the move's middle and half its length can be so near: a unit of `meter`'s work for each stitch
+/// of the groups, and one for each of those near the move at each point.
+fn on(ends: [Point; 2], groups: [&[Point]; 2], meter: &mut Meter) -> Result<bool, Exhausted> {
+    let [from, to] = ends;
+    let middle = from.lerp(to, 0.5);
+    let reach = from.distance(to) / 2.0 + ON;
+    let stitches = groups.iter().flat_map(|points| points.iter().copied().zip(points.iter().copied().skip(1).chain(points.last().copied())));
+    let mut near = Vec::new();
+    for (start, end) in stitches {
+        meter.charge(1)?;
+        if apart((middle.x(), middle.y()), [start, end]) <= reach * reach {
+            near.push([start, end]);
+        }
+    }
+    let (steps, _) = Move::steps(from, to);
+    meter.charge(u64::from(steps).saturating_mul(u64::try_from(near.len()).unwrap_or(u64::MAX)))?;
+    Ok((1..steps).all(|k| {
+        let at = from.lerp(to, f64::from(k) / f64::from(steps));
+        near.iter().any(|&stitch| apart((at.x(), at.y()), stitch) <= ON * ON)
+    }))
+}
+
 /// The moves of one design: what covers, the elements whose moves are looked at, and the work left.
 #[derive(Debug)]
 pub(crate) struct Routing<'m> {
@@ -415,6 +446,25 @@ impl<'m> Routing<'m> {
         moved.run(&mut self.meter).unwrap_or_else(|_| {
             self.out_at = Some(elements[1].id.clone());
             None
+        })
+    }
+
+    /// Whether the move between `ends`, from an element to the next of `elements`, may be sewn on where the
+    /// collapse length allows it: when it is no longer than [`SEWN_ANYWHERE`], or lies on the stitches of
+    /// `groups`, the group it leaves and the one it reaches ([`on`]). Otherwise its thread would lie on bare
+    /// fabric or on another thread's stitching, and the move is a jump, or a run where one is hidden
+    /// ([`Routing::run`]). A move between elements that digitizing did not make, or after the work ran out,
+    /// is left as it was.
+    pub(crate) fn sewn(&mut self, elements: [&Element; 2], ends: [Point; 2], groups: [&[Point]; 2]) -> bool {
+        if self.out_at.is_some()
+            || !elements.iter().all(|element| self.made.contains(&element.id))
+            || at_least(SEWN_ANYWHERE, ends[0].distance(ends[1]))
+        {
+            return true;
+        }
+        on(ends, groups, &mut self.meter).unwrap_or_else(|_| {
+            self.out_at = Some(elements[1].id.clone());
+            true
         })
     }
 
