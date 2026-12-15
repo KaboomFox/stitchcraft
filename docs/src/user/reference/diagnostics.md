@@ -2411,12 +2411,10 @@ The message names the letter and how many pieces its part was cut into. Nothing 
 
 **Warning** — Piece of a letter not a clean satin column
 
-A piece of a letter cut at its corners still isn't what a satin column sews well. One that crowds on
-one edge sews as satin all the same, and the cap at the end of planning takes thread where it sews
-thick. One whose column can't be drawn, or would pass the widest column, runs as a triple run. No piece
-is filled. A part sewn by the lettering rules whose cut would still crowd sews whole, named here too.
-A letter whose narrow parts sew as rows, the default (`auto_narrow_rows`), sews no such column and
-says nothing of it.
+With `auto_narrow_rows` off, a piece of a letter cut at its corners still isn't what a satin column
+sews well. One that crowds on one edge sews as satin all the same, and the cap takes thread where it
+sews thick. One whose column can't be drawn, or would pass the widest column, runs as a triple run. A
+part whose cut would still crowd sews whole, named here too. Rows, the default, say nothing of it.
 
 The message names the letter, what the piece sews as and why. A larger or smaller height can change
 it, and so can another font.
@@ -2487,11 +2485,9 @@ the text that tall, or choose a bolder font.
 **Warning** — Strokes of a letter drawn too near
 
 Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
-narrowest lettering column, `auto_min_lettering_column_mm`. Elsewhere a glyph's pull compensation is
-cut back where 2 strokes come near, so that that much fabric stays between them. Here no compensation
-is sewn between them, and their threads may still spread into each other and close the letter.
-Sewn as rows, the default (`auto_narrow_rows`), each row reaches 0.2 mm past the edge at its ends, and
-the message says so: 2 strokes that near may close up all the same.
+narrowest lettering column, `auto_min_lettering_column_mm`. Columns sew no pull compensation between
+them, and rows, the default, reach 0.2 mm past the edge at their ends, as the message says. Either way
+their threads may spread into each other and close the letter.
 
 It is said once for a text, naming its letters that are drawn so, and once for a glyph outside a
 text with how many places and how near the nearest lies. Set the text taller, or choose a font whose
