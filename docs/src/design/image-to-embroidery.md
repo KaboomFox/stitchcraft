@@ -5439,9 +5439,9 @@ the stitches near the move's middle are looked at. Any other move is a jump, whi
 way is hidden. A jump sews our own lock at each end, the half stitch, as any jump does
 (`stitchcraft_engine::moves::SEWN_ANYWHERE`, `ON`).
 
-![The navy letters T, A and O over a red rule, in the simple style, as main sewed them before M13.98: the moves from letter to letter are stitches across the fabric.](../images/generated/auto-moves-main.png)
+![The navy letters i, i and l over a blue band with 2 red bars, in the simple style, as main sewed them before M13.98: the moves from dot to stem, letter to letter and bar to bar are stitches across the fabric and the band.](../images/generated/auto-moves-main.png)
 
-![The same letters with the rule: the moves between the letters are jumps, dashed, each with its lock at both ends.](../images/generated/auto-moves.png)
+![The same letters with the rule: the moves are jumps, drawn faint, and orange rings mark the lock at each end.](../images/generated/auto-moves.png)
 
 A move sewn on whose stitch would show for 1 mm or more on another colour or on bare fabric becomes a run
 where a way is hidden. Where none is, it stays a stitch. Before M13.98 every move within the collapse

@@ -1302,7 +1302,7 @@ auto = true
 style = "simple"
 scale = 10.0
 allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-I0923", "SC-I1119"]
-alt = "The same letters and bars with M13.98. Each move from a dot to its stem, from letter to letter and from bar to bar is a jump, dashed, with a lock at each end. No thread crosses the fabric or the blue band."
+alt = "The same letters and bars with M13.98. Each move from a dot to its stem, from letter to letter and from bar to bar is a jump, drawn faint, and the orange rings at its ends are its locks. No stitch crosses the fabric or the blue band."
 
 [[shot]]
 id = "auto-layered-picture"
