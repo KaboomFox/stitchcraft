@@ -240,6 +240,14 @@ is there.
 - **A column.** Any other part sews as satin columns between its own edges, as a letter, a leaf, a ring and a
   tapering stroke do.
 
+**Narrow parts as rows.** By default a line and a column sew neither as a run nor as satin: each sews as
+rows of a plain tatami fill, with the shape's filled parts (`auto_narrow_rows`). Each connected piece of the
+shape, a letter or a dot, is one fill, sewn edge to edge with no outline and no underlay of its own, its rows
+0.2 mm longer at each end. The pieces sew nearest next. Satin letters sewed thicker where their strokes met,
+and their stitches fanned round bends; rows lie flat. Set `auto_narrow_rows` to `false`, or name the stitch
+with **Stitch**, to sew the lines and columns the rules above choose
+([narrow parts sew as rows](../../design/image-to-embroidery.md#narrow-parts-sew-as-rows)).
+
 A satin stitch longer than 7 mm lies loose, so a part whose column would sew one is filled instead, unless
 [wide columns](#wide-columns) are on. A part that is filled is filled whole under the shapes that fill its holes, and they sew on it.
 
