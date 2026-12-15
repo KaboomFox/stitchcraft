@@ -79,12 +79,15 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
     }
     assert!(shown.is_empty(), "{shown:#?}");
     // The moves sewn on from one element to the next, and the jump threads that the PE800 leaves, are as the
-    // design page records them (image-to-embroidery.md › Sewing order): the button's dots sew on from one to
+    // design page records them (image-to-embroidery.md › Sewing order): the button's dots jump from one to
     // the next across its yellow, and the pear's stem leaves 2 jump threads, which nothing sewn later covers.
     // With an outline after each fill (REQ-AUTO-051, REQ-AUTO-052) the paw left one and the ear 3, where they
     // left none and one: the paw's fill is 2 parts of one shape, each with an outline of its own, and in the
     // ear 2 such outlines and the rings of one outline lie apart. The needle now runs from one outline to the
-    // next under the part sewn later (REQ-AUTO-053): the paw leaves none and the ear 2.
+    // next under the part sewn later (REQ-AUTO-053): the paw leaves none and the ear 2. With narrow parts sewn as
+    // rows (REQ-AUTO-226, M13.97), whose fills sew no outline, the ear leaves one, and sews no move from one
+    // element to the next where it sewed one. With a move sewn only where its thread is hidden (M13.98,
+    // REQ-AUTO-053) the button's 6 moves across its yellow are jumps: 6 jump threads, and no move that shows.
     let recorded = [
         ("stripes", 0, 0),
         ("badge-abutting", 0, 0),
@@ -92,13 +95,13 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
         ("badges-abutting", 0, 4),
         ("badges-stacked", 0, 4),
         ("emblem-abutting", 0, 2),
-        ("button-abutting", 6, 0),
+        ("button-abutting", 0, 6),
         ("emblem-stacked", 0, 2),
-        ("button-stacked", 6, 0),
+        ("button-stacked", 0, 6),
         ("strand", 0, 0),
         ("pear", 0, 2),
         ("paw", 0, 0),
-        ("ear", 1, 2),
+        ("ear", 0, 1),
     ];
     assert_eq!(apart, recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps)));
 }

@@ -55,7 +55,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
 | [Zigzag stroke parameters](params/zigzag-stroke.md) | 3 | Zigzag stitch |
-| [Satin parameters](params/satin.md) | 37 | Satin column, E-stitch, S-stitch, Zigzag satin |
+| [Satin parameters](params/satin.md) | 38 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
 | [Tatami parameters](params/tatami.md) | 16 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
@@ -65,7 +65,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 42 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 43 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -100,6 +100,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_min_line_unevenness`](params/auto.md#auto_min_line_unevenness) | Least a merged line's width varies | Auto parameters |
 | [`auto_min_slenderness`](params/auto.md#auto_min_slenderness) | Least slenderness of a column | Auto parameters |
 | [`auto_min_triple_run_width_mm`](params/auto.md#auto_min_triple_run_width_mm) | Narrowest triple run | Auto parameters |
+| [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | Narrow parts as rows | Auto parameters |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | Overlap | Auto parameters |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
 | [`auto_prefer`](params/auto.md#auto_prefer) | Satin or fill | Auto parameters |
@@ -211,6 +212,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`scale_axis`](params/ripple.md#scale_axis) | Scale axis | Ripple parameters |
 | [`scale_end`](params/ripple.md#scale_end) | Last copy's size | Ripple parameters |
 | [`scale_start`](params/ripple.md#scale_start) | First copy's size | Ripple parameters |
+| [`sewn_from_end`](params/satin.md#sewn_from_end) | Sew from the end | Satin parameters |
 | [`short_stitch_distance_mm`](params/satin.md#short_stitch_distance_mm) | Short stitch distance | Satin parameters |
 | [`short_stitch_inset`](params/satin.md#short_stitch_inset) | Short stitch inset | Satin parameters |
 | [`skip_end`](params/ripple.md#skip_end) | Skip last lines | Ripple parameters |

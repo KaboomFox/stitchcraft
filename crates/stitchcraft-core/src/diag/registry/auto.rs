@@ -78,10 +78,11 @@ macro_rules! auto_codes {
         /// (`auto_min_area_mm2`), or a part of one that small, for a speck the trace left. It is too small to
         /// sew, and would sew a knot. It is merged into the automatic area it shares the longest edge with,
         /// which may be the rest of its own area, and no hole shows where it was. A speck that shares no edge
-        /// with an automatic area is left out.
+        /// with an automatic area sews as it is drawn when it is a letter's piece, such as the dot of an i: at
+        /// least 0.3 mm wide on average and within 1 mm of a part of its shape that sews. Any other is left out.
         ///
         /// The message gives the speck's area and says where it went: into a neighbour, back to the rest of its
-        /// area, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
+        /// area, into its stitches as it is drawn, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
         /// as it is, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it. A
         /// larger Noise in VectorCraft's Image Trace leaves such specks out of the trace.
         AutoSpeck = "SC-I0905", Info, "Speck merged into a neighbour";
@@ -89,14 +90,16 @@ macro_rules! auto_codes {
         /// `--auto` takes the lowest shape of the design for the picture's background when it is an automatic
         /// area, a shape on another path than its own is drawn on it, and it covers the whole design to within
         /// 0.5 mm of each side, its holes aside, and the notches aside that the shapes drawn on it fill where
-        /// they touch the picture's edge. It is left out, unless it switches `auto_ignore_background` off, but
+        /// they touch the picture's edge. It is left out, unless it switches `auto_ignore_background` off, as the
+        /// photo style does (`--style photo`), where the lowest shape is part of a traced photo. It is left out but
         /// for what shows of it inside the picture once the layers are flattened (SC-I0908): its parts that come
         /// no nearer than 0.5 mm to the design's sides, such as a white disc on a badge traced with its colours
         /// stacked, which sew, and which the message counts. A background is usually the fabric's own colour, and
         /// sewing it doubles the stitches and stiffens the design. A background that needs more work to find than
         /// the budget allows is sewn, and the message says so.
         ///
-        /// To sew it, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
+        /// To sew it, plan a photo with `--style photo`, or give it settings: in VectorCraft, apply StitchCraft's
+        /// Fill, Stroke or Satin effect to it.
         /// Ignore White in VectorCraft's Image Trace leaves a white background out of the trace.
         AutoBackground = "SC-W0906", Warning, "Background left out";
 
@@ -371,6 +374,21 @@ macro_rules! auto_codes {
         /// is then planned again with each line after the fills it borders, which may keep it under the limit
         /// with more threadings (`SC-W0927`).
         AutoThreadedOnceAbove = "SC-W0928", Warning, "Threaded once a little above the thickness limit";
+
+        /// The order of automatic digitizing chooses where each open satin column that digitizing made starts
+        /// and ends: from either end, and with either rail first, so that the needle travels less between the
+        /// pieces (`REQ-AUTO-223`). Reading and weighing the columns' ways has the work budget once for the whole
+        /// design. This design needed more, so from the column named on, the columns start where their settings
+        /// say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
+        /// have. To have every column's ends chosen, plan it with a larger work budget.
+        AutoEndsLeft = "SC-I0929", Info, "Columns sewn from their drawn ends";
+
+        /// The letters of a text in a font file that overlap, as the letters of a connected script do, are
+        /// joined into one shape before they are digitized, so that each join sews once. Joining this text's
+        /// letters needed more work than the budget allows. Each letter sews alone, as without the rule, and
+        /// where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
+        /// one text, or plan with a larger budget.
+        LettersSewnApart = "SC-W0930", Warning, "Overlapping letters sewn apart";
         } }
     };
 }

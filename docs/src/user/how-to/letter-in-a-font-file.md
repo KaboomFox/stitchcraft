@@ -47,15 +47,30 @@ embroidery fonts, and setting text in a font file along a path comes later, so t
 
 ## What sews
 
-Each letter is digitized by width. A stroke too narrow for satin stitches runs, and a stroke as wide as a
+By default each letter sews as rows of a plain fill, edge to edge, one fill for each letter and each dot,
+which sews only its rows. A dot too small for rows runs round its outline. To sew satin
+columns instead, add `--set auto_narrow_rows=false`. The rest of this section says how they sew.
+
+With the setting off, each letter is digitized by width. A stroke too narrow for satin stitches runs, and a stroke as wide as a
 satin column sews as one. A part as wide as a fill is filled. A letter's stroke that turns a corner, as in s, v
 or 7, is cut there into columns. A piece that still can't be a clean satin column sews as one all the same,
-or as a triple run, with `SC-W1128`. Now and then a piece can't be measured, and the letter's part sews
-filled instead, with `SC-W1129`. The picture shows an s cut at its corners beside letters that sew as
-columns, at capitals 25 mm tall.
+or as a triple run, with `SC-W1128`. An s's spine bends so tightly that its cut would
+still crowd. Such a part isn't cut: it is one satin column, with `SC-W1128`. Now and then a piece can't be
+measured, and the letter's part sews filled instead, with `SC-W1129`. The picture shows an s sewn as one
+column beside letters that sew as columns, at capitals 25 mm tall.
+
+Letters too thin for satin columns, small letters of a light face, sew as rows of a plain fill, with
+`SC-W1133`. The rows fill each stroke edge to edge. A run along its middle left a third of the letter
+bare. A dot too small for rows runs round its outline. The picture shows letters at capitals 4 mm.
+
+<!-- shot: small-rows -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../../images/generated/small-rows-2.png) |
+<!-- /shot -->
 
 <!-- shot: glyphs-sewn -->
-![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s cut at its corners into satin pieces that fan round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../../images/generated/glyphs-sewn.png)
+![The same letters s, v, 7, i and H sewn from a font file at capitals 25 mm tall: the s as one satin column that fans round its bends, and the v, 7, i with its dot, and H as satin columns, joined left to right by thin grey jump threads.](../../images/generated/glyphs-sewn.png)
 <!-- /shot -->
 
 ## What to check

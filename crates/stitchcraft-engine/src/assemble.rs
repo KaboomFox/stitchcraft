@@ -239,6 +239,13 @@ impl<'a> Assembly<'a, '_, '_> {
             // group, which starts a run of its own, with its tie-in.
             let untied = open.locks().0 && !self.laid;
             let sews_on = !untied && open.sews_on(needle.distance(next), self.settings);
+            // Between groups that automatic digitizing made, a move longer than 1 mm is sewn on only where it
+            // lies on their own stitches (`REQ-AUTO-053`).
+            let sews_on = sews_on
+                && self
+                    .routing
+                    .as_mut()
+                    .is_none_or(|routing| routing.sewn([open.element, group.element], [needle, next], [open.stitches, group.stitches]));
             let run = match self.routing.as_mut() {
                 Some(routing) if !untied && !open.generated.common.force_lock_stitches => {
                     routing.run(self.place, [open.element, group.element], [needle, next], group.thread.color, sews_on)

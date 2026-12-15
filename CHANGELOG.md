@@ -19,6 +19,39 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.97: letters and narrow parts sew as rows ([automatic digitizing](docs/src/design/image-to-embroidery.md#narrow-parts-sew-as-rows),
+  [fonts](docs/src/design/fonts.md#letters-as-rows)). A new setting of automatic digitizing, `auto_narrow_rows`, on by
+  default, sews every part that the rules would sew as satin columns or a running stitch, a glyph's included, as
+  rows of a plain tatami fill (`REQ-AUTO-226`). Each connected piece, a letter or a dot, is a fill of its own, sewn
+  nearest next and reaching under none of the others (`REQ-AUTO-227`). Each row runs 0.2 mm past the edge at each
+  end, and the piece sews only its rows (`REQ-AUTO-228`). Off, the parts sew as before, and a shape
+  that names its stitch with `auto_stitch` sews as named. `REQ-FONT-068`, small letters as rows, is now what a text
+  sews with the setting off. On the design sets of logos, text and patches the thickest spot falls from 3.19 to
+  2.59, 3.00 to 2.04 and 3.70 to 3.26 fills at the median, and threads to cut from 19 to 7, 11 to 7 and 18 to 6.
+  The TS-13 sheets and the cases that measure the traced pear and dogs keep their satin columns with the setting
+  off. Golden files moved: `conformance/golden/pictures/` for the pear and the 4 traced dogs, exported with the
+  default, whose narrow parts now sew as rows. The TS-13 sheets' golden files stay as they were. Docs pictures moved:
+  the automatic digitizing pages' emblem, rules, widths, parts, pear, dog and landscape, the brush tail and the
+  font sample, all sewing their narrow parts as rows; new `auto-rows` and `letters-rows`.
+- M13.83: an automatic column starts at the nearer end ([automatic digitizing](docs/src/design/image-to-embroidery.md#a-columns-nearer-end),
+  [satin](docs/src/design/algorithms/satin.md#sewn-from-its-end)). A satin column's new setting `sewn_from_end`,
+  StitchCraft's own and off by default, sews the column from its end with the needle points it lays from its
+  start, its underlay and ties included (`REQ-SAT-034`). The order of automatic digitizing chooses, for each
+  open column that digitizing made and each glyph's, which end it starts at and which rail it starts on,
+  weighed over each run of columns (`REQ-AUTO-223`), and `SC-I0929` says where its work budget ran out. The
+  sun's rays travel 77.3 mm where they travelled 148.7, TS-13B's digitized half leaves 40 jump threads where
+  it left 47, and the sample text in a sans serif at 8 mm leaves 24 where it left 23. Golden files moved:
+  TS-13B, TS-13C and TS-13D, whose digitized halves sew their columns from other ends, the 5 traced pictures
+  of the perf job, and the docs' fixtures `small-letters.pes`, `small-letters-shapes.pes` and `glyphs-cut.svg`.
+  The routing picture `glyphs-routed.svg` shows 2 Hs of the letters font in place of the word font's ELL,
+  whose glyphs no longer jump inside them.
+- M15.6: ends and serifs ([fonts](docs/src/design/fonts.md#ends-and-serifs)). A glyph's stroke cut on a
+  slant more than 20° and no more than 55° from square ends flat along its cut, its stitches turning to meet it
+  (`REQ-FONT-065`). Over the corpus at capitals 6, 8 and 16 mm, measured with the hole cut of M15.22 that
+  this step left out, filled parts fall from 979, 1,294 and
+  2,690 to 948, 1,186 and 2,508, and `SC-W1128` from 386, 572 and 869 to 332, 488 and 706. The level cuts of
+  slanted strokes end flat too: a case's X reads 2.696 fills where it read 2.61. Slab serifs (M15.21) and the
+  hole cut (M15.22) were measured and left out.
 - M15.19: an even zigzag, on request ([satin](docs/src/design/algorithms/satin.md#even-zigzag), [fonts](docs/src/design/fonts.md#thin-strokes-and-small-letters)).
   A satin column's new setting `even_zigzag`, StitchCraft's own and off by default, sews every stitch over and
   back slanted half a step, the whole column divided into equal steps measured across it, with a stitch
@@ -2412,6 +2445,55 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.100: letters of a text that overlap sew once (`REQ-FONT-069`, `REQ-AUTO-229`,
+  [letters that overlap sew once](docs/src/design/fonts.md#letters-that-overlap-sew-once)). The glyphs of one text
+  that overlap by more than 0.01 mm², in one thread with the same settings, are one glyph, the union of their
+  outlines. A script's joins then sew once. A glyph with no narrow part sews as rows, with no outline. Both follow
+  `auto_narrow_rows`. On the font corpus 180 texts change: on 152 set in the same face by C, the thickest spot falls
+  from 2.60 to 1.94 fills at the median, and no text is over 3.25 where 9 were. A glyph that sewed whole is up to
+  0.43 mm wider, by its rows' pull. `SC-W0930` says when the join needs more work than the budget allows.
+- M13.99: a letter's small piece is kept (`REQ-AUTO-008`,
+  [a letter's small pieces](docs/src/design/image-to-embroidery.md#a-letters-small-pieces)). A speck that
+  doesn't share an edge with an automatic area sews as it is drawn when it is at least 0.3 mm wide on average and
+  lies within 1 mm of a part its own shape keeps, such as the dot of an i. Any other is left out,
+  as before, and `SC-I0905` says which. A kept piece is a fill smaller than 1.4 mm², and `SC-W0304` says so.
+  Specks that share an edge merge as before, so traced photos don't change.
+- M13.98: a move is sewn only where its thread is hidden (`REQ-AUTO-053`,
+  [runs in place of jumps](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps)). Between 2 groups
+  of stitches that automatic digitizing made, a move within the collapse length is sewn on only when it is
+  1 mm long at most, or lies within 0.3 mm of the stitches of the group before it or the group after it.
+  Any other move is a jump with our own locks, or a run under a later shape where one is hidden. On the
+  design sets the thread past the drawn edge falls from 1.01 to 0.62 mm on logos and from 0.88 to 0.62 mm on
+  text at the median. Threads to cut rise from 7 to 11, 7 to 10 and 6 to 12 on logos, text and patches, and
+  each new jump adds its 7 lock stitches. Ink/Stitch's files and elements with settings sew their moves as
+  before.
+- M13.95: the photo style sews no outline round its fills (`REQ-AUTO-224`,
+  [the photo style sews no outline](docs/src/design/image-to-embroidery.md#the-photo-style-sews-no-outline)).
+  `--style photo` sets `auto_fill_outline` off. On 91 traced photos the thickest spot of the fills falls from
+  4.06 to 3.62 fills at the median, with 11 % fewer stitches and 45 threads to cut where there were 56, and
+  no photo leaves more fabric bare. The logo style and a design without a style keep the outline, and
+  `--set auto_fill_outline=true` brings it back in the photo style. The golden files stay as they were: the
+  traced pictures of the perf job sew without a style.
+- M15.30: small letters sew as rows ([small letters as rows](docs/src/design/fonts.md#small-letters-as-rows)).
+  A text too thin for satin columns sews each narrow part of its glyphs as a plain tatami fill, with no
+  underlay, no pull compensation and no expansion, where it ran along its strokes (`REQ-FONT-068`). A dot too
+  short for its lines still runs round. `SC-W1133` says the text sews its strokes as rows. Bare inside the
+  letters at capitals 4 to 6 mm falls from a quarter to a third to under 1 %. Of 1,455 corpus texts at 4 to
+  8 mm, 606 sew otherwise, at 4.31 times the stitches at the median, and 30 reach 3.25 fills where they didn't.
+- M15.29: a letter's part whose cut at its corners would still crowd sews whole
+  ([a part kept whole](docs/src/design/fonts.md#a-part-kept-whole)). A glyph sewn by the rules of lettering
+  keeps such a part, a serif s's spine, as one satin column with `SC-W1128`, where it was cut into pieces
+  whose columns fanned across it (`REQ-FONT-041`). Such a glyph's crowding no longer counts toward its text's
+  heavy share where a picture's digitizing of it sews no satin (`REQ-FONT-064`). Over the corpus at 6, 12 and
+  25 mm, 108 of 286 texts sew other stitches: thickest lower on 55, higher on 25; 3 bold texts at 12 mm go
+  over 3.25 fills and 4 texts come under it.
+- M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
+  [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
+  drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,
+  as a glyph's column does, where it sewed 0.4 mm. Outlines 1.5 and 2.4 mm wide sew 0.32 to 0.46 mm past their
+  painted edge where they sewed 0.55 to 0.60, with as many stitches. A part's column keeps 0.4 mm until a
+  sew-out says (M13.93). TS-13C, whose face is drawn in lines, sews 9,953 stitches where it sewed 9,955.
+  Golden file moved: TS-13C, below.
 - M13.82: a piece of the base layer outside every area is left out (`REQ-AUTO-220`,
   [a piece under lines alone](docs/src/design/image-to-embroidery.md#a-piece-under-lines-alone)). Such a
   piece lay under stroked lines alone, whose satin columns sew their own underlay. A piece that an area lies
@@ -3944,6 +4026,18 @@ What a user can do with this version, before its first release. The entries belo
   shortens a value nor refuses the file.
 
 ### Golden files
+- Changed `conformance/golden/pictures/dog-on-turf-6.pes`, `dog-on-turf-9.pes`, `dog-running-6.pes` and
+  `dog-running-9.pes`, and `conformance/golden/testsheets/TS-13B.pes`, `TS-13C.pes`, `TS-13D.pes` and `TS-13E.pes`
+  (M13.98, a move sewn only where its thread is hidden). Moves longer than 1 mm across fabric or another colour
+  are jumps, each with its tie-off and tie-in. The dogs leave 42, 50, 33 and 43 jump threads where they left 35,
+  45, 26 and 37. No move shows, where 5, 5, 5 and 4 did. The sheets' digitized halves jump 48, 16, 16
+  and 18 times where they jumped 45, 13, 13 and 6, and sew 14,378, 9,973, 19,533 and 5,918 stitches where they
+  sewed 14,353, 9,953, 19,509 and 5,822. Their sizes and thread changes are as they were. The pear, TS-13A and
+  TS-13F don't change.
+- Changed `conformance/golden/testsheets/TS-13C.pes` (M13.92, a line's column's pull compensation by its
+  width). The face's lines in the digitized half sew a tenth of their width past their edges where they sewed
+  0.4 mm: 9,953 stitches where 9,955, its thickest spot 3.93 fills with `crowded` where 3.92. Its size, thread
+  changes and jumps are as they were.
 - Changed `conformance/golden/testsheets/TS-13A.pes`, `TS-13B.pes`, `TS-13C.pes`, `TS-13D.pes` and
   `TS-13E.pes` (M13.73, the cap's knots by default). In the digitized half of each, the cap pulls in a
   column's points at tight turns and under later shapes below the warning's limit too. TS-13A sews 23,777

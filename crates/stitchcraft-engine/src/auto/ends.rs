@@ -49,23 +49,23 @@ const SPACING: f64 = 0.5;
 pub(super) type Rails = ([Vec<Point>; 2], Vec<[Point; 2]>);
 
 /// A way of unit length.
-type Way = (f64, f64);
+pub(super) type Way = (f64, f64);
 
 /// The way from `a` to `b` as a unit, `None` for points that coincide.
-fn unit(a: Point, b: Point) -> Option<Way> {
+pub(super) fn unit(a: Point, b: Point) -> Option<Way> {
     let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
     let length = hypot(dx, dy);
     (length > 1e-12).then(|| (dx / length, dy / length))
 }
 
 /// The dot product of 2 ways.
-fn dot(u: Way, v: Way) -> f64 {
+pub(super) fn dot(u: Way, v: Way) -> f64 {
     u.0 * v.0 + u.1 * v.1
 }
 
 /// `rail`'s segments walked from its end back, each as its point nearer the end, its point farther, and how
 /// far along the rail its nearer point lies from the end.
-fn backwards(rail: &[Point]) -> impl Iterator<Item = (Point, Point, f64)> + '_ {
+pub(super) fn backwards(rail: &[Point]) -> impl Iterator<Item = (Point, Point, f64)> + '_ {
     let mut gone = 0.0;
     rail.windows(2).rev().filter_map(move |pair| {
         let (&[far, near], before) = (pair, gone) else { return None };
@@ -75,7 +75,7 @@ fn backwards(rail: &[Point]) -> impl Iterator<Item = (Point, Point, f64)> + '_ {
 }
 
 /// The point `d` along `rail` from its end back, or its start when it is shorter.
-fn back(rail: &[Point], d: f64, meter: &mut Meter) -> Result<Option<Point>, Exhausted> {
+pub(super) fn back(rail: &[Point], d: f64, meter: &mut Meter) -> Result<Option<Point>, Exhausted> {
     for (near, far, gone) in backwards(rail) {
         meter.charge(1)?;
         let length = near.distance(far);
@@ -91,7 +91,7 @@ fn back(rail: &[Point], d: f64, meter: &mut Meter) -> Result<Option<Point>, Exha
 /// [`REACH`] widths of the end and nearer it than the rail's other end, when it turns by more than 35° and lies
 /// [`FOLD_FROM`] widths or more from the end; 0 when it has none. A corner nearer the other end is that end's:
 /// a short column's other end edge, once it joins this rail, turns into it there.
-fn folded(rail: &[Point], width: f64, meter: &mut Meter) -> Result<f64, Exhausted> {
+pub(super) fn folded(rail: &[Point], width: f64, meter: &mut Meter) -> Result<f64, Exhausted> {
     let mut sharpest: Option<(f64, f64)> = None;
     let mut later: Option<Way> = None;
     let within = (REACH * width).min(length(rail) / 2.0);
@@ -112,14 +112,14 @@ fn folded(rail: &[Point], width: f64, meter: &mut Meter) -> Result<f64, Exhauste
 }
 
 /// The length of `rail`.
-fn length(rail: &[Point]) -> f64 {
+pub(super) fn length(rail: &[Point]) -> f64 {
     rail.windows(2).map(|pair| if let [a, b] = pair { a.distance(*b) } else { 0.0 }).sum()
 }
 
 /// Where the line square to `way` at station `at` first crosses `rail`, walking from its end back. Between an
 /// end's corner and where it closes in, each rail runs through every station once: a rail that turns back on
 /// itself farther from the end is never reached.
-fn crossing(rail: &[Point], way: Way, at: f64, meter: &mut Meter) -> Result<Option<Point>, Exhausted> {
+pub(super) fn crossing(rail: &[Point], way: Way, at: f64, meter: &mut Meter) -> Result<Option<Point>, Exhausted> {
     let station = |p: Point| p.x() * way.0 + p.y() * way.1;
     for (near, far, _) in backwards(rail) {
         meter.charge(1)?;
@@ -134,7 +134,7 @@ fn crossing(rail: &[Point], way: Way, at: f64, meter: &mut Meter) -> Result<Opti
 
 /// The way at the end of `rails`, the last point of each, `width` wide: the mean of each rail's way over its
 /// last half width, or third of its length when that is shorter, past the first `skips` of it.
-fn way(rails: &[Vec<Point>; 2], skips: [f64; 2], width: f64, meter: &mut Meter) -> Result<Option<Way>, Exhausted> {
+pub(super) fn way(rails: &[Vec<Point>; 2], skips: [f64; 2], width: f64, meter: &mut Meter) -> Result<Option<Way>, Exhausted> {
     let mut sum = (0.0, 0.0);
     for (rail, skip) in rails.iter().zip(skips) {
         let stretch = (WAY_OVER * width).min((length(rail) / 3.0 - skip).max(0.05));
@@ -213,8 +213,9 @@ fn end(rails: &mut [Vec<Point>; 2], width: f64, meter: &mut Meter) -> Result<Opt
 }
 
 /// `rails` and `rungs`, a column `width` wide that isn't a ring, with each end that closes in after a
-/// straight stretch squared (see the module's docs).
-pub(super) fn squared(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, width: f64, meter: &mut Meter) -> Result<Rails, Exhausted> {
+/// straight stretch squared (see the module's docs), but those `kept`, its start then its finish, which a glyph's
+/// column ends flat along their cuts (`auto::flat`).
+pub(super) fn squared(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, width: f64, kept: [bool; 2], meter: &mut Meter) -> Result<Rails, Exhausted> {
     let (mut rails, mut rungs) = (rails, rungs);
     if rails.iter().any(|rail| rail.len() < 2) {
         return Ok((rails, rungs));
@@ -223,6 +224,10 @@ pub(super) fn squared(rails: [Vec<Point>; 2], rungs: Vec<[Point; 2]>, width: f64
     // they come, so that the edge one end joins to a rail is no corner of the other's.
     let given = rails.clone();
     for start in [false, true] {
+        // An end a glyph's column ends flat along stays so (`auto::flat`).
+        if kept[usize::from(!start)] {
+            continue;
+        }
         let mut own = given.clone();
         if start {
             own.iter_mut().for_each(|rail| rail.reverse());
@@ -283,7 +288,7 @@ pub(super) fn legs(rails: &[Vec<Point>; 2], line: &[Point], width: f64, backward
             }
             leg
         };
-        made.push(squared([leg(&rails[0]), leg(&rails[1])], Vec::new(), width, meter)?);
+        made.push(squared([leg(&rails[0]), leg(&rails[1])], Vec::new(), width, [false, false], meter)?);
     }
     Ok(made)
 }
@@ -371,7 +376,8 @@ mod tests {
     #[test]
     fn req_auto_177_a_slanted_end_gets_rungs_square_to_the_column_every_half_millimetre() {
         let mut meter = Budget::DEFAULT.meter();
-        let (rails, rungs) = squared(slanted(), vec![[p(20.0, 0.0), p(20.0, 5.0)], [p(42.0, 2.0), p(44.0, 5.0)]], 5.0, &mut meter).unwrap();
+        let (rails, rungs) =
+            squared(slanted(), vec![[p(20.0, 0.0), p(20.0, 5.0)], [p(42.0, 2.0), p(44.0, 5.0)]], 5.0, [false, false], &mut meter).unwrap();
         // The rung across the slanted edge is replaced; the one in the middle stays first.
         assert_eq!(rungs.first(), Some(&[p(20.0, 0.0), p(20.0, 5.0)]));
         let added = rungs.get(1..).unwrap();
@@ -392,7 +398,7 @@ mod tests {
     fn req_auto_177_a_slanted_chord_joins_the_rail_that_stops_first() {
         // The rails end at the end edge's 2 corners: the second, which stops first, runs on to the first's end.
         let rails = [rail(&[(0.0, 0.0), (20.0, 0.0), (45.0, 0.0)]), rail(&[(0.0, 5.0), (20.0, 5.0), (40.0, 5.0)])];
-        let (rails, rungs) = squared(rails, Vec::new(), 5.0, &mut Budget::DEFAULT.meter()).unwrap();
+        let (rails, rungs) = squared(rails, Vec::new(), 5.0, [false, false], &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!(rails[1].last(), Some(&p(45.0, 0.0)));
         assert_eq!(rails[0].len(), 3);
         assert_eq!(rungs.len(), 10);
@@ -403,13 +409,13 @@ mod tests {
     fn req_auto_177_a_square_end_and_a_bent_one_keep_their_rungs() {
         let square = [rail(&[(0.0, 0.0), (40.0, 0.0)]), rail(&[(0.0, 5.0), (40.0, 5.0)])];
         let rungs = vec![[p(20.0, 0.0), p(20.0, 5.0)]];
-        assert_eq!(squared(square.clone(), rungs.clone(), 5.0, &mut Budget::DEFAULT.meter()).unwrap(), (square, rungs.clone()));
+        assert_eq!(squared(square.clone(), rungs.clone(), 5.0, [false, false], &mut Budget::DEFAULT.meter()).unwrap(), (square, rungs.clone()));
         // Within a width of its end the first rail turns 30° from the way.
         let bent = [rail(&[(0.0, 0.0), (36.0, 0.0), (40.0, 2.31)]), rail(&[(0.0, 5.0), (36.0, 5.0), (40.0, 7.31)])];
-        assert_eq!(squared(bent.clone(), rungs.clone(), 5.0, &mut Budget::DEFAULT.meter()).unwrap(), (bent, rungs.clone()));
+        assert_eq!(squared(bent.clone(), rungs.clone(), 5.0, [false, false], &mut Budget::DEFAULT.meter()).unwrap(), (bent, rungs.clone()));
         // A rail of one point has no end to square.
         let point = [rail(&[(0.0, 0.0)]), rail(&[(0.0, 5.0), (40.0, 5.0)])];
-        assert_eq!(squared(point.clone(), rungs.clone(), 5.0, &mut Budget::DEFAULT.meter()).unwrap(), (point, rungs));
+        assert_eq!(squared(point.clone(), rungs.clone(), 5.0, [false, false], &mut Budget::DEFAULT.meter()).unwrap(), (point, rungs));
     }
 
     #[test]
@@ -417,7 +423,7 @@ mod tests {
         // A leg of a line 5 mm wide turning 90° at both ends, 3 widths long: once its finish's edge joins the
         // first rail, that rail turns into it 15 mm from the start, a corner of the finish, not of the start.
         let rails = [rail(&[(24.5, 17.5), (24.5, 32.5)]), rail(&[(19.5, 22.5), (19.5, 37.5)])];
-        let (_, rungs) = squared(rails, Vec::new(), 5.0, &mut Budget::DEFAULT.meter()).unwrap();
+        let (_, rungs) = squared(rails, Vec::new(), 5.0, [false, false], &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!(rungs.len(), 20, "{rungs:?}");
         assert!(rungs.iter().all(|rung| (rung[0].y() - rung[1].y()).abs() < 1e-9), "{rungs:?}");
     }
@@ -553,7 +559,7 @@ mod tests {
         let edge = [p(-100.0, 8.0), p(-100.0, 9.0)];
         let near = [p(-100.0, 6.0), p(-100.0, 7.0)];
         let body = [p(-85.0, 0.0), p(-85.0, 1.0)];
-        let (_, rungs) = squared(rails, vec![body, far, edge, near], 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+        let (_, rungs) = squared(rails, vec![body, far, edge, near], 1.0, [false, false], &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!(rungs.get(..3), Some(&[body, far, edge][..]));
         assert_eq!(rungs.len(), 13);
     }
@@ -562,7 +568,7 @@ mod tests {
     fn req_auto_177_squaring_is_the_part_s_work() {
         for units in 0.. {
             let mut meter = Budget { max_work: units, ..Budget::DEFAULT }.meter();
-            if squared(slanted(), Vec::new(), 5.0, &mut meter).is_ok() {
+            if squared(slanted(), Vec::new(), 5.0, [false, false], &mut meter).is_ok() {
                 assert!(units > 20, "squared within {units} units");
                 break;
             }

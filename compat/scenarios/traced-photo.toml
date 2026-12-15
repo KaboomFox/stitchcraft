@@ -20,5 +20,5 @@ steps = [
   { cmd = "select.all" },
   { cmd = "effect.apply", params = { effect = "plugin.dev.stitchcraft.auto" } },
   { export = "digitized.vectorcraft" },
-  { export = "dog.pes", fails = "exceeded its instruction budget" },
+  { export = "dog.pes", fails = "instruction budget" },
 ]

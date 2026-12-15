@@ -6,7 +6,7 @@ use stitchcraft_plan::Thread;
 
 use super::*;
 use crate::common::CommonParams;
-use crate::design::{FillRule, Hints, Path, Shape};
+use crate::design::{DesignSettings, FillRule, Hints, Path, Shape};
 
 const RED: Rgb = Rgb::new(200, 30, 30);
 const BLUE: Rgb = Rgb::new(30, 30, 200);
@@ -423,4 +423,144 @@ fn req_auto_053_a_move_shows_as_far_as_its_straight_stitch_lies_on_another_colou
     // In blue all of it shows.
     let shows = Move::new(&cover, ends, 1, BLUE).showing();
     assert!((shows - 2.0).abs() < 1e-9, "{shows}");
+}
+
+/// The jump entries of the plan of `sewn`, assembled with the moves between the elements of `made` looked at:
+/// the jump to the first stitch, and one for each move that is not sewn on.
+fn jumps(sewn: &[(Element, Generated)], made: &BTreeSet<ElementId>) -> usize {
+    let generated = borrowed(sewn);
+    let mut routing = Routing::of(&generated, made, &Budget::DEFAULT);
+    let assembled = crate::assemble::assemble_routed(&generated, &DesignSettings::default(), routing.as_mut(), &mut Budget::DEFAULT.meter());
+    assembled.unwrap().unwrap().plan.stats().jumps
+}
+
+/// 2 red squares side by side, `gap` mm of bare fabric between them: the first ends at (4, 2) and the second
+/// starts at (4 + `gap`, 2), its left edge.
+fn squares_apart(gap: f64) -> Vec<(Element, Generated)> {
+    let mut first = block(0.0, 0.0, 4.0, 4.0);
+    first.push(p(4.0, 2.0));
+    let mut second = vec![p(4.0 + gap, 2.0)];
+    second.extend(block(4.0 + gap, 0.0, 8.0 + gap, 4.0));
+    vec![fill("a", RED, vec![first]), fill("b", RED, vec![second])]
+}
+
+#[test]
+fn req_auto_053_a_move_over_bare_fabric_longer_than_1_mm_jumps() {
+    // 1.5 mm, within the collapse length of 3 mm: its thread would lie on the fabric, so it jumps.
+    let sewn = squares_apart(1.5);
+    assert_eq!(jumps(&sewn, &all(&sewn)), 2);
+    assert_eq!(DesignSettings::COLLAPSE_LEN.get(), 3.0);
+    // Just past 1 mm it jumps too, and a move of 1 mm is sewn on wherever it lies.
+    let sewn = squares_apart(1.0 + 1e-6);
+    assert_eq!(jumps(&sewn, &all(&sewn)), 2);
+    let sewn = squares_apart(1.0);
+    assert_eq!(jumps(&sewn, &all(&sewn)), 1);
+    assert_eq!(SEWN_ANYWHERE, 1.0);
+    // Between elements that digitizing did not make the move is sewn on, as the collapse length says.
+    let sewn = squares_apart(1.5);
+    let made: BTreeSet<ElementId> = all(&sewn).into_iter().filter(|id| id.as_str() == "a").collect();
+    assert_eq!(jumps(&sewn, &made), 1);
+}
+
+#[test]
+fn req_auto_053_a_move_that_lies_on_the_stitches_of_the_group_it_leaves_or_reaches_is_sewn_on() {
+    // The first square's last stitches come back along the move's way, 0.25 mm beside it.
+    let mut leaves = squares_apart(2.0);
+    leaves[0].1.groups[0].splice(.., block(0.0, 0.0, 4.0, 4.0).into_iter().chain([p(6.0, 2.25), p(4.0, 2.0)]));
+    assert_eq!(jumps(&leaves, &all(&leaves)), 1);
+    // The second square's first stitch goes back along it.
+    let mut reaches = squares_apart(2.0);
+    reaches[1].1.groups[0].insert(1, p(4.0, 2.25));
+    assert_eq!(jumps(&reaches, &all(&reaches)), 1);
+    // Neither: it jumps.
+    let apart = squares_apart(2.0);
+    assert_eq!(jumps(&apart, &all(&apart)), 2);
+}
+
+#[test]
+fn req_auto_053_a_move_on_top_of_another_threads_stitching_jumps() {
+    // A blue block sewn first lies under the 2 mm between the squares: nothing sewn later hides the move, and
+    // its thread would lie on the blue. A jump to the first square, the move, and the first stitch.
+    let mut sewn = squares_apart(2.0);
+    sewn.insert(0, fill("under", BLUE, vec![block(3.5, 0.0, 6.5, 4.0)]));
+    assert_eq!(jumps(&sewn, &all(&sewn)), 3);
+    // Where a shape sewn later hides a way, the move runs under it, as before.
+    let mut hidden = squares_apart(2.0);
+    hidden.push(fill("c", BLUE, vec![block(3.0, 0.0, 7.0, 4.0)]));
+    assert_eq!(jumps(&hidden, &all(&hidden)), 2);
+    let (generated, made) = (borrowed(&hidden), all(&hidden));
+    let mut routing = Routing::of(&generated, &made, &Budget::DEFAULT).unwrap();
+    assert!(!routing.sewn([&hidden[0].0, &hidden[1].0], [p(4.0, 2.0), p(6.0, 2.0)], [&hidden[0].1.groups[0], &hidden[1].1.groups[0]]));
+    assert!(run_to(&mut routing, &hidden, 1, false).is_some());
+}
+
+#[test]
+fn req_auto_053_a_move_lies_on_stitches_within_0_3_mm_of_each_of_its_points() {
+    let ends = [p(0.0, 0.0), p(2.0, 0.0)];
+    let on_beside = |off: f64| on(ends, [&[p(2.0, off), p(0.0, off), p(0.0, 0.0)], &[p(2.0, 0.0)]], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(on_beside(0.3));
+    assert!(!on_beside(0.3 + 1e-9));
+    assert_eq!(ON, 0.3);
+    // Each group's last needle point counts, a group of one point too: 2 points 0.58 mm apart cover the move
+    // between them, and 0.7 mm apart they leave its middle bare.
+    let points = |a: f64, b: f64| on([p(0.0, 0.0), p(1.2, 0.0)], [&[p(a, 0.0)], &[p(b, 0.0)]], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(points(0.31, 0.89));
+    assert!(!points(0.25, 0.95));
+    // Every point between the ends is looked at, half a cell apart: a gap of 0.1 mm in the middle is found.
+    let gap = on(ends, [&[p(0.95, 0.0), p(0.0, 0.0)], &[p(2.0, 0.0), p(1.65, 0.0)]], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(!gap);
+    let closed = on(ends, [&[p(0.95, 0.0), p(0.0, 0.0)], &[p(2.0, 0.0), p(1.55, 0.0)]], &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(closed);
+}
+
+#[test]
+fn req_auto_053_the_stitches_near_a_move_are_all_those_within_0_3_mm_of_its_middle_and_half_its_length() {
+    // The move's first point, 0.1 mm from its start, is covered only by the stitch that ends there, 1 mm from
+    // its middle; the rest lies 0.29 mm beside a stitch through its middle, 0.33 mm from that first point.
+    let ends = [p(0.0, 0.0), p(2.0, 0.0)];
+    let groups: [&[Point]; 2] = [&[p(-3.0, 0.0), p(-1.0, 0.0), p(0.0, 0.0)], &[p(2.0, 0.0), p(3.0, 0.0), p(1.75, 0.29), p(0.25, 0.29)]];
+    assert!(on(ends, groups, &mut Budget::DEFAULT.meter()).unwrap());
+    // Without the stitches at the ends, it isn't on them.
+    let middle: [&[Point]; 2] = [&[p(1.75, 0.29), p(0.25, 0.29)], &[]];
+    assert!(!on(ends, middle, &mut Budget::DEFAULT.meter()).unwrap());
+    // The work: a unit for each of the 7 stitches, the 2 last points among them, and one for each of the 6
+    // near the move, all but the first, at each of its 20 steps.
+    let mut meter = Budget::DEFAULT.meter();
+    on(ends, groups, &mut meter).unwrap();
+    assert_eq!(charged(&meter), 7 + 20 * 6);
+    // A stitch exactly 1.3 mm from the middle is near, one 1.4 mm from it isn't, and one 1.2 mm from it is.
+    let points = |a: f64, b: f64| {
+        let mut meter = Budget::DEFAULT.meter();
+        on(ends, [&[p(a, 0.0)], &[p(b, 0.0)]], &mut meter).unwrap();
+        charged(&meter)
+    };
+    assert_eq!(points(-0.3, -0.4), 2 + 20);
+    assert_eq!(points(-0.2, -0.4), 2 + 20);
+    for short in [0, 6, 7, 7 + 20 * 6 - 1] {
+        assert!(on(ends, groups, &mut Budget { max_work: short, ..Budget::DEFAULT }.meter()).is_err(), "{short}");
+    }
+}
+
+#[test]
+fn diag_sc_i0914_a_move_whose_stitches_need_more_work_than_the_budget_is_left_as_it_was() {
+    let sewn = squares_apart(2.0);
+    let (generated, made) = (borrowed(&sewn), all(&sewn));
+    let ends = [p(4.0, 2.0), p(6.0, 2.0)];
+    let groups: [&[Point]; 2] = [&sewn[0].1.groups[0], &sewn[1].1.groups[0]];
+    let mut meter = Budget::DEFAULT.meter();
+    Cover::painted(&generated, &mut meter).unwrap();
+    let painting = Budget::DEFAULT.max_work - meter.work_left();
+    // With the work for the painting alone, the move is sewn on as it was, and the element it reaches named.
+    let budget = Budget { max_work: painting, ..Budget::DEFAULT };
+    let mut routing = Routing::of(&generated, &made, &budget).unwrap();
+    assert!(routing.sewn([&sewn[0].0, &sewn[1].0], ends, groups));
+    let said = routing.said(&budget).unwrap();
+    assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoRunsLeft, Some("b")));
+    // From there on no move is looked at, however much work is left.
+    routing.meter = Budget::DEFAULT.meter();
+    assert!(routing.sewn([&sewn[0].0, &sewn[1].0], ends, groups));
+    // With the work, it jumps.
+    let mut routing = Routing::of(&generated, &made, &Budget::DEFAULT).unwrap();
+    assert!(!routing.sewn([&sewn[0].0, &sewn[1].0], ends, groups));
+    assert_eq!(routing.said(&Budget::DEFAULT), None);
 }

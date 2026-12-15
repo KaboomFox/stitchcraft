@@ -23,8 +23,26 @@
 /// and `pinned` whether a point stays wherever it is. `left_out` hears of each point left out, by the
 /// stitch that fell short, from its first point to its second: into the point from the one before it, or
 /// out of it to the point that stays after it.
-pub(crate) fn thin<T>(run: Vec<T>, too_near: impl Fn(&T, &T) -> bool, pinned: impl Fn(&T) -> bool, mut left_out: impl FnMut(&T, &T)) -> Vec<T> {
-    let last = run.len().saturating_sub(1);
+pub(crate) fn thin<T>(run: Vec<T>, too_near: impl Fn(&T, &T) -> bool, pinned: impl Fn(&T) -> bool, left_out: impl FnMut(&T, &T)) -> Vec<T> {
+    let last = run.len().checked_sub(1);
+    keeping(run, too_near, pinned, left_out, last)
+}
+
+/// [`thin`] for a part of a run that goes on into what is sewn after it: its last point stays no more than
+/// another, so each point left out is too near the one kept before it. A satin column sewn from its end
+/// leaves out of its top stitches what finalize leaves out of them sewn from its start (`REQ-SAT-034`).
+pub(crate) fn thin_on<T>(run: Vec<T>, too_near: impl Fn(&T, &T) -> bool) -> Vec<T> {
+    keeping(run, too_near, |_| false, |_, _| (), None)
+}
+
+/// [`thin`], the point at `last` staying as a run's last point does: none with `None`.
+fn keeping<T>(
+    run: Vec<T>,
+    too_near: impl Fn(&T, &T) -> bool,
+    pinned: impl Fn(&T) -> bool,
+    mut left_out: impl FnMut(&T, &T),
+    last: Option<usize>,
+) -> Vec<T> {
     let mut kept: Vec<T> = Vec::with_capacity(run.len());
     for (i, point) in run.into_iter().enumerate() {
         let Some(from) = kept.last() else {
@@ -33,7 +51,7 @@ pub(crate) fn thin<T>(run: Vec<T>, too_near: impl Fn(&T, &T) -> bool, pinned: im
         };
         if !too_near(from, &point) {
             kept.push(point);
-        } else if i != last && !pinned(&point) {
+        } else if Some(i) != last && !pinned(&point) {
             left_out(from, &point);
         } else {
             // A point that stays: the ones before it that it is too near go instead, back to one that stays,
@@ -71,6 +89,19 @@ mod tests {
         let mut count = 0;
         let kept = thin(run, |a, b| a.1.distance(b.1) < 1.0, |(i, _)| pins.contains(i), |_, _| count += 1);
         (kept.into_iter().map(|(_, q)| q.x()).collect(), count)
+    }
+
+    #[test]
+    fn a_part_of_a_run_that_goes_on_keeps_its_last_point_no_more_than_another() {
+        let on = |xs: &[f64]| {
+            thin_on(xs.iter().map(|&x| p(x)).collect(), |a: &Point, b: &Point| a.distance(*b) < 1.0).into_iter().map(|q| q.x()).collect::<Vec<_>>()
+        };
+        // The last point is too near the one before it, and is left out: a run's last would stay instead.
+        assert_eq!(on(&[0.0, 2.0, 2.5]), vec![0.0, 2.0]);
+        assert_eq!(thinned(&[0.0, 2.0, 2.5], &[]).0, vec![0.0, 2.5]);
+        // Otherwise as a run: each point too near the one kept before it is left out.
+        assert_eq!(on(&[0.0, 0.5, 1.2, 1.5, 3.0]), vec![0.0, 1.2, 3.0]);
+        assert_eq!(on(&[]), Vec::<f64>::new());
     }
 
     #[test]

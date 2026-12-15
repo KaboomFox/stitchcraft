@@ -112,7 +112,7 @@ in the document instead.
 ### When VectorCraft stops the export
 
 VectorCraft lets an export do a fixed amount of work. When a design needs more, VectorCraft doesn't write
-the file and says "plug-in exceeded its instruction budget". A picture traced into shapes with the Auto
+the file, and its message names the "instruction budget". A picture traced into shapes with the Auto
 effect on it is such a design: it needs 5 to 6 times what VectorCraft allows. VectorCraft doesn't tell the
 exporter how much work is left, so StitchCraft doesn't warn you first. The design is fine, and StitchCraft
 writes it outside VectorCraft:

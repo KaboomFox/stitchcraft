@@ -217,18 +217,18 @@ impl Guides {
     }
 
     /// The pieces of a column with the underlays `layers` and the `top` stitches, started from `start` and
-    /// ended at `end` when they are given. `odd` says the centre walk ends at the column's end.
+    /// ended at `end` when they are given. `odd` says the centre walk ends at the far end of its way, and
+    /// `from_end` that the column is sewn from its end, its layers and top stitches turned round.
     pub(crate) fn pieces(
         &self,
         layers: Vec<Layer>,
         top: Vec<Point>,
-        start: Option<Point>,
-        end: Option<Point>,
-        odd: bool,
+        [start, end]: [Option<Point>; 2],
+        [odd, from_end]: [bool; 2],
         meter: &mut Meter,
     ) -> Result<Vec<Piece>, Exhausted> {
         let mut pieces = match end {
-            Some(end) => self.passes(layers, &top, end, odd, meter)?,
+            Some(end) => self.passes(layers, &top, end, [odd, from_end], meter)?,
             None => sewn(layers, top, meter)?,
         };
         // The column's first stitch: the pieces start with what it sews, whichever pass comes first.
@@ -241,8 +241,9 @@ impl Guides {
     }
 
     /// The column in 2 passes: every part's first half, the way along the line, every part's second half,
-    /// and the `end`.
-    fn passes(&self, layers: Vec<Layer>, top: &[Point], end: Point, odd: bool, meter: &mut Meter) -> Result<Vec<Piece>, Exhausted> {
+    /// and the `end`. Between the passes the needle goes to the line's end, or to its start when the column is
+    /// sewn `from_end`, or after an `odd` centre walk to where the second pass starts.
+    fn passes(&self, layers: Vec<Layer>, top: &[Point], end: Point, [odd, from_end]: [bool; 2], meter: &mut Meter) -> Result<Vec<Piece>, Exhausted> {
         let (mut first, mut second) = (Vec::new(), Vec::new());
         for layer in layers {
             match layer {
@@ -271,6 +272,7 @@ impl Guides {
         top_second.reverse();
         let to = match second.first().unwrap_or(&top_second).first() {
             Some(&resume) if odd => self.entry(resume, meter)?,
+            _ if from_end => 0.0,
             _ => Along::new(&self.line, meter)?.length(),
         };
         let way = self.way(self.entry(end, meter)?, to, meter)?;

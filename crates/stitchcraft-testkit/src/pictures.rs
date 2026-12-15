@@ -21,7 +21,7 @@ pub use stitchcraft_engine::testsheets::pictures::{Picture, Trace};
 use stitchcraft_engine::testsheets::{find, pictures};
 use stitchcraft_plan::{Rgb, StitchPlan, Thread};
 
-use crate::designs::{BLUE, RED, automatic, fill, in_place, outlined, p};
+use crate::designs::{BLUE, RED, automatic, columns, fill, in_place, outlined, p};
 
 /// A gold thread.
 pub const GOLD: Thread = Thread::new(Rgb::new(230, 180, 30));
@@ -176,6 +176,13 @@ pub fn dog_shapes(name: &str, ids: &[&str]) -> Design {
     let dog = traced(&format!("traced-{name}.vectorcraft"));
     let shapes = dog.elements().iter().filter(|element| ids.contains(&element.id.to_string().as_str())).cloned().collect();
     Design::new(shapes, dog.settings).unwrap()
+}
+
+/// `design`, a traced picture of [`pear`], [`dogs`] or [`dog_shapes`], with its narrow parts sewn as satin
+/// columns and lines, as the rules choose (`auto_narrow_rows` off, [`columns`]): for the cases of columns.
+pub fn in_columns(design: &Design) -> Design {
+    let elements = design.elements().iter().cloned().map(columns).collect();
+    design.with_elements(elements).unwrap()
 }
 
 /// The VectorCraft document `fixture` of the docs' fixtures, read as `--auto` reads it, every shape

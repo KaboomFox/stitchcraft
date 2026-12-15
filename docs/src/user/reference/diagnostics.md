@@ -140,6 +140,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0926`](#sc-i0926) | Info | Lines sewn before the fills beside them |
 | [`SC-W0927`](#sc-w0927) | Warning | Threads threaded again to stay under the thickness limit |
 | [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
+| [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
+| [`SC-W0930`](#sc-w0930) | Warning | Overlapping letters sewn apart |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -1626,10 +1628,11 @@ is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or 
 (`auto_min_area_mm2`), or a part of one that small, for a speck the trace left. It is too small to
 sew, and would sew a knot. It is merged into the automatic area it shares the longest edge with,
 which may be the rest of its own area, and no hole shows where it was. A speck that shares no edge
-with an automatic area is left out.
+with an automatic area sews as it is drawn when it is a letter's piece, such as the dot of an i: at
+least 0.3 mm wide on average and within 1 mm of a part of its shape that sews. Any other is left out.
 
 The message gives the speck's area and says where it went: into a neighbour, back to the rest of its
-area, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
+area, into its stitches as it is drawn, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
 as it is, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it. A
 larger Noise in VectorCraft's Image Trace leaves such specks out of the trace.
 
@@ -1640,14 +1643,16 @@ larger Noise in VectorCraft's Image Trace leaves such specks out of the trace.
 `--auto` takes the lowest shape of the design for the picture's background when it is an automatic
 area, a shape on another path than its own is drawn on it, and it covers the whole design to within
 0.5 mm of each side, its holes aside, and the notches aside that the shapes drawn on it fill where
-they touch the picture's edge. It is left out, unless it switches `auto_ignore_background` off, but
+they touch the picture's edge. It is left out, unless it switches `auto_ignore_background` off, as the
+photo style does (`--style photo`), where the lowest shape is part of a traced photo. It is left out but
 for what shows of it inside the picture once the layers are flattened (SC-I0908): its parts that come
 no nearer than 0.5 mm to the design's sides, such as a white disc on a badge traced with its colours
 stacked, which sew, and which the message counts. A background is usually the fabric's own colour, and
 sewing it doubles the stitches and stiffens the design. A background that needs more work to find than
 the budget allows is sewn, and the message says so.
 
-To sew it, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
+To sew it, plan a photo with `--style photo`, or give it settings: in VectorCraft, apply StitchCraft's
+Fill, Stroke or Satin effect to it.
 Ignore White in VectorCraft's Image Trace leaves a white background out of the trace.
 
 ## SC-I0907
@@ -1987,6 +1992,27 @@ gives the spot's place.
 To sew the design at the limit or under it, set `auto_thread_once_tolerance_fills` to 0: the design
 is then planned again with each line after the fills it borders, which may keep it under the limit
 with more threadings (`SC-W0927`).
+
+## SC-I0929
+
+**Info** — Columns sewn from their drawn ends
+
+The order of automatic digitizing chooses where each open satin column that digitizing made starts
+and ends: from either end, and with either rail first, so that the needle travels less between the
+pieces (`REQ-AUTO-223`). Reading and weighing the columns' ways has the work budget once for the whole
+design. This design needed more, so from the column named on, the columns start where their settings
+say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
+have. To have every column's ends chosen, plan it with a larger work budget.
+
+## SC-W0930
+
+**Warning** — Overlapping letters sewn apart
+
+The letters of a text in a font file that overlap, as the letters of a connected script do, are
+joined into one shape before they are digitized, so that each join sews once. Joining this text's
+letters needed more work than the budget allows. Each letter sews alone, as without the rule, and
+where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
+one text, or plan with a larger budget.
 
 ## SC-E1001
 
@@ -2397,10 +2423,10 @@ The message names the letter and how many pieces its part was cut into. Nothing 
 
 **Warning** — Piece of a letter not a clean satin column
 
-A piece of a letter cut at its corners still isn't what a satin column sews well. One whose stitches
-crowd on one edge sews as a satin column all the same, and the cap at the end of planning takes
-thread where it sews thick. One whose column can't be drawn, or would sew a stitch longer than the
-widest satin column, runs along its middle as a triple run. No piece is filled.
+With `auto_narrow_rows` off, a piece of a letter cut at its corners still isn't what a satin column
+sews well. One that crowds on one edge sews as satin all the same, and the cap takes thread where it
+sews thick. One whose column can't be drawn, or would pass the widest column, runs as a triple run. A
+part whose cut would still crowd sews whole, named here too. Rows, the default, say nothing of it.
 
 The message names the letter, what the piece sews as and why. A larger or smaller height can change
 it, and so can another font.
@@ -2432,10 +2458,10 @@ a glyph refused there is marked so.
 **Warning** — Run inside a glyph refused for its thread
 
 Routing inside a glyph of a font file (M15.8) would add a piece whose thread makes the glyph too
-thick. The piece is a run that joins 2 groups of a part, or a stretch sewn twice. Measured on the glyph alone,
-on 25 grids laid from its pen point, it would bring a spot up to `auto_thick_cap_fills` where the
-digitized glyph's stays below, or raise a spot already there. Or a stitch of it would come within
-1 mm of the glyph's outline left of its pen point or right of its advance, where a neighbouring
+thick. The piece is a run that joins 2 groups of a part, or a stretch the route runs under, never a stroke of the glyph itself
+(`REQ-FONT-066`). Measured on the glyph alone, on 25 grids laid from its pen point, it would bring a spot up to
+`auto_thick_cap_fills` where the digitized glyph's stays below, or raise a spot already there. Or a stitch of it would come
+within 1 mm of the glyph's outline left of its pen point or right of its advance, where a neighbouring
 letter sews too. The needle jumps across the piece instead, with locks at both ends, and the jump
 thread is cut after sewing.
 
@@ -2460,8 +2486,8 @@ height. Nothing needs doing: tell the font's makers if its table is wrong.
 A text set in a font file is too thin for satin columns at the height it is set: its median stroke,
 measured along the middles of all its glyphs, is narrower than three quarters of the narrowest
 lettering column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its
-stitches into each other's holes, so the text runs along its strokes' middles instead, all of it, so
-that its letters match. A part too wide for a column still fills.
+stitches into each other's holes, so the text sews its strokes as rows of a plain fill instead, all
+of it, so that its letters match. A part too wide for a column still fills.
 
 The message gives the text, its median stroke and the height from which it sews satin columns. Set
 the text that tall, or choose a bolder font.
@@ -2471,9 +2497,9 @@ the text that tall, or choose a bolder font.
 **Warning** — Strokes of a letter drawn too near
 
 Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
-narrowest lettering column, `auto_min_lettering_column_mm`. Elsewhere a glyph's pull compensation is
-cut back where 2 strokes come near, so that that much fabric stays between them. Here no compensation
-is sewn between them, and their threads may still spread into each other and close the letter.
+narrowest lettering column, `auto_min_lettering_column_mm`. Columns sew no pull compensation between
+them, and rows, the default, reach 0.2 mm past the edge at their ends, as the message says. Either way
+their threads may spread into each other and close the letter.
 
 It is said once for a text, naming its letters that are drawn so, and once for a glyph outside a
 text with how many places and how near the nearest lies. Set the text taller, or choose a font whose

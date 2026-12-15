@@ -84,9 +84,9 @@ pub fn outside(stroke: &Stroke, p: Point) -> f64 {
 /// the letter's elements, the letter's own or one named after it with `#2`, `#3` and so on, that zigzags:
 /// the stitches before and after it, those it has, go back the other way, within 60°, each to a point of
 /// its own. A run along the column, as a column that walks its middle sews, goes on the same way, also
-/// where it turns at an end, and a triple run goes back to the point it came from. The [`ENDS`] stitches at
-/// each end of a column's run are left out: they follow the column's end, as drawn, on the slant where the
-/// letter's foot is.
+/// where it turns at an end, and a triple run goes back to the point it came from. The [`ENDS`] satin stitches
+/// at each end of a column's run, a run along its middle before or after them aside, are left out: they
+/// follow the column's end, as drawn, on the slant where the letter's foot is.
 pub fn leans(plan: &StitchPlan, id: &str, strokes: &[Stroke], shortest: f64) -> Vec<(Point, f64)> {
     let ours = |stitch: &stitchcraft_plan::Stitch| {
         let named = stitch.origin.element.and_then(|e| plan.element(e)).map(ToString::to_string);
@@ -109,18 +109,29 @@ pub fn leans(plan: &StitchPlan, id: &str, strokes: &[Stroke], shortest: f64) -> 
             }
         }
         for points in &runs {
-            // The 2 stitches at each end of a column follow its end as drawn.
-            for k in ENDS..points.len().saturating_sub(1 + ENDS) {
+            // Whether the stitch from each point zigzags: the stitches next to it, those it has, go back within
+            // 60° of the way it came.
+            let zigzags: Vec<bool> = (0..points.len().saturating_sub(1))
+                .map(|k| {
+                    let (a, b) = (points[k], points[k + 1]);
+                    let back = |c: Point, d: Point, from: Point| {
+                        let dot = (d.x() - c.x()) * (b.x() - a.x()) + (d.y() - c.y()) * (b.y() - a.y());
+                        dot < -0.5 * c.distance(d) * a.distance(b) && d.distance(from) > 0.05
+                    };
+                    let before = (k > 0).then(|| back(points[k - 1], a, b));
+                    let after = points.get(k + 2).map(|&c| back(b, c, a));
+                    before.unwrap_or(true) && after.unwrap_or(true) && (before.is_some() || after.is_some())
+                })
+                .collect();
+            // The 2 satin stitches at each end of a column's run follow the column's end as drawn. A column that
+            // walks its middle once walks to one end and zigzags back from there: its first satin stitches
+            // follow that end, whichever end it is sewn from (`REQ-AUTO-223`).
+            let first = zigzags.iter().position(|&zigzag| zigzag).unwrap_or(0);
+            let last = zigzags.iter().rposition(|&zigzag| zigzag).unwrap_or(0);
+            let near_an_end = |k: usize| k < first + ENDS || k + ENDS > last;
+            for k in 0..zigzags.len() {
                 let (a, b) = (points[k], points[k + 1]);
-                // The stitch next to it goes back within 60° of the way it came.
-                let back = |c: Point, d: Point, from: Point| {
-                    let dot = (d.x() - c.x()) * (b.x() - a.x()) + (d.y() - c.y()) * (b.y() - a.y());
-                    dot < -0.5 * c.distance(d) * a.distance(b) && d.distance(from) > 0.05
-                };
-                let before = (k > 0).then(|| back(points[k - 1], a, b));
-                let after = points.get(k + 2).map(|&c| back(b, c, a));
-                let zigzags = before.unwrap_or(true) && after.unwrap_or(true) && (before.is_some() || after.is_some());
-                if !zigzags || a.distance(b) < shortest {
+                if !zigzags[k] || near_an_end(k) || a.distance(b) < shortest {
                     continue;
                 }
                 let middle = a.lerp(b, 0.5);
@@ -160,5 +171,38 @@ mod tests {
         let [(x0, y0), (x1, y1)] = placed[0].ends;
         assert!((x0 - 12.5).abs() < 1e-9 && (x1 - 12.5).abs() < 1e-9 && y0 == 2.0 && (y1 - 12.0).abs() < 1e-9, "{placed:?}");
         assert!((placed[0].half - 0.9).abs() < 1e-12);
+    }
+
+    /// A plan of one element `m` whose top stitches are a walk up the middle of a stem 2 mm wide along y, from 0
+    /// to 8 mm, then a zigzag across it back down, 0.4 mm a step, the stitch from the point at `lean` going
+    /// 1.2 mm down as it crosses.
+    fn zigzag_after_walk(lean: usize) -> StitchPlan {
+        use stitchcraft_plan::{ColorBlock, ElementRef, Provenance, Rgb, Stitch, Thread};
+        let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+        let mut points: Vec<Point> = (0..=8).map(|k| p(0.0, f64::from(k))).collect();
+        let mut y = 8.0;
+        for k in 0..18 {
+            let x = if k % 2 == 0 { -1.0 } else { 1.0 };
+            y -= if k == lean { 1.2 } else { 0.4 };
+            points.push(p(x, y));
+        }
+        let origin = Provenance { element: ElementRef::from_index(0), role: Role::Top };
+        let stitches = points.into_iter().map(|at| Stitch { at, kind: StitchKind::Normal, origin }).collect();
+        let elements = vec![stitchcraft_core::ElementId::new("m").unwrap()];
+        StitchPlan { blocks: vec![ColorBlock { thread: Thread::new(Rgb::new(0, 0, 0)), stitches }], elements }
+    }
+
+    #[test]
+    fn a_leaning_stitch_in_the_middle_of_a_column_s_run_is_reported() {
+        let stem = [Stroke { ends: [(0.0, 0.0), (0.0, 8.0)], half: 1.0 }];
+        // A zigzag 0.4 mm a step leans 11.3°: the 17 satin stitches but the 2 at each end of the zigzag are
+        // measured, none above 30°. The walk is no satin stitch.
+        let square = leans(&zigzag_after_walk(usize::MAX), "m", &stem, 0.4);
+        assert_eq!(square.len(), 13);
+        assert!(square.iter().all(|(_, degrees)| *degrees < 30.0), "{square:?}");
+        // One 1.2 mm a step in the middle leans 31° and is reported.
+        let leaning = leans(&zigzag_after_walk(8), "m", &stem, 0.4);
+        assert_eq!(leaning.len(), 13);
+        assert_eq!(leaning.iter().filter(|(_, degrees)| *degrees > 30.0).count(), 1, "{leaning:?}");
     }
 }

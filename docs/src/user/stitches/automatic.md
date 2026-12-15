@@ -24,11 +24,11 @@ under the layers drawn over it.
 **Digitized**
 
 <!-- shot: auto-emblem -->
-![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars as satin columns. The white round the square is left out.](../../images/generated/auto-emblem.png)
+![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out.](../../images/generated/auto-emblem.png)
 <!-- /shot -->
 
 The navy square and the white disc are broader than a satin column, and each is filled whole under the
-shapes on it. The bars are 3 mm tall and sew as satin columns. The white round the square is the picture's
+shapes on it. The bars are 3 mm tall and sew as rows, a fill each ([narrow parts as rows](#stitches-by-shape)). The white round the square is the picture's
 background, the fabric's own colour, and is left out.
 
 To digitize such art:
@@ -67,7 +67,7 @@ roadmap.
 **Digitized**
 
 <!-- shot: auto-pear -->
-![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as 2 satin columns side by side, olive and dark olive, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut.](../../images/generated/auto-pear.png)
+![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut.](../../images/generated/auto-pear.png)
 <!-- /shot -->
 
 **Digitized, on black fabric**
@@ -90,6 +90,77 @@ To digitize a photo:
   Auto effect
   ([from a picture to a machine file](../tutorials/picture-to-machine-file.md#2-trace-the-picture-in-those-threads)).
 
+## A photo traced in layers
+
+A tracer can write a photo's colours stacked: each colour one shape, whole under the colours drawn over it,
+and its commonest colour lowest, under the whole picture. That lowest shape is part of the photo, and not
+the fabric. Plan such a photo with `--style photo`, which sews it. Without a style, and in the `logo` style,
+it is taken for the ground of a logo and left out (`SC-W0906`), and the picture sews with a hole where it
+shows. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so. Its sky lies under the
+whole picture, and the hills with a tree and a path lie over it, with the sun.
+
+**The picture**
+
+<!-- shot: auto-layered-picture -->
+![A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo. A light blue sky lies under the whole picture with a yellow sun in it. Green hills with a wavy top cross its lower part, with a dark green tree on them and a brown path up them.](../../images/generated/auto-layered-picture.png)
+<!-- /shot -->
+
+**Digitized in the 2 styles**
+
+<!-- shot: auto-layered -->
+| logo style | photo style |
+|:-:|:-:|
+| ![The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., logo style](../../images/generated/auto-layered-1.png) | ![The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., photo style](../../images/generated/auto-layered-2.png) |
+<!-- /shot -->
+
+On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no more than 0.3 % of the
+picture bare, where leaving the lowest shape out left up to 74.7 % bare. To leave the lowest shape out in the `photo`
+style, as for a photo whose backdrop is the fabric's colour, add `--set auto_ignore_background=true`.
+
+## The photo style fills every shape
+
+In the `photo` style every shape is filled whole, a small or narrow patch too, in rows of the fill's
+direction: no part of it sews as a line or a satin column on top of the fills, and no thin line merges
+into its neighbour. A photo's narrow patches then sew in the direction of the patches round them. On 9 photos traced into 4 to 10 colours, the right thread showed on 0.1 to 3.5
+points more of each picture, and 4 to 81 fewer jump threads were left to cut, for 2 to 10 % more stitches.
+The thickest spot moved by -0.62 to +1.07 fills ([the numbers](../../design/image-to-embroidery.md#the-photo-style-fills-every-shape)),
+so check `SC-W0913` and the thickness preview. To sew a shape by its width in the `photo` style, give it
+**Stitch** `auto`, or add `--set auto_stitch=auto` for every shape.
+
+The pond below, `docs/fixtures/pond-patches.svg`, is drawn by hand in layers with narrow patches: reeds
+1.2 mm wide and ripples 0.5 mm wide.
+
+**The picture**
+
+<!-- shot: auto-pond-picture -->
+![A pond 50 mm by 35 mm drawn in layers, as a tracer writes a photo. A light green meadow lies under the whole picture with a blue pond on it. 3 dark green reeds stand at the pond's left, 2 pale wavy ripples cross the water, and a grey stone lies on the bank.](../../images/generated/auto-pond-picture.png)
+<!-- /shot -->
+
+**Sewn by width, and filled**
+
+<!-- shot: auto-pond -->
+| by width | photo style |
+|:-:|:-:|
+| ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., by width](../../images/generated/auto-pond-1.png) | ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., photo style](../../images/generated/auto-pond-2.png) |
+<!-- /shot -->
+
+## The photo style sews no outline
+
+In the `photo` style no fill sews an outline round its edge. A photo's patches all meet other patches, and
+the fills already reach under each other there, so an outline only ran a line of thread round each patch and
+added thread where patches meet. On 91 traced photos, the thickest spot fell from 4.06 to 3.62 fills at
+the median, and on 60 of them the photos sewed 11 % fewer stitches and left a fifth fewer threads to cut,
+with no fabric more bare ([the numbers](../../design/image-to-embroidery.md#the-photo-style-sews-no-outline)).
+To sew the outlines in the `photo` style, add `--set auto_fill_outline=true`.
+
+**The traced pear in the photo style, without and with an outline round each fill**
+
+<!-- shot: auto-photo-outline -->
+| the photo style | with an outline, as before |
+|:-:|:-:|
+| ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut., the photo style](../../images/generated/auto-photo-outline-1.png) | ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut., with an outline, as before](../../images/generated/auto-photo-outline-2.png) |
+<!-- /shot -->
+
 ## A photo with its background removed
 
 A photo's background, such as the turf a dog stands on, traces into shapes of its own, which sew too. To sew
@@ -99,6 +170,10 @@ shapes alone ([subject cut-out](../../design/image-to-embroidery.md#subject-cut-
 Then `stitch plan dog.png --colours 9 --size 100 -o dog.pes`, or Image Trace in VectorCraft, traces and
 digitizes it as any photo. The owner's photos of her dog were made that way. A mask checked by hand cut
 each out, as `--subject` will from M13.14.
+
+In the `photo` style the lowest shape sews when it covers the whole picture, such as a white ground that a
+tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-layers)). To leave it out, add
+`--set auto_ignore_background=true`.
 
 **The photo, cut out**
 
@@ -115,7 +190,7 @@ each out, as `--subject` will from M13.14.
 **Digitized**
 
 <!-- shot: auto-dog -->
-![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns and triple runs, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../../images/generated/auto-dog.png)
+![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as rows of fills, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../../images/generated/auto-dog.png)
 <!-- /shot -->
 
 **Digitized, on black fabric**
@@ -126,7 +201,7 @@ each out, as `--subject` will from M13.14.
 
 `stitch plan` traced the cut-out 100 mm tall with VectorCraft 0.22.0, into
 `docs/fixtures/traced-dog-running-9.vectorcraft`. The fur's shading became flat patches in 9 threads, which
-digitize as fills, satin columns and triple runs by their shape ([stitches by shape](#stitches-by-shape)).
+digitize as fills by their shape, their narrow parts as rows ([stitches by shape](#stitches-by-shape)).
 Its ragged patches sew as flat fills, and its nose as one fill with the nostrils on it. Its thin, ragged
 strands of fur sew as part of the patches beside them ([thin lines](#neighbours)). The fabric is covered
 where the dog has a colour, on black fabric as on cream ([covering the fabric](#covering-the-fabric)). 4
@@ -165,6 +240,14 @@ is there.
 - **A column.** Any other part sews as satin columns between its own edges, as a letter, a leaf, a ring and a
   tapering stroke do.
 
+**Narrow parts as rows.** By default a line and a column sew neither as a run nor as satin: each sews as
+rows of a plain tatami fill, with the shape's filled parts (`auto_narrow_rows`). Each connected piece of the
+shape, a letter or a dot, is one fill, sewn edge to edge as rows alone, its rows
+0.2 mm longer at each end. The pieces sew nearest next. Satin letters sewed thicker where their strokes met,
+and their stitches fanned round bends. Rows lie flat. Set `auto_narrow_rows` to `false`, or name the stitch
+with **Stitch**, to sew the lines and columns the rules above choose
+([narrow parts sew as rows](../../design/image-to-embroidery.md#narrow-parts-sew-as-rows)).
+
 A satin stitch longer than 7 mm lies loose, so a part whose column would sew one is filled instead, unless
 [wide columns](#wide-columns) are on. A part that is filled is filled whole under the shapes that fill its holes, and they sew on it.
 
@@ -186,7 +269,7 @@ thin stroke, a blob with 2 tails, a nose with 2 nostrils and a leaf.
 **Digitized**
 
 <!-- shot: auto-rules -->
-![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a triple run along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip.](../../images/generated/auto-rules.png)
+![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as one fill, its tails in rows with it. The nose sews as one fill with the 2 nostrils sewn on it. The leaf, a part for a satin column, sews as one fill of rows from tip to tip.](../../images/generated/auto-rules.png)
 <!-- /shot -->
 
 The T shows the rule's limit. Each of its strokes is even, but they are unlike each other, so the letter as
@@ -206,7 +289,8 @@ shape lies from its centre line on both sides, and fills one that lies much fart
 does. A cross with square arms sews a column along each arm, and a letter V keeps its columns: its corner
 lies on one side only.
 
-Each fill sews an outline: a running stitch round its edge in its own thread, sewn after its rows. The outline
+Each fill sews an outline, but in the `photo` style ([the photo style sews no outline](#the-photo-style-sews-no-outline)):
+a running stitch round its edge in its own thread, sewn after its rows. The outline
 draws the points of a small shape, which the ends of a fill's rows leave blunt, and its stitches are
 shorter where the edge bends, so that the outline of a round shape is round. It sews where the edge shows, and not along
 an edge that a shape sewn later covers. To sew without outlines, turn **Outline round fills** off in the
@@ -219,7 +303,8 @@ a tenth fewer stitches, and leaves a few jump threads fewer to cut.
 A line, a column and an area differ by their width. A shape's width at a place is the diameter of the
 largest circle that fits inside it there. A stroke is a line as wide as it is drawn, and its width chooses
 its stitches: one as wide as a satin column sews as a
-[satin column drawn as one path](satin-column.md#drawn-as-one-path). The
+[satin column drawn as one path](satin-column.md#drawn-as-one-path). A narrow part of an area sews as rows
+by default, and with `auto_narrow_rows` off as a line or a column by its width. The
 pictures are drawn from `docs/fixtures/widths.svg`, a line 0.6 mm wide, a letter C 3 mm wide and a disc
 16 mm across, each traced as an area.
 
@@ -232,14 +317,14 @@ pictures are drawn from `docs/fixtures/widths.svg`, a line 0.6 mm wide, a letter
 **Digitized**
 
 <!-- shot: auto-widths -->
-![The same shapes digitized automatically. The line runs along its middle, tripled, and the C sews as a satin column between its edges. The disc sews as a tatami fill.](../../images/generated/auto-widths.png)
+![The same shapes digitized automatically. The line and the C, narrow enough for a running stitch and a satin column, sew as rows of a fill each, edge to edge. The disc sews as a tatami fill.](../../images/generated/auto-widths.png)
 <!-- /shot -->
 
 ### Shapes in parts
 
 A shape can be broad in one place and narrow in another, such as a letter with thin serifs or a balloon
-on a string. Its broad parts are filled, and its narrow parts sew as columns and lines that reach into
-the fill. The pictures are drawn from `docs/fixtures/parts.svg`, a lollipop on a stick 2.4 mm wide and a
+on a string. Its broad parts are filled, and its narrow parts sew as rows with them, one fill for each
+piece, or with `auto_narrow_rows` off as columns and lines that reach into the fill. The pictures are drawn from `docs/fixtures/parts.svg`, a lollipop on a stick 2.4 mm wide and a
 balloon on a string 0.8 mm wide, each one area.
 
 **As drawn**
@@ -251,7 +336,7 @@ balloon on a string 0.8 mm wide, each one area.
 **Digitized**
 
 <!-- shot: auto-parts -->
-![The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a triple run, each into its fill.](../../images/generated/auto-parts.png)
+![The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick and the string sew as rows, each one fill with the disc or the balloon it hangs from.](../../images/generated/auto-parts.png)
 <!-- /shot -->
 
 ### Neighbours
@@ -261,7 +346,8 @@ in 6 steps:
 
 1. **The background.** The lowest shape, when it covers the whole picture with the other shapes drawn
    on it, is the background, the fabric's own colour, and is left out (`SC-W0906`, and
-   `auto_ignore_background` to keep it). What shows of it inside the picture still sews, such as a white
+   `auto_ignore_background` to keep it). The `photo` style keeps it, since a photo traced in layers has
+   its commonest colour under the whole picture ([a photo traced in layers](#a-photo-traced-in-layers)). What shows of it inside the picture still sews, such as a white
    disc on a badge whose colours are stacked.
 2. **Layers.** VectorCraft's Image Trace draws a picture's colours abutting, each area with a hole where
    the next one lies, or stacked, each colour whole under the colours drawn over it. Each shape sews only
@@ -274,6 +360,8 @@ in 6 steps:
    narrower than a satin column can be, whose width varies along it, sews as part of the fill of the shape
    it shares the longest edge with (`SC-I0915`). A line of even width, as a pen draws it, sews as a
    line. Turn **Fill uneven parts** off (`auto_fill_uneven`) to keep every line, as the `logo` style does.
+   The `photo` style fills every shape, a thin line too, so in it no line merges and none sews as a line
+   ([the photo style](#the-photo-style-fills-every-shape)).
    A line that doesn't touch another piece of its colour, such as a twig or the pale rim of a petal, is a detail
    of its own, and merged it is lost. So lines merge only while the picture keeps a share of its detail,
    **Least likeness kept when lines merge** (`auto_min_likeness`), those of the colours with the most
@@ -284,12 +372,14 @@ in 6 steps:
    Keeping lines changes the order the shapes sew in. The cap on thread (`auto_thick_cap_fills`) holds
    every spot to 4 fills in any order.
 4. **Specks.** A shape or a part of one smaller than 1 mm² would sew a knot. It is merged into the shape
-   it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`).
+   it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). One that doesn't touch another shape is
+   left out, unless it is a letter's piece, such as the dot of an i or a full stop: then it sews as drawn.
 5. **Overlaps.** The thread pulls stitches in from the edges of their shape, so shapes that only meet show
    fabric between them once sewn. Each area reaches 1 mm under the shapes sewn after it that it
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,
    1 mm inside their edges, so that each place sews once. A satin column sews 1 mm past a side that a
-   shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`).
+   shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`). A line's
+   column sews a tenth of its width past its sides, 0.4 mm at the most.
 6. **The base layer.** One open underlay sews first under the whole design
    ([covering the fabric](#covering-the-fabric)).
 
@@ -357,7 +447,7 @@ warning comes only where a place of 1 mm² has 4 fills or more. The advanced set
 moves the cap.
 
 <!-- shot: auto-dog-thickness -->
-![How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. A few specks are orange, 4 fills. No spot is red, 6 fills or more.](../../images/generated/auto-dog-thickness.png)
+![How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. No spot is orange, 4 fills, or red, 6 fills or more.](../../images/generated/auto-dog-thickness.png)
 <!-- /shot -->
 
 `stitch preview dog.pes --style thickness -o thick.png` draws this picture of any machine file. Grey is
@@ -427,15 +517,21 @@ What is left are the jumps that nothing sewn later covers:
 - a jump whose end lies more than 0.8 mm from the nearest place that a later shape covers
 - the jumps between shapes with settings of their own, which sew as you set them
 
-A traced dog leaves 60 to 83 jump threads where it left 73 to 96. The traced pear keeps its 2, to the
-stem and back over the background, which sews nothing. A stitch shorter than 3 mm from one shape to the next stays a
-stitch, as before. Where it would show on another colour for 1 mm or more, it becomes a run if a way is
-covered. The runs are always on. `SC-I0914` says when a design needs more work than the budget
+The runs took a traced dog from 73 to 96 jump threads down to 60 to 83, when the runs were first built. The traced pear keeps its 2, to the
+stem and back over the background, which sews nothing.
+
+A move of 1 mm or less from one shape to the next is sewn as a stitch. A longer move, up to 3 mm, is sewn
+only where it lies on the stitches of the shape before it or the shape after it, within 0.3 mm. Anywhere
+else its thread would lie on bare fabric or on another colour. There it is a jump, or a run under a later
+shape. A jump thread can be cut, and a stitch across another colour can't be taken out. So a design leaves
+a few more jump threads to cut: a traced photo about 12 more. A stitch that does stay and would show on another colour for 1 mm or more
+becomes a run if a way is covered. The runs are always on. `SC-I0914` says when a design needs more work than the budget
 allows to look for them, and then sews with its jumps.
 
 ### Settings by width
 
-Each satin column digitizing makes has the underlay of its width, and 0.4 mm of pull compensation:
+Each satin column digitizing makes has the underlay of its width. A shape's column has 0.4 mm of pull
+compensation, and a line's column a tenth of its width on each side, from 0.1 mm up to 0.4 mm:
 
 | Column width | Underlay |
 |---|---|
@@ -634,7 +730,8 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
   `stitch plan photo.jpg -o photo.pes --set auto_min_slenderness=4`.
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
-prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` is the defaults. The
+prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` suits a traced
+photo. It fills every shape. It also sews the lowest shape, which the defaults leave out as a background. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice: StitchCraft doesn't guess it. Flat art, lettering and ink

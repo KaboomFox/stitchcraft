@@ -28,27 +28,27 @@ instructions = 5362000000
 [pictures.TS-13A]
 args = ["testsheet", "TS-13A"]
 golden = "conformance/golden/testsheets/TS-13A.pes"
-instructions = 1884000000
+instructions = 1898000000
 
 [pictures.TS-13B]
 args = ["testsheet", "TS-13B"]
 golden = "conformance/golden/testsheets/TS-13B.pes"
-instructions = 1563000000
+instructions = 1589000000
 
 [pictures.TS-13C]
 args = ["testsheet", "TS-13C"]
 golden = "conformance/golden/testsheets/TS-13C.pes"
-instructions = 1743000000
+instructions = 1777000000
 
 [pictures.TS-13D]
 args = ["testsheet", "TS-13D"]
 golden = "conformance/golden/testsheets/TS-13D.pes"
-instructions = 1452000000
+instructions = 1454000000
 
 [pictures.TS-13E]
 args = ["testsheet", "TS-13E"]
 golden = "conformance/golden/testsheets/TS-13E.pes"
-instructions = 1024000000
+instructions = 1043000000
 
 [pictures.TS-13F]
 args = ["testsheet", "TS-13F"]
@@ -58,22 +58,22 @@ instructions = 582000000
 [pictures.dog-on-turf-6]
 args = ["export", "docs/fixtures/traced-dog-on-turf-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-on-turf-6.pes"
-instructions = 12889000000
+instructions = 8852000000
 
 [pictures.dog-on-turf-9]
 args = ["export", "docs/fixtures/traced-dog-on-turf-9.vectorcraft"]
 golden = "conformance/golden/pictures/dog-on-turf-9.pes"
-instructions = 12330000000
+instructions = 9494000000
 
 [pictures.dog-running-6]
 args = ["export", "docs/fixtures/traced-dog-running-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-running-6.pes"
-instructions = 11627000000
+instructions = 8980000000
 
 [pictures.dog-running-9]
 args = ["export", "docs/fixtures/traced-dog-running-9.vectorcraft"]
 golden = "conformance/golden/pictures/dog-running-9.pes"
-instructions = 14746000000
+instructions = 11259000000
 
 [pictures.pear]
 args = ["export", "docs/fixtures/traced-pear.vectorcraft"]

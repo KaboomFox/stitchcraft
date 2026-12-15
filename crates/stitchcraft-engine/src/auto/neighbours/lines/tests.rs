@@ -276,18 +276,26 @@ fn a_line_beside_no_area_stays_in_its_area_when_another_line_of_it_merges() {
 fn req_auto_151_an_area_that_keeps_its_lines_counts_those_that_the_other_style_merges() {
     let off = [(crate::auto::FILL_UNEVEN, "false")];
     let elements = || vec![auto("left", &[square((0.0, 0.0), (10.0, 10.0))], &off), auto("line", &[strand(10.0)], &off)];
+    // The other settings merge it: the rules with `auto_fill_uneven` on and no stitch asked, as a shape sets
+    // them. The photo style asks every shape to be filled (REQ-AUTO-222), and fills the line instead.
+    let merging = |rules: &[Option<crate::auto::AutoParams>]| -> Vec<Option<crate::auto::AutoParams>> {
+        rules.iter().map(|rules| rules.clone().map(|rules| crate::auto::AutoParams { auto_fill_uneven: true, ..rules })).collect()
+    };
     let count = |budget: &Budget, other: bool| {
-        let elements = elements();
-        let (flattened, rules) = flattened(elements.clone());
-        let others = if other { crate::auto::style::others(&elements, &rules) } else { Vec::new() };
+        let (flattened, rules) = flattened(elements());
+        let others = if other { merging(&rules) } else { Vec::new() };
         let (out, merges, would) = merged(flattened, (&rules, &others), NARROWEST, &Marks::default(), budget);
         let ids: Vec<String> = out.elements.iter().map(|(_, element)| element.id.to_string()).collect();
         (ids, merges.len(), would, out.said.iter().map(ToString::to_string).collect::<Vec<_>>())
     };
-    // The line stays, and is counted once: the photo style would merge it.
+    // The line stays, and is counted once: the other settings would merge it.
     let full = count(&Budget::DEFAULT, true);
     assert_eq!(full, (vec!["left".to_string(), "line".to_string()], 0, 1, Vec::new()));
     assert_eq!(count(&Budget::DEFAULT, false).2, 0);
+    // The photo style would fill it, and merges none.
+    let (layers, rules) = flattened(elements());
+    let photo = crate::auto::style::others(&elements(), &rules);
+    assert_eq!(merged(layers, (&rules, &photo), NARROWEST, &Marks::default(), &Budget::DEFAULT).2, 0);
     // A line of an area that names its stitch sews so in both styles, and isn't counted.
     let named = [(crate::auto::FILL_UNEVEN, "false"), (crate::auto::STITCH, "fill")];
     let elements = vec![auto("left", &[square((0.0, 0.0), (10.0, 10.0))], &named), auto("line", &[strand(10.0)], &named)];

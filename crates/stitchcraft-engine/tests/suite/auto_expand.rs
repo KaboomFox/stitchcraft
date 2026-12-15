@@ -232,8 +232,9 @@ fn req_auto_142_a_design_with_smoothed_outlines_expands_to_its_own_plan() {
 #[test]
 fn req_auto_158_a_design_with_less_overlap_under_its_columns_expands_to_its_own_plan() {
     // The setting changes the areas digitizing makes (`REQ-AUTO-157`): Expand writes them as the setting cut
-    // them, and drops the setting with the Auto effect's others.
-    let pear = pictures::pear();
+    // them, and drops the setting with the Auto effect's others. The pear's narrow parts sew as columns
+    // (`auto_narrow_rows` off): by default they sew rows, and no column is left to keep less under.
+    let pear = pictures::in_columns(&pictures::pear());
     let mut sewn = Vec::new();
     for kept in ["", "0.4"] {
         let elements: Vec<Element> = pear

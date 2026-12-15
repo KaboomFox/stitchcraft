@@ -7,12 +7,13 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 # Its own workspace: `cargo xtask compat contract` copies this crate and points the VectorCraft
-# dependencies at the ref under test (a tag for releases, a commit for branch tracks).
+# dependencies at the ref under test (a tag for releases, a commit for branch tracks). It adds the geometry
+# crate VectorCraft's plug-in host has there as `geom`: `vectorcraft-geom` up to VectorCraft 0.25.3, and
+# craft-libs' `craft-geom` on its `main` from 2026-12-06 (xtask/src/compat/geometry.rs).
 [workspace]
 
 [dependencies]
 vectorcraft-plugins = { git = "https://github.com/storytold/vectorcraft", tag = "v0.25.2" }
-vectorcraft-geom = { git = "https://github.com/storytold/vectorcraft", tag = "v0.25.2" }
 # The appearance of an object whose fills and strokes a live effect is given (from VectorCraft 0.14).
 vectorcraft-doc = { git = "https://github.com/storytold/vectorcraft", tag = "v0.25.2" }
 # From 1.0.157, as the workspace requires (RUSTSEC-2026-0650).

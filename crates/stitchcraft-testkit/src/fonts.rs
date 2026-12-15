@@ -531,6 +531,31 @@ pub fn word() -> Vec<u8> {
     sfnt(&word_tables())
 }
 
+/// A stroke of [`script`]: the contour of the box from `(x0, y0)` to `(x1, y1)`, in font units.
+fn block(x0: i16, y0: i16, x1: i16, y1: i16) -> Vec<(i16, i16, bool)> {
+    on(&[(x0, y0), (x0, y1), (x1, y1), (x1, y0)])
+}
+
+/// The glyphs of [`script`]: `n` and `u`, each 2 stems 90 units wide joined by a bar at the top or at the foot,
+/// with a stroke along the baseline that runs in from 70 units before the glyph and one that runs out 70 units
+/// past its advance, into the next letter, as the letters of a connected script overlap where they join.
+pub fn script_glyphs() -> Vec<Glyph> {
+    let (entry, exit) = (block(-70, 0, 60, 90), block(390, 0, 530, 90));
+    let stems = [block(60, 0, 150, 500), block(300, 0, 390, 500)];
+    vec![
+        Glyph { ch: None, advance: 500, contours: vec![on(&[(50, 0), (50, 700), (450, 700), (450, 0)])], components: Vec::new() },
+        Glyph { ch: Some(' '), advance: 260, contours: Vec::new(), components: Vec::new() },
+        letter('n', 460, [vec![entry.clone()], stems.to_vec(), vec![block(60, 410, 390, 500), exit.clone()]].concat()),
+        letter('u', 460, [vec![entry], stems.to_vec(), vec![block(60, 0, 390, 90), exit]].concat()),
+    ]
+}
+
+/// The script font, a TrueType font of [`script_glyphs`] with the word font's metrics: a word set in it
+/// overlaps at every join (`REQ-FONT-069`). Drawn here, not taken from any font.
+pub fn script() -> Vec<u8> {
+    sfnt(&tables(&script_glyphs(), &[]))
+}
+
 /// [`word`] with a weight axis, `wght`, from 100, its default, to 900, and the named instances Thin (100),
 /// Regular (400) and Bold (700). Only L varies: its stem is [`L_STEM_DELTA`] wider at 900, so 30 units
 /// wider at Regular and 60 at Bold.

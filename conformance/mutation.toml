@@ -10,6 +10,24 @@
 # changes (`cargo xtask mutants --changed`); any other mutant there that no test notices fails it.
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/joins.rs"
+mutant = "replace + with * in joins_of"
+line = "for (b, (other, area_b)) in text.iter().zip(&areas).enumerate().skip(a + 1) {"
+why = "skipping a rather than a + 1 also compares each glyph with itself, which shares its whole area with itself and joins its group to itself: the groups are the same"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/pipeline.rs"
+mutant = "delete ! in from_sewing"
+line = "let recorded = match turned.get(i).filter(|_| !changes.is_empty()) {"
+why = "the plan's record of an element is read after generation only for its ties, trims, short-stitch inset, zigzag spacing and knots, which a turn doesn't change, and for lettering its pull, the larger of its 2 sides' pull compensation (`Pull::of`), which swapping the sides keeps: the element recorded turned or as drawn reads the same; with no change, the record turned is the element itself"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/pipeline/ends.rs"
+mutant = "replace < with <= in Open::of"
+line = "let ring = |rail: &[Point]| matches!((rail.first(), rail.last()), (Some(a), Some(b)) if length(*a, *b) < RING);"
+why = "rails are read on the precision grid, so no rail's ends lie exactly a hundredth of a CSS pixel apart: `req_auto_223_a_column_whose_rails_close_within_a_hundredth_of_a_pixel_is_a_ring` checks a hundredth either side"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/cap/hot.rs"
 mutant = "replace && with || in Hot::stitches"
 line = "if ribbon.alive && self.ours(ribbon.element) {"
@@ -1430,3 +1448,21 @@ file = "crates/stitchcraft-engine/src/generators/satin/short.rs"
 mutant = "replace == with != in inset_run"
 line = "let rail = if k % 2 == 0 { &mut first } else { &mut second };"
 why = "the 2 rails' memories start alike and each serves one rail's points, so swapping which serves which insets the same points"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in straight"
+line = "if gone > reach {"
+why = "the point exactly the fold's reach back is the cut's near corner, which lies on the cut, so checking it or not gives the same answer"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with == in straight"
+line = "if gone > reach {"
+why = "the walk meets the point exactly the fold's reach back, the cut's near corner, which lies on the cut, before any point past it: stopping there gives the same answer"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/flat.rs"
+mutant = "replace > with >= in at_share"
+line = "if left <= step && step > 0.0 {"
+why = "a step of no length lerps to its start, which is the next step's start, so the point found is the same"

@@ -130,7 +130,7 @@ fn diag_sc_w1133_the_heights_a_thin_text_sews_columns_from() {
     let said = thin(&ElementId::new("glyph-3").unwrap(), "fjord", (0.37, 0.8), Some(7.0));
     assert_eq!(
         said.to_string(),
-        "warning SC-W1133: The text `fjord` runs along its strokes: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
+        "warning SC-W1133: The text `fjord` sews its strokes as rows: its median stroke is 0.37 mm wide, narrower than 0.6 mm, three \
          quarters of the narrowest lettering column. Set 11.4 mm tall or taller, it sews satin columns, and at 15.2 mm its median \
          stroke is 0.8 mm wide."
     );
@@ -143,17 +143,30 @@ fn diag_sc_w1133_the_heights_a_thin_text_sews_columns_from() {
 #[test]
 fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest() {
     let id = ElementId::new("glyph-7").unwrap();
-    assert_eq!(crowded(&id, &[], 0.8), None);
-    let one = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8).unwrap();
+    assert_eq!(crowded(&id, &[], 0.8, false), None);
+    let one = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8, false).unwrap();
     assert_eq!(
         one.to_string(),
         "warning SC-W1134: Strokes of the glyph `glyph-7` are drawn nearer than the narrowest lettering column, 0.8 mm, in 1 place \
          0.62 mm apart: no pull compensation is sewn between them, and they may sew into each other."
     );
     assert_eq!(one.at, Some(p(3.5, 7.25)));
-    let two = crowded(&id, &[(0.71, p(1.5, 2.5)), (0.43, p(4.25, 6.5)), (0.66, p(9.0, 1.0))], 0.8).unwrap();
+    let two = crowded(&id, &[(0.71, p(1.5, 2.5)), (0.43, p(4.25, 6.5)), (0.66, p(9.0, 1.0))], 0.8, false).unwrap();
     assert!(two.message.contains("in 3 places, the nearest 0.43 mm apart"), "{}", two.message);
     assert_eq!(two.at, Some(p(4.25, 6.5)));
+}
+
+#[test]
+fn diag_sc_w1134_strokes_sewn_as_rows_say_how_far_the_rows_reach() {
+    // Sewn as rows (`REQ-AUTO-228`) a glyph's strokes reach 0.2 mm past each edge: the warning says so, and not
+    // that no pull compensation is sewn.
+    let id = ElementId::new("glyph-7").unwrap();
+    let rows = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8, true).unwrap();
+    assert!(
+        rows.message.ends_with("0.62 mm apart: sewn as rows, their rows reach 0.2 mm past each edge, and they may sew into each other."),
+        "{}",
+        rows.message
+    );
 }
 
 #[test]
@@ -246,7 +259,8 @@ fn element(lettered: Option<crate::design::Lettered>) -> crate::design::Element 
         name: None,
         shape: Shape::Fill { path: Path { subpaths: Vec::new() }, rule: FillRule::NonZero, gradient: None },
         thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)),
-        params: ParamSet::default(),
+        // The rules of glyphs' columns, as a text sews them with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered,
         hints: Hints::default(),
@@ -349,7 +363,7 @@ fn drawn(lines: Vec<crate::design::Subpath>, width: f64) -> super::super::column
 
 /// A part sewn as the columns `sewn`, with the holes `holes`.
 fn along(sewn: Vec<super::super::columns::Sewn>, holes: Vec<Vec<Point>>) -> Along {
-    Along::Columns(super::super::columns::Columns { part: Polygon { outline: Vec::new(), holes }, sewn, wide: false })
+    Along::Columns(super::super::columns::Columns { part: Polygon { outline: Vec::new(), holes }, sewn, wide: false, whole: false })
 }
 
 /// A filled part, a box from x `left` to `right` and y 0.5 to 9.5, its outline from its foot's right end.

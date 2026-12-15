@@ -37,8 +37,12 @@ fn read(text: &str) -> (Vec<Kept>, DesignSettings) {
 
 /// What a file should keep of `elements`: all but `turn_stitches`, which a file leaves out.
 fn kept(elements: &[Element]) -> Vec<Kept> {
-    let parameters =
-        |element: &Element| element.params.iter().filter(|(k, _)| *k != TURN_STITCHES).map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    // Automatic digitizing's own settings are left out, as the file leaves them out (`REQ-AUTO-020`): the TS-13
+    // sheets' shapes set `auto_narrow_rows`.
+    let automatic = |k: &str| stitchcraft_engine::auto::AutoParams::SPECS.iter().any(|spec| spec.key == k);
+    let parameters = |element: &Element| {
+        element.params.iter().filter(|(k, _)| *k != TURN_STITCHES && !automatic(k)).map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    };
     elements
         .iter()
         .map(|element| (element.shape.clone(), element.thread.color, parameters(element), element.hints.clone(), element.clips.clone()))

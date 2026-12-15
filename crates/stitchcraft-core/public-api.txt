@@ -32,6 +32,7 @@ pub stitchcraft_core::diag::Code::AutoBaseLeftOut
 pub stitchcraft_core::diag::Code::AutoBaseOff
 pub stitchcraft_core::diag::Code::AutoByDefault
 pub stitchcraft_core::diag::Code::AutoDigitized
+pub stitchcraft_core::diag::Code::AutoEndsLeft
 pub stitchcraft_core::diag::Code::AutoExpandLost
 pub stitchcraft_core::diag::Code::AutoGuideUnused
 pub stitchcraft_core::diag::Code::AutoGuided
@@ -123,6 +124,7 @@ pub stitchcraft_core::diag::Code::LetteringScaleOutOfRange
 pub stitchcraft_core::diag::Code::LetteringSettingNotApplied
 pub stitchcraft_core::diag::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::diag::Code::LetteringUnset
+pub stitchcraft_core::diag::Code::LettersSewnApart
 pub stitchcraft_core::diag::Code::LettersSewnOtherWay
 pub stitchcraft_core::diag::Code::LineTooLong
 pub stitchcraft_core::diag::Code::LockStitchLengthened
@@ -355,6 +357,7 @@ pub stitchcraft_core::Code::AutoBaseLeftOut
 pub stitchcraft_core::Code::AutoBaseOff
 pub stitchcraft_core::Code::AutoByDefault
 pub stitchcraft_core::Code::AutoDigitized
+pub stitchcraft_core::Code::AutoEndsLeft
 pub stitchcraft_core::Code::AutoExpandLost
 pub stitchcraft_core::Code::AutoGuideUnused
 pub stitchcraft_core::Code::AutoGuided
@@ -446,6 +449,7 @@ pub stitchcraft_core::Code::LetteringScaleOutOfRange
 pub stitchcraft_core::Code::LetteringSettingNotApplied
 pub stitchcraft_core::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::Code::LetteringUnset
+pub stitchcraft_core::Code::LettersSewnApart
 pub stitchcraft_core::Code::LettersSewnOtherWay
 pub stitchcraft_core::Code::LineTooLong
 pub stitchcraft_core::Code::LockStitchLengthened

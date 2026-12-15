@@ -15,7 +15,8 @@
 //!    details in its holes and moved back before them in paint order (`SC-I0908`).
 //! 3. **Specks** ([`specks`]). Noise in the picture leaves areas of a pixel or two. A fill smaller than the
 //!    smallest area sews a knot, and a hole where it was shows fabric. Each speck goes into the automatic
-//!    area it shares the longest edge with, or is left out when it shares none (`SC-I0905`).
+//!    area it shares the longest edge with. One that shares none sews as drawn when it is a letter's piece,
+//!    and is left out otherwise (`SC-I0905`).
 //! 4. **The order** ([`order`]). Paint order changes thread far more often than the picture needs. The
 //!    elements are put in an order of their own: what overlaps keeps its paint order, a line sews after the
 //!    fill it borders, and then the thread changes as seldom as it can, the nearest element next (`SC-I0907`).
@@ -148,6 +149,9 @@ pub(super) struct Sewn {
     /// The part of an automatic area that it sews along the middle of, as a narrow part's line or a column,
     /// which it paints.
     pub(super) part: Option<Polygon>,
+    /// Whether it is a part of a shape that sews its narrow parts as rows (`auto::rows`): as a fill it sews no
+    /// outline, and reaches under no other fill of its shape.
+    pub(super) rows: bool,
 }
 
 /// `sewn`, its specks merged into their neighbours but those the marks keep, put in the order it sews in,
@@ -316,6 +320,8 @@ struct Shapes {
     of_shape: Vec<usize>,
     /// Each automatic area's settings of the rules; `None` for an element that is no automatic area.
     area: Vec<Option<AutoParams>>,
+    /// Whether each element is a part of a shape sewn as rows ([`Sewn::rows`]).
+    rows: Vec<bool>,
     /// Each automatic area's region as it now is: `None` when it could not be built, or bounds no area,
     /// which leaves the area as it is drawn.
     regions: Vec<Option<Vec<Polygon>>>,
@@ -356,12 +362,14 @@ impl Shapes {
     fn new(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget) -> Self {
         let count = sewn.len();
         let (mut painted, mut of_shape, mut reach) = (Vec::with_capacity(count), Vec::with_capacity(count), Vec::with_capacity(count));
+        let mut rows = Vec::with_capacity(count);
         let (elements, area): (Vec<Element>, Vec<Option<AutoParams>>) = sewn
             .into_iter()
             .map(|sewn| {
                 painted.push(sewn.part.map(|part| Some((Kind::Part, vec![part]))));
                 of_shape.push(sewn.shape);
                 reach.push(sewn.reach);
+                rows.push(sewn.rows);
                 (sewn.element, sewn.area)
             })
             .unzip();
@@ -390,6 +398,7 @@ impl Shapes {
             elements,
             of_shape,
             area,
+            rows,
             regions,
             changed: vec![false; count],
             removed: vec![false; count],
@@ -419,6 +428,16 @@ impl Shapes {
     /// The settings of the rules of element `index` when it is an automatic area.
     fn rules(&self, index: usize) -> Option<&AutoParams> {
         self.area.get(index)?.as_ref()
+    }
+
+    /// Whether element `index` is a part of a shape sewn as rows ([`Sewn::rows`]).
+    fn rows(&self, index: usize) -> bool {
+        self.rows.get(index).copied().unwrap_or(false)
+    }
+
+    /// Whether elements `a` and `b` are parts of one shape ([`Sewn::shape`]).
+    fn same_shape(&self, a: usize, b: usize) -> bool {
+        self.of_shape.get(a).is_some_and(|shape| self.of_shape.get(b) == Some(shape))
     }
 
     /// Whether element `index` is an automatic area.
@@ -589,6 +608,7 @@ impl Shapes {
         self.elements = permuted(take(&mut self.elements), order);
         self.of_shape = permuted(take(&mut self.of_shape), order);
         self.area = permuted(take(&mut self.area), order);
+        self.rows = permuted(take(&mut self.rows), order);
         self.regions = permuted(take(&mut self.regions), order);
         self.changed = permuted(take(&mut self.changed), order);
         self.removed = permuted(take(&mut self.removed), order);

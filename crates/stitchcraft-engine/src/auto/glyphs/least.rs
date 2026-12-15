@@ -45,6 +45,9 @@ pub(crate) struct Crowding {
     pub(crate) crowded: f64,
     /// The thread of all of them.
     pub(crate) all: f64,
+    /// Of the crowded thread, what a glyph's part kept whole sews (`REQ-FONT-041`): a part whose cut at its
+    /// corners would leave a piece that crowds as well.
+    pub(crate) whole: f64,
 }
 
 impl Crowding {
@@ -52,18 +55,25 @@ impl Crowding {
     /// `crowds`: its thread is the rails' mean length times its width.
     pub(crate) fn column([one, other]: [f64; 2], width: f64, crowds: bool) -> Crowding {
         let thread = (one + other) / 2.0 * width;
-        Crowding { crowded: if crowds { thread } else { 0.0 }, all: thread }
+        Crowding { crowded: if crowds { thread } else { 0.0 }, all: thread, whole: 0.0 }
     }
 
     /// This and `other` together.
     pub(crate) fn and(self, other: Crowding) -> Crowding {
-        Crowding { crowded: self.crowded + other.crowded, all: self.all + other.all }
+        Crowding { crowded: self.crowded + other.crowded, all: self.all + other.all, whole: self.whole + other.whole }
     }
 
-    /// This, but with none of it crowded where a picture's digitizing of the same glyph crowds too:
-    /// `picture`. Its thread in crowded columns is then the glyph's own, not the rules'.
-    pub(crate) fn beside(self, picture: Crowding) -> Crowding {
-        if picture.crowded > 0.0 { Crowding { crowded: 0.0, ..self } } else { self }
+    /// This, but with none of it crowded where a picture's digitizing of the same glyph, `picture`, crowds too,
+    /// or where all of it lies in parts kept whole and the picture's digitizing sews no satin column at all:
+    /// there is then no column of a picture's to set it beside, and its thread in crowded columns is the glyph's
+    /// own, not the rules'. A glyph a picture's digitizing couldn't digitize keeps its own.
+    pub(crate) fn beside(self, picture: Option<Crowding>) -> Crowding {
+        // With nothing crowded there is nothing to excuse, so it may count as all whole.
+        let only_whole = self.whole >= self.crowded;
+        match picture {
+            Some(picture) if picture.crowded > 0.0 || (only_whole && picture.all <= 0.0) => Crowding { crowded: 0.0, whole: 0.0, ..self },
+            _ => self,
+        }
     }
 
     /// The share of the thread in crowded columns: `None` for no thread.

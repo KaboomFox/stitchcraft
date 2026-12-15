@@ -41,11 +41,12 @@ fn set(design: &Design, key: &str, value: &str) -> Design {
     Design::new(elements, design.settings).unwrap()
 }
 
-/// The traced pear and TS-13A's digitized half, by name.
+/// The traced pear and TS-13A's digitized half, by name, each thicker than 4 fills with the cap off: the pear's
+/// narrow parts sew as columns (`auto_narrow_rows` off), since sewn as rows, its default, it reads 3.79.
 fn designs() -> Vec<(&'static str, Design)> {
     let sheet = find("TS-13A").unwrap().design().unwrap().unwrap();
     let shapes: Vec<Element> = sheet.elements().iter().filter(|element| element.automatic).cloned().collect();
-    vec![("pear", pictures::pear()), ("ts-13a", Design::new(shapes, sheet.settings).unwrap())]
+    vec![("pear", pictures::in_columns(&pictures::pear())), ("ts-13a", Design::new(shapes, sheet.settings).unwrap())]
 }
 
 /// Whether the stitches of `some` are those of `all`, in the same order, with some of `all`'s left out.

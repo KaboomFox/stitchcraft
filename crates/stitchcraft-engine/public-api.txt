@@ -88,6 +88,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_min_likeness: <stitchcraft_params
 pub stitchcraft_engine::auto::AutoParams::auto_min_line_unevenness: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_min_slenderness: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_min_triple_run_width_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_narrow_rows: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_overlap_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_point_taper_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_prefer: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -157,6 +158,7 @@ pub const stitchcraft_engine::auto::MIN_LIKENESS: &str
 pub const stitchcraft_engine::auto::MIN_LINE_UNEVENNESS: &str
 pub const stitchcraft_engine::auto::MIN_SLENDERNESS: &str
 pub const stitchcraft_engine::auto::MIN_TRIPLE_RUN_WIDTH: &str
+pub const stitchcraft_engine::auto::NARROW_ROWS: &str
 pub const stitchcraft_engine::auto::OPEN_HOLE: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OUTLINE_TOLERANCE: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OUTLINE_WIDTH: stitchcraft_core::units::Mm
@@ -814,6 +816,7 @@ pub stitchcraft_engine::generators::satin::SatinParams::reverse_rails: <stitchcr
 pub stitchcraft_engine::generators::satin::SatinParams::running_stitch_position: <stitchcraft_params::kinds::Percent as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::satin_column: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::satin_method: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::generators::satin::SatinParams::sewn_from_end: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::short_stitch_distance_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::short_stitch_inset: <stitchcraft_params::kinds::PercentList as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::satin::SatinParams::split_method: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -843,6 +846,7 @@ pub const stitchcraft_engine::generators::satin::RANDOM_SPLIT_JITTER_PERCENT: &s
 pub const stitchcraft_engine::generators::satin::RANDOM_SPLIT_PHASE: &str
 pub const stitchcraft_engine::generators::satin::SATIN_COLUMN: &str
 pub const stitchcraft_engine::generators::satin::SATIN_METHODS: &[stitchcraft_params::spec::ChoiceOption]
+pub const stitchcraft_engine::generators::satin::SEWN_FROM_END: &str
 pub const stitchcraft_engine::generators::satin::SHORT_STITCH_DISTANCE: &str
 pub const stitchcraft_engine::generators::satin::SHORT_STITCH_INSET: &str
 pub const stitchcraft_engine::generators::satin::SPLIT_METHOD: &str

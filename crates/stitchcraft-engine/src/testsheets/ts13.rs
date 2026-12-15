@@ -192,13 +192,18 @@ mod tests {
     fn ts13_sheets_have_the_sizes_and_stitches_their_cases_and_the_changelog_give() {
         // Each sheet's size, its conformance case's to the micrometre, and its stitches: what MC-8 sews, which
         // changes with any change to what a picture sews. With the cap's knots by default (M13.73) TS-13A sews
-        // 23,777 stitches where it sewed 23,779.
+        // 23,777 stitches where it sewed 23,779. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`)
+        // TS-13B sews 14,353 where main sewed 14,415, TS-13C 9,955 where 9,971 and TS-13D 19,509 where 19,534.
+        // With a line's column's pull compensation by its width (M13.92, `REQ-AUTO-018`) TS-13C, whose face is drawn
+        // in lines, sews 9,953 where main sews 9,955. With a move sewn only where its thread is hidden (M13.98,
+        // `REQ-AUTO-053`) the digitized halves jump where they sewed across fabric or another colour, each jump
+        // with its locks: TS-13B sews 14,378, TS-13C 9,973, TS-13D 19,533 and TS-13E 5,918.
         let recorded = [
             ("TS-13A", [126.001, 167.98], 23_777),
-            ("TS-13B", [110.511, 148.4], 14_415),
-            ("TS-13C", [111.397, 107.75], 9_971),
-            ("TS-13D", [89.8, 100.4], 19_534),
-            ("TS-13E", [23.998, 108.395], 5_822),
+            ("TS-13B", [110.511, 148.4], 14_378),
+            ("TS-13C", [111.397, 107.75], 9_973),
+            ("TS-13D", [89.8, 100.4], 19_533),
+            ("TS-13E", [23.998, 108.395], 5_918),
         ];
         let found: Vec<(&str, [f64; 2], usize)> = recorded
             .iter()
@@ -230,7 +235,9 @@ mod tests {
             let (last, rest) = drawn.split_last().unwrap();
             assert!(!last.automatic && last.params.get(STOP_AFTER) == Some("true"), "{id}");
             assert!(rest.iter().all(|e| !e.automatic && e.params.iter().next().is_none()), "{id}");
-            assert!(digitized.iter().all(|e| e.automatic && e.params.iter().next().is_none()), "{id}");
+            // The digitized half's one setting sews its narrow parts as columns and lines, as the sheet was drawn for.
+            let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false")]);
+            assert!(digitized.iter().all(|e| e.automatic && columns(e)), "{id}");
             // The half as drawn lies below the digitized one, which is at the top.
             let top = |elements: &[&crate::design::Element]| {
                 elements.iter().flat_map(|e| e.shape.path().points()).map(|p| p.y()).fold(f64::INFINITY, f64::min)
@@ -278,9 +285,11 @@ mod tests {
             assert!(sheet.checks.iter().any(|check| check.contains(&said)), "{id}: {said}");
             // Digitized, no sheet changes thread more often: the shapes start in the base layer's thread,
             // and each thread sews once (REQ-AUTO-184, REQ-AUTO-185). A letter digitized is columns, with jumps between them, where a letter filled
-            // sews in one piece: TS-13B jumps more than twice as often digitized.
+            // sews in one piece: TS-13B jumps more than twice as often digitized. With a move sewn only where its
+            // thread is hidden (M13.98, REQ-AUTO-053) TS-13E's buttons jump from dot to dot across their yellow,
+            // the rule's expected cost: 18 jumps digitized, where it sews 4 as drawn.
             assert!(c <= a, "{id}: {said}");
-            assert_eq!(d > 2 * b, id == "TS-13B", "{id}: {said}");
+            assert_eq!(d > 2 * b, matches!(id, "TS-13B" | "TS-13E"), "{id}: {said}");
         }
     }
 

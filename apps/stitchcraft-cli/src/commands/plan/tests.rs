@@ -128,11 +128,11 @@ fn req_auto_030_stitch_plan_sets_the_rules_settings_and_a_style_on_every_automat
         out.stderr.lines().find(|line| line.contains("SC-I0912")).unwrap().to_string()
     };
     // By default the T is uneven, and filled. The logo style keeps its 2 columns, and so does the switch
-    // alone. The photo style is the defaults.
+    // alone. The photo style fills it as asked (REQ-AUTO-222).
     assert!(said(&[]).starts_with("info SC-I0912 (\"Fill 1, #ff0000\", svg:t:fill): This shape sews by the rule uneven ("), "{}", said(&[]));
     assert!(said(&["--style", "logo"]).contains("the rule column ("));
     assert!(said(&["--set", "auto_fill_uneven=false"]).contains("the rule column ("));
-    assert!(said(&["--style", "photo"]).contains("the rule uneven ("));
+    assert!(said(&["--style", "photo"]).contains("the rule asked."));
     // A setting given goes before the style's, and the last of a key given twice counts.
     assert!(said(&["--style", "logo", "--set", "auto_fill_uneven=true", "--set", "auto_prefer=balanced"]).contains("the rule uneven ("));
     assert!(said(&["--set", "auto_fill_uneven=true", "--set", " auto_fill_uneven = false "]).contains("the rule column ("));
@@ -179,15 +179,15 @@ fn req_auto_150_the_style_is_the_persons_choice_and_none_is_guessed() {
     // There is no `auto` style: it is refused, as any other name, with the list of styles.
     let refused = plan_t(&dir, THICK_AND_THIN, &["--style", "auto"]).unwrap_err().to_string();
     assert!(refused.contains("`auto` isn't a style: the styles are logo, photo"), "{refused}");
-    // Without the option no setting is set, so every automatic shape has the rules' defaults, the photo
-    // style's: the T is filled as uneven, as with `--style photo`.
+    // Without the option no setting is set, so every automatic shape has the rules' defaults: the T is filled
+    // as uneven. The photo style fills it too, as it asks every shape to be (REQ-AUTO-222).
     assert!(plan_t(&dir, THICK_AND_THIN, &[]).unwrap().reading.rules().is_empty());
     let rule = |options: &[&str]| {
         let out = run(&plan_t(&dir, THICK_AND_THIN, options).unwrap());
         out.stderr.lines().find(|line| line.contains("SC-I0912")).unwrap().to_string()
     };
     assert!(rule(&[]).contains("the rule uneven ("));
-    assert_eq!(rule(&[]), rule(&["--style", "photo"]));
+    assert!(rule(&["--style", "photo"]).contains("the rule asked."));
 }
 
 /// A rectangle 20 mm by 10 mm: an area that both styles sew alike.
@@ -211,6 +211,26 @@ fn req_auto_151_stitch_plan_says_when_the_other_style_would_sew_a_design_otherwi
     assert!(logo[0].contains("1 part sewn as satin columns would be filled") && logo[0].contains("`--style photo`"), "{logo:?}");
     // A rectangle sews alike in both styles, and nothing is said.
     assert!(notice(PLAIN, &[]).is_empty() && notice(PLAIN, &["--style", "logo"]).is_empty());
+}
+
+/// A picture in layers, as a tracer writes a photo: a blue sky over the whole of it, and a red hill from
+/// side to side over its lower half.
+const LAYERED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="30mm" viewBox="0 0 40 30"><rect id="sky" width="40" height="30" fill="blue"/><rect id="hill" y="15" width="40" height="15" fill="red"/></svg>"#;
+
+#[test]
+fn req_auto_221_stitch_plan_sews_the_lowest_shape_in_the_photo_style_unless_a_setting_says_otherwise() {
+    let dir = TempDir::new("plan-style-ground");
+    let left = |options: &[&str]| {
+        let out = run(&plan_t(&dir, LAYERED, options).unwrap());
+        assert_eq!(out.status, Status::Done, "{options:?}: {}", out.stderr);
+        out.stderr.lines().any(|line| line.starts_with("warning SC-W0906"))
+    };
+    // The photo style sews the sky. Without a style, and in the logo style, it is left out and said.
+    assert!(!left(&["--style", "photo"]));
+    assert!(left(&[]) && left(&["--style", "logo"]));
+    // A setting given goes before the style's.
+    assert!(left(&["--style", "photo", "--set", "auto_ignore_background=true"]));
+    assert!(!left(&["--style", "logo", "--set", "auto_ignore_background=false"]));
 }
 
 /// `stitch plan picture.png` with `options`, parsed, for the cases of the kept and dropped colours: the
@@ -425,19 +445,20 @@ fn req_cli_012_shapes_along_the_sides_of_a_picture_fitted_to_the_hoop_sew_in_it(
         let report: Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
         (out, report["size_mm"].clone())
     };
-    // Each bar sews as a satin column whose stitches reach past its rails by their pull compensation, the
-    // overlap, 0.4 mm: bars at the hoop's own sides sew past them.
+    // Each bar sews as rows whose ends reach past its sides by their pull compensation, 0.2 mm (`REQ-AUTO-228`),
+    // where a satin column reached 0.4 mm: bars at the hoop's own sides sew past them.
     let (width, height) = (REFERENCE.hoop.width.get(), REFERENCE.hoop.height.get());
     let (out, _) = planned([0.0, 0.0, width, height]);
     assert_eq!(out.status, Status::DesignErrors);
-    assert!(out.stderr.contains("\nerror SC-E0701: The design is 130.8 × 180.0 mm, "), "{}", out.stderr);
+    assert!(out.stderr.contains("\nerror SC-E0701: The design is 130.5 × 180.1 mm, "), "{}", out.stderr);
     // Where VectorCraft places a picture given no size, `file.place`'s `[x, y, width, height]`, they sew in
     // the hoop.
     let steps = trace::steps("sides.png", b"", REFERENCE, None, trace::COLOURS, trace::Fitting::Defaults);
     let placed: [f64; 4] = serde_json::from_value(steps[1]["params"]["rect"].clone()).unwrap();
     let (out, size) = planned(placed.map(|points| Mm::from_points(points).unwrap().get()));
     assert_eq!(out.status, Status::Done, "{}", out.stderr);
-    assert_eq!(size, json!([129.8, 179.0]));
+    // Rows reach 0.2 mm past each bar's outer side, where a satin column reached 0.4 mm (129.8 mm).
+    assert_eq!(size, json!([129.4, 179.0]));
 }
 
 #[test]
