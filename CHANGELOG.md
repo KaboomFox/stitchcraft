@@ -2445,6 +2445,12 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.99: a letter's small piece is kept (`REQ-AUTO-008`,
+  [a letter's small pieces](docs/src/design/image-to-embroidery.md#a-letters-small-pieces)). A speck that
+  doesn't share an edge with an automatic area sews as it is drawn when it is at least 0.3 mm wide on average and
+  lies within 1 mm of a part its own shape keeps, such as the dot of an i. Any other is left out,
+  as before, and `SC-I0905` says which. A kept piece is a fill smaller than 1.4 mm², and `SC-W0304` says so.
+  Specks that share an edge merge as before, so traced photos don't change.
 - M13.98: a move is sewn only where its thread is hidden (`REQ-AUTO-053`,
   [runs in place of jumps](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps)). Between 2 groups
   of stitches that automatic digitizing made, a move within the collapse length is sewn on only when it is

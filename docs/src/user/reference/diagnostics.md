@@ -1627,10 +1627,11 @@ is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or 
 (`auto_min_area_mm2`), or a part of one that small, for a speck the trace left. It is too small to
 sew, and would sew a knot. It is merged into the automatic area it shares the longest edge with,
 which may be the rest of its own area, and no hole shows where it was. A speck that shares no edge
-with an automatic area is left out.
+with an automatic area sews as it is drawn when it is a letter's piece, such as the dot of an i: at
+least 0.3 mm wide on average and within 1 mm of a part of its shape that sews. Any other is left out.
 
 The message gives the speck's area and says where it went: into a neighbour, back to the rest of its
-area, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
+area, into its stitches as it is drawn, or nowhere, as when finding its neighbours needs more work than the budget allows it. To sew it
 as it is, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it. A
 larger Noise in VectorCraft's Image Trace leaves such specks out of the trace.
 

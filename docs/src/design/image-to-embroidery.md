@@ -2162,9 +2162,10 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    its own. A speck that fills a hole goes into the area around it, and no hole shows where it was. One that
    rounding left a hair from the rest of its own area rejoins that. On a tie, it goes into the area drawn
    first. The edge 2 shapes share is how much of the area's rings lies within twice the shapes' tolerance
-   of the speck. A speck that doesn't share an edge with an automatic area is left out, and so is one whose
-   neighbours need more work to find than the budget allows it: put back as drawn, it could overlap a speck
-   merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
+   of the speck. A speck that doesn't share an edge with an automatic area sews as it is drawn when it is a
+   letter's piece ([A letter's small pieces](#a-letters-small-pieces)). Any other is left out, and so is
+   one whose neighbours need more work to find than the budget allows it: put back as drawn, it could
+   overlap a speck merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
    kept under 1 mm², and where it went. A line filled because it is too wide for a column (M13.1) is an area
    too, so a part of it that small is a speck.
 5. **Overlaps** (`REQ-AUTO-007`). Pull draws stitches in from the edges of their shape, so shapes that only
@@ -2228,6 +2229,37 @@ the badge at three fifths of its size and sewn in the order below, covers its ed
 stacked it sews the abutting row's stitches. Without pull, every edge is covered as drawn and
 digitized alike, to within a hundredth. `tests/auto_pictures.rs` keeps the numbers
 from falling back, and MC-8 tells whether 0.4 mm is the pull on the machine.
+
+### A letter's small pieces
+
+A trace tiles its picture. The specks it leaves share an edge with a neighbour and merge into it. A speck
+that doesn't share an edge with an automatic area is something drawn on its own. Measured on 409 pictures
+and 1,455 texts on 2026-12-15, every such speck was a piece of a letter, 27 pieces in all, and none was on a
+traced photo. Most were the dots of an i. The others were thin stems and a full stop. Left out, the word
+read wrong: "f ne candles", "est n neteen ten".
+
+Such a speck sews as it is drawn when 2 things hold (M13.99, `REQ-AUTO-008`):
+
+- It is at least 0.3 mm wide on average: its area over its length, the longest distance between 2 points of
+  its outline. That is most of a thread's width, so a row of thread covers it. A sliver narrower would sew a
+  knot.
+- It lies within 1 mm of a part its own shape keeps, as a dot lies over its stem. That part is an
+  automatic area or a narrow part of one, whatever it sews as. A spot far from its shape is no
+  letter's piece.
+
+Any other is left out, as before, and `SC-I0905` says which (`PIECE_WIDTH` and `PIECE_NEAR` in
+`crates/stitchcraft-engine/src/auto/neighbours/specks.rs`). The pieces measured 0.32 to 0.82 mm wide and 0.25 to 0.84 mm from their shape.
+The bounds weren't fitted to them. Every picture's specks were letters' pieces, so drawn cases test both
+bounds: a sliver 0.25 mm wide beside a letter and a spot 3 mm from its shape stay out.
+
+![A navy i, l with a thin stem, and a block letter with its full stop over a red bar with a sliver and a far spot, in the simple style, as main sewed them before M13.99. Main leaves out the small pieces, the i's dot with them.](../images/generated/auto-letter-pieces-main.png)
+
+![The same shapes with M13.99. The letters' small pieces sew as drawn, each reached by a jump. The sliver and the far spot are still left out.](../images/generated/auto-letter-pieces.png)
+
+**Measured** on the design sets (medians of main, the rule and C). Small text left bare on text falls from
+0.69 to 0.38 % (C 0.19 %), and on logos from 0.44 to 0.42 % (C 1.55 %). Bare cloth on logos falls from 0.38
+to 0.22 % (C 0.56 %). On the 11 pictures the rule changes, small text left bare falls on every one, from
+4.93 to 0.77 % at the most, and the thickest spot rises on none. Each gains 12 to 38 stitches.
 
 ### A photo's lowest shape, measured
 
