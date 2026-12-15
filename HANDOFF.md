@@ -485,7 +485,12 @@ Corpus (`corpus-sAM.json`, against rule A's `corpus-sA.json`): 692 of 1,455 text
 median 10 to 11 (more on 665 texts, fewer on none); thickest higher on 169 (7 by more than 0.3, at most 0.32),
 lower on 21, median 0; newly over 3.25: 2 (a blackletter at 8 mm 3.20 to 3.39, a script at 4 mm 3.15 to 3.28).
 
-**It reaches the photo style** (assembly sews every design): images design set below.
+**It reaches the photo style** (assembly sews every design; rule A does not, so main | moves | C;
+`board-moves-images.md`, `perpic-moves-images.txt`): 30 of 31 photos change. Thickest median 4.06 | 4.13 | 3.93
+(5 photos higher, most 0.12, k09-sails; none by 0.3); stitches 24,097 | 24,277 | 27,873; threads to cut 67 | 79 |
+247 (k08-town cutout 48 more); jumps in sight 58 | 69 | 128; past the drawn edge and bare cloth unchanged.
+Pictures `pics/side-lj-sAM-k08-town-8-vt-cutout.png`, `pics/side-lj-sAM-k09-sails-8-vt-stacked.png`, looked at:
+at this scale no different from main.
 
 Pictures, all looked at: `pics/side-lj-sA+lj-sAM-NAME.png` (ql12-seal, dl5-framed-stack, qt02-two,
 dp3-rect-bigword, qt09-typed), close look `pics/zoom-qt02-two-lj-sA+lj-sAM.png`. At this scale a jump the machine
