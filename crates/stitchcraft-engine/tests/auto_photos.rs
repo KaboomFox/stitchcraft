@@ -80,12 +80,6 @@ struct Astray {
     step: &'static str,
 }
 
-/// Why a stitch between 2 lines of one part shows on another colour.
-const LINES: &str = "A narrow part sews 2 lines as one running stitch. The needle goes straight from the end of one to the start of the next, across another colour, and the move, shorter than the 3 mm collapse length, is a stitch. M13.17 looked for a run under what is sewn later (REQ-AUTO-053) and found no way that is hidden. A jump there would leave a thread as long as the stitch.";
-
-/// Why a row of a fill shows on another colour beside a line.
-const ACROSS: &str = "A row of an automatic fill shows on another colour for 1 mm or more, since M13.30. Where 2 areas lie beside a line of fur, the one sewn first now sews the line's part alone, and the area beyond the line gives it up (REQ-AUTO-067). A row along that part then shows beside the line, where a row of the area beyond covered it before. Each such row was traced: its middle or an end lies on the part of a running line 0.5 to 0.8 mm wide, whose thread is 0.4 mm wide.";
-
 /// Why a stitch of an outline shows on another colour.
 const OUTLINE: &str = "A stitch of a fill's outline (REQ-AUTO-051) shows on another colour for 1 mm or more. The outline is one ring round its fill, and the stitch lies along it, its ends within 0.15 mm of the ring. The fill is a thin, ragged shape of a traced photo beside others of its kind. What lies beside the ring there was not traced.";
 
@@ -111,7 +105,7 @@ const ROWS: &str = "A row of an automatic fill shows on another colour for 1 mm 
 /// stitches. Which neighbour hid each of the 8 rows was not traced. M13.17 runs the thread under later shapes in
 /// place of jumps (REQ-AUTO-053), which moves no stitch of these: the 2 moves between a part's lines have no
 /// way that is hidden, and stay. M13.30 lets one area alone sew under a shape (REQ-AUTO-067): 8 of the 14
-/// no longer showed, and 13 others did, 12 of them rows of a fill ([`ACROSS`]) and one a stitch of an outline: 19
+/// no longer showed, and 13 others did, 12 of them rows of a fill beside a line of fur and one a stitch of an outline: 19
 /// stitches. It then fills the parts whose one satin column would crowd its stitches (REQ-AUTO-068), which
 /// sew as fills in another place of the order: 7 of the 19 no longer show, and 4 others do, 3 rows on a
 /// line's part and a stitch of an outline: 16 stitches. M13.35's last pass moves row ends back under later
@@ -131,8 +125,8 @@ const ROWS: &str = "A row of an automatic fill shows on another colour for 1 mm 
 /// in 6 threads shows for 2.98 mm from (41.98, 61.72), where on main it showed for 3.96 mm from (42.96, 61.73).
 /// With the narrow parts sewn as rows (M13.97, `REQ-AUTO-226`), 11 stitches where there were 8, each shorter, 1.33
 /// to 2.34 mm where they were 1.83 to 2.98: by dog, 2 to 3, 2 to 1, 3 to 3 and 1 to 4. The dog on turf in 6 threads
-/// and the running dog in 9 show more. 7 are gone, among them every row of [`ONE_PASS`] and [`ACROSS`] and the
-/// stitch of [`LINES`], and 8 are new, rows of fills ([`ROWS`]). M13.97's next step, moves across bare cloth sewn
+/// and the running dog in 9 show more. 7 are gone, among them every row of [`ONE_PASS`], the rows beside a line of
+/// fur and the stitch between 2 lines of one part, and 8 are new, rows of fills ([`ROWS`]). M13.97's next step, moves across bare cloth sewn
 /// only up to 1 mm, measures this case again.
 const ASTRAY: [Astray; 11] = [
     Astray { dog: "dog-on-turf-6", element: "vc:3:fill#2", stitch: [(49.16, 25.53), (48.85, 27.14)], length: 1.64, cause: ROWS, step: "M13.38" },
