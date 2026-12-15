@@ -71,6 +71,7 @@ pub(super) fn merged(shapes: &mut Shapes, marks: &Marks, budget: &Budget) -> Vec
         specks.extend(small.into_iter().map(|speck| Speck { index, speck, whole, smallest }));
     }
     said.reserve(specks.len());
+    let x = x_specks();
     for speck in specks {
         let Some(id) = shapes.id(speck.index) else { continue };
         let this = speck.this();
@@ -81,6 +82,21 @@ pub(super) fn merged(shapes: &mut Shapes, marks: &Marks, budget: &Budget) -> Vec
             Ok(Some(index)) => {
                 let into = shapes.id(index).map(|id| id.as_str().to_string()).unwrap_or_default();
                 format!("{this} is too small to sew, so it is merged into `{into}`, which it shares the longest edge with.")
+            }
+            // EXPERIMENT (x/letter-joins, `SC_X_SPECKS`): a speck that shares no edge with an automatic area is
+            // kept as drawn when it is wide enough for a row of thread and lies near a part its own shape keeps: a
+            // letter's piece, as the dot of an i, its stem or a full stop.
+            Ok(None) if x.is_some() => {
+                let (width_from, near_to) = x.unwrap_or((f64::INFINITY, 0.0));
+                let (length, near) = features(shapes, &speck);
+                let width = if length > 0.0 { speck.speck.area() / length } else { 0.0 };
+                if width >= width_from && near <= near_to {
+                    let mut parts = shapes.region(speck.index).map(<[Polygon]>::to_vec).unwrap_or_default();
+                    parts.push(speck.speck.clone());
+                    shapes.set_region(speck.index, parts);
+                    continue;
+                }
+                format!("{this} is too small to sew and shares no edge with an automatic area, so it is left out.")
             }
             Ok(None) => format!("{this} is too small to sew and shares no edge with an automatic area, so it is left out."),
             Err(failed) => {
@@ -190,4 +206,65 @@ pub(super) fn crossing(a: Point, b: Point, c: Point, d: Point) -> Option<f64> {
     }
     let (t, s) = (cross(ac, cd) / denominator, cross(ac, ab) / denominator);
     ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&s)).then_some(t)
+}
+
+/// EXPERIMENT (x/letter-joins): `SC_X_SPECKS=keep[:WIDTH[:NEAR]]` keeps as drawn a speck that shares no edge
+/// when it is WIDTH mm wide on average (its area over its length; 0.3 when not given) and lies within NEAR mm
+/// (1 when not given) of a part its own shape keeps. The notes' build `stitch-x14` also printed each such
+/// speck's measures (`dump`); a library prints nothing, so this one does not.
+fn x_specks() -> Option<(f64, f64)> {
+    let value = std::env::var("SC_X_SPECKS").ok()?;
+    let mut words = value.split(':');
+    match words.next() {
+        Some("keep") => {
+            let width = words.next().and_then(|w| w.parse::<f64>().ok()).unwrap_or(0.3);
+            let near = words.next().and_then(|w| w.parse::<f64>().ok()).unwrap_or(1.0);
+            Some((width, near))
+        }
+        _ => None,
+    }
+}
+
+/// EXPERIMENT: `speck`'s length (the longest distance between 2 points of its outline), and how near it lies
+/// to a part that its own shape keeps (its own area's or another element's of the same shape).
+fn features(shapes: &Shapes, speck: &Speck) -> (f64, f64) {
+    let outline = &speck.speck.outline;
+    let mut length = 0.0_f64;
+    for (n, a) in outline.iter().enumerate() {
+        for b in outline.iter().skip(n + 1) {
+            length = length.max(a.distance(*b));
+        }
+    }
+    let shape = shapes.of_shape.get(speck.index).copied();
+    let mut near = f64::INFINITY;
+    for index in 0..shapes.len() {
+        if shapes.of_shape.get(index).copied() != shape || shape.is_none() {
+            continue;
+        }
+        let Some(parts) = shapes.region(index) else { continue };
+        for part in parts {
+            near = near.min(apart(&speck.speck, part));
+        }
+    }
+    (length, near)
+}
+
+/// EXPERIMENT: how near the outlines of `a` and `b` come: the least distance from a point of either to a side of
+/// the other.
+fn apart(a: &Polygon, b: &Polygon) -> f64 {
+    let sides =
+        |p: &Polygon| -> Vec<(Point, Point)> { p.outline.windows(2).filter_map(|w| if let [x, y] = w { Some((*x, *y)) } else { None }).collect() };
+    let (sa, sb) = (sides(a), sides(b));
+    let mut best = f64::INFINITY;
+    for &p in &a.outline {
+        for &(c, d) in &sb {
+            best = best.min(crate::normalize::stroke::distance_to_segment(p, c, d));
+        }
+    }
+    for &p in &b.outline {
+        for &(c, d) in &sa {
+            best = best.min(crate::normalize::stroke::distance_to_segment(p, c, d));
+        }
+    }
+    best
 }
