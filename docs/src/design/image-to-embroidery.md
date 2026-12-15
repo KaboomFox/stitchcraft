@@ -4605,11 +4605,12 @@ leaves are counted apart.
 | Button, abutting or stacked | 0 | 0.40 mm | 6 | 0 |
 | Traced pear | 0 | 0.44 mm | 0 | 2 |
 
-The button's 7 dots sew on from one to the next, each move 2.7 mm long across its yellow. The pear leaves 2
+The button's 7 dots sewed on from one to the next, each move 2.7 mm long across its yellow. Since M13.98 those 6
+moves are jumps ([runs in place of jumps](#runs-in-place-of-jumps)). The pear leaves 2
 jump threads, where it left 4: the narrow ends of its olive and dark olive bands are uneven, and sew as
 fills with their bands (M13.21). `tests/auto_fabric.rs` keeps the moves and the jump threads as measured.
-The traced dogs don't leave a bare patch. They show 3, 5, 3 and 9 moves and leave 60, 62, 49 and 64 jump threads, as
-`tests/auto_photos.rs` records them since M13.48.
+The traced dogs don't leave a bare patch. They showed 3, 5, 3 and 9 moves and left 60, 62, 49 and 64 jump threads with
+M13.48. Since M13.98 they show none and leave 42, 50, 33 and 43, as `tests/auto_photos.rs` records them.
 
 The owner's dog, traced from her 2 photos in 6 and in 9 threads (M13.15, `docs/fixtures/README.md` › The
 traced dogs), lays 12 stitches astray since M13.46. `tests/auto_photos.rs` lists each stitch (`ASTRAY`),

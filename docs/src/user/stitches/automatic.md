@@ -516,7 +516,7 @@ What is left are the jumps that nothing sewn later covers:
 - a jump whose end lies more than 0.8 mm from the nearest place that a later shape covers
 - the jumps between shapes with settings of their own, which sew as you set them
 
-A traced dog leaves 60 to 83 jump threads where it left 73 to 96. The traced pear keeps its 2, to the
+The runs took a traced dog from 73 to 96 jump threads down to 60 to 83, when the runs were first built. The traced pear keeps its 2, to the
 stem and back over the background, which sews nothing.
 
 A move of 1 mm or less from one shape to the next is sewn as a stitch. A longer move, up to 3 mm, is sewn
