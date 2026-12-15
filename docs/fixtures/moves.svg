@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="26mm" viewBox="0 0 30 26">
+  <!-- Moves between shapes of one thread (M13.98), drawn as a picture's shapes with no StitchCraft settings.
+       Above: the letters i i l in navy, each i's dot 1.4 mm above its stem, the letters 1.5 mm apart on bare
+       fabric. Below: 2 red bars 2 mm apart on a blue band, which sews first. -->
+  <path id="letters" fill="#1f3a6e" d="M 3 2 H 4.6 V 3.6 H 3 Z M 3 5 H 4.6 V 14 H 3 Z M 6.1 2 H 7.7 V 3.6 H 6.1 Z
+           M 6.1 5 H 7.7 V 14 H 6.1 Z M 9.2 2 H 10.8 V 14 H 9.2 Z"/>
+  <path id="band" fill="#1e5fb4" d="M 2 16 H 28 V 25 H 2 Z"/>
+  <path id="bar-left" fill="#c8102e" d="M 5 18.5 H 14 V 22.5 H 5 Z"/>
+  <path id="bar-right" fill="#c8102e" d="M 16 18.5 H 25 V 22.5 H 16 Z"/>
+</svg>
