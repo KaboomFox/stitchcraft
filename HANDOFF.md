@@ -35,6 +35,13 @@ Cut from `origin/main` 65837cf2. With no `SC_X_` variable set this branch sews a
   - `passes` (B, `generators/tatami/route.rs` `passes`, every tatami fill): rows closer than the shortest stitch
     cut into sections (a branch starts a section of its own) and each section sewn in k passes; sections nearest
     first. `passes1`: only a part of one section.
+- `SC_X_SPECKS=keep[:WIDTH[:NEAR]]` (`auto/neighbours/specks.rs`, section 7): a speck that shares no edge with an
+  automatic area, which main leaves out (`SC-I0905`), is kept as drawn when it is WIDTH mm wide on average (area
+  over length; 0.3) and lies within NEAR mm (1) of a part its own shape keeps. Specks that share an edge merge as
+  before. The notes' build `bin/stitch-x14` also took `dump` and printed each such speck's measures.
+- `SC_X_MOVES=c` (`assemble.rs`, section 7): a move between groups of one thread sews only when it is no longer
+  than 1 mm or every point along it lies within 0.3 mm of a stitch of the group it leaves or reaches; otherwise
+  it is a jump. Main sews every move up to the collapse length, 3 mm.
 - `SC_X_ROWS=fans` (TRY 2, dropped): only a part whose satin columns would pile or fan sews as rows: 2 columns or more
   (they meet in it), or a column that crowds (`thread.crowded`) or whose rails don't pair within 1.5 to 1
   (`even`). A part of one even, uncrowded column keeps its satin (borders, wide rings, even strokes).
@@ -50,6 +57,8 @@ Cut from `origin/main` 65837cf2. With no `SC_X_` variable set this branch sews a
    (2.68 against 2.60 needed).
 6. Then A (a word sews letter by letter, `pieces`) and B (C's passes, `passes`): section 6 below. A holds;
    B as built makes letters thicker and is not a small general rule (what it would take is below).
+7. Then 2 faults, each behind its own switch on top of rule A: thin letters left out (`SC_X_SPECKS`) and moves
+   sewn across bare cloth (`SC_X_MOVES=c`). Section 7 below.
 5. The coordinator carried try 1 forward (try 2 dropped) toward parity with C per picture, in 4 steps behind
    `SC_X_ROWFIX` on top of `SC_X_ROWS=all`, one commit each: [x] 1 `one`, [x] 2 `twice`, [x] 3 `ends`,
    [x] 4 locks and the sans corpus rises (no code). Stopped after the 4 steps: parity per picture is not met
@@ -378,3 +387,114 @@ rows more plainly. The numbers above say thicker.
    as C does (threads to cut 7 to 9 at the median, C 17), its own step.
 3. The tatami route on small parts, for every fill: C's passes with C's section order (the search over the orders of
    a part's sections, weighing the rows each way crosses), its own step, measured on the squares, letters and photos.
+
+## 7. Thin letters left out, and moves across bare cloth (2026-12-15)
+
+Both on top of rule A (`SC_X_ROWS=all`, `SC_X_ROWFIX=one,pieces,twice,ends`), each its own switch and commit.
+Wrappers `bin/stitch-sAk` (`SC_X_SPECKS=keep:0:1000` with `stitch-x13`, which keeps the same 18 pieces as the
+defaults, checked with `stitch-x15`: 18 of 18) and `bin/stitch-sAM` (`SC_X_MOVES=c`); labels lj-sAk, lj-sAM;
+`board-specks.md`, `board-moves.md`, `perpic-specks.txt`, `perpic-moves.txt` in the notes.
+
+### Thin letters left out (`SC_X_SPECKS`)
+
+**What is left out.** A speck that shares an edge merges into its neighbour; only one that shares no edge with an
+automatic area is left out. Every left-out speck found (`specks.py`, `specks_wide.py`, the speck's place printed by
+`stitch-x14`) is a letter's piece:
+
+- design sets (76 pictures, the 31 photos with the photo style): 18 on 11 pictures, all logos, text and patches,
+  none in a photo. Cropped from the drawings (`specks-crops/sheet.png`): dots of an i (15), thin i stems (dl3's,
+  ql10's), and the full stop of dl3's "est.".
+- 364 more pictures not in any set (the thin-parts design, the point, corner, ring and narrow pictures, the
+  repository's docs and conformance drawings, 57 traced photos with the photo style): 9, all one italic i dot
+  in 3 sizes and 3 placements. None in a traced photo: a trace tiles the picture, so its specks share an edge.
+- The font corpus: `SC-I0905` is said for none of its 1,455 texts, on main or rule A, so this switch changes none.
+
+So no speck that is not a letter's piece was found to tell apart. **The measure**, from the piece and what lies
+beside it: kept when it is at least 0.3 mm wide on average (area over its longest length; most of a thread's
+0.4 mm, so a row covers it, and a sliver narrower than that would sew a knot) and lies within 1 mm of a part its
+own shape keeps (a dot over its stem, a stop after its letter; a piece standing alone far from its word stays out).
+Neither is fitted: the pieces measured 0.32 to 0.82 mm wide and 0.25 to 0.84 mm from their shape. Both are guards
+that no picture here tests, so they need a negative case before a proof.
+
+| logos (15) | main | A | A + keep | C |
+|---|---:|---:|---:|---:|
+| thickest, fills | 3.19 | 2.59 | 2.59 | 2.28 |
+| stitches | 1868 | 2344 | 2344 | 2210 |
+| threads to cut | 19 | 7 | 8 | 18 |
+| jumps left visible | 16 | 4 | 5 | 15 |
+| bare % | 5.06 | 0.38 | 0.22 | 0.56 |
+| small text bare % | 19.80 | 0.44 | 0.42 | 1.55 |
+| parity, pictures | | 6 | 5 | |
+
+| text (15) | main | A | A + keep | C |
+|---|---:|---:|---:|---:|
+| thickest, fills | 3.00 | 2.04 | 2.04 | 2.24 |
+| threads to cut | 11 | 7 | 7 | 15 |
+| bare % | 5.15 | 0.64 | 0.58 | 0.33 |
+| small text bare % | 2.93 | 0.69 | 0.38 | 0.19 |
+
+Patches: the medians do not move; qp09's small text bare 0.93 to 0.11 %.
+
+Per picture (`perpic-specks.txt`), the 11 that change: small-text bare drops on every one (ql10 4.93 to 0.77 %,
+ql13 3.18 to 0.80, qt01 1.95 to 0.38, qt06 2.44 to 0.41, dl3 1.57 to 0.81); thickest no higher anywhere; 12 to 38
+stitches more; most gain one thread to cut and one jump in sight (the dot is a piece of its own, reached by a
+move). qt01's past-the-drawn-edge 0.62 to 0.80 mm: the moves to its dots, sewn over cloth (the next fault).
+ql14 still has 6.67 % small text bare (C 0.25): its one left-out piece is now kept, so the rest has another
+cause, not looked into.
+
+Pictures, all looked at: `pics/side-lj-sA+lj-sAk-NAME.png` (dl3-arc-seal, ql10-multicolour-word,
+ql13-badge-outline, ql09-ribbon), close looks `pics/zoom-dl3-arc-seal-lj-sA+lj-sAk.png`,
+`pics/zoom-qt01-line-lj-sA+lj-sAk.png`. ql10 reads "fine candles", ql13 "Risliois" with its dots, qt01
+"Thinystimo" with both dots as C sews them; dl3's 2 mm text gains its stop and i, too small to read in any of the
+four.
+
+### Moves across bare cloth (`SC_X_MOVES=c`)
+
+| logos (15) | main | A | A + moves | C |
+|---|---:|---:|---:|---:|
+| thickest, fills | 3.19 | 2.59 | 2.59 | 2.28 |
+| stitches | 1868 | 2344 | 2372 | 2210 |
+| threads to cut | 19 | 7 | 11 | 18 |
+| jumps left visible | 16 | 4 | 8 | 15 |
+| past the drawn edge, mm | 0.84 | 1.01 | 0.62 | 0.64 |
+| parity, pictures | | 6 | 4 | |
+
+| text (15) | main | A | A + moves | C |
+|---|---:|---:|---:|---:|
+| thickest, fills | 3.00 | 2.04 | 2.04 | 2.24 |
+| stitches | 1366 | 1638 | 1646 | 1524 |
+| threads to cut | 11 | 7 | 10 | 15 |
+| jumps left visible | 11 | 7 | 8 | 15 |
+| past the drawn edge, mm | 1.07 | 0.88 | 0.62 | 0.62 |
+| parity, pictures | | 8 | 7 | |
+
+| patches (15) | main | A | A + moves | C |
+|---|---:|---:|---:|---:|
+| thickest, fills | 3.70 | 3.26 | 3.28 | 3.67 |
+| threads to cut | 18 | 6 | 12 | 18 |
+| jumps left visible | 16 | 3 | 7 | 12 |
+| past the drawn edge, mm | 0.67 | 0.62 | 0.62 | 0.53 |
+
+All 45 design pictures change (`perpic-moves.txt`). Past the drawn edge comes within 0.05 mm of C's, or below it,
+on 32 of them: most of what we sewed past the edge was these moves. The cost is C's kind: threads to cut and jumps in sight up
+(ql12 4 to 17 moves, C 27; dl5 4 to 12, C 30), about 30 stitches a picture more (likely the locks of each new jump; not
+checked), fewer moves than C on 40 pictures (as many or more on dl4, qt04, qt15, dp5, qp10). Thickest: no picture newly
+over 3.25; dl6 3.00 to 3.21, qt04 1.83 to 2.02, dl1 2.31 to 2.42, the others within 0.06.
+
+Corpus (`corpus-sAM.json`, against rule A's `corpus-sA.json`): 692 of 1,455 texts change, none fails; moves
+median 10 to 11 (more on 665 texts, fewer on none); thickest higher on 169 (7 by more than 0.3, at most 0.32),
+lower on 21, median 0; newly over 3.25: 2 (a blackletter at 8 mm 3.20 to 3.39, a script at 4 mm 3.15 to 3.28).
+
+**It reaches the photo style** (assembly sews every design): images design set below.
+
+Pictures, all looked at: `pics/side-lj-sA+lj-sAM-NAME.png` (ql12-seal, dl5-framed-stack, qt02-two,
+dp3-rect-bigword, qt09-typed), close look `pics/zoom-qt02-two-lj-sA+lj-sAM.png`. At this scale a jump the machine
+leaves and a sewn move both draw as a line, so the pictures show little; dp3's base line under TOLLIMAR loses its
+sewn links, dl5's "and daughters" its line under the word. The numbers above carry it.
+
+### Next (after section 7)
+
+1. The speck rule: in the proof of rule A, or before it, a negative case for the two guards (a sliver beside a
+   satin stroke, a lone 0.2 mm spot far from any word): no picture we have holds one.
+2. Moves: where the new jumps raise small letters (dl6, qt04, the 2 corpus texts), see whether it is their tie-in
+   and tie-off stitches (not yet checked) and how C locks there, before a proof.
