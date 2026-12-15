@@ -457,7 +457,8 @@ fn req_cli_012_shapes_along_the_sides_of_a_picture_fitted_to_the_hoop_sew_in_it(
     let placed: [f64; 4] = serde_json::from_value(steps[1]["params"]["rect"].clone()).unwrap();
     let (out, size) = planned(placed.map(|points| Mm::from_points(points).unwrap().get()));
     assert_eq!(out.status, Status::Done, "{}", out.stderr);
-    assert_eq!(size, json!([129.8, 179.0]));
+    // Rows reach 0.2 mm past each bar's outer side, where a satin column reached 0.4 mm (129.8 mm).
+    assert_eq!(size, json!([129.4, 179.0]));
 }
 
 #[test]

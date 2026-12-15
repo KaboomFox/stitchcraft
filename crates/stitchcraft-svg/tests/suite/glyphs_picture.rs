@@ -83,7 +83,9 @@ fn drawn(rows: &[Vec<(f64, f64, StitchKind)>]) -> String {
 fn svg() -> (String, [usize; 2]) {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
-    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
+    // The glyphs' columns, as the rules of lettering choose them (`auto_narrow_rows` off, `REQ-AUTO-226`).
+    let design = set.design.automatic_with(&[("auto_narrow_rows".to_string(), "false".to_string())]);
+    let outcome = plan(&design, REFERENCE, &Budget::DEFAULT);
     let cut = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).count();
     let whole =
         outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn && d.message.contains("it sews as one satin column")).count();
@@ -104,7 +106,8 @@ fn routed() -> (String, [usize; 2]) {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", ROUTED, ROUTED_HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let row = |route: &str, down: f64| {
-        let design = set.design.clone().automatic_with(&[("auto_glyph_route".to_string(), route.to_string())]);
+        let rules = [("auto_glyph_route".to_string(), route.to_string()), ("auto_narrow_rows".to_string(), "false".to_string())];
+        let design = set.design.clone().automatic_with(&rules);
         stitches(plan(&design, REFERENCE, &Budget::DEFAULT), down)
     };
     let rows = [row("false", 0.0), row("true", ROUTED_HEIGHT * 1.5)];

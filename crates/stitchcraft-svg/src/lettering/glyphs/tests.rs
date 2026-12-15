@@ -272,8 +272,11 @@ fn req_font_039_nothing_to_set_and_no_height_are_refused() {
 }
 
 /// `text` set `height` mm tall and planned for the reference machine.
+/// `text` set at `height` and planned, its glyphs' narrow parts sewn as columns and lines, as the rules of lettering
+/// choose (`auto_narrow_rows` off, `REQ-AUTO-226`).
 fn planned(text: &str, height: f64) -> stitchcraft_engine::PlanOutcome {
-    plan(&set_in(text, height, &Lettering::default()).design, REFERENCE, &Budget::DEFAULT)
+    let columns = [("auto_narrow_rows".to_string(), "false".to_string())];
+    plan(&set_in(text, height, &Lettering::default()).design.automatic_with(&columns), REFERENCE, &Budget::DEFAULT)
 }
 
 fn said(outcome: &stitchcraft_engine::PlanOutcome, code: Code) -> usize {
