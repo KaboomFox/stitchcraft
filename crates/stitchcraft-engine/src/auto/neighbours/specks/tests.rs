@@ -5,7 +5,7 @@
 use stitchcraft_core::{Budget, Diagnostic};
 
 use super::super::tests::{filled, least_work, square};
-use super::super::{AutoParams, Shapes, Sewn};
+use super::super::{AutoParams, Sewn, Shapes};
 use super::*;
 use crate::design::{DesignSettings, Element};
 
@@ -65,7 +65,12 @@ fn req_auto_008_a_piece_near_another_area_of_its_shape_sews_and_one_near_another
     let dot = || square((0.0, 4.5), (0.8, 5.3));
     // The dot an area of its own, over the stem of the same shape.
     let (_, said) = placed(vec![part_of("stem", &[square((0.0, 0.0), (0.8, 4.0))], 3), part_of("dot", &[dot()], 3)], &Budget::DEFAULT);
-    assert_eq!(said, ["This area of 0.64 mm² is too small to sew on its own and shares no edge with an automatic area, but it is at least 0.3 mm wide and lies within 1 mm of a part its shape sews, so it is sewn as it is drawn."]);
+    assert_eq!(
+        said,
+        [
+            "This area of 0.64 mm² is too small to sew on its own and shares no edge with an automatic area, but it is at least 0.3 mm wide and lies within 1 mm of a part its shape sews, so it is sewn as it is drawn."
+        ]
+    );
     // Over another shape's stem.
     let (elements, said) = placed(vec![part_of("stem", &[square((0.0, 0.0), (0.8, 4.0))], 3), part_of("dot", &[dot()], 4)], &Budget::DEFAULT);
     assert_eq!(said, ["This area of 0.64 mm² is too small to sew and shares no edge with an automatic area, so it is left out."]);

@@ -376,9 +376,11 @@ fn req_auto_008_a_speck_that_shares_no_edge_is_left_out() {
     assert!(said(&diagnostics, Code::AutoSpeck).is_empty());
 }
 
-/// An automatic fill `id` of the rectangles `parts`, each from its first corner to its second: one shape, as
-/// the letters of a word drawn as one path are.
-fn word(id: &str, parts: &[((f64, f64), (f64, f64))]) -> Element {
+/// A rectangle from its first corner to its second.
+type Corners = ((f64, f64), (f64, f64));
+
+/// An automatic fill `id` of the rectangles `parts`: one shape, as the letters of a word drawn as one path are.
+fn word(id: &str, parts: &[Corners]) -> Element {
     let rings: Vec<[(f64, f64); 4]> = parts.iter().map(|&((x0, y0), (x1, y1))| [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).collect();
     let rings: Vec<&[(f64, f64)]> = rings.iter().map(|ring| ring.as_slice()).collect();
     automatic(fill(id, &rings, &RED, &[]))

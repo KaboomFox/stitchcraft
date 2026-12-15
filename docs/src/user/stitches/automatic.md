@@ -372,7 +372,7 @@ in 6 steps:
    Keeping lines changes the order the shapes sew in. The cap on thread (`auto_thick_cap_fills`) holds
    every spot to 4 fills in any order.
 4. **Specks.** A shape or a part of one smaller than 1 mm² would sew a knot. It is merged into the shape
-   it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). One that touches no other shape is
+   it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). One that doesn't touch another shape is
    left out, unless it is a letter's piece, such as the dot of an i or a full stop: then it sews as drawn.
 5. **Overlaps.** The thread pulls stitches in from the edges of their shape, so shapes that only meet show
    fabric between them once sewn. Each area reaches 1 mm under the shapes sewn after it that it
