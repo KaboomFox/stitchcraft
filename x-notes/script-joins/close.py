@@ -4,10 +4,11 @@ import subprocess, sys
 from PIL import Image, ImageDraw
 QL = '/home/claude/work/notes/quality-loop-work'
 out, sc, idx = sys.argv[1], sys.argv[2], [int(x) for x in sys.argv[3:]]
+import os; B2 = os.environ.get('CLOSE_B', 'join')
 B = 'bin/stitch-main'
 rows = []
 for i in idx:
-    srcs = [('main', f'corpus/main/{i:04d}.dst'), ('join', f'corpus/join/{i:04d}.dst'), ('C', f'{QL}/corpus-look/c/{i:04d}.dst')]
+    srcs = [('main', f'corpus/main/{i:04d}.dst'), (B2, f'corpus/{B2}/{i:04d}.dst'), ('C', f'{QL}/corpus-look/c/{i:04d}.dst')]
     for style in ('realistic', 'thickness'):
         ims = []
         for name, p in srcs:
