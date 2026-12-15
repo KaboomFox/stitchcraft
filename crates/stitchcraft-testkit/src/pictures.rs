@@ -178,14 +178,18 @@ pub fn dog_shapes(name: &str, ids: &[&str]) -> Design {
     Design::new(shapes, dog.settings).unwrap()
 }
 
+/// `design`, a traced picture of [`pear`], [`dogs`] or [`dog_shapes`], with its narrow parts sewn as satin
+/// columns and lines, as the rules choose (`auto_narrow_rows` off, [`columns`]): for the cases of columns.
+pub fn in_columns(design: &Design) -> Design {
+    let elements = design.elements().iter().cloned().map(columns).collect();
+    design.with_elements(elements).unwrap()
+}
+
 /// The VectorCraft document `fixture` of the docs' fixtures, read as `--auto` reads it, every shape
-/// automatic, its narrow parts sewn as satin columns and lines, as the cases that measure it were written for
-/// ([`columns`]).
+/// automatic.
 #[allow(clippy::disallowed_methods)] // a test reads the docs' fixture from the repository
 fn traced(fixture: &str) -> Design {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures").join(fixture);
     let bytes = std::fs::read(path).unwrap();
-    let design = stitchcraft_vectorcraft::read_with(&bytes, &Budget::DEFAULT, Reading { auto: true, ..Reading::default() }).unwrap().design;
-    let elements = design.elements().iter().cloned().map(columns).collect();
-    design.with_elements(elements).unwrap()
+    stitchcraft_vectorcraft::read_with(&bytes, &Budget::DEFAULT, Reading { auto: true, ..Reading::default() }).unwrap().design
 }

@@ -512,8 +512,9 @@ fn req_auto_035_no_satin_stitch_is_longer_than_the_widest_column() {
     let longest: Vec<f64> = longest.into_iter().map(|(_, length)| length).collect();
     assert!(!longest.is_empty() && longest.iter().all(|length| *length > 5.0 && *length < 6.4), "{longest:?}");
     // The traced pear sewed stitches of 7.65 and 7.91 mm in 2 columns under 7 mm wide on average. No column
-    // of it now sews a stitch longer than 7 mm and its pull compensation on either side.
-    let pear = longest_satin_stitches(&pictures::pear());
+    // of it now sews a stitch longer than 7 mm and its pull compensation on either side, its narrow parts sewn
+    // as columns (`auto_narrow_rows` off): by default they sew rows.
+    let pear = longest_satin_stitches(&pictures::in_columns(&pictures::pear()));
     assert!(!pear.is_empty() && pear.iter().all(|(_, length)| *length <= limit), "{pear:?}");
 }
 
