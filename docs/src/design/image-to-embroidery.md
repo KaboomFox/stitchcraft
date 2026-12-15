@@ -349,6 +349,33 @@ style, and it now fills every line. The notice counts no line that would merge. 
 among the parts that would be filled, and calls it a part sewn as satin columns though it sews as a
 running stitch. That wording is a follow-up.
 
+### The photo style sews no outline
+
+The photo style sets `auto_fill_outline` off (M13.95, `REQ-AUTO-224`): no fill of a photo sews
+[an outline](#an-outline-round-a-fill). A photo's patches all meet other patches, and digitizing grows each fill
+under the shapes sewn after it, so the outline ran only along edges that fills already cover, and laid
+thread where patches meet. Measured on 2026-12-14 on traced photos sewn in the photo style, with the
+outline and without it, beside C, the other open digitizer:
+
+| Photos | Measure | Outline | No outline | C |
+|---|---|---|---|---|
+| 31 looked at | thickest spot of the fills, median | 4.06 | 3.62 | 3.93 |
+| | as thin as C's or thinner, within the noise | 18 | 26 | |
+| 60 not looked at | thickest spot of the fills, median | 4.08 | 3.58 | 3.90 |
+| | stitches | 22,472 | 19,946 | 23,860 |
+| | threads to cut by hand | 56 | 45 | 172 |
+| | jump threads left in sight | 48 | 36 | 92 |
+| | the right thread on top | 93.0 % | 94.4 % | 92.1 % |
+
+The photos leave as little fabric bare without the outline as with it. Pictures of the photos showed the outline as a dark line round each
+patch, and no edge looked blunter without it. On the test badges, with the cap at the end of planning set to
+50 fills, the edges where shapes meet stay covered once pulled in as far without the outline as with it,
+0.9998 of them.
+
+The logo style and a design without a style keep the outline. Turned off there, it changed 3 cases of the
+test sheets, where satin rings lie over fills: the cap above 4 fills took other row ends and a column's top
+stitch, and a ring column sewed otherwise mirrored. The roadmap's step M13.96 holds them.
+
 ### Choosing a style
 
 The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style would choose `logo` or `photo`
@@ -2198,7 +2225,8 @@ out, since 2 stitches beside a neighbour's edge sew a knot.
 
 The setting is on by default since M13.28. M13.27 left it off, for the jumps it cost a traced photo.
 Shown the badge's stars with and without it, the owner said that outlines were better all along. The Auto
-effect's dialog has a row for it ([Settings](#settings)).
+effect's dialog has a row for it ([Settings](#settings)). The photo style turns it off
+([the photo style sews no outline](#the-photo-style-sews-no-outline)).
 
 An outline's stitches follow a round edge. A running stitch keeps to its path within its tolerance, which
 is 0.2 mm unless a shape sets it. Stitches 2.5 mm long stray 0.16 mm from a circle 9.6 mm across, so the
