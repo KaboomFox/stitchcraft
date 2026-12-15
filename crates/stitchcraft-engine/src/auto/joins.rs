@@ -19,7 +19,7 @@
 //! rows off or a stitch named, the glyphs sew each alone, as before.
 //!
 //! When the region code can't join the glyphs, a bug, or the work runs out, the text's glyphs sew each alone,
-//! as before this rule, and `SC-W1136` (or `SC-E0009` for the bug) says so.
+//! as before this rule, and `SC-W0930` (or `SC-E0009` for the bug) says so.
 
 use std::borrow::Cow;
 use std::convert::Infallible;

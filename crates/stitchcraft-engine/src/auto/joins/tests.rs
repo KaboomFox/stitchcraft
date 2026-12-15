@@ -98,7 +98,9 @@ fn thickest(plan: &StitchPlan) -> f64 {
 /// The box round the needle points of `plan`: least x, least y, greatest x, greatest y.
 fn extent(plan: &StitchPlan) -> [f64; 4] {
     let sewn = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|s| s.kind == StitchKind::Normal);
-    sewn.fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |[x0, y0, x1, y1], s| [x0.min(s.at.x()), y0.min(s.at.y()), x1.max(s.at.x()), y1.max(s.at.y())])
+    sewn.fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |[x0, y0, x1, y1], s| {
+        [x0.min(s.at.x()), y0.min(s.at.y()), x1.max(s.at.x()), y1.max(s.at.y())]
+    })
 }
 
 /// 2 letters joined by a stroke: the first's stroke reaches `reach` mm into the second, which starts 5 mm on.
@@ -198,7 +200,8 @@ fn req_font_069_glyphs_whose_rules_sew_no_rows_stay_apart() {
     // A stroke is no area: it joins nothing.
     let mut glyphs = word(1.0, &[], &[], 1);
     let Shape::Fill { path, .. } = glyphs[1].shape.clone() else { panic!() };
-    glyphs[1].shape = Shape::Stroke { path, width: stitchcraft_core::Mm::new(1.0).unwrap(), join: crate::design::Join::Round, cap: crate::design::Cap::Round };
+    glyphs[1].shape =
+        Shape::Stroke { path, width: stitchcraft_core::Mm::new(1.0).unwrap(), join: crate::design::Join::Round, cap: crate::design::Cap::Round };
     assert_eq!(names(glyphs), ["a", "b"], "stroke");
     // Settings that don't read leave the glyph to the rules' own diagnostic.
     assert_eq!(names(word(1.0, &[], &[(NARROW_ROWS, "maybe")], 1)), ["a", "b"], "unread");
@@ -320,19 +323,23 @@ fn req_auto_229_a_shape_that_is_no_glyph_sews_as_before() {
 fn req_auto_229_a_glyph_with_no_parts_sews_as_itself() {
     let element = glyph("o", &[bar(0.0, 10.0, 10.0)], 0.0, 0, &[]);
     let rules = crate::auto::AutoParams::defaults();
-    assert!(super::whole(&element, &[crate::normalize::region::Polygon { outline: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 0.0)], holes: Vec::new() }], &rules));
+    assert!(super::whole(
+        &element,
+        &[crate::normalize::region::Polygon { outline: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 0.0)], holes: Vec::new() }],
+        &rules
+    ));
     assert!(!super::whole(&element, &[], &rules));
 }
 
 #[test]
-fn diag_sc_w1136_letters_whose_join_needs_more_work_than_the_budget_sew_apart() {
+fn diag_sc_w0930_letters_whose_join_needs_more_work_than_the_budget_sew_apart() {
     let budget = Budget { max_work: 3, ..Budget::DEFAULT };
     let outcome = crate::plan(&design(word(1.0, &[], &[], 1)), REFERENCE, &budget);
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnApart).collect();
     assert_eq!(said.iter().map(|d| d.element.as_ref().map(ElementId::as_str)).collect::<Vec<_>>(), [Some("a")]);
     assert_eq!(
         said.iter().map(|d| d.to_string()).collect::<Vec<_>>(),
-        ["warning SC-W1136: Joining the letters of this text that overlap needed more than the work budget of 3 units, so each of its \
+        ["warning SC-W0930: Joining the letters of this text that overlap needed more than the work budget of 3 units, so each of its \
           letters sews alone, and where they overlap both sew."]
     );
 }

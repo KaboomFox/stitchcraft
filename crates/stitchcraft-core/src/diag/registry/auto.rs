@@ -382,6 +382,13 @@ macro_rules! auto_codes {
         /// say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
         /// have. To have every column's ends chosen, plan it with a larger work budget.
         AutoEndsLeft = "SC-I0929", Info, "Columns sewn from their drawn ends";
+
+        /// The letters of a text in a font file that overlap, as the letters of a connected script do, are
+        /// joined into one shape before they are digitized, so that each join sews once. Joining this text's
+        /// letters needed more work than the budget allows. Each letter sews alone, as without the rule, and
+        /// where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
+        /// one text, or plan with a larger budget.
+        LettersSewnApart = "SC-W0930", Warning, "Overlapping letters sewn apart";
         } }
     };
 }

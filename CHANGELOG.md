@@ -2448,10 +2448,10 @@ What a user can do with this version, before its first release. The entries belo
 - M13.100: letters of a text that overlap sew once (`REQ-FONT-069`, `REQ-AUTO-229`,
   [letters that overlap sew once](docs/src/design/fonts.md#letters-that-overlap-sew-once)). The glyphs of one text
   that overlap by more than 0.01 mm², in one thread with the same settings, are one glyph, the union of their
-  outlines, so a script's joins sew once. A glyph with no narrow part sews as rows, with no outline. Both follow
+  outlines. A script's joins then sew once. A glyph with no narrow part sews as rows, with no outline. Both follow
   `auto_narrow_rows`. On the font corpus 180 texts change: on 152 set in the same face by C, the thickest spot falls
   from 2.60 to 1.94 fills at the median, and no text is over 3.25 where 9 were. A glyph that sewed whole is up to
-  0.43 mm wider, by its rows' pull. `SC-W1136` says when the join needs more work than the budget allows.
+  0.43 mm wider, by its rows' pull. `SC-W0930` says when the join needs more work than the budget allows.
 - M13.99: a letter's small piece is kept (`REQ-AUTO-008`,
   [a letter's small pieces](docs/src/design/image-to-embroidery.md#a-letters-small-pieces)). A speck that
   doesn't share an edge with an automatic area sews as it is drawn when it is at least 0.3 mm wide on average and
