@@ -21,16 +21,19 @@ Proof of the rows rule kept from the experiment `x/letter-joins` (its rule A: `S
 
 ## Status
 
-- [x] code ported, compiles with tests
-- [x] release build (bbf373ab), byte compare against `sets/KIND/design-rowsA/sewn/`: all 180 PES and 45 DST files of
-  the 45 design pictures are the experiment's, byte for byte. Board: `notes/rows-rule-work/board-proof.md`
-  (thickest logos 2.59, text 2.04, patches 3.26; C 2.28, 2.24, 3.67).
-- [x] docs sections written (image-to-embroidery › Narrow parts sew as rows, fonts › Letters as rows), shots
-  `auto-rows` (fixture `docs/fixtures/rows-letters.svg`) and `letters-rows` (`docs/fixtures/letters-rows.pes`, written
-  by `apps/stitchcraft-cli/tests/suite/small_letters.rs`), roadmap row, machine-testing row
-- [ ] engine tests: fix cases to the old setting where they test satin; bless goldens
-- [ ] docs, shots, roadmap M13.97, changelog, machine-testing rows, perf
-- [ ] corpus and design-set numbers
+- [x] code ported; simplified after the first run (`rows.rs`: `on`, `Gathered`, `taken`, `pieces`, `add`, `settings`;
+  `Digitized::rows` is a bool, every element of a shape sewn as rows has `Sewn::rows`).
+- [x] release build bbf373ab: the 45 design pictures' 180 PES and 45 DST files equal the experiment's
+  (`sets/KIND/design-rowsA/sewn/`), and the 1,455 corpus texts equal `corpus-sA.json` by sha. Board:
+  `notes/rows-rule-work/board-proof.md`; corpus: `notes/rows-rule-work/corpus-summary-proof.md`.
+- [x] engine tests green at 41f06410 (testkit `automatic`/`columns`/traced fixtures ask for columns; glyph test
+  builders and TS-13 pictures too). CLI: lettering even-zigzag and hoop-sides cases updated; fixtures written.
+- [x] merged origin/main 134bdcf6 (M13.95/M13.96 rows, REQ-AUTO-224).
+- [ ] rerun engine and other packages' tests after the simplification and merge
+- [ ] release build; golden pictures (`conformance/golden/pictures/*.pes`, written by `stitch export`); perf
+  records (`cargo xtask perf --record`); `cargo xtask docs`, `shots`, `api`; changelog goldens list
+- [ ] byte compare again with the final build (45 design pictures)
+- [ ] prepush, hand mutants, PR
 
 ## How to run
 
