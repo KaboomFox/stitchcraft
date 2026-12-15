@@ -503,3 +503,54 @@ sewn links, dl5's "and daughters" its line under the word. The numbers above car
    satin stroke, a lone 0.2 mm spot far from any word): no picture we have holds one.
 2. Moves: where the new jumps raise small letters (dl6, qt04, the 2 corpus texts), see whether it is their tie-in
    and tie-off stitches (not yet checked) and how C locks there, before a proof.
+
+## 8. The move rule's locks, and what it buys on photos (2026-12-15)
+
+Switches added (`f5a0e804`): `SC_X_MOVES=c-under` (C's rule, and a move that stitching sewn later covers all
+along stays sewn) and `SC_X_LOCK=c` (a jump the rule made is tied off and in as C ties a thread; other locks
+as before). Measuring build `bin/stitch-x17` (its print, `x-notes/letter-joins/moves-dump-block.rs.txt`, is
+kept out of the engine). `causes.py` now also counts stitches by role and runs of lock stitches.
+
+### 1. The locks
+
+**Counted** (`causes.py`, one sewing of each design picture, labels q1-A, q1-AM, q1-AMc): every stitch the rule
+adds is a lock stitch. Over the 45 design pictures: 199 new jumps, 1,383 more lock stitches, no other stitch
+more or fewer (ql09 3 fewer); 7 lock stitches and 2.08 mm of thread a jump, its tie-off and tie-in. Where a
+picture's thickest spot rises, the rise is lock thread: dl6's thickest spot holds 0.78 fills of locks with A,
+1.02 with the rule; dl1 0 to 0.11, qt04 0 to 0.14, qp11 0.16 to 0.20.
+
+**How C ties** (read in its `formats/mod.rs`, written from it here in our words): one lock style, by default
+back and forth along the line of sewing, 0.4 mm, 4 stitches (out and back, twice). It ties in at the start
+of every run of stitches, after any jump, and ties off before every trim and colour change. A jump it leaves
+uncut (a short one) is tied off before it as before a cut, and the run after it ties in as usual: so an uncut
+jump gets both locks, as ours does. Ours by default (`half_stitch`) is the same shape, forth and back twice,
+but each stitch is half the first stitch, 0.2 to 1 mm: on these letters 0.30 mm on average. So C's lock is
+the longer one.
+
+| design (median) | A | A + moves | A + moves + C's lock | C |
+|---|---:|---:|---:|---:|
+| logos stitches | 2344 | 2372 | 2372 | 2210 |
+| logos needle holes in 1 mm² | 17 | 17 | 17 | 16 |
+| logos thickest, fills | 2.59 | 2.59 | 2.59 | 2.28 |
+| text stitches | 1638 | 1646 | 1646 | 1524 |
+| text needle holes in 1 mm² | 15 | 15 | 15 | 14 |
+| text thickest, fills | 2.04 | 2.04 | 2.09 | 2.24 |
+| patches stitches | 5973 | 6005 | 6005 | 6641 |
+| patches needle holes in 1 mm² | 15 | 15 | 15 | 18 |
+| patches thickest, fills | 3.26 | 3.28 | 3.33 | 3.67 |
+| newly over 3.25 (against A) | | none | dl6 3.30 | |
+
+(`board-locks.md`.) dl6, one sewing: 2.79 | 2.92 | 2.91, lock thread there 0.78 | 1.02 | 0.94 fills.
+
+| corpus (1,455 texts, `corpus_holes.py`, `corpus_cmp.py`) | A | A + moves | A + moves + C's lock |
+|---|---:|---:|---:|
+| stitches, median | 1060 | 1066 | 1066 |
+| needle holes in 1 mm², median (mean) | 16 (16.45) | 16 (16.68) | 16 (16.67) |
+| thickest, median | 2.09 | 2.11 | 2.13 |
+| over 3.25 | 21 | 23 | 22 |
+| newly over 3.25 against A | | 2 | 1 |
+| thicker than A | | 169 (7 by > 0.3) | 283 (28 by > 0.3) |
+
+Needle holes rise on 167 texts with the rule, on none fewer; C's lock changes them on 11 (fewer). C's lock is
+thicker than ours on 268 texts and lower on 7: it is our lock's shape at a fixed 0.4 mm, more thread than our
+0.30 mm. It does not help.
