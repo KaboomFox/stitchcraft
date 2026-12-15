@@ -349,6 +349,63 @@ style, and it now fills every line. The notice counts no line that would merge. 
 among the parts that would be filled, and calls it a part sewn as satin columns though it sews as a
 running stitch. That wording is a follow-up.
 
+### Narrow parts sew as rows
+
+Since M13.97 every part that the rules would sew along its middle, as satin columns or a running stitch,
+sews as rows of a plain tatami fill instead (`REQ-AUTO-226`). A glyph's parts do too
+([letters as rows](fonts.md#letters-as-rows)). The parts of a shape that sew rows and its filled parts are
+joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-AUTO-227`). The pieces move
+in the order as any automatic element does, nearest next, so a word sews letter by letter. None of them
+reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay
+of its own, 0.2 mm of pull compensation at each end of its rows and no expansion, and no fill of the shape
+sews an outline (`REQ-AUTO-228`). The code is `stitchcraft_engine::auto::rows`.
+
+Satin letters of about 6 to 12 mm sewed thicker and rougher than C's flat rows. Where an arm ends under a
+stroke that runs on, its column was pushed past the join by its pull compensation, and the stroke's column
+laid its own back over it: 0.8 mm of double satin at every T, and 2 columns on each other at every apex.
+Round bends and in rings a column's stitches fanned. Measured on 2026-12-14 on 30 logos and texts, satin
+on satin and a column crowding made half of the thread above one layer at the thickest spots. Sewn as rows,
+a letter lies flat edge to edge, and no column meets another. One fill for each piece keeps a word's
+letters apart: one fill for a whole shape visited the letters in its own order and ran back and forth
+between them. The fill's own underlay, and the run along its edge that reaches it, laid a second layer on a
+part this small: a lone square 1 mm across sewed 1.92 times one layer of thread with it and 1.71 without.
+On a design with a base layer, the base layer is the underlay.
+
+The rule was an experiment first, on the branch `x/letter-joins`. Scored on 2026-12-14 on 90 pictures
+that no rule was tuned on, 30 each of logos, patches and text, beside main and C. The numbers are medians,
+and (a / l / b) counts the pictures ahead of C, level with it and behind it:
+
+| Pictures | Measure | main | rows | C |
+|---|---|---:|---:|---:|
+| logos | thickest, fills | 3.09 (1/6/23) | 2.62 (2/19/9) | 2.23 |
+| logos | threads to cut | 19 | 5 (29/0/1) | 18 |
+| logos | small text left bare | 28.1 % | 0.7 % (4/18/8) | 0.5 % |
+| logos | stitches | 1,922 | 2,264 (8/11/11) | 2,082 |
+| patches | thickest, fills | 3.88 | 3.29 (14/12/4) | 3.74 |
+| patches | threads to cut | 21 | 7 (30/0/0) | 20 |
+| patches | stitches | 4,156 | 4,917 | 6,078 |
+| text | thickest, fills | 3.07 (3/2/25) | 2.03 (5/23/2) | 2.14 |
+| text | bare cloth | 9.5 % | 0.2 % (7/22/1) | 0.5 % |
+| text | stitches | 1,134 | 1,357 | 1,422 |
+
+Still behind C with rows: the longest stitch, the thread sewn past the drawn edge, which is moves sewn
+between letters, and the stitches of logos. No picture fails to sew. Text sews its rows with no underlay,
+straight onto the fabric where the design has no base layer, which only a sew-out can judge
+([machine testing](../plan/machine-testing.md)).
+
+A picture in the photo style sews as before: the style fills every shape whole (`REQ-AUTO-222`), and no part
+is sewn along its middle. A shape that names its stitch with `auto_stitch` sews as named. `auto_narrow_rows`
+off sews each part as the rules choose, satin columns and lines, as before M13.97.
+
+A word drawn as a picture's shapes, digitized with the rows off and with them on:
+
+<!-- shot: auto-rows -->
+<!-- /shot -->
+
+Not part of this step, each a step of its own on the [roadmap](../plan/roadmap.md): sewing every fill's
+rows in 2 passes, moves across bare cloth above 1 mm jumped, the outline off for wide fills, and the
+thickness cap.
+
 ### Choosing a style
 
 The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style would choose `logo` or `photo`

@@ -1453,6 +1453,27 @@ The letters font built in code at capitals 4 mm: as it ran before M15.30, then a
 | ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., the stitches](../images/generated/small-rows-1.png) | ![The same letters, capitals 4 mm tall, sewn as rows. Each stroke is filled edge to edge with short straight rows across it and a run along its edge. The letters stand solid at their drawn width. The dot of the i runs round its outline. The stitches are on the left and the letters as they sew on the right., as they sew](../images/generated/small-rows-2.png) |
 <!-- /shot -->
 
+### Letters as rows
+
+Since M13.97 a glyph's every part narrow enough for satin columns or a running stitch sews as rows, as any
+automatic shape's does ([narrow parts sew as rows](image-to-embroidery.md#narrow-parts-sew-as-rows),
+`REQ-AUTO-226`). Each connected piece of a glyph, a letter or a dot, is one fill of straight rows edge to
+edge, with no outline, no underlay of its own and 0.2 mm of pull at its rows' ends. A dot too short for its
+lines still runs round its outline (`REQ-FONT-067`). The rules of thin strokes and small letters above, and
+[small letters as rows](#small-letters-as-rows), are what a text sews with `auto_narrow_rows` off: `stitch
+lettering --set auto_narrow_rows=false`.
+
+On the font corpus, 97 font files at capitals 4 to 8 mm with 3 texts, measured with the experiment on
+2026-12-14: the thickest spot is lower on 1,277 of 1,455 texts and higher on 164, most of them script faces.
+The most raised went from 2.17 to 3.39 fills. Stitches are 0.73 to 0.88 times main's at 4 and 5 mm, where
+main sewed small letters as rows with an outline already, and 1.34 to 1.45 times for sans and mono faces at
+6 to 8 mm. No text fails.
+
+The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
+
+<!-- shot: letters-rows -->
+<!-- /shot -->
+
 ## Ends and serifs
 
 A glyph's stroke cut on a slant ends flat along its cut. Slab serifs and parts with a hole are rows of their

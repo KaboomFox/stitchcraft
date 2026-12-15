@@ -22,7 +22,12 @@ Proof of the rows rule kept from the experiment `x/letter-joins` (its rule A: `S
 ## Status
 
 - [x] code ported, compiles with tests
-- [ ] release build, byte compare against `sets/KIND/design-rowsA/sewn/` (45 design pictures)
+- [x] release build (bbf373ab), byte compare against `sets/KIND/design-rowsA/sewn/`: all 180 PES and 45 DST files of
+  the 45 design pictures are the experiment's, byte for byte. Board: `notes/rows-rule-work/board-proof.md`
+  (thickest logos 2.59, text 2.04, patches 3.26; C 2.28, 2.24, 3.67).
+- [x] docs sections written (image-to-embroidery › Narrow parts sew as rows, fonts › Letters as rows), shots
+  `auto-rows` (fixture `docs/fixtures/rows-letters.svg`) and `letters-rows` (`docs/fixtures/letters-rows.pes`, written
+  by `apps/stitchcraft-cli/tests/suite/small_letters.rs`), roadmap row, machine-testing row
 - [ ] engine tests: fix cases to the old setting where they test satin; bless goldens
 - [ ] docs, shots, roadmap M13.97, changelog, machine-testing rows, perf
 - [ ] corpus and design-set numbers

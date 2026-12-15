@@ -37,10 +37,10 @@ fn made(element: Element) -> Digitized {
 
 /// How many of `elements` are fills, satin columns and running stitches.
 fn kinds(elements: &[Element]) -> [usize; 3] {
-    let satin = |e: &&Element| e.params.get("satin_column") == Some("true");
+    let satin = |e: &Element| e.params.get("satin_column") == Some("true");
     let fills = elements.iter().filter(|e| matches!(e.shape, Shape::Fill { .. })).count();
     let strokes: Vec<&Element> = elements.iter().filter(|e| matches!(e.shape, Shape::Stroke { .. })).collect();
-    [fills, strokes.iter().filter(satin).count(), strokes.iter().filter(|e| !satin(e)).count()]
+    [fills, strokes.iter().filter(|e| satin(e)).count(), strokes.iter().filter(|e| !satin(e)).count()]
 }
 
 /// The shapes and ids of `elements`, which settle what they sew but for their settings.
