@@ -58,22 +58,22 @@ instructions = 582000000
 [pictures.dog-on-turf-6]
 args = ["export", "docs/fixtures/traced-dog-on-turf-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-on-turf-6.pes"
-instructions = 12889000000
+instructions = 8852000000
 
 [pictures.dog-on-turf-9]
 args = ["export", "docs/fixtures/traced-dog-on-turf-9.vectorcraft"]
 golden = "conformance/golden/pictures/dog-on-turf-9.pes"
-instructions = 12330000000
+instructions = 9494000000
 
 [pictures.dog-running-6]
 args = ["export", "docs/fixtures/traced-dog-running-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-running-6.pes"
-instructions = 11627000000
+instructions = 8980000000
 
 [pictures.dog-running-9]
 args = ["export", "docs/fixtures/traced-dog-running-9.vectorcraft"]
 golden = "conformance/golden/pictures/dog-running-9.pes"
-instructions = 14746000000
+instructions = 11259000000
 
 [pictures.pear]
 args = ["export", "docs/fixtures/traced-pear.vectorcraft"]

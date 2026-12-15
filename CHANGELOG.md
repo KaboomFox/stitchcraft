@@ -29,7 +29,10 @@ What a user can do with this version, before its first release. The entries belo
   sews with the setting off. On the design sets of logos, text and patches the thickest spot falls from 3.19 to
   2.59, 3.00 to 2.04 and 3.70 to 3.26 fills at the median, and threads to cut from 19 to 7, 11 to 7 and 18 to 6.
   The TS-13 sheets and the cases that measure the traced pear and dogs keep their satin columns with the setting
-  off. Golden files moved: GOLDENS.
+  off. Golden files moved: `conformance/golden/pictures/` for the pear and the 4 traced dogs, exported with the
+  default, whose narrow parts now sew as rows; the TS-13 sheets' golden files don't move. Docs pictures moved:
+  the automatic digitizing pages' emblem, rules, widths, parts, pear, dog and landscape, the brush tail and the
+  font sample, all sewing their narrow parts as rows; new `auto-rows` and `letters-rows`.
 - M13.83: an automatic column starts at the nearer end ([automatic digitizing](docs/src/design/image-to-embroidery.md#a-columns-nearer-end),
   [satin](docs/src/design/algorithms/satin.md#sewn-from-its-end)). A satin column's new setting `sewn_from_end`,
   StitchCraft's own and off by default, sews the column from its end with the needle points it lays from its
