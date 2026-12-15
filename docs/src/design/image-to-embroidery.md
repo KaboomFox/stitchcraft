@@ -380,7 +380,8 @@ stitch, and a ring column sewed otherwise mirrored. The roadmap's step M13.96 ho
 
 Since M13.97 every part that the rules would sew along its middle, as satin columns or a running stitch,
 sews as rows of a plain tatami fill instead (`REQ-AUTO-226`). A glyph's parts do too
-([letters as rows](fonts.md#letters-as-rows)). The parts of a shape that sew rows and its filled parts are
+([letters as rows](fonts.md#letters-as-rows)), and since M13.100 so does a glyph with no narrow part
+([letters that overlap sew once](fonts.md#letters-that-overlap-sew-once)). The parts of a shape that sew rows and its filled parts are
 joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-AUTO-227`). The pieces move
 in the order as any automatic element does, nearest next. A word sews letter by letter. None of them
 reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay

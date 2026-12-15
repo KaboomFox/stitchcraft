@@ -145,7 +145,7 @@ fn joins_of(text: &[&Element], meter: &mut Meter) -> Result<Vec<(Vec<usize>, Ele
     for (a, (one, area_a)) in text.iter().zip(&areas).enumerate() {
         for (b, (other, area_b)) in text.iter().zip(&areas).enumerate().skip(a + 1) {
             let (Some(area_a), Some(area_b)) = (area_a, area_b) else { continue };
-            if !alike(one, other) || !boxes_meet(area_a, area_b) {
+            if !alike(one, other) {
                 continue;
             }
             let common = ops::intersection(area_a, area_b, meter)?.map_err(|_| Apart::Unjoined)?;
@@ -198,17 +198,6 @@ fn area(element: &Element, meter: &mut Meter) -> Result<Option<Vec<Polygon>>, Ap
 /// those that act after them, and the same clips.
 fn alike(a: &Element, b: &Element) -> bool {
     a.thread == b.thread && split_after(&a.params).0 == split_after(&b.params).0 && a.clips == b.clips
-}
-
-/// Whether the boxes round `a` and `b` meet.
-fn boxes_meet(a: &[Polygon], b: &[Polygon]) -> bool {
-    let bounds = |parts: &[Polygon]| {
-        parts.iter().flat_map(|p| p.outline.iter()).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |[x0, y0, x1, y1], p| {
-            [x0.min(p.x()), y0.min(p.y()), x1.max(p.x()), y1.max(p.y())]
-        })
-    };
-    let ([ax0, ay0, ax1, ay1], [bx0, by0, bx1, by1]) = (bounds(a), bounds(b));
-    ax0 <= bx1 && bx0 <= ax1 && ay0 <= by1 && by0 <= ay1
 }
 
 /// The glyph that `members`, glyphs of one text that overlap, make, whose area in the design is `union`: the

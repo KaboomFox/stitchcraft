@@ -205,6 +205,18 @@ fn req_font_069_glyphs_whose_rules_sew_no_rows_stay_apart() {
 }
 
 #[test]
+fn req_font_069_only_automatic_glyphs_join() {
+    let mut shape = word(1.0, &[], &[], 1);
+    shape[1].lettered = None;
+    assert_eq!(names(shape), ["a", "b"], "a shape that is no glyph");
+    let mut set = word(1.0, &[], &[], 1);
+    set[1].automatic = false;
+    assert_eq!(names(set), ["a", "b"], "a glyph set by hand");
+    // Nothing joins: the design is left as it is.
+    assert!(joined(&design(word(-1.0, &[], &[], 1)), &Budget::DEFAULT).0.is_none());
+}
+
+#[test]
 fn req_font_069_a_text_on_a_path_joins_in_its_first_glyph_s_frame() {
     // Each glyph turned as a path turns it, the second more than the first; their placed outlines overlap.
     let a = glyph_at("a", &[bar(0.0, 1.2, 6.0), stroke(1.2, 6.0)], (p(0.0, 20.0), [1.0, 0.1]), 0, &[]);

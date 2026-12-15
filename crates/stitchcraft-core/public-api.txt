@@ -124,6 +124,7 @@ pub stitchcraft_core::diag::Code::LetteringScaleOutOfRange
 pub stitchcraft_core::diag::Code::LetteringSettingNotApplied
 pub stitchcraft_core::diag::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::diag::Code::LetteringUnset
+pub stitchcraft_core::diag::Code::LettersSewnApart
 pub stitchcraft_core::diag::Code::LettersSewnOtherWay
 pub stitchcraft_core::diag::Code::LineTooLong
 pub stitchcraft_core::diag::Code::LockStitchLengthened
@@ -448,6 +449,7 @@ pub stitchcraft_core::Code::LetteringScaleOutOfRange
 pub stitchcraft_core::Code::LetteringSettingNotApplied
 pub stitchcraft_core::Code::LetteringUnlikeTracedLetters
 pub stitchcraft_core::Code::LetteringUnset
+pub stitchcraft_core::Code::LettersSewnApart
 pub stitchcraft_core::Code::LettersSewnOtherWay
 pub stitchcraft_core::Code::LineTooLong
 pub stitchcraft_core::Code::LockStitchLengthened
