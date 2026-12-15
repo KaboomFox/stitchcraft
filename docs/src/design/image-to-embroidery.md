@@ -5433,7 +5433,7 @@ corner, so that no stitch leaves the way.
 **A move sewn on only where its thread is hidden** (M13.98). Within the collapse length, 3 mm, plan
 assembly would sew the move as one stitch (`REQ-ASM-002`), over bare fabric and over other threads too.
 Between groups that automatic digitizing made, a move is sewn on only when it is 1 mm long at most, or
-when it lies on the stitches of the group it leaves or the group it reaches. Every point along it, a half
+when it lies on the stitches of the group before it or the group after it. Every point along it, a half
 cell apart, must lie within 0.3 mm of one of their stitches, half a thread's width and a little more. Only
 the stitches near the move's middle are looked at. Any other move is a jump, which becomes a run where a
 way is hidden. A jump sews our own lock at each end, the half stitch, as any jump does
@@ -5441,7 +5441,7 @@ way is hidden. A jump sews our own lock at each end, the half stitch, as any jum
 
 ![The navy letters i, i and l over a blue band with 2 red bars, in the simple style, as main sewed them before M13.98: the moves from dot to stem, letter to letter and bar to bar are stitches across the fabric and the band.](../images/generated/auto-moves-main.png)
 
-![The same letters with the rule: the moves are jumps, drawn faint, and orange rings mark the lock at each end.](../images/generated/auto-moves.png)
+![The same letters with the rule. Each move is a jump drawn faint, with an orange ring for the lock at each end.](../images/generated/auto-moves.png)
 
 A move sewn on whose stitch would show for 1 mm or more on another colour or on bare fabric becomes a run
 where a way is hidden. Where none is, it stays a stitch. Before M13.98 every move within the collapse
@@ -5461,7 +5461,7 @@ the median, as the spot moves between grids, not by the locks.
 
 **Alternatives measured.** The other digitizer's lock, 4 stitches of 0.4 mm, made 268 corpus texts thicker
 than our half stitch does, and put a design picture over 3.25: our lock stays. Keeping sewn a move that the
-stitching sewn later covers all along changed 12 of the 558 new jumps on the photos: the runs above
+stitching sewn later covers from end to end changed 12 of the 558 new jumps on the photos: the runs above
 already sew such moves.
 
 **Work.** Painting, the searches and the look at the stitches near each move share the work budget once for the whole design. Each cell of the

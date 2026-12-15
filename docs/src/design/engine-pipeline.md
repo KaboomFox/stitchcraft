@@ -307,6 +307,11 @@ is `0` or `1`, the run still lacks its tie-in, because a lock lies along the run
 doesn't sew on. The next group starts a run of its own, after a jump, with its tie-in. The point left
 behind is a run of one needle point, which the plan sews without locks (`REQ-ASM-002`).
 
+Between 2 groups that automatic digitizing made, a move sewn on by the table must also lie where its thread
+is hidden. Longer than 1 mm, it is sewn on only along the stitches of its own 2 groups. Otherwise it is a
+jump, or a run under the shapes sewn later ([runs in place of jumps](image-to-embroidery.md#runs-in-place-of-jumps),
+`REQ-AUTO-053`).
+
 An element that sews nothing, because it is skipped or too small for a stitch, has no place for its trim
 or stop. Both are left out, as Ink/Stitch leaves them out, and `SC-W0505` says so. So does automatic
 digitizing of an area it leaves out, which the areas sewn after it cover whole.

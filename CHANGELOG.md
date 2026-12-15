@@ -2448,7 +2448,7 @@ What a user can do with this version, before its first release. The entries belo
 - M13.98: a move is sewn only where its thread is hidden (`REQ-AUTO-053`,
   [runs in place of jumps](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps)). Between 2 groups
   of stitches that automatic digitizing made, a move within the collapse length is sewn on only when it is
-  1 mm long at most, or lies within 0.3 mm of the stitches of the group it leaves or the group it reaches.
+  1 mm long at most, or lies within 0.3 mm of the stitches of the group before it or the group after it.
   Any other move is a jump with our own locks, or a run under a later shape where one is hidden. On the
   design sets the thread past the drawn edge falls from 1.01 to 0.62 mm on logos and from 0.88 to 0.62 mm on
   text at the median. Threads to cut rise from 7 to 11, 7 to 10 and 6 to 12 on logos, text and patches, and
@@ -4017,7 +4017,7 @@ What a user can do with this version, before its first release. The entries belo
   `dog-running-9.pes`, and `conformance/golden/testsheets/TS-13B.pes`, `TS-13C.pes`, `TS-13D.pes` and `TS-13E.pes`
   (M13.98, a move sewn only where its thread is hidden). Moves longer than 1 mm across fabric or another colour
   are jumps, each with its tie-off and tie-in. The dogs leave 42, 50, 33 and 43 jump threads where they left 35,
-  45, 26 and 37, and show no move where they showed 5, 5, 5 and 4. The sheets' digitized halves jump 48, 16, 16
+  45, 26 and 37. No move shows, where 5, 5, 5 and 4 did. The sheets' digitized halves jump 48, 16, 16
   and 18 times where they jumped 45, 13, 13 and 6, and sew 14,378, 9,973, 19,533 and 5,918 stitches where they
   sewed 14,353, 9,953, 19,509 and 5,822. Their sizes and thread changes are as they were. The pear, TS-13A and
   TS-13F don't change.
