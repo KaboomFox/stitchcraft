@@ -22,12 +22,18 @@
 //! stitches of [`STITCH`] at most, a needle point at each corner left. Everything is whole-number arithmetic
 //! on cells but the sampling of lines, so a design routes the same on every machine.
 //!
-//! **A move that is sewn on**, within the collapse length, and shows on another colour for [`SHOWS`] or
-//! more becomes a run where one is hidden. Where none is, it stays a stitch: a jump there would leave a
-//! thread to cut no longer than the stitch, and the dogs measured 5 to 15 more of them each.
+//! **A move sewn on only where its thread is hidden** (M13.98). Within the collapse length assembly would sew
+//! a move on, over bare fabric or another thread's stitching too. A move longer than [`SEWN_ANYWHERE`] is
+//! sewn on only when every point of it lies within [`ON`] of a stitch of the group it leaves or the one it
+//! reaches ([`Routing::sewn`]). Any other is a jump, which becomes a run where one is hidden: a line of one
+//! thread across another can't be taken out after sewing, and a jump thread can be cut.
 //!
-//! **Work.** Painting and every search share the budget's work once for the design. When it runs out the
-//! moves from there on are left as they were, and `SC-I0914` names the element where it did.
+//! **A move that is sewn on** and shows on another colour for [`SHOWS`] or more becomes a run where one is
+//! hidden. Where none is, it stays a stitch.
+//!
+//! **Work.** Painting, every search and the look at the stitches near each move share the budget's work once
+//! for the design. When it runs out the moves from there on are left as they were, and `SC-I0914` names the
+//! element where it did.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
