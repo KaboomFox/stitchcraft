@@ -285,9 +285,11 @@ mod tests {
             assert!(sheet.checks.iter().any(|check| check.contains(&said)), "{id}: {said}");
             // Digitized, no sheet changes thread more often: the shapes start in the base layer's thread,
             // and each thread sews once (REQ-AUTO-184, REQ-AUTO-185). A letter digitized is columns, with jumps between them, where a letter filled
-            // sews in one piece: TS-13B jumps more than twice as often digitized.
+            // sews in one piece: TS-13B jumps more than twice as often digitized. With a move sewn only where its
+            // thread is hidden (M13.98, REQ-AUTO-053) TS-13E's buttons jump from dot to dot across their yellow,
+            // the rule's expected cost: 18 jumps digitized, where it sews 4 as drawn.
             assert!(c <= a, "{id}: {said}");
-            assert_eq!(d > 2 * b, id == "TS-13B", "{id}: {said}");
+            assert_eq!(d > 2 * b, matches!(id, "TS-13B" | "TS-13E"), "{id}: {said}");
         }
     }
 
