@@ -405,19 +405,31 @@ fn across(hole: &[Point], meter: &mut Meter) -> Result<f64, Exhausted> {
     Ok(widest)
 }
 
-/// `SC-W1134` for the glyph `id` whose strokes lie nearer than `narrowest` at `near`, each with how near: `None`
-/// when none does.
-pub(super) fn crowded(id: &ElementId, near: &[(f64, Point)], narrowest: f64) -> Option<Diagnostic> {
+/// What lies between strokes drawn nearer than the narrowest lettering column, sewn as `rows` or as columns:
+/// rows reach [`super::rows::ROW_PULL`] past each edge at their ends (`REQ-AUTO-228`), where a column has no pull
+/// compensation there (`REQ-FONT-061`). Either way they may sew into each other.
+fn between(rows: bool) -> String {
+    if rows {
+        format!("sewn as rows, their rows reach {} mm past each edge", mm(super::rows::ROW_PULL))
+    } else {
+        "no pull compensation is sewn between them".to_string()
+    }
+}
+
+/// `SC-W1134` for the glyph `id` whose strokes lie nearer than `narrowest` at `near`, each with how near, sewn as
+/// `rows` or as columns: `None` when none does.
+pub(super) fn crowded(id: &ElementId, near: &[(f64, Point)], narrowest: f64, rows: bool) -> Option<Diagnostic> {
     let &(gap, at) = near.iter().min_by(|one, other| one.0.total_cmp(&other.0))?;
     let places = match near.len() {
         1 => "in 1 place".to_string(),
         n => format!("in {n} places, the nearest"),
     };
     let message = format!(
-        "Strokes of the glyph `{}` are drawn nearer than the narrowest lettering column, {} mm, {places} {} mm apart: no pull compensation is sewn between them, and they may sew into each other.",
+        "Strokes of the glyph `{}` are drawn nearer than the narrowest lettering column, {} mm, {places} {} mm apart: {}, and they may sew into each other.",
         id.as_str(),
         mm(narrowest),
-        mm(gap)
+        mm(gap),
+        between(rows)
     );
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     Some(Diagnostic::new(Code::LetterStrokesNear, message).with_element(id.clone()).located(at).with_fix(Fix::Hint(fix.to_string())))
@@ -617,11 +629,13 @@ pub(crate) fn crowded_text(first: &Element, crowded: &[&str], at: Option<Point>)
             letters.push(name);
         }
     }
-    let narrowest = super::rules(&first.params)?.auto_min_lettering_column_mm.get();
+    let rules = super::rules(&first.params)?;
+    let narrowest = rules.auto_min_lettering_column_mm.get();
     let named = named(&letters)?;
     let message = format!(
-        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm: no pull compensation is sewn between them, and they may sew into each other.",
-        mm(narrowest)
+        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm: {}, and they may sew into each other.",
+        mm(narrowest),
+        between(super::rows::on(&rules))
     );
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     let said = Diagnostic::new(Code::LetterStrokesNear, message).with_element(first.id.clone()).with_fix(Fix::Hint(fix.to_string()));

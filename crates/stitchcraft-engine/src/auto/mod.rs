@@ -795,7 +795,8 @@ fn areas(
         Some(lettering) => Some((lettering, letters::rooms(&sorted, lettering.narrowest.get(), meter)?)),
         None => None,
     };
-    let near = rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
+    let near =
+        rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get(), rows::on(by.rules)));
     let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
@@ -866,8 +867,9 @@ fn sewn(
     }
     let (rest, after) = split_after(&element.params);
     let mut made = Digitized { diagnostics: sorted.said, ..Digitized::default() };
-    // A shape that sews its narrow parts as rows gathers them with its filled parts (`REQ-AUTO-226`).
+    // Rows gather a shape's narrow and filled parts (`REQ-AUTO-226`); no SC-W1128 speaks of columns they don't sew.
     let mut gathered = rows::on(rules).then(|| rows::Gathered::new(&sorted.filled));
+    made.diagnostics.retain(|said| gathered.is_none() || said.code != Code::GlyphPieceNotColumn);
     if !sorted.filled.is_empty() && gathered.is_none() {
         let shape = Shape::Fill { path: outline(&sorted.filled), rule: FillRule::NonZero, gradient: None };
         made.add(part(element, element.id.clone(), shape, rest.clone()), None);
@@ -923,8 +925,7 @@ fn sewn(
             made.add(part(element, id, shape, params), Some(painted.clone()));
         }
     }
-    // Each connected piece of the rows is a fill of its own (`REQ-AUTO-227`). Parts that the region code can't
-    // join, a bug, leave the shape as it is, and its fill says so.
+    // Each piece of the rows is a fill of its own (`REQ-AUTO-227`); parts the region code can't join stay as drawn.
     let as_it_is = |made: Digitized| Digitized { diagnostics: made.diagnostics, ..itself(element, Some(Stitches::Fill)) };
     let Ok(pieces) = rows::pieces(gathered.as_ref(), meter)? else { return Ok(as_it_is(made)) };
     let rowed = !pieces.is_empty();
@@ -946,8 +947,7 @@ fn sewn(
         (true, true) => Stitches::Satin,
         (true, false) => Stitches::Running,
     });
-    // Its fills lie edge to edge, with no outline (`REQ-AUTO-228`), and reach under none of each other.
-    made.rows = gathered.is_some();
+    made.rows = gathered.is_some(); // Its fills sew no outline and reach under none of each other (`REQ-AUTO-228`).
     keep_after(&mut made.elements, &after);
     Ok(made)
 }

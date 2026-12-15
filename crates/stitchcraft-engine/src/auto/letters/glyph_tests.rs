@@ -789,3 +789,22 @@ fn req_auto_226_a_glyph_s_dot_too_short_for_its_lines_still_runs_round() {
     let runs = of_i.iter().filter(|e| matches!(e.shape, Shape::Stroke { .. })).count();
     assert_eq!((fills, runs), (1, 1), "{of_i:?}");
 }
+
+#[test]
+fn diag_sc_w1134_a_text_sewn_as_rows_says_how_far_its_rows_reach() {
+    // The text of the 2 strokes 0.6 mm apart, its narrow parts sewn as rows: the warning, said once for the text,
+    // speaks of the rows, which reach 0.2 mm past each edge (`REQ-AUTO-228`).
+    let ll =
+        |id: &str, pen: f64, at: usize| Element { name: Some("ll".into()), ..glyph(id, &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], pen, Some(at)) };
+    let (_, outcome) = planned(in_rows(vec![ll("a", 0.0, 0), ll("b", 5.0, 1)]));
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!(
+        said[0].message,
+        "Strokes of the letter `ll` of this text are drawn nearer than the narrowest lettering column, 0.8 mm: sewn as rows, their rows reach 0.2 mm past each edge, and they may sew into each other."
+    );
+    // Alone, a glyph says it of itself.
+    let (_, outcome) = planned(in_rows(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, None)]));
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
+    assert!(said.len() == 1 && said[0].message.contains("apart: sewn as rows, their rows reach 0.2 mm"), "{said:?}");
+}

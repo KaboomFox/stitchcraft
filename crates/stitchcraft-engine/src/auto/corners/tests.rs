@@ -494,3 +494,23 @@ fn req_font_041_a_cut_ending_a_whole_step_from_a_point_of_the_outline_stays() {
         assert_eq!(pieces[0].cuts, [[p(x, 0.0), p(5.0, 10.0)]]);
     }
 }
+
+#[test]
+fn diag_sc_w1128_a_part_sewn_as_rows_says_nothing_of_a_column() {
+    // The same band, its narrow parts sewn as rows (`auto_narrow_rows` at its default, `REQ-AUTO-226`): it sews as
+    // one fill of rows, and no SC-W1128 says that it sews as a satin column.
+    use stitchcraft_core::Code;
+    let arc = |radius: f64, from: f64, to: f64| {
+        (0..=48).map(move |i| {
+            let (sin, cos) = math::sin_cos(from + (to - from) * f64::from(i) / 48.0);
+            (radius * cos, radius * sin)
+        })
+    };
+    let turn = 1.5 * std::f64::consts::PI;
+    let band: Vec<(f64, f64)> = arc(3.5, 0.0, turn).chain(arc(1.0, turn, 0.0)).collect();
+    let mut element = glyph_element("band", &[&band]);
+    element.params.remove(crate::auto::NARROW_ROWS);
+    let made = crate::auto::digitize(&element, &crate::design::DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(made.stitches, Some(crate::auto::Stitches::Fill), "{:?}", made.diagnostics);
+    assert!(made.diagnostics.iter().all(|d| d.code != Code::GlyphPieceNotColumn), "{:?}", made.diagnostics);
+}
