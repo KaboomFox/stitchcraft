@@ -1174,6 +1174,28 @@ panels = [
 ]
 
 [[shot]]
+id = "script-joins-main"
+kind = "stitch"
+file = "docs/fixtures/script-joins-main-fd2d8cac.pes"
+scale = 12.0
+alt = "The word nunu in a connected script font built in code, capitals 8 mm tall, as main sewed it before M13.100. The stitches are on the left and the word as it sews on the right. Each letter is a fill of rows of its own, and where one letter's stroke along the baseline runs into the next, the rows of both lie there. Each join sews twice, and jump threads join the letters."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
+id = "script-joins"
+kind = "stitch"
+file = "docs/fixtures/script-joins.pes"
+scale = 12.0
+alt = "The same word nunu sewn with its overlapping letters joined. The stitches are on the left and the word as it sews on the right. The 4 letters are one shape of rows. The strokes along the baseline sew as one band of rows, once under each join. The needle runs from letter to letter inside the shape."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
 id = "small-rows-main"
 kind = "stitch"
 file = "docs/fixtures/small-rows-main-65837cf2.pes"

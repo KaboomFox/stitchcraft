@@ -216,6 +216,7 @@ three operating systems. The properties:
   outlines' own cases run it on every pull request. No font file is committed: its seeds are the fonts
   built in code (`stitchcraft_testkit::fonts`), which the nightly job writes before it fuzzes. Since M15.3 it
   also builds a letters font, whose s, v and 7 turn the corners that the cases of glyphs digitized cut.
+  Since M13.100 it builds a script font too, whose n and u overlap where they join (`REQ-FONT-069`).
 
 Every night `nightly.yml` fuzzes each target for 20 minutes with libFuzzer (`-timeout=10`,
 `-rss_limit_mb=2048`). The corpus starts from the seeds, the golden machine files or the SVG and

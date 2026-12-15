@@ -141,6 +141,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0927`](#sc-w0927) | Warning | Threads threaded again to stay under the thickness limit |
 | [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
 | [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
+| [`SC-W0930`](#sc-w0930) | Warning | Overlapping letters sewn apart |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2002,6 +2003,16 @@ pieces (`REQ-AUTO-223`). Reading and weighing the columns' ways has the work bud
 design. This design needed more, so from the column named on, the columns start where their settings
 say, as they were drawn. The design sews, with more travel and perhaps more jump threads than it need
 have. To have every column's ends chosen, plan it with a larger work budget.
+
+## SC-W0930
+
+**Warning** — Overlapping letters sewn apart
+
+The letters of a text in a font file that overlap, as the letters of a connected script do, are
+joined into one shape before they are digitized, so that each join sews once. Joining this text's
+letters needed more work than the budget allows. Each letter sews alone, as without the rule, and
+where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
+one text, or plan with a larger budget.
 
 ## SC-E1001
 

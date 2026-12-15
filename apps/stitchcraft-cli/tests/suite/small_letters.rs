@@ -97,3 +97,16 @@ fn req_auto_226_the_letters_rows_file_is_what_the_crates_sew() {
     assert_ne!(rows, columns);
     fixture("letters-rows.pes", &rows);
 }
+
+/// The word set in the script font: its letters overlap at every join.
+const SCRIPT_WORD: &str = "nunu";
+
+#[test]
+fn req_font_069_the_script_word_file_is_what_the_crates_sew() {
+    // The script font's word at capitals 8 mm, as rows, its default: its 4 letters sew as one glyph.
+    let font = Font::open(fonts::script(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "script", SCRIPT_WORD, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    assert_eq!(set.design.elements().len(), 4);
+    let plan = plan(&set.design, REFERENCE, &Budget::DEFAULT).plan.unwrap();
+    fixture("script-joins.pes", &encode(&plan, FormatId::PesV1, "script").unwrap().bytes);
+}

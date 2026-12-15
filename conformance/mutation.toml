@@ -10,6 +10,12 @@
 # changes (`cargo xtask mutants --changed`); any other mutant there that no test notices fails it.
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/joins.rs"
+mutant = "replace + with * in joins_of"
+line = "for (b, (other, area_b)) in text.iter().zip(&areas).enumerate().skip(a + 1) {"
+why = "skipping a rather than a + 1 also compares each glyph with itself, which shares its whole area with itself and joins its group to itself: the groups are the same"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/pipeline.rs"
 mutant = "delete ! in from_sewing"
 line = "let recorded = match turned.get(i).filter(|_| !changes.is_empty()) {"

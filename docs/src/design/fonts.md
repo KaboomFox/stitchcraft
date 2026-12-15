@@ -1478,6 +1478,59 @@ The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
+## Letters that overlap sew once
+
+The letters of a connected script overlap where they join: one letter's stroke runs into the next. Each
+glyph is digitized alone in its frame ([a glyph sews the same wherever it stands](#a-glyph-sews-the-same-wherever-it-stands)),
+so both letters sewed their own rows over the join. At the thickest spot of 5 of 6 script texts measured on
+2026-12-15, 2 neighbouring glyphs both laid rows there.
+
+**Joined** (`REQ-FONT-069`). Before the glyphs are framed, `auto::joins` makes one glyph of the glyphs of a
+text that overlap by more than `OVERLAP_MM2`, 0.01 mm². Only glyphs whose rules sew rows join, each with
+glyphs of its own thread, settings and clips. Its area is the union of theirs. It stands in the frame of the first of
+them, and the trim or stop after the last follows it. It is digitized, read and sewn as one glyph, so its
+rows lie once over each join. Letters that share 0.01 mm² or less only touch, and stay apart. So do
+letters of another thread, of other settings or of another text. With `auto_narrow_rows` off, or a stitch
+named, each glyph sews alone.
+
+**Whole glyphs as rows** (`REQ-AUTO-229`). A joined word often has no part narrow enough to sew along its
+middle, and neither has a script's single letter at times. Such a glyph sewed as itself: a fill with a run
+round its outline, 2 layers over a wide area. It now sews as rows, as its narrow parts already do. Each
+connected piece is a fill of rows with no outline, and the base layer is its underlay. A shape that is no
+glyph sews as before.
+
+**Size.** A joined word is placed and scaled as its letters were. Its needle points lie within a stitch of
+theirs. Each letter's own first and last stitches reached its tips, and a joined word starts and ends
+once. On the 90 changed corpus texts where only the join acts, the width and height change by 0 mm at the
+median and by 0.2 mm at most. A glyph that sewed whole is wider as rows. Each row is 0.2 mm longer than
+the shape at both ends, where the outline run lay on the edge. It is no taller, since its top and bottom
+rows lie inside the edge. On the 90 texts with such a glyph the width grows by 0.16 mm at the median, up
+to 0.43 mm, and the height falls by 0.05 mm.
+
+**What it changes.** On the font corpus, 1,455 texts, 180 change and none fails. On the 152 of them set in
+the same face by C, the other open digitizer, main, the rule and C read as follows. The thickest spot is
+2.60, 1.94 and 1.98 fills at the median. The stitches are 435, 360 and 347. The texts over 3.25 fills are 9,
+0 and 0. Of the 180, 169 read lower than main and 8 higher by the machine file's grid. The engine reads 7
+of those 8 as lower than main. The eighth, a word of Sacramento at 4 mm, reads 2.72
+fills where main read 2.59. There, as at main's own thickest spots, the stitches are one shape's rows in
+2 sections, and a run inside the shape that crosses them. The roadmap's row M13.101 holds it. SC-I0306 is
+said on none of the changed texts, where it was on 22 with the outlines laid together. A pixel face's glyph
+sews a fill for each of its squares, each under 1.4 mm², and SC-W0304 says so.
+
+A word of the script font built in code, capitals 8 mm tall, as main sewed it and with the rule:
+
+<!-- shot: script-joins-main -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The word nunu in a connected script font built in code, capitals 8 mm tall, as main sewed it before M13.100. The stitches are on the left and the word as it sews on the right. Each letter is a fill of rows of its own, and where one letter's stroke along the baseline runs into the next, the rows of both lie there. Each join sews twice, and jump threads join the letters., the stitches](../images/generated/script-joins-main-1.png) | ![The word nunu in a connected script font built in code, capitals 8 mm tall, as main sewed it before M13.100. The stitches are on the left and the word as it sews on the right. Each letter is a fill of rows of its own, and where one letter's stroke along the baseline runs into the next, the rows of both lie there. Each join sews twice, and jump threads join the letters., as they sew](../images/generated/script-joins-main-2.png) |
+<!-- /shot -->
+
+<!-- shot: script-joins -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same word nunu sewn with its overlapping letters joined. The stitches are on the left and the word as it sews on the right. The 4 letters are one shape of rows. The strokes along the baseline sew as one band of rows, once under each join. The needle runs from letter to letter inside the shape., the stitches](../images/generated/script-joins-1.png) | ![The same word nunu sewn with its overlapping letters joined. The stitches are on the left and the word as it sews on the right. The 4 letters are one shape of rows. The strokes along the baseline sew as one band of rows, once under each join. The needle runs from letter to letter inside the shape., as they sew](../images/generated/script-joins-2.png) |
+<!-- /shot -->
+
 ## Ends and serifs
 
 A glyph's stroke cut on a slant ends flat along its cut. Slab serifs and parts with a hole are rows of their
