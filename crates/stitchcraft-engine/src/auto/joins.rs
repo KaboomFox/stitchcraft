@@ -149,7 +149,7 @@ fn joins_of(text: &[&Element], meter: &mut Meter) -> Result<Vec<(Vec<usize>, Ele
                 continue;
             }
             let common = ops::intersection(area_a, area_b, meter)?.map_err(|_| Apart::Unjoined)?;
-            if ops::area_of(&common) > OVERLAP_MM2 {
+            if overlaps(ops::area_of(&common)) {
                 let (ra, rb) = (root(&group, a), root(&group, b));
                 if let Some(slot) = group.get_mut(ra.max(rb)) {
                     *slot = ra.min(rb);
@@ -169,6 +169,11 @@ fn joins_of(text: &[&Element], meter: &mut Meter) -> Result<Vec<(Vec<usize>, Ele
         joins.extend(merged(&glyphs, &union).map(|element| (members, element)));
     }
     Ok(joins)
+}
+
+/// Whether 2 glyphs that share `common` square millimetres overlap: by more than [`OVERLAP_MM2`].
+fn overlaps(common: f64) -> bool {
+    common > OVERLAP_MM2
 }
 
 /// The first glyph of the group of glyph `n`.

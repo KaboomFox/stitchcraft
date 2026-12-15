@@ -15,7 +15,9 @@ Notes `/home/claude/work/notes/script-joins-proof-work/`. Corpus: `python3 -I co
 Build: `CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0
 CARGO_TARGET_DIR=/home/claude/work/targets/script-joins-proof nice -n 19 cargo build --release -p stitchcraft-cli --bin stitch`.
 
-## Stopped: 9 texts thicker than the experiment by more than 0.1 fills (2026-12-15)
+## Lead's decision (2026-12-15): keep the union, go on to a draft pull request; bars are against main
+
+## Was stopped: 9 texts thicker than the experiment by more than 0.1 fills (2026-12-15)
 
 Release build of f8bd1740 (`bin/stitch-proof1`), the 1,455 corpus texts. No text fails. The same 180 texts change
 against main as with `SC_X_SCRIPT=join,whole`; 1,426 files are byte-equal to the experiment's, 29 differ, all Lobster
@@ -36,3 +38,23 @@ inside the joined shape then differ. Pictures `cmp/1398-pair.png`, `cmp/1253-pai
 (experiment left, proof right, stitch order blue to red): at 1253's thickest spot a travel run of the proof crosses
 the first letter's rows where the experiment's route ran along them; 1398's route through the g differs too.
 Not measured: SC-I0306 (the `lettering` command prints warnings only). SC-W0304 is said on 11 of the 180 texts.
+
+## Cause split (temporary build with the experiment's plan dump, `bin/stitch-proof1-dump`; main = experiment's `stitch-main`, c48086ce)
+
+Texts higher than main by the DST reading: 964, 1200, 1230, 1236, 1251, 1319, 1398, 1405. By the engine's own reading of the
+plan (proof | main): 964 2.54 | 2.54, 1200 2.10 | 2.26, 1230 2.00 | 2.10, 1236 2.00 | 2.12, 1251 2.03 | 2.26, 1319 2.23 | 2.32,
+1398 1.90 | 2.20, 1405 2.72 | 2.59. Only 1405 is higher by the engine. At every thickest spot of the proof all thread is one
+joined glyph's own top (plus locks at 1251, 964, 1200): its rows in 2 or 3 passes (sections) and stitches across the rows
+(travel inside the shape). 1405: across 1.29 fills (one pass of 3 stitches 0.54), rows 1.11. Main shows the same in a single
+glyph: 1405's a, 2.38 fills of its own top, a pass across of 0.51; 1230's s, three passes of its rows and a lock.
+Split by `tools/split2.py LABEL IDX`; pictures `pics/spots.png` (1405 main, 1405 proof, 1230 main, 1230 proof, 1398 proof).
+
+## Size (plans, `tools/sizes2.py`)
+Main sews a glyph whole on 90 of the 180: width +0.155 mm median (to +0.425), height -0.053 (to -0.367): rows pull 0.2 mm past
+each side where the outline run lay on the edge, and the top and bottom rows lie inside it. Join only (90): median 0, within
++-0.2: each letter's own first and last stitches reach its tips (1213: main's last s starts at its tip, y -3.62; the joined
+word's top is a row, -3.53). `inspect` sizes move in 0.2 mm steps (centred text, 0.1 mm grid).
+
+## Diagnostics on the 180 (CLI output, every severity)
+SC-I0306 main 3, join 22, experiment 0, proof 0. SC-W0304 main 21, experiment 11, proof 11 (the same texts: Jacquard 12 and
+Jacquarda Bastarda 9, pixel faces; a glyph sewn whole on main is now a fill per square, 0.89 mm2 each).
