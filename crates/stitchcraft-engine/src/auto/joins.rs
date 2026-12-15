@@ -127,10 +127,11 @@ fn joined(design: &Design, budget: &Budget) -> (Option<Design>, Vec<Diagnostic>)
             None => out.push(element.clone()),
         }
     }
-    match design.with_elements(out) {
-        Ok(joined) => (Some(joined), said),
-        Err(diagnostic) => (None, [said, vec![diagnostic]].concat()),
-    }
+    // Every element is one the design checked, or the union of some of them, inside their bounds, so an
+    // error is a bug: it is said, and the glyphs sew each alone.
+    let joined = design.with_elements(out);
+    said.extend(joined.as_ref().err().cloned());
+    (joined.ok(), said)
 }
 
 /// The joins of `text`, the glyphs of one text in the order they were set: for each group of 2 or more that
