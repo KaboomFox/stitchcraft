@@ -267,6 +267,7 @@ another.
 | `SC-W1133` | Warning | Text too thin for satin columns (its median stroke is under 0.75 times `auto_min_lettering_column_mm`: the text sews its strokes as rows) | M15 |
 | `SC-W1134` | Warning | Strokes of a letter drawn too near (strokes or a counter nearer than `auto_min_lettering_column_mm`: pull compensation is cut back there) | M15 |
 | `SC-W1135` | Warning | Letters sewn another way for their thread (half or more of a text's satin thread crowds, or a glyph sews up to the warning's limit and reads lower as a picture's shape) | M15 |
+| `SC-W1136` | Warning | Overlapping letters sewn apart (joining the letters of a text that overlap needed more work than the budget allows: each sews alone) | M13 |
 | `SC-E1201` | Error | Subject cut-out's models not ready (a model that couldn't be fetched, or isn't the file pinned: the message names every file and the folder they belong in) | M13 |
 | `SC-E1202` | Error | No subject found to cut out (no part of U²-Net-p's map reaches a half and no box is given, or MobileSAM didn't keep a pixel) | M13 |
 | `SC-E1203` | Error | Picture could not be read for the cut-out (not a PNG or JPEG file it reads, or larger than its limits) | M13 |

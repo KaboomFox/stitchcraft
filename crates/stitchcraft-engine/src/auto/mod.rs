@@ -88,6 +88,7 @@ mod flat;
 pub(crate) mod glyphs;
 mod guides;
 mod holes;
+mod joins;
 pub(crate) mod letters;
 mod marks;
 mod narrow;
@@ -430,8 +431,7 @@ pub(crate) struct Sewing<'d> {
 /// Each glyph of a font file is planned alone by `planner`, when there is one: routed inside it (`REQ-FONT-050`),
 /// and digitized the least thick way (`REQ-FONT-062`).
 pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
-    // A font file's glyphs are digitized each alone in its frame and placed (`REQ-FONT-047`).
-    glyphs::framed(design, budget, strict, (inner, planner)).unwrap_or_else(|| inner(design, budget, strict))
+    joins::sewing(design, budget, strict, planner) // A text's overlapping glyphs are one (`REQ-FONT-069`), then framed.
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
@@ -848,7 +848,7 @@ fn guided(
 }
 
 /// The elements that sew `element`, an automatic area whose parts are `sorted` by their width, by `rules`:
-/// itself as it is when no part of it is sewn along its middle, or else the fill of its other parts, if any,
+/// itself as it is when no part of it is sewn along its middle (but a glyph's, `REQ-AUTO-229`), or else the fill of its other parts, if any,
 /// then for each narrow part a running stitch along its centre lines, and for each part no wider than a satin
 /// column its columns, a running stitch along each too narrow for satin, each running stitch tripled from the
 /// narrowest triple run, then for each guide that parts of it follow (`guided`, by their guide's place among
@@ -863,7 +863,7 @@ fn sewn(
     glyph: Option<&(letters::Lettering, letters::Rooms)>,
     meter: &mut Meter,
 ) -> Result<Digitized, Exhausted> {
-    if sorted.along.is_empty() && guided.is_empty() {
+    if sorted.along.is_empty() && guided.is_empty() && !joins::whole(element, &sorted.filled, rules) {
         return Ok(Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) });
     }
     let (rest, after) = split_after(&element.params);

@@ -1440,6 +1440,13 @@ macro_rules! later_codes {
         /// Said once for a text. Set the text taller, or choose a more open or lighter font.
         LettersSewnOtherWay = "SC-W1135", Warning, "Letters sewn another way for their thread";
 
+        /// The letters of a text in a font file that overlap, as the letters of a connected script do, are
+        /// joined into one shape before they are digitized, so that each join sews once. Joining this text's
+        /// letters needed more work than the budget allows. Each letter sews alone, as without the rule, and
+        /// where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
+        /// one text, or plan with a larger budget.
+        LettersSewnApart = "SC-W1136", Warning, "Overlapping letters sewn apart";
+
         /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
         /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
         /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing
