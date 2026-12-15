@@ -145,7 +145,10 @@ The engine's cases build their small designs with `stitchcraft_testkit::designs`
 shape at a glance: `J L4 S5 L4` is a jump, 4 lock stitches, 5 needle points of stitching and 4 more lock
 stitches. Its strokes are as wide as an SVG stroke whose style says nothing, and `widened` gives one a
 width, `capped` a cap, `clipped` one clip path more, and `automatic` makes any element one whose stitches
-StitchCraft chooses, by the settings of the rules that `rules` gives at their defaults. Its fills are
+StitchCraft chooses, by the settings of the rules that `rules` gives at their defaults but the outline and
+the rows: its narrow parts sew satin columns and lines, as the cases of those rules were written for
+(`auto_narrow_rows` off, M13.97). `columns` asks for them alone, `in_rows` sews the rows, and `outlined`
+keeps every default. The traced pictures of `stitchcraft_testkit::pictures` keep their columns too. Its fills are
 closed rings filled by the nonzero rule (`fill`, through `rings`), so a hole is drawn the other way round
 from its outline. `threaded` puts the groups of each element in the threads a case gives them, `block` and `within`, and assembles and
 finalizes the elements as `plan` does, so a case of several threads doesn't need a tartan or gradient fill to make them. `three_threads` is one element sewn in red, green and blue, which the

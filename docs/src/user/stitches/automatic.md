@@ -24,11 +24,11 @@ under the layers drawn over it.
 **Digitized**
 
 <!-- shot: auto-emblem -->
-![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars as satin columns. The white round the square is left out.](../../images/generated/auto-emblem.png)
+![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out.](../../images/generated/auto-emblem.png)
 <!-- /shot -->
 
 The navy square and the white disc are broader than a satin column, and each is filled whole under the
-shapes on it. The bars are 3 mm tall and sew as satin columns. The white round the square is the picture's
+shapes on it. The bars are 3 mm tall and sew as rows, a fill each ([narrow parts as rows](#stitches-by-shape)). The white round the square is the picture's
 background, the fabric's own colour, and is left out.
 
 To digitize such art:
@@ -67,7 +67,7 @@ roadmap.
 **Digitized**
 
 <!-- shot: auto-pear -->
-![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as 2 satin columns side by side, olive and dark olive, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut.](../../images/generated/auto-pear.png)
+![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut.](../../images/generated/auto-pear.png)
 <!-- /shot -->
 
 **Digitized, on black fabric**
@@ -190,7 +190,7 @@ tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-la
 **Digitized**
 
 <!-- shot: auto-dog -->
-![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns and triple runs, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../../images/generated/auto-dog.png)
+![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as rows of fills, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../../images/generated/auto-dog.png)
 <!-- /shot -->
 
 **Digitized, on black fabric**
@@ -201,7 +201,7 @@ tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-la
 
 `stitch plan` traced the cut-out 100 mm tall with VectorCraft 0.22.0, into
 `docs/fixtures/traced-dog-running-9.vectorcraft`. The fur's shading became flat patches in 9 threads, which
-digitize as fills, satin columns and triple runs by their shape ([stitches by shape](#stitches-by-shape)).
+digitize as fills by their shape, their narrow parts as rows ([stitches by shape](#stitches-by-shape)).
 Its ragged patches sew as flat fills, and its nose as one fill with the nostrils on it. Its thin, ragged
 strands of fur sew as part of the patches beside them ([thin lines](#neighbours)). The fabric is covered
 where the dog has a colour, on black fabric as on cream ([covering the fabric](#covering-the-fabric)). 4
@@ -269,7 +269,7 @@ thin stroke, a blob with 2 tails, a nose with 2 nostrils and a leaf.
 **Digitized**
 
 <!-- shot: auto-rules -->
-![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a triple run along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip.](../../images/generated/auto-rules.png)
+![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as one fill, its tails in rows with it. The nose sews as one fill with the 2 nostrils sewn on it. The leaf, a part for a satin column, sews as one fill of rows from tip to tip.](../../images/generated/auto-rules.png)
 <!-- /shot -->
 
 The T shows the rule's limit. Each of its strokes is even, but they are unlike each other, so the letter as
@@ -303,7 +303,8 @@ a tenth fewer stitches, and leaves a few jump threads fewer to cut.
 A line, a column and an area differ by their width. A shape's width at a place is the diameter of the
 largest circle that fits inside it there. A stroke is a line as wide as it is drawn, and its width chooses
 its stitches: one as wide as a satin column sews as a
-[satin column drawn as one path](satin-column.md#drawn-as-one-path). The
+[satin column drawn as one path](satin-column.md#drawn-as-one-path). A narrow part of an area sews as rows
+by default, and with `auto_narrow_rows` off as a line or a column by its width. The
 pictures are drawn from `docs/fixtures/widths.svg`, a line 0.6 mm wide, a letter C 3 mm wide and a disc
 16 mm across, each traced as an area.
 
@@ -316,14 +317,14 @@ pictures are drawn from `docs/fixtures/widths.svg`, a line 0.6 mm wide, a letter
 **Digitized**
 
 <!-- shot: auto-widths -->
-![The same shapes digitized automatically. The line runs along its middle, tripled, and the C sews as a satin column between its edges. The disc sews as a tatami fill.](../../images/generated/auto-widths.png)
+![The same shapes digitized automatically. The line and the C, narrow enough for a running stitch and a satin column, sew as rows of a fill each, edge to edge. The disc sews as a tatami fill.](../../images/generated/auto-widths.png)
 <!-- /shot -->
 
 ### Shapes in parts
 
 A shape can be broad in one place and narrow in another, such as a letter with thin serifs or a balloon
-on a string. Its broad parts are filled, and its narrow parts sew as columns and lines that reach into
-the fill. The pictures are drawn from `docs/fixtures/parts.svg`, a lollipop on a stick 2.4 mm wide and a
+on a string. Its broad parts are filled, and its narrow parts sew as rows with them, one fill for each
+piece, or with `auto_narrow_rows` off as columns and lines that reach into the fill. The pictures are drawn from `docs/fixtures/parts.svg`, a lollipop on a stick 2.4 mm wide and a
 balloon on a string 0.8 mm wide, each one area.
 
 **As drawn**
@@ -335,7 +336,7 @@ balloon on a string 0.8 mm wide, each one area.
 **Digitized**
 
 <!-- shot: auto-parts -->
-![The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a triple run, each into its fill.](../../images/generated/auto-parts.png)
+![The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick and the string sew as rows, each one fill with the disc or the balloon it hangs from.](../../images/generated/auto-parts.png)
 <!-- /shot -->
 
 ### Neighbours
@@ -445,7 +446,7 @@ warning comes only where a place of 1 mm² has 4 fills or more. The advanced set
 moves the cap.
 
 <!-- shot: auto-dog-thickness -->
-![How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. A few specks are orange, 4 fills. No spot is red, 6 fills or more.](../../images/generated/auto-dog-thickness.png)
+![How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. No spot is orange, 4 fills, or red, 6 fills or more.](../../images/generated/auto-dog-thickness.png)
 <!-- /shot -->
 
 `stitch preview dog.pes --style thickness -o thick.png` draws this picture of any machine file. Grey is
