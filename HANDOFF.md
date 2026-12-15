@@ -31,6 +31,20 @@ Photos (31 design, photo style, main 933775f1 vs rule): thickest median 3.62 | 3
 (cat-8-stacked 3.63 -> 3.79), 2 lower; threads to cut 51 -> 69 (C 247); jumps in sight 44 -> 60; stitches
 22,439 -> 22,516. Notes `board-images.md`, `board-design.md`, `auto_photos-rule.txt`.
 
+## STOPPED AGAIN: the cause is not the locks (coordinator's step 2), 2026-12-15
+One measurement, throwaway test (not committed), `Thickness::of` on each plan as the cases measure it,
+thread at the thickest spot by element and role, main (rule switched off by hand) beside the rule.
+Notes `split-rule.txt`, `split-main.txt`, `at-rule.txt`, `at-main.txt`.
+- TS-13C digitized: rule's spot (36.60, 21.49) 3.94, 0 lock thread; main there 3.83 (main's own spot (26.10, 7.49)
+  3.89, the rule 3.89 there too). The +0.12 is top thread of the face fill (0.19 -> 0.27) and the eyes (1.04 -> 1.08),
+  the eye-lines the same (2.34): fill rows the cap's last pass took on main and leaves with the rule.
+- dog-running-6: rule's spot (40.88, 46.35) 3.66, 0 lock thread; main there 3.39 (main's spot (40.88, 43.85) 3.61,
+  same with the rule). +0.24 travel of vc:66 (a run under later shapes that main did not sew there: a move the rule
+  refused, routed under) and vc:19's top 0.78 -> 1.00, vc:38's 0.80 -> 0.69 and 0.41 -> 0.33 (the cap takes other
+  rows).
+- dog-on-turf-9's spot has 0.16 fills of lock thread, but its thickest is unchanged (3.67).
+- The details-last runs (3.51 -> 3.69) were not split.
+
 ## Next (if the lead goes on)
 - Engine tests (debug), auto_photos (release), goldens bless (pictures, test sheets), shots, docs, api, perf,
   corpus (`mr_corpus.py`), photos board, REQ-AUTO-053 rationale numbers, PR.
