@@ -28,12 +28,12 @@ Open the group's row with its triangle to see the shapes' rows. Here is the trac
 VectorCraft shows it at the panel's default width:
 
 <!-- shot: vectorcraft-layers-names -->
-![VectorCraft's Layers panel at its default width with the traced pear. It shows Layer 1, its group, open, and a row for each of the 6 shapes, each name starting with how the shape sews and its number. Fill 1, Dark Olive, Column 1, Dark Olive, Fill 1, Russet Brown, Fill 1, Mint Green and Left out 1, White show whole. Column 1, Russet Brown shows its first 20 characters, Column 1, Russet Bro, with no ellipsis: its kind and number show, and the end of its thread's name is cut.](../../images/generated/vectorcraft-layers-names.png)
+![VectorCraft's Layers panel at its default width with the traced pear. It shows Layer 1, its group, open, and a row for each of the 6 shapes, each name starting with how the shape sews and its number. Fill 1, Dark Olive, Fill 2, Dark Olive, Fill 1, Mint Green and Left out 1, White show whole. Fill 1, Russet Brown and Fill 2, Russet Brown are cut after Russet Bro, with an ellipsis: their kind and number show, and the end of their thread's name is cut. Under them a group named Seam Fills is open, with its 4 paths.](../../images/generated/vectorcraft-layers-names.png)
 <!-- /shot -->
 
 At the panel's default width a row shows about 20 characters. Longer names lose the end of the thread's
-name, and keep how the shape sews and its number. Here `Column 1, Russet Brown` shows as `Column 1, Russet
-Bro`. Widen the panel to read it whole.
+name, and keep how the shape sews and its number. Here `Fill 2, Russet Brown` shows as `Fill 2, Russet
+Bro…`. Widen the panel to read it whole.
 Search All still finds it by its whole name.
 
 The names are written once, when the picture is traced, and are then the shapes' own names, as a name

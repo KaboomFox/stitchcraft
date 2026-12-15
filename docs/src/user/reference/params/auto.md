@@ -72,6 +72,20 @@ its lowest automatic shape.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_narrow_rows`
+
+**Narrow parts as rows.** Whether the parts of an area narrow enough for satin columns or a running stitch sew as rows
+instead, as a glyph's do. On, each connected piece of such a shape, a letter or a dot, is a plain
+tatami fill of its own, edge to edge, with no outline, no underlay of its own and 0.2 mm of pull
+compensation at each row's end, and the pieces sew nearest next. Off, such a part sews satin
+columns, or a running stitch along its middle, as the rules choose. A shape that names its stitch
+with `auto_stitch` sews as named either way.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Neighbours
 
 ### `auto_overlap_mm`

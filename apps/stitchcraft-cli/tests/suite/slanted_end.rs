@@ -3,7 +3,8 @@
 //! reference machine and written as PES. `docs/fixtures/slanted-end.pes` sews it as a glyph, one satin column
 //! ending flat along its cuts (`REQ-FONT-065`), and `docs/fixtures/slanted-end-shape.pes` sews the same
 //! outline as a picture's shape, its column ending at a point at each cut's far corner, as a picture's
-//! slanted ends do. The docs' shots read both as `stitch inspect` does. A
+//! slanted ends do. Both sew with `auto_narrow_rows` off, the columns of the rule. The docs' shots read both as
+//! `stitch inspect` does. A
 //! case fails when its file isn't what the crates sew: run it with `STITCHCRAFT_WRITE_FIXTURE=1` to write the
 //! file, then `cargo xtask shots` for the pictures.
 #![allow(clippy::unwrap_used)]
@@ -75,7 +76,8 @@ fn sewn(shape: bool) -> Vec<u8> {
         name: Some("C".into()),
         shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(30, 40, 110)),
-        params: Default::default(),
+        // A column's end, as a text sews it with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(stitchcraft_engine::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered: if shape { None } else { Some(Lettered::Glyph(frame)) },
         hints: Hints::default(),

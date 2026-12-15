@@ -417,6 +417,18 @@
         "unit": "mm"
       }
     },
+    "auto_narrow_rows": {
+      "default": true,
+      "description": "Whether the parts of an area narrow enough for satin columns or a running stitch sew as rows instead, as a glyph's do. On, each connected piece of such a shape, a letter or a dot, is a plain tatami fill of its own, edge to edge, with no outline, no underlay of its own and 0.2 mm of pull compensation at each row's end, and the pieces sew nearest next. Off, such a part sews satin columns, or a running stitch along its middle, as the rules choose. A shape that names its stitch with `auto_stitch` sews as named either way.",
+      "title": "Narrow parts as rows",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Stitches by shape",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_overlap_mm": {
       "default": 1.0,
       "description": "How far an area reaches under each shape sewn after it that it touches, and how far inside the edge of an area, or of a part sewn as a line or a column, that is sewn after it and covers it the area is cut away. The thread pulls stitches in from the edges of their shape, and without the overlap fabric shows between shapes that only meet. A satin column reaches as far past a rail that a shape sewn after it runs along.",
@@ -3703,6 +3715,7 @@
           "auto_fill_uneven",
           "auto_fill_angle",
           "auto_fill_outline",
+          "auto_narrow_rows",
           "auto_overlap_mm",
           "auto_pull_compensation_mm",
           "auto_point_taper_mm",

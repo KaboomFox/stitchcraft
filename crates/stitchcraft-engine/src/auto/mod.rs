@@ -25,7 +25,9 @@
 //!   `REQ-AUTO-016`). A part wider than that in places is split (`split`, `REQ-AUTO-019`): its broad parts
 //!   are filled, and its narrow parts, cut square where they meet them, are sorted by their width as a part
 //!   is. They sew after the rest of the area, named after it with `#2`, `#3` and so on, or the first with
-//!   the area's own name when nothing of it is filled.
+//!   the area's own name when nothing of it is filled. By default those parts sew as rows instead, with the
+//!   filled parts, a fill for each connected piece (`rows`, `REQ-AUTO-226`), unless the shape turns
+//!   `auto_narrow_rows` off or names its stitch.
 //! - Every automatic satin column, a stroke's or a part's, has the underlay of its width ([`underlay`],
 //!   `REQ-AUTO-018`): a centre walk below [`CONTOUR_FROM`], a contour up to [`ZIGZAG_ABOVE`], and a contour
 //!   and a zigzag wider.
@@ -90,6 +92,7 @@ mod marks;
 mod narrow;
 mod neighbours;
 mod params;
+mod rows;
 pub mod rules;
 mod satin_settings;
 mod small_rows;
@@ -114,8 +117,8 @@ pub use neighbours::{TOUCHING, is_part};
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE,
     IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
-    MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, SHORT_STITCHES, STITCH, TAPER,
-    THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, SHORT_STITCHES, STITCH,
+    TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -353,6 +356,9 @@ pub struct Digitized {
     /// Each element's line, its subpath's place in a stroke of several subpaths: the lines of one shape tour
     /// as shapes do (`REQ-AUTO-218`). An element past its end is of the first line, as any other shape's.
     pub(crate) lines: Vec<usize>,
+    /// Whether it sews its narrow parts as rows (`auto::rows`): its fills sew no outline, and reach under none of
+    /// each other.
+    pub(crate) rows: bool,
 }
 
 impl Digitized {
@@ -485,7 +491,16 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     let mut sewn = Vec::with_capacity(layers.elements.len());
     for (index, element) in layers.elements {
         if !element.automatic {
-            sewn.push(Sewn { element: element.into_owned(), area: None, automatic: false, reach: None, shape: index, line: 0, part: None });
+            sewn.push(Sewn {
+                element: element.into_owned(),
+                area: None,
+                automatic: false,
+                reach: None,
+                shape: index,
+                line: 0,
+                part: None,
+                rows: false,
+            });
             continue;
         }
         // An automatic element with a setting that doesn't read sews nothing, as `SC-E0101` said.
@@ -521,6 +536,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
             automatic: true,
             shape: index,
             line: made.lines.get(at).copied().unwrap_or_default(),
+            rows: made.rows,
             part,
         };
         sewn.extend(made.elements.into_iter().zip(made.parts).enumerate().map(part));
@@ -779,8 +795,9 @@ fn areas(
         Some(lettering) => Some((lettering, letters::rooms(&sorted, lettering.narrowest.get(), meter)?)),
         None => None,
     };
-    let near = rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
-    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref());
+    let near =
+        rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get(), rows::on(by.rules)));
+    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
 }
@@ -843,13 +860,17 @@ fn sewn(
     rules: &AutoParams,
     (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides),
     glyph: Option<&(letters::Lettering, letters::Rooms)>,
-) -> Digitized {
+    meter: &mut Meter,
+) -> Result<Digitized, Exhausted> {
     if sorted.along.is_empty() && guided.is_empty() {
-        return Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) };
+        return Ok(Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) });
     }
     let (rest, after) = split_after(&element.params);
     let mut made = Digitized { diagnostics: sorted.said, ..Digitized::default() };
-    if !sorted.filled.is_empty() {
+    // Rows gather a shape's narrow and filled parts (`REQ-AUTO-226`); no SC-W1128 speaks of columns they don't sew.
+    let mut gathered = rows::on(rules).then(|| rows::Gathered::new(&sorted.filled));
+    made.diagnostics.retain(|said| gathered.is_none() || said.code != Code::GlyphPieceNotColumn);
+    if !sorted.filled.is_empty() && gathered.is_none() {
         let shape = Shape::Fill { path: outline(&sorted.filled), rule: FillRule::NonZero, gradient: None };
         made.add(part(element, element.id.clone(), shape, rest.clone()), None);
     }
@@ -858,6 +879,7 @@ fn sewn(
     // A glyph whose text runs sews its narrow parts as rows (`REQ-FONT-068`).
     let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
     for along in sorted.along {
+        let Some(along) = rows::taken(gathered.as_mut(), along) else { continue };
         let (pieces, painted) = match along {
             // A glyph's part too short for its lines, a dot, still runs round its outline (`REQ-FONT-067`).
             narrow::Along::Narrow(narrow) if rows && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
@@ -903,6 +925,10 @@ fn sewn(
             made.add(part(element, id, shape, params), Some(painted.clone()));
         }
     }
+    // Each piece of the rows is a fill of its own (`REQ-AUTO-227`); parts the region code can't join stay as drawn.
+    let Ok(pieces) = rows::pieces(gathered.as_ref(), meter)? else { return Ok(rows::as_drawn(element, made)) };
+    let rowed = !pieces.is_empty();
+    rows::add(&mut made, element, &rest, pieces);
     for (at, parts) in &guided {
         let id = if made.elements.is_empty() { Some(element.id.clone()) } else { numbered(&element.id, made.elements.len() + 1) };
         // A numbered id fits by construction, and a guide that read has a path: either missing would only
@@ -915,13 +941,14 @@ fn sewn(
         fill.hints.guide = Some(Guide { path: path.clone(), width: Mm::ZERO, join: Join::Round, params: ParamSet::new() });
         made.add(fill, None);
     }
-    made.stitches = Some(match (sorted.filled.is_empty() && guided.is_empty(), satin) {
+    made.stitches = Some(match (sorted.filled.is_empty() && guided.is_empty() && !rowed, satin) {
         (false, _) => Stitches::Fill,
         (true, true) => Stitches::Satin,
         (true, false) => Stitches::Running,
     });
+    made.rows = gathered.is_some(); // Its fills sew no outline and reach under none of each other (`REQ-AUTO-228`).
     keep_after(&mut made.elements, &after);
-    made
+    Ok(made)
 }
 
 /// A running stitch along `path` with the settings `params`, as wide as `width`: tripled from the narrowest
@@ -1419,7 +1446,9 @@ mod tests {
         let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.").with_element(area.id.clone())];
         let filled =
             narrow::Parts { filled: vec![square.clone()], along: Vec::new(), said: said.clone(), fired: Vec::new(), refused: Vec::new(), crowded: 0 };
-        assert_eq!(sewn(&area, filled, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None).diagnostics, said);
+        let columns = AutoParams { auto_narrow_rows: false, ..AutoParams::defaults() };
+        let mut meter = Budget::DEFAULT.meter();
+        assert_eq!(sewn(&area, filled, &columns, (Vec::new(), &Guides::default()), None, &mut meter).unwrap().diagnostics, said);
         let line = Line { points: vec![p(20.3, 0.3), p(29.7, 0.3)], closed: false };
         let thin = narrow::Narrow { part: strip, lines: vec![line], width: Mm::new(0.6).unwrap() };
         let both = narrow::Parts {
@@ -1430,7 +1459,7 @@ mod tests {
             refused: Vec::new(),
             crowded: 0,
         };
-        let made = sewn(&area, both, &AutoParams::defaults(), (Vec::new(), &Guides::default()), None);
+        let made = sewn(&area, both, &columns, (Vec::new(), &Guides::default()), None, &mut meter).unwrap();
         assert_eq!((made.elements.len(), made.diagnostics), (2, said));
     }
 

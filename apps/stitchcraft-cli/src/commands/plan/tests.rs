@@ -445,19 +445,20 @@ fn req_cli_012_shapes_along_the_sides_of_a_picture_fitted_to_the_hoop_sew_in_it(
         let report: Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
         (out, report["size_mm"].clone())
     };
-    // Each bar sews as a satin column whose stitches reach past its rails by their pull compensation, the
-    // overlap, 0.4 mm: bars at the hoop's own sides sew past them.
+    // Each bar sews as rows whose ends reach past its sides by their pull compensation, 0.2 mm (`REQ-AUTO-228`),
+    // where a satin column reached 0.4 mm: bars at the hoop's own sides sew past them.
     let (width, height) = (REFERENCE.hoop.width.get(), REFERENCE.hoop.height.get());
     let (out, _) = planned([0.0, 0.0, width, height]);
     assert_eq!(out.status, Status::DesignErrors);
-    assert!(out.stderr.contains("\nerror SC-E0701: The design is 130.8 × 180.0 mm, "), "{}", out.stderr);
+    assert!(out.stderr.contains("\nerror SC-E0701: The design is 130.5 × 180.1 mm, "), "{}", out.stderr);
     // Where VectorCraft places a picture given no size, `file.place`'s `[x, y, width, height]`, they sew in
     // the hoop.
     let steps = trace::steps("sides.png", b"", REFERENCE, None, trace::COLOURS, trace::Fitting::Defaults);
     let placed: [f64; 4] = serde_json::from_value(steps[1]["params"]["rect"].clone()).unwrap();
     let (out, size) = planned(placed.map(|points| Mm::from_points(points).unwrap().get()));
     assert_eq!(out.status, Status::Done, "{}", out.stderr);
-    assert_eq!(size, json!([129.8, 179.0]));
+    // Rows reach 0.2 mm past each bar's outer side, where a satin column reached 0.4 mm (129.8 mm).
+    assert_eq!(size, json!([129.4, 179.0]));
 }
 
 #[test]

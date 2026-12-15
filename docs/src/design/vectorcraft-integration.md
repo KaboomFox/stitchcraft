@@ -163,7 +163,7 @@ the bounds of the rules and the 2 limits of the cover's measure (M13.21), the ba
 the 4 limits of how thick a design sews (M13.29), how far outlines are smoothed (M13.52), how far an
 area lies under a part's satin column (M13.55), and whether each thread is threaded once (M13.63). The
 smoothing and the area under a column are off unless `--set` asks for them.
-The switch that sews an outline round each fill has a row since M13.28, in the offset's place. The dialog
+The switch that sews an outline round each fill has a row since M13.28, in the offset's place. The switch that sews a shape's narrow parts as rows has a row since M13.97, after it. The dialog
 opens with
 the group that declares the family's method. The groups only the family uses, for its default method, come
 next, then those it shares with the other families, then those of its other methods, such as the zigzag

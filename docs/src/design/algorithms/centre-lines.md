@@ -81,14 +81,15 @@ glyphs of the font corpus at capitals 6, 12 and 25 mm raised it 10,678 times. No
 sew thicker, by 0.67 fills at most, and none above 3.96, as before.
 
 The brush stroke below runs on along its lower side as a hair 6 mm long, out and back a cell apart, and
-raised `SC-E0009` under the default settings. It sews as a satin column to its tip.
+raised `SC-E0009` under the default settings. It sews as rows of one fill to its tip, and with `auto_narrow_rows`
+off as a satin column to its tip.
 
 <!-- shot: auto-hair-tail-drawn -->
 ![A green brush stroke as drawn, about 10 mm long and 1.6 mm wide at its round end, tapering to a point at the lower right. Its outline runs on 6 mm past the point and back along itself, a hair of no width that the picture can't show.](../../images/generated/auto-hair-tail-drawn.png)
 <!-- /shot -->
 
 <!-- shot: auto-hair-tail -->
-![The brush stroke digitized automatically, every stitch shown: one satin column zigzags from the round end to the point, over a running stitch along its middle. The stitches end at the point, with none along the hair.](../../images/generated/auto-hair-tail.png)
+![The brush stroke digitized automatically, every stitch shown: one fill of straight rows from the round end to the point, its narrow parts sewn as rows. The stitches end at the point, with none along the hair.](../../images/generated/auto-hair-tail.png)
 <!-- /shot -->
 
 ## Strips, junctions and ends

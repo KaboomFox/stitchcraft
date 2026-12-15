@@ -1163,6 +1163,17 @@ panels = [
 ]
 
 [[shot]]
+id = "letters-rows"
+kind = "stitch"
+file = "docs/fixtures/letters-rows.pes"
+scale = 12.0
+alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
 id = "small-rows-main"
 kind = "stitch"
 file = "docs/fixtures/small-rows-main-65837cf2.pes"
@@ -1224,7 +1235,7 @@ kind = "stitch"
 sheet = "TS-15"
 style = "realistic"
 scale = 4.0
-alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, as narrow satin columns 6 mm tall. Below, the same glyphs as satin columns 25 mm tall on 2 rows. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
+alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, 6 mm tall. Below, the same glyphs 25 mm tall on 2 rows. Every letter sews as rows of a fill, edge to edge. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
 
 [[shot]]
 id = "thread-names"
@@ -1259,7 +1270,21 @@ auto = true
 style = "realistic"
 scale = 6.0
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
-alt = "The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars as satin columns. The white round the square is left out."
+alt = "The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out."
+
+[[shot]]
+id = "auto-rows"
+kind = "stitch"
+fixture = "docs/fixtures/rows-letters.svg"
+auto = true
+style = "realistic"
+scale = 12.0
+allow = ["SC-I0901", "SC-I0912", "SC-W0208", "SC-I0909", "SC-I0504", "SC-I0904"]
+alt = "The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline."
+panels = [
+  { caption = "rows off, as before", params = { auto_narrow_rows = "false" } },
+  { caption = "rows, the default" },
+]
 
 [[shot]]
 id = "auto-layered-picture"
@@ -1293,7 +1318,7 @@ fixture = "docs/fixtures/pond-patches.svg"
 auto = true
 style = "realistic"
 scale = 6.0
-panels = [{ caption = "by width", auto_style = "photo", params = { auto_stitch = "auto" } }, { caption = "photo style", auto_style = "photo" }]
+panels = [{ caption = "by width", auto_style = "photo", params = { auto_stitch = "auto", auto_narrow_rows = "false" } }, { caption = "photo style", auto_style = "photo" }]
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-W0307"]
 alt = "The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction."
 
@@ -1318,7 +1343,7 @@ auto = true
 style = "realistic"
 scale = 5.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119"]
-alt = "The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as 2 satin columns side by side, olive and dark olive, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut."
+alt = "The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut."
 
 [[shot]]
 id = "auto-photo-outline"
@@ -1366,7 +1391,7 @@ auto = true
 style = "realistic"
 scale = 4.5
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926"]
-alt = "The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as satin columns and triple runs, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut."
+alt = "The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as rows of fills, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut."
 
 [[shot]]
 id = "auto-dog-thickness"
@@ -1376,7 +1401,7 @@ auto = true
 style = "thickness"
 scale = 4.5
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926"]
-alt = "How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. A few specks are orange, 4 fills. No spot is red, 6 fills or more."
+alt = "How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. No spot is orange, 4 fills, or red, 6 fills or more."
 
 [[shot]]
 id = "auto-dog-black"
@@ -1397,8 +1422,8 @@ auto = true
 style = "realistic"
 scale = 4.5
 panels = [
-  { caption = "Tolerance 0: each line after its fills, threaded 9 times", params = { auto_details_last = "true", auto_thread_once_tolerance_fills = "0" } },
-  { caption = "Tolerance 0.25, the default: threaded once, 6 times", params = { auto_details_last = "true" } },
+  { caption = "Tolerance 0: each line after its fills, threaded 9 times", params = { auto_details_last = "true", auto_thread_once_tolerance_fills = "0", auto_narrow_rows = "false" } },
+  { caption = "Tolerance 0.25, the default: threaded once, 6 times", params = { auto_details_last = "true", auto_narrow_rows = "false" } },
 ]
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-W0927", "SC-W0928", "SC-W0502"]
 alt = "The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs."
@@ -1468,7 +1493,7 @@ auto = true
 style = "realistic"
 scale = 10.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0907", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119"]
-alt = "The same shapes digitized automatically. The line runs along its middle, tripled, and the C sews as a satin column between its edges. The disc sews as a tatami fill."
+alt = "The same shapes digitized automatically. The line and the C, narrow enough for a running stitch and a satin column, sew as rows of a fill each, edge to edge. The disc sews as a tatami fill."
 
 [[shot]]
 id = "auto-rules-drawn"
@@ -1485,7 +1510,7 @@ auto = true
 style = "realistic"
 scale = 10.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
-alt = "The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as a fill with a triple run along each tail. The nose sews as one fill with the 2 nostrils sewn on it. The leaf sews as one satin column from tip to tip."
+alt = "The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as one fill, its tails in rows with it. The nose sews as one fill with the 2 nostrils sewn on it. The leaf, a part for a satin column, sews as one fill of rows from tip to tip."
 
 [[shot]]
 id = "auto-rules-cut"
@@ -1518,8 +1543,8 @@ scale = 8.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
 alt = "How thick the bars and rings of joins.svg sew, as heat maps on white. 3 pairs of red and blue bars 2 to 4 mm wide stand side by side. A red ring 3 mm wide lies round a blue one. Grey is under 2 fills of thread, and yellow 2 fills or more. At 0.4 mm, the default, the yellow line along each join between 2 columns is narrow. At 1 mm, as before, it is wider, where the column sewn first lies 1 mm under the other."
 panels = [
-  { caption = "0.4 mm, the default", params = { auto_column_reach_mm = "0.4" } },
-  { caption = "1 mm, as before", params = { auto_column_reach_mm = "1" } },
+  { caption = "0.4 mm, the default", params = { auto_column_reach_mm = "0.4", auto_narrow_rows = "false" } },
+  { caption = "1 mm, as before", params = { auto_column_reach_mm = "1", auto_narrow_rows = "false" } },
 ]
 
 [[shot]]
@@ -1547,8 +1572,8 @@ fixture = "docs/fixtures/brush-tail.svg"
 auto = true
 style = "simple"
 scale = 20.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0504"]
-alt = "The brush stroke digitized automatically, every stitch shown: one satin column zigzags from the round end to the point, over a running stitch along its middle. The stitches end at the point, with none along the hair."
+allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I0909"]
+alt = "The brush stroke digitized automatically, every stitch shown: one fill of straight rows from the round end to the point, its narrow parts sewn as rows. The stitches end at the point, with none along the hair."
 
 [[shot]]
 id = "auto-parts-drawn"
@@ -1565,7 +1590,7 @@ auto = true
 style = "realistic"
 scale = 8.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
-alt = "The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick sews as a satin column and the string as a triple run, each into its fill."
+alt = "The same shapes digitized automatically. The lollipop's disc and the balloon sew as tatami fills. The stick and the string sew as rows, each one fill with the disc or the balloon it hangs from."
 [[shot]]
 id = "badge-simple"
 kind = "stitch"
@@ -1631,7 +1656,7 @@ stitch = ["plan", "docs/src/images/generated/auto-pear-photo.png", "-o", "pear.p
 commands = [{ cmd = "ui.layersExpand" }]
 menu = ["Window", "Layers"]
 panel = "Layers"
-alt = "VectorCraft's Layers panel at its default width with the traced pear. It shows Layer 1, its group, open, and a row for each of the 6 shapes, each name starting with how the shape sews and its number. Fill 1, Dark Olive, Column 1, Dark Olive, Fill 1, Russet Brown, Fill 1, Mint Green and Left out 1, White show whole. Column 1, Russet Brown shows its first 20 characters, Column 1, Russet Bro, with no ellipsis: its kind and number show, and the end of its thread's name is cut."
+alt = "VectorCraft's Layers panel at its default width with the traced pear. It shows Layer 1, its group, open, and a row for each of the 6 shapes, each name starting with how the shape sews and its number. Fill 1, Dark Olive, Fill 2, Dark Olive, Fill 1, Mint Green and Left out 1, White show whole. Fill 1, Russet Brown and Fill 2, Russet Brown are cut after Russet Bro, with an ellipsis: their kind and number show, and the end of their thread's name is cut. Under them a group named Seam Fills is open, with its 4 paths."
 
 [[shot]]
 id = "vectorcraft-fill-dialog"
@@ -1672,7 +1697,7 @@ steps = [
 ]
 menu = ["Effect", "Plug-ins"]
 dialog = "auto"
-alt = "The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Outline round fills, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label, a field with its unit, a drop-down or a checkbox, and a button that opens the setting's help page. Under them are VectorCraft's Preview checkbox, checked, and the Cancel and OK buttons."
+alt = "The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label, a field with its unit, a drop-down or a checkbox, and a button that opens the setting's help page. Under them are VectorCraft's Preview checkbox, checked, and the Cancel and OK buttons."
 
 [[shot]]
 id = "vectorcraft-stroke-dialog"

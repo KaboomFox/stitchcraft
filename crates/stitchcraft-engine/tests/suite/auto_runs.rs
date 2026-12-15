@@ -12,7 +12,7 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::plan;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Role, SewnStitch, StitchPlan};
-use stitchcraft_testkit::designs::{BLUE, RED, fill, in_place, outlined};
+use stitchcraft_testkit::designs::{BLUE, RED, columns, fill, in_place, outlined};
 use stitchcraft_testkit::fabric;
 
 /// 2 red squares 10 mm wide and 20 mm apart as shapes without settings, and with `bar` a blue bar 6 mm tall
@@ -21,7 +21,8 @@ fn squares(bar: bool) -> Design {
     let square = |id: &str, left: f64| outlined(fill(id, &[&[(left, 0.0), (left + 10.0, 0.0), (left + 10.0, 10.0), (left, 10.0)]], &RED, &[]));
     let mut elements: Vec<Element> = vec![square("left", 0.0), square("right", 30.0)];
     if bar {
-        elements.push(outlined(fill("bar", &[&[(8.0, 2.0), (32.0, 2.0), (32.0, 8.0), (8.0, 8.0)]], &BLUE, &[])));
+        // The bar sews as a satin column, as the case was measured (`auto_narrow_rows` off).
+        elements.push(columns(fill("bar", &[&[(8.0, 2.0), (32.0, 2.0), (32.0, 8.0), (8.0, 8.0)]], &BLUE, &[])));
     }
     Design::new(elements, DesignSettings::default()).unwrap()
 }

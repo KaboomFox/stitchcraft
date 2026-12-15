@@ -2,12 +2,16 @@
 //! small letters): the letters font built in code, set at capitals 8 mm tall by `lettering::glyphs` and
 //! planned for the reference machine, written as PES. `docs/fixtures/small-letters.pes` sews them as glyphs,
 //! by the rules of small lettering (`REQ-FONT-058` to `REQ-FONT-061`), and `docs/fixtures/small-letters-shapes.pes`
-//! sews the same outlines as a picture's shapes, which is how a glyph's columns sewed before those rules. The
+//! sews the same outlines as a picture's shapes, which is how a glyph's columns sewed before those rules. Both
+//! sew with `auto_narrow_rows` off, the columns those rules make; `docs/fixtures/letters-rows.pes` sews the
+//! glyphs with it on, its default, as rows (`REQ-AUTO-226`). The
 //! docs' shots read both as `stitch inspect` does. A case fails when its file isn't what the crates sew: run it
 //! with `STITCHCRAFT_WRITE_FIXTURE=1` to write the file, then `cargo xtask shots` for the pictures.
 #![allow(clippy::unwrap_used)]
 
 use stitchcraft_core::Budget;
+use stitchcraft_engine::auto::NARROW_ROWS;
+use stitchcraft_engine::design::Design;
 use stitchcraft_engine::plan;
 use stitchcraft_formats::encode;
 use stitchcraft_outlines::{Font, Instance};
@@ -22,19 +26,25 @@ const TEXT: &str = "sv7 iH";
 /// The capitals' height, in millimetres.
 const HEIGHT: f64 = 8.0;
 
-/// The PES file of [`TEXT`] in the letters font, sewn as glyphs, or as a picture's shapes when `shapes`.
-fn sewn(shapes: bool) -> Vec<u8> {
+/// `design` with `auto_narrow_rows` set to `rows` on each of its elements, and as a picture's shapes when
+/// `shapes`.
+fn with_rows(design: &Design, rows: bool, shapes: bool) -> Design {
+    let elements = design.elements().iter().cloned().map(|mut element| {
+        element.params.set(NARROW_ROWS, if rows { "true" } else { "false" });
+        if shapes {
+            element.lettered = None;
+        }
+        element
+    });
+    design.with_elements(elements.collect()).unwrap()
+}
+
+/// The PES file of [`TEXT`] in the letters font, sewn as glyphs, or as a picture's shapes when `shapes`, with its
+/// narrow parts as rows when `rows`.
+fn sewn(shapes: bool, rows: bool) -> Vec<u8> {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
-    let design = if shapes {
-        let elements = set.design.elements().iter().cloned().map(|mut element| {
-            element.lettered = None;
-            element
-        });
-        set.design.with_elements(elements.collect()).unwrap()
-    } else {
-        set.design
-    };
+    let design = with_rows(&set.design, rows, shapes);
     let plan = plan(&design, REFERENCE, &Budget::DEFAULT).plan.unwrap();
     encode(&plan, FormatId::PesV1, "letters").unwrap().bytes
 }
@@ -52,7 +62,7 @@ fn fixture(name: &str, sewn: &[u8]) {
 
 #[test]
 fn req_font_058_the_small_letters_files_are_what_the_crates_sew() {
-    let (glyphs, shapes) = (sewn(false), sewn(true));
+    let (glyphs, shapes) = (sewn(false, false), sewn(true, false));
     // The rules of small lettering sew the letters otherwise than a picture's rules do.
     assert_ne!(glyphs, shapes);
     fixture("small-letters.pes", &glyphs);
@@ -67,7 +77,7 @@ const SMALL: f64 = 4.0;
 fn small() -> (Vec<u8>, bool) {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, SMALL, &Lettering::default(), &Budget::DEFAULT).unwrap();
-    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
+    let outcome = plan(&with_rows(&set.design, false, false), REFERENCE, &Budget::DEFAULT);
     let thin = outcome.diagnostics.iter().any(|d| d.code == stitchcraft_core::Code::TextRuns);
     (encode(&outcome.plan.unwrap(), FormatId::PesV1, "letters").unwrap().bytes, thin)
 }
@@ -78,4 +88,12 @@ fn req_font_068_the_small_rows_file_is_what_the_crates_sew() {
     let (sewn, thin) = small();
     assert!(thin);
     fixture("small-rows.pes", &sewn);
+}
+
+#[test]
+fn req_auto_226_the_letters_rows_file_is_what_the_crates_sew() {
+    // At capitals 8 mm the letters' text sews columns with the rows off, and rows with them on, its default.
+    let (rows, columns) = (sewn(false, true), sewn(false, false));
+    assert_ne!(rows, columns);
+    fixture("letters-rows.pes", &rows);
 }

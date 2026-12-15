@@ -69,8 +69,10 @@ fn merging(design: Design) -> Design {
 }
 
 /// The elements `design` sews as, digitized, and what was said.
+/// Its narrow parts sew as lines and columns, as the rules choose (`auto_narrow_rows` off, `REQ-AUTO-226`).
 fn sewn(design: &Design) -> (Vec<Element>, Vec<Diagnostic>) {
-    let (elements, said) = digitized(design, &Budget::DEFAULT);
+    let design = design.clone().automatic_with(&[("auto_narrow_rows".to_string(), "false".to_string())]);
+    let (elements, said) = digitized(&design, &Budget::DEFAULT);
     (elements.into_owned(), said)
 }
 

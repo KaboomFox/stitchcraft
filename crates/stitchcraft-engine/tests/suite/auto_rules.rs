@@ -21,7 +21,7 @@ use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::generators::tatami::ANGLE;
 use stitchcraft_plan::Role;
 use stitchcraft_testkit::designs::{
-    BLUE, RED, along, automatic, fill, in_place, messages, outlined, planned, polylines, rules, rules_said, unbased, widened,
+    BLUE, RED, along, automatic, columns, fill, in_place, messages, planned, polylines, rules, rules_said, unbased, widened,
 };
 use stitchcraft_testkit::pictures;
 
@@ -512,8 +512,9 @@ fn req_auto_035_no_satin_stitch_is_longer_than_the_widest_column() {
     let longest: Vec<f64> = longest.into_iter().map(|(_, length)| length).collect();
     assert!(!longest.is_empty() && longest.iter().all(|length| *length > 5.0 && *length < 6.4), "{longest:?}");
     // The traced pear sewed stitches of 7.65 and 7.91 mm in 2 columns under 7 mm wide on average. No column
-    // of it now sews a stitch longer than 7 mm and its pull compensation on either side.
-    let pear = longest_satin_stitches(&pictures::pear());
+    // of it now sews a stitch longer than 7 mm and its pull compensation on either side, its narrow parts sewn
+    // as columns (`auto_narrow_rows` off): by default they sew rows.
+    let pear = longest_satin_stitches(&pictures::in_columns(&pictures::pear()));
     assert!(!pear.is_empty() && pear.iter().all(|(_, length)| *length <= limit), "{pear:?}");
 }
 
@@ -641,11 +642,13 @@ fn req_auto_030_a_design_s_settings_reach_the_shapes_that_set_none() {
     // A T of a thick and a thin stroke is uneven: filled by default, and 2 columns with `auto_fill_uneven` off.
     let own = shape("own", &at(&thick_and_thin(), (30.0, 0.0)), &[("auto_fill_uneven", "true")]);
     let set = shape("set", &at(&thick_and_thin(), (60.0, 0.0)), &[]);
-    let design = Design::new(vec![outlined(shape("t", &thick_and_thin(), &[])), outlined(own), set], DesignSettings::default()).unwrap();
+    // The T sews its columns, not rows (`auto_narrow_rows` off).
+    let design = Design::new(vec![columns(shape("t", &thick_and_thin(), &[])), columns(own), set], DesignSettings::default()).unwrap();
     let even = [("auto_fill_uneven".to_string(), "false".to_string())];
     let styled = design.clone().automatic_with(&even);
     let params = |design: &Design, id: &str| design.elements().iter().find(|e| e.id.as_str() == id).unwrap().params.iter().count();
-    assert_eq!([params(&styled, "t"), params(&styled, "own"), params(&styled, "set")], [1, 1, 0]);
+    let added = |id: &str| params(&styled, id) - params(&design, id);
+    assert_eq!([added("t"), added("own"), added("set")], [1, 0, 0]);
     let filled = |design: &Design| {
         let (elements, _) = digitized(design, &Budget::DEFAULT);
         let fills = |id: &str| elements.iter().any(|e| e.id.as_str() == id && matches!(e.shape, Shape::Fill { .. }));

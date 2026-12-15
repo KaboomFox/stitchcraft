@@ -55,13 +55,14 @@ pub(super) fn square(id: &str, (x, y): (f64, f64), size: f64, thread: &Thread) -
         shape: usize::MAX,
         line: 0,
         part: None,
+        rows: false,
     }
 }
 
 /// An automatic running line `id` along `points`, `width` wide, sewn with `thread`, a shape of its own.
 pub(super) fn running(id: &str, points: &[(f64, f64)], width: f64, thread: &Thread) -> Sewn {
     let shape = Shape::Stroke { path: through(points, false), width: Mm::new(width).unwrap(), join: Join::Round, cap: Cap::Butt };
-    Sewn { element: element(id, shape, thread), area: None, automatic: true, reach: None, shape: usize::MAX, line: 0, part: None }
+    Sewn { element: element(id, shape, thread), area: None, automatic: true, reach: None, shape: usize::MAX, line: 0, part: None, rows: false }
 }
 
 /// An automatic satin column `id` along the middle of the part with `corners`, sewn with `thread`, which
@@ -465,7 +466,7 @@ fn a_columns_box_holds_the_corners_of_its_clipped_miters() {
     let column = Element { params: [("satin_column", "true")].into_iter().collect(), ..element("column", shape, &RED) };
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(
-        vec![Sewn { element: column.clone(), area: None, automatic: false, reach: None, shape: 0, line: 0, part: None }],
+        vec![Sewn { element: column.clone(), area: None, automatic: false, reach: None, shape: 0, line: 0, part: None, rows: false }],
         &settings,
         &Budget::DEFAULT,
     );

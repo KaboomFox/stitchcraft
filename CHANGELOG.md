@@ -19,6 +19,20 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.97: letters and narrow parts sew as rows ([automatic digitizing](docs/src/design/image-to-embroidery.md#narrow-parts-sew-as-rows),
+  [fonts](docs/src/design/fonts.md#letters-as-rows)). A new setting of automatic digitizing, `auto_narrow_rows`, on by
+  default, sews every part that the rules would sew as satin columns or a running stitch, a glyph's included, as
+  rows of a plain tatami fill (`REQ-AUTO-226`). Each connected piece, a letter or a dot, is a fill of its own, sewn
+  nearest next and reaching under none of the others (`REQ-AUTO-227`). Each row runs 0.2 mm past the edge at each
+  end, and the piece sews only its rows (`REQ-AUTO-228`). Off, the parts sew as before, and a shape
+  that names its stitch with `auto_stitch` sews as named. `REQ-FONT-068`, small letters as rows, is now what a text
+  sews with the setting off. On the design sets of logos, text and patches the thickest spot falls from 3.19 to
+  2.59, 3.00 to 2.04 and 3.70 to 3.26 fills at the median, and threads to cut from 19 to 7, 11 to 7 and 18 to 6.
+  The TS-13 sheets and the cases that measure the traced pear and dogs keep their satin columns with the setting
+  off. Golden files moved: `conformance/golden/pictures/` for the pear and the 4 traced dogs, exported with the
+  default, whose narrow parts now sew as rows. The TS-13 sheets' golden files stay as they were. Docs pictures moved:
+  the automatic digitizing pages' emblem, rules, widths, parts, pear, dog and landscape, the brush tail and the
+  font sample, all sewing their narrow parts as rows; new `auto-rows` and `letters-rows`.
 - M13.83: an automatic column starts at the nearer end ([automatic digitizing](docs/src/design/image-to-embroidery.md#a-columns-nearer-end),
   [satin](docs/src/design/algorithms/satin.md#sewn-from-its-end)). A satin column's new setting `sewn_from_end`,
   StitchCraft's own and off by default, sews the column from its end with the needle points it lays from its

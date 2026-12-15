@@ -13,7 +13,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, math};
 use stitchcraft_engine::auto::digitized;
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Shape};
 use stitchcraft_plan::{Role, SewnStitch, StitchPlan};
-use stitchcraft_testkit::designs::{BLUE, RED, along, capped, fill, in_place, outlined, polylines, rules, widened};
+use stitchcraft_testkit::designs::{BLUE, RED, along, capped, columns, fill, in_place, outlined, polylines, rules, widened};
 use stitchcraft_testkit::fabric::{self, GAP, Limits};
 use stitchcraft_testkit::pictures::GOLD;
 
@@ -145,7 +145,7 @@ fn req_auto_220_a_piece_under_an_area_sewn_as_columns_stays() {
     // A letter T drawn as an area, its bar and stem 5 mm wide, sews as satin columns along its parts, which
     // leave slivers where they meet: its piece stays, beside the square's, and the cover check finds no gap.
     let tee: &[(f64, f64)] = &[(50.0, 0.0), (80.0, 0.0), (80.0, 5.0), (67.5, 5.0), (67.5, 30.0), (62.5, 30.0), (62.5, 5.0), (50.0, 5.0)];
-    let design = Design::new(vec![square(), outlined(fill("tee", &[tee], &RED, &[]))], DesignSettings::default()).unwrap();
+    let design = Design::new(vec![square(), columns(fill("tee", &[tee], &RED, &[]))], DesignSettings::default()).unwrap();
     let (pieces, said) = based(&design);
     assert_eq!(pieces, [BASE, "stitchcraft:base#2"]);
     assert_eq!(said, ["info SC-I0909: A base layer of 1080.44 mm² in 2 pieces sews first under the design, in the thread #0000c8."]);

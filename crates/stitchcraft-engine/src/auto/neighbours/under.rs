@@ -208,14 +208,18 @@ fn near_later(shapes: &mut Shapes, index: usize, bounds: &Envelope, meter: &mut 
 }
 
 /// Whether the areas `index` and `later` of `shapes` are fills of one automatic area that guides split,
-/// one of them a guided fill (`REQ-AUTO-110`): they stay one area here, as they were before the guides split
-/// it, and neither reaches under the other nor is cut away under it. Their parts lay apart in one region,
-/// each sewn to its own edge, and an overlap between them would lay thread on thread where none lay.
+/// one of them a guided fill (`REQ-AUTO-110`), or that sews as rows, one of them a fill of rows
+/// (`REQ-AUTO-227`): they stay one area here, as they were before the guides or the pieces split it, and
+/// neither reaches under the other nor is cut away under it. Their parts lay apart in one region, each sewn to
+/// its own edge, and an overlap between them would lay thread on thread where none lay.
 fn guided_apart(shapes: &Shapes, index: usize, later: usize) -> bool {
     let guided = |at: usize| {
         shapes.elements.get(at).is_some_and(|element| element.params.get(Family::Fill.method_param()) == Some(StitchType::GuidedFill.id()))
     };
-    shapes.is_area(index) && shapes.is_area(later) && shapes.of_shape.get(index) == shapes.of_shape.get(later) && (guided(index) || guided(later))
+    shapes.is_area(index)
+        && shapes.is_area(later)
+        && shapes.of_shape.get(index) == shapes.of_shape.get(later)
+        && (guided(index) || guided(later) || shapes.rows(index))
 }
 
 /// What the shape `later` of `shapes` covers of element `index`, sewn before it: an area what it paints, and

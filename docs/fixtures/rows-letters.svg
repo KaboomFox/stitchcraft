@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="38mm" height="17mm" viewBox="0 0 38 17">
+  <!-- Letters drawn as a picture's shapes, with no StitchCraft settings (M13.97, narrow parts as rows): a T, an A
+       and an O 10 mm tall in strokes 1.6 mm wide, one navy shape, and a red rule 0.8 mm tall under them. Each
+       stroke is narrow enough for a satin column, and the rule for a running stitch. -->
+  <path id="letters" fill="#1f3a6e" fill-rule="evenodd" d="M 2 2 H 10 V 3.6 H 6.8 V 12 H 5.2 V 3.6 H 2 Z
+           M 12 12 L 16 2 H 17.6 L 21.6 12 H 19.9 L 18.9 9.4 H 14.7 L 13.7 12 Z M 15.3 7.9 H 18.3 L 16.8 3.9 Z
+           M 24 7 A 5 5 0 1 0 34 7 A 5 5 0 1 0 24 7 Z M 25.6 7 A 3.4 3.4 0 1 0 32.4 7 A 3.4 3.4 0 1 0 25.6 7 Z"/>
+  <path id="rule" fill="#c8102e" d="M 2 14 H 34 V 14.8 H 2 Z"/>
+</svg>

@@ -84,7 +84,9 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
     // With an outline after each fill (REQ-AUTO-051, REQ-AUTO-052) the paw left one and the ear 3, where they
     // left none and one: the paw's fill is 2 parts of one shape, each with an outline of its own, and in the
     // ear 2 such outlines and the rings of one outline lie apart. The needle now runs from one outline to the
-    // next under the part sewn later (REQ-AUTO-053): the paw leaves none and the ear 2.
+    // next under the part sewn later (REQ-AUTO-053): the paw leaves none and the ear 2. With narrow parts sewn as
+    // rows (REQ-AUTO-226, M13.97), whose fills sew no outline, the ear leaves one, and sews no move from one
+    // element to the next where it sewed one.
     let recorded = [
         ("stripes", 0, 0),
         ("badge-abutting", 0, 0),
@@ -98,7 +100,7 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
         ("strand", 0, 0),
         ("pear", 0, 2),
         ("paw", 0, 0),
-        ("ear", 1, 2),
+        ("ear", 0, 1),
     ];
     assert_eq!(apart, recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps)));
 }

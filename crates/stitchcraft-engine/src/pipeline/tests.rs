@@ -21,7 +21,8 @@ fn area(id: &str, rings: &[[f64; 4]], color: Rgb) -> Element {
         Subpath { start: corners[0], segments: corners[1..].iter().map(|&at| Segment::Line(at)).collect(), closed: true }
     };
     let subpaths = rings.iter().enumerate().map(|(at, rect)| ring(rect, at > 0)).collect();
-    let params: ParamSet = [("auto_thick_warn_fills", "0.5"), ("auto_fill_outline", "false")].into_iter().collect();
+    // The navy line is a narrow part sewn as a column, as the sew-out piece sewed it (`auto_narrow_rows` off).
+    let params: ParamSet = [("auto_thick_warn_fills", "0.5"), ("auto_fill_outline", "false"), ("auto_narrow_rows", "false")].into_iter().collect();
     Element {
         id: ElementId::new(id).unwrap(),
         name: None,
