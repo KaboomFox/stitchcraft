@@ -15,7 +15,8 @@
 //!    details in its holes and moved back before them in paint order (`SC-I0908`).
 //! 3. **Specks** ([`specks`]). Noise in the picture leaves areas of a pixel or two. A fill smaller than the
 //!    smallest area sews a knot, and a hole where it was shows fabric. Each speck goes into the automatic
-//!    area it shares the longest edge with, or is left out when it shares none (`SC-I0905`).
+//!    area it shares the longest edge with. One that shares none sews as drawn when it is a letter's piece,
+//!    and is left out otherwise (`SC-I0905`).
 //! 4. **The order** ([`order`]). Paint order changes thread far more often than the picture needs. The
 //!    elements are put in an order of their own: what overlaps keeps its paint order, a line sews after the
 //!    fill it borders, and then the thread changes as seldom as it can, the nearest element next (`SC-I0907`).
@@ -432,6 +433,11 @@ impl Shapes {
     /// Whether element `index` is a part of a shape sewn as rows ([`Sewn::rows`]).
     fn rows(&self, index: usize) -> bool {
         self.rows.get(index).copied().unwrap_or(false)
+    }
+
+    /// Whether elements `a` and `b` are parts of one shape ([`Sewn::shape`]).
+    fn same_shape(&self, a: usize, b: usize) -> bool {
+        self.of_shape.get(a).is_some_and(|shape| self.of_shape.get(b) == Some(shape))
     }
 
     /// Whether element `index` is an automatic area.

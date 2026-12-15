@@ -49,7 +49,8 @@
 //! - A wider stroke is the tatami fill of the area it paints (`area`, `REQ-AUTO-004`): satin stitches
 //!   longer than that are loose. The fill is given that area's outline, already joined into one region,
 //!   so that it sews and is said of as the fill of a shape so drawn. Its parts too small to sew are kept in
-//!   the outline, and are specks then, merged into a neighbour or left out (`SC-I0905`). An area that would
+//!   the outline, and are specks then, merged into a neighbour, kept as a letter's piece or left out
+//!   (`SC-I0905`). An area that would
 //!   reach more than 10 m from the origin, where no design lies, is left out (`SC-W0903`).
 //!
 //! A stroke that paints nothing at all, every subpath a dot with a butt cap or none, sews as it would

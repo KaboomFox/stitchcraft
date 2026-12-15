@@ -2162,9 +2162,10 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    its own. A speck that fills a hole goes into the area around it, and no hole shows where it was. One that
    rounding left a hair from the rest of its own area rejoins that. On a tie, it goes into the area drawn
    first. The edge 2 shapes share is how much of the area's rings lies within twice the shapes' tolerance
-   of the speck. A speck that doesn't share an edge with an automatic area is left out, and so is one whose
-   neighbours need more work to find than the budget allows it: put back as drawn, it could overlap a speck
-   merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
+   of the speck. A speck that doesn't share an edge with an automatic area sews as it is drawn when it is a
+   letter's piece ([A letter's small pieces](#a-letters-small-pieces)). Any other is left out, and so is
+   one whose neighbours need more work to find than the budget allows it: put back as drawn, it could
+   overlap a speck merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
    kept under 1 mm², and where it went. A line filled because it is too wide for a column (M13.1) is an area
    too, so a part of it that small is a speck.
 5. **Overlaps** (`REQ-AUTO-007`). Pull draws stitches in from the edges of their shape, so shapes that only
