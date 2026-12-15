@@ -88,6 +88,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_min_likeness: <stitchcraft_params
 pub stitchcraft_engine::auto::AutoParams::auto_min_line_unevenness: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_min_slenderness: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_min_triple_run_width_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_narrow_rows: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_overlap_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_point_taper_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_prefer: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -157,6 +158,7 @@ pub const stitchcraft_engine::auto::MIN_LIKENESS: &str
 pub const stitchcraft_engine::auto::MIN_LINE_UNEVENNESS: &str
 pub const stitchcraft_engine::auto::MIN_SLENDERNESS: &str
 pub const stitchcraft_engine::auto::MIN_TRIPLE_RUN_WIDTH: &str
+pub const stitchcraft_engine::auto::NARROW_ROWS: &str
 pub const stitchcraft_engine::auto::OPEN_HOLE: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OUTLINE_TOLERANCE: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OUTLINE_WIDTH: stitchcraft_core::units::Mm
