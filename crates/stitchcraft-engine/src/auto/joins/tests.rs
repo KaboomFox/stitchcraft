@@ -205,6 +205,14 @@ fn req_font_069_glyphs_whose_rules_sew_no_rows_stay_apart() {
 }
 
 #[test]
+fn req_font_069_each_text_joins_its_own_letters() {
+    // A text of one letter, then a text of 2 that overlap: the second text's letters join.
+    let lone = glyph("x", &[bar(0.0, 1.2, 6.0)], -30.0, 0, &[]);
+    let word = word(1.0, &[], &[], 1);
+    assert_eq!(names([vec![lone], word].concat()), ["x", "ab"]);
+}
+
+#[test]
 fn req_font_069_only_automatic_glyphs_join() {
     let mut shape = word(1.0, &[], &[], 1);
     shape[1].lettered = None;
