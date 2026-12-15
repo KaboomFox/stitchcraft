@@ -554,3 +554,52 @@ the longer one.
 Needle holes rise on 167 texts with the rule, on none fewer; C's lock changes them on 11 (fewer). C's lock is
 thicker than ours on 268 texts and lower on 7: it is our lock's shape at a fixed 0.4 mm, more thread than our
 0.30 mm. It does not help.
+
+### 2. What the rule buys on photos
+
+**Sorted** (`moves_dump.py` with `bin/stitch-x18`, one sewing of each of the 31 design photos, photo style;
+`moves-images2.json`). Of 1,148 moves the rule would jump, the router (REQ-AUTO-053, which looks at the shapes
+sewn later) sews 590 straight on anyway, so they don't change. The other 558 become jumps:
+
+| new jumps on photos | count | median length, mm | total, mm |
+|---|---:|---:|---:|
+| (a) over bare cloth | 0 | | 0 |
+| (b) on top of stitching sewn before, so the thread shows | 546 | 1.99 | 1,070 |
+| (c) under stitching sewn later all along, so nothing shows | 12 | 2.28 | 27 |
+
+(b)'s moves lie three quarters of their length on stitching already sewn (median), a quarter under what
+sews later. On the design sets it is the other way: logos 68 of 77 new jumps over bare cloth (a), 9 (b); text
+53 of 55 (a); patches 17 (a) and 52 (b), on the ground; (c) none. A first sort printed before the router
+(`moves-images.json`) counted 448 (c); those are mostly among the 590 the router sews anyway.
+
+So (c) is not most of them: 12 of 558. The variant that sews (c) (`SC_X_MOVES=c-under`, label lj-Mu) is
+measured all the same and changes next to nothing:
+
+| photos (31, median) | main | rule | rule, (c) sewn | C |
+|---|---:|---:|---:|---:|
+| thickest, fills | 4.06 | 4.13 | 4.13 | 3.93 |
+| threads to cut | 67 | 79 | 79 | 247 |
+| jumps left visible | 58 | 69 | 69 | 128 |
+| stitches | 24,097 | 24,277 | 24,275 | 27,873 |
+| moves (all photos, over main) | | +469 | +459 | |
+| sewn moves that show ((a) or (b)) | 546 (1,070 mm) | 0 | 0 | |
+
+(`board-moves-under-images.md`.) What the rule buys on photos is those 546 lines of one colour laid over
+another colour's stitching, about 2 mm each, 18 a photo. Thickest per photo: rule 5 higher (most 0.12), 2
+lower; the variant 5 higher, 1 lower.
+
+**Is the photo rise the locks?** Mostly not. Split at the thickest spot (`causes.py`, labels q2-main and q2-M,
+one sewing): median of the 4-grid readings 4.22 to 4.23; 4 photos higher, 5 lower. Of the 4 that rise, only
+cat-8-stacked has more lock thread there (0 to 0.14 fills). In the others the thickest spot moves to another
+place in one of the 4 grids, with travel or base-layer thread there (k06 4.11 to 4.31 in grid 1, cat-8 4.16
+to 4.39 in grid 2 with 0.86 fills of travel). 1,941 lock stitches more over the 31 photos, at 469 new lock
+runs. The +0.07 at the median is within what moving a thickest spot between grids gives. C's lock would add
+thread (part 1), so it is not shown here.
+
+### Recommendation (section 8)
+
+The proof should build the move rule with our own lock (half stitch), not C's: every stitch it adds is a lock,
+and C's 0.4 mm lock is more thread than ours at every one of them (corpus thicker on 268 texts, dl6 over 3.25).
+It needs no under-later case: the router already sews those. On photos it buys only the 546 on-top lines, at
+469 new jumps and 12 threads to cut at the median, so the proof should measure that trade on fabric before
+choosing it for the photo style; on logos, text and patches it is a clear gain (past-the-edge at C's level).

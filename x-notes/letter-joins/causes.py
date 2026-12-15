@@ -10,7 +10,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QL = os.environ.get('QL_SETS') or os.path.join(HERE, '..', 'quality-loop-work', 'sets')
-KINDS = ('logos', 'text')
+KINDS = tuple(os.environ.get('CAUSE_KINDS', 'logos,text').split(','))
 CELL, THREAD, ROWS, Q = 0.5, 0.4, 0.25, 0.1
 THICK = 3.0          # the before/after sheet's "thick" (fabric::THICK_FILLS)
 SATIN_TOP = 1.25     # one satin column's top stitches, 2 to 0.4 mm
@@ -31,7 +31,7 @@ def sew(binp, kind, m, sets, env, dump, pes):
         L = m['letter']
         cmd = [binp, 'lettering', L['words'], '--font', L['font'], '--height', str(L['height']), *extra, '-o', pes]
     else:
-        cmd = [binp, 'plan', f"{QL}/{kind}/design/svg/{m['name']}.svg", '--auto', *extra, '-o', pes]
+        cmd = [binp, 'plan', f"{QL}/{kind}/design/svg/{m['name']}.svg", '--auto', *(['--style', 'photo'] if m.get('traced') else []), *extra, '-o', pes]
     r = subprocess.run(cmd, env=e, capture_output=True, text=True, timeout=900)
     return r.returncode, r.stdout + r.stderr
 
@@ -174,6 +174,17 @@ def main():
             d = json.load(open(dump))
             row.update(analyse(d) or {})
             row['stitches'] = len(d['sewn'])
+            roles = {}
+            for st in d['sewn']: roles[st[2]] = roles.get(st[2], 0) + 1
+            row['roles'] = roles
+            # lock groups: runs of Lock stitches one after another, and their thread
+            groups, prev, lthread = 0, None, 0.0
+            for st in d['sewn']:
+                if st[2] == 'Lock':
+                    lthread += math.hypot(st[6] - st[4], st[7] - st[5])
+                    if prev != 'Lock': groups += 1
+                prev = st[2]
+            row['lock_groups'] = groups; row['lock_thread_mm'] = lthread
             os.remove(dump)
             info = subprocess.run([binp, 'inspect', pes], capture_output=True, text=True).stdout
             import re
