@@ -48,7 +48,7 @@ fn req_auto_008_a_piece_exactly_0_3_mm_wide_on_average_sews_and_a_narrower_one_i
     assert_eq!(elements.len(), 1);
     // 0.37 mm by 0.5 mm: 0.297 mm.
     let (_, said) = placed(word(square((2.5, 0.0), (2.87, 0.5))), &Budget::DEFAULT);
-    assert_eq!(said, [left_out("0.19")]);
+    assert_eq!(said, [left_out("0.18")]);
 }
 
 #[test]

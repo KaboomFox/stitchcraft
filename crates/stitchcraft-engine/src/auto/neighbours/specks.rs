@@ -167,8 +167,9 @@ fn placed(shapes: &mut Shapes, speck: &Speck, meter: &mut Meter) -> Result<Place
 }
 
 /// Whether `speck` is a letter's piece: at least [`PIECE_WIDTH`] wide on average, its area over its length,
-/// the longest distance between 2 points of its outline, and within [`PIECE_NEAR`] of a part that an
-/// automatic area of its own shape keeps, its own included. A unit of `meter`'s work for each pair of points
+/// the longest distance between 2 points of its outline, and within [`PIECE_NEAR`] of a part its own shape
+/// keeps: an automatic area's region, its own included, or the part a narrow part's line, column or rows
+/// sew. A unit of `meter`'s work for each pair of points
 /// of its outline, and for each point and side of the parts it is measured against.
 fn piece(shapes: &Shapes, speck: &Speck, meter: &mut Meter) -> Result<bool, Failed> {
     let outline = &speck.speck.outline;
@@ -186,7 +187,7 @@ fn piece(shapes: &Shapes, speck: &Speck, meter: &mut Meter) -> Result<bool, Fail
         if !shapes.same_shape(index, speck.index) {
             continue;
         }
-        for part in shapes.region(index).unwrap_or_default() {
+        for part in shapes.known(index).unwrap_or_default() {
             if at_least(PIECE_NEAR, apart(&speck.speck, part, meter)?) {
                 return Ok(true);
             }

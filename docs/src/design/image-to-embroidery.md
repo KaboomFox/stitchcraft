@@ -2230,6 +2230,36 @@ stacked it sews the abutting row's stitches. Without pull, every edge is covered
 digitized alike, to within a hundredth. `tests/auto_pictures.rs` keeps the numbers
 from falling back, and MC-8 tells whether 0.4 mm is the pull on the machine.
 
+### A letter's small pieces
+
+A trace tiles its picture, so the specks it leaves share an edge with a neighbour and merge into it. A speck
+that shares no edge with an automatic area is something drawn on its own. Measured on 409 pictures and
+1,455 texts on 2026-12-15, every such speck was a piece of a letter: the dot of an i, a thin stem or a full
+stop, 27 pieces in all, and none on a traced photo. Left out, the word read wrong: "f ne candles", "est n
+neteen ten".
+
+Such a speck sews as it is drawn when 2 things hold (M13.99, `REQ-AUTO-008`):
+
+- It is at least 0.3 mm wide on average: its area over its length, the longest distance between 2 points of
+  its outline. That is most of a thread's width, so a row of thread covers it. A sliver narrower would sew a
+  knot.
+- It lies within 1 mm of a part that an automatic area of its own shape keeps: a dot over its stem, a stem
+  beside the rest of its word, a full stop after its letter. A spot far from its shape is no letter's piece.
+
+Any other is left out, as before, and `SC-I0905` says which (`PIECE_WIDTH` and `PIECE_NEAR` in
+`crates/stitchcraft-engine/src/auto/neighbours/specks.rs`). The pieces measured 0.32 to 0.82 mm wide and 0.25 to 0.84 mm from their shape.
+Neither bound was fitted to them, and no picture held a speck that is no letter's piece, so drawn cases
+hold both bounds: a sliver 0.25 mm wide beside a letter and a spot 3 mm from its shape stay out.
+
+![A navy i, l with a thin stem, and a block letter with its full stop over a red bar with a sliver and a far spot, in the simple style, as main sewed them before M13.99: the i has no dot, the thin stem and the full stop are missing, and the sliver and the spot are left out.](../images/generated/auto-letter-pieces-main.png)
+
+![The same shapes with M13.99: the dot, the thin stem and the full stop sew as drawn, each reached by a jump. The sliver and the far spot are still left out.](../images/generated/auto-letter-pieces.png)
+
+**Measured** on the design sets (medians of main, the rule and C). Small text left bare on text falls from
+0.69 to 0.38 % (C 0.19 %), and on logos from 0.44 to 0.42 % (C 1.55 %). Bare cloth on logos falls from 0.38
+to 0.22 % (C 0.56 %). On the 11 pictures the rule changes, small text left bare falls on every one, from
+4.93 to 0.77 % at the most, and the thickest spot rises on none. Each gains 12 to 38 stitches.
+
 ### A photo's lowest shape, measured
 
 M13.86 measured 9 photos on 2026-12-13, each traced by a tracer 90 mm across into 4 to 10 colours, once
