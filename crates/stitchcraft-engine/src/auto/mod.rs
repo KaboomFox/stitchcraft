@@ -25,7 +25,9 @@
 //!   `REQ-AUTO-016`). A part wider than that in places is split (`split`, `REQ-AUTO-019`): its broad parts
 //!   are filled, and its narrow parts, cut square where they meet them, are sorted by their width as a part
 //!   is. They sew after the rest of the area, named after it with `#2`, `#3` and so on, or the first with
-//!   the area's own name when nothing of it is filled.
+//!   the area's own name when nothing of it is filled. By default those parts sew as rows instead, with the
+//!   filled parts, a fill for each connected piece (`rows`, `REQ-AUTO-226`), unless the shape turns
+//!   `auto_narrow_rows` off or names its stitch.
 //! - Every automatic satin column, a stroke's or a part's, has the underlay of its width ([`underlay`],
 //!   `REQ-AUTO-018`): a centre walk below [`CONTOUR_FROM`], a contour up to [`ZIGZAG_ABOVE`], and a contour
 //!   and a zigzag wider.
@@ -354,9 +356,9 @@ pub struct Digitized {
     /// Each element's line, its subpath's place in a stroke of several subpaths: the lines of one shape tour
     /// as shapes do (`REQ-AUTO-218`). An element past its end is of the first line, as any other shape's.
     pub(crate) lines: Vec<usize>,
-    /// The places among the elements of the fills that sew as rows (`auto::rows`): they sew no outline, and the
-    /// pieces of one shape reach under none of each other.
-    pub(crate) rows: Vec<usize>,
+    /// Whether it sews its narrow parts as rows (`auto::rows`): its fills sew no outline, and reach under none of
+    /// each other.
+    pub(crate) rows: bool,
 }
 
 impl Digitized {
@@ -525,7 +527,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
             automatic: true,
             shape: index,
             line: made.lines.get(at).copied().unwrap_or_default(),
-            rows: made.rows.contains(&at),
+            rows: made.rows,
             part,
         };
         sewn.extend(made.elements.into_iter().zip(made.parts).enumerate().map(part));
@@ -866,7 +868,7 @@ fn sewn(
     // A glyph whose text runs sews its narrow parts as rows (`REQ-FONT-068`).
     let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
     for along in sorted.along {
-        let Some(along) = rows::taken(gathered.as_mut(), along, rooms.as_mut()) else { continue };
+        let Some(along) = rows::taken(gathered.as_mut(), along) else { continue };
         let (pieces, painted) = match along {
             // A glyph's part too short for its lines, a dot, still runs round its outline (`REQ-FONT-067`).
             narrow::Along::Narrow(narrow) if rows && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
@@ -912,12 +914,12 @@ fn sewn(
             made.add(part(element, id, shape, params), Some(painted.clone()));
         }
     }
-    let rowed = gathered.as_ref().is_some_and(|gathered| gathered.rowed);
-    if let Some(gathered) = gathered
-        && !rows::sewn(&mut made, element, &rest, &gathered, meter)?
-    {
-        return Ok(Digitized { diagnostics: made.diagnostics, ..itself(element, Some(Stitches::Fill)) });
-    }
+    // Each connected piece of the rows is a fill of its own (`REQ-AUTO-227`). Parts that the region code can't
+    // join, a bug, leave the shape as it is, and its fill says so.
+    let as_it_is = |made: Digitized| Digitized { diagnostics: made.diagnostics, ..itself(element, Some(Stitches::Fill)) };
+    let Ok(pieces) = rows::pieces(gathered.as_ref(), meter)? else { return Ok(as_it_is(made)) };
+    let rowed = !pieces.is_empty();
+    rows::add(&mut made, element, &rest, pieces);
     for (at, parts) in &guided {
         let id = if made.elements.is_empty() { Some(element.id.clone()) } else { numbered(&element.id, made.elements.len() + 1) };
         // A numbered id fits by construction, and a guide that read has a path: either missing would only
@@ -930,12 +932,13 @@ fn sewn(
         fill.hints.guide = Some(Guide { path: path.clone(), width: Mm::ZERO, join: Join::Round, params: ParamSet::new() });
         made.add(fill, None);
     }
-    made.stitches = Some(match (sorted.filled.is_empty() && guided.is_empty() && made.rows.is_empty(), satin) {
+    made.stitches = Some(match (sorted.filled.is_empty() && guided.is_empty() && !rowed, satin) {
         (false, _) => Stitches::Fill,
         (true, true) => Stitches::Satin,
         (true, false) => Stitches::Running,
     });
-    rows::edge_to_edge(&mut made, rowed);
+    // Its fills lie edge to edge, with no outline (`REQ-AUTO-228`), and reach under none of each other.
+    made.rows = gathered.is_some();
     keep_after(&mut made.elements, &after);
     Ok(made)
 }

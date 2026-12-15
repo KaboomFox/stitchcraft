@@ -148,7 +148,7 @@ pub(super) struct Sewn {
     /// The part of an automatic area that it sews along the middle of, as a narrow part's line or a column,
     /// which it paints.
     pub(super) part: Option<Polygon>,
-    /// Whether it is a fill of rows of a shape that sews its narrow parts as rows (`auto::rows`): it sews no
+    /// Whether it is a part of a shape that sews its narrow parts as rows (`auto::rows`): as a fill it sews no
     /// outline, and reaches under no other fill of its shape.
     pub(super) rows: bool,
 }
@@ -319,7 +319,7 @@ struct Shapes {
     of_shape: Vec<usize>,
     /// Each automatic area's settings of the rules; `None` for an element that is no automatic area.
     area: Vec<Option<AutoParams>>,
-    /// Whether each element is a fill of rows ([`Sewn::rows`]).
+    /// Whether each element is a part of a shape sewn as rows ([`Sewn::rows`]).
     rows: Vec<bool>,
     /// Each automatic area's region as it now is: `None` when it could not be built, or bounds no area,
     /// which leaves the area as it is drawn.
@@ -429,7 +429,7 @@ impl Shapes {
         self.area.get(index)?.as_ref()
     }
 
-    /// Whether element `index` is a fill of rows ([`Sewn::rows`]).
+    /// Whether element `index` is a part of a shape sewn as rows ([`Sewn::rows`]).
     fn rows(&self, index: usize) -> bool {
         self.rows.get(index).copied().unwrap_or(false)
     }
