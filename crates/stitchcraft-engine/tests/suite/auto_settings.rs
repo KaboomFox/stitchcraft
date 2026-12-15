@@ -256,6 +256,13 @@ fn layered() -> Vec<Element> {
 /// What the automatic `elements` sew as in the style `style`, as `stitch plan --style` sets its values on
 /// every automatic shape, after the settings `given`, as `--set` gives them, and after each shape's own.
 fn styled(elements: Vec<Element>, style: Option<&str>, given: &[(&str, &str)]) -> (Vec<Element>, Vec<Diagnostic>) {
+    styled_as(elements.into_iter().map(automatic).collect(), style, given)
+}
+
+/// What `elements`, already automatic with their own settings, sew as in the style `style` after the settings
+/// `given`, as [`styled`] has them: the cases of the outline round fills draw their shapes without the
+/// setting that [`automatic`] gives them.
+fn styled_as(elements: Vec<Element>, style: Option<&str>, given: &[(&str, &str)]) -> (Vec<Element>, Vec<Diagnostic>) {
     let preset = style.map(|name| PRESETS.iter().find(|preset| preset.name == name).unwrap());
     let mut rules: Vec<(String, String)> = given.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
     for (key, value) in preset.map_or(&[][..], |preset| preset.values) {
@@ -263,7 +270,7 @@ fn styled(elements: Vec<Element>, style: Option<&str>, given: &[(&str, &str)]) -
             rules.push((key.to_string(), value.to_string()));
         }
     }
-    let design = Design::new(unbased(elements.into_iter().map(automatic).collect()), DesignSettings::default()).unwrap().automatic_with(&rules);
+    let design = Design::new(unbased(elements), DesignSettings::default()).unwrap().automatic_with(&rules);
     let (out, said) = digitized(&design, &Budget::DEFAULT);
     (out.into_owned(), said)
 }
@@ -335,6 +342,33 @@ fn req_auto_222_the_photo_style_fills_every_shape_and_other_styles_choose_by_wid
     own[stem] = with(own[stem].clone(), &[(STITCH, "satin")]);
     let (out, _) = styled(own, Some("photo"), &[]);
     assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["fill"]));
+}
+
+#[test]
+fn req_auto_224_the_photo_style_sews_no_outline_round_its_fills_and_other_styles_do() {
+    // The layered picture's shapes, automatic, each with every rule's setting at its default.
+    let shapes = || layered().into_iter().map(|element| Element { automatic: true, ..element }).collect::<Vec<_>>();
+    let outlines = |out: &[Element]| {
+        out.iter().filter(|element| element.id.as_str().ends_with("#2")).map(|element| element.id.as_str().to_string()).collect::<Vec<_>>()
+    };
+    // In the photo style no fill is followed by an outline.
+    let (out, _) = styled_as(shapes(), Some("photo"), &[]);
+    assert_eq!(outlines(&out), Vec::<String>::new());
+    // The logo style and a design without a style sew an outline round each fill whose edge shows, the
+    // sun's and the hut's, which nothing sewn after them covers.
+    for style in [Some("logo"), None] {
+        let (out, _) = styled_as(shapes(), style, &[]);
+        let found = outlines(&out);
+        assert!(found.contains(&"sun#2".to_string()) && found.contains(&"hut#2".to_string()), "{style:?}: {found:?}");
+    }
+    // A setting given wins over the style's: the photo style with the outline asked for sews it.
+    let (out, _) = styled_as(shapes(), Some("photo"), &[("auto_fill_outline", "true")]);
+    assert!(outlines(&out).contains(&"sun#2".to_string()), "{:?}", outlines(&out));
+    // And so does the lowest shape's own setting, which the design goes by (`REQ-AUTO-051`).
+    let mut own = shapes();
+    own[0] = with(own[0].clone(), &[("auto_fill_outline", "true")]);
+    let (out, _) = styled_as(own, Some("photo"), &[]);
+    assert!(outlines(&out).contains(&"sun#2".to_string()), "{:?}", outlines(&out));
 }
 
 #[test]

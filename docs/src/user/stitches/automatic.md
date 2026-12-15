@@ -144,6 +144,23 @@ The pond below, `docs/fixtures/pond-patches.svg`, is drawn by hand in layers wit
 | ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., by width](../../images/generated/auto-pond-1.png) | ![The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction., photo style](../../images/generated/auto-pond-2.png) |
 <!-- /shot -->
 
+## The photo style sews no outline
+
+In the `photo` style no fill sews an outline round its edge. A photo's patches all meet other patches, and
+the fills already reach under each other there, so an outline only ran a line of thread round each patch and
+added thread where patches meet. On 91 traced photos, the thickest spot fell from 4.06 to 3.62 fills at
+the median, and on 60 of them the photos sewed 11 % fewer stitches and left a fifth fewer threads to cut,
+with no fabric more bare ([the numbers](../../design/image-to-embroidery.md#the-photo-style-sews-no-outline)).
+To sew the outlines in the `photo` style, add `--set auto_fill_outline=true`.
+
+**The traced pear in the photo style, without and with an outline round each fill**
+
+<!-- shot: auto-photo-outline -->
+| the photo style | with an outline, as before |
+|:-:|:-:|
+| ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut., the photo style](../../images/generated/auto-photo-outline-1.png) | ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut., with an outline, as before](../../images/generated/auto-photo-outline-2.png) |
+<!-- /shot -->
+
 ## A photo with its background removed
 
 A photo's background, such as the turf a dog stands on, traces into shapes of its own, which sew too. To sew
@@ -264,7 +281,8 @@ shape lies from its centre line on both sides, and fills one that lies much fart
 does. A cross with square arms sews a column along each arm, and a letter V keeps its columns: its corner
 lies on one side only.
 
-Each fill sews an outline: a running stitch round its edge in its own thread, sewn after its rows. The outline
+Each fill sews an outline, but in the `photo` style ([the photo style sews no outline](#the-photo-style-sews-no-outline)):
+a running stitch round its edge in its own thread, sewn after its rows. The outline
 draws the points of a small shape, which the ends of a fill's rows leave blunt, and its stitches are
 shorter where the edge bends, so that the outline of a round shape is round. It sews where the edge shows, and not along
 an edge that a shape sewn later covers. To sew without outlines, turn **Outline round fills** off in the

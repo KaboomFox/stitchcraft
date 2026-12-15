@@ -2442,6 +2442,13 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.95: the photo style sews no outline round its fills (`REQ-AUTO-224`,
+  [the photo style sews no outline](docs/src/design/image-to-embroidery.md#the-photo-style-sews-no-outline)).
+  `--style photo` sets `auto_fill_outline` off. On 91 traced photos the thickest spot of the fills falls from
+  4.06 to 3.62 fills at the median, with 11 % fewer stitches and 45 threads to cut where there were 56, and
+  no photo leaves more fabric bare. The logo style and a design without a style keep the outline, and
+  `--set auto_fill_outline=true` brings it back in the photo style. The golden files stay as they were: the
+  traced pictures of the perf job sew without a style.
 - M15.30: small letters sew as rows ([small letters as rows](docs/src/design/fonts.md#small-letters-as-rows)).
   A text too thin for satin columns sews each narrow part of its glyphs as a plain tatami fill, with no
   underlay, no pull compensation and no expansion, where it ran along its strokes (`REQ-FONT-068`). A dot too
