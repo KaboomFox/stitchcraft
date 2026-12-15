@@ -4605,11 +4605,12 @@ leaves are counted apart.
 | Button, abutting or stacked | 0 | 0.40 mm | 6 | 0 |
 | Traced pear | 0 | 0.44 mm | 0 | 2 |
 
-The button's 7 dots sew on from one to the next, each move 2.7 mm long across its yellow. The pear leaves 2
+The button's 7 dots sewed on from one to the next, each move 2.7 mm long across its yellow. Since M13.98 those 6
+moves are jumps ([runs in place of jumps](#runs-in-place-of-jumps)). The pear leaves 2
 jump threads, where it left 4: the narrow ends of its olive and dark olive bands are uneven, and sew as
 fills with their bands (M13.21). `tests/auto_fabric.rs` keeps the moves and the jump threads as measured.
-The traced dogs don't leave a bare patch. They show 3, 5, 3 and 9 moves and leave 60, 62, 49 and 64 jump threads, as
-`tests/auto_photos.rs` records them since M13.48.
+The traced dogs don't leave a bare patch. They showed 3, 5, 3 and 9 moves and left 60, 62, 49 and 64 jump threads with
+M13.48. Since M13.98 they show none and leave 42, 50, 33 and 43, as `tests/auto_photos.rs` records them.
 
 The owner's dog, traced from her 2 photos in 6 and in 9 threads (M13.15, `docs/fixtures/README.md` › The
 traced dogs), lays 12 stitches astray since M13.46. `tests/auto_photos.rs` lists each stitch (`ASTRAY`),
@@ -5429,16 +5430,45 @@ machine. A run goes round what would show it, up to twice the move and 10 mm in 
 keeps to those cells, and each straight piece is sewn in equal stitches, with a needle point at every
 corner, so that no stitch leaves the way.
 
-**A move that is sewn on**, within the collapse length, stays a stitch unless it would show for 1 mm or
-more on another colour or on bare fabric. Then it becomes a run where a way is hidden. Where none is, it
-stays a stitch. The roadmap's row had it become a jump there. Measured, that left each traced dog 5 to 15
-jump threads more, each no longer than the stitch it replaced and harder to cut than the stitch is to
-live with, so the stitch stays and `tests/auto_photos.rs` goes on counting it.
+**A move sewn on only where its thread is hidden** (M13.98). Within the collapse length, 3 mm, plan
+assembly would sew the move as one stitch (`REQ-ASM-002`), over bare fabric and over other threads too.
+Between groups that automatic digitizing made, a move is sewn on only when it is 1 mm long at most, or
+when it lies on the stitches of the group before it or the group after it. Every point along it, a half
+cell apart, must lie within 0.3 mm of one of their stitches, half a thread's width and a little more. Only
+the stitches near the move's middle are looked at. Any other move is a jump, which becomes a run where a
+way is hidden. A jump sews our own lock at each end, the half stitch, as any jump does
+(`stitchcraft_engine::moves::SEWN_ANYWHERE`, `ON`).
 
-**Work.** Painting and the searches share the work budget once for the whole design. Each cell of the
+![The navy letters i, i and l over a blue band with 2 red bars, in the simple style, as main sewed them before M13.98: the moves from dot to stem, letter to letter and bar to bar are stitches across the fabric and the band.](../images/generated/auto-moves-main.png)
+
+![The same letters with the rule. Each move is a jump drawn faint, with an orange ring for the lock at each end.](../images/generated/auto-moves.png)
+
+A move sewn on whose stitch would show for 1 mm or more on another colour or on bare fabric becomes a run
+where a way is hidden. Where none is, it stays a stitch. Before M13.98 every move within the collapse
+length was such a move. M13.17 measured that a jump there left each traced dog 5 to 15 jump threads more,
+and kept the stitch. M13.98 makes most of those moves jumps after all: a line of one thread across
+another's stitching can't be taken out after sewing, and a jump thread can be cut.
+
+**Measured** (2026-12-15, the experiment `x/letter-joins`, medians of main, the rule and C). On 90 unseen
+pictures the thread past the drawn edge of logos falls from 1.01 to 0.56 mm (C 0.62), and of texts from
+0.90 to 0.62 mm (C 0.63). Patches stay at 0.62 mm (C 0.53). Threads to cut on logos rise from 5 to 10, where
+C leaves 18. On the 45 design pictures the rule adds 199 jumps and 1,383 stitches, every one a lock stitch:
+7 stitches and 2.08 mm of thread a jump. On the 1,455 texts of the font corpus the thickest spot is higher
+on 169 texts, 7 of them by more than 0.3 fills, and 2 are newly over 3.25. On the 31 design photos in the
+photo style, 546 moves that lay on another thread's stitching become jumps, about 18 a photo. Threads to
+cut rise from 67 to 79 at the median, where C leaves 247. The thickest spot moves from 4.06 to 4.13 fills at
+the median, as the spot moves between grids, not by the locks.
+
+**Alternatives measured.** The other digitizer's lock, 4 stitches of 0.4 mm, made 268 corpus texts thicker
+than our half stitch does, and put a design picture over 3.25: our lock stays. Keeping sewn a move that the
+stitching sewn later covers from end to end changed 12 of the 558 new jumps on the photos: the runs above
+already sew such moves.
+
+**Work.** Painting, the searches and the look at the stitches near each move share the work budget once for the whole design. Each cell of the
 grids costs 100 units. The default budget then allows a design of 450 mm by 450 mm, and a larger design
 gets the same memory at most. A stitch costs a unit for each cell of its box, and a search costs a unit
-for each cell of its box and for each cell it looks at. When the work runs out, the moves from there on are sewn on or jumped as they
+for each cell of its box and for each cell it looks at. The look at a move costs a unit for each stitch of
+its 2 groups, and one for each stitch near it at each point looked at. When the work runs out, the moves from there on are sewn on or jumped as they
 were, and `SC-I0914` names the element where it ran out.
 
 **Measured before it was built** (2026-11-15, main `399f82b7`). The traced dogs left 76, 84, 73 and 96

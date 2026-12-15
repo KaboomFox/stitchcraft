@@ -516,10 +516,15 @@ What is left are the jumps that nothing sewn later covers:
 - a jump whose end lies more than 0.8 mm from the nearest place that a later shape covers
 - the jumps between shapes with settings of their own, which sew as you set them
 
-A traced dog leaves 60 to 83 jump threads where it left 73 to 96. The traced pear keeps its 2, to the
-stem and back over the background, which sews nothing. A stitch shorter than 3 mm from one shape to the next stays a
-stitch, as before. Where it would show on another colour for 1 mm or more, it becomes a run if a way is
-covered. The runs are always on. `SC-I0914` says when a design needs more work than the budget
+The runs took a traced dog from 73 to 96 jump threads down to 60 to 83, when the runs were first built. The traced pear keeps its 2, to the
+stem and back over the background, which sews nothing.
+
+A move of 1 mm or less from one shape to the next is sewn as a stitch. A longer move, up to 3 mm, is sewn
+only where it lies on the stitches of the shape before it or the shape after it, within 0.3 mm. Anywhere
+else its thread would lie on bare fabric or on another colour. There it is a jump, or a run under a later
+shape. A jump thread can be cut, and a stitch across another colour can't be taken out. So a design leaves
+a few more jump threads to cut: a traced photo about 12 more. A stitch that does stay and would show on another colour for 1 mm or more
+becomes a run if a way is covered. The runs are always on. `SC-I0914` says when a design needs more work than the budget
 allows to look for them, and then sews with its jumps.
 
 ### Settings by width

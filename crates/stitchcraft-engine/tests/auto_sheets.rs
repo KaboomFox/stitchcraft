@@ -340,13 +340,16 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // down 4 of its 11. With each thread threaded once (M13.63) TS-13B's black sews once, after its base layer in
     // red, and a later stitch sews down 22 of its 46. With each automatic column's ends chosen (M13.83,
     // `REQ-AUTO-223`) TS-13B's leaves 41 where main left 46, 22 of them sewn down, and TS-13D's 9, 3 of them sewn
-    // down, where main left 11, 4 sewn down.
+    // down, where main left 11, 4 sewn down. With a move sewn only where its thread is hidden (M13.98,
+    // `REQ-AUTO-053`) moves across fabric or another colour are jumps, the rule's expected cost: the digitized
+    // halves of TS-13B, TS-13C, TS-13D and TS-13E leave 44, 12, 12 and 16, where they left 41, 9, 9 and 4, and as
+    // many are sewn down as before.
     for (id, recorded) in [
         ("TS-13A", [(8, 0), (18, 8)]),
-        ("TS-13B", [(6, 0), (41, 22)]),
-        ("TS-13C", [(9, 4), (9, 1)]),
-        ("TS-13D", [(1, 0), (9, 3)]),
-        ("TS-13E", [(0, 0), (4, 1)]),
+        ("TS-13B", [(6, 0), (44, 22)]),
+        ("TS-13C", [(9, 4), (12, 1)]),
+        ("TS-13D", [(1, 0), (12, 3)]),
+        ("TS-13E", [(0, 0), (16, 1)]),
     ] {
         let threads = jump_threads(&sheet(id).1);
         let half = |stops: usize| {
