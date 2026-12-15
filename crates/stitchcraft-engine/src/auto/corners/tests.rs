@@ -112,7 +112,8 @@ fn glyph_element(id: &str, parts: &[&[(f64, f64)]]) -> crate::design::Element {
         lettered: Some(Lettered::Glyph(crate::design::Frame::at(Point::default(), std::sync::Arc::new(path.clone())))),
         shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(0, 0, 0)),
-        params: stitchcraft_params::ParamSet::default(),
+        // The rules of glyphs' columns, as a text sews them with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         hints: Hints::default(),
         clips: Vec::new(),

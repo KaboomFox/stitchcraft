@@ -21,7 +21,7 @@ use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::generators::tatami::ANGLE;
 use stitchcraft_plan::Role;
 use stitchcraft_testkit::designs::{
-    BLUE, RED, along, automatic, fill, in_place, messages, outlined, planned, polylines, rules, rules_said, unbased, widened,
+    BLUE, RED, along, automatic, columns, fill, in_place, messages, planned, polylines, rules, rules_said, unbased, widened,
 };
 use stitchcraft_testkit::pictures;
 
@@ -641,11 +641,13 @@ fn req_auto_030_a_design_s_settings_reach_the_shapes_that_set_none() {
     // A T of a thick and a thin stroke is uneven: filled by default, and 2 columns with `auto_fill_uneven` off.
     let own = shape("own", &at(&thick_and_thin(), (30.0, 0.0)), &[("auto_fill_uneven", "true")]);
     let set = shape("set", &at(&thick_and_thin(), (60.0, 0.0)), &[]);
-    let design = Design::new(vec![outlined(shape("t", &thick_and_thin(), &[])), outlined(own), set], DesignSettings::default()).unwrap();
+    // The T sews its columns, not rows (`auto_narrow_rows` off).
+    let design = Design::new(vec![columns(shape("t", &thick_and_thin(), &[])), columns(own), set], DesignSettings::default()).unwrap();
     let even = [("auto_fill_uneven".to_string(), "false".to_string())];
     let styled = design.clone().automatic_with(&even);
     let params = |design: &Design, id: &str| design.elements().iter().find(|e| e.id.as_str() == id).unwrap().params.iter().count();
-    assert_eq!([params(&styled, "t"), params(&styled, "own"), params(&styled, "set")], [1, 1, 0]);
+    let added = |id: &str| params(&styled, id) - params(&design, id);
+    assert_eq!([added("t"), added("own"), added("set")], [1, 0, 0]);
     let filled = |design: &Design| {
         let (elements, _) = digitized(design, &Budget::DEFAULT);
         let fills = |id: &str| elements.iter().any(|e| e.id.as_str() == id && matches!(e.shape, Shape::Fill { .. }));

@@ -4,7 +4,8 @@
 //! measured is what the machine sews. No logo or picture of anyone else's is used
 //! (`docs/src/design/image-to-embroidery.md` › Testing).
 //!
-//! Every shape is automatic: a shape without settings, as `--auto` reads it. A shape traced from a picture
+//! Every shape is automatic: a shape without settings, as `--auto` reads it, but that its narrow parts sew as
+//! satin columns and lines, as the sheets were drawn for (`auto_narrow_rows` off). A shape traced from a picture
 //! is an area filled by the nonzero rule, so a hole runs the other way round from its outline, and a line
 //! drawn as a line is a stroke. A picture of areas is traced one of 2 ways ([`Trace`]), and each sews the
 //! same areas once digitized: abutting, as VectorCraft's Abutting method traces it, each area with a hole
@@ -28,7 +29,6 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use stitchcraft_core::math::{self, sin_cos};
 use stitchcraft_core::{ElementId, Mm, Point};
-use stitchcraft_params::ParamSet;
 use stitchcraft_plan::Thread;
 
 use super::designed::{open, polygon, round};
@@ -442,7 +442,9 @@ fn line(id: &str, subpaths: Vec<Subpath>, width: f64, cap: Cap, thread: &Thread)
     automatic(id, Shape::Stroke { path: Path { subpaths }, width: Mm::new(width)?, join: Join::Round, cap }, thread)
 }
 
-/// An automatic element named `id`, of `shape`, sewn with `thread`.
+/// An automatic element named `id`, of `shape`, sewn with `thread`. Its narrow parts sew as satin columns and
+/// lines, as the rules choose (`auto_narrow_rows` off, `REQ-AUTO-226`): the TS-13 sheets and their checks were
+/// drawn for them, and the cases measure what the sheets sew.
 fn automatic(id: &str, shape: Shape, thread: &Thread) -> Result<Element, SheetError> {
     let id = ElementId::new(id)?;
     Ok(Element {
@@ -450,7 +452,7 @@ fn automatic(id: &str, shape: Shape, thread: &Thread) -> Result<Element, SheetEr
         name: None,
         shape,
         thread: thread.clone(),
-        params: ParamSet::default(),
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered: None,
         hints: Hints::default(),

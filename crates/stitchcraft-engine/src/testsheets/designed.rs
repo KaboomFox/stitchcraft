@@ -179,8 +179,12 @@ impl Drawing {
     /// (`ts13a:auto:badge-abutting:red`): automatic, as the picture draws them, when `automatic`, and
     /// otherwise shapes without settings, which sew as drawn, in paint order.
     pub fn picture(&mut self, half: &str, picture: Picture, automatic: bool) -> Result<(), SheetError> {
-        for element in picture.elements {
+        for mut element in picture.elements {
             let id = ElementId::new(format!("{}:{half}:{}:{}", self.sheet, picture.name, element.id))?;
+            // A shape sewn as drawn has no settings: the picture's setting of the rules is digitizing's alone.
+            if !automatic {
+                element.params.remove(crate::auto::NARROW_ROWS);
+            }
             self.elements.push(Element { id, automatic, ..element });
         }
         Ok(())

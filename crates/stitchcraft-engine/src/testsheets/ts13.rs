@@ -233,7 +233,9 @@ mod tests {
             let (last, rest) = drawn.split_last().unwrap();
             assert!(!last.automatic && last.params.get(STOP_AFTER) == Some("true"), "{id}");
             assert!(rest.iter().all(|e| !e.automatic && e.params.iter().next().is_none()), "{id}");
-            assert!(digitized.iter().all(|e| e.automatic && e.params.iter().next().is_none()), "{id}");
+            // The digitized half's one setting sews its narrow parts as columns and lines, as the sheet was drawn for.
+            let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false")]);
+            assert!(digitized.iter().all(|e| e.automatic && columns(e)), "{id}");
             // The half as drawn lies below the digitized one, which is at the top.
             let top = |elements: &[&crate::design::Element]| {
                 elements.iter().flat_map(|e| e.shape.path().points()).map(|p| p.y()).fold(f64::INFINITY, f64::min)

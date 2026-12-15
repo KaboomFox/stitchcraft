@@ -19,7 +19,7 @@ use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Rgb, Role, StitchPlan, Thread, profiles};
-use stitchcraft_testkit::designs::{self, along, automatic, fill, in_place, line, outlined, planned, polylines, rings, widened};
+use stitchcraft_testkit::designs::{self, along, automatic, columns, fill, in_place, line, outlined, planned, polylines, rings, widened};
 
 type Pt = (f64, f64);
 
@@ -310,7 +310,8 @@ fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
         // The rim in steps of 5° at the most.
         let steps = ((b1 - b0) / (std::f64::consts::PI / 36.0)).ceil().max(1.0);
         ring.extend((0..=steps as usize).map(|k| b0 + (b1 - b0) * k as f64 / steps).map(|a| (rim * math::cos(a), rim * math::sin(a))));
-        elements.push(outlined(fill(&format!("wedge{i}"), &[&ring], &WHEEL[i % 2], settings)));
+        // Its wedges sew as satin columns where they are narrow, as the case was measured (`auto_narrow_rows` off).
+        elements.push(columns(fill(&format!("wedge{i}"), &[&ring], &WHEEL[i % 2], settings)));
     }
     for i in 0..n {
         let end = (r * dir(turn(i)).0, r * dir(turn(i)).1);

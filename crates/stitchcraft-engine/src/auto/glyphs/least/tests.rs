@@ -4,7 +4,6 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
 use stitchcraft_core::{ElementId, Point};
-use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
 
 use super::*;
@@ -64,7 +63,8 @@ fn first() -> Element {
         name: Some("C".to_string()),
         shape: Shape::stroke(Path { subpaths: Vec::new() }),
         thread: Thread::new(Rgb::new(0, 0, 0)),
-        params: ParamSet::default(),
+        // The rules of glyphs' columns, as a text sews them with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered: None,
         hints: Hints::default(),

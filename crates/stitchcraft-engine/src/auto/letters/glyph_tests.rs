@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, ElementId, Point};
-use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, Role, StitchKind, StitchPlan, Thread};
 
@@ -66,7 +65,8 @@ fn glyph_of(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>, heig
         name: Some(id.to_string()),
         shape: Shape::Fill { path: placed, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(0, 0, 0)),
-        params: ParamSet::default(),
+        // The rules of glyphs' columns, as a text sews them with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered: Some(Lettered::Glyph(frame)),
         hints: Hints::default(),
@@ -746,4 +746,46 @@ fn req_font_068_a_text_that_sews_columns_and_a_picture_s_thin_shape_sew_no_rows(
     let design = Design::new(picture, DesignSettings::default()).unwrap();
     let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
     assert!(expanded.elements().iter().all(|e| e.params.get("fill_underlay") != Some("false")), "{:?}", expanded.elements());
+}
+
+/// `elements` with their narrow parts sewn as rows: `auto_narrow_rows` at its default (`REQ-AUTO-226`).
+fn in_rows(elements: Vec<Element>) -> Vec<Element> {
+    elements
+        .into_iter()
+        .map(|mut element| {
+            element.params.remove(crate::auto::NARROW_ROWS);
+            element
+        })
+        .collect()
+}
+
+#[test]
+fn req_auto_226_a_glyph_s_columns_and_a_running_text_s_parts_sew_rows() {
+    // The text of stems 1.5 mm wide sews 3 satin columns with the rows off, and with them on, its default, 3
+    // fills, each glyph one piece.
+    assert_eq!(kinds(stems_and(0.68)), [3, 0, 0]);
+    assert_eq!(kinds(in_rows(stems_and(0.68))), [0, 0, 3]);
+    // The running text's I and N, a fill each, as the rows of a shape: no underlay, 0.2 mm of pull, and no
+    // outline run round them.
+    let text = in_rows(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
+    let design = Design::new(text, DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let ids: Vec<&str> = expanded.elements().iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids, ["glyph-0", "glyph-1"], "{:?}", expanded.elements());
+    assert!(expanded.elements().iter().all(|e| e.params.get("pull_compensation_mm") == Some("0.2")));
+}
+
+#[test]
+fn req_auto_226_a_glyph_s_dot_too_short_for_its_lines_still_runs_round() {
+    // The i of a stem and a dot 0.45 mm square, its narrow parts as rows: the stem is a fill, and the dot runs
+    // round its outline (`REQ-FONT-067`).
+    let dot = [(0.3, -5.0), (0.75, -5.0), (0.75, -5.45), (0.3, -5.45)];
+    let mut text = i_and_n(0.45, 0.5, [Some(3), Some(4)]);
+    text.push(glyph("i", &[&bar(0.3, 0.75, 4.0), &dot], 12.0, Some(5)));
+    let design = Design::new(in_rows(text), DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let of_i: Vec<&Element> = expanded.elements().iter().filter(|e| e.id.as_str().starts_with('i')).collect();
+    let fills = of_i.iter().filter(|e| matches!(e.shape, Shape::Fill { .. })).count();
+    let runs = of_i.iter().filter(|e| matches!(e.shape, Shape::Stroke { .. })).count();
+    assert_eq!((fills, runs), (1, 1), "{of_i:?}");
 }

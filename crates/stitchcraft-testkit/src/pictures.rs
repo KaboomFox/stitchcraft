@@ -21,7 +21,7 @@ pub use stitchcraft_engine::testsheets::pictures::{Picture, Trace};
 use stitchcraft_engine::testsheets::{find, pictures};
 use stitchcraft_plan::{Rgb, StitchPlan, Thread};
 
-use crate::designs::{BLUE, RED, automatic, fill, in_place, outlined, p};
+use crate::designs::{BLUE, RED, automatic, columns, fill, in_place, outlined, p};
 
 /// A gold thread.
 pub const GOLD: Thread = Thread::new(Rgb::new(230, 180, 30));
@@ -179,10 +179,13 @@ pub fn dog_shapes(name: &str, ids: &[&str]) -> Design {
 }
 
 /// The VectorCraft document `fixture` of the docs' fixtures, read as `--auto` reads it, every shape
-/// automatic.
+/// automatic, its narrow parts sewn as satin columns and lines, as the cases that measure it were written for
+/// ([`columns`]).
 #[allow(clippy::disallowed_methods)] // a test reads the docs' fixture from the repository
 fn traced(fixture: &str) -> Design {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/fixtures").join(fixture);
     let bytes = std::fs::read(path).unwrap();
-    stitchcraft_vectorcraft::read_with(&bytes, &Budget::DEFAULT, Reading { auto: true, ..Reading::default() }).unwrap().design
+    let design = stitchcraft_vectorcraft::read_with(&bytes, &Budget::DEFAULT, Reading { auto: true, ..Reading::default() }).unwrap().design;
+    let elements = design.elements().iter().cloned().map(columns).collect();
+    design.with_elements(elements).unwrap()
 }
