@@ -11,16 +11,20 @@ points of its outline) and lies within 1 mm of a part its own shape keeps. Any o
 
 ## Done
 
-- Cases in `crates/stitchcraft-engine/tests/suite/auto_neighbours.rs` (`req_auto_008_*`: dot, full stop, thin
-  stem, sliver, far spot).
+- Code: `specks.rs` (`placed`, `piece`, `apart`, `PIECE_WIDTH`, `PIECE_NEAR`), `Shapes::same_shape`. A piece is
+  measured against every part its shape keeps (`Shapes::known`): areas' regions and narrow parts' rows/lines.
+  Area regions alone (the experiment's measure) missed a dot over a stem that sews as rows (a piece of its own).
+- Cases: suite `auto_neighbours::req_auto_008_*` (dot, stop, thin stem, sliver, far spot), unit
+  `specks/tests.rs` (both bounds exactly, hole, other shape, apart both ways, budget). Hand mutants: 14 of 14
+  caught (`notes/letter-pieces-work/mutants.txt`).
+- Requirement REQ-AUTO-008, registry SC-I0905, design page section "A letter's small pieces", user page,
+  diagnostics table, roadmap M13.99, machine-testing row, fixtures README, CHANGELOG, shots declared.
+- Numbers (`notes/letter-pieces-work/perpic.txt`): 11 of 45 design pictures change (8 logos, 2 text, 1 patch),
+  the experiment's 11. Thickest higher on none. Medians main | rule | C: logos bare 0.38 | 0.22 | 0.56, small
+  text bare 0.43 | 0.41 | 1.55; text small text bare 0.69 | 0.38 | 0.19. ql09 bare 0.0773 -> 0.0794 % (one
+  gold spot of 0.16 mm² kept, its tail rows reordered). Corpus: 1,455 texts identical to M13.98's by hash.
 
 ## Next
 
-- Code in `crates/stitchcraft-engine/src/auto/neighbours/specks.rs`, unit cases for the bounds, requirement,
-  docs, numbers on the 45 design pictures, goldens, PR.
-
-## How to run
-
-Cargo: `CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0
-CARGO_TARGET_DIR=/home/claude/work/targets/letter-pieces nice -n 19 cargo ...`. Notes and binaries:
-`/home/claude/work/notes/letter-pieces-work/` (`bin/stitch-main` is c48086ce).
+- `cargo xtask docs`, `shots`, look at the pictures, conformance (goldens), engine tests, auto_photos
+  release, prepush, PR.
