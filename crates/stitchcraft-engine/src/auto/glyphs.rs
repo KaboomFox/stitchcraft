@@ -156,7 +156,8 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
                 let read = strokes.and_then(|_| (planner.read)(&one, &sewn));
                 (Some(sewn), read)
             };
-            let (Some(sewn), way) = least(sewn) else { continue };
+            // EXPERIMENT (x/script-joins): a joined glyph may keep the rules' way (`SC_X_SCRIPT=join,rules`).
+            let (Some(sewn), way) = (if super::x_script::keeps_rules(element) { (sewn(Way::Rules).0, Way::Rules) } else { least(sewn) }) else { continue };
             // A glyph whose rules crowd is digitized as a picture's shape too: what crowds there as well, or where
             // that sews no satin column, is the glyph's own, not the rules'.
             let rules = by_rules.get();
@@ -179,7 +180,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
         .collect();
     for (n, ((element, frame, local, after, _), strokes)) in glyphs.iter().zip(&strokes).enumerate() {
         let Some(mut key) = keys.get(n).cloned().flatten() else { continue };
-        if text_of(n).and_then(|text| heavy.get(text).copied().flatten()).is_some() {
+        if !super::x_script::keeps_rules(element) && text_of(n).and_then(|text| heavy.get(text).copied().flatten()).is_some() {
             let first = key.clone();
             key = format!("{key} {:?}", Way::Shape);
             let first = kept.get(&first).map(|glyph| (glyph.id.clone(), glyph.picture.clone()));

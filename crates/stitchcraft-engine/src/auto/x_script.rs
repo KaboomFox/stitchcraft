@@ -23,7 +23,27 @@ const OVERLAP_MM2: f64 = 0.01;
 
 /// Whether the switch is on.
 fn on() -> bool {
-    std::env::var("SC_X_SCRIPT").is_ok_and(|v| v.split(',').any(|w| w == "join"))
+    word("join")
+}
+
+fn word(w: &str) -> bool {
+    std::env::var("SC_X_SCRIPT").is_ok_and(|v| v.split(',').any(|x| x == w))
+}
+
+/// Whether `element`, a shape whose parts are all filled, sews them as rows when its rules sew rows
+/// (`SC_X_SCRIPT=whole`): a glyph. Main sews such a shape as itself, a fill with its underlay and outline.
+pub(super) fn whole_rows(element: &Element) -> bool {
+    word("whole") && glyph(element)
+}
+
+/// What starts the name of a joined glyph.
+const JOINED: &str = "joined ";
+
+/// Whether `element` is a joined glyph that keeps the rules' way (`SC_X_SCRIPT=join,rules`): it is not
+/// digitized again as any shape for its thickness (`REQ-FONT-062`), nor with its text's heavy strokes
+/// (`REQ-FONT-064`).
+pub(super) fn keeps_rules(element: &Element) -> bool {
+    word("rules") && element.name.as_deref().is_some_and(|name| name.starts_with(JOINED))
 }
 
 /// `design` with the overlapping glyphs of each text joined, or `None` when the switch is off or nothing joins.
@@ -158,7 +178,9 @@ fn merged(members: &[&Element]) -> Option<Element> {
         Shape::Fill { gradient, .. } => gradient.clone(),
         Shape::Stroke { .. } => None,
     };
+    let names: String = members.iter().map(|m| m.name.as_deref().unwrap_or("?")).collect();
     Some(Element {
+        name: Some(format!("{JOINED}{names}")),
         shape: Shape::Fill { path: placed, rule: FillRule::NonZero, gradient },
         params,
         lettered: Some(Lettered::Glyph(joined)),

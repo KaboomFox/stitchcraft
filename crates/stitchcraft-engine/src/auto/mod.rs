@@ -872,7 +872,9 @@ fn sewn(
     glyph: Option<&(letters::Lettering, letters::Rooms)>,
     meter: &mut Meter,
 ) -> Result<Digitized, Exhausted> {
-    if sorted.along.is_empty() && guided.is_empty() {
+    // EXPERIMENT (x/script-joins): with `SC_X_SCRIPT=whole` a glyph filled whole sews as rows too.
+    let whole_rows = x_script::whole_rows(element) && rows::on(rules);
+    if sorted.along.is_empty() && guided.is_empty() && !whole_rows {
         return Ok(Digitized { diagnostics: sorted.said, ..itself(element, Some(Stitches::Fill)) });
     }
     let (rest, after) = split_after(&element.params);
