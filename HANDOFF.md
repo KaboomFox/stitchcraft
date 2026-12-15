@@ -15,7 +15,23 @@ Deleted before the pull request.
 - Design sets: my build's 180 PES/DST equal the experiment's sAM byte for byte; main equals lj-sA.
   Table in notes `board-design.md`.
 
-## Next
+## STOPPED (brief's stop condition: a case got worse), 2026-12-15
+Engine tests with the rule, failures (main -> rule):
+- `auto_peaks::req_auto_073` (debug suite): TS-13C's digitized half thickest 3.89 -> 3.94 fills.
+- `tests/auto_photos.rs` (release): req_auto_073/102 dog-running-6 thickest 3.60 -> 3.66; req_auto_067 area at
+  3 fills or more (0.01 mm2): turf-6 2825 -> 2750, turf-9 2750 -> 2850, running-6 1900 -> 2150, running-9
+  4725 -> 4750; req_auto_189/103 details last dog-running-6 3.51 -> 3.69 (both orders).
+- req_auto_026 dogs: stitches astray unchanged (same 11); moves that show 5,5,5,4 -> 0,0,0,0; jump threads
+  35,45,26,37 -> 42,50,33,43. No dog worse in thread that shows.
+- `auto_fabric::req_auto_026`: button-abutting and button-stacked (moves, jumps) (6,0) -> (0,6).
+- `auto_sheets::ts13_the_jump_threads_...`: TS-13B digitized (41,22) -> (44,22).
+- ts13 sheets (restated in e8a193a6): TS-13B/C/D/E stitches 14,378/9,973/19,533/5,918 and top-half jumps 48/16/16/18;
+  the relation `d > 2b only for TS-13B` now also holds for TS-13E (18 > 8): not restated.
+Photos (31 design, photo style, main 933775f1 vs rule): thickest median 3.62 | 3.62 (C 3.93), 4 higher
+(cat-8-stacked 3.63 -> 3.79), 2 lower; threads to cut 51 -> 69 (C 247); jumps in sight 44 -> 60; stitches
+22,439 -> 22,516. Notes `board-images.md`, `board-design.md`, `auto_photos-rule.txt`.
+
+## Next (if the lead goes on)
 - Engine tests (debug), auto_photos (release), goldens bless (pictures, test sheets), shots, docs, api, perf,
   corpus (`mr_corpus.py`), photos board, REQ-AUTO-053 rationale numbers, PR.
 
