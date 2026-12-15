@@ -31,8 +31,8 @@ fn shape(id: &str, rings: &[Vec<(f64, f64)>], params: &[(&str, &str)]) -> Elemen
 }
 
 /// What `element`, made automatic as it is, sews as, alone in a design with the default settings.
-fn made(element: Element) -> Digitized {
-    digitize(&element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap()
+fn made(element: &Element) -> Digitized {
+    digitize(element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap()
 }
 
 /// How many of `elements` are fills, satin columns and running stitches.
@@ -66,9 +66,9 @@ fn req_auto_226_a_part_narrow_enough_for_satin_sews_rows() {
     // A T of strokes 2 mm wide: with the rows off its parts sew satin columns, as before. With the rows on, its
     // default, the T is one fill and sews no satin, counted as a fill.
     let t = || shape("t", &[tee((0.0, 0.0), 2.0)], &[]);
-    let [_, satin, _] = kinds(&made(automatic(t())).elements);
+    let [_, satin, _] = kinds(&made(&automatic(t())).elements);
     assert!(satin > 0);
-    let rows = made(in_rows(t()));
+    let rows = made(&in_rows(t()));
     assert_eq!(kinds(&rows.elements), [1, 0, 0], "{:?}", rows.elements);
     assert_eq!(rows.stitches, Some(Stitches::Fill));
 }
@@ -78,9 +78,9 @@ fn req_auto_226_a_part_narrow_enough_for_a_line_sews_rows() {
     // A strip 0.6 mm wide, narrower than the narrowest satin stroke: with the rows off it runs along its middle;
     // with them on it is a fill.
     let strip = || shape("strip", &[rectangle((0.0, 0.0), (20.0, 0.6))], &[]);
-    let [fills, satin, runs] = kinds(&made(automatic(strip())).elements);
+    let [fills, satin, runs] = kinds(&made(&automatic(strip())).elements);
     assert_eq!((fills, satin, runs > 0), (0, 0, true));
-    assert_eq!(kinds(&made(in_rows(strip())).elements), [1, 0, 0]);
+    assert_eq!(kinds(&made(&in_rows(strip())).elements), [1, 0, 0]);
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn req_auto_226_a_shape_that_names_its_stitch_sews_as_named() {
     // The T asking for satin columns, or for a running stitch, sews as it does with the rows off.
     for stitch in ["satin", "run"] {
         let t = |rows: &str| shape("t", &[tee((0.0, 0.0), 2.0)], &[("auto_stitch", stitch), ("auto_narrow_rows", rows)]);
-        let (on, off) = (made(in_rows(t("true"))), made(in_rows(t("false"))));
+        let (on, off) = (made(&in_rows(t("true"))), made(&in_rows(t("false"))));
         assert_eq!(drawn(&on.elements), drawn(&off.elements), "{stitch}");
         assert_eq!(kinds(&on.elements)[0], 0, "{stitch}: {:?}", on.elements);
     }
@@ -98,7 +98,7 @@ fn req_auto_226_a_shape_that_names_its_stitch_sews_as_named() {
 fn req_auto_226_a_part_too_wide_for_a_column_fills_as_before() {
     // A square 30 mm across has no part narrow enough for a column: it is itself, with the rows on or off.
     let square = |rows: &str| shape("square", &[rectangle((0.0, 0.0), (30.0, 30.0))], &[("auto_narrow_rows", rows)]);
-    let (on, off) = (made(in_rows(square("true"))), made(in_rows(square("false"))));
+    let (on, off) = (made(&in_rows(square("true"))), made(&in_rows(square("false"))));
     assert_eq!(drawn(&on.elements), drawn(&off.elements));
     assert_eq!(on.elements[0].params.get("fill_underlay"), None);
 }
@@ -109,7 +109,10 @@ fn req_auto_226_a_shape_filled_whole_plans_the_same_stitches() {
     // stitches with the rows on as with them off.
     let design = |rows: &str| {
         let set = [("auto_stitch", "fill"), ("auto_narrow_rows", rows)];
-        unbased(vec![in_rows(shape("t", &[tee((0.0, 0.0), 2.0)], &set)), in_rows(fill("strip", &[&rectangle((0.0, 20.0), (20.0, 20.6))], &BLUE, &set))])
+        unbased(vec![
+            in_rows(shape("t", &[tee((0.0, 0.0), 2.0)], &set)),
+            in_rows(fill("strip", &[&rectangle((0.0, 20.0), (20.0, 20.6))], &BLUE, &set)),
+        ])
     };
     let stitches = |rows: &str| planned(design(rows)).plan.unwrap().stitches().copied().collect::<Vec<_>>();
     let on = stitches("true");
@@ -120,15 +123,15 @@ fn req_auto_226_a_shape_filled_whole_plans_the_same_stitches() {
 #[test]
 fn req_auto_227_each_connected_piece_is_a_fill_of_its_own() {
     // One area of 2 T's apart: 2 fills, the first with the area's name and the second numbered.
-    let tees = made(in_rows(shape("tees", &[tee((0.0, 0.0), 2.0), tee((30.0, 0.0), 2.0)], &[])));
+    let tees = made(&in_rows(shape("tees", &[tee((0.0, 0.0), 2.0), tee((30.0, 0.0), 2.0)], &[])));
     let ids: Vec<&str> = tees.elements.iter().map(|e| e.id.as_str()).collect();
     assert_eq!((kinds(&tees.elements), ids), ([2, 0, 0], vec!["tees", "tees#2"]));
     // A square with an arm 2 mm wide: the arm, a part for a column, and the square, a filled part, are one
     // piece, so one fill.
     let flag = vec![(0.0, 0.0), (12.0, 0.0), (12.0, 5.0), (30.0, 5.0), (30.0, 7.0), (12.0, 7.0), (12.0, 12.0), (0.0, 12.0)];
-    let [_, satin, _] = kinds(&made(automatic(shape("flag", &[flag.clone()], &[]))).elements);
+    let [_, satin, _] = kinds(&made(&automatic(shape("flag", std::slice::from_ref(&flag), &[]))).elements);
     assert!(satin > 0);
-    assert_eq!(kinds(&made(in_rows(shape("flag", &[flag], &[]))).elements), [1, 0, 0]);
+    assert_eq!(kinds(&made(&in_rows(shape("flag", &[flag], &[]))).elements), [1, 0, 0]);
 }
 
 #[test]
@@ -146,7 +149,7 @@ fn req_auto_227_the_pieces_of_one_shape_reach_under_none_of_each_other() {
 
 #[test]
 fn req_auto_228_a_fill_of_rows_sews_no_underlay_and_pulls_its_rows_ends() {
-    let rows = made(in_rows(shape("t", &[tee((0.0, 0.0), 2.0)], &[])));
+    let rows = made(&in_rows(shape("t", &[tee((0.0, 0.0), 2.0)], &[])));
     let fill = &rows.elements[0];
     for (key, value) in [("fill_method", "tatami_fill"), ("fill_underlay", "false"), ("pull_compensation_mm", "0.2"), ("expand_mm", "0")] {
         assert_eq!(fill.params.get(key), Some(value), "{key}: {:?}", fill.params);

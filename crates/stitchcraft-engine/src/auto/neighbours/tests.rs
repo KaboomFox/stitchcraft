@@ -126,7 +126,8 @@ fn a_narrow_line_covered_whole_sews_nothing_unless_finding_that_needs_more_work_
     let shape = Shape::Stroke { path: Path { subpaths: vec![middle] }, width: Mm::new(0.6).unwrap(), join: Join::Round, cap: Cap::Round };
     let line = Element { shape, ..filled("line", &[]) };
     let sewn = |to: (f64, f64)| {
-        let line = Sewn { element: line.clone(), area: None, automatic: true, reach: None, shape: 0, line: 0, part: Some(strip.clone()), rows: false };
+        let line =
+            Sewn { element: line.clone(), area: None, automatic: true, reach: None, shape: 0, line: 0, part: Some(strip.clone()), rows: false };
         vec![line, area("cover", (0.0, 0.0), to)]
     };
     let ids = |elements: &[Element]| elements.iter().map(|element| element.id.to_string()).collect::<Vec<_>>();
@@ -545,7 +546,16 @@ fn a_line_sewn_after_a_column_along_its_rail_is_no_shape_beside_it() {
     // the column keeps its pull compensation past that rail.
     let along = Subpath { start: p(2.0, 7.0), segments: vec![Segment::Line(p(8.0, 7.0))], closed: false };
     let shape = Shape::Stroke { path: Path { subpaths: vec![along] }, width: Mm::new(2.0).unwrap(), join: Join::Round, cap: Cap::Round };
-    let line = Sewn { element: Element { shape, ..filled("line", &[]) }, area: None, automatic: true, reach: None, shape: 1, line: 0, part: None, rows: false };
+    let line = Sewn {
+        element: Element { shape, ..filled("line", &[]) },
+        area: None,
+        automatic: true,
+        reach: None,
+        shape: 1,
+        line: 0,
+        part: None,
+        rows: false,
+    };
     let (elements, said) = reached(vec![column_made(None), line], &Budget::DEFAULT);
     assert_eq!(past_a_rail(&said), Vec::<&str>::new());
     assert_eq!(elements[0].params.get("pull_compensation_mm"), None, "{:?}", elements[0].params);

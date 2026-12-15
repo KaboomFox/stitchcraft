@@ -242,9 +242,9 @@ is there.
 
 **Narrow parts as rows.** By default a line and a column sew neither as a run nor as satin: each sews as
 rows of a plain tatami fill, with the shape's filled parts (`auto_narrow_rows`). Each connected piece of the
-shape, a letter or a dot, is one fill, sewn edge to edge with no outline and no underlay of its own, its rows
+shape, a letter or a dot, is one fill, sewn edge to edge without an outline or an underlay of its own, its rows
 0.2 mm longer at each end. The pieces sew nearest next. Satin letters sewed thicker where their strokes met,
-and their stitches fanned round bends; rows lie flat. Set `auto_narrow_rows` to `false`, or name the stitch
+and their stitches fanned round bends. Rows lie flat. Set `auto_narrow_rows` to `false`, or name the stitch
 with **Stitch**, to sew the lines and columns the rules above choose
 ([narrow parts sew as rows](../../design/image-to-embroidery.md#narrow-parts-sew-as-rows)).
 

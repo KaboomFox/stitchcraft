@@ -382,7 +382,7 @@ Since M13.97 every part that the rules would sew along its middle, as satin colu
 sews as rows of a plain tatami fill instead (`REQ-AUTO-226`). A glyph's parts do too
 ([letters as rows](fonts.md#letters-as-rows)). The parts of a shape that sew rows and its filled parts are
 joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-AUTO-227`). The pieces move
-in the order as any automatic element does, nearest next, so a word sews letter by letter. None of them
+in the order as any automatic element does, nearest next. A word sews letter by letter. None of them
 reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay
 of its own, 0.2 mm of pull compensation at each end of its rows and no expansion, and no fill of the shape
 sews an outline (`REQ-AUTO-228`). The code is `stitchcraft_engine::auto::rows`.
@@ -394,8 +394,8 @@ Round bends and in rings a column's stitches fanned. Measured on 2026-12-14 on 3
 on satin and a column crowding made half of the thread above one layer at the thickest spots. Sewn as rows,
 a letter lies flat edge to edge, and no column meets another. One fill for each piece keeps a word's
 letters apart: one fill for a whole shape visited the letters in its own order and ran back and forth
-between them. The fill's own underlay, and the run along its edge that reaches it, laid a second layer on a
-part this small: a lone square 1 mm across sewed 1.92 times one layer of thread with it and 1.71 without.
+between them. The fill's own underlay, and the run along its edge to the underlay's start, laid a second layer
+on a part this small: a square 1 mm across sewed 1.92 times one layer of thread with it and 1.71 without.
 On a design with a base layer, the base layer is the underlay.
 
 The rule was an experiment first, on the branch `x/letter-joins`. Scored on 2026-12-14 on 90 pictures
@@ -415,8 +415,8 @@ and (a / l / b) counts the pictures ahead of C, level with it and behind it:
 | text | bare cloth | 9.5 % | 0.2 % (7/22/1) | 0.5 % |
 | text | stitches | 1,134 | 1,357 | 1,422 |
 
-Still behind C with rows: the longest stitch, the thread sewn past the drawn edge, which is moves sewn
-between letters, and the stitches of logos. No picture fails to sew. Text sews its rows with no underlay,
+C still sews shorter longest stitches, a setting of ours, and less thread past the drawn edge, where our
+moves between letters are sewn. Its logos have fewer stitches too. Every picture sews. Text sews its rows with no underlay,
 straight onto the fabric where the design has no base layer, which only a sew-out can judge
 ([machine testing](../plan/machine-testing.md)).
 
@@ -429,12 +429,11 @@ A word drawn as a picture's shapes, digitized with the rows off and with them on
 <!-- shot: auto-rows -->
 | rows off, as before | rows, the default |
 |:-:|:-:|
-| ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97: each stroke is a satin column, the columns of the A and the T meet over each other, the O's stitches fan round its ring, and the rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows off, as before](../images/generated/auto-rows-1.png) | ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97: each stroke is a satin column, the columns of the A and the T meet over each other, the O's stitches fan round its ring, and the rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows, the default](../images/generated/auto-rows-2.png) |
+| ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows off, as before](../images/generated/auto-rows-1.png) | ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows, the default](../images/generated/auto-rows-2.png) |
 <!-- /shot -->
 
-Not part of this step, each a step of its own on the [roadmap](../plan/roadmap.md): sewing every fill's
-rows in 2 passes, moves across bare cloth above 1 mm jumped, the outline off for wide fills, and the
-thickness cap.
+The [roadmap](../plan/roadmap.md) has later steps of their own for 2 passes of every fill's rows and for
+jumps across bare cloth above 1 mm. The outline round wide fills and the thickness cap are their own steps too.
 
 ### Choosing a style
 

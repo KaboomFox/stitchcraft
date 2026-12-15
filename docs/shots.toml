@@ -1167,7 +1167,7 @@ id = "letters-rows"
 kind = "stitch"
 file = "docs/fixtures/letters-rows.pes"
 scale = 12.0
-alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one fill of short straight rows edge to edge, with no outline and no fan: the s lies flat round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters."
+alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one fill of short straight rows edge to edge, without an outline or a fan: the s lies flat round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
@@ -1280,7 +1280,7 @@ auto = true
 style = "realistic"
 scale = 12.0
 allow = ["SC-I0901", "SC-I0912", "SC-W0208", "SC-I0909", "SC-I0504", "SC-I0904"]
-alt = "The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97: each stroke is a satin column, the columns of the A and the T meet over each other, the O's stitches fan round its ring, and the rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline."
+alt = "The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline."
 panels = [
   { caption = "rows off, as before", params = { auto_narrow_rows = "false" } },
   { caption = "rows, the default" },

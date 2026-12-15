@@ -48,8 +48,8 @@ embroidery fonts, and setting text in a font file along a path comes later, so t
 ## What sews
 
 By default each letter sews as rows of a plain fill, edge to edge, one fill for each letter and each dot,
-with no outline and no underlay of its own. A dot too small for rows runs round its outline. To sew satin
-columns instead, add `--set auto_narrow_rows=false`; the rest of this section says how they sew.
+without an outline or an underlay of its own. A dot too small for rows runs round its outline. To sew satin
+columns instead, add `--set auto_narrow_rows=false`. The rest of this section says how they sew.
 
 With the setting off, each letter is digitized by width. A stroke too narrow for satin stitches runs, and a stroke as wide as a
 satin column sews as one. A part as wide as a fill is filled. A letter's stroke that turns a corner, as in s, v

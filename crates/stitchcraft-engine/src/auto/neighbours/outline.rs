@@ -291,7 +291,16 @@ mod tests {
 
     /// An automatic area `id`, `part`, of the shape at `shape` in the design.
     fn area(id: &str, part: Polygon, shape: usize) -> Sewn {
-        Sewn { element: filled(id, &[part]), area: Some(AutoParams::defaults()), automatic: true, reach: None, shape, line: 0, part: None, rows: false }
+        Sewn {
+            element: filled(id, &[part]),
+            area: Some(AutoParams::defaults()),
+            automatic: true,
+            reach: None,
+            shape,
+            line: 0,
+            part: None,
+            rows: false,
+        }
     }
 
     /// An area's id, and each line of its outline: its length to the micrometre, and whether it closes.
@@ -322,7 +331,16 @@ mod tests {
         let rail = |x: f64| Subpath { start: p(x, y0), segments: vec![Segment::Line(p(x, y1))], closed: false };
         let stroke = Shape::stroke(Path { subpaths: vec![rail(x0), rail(x1)] });
         let params = [("satin_column", "true")].into_iter().collect();
-        Sewn { element: Element { shape: stroke, params, ..filled(id, &[]) }, area: None, automatic: true, reach: None, shape, line: 0, part: None, rows: false }
+        Sewn {
+            element: Element { shape: stroke, params, ..filled(id, &[]) },
+            area: None,
+            automatic: true,
+            reach: None,
+            shape,
+            line: 0,
+            part: None,
+            rows: false,
+        }
     }
 
     /// The lines of the outline of a square 64 mm across, with a satin column sewn after it over each of

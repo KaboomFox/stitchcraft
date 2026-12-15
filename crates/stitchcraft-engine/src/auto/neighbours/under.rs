@@ -216,7 +216,10 @@ fn guided_apart(shapes: &Shapes, index: usize, later: usize) -> bool {
     let guided = |at: usize| {
         shapes.elements.get(at).is_some_and(|element| element.params.get(Family::Fill.method_param()) == Some(StitchType::GuidedFill.id()))
     };
-    shapes.is_area(index) && shapes.is_area(later) && shapes.of_shape.get(index) == shapes.of_shape.get(later) && (guided(index) || guided(later) || shapes.rows(index))
+    shapes.is_area(index)
+        && shapes.is_area(later)
+        && shapes.of_shape.get(index) == shapes.of_shape.get(later)
+        && (guided(index) || guided(later) || shapes.rows(index))
 }
 
 /// What the shape `later` of `shapes` covers of element `index`, sewn before it: an area what it paints, and
