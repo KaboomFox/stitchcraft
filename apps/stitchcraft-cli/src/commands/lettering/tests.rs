@@ -375,10 +375,12 @@ fn req_auto_219_set_asks_a_font_file_s_glyphs_for_the_even_zigzag_on_open_column
         let decoded = stitchcraft_formats::decode(&std::fs::read(output).unwrap()).unwrap();
         decoded.plan.stitches().map(|stitch| (stitch.at.x(), stitch.at.y())).collect::<Vec<_>>()
     };
-    let plain = file("plain.pes", Vec::new());
+    // The columns are asked for: the letters' narrow parts sew rows by default (`REQ-AUTO-226`).
     let rule = |key: &str, value: &str| (key.to_string(), value.to_string());
-    let even = file("even.pes", vec![rule("auto_even_zigzag_below_mm", "2.5"), rule("auto_even_zigzag_open", "true")]);
-    let unset = file("unset.pes", vec![rule("auto_even_zigzag_below_mm", "2.5")]);
+    let columns = rule("auto_narrow_rows", "false");
+    let plain = file("plain.pes", vec![columns.clone()]);
+    let even = file("even.pes", vec![columns.clone(), rule("auto_even_zigzag_below_mm", "2.5"), rule("auto_even_zigzag_open", "true")]);
+    let unset = file("unset.pes", vec![columns, rule("auto_even_zigzag_below_mm", "2.5")]);
     assert_ne!(plain, even);
     assert_eq!(plain, unset);
 }

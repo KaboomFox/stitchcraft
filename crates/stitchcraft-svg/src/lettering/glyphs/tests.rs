@@ -272,8 +272,11 @@ fn req_font_039_nothing_to_set_and_no_height_are_refused() {
 }
 
 /// `text` set `height` mm tall and planned for the reference machine.
+/// `text` set at `height` and planned, its glyphs' narrow parts sewn as columns and lines, as the rules of lettering
+/// choose (`auto_narrow_rows` off, `REQ-AUTO-226`).
 fn planned(text: &str, height: f64) -> stitchcraft_engine::PlanOutcome {
-    plan(&set_in(text, height, &Lettering::default()).design, REFERENCE, &Budget::DEFAULT)
+    let columns = [("auto_narrow_rows".to_string(), "false".to_string())];
+    plan(&set_in(text, height, &Lettering::default()).design.automatic_with(&columns), REFERENCE, &Budget::DEFAULT)
 }
 
 fn said(outcome: &stitchcraft_engine::PlanOutcome, code: Code) -> usize {
@@ -295,9 +298,12 @@ fn req_font_040_an_i_dot_under_1_mm2_sews_and_no_glyph_is_the_background() {
 
 #[test]
 fn req_font_040_a_part_that_sews_nothing_is_named_with_its_letter() {
-    // At 4.5 mm the dot is 0.58 mm square, too small for a fill's rows: it sews nothing, and is said. (The word's
-    // median stroke, 0.58 mm, runs it: REQ-FONT-060.)
+    // At 4.5 mm the dot is 0.58 mm square, too small for a fill's rows, and its centre line too short for a run:
+    // it runs round its outline (REQ-FONT-067). (The word's median stroke, 0.58 mm, runs it: REQ-FONT-060.)
     let outcome = planned("i", 4.5);
+    assert_eq!(said(&outcome, Code::StrokeTooSmall), 0, "{:?}", outcome.diagnostics);
+    // At 1.2 mm the dot is 0.15 mm square, too small to sew even round its outline: it sews nothing, and is said.
+    let outcome = planned("i", 1.2);
     assert_eq!(said(&outcome, Code::AutoSpeck), 0);
     let nothing: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::StrokeTooSmall).collect();
     assert!(!nothing.is_empty() && nothing.iter().all(|d| d.name.as_deref() == Some("i")), "{:?}", outcome.diagnostics);
@@ -316,11 +322,45 @@ fn req_font_040_glyphs_sew_in_reading_order() {
 
 #[test]
 fn req_font_041_v_s_and_7_are_cut_at_their_corners_and_not_filled() {
-    for (letter, cut) in [("v", 0), ("s", 1), ("7", 0)] {
-        let outcome = planned(letter, 25.0);
+    // The s at capitals 40 mm, where its pieces don't crowd and it is cut; at 25 mm, as on main, a piece would
+    // crowd and the s now sews whole (`req_font_041_an_s_whose_cut_would_still_crowd_sews_as_one_column`).
+    for (letter, height, cut) in [("v", 25.0, 0), ("s", 40.0, 1), ("7", 25.0, 0)] {
+        let outcome = planned(letter, height);
         assert_eq!(said(&outcome, Code::GlyphPartCut), cut, "{letter}: {:?}", outcome.diagnostics);
         // No part of the letter is filled: no SC-I0902 refusal is left.
         assert_eq!(said(&outcome, Code::AutoSatinFilled), 0, "{letter}: {:?}", outcome.diagnostics);
+    }
+}
+
+#[test]
+fn req_font_041_an_s_whose_cut_would_still_crowd_sews_as_one_column() {
+    // By the lettering rules at 25 mm, the s's cut would leave its spine crowding: it isn't cut, it sews as one
+    // satin column, and SC-W1128 says so. On main it was cut into pieces, its spine crowding all the same.
+    let outcome = planned("s", 25.0);
+    assert_eq!(said(&outcome, Code::GlyphPartCut), 0, "{:?}", outcome.diagnostics);
+    assert_eq!(said(&outcome, Code::AutoSatinFilled), 0, "{:?}", outcome.diagnostics);
+    let whole: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn).collect();
+    assert!(whole.len() == 1 && whole[0].name.as_deref() == Some("s") && whole[0].message.contains("it sews as one satin column"), "{whole:?}");
+}
+
+#[test]
+fn req_font_041_a_letter_sewn_as_any_shape_keeps_its_cut() {
+    // At 14 mm the s sews as any shape is (`REQ-FONT-062`): its part is cut at its corners as before, crowded
+    // pieces and all, and none is kept whole.
+    let outcome = planned("s", 14.0);
+    assert!(said(&outcome, Code::LettersSewnOtherWay) >= 1, "{:?}", outcome.diagnostics);
+    assert_eq!(said(&outcome, Code::GlyphPartCut), 1, "{:?}", outcome.diagnostics);
+    assert!(outcome.diagnostics.iter().all(|d| !d.message.contains("it sews as one satin column")), "{:?}", outcome.diagnostics);
+}
+
+#[test]
+fn req_font_064_a_text_whose_crowding_lies_in_letters_kept_whole_keeps_the_rules() {
+    // A text of s alone at 6 and 7 mm: each s kept whole crowds, but a picture's digitizing of it runs, with no
+    // satin to set it beside, so its crowding is the letter's own and the text sews by the lettering rules.
+    for height in [6.0, 7.0] {
+        let outcome = planned("ssss", height);
+        assert_eq!(said(&outcome, Code::LettersSewnOtherWay), 0, "{height}: {:?}", outcome.diagnostics);
+        assert!(outcome.diagnostics.iter().any(|d| d.message.contains("it sews as one satin column")), "{height}: {:?}", outcome.diagnostics);
     }
 }
 
@@ -360,7 +400,8 @@ fn req_font_038_an_instance_is_named_or_given_by_axes() {
 
 #[test]
 fn diag_sc_i1127_a_letter_cut_at_its_corners_is_named() {
-    let outcome = planned("s", 25.0);
+    // At 40 mm the s is cut (main: at 25 mm, where it now sews whole).
+    let outcome = planned("s", 40.0);
     let cut: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).collect();
     assert_eq!(cut.len(), 1, "{:?}", outcome.diagnostics);
     assert_eq!(cut[0].name.as_deref(), Some("s"));
@@ -369,7 +410,9 @@ fn diag_sc_i1127_a_letter_cut_at_its_corners_is_named() {
 
 #[test]
 fn diag_sc_w1128_a_piece_that_still_crowds_sews_as_satin_and_is_named() {
-    let outcome = planned("s", 25.0);
+    // At 14 mm the s sews as any shape is (`REQ-FONT-062`), cut, and its pieces crowd (main: at 25 mm, where by
+    // the lettering rules it now sews whole).
+    let outcome = planned("s", 14.0);
     let pieces: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn).collect();
     assert!(!pieces.is_empty(), "{:?}", outcome.diagnostics);
     assert!(pieces.iter().all(|d| d.name.as_deref() == Some("s") && d.message.contains("sews as a satin column all the same")), "{pieces:?}");

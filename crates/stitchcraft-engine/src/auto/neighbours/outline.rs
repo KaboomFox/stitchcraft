@@ -8,7 +8,8 @@
 //! with `auto_fill_outline`.
 //!
 //! - **Where.** The edge of an area is the rings of its region as the layers and the specks left it, before
-//!   it reaches under its neighbours: what shows of it. A shape sewn after the area that touches its edge
+//!   it reaches under its neighbours: what shows of it. A fill of rows (`auto::rows`) lies edge to edge and
+//!   has none (`REQ-AUTO-228`). A shape sewn after the area that touches its edge
 //!   covers the edge there, by the overlap the area reaches under it, and a run there would lie under that
 //!   shape's stitches and thicken its edge. So the outline leaves out the edge within [`TOUCHING`] of each
 //!   shape sewn after the area, and of each other element of the area's own shape, whose columns and lines
@@ -69,6 +70,10 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
     let (mut found, mut said) = (Vec::new(), Vec::new());
     for index in 0..shapes.len() {
         let (Some(id), Some(region)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec)) else { continue };
+        // A fill of rows lies edge to edge and sews no outline (`REQ-AUTO-228`).
+        if shapes.rows(index) {
+            continue;
+        }
         match shown(shapes, index, &region, &mut budget.meter()) {
             Ok(lines) if lines.is_empty() => {}
             Ok(lines) => found.push((id, lines)),
@@ -286,7 +291,16 @@ mod tests {
 
     /// An automatic area `id`, `part`, of the shape at `shape` in the design.
     fn area(id: &str, part: Polygon, shape: usize) -> Sewn {
-        Sewn { element: filled(id, &[part]), area: Some(AutoParams::defaults()), automatic: true, reach: None, shape, line: 0, part: None }
+        Sewn {
+            element: filled(id, &[part]),
+            area: Some(AutoParams::defaults()),
+            automatic: true,
+            reach: None,
+            shape,
+            line: 0,
+            part: None,
+            rows: false,
+        }
     }
 
     /// An area's id, and each line of its outline: its length to the micrometre, and whether it closes.
@@ -317,7 +331,16 @@ mod tests {
         let rail = |x: f64| Subpath { start: p(x, y0), segments: vec![Segment::Line(p(x, y1))], closed: false };
         let stroke = Shape::stroke(Path { subpaths: vec![rail(x0), rail(x1)] });
         let params = [("satin_column", "true")].into_iter().collect();
-        Sewn { element: Element { shape: stroke, params, ..filled(id, &[]) }, area: None, automatic: true, reach: None, shape, line: 0, part: None }
+        Sewn {
+            element: Element { shape: stroke, params, ..filled(id, &[]) },
+            area: None,
+            automatic: true,
+            reach: None,
+            shape,
+            line: 0,
+            part: None,
+            rows: false,
+        }
     }
 
     /// The lines of the outline of a square 64 mm across, with a satin column sewn after it over each of
@@ -379,6 +402,7 @@ mod tests {
             shape: 1,
             line: 0,
             part: None,
+            rows: false,
         };
         assert_eq!(outlines_of(vec![area("a", left, 0), line]), [one("a", 40.0, true)]);
     }

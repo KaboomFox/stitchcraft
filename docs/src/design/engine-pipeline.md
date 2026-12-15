@@ -106,6 +106,11 @@ Adapters have already applied transforms and converted units, so normalization n
 
 ## 3. Generate
 
+Before an automatic satin column is generated, the order may turn it by its own settings, so that it
+starts at its end nearer the needle and ends nearer what comes next
+([automatic digitizing](image-to-embroidery.md#a-columns-nearer-end), `REQ-AUTO-223`). The plan records the
+column with the settings it was sewn with.
+
 Each element becomes stitch groups (`stitchcraft_engine::generate`): the needle points of each part of it
 that a jump may separate from the next, in sewing order. A stroke gives one group per subpath, and a part
 too small for a stitch gives none (`SC-W0401`). The element's own settings stay with the element, and
@@ -301,6 +306,11 @@ A run whose needle points so far all lie at one place has not laid thread yet. W
 is `0` or `1`, the run still lacks its tie-in, because a lock lies along the run's first stitch. Such a run
 doesn't sew on. The next group starts a run of its own, after a jump, with its tie-in. The point left
 behind is a run of one needle point, which the plan sews without locks (`REQ-ASM-002`).
+
+Between 2 groups that automatic digitizing made, a move sewn on by the table must also lie where its thread
+is hidden. Longer than 1 mm, it is sewn on only along the stitches of its own 2 groups. Otherwise it is a
+jump, or a run under the shapes sewn later ([runs in place of jumps](image-to-embroidery.md#runs-in-place-of-jumps),
+`REQ-AUTO-053`).
 
 An element that sews nothing, because it is skipped or too small for a stitch, has no place for its trim
 or stop. Both are left out, as Ink/Stitch leaves them out, and `SC-W0505` says so. So does automatic

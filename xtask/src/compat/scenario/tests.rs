@@ -214,6 +214,24 @@ fn an_export_that_fails_is_its_run_s_last_step_and_writes_no_file_to_check() {
 }
 
 #[test]
+fn an_export_vectorcraft_stops_is_known_by_the_limit_in_either_wording() {
+    // VectorCraft 0.25.3, whose `Error::Limit` reads "plug-in exceeded its {limit}".
+    let released = "vectorcraft-cli: step 5: export /out/dog.pes: plug-in exceeded its instruction budget";
+    // VectorCraft's `main` from 2026-12-09 (`a44087b097`), as the gate's run of 2026-12-12 printed it.
+    let main = "vectorcraft-cli: step 5: export /out/dog.pes: the exporter “PES embroidery (StitchCraft)” stopped at its instruction \
+                budget (up to 11456936000 instructions for this export): no file was written";
+    for said in [released, main] {
+        assert!(failed_as(said, "dog.pes", OVER_BUDGET), "{said}");
+        // Another file's export, or another limit, is another failure.
+        assert!(!failed_as(said, "cat.pes", OVER_BUDGET), "{said}");
+        assert!(!failed_as(&said.replace("instruction budget", "time budget"), "dog.pes", OVER_BUDGET), "{said}");
+    }
+    // An error of StitchCraft's is known by its code.
+    assert!(failed_as("step 2: export /out/a.pes: SC-E0701: the design is larger than the hoop", "a.pes", "SC-E0701"));
+    assert!(!failed_as("step 2: export /out/a.pes: SC-E0702: other", "a.pes", "SC-E0701"));
+}
+
+#[test]
 fn a_run_is_one_command_line_that_asks_each_module_for_its_last_error_after_each_drawing() {
     let s = scenario(
         r##"description = "d"

@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, ElementId, Point};
-use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, Role, StitchKind, StitchPlan, Thread};
 
@@ -39,9 +38,14 @@ fn bar(left: f64, right: f64, top: f64) -> Vec<(f64, f64)> {
 /// The automatic glyph `id` of the rings `rings`, the `at`th glyph of a text 8 mm tall, its pen point at
 /// `pen` mm along the baseline from (3.5, 20.5), as lettering sets a font file's glyph.
 fn glyph(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>) -> Element {
+    glyph_of(id, rings, pen, at, 8.0)
+}
+
+/// [`glyph`] in a text whose capitals are `height` mm tall.
+fn glyph_of(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>, height: f64) -> Element {
     let frame = Frame::at(p(3.5 + pen, 20.5), Arc::new(outline(rings)));
     let frame = match at {
-        Some(at) => frame.with_text(at, 8.0),
+        Some(at) => frame.with_text(at, height),
         None => frame,
     };
     let path = Path { subpaths: frame.outline().subpaths.clone() };
@@ -61,7 +65,8 @@ fn glyph(id: &str, rings: &[&[(f64, f64)]], pen: f64, at: Option<usize>) -> Elem
         name: Some(id.to_string()),
         shape: Shape::Fill { path: placed, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(0, 0, 0)),
-        params: ParamSet::default(),
+        // The rules of glyphs' columns, as a text sews them with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered: Some(Lettered::Glyph(frame)),
         hints: Hints::default(),
@@ -215,13 +220,14 @@ fn req_font_060_a_hairline_of_a_text_of_columns_runs_as_any_shape_does() {
 }
 
 #[test]
-fn diag_sc_w1133_a_text_whose_median_stroke_is_under_0_6_mm_runs_whole() {
-    let [satin, run, _] = kinds(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
-    assert_eq!((satin, run > 0), (0, true));
+fn diag_sc_w1133_a_text_whose_median_stroke_is_under_0_6_mm_sews_rows_whole() {
+    // No part sews satin: its narrow parts sew rows (`REQ-FONT-068`; on main it ran along its strokes, no fill).
+    let [satin, _, fill] = kinds(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
+    assert_eq!((satin, fill > 0), (0, true));
     let (_, outcome) = planned(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::TextRuns).collect();
     assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].message.starts_with("The text `glyph-0glyph-1` runs along its strokes: its median stroke is 0.4"), "{}", said[0].message);
+    assert!(said[0].message.starts_with("The text `glyph-0glyph-1` sews its strokes as rows: its median stroke is 0.4"), "{}", said[0].message);
     assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("glyph-0"));
     // 2 texts of a glyph each as thin, the second's glyph the first of its text: both run, each said.
     let (_, outcome) = planned(i_and_n(0.45, 0.5, [Some(3), Some(0)]));
@@ -358,17 +364,22 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     assert!(outcome.diagnostics.iter().any(|d| d.code == Code::AutoRule && d.message.contains("part 1: uneven")), "{:?}", outcome.diagnostics);
     assert!(kinds(vec![no_glyph(slab_e())])[2] > 0);
     // As a glyph's, it goes by its columns: 7 columns (the I is the eighth), 2 corner pieces too short for a
-    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills.
+    // column run, nothing is filled, and the most thread on a spot falls from 3.114 fills. The beaks' ends,
+    // cut on the slant, end flat along their cuts (`REQ-FONT-065`). The corner pieces' centre lines are too
+    // short for a run along them, so they run round their outlines (`REQ-FONT-067`), where they sewed nothing
+    // and the spot read 2.381 fills.
     let (plan, outcome) = planned(after_i(slab_e()));
     assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.324);
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.570 fills where main read 2.513.
+    assert_eq!(thousandths(thickest(&plan)), 2.570);
     assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
     // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
     assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
     // The l, a stem with a slab serif at its foot and its head, is 3 columns and no fill.
     let (plan, _) = planned(after_i(slab_l()));
     assert_eq!(kinds(after_i(slab_l())), [4, 0, 0]);
-    assert_eq!(thousandths(thickest(&plan)), 2.540);
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.324 fills where main read 2.540.
+    assert_eq!(thousandths(thickest(&plan)), 2.324);
 }
 
 /// A stroke `width` mm wide from (`x0`, 0) on the baseline to (`x1`, -`tall`), its ends cut level.
@@ -379,25 +390,31 @@ fn diagonal(x0: f64, x1: f64, tall: f64, width: f64) -> Vec<(f64, f64)> {
 
 #[test]
 fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digitizing() {
-    // An X of strokes 2.0 and 1.6 mm wide crossing, after an I, in a text whose warning's limit is `warn` fills.
+    // An X of strokes 2.2 mm wide crossing, after an I, in a text whose warning's limit is `warn` fills. Main's X
+    // of strokes 2.0 and 1.6 mm wide reads 2.342 fills by the rules since M13.83 chose its columns' ends
+    // (`REQ-AUTO-223`), and as a picture's shape no lower at any limit from 1.5 to 4 fills: it no longer shows
+    // the second branch. Of 8 glyphs tried, this X does.
     let text = |warn: &str| {
         let set = |mut element: Element| {
             element.params.set("auto_thick_warn_fills", warn);
             element
         };
-        let x = glyph("X", &[&diagonal(0.6, 5.2, 8.0, 2.0), &diagonal(5.2, 0.6, 8.0, 1.6)], 2.5, Some(1));
+        let x = glyph("X", &[&diagonal(0.6, 5.2, 8.0, 2.2), &diagonal(5.2, 0.6, 8.0, 2.2)], 2.5, Some(1));
         vec![set(glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0))), set(x)]
     };
     let told = |outcome: &PlanOutcome| -> Vec<String> {
         outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnOtherWay).map(|d| d.message.clone()).collect()
     };
-    // Under the default limit, 4 fills, both columns sew by the rules where they cross.
+    // Under the default limit, 4 fills, both columns sew by the rules where they cross. Their ends, cut level
+    // across the slanted strokes, end flat along their cuts (`REQ-FONT-065`).
     let (plan, outcome) = planned(text("4"));
-    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.61, Vec::<String>::new()));
+    // Main's X read 2.696 fills.
+    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (3.061, Vec::<String>::new()));
     // At a limit of 2 fills the rules' crossing reaches it, and as a picture's shape the X reads lower: it keeps
     // that, and the text says so.
     let (plan, outcome) = planned(text("2"));
-    assert_eq!(thousandths(thickest(&plan)), 2.351);
+    // Main's X read 2.351 fills.
+    assert_eq!(thousandths(thickest(&plan)), 2.515);
     assert_eq!(
         told(&outcome),
         ["In this text, the letter `X` sews as a picture's shape: by the rules of small lettering, each laid thread on a spot up to the \
@@ -492,7 +509,8 @@ fn req_font_064_a_text_of_stems_and_light_rings_keeps_the_rules() {
     // Stems 1.2 mm wide and rings 0.8 and 0.9 mm wide round counters 2 mm and more round: nothing crowds.
     let plain = vec![stem_i("I", 0.0, 0), ring_o("o", (2.8, 2.0), 2.5, 1), stem_i("l", 9.0, 2), ring_o("c", (2.8, 1.9), 11.5, 3)];
     let (plan, outcome) = planned(plain.clone());
-    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.496, Vec::<String>::new()));
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 1.430 fills where main read 1.496.
+    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.430, Vec::<String>::new()));
 }
 
 #[test]
@@ -507,7 +525,8 @@ fn req_font_064_one_heavy_bowl_among_five_plain_letters_keeps_the_rules() {
         fat_b("b", 16.5, 5),
     ];
     let (plan, outcome) = planned(one.clone());
-    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 1.94, Vec::<String>::new()));
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.317 fills where main read 1.940.
+    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 2.317, Vec::<String>::new()));
 }
 
 #[test]
@@ -517,4 +536,275 @@ fn req_font_064_rings_that_a_picture_s_digitizing_crowds_as_well_keep_the_rules(
     let rings = vec![ring_o("o", (2.8, 0.9), 0.0, 0), ring_o("O", (2.8, 0.9), 6.5, 1)];
     let (plan, outcome) = planned(rings.clone());
     assert_eq!((kinds(rings), thousandths(thickest(&plan)), other_way(&outcome)), ([2, 0, 0], 3.17, Vec::<String>::new()));
+}
+
+/// An open ring of capitals 16 mm tall: its outer edge `outer` mm from the centre and its inner `inner` mm, open
+/// on the right between 45° above and below, each end cut `slant` degrees from square, its outer corner turned
+/// toward the opening.
+fn open_ring(outer: f64, inner: f64, slant: f64) -> Vec<(f64, f64)> {
+    use stitchcraft_core::math::{cos, sin, to_radians};
+    let (cx, cy) = (outer + 0.5, -outer - 0.5);
+    // The outer corner of the end whose inner corner lies at `angle` degrees, the cut turned `turn` degrees off the radius.
+    let corner = |angle: f64, turn: f64| {
+        let (a, t) = (to_radians(angle), to_radians(angle + turn));
+        let (inner_x, inner_y) = (inner * cos(a), inner * sin(a));
+        let (dx, dy) = (cos(t), sin(t));
+        // |i + s d| = outer: s² + 2 s (i·d) + |i|² - outer² = 0.
+        let b = inner_x * dx + inner_y * dy;
+        let s = -b + (b * b + outer * outer - inner * inner).sqrt();
+        (inner_x + s * dx, inner_y + s * dy)
+    };
+    let (start, end) = (45.0, 315.0);
+    let mut ring = Vec::new();
+    let (ox, oy) = corner(start, -slant);
+    let first = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(oy, ox));
+    let (ex, ey) = corner(end, slant);
+    let last = stitchcraft_core::math::to_degrees(stitchcraft_core::math::atan2(ey, ex)).rem_euclid(360.0);
+    for k in 0..=90_u32 {
+        let a = to_radians(first + (last - first) * f64::from(k) / 90.0);
+        ring.push((cx + outer * cos(a), cy - outer * sin(a)));
+    }
+    for k in 0..=90_u32 {
+        let a = to_radians(end + (start - end) * f64::from(k) / 90.0);
+        ring.push((cx + inner * cos(a), cy - inner * sin(a)));
+    }
+    ring
+}
+
+/// How far apart the 2 rails of the satin column Expand makes of `element`, after an I, end at its start and
+/// at its end: 0 where they meet at a point.
+fn rail_ends(element: Element) -> Vec<[f64; 2]> {
+    let design = Design::new(after_i(element), DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let ends = |rail: &Subpath| (rail.start, rail.segments.last().map_or(rail.start, |segment| segment.end()));
+    expanded
+        .elements()
+        .iter()
+        .filter(|e| e.params.get("satin_column") == Some("true") && e.id.as_str().starts_with('C'))
+        .map(|e| {
+            let rails = &e.shape.path().subpaths;
+            let ((a0, a1), (b0, b1)) = (ends(&rails[0]), ends(&rails[1]));
+            [thousandths(a0.distance(b0)), thousandths(a1.distance(b1))]
+        })
+        .collect()
+}
+
+#[test]
+fn req_font_065_a_stroke_cut_40_degrees_from_square_ends_flat_along_its_cut() {
+    // An open ring 1.6 mm wide, its ends cut 40° from square to the radius at their inner corner: each cut is
+    // 1.95 mm long.
+    let ring = open_ring(7.5, 5.9, 40.0);
+    let c = glyph_of("C", &[&ring], 2.5, Some(1), 16.0);
+    let ends = rail_ends(c.clone());
+    assert_eq!(ends.len(), 1, "{ends:?}");
+    for end in ends[0] {
+        assert!((end - 1.95).abs() < 0.01, "{ends:?}");
+    }
+    // Nothing of it is refused, filled or run.
+    let (_, outcome) = planned(after_i(c.clone()));
+    assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::GlyphPieceNotColumn), "{:?}", outcome.diagnostics);
+    assert_eq!(kinds(after_i(c)), [2, 0, 0]);
+    // Cut 60° from square, past 55°, the ends close to a point as any shape's do.
+    let pointed = rail_ends(glyph_of("C", &[&open_ring(7.5, 5.9, 60.0)], 2.5, Some(1), 16.0));
+    assert!(pointed.iter().flatten().any(|&end| end < 0.01), "{pointed:?}");
+}
+
+/// The share of the glyphs `elements` draw that no thread of `plan` covers: of the points every 0.05 mm inside
+/// their outlines (even-odd), those farther than half a thread's width from every stitch.
+fn bare(elements: &[Element], plan: &StitchPlan) -> f64 {
+    let rings: Vec<Vec<Point>> = elements
+        .iter()
+        .flat_map(|element| match &element.shape {
+            Shape::Fill { path, .. } => {
+                path.subpaths.iter().map(|s| std::iter::once(s.start).chain(s.segments.iter().map(|g| g.end())).collect()).collect()
+            }
+            Shape::Stroke { .. } => Vec::new(),
+        })
+        .collect();
+    let inside = |q: Point| {
+        let mut odd = false;
+        for ring in &rings {
+            for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                if (a.y() > q.y()) != (b.y() > q.y()) && q.x() < a.x() + (q.y() - a.y()) / (b.y() - a.y()) * (b.x() - a.x()) {
+                    odd = !odd;
+                }
+            }
+        }
+        odd
+    };
+    let mut stitches = Vec::new();
+    for block in &plan.blocks {
+        for pair in block.stitches.windows(2) {
+            if pair.iter().all(|s| s.kind == StitchKind::Normal) {
+                stitches.push((pair[0].at, pair[1].at));
+            }
+        }
+    }
+    let all: Vec<Point> = rings.iter().flatten().copied().collect();
+    // The plan's needle points lie about the design's middle: lined up with the outlines by the middles of both.
+    let sewn: Vec<Point> = stitches.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let middle = |points: &[Point]| {
+        let (xs, ys) = (points.iter().map(|p| p.x()), points.iter().map(|p| p.y()));
+        let x = (xs.clone().fold(f64::INFINITY, f64::min) + xs.fold(f64::NEG_INFINITY, f64::max)) / 2.0;
+        let y = (ys.clone().fold(f64::INFINITY, f64::min) + ys.fold(f64::NEG_INFINITY, f64::max)) / 2.0;
+        (x, y)
+    };
+    let ((ax, ay), (bx, by)) = (middle(&all), middle(&sewn));
+    let stitches: Vec<(Point, Point)> =
+        stitches.iter().map(|&(a, b)| (p(a.x() - bx + ax, a.y() - by + ay), p(b.x() - bx + ax, b.y() - by + ay))).collect();
+    let near = |q: Point| {
+        stitches.iter().any(|&(a, b)| {
+            let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
+            let t = (((q.x() - a.x()) * dx + (q.y() - a.y()) * dy) / (dx * dx + dy * dy).max(1e-12)).clamp(0.0, 1.0);
+            let (x, y) = (a.x() + t * dx, a.y() + t * dy);
+            stitchcraft_core::math::hypot(q.x() - x, q.y() - y) <= stitchcraft_plan::thickness::THREAD / 2.0
+        })
+    };
+    let (x0, x1) = (all.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min), all.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max));
+    let (y0, y1) = (all.iter().map(|p| p.y()).fold(f64::INFINITY, f64::min), all.iter().map(|p| p.y()).fold(f64::NEG_INFINITY, f64::max));
+    let (mut points, mut uncovered) = (0, 0);
+    let mut y = y0 + 0.025;
+    while y < y1 {
+        let mut x = x0 + 0.025;
+        while x < x1 {
+            let q = p(x, y);
+            if inside(q) {
+                points += 1;
+                if !near(q) {
+                    uncovered += 1;
+                }
+            }
+            x += 0.05;
+        }
+        y += 0.05;
+    }
+    f64::from(uncovered) / f64::from(points.max(1))
+}
+
+#[test]
+fn req_font_068_a_running_text_s_narrow_parts_sew_rows_with_no_underlay() {
+    // A stem 0.45 mm wide and an N of the same stems with a diagonal 0.5 mm wide: the text runs (`REQ-FONT-060`).
+    // Its narrow parts sew as a plain tatami fill: no underlay, no pull compensation, no expansion. On main they
+    // ran along their middles, and nothing was filled. The I is one narrow part: one fill.
+    let text = i_and_n(0.45, 0.5, [Some(3), Some(4)]);
+    let [satin, _, fill] = kinds(text.clone());
+    assert_eq!((satin, fill > 0), (0, true));
+    let design = Design::new(text.clone(), DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let of_i: Vec<&Element> = expanded.elements().iter().filter(|e| e.id.as_str().starts_with("glyph-0")).collect();
+    // Its fill keeps the outline run any automatic fill sews along its edge (`auto_fill_outline`), named `#2`.
+    let ids: Vec<(&str, bool)> = of_i.iter().map(|e| (e.id.as_str(), matches!(e.shape, Shape::Fill { .. }))).collect();
+    assert_eq!(ids, [("glyph-0", true), ("glyph-0#2", false)]);
+    for element in expanded.elements().iter().filter(|e| matches!(e.shape, Shape::Fill { .. })) {
+        assert_eq!(element.params.get("fill_method"), Some("tatami_fill"), "{:?}", element.params);
+        assert_eq!(element.params.get("fill_underlay"), Some("false"));
+        assert_eq!(element.params.get("pull_compensation_mm"), Some("0"));
+        assert_eq!(element.params.get("expand_mm"), Some("0"));
+    }
+    let (plan, _) = planned(text);
+    let underlay = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|s| s.origin.role == Role::Underlay).count();
+    assert_eq!(underlay, 0);
+}
+
+#[test]
+fn req_font_068_the_thread_covers_a_small_letter() {
+    // The same text: its rows reach its strokes' edges, so under 5 % of the letters is left bare. On main a run
+    // 0.4 mm wide along a stroke 0.45 to 0.5 mm wide left more than that.
+    let text = i_and_n(0.45, 0.5, [Some(3), Some(4)]);
+    let (plan, _) = planned(text.clone());
+    let left = bare(&text, &plan);
+    assert!(left < 0.05, "{left}");
+}
+
+#[test]
+fn req_font_068_a_dot_too_short_for_its_lines_still_runs_round() {
+    // An i of a stem 0.45 mm wide and a dot 0.45 mm square 1 mm above it, after the I and N of a running text:
+    // the stem sews rows, and the dot, too short for a run along its middle, runs round its outline
+    // (`REQ-FONT-067`), as it did on main.
+    let mut text = i_and_n(0.45, 0.5, [Some(3), Some(4)]);
+    let dot = [(0.3, -5.0), (0.75, -5.0), (0.75, -5.45), (0.3, -5.45)];
+    text.push(glyph("i", &[&bar(0.3, 0.75, 4.0), &dot], 12.0, Some(5)));
+    let design = Design::new(text, DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let of_i: Vec<&Element> = expanded.elements().iter().filter(|e| e.id.as_str().starts_with('i')).collect();
+    let fills = of_i.iter().filter(|e| matches!(e.shape, Shape::Fill { .. })).count();
+    let runs = of_i.iter().filter(|e| matches!(e.shape, Shape::Stroke { .. }) && !e.id.as_str().contains('~')).count();
+    assert_eq!((fills, runs), (1, 1), "{of_i:?}");
+}
+
+#[test]
+fn req_font_068_a_text_that_sews_columns_and_a_picture_s_thin_shape_sew_no_rows() {
+    // A text of stems 1.5 mm wide with one 0.45 mm wide: it sews columns, and its hairline still runs as any
+    // shape's stroke does (`REQ-FONT-060`).
+    assert_eq!(kinds(stems_and(0.45)), [2, 1, 0]);
+    assert_eq!(kinds(stems_and(0.68)), [3, 0, 0]);
+    // The I and N that run as a text, drawn as a picture's shapes: they run along their middles, as before, and
+    // nothing of them is set as rows.
+    let picture: Vec<Element> = i_and_n(0.45, 0.5, [None, None]).into_iter().map(no_glyph).collect();
+    let [satin, run, _] = kinds(picture.clone());
+    assert_eq!((satin, run > 0), (0, true));
+    let design = Design::new(picture, DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    assert!(expanded.elements().iter().all(|e| e.params.get("fill_underlay") != Some("false")), "{:?}", expanded.elements());
+}
+
+/// `elements` with their narrow parts sewn as rows: `auto_narrow_rows` at its default (`REQ-AUTO-226`).
+fn in_rows(elements: Vec<Element>) -> Vec<Element> {
+    elements
+        .into_iter()
+        .map(|mut element| {
+            element.params.remove(crate::auto::NARROW_ROWS);
+            element
+        })
+        .collect()
+}
+
+#[test]
+fn req_auto_226_a_glyph_s_columns_and_a_running_text_s_parts_sew_rows() {
+    // The text of stems 1.5 mm wide sews 3 satin columns with the rows off, and with them on, its default, 3
+    // fills, each glyph one piece.
+    assert_eq!(kinds(stems_and(0.68)), [3, 0, 0]);
+    assert_eq!(kinds(in_rows(stems_and(0.68))), [0, 0, 3]);
+    // The running text's I and N, a fill each, as the rows of a shape: no underlay, 0.2 mm of pull, and no
+    // outline run round them.
+    let text = in_rows(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
+    let design = Design::new(text, DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let ids: Vec<&str> = expanded.elements().iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids, ["glyph-0", "glyph-1"], "{:?}", expanded.elements());
+    assert!(expanded.elements().iter().all(|e| e.params.get("pull_compensation_mm") == Some("0.2")));
+}
+
+#[test]
+fn req_auto_226_a_glyph_s_dot_too_short_for_its_lines_still_runs_round() {
+    // The i of a stem and a dot 0.45 mm square, its narrow parts as rows: the stem is a fill, and the dot runs
+    // round its outline (`REQ-FONT-067`).
+    let dot = [(0.3, -5.0), (0.75, -5.0), (0.75, -5.45), (0.3, -5.45)];
+    let mut text = i_and_n(0.45, 0.5, [Some(3), Some(4)]);
+    text.push(glyph("i", &[&bar(0.3, 0.75, 4.0), &dot], 12.0, Some(5)));
+    let design = Design::new(in_rows(text), DesignSettings::default()).unwrap();
+    let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
+    let of_i: Vec<&Element> = expanded.elements().iter().filter(|e| e.id.as_str().starts_with('i')).collect();
+    let fills = of_i.iter().filter(|e| matches!(e.shape, Shape::Fill { .. })).count();
+    let runs = of_i.iter().filter(|e| matches!(e.shape, Shape::Stroke { .. })).count();
+    assert_eq!((fills, runs), (1, 1), "{of_i:?}");
+}
+
+#[test]
+fn diag_sc_w1134_a_text_sewn_as_rows_says_how_far_its_rows_reach() {
+    // The text of the 2 strokes 0.6 mm apart, its narrow parts sewn as rows: the warning, said once for the text,
+    // speaks of the rows, which reach 0.2 mm past each edge (`REQ-AUTO-228`).
+    let ll =
+        |id: &str, pen: f64, at: usize| Element { name: Some("ll".into()), ..glyph(id, &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], pen, Some(at)) };
+    let (_, outcome) = planned(in_rows(vec![ll("a", 0.0, 0), ll("b", 5.0, 1)]));
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!(
+        said[0].message,
+        "Strokes of the letter `ll` of this text are drawn nearer than the narrowest lettering column, 0.8 mm: sewn as rows, their rows reach 0.2 mm past each edge, and they may sew into each other."
+    );
+    // Alone, a glyph says it of itself.
+    let (_, outcome) = planned(in_rows(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, None)]));
+    let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
+    assert!(said.len() == 1 && said[0].message.contains("apart: sewn as rows, their rows reach 0.2 mm"), "{said:?}");
 }

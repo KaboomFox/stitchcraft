@@ -376,6 +376,88 @@ fn req_auto_008_a_speck_that_shares_no_edge_is_left_out() {
     assert!(said(&diagnostics, Code::AutoSpeck).is_empty());
 }
 
+/// A rectangle from its first corner to its second.
+type Corners = ((f64, f64), (f64, f64));
+
+/// An automatic fill `id` of the rectangles `parts`: one shape, as the letters of a word drawn as one path are.
+fn word(id: &str, parts: &[Corners]) -> Element {
+    let rings: Vec<[(f64, f64); 4]> = parts.iter().map(|&((x0, y0), (x1, y1))| [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).collect();
+    let rings: Vec<&[(f64, f64)]> = rings.iter().map(|ring| ring.as_slice()).collect();
+    automatic(fill(id, &rings, &RED, &[]))
+}
+
+/// What is said of a speck of `area` that sews as it is drawn, beside the rest of its shape: the whole of its
+/// area when `whole`, as a piece that its narrow letter left alone is.
+fn kept_said(whole: bool, area: &str) -> String {
+    let this = if whole { format!("This area of {area} mm²") } else { format!("A part of this area, of {area} mm²,") };
+    format!(
+        "info SC-I0905: {this} is too small to sew on its own and shares no edge with an automatic area, but it is \
+         at least 0.3 mm wide and lies within 1 mm of a part its shape sews, so it is sewn as it is drawn."
+    )
+}
+
+/// What is said of a speck of `area` that is left out.
+fn left_out_said(area: &str) -> String {
+    format!("info SC-I0905: A part of this area, of {area} mm², is too small to sew and shares no edge with an automatic area, so it is left out.")
+}
+
+#[test]
+fn req_auto_008_the_dot_of_an_i_over_its_stem_sews_as_it_is_drawn() {
+    // A stem 0.8 mm wide and 4 mm tall, its dot 0.8 mm square, 0.5 mm above it: 0.57 mm wide on average.
+    let stem = ((0.0, 0.0), (0.8, 4.0));
+    let (out, diagnostics) = sewn(vec![word("i", &[stem, ((0.0, 4.5), (0.8, 5.3))]), rect("far", (30.0, 0.0), (35.0, 5.0))]);
+    // The stem is narrow and sews as rows, a piece of its own (`REQ-AUTO-227`); the dot stays the area.
+    assert_eq!(ids(&out), ["i", "i#2", "far"]);
+    let i = named(&out, "i");
+    assert!(near(area(i), 0.64, 1e-9), "{}", area(i));
+    assert!(near(bounds(i)[1], 4.5, 1e-9) && near(bounds(i)[3], 5.3, 1e-9), "the dot sews where it is drawn: {:?}", bounds(i));
+    assert_eq!(said(&diagnostics, Code::AutoSpeck), [kept_said(true, "0.64")]);
+}
+
+#[test]
+fn req_auto_008_a_full_stop_after_its_letter_sews_as_it_is_drawn() {
+    // A letter 2 mm wide, and its stop 0.6 mm square 0.6 mm after it.
+    let (out, diagnostics) = sewn(vec![word("l.", &[((0.0, 0.0), (2.0, 4.0)), ((2.6, 0.0), (3.2, 0.6))]), rect("far", (30.0, 0.0), (35.0, 5.0))]);
+    let stop = named(&out, "l.");
+    assert!(near(area(stop), 8.0 + 0.36, 1e-9) && near(bounds(stop)[2], 3.2, 1e-9), "{} {:?}", area(stop), bounds(stop));
+    assert_eq!(said(&diagnostics, Code::AutoSpeck), [kept_said(false, "0.36")]);
+}
+
+#[test]
+fn req_auto_008_a_thin_stem_beside_the_letters_of_its_word_sews_as_it_is_drawn() {
+    // An l 1 mm wide and an i's stem 0.35 mm wide and 2.5 mm tall 0.5 mm from it, 0.35 mm wide on average.
+    let (out, diagnostics) = sewn(vec![word("li", &[((0.0, 0.0), (1.0, 5.0)), ((1.5, 0.0), (1.85, 2.5))]), rect("far", (30.0, 0.0), (35.0, 5.0))]);
+    // The l is narrow and sews as rows, a piece of its own (`REQ-AUTO-227`); the stem stays the area.
+    assert_eq!(ids(&out), ["li", "li#2", "far"]);
+    assert!(near(area(named(&out, "li")), 0.875, 1e-6), "{}", area(named(&out, "li")));
+    assert_eq!(said(&diagnostics, Code::AutoSpeck), [kept_said(true, "0.88")]);
+}
+
+#[test]
+fn req_auto_008_a_sliver_narrower_than_0_3_mm_beside_a_part_that_sews_is_left_out() {
+    // 0.25 mm wide and 3 mm long, 0.5 mm from a letter: 0.25 mm wide on average.
+    let (out, diagnostics) =
+        sewn(vec![word("sliver", &[((0.0, 0.0), (3.0, 4.0)), ((3.5, 0.0), (3.75, 3.0))]), rect("far", (30.0, 0.0), (35.0, 5.0))]);
+    assert!(near(area(named(&out, "sliver")), 12.0, 1e-9), "{}", area(named(&out, "sliver")));
+    assert_eq!(said(&diagnostics, Code::AutoSpeck), [left_out_said("0.75")]);
+}
+
+#[test]
+fn req_auto_008_a_spot_far_from_every_part_of_its_shape_is_left_out() {
+    // 0.8 mm square, 3 mm from the letter, and as wide as an i's dot.
+    let (out, diagnostics) = sewn(vec![word("spot", &[((0.0, 0.0), (3.0, 4.0)), ((6.0, 0.0), (6.8, 0.8))]), rect("far", (30.0, 0.0), (35.0, 5.0))]);
+    assert!(near(area(named(&out, "spot")), 12.0, 1e-9), "{}", area(named(&out, "spot")));
+    assert_eq!(said(&diagnostics, Code::AutoSpeck), [left_out_said("0.64")]);
+    // Near another shape's part, it is still apart from its own.
+    let (out, diagnostics) = sewn(vec![
+        word("spot", &[((0.0, 0.0), (3.0, 4.0)), ((6.0, 0.0), (6.8, 0.8))]),
+        rect("other", (7.3, 0.0), (10.0, 4.0)),
+        rect("far", (30.0, 0.0), (35.0, 5.0)),
+    ]);
+    assert!(near(area(named(&out, "spot")), 12.0, 1e-9), "{}", area(named(&out, "spot")));
+    assert_eq!(said(&diagnostics, Code::AutoSpeck), [left_out_said("0.64")]);
+}
+
 #[test]
 fn req_auto_009_the_lowest_area_that_covers_the_design_is_the_background_and_is_left_out() {
     let logo = || rect("logo", (5.0, 5.0), (15.0, 15.0));

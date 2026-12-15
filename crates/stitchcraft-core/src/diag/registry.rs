@@ -1370,10 +1370,10 @@ macro_rules! later_codes {
         /// The message names the letter and how many pieces its part was cut into. Nothing needs doing.
         GlyphPartCut = "SC-I1127", Info, "Letter cut at its corners";
 
-        /// A piece of a letter cut at its corners still isn't what a satin column sews well. One whose stitches
-        /// crowd on one edge sews as a satin column all the same, and the cap at the end of planning takes
-        /// thread where it sews thick. One whose column can't be drawn, or would sew a stitch longer than the
-        /// widest satin column, runs along its middle as a triple run. No piece is filled.
+        /// With `auto_narrow_rows` off, a piece of a letter cut at its corners still isn't what a satin column
+        /// sews well. One that crowds on one edge sews as satin all the same, and the cap takes thread where it
+        /// sews thick. One whose column can't be drawn, or would pass the widest column, runs as a triple run. A
+        /// part whose cut would still crowd sews whole, named here too. Rows, the default, say nothing of it.
         ///
         /// The message names the letter, what the piece sews as and why. A larger or smaller height can change
         /// it, and so can another font.
@@ -1396,10 +1396,10 @@ macro_rules! later_codes {
         SampleLeftOut = "SC-W1130", Warning, "Left out of a font's sample sheet";
 
         /// Routing inside a glyph of a font file (M15.8) would add a piece whose thread makes the glyph too
-        /// thick. The piece is a run that joins 2 groups of a part, or a stretch sewn twice. Measured on the glyph alone,
-        /// on 25 grids laid from its pen point, it would bring a spot up to `auto_thick_cap_fills` where the
-        /// digitized glyph's stays below, or raise a spot already there. Or a stitch of it would come within
-        /// 1 mm of the glyph's outline left of its pen point or right of its advance, where a neighbouring
+        /// thick. The piece is a run that joins 2 groups of a part, or a stretch the route runs under, never a stroke of the glyph itself
+        /// (`REQ-FONT-066`). Measured on the glyph alone, on 25 grids laid from its pen point, it would bring a spot up to
+        /// `auto_thick_cap_fills` where the digitized glyph's stays below, or raise a spot already there. Or a stitch of it would come
+        /// within 1 mm of the glyph's outline left of its pen point or right of its advance, where a neighbouring
         /// letter sews too. The needle jumps across the piece instead, with locks at both ends, and the jump
         /// thread is cut after sewing.
         ///
@@ -1418,17 +1418,17 @@ macro_rules! later_codes {
         /// A text set in a font file is too thin for satin columns at the height it is set: its median stroke,
         /// measured along the middles of all its glyphs, is narrower than three quarters of the narrowest
         /// lettering column, `auto_min_lettering_column_mm`, 0.8 mm by default. Satin that narrow sews its
-        /// stitches into each other's holes, so the text runs along its strokes' middles instead, all of it, so
-        /// that its letters match. A part too wide for a column still fills.
+        /// stitches into each other's holes, so the text sews its strokes as rows of a plain fill instead, all
+        /// of it, so that its letters match. A part too wide for a column still fills.
         ///
         /// The message gives the text, its median stroke and the height from which it sews satin columns. Set
         /// the text that tall, or choose a bolder font.
         TextRuns = "SC-W1133", Warning, "Text too thin for satin columns";
 
         /// Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
-        /// narrowest lettering column, `auto_min_lettering_column_mm`. Elsewhere a glyph's pull compensation is
-        /// cut back where 2 strokes come near, so that that much fabric stays between them. Here no compensation
-        /// is sewn between them, and their threads may still spread into each other and close the letter.
+        /// narrowest lettering column, `auto_min_lettering_column_mm`. Columns sew no pull compensation between
+        /// them, and rows, the default, reach 0.2 mm past the edge at their ends, as the message says. Either way
+        /// their threads may spread into each other and close the letter.
         ///
         /// It is said once for a text, naming its letters that are drawn so, and once for a glyph outside a
         /// text with how many places and how near the nearest lies. Set the text taller, or choose a font whose

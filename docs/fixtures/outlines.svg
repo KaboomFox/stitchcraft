@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="26mm" viewBox="0 0 50 26">
+  <!-- 2 outlines drawn as strokes, with no settings: a star 1.5 mm wide and a square 2.4 mm wide, mitred corners. -->
+  <path id="star" d="M13,5 L15.116,10.088 L20.608,10.528 L16.424,14.112 L17.702,19.472 L13,16.6 L8.298,19.472 L9.576,14.112 L5.392,10.528 L10.884,10.088 Z" fill="none" stroke="#1f4e9c" stroke-width="1.5" stroke-linejoin="miter"/>
+  <path id="square" d="M30,6 L44,6 L44,20 L30,20 Z" fill="none" stroke="#b22222" stroke-width="2.4" stroke-linejoin="miter"/>
+</svg>

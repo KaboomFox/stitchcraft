@@ -15,7 +15,8 @@ use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_svg::lettering::{Lettering, glyphs};
 use stitchcraft_testkit::fonts;
 
-/// The text: an s, which is cut at its corners, beside letters that sew as columns.
+/// The text: an s, whose cut at its corners would leave a piece that crowds, so it sews whole (M15.29), beside
+/// letters that sew as columns.
 const TEXT: &str = "sv7 iH";
 
 /// The capitals' height, in millimetres.
@@ -78,29 +79,35 @@ fn drawn(rows: &[Vec<(f64, f64, StitchKind)>]) -> String {
     out
 }
 
-/// The letters font's [`TEXT`] as SVG, and how many of its parts were cut.
-fn svg() -> (String, usize) {
+/// The letters font's [`TEXT`] as SVG, and how many of its parts were cut and kept whole.
+fn svg() -> (String, [usize; 2]) {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
-    let outcome = plan(&set.design, REFERENCE, &Budget::DEFAULT);
+    // The glyphs' columns, as the rules of lettering choose them (`auto_narrow_rows` off, `REQ-AUTO-226`).
+    let design = set.design.automatic_with(&[("auto_narrow_rows".to_string(), "false".to_string())]);
+    let outcome = plan(&design, REFERENCE, &Budget::DEFAULT);
     let cut = outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPartCut).count();
-    (drawn(&[stitches(outcome, 0.0)]), cut)
+    let whole =
+        outcome.diagnostics.iter().filter(|d| d.code == Code::GlyphPieceNotColumn && d.message.contains("it sews as one satin column")).count();
+    (drawn(&[stitches(outcome, 0.0)]), [cut, whole])
 }
 
-/// The text of the routing picture: an E and 2 Ls of the word font, whose columns digitizing joins by jumps
-/// at [`ROUTED_HEIGHT`].
-const ROUTED: &str = "ELL";
+/// The text of the routing picture: 2 Hs of the letters font, whose columns digitizing joins by jumps at
+/// [`ROUTED_HEIGHT`]. The word font's ELL was the text before M13.83: with its columns' ends chosen
+/// (`REQ-AUTO-223`), no glyph of the word font jumps inside it.
+const ROUTED: &str = "HH";
 
 /// The capitals' height of the routing picture, in millimetres.
 const ROUTED_HEIGHT: f64 = 6.0;
 
-/// The word font's [`ROUTED`] sewn as digitized, `auto_glyph_route` off, above the same routed inside each
+/// The letters font's [`ROUTED`] sewn as digitized, `auto_glyph_route` off, above the same routed inside each
 /// glyph, as SVG, with the jumps of each row.
 fn routed() -> (String, [usize; 2]) {
-    let font = Font::open(fonts::word(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
-    let set = glyphs::set(&font, "word", ROUTED, ROUTED_HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", ROUTED, ROUTED_HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let row = |route: &str, down: f64| {
-        let design = set.design.clone().automatic_with(&[("auto_glyph_route".to_string(), route.to_string())]);
+        let rules = [("auto_glyph_route".to_string(), route.to_string()), ("auto_narrow_rows".to_string(), "false".to_string())];
+        let design = set.design.clone().automatic_with(&rules);
         stitches(plan(&design, REFERENCE, &Budget::DEFAULT), down)
     };
     let rows = [row("false", 0.0), row("true", ROUTED_HEIGHT * 1.5)];
@@ -121,9 +128,9 @@ fn fixture(name: &str, drawn: &str) {
 
 #[test]
 fn req_font_041_the_pictures_are_what_the_crates_sew() {
-    let (drawn, cut) = svg();
-    // The s is cut at its corners.
-    assert!(cut >= 1);
+    let (drawn, [cut, whole]) = svg();
+    // The s's cut would leave a piece that crowds: it sews whole (main: cut at its corners, `cut >= 1`).
+    assert_eq!((cut, whole), (0, 1));
     fixture("glyphs-cut.svg", &drawn);
 }
 

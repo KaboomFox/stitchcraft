@@ -278,7 +278,7 @@ one rung to the next, at a corner of either rail. A part with a column that woul
 filled, unless it is wide ([Wide columns](#wide-columns)), and `SC-I0902` gives the stitch's length. The widest satin column is the longest satin stitch a
 machine sews well, so a shape may set it lower and never higher. It is the same for every machine profile,
 for the reason [wide columns](#wide-columns) gives. A glyph of a font file has its refused part cut at its corners
-into columns ([glyphs digitized](fonts.md#glyphs-digitized)). For the counts M15's steps are measured by, the
+into columns ([glyphs digitized](fonts.md#glyphs-digitized)), unless its pieces would still crowd ([a part kept whole](fonts.md#a-part-kept-whole)). For the counts M15's steps are measured by, the
 engine records where each column is refused: at a stroke's end, along a bend or at a corner.
 
 ### Seeing and changing the choice
@@ -294,7 +294,147 @@ engine records where each column is refused: at a stroke's end, along a bend or 
   on every shape digitized automatically, unless the shape sets it.
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
-flat art drawn in strokes, and `--style photo` for a traced photo, which is the defaults.
+flat art drawn in strokes, and `--style photo` for a traced photo. The photo style is the defaults but for
+2 values: it sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)), and it fills every shape
+(`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)).
+
+### The photo style fills every shape
+
+The photo style sets `auto_stitch` to `fill` (`REQ-AUTO-222`, M13.89). A photo's shapes are patches of
+colour. By their width, its small and narrow patches sewed as lines and satin columns over the fills beside
+them, in their own directions, and its ragged thin lines merged into their neighbours. In the photo style
+every part that isn't a speck is filled whole, in rows of the fill's direction, and no line merges, since
+each is filled where it lies. The logo style and a design without a style choose by each part's measures
+as before, and a value the shape sets, or that `--set` gives, goes before the style's.
+
+M13.89 measured the 9 photos of [a photo's lowest shape](#a-photos-lowest-shape-measured) on 2026-12-13,
+in release builds, in the photo style with M13.86 before and with M13.89 after. Right thread on top is the
+share of the picture whose top thread is the colour the trace drew there, and threads to cut are the jump
+threads the reference machine leaves.
+
+| Photo, colours, trace | Right thread on top, % | Bare, % | Threads to cut | Stitches | Thickest, fills |
+|---|---|---|---|---|---|
+| cat 4, side by side | 89.2 → 90.2 | 0.1 → 0.1 | 83 → 60 | 23,329 → 24,063 | 4.05 → 4.22 |
+| cat 8, side by side | 86.0 → 87.5 | 0.2 → 0.1 | 122 → 66 | 28,326 → 29,761 | 4.11 → 3.86 |
+| coffee 6, side by side | 91.7 → 92.2 | 0.1 → 0.0 | 61 → 43 | 19,277 → 20,653 | 4.30 → 3.70 |
+| coffee 10, side by side | 87.6 → 90.2 | 0.1 → 0.0 | 87 → 70 | 22,665 → 24,742 | 4.00 → 4.15 |
+| rocket 5, side by side | 95.5 → 95.6 | 0.1 → 0.1 | 39 → 29 | 14,600 → 15,888 | 3.89 → 3.99 |
+| motorcycle 7, side by side | 83.9 → 86.6 | 0.2 → 0.2 | 151 → 77 | 28,589 → 31,156 | 4.18 → 4.35 |
+| temple 8, side by side | 89.0 → 89.5 | 0.1 → 0.1 | 96 → 53 | 23,504 → 24,097 | 4.29 → 4.46 |
+| flower 4, side by side | 96.4 → 96.6 | 0.1 → 0.0 | 27 → 20 | 12,811 → 13,219 | 4.09 → 3.63 |
+| flower 10, side by side | 94.7 → 95.4 | 0.0 → 0.0 | 49 → 45 | 14,987 → 15,356 | 4.10 → 4.13 |
+| cat 4, stacked | 88.1 → 90.0 | 0.2 → 0.2 | 319 → 238 | 35,439 → 37,029 | 4.93 → 5.61 |
+| cat 8, stacked | 85.1 → 87.2 | 0.2 → 0.2 | 260 → 229 | 35,330 → 37,031 | 5.32 → 4.70 |
+| coffee 6, stacked | 89.1 → 91.7 | 0.2 → 0.2 | 220 → 179 | 32,480 → 34,670 | 4.67 → 5.28 |
+| coffee 10, stacked | 87.1 → 89.4 | 0.2 → 0.2 | 202 → 189 | 32,310 → 34,549 | 4.54 → 4.52 |
+| rocket 5, stacked | 94.9 → 95.6 | 0.1 → 0.1 | 137 → 107 | 20,412 → 22,544 | 4.50 → 4.32 |
+| motorcycle 7, stacked | 82.7 → 86.2 | 0.3 → 0.4 | 236 → 222 | 34,037 → 36,846 | 4.65 → 5.72 |
+| temple 8, stacked | 87.4 → 89.1 | 0.2 → 0.3 | 220 → 179 | 29,197 → 29,765 | 4.37 → 4.64 |
+| flower 4, stacked | 96.1 → 96.5 | 0.1 → 0.1 | 129 → 100 | 18,135 → 18,643 | 4.21 → 4.30 |
+| flower 10, stacked | 94.9 → 95.3 | 0.1 → 0.1 | 126 → 80 | 17,812 → 18,396 | 4.18 → 4.49 |
+
+The right thread shows on more of every picture, by 0.1 to 3.5 points, and fewer threads are left to cut
+on every picture, 4 to 81 fewer. The pictures sew 1.9 to 10.4 % more stitches. The thickest spot moves
+both ways: down on 6 of the 18 traces by up to 0.62 fills, and up on 12 by up to 1.07. It reaches 5.72
+fills on the stacked motorcycle, where it was 4.65, and 5.61 on the stacked cat in 4 colours, where it was
+4.93. No thickness rule changed for it: the limit of 4 fills waits for sew-outs.
+
+No shape sews nothing in the photo style now: every shape of the 18 traces is counted by `SC-I0901`. With
+M13.86, 2 to 26 shapes of each trace sewed nothing, the thin lines that merged into their neighbours and
+said so with `SC-I0915`. A part smaller than `auto_min_area_mm2` is a speck as before, merged or left out
+with `SC-I0905`.
+
+The style notice (`SC-I0923`) isn't changed by this step. In the logo style, the photo style is the other
+style, and it now fills every line. The notice counts no line that would merge. It counts such a line
+among the parts that would be filled, and calls it a part sewn as satin columns though it sews as a
+running stitch. That wording is a follow-up.
+
+### The photo style sews no outline
+
+The photo style sets `auto_fill_outline` off (M13.95, `REQ-AUTO-224`): no fill of a photo sews
+[an outline](#an-outline-round-a-fill). A photo's patches all meet other patches, and digitizing grows each fill
+under the shapes sewn after it, so the outline ran only along edges that fills already cover, and laid
+thread where patches meet. Measured on 2026-12-14 on traced photos sewn in the photo style, with the
+outline and without it, beside C, the other open digitizer:
+
+| Photos | Measure | Outline | No outline | C |
+|---|---|---|---|---|
+| 31 looked at | thickest spot of the fills, median | 4.06 | 3.62 | 3.93 |
+| | as thin as C's or thinner, within the noise | 18 | 26 | |
+| 60 not looked at | thickest spot of the fills, median | 4.08 | 3.58 | 3.90 |
+| | stitches | 22,472 | 19,946 | 23,860 |
+| | threads to cut by hand | 56 | 45 | 172 |
+| | jump threads left in sight | 48 | 36 | 92 |
+| | the right thread on top | 93.0 % | 94.4 % | 92.1 % |
+
+The photos leave as little fabric bare without the outline as with it. Pictures of the photos showed the outline as a dark line round each
+patch, and no edge looked blunter without it. On the test badges, with the cap at the end of planning set to
+50 fills, the edges where shapes meet stay covered once pulled in as far without the outline as with it,
+0.9998 of them.
+
+The logo style and a design without a style keep the outline. Turned off there, it changed 3 cases of the
+test sheets, where satin rings lie over fills: the cap above 4 fills took other row ends and a column's top
+stitch, and a ring column sewed otherwise mirrored. The roadmap's step M13.96 holds them.
+
+### Narrow parts sew as rows
+
+Since M13.97 every part that the rules would sew along its middle, as satin columns or a running stitch,
+sews as rows of a plain tatami fill instead (`REQ-AUTO-226`). A glyph's parts do too
+([letters as rows](fonts.md#letters-as-rows)), and since M13.100 so does a glyph with no narrow part
+([letters that overlap sew once](fonts.md#letters-that-overlap-sew-once)). The parts of a shape that sew rows and its filled parts are
+joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-AUTO-227`). The pieces move
+in the order as any automatic element does, nearest next. A word sews letter by letter. None of them
+reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay
+of its own, 0.2 mm of pull compensation at each end of its rows and no expansion, and no fill of the shape
+sews an outline (`REQ-AUTO-228`). The code is `stitchcraft_engine::auto::rows`.
+
+Satin letters of about 6 to 12 mm sewed thicker and rougher than C's flat rows. Where an arm ends under a
+stroke that runs on, its column was pushed past the join by its pull compensation, and the stroke's column
+laid its own back over it: 0.8 mm of double satin at every T, and 2 columns on each other at every apex.
+Round bends and in rings a column's stitches fanned. Measured on 2026-12-14 on 30 logos and texts, satin
+on satin and a column crowding made half of the thread above one layer at the thickest spots. Sewn as rows,
+a letter lies flat edge to edge, and no column meets another. One fill for each piece keeps a word's
+letters apart: one fill for a whole shape visited the letters in its own order and ran back and forth
+between them. The fill's own underlay, and the run along its edge to the underlay's start, laid a second layer
+on a part this small: a square 1 mm across sewed 1.92 times one layer of thread with it and 1.71 without.
+On a design with a base layer, the base layer is the underlay.
+
+The rule was an experiment first, on the branch `x/letter-joins`. Scored on 2026-12-14 on 90 pictures
+that no rule was tuned on, 30 each of logos, patches and text, beside main and C. The numbers are medians,
+and (a / l / b) counts the pictures ahead of C, level with it and behind it:
+
+| Pictures | Measure | main | rows | C |
+|---|---|---:|---:|---:|
+| logos | thickest, fills | 3.09 (1/6/23) | 2.62 (2/19/9) | 2.23 |
+| logos | threads to cut | 19 | 5 (29/0/1) | 18 |
+| logos | small text left bare | 28.1 % | 0.7 % (4/18/8) | 0.5 % |
+| logos | stitches | 1,922 | 2,264 (8/11/11) | 2,082 |
+| patches | thickest, fills | 3.88 | 3.29 (14/12/4) | 3.74 |
+| patches | threads to cut | 21 | 7 (30/0/0) | 20 |
+| patches | stitches | 4,156 | 4,917 | 6,078 |
+| text | thickest, fills | 3.07 (3/2/25) | 2.03 (5/23/2) | 2.14 |
+| text | bare cloth | 9.5 % | 0.2 % (7/22/1) | 0.5 % |
+| text | stitches | 1,134 | 1,357 | 1,422 |
+
+C still sews shorter longest stitches, a setting of ours, and less thread past the drawn edge, where our
+moves between letters are sewn. Its logos have fewer stitches too. Every picture sews. Text sews its rows with no underlay,
+straight onto the fabric where the design has no base layer, which only a sew-out can judge
+([machine testing](../plan/machine-testing.md)).
+
+A picture in the photo style sews as before: the style fills every shape whole (`REQ-AUTO-222`), and no part
+is sewn along its middle. A shape that names its stitch with `auto_stitch` sews as named. `auto_narrow_rows`
+off sews each part as the rules choose, satin columns and lines, as before M13.97.
+
+A word drawn as a picture's shapes, digitized with the rows off and with them on:
+
+<!-- shot: auto-rows -->
+| rows off, as before | rows, the default |
+|:-:|:-:|
+| ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows off, as before](../images/generated/auto-rows-1.png) | ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows, the default](../images/generated/auto-rows-2.png) |
+<!-- /shot -->
+
+The [roadmap](../plan/roadmap.md) has later steps of their own for 2 passes of every fill's rows and for
+jumps across bare cloth above 1 mm. The outline round wide fills and the thickness cap are their own steps too.
 
 ### Choosing a style
 
@@ -302,7 +442,9 @@ The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style wo
 from the picture's own measures, and no measure tried chooses well on a varied set. This section keeps
 the evidence, measured on 2026-11-20 on `main` at `6c565e4c`.
 
-**What the choice changes.** The 2 styles differ in 2 settings. `auto_prefer` of `satin` leans 3 bounds
+**What the choice changes.** The 2 styles differed in 2 settings of the rules when this was measured.
+Since M13.86 the photo style also sews the background (`REQ-AUTO-221`), and since M13.89 it fills every
+shape (`REQ-AUTO-222`). `auto_prefer` of `satin` leans 3 bounds
 towards columns. `auto_fill_uneven` off keeps the columns of an uneven part and sews each ragged thin line
 as a line where `photo` merges it into its neighbour. So the wrong style costs:
 
@@ -350,7 +492,8 @@ choice matters for this design and which way the other style goes. The other sty
 `auto_fill_uneven` differs from the shape's, with its values set over the shape's settings as `--style`
 sets them. The notice counts 2 things:
 
-- **Thin lines.** In the photo style, the lines that merged into their neighbours. In the logo style, the
+- **Thin lines.** With `auto_fill_uneven` on, the lines that merged into their neighbours: by default, since
+  the photo style fills every line and merges none (M13.89). In the logo style, the
   ragged thin lines that merging would take, found as merging finds them, which stay as they are. A merge
   keeps some of them for the picture's likeness, so the notice says that they may merge.
 - **Parts.** Each part is decided again from the measures that decided it, under the other style's
@@ -1231,12 +1374,43 @@ compared to the micrometre. These are starting values, and MC-8 confirms or chan
 | Above 4 mm | Contour and zigzag |
 
 A stroke's column is as wide as the stroke, and a part's as its width along its line. Each has a pull
-compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`): the thread pulls a column in
-from its rails, and stitches that reach that far past them sew the column as wide as drawn. Past a rail
+compensation, up to 0.4 mm ([by width](#pull-compensation-by-width)): the thread pulls a column in from its
+rails, and stitches that reach that far past them sew the column as wide as drawn. Past a rail
 that a shape sewn after the column runs along, the column sews by the overlap instead
 ([Neighbours that overlap](#neighbours-that-overlap)). A column ends at its rails' ends rather
 than at the point nearest the next shape, which would join its ends to the next shape with a straight run
 across it. Fills keep the tatami fill's defaults, underlay included.
+
+#### Pull compensation by width
+
+A part's column has a pull compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`). A
+stroke's column has that of its width, the rule a glyph's column goes by (`REQ-FONT-058`, M13.92): on each side
+a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least. Nothing is sewn against a
+stroke's sides, and a narrow column pulls in less than a wide one.
+
+<!-- shot: auto-outlines -->
+![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
+<!-- /shot -->
+
+Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
+pixels to the millimetre with the thread 0.4 mm wide. Outside is the thread that lies outside the painted
+stroke, and past how far its farthest stitch lies from the painted edge. Before is `main` at M13.83, with 0.4 mm on each side:
+
+| Outline | Outside, mm², before → after | Past, mm | Thickest, fills | Stitches |
+|---|---:|---:|---:|---:|
+| Star, 1.5 mm | 32.2 → 15.4 | 0.60 → 0.38 | 3.06 → 3.01 | 266 → 266 |
+| Ring, 1.5 mm | 30.1 → 13.1 | 0.57 → 0.32 | 2.37 → 2.53 | 200 → 200 |
+| Square, 1.5 mm | 45.6 → 20.0 | 0.55 → 0.35 | 2.94 → 2.51 | 316 → 316 |
+| Star, 2.4 mm | 30.7 → 20.7 | 0.60 → 0.46 | 3.45 → 3.35 | 331 → 331 |
+| Square, 2.4 mm | 45.0 → 25.1 | 0.55 → 0.40 | 3.32 → 3.22 | 352 → 352 |
+| Triangle, 2.4 mm | 30.1 → 19.6 | 0.58 → 0.45 | 2.94 → 2.79 | 238 → 238 |
+
+The thickest spot is the median of 4 placements 0.03 to 0.08 mm apart. The ring reads 0.16 fills more, as
+much as the reading varies between placements. A part's column keeps 0.4 mm. Given its width too, it covered
+less of the edges the badges' shapes share, 0.960 where it covered 0.972, and brought the 2 buttons back above
+the cap, 3.31 and 3.36 fills. There the compensation also covers an edge against another colour, and a sew-out
+decides it with the smaller margins of M13.93. Traced photos sew no part's column in the photo style, and a
+glyph's column already went by its width: both sew as before.
 
 ### Holes and edges of columns
 
@@ -1885,6 +2059,15 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    colours draws the background whole under the picture, a white disc on a badge included, which a trace
    whose colours abut draws as a shape of its own. Such a part sews as the background's own area, and
    `SC-W0906` counts it.
+
+   The photo style sews the lowest shape (`REQ-AUTO-221`, M13.86): it sets `auto_ignore_background` off. A
+   tracer that stacks a photo's colours draws its commonest colour as one shape under the whole picture,
+   and that shape is part of the photo. Measured on 2026-12-12 on 9 photos traced so into 4 to 10 colours,
+   leaving it out left a temple 36.5 % bare and 2 flowers 72.3 and 74.7 %. The logo style and a design
+   without a style leave it out as before, since a logo's ground is the fabric's own colour. A value the
+   shape sets, or that `--set` gives, goes before the style's, so `--set auto_ignore_background=true` leaves
+   a photo's backdrop out with `SC-W0906` as before. [M13.86's numbers](#a-photos-lowest-shape-measured)
+   are below.
 2. **Layers** (`REQ-AUTO-023`, M13.12). Digitized as drawn, a stacked colour's stitches would be chosen for
    its whole shape, though most of it is hidden. Taken as it shows, a broad area with details on it splits
    into narrow columns between them, traced either way, as a flower's middle does round its dots. A
@@ -1980,9 +2163,10 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    its own. A speck that fills a hole goes into the area around it, and no hole shows where it was. One that
    rounding left a hair from the rest of its own area rejoins that. On a tie, it goes into the area drawn
    first. The edge 2 shapes share is how much of the area's rings lies within twice the shapes' tolerance
-   of the speck. A speck that doesn't share an edge with an automatic area is left out, and so is one whose
-   neighbours need more work to find than the budget allows it: put back as drawn, it could overlap a speck
-   merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
+   of the speck. A speck that doesn't share an edge with an automatic area sews as it is drawn when it is a
+   letter's piece ([A letter's small pieces](#a-letters-small-pieces)). Any other is left out, and so is
+   one whose neighbours need more work to find than the budget allows it: put back as drawn, it could
+   overlap a speck merged in beside it. `SC-I0905` names each speck, by its area rounded to a hundredth of a square millimetre and
    kept under 1 mm², and where it went. A line filled because it is too wide for a column (M13.1) is an area
    too, so a part of it that small is a speck.
 5. **Overlaps** (`REQ-AUTO-007`). Pull draws stitches in from the edges of their shape, so shapes that only
@@ -2047,6 +2231,71 @@ stacked it sews the abutting row's stitches. Without pull, every edge is covered
 digitized alike, to within a hundredth. `tests/auto_pictures.rs` keeps the numbers
 from falling back, and MC-8 tells whether 0.4 mm is the pull on the machine.
 
+### A letter's small pieces
+
+A trace tiles its picture. The specks it leaves share an edge with a neighbour and merge into it. A speck
+that doesn't share an edge with an automatic area is something drawn on its own. Measured on 409 pictures
+and 1,455 texts on 2026-12-15, every such speck was a piece of a letter, 27 pieces in all, and none was on a
+traced photo. Most were the dots of an i. The others were thin stems and a full stop. Left out, the word
+read wrong: "f ne candles", "est n neteen ten".
+
+Such a speck sews as it is drawn when 2 things hold (M13.99, `REQ-AUTO-008`):
+
+- It is at least 0.3 mm wide on average: its area over its length, the longest distance between 2 points of
+  its outline. That is most of a thread's width, so a row of thread covers it. A sliver narrower would sew a
+  knot.
+- It lies within 1 mm of a part its own shape keeps, as a dot lies over its stem. That part is an
+  automatic area or a narrow part of one, whatever it sews as. A spot far from its shape is no
+  letter's piece.
+
+Any other is left out, as before, and `SC-I0905` says which (`PIECE_WIDTH` and `PIECE_NEAR` in
+`crates/stitchcraft-engine/src/auto/neighbours/specks.rs`). The pieces measured 0.32 to 0.82 mm wide and 0.25 to 0.84 mm from their shape.
+The bounds weren't fitted to them. Every picture's specks were letters' pieces, so drawn cases test both
+bounds: a sliver 0.25 mm wide beside a letter and a spot 3 mm from its shape stay out.
+
+![A navy i, l with a thin stem, and a block letter with its full stop over a red bar with a sliver and a far spot, in the simple style, as main sewed them before M13.99. Main leaves out the small pieces, the i's dot with them.](../images/generated/auto-letter-pieces-main.png)
+
+![The same shapes with M13.99. The letters' small pieces sew as drawn, each reached by a jump. The sliver and the far spot are still left out.](../images/generated/auto-letter-pieces.png)
+
+**Measured** on the design sets (medians of main, the rule and C). Small text left bare on text falls from
+0.69 to 0.38 % (C 0.19 %), and on logos from 0.44 to 0.42 % (C 1.55 %). Bare cloth on logos falls from 0.38
+to 0.22 % (C 0.56 %). On the 11 pictures the rule changes, small text left bare falls on every one, from
+4.93 to 0.77 % at the most, and the thickest spot rises on none. Each gains 12 to 38 stitches.
+
+### A photo's lowest shape, measured
+
+M13.86 measured 9 photos on 2026-12-13, each traced by a tracer 90 mm across into 4 to 10 colours, once
+with its colours cut out side by side and once stacked, and planned with `--style photo`, on `main` at
+`cb90aa93` and with the photo style that sews the lowest shape. Bare is the share of the picture that no
+thread covers. Stitches and the thickest spot, in fills, are as `stitch inspect` reads them.
+
+| Photo, colours, trace | Bare, % | Stitches | Thickest, fills |
+|---|---|---|---|
+| cat 4, side by side | 0.1 → 0.1 | 23,329 → 23,329 | 4.05 → 4.05 |
+| cat 8, side by side | 0.2 → 0.2 | 28,326 → 28,326 | 4.11 → 4.11 |
+| coffee 6, side by side | 0.1 → 0.1 | 19,277 → 19,277 | 4.30 → 4.30 |
+| coffee 10, side by side | 0.1 → 0.1 | 22,665 → 22,665 | 4.00 → 4.00 |
+| rocket 5, side by side | 0.1 → 0.1 | 14,600 → 14,600 | 3.89 → 3.89 |
+| motorcycle 7, side by side | 0.2 → 0.2 | 28,589 → 28,589 | 4.18 → 4.18 |
+| temple 8, side by side | 36.5 → 0.1 | 20,681 → 23,504 | 4.14 → 4.29 |
+| flower 4, side by side | 74.7 → 0.1 | 6,928 → 12,811 | 3.78 → 4.09 |
+| flower 10, side by side | 72.3 → 0.0 | 9,186 → 14,987 | 3.96 → 4.10 |
+| cat 4, stacked | 1.9 → 0.2 | 34,589 → 35,439 | 4.92 → 4.93 |
+| cat 8, stacked | 1.9 → 0.2 | 34,433 → 35,330 | 5.40 → 5.32 |
+| coffee 6, stacked | 0.2 → 0.2 | 32,480 → 32,480 | 4.67 → 4.67 |
+| coffee 10, stacked | 0.2 → 0.2 | 32,310 → 32,310 | 4.54 → 4.54 |
+| rocket 5, stacked | 61.9 → 0.1 | 15,121 → 20,412 | 4.35 → 4.50 |
+| motorcycle 7, stacked | 0.3 → 0.3 | 34,037 → 34,037 | 4.65 → 4.65 |
+| temple 8, stacked | 0.2 → 0.2 | 29,197 → 29,197 | 4.37 → 4.37 |
+| flower 4, stacked | 71.0 → 0.1 | 12,405 → 18,135 | 4.72 → 4.21 |
+| flower 10, stacked | 71.0 → 0.1 | 12,174 → 17,812 | 4.33 → 4.18 |
+
+Every photo sews 0.3 % bare at the most. Where the rule didn't find a background on `main`, the photo
+sews the same stitches. Where it left the lowest shape out, the photo sews 2 to 85 % more stitches,
+since that shape sews now, and its thickest spot moves by -0.51 to +0.31 fills. The 2 stacked cats were
+1.9 % bare on `main`, where their lowest shape was left out but for what showed of it inside the picture. A rocket drawn in layers by a script, in 5
+colours, was 31.7 % bare and is 0.0 %.
+
 ### An outline round a fill
 
 A tatami fill's rows end at its edge, and the thread pulls each row's end in. On a small shape with points,
@@ -2068,7 +2317,8 @@ out, since 2 stitches beside a neighbour's edge sew a knot.
 
 The setting is on by default since M13.28. M13.27 left it off, for the jumps it cost a traced photo.
 Shown the badge's stars with and without it, the owner said that outlines were better all along. The Auto
-effect's dialog has a row for it ([Settings](#settings)).
+effect's dialog has a row for it ([Settings](#settings)). The photo style turns it off
+([the photo style sews no outline](#the-photo-style-sews-no-outline)).
 
 An outline's stitches follow a round edge. A running stitch keeps to its path within its tolerance, which
 is 0.2 mm unless a shape sets it. Stitches 2.5 mm long stray 0.16 mm from a circle 9.6 mm across, so the
@@ -4388,11 +4638,12 @@ leaves are counted apart.
 | Button, abutting or stacked | 0 | 0.40 mm | 6 | 0 |
 | Traced pear | 0 | 0.44 mm | 0 | 2 |
 
-The button's 7 dots sew on from one to the next, each move 2.7 mm long across its yellow. The pear leaves 2
+The button's 7 dots sewed on from one to the next, each move 2.7 mm long across its yellow. Since M13.98 those 6
+moves are jumps ([runs in place of jumps](#runs-in-place-of-jumps)). The pear leaves 2
 jump threads, where it left 4: the narrow ends of its olive and dark olive bands are uneven, and sew as
 fills with their bands (M13.21). `tests/auto_fabric.rs` keeps the moves and the jump threads as measured.
-The traced dogs don't leave a bare patch. They show 3, 5, 3 and 9 moves and leave 60, 62, 49 and 64 jump threads, as
-`tests/auto_photos.rs` records them since M13.48.
+The traced dogs don't leave a bare patch. They showed 3, 5, 3 and 9 moves and left 60, 62, 49 and 64 jump threads with
+M13.48. Since M13.98 they show none and leave 42, 50, 33 and 43, as `tests/auto_photos.rs` records them.
 
 The owner's dog, traced from her 2 photos in 6 and in 9 threads (M13.15, `docs/fixtures/README.md` › The
 traced dogs), lays 12 stitches astray since M13.46. `tests/auto_photos.rs` lists each stitch (`ASTRAY`),
@@ -5073,16 +5324,17 @@ sew as on `main` in every measure: jump threads, moves, travel, thread changes, 
 None changes thread more often, and none sews thicker. Without the drawn order to weigh, the tour alone left
 TS-13C 20 jump threads where `main` leaves 18.
 
-The sun drawn crossing the disc and the sun drawn round it now sew alike. Both pictures show M13.78's plan,
-the moves dashed. Each move between rays still starts at the outer end of a ray, where its column ends, and
-the rays end square where they were drawn round: M13.83 and M13.81 take those up.
+The sun drawn crossing the disc and the sun drawn round it now sew alike. Both pictures show the plan, the
+moves dashed. Each ray starts and ends at its end nearer the rays before and after it
+([a column's nearer end](#a-columns-nearer-end)), and the rays end square where they were drawn round,
+which M13.81 takes up.
 
 <!-- shot: sun-order-crossing -->
-![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the moves between them, each from the outer end of a ray to the next ray at the right and the bottom. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
+![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the short moves between them, each from the end of a ray at the disc to the next ray's end beside it. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
 <!-- /shot -->
 
 <!-- shot: sun-order-round -->
-![The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same moves from the outer end of each ray to the next at the right and the bottom.](../images/generated/sun-order-round.png)
+![The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same short moves between the rays' ends at the disc.](../images/generated/sun-order-round.png)
 <!-- /shot -->
 
 **Left to later steps.** Most of the travel left is the base layer's. Its pieces under the rays sew first,
@@ -5091,7 +5343,92 @@ too take the sun drawn crossing to 218 mm, and TS-13C to 17 jump threads. But 4 
 halves of the test sheets then read thicker, TS-13E's above the cap. That reading moves with the plan's first
 stitch, and by less than a design's placement alone moves it (M13.84, parked after measuring). So M13.85
 tours the pieces and judges them against that spread.
-M13.82 leaves out a base piece with no fill on it, and M13.83 lets a column start at its nearer end.
+M13.82 leaves out a base piece with no fill on it.
+
+### A column's nearer end
+
+Digitizing draws a column the way its shape's outline runs, and the order goes another way. A column sewn
+from its drawn start to its drawn end made the needle go to its far end. On the sun above, 4 of the
+rays' moves ran 24.5 mm, each from a ray's outer end to the middle of the next ray. Between 2 letters, a
+short join became a jump thread where the next letter's column started at its far end.
+
+**The rule** (`REQ-AUTO-223`, M13.83, `stitchcraft_engine::pipeline` and its `ends` module). The order chooses
+the ends of each open satin column that automatic digitizing made, and of each glyph's column, sewn whole by
+the satin column method with no start or end position. A column may sew from its start or from its end.
+Sewn from its end, it lays the same needle points, its underlay and its ties included
+([satin columns](algorithms/satin.md#sewn-from-its-end), `REQ-SAT-034`). A column made from a centre line may
+also sew with either rail first: 4 ways. The other rail first is offered only to a column made from a centre
+line, whose pairs lie square across its line, so that swapping its rails sews its mirror image. A column
+drawn as rails can have pairs skewed to its line, as a letter's diagonal cut flat by the cap line has, and
+with its other rail first each stitch that advances its zigzag leans the other way: the 6 mm M of TS-13B
+leaned 37.8°. The order turns a column by its own settings, `sewn_from_end`, and `swap_satin_rails` with the
+settings given for each side swapped, and the plan records the column with them.
+
+- Columns sewn one after the other are a run. Every way of every column is weighed over the whole run: the
+  join from the needle before the run, the joins between its columns, and the join to the nearest place
+  where the element after the run may start, in every way that element may be sewn.
+- A join longer than the jump length leaves a jump thread. Fewer jump threads come first, then less
+  travel. Of ways as cheap, the column keeps the way its settings sew it.
+- A column that starts near the needle is entered on its line, the same every way, and is weighed by its
+  rails. It then runs under itself to its start, and it is sewn only the ways whose run isn't longer than
+  the run of the way its settings sew it. One that starts where it is drawn to is weighed from that start.
+- Where each way starts and ends is read from the column's rails. The chosen way is generated once.
+  The cost of the rest of the run after each column, each way, is weighed once. Each column is chosen from
+  where the needle is, since the ends read from the rails lie a little off the stitches.
+- A glyph is planned alone in its frame (`REQ-FONT-047`). Its first column has no needle before it, so it
+  weighs the distance across to the line of the glyph's pen point, and its last column the distance to the
+  line of its advance.
+- Rings keep their way, and so do the columns of a run of underlays first and a column a person drew, in a
+  file with its own settings.
+- Reading and weighing the ways has the work budget once for the whole design. Where it runs out, the
+  column it ran out at and the columns after it sew as their settings say, and `SC-I0929` names that
+  column.
+
+<!-- shot: sun-far-ends -->
+![The sun drawn crossing its disc, as main sewed it before M13.83: the gold disc and 8 orange rays round it, the moves between the rays dashed. 4 of the moves run from the outer end of a ray to the middle of the next ray, past the disc.](../images/generated/sun-far-ends.png)
+<!-- /shot -->
+
+The same sun with the rule is the picture in [a shape's lines](#a-shapes-lines): each move between rays runs
+from the end of one ray at the disc to the next ray's end beside it.
+
+<!-- shot: column-from-each-end -->
+| From its start | From its end |
+|:-:|:-:|
+| ![A blue satin column 6 mm wide along a curve, with a contour and a zigzag underlay, its stitches 1.2 mm apart so that the underlay shows, sewn twice. Sewn from its start and from its end, it lays the same needle points. The orange rings of its lock stitches lie at both ends in each, where it starts and where it stops, and they lie on other rails at its right end., From its start](../images/generated/column-from-each-end-1.png) | ![A blue satin column 6 mm wide along a curve, with a contour and a zigzag underlay, its stitches 1.2 mm apart so that the underlay shows, sewn twice. Sewn from its start and from its end, it lays the same needle points. The orange rings of its lock stitches lie at both ends in each, where it starts and where it stops, and they lie on other rails at its right end., From its end](../images/generated/column-from-each-end-2.png) |
+<!-- /shot -->
+
+**Measured** on 2026-12-13 against `main` 02918670, with the rule as it stands, with the probe of the experiment branch
+`m13.83-column-ends`. Each cell gives the jump threads and their length in millimetres on the first of 4
+placements. Then it gives the thickest spot over 25 grids, the median of the 4 placements. A text's reading moves by
+up to 0.36 fills with placement, and a drawing's by 0.30.
+
+| Design | `main` | With the rule |
+|---|---|---|
+| Sun drawn crossing its disc | 7, 148.7 mm, 3.56 fills | 7, 104.1 mm, 3.56 fills |
+| Text in a serif, capitals 8 mm | 22, 187.6 mm, 3.22 fills | 22, 184.3 mm, 3.22 fills |
+| Text in a serif, capitals 16 mm | 46, 790.2 mm, 3.40 fills | 45, 736.0 mm, 3.40 fills |
+| Text in a sans serif, capitals 6 mm | 23, 194.0 mm, 2.86 fills | 21, 174.1 mm, 2.86 fills |
+| Text in a sans serif, capitals 8 mm | 23, 243.7 mm, 3.01 fills | 23, 226.1 mm, 3.03 fills |
+| Text in a sans serif, capitals 16 mm | 33, 746.9 mm, 3.32 fills | 30, 698.1 mm, 3.32 fills |
+| A kerned word | 25, 287.2 mm, 3.43 fills | 20, 220.7 mm, 3.65 fills |
+| TS-13B's digitized half | 47, 530.1 mm, 4.15 fills | 42, 475.1 mm, 4.15 fills |
+| A tree drawn as lines | 6, 115.7 mm, 4.62 fills | 5, 92.7 mm, 4.56 fills |
+| A flower drawn as lines | 9, 133.8 mm, 4.27 fills | 9, 100.0 mm, 4.37 fills |
+| The dog on turf, traced in 6 threads | 49, 539.2 mm, 4.46 fills | 47, 522.3 mm, 4.52 fills |
+
+Every design changes thread as often as on `main`, and none leaves more jump threads. The serif text at 6 mm,
+TS-13C's digitized half and the chevrons leave as many jump threads, as long, as on `main`. A web of 8 spokes
+round a hub travels 43.3 mm, as on `main`, and its thickest spot reads 4.36 fills where it read 4.52. No
+thickest spot rises by more than a reading moves with placement. The largest rises are the kerned word's,
+3.43 to 3.65 fills, and the pear's, 4.45 to 4.60.
+
+Parallel stripes still sew every bar the same way. A column that starts near the needle starts there
+whichever way it sews, and runs under itself to its start. Weighing that run as a join was measured and made
+the texts and the sun worse. Not weighing it at all made a web of 8 spokes round a hub sew thicker: each
+spoke, sewn from its outer end, was entered at the hub, where the spoke before it ended, ran under its whole
+length, and sewed back. With 2 ways, every spoke put 2 more stitches through the hub's middle, and the hub's
+thickest spot read 6.17 fills where it read 4.52 on `main`. So a way that runs farther under the column than
+the way its settings sew it isn't offered.
 
 ### Runs in place of jumps
 
@@ -5126,16 +5463,45 @@ machine. A run goes round what would show it, up to twice the move and 10 mm in 
 keeps to those cells, and each straight piece is sewn in equal stitches, with a needle point at every
 corner, so that no stitch leaves the way.
 
-**A move that is sewn on**, within the collapse length, stays a stitch unless it would show for 1 mm or
-more on another colour or on bare fabric. Then it becomes a run where a way is hidden. Where none is, it
-stays a stitch. The roadmap's row had it become a jump there. Measured, that left each traced dog 5 to 15
-jump threads more, each no longer than the stitch it replaced and harder to cut than the stitch is to
-live with, so the stitch stays and `tests/auto_photos.rs` goes on counting it.
+**A move sewn on only where its thread is hidden** (M13.98). Within the collapse length, 3 mm, plan
+assembly would sew the move as one stitch (`REQ-ASM-002`), over bare fabric and over other threads too.
+Between groups that automatic digitizing made, a move is sewn on only when it is 1 mm long at most, or
+when it lies on the stitches of the group before it or the group after it. Every point along it, a half
+cell apart, must lie within 0.3 mm of one of their stitches, half a thread's width and a little more. Only
+the stitches near the move's middle are looked at. Any other move is a jump, which becomes a run where a
+way is hidden. A jump sews our own lock at each end, the half stitch, as any jump does
+(`stitchcraft_engine::moves::SEWN_ANYWHERE`, `ON`).
 
-**Work.** Painting and the searches share the work budget once for the whole design. Each cell of the
+![The navy letters i, i and l over a blue band with 2 red bars, in the simple style, as main sewed them before M13.98: the moves from dot to stem, letter to letter and bar to bar are stitches across the fabric and the band.](../images/generated/auto-moves-main.png)
+
+![The same letters with the rule. Each move is a jump drawn faint, with an orange ring for the lock at each end.](../images/generated/auto-moves.png)
+
+A move sewn on whose stitch would show for 1 mm or more on another colour or on bare fabric becomes a run
+where a way is hidden. Where none is, it stays a stitch. Before M13.98 every move within the collapse
+length was such a move. M13.17 measured that a jump there left each traced dog 5 to 15 jump threads more,
+and kept the stitch. M13.98 makes most of those moves jumps after all: a line of one thread across
+another's stitching can't be taken out after sewing, and a jump thread can be cut.
+
+**Measured** (2026-12-15, the experiment `x/letter-joins`, medians of main, the rule and C). On 90 unseen
+pictures the thread past the drawn edge of logos falls from 1.01 to 0.56 mm (C 0.62), and of texts from
+0.90 to 0.62 mm (C 0.63). Patches stay at 0.62 mm (C 0.53). Threads to cut on logos rise from 5 to 10, where
+C leaves 18. On the 45 design pictures the rule adds 199 jumps and 1,383 stitches, every one a lock stitch:
+7 stitches and 2.08 mm of thread a jump. On the 1,455 texts of the font corpus the thickest spot is higher
+on 169 texts, 7 of them by more than 0.3 fills, and 2 are newly over 3.25. On the 31 design photos in the
+photo style, 546 moves that lay on another thread's stitching become jumps, about 18 a photo. Threads to
+cut rise from 67 to 79 at the median, where C leaves 247. The thickest spot moves from 4.06 to 4.13 fills at
+the median, as the spot moves between grids, not by the locks.
+
+**Alternatives measured.** The other digitizer's lock, 4 stitches of 0.4 mm, made 268 corpus texts thicker
+than our half stitch does, and put a design picture over 3.25: our lock stays. Keeping sewn a move that the
+stitching sewn later covers from end to end changed 12 of the 558 new jumps on the photos: the runs above
+already sew such moves.
+
+**Work.** Painting, the searches and the look at the stitches near each move share the work budget once for the whole design. Each cell of the
 grids costs 100 units. The default budget then allows a design of 450 mm by 450 mm, and a larger design
 gets the same memory at most. A stitch costs a unit for each cell of its box, and a search costs a unit
-for each cell of its box and for each cell it looks at. When the work runs out, the moves from there on are sewn on or jumped as they
+for each cell of its box and for each cell it looks at. The look at a move costs a unit for each stitch of
+its 2 groups, and one for each stitch near it at each point looked at. When the work runs out, the moves from there on are sewn on or jumped as they
 were, and `SC-I0914` names the element where it ran out.
 
 **Measured before it was built** (2026-11-15, main `399f82b7`). The traced dogs left 76, 84, 73 and 96
@@ -6101,8 +6467,9 @@ Seen on 2026-11-20 in VectorCraft's own window, by the pinned release on CI (the
 20 characters, and cuts the rest with no `…`. With the thread first, `Dark Olive column (1)`, of 21, lost
 its closing bracket, and `Russet Brown column (1)`, of 23, showed only its first 18, without its number.
 So the kind and the number come first ([the parts of a name](#the-parts-of-a-name)). In the shot of the
-same pear with the kind first, 5 of the 6 names show whole, and `Column 1, Russet Brown` shows its first
-20 characters, `Column 1, Russet Bro`. The
+same pear with the kind first, 4 of the 6 names show whole. `Fill 1, Russet Brown` and `Fill 2, Russet Brown`,
+its narrow part sewn as rows (`REQ-AUTO-226`), show their kind and number and are cut in the thread's name, now
+with a `…`. The
 accessibility tree doesn't give the rows' text. The probe says so and keeps the picture. Not checked: whether a
 person can read the names at the panel's smallest row size.
 

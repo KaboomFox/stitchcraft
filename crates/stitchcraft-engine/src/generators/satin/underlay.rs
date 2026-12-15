@@ -90,6 +90,20 @@ impl Layer {
         ways.into_iter().flatten().copied()
     }
 
+    /// The layer sewn from the column's other end (`REQ-SAT-034`): each of its ways turned round, in the same
+    /// order, so that it lays the same needle points.
+    pub(crate) fn mirrored(self) -> Layer {
+        let back = |mut way: Vec<Point>| {
+            way.reverse();
+            way
+        };
+        match self {
+            Layer::Walk { way, repeats } => Layer::Walk { way: back(way), repeats },
+            Layer::Contour([a, b]) => Layer::Contour([back(a), back(b)]),
+            Layer::Zigzag { ways: [a, b], longest } => Layer::Zigzag { ways: [back(a), back(b)], longest },
+        }
+    }
+
     /// Its parts, each a run of needle points, as they are sewn when nothing cuts the column.
     pub(crate) fn parts(self, meter: &mut Meter) -> Result<Vec<Vec<Point>>, Exhausted> {
         Ok(match self {

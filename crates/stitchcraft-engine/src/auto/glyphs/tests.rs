@@ -57,7 +57,8 @@ fn glyph(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
         name: Some(id.to_string()),
         shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(0, 0, 0)),
-        params: ParamSet::default(),
+        // The rules of glyphs' columns, as a text sews them with its narrow parts not as rows (`REQ-AUTO-226`).
+        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
         automatic: true,
         lettered: Some(Lettered::Glyph(frame)),
         hints: Hints::default(),
@@ -235,6 +236,20 @@ fn a_glyph_beside_other_shapes_sews_after_them_and_long_ids_are_numbered() {
 }
 
 #[test]
+fn req_auto_223_a_run_of_a_shape_s_columns_ends_before_a_glyph() {
+    // A stem of the design's own, digitized as a column whose ends the order chooses, sews before a glyph: its
+    // run ends there, and the glyph sews as it sews alone (`REQ-FONT-047`).
+    let mut shape = glyph("shape", &STEM, at(-20.0, 0.0));
+    shape.lettered = None;
+    let lone = at(0.0, 0.0);
+    let both = planned(vec![shape, glyph("g", &BLOCK, lone)]);
+    let alone = planned(vec![glyph("g", &BLOCK, lone)]);
+    if let Err(differs) = same(&sewn(&both, "g", &frame(&BLOCK, lone)), &sewn(&alone, "g", &frame(&BLOCK, lone))) {
+        panic!("{differs}");
+    }
+}
+
+#[test]
 fn moved_stitches_keep_all_but_their_places() {
     let frame = frame(&STEM, (p(10.0, 5.0), [0.0, 1.0]));
     let generated = Generated {
@@ -338,15 +353,21 @@ fn what_is_still_the_glyph_stands_in_the_glyphs_frame() {
 
 #[test]
 fn a_glyphs_element_ends_toward_the_next_of_the_same_glyph() {
-    // A stem left of a block: the block's top, sewn before the stem, ends at its corner nearest the stem.
+    // A stem left of a block: each of the glyph's elements ends at its place nearest the next one sewn, the
+    // stem at its end nearest the block since M13.83 (`REQ-AUTO-223`), the block's top at its corner nearest
+    // what follows it.
     let parts: [&[(f64, f64)]; 2] = [&[(4.0, 0.0), (16.0, 0.0), (16.0, -10.0), (4.0, -10.0)], &[(0.0, 0.0), (1.5, 0.0), (1.5, -10.0), (0.0, -10.0)]];
     let plan = planned(vec![glyph("g", &parts, at(0.0, 0.0))]);
-    let of = |id: &str| -> Vec<Point> {
-        let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
-        stitches.filter(|stitch| stitch.origin.element.is_some_and(|e| plan.elements[e.index()].as_str() == id)).map(|stitch| stitch.at).collect()
-    };
-    let (top, stem) = (*of("g").last().unwrap(), of("g#2")[0]);
-    assert!(stitchcraft_core::math::hypot(stem.x() - top.x(), stem.y() - top.y()) < 4.0, "{top:?} to {stem:?}");
+    let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.kind == StitchKind::Normal).collect();
+    let mut changes = 0;
+    for pair in stitches.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        if a.origin.element != b.origin.element {
+            changes += 1;
+            assert!(a.at.distance(b.at) < 4.0, "{:?} to {:?}", a.at, b.at);
+        }
+    }
+    assert!(changes >= 2, "{changes}");
 }
 
 // ---- M15.8 routing inside a glyph (REQ-FONT-050 to REQ-FONT-054) ----
@@ -407,10 +428,15 @@ fn req_font_050_a_glyph_whose_columns_meet_sews_without_a_jump() {
     for (name, parts) in [("T", &TEE[..]), ("H", &AITCH[..])] {
         let off = planned(vec![routing("g", parts, at(0.0, 0.0), false)]);
         let on = planned(vec![roomy("g", parts, at(0.0, 0.0))]);
-        assert!(jumps(&off) >= 1, "{name} jumps as digitized");
         assert_eq!(jumps(&on), 0, "{name} routed");
-        // The route adds runs and cuts columns: more pieces than digitizing made.
-        assert!(on.elements.len() > off.elements.len(), "{name}: {:?}", on.elements);
+        // Since M13.83 a T's 2 columns, digitized, meet without a jump: their ends are chosen (`REQ-AUTO-223`).
+        // The H's still jump, and its route adds runs and cuts columns: more pieces than digitizing made.
+        if name == "T" {
+            assert_eq!(jumps(&off), 0, "T digitized");
+        } else {
+            assert!(jumps(&off) >= 1, "{name} jumps as digitized");
+            assert!(on.elements.len() > off.elements.len(), "{name}: {:?}", on.elements);
+        }
     }
 }
 
@@ -474,7 +500,8 @@ fn req_font_052_a_glyph_that_jumps_nowhere_keeps_its_stitches() {
 
 #[test]
 fn req_font_052_a_move_after_a_trim_is_no_jump_between_2_stitches() {
-    let mut plan = planned(vec![routing("g", &TEE, at(0.0, 0.0), false)]);
+    // An H, which jumps as digitized: since M13.83 a T's columns meet without one (`REQ-AUTO-223`).
+    let mut plan = planned(vec![routing("g", &AITCH, at(0.0, 0.0), false)]);
     let before = jumps(&plan);
     assert!(before >= 1);
     // The first jump that leaves a stitch becomes a trim.
@@ -552,12 +579,15 @@ fn req_font_055_a_route_that_sews_more_thread_past_the_advance_is_not_kept() {
 
 #[test]
 fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not_kept() {
-    // The T's route lays its runs on its stem and its bar. Against a cap just above the thickest spot of the
-    // route on the grid it lays from its own stitches, the route reaches the cap nowhere there, as the T
-    // digitized does not, and jumps nowhere: read on its own grid, it would be kept. On some of the grids it
-    // shares with the T digitized it reaches the cap, so it is not.
+    // The H's route lays its runs on its stems and its bar. Against a cap above the thickest spot of the route
+    // on the grid it lays from its own stitches, the route reaches the cap nowhere there, as the H digitized
+    // does not, and jumps nowhere: read on its own grid, it would be kept. On some of the grids it shares with
+    // the H digitized it reaches the cap, and the H digitized on none, so it is not. Since M13.83 a T's
+    // columns meet without a jump (`REQ-AUTO-223`), so the case is an H. Its route reads 2.43 fills on its own
+    // grid, and on the shared grids up to 3.06 where the H digitized reads up to 2.73: the cap lies between,
+    // where main's T took the route's own reading.
     let with = |route: bool| {
-        let mut element = routing("g", &TEE, at(0.0, 0.0), route);
+        let mut element = routing("g", &AITCH, at(0.0, 0.0), route);
         element.params.set(crate::auto::THICK_CAP_FILLS, "5.9");
         element.params.set(crate::auto::THICK_WARN_FILLS, "5.95");
         planned(vec![element])
@@ -565,7 +595,8 @@ fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not
     let (whole, off) = (with(true), with(false));
     let fills = stitchcraft_plan::thickness::Measure::Fills;
     let own = |plan: &StitchPlan| stitchcraft_plan::thickness::Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
-    let cap = own(&whole).most(fills).value + 0.01;
+    let cap = 2.9;
+    assert!(own(&whole).most(fills).value < cap);
     let thick = |plan: &StitchPlan| own(plan).values(fills).iter().filter(|value| **value >= cap).count();
     assert_eq!((thick(&whole), thick(&off), jumps(&whole)), (0, 0, 0));
     assert!(jumps(&off) >= 1);
@@ -580,6 +611,14 @@ fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not
 }
 
 /// `element`, a glyph, whose frame carries `advance`.
+/// `element`, a glyph, placed `at`th in a text whose capitals are 10 mm tall.
+fn in_text(mut element: Element, at: usize) -> Element {
+    if let Some(Lettered::Glyph(frame)) = element.lettered.take() {
+        element.lettered = Some(Lettered::Glyph(frame.with_text(at, 10.0)));
+    }
+    element
+}
+
 fn advancing(mut element: Element, advance: f64) -> Element {
     if let Some(Lettered::Glyph(frame)) = element.lettered.take() {
         element.lettered = Some(Lettered::Glyph(frame.with_advance(advance)));
@@ -630,4 +669,97 @@ fn req_font_055_a_route_adds_no_run_where_the_outline_reaches_past_the_advance()
     let rings: Vec<&[(f64, f64)]> = shifted.iter().map(Vec::as_slice).collect();
     let (_, left_kept) = said(roomy("g", &rings, at(0.0, 0.0)));
     assert_eq!(left_kept, 1);
+}
+
+// ---- M15.23 a glyph sewn as lines keeps every stroke (REQ-FONT-066) ----
+
+/// A V of hairlines 0.4 mm wide, 10 mm tall, with a serif 2.6 mm wide atop each arm: a glyph that sews as
+/// lines, in parts that meet, and whose right serif reaches to 9.8 mm.
+const VEE: [&[(f64, f64)]; 1] = [&[
+    (4.8, 0.0),
+    (5.2, 0.0),
+    (8.7, -9.7),
+    (9.8, -9.7),
+    (9.8, -10.0),
+    (7.2, -10.0),
+    (7.2, -9.7),
+    (8.3, -9.7),
+    (5.0, -1.1),
+    (1.7, -9.7),
+    (2.8, -9.7),
+    (2.8, -10.0),
+    (0.2, -10.0),
+    (0.2, -9.7),
+    (1.3, -9.7),
+]];
+
+/// The farthest a needle point of `of` lies from every stitch of `on` sewn between 2 normal stitches, each
+/// plan's glyph standing at (0, 0): how much of `of`'s thread `on` leaves unsewn.
+fn farthest_unsewn(of: &StitchPlan, on: &StitchPlan) -> f64 {
+    let frame = frame(&VEE, at(0.0, 0.0));
+    let (of, on) = (sewn(of, "g", &frame), sewn(on, "g", &frame));
+    let segments: Vec<(Point, Point)> =
+        on.windows(2).filter(|pair| pair.iter().all(|(kind, _)| *kind == StitchKind::Normal)).map(|pair| (pair[0].1, pair[1].1)).collect();
+    let to = |q: Point, (a, b): (Point, Point)| {
+        let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
+        let len = dx * dx + dy * dy;
+        let t = if len > 0.0 { (((q.x() - a.x()) * dx + (q.y() - a.y()) * dy) / len).clamp(0.0, 1.0) } else { 0.0 };
+        stitchcraft_core::math::hypot(q.x() - a.x() - t * dx, q.y() - a.y() - t * dy)
+    };
+    let normal = of.iter().filter(|(kind, _)| *kind == StitchKind::Normal);
+    normal.map(|&(_, q)| segments.iter().map(|&s| to(q, s)).fold(f64::MAX, f64::min)).fold(0.0, f64::max)
+}
+
+#[test]
+fn req_font_066_a_glyph_sewn_as_lines_keeps_every_stroke_its_route_passes_twice() {
+    // The V sews as lines: a hairline of a text of columns, after an I 1.5 mm wide and 40 mm tall, the text's
+    // median stroke (`REQ-FONT-060`). Alone, it would be a text that runs, which sews rows since M15.30
+    // (`REQ-FONT-068`). Its right serif reaches past an advance of 9 mm, where the pieces its route adds are left
+    // out: the stretches the route runs under and the runs joining its groups, never its own lines.
+    let text = |route: bool| {
+        let stem: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (1.5, 0.0), (1.5, -40.0), (0.0, -40.0)]];
+        vec![in_text(routing("i", &stem, at(-20.0, 0.0), route), 0), in_text(advancing(routing("g", &VEE, at(0.0, 0.0), route), 9.0), 1)]
+    };
+    let digitized = planned(text(false));
+    let outcome = crate::plan(&design(text(true)), REFERENCE, &Budget::DEFAULT);
+    let routed = outcome.plan.unwrap();
+    let of_v = sewn(&digitized, "g", &frame(&VEE, at(0.0, 0.0)));
+    assert!(of_v.iter().any(|(kind, _)| *kind == StitchKind::Jump), "the V jumps as digitized, so it is routed");
+    let unsewn = farthest_unsewn(&digitized, &routed);
+    assert!(unsewn < 0.5, "a needle point of the V lies {unsewn:.2} mm from every stitch routed: {:?}", outcome.diagnostics);
+}
+
+/// An i of a hairline 0.4 mm wide and 6 mm tall, and its dot, a square 0.5 mm wide 1 mm above it: its dot's centre
+/// line is shorter than 2 shortest stitches.
+const DOTTED: [&[(f64, f64)]; 2] = [&[(0.0, 0.0), (0.4, 0.0), (0.4, -6.0), (0.0, -6.0)], &[(-0.05, -7.0), (0.45, -7.0), (0.45, -7.5), (-0.05, -7.5)]];
+
+/// The needle points of `plan` sewn between 2 normal stitches higher than `y`, up from the baseline.
+fn sewn_above(plan: &StitchPlan, y: f64) -> usize {
+    let stitches: Vec<_> = plan.blocks.iter().flat_map(|block| &block.stitches).collect();
+    stitches.windows(2).filter(|pair| pair.iter().all(|stitch| stitch.kind == StitchKind::Normal && stitch.at.y() < y)).count()
+}
+
+#[test]
+fn req_font_067_a_glyphs_dot_too_short_for_its_line_runs_round_its_outline() {
+    let outcome = crate::plan(&design(vec![glyph("g", &DOTTED, at(0.0, 0.0))]), REFERENCE, &Budget::DEFAULT);
+    let said: Vec<Code> = outcome.diagnostics.iter().map(|said| said.code).collect();
+    assert!(said.contains(&Code::TextRuns) && !said.contains(&Code::StrokeTooSmall), "{said:?}");
+    let plan = outcome.plan.unwrap();
+    assert!(sewn_above(&plan, -6.8) >= 3, "the dot sews round: {:?}", plan.blocks);
+    // Its needle points lie round it, not along a line: 0.1 mm or more apart across and up.
+    let dot: Vec<Point> =
+        plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.at.y() < -6.8).map(|stitch| stitch.at).collect();
+    let spread = |f: fn(Point) -> f64| dot.iter().copied().map(f).fold(f64::MIN, f64::max) - dot.iter().copied().map(f).fold(f64::MAX, f64::min);
+    assert!(spread(Point::x) >= 0.1 && spread(Point::y) >= 0.1, "{dot:?}");
+}
+
+#[test]
+fn req_font_067_lines_twice_the_shortest_stitch_long_run_along_and_shorter_run_round() {
+    let shortest = REFERENCE.min_stitch.get();
+    let line = |length: f64| crate::normalize::strips::Line { points: vec![p(0.0, 0.0), p(length, 0.0)], closed: false };
+    assert!(!crate::auto::letters::round(&[line(2.0 * shortest)], shortest));
+    assert!(crate::auto::letters::round(&[line(2.0 * shortest - 0.01)], shortest));
+    // Lines are counted together.
+    assert!(!crate::auto::letters::round(&[line(shortest), line(shortest)], shortest));
+    assert!(crate::auto::letters::round(&[], shortest));
 }

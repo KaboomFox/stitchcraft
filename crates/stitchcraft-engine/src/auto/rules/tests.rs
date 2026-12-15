@@ -209,11 +209,12 @@ fn req_auto_030_a_style_is_a_named_set_of_the_rules_settings() {
         assert!(read.warnings.is_empty() && !preset.help.is_empty(), "{}", preset.name);
         assert!(preset.values.iter().all(|(key, _)| AutoParams::SPECS.iter().any(|spec| spec.key == *key && spec.group != crate::auto::ADVANCED)));
     }
-    // The photo style is the rules' defaults, and the logo style keeps the columns of a ragged part.
+    // The photo style's bounds are the rules' defaults but that every part is asked to be filled (REQ-AUTO-222),
+    // and the logo style keeps the columns of a ragged part, which the defaults fill as uneven.
     let [logo, photo] = PRESETS.map(|preset| bounds(preset.values));
-    assert_eq!(photo, bounds(&[]));
+    assert_eq!(photo, Bounds { asked: Asked::Fill, ..bounds(&[]) });
     let ragged = part(40.0, 2.0, 0.6, 3);
-    assert_eq!([choose(&ragged, &logo), choose(&ragged, &photo)], [RuleId::Column, RuleId::Uneven]);
+    assert_eq!([choose(&ragged, &logo), choose(&ragged, &bounds(&[])), choose(&ragged, &photo)], [RuleId::Column, RuleId::Uneven, RuleId::Asked]);
     assert_eq!(logo.min_slenderness, 2.0);
 }
 

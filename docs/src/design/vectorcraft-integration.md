@@ -17,8 +17,8 @@ File references below are to the first unless a version is named. The
 |---|---|---|
 | What | Clean-room reimplementation of Illustrator in pure Rust; desktop (macOS, Windows, Linux, FreeBSD) and web (wasm) | `README.md` |
 | Licence | MIT OR Apache-2.0; no GPL code allowed in the tree | `Cargo.toml`, `AGENTS.md` |
-| Toolchain | Rust 2024, `rust-version = 1.95` | `Cargo.toml` |
-| Layers | `geom`, `color` L0 → `doc` L1 → `pathops`, `brush`, `trace`, `text`, `effects`, `plugins` L2 → `render`, `svg`, `pdf`, `format`, `cad`, `eps`, `metafile` L3 → `tools` L4 → `engine` L5 → `ui-egui`, `mcp` L6 → apps | `xtask/src/layers.rs` |
+| Toolchain | Rust 2024, `rust-version = 1.95` up to 0.25.3, and 1.100 on `main` from 2026-12-07, which joining heeds ([ADR-0011](adr/0011-movable-into-vectorcraft.md)) | `Cargo.toml`, `rust-toolchain.toml` |
+| Layers | `geom` (craft-libs' `craft-geom` on `main` from 2026-12-06, which [the gate](compatibility-gate.md) builds against), `color` L0 → `doc` L1 → `pathops`, `brush`, `trace`, `text`, `effects`, `plugins` L2 → `render`, `svg`, `pdf`, `format`, `cad`, `eps`, `metafile` L3 → `tools` L4 → `engine` L5 → `ui-egui`, `mcp` L6 → apps | `xtask/src/layers.rs` |
 | Commands | Declarative `cmd!` registry: id, label, menu path, shortcut, params doc, `enabled`, `run`; reachable from UI, JSON control channel and MCP | `crates/engine/src/cmd/*` |
 | Headless CLI | `vectorcraft-cli run [--in FILE] [--cmd ID [--params JSON]]... [--export FILE]...`, `convert`, `info`, `commands`, `mcp` | `apps/vectorcraft-cli/src/main.rs` |
 | Control channel | JSON lines; `engine.execute`, `ui.menu.invoke`, `ui.dialog.set`, `ui.click`, `ui.screenshot {path?}` (needs a presented frame), `ui.render {path?, scale?}` (headless artboard render). From 0.25 each connection first sends `auth` with the app's control token ([the gate's window probe](compatibility-gate.md#the-control-token-from-025)) | `crates/ui-egui/src/control.rs` |
@@ -163,7 +163,7 @@ the bounds of the rules and the 2 limits of the cover's measure (M13.21), the ba
 the 4 limits of how thick a design sews (M13.29), how far outlines are smoothed (M13.52), how far an
 area lies under a part's satin column (M13.55), and whether each thread is threaded once (M13.63). The
 smoothing and the area under a column are off unless `--set` asks for them.
-The switch that sews an outline round each fill has a row since M13.28, in the offset's place. The dialog
+The switch that sews an outline round each fill has a row since M13.28, in the offset's place. The switch that sews a shape's narrow parts as rows has a row since M13.97, after it. The dialog
 opens with
 the group that declares the family's method. The groups only the family uses, for its default method, come
 next, then those it shares with the other families, then those of its other methods, such as the zigzag

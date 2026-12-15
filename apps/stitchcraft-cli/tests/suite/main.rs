@@ -15,4 +15,5 @@ mod expand;
 mod inspect_limits;
 mod names;
 mod pictures;
+mod slanted_end;
 mod small_letters;

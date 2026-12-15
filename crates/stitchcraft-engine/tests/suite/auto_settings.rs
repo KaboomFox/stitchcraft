@@ -6,6 +6,7 @@
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Mm, Severity};
+use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::auto::{
     ADVANCED, AutoParams, Digitized, FILL_ANGLE, FILL_UNEVEN, IGNORE_BACKGROUND, MAX_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH,
     MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, OVERLAP, PREFER, STITCH, Stitches, digitize, digitized,
@@ -75,7 +76,15 @@ fn messages(said: &[Diagnostic], code: Code) -> Vec<String> {
 fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_reads_them() {
     assert!(PARAMETERS.contains(&&AutoParams::GROUP) && AutoParams::GROUP.automatic());
     let defaults: Vec<(&str, &str)> = AutoParams::SPECS.iter().map(|spec| (spec.key, spec.default)).collect();
-    let shape = [(STITCH, "auto"), (PREFER, "balanced"), (FILL_UNEVEN, "true"), (FILL_ANGLE, "0"), ("auto_fill_outline", "true")];
+    // Narrow parts sew as rows, on by default since M13.97 (`REQ-AUTO-226`).
+    let shape = [
+        (STITCH, "auto"),
+        (PREFER, "balanced"),
+        (FILL_UNEVEN, "true"),
+        (FILL_ANGLE, "0"),
+        ("auto_fill_outline", "true"),
+        ("auto_narrow_rows", "true"),
+    ];
     // A column's pull compensation tapers into its points over 2 mm (`REQ-AUTO-183`, M13.62).
     let neighbours = [(OVERLAP, "1"), (PULL, "0.4"), ("auto_point_taper_mm", "2"), (IGNORE_BACKGROUND, "true")];
     let base = [("auto_base_layer", "true"), ("auto_base_stitch_length_mm", "3"), ("auto_base_keep_holes", "true")];
@@ -150,8 +159,10 @@ fn req_auto_020_a_line_is_a_satin_column_up_to_its_own_widest_satin_column() {
         assert_eq!(Stitches::of_stroke(Mm::new(5.0).unwrap(), &settings, &own), stitches, "{widest}");
         assert_eq!(made(&element).stitches, Some(stitches), "{widest}");
     }
-    // A satin column has the pull compensation of the line it sews, whatever the line's overlap.
-    let column = made(&with(line, &[(PULL, "0.6"), (OVERLAP, "1.5")]));
+    // A satin column has the pull compensation of the line it sews, whatever the line's overlap: a line 7 mm wide,
+    // whose tenth is more than the setting (REQ-AUTO-018; on main the line 5 mm wide showed it).
+    let wide = drawn("line", &[(0.0, 0.0), (30.0, 0.0)], 7.0);
+    let column = made(&with(wide, &[(PULL, "0.6"), (OVERLAP, "1.5")]));
     assert_eq!(setting(&column.elements[0], PULL_COMPENSATION), Some("0.6"));
 }
 
@@ -235,6 +246,136 @@ fn req_auto_020_the_lowest_shape_sews_when_it_switches_the_background_off() {
     assert_eq!((out.len(), messages(&said, Code::AutoBackground).len()), (1, 1));
     let (out, said) = sewn(vec![with(ground, &[(IGNORE_BACKGROUND, "false")]), badge]);
     assert_eq!((out.len(), messages(&said, Code::AutoBackground).len()), (2, 0));
+}
+
+/// A picture in layers, as a tracer writes a photo: a sky over the whole picture, a hill over its lower part
+/// from side to side, and a sun and a hut on them, each layer whole under the layers drawn over it. Its
+/// lowest shape covers the whole picture, as a ground under a logo does.
+fn layered() -> Vec<Element> {
+    vec![
+        rectangle("sky", (0.0, 0.0), (60.0, 40.0), false),
+        rectangle("hill", (0.0, 24.0), (60.0, 40.0), true),
+        rectangle("sun", (8.0, 6.0), (16.0, 14.0), true),
+        rectangle("hut", (36.0, 16.0), (48.0, 30.0), false),
+    ]
+}
+
+/// What the automatic `elements` sew as in the style `style`, as `stitch plan --style` sets its values on
+/// every automatic shape, after the settings `given`, as `--set` gives them, and after each shape's own.
+fn styled(elements: Vec<Element>, style: Option<&str>, given: &[(&str, &str)]) -> (Vec<Element>, Vec<Diagnostic>) {
+    styled_as(elements.into_iter().map(automatic).collect(), style, given)
+}
+
+/// What `elements`, already automatic with their own settings, sew as in the style `style` after the settings
+/// `given`, as [`styled`] has them: the cases of the outline round fills draw their shapes without the
+/// setting that [`automatic`] gives them.
+fn styled_as(elements: Vec<Element>, style: Option<&str>, given: &[(&str, &str)]) -> (Vec<Element>, Vec<Diagnostic>) {
+    let preset = style.map(|name| PRESETS.iter().find(|preset| preset.name == name).unwrap());
+    let mut rules: Vec<(String, String)> = given.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
+    for (key, value) in preset.map_or(&[][..], |preset| preset.values) {
+        if rules.iter().all(|(set, _)| set != key) {
+            rules.push((key.to_string(), value.to_string()));
+        }
+    }
+    let design = Design::new(unbased(elements), DesignSettings::default()).unwrap().automatic_with(&rules);
+    let (out, said) = digitized(&design, &Budget::DEFAULT);
+    (out.into_owned(), said)
+}
+
+#[test]
+fn req_auto_221_the_photo_style_sews_the_lowest_shape_and_other_styles_leave_their_ground_out() {
+    let ids = |out: &[Element]| out.iter().map(|element| element.id.as_str().to_string()).collect::<Vec<_>>();
+    let left = "This area covers the whole design under the other shapes, so it is left out as the picture's background.";
+    // In the photo style the sky sews what shows of it, from side to side, and nothing is said of it.
+    let (out, said) = styled(layered(), Some("photo"), &[]);
+    assert!(ids(&out).contains(&"sky".to_string()), "{:?}", ids(&out));
+    let sky = out.iter().find(|element| element.id.as_str() == "sky").unwrap();
+    let (west, east) = across(sky);
+    assert!(west <= 0.0 && east >= 60.0, "{west} to {east}");
+    assert!(messages(&said, Code::AutoBackground).is_empty(), "{said:?}");
+    // The logo style and a design without a style leave it out as the ground of a logo, and say so.
+    for style in [Some("logo"), None] {
+        let (out, said) = styled(layered(), style, &[]);
+        assert!(!ids(&out).contains(&"sky".to_string()), "{style:?}: {:?}", ids(&out));
+        assert_eq!(messages(&said, Code::AutoBackground), [left], "{style:?}");
+    }
+    // A setting given wins over the style's, either way: the photo style with the background left out leaves
+    // it out and says so, and the logo style with it kept sews it.
+    let (out, said) = styled(layered(), Some("photo"), &[(IGNORE_BACKGROUND, "true")]);
+    assert!(!ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground) == [left], "{said:?}");
+    let (out, said) = styled(layered(), Some("logo"), &[(IGNORE_BACKGROUND, "false")]);
+    assert!(ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground).is_empty(), "{said:?}");
+    // So does the shape's own setting, as the Auto effect's dialog sets it in VectorCraft.
+    let mut own = layered();
+    own[0] = with(own[0].clone(), &[(IGNORE_BACKGROUND, "true")]);
+    let (out, said) = styled(own, Some("photo"), &[]);
+    assert!(!ids(&out).contains(&"sky".to_string()) && messages(&said, Code::AutoBackground) == [left], "{said:?}");
+}
+
+/// How each element of `out` made from the shape `id` sews: `fill`, `satin` or `run`.
+fn sewn_as<'e>(out: &'e [Element], id: &str) -> Vec<&'e str> {
+    let kind = |element: &Element| match &element.shape {
+        Shape::Fill { .. } => "fill",
+        Shape::Stroke { .. } if setting(element, "satin_column") == Some("true") => "satin",
+        Shape::Stroke { .. } => "run",
+    };
+    out.iter().filter(|element| element.id.as_str().starts_with(id)).map(kind).collect()
+}
+
+/// The layered picture with a stem 2 mm wide and a wire 0.5 mm wide drawn on its sky, as a tracer writes a
+/// photo's narrow patches: by width alone, a satin column and a line on top of the sky's fill.
+fn with_narrow_shapes() -> Vec<Element> {
+    let mut picture = layered();
+    picture.push(rectangle("stem", (24.0, 2.0), (26.0, 22.0), true));
+    picture.push(rectangle("wire", (30.0, 3.0), (30.5, 15.0), true));
+    picture
+}
+
+#[test]
+fn req_auto_222_the_photo_style_fills_every_shape_and_other_styles_choose_by_width() {
+    // In the photo style the stem and the wire are filled, as a photo's patches are.
+    let (out, _) = styled(with_narrow_shapes(), Some("photo"), &[]);
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["fill"], vec!["fill"]));
+    // The logo style and a design without a style sew them by their width: a satin column and a line.
+    for style in [Some("logo"), None] {
+        let (out, _) = styled(with_narrow_shapes(), style, &[]);
+        assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["run"]), "{style:?}");
+    }
+    // A setting given wins over the style's, and so does the shape's own.
+    let (out, _) = styled(with_narrow_shapes(), Some("photo"), &[(STITCH, "auto")]);
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["run"]));
+    let mut own = with_narrow_shapes();
+    let stem = own.len() - 2;
+    own[stem] = with(own[stem].clone(), &[(STITCH, "satin")]);
+    let (out, _) = styled(own, Some("photo"), &[]);
+    assert_eq!((sewn_as(&out, "stem"), sewn_as(&out, "wire")), (vec!["satin"], vec!["fill"]));
+}
+
+#[test]
+fn req_auto_224_the_photo_style_sews_no_outline_round_its_fills_and_other_styles_do() {
+    // The layered picture's shapes, automatic, each with every rule's setting at its default.
+    let shapes = || layered().into_iter().map(|element| Element { automatic: true, ..element }).collect::<Vec<_>>();
+    let outlines = |out: &[Element]| {
+        out.iter().filter(|element| element.id.as_str().ends_with("#2")).map(|element| element.id.as_str().to_string()).collect::<Vec<_>>()
+    };
+    // In the photo style no fill is followed by an outline.
+    let (out, _) = styled_as(shapes(), Some("photo"), &[]);
+    assert_eq!(outlines(&out), Vec::<String>::new());
+    // The logo style and a design without a style sew an outline round each fill whose edge shows, the
+    // sun's and the hut's, which nothing sewn after them covers.
+    for style in [Some("logo"), None] {
+        let (out, _) = styled_as(shapes(), style, &[]);
+        let found = outlines(&out);
+        assert!(found.contains(&"sun#2".to_string()) && found.contains(&"hut#2".to_string()), "{style:?}: {found:?}");
+    }
+    // A setting given wins over the style's: the photo style with the outline asked for sews it.
+    let (out, _) = styled_as(shapes(), Some("photo"), &[("auto_fill_outline", "true")]);
+    assert!(outlines(&out).contains(&"sun#2".to_string()), "{:?}", outlines(&out));
+    // And so does the lowest shape's own setting, which the design goes by (`REQ-AUTO-051`).
+    let mut own = shapes();
+    own[0] = with(own[0].clone(), &[("auto_fill_outline", "true")]);
+    let (out, _) = styled_as(own, Some("photo"), &[]);
+    assert!(outlines(&out).contains(&"sun#2".to_string()), "{:?}", outlines(&out));
 }
 
 #[test]

@@ -145,7 +145,11 @@ The engine's cases build their small designs with `stitchcraft_testkit::designs`
 shape at a glance: `J L4 S5 L4` is a jump, 4 lock stitches, 5 needle points of stitching and 4 more lock
 stitches. Its strokes are as wide as an SVG stroke whose style says nothing, and `widened` gives one a
 width, `capped` a cap, `clipped` one clip path more, and `automatic` makes any element one whose stitches
-StitchCraft chooses, by the settings of the rules that `rules` gives at their defaults. Its fills are
+StitchCraft chooses, by the settings of the rules that `rules` gives at their defaults but the outline and
+the rows: its narrow parts sew satin columns and lines, as the cases of those rules were written for
+(`auto_narrow_rows` off, M13.97). `columns` asks for them alone, `in_rows` sews the rows, and `outlined`
+keeps every default. The traced pictures of `stitchcraft_testkit::pictures` sew the defaults, and
+`pictures::in_columns` gives the cases of columns their satin. Its fills are
 closed rings filled by the nonzero rule (`fill`, through `rings`), so a hole is drawn the other way round
 from its outline. `threaded` puts the groups of each element in the threads a case gives them, `block` and `within`, and assembles and
 finalizes the elements as `plan` does, so a case of several threads doesn't need a tartan or gradient fill to make them. `three_threads` is one element sewn in red, green and blue, which the
@@ -163,7 +167,8 @@ There are 3 stripes side by side, and a badge, a row of badges, an emblem and a 
 abutting or stacked ([image to embroidery](image-to-embroidery.md#testing)). The cases sew the pear that the
 docs show too, a photo that VectorCraft traced into ragged shapes (`stitchcraft_testkit::pictures::pear`). The
 cases of letters sewn as strokes measure how far each satin stitch of the traced M and A lies from square
-to the stroke a person draws it with, `stitchcraft_testkit::strokes`, which holds those strokes.
+to the stroke a person draws it with, `stitchcraft_testkit::strokes`, which holds those strokes. The 2
+stitches at each end of a column's zigzag are left out of that measure, where they follow the column's end.
 `stitchcraft_testkit::pictures::marked` draws a patch of 2 halves with a ring, a dot and a mark on it,
 traced either way, for the cases of details sewn last.
 
@@ -211,6 +216,7 @@ three operating systems. The properties:
   outlines' own cases run it on every pull request. No font file is committed: its seeds are the fonts
   built in code (`stitchcraft_testkit::fonts`), which the nightly job writes before it fuzzes. Since M15.3 it
   also builds a letters font, whose s, v and 7 turn the corners that the cases of glyphs digitized cut.
+  Since M13.100 it builds a script font too, whose n and u overlap where they join (`REQ-FONT-069`).
 
 Every night `nightly.yml` fuzzes each target for 20 minutes with libFuzzer (`-timeout=10`,
 `-rss_limit_mb=2048`). The corpus starts from the seeds, the golden machine files or the SVG and

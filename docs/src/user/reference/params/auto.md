@@ -72,6 +72,20 @@ its lowest automatic shape.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_narrow_rows`
+
+**Narrow parts as rows.** Whether the parts of an area narrow enough for satin columns or a running stitch sew as rows
+instead, as a glyph's do. On, each connected piece of such a shape, a letter or a dot, is a plain
+tatami fill of its own, edge to edge, with no outline, no underlay of its own and 0.2 mm of pull
+compensation at each row's end, and the pieces sew nearest next. Off, such a part sews satin
+columns, or a running stitch along its middle, as the rules choose. A shape that names its stitch
+with `auto_stitch` sews as named either way.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Neighbours
 
 ### `auto_overlap_mm`
@@ -91,7 +105,8 @@ meet. A satin column reaches as far past a rail that a shape sewn after it runs 
 
 **Pull compensation.** How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
 compensation there. The thread pulls a column in from its rails, and a column that sews this far
-past them is as wide as drawn. Along a rail where a shape sewn after the column runs for more
+past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
+width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
 than half the rail's length, the column sews past the rail by the overlap instead.
 
 - **Accepts:** a length from 0 to 2 mm
@@ -534,8 +549,8 @@ is trusted as it is. Each glyph goes by its own setting.
 **Narrowest lettering column.** The narrowest satin column a glyph of a font file sews: a 75/11 needle is 0.75 mm across, and a
 narrower column sews its stitches into each other's holes. A word whose median stroke is at least
 three quarters of this sews all its strokes as satin columns, each stretch narrower than this
-widened to it by its pull compensation. A word whose median stroke is narrower runs whole, along
-its strokes' middles, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
+widened to it by its pull compensation. A word whose median stroke is narrower sews its strokes
+as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
 glyph keep at least this much fabric between them: their pull compensation is cut back where they
 come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
 glyph's setting.

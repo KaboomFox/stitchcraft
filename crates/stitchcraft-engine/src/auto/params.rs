@@ -30,6 +30,8 @@ pub const PREFER: &str = "auto_prefer";
 pub const FILL_UNEVEN: &str = "auto_fill_uneven";
 /// The key of the switch that sews an outline round each fill.
 pub const FILL_OUTLINE: &str = "auto_fill_outline";
+/// The key of the switch that sews the narrow parts of an area as rows (`REQ-AUTO-226`).
+pub const NARROW_ROWS: &str = "auto_narrow_rows";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -146,6 +148,15 @@ params! {
         /// its lowest automatic shape.
         auto_fill_outline: Toggle = "true", label "Outline round fills",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether the parts of an area narrow enough for satin columns or a running stitch sew as rows
+        /// instead, as a glyph's do. On, each connected piece of such a shape, a letter or a dot, is a plain
+        /// tatami fill of its own, edge to edge, with no outline, no underlay of its own and 0.2 mm of pull
+        /// compensation at each row's end, and the pieces sew nearest next. Off, such a part sews satin
+        /// columns, or a running stitch along its middle, as the rules choose. A shape that names its stitch
+        /// with `auto_stitch` sews as named either way.
+        auto_narrow_rows: Toggle = "true", label "Narrow parts as rows",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Neighbours" {
@@ -159,7 +170,8 @@ params! {
 
         /// How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
         /// compensation there. The thread pulls a column in from its rails, and a column that sews this far
-        /// past them is as wide as drawn. Along a rail where a shape sewn after the column runs for more
+        /// past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
+        /// width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
         /// than half the rail's length, the column sews past the rail by the overlap instead.
         auto_pull_compensation_mm: Length = "0.4", label "Pull compensation", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
@@ -442,8 +454,8 @@ params! {
         /// The narrowest satin column a glyph of a font file sews: a 75/11 needle is 0.75 mm across, and a
         /// narrower column sews its stitches into each other's holes. A word whose median stroke is at least
         /// three quarters of this sews all its strokes as satin columns, each stretch narrower than this
-        /// widened to it by its pull compensation. A word whose median stroke is narrower runs whole, along
-        /// its strokes' middles, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
+        /// widened to it by its pull compensation. A word whose median stroke is narrower sews its strokes
+        /// as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
         /// glyph keep at least this much fabric between them: their pull compensation is cut back where they
         /// come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
         /// glyph's setting.
@@ -485,7 +497,7 @@ mod tests {
     #[test]
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
-        let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE];
+        let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS];
         let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
         let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
         let bounds = [

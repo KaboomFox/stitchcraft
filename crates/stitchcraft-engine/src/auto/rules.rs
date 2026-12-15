@@ -27,8 +27,8 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm};
 use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
 use super::params::{
-    FILL_UNEVEN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_SLENDERNESS,
-    MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH,
+    FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
+    MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH,
 };
 use super::{AutoParams, micrometres, narrow};
 use crate::design::DesignSettings;
@@ -230,9 +230,11 @@ pub const PRESETS: [Preset; 2] = [
     },
     Preset {
         name: "photo",
-        help: "A traced photo, whose shapes are patches and not strokes: the rules as they are by default, which fill a ragged patch \
-               and merge a ragged thin line into the patch beside it.",
-        values: &[(PREFER, "balanced"), (FILL_UNEVEN, "true")],
+        help: "A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: every shape \
+               filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the \
+               lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills \
+               (`REQ-AUTO-224`).",
+        values: &[(PREFER, "balanced"), (FILL_UNEVEN, "true"), (IGNORE_BACKGROUND, "false"), (STITCH, "fill"), (FILL_OUTLINE, "false")],
     },
 ];
 

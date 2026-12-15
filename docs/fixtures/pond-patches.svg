@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="35mm" viewBox="0 0 50 35">
+  <!-- A pond drawn by hand in layers, as a tracer writes a photo whose colours are stacked, with the narrow
+       patches a photo traces into: a light green meadow over the whole picture; a blue pond 36 mm across on
+       it; 3 dark green reeds 1.2 mm wide and 10 to 14 mm tall at its left; 2 pale ripples 0.5 mm wide on the
+       water, waving across it; and a grey stone 5 mm across on its bank. No shape has StitchCraft's
+       settings. -->
+  <rect id="meadow" fill="#8cc860" width="50" height="35"/>
+  <ellipse id="pond" fill="#3a78c0" cx="27" cy="21" rx="18" ry="10"/>
+  <path id="reed-1" fill="#2c5a20" d="M9 30 L10.2 30 L11.4 16 L10.2 16 Z"/>
+  <path id="reed-2" fill="#2c5a20" d="M12 31 L13.2 31 L13.6 19 L12.4 19 Z"/>
+  <path id="reed-3" fill="#2c5a20" d="M15 30 L16.2 30 L15.2 18 L14 18 Z"/>
+  <path id="ripple-1" fill="#c8e0f8" d="M20 17 C23 15.5 26 18.5 29 17 C32 15.5 35 18.5 38 17 L38 17.5 C35 19 32 16 29 17.5 C26 19 23 16 20 17.5 Z"/>
+  <path id="ripple-2" fill="#c8e0f8" d="M22 24 C25 22.5 28 25.5 31 24 C34 22.5 37 25.5 40 24 L40 24.5 C37 26 34 23 31 24.5 C28 26 25 23 22 24.5 Z"/>
+  <ellipse id="stone" fill="#909090" cx="43" cy="9" rx="2.5" ry="2"/>
+</svg>
