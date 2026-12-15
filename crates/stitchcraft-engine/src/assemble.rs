@@ -239,6 +239,10 @@ impl<'a> Assembly<'a, '_, '_> {
             // group, which starts a run of its own, with its tie-in.
             let untied = open.locks().0 && !self.laid;
             let sews_on = !untied && open.sews_on(needle.distance(next), self.settings);
+            // EXPERIMENT (x/letter-joins, `SC_X_MOVES=c`): as C, a move sews on only when it is no longer than
+            // [`X_SEWN_MOVE`] or lies on the stitching of the group it leaves or the one it reaches.
+            let sews_on =
+                sews_on && (!x_moves() || at_least(X_SEWN_MOVE, needle.distance(next)) || x_covered(needle, next, [open.stitches, group.stitches]));
             let run = match self.routing.as_mut() {
                 Some(routing) if !untied && !open.generated.common.force_lock_stitches => {
                     routing.run(self.place, [open.element, group.element], [needle, next], group.thread.color, sews_on)
@@ -335,4 +339,44 @@ impl<'a> Assembly<'a, '_, '_> {
         }
         Ok(())
     }
+}
+
+/// EXPERIMENT (x/letter-joins): the longest move, in millimetres, that `SC_X_MOVES=c` sews on wherever it lies:
+/// C's (`max_jump_no_trim`, 10 of its tenths of a millimetre).
+const X_SEWN_MOVE: f64 = 1.0;
+
+/// EXPERIMENT: how near a stitch a point of a move lies, in millimetres, for the stitch to cover it: half a
+/// thread and a little.
+const X_COVERED: f64 = 0.3;
+
+/// EXPERIMENT: whether `SC_X_MOVES` is `c`.
+fn x_moves() -> bool {
+    std::env::var("SC_X_MOVES").is_ok_and(|value| value == "c")
+}
+
+/// EXPERIMENT: whether the move from `a` to `b` lies on the stitches of `groups`: every point along it, a tenth of
+/// a millimetre apart, within [`X_COVERED`] of one of their stitches.
+fn x_covered(a: Point, b: Point, groups: [&[Point]; 2]) -> bool {
+    let length = a.distance(b);
+    let steps = (length / 0.1).ceil().max(1.0);
+    let (lo_x, hi_x) = (a.x().min(b.x()) - X_COVERED, a.x().max(b.x()) + X_COVERED);
+    let (lo_y, hi_y) = (a.y().min(b.y()) - X_COVERED, a.y().max(b.y()) + X_COVERED);
+    let near: Vec<(Point, Point)> = groups
+        .iter()
+        .flat_map(|points| points.windows(2))
+        .filter_map(|w| if let [p, q] = w { Some((*p, *q)) } else { None })
+        .filter(|(p, q)| !(p.x().max(q.x()) < lo_x || p.x().min(q.x()) > hi_x || p.y().max(q.y()) < lo_y || p.y().min(q.y()) > hi_y))
+        .collect();
+    let covered = |t: f64| {
+        let point = a.lerp(b, t);
+        near.iter().any(|&(p, q)| crate::normalize::stroke::distance_to_segment(point, p, q) <= X_COVERED)
+    };
+    let mut k = 0.0;
+    while k <= steps {
+        if !covered(k / steps) {
+            return false;
+        }
+        k += 1.0;
+    }
+    true
 }
