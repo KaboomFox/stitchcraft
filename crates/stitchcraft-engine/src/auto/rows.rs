@@ -92,6 +92,12 @@ pub(super) fn add(made: &mut Digitized, element: &Element, params: &ParamSet, pi
     }
 }
 
+/// `element`, a shape whose parts sewn as rows the region code can't join into pieces, a bug, sewn as it is drawn,
+/// a fill whose own region code says so, with what was said of its parts, `made`'s.
+pub(super) fn as_drawn(element: &Element, made: Digitized) -> Digitized {
+    Digitized { diagnostics: made.diagnostics, ..super::itself(element, Some(super::Stitches::Fill)) }
+}
+
 /// The settings of a piece sewn as rows, from its shape's `params`: a plain tatami fill with no underlay of its
 /// own, [`ROW_PULL`] of pull compensation and no expansion.
 pub(super) fn settings(params: &ParamSet) -> ParamSet {
@@ -101,4 +107,41 @@ pub(super) fn settings(params: &ParamSet) -> ParamSet {
     params.set(PULL_COMPENSATION, ROW_PULL.to_string().as_str());
     params.set(EXPAND, "0");
     params
+}
+
+#[cfg(test)]
+mod tests {
+    // Test code may unwrap (clippy.toml allows it in tests).
+    #![allow(clippy::unwrap_used)]
+
+    use stitchcraft_core::{Code, Diagnostic, ElementId, Point};
+    use stitchcraft_plan::{Rgb, Thread};
+
+    use super::super::{Digitized, Stitches};
+    use crate::design::{Element, FillRule, Hints, Path, Segment, Shape, Subpath};
+
+    #[test]
+    fn req_auto_227_parts_the_region_code_can_t_join_sew_as_drawn() {
+        // A shape whose parts can't be joined into pieces, a bug of the region code that no drawing is known to
+        // reach: it sews as itself, an ordinary fill, and keeps what was said of its parts.
+        let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+        let ring = Subpath { start: p(0.0, 0.0), segments: vec![Segment::Line(p(10.0, 0.0)), Segment::Line(p(10.0, 2.0))], closed: true };
+        let element = Element {
+            id: ElementId::new("t").unwrap(),
+            name: None,
+            shape: Shape::Fill { path: Path { subpaths: vec![ring] }, rule: FillRule::NonZero, gradient: None },
+            thread: Thread::new(Rgb::new(0, 0, 0)),
+            params: Default::default(),
+            automatic: true,
+            lettered: None,
+            hints: Hints::default(),
+            clips: Vec::new(),
+        };
+        let said = vec![Diagnostic::new(Code::InternalCheckFailed, "A part could not be measured.")];
+        let mut made = Digitized { diagnostics: said.clone(), ..Digitized::default() };
+        made.add(element.clone(), None);
+        let drawn = super::as_drawn(&element, made);
+        assert_eq!(drawn.elements, [Element { automatic: false, ..element }]);
+        assert_eq!((drawn.diagnostics, drawn.stitches, drawn.rows), (said, Some(Stitches::Fill), false));
+    }
 }

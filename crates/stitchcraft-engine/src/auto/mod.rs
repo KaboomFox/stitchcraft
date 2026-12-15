@@ -926,8 +926,7 @@ fn sewn(
         }
     }
     // Each piece of the rows is a fill of its own (`REQ-AUTO-227`); parts the region code can't join stay as drawn.
-    let as_it_is = |made: Digitized| Digitized { diagnostics: made.diagnostics, ..itself(element, Some(Stitches::Fill)) };
-    let Ok(pieces) = rows::pieces(gathered.as_ref(), meter)? else { return Ok(as_it_is(made)) };
+    let Ok(pieces) = rows::pieces(gathered.as_ref(), meter)? else { return Ok(rows::as_drawn(element, made)) };
     let rowed = !pieces.is_empty();
     rows::add(&mut made, element, &rest, pieces);
     for (at, parts) in &guided {

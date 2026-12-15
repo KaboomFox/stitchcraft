@@ -25,17 +25,28 @@ use stitchcraft_testkit::fabric::likeness::{self, LIKENESS};
 use stitchcraft_testkit::fabric::{self, GAP};
 use stitchcraft_testkit::pictures;
 
-/// Each traced dog by name, digitized automatically and planned in place, once for all the cases.
+/// Each traced dog by name and planned in place: `design` digitized automatically.
+fn planned_each(designs: Vec<(String, Design)>) -> Vec<(String, Design, StitchPlan)> {
+    let plan = |(name, design): (String, Design)| {
+        let outcome = in_place(&design);
+        let plan = outcome.plan.unwrap_or_else(|| panic!("{name}: {:?}", outcome.diagnostics));
+        (name, design, plan)
+    };
+    designs.into_iter().map(plan).collect()
+}
+
+/// Each traced dog by name, digitized automatically with every default, its narrow parts sewn as rows
+/// (`REQ-AUTO-226`), and planned in place, once for all the cases.
 fn planned() -> &'static [(String, Design, StitchPlan)] {
     static PLANNED: OnceLock<Vec<(String, Design, StitchPlan)>> = OnceLock::new();
-    PLANNED.get_or_init(|| {
-        let plan = |(name, design): (String, Design)| {
-            let outcome = in_place(&design);
-            let plan = outcome.plan.unwrap_or_else(|| panic!("{name}: {:?}", outcome.diagnostics));
-            (name, design, plan)
-        };
-        pictures::dogs().into_iter().map(plan).collect()
-    })
+    PLANNED.get_or_init(|| planned_each(pictures::dogs()))
+}
+
+/// [`planned`] with the dogs' narrow parts sewn as satin columns and lines (`auto_narrow_rows` off): for the cases
+/// of satin columns, once for all of them.
+fn planned_in_columns() -> &'static [(String, Design, StitchPlan)] {
+    static PLANNED: OnceLock<Vec<(String, Design, StitchPlan)>> = OnceLock::new();
+    PLANNED.get_or_init(|| planned_each(pictures::dogs().into_iter().map(|(name, design)| (name, pictures::in_columns(&design))).collect()))
 }
 
 #[test]
@@ -134,8 +145,15 @@ const ASTRAY: [Astray; 8] = [
 /// With the ragged thin lines merged into their neighbours (REQ-AUTO-090, M13.18), the dogs sew 3, 4, 1 and 3 shapes
 /// as running stitches, where they sewed 25, 34, 15 and 18. With lines merged only while the picture keeps 0.85
 /// of its likeness, by default since M13.45 (REQ-AUTO-095), the dogs on turf keep 3 and 4 lines more: 6 and 8.
-const SEWN: [(&str, [usize; 3]); 4] =
-    [("dog-on-turf-6", [6, 10, 62]), ("dog-on-turf-9", [8, 12, 70]), ("dog-running-6", [1, 6, 62]), ("dog-running-9", [3, 11, 78])];
+/// Those are the counts with the narrow parts sewn as the rules choose (`auto_narrow_rows` off), the second of
+/// each row. With every default since M13.97 (REQ-AUTO-226) the narrow parts sew as rows, and every shape is a
+/// fill: 78, 90, 69 and 92, the first.
+const SEWN: [(&str, [usize; 3], [usize; 3]); 4] = [
+    ("dog-on-turf-6", [0, 0, 78], [6, 10, 62]),
+    ("dog-on-turf-9", [0, 0, 90], [8, 12, 70]),
+    ("dog-running-6", [0, 0, 69], [1, 6, 62]),
+    ("dog-running-9", [0, 0, 92], [3, 11, 78]),
+];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -148,16 +166,22 @@ fn req_auto_032_a_traced_animal_sews_mostly_as_fills_and_no_satin_stitch_too_lon
 
     let limit = LONGEST_SATIN_STITCH + 2.0 * rules().auto_pull_compensation_mm.get();
     let (mut found, mut longest) = (Vec::new(), Vec::new());
-    for (name, design, plan) in planned() {
-        // The shapes by the stitches they sew as, read from what is said of them.
+    // The shapes by the stitches they sew as, read from what is said of them: with every default, and with their
+    // narrow parts sewn as columns and lines, as the rules choose them (`auto_narrow_rows` off).
+    let counted = |design: &Design| {
         let (elements, said) = digitized(design, &Budget::DEFAULT);
         let counted = said.iter().find(|said| said.code == Code::AutoDigitized).unwrap().message.clone();
         let count = |stitches: &str| {
             let before = counted.split(stitches).next().filter(|before| before.len() < counted.len()).unwrap_or("0 ");
             before.split_whitespace().rev().find_map(|word| word.parse::<usize>().ok()).unwrap_or(0)
         };
-        found.push((name.as_str(), [count("running stitch"), count("satin column"), count("tatami fill")]));
-        // The longest top stitch of an element sewn as a satin column.
+        (elements, [count("running stitch"), count("satin column"), count("tatami fill")])
+    };
+    for ((name, design, _), (_, columns, plan)) in planned().iter().zip(planned_in_columns()) {
+        let (_, by_default) = counted(design);
+        let (elements, by_rules) = counted(columns);
+        found.push((name.as_str(), by_default, by_rules));
+        // The longest top stitch of an element sewn as a satin column, the narrow parts sewn as columns.
         let satin = |id: &str| {
             elements.iter().any(|e| e.id.as_str() == id && matches!(e.shape, Shape::Stroke { .. }) && e.params.get(SATIN_COLUMN) == Some("true"))
         };
@@ -260,8 +284,10 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not_but_
 /// the fill's rows end on it: 68, 44, 31 and 56, and the dog on turf in 6 threads leaves a sliver of 0.18 mm² beside a
 /// line, still far under the limits. With the cap's knots by default (M13.73), whose pulled-in column points
 /// end a little short, 69, 45, 32 and 56. With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), 71, 45, 31 and 56.
+/// With the narrow parts sewn as rows (M13.97, `REQ-AUTO-226`), the dog on turf in 6 threads leaves no sliver,
+/// where it left one of 0.18 mm², and the dogs leave 13, 7, 3 and 9 thousandths of a percent bare.
 const SLIVERS: [(&str, usize, usize, f64, f64); 4] =
-    [("dog-on-turf-6", 1, 0, 18.0, 71.0), ("dog-on-turf-9", 0, 0, 0.0, 45.0), ("dog-running-6", 0, 0, 0.0, 31.0), ("dog-running-9", 0, 0, 0.0, 56.0)];
+    [("dog-on-turf-6", 0, 0, 0.0, 13.0), ("dog-on-turf-9", 0, 0, 0.0, 7.0), ("dog-running-6", 0, 0, 0.0, 3.0), ("dog-running-9", 0, 0, 0.0, 9.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -307,9 +333,10 @@ fn req_auto_027_digitized_dogs_show_no_fabric_and_leave_the_slivers_recorded() {
 /// each thread threaded once (M13.63), 75.75, 51.75, 55.25 and 96.25: a fill's rows that end over a line sewn
 /// before it can't be taken as the rows under a later line were. The cap's step owns the area. With the cap's
 /// knots by default (M13.73), 72.25, 48.5, 52.0 and 88.25: the cap pulls in columns' points below the limit too.
-/// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), 72.5, 50.5, 51.75 and 86.75.
+/// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), 72.5, 50.5, 51.75 and 86.75. With the narrow
+/// parts sewn as rows (M13.97, `REQ-AUTO-226`), 28.25, 27.5, 19.0 and 47.25.
 const THICK: [(&str, f64, f64); 4] =
-    [("dog-on-turf-6", 7250.0, 0.0), ("dog-on-turf-9", 5050.0, 0.0), ("dog-running-6", 5175.0, 0.0), ("dog-running-9", 8675.0, 0.0)];
+    [("dog-on-turf-6", 2825.0, 0.0), ("dog-on-turf-9", 2750.0, 0.0), ("dog-running-6", 1900.0, 0.0), ("dog-running-9", 4725.0, 0.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -349,7 +376,9 @@ fn req_auto_067_digitized_dogs_sew_thick_on_the_area_recorded() {
 /// With the cap's knots by default (M13.73), the dog on turf in 9 threads sews 3.80 and the running dog in 9
 /// threads 3.96, at its spot of fills alone.
 /// With each automatic column's ends chosen (M13.83, `REQ-AUTO-223`), the running dog in 6 threads sews 3.92 where main sewed 3.91.
-const THICKEST: [(&str, f64); 4] = [("dog-on-turf-6", 399.0), ("dog-on-turf-9", 380.0), ("dog-running-6", 392.0), ("dog-running-9", 396.0)];
+/// With the narrow parts sewn as rows (M13.97, `REQ-AUTO-226`), 3.78, 3.67, 3.60 and 3.75, where they sewed 3.99,
+/// 3.80, 3.92 and 3.96.
+const THICKEST: [(&str, f64); 4] = [("dog-on-turf-6", 378.0), ("dog-on-turf-9", 367.0), ("dog-running-6", 360.0), ("dog-running-9", 375.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
@@ -382,8 +411,9 @@ const FILLS_ALONE: [(&str, f64); 1] = [("dog-running-9", 396.0)];
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]
 fn req_auto_102_digitized_dogs_sew_above_the_cap_only_on_satin_columns() {
+    // The dogs' narrow parts sew as satin columns (`auto_narrow_rows` off), whose top stitches the cap leaves.
     let (cap, limit) = (rules().auto_thick_cap_fills, rules().auto_thick_warn_fills);
-    let above: Vec<(String, f64, f64)> = planned()
+    let above: Vec<(String, f64, f64)> = planned_in_columns()
         .iter()
         .map(|(name, design, plan)| {
             let (thickest, columns) = fabric::thickest(plan, &fabric::columns(design));
@@ -407,7 +437,8 @@ fn req_auto_103_digitized_dogs_with_lines_kept_and_details_last_sew_above_the_ca
     let default = |key: &str| auto::AutoParams::SPECS.iter().find(|spec| spec.key == key).map(|spec| spec.default);
     assert_eq!((default(auto::MIN_LIKENESS), default(auto::DETAILS_LAST)), (Some("0.85"), Some("false")));
     let mut above = Vec::new();
-    for (name, design, _) in planned() {
+    // The dogs' narrow parts sew as satin columns (`auto_narrow_rows` off), whose top stitches the cap leaves.
+    for (name, design, _) in planned_in_columns() {
         let set = |key: &str| design.elements().iter().any(|element| element.params.iter().any(|(k, _)| k == key));
         assert!(!set(auto::MIN_LIKENESS) && !set(auto::DETAILS_LAST), "{name}");
         let mut elements = design.elements().to_vec();
