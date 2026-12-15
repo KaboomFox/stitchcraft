@@ -168,14 +168,14 @@ fn req_auto_032_a_traced_animal_sews_mostly_as_fills_and_no_satin_stitch_too_lon
     let (mut found, mut longest) = (Vec::new(), Vec::new());
     // The shapes by the stitches they sew as, read from what is said of them: with every default, and with their
     // narrow parts sewn as columns and lines, as the rules choose them (`auto_narrow_rows` off).
-    let counted = |design: &Design| {
+    let counted = |design: &Design| -> (Vec<Element>, [usize; 3]) {
         let (elements, said) = digitized(design, &Budget::DEFAULT);
         let counted = said.iter().find(|said| said.code == Code::AutoDigitized).unwrap().message.clone();
         let count = |stitches: &str| {
             let before = counted.split(stitches).next().filter(|before| before.len() < counted.len()).unwrap_or("0 ");
             before.split_whitespace().rev().find_map(|word| word.parse::<usize>().ok()).unwrap_or(0)
         };
-        (elements, [count("running stitch"), count("satin column"), count("tatami fill")])
+        (elements.into_owned(), [count("running stitch"), count("satin column"), count("tatami fill")])
     };
     for ((name, design, _), (_, columns, plan)) in planned().iter().zip(planned_in_columns()) {
         let (_, by_default) = counted(design);
