@@ -83,6 +83,8 @@ pub(crate) fn assemble_routed(
         settings_said: BTreeSet::new(),
         routing,
         place: 0,
+        x_groups: parts.iter().flat_map(|(_, _, groups)| groups.iter().map(|group| group.stitches)).collect(),
+        x_new_jump: false,
     };
     let mut shortest = Vec::with_capacity(parts.len());
     // Each element's reference, which both layers of an element of a run share.
@@ -218,6 +220,12 @@ struct Assembly<'a, 'r, 'm> {
     routing: Option<&'r mut Routing<'m>>,
     /// How many groups are joined: the place of the next.
     place: usize,
+    /// EXPERIMENT (x/letter-joins): every group's needle points, in the order they are joined, so that a move
+    /// can be looked at against what is sewn before it and after it (`SC_X_MOVES`).
+    x_groups: Vec<&'a [Point]>,
+    /// EXPERIMENT: whether the jump being made is one that `SC_X_MOVES` made of a move main sews on, so
+    /// that `SC_X_LOCK=c` locks it as C locks a jump.
+    x_new_jump: bool,
 }
 
 impl<'a> Assembly<'a, '_, '_> {
@@ -241,8 +249,18 @@ impl<'a> Assembly<'a, '_, '_> {
             let sews_on = !untied && open.sews_on(needle.distance(next), self.settings);
             // EXPERIMENT (x/letter-joins, `SC_X_MOVES=c`): as C, a move sews on only when it is no longer than
             // [`X_SEWN_MOVE`] or lies on the stitching of the group it leaves or the one it reaches.
-            let sews_on =
-                sews_on && (!x_moves() || at_least(X_SEWN_MOVE, needle.distance(next)) || x_covered(needle, next, [open.stitches, group.stitches]));
+            let main_sews_on = sews_on;
+            let sews_on = match x_moves() {
+                None => sews_on,
+                Some(under) => {
+                    let covered = |groups: &[&[Point]]| x_cover(needle, next, groups).iter().all(|&c| c);
+                    sews_on
+                        && (at_least(X_SEWN_MOVE, needle.distance(next))
+                            || covered(&[open.stitches, group.stitches])
+                            || (under && covered(self.x_groups.get(self.place..).unwrap_or_default())))
+                }
+            };
+            self.x_new_jump = main_sews_on && !sews_on;
             let run = match self.routing.as_mut() {
                 Some(routing) if !untied && !open.generated.common.force_lock_stitches => {
                     routing.run(self.place, [open.element, group.element], [needle, next], group.thread.color, sews_on)
@@ -258,10 +276,15 @@ impl<'a> Assembly<'a, '_, '_> {
         self.place += 1;
         let tie_in = if self.open.is_none() && group.locks().0 {
             reach!("REQ-LCK-001");
-            self.lock(tie_in(group.stitches, &group.generated.common, meter)?, group)
+            if self.x_new_jump && x_lock_c() {
+                x_c_lock(group.stitches.iter().copied(), true)
+            } else {
+                self.lock(tie_in(group.stitches, &group.generated.common, meter)?, group)
+            }
         } else {
             Vec::new()
         };
+        self.x_new_jump = false;
         if self.open.is_none()
             && let Some(&landing) = tie_in.first().or(group.stitches.first())
         {
@@ -309,7 +332,11 @@ impl<'a> Assembly<'a, '_, '_> {
         let run = core::mem::take(&mut self.run);
         if open.locks().1 {
             reach!("REQ-LCK-001");
-            let points = self.lock(tie_off(&run, &open.generated.common, meter)?, open);
+            let points = if self.x_new_jump && x_lock_c() {
+                x_c_lock(run.iter().rev().copied(), false)
+            } else {
+                self.lock(tie_off(&run, &open.generated.common, meter)?, open)
+            };
             self.stitch(&points, Provenance::new(open.reference, Role::Lock), meter)?;
         }
         self.run.clear();
@@ -349,14 +376,42 @@ const X_SEWN_MOVE: f64 = 1.0;
 /// thread and a little.
 const X_COVERED: f64 = 0.3;
 
-/// EXPERIMENT: whether `SC_X_MOVES` is `c`.
-fn x_moves() -> bool {
-    std::env::var("SC_X_MOVES").is_ok_and(|value| value == "c")
+/// EXPERIMENT: `SC_X_MOVES`: `c` gives `Some(false)`, C's rule; `c-under` gives `Some(true)`, C's rule that also
+/// sews on a move that stitching sewn later covers all along, wherever that stitching is.
+fn x_moves() -> Option<bool> {
+    match std::env::var("SC_X_MOVES").ok()?.as_str() {
+        "c" => Some(false),
+        "c-under" => Some(true),
+        _ => None,
+    }
 }
 
-/// EXPERIMENT: whether the move from `a` to `b` lies on the stitches of `groups`: every point along it, a tenth of
-/// a millimetre apart, within [`X_COVERED`] of one of their stitches.
-fn x_covered(a: Point, b: Point, groups: [&[Point]; 2]) -> bool {
+/// EXPERIMENT: whether `SC_X_LOCK` is `c`: a jump that `SC_X_MOVES` made is tied off and in as C ties a
+/// thread: back and forth along the stitching, [`X_C_LOCK`] long, twice.
+fn x_lock_c() -> bool {
+    std::env::var("SC_X_LOCK").is_ok_and(|value| value == "c")
+}
+
+/// EXPERIMENT: how long each stitch of C's lock is, in millimetres (its default lock, 4 stitches).
+const X_C_LOCK: f64 = 0.4;
+
+/// EXPERIMENT: C's lock at the first of `track`'s points (the group's first for a tie-in, the run's last for
+/// a tie-off), along the stitching from there: out [`X_C_LOCK`] and back, twice. A tie-in's points come before
+/// the group's first point and start at it; a tie-off's come after the run's last point and end at it.
+fn x_c_lock(mut track: impl Iterator<Item = Point>, tie_in: bool) -> Vec<Point> {
+    let Some(at) = track.next() else { return Vec::new() };
+    let toward = track.find(|point| point.distance(at) > 0.05);
+    let (dx, dy) = toward.map_or((1.0, 0.0), |point| {
+        let length = point.distance(at);
+        ((point.x() - at.x()) / length, (point.y() - at.y()) / length)
+    });
+    let out = Point::new(at.x() + dx * X_C_LOCK, at.y() + dy * X_C_LOCK).unwrap_or(at);
+    if tie_in { vec![at, out, at, out] } else { vec![out, at, out, at] }
+}
+
+/// EXPERIMENT: for each point along the move from `a` to `b`, a tenth of a millimetre apart, whether it lies
+/// within [`X_COVERED`] of a stitch of `groups`.
+pub(crate) fn x_cover(a: Point, b: Point, groups: &[&[Point]]) -> Vec<bool> {
     let length = a.distance(b);
     let steps = (length / 0.1).ceil().max(1.0);
     let (lo_x, hi_x) = (a.x().min(b.x()) - X_COVERED, a.x().max(b.x()) + X_COVERED);
@@ -367,16 +422,12 @@ fn x_covered(a: Point, b: Point, groups: [&[Point]; 2]) -> bool {
         .filter_map(|w| if let [p, q] = w { Some((*p, *q)) } else { None })
         .filter(|(p, q)| !(p.x().max(q.x()) < lo_x || p.x().min(q.x()) > hi_x || p.y().max(q.y()) < lo_y || p.y().min(q.y()) > hi_y))
         .collect();
-    let covered = |t: f64| {
-        let point = a.lerp(b, t);
-        near.iter().any(|&(p, q)| crate::normalize::stroke::distance_to_segment(point, p, q) <= X_COVERED)
-    };
+    let mut flags = Vec::new();
     let mut k = 0.0;
     while k <= steps {
-        if !covered(k / steps) {
-            return false;
-        }
+        let point = a.lerp(b, k / steps);
+        flags.push(near.iter().any(|&(p, q)| crate::normalize::stroke::distance_to_segment(point, p, q) <= X_COVERED));
         k += 1.0;
     }
-    true
+    flags
 }

@@ -1,0 +1,13 @@
+// The measuring print of the notes' build stitch-x17, kept out of the engine (a library prints nothing).
+// It goes in `Assembly::join` (assemble.rs) right after `self.x_new_jump = main_sews_on && !sews_on;`.
+            // XDUMP-BEGIN (notes only, not committed)
+            if self.x_new_jump && std::env::var_os("SC_X_MOVES_DUMP").is_some() {
+                let earlier = x_cover(needle, next, self.x_groups.get(..self.place).unwrap_or_default());
+                let later = x_cover(needle, next, self.x_groups.get(self.place..).unwrap_or_default());
+                let n = earlier.len().max(1) as f64;
+                let bare = earlier.iter().zip(&later).filter(|(e, l)| !**e && !**l).count() as f64 / n;
+                let on_top = earlier.iter().zip(&later).filter(|(e, l)| **e && !**l).count() as f64 / n;
+                let under = later.iter().filter(|l| **l).count() as f64 / n;
+                eprintln!("XMOVE {:.3} {:.3} {:.3} {:.3} {:.2} {:.2} {:.2} {:.2}", needle.distance(next), bare, on_top, under, needle.x(), needle.y(), next.x(), next.y());
+            }
+            // XDUMP-END
