@@ -42,7 +42,7 @@ pub(super) fn guided(guide: &[(f64, f64)], spacing: f64) -> Guided {
 
 /// The tatami fill a guided fill falls back to without a guide in these cases: rows 1 mm apart at 0°.
 fn plain() -> Fill {
-    let stitching = Rows { grid: Grid { angle: 0.0, spacing: 1.0, end_spacing: None }, length: 3.0, staggers: 4.0, skip_last: false, jitter: None };
+    let stitching = Rows { grid: Grid { angle: 0.0, spacing: 1.0, end_spacing: None }, length: 3.0, staggers: 4.0, skip_last: false, jitter: None, clear: 0.0 };
     Fill {
         top: Layer { stitching, travel: TRAVEL, pull: Pull::default(), gap_rows: 0 },
         expand: 0.0,

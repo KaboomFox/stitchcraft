@@ -44,6 +44,10 @@ pub struct Stitching {
     /// With random lengths, how much longer or shorter each stitch may be, as a fraction of the longest
     /// stitch; `None` for the stagger grid.
     pub jitter: Option<f64>,
+    /// EXPERIMENT (x/small-text, `SC_X_SMALL=rows`): how far from both ends of a row a grid point keeps, in
+    /// millimetres, as C keeps its points (a quarter of a stitch, and at most 0.5 mm). 0: every grid point
+    /// past the start and before the end, as Ink/Stitch places them.
+    pub clear: f64,
 }
 
 /// The needle points of the row segment from `start` to `end`, sewn that way, as `stitching` says, with
@@ -66,7 +70,8 @@ pub fn row_points(start: Point, end: Point, stitching: &Stitching, rng: &mut Spl
     };
     while by < length {
         meter.charge(1)?;
-        if by > 0.0 {
+        // (With `clear`, only the grid points that far from both ends; the stagger grid itself is unchanged.)
+        if by > 0.0 && (stitching.clear <= 0.0 || (by >= stitching.clear && length - by >= stitching.clear)) {
             meter.charge_stitches(1)?;
             points.push(at(by));
         }

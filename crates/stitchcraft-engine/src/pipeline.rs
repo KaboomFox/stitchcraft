@@ -139,7 +139,17 @@ pub(crate) fn from_sewing(
                 let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
-                (&placing.local, Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) })
+                // EXPERIMENT (x/small-text, `SC_X_SMALL=ends`): a glyph's piece sewn as rows starts nearest the
+                // needle and ends nearest the next element, the letters beside it, both taken into its frame.
+                let ends = crate::x_small::on("ends") && crate::x_small::rows_piece(&placing.local.params);
+                let into = |at: Point| placing.frame.local(at);
+                let needle_here = within.or_else(|| needle.filter(|_| ends).map(into));
+                let next_here = match next {
+                    Some(_) => offer(i + 1, true),
+                    None if ends => offer(i + 1, false).map(|approach| crate::x_small::mapped(approach, into)),
+                    None => None,
+                };
+                (&placing.local, Neighbours { needle: needle_here, next: next_here })
             }
             None => {
                 glyph = None;

@@ -218,6 +218,7 @@ impl TatamiParams {
             staggers: self.staggers,
             skip_last: self.skip_last,
             jitter: running.enable_random_stitch_length.then_some(running.random_stitch_length_jitter_percent / 100.0),
+            clear: 0.0,
         }
     }
 
@@ -259,6 +260,7 @@ impl TatamiParams {
                 staggers: self.staggers,
                 skip_last: self.fill_underlay_skip_last,
                 jitter: None,
+                clear: 0.0,
             },
             travel,
             pull: Pull::default(),
@@ -294,6 +296,7 @@ mod tests {
             staggers: 3.0,
             skip_last: false,
             jitter: None,
+            clear: 0.0,
         };
         assert_eq!(
             fill.underlay(longest, TRAVEL),

@@ -31,7 +31,7 @@ fn region(parts: &[&[(f64, f64)]]) -> Region {
 
 /// Rows at `angle`, 1 mm apart, in stitches of 3 mm staggered over 4 rows.
 fn stitching(angle: f64) -> Stitching {
-    Stitching { grid: Grid { angle, spacing: 1.0, end_spacing: None }, length: 3.0, staggers: 4.0, skip_last: false, jitter: None }
+    Stitching { grid: Grid { angle, spacing: 1.0, end_spacing: None }, length: 3.0, staggers: 4.0, skip_last: false, jitter: None, clear: 0.0 }
 }
 
 /// Travel along the outline in stitches of 2 mm, a shortest stitch too short to thin anything, and the

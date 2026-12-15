@@ -113,7 +113,7 @@ fn satin(path: &Path, params: &ParamSet, meter: &mut Meter) -> Result<Stitched, 
 
 /// Rows at 0°, `spacing` apart, in stitches of `length`.
 fn rows(spacing: f64, length: f64) -> Layer {
-    let stitching = Stitching { grid: Grid { angle: 0.0, spacing, end_spacing: None }, length, staggers: 4.0, skip_last: false, jitter: None };
+    let stitching = Stitching { grid: Grid { angle: 0.0, spacing, end_spacing: None }, length, staggers: 4.0, skip_last: false, jitter: None, clear: 0.0 };
     let travel = Travel { length: 2.0, tolerance: 0.2, min_stitch: SHORTEST, underpath: true, jump: 3.0 };
     Layer { stitching, travel, pull: Pull::default(), gap_rows: 0 }
 }

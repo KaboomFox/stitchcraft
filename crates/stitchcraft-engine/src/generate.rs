@@ -928,7 +928,12 @@ fn fill_settings(sewing: &Sewing, diagnostics: &mut Vec<Diagnostic>) -> Option<F
     }
     let (longest, travel) = fill_lengths(&mut tatami, &running, shared, diagnostics)?;
     let pull = if legacy { Pull::default() } else { fill_pull(&pull, diagnostics) };
-    Some(tatami.fill(longest, &running, travel, pull, shared.force_locks))
+    let mut fill = tatami.fill(longest, &running, travel, pull, shared.force_locks);
+    // EXPERIMENT (x/small-text): C's needle points on the rows of a piece sewn as rows.
+    if crate::x_small::on("rows") && crate::x_small::rows_piece(&sewing.set) {
+        fill.top.stitching.clear = crate::x_small::clear(longest.get());
+    }
+    Some(fill)
 }
 
 /// A fill's longest stitch, and its underlay's, raised to twice the shortest stitch with `SC-W0402` where
