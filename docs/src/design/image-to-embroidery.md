@@ -427,6 +427,9 @@ off sews each part as the rules choose, satin columns and lines, as before M13.9
 A word drawn as a picture's shapes, digitized with the rows off and with them on:
 
 <!-- shot: auto-rows -->
+| rows off, as before | rows, the default |
+|:-:|:-:|
+| ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97: each stroke is a satin column, the columns of the A and the T meet over each other, the O's stitches fan round its ring, and the rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows off, as before](../images/generated/auto-rows-1.png) | ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97: each stroke is a satin column, the columns of the A and the T meet over each other, the O's stitches fan round its ring, and the rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows, the default](../images/generated/auto-rows-2.png) |
 <!-- /shot -->
 
 Not part of this step, each a step of its own on the [roadmap](../plan/roadmap.md): sewing every fill's

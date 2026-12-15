@@ -1472,6 +1472,9 @@ main sewed small letters as rows with an outline already, and 1.34 to 1.45 times
 The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 
 <!-- shot: letters-rows -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one fill of short straight rows edge to edge, with no outline and no fan: the s lies flat round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one fill of short straight rows edge to edge, with no outline and no fan: the s lies flat round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
 ## Ends and serifs

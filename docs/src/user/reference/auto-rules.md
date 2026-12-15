@@ -39,6 +39,7 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) | true | yes |
 | [`auto_fill_angle`](params/auto.md#auto_fill_angle) | 0 ° | yes |
 | [`auto_fill_outline`](params/auto.md#auto_fill_outline) | true | yes |
+| [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | true | yes |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | 1 mm | yes |
 | [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) | 0.4 mm | yes |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | 2 mm | yes |
