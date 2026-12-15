@@ -528,6 +528,14 @@ fn req_auto_053_the_stitches_near_a_move_are_all_those_within_0_3_mm_of_its_midd
     let mut meter = Budget::DEFAULT.meter();
     on(ends, groups, &mut meter).unwrap();
     assert_eq!(charged(&meter), 7 + 20 * 6);
+    // A stitch exactly 1.3 mm from the middle is near, one 1.4 mm from it isn't, and one 1.2 mm from it is.
+    let points = |a: f64, b: f64| {
+        let mut meter = Budget::DEFAULT.meter();
+        on(ends, [&[p(a, 0.0)], &[p(b, 0.0)]], &mut meter).unwrap();
+        charged(&meter)
+    };
+    assert_eq!(points(-0.3, -0.4), 2 + 20);
+    assert_eq!(points(-0.2, -0.4), 2 + 20);
     for short in [0, 6, 7, 7 + 20 * 6 - 1] {
         assert!(on(ends, groups, &mut Budget { max_work: short, ..Budget::DEFAULT }.meter()).is_err(), "{short}");
     }

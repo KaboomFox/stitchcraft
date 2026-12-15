@@ -2445,6 +2445,15 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.98: a move is sewn only where its thread is hidden (`REQ-AUTO-053`,
+  [runs in place of jumps](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps)). Between 2 groups
+  of stitches that automatic digitizing made, a move within the collapse length is sewn on only when it is
+  1 mm long at most, or lies within 0.3 mm of the stitches of the group it leaves or the group it reaches.
+  Any other move is a jump with our own locks, or a run under a later shape where one is hidden. On the
+  design sets the thread past the drawn edge falls from 1.01 to 0.62 mm on logos and from 0.88 to 0.62 mm on
+  text at the median. Threads to cut rise from 7 to 11, 7 to 10 and 6 to 12 on logos, text and patches, and
+  each new jump adds its 7 lock stitches. Ink/Stitch's files and elements with settings sew their moves as
+  before.
 - M13.95: the photo style sews no outline round its fills (`REQ-AUTO-224`,
   [the photo style sews no outline](docs/src/design/image-to-embroidery.md#the-photo-style-sews-no-outline)).
   `--style photo` sets `auto_fill_outline` off. On 91 traced photos the thickest spot of the fills falls from
