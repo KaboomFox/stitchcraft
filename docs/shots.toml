@@ -1305,6 +1305,24 @@ allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909",
 alt = "The same letters and bars with M13.98. Each move from a dot to its stem, from letter to letter and from bar to bar is a jump, drawn faint, and the orange rings at its ends are its locks. No stitch crosses the fabric or the blue band."
 
 [[shot]]
+id = "auto-letter-pieces-main"
+kind = "stitch"
+file = "docs/fixtures/letter-pieces-main-c48086ce.pes"
+style = "simple"
+scale = 10.0
+alt = "A navy i, an l with a thin i stem beside it and a block letter with its full stop, over a red bar with a sliver and a far spot, as main sewed them before M13.99, in the simple style. The i has no dot, and the thin stem, the full stop, the sliver and the spot are left out."
+
+[[shot]]
+id = "auto-letter-pieces"
+kind = "stitch"
+fixture = "docs/fixtures/letter-pieces.svg"
+auto = true
+style = "simple"
+scale = 10.0
+allow = ["SC-I0901", "SC-I0905", "SC-I0909", "SC-I0912", "SC-W0304"]
+alt = "The same shapes with M13.99. The dot of the i, the thin stem and the full stop sew as drawn, each reached by a jump drawn faint. The sliver and the far spot are still left out."
+
+[[shot]]
 id = "auto-layered-picture"
 kind = "picture"
 fixture = "docs/fixtures/layered-landscape.svg"
