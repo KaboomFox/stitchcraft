@@ -3,6 +3,11 @@
 # adopts a release, never by hand. docs/src/user/reference/compatibility.md is generated from it.
 
 [[version]]
+tag = "v0.26.0"
+track = "stable"
+checked = "2026-12-19"
+
+[[version]]
 tag = "v0.25.2"
 track = "stable"
 checked = "2026-12-05"
