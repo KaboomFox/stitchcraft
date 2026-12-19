@@ -1,0 +1,19 @@
+[
+ "**Before and after:** {sheet}",
+ "",
+ "11 pictures as this pull request sews them, against main at 65837cf: 11 numbers got worse, 11 got better, 3 changed otherwise.",
+ "",
+ "| Picture | Number | main | this pull request |",
+ "|---|---|---:|---:|",
+ "| ts-13b-digitized | At 3 fills or more, mm\u00b2 | 0 | 4.500 |",
+ "| dog-on-turf-6 | Stitches astray | 2 | 4 |",
+ "| dog-running-9 | Stitches astray | 1 | 2 |",
+ "| ts-13b-digitized | Most needle points per mm\u00b2 | 13 | 19 |",
+ "| dog-running-9 | At 3 fills or more, mm\u00b2 | 86.750 | 108.250 |",
+ "\nThe sheet has the other 6.",
+ "",
+ "The editor in Chromium and `stitch` wrote the same PES and DST files, byte for byte, of alpine-night.",
+ "The editor did not export dog-on-turf-6, so nothing was compared: plug-in exceeded its instruction budget.",
+ "The panel's exports, StitchCraft's engine in the page, wrote the PES and DST files and drew the picture `stitch` makes, byte for byte, of alpine-night, dog-on-turf-6, dog-on-turf-9, dog-running-6, dog-running-9: PES 0.3 s to 2.9 s, DST 0.3 s to 3.0 s, the picture 0.5 s to 3.4 s.",
+ "Giving dog-on-turf-6 the Auto effect took 2.7 s (limit 30.0 s) until the editor had drawn them, and its PES export was refused: the middle of 3 runs in Chromium drawing in software."
+]
