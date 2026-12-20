@@ -107,6 +107,25 @@ Corpus (`corpus-h-both.md`), same-face medians main / both / C:
 All 1,455 change; rise / fall by more than 0.05: 448 / 671; beyond 0.3: 93 rise (max +0.84), 147 fall; over 3.25:
 0 / 0; over 2.5: 16 / 29. No piece lost, no run untied, runs 5,849 -> 2,529.
 
+### Pictures (step 7; in `/home/claude/work/notes/small-text-work/pics/`, all looked at)
+
+- `sheet-main-ends-01..07.png`, `sheet-main-rows-01..07.png` (`SHEET_H=4,5 sheets.py main ends|rows 9`): every text
+  that changes at 4 and 5 mm, main | switch | C. With `ends` the orange jump lines between letters are gone on nearly
+  every word; every letter is there and reads as on main. With `rows` the words look the same as main at this scale.
+- `order-1.png`, `order-2.png` (`order.py`): 6 letters (Caladea 4 mm a, Liberation Sans 4 mm s, Playfair 5 mm a,
+  Carlito 5 mm a, Inter 4 mm m, Merriweather 4 mm e) with the stitch order. Main starts and ends each letter at one
+  top corner with the long moves out of it; `ends` starts at the side the letter before lies and ends at the side of
+  the next, as wanted. But on the a of Playfair and of Carlito, `ends` crosses the bowl with 2 or 3 long travel
+  lines over sewn rows (that is the +0.7 to +1.0 fills). C sews those letters in sections back and forth with no
+  travel across sewn rows. `rows` changes no route; its row ends still reach the outline.
+- `thick-both.png`, `thick-rows.png` (`close.py`, 8 px/mm, realistic and thickness): 4 texts. The long lines between
+  letters on main's realistic preview are gone with both; the thickness view of Playfair camp shows more yellow in the
+  a with both. Letters read in all.
+- `bare-rows-worst.png` (16 px/mm): the 3 texts the bare-cloth measure (`bare.py main rows`) names worst. Edges are
+  not eaten or left bare: the difference is a route line moving, not a row end.
+- Bare-cloth (`bare.py`, 582 texts at 4 and 5 mm, stitches 0.4 mm wide): cloth main covers and `rows` leaves bare,
+  median 0.09 mm2 (0.21 %), at most 2.2 mm2 (4.8 %, all route lines, see above); newly covered median 0.06 mm2.
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
