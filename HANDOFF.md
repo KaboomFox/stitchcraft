@@ -8,6 +8,11 @@ With no `SC_X_` variable set this branch should sew as `main` (not yet shown on 
 Step 2 done: with no switch the branch sews main's 1,455 corpus texts byte for byte (`corpus_run.py`, 0 of 1,455
 files differ from `bin/stitch-main`).
 
+**Round 2, part B (2026-12-20): `SC_X_SMALL=sections` built** (`crates/stitchcraft-engine/src/generators/tatami/sew/x_sections.rs`,
+hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_settings` on rows pieces). Binary in the notes:
+`bin/stitch-x` (round 1's build kept as `bin/stitch-x-r1`); wrappers `bin/stitch-sections`, `bin/stitch-es` (ends,sections),
+`bin/stitch-esr` (ends,sections,rows). Measurements below under "sections" as they come in.
+
 ## Switches (built)
 
 - `SC_X_DUMP_PLAN=FILE` (from x/letter-joins, `apps/stitchcraft-cli/src/commands/plan/xdump.rs`): the planned stitches
@@ -21,8 +26,16 @@ files differ from `bin/stitch-main`).
 - `SC_X_SMALL=rows` (`generators/tatami/stitches.rs`, new field `Stitching::clear`, 0 everywhere but here; set in
   `generate.rs::fill_settings`): on a piece sewn as rows (marked by `auto::rows::settings`: tatami, no underlay,
   `pull_compensation_mm` 0.2, `expand_mm` 0), a grid point keeps min(stitch / 4, 0.5 mm) from both ends of its row, as
-  C does. It applies to every rows piece, glyphs and pictures' narrow parts alike. Not built: C's section order
-  (rows joined into sections with doglegs along the rows) and its travel rules. Decide that after measuring `rows`.
+  C does. It applies to every rows piece, glyphs and pictures' narrow parts alike.
+- `SC_X_SMALL=sections` (`sew/x_sections.rs`; C's method in our words in its module docs): on a rows piece, the rows
+  grouped into sections (a row's segment joins the section of the one segment of the row before it overlaps, when
+  that one overlaps no other), each sewn back and forth (joins straight where inside, else a dogleg along the rows),
+  from any of its 4 corners; next the section with the nearest start; ways between sections = straight kept inside
+  (`clamp`) or either way along the ring, costed by rows of sewn sections crossed (up to 4 hidden). When that order
+  crosses more, or the piece must end near a point (`ends`), every order is tried (up to 8 sections, DP over sets):
+  fewest rows seen, then shortest travel, ending on a section whose end is within 1 mm of the nearest. The section
+  holding the row nearest the end point is split in 2 halves when that row is more than 3 rows from both its ends.
+  Not built: C's hidden-zone routing under later elements, and its gap rows; main's gap-fill rows are not sewn.
 
 ## Measured with the switches (2026-12-20)
 

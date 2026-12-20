@@ -933,6 +933,10 @@ fn fill_settings(sewing: &Sewing, diagnostics: &mut Vec<Diagnostic>) -> Option<F
     if crate::x_small::on("rows") && crate::x_small::rows_piece(&sewing.set) {
         fill.top.stitching.clear = crate::x_small::clear(longest.get());
     }
+    // EXPERIMENT (x/small-text): C's sections on a piece sewn as rows.
+    if crate::x_small::on("sections") && crate::x_small::rows_piece(&sewing.set) {
+        fill.top.stitching.sections = true;
+    }
     Some(fill)
 }
 

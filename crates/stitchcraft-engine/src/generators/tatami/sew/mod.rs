@@ -538,6 +538,12 @@ impl Part<'_> {
     ) -> Result<(Vec<Vec<Point>>, bool), Exhausted> {
         let Layer { stitching, travel, pull, gap_rows } = layer;
         let (part, rings) = (self.polygon, &self.rings);
+        // EXPERIMENT (x/small-text, `SC_X_SMALL=sections`): the rows in sections, as C sews them.
+        if stitching.sections
+            && let Some(runs) = x_sections::sewn(part, rings, layer, start, end, rng, meter)?
+        {
+            return Ok((runs, false));
+        }
         let (segments, rows) = segments(part, stitching, meter)?;
         let joints = joints(&segments, meter)?;
         let across = Rows::Straight(&segments);
@@ -913,3 +919,4 @@ fn extend(run: &mut Vec<Point>, points: impl IntoIterator<Item = Point>) {
 
 #[cfg(test)]
 mod tests;
+mod x_sections;

@@ -48,6 +48,9 @@ pub struct Stitching {
     /// millimetres, as C keeps its points (a quarter of a stitch, and at most 0.5 mm). 0: every grid point
     /// past the start and before the end, as Ink/Stitch places them.
     pub clear: f64,
+    /// EXPERIMENT (x/small-text, `SC_X_SMALL=sections`): the rows are sewn in sections, back and forth, the
+    /// nearest section next, as C sews them (`sew::x_sections`), in place of the route over all the rows.
+    pub sections: bool,
 }
 
 /// The needle points of the row segment from `start` to `end`, sewn that way, as `stitching` says, with
