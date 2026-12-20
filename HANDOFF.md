@@ -81,7 +81,7 @@ it sews main's files: the 38 drawn design pictures (`longest.py bin/stitch-x x0`
 
 - What stays over 3.2 mm with `3,ends,split`: satin columns of the patches (dp1, dp3, dp4, qp08, qp10, qp13, qp15: 3.6 to
   6.4 mm wide; C's longest on those is 3.4 to 6.0 too) and the base layer's underlay (3.2 to 3.3 mm, `stitchcraft:base`
-  sets its own length). The 4.2 to 4.4 mm stitches of main are fill row ends: pull compensation lengthens the first and
+  sets its own length). The 4.0 to 4.6 mm stitches of main are fill row ends (1,519 of 1,576 on 20 pictures are next to a turn): pull compensation lengthens the first and
   last stitch of a row after the grid is placed.
 - `rows` alone raises the longest (3.28 -> 3.57), as on x/small-text; `split` takes that back (3.22).
 - Stitches: +11 % with `3` (more grid points per row), +8.6 % with `3,split + rows`, +8.9 % with `3,ends,split`.
