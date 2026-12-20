@@ -3,10 +3,12 @@
 Small plain text (4 to 5 mm) sews more stitches and thicker than C's. Cut from `origin/main` 83dfb453 (M13.100 merged).
 With no `SC_X_` variable set this branch should sew as `main` (not yet shown on the corpus).
 
-**Stopped early on 2026-12-15 (usage credits).** The three questions are answered with numbers on main. Both switches
-are written but have NOT been compiled yet: the release build was stopped part way. Nothing was measured with them.
+**Continued 2026-12-20.** Step 1 done: the release build compiles with both switches, no fix needed
+(`bin/stitch-x` in the notes; wrappers `bin/stitch-ends`, `bin/stitch-rows`, `bin/stitch-both` set `SC_X_SMALL`).
+Step 2 done: with no switch the branch sews main's 1,455 corpus texts byte for byte (`corpus_run.py`, 0 of 1,455
+files differ from `bin/stitch-main`).
 
-## Switches (code written, not yet built)
+## Switches (built)
 
 - `SC_X_DUMP_PLAN=FILE` (from x/letter-joins, `apps/stitchcraft-cli/src/commands/plan/xdump.rs`): the planned stitches
   with element and role. Changes no stitch.
