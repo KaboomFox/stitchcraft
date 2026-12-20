@@ -138,6 +138,10 @@ rises in the median (logos 4.2 -> 4.4 mm, patches 4.4 -> 4.7, text 4.1 -> 4.5; C
 grid point is dropped near an end sews one longer stitch. Thickest: logos 2.59 -> 2.65 (within noise, same counts),
 patches 3.28 -> 3.28.
 
+10 design photos (photo style: dog-on-turf-6, dog-running-6, pear, k08 cutout, k21 cutout, cat-4, k06 cutout, k09
+cutout, temple-8, k03 cutout; `run_ql.py images design ... NAMES`): `rows` changes none of the 40 files (photo style
+sews no rows piece).
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
