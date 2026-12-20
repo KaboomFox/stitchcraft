@@ -223,6 +223,8 @@ pub(crate) fn from_sewing(
                     (full.needle, full.next.as_ref()),
                     x_cap,
                     placing.is_none(),
+                    // EXPERIMENT (round 6): what the element sewn before offers, for the move in.
+                    i.checked_sub(1).and_then(|before| offer(before, false)).as_ref(),
                 )
             }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),

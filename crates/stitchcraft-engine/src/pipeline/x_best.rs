@@ -25,6 +25,8 @@
 //! in or out is cut (over 1 mm) where main's is sewn is never kept, nor one whose move out is longer than main's by
 //! more than [`LONGER_OUT`] even when both are cut; among the ways within [`NEAR`] of the lowest, the fewest cuts,
 //! then the shortest moves in and out together, then the fewest stitches. A glyph's choice is as without `near`.
+//! Round 6: nor one whose sewn move in or out runs over cloth outside the shapes it joins by more than [`CLOTH`] and
+//! more than main's: such a move, sewn straight from a row's lengthened end, lies past the drawn edge.
 
 use std::io::Write as _;
 
@@ -45,6 +47,12 @@ const NEAR: f64 = 0.05;
 
 /// With `near`, how much longer than main's a kept way's move out may be, in tenths of a millimetre.
 const LONGER_OUT: i64 = 10;
+/// With `near` (round 6), how far a sewn move in or out may run over cloth outside the 2 shapes it joins, in
+/// millimetres, beyond what main's move does: past this a 0.4 mm thread lies about as far past the drawn edge as the
+/// worst of main's on the design sets (0.5 to 0.6 mm), and the move is the cause (round 6, item 1).
+const CLOTH: f64 = 0.3;
+/// Steps along a move where its distance from the shapes is read, in millimetres.
+const CLOTH_STEP: f64 = 0.05;
 
 /// The ways a piece may be sewn, by name.
 const NAMES: [&str; 4] = ["main", "sections", "ends", "ends,sections"];
@@ -60,6 +68,9 @@ struct Tried {
     start: i64,
     /// Whether its move out and its move in are cut (over `SEWN_ANYWHERE`).
     cut: (bool, bool),
+    /// With `near`, how far its sewn move in or out runs outside the shapes it joins, the more of the 2, in
+    /// millimetres (0 for a move that is cut).
+    cloth: f64,
     stitches: usize,
 }
 
@@ -77,6 +88,7 @@ pub(super) fn chosen(
     (needle, next): (Option<Point>, Option<&Approach>),
     cap: f64,
     no_new_cut: bool,
+    prev: Option<&Approach>,
 ) -> Result<Generation, Vec<Diagnostic>> {
     let near = no_new_cut && crate::x_small::on("near");
     let generate = |neighbours: &Neighbours, sections: bool| {
@@ -101,10 +113,16 @@ pub(super) fn chosen(
     }
     let mut tried: Vec<Tried> = Vec::new();
     let mut main_way = None;
+    // With `near`, the shapes a move in or out joins: the piece's own, the element sewn before and the next.
+    let own = near.then(|| crate::generate::approach(element, settings, budget)).flatten();
     for (way, generation) in ways {
         let read = generation.generated.as_ref().and_then(|sewn| read(sewn, cap, (needle, next), budget));
+        let cloth = match (near, generation.generated.as_ref()) {
+            (true, Some(sewn)) => on_cloth(sewn, (needle, next), (own.as_ref(), prev), budget).unwrap_or(0.0),
+            _ => 0.0,
+        };
         match read {
-            Some((most, cuts, (end, start, cut), stitches)) => tried.push(Tried { way, generation, most, cuts, end, start, cut, stitches }),
+            Some((most, cuts, (end, start, cut), stitches)) => tried.push(Tried { way, generation, most, cuts, end, start, cut, cloth, stitches }),
             None if way == 0 => main_way = Some(generation),
             None => {}
         }
@@ -117,11 +135,15 @@ pub(super) fn chosen(
     };
     // With `no_new_cut` (`all`, a piece that is no glyph's), a way that needs more cuts than main's is never kept.
     let main_cuts = tried.iter().find(|t| t.way == 0).map_or(usize::MAX, |t| t.cuts);
-    let (main_end, main_cut) = tried.iter().find(|t| t.way == 0).map_or((0, (false, false)), |t| (t.end, t.cut));
+    let (main_end, main_cut, main_cloth) = tried.iter().find(|t| t.way == 0).map_or((0, (false, false), 0.0), |t| (t.end, t.cut, t.cloth));
     // With `near`, the moves count: none cut where main's is sewn, and the move out no longer than main's by more
     // than `LONGER_OUT`.
     let moves_ok = |t: &Tried| {
-        !near || (!(t.cut.0 && !main_cut.0) && !(t.cut.1 && !main_cut.1) && t.end <= main_end + LONGER_OUT)
+        !near
+            || (!(t.cut.0 && !main_cut.0)
+                && !(t.cut.1 && !main_cut.1)
+                && t.end <= main_end + LONGER_OUT
+                && (t.cloth <= CLOTH || t.cloth <= main_cloth + CLOTH_STEP))
     };
     let allowed = |t: &Tried| (!no_new_cut || t.cuts <= main_cuts) && moves_ok(t);
     let lowest = tried.iter().filter(|t| allowed(t)).map(|t| t.most).fold(f64::INFINITY, f64::min);
@@ -172,11 +194,60 @@ fn read(sewn: &Generated, cap: f64, (needle, next): (Option<Point>, Option<&Appr
     Some((most, cuts, (tenths(away), tenths(inward), (away > SEWN_ANYWHERE, inward > SEWN_ANYWHERE)), count))
 }
 
+/// How far `sewn`'s sewn moves (1 mm or less) from `needle` to its start and from its end to the nearest point of
+/// `next` run outside the shapes they join (`own` with the element before for the move in, `own` with `next` for the
+/// move out): the most of either, in millimetres. `None` where it can't be read.
+fn on_cloth(sewn: &Generated, (needle, next): (Option<Point>, Option<&Approach>), (own, prev): (Option<&Approach>, Option<&Approach>), budget: &Budget) -> Option<f64> {
+    let mut meter = budget.meter();
+    let start = sewn.groups.iter().find_map(|group| group.first().copied())?;
+    let finish = sewn.groups.iter().rev().find_map(|group| group.last().copied())?;
+    let mut most: f64 = 0.0;
+    let mut moves: Vec<(Point, Point, Vec<&Approach>)> = Vec::new();
+    if let Some(needle) = needle.filter(|needle| needle.distance(start) <= SEWN_ANYWHERE) {
+        moves.push((needle, start, own.into_iter().chain(prev).collect()));
+    }
+    if let Some(next) = next
+        && let Some(to) = nearest_point(finish, next, &mut meter)
+        && finish.distance(to) <= SEWN_ANYWHERE
+    {
+        moves.push((finish, to, own.into_iter().chain(Some(next)).collect()));
+    }
+    for (a, b, shapes) in moves {
+        let shapes: Vec<Approach> = shapes.into_iter().cloned().collect();
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let steps = ((a.distance(b) / CLOTH_STEP).ceil() as usize).max(1);
+        for k in 0..=steps {
+            #[allow(clippy::cast_precision_loss)]
+            let p = a.lerp(b, k as f64 / steps as f64);
+            most = most.max(nearest(p, &shapes, &mut meter).ok()??);
+        }
+    }
+    Some(most)
+}
+
+/// The point of `offer` nearest `p` (`p` itself inside an area).
+fn nearest_point(p: Point, offer: &Approach, meter: &mut stitchcraft_core::Meter) -> Option<Point> {
+    match offer {
+        Approach::Point(q) => Some(*q),
+        Approach::Shape(lines) => {
+            let lines: Vec<&[Point]> = lines.iter().map(Vec::as_slice).collect();
+            crate::normalize::near::nearest_to_point(&lines, p, meter).ok()?.map(|(q, _)| q)
+        }
+        Approach::Area(parts) => {
+            if parts.iter().any(|part| part.covers(p)) {
+                return Some(p);
+            }
+            let rings: Vec<&[Point]> = parts.iter().flat_map(|part| part.rings()).collect();
+            crate::normalize::near::nearest_to_point(&rings, p, meter).ok()?.map(|(q, _)| q)
+        }
+    }
+}
+
 /// With `SC_X_BEST_LOG` set, a line for `element` in that file: the way kept and each way's reading.
 fn log(element: &Element, kept: &str, tried: &[Tried]) {
     let Ok(path) = std::env::var("SC_X_BEST_LOG") else { return };
     let ways: Vec<String> =
-        tried.iter().map(|t| format!("{}={:.3}/{}/{}/{}/{}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches, t.start)).collect();
+        tried.iter().map(|t| format!("{}={:.3}/{}/{}/{}/{}/{:.2}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches, t.start, t.cloth)).collect();
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(file, "{}\t{}\t{}", element.id.as_str(), kept, ways.join(" "));
     }

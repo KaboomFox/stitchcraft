@@ -14,6 +14,15 @@ hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_
 `bin/stitch-x` (round 1's build kept as `bin/stitch-x-r1`); wrappers `bin/stitch-sections`, `bin/stitch-es` (ends,sections),
 `bin/stitch-esr` (ends,sections,rows). Measurements below under "sections" as they come in.
 
+## Round 6 (brief `notes/round6-edge-leadin-prompt.md`; the last round for pieces that are no glyph) - IN PROGRESS
+
+Item 1 done (`x-notes/small-text/r6-item1.md`): past the drawn edge is partly the scorer's alignment step (ql09, ql10,
+qt02, qt07: near's shift moves 0.125 mm; in main's frame they read main's worst or one pixel more; picture
+`notes/small-text-work/pics/r6/past-shift-ql09-ql10.png`) and partly real: a move between 2 pieces sewn straight across
+the cloth (ql11 0.62, qp10 0.73). Fix: `x_best::on_cloth` refuses a way whose sewn move runs over cloth > 0.3 mm outside
+the shapes it joins and more than main's (binary `bin/stitch-x6a`, wrapper `bin/stitch-n6a`). Tools: past6.py,
+shift6.py, edge6.py (close views `pics/r6/edge-*.png`).
+
 ## Round 5: `SC_X_SMALL=ends,best,all,near` (2026-12-20/21; brief `notes/round5-ends-all-prompt.md`) - IN PROGRESS
 
 Built (commit "round 5 step 1"; binary `notes/small-text-work/bin/stitch-x5`, wrapper `bin/stitch-ebn`): for a rows piece
