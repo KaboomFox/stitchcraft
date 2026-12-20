@@ -197,8 +197,9 @@ no more pictures than today.
 | `3.5,ends,split` | 11 / 8 / 13 / - | 6 / 0 / 3 / - | 4 / 4 / 0 / - | no (longest) |
 
 - `3,ends,split` meets the longest-stitch part on every kind (100 / 87 / 100 / 100 %; the 2 patches left are satin
-  borders 4.3 to 5.0 mm wide, where C is 3.9 to 4.5 too). Bare cloth, right thread, edge and cuts: no picture falls
-  behind; holes behind falls on patches (3), text (5 -> 4) and photos (9 -> 8). It fails on stitches: logos 9 -> 10
+  borders 4.3 to 5.0 mm wide, where C is 3.9 to 4.5 too). Bare cloth, right thread, edge and cuts: no kind has more
+  pictures behind C than on main (bare patches 2 -> 1, edge logos 1 -> 0, patches 5 -> 4); holes behind: logos 5 -> 5,
+  patches 3 -> 3, text 5 -> 4, photos 9 -> 8. It fails on stitches: logos 9 -> 10
   behind, patches 0 -> 6 (median 6,005 -> 6,861, +14 %; C 6,641), photos 5 -> 6 (+7.7 %); text 4 -> 3 (-1.6 %), font
   corpus -3 %. And one patch goes from level to behind on thickest (qp08 3.57 -> 3.69, C 3.34: +0.12, within the
   placement noise of 0.16 at the median).
@@ -229,6 +230,6 @@ no more pictures than today.
 
 Take `3,ends,split` (C's fill: 3 mm stitches, row ends kept min(stitch / 4, 0.5 mm) clear, a long end stitch split)
 forward, with a sew-out of dp2 and qp08 at the next machine checkpoint before any proof: it is the only switch that
-brings the longest stitch level with C on every kind (87 to 100 %) with no loss of bare cloth, colour, edge or holes, and
+brings the longest stitch level with C on every kind (87 to 100 %) with no kind losing on bare cloth, colour, edge or holes, and
 it contains `SC_X_SMALL=rows`. Its price is the bar's stitch clause: patches +14 % (0 -> 6 behind C) and photos +8 %
 (5 -> 6), which the lead has to accept or reject on the sew-out.
