@@ -1,0 +1,12 @@
+('logos', 'main') 139
+('logos', 'main (unread)') 2
+('logos', 'sections') 178
+('patches', 'main') 100
+('patches', 'sections') 158
+main kept: ('logos', 'sections lower by > 0.05 but needs a cut more') 106
+main kept: ('logos', 'sections thicker by > 0.05') 20
+main kept: ('logos', 'within 0.05: tie-break (cuts, end, stitches)') 13
+main kept: ('patches', 'sections lower by > 0.05 but needs a cut more') 68
+main kept: ('patches', 'sections thicker by > 0.05') 19
+main kept: ('patches', 'within 0.05: tie-break (cuts, end, stitches)') 13
+largest drops kept (main - sections read alone): [(1.16, 'qp11-round-arcs', 'svg:path@5:fill#7'), (1.06, 'ql11-wordmark-rule', 'svg:path@2:fill#6'), (1.04, 'dp5-hex-bare', 'svg:path@1:fill'), (0.9, 'qp15-oval-motif-word', 'svg:path@6:fill#3'), (0.89, 'qp12-shield-motif-word', 'svg:path@6:fill#2'), (0.84, 'dl3-arc-seal', 'svg:path@2:fill#8'), (0.77, 'ql15-icon-beside', 'svg:path@2:fill#8'), (0.76, 'ql15-icon-beside', 'svg:path@2:fill#5'), (0.75, 'qp13-arcbanner-arcs', 'svg:path@2:fill#3'), (0.72, 'qp15-oval-motif-word', 'svg:path@5:fill#4'), (0.71, 'ql08-arc-only', 'svg:path@2:fill#4'), (0.69, 'qp09-roundedrectangle-bigword', 'svg:rect@1:fill')]
