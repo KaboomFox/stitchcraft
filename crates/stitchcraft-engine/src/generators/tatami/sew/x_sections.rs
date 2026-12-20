@@ -62,6 +62,11 @@ const END_TIE: f64 = 1.0;
 /// A section is sewn in halves toward the point it ends near when the row nearest the point lies more than
 /// this many rows from both its ends.
 const FEW: usize = 3;
+/// With `near` (`SC_X_SMALL=...,near`, a piece that is no glyph's): sections whose start lies within this of
+/// the nearest start to the needle, and whose end lies within this of the nearest end to the point, start and
+/// end about as near, in millimetres; and the section with the row nearest either point is sewn in halves
+/// whenever that row is not one of its ends.
+const NEAR_TIE: f64 = 0.3;
 
 /// A row segment of a section: where it lies across the rows, its span along them (`a` < `b`), and its ends.
 #[derive(Clone, Copy, Debug)]
@@ -106,6 +111,11 @@ impl Frame {
 
 /// The runs of `layer` over `part` sewn in sections from `start`, to end near `end`; `None` where the part
 /// has no row, for the usual route to sew.
+///
+/// With `near` on for the piece (`crate::x_small::near`), the order is first held to start on a section near
+/// the needle and end on one near `end` ([`NEAR_TIE`]); where that order has to take a way over rows already
+/// sewn and the order without it takes fewer, the order without it is sewn: no travel is laid on top of sewn
+/// rows to reach an end.
 pub(super) fn sewn(
     part: &Polygon,
     rings: &Rings<'_>,
@@ -115,6 +125,37 @@ pub(super) fn sewn(
     rng: &mut SplitMix64,
     meter: &mut Meter,
 ) -> Result<Option<Vec<Vec<Point>>>, Exhausted> {
+    if !(crate::x_small::near() && (start.is_some() || end.is_some())) {
+        return Ok(sewn_as(part, rings, layer, start, end, false, rng, meter)?.map(|(runs, _)| runs));
+    }
+    let mut tight_rng = rng.clone();
+    let Some((tight, tight_over)) = sewn_as(part, rings, layer, start, end, true, &mut tight_rng, meter)? else { return Ok(None) };
+    if tight_over > 0 {
+        let mut loose_rng = rng.clone();
+        if let Some((loose, loose_over)) = sewn_as(part, rings, layer, start, end, false, &mut loose_rng, meter)?
+            && loose_over < tight_over
+        {
+            *rng = loose_rng;
+            return Ok(Some(loose));
+        }
+    }
+    *rng = tight_rng;
+    Ok(Some(tight))
+}
+
+/// [`sewn`], held to start and end near (`near`) or as round 2 built it; with the runs, how many ways over rows
+/// already sewn it took.
+#[allow(clippy::too_many_arguments)] // EXPERIMENT
+fn sewn_as(
+    part: &Polygon,
+    rings: &Rings<'_>,
+    layer: &Layer,
+    start: Option<Point>,
+    end: Option<Point>,
+    near: bool,
+    rng: &mut SplitMix64,
+    meter: &mut Meter,
+) -> Result<Option<(Vec<Vec<Point>>, usize)>, Exhausted> {
     let Layer { stitching, travel, pull, .. } = layer;
     let (along, across) = axes(stitching.grid.angle);
     let frame = Frame { along, across };
@@ -200,8 +241,11 @@ pub(super) fn sewn(
         return Ok(None);
     }
 
-    // Toward an end point: the section with the row nearest it, in halves where that row is deep inside.
-    if let Some(e) = end {
+    // Toward an end point: the section with the row nearest it, in halves where that row is deep inside. With
+    // `near`, likewise from the needle, and in halves wherever that row is not an end of its section.
+    let few = if near { 0 } else { FEW };
+    let toward: Vec<(Point, bool)> = end.map(|e| (e, true)).into_iter().chain(start.filter(|_| near).map(|s| (s, false))).collect();
+    for (e, ends_here) in toward {
         let (eu, ev) = (frame.u(e), frame.v(e));
         let mut near: Option<(usize, usize, f64)> = None;
         for (si, section) in sections.iter().enumerate() {
@@ -216,9 +260,11 @@ pub(super) fn sewn(
         }
         if let Some((si, ri, _)) = near {
             let n = sections.get(si).map_or(0, Vec::len);
-            if ri > FEW && n - 1 - ri > FEW {
+            // Ending here, the first half ends on the row; starting here, the second half starts on it.
+            let at = if ends_here { ri + 1 } else { ri };
+            if ri > few && n - 1 - ri > few && at > 0 && at < n {
                 if let Some(section) = sections.get_mut(si) {
-                    let second = section.split_off(ri + 1);
+                    let second = section.split_off(at);
                     sections.push(second);
                 }
             }
@@ -296,7 +342,16 @@ pub(super) fn sewn(
         None => vec![true; 4 * n],
         Some(e) => {
             let nearest = states.iter().map(|s| s.last.distance(e)).fold(f64::INFINITY, f64::min);
-            states.iter().map(|s| s.last.distance(e) <= nearest + END_TIE).collect()
+            let tie = if near { NEAR_TIE } else { END_TIE };
+            states.iter().map(|s| s.last.distance(e) <= nearest + tie).collect()
+        }
+    };
+    // Which states an order may start on: with `near`, those starting about as near the needle as any.
+    let first_ok: Vec<bool> = match start.filter(|_| near) {
+        None => vec![true; 4 * n],
+        Some(p) => {
+            let nearest = states.iter().map(|s| s.first.distance(p)).fold(f64::INFINITY, f64::min);
+            states.iter().map(|s| s.first.distance(p) <= nearest + NEAR_TIE).collect()
         }
     };
 
@@ -322,8 +377,17 @@ pub(super) fn sewn(
                 };
                 keyed.push((t, over, near));
             }
+            let opening = order.is_empty();
             let nearest = |keep: &dyn Fn(usize) -> bool| {
-                keyed.iter().filter(|(t, ..)| keep(*t)).min_by(|a, b| a.1.cmp(&b.1).then(a.2.total_cmp(&b.2))).map(|(t, ..)| *t)
+                let by = |a: &&(usize, usize, f64), b: &&(usize, usize, f64)| a.1.cmp(&b.1).then(a.2.total_cmp(&b.2));
+                // With `near`, the first section sewn is one that starts near the needle where any can.
+                let first = |t: usize| !opening || first_ok.get(t).copied().unwrap_or(false);
+                keyed
+                    .iter()
+                    .filter(|(t, ..)| keep(*t) && first(*t))
+                    .min_by(by)
+                    .or_else(|| keyed.iter().filter(|(t, ..)| keep(*t)).min_by(by))
+                    .map(|(t, ..)| *t)
             };
             let pick = if end.is_none() {
                 nearest(&|_| true)
@@ -353,7 +417,7 @@ pub(super) fn sewn(
         Ok((order, seen, length))
     };
     let (mut order, seen, _) = greedy(meter)?;
-    if n <= MOST && n >= 2 && (seen > 0 || end.is_some()) {
+    if n <= MOST && n >= 2 && (seen > 0 || end.is_some() || (near && start.is_some())) {
         // Every order: the best way to have sewn each set of sections, ending on each state.
         let mut found_ways: Vec<Vec<(Vec<Point>, f64, Vec<usize>)>> = vec![Vec::new(); 16 * n * n];
         for s in 0..4 * n {
@@ -370,7 +434,7 @@ pub(super) fn sewn(
         let size = usize::try_from(full + 1).unwrap_or(0) * 4 * n;
         let mut table: Vec<Option<((usize, f64), usize)>> = vec![None; size];
         let index = |done: u64, s: usize| usize::try_from(done).unwrap_or(usize::MAX).saturating_mul(4 * n).saturating_add(s);
-        for t in 0..4 * n {
+        for t in (0..4 * n).filter(|&t| first_ok.get(t).copied().unwrap_or(false)) {
             if let Some(slot) = table.get_mut(index(1 << (t / 4), t)) {
                 *slot = Some(((0, first_cost(t)), usize::MAX));
             }
@@ -476,9 +540,9 @@ pub(super) fn sewn(
     }
     runs.push(run);
     if std::env::var("SC_X_SECTIONS_DEBUG").is_ok() {
-        eprintln!("x_sections: {n} sections, order {order:?}, ways over sewn rows {cuts}");
+        eprintln!("x_sections: {n} sections, order {order:?}, ways over sewn rows {cuts}, near {near}");
     }
-    Ok(Some(runs))
+    Ok(Some((runs, cuts)))
 }
 
 /// The way from `ended`, the end of row `prev`, to `from`, the start of the next row `next` of the section:

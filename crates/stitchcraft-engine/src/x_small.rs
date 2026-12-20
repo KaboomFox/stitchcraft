@@ -18,6 +18,9 @@
 //! - `sections`: the rows of a piece sewn as rows in sections, as C sews them (`generators::tatami::sew::x_sections`).
 //! - `best`: each piece of a glyph sewn as rows is sewn every candidate way and one is kept
 //!   (`pipeline::x_best`): main's way and `sections`, and with `ends` also `ends` alone and `ends,sections`.
+//! - `all` (with `best`): pieces sewn as rows that are no glyph's choose too. `near` (with `best,all`): those
+//!   pieces' sections start near the needle and end near the next element, and their choice counts the moves in
+//!   and out (`pipeline::x_best`).
 
 use stitchcraft_core::Point;
 use stitchcraft_params::{Family, ParamSet, StitchType};
@@ -44,6 +47,25 @@ pub(crate) fn with_sections<R>(sewn: bool, run: impl FnOnce() -> R) -> R {
     let before = SECTIONS.with(|cell| cell.replace(Some(sewn)));
     let result = run();
     SECTIONS.with(|cell| cell.set(before));
+    result
+}
+
+std::thread_local! {
+    /// With `best,all,near`, whether the piece being generated is no glyph's and its sections are held to start
+    /// near the needle and end near the next element (`generators::tatami::sew::x_sections`).
+    static NEAR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the piece being generated is sewn in sections held to start and end near ([`with_near`]).
+pub(crate) fn near() -> bool {
+    NEAR.with(std::cell::Cell::get)
+}
+
+/// `run` with the sections of a piece held to start and end near, or not, as `near` says.
+pub(crate) fn with_near<R>(near: bool, run: impl FnOnce() -> R) -> R {
+    let before = NEAR.with(|cell| cell.replace(near));
+    let result = run();
+    NEAR.with(|cell| cell.set(before));
     result
 }
 

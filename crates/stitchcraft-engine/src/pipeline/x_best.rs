@@ -19,6 +19,12 @@
 //! `sections`, both with main's neighbours (it already starts nearest the needle and ends nearest the next element on
 //! main). Its needle and next element count for its cuts only when they have its thread, and a way that needs more
 //! cuts than main's is never kept.
+//!
+//! With `near` beside `all` (`SC_X_SMALL=ends,best,all,near`) such a piece's sections start near the needle and end
+//! near the next element (`generators::tatami::sew::x_sections`), and its choice counts the moves: a way whose move
+//! in or out is cut (over 1 mm) where main's is sewn is never kept, nor one whose move out is longer than main's by
+//! more than [`LONGER_OUT`] even when both are cut; among the ways within [`NEAR`] of the lowest, the fewest cuts,
+//! then the shortest moves in and out together, then the fewest stitches. A glyph's choice is as without `near`.
 
 use std::io::Write as _;
 
@@ -37,17 +43,23 @@ const OVER_MAIN: f64 = 0.05;
 /// How near the lowest reading a way counts as low as it, in fills.
 const NEAR: f64 = 0.05;
 
+/// With `near`, how much longer than main's a kept way's move out may be, in tenths of a millimetre.
+const LONGER_OUT: i64 = 10;
+
 /// The ways a piece may be sewn, by name.
 const NAMES: [&str; 4] = ["main", "sections", "ends", "ends,sections"];
 
 /// A way tried: its name's place in [`NAMES`], what it generated, its reading, its cuts, how far its end lies from
-/// the next element in tenths of a millimetre, and its stitches.
+/// the next element and its start from the needle in tenths of a millimetre, and its stitches.
 struct Tried {
     way: usize,
     generation: Generation,
     most: f64,
     cuts: usize,
     end: i64,
+    start: i64,
+    /// Whether its move out and its move in are cut (over `SEWN_ANYWHERE`).
+    cut: (bool, bool),
     stitches: usize,
 }
 
@@ -66,9 +78,12 @@ pub(super) fn chosen(
     cap: f64,
     no_new_cut: bool,
 ) -> Result<Generation, Vec<Diagnostic>> {
+    let near = no_new_cut && crate::x_small::on("near");
     let generate = |neighbours: &Neighbours, sections: bool| {
-        crate::x_small::with_sections(sections, || {
-            generate_with(element, settings, profile, neighbours, budget, &mut Budget { max_stitches: left, ..*budget }.meter())
+        crate::x_small::with_near(near && sections, || {
+            crate::x_small::with_sections(sections, || {
+                generate_with(element, settings, profile, neighbours, budget, &mut Budget { max_stitches: left, ..*budget }.meter())
+            })
         })
     };
     let first = generate(main, false)?;
@@ -89,7 +104,7 @@ pub(super) fn chosen(
     for (way, generation) in ways {
         let read = generation.generated.as_ref().and_then(|sewn| read(sewn, cap, (needle, next), budget));
         match read {
-            Some((most, cuts, end, stitches)) => tried.push(Tried { way, generation, most, cuts, end, stitches }),
+            Some((most, cuts, (end, start, cut), stitches)) => tried.push(Tried { way, generation, most, cuts, end, start, cut, stitches }),
             None if way == 0 => main_way = Some(generation),
             None => {}
         }
@@ -102,13 +117,19 @@ pub(super) fn chosen(
     };
     // With `no_new_cut` (`all`, a piece that is no glyph's), a way that needs more cuts than main's is never kept.
     let main_cuts = tried.iter().find(|t| t.way == 0).map_or(usize::MAX, |t| t.cuts);
-    let allowed = |t: &Tried| !no_new_cut || t.cuts <= main_cuts;
+    let (main_end, main_cut) = tried.iter().find(|t| t.way == 0).map_or((0, (false, false)), |t| (t.end, t.cut));
+    // With `near`, the moves count: none cut where main's is sewn, and the move out no longer than main's by more
+    // than `LONGER_OUT`.
+    let moves_ok = |t: &Tried| {
+        !near || (!(t.cut.0 && !main_cut.0) && !(t.cut.1 && !main_cut.1) && t.end <= main_end + LONGER_OUT)
+    };
+    let allowed = |t: &Tried| (!no_new_cut || t.cuts <= main_cuts) && moves_ok(t);
     let lowest = tried.iter().filter(|t| allowed(t)).map(|t| t.most).fold(f64::INFINITY, f64::min);
     let at = tried
         .iter()
         .enumerate()
         .filter(|(_, t)| allowed(t) && t.most <= main_most + OVER_MAIN && t.most <= lowest + NEAR)
-        .min_by_key(|(_, t)| (t.cuts, t.end, t.stitches, t.way))
+        .min_by_key(|(_, t)| if near { (t.cuts, t.start + t.end, t.stitches, t.way) } else { (t.cuts, t.end, t.stitches, t.way) })
         .map_or(0, |(at, _)| at);
     let name = tried.get(at).and_then(|t| NAMES.get(t.way)).copied().unwrap_or("main");
     log(element, name, &tried);
@@ -116,9 +137,10 @@ pub(super) fn chosen(
 }
 
 /// The reading of `sewn`, a piece in its glyph's frame: the most thread on a spot of the shared grids, the cuts it
-/// needs from `needle` to `next`, how far its end lies from `next` in tenths of a millimetre (0 with nothing next) and
-/// its stitches. `None` where it can't be read.
-fn read(sewn: &Generated, cap: f64, (needle, next): (Option<Point>, Option<&Approach>), budget: &Budget) -> Option<(f64, usize, i64, usize)> {
+/// needs from `needle` to `next`, how far its end lies from `next` and its start from `needle` in tenths of a
+/// millimetre (0 with nothing next or no needle) and whether each of those 2 moves is cut, and its stitches. `None` where it can't be read.
+#[allow(clippy::type_complexity)] // EXPERIMENT
+fn read(sewn: &Generated, cap: f64, (needle, next): (Option<Point>, Option<&Approach>), budget: &Budget) -> Option<(f64, usize, (i64, i64, (bool, bool)), usize)> {
     let thread = Thread::new(Rgb::new(0, 0, 0));
     let mut stitches = Vec::new();
     for group in &sewn.groups {
@@ -138,22 +160,23 @@ fn read(sewn: &Generated, cap: f64, (needle, next): (Option<Point>, Option<&Appr
     let lasts = sewn.groups.iter().filter_map(|group| group.last().copied());
     let mut cuts = lasts.clone().zip(firsts.clone().skip(1)).filter(|(a, b)| a.distance(*b) > SEWN_ANYWHERE).count();
     let (start, finish) = (firsts.clone().next()?, lasts.clone().last()?);
-    cuts += usize::from(needle.is_some_and(|needle| needle.distance(start) > SEWN_ANYWHERE));
+    let inward = needle.map_or(0.0, |needle| needle.distance(start));
+    cuts += usize::from(inward > SEWN_ANYWHERE);
     let away = match next {
         Some(next) => nearest(finish, std::slice::from_ref(next), &mut meter).ok()?.unwrap_or(0.0),
         None => 0.0,
     };
     cuts += usize::from(away > SEWN_ANYWHERE);
     #[allow(clippy::cast_possible_truncation)]
-    let end = (away * 10.0).round() as i64;
-    Some((most, cuts, end, count))
+    let tenths = |mm: f64| (mm * 10.0).round() as i64;
+    Some((most, cuts, (tenths(away), tenths(inward), (away > SEWN_ANYWHERE, inward > SEWN_ANYWHERE)), count))
 }
 
 /// With `SC_X_BEST_LOG` set, a line for `element` in that file: the way kept and each way's reading.
 fn log(element: &Element, kept: &str, tried: &[Tried]) {
     let Ok(path) = std::env::var("SC_X_BEST_LOG") else { return };
     let ways: Vec<String> =
-        tried.iter().map(|t| format!("{}={:.3}/{}/{}/{}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches)).collect();
+        tried.iter().map(|t| format!("{}={:.3}/{}/{}/{}/{}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches, t.start)).collect();
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(file, "{}\t{}\t{}", element.id.as_str(), kept, ways.join(" "));
     }
