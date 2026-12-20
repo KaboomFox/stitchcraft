@@ -37,6 +37,44 @@ glyph choice). Past the drawn edge behind C: logos 1 -> 3 (ql09, ql10, ql11 at 0
 Pictures (all looked at), `notes/small-text-work/pics/r5/`: `real-NAME.png` (36 pictures, main | r4 | near | C,
 realistic with jump threads), `order5-1.png`, `order5-2.png` (the 6 drawn letters), `sheet-all-1..3.png` (45, main | near).
 
+What the pictures show: every word of the 45 whole, no letter or part missing. Jump threads: near removes r4's new long
+threads on dp5 (r4's 2 threads from the bar to the border become 1, 31 mm against main's 9 mm), qp12 (r4's 42 mm line to
+the border gone; one 30 mm line from the star to the border's top-left instead of main's straight one), dp2, ql12 and
+ql15 (r4's extra lines gone); qp08 is back to main's lines. Still more than main: dl4 and ql13 (one more short line in
+the word), dp4 (a line under Rovers), qt05 (the extra lines between the two words, as r4). Order panels: qp11's w, ql11's
+W, qp15's w, qp12's W sew in blocks with no line across, as r4 (qp15's w now enters from the bottom left); dl3's n is now
+entered along its top and has a line under its first stem (sewn before the stem's rows, hidden); ql08's N keeps main's
+way (long travel across it), as r4.
+
+ql08, dl6, ql14 (q1sets-ebn.log; thickest main | r4 | near, C): ql08 2.77 | 2.77 | 2.74, C 2.04: the spot is still the
+N's rows (2.80), kept on main's way because its sections' move in is 1.3 mm (cut) where main's is 0.9 mm (sewn); sections
+reads 2.15 against 2.92. dl6 3.21 | 2.90 | 3.12, C 1.88: the spot is its `a`, rows 1.50 + locks 1.05 + base 0.66, as
+before (no change reaches the locks and base). ql14 2.24 | 2.31 | 2.31, C 1.99: 9 of its 10 refused pieces now keep
+sections, but its spot is a drawing's rows piece on its base layer with a lock (1.11 + 0.84 + 0.53), unchanged.
+
+Of round 4's 174 refused pieces, 117 now keep sections (logos 77 of 106, patches 40 of 68). Main is still kept on 137
+pieces: 62 sections thicker by > 0.05, 58 a cut more (46 of them the move IN: a section can start only at a row's end,
+while main starts at the outline point nearest the needle), 4 a move cut where main's is sewn, 3 move out > main + 1 mm,
+10 tie-break.
+
+Corpus: 1,455 lettering files byte for byte round 3's `ends,best` (`corpus_runb.py bin/stitch-ebn r5ebn`, 0 differ, 0
+failed): glyph choices unchanged. Planning time (timing5.log, CPU s, machine shared): logos 1.4 -> 3.1 s summed (x2.2,
+most 0.30 s), patches 2.3 -> 4.4 (x1.9, most 0.59), text 1.3 -> 4.4 (x3.5, most 0.67).
+
+Not run: no sew-out; unseen sets never; `best,all,near` without `ends`; timing on an idle machine; the cause of each
+past-the-edge rise (ql09, ql10, ql11, qp10, qt02, qt07) was not split.
+
+Recommendation (round 5): `all,near` is NOT ready to join round 3's proof. It mends what round 4 broke on logos and
+patches (visible jumps and threads to cut never more than main's + 1, the long new jump threads mostly gone, 117 of 174
+refused pieces kept in sections, stitches behind C on 4 logos against main's 9), but the bar fails on past the drawn edge
+(behind C on 3 logos against main's 1, 6 patches against 5, 2 texts against 1) and the spots it set out to lower stay
+(ql08's N refused by its move in; dl6 and ql14 made by locks and base layer). Next experiment, not proof: (1) let a
+sectioned piece start at the outline point nearest the needle with a lead-in under its first section's own rows still
+to sew (46 refusals are the move in; ql08's N is one); (2) find why rows' ends move past the drawn edge in near (split
+halves and the 0.3 mm tie take rows whose lengthened ends sew outward) and measure that per piece. When those pass, the
+proof must settle: the choice rule (moves counted, 1 mm, 0.05 fills) as a requirement with cases; the mark of a rows
+piece set by `auto::rows`, not by its settings; and a time limit (x2 to x3.5 now).
+
 ## Round 4: `SC_X_SMALL=best,all` (2026-12-20; brief `notes/round4-all-rows-prompt.md`)
 
 Built (commit "round 4 step 2"): with `all` beside `best`, a piece sewn as rows that is NO glyph's (the narrow parts of
