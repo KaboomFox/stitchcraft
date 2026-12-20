@@ -13,6 +13,39 @@ hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_
 `bin/stitch-x` (round 1's build kept as `bin/stitch-x-r1`); wrappers `bin/stitch-sections`, `bin/stitch-es` (ends,sections),
 `bin/stitch-esr` (ends,sections,rows). Measurements below under "sections" as they come in.
 
+## Round 3: `SC_X_SMALL=best` (2026-12-20; brief `notes/round3-best-prompt.md`)
+
+Built (`crates/stitchcraft-engine/src/pipeline/x_best.rs`, hooked in `pipeline.rs::from_sewing` where a glyph's piece is
+generated; `x_small::with_sections` forces `sections` on or off for one generation). For each glyph piece sewn as rows:
+generate main's way and `sections`, and with `ends` also `ends` and `ends,sections`; read each alone with the measure of
+`REQ-FONT-062` (`auto::glyphs::kept::on_grids`: 25 shared grids from the frame's (0, 0), the glyph's pen point; the most
+thread on a spot of any). Never keep a way more than 0.05 fills over main's; among the ways within 0.05 of the lowest:
+fewest cuts (gaps over 1 mm, `moves::SEWN_ANYWHERE`, inside the piece, from the needle, to the next element), then the
+end nearest the next element (0.1 mm steps), then fewest stitches. `SC_X_BEST_LOG=FILE` appends one line per choice
+(element, way kept, each way's reading/cuts/end/stitches). Wrappers: `bin/stitch-best`, `bin/stitch-eb` (ends,best);
+round 2's build kept as `bin/stitch-x-r2`.
+
+### Step 1: the 30 texts (`q1.py`, `q2.py`, `q3.py`, `q3b.py`; logs `x-notes/small-text/q*-{best,eb}.log`, `q2-best.log`)
+
+| 30 texts | main | es | best | ends,best | C |
+|---|---:|---:|---:|---:|---:|
+| moves between letters sewn / cut | 15 / 85 | 89 / 11 | 39 / 61 | 70 / 30 | 84 / 34 |
+| median gap of a sewn move, mm | 2.62 | 1.16 | 2.22 | 1.48 | 1.11 |
+| cuts inside a letter | 0 | 0 | 0 | 0 | 67 |
+| runs per text median (mean) | 4 (3.83) | 1 (1.37) | 3 (3.03) | 2 (2.0) | 4 (4.37) |
+| lock stitches per text (4 mm / 5 mm) | 28 (21 / 28) | 7 (7 / 7) | 21 (14 / 28) | 14 (14 / 14) | 27 (18 / 45) |
+| thickest, median | 2.07 | 1.65 | 1.72 | 1.62 | |
+| texts with lock thread at the thickest window | 28 | 2 | 18 | 11 | |
+| thickest spot with tie-in and tie-off of one piece | 19 | 0 | 6 | 1 | |
+| needle points on rows | 251 | 247 | 248 | 246 | 219 |
+| row stitches under 0.5 mm | 16.7 | 16.5 | 16.9 | 16.6 | 2.5 |
+| stitches crossing the rows > 0.6 mm, median (mean) | 16.5 | 7.5 (8.4) | 8.0 (9.0) | 8.5 (8.4) | 10.0 (9.5) |
+
+So on plain faces `ends,best` keeps the thickness of es (1.62 against 1.65) but gives back part of its joins: 30 of 100
+moves are cut (es 11), 2 runs a text (es 1), 14 locks (es 7). Cause: the choice is by thickness first, and on many
+pieces `sections` from main's start (no needle, no next) reads more than 0.05 fills lower than `ends,sections`, so the
+piece starts and ends where main's would and the move to the next letter is cut. The tie-breaks only act within 0.05.
+
 ## Switches (built)
 
 - `SC_X_DUMP_PLAN=FILE` (from x/letter-joins, `apps/stitchcraft-cli/src/commands/plan/xdump.rs`): the planned stitches
