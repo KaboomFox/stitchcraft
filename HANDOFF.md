@@ -3,7 +3,8 @@
 Small plain text (4 to 5 mm) sews more stitches and thicker than C's. Cut from `origin/main` 83dfb453 (M13.100 merged).
 With no `SC_X_` variable set this branch should sew as `main` (not yet shown on the corpus).
 
-**Continued 2026-12-20.** Round 2 part B (sections) results are in "`sections` measured" below; round 1 notes follow. Step 1 done: the release build compiles with both switches, no fix needed
+**Round 3 (2026-12-20): `SC_X_SMALL=best` built and measured, the bar for `ends,best` met; see "Round 3" below and its
+recommendation.** Round 2 part B (sections) results are in "`sections` measured" below; round 1 notes follow. Step 1 done: the release build compiles with both switches, no fix needed
 (`bin/stitch-x` in the notes; wrappers `bin/stitch-ends`, `bin/stitch-rows`, `bin/stitch-both` set `SC_X_SMALL`).
 Step 2 done: with no switch the branch sews main's 1,455 corpus texts byte for byte (`corpus_run.py`, 0 of 1,455
 files differ from `bin/stitch-main`).
@@ -172,6 +173,30 @@ many sections pay most.
   changed texts at 4 and 5 mm. Every word reads as on main, no letter or stem missing; jump lines between letters fewer
   than main's on most words, more than es's: a script or display word (Shojumaru, Sacramento, Reenie Beanie, Lobster Two,
   Jacquard) keeps one or two lines across.
+
+qt09 (Pagella 4.5 mm lumthimo, `try/qt09.log` in the notes): its thickest spot is at the second m, which keeps main's
+way (main 1.823 alone, the lowest; `ends,sections` 1.892); the window holds row 1.24, turn 0.46, travel 0.48 and a lock
+0.15 fills: the m's neighbours now end and start beside it.
+
+### Recommendation (round 3)
+
+`ends,best` goes to a proof, as one step with `rows` or right after it: the bar is met (2 texts rise by more than 0.3,
+none newly over 2.5, none over 3.25, no piece lost, no run untied), thickest falls as far as es's (1.98 -> 1.61), stitches
+keep 84 % of es's gain, and logos, patches and photos do not change. The proof must settle:
+1. `REQ-FONT-047` restated: a glyph's piece sewn as rows may start near the letter before and end near the letter after,
+   and is sewn whichever of main's way, `sections`, `ends,sections` (and `ends`) reads least thick alone by
+   `REQ-FONT-062`'s measure, never more than 0.05 fills above main's way; every other piece of a glyph sews the same
+   wherever it stands. The reading should count the lock a cut at either end adds: the 3 worst risers and qt09 rise by a
+   lock that lands on the piece's thickest spot, which the piece read alone does not see.
+2. How a rows piece is marked: today by its 3 settings (`x_small::rows_piece`); the proof needs a mark that
+   `auto::rows` sets on the element, so a hand-drawn fill with the same settings is not caught.
+3. The planning time: 3.5 x main's CPU on the corpus (110.5 against 31.9 s), 10 x on 400 plain letters (2.41 against
+   0.24 s), 25 x on 400 script letters (45.8 against 1.8 s), because a repeated letter is no longer planned once. Set a
+   limit and meet it: drop `ends` alone (kept on 3 % of pieces), reuse a letter's plan where its neighbours' sides are
+   the same, and read the 25 grids only for the ways within reach of the lowest.
+It gives back half of es's joins (sewn moves 70 of 100 against 89, runs 2 against 1, locks 14 against 7 on the 30
+texts), because `sections` from main's start often reads lowest; that is a choice for the proof, not a fault: the bar
+says thickness first.
 
 ## Switches (built)
 
