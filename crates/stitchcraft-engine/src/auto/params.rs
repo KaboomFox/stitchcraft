@@ -32,7 +32,8 @@ pub const FILL_UNEVEN: &str = "auto_fill_uneven";
 pub const FILL_OUTLINE: &str = "auto_fill_outline";
 /// The key of the switch that sews the narrow parts of an area as rows (`REQ-AUTO-226`).
 pub const NARROW_ROWS: &str = "auto_narrow_rows";
-/// The key of the switch that keeps the needle points of a fill's rows clear of their ends (`REQ-AUTO-230`).
+/// The key of the switch that keeps the needle points of the rows of the pieces sewn as rows clear of their
+/// ends (`REQ-AUTO-230`).
 pub const ROW_ENDS: &str = "auto_clear_row_ends";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
@@ -160,11 +161,12 @@ params! {
         auto_narrow_rows: Toggle = "true", label "Narrow parts as rows",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// Whether each fill that automatic digitizing makes keeps its needle points clear of its rows'
-        /// ends, as a fill's `clear_row_ends` does: a quarter of the longest stitch, and at most 0.5 mm. A
-        /// needle point just inside a row's end makes a stitch of a few hundredths of a millimetre there, and
-        /// the needle holes of such stitches crowd along the edges of the fills and of the letters. Off, the
-        /// fills take every needle point of their rows, as Ink/Stitch's do.
+        /// Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`),
+        /// keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the
+        /// longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a
+        /// row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such
+        /// stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows,
+        /// as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.
         auto_clear_row_ends: Toggle = "true", label "Clear row ends",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }

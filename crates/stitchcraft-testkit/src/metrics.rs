@@ -156,44 +156,29 @@ fn edge_share(edges: &[Vec<Point>], stitches: &[[Point; 2]], pull: f64, reach: f
     covered as f64 / points.len() as f64
 }
 
-/// `stitches`, in sewing order, pulled in by `pull` where the thread turns. Stitches that run straight on from
-/// each other are one line, as a row's are, and the pull draws the thread back along the line: at each of its
-/// ends `pull` is taken from the line, from the end inward, so what its last stitch is too short to give comes
-/// from the stitch before it. A tack a few tenths of a millimetre long at a row's end doesn't hold the rest of
-/// the row out. A line no longer than twice `pull` is left out, and so is each stitch shortened to nothing.
+/// `stitches`, in sewing order, each shortened by `pull` at an end where the stitch before or after it
+/// doesn't run straight on from it; those shortened to nothing left out.
 fn pulled_in(stitches: &[[Point; 2]], pull: f64) -> Vec<[Point; 2]> {
     let straight_on = |first: &[Point; 2], next: &[Point; 2]| {
         let (u, v) = ((first[1].x() - first[0].x(), first[1].y() - first[0].y()), (next[1].x() - next[0].x(), next[1].y() - next[0].y()));
         let lengths = stitchcraft_core::math::hypot(u.0, u.1) * stitchcraft_core::math::hypot(v.0, v.1);
         first[1] == next[0] && lengths > 0.0 && (u.0 * v.0 + u.1 * v.1) / lengths >= stitchcraft_core::math::cos(STRAIGHT_ON.to_radians())
     };
-    let length = |[a, b]: [Point; 2]| stitchcraft_core::math::hypot(b.x() - a.x(), b.y() - a.y());
     let mut pulled = Vec::with_capacity(stitches.len());
-    let mut first = 0;
-    while first < stitches.len() {
-        // The line: the stitches from `first` that run straight on from the one before.
-        let mut last = first;
-        while stitches.get(last + 1).is_some_and(|next| stitches.get(last).is_some_and(|stitch| straight_on(stitch, next))) {
-            last += 1;
+    for (i, stitch) in stitches.iter().enumerate() {
+        let before = i.checked_sub(1).and_then(|j| stitches.get(j)).is_some_and(|before| straight_on(before, stitch));
+        let after = stitches.get(i + 1).is_some_and(|after| straight_on(stitch, after));
+        let [a, b] = *stitch;
+        let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
+        let length = stitchcraft_core::math::hypot(dx, dy);
+        let (from, to) = (if before { 0.0 } else { pull }, if after { 0.0 } else { pull });
+        if length <= from + to {
+            continue;
         }
-        let line = stitches.get(first..=last).unwrap_or_default();
-        let total: f64 = line.iter().map(|&stitch| length(stitch)).sum();
-        // Each stitch keeps what of it lies between `pull` from the line's start and `pull` from its end.
-        let mut from = 0.0;
-        for &stitch in line {
-            let [a, b] = stitch;
-            let long = length(stitch);
-            let (keep_from, keep_to) = ((pull - from).max(0.0), (total - pull - from).min(long));
-            from += long;
-            if keep_to <= keep_from {
-                continue;
-            }
-            let at = |t: f64| Point::new(a.x() + (b.x() - a.x()) / long * t, a.y() + (b.y() - a.y()) / long * t).ok();
-            if let (Some(start), Some(end)) = (at(keep_from), at(keep_to)) {
-                pulled.push([start, end]);
-            }
+        let at = |t: f64| Point::new(a.x() + dx / length * t, a.y() + dy / length * t).ok();
+        if let (Some(start), Some(end)) = (at(from), at(length - to)) {
+            pulled.push([start, end]);
         }
-        first = last + 1;
     }
     pulled
 }
@@ -562,25 +547,6 @@ mod tests {
         assert_eq!(edge_share(&[], &rows(0.0), 0.4, 0.2, PIXEL), 1.0);
         // The edge's points: one each 0.05 mm, and its end.
         assert_eq!(along(&edge, PIXEL).len(), 201);
-    }
-
-    #[test]
-    fn the_pull_draws_the_thread_back_along_the_row_past_a_short_end_stitch() {
-        // A row from 0 to 8 ending in a stitch of 0.2 mm, and the same row in one stitch from 4: pulled in by
-        // 1 mm, both keep 1 to 7.
-        let tacked = [[p(0.0, 0.0), p(4.0, 0.0)], [p(4.0, 0.0), p(7.8, 0.0)], [p(7.8, 0.0), p(8.0, 0.0)]];
-        let long = [[p(0.0, 0.0), p(4.0, 0.0)], [p(4.0, 0.0), p(8.0, 0.0)]];
-        assert_eq!(pulled_in(&tacked, 1.0), [[p(1.0, 0.0), p(4.0, 0.0)], [p(4.0, 0.0), p(7.0, 0.0)]]);
-        assert_eq!(pulled_in(&long, 1.0), [[p(1.0, 0.0), p(4.0, 0.0)], [p(4.0, 0.0), p(7.0, 0.0)]]);
-        let edge = [vec![p(7.5, -0.1), p(7.5, 0.1)]];
-        assert_eq!(edge_share(&edge, &tacked, 1.0, 0.2, PIXEL), edge_share(&edge, &long, 1.0, 0.2, PIXEL));
-        // The total taken at a turn is the pull, never more: of 8 mm, 6 are kept.
-        let kept: f64 = pulled_in(&tacked, 1.0).iter().map(|[a, b]| a.distance(*b)).sum();
-        assert!((kept - 6.0).abs() < 1e-9, "{kept}");
-        // A line no longer than twice the pull is gone.
-        assert!(pulled_in(&tacked, 4.0).is_empty());
-        // Without a turn, inside a line, nothing is taken: with no pull, the stitches as they are.
-        assert_eq!(pulled_in(&tacked, 0.0), tacked);
     }
 
     #[test]

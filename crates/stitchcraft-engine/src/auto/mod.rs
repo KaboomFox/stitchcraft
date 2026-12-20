@@ -534,7 +534,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
             reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
-            element: fills::turning(element, rules),
+            element: fills::turning(element),
             automatic: true,
             shape: index,
             line: made.lines.get(at).copied().unwrap_or_default(),
@@ -920,7 +920,7 @@ fn sewn(
     // Each piece of the rows is a fill of its own (`REQ-AUTO-227`); parts the region code can't join stay as drawn.
     let Ok(pieces) = rows::pieces(gathered.as_ref(), meter)? else { return Ok(rows::as_drawn(element, made)) };
     let rowed = !pieces.is_empty();
-    rows::add(&mut made, element, &rest, pieces);
+    rows::add(&mut made, element, (&rest, rules), pieces);
     for (at, parts) in &guided {
         let id = if made.elements.is_empty() { Some(element.id.clone()) } else { numbered(&element.id, made.elements.len() + 1) };
         // A numbered id fits by construction, and a guide that read has a path: either missing would only

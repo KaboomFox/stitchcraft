@@ -9,7 +9,6 @@
 use proptest::prelude::*;
 use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::{Budget, Mm, Point, math};
-use stitchcraft_engine::design::Element;
 use stitchcraft_engine::generators::running::RunningParams;
 use stitchcraft_engine::generators::tatami::TatamiParams;
 use stitchcraft_engine::generators::tatami::rows::Grid;
@@ -180,26 +179,6 @@ fn req_fill_tat_024_the_rows_reach_as_far_as_without_the_setting() {
         })
         .collect();
     keeps_the_row_ends(&plan_of(&disc, ("true", "false", "true")), &plan_of(&disc, ("true", "true", "true")), 4.0);
-}
-
-#[test]
-fn req_fill_tat_024_the_test_pictures_keep_their_boxes() {
-    // Every test picture of automatic digitizing: with the row ends kept clear its stitches cover the same box
-    // as without, at the same place.
-    for picture in stitchcraft_testkit::pictures::all() {
-        let with = |clear: &str| -> Vec<Element> {
-            let mut elements = picture.elements.clone();
-            for element in &mut elements {
-                element.params.set("auto_clear_row_ends", clear);
-            }
-            elements
-        };
-        let (off, on) = (planned(with("false")).plan.unwrap(), planned(with("true")).plan.unwrap());
-        assert_ne!(off, on, "{}", picture.name);
-        let (a, b) = (off.bounds().unwrap(), on.bounds().unwrap());
-        let same = a.center().distance(b.center()) < 1e-9 && (a.width() - b.width()).abs() < 1e-9 && (a.height() - b.height()).abs() < 1e-9;
-        assert!(same, "{}: {a:?} {b:?}", picture.name);
-    }
 }
 
 proptest! {

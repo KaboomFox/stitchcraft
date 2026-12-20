@@ -30,7 +30,7 @@ use super::narrow::Along;
 use super::{AutoParams, Digitized, letters, numbered, outline, part};
 use crate::design::{Element, FillRule, Shape};
 use crate::generators::pull::PULL_COMPENSATION;
-use crate::generators::tatami::{EXPAND, FILL_UNDERLAY};
+use crate::generators::tatami::{CLEAR_ROW_ENDS, EXPAND, FILL_UNDERLAY};
 use crate::normalize::region::{Polygon, ops};
 
 /// How much longer each row of a rows fill is at each end, in millimetres: C's pull compensation for a fill's
@@ -81,14 +81,14 @@ pub(super) fn pieces(gathered: Option<&Gathered>, meter: &mut Meter) -> Result<R
 }
 
 /// Adds to `made` a fill of rows for each of `pieces`, with the settings `params` of the shape `element` that
-/// they are parts of ([`settings`]), named as its other parts are.
-pub(super) fn add(made: &mut Digitized, element: &Element, params: &ParamSet, pieces: Vec<Polygon>) {
+/// they are parts of and its `rules` ([`settings`]), named as its other parts are.
+pub(super) fn add(made: &mut Digitized, element: &Element, (params, rules): (&ParamSet, &AutoParams), pieces: Vec<Polygon>) {
     for piece in pieces {
         let id = if made.elements.is_empty() { Some(element.id.clone()) } else { numbered(&element.id, made.elements.len() + 1) };
         // A numbered id fits by construction ([`numbered`]); one that did not would only leave the piece out.
         let Some(id) = id else { continue };
         let shape = Shape::Fill { path: outline(std::slice::from_ref(&piece)), rule: FillRule::NonZero, gradient: None };
-        made.add(part(element, id, shape, settings(params)), None);
+        made.add(part(element, id, shape, settings(params, rules)), None);
     }
 }
 
@@ -98,14 +98,18 @@ pub(super) fn as_drawn(element: &Element, made: Digitized) -> Digitized {
     Digitized { diagnostics: made.diagnostics, ..super::itself(element, Some(super::Stitches::Fill)) }
 }
 
-/// The settings of a piece sewn as rows, from its shape's `params`: a plain tatami fill with no underlay of its
-/// own, [`ROW_PULL`] of pull compensation and no expansion.
-pub(super) fn settings(params: &ParamSet) -> ParamSet {
+/// The settings of a piece sewn as rows, from its shape's `params` and `rules`: a plain tatami fill with no
+/// underlay of its own, [`ROW_PULL`] of pull compensation and no expansion, its rows' needle points clear of
+/// their ends (`clear_row_ends`, `REQ-AUTO-230`) unless the rules' `auto_clear_row_ends` is off.
+pub(super) fn settings(params: &ParamSet, rules: &AutoParams) -> ParamSet {
     let mut params = params.clone();
     params.set(Family::Fill.method_param(), StitchType::TatamiFill.id());
     params.set(FILL_UNDERLAY, "false");
     params.set(PULL_COMPENSATION, ROW_PULL.to_string().as_str());
     params.set(EXPAND, "0");
+    if rules.auto_clear_row_ends {
+        params.set(CLEAR_ROW_ENDS, "true");
+    }
     params
 }
 
