@@ -126,6 +126,18 @@ All 1,455 change; rise / fall by more than 0.05: 448 / 671; beyond 0.3: 93 rise 
 - Bare-cloth (`bare.py`, 582 texts at 4 and 5 mm, stitches 0.4 mm wide): cloth main covers and `rows` leaves bare,
   median 0.09 mm2 (0.21 %), at most 2.2 mm2 (4.8 %, all route lines, see above); newly covered median 0.06 mm2.
 
+### `rows` on the design sets (steps 4 and 6; `x-notes/small-text/scoreboard-st-{main,rows}.md`)
+
+`run_ql.py KIND design --bin bin/stitch-{main,rows} --label st-{main,rows}`, `board_ql.py --label ...`. Every one of
+the 15 logos, 15 patches and 15 text pictures changes (all have rows pieces). Stitches fall 2 to 6 % on each picture
+(logos median 2,372 -> 2,291, patches 6,005 -> 5,860, text 1,599 -> 1,517; C 2,210 / 6,641 / 1,524); cuts the same.
+Right-colour and bare cloth unchanged within 0.1 % on every picture but one (qt15 bare 14.3 -> 14.5). Board, ours
+against C (ahead / level / behind), main -> rows: logos stitches 2/4/9 -> 3/8/4, past the drawn edge 3/11/1 ->
+5/10/0; patches stitches 9/6/0 -> 10/5/0, sewn first 9 -> 8 of 15; text stitches 2/9/4 -> 5/7/3. The longest stitch
+rises in the median (logos 4.2 -> 4.4 mm, patches 4.4 -> 4.7, text 4.1 -> 4.5; C 3.1 / 3.1 / 3.0): a row whose
+grid point is dropped near an end sews one longer stitch. Thickest: logos 2.59 -> 2.65 (within noise, same counts),
+patches 3.28 -> 3.28.
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
