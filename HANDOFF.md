@@ -1,3 +1,19 @@
+# HANDOFF: m13-row-ends (PROOF lane, M13.102), rule on pieces sewn as rows only (lead's decision)
+
+State at 501188ce: rule only in `auto::rows::settings`; measure as on main; engine suite passes. Release binary
+`notes/row-ends-work/bin/stitch-rule` = df0b77db code (later commits change tests and docs only).
+
+Numbers (standard reader): design re-off (= main byte for byte) against re-rule3, `notes/row-ends-work/table-design3.md`:
+behind C main -> rule, stitches logos 9 -> 4, patches 0 -> 0, text 4 -> 3, photos 5 -> 5 (photos byte-equal to
+main, 124 of 124); medians logos 2,372 -> 2,295, patches 6,005 -> 5,947, text 1,599 -> 1,521; thickest behind 4 ->
+4, 3 -> 3, 0 -> 1, 5 -> 5; holes 5 -> 5, 3 -> 3, 5 -> 4; bare, past edge, cuts unchanged. No box moves (placement 0
+DSTs, all kinds). Corpus rule3: 1,455 change, none fails, stitches 382 -> 363 same-face (C 340), thickest 1.98 ->
+1.98, none up or down > 0.3 (most +0.16, -0.18), over 2.5 16 -> 16, over 3.25 0 -> 0; boxes equal to main on all;
+differs from the experiment's `rows` files on 1,419 (the experiment cleared before the turns).
+
+Next: other packages' tests, fixtures, goldens, docs, changelog, roadmap rows (M13.102 and a finding), machine
+testing, perf, auto_photos release, mutants, prepush, PR.
+
 # HANDOFF: m13-row-ends — STOPPED a third time (the cap takes more thread at row ends)
 
 ## Third round (measure corrected as the lead asked)
