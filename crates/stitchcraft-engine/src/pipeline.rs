@@ -133,6 +133,9 @@ pub(crate) fn from_sewing(
     let x_cap = limits.or_else(thick::by_default).map_or(4.0, |held| held.cap);
     // EXPERIMENT (x/small-text, `SC_X_SMALL=best,all`): the thread of the last element that sewn any.
     let mut x_sewn_thread: Option<stitchcraft_plan::Thread> = None;
+    // EXPERIMENT (x/small-text, round 6): the faces of the pieces sewn (no glyph's), for `near`'s moves.
+    let mut x_faces = x_best::Faces::default();
+    let x_near = crate::x_small::on("near");
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
@@ -225,6 +228,7 @@ pub(crate) fn from_sewing(
                     placing.is_none(),
                     // EXPERIMENT (round 6): what the element sewn before offers, for the move in.
                     i.checked_sub(1).and_then(|before| offer(before, false)).as_ref(),
+                    &x_faces,
                 )
             }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
@@ -267,6 +271,12 @@ pub(crate) fn from_sewing(
         needle = last(sewn.as_ref()).or(needle);
         if sewn.is_some() {
             x_sewn_thread = Some(element.thread.clone());
+        }
+        if x_near
+            && placing.is_none()
+            && let Some(sewn) = sewn.as_ref()
+        {
+            x_faces.add(sewn);
         }
         // Every stitch of the base layer is underlay, its top rows too (`REQ-AUTO-028`).
         let layer = |sewn: Generated| if base.contains(&element.id) { Generated { layer: Layer::Base, ..sewn } } else { sewn };

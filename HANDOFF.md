@@ -23,6 +23,11 @@ the cloth (ql11 0.62, qp10 0.73). Fix: `x_best::on_cloth` refuses a way whose se
 the shapes it joins and more than main's (binary `bin/stitch-x6a`, wrapper `bin/stitch-n6a`). Tools: past6.py,
 shift6.py, edge6.py (close views `pics/r6/edge-*.png`).
 
+Item 2 done (`x-notes/small-text/r6-item2.md`): the visible-jump count counts a jump on top of a sewn piece as visible, but does
+not tell it from one over cloth; near has more moves crossing a sewn face by > 1 mm than main on 13 of 45 pictures (ql11 3
+against 2). Rule added (`x_best::Faces`, `on_faces`, `ON_FACE` 1 mm; binary `bin/stitch-x6b`, wrapper `bin/stitch-n6b`):
+13 -> 6 pictures (ql14, ql15, dp3, dp4, qp14, qp15 keep +1; there main's way of the piece crosses too, in the same build).
+
 ## Round 5: `SC_X_SMALL=ends,best,all,near` (2026-12-20/21; brief `notes/round5-ends-all-prompt.md`) - IN PROGRESS
 
 Built (commit "round 5 step 1"; binary `notes/small-text-work/bin/stitch-x5`, wrapper `bin/stitch-ebn`): for a rows piece
