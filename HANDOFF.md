@@ -3,7 +3,7 @@
 Small plain text (4 to 5 mm) sews more stitches and thicker than C's. Cut from `origin/main` 83dfb453 (M13.100 merged).
 With no `SC_X_` variable set this branch should sew as `main` (not yet shown on the corpus).
 
-**Round 4 (2026-12-20): `SC_X_SMALL=best,all` built; questions 1 and 2 answered, see "Round 4" below.** **Round 3 (2026-12-20): `SC_X_SMALL=best` built and measured, the bar for `ends,best` met; see "Round 3" below and its
+**Round 4 (2026-12-20): `SC_X_SMALL=best,all` built and measured; the bar is NOT met, `all` stays out of the proof; see "Round 4" below.** **Round 3 (2026-12-20): `SC_X_SMALL=best` built and measured, the bar for `ends,best` met; see "Round 3" below and its
 recommendation.** Round 2 part B (sections) results are in "`sections` measured" below; round 1 notes follow. Step 1 done: the release build compiles with both switches, no fix needed
 (`bin/stitch-x` in the notes; wrappers `bin/stitch-ends`, `bin/stitch-rows`, `bin/stitch-both` set `SC_X_SMALL`).
 Step 2 done: with no switch the branch sews main's 1,455 corpus texts byte for byte (`corpus_run.py`, 0 of 1,455
@@ -86,6 +86,111 @@ main's cuts go. Why: on main a non-glyph rows piece's route ends at any point of
 (travel along the ring is free); in sections a piece can end only where a section's last row ends, at a corner of a
 row, and the order search that ends near a point stops at 8 sections, so the end lies a section's width or more from the
 next letter and the move is cut. The rule "no way needing a cut main's way does not" is what `all` adds for these pieces.
+
+### Step 4: measured (`run_sets4.sh`, `r4table.py`, `x-notes/small-text/r4-table.md`; labels st-main, st-eb, st4-ba, st4-eba)
+
+The design sets, ahead / level / behind C and the median (full table in `r4-table.md`; `best,all` and `ends,best,all` are
+byte for byte the same on logos and patches, as they should be):
+
+| logos | main | ends,best (r3) | best,all = ends,best,all | C |
+|---|---|---|---|---|
+| thickest | 2/9/4, 2.59 | 2/9/4, 2.59 | 2/8/**5**, 2.55 | 2.28 |
+| stitches | 2/4/9, 2372 | same | 4/7/4, 2200 | 2210 |
+| needle holes | 2/8/5, 17 | same | 4/8/3, 16 | 16 |
+| threads to cut | 14/0/1, 12 | same | 14/0/1, 12 | 18 |
+| visible jumps | 14/0/1, 9 | same | 14/0/1, 10 | 15 |
+| bare / right thread / past edge | 6/8/1 0.2; 4/11/0; 3/11/1 | same | 6/8/1 0.3; 4/11/0; 3/12/0 | |
+
+| patches | main | ends,best,all | C |
+|---|---|---|---|
+| thickest | 7/5/3, 3.28 | 7/5/3, 3.23 | 3.67 |
+| stitches | 9/6/0, 6005 | 11/4/0, 5877 | 6641 |
+| needle holes | 6/6/3, 15 | 7/6/2, 15 | 18 |
+| threads to cut | 13/1/1, 12 | 13/1/1, 10 | 18 |
+| visible jumps | 13/1/1, 7 | 12/2/1, 8 | 12 |
+| past the drawn edge | 2/8/5 | 2/7/**6** | |
+| bare, right thread, small text | as main within the band | | |
+
+| text (8 drawn + 7 typed) | main | ends,best (r3) | best,all | ends,best,all | C |
+|---|---|---|---|---|---|
+| thickest | 4/11/0, 2.04 | 8/6/1, 1.97 | 11/3/1, 1.88 | 12/2/1, 1.88 | 2.24 |
+| stitches | 2/9/4, 1599 | 3/8/4, 1535 | 6/7/2, 1447 | 5/8/2, 1452 | 1524 |
+| threads to cut | 13/0/2, 10 | 14/0/1, 9 | 14/0/1, 8 | 14/0/1, 8 | 15 |
+| visible jumps | 12/2/1, 8 | 14/1/0, 7 | 14/0/1, 8 | 14/0/1, 8 | 15 |
+| past the drawn edge | 4/10/1 | 4/10/1 | 3/9/3 | 3/9/3 | |
+
+Per picture against main (ends,best,all):
+
+| | logos | patches | text | 10 photos |
+|---|---|---|---|---|
+| files byte for byte main (4 placements) | 0 of 15 | 0 of 15 | 0 of 15 | **10 of 10** |
+| thickest rise > 0.1 / > 0.3 | 0 / 0 (largest +0.07, ql14) | 0 / 0 (+0.02) | 1 / 0 (qt09 +0.20, round 3's) | 0 |
+| thickest fall > 0.1 / > 0.3 | 3 / 1 (dl1 -0.27, dl6 -0.32, ql12 -0.18) | 1 / 0 (qp11 -0.19) | 12 / 8 | 0 |
+| threads to cut above main by > 1 | 0 (max +1) | 0 (max 0) | 0 (max +1) | 0 |
+| visible jumps above main by > 1 | **2** (ql12 9->12, ql15 10->13) | **2** (dp4 2->4, qp08 6->9) | **1** (qt05 14->18) | 0 |
+| bare up / down by > 0.5 | 0 / 0 (max +0.32, ql08) | 0 / 0 (max +0.42, qp09) | 0 / 0 (max +0.43, qt10) | 0 |
+| stitches, median change | -99 | -138 | -118 | 0 |
+
+The drawn texts qt01-08 gain most: thickest 1.97/2.21/2.02/2.02/2.42/2.44/1.95/2.15 -> 1.88/1.89/1.97/1.48/1.91/1.74/1.85/1.96.
+
+**THE BAR is NOT met.** Logos are behind C on thickest on 5 pictures, main on 4 (ql14 2.24 -> 2.31 crosses the 0.30 band by
+a rise of 0.07, within the placement noise; none of main's 4 behind becomes level: dl6 3.21 -> 2.90, ql08, ql10, ql15 as
+main); patches 3 as main (not fewer). Visible jumps rise by 2 to 4 on 2 logos, 2 patches and 1 drawn text (the moves
+are counted as cuts by both ways at 1 mm, so the no-new-cut rule lets `sections` end farther from the next piece: main's
+1.0-1.4 mm moves become 2-5 mm, e.g. qp08 [1.0, 1.8, 1.1, 1.4] -> [1.0, 1.7, 3.7, 2.7, 2.1, 4.8, 2.0]). Past the drawn
+edge falls behind C on one more patch and 2 more texts. Kept: no thickest rise over 0.1 on logos and patches, threads to
+cut at most +1, bare cloth within its band everywhere, photos byte for byte main.
+
+Why so little on logos (`ways4.py`, `ways4-eba.txt`; the last choice of each piece, placement 0): of 415 rows pieces,
+`sections` is kept on 336 and main on 241 lines (elements: logos 178 sections / 141 main, patches 158 / 100). Main is kept
+because `sections` reads more than 0.05 lower but needs one cut more on 106 logo and 68 patch pieces; because `sections`
+reads thicker on 20 and 19; on a tie-break on 13 and 13. The pieces that make the spots lose it that way: ql08's N
+(path@2:fill#6, main 2.92 / 1 cut against sections 2.15 / 2 cuts) and ql11's W (path@2:fill#6, kept at placement 0 where
+its end lies 0.4 mm from the next letter, refused at placements 1-3 where it lies 1.3 mm away; main's way reads 2.76-2.89
+alone, sections 1.80-1.85). `ends,best,all` changes the cause split at placement 0 (`q1sets-eba.md`) on dl1, dp5, dp7,
+ql09, ql11 (2.39 -> 1.69), qp11; dl6's locks and base layer stay.
+
+Font corpus: `ends,best,all` writes the same 1,455 lettering files as round 3's `ends,best` (`corpus_runb.py`, hashes:
+0 differ, 0 failed): `all` changes no lettering.
+
+Planning time (`timing4.py`, `timing4.log`; CPU seconds of each child, placement 0, main and `ends,best,all` in turn):
+logos 1.0 -> 1.7 s summed (x1.8, median 0.07 -> 0.12 s a picture, most 0.17 s), patches 1.5 -> 2.5 s (x1.6, most 0.31 s),
+text 0.8 -> 2.6 s (x3.1, most 0.40 s, typed qt12).
+
+### Step 5: pictures (all in `/home/claude/work/notes/small-text-work/pics/r4/`, every one looked at)
+
+- `sheet-NAME.png` for all 30 design logos and patches (every one changes): main | ends,best,all | C, realistic and
+  thickness at 8 px a mm. Every word reads as on main on all 30, no letter or part missing. Less yellow on dp5 (the
+  border's left side), dl1 and ql11 (small text), dp1 (lettering), dl2 (OBRIN on the disc); about the same elsewhere. New
+  long jump threads across the picture: dp5 (2, from the bar to the border, 27 and 30 mm), dp2 (along the left border),
+  qp11, qp12, qp14 (one each, into a border); more lines across letters on dl4 (Vesk), dl6 (zemba) and ql11 (VINVESUX).
+- `order4-1.png`, `order4-2.png`: 6 drawn letters with the stitch order (blue first, red last; jumps orange; locks black),
+  main | ends,best,all | C: qp11's w, ql11's w, qp15's w, qp12's W, dl3's n, ql08's N. Main crosses each letter with long
+  travel lines over its sewn rows; with ends,best,all each is sewn in blocks back and forth with no line across, as C's.
+  dl3's n is entered and left by a jump with locks, as on main.
+- `bare-qt10-typed.png`, `bare-qt11-typed.png` (the scorer's own cells), `bare-qt10-zoom.png`, `bare-frame-qt10.png`,
+  `bare-frame-qt10z.png`, `bare-frame-qt11z.png` (from the dumps, main's frame): see "Bare cloth" above.
+
+### Not run (round 4)
+
+No sew-out. The unseen sets (never). `best,all` on the photos (its code path is the same as `ends,best,all` there). The
+cause split for C is from its stitch file only (no element or role in it). No change was tried for the bare cells (they
+are not slivers between sections) and none for the visible jumps or the refused pieces (not in the brief's build).
+
+### Recommendation (round 4)
+
+`all` stays OUT of round 3's proof. The bar is missed on logos and patches (thickest behind C on 5 and 3 pictures against
+main's 4 and 3; visible jumps up by 2 to 4 on 4 of them; past the edge one more behind on patches), and what it gains
+there is small (3 logos and 1 patch fall by more than 0.1). The cause is not the section way inside a letter, which the
+pictures show is right, but its end: a piece in sections can end only at a section's last row, so it lands 1-5 mm from the
+next piece where main's ends 0.3-1.3 mm away, and the no-new-cut rule then refuses it on 174 of 415 pieces, the pieces of
+the spots among them. What would have to change: let a sectioned piece end where main's does, at the point of its
+outline nearest the next piece (travel from the last section along the ring or under its own rows), and count the
+move's length (not only a cut at 1 mm) in the choice; then measure again. Even then, 5 of the 7 behind pictures have
+their spot outside rows pieces (ql10 a wide letter fill, ql15 a fill with a line on it, qp12 a fill with base layer and
+locks, qp15 the border satin, dl6 rows piece plus base layer and two locks): those need the fill's own route and the locks
+kept off the spot, not `all`. The drawn texts (qt01-08) gain a lot with `all` and could be a step of their own once the
+end is fixed.
 
 ## Round 3: `SC_X_SMALL=best` (2026-12-20; brief `notes/round3-best-prompt.md`)
 
