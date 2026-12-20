@@ -99,6 +99,36 @@ The 3 worst risers of ends,best, the thickest window's thread (`roles2.py`, `cau
 In all 3 the piece read alone is no thicker; what lifts the text is a lock (tie-in or tie-off at a cut) that now lands on
 the piece's thickest spot, and once a neighbour. The piece's reading leaves out the locks assembly adds.
 
+### Step 3: the design sets and 10 design photos (`run_sets3.sh`; `typed.py`, `x-notes/small-text/typed-eb.md`)
+
+`best` only chooses for a glyph's pieces (the hook is where a glyph's piece is generated), so it changes only what
+`stitch lettering` sews. Checked file by file against `design-st-main/sewn`: the 15 logos, the 15 patches, the 8 drawn
+text pictures (qt01-08) and the 10 design photos (dog-on-turf-6, dog-running-6, pear, k08, k21, cat-4, k06, k09,
+temple-8, k03 cutouts) sew byte for byte as main with `ends,best`; so logos' threads to cut are main's (12 median), and
+every other measure of those sets is main's. The 7 typed texts (qt09-15) change, with `best` and with `ends,best`.
+
+The scoring step of `run_ql.py` failed this round on every picture: `logo-patch-work/score_lp.py` reads machine files
+with `/home/claude/work/targets/x-fixes-rel/release/stitch`, which no longer exists after the restarts (not my folder, not
+rebuilt). So the boards (`board_ql.py --label st-eb|st-best`) are empty; the sewn files are there. The typed texts were
+read instead with one reader for all (`typed.py`: `bin/stitch-main inspect`; it gives main's round-2 board numbers back
+exactly, e.g. qt09 629 / 6 / 2.30; C's thickest the median of its 4 placements, its trims read the same way, which counts
+a few more for C than the board did):
+
+| picture | main st / cut / thickest | es | best | ends,best | C |
+|---|---|---|---|---|---|
+| qt09 | 629 / 6 / 2.30 | 539 / 1 / 1.95 | 575 / 3 / 2.49 | 572 / 3 / 2.50 | 522 / 7 / 2.06 |
+| qt10 | 1599 / 8 / 2.19 | 1422 / 1 / 1.63 | 1447 / 7 / 1.96 | 1452 / 4 / 1.63 | 1524 / 14 / 2.13 |
+| qt11 | 1428 / 10 / 1.93 | 1355 / 11 / 1.56 | 1363 / 12 / 1.61 | 1361 / 11 / 1.56 | 1415 / 14 / 2.04 |
+| qt12 | 1628 / 11 / 2.04 | 1545 / 7 / 1.89 | 1551 / 10 / 1.79 | 1542 / 9 / 1.89 | 1635 / 23 / 2.24 |
+| qt13 | 1404 / 8 / 2.03 | 1330 / 3 / 1.96 | 1342 / 7 / 1.89 | 1343 / 7 / 1.89 | 1372 / 18 / 2.08 |
+| qt14 | 1948 / 10 / 2.00 | 1800 / 6 / 1.64 | 1843 / 11 / 1.86 | 1830 / 9 / 1.69 | 2208 / 15 / 2.45 |
+| qt15 | 1053 / 8 / 2.09 | 917 / 1 / 1.64 | 952 / 4 / 1.60 | 945 / 4 / 1.62 | 880 / 5 / 2.20 |
+| median | 1428 / 8 / 2.04 | 1355 / 3 / 1.64 | 1363 / 7 / 1.86 | 1361 / 7 / 1.69 | 1415 / 14 / 2.13 |
+
+ends,best: stitches as es, thickest falls on 6 of 7 (es 7 of 7) but RISES on qt09 by 0.20 (2.30 -> 2.50; es 1.95), under
+the 0.3 placement spread but the only riser; threads to cut 8 -> 7 in the median (es 3), one more than main on qt11 (as es).
+Not split further. Right thread, bare cloth, past the edge: not read (the scorer is down).
+
 ### Step 5: pictures (in `/home/claude/work/notes/small-text-work/pics/`, every one looked at)
 
 - `order-b-1.png`, `order-b-2.png` (`ORDER_VARS='main=;es=ends+sections;best=best;ends,best=ends+best' order.py`): the six
