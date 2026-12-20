@@ -52,8 +52,29 @@ The maker of the spot (the element kind with most top thread there; * = behind C
   on 3, none of them behind C; the 3 behind are dp5 (a rows piece of the border + underlay), qp12 (a fill of the drawing
   + base 1.0 + locks 0.53) and qp15 (border satin on the ground fill). So rows pieces can touch at most dp5 there.
 - C at its own thickest spot: on lettering on 12 of 15 logos (its fill rows 1.0 to 3.1 fills; its travel across them
-  0.5 to 1.1 on 5 of them; lock-like end stitches 0.4 to 1.0 on 6). Its spot is rows of lettering where ours is a fill
-  or satin of the drawing on 5 (dl2, dl4, dl7, ql09 and, on patches, dp2, dp5, qp08, qp09, qp14, qp15 on text too).
+  0.5 to 1.1 on 5 of them; lock-like end stitches 0.4 to 1.0 on 6). C's spot lies on lettering where ours lies on the
+  drawing on 3 logos (dl2, dl4, dl7) and 6 patches (dp2, dp5, qp08, qp09, qp14, qp15).
+
+### Bare cloth on the typed texts (step 3; `bare_draw.py`, `bare_frame.py`; pictures `notes/small-text-work/pics/r4/bare-*.png`)
+
+Round 3's `ends,best` against main on the 7 design typed texts (scorer's bare %): qt09 0.00 -> 0.00, qt10 14.60 -> 15.03,
+qt11 1.15 -> 1.30, qt12 0.00 -> 0.01, qt13 0.26 -> 0.26, qt14 0.77 -> 0.78, qt15 14.31 -> 14.22. The scorer's shift is the
+same on all but qt14 (y 12.375 -> 12.25). `bare_frame.py` redraws both from the plan dumps as the scorer does (0.4 mm
+stitches, 8 cells a mm, positions rounded to the file's 0.1 mm, the same shift) and gets the scorer's numbers exactly
+(qt10 14.60 / 15.03, qt11 1.15 / 1.30). With `ends,best` the text's frame moves by 0.037 mm (qt10; the file is centred on
+the stitches' box, and a lock or travel stitch at the edge moved), but laid back in main's frame it still reads 15.02:
+the frame is not the cause. (A frame offset of 0.014 mm alone moved it by 0.1 point: the measure is that sensitive.)
+What it is (`bare-frame-qt10z.png`, `bare-frame-qt11z.png`, 200 px a mm; red = bare with ends,best and covered on main,
+grey = bare in both): no sliver between sections and none at a turn inside a letter. The cells lie on the letters' outer
+edges, along the outermost row (a strip of 1 or 2 cells under the bottom row or over the top row, qt11) and beside the
+ends of rows on slanted edges (qt10), next to drawn area that neither build sews. Main covers them only by its route:
+its travel runs along the outline at those edges, and the scorer draws a stitch 0.4 mm wide with flat ends, so a cell
+0.2 mm past a row's end or beside the outermost row is covered only by a stitch running along the edge. `sections` sews
+no travel along the outline (its joins go straight inside or back along a row), so those cells go bare. Newly bare /
+newly covered: qt10 1.56 / 0.73 mm2, qt11 0.52 / 0.19 mm2. No step of the section way leaves a gap inside a letter, so no
+change was tried: covering the strip would mean sewing along the outline, which is the travel the experiment takes away.
+C covers qt11 whole (0.0 %), so its outermost rows lie nearer the edge than ours; that is a question for the rows' grid,
+not for sections.
 
 ### Question 2: why `sections` cost threads to cut on logos (`q2sets.py`, `q2sets-sections.log`)
 
