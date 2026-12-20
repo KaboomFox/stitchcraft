@@ -48,6 +48,9 @@ pub struct Stitching {
     /// millimetres, as C keeps its points (a quarter of a stitch, and at most 0.5 mm). 0: every grid point
     /// past the start and before the end, as Ink/Stitch places them.
     pub clear: f64,
+    /// EXPERIMENT (x/fill-stitch, `SC_X_FILL=split`): a row's first and last stitch, when longer than the
+    /// longest stitch (as `clear` can make them), split into equal parts no longer than it, as C splits them.
+    pub split: bool,
 }
 
 /// The needle points of the row segment from `start` to `end`, sewn that way, as `stitching` says, with
@@ -85,7 +88,40 @@ pub fn row_points(start: Point, end: Point, stitching: &Stitching, rng: &mut Spl
         meter.charge_stitches(1)?;
         points.push(end);
     }
+    if stitching.split {
+        points = split_ends(points, stitch, meter)?;
+    }
     Ok(points)
+}
+
+/// EXPERIMENT (x/fill-stitch): `points` with its first and last stitch split into equal parts no longer than
+/// `stitch` where longer, a unit of `meter`'s work and a stitch per point added.
+fn split_ends(points: Vec<Point>, stitch: f64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
+    let count = points.len();
+    if count < 2 || stitch <= 0.0 {
+        return Ok(points);
+    }
+    let mut out = Vec::with_capacity(count + 4);
+    for (index, pair) in points.windows(2).enumerate() {
+        let (Some(&from), Some(&to)) = (pair.first(), pair.get(1)) else { continue };
+        if index == 0 {
+            out.push(from);
+        }
+        let length = from.distance(to);
+        if (index == 0 || index + 2 == count) && length > stitch + 1e-6 {
+            let parts = (length / stitch).ceil();
+            let mut part = 1.0;
+            while part < parts {
+                meter.charge(1)?;
+                meter.charge_stitches(1)?;
+                let t = part / parts;
+                out.push(Point::new(from.x() + (to.x() - from.x()) * t, from.y() + (to.y() - from.y()) * t).unwrap_or(from));
+                part += 1.0;
+            }
+        }
+        out.push(to);
+    }
+    Ok(out)
 }
 
 /// How far from `start`, going in `direction`, the first point of its row's grid lies that is not behind

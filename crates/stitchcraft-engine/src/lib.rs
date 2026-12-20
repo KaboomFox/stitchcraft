@@ -43,6 +43,7 @@ pub mod route;
 pub mod testsheets;
 mod thin;
 mod underlays_first;
+mod x_fill;
 mod x_small;
 
 pub use pipeline::{PlanOutcome, plan};

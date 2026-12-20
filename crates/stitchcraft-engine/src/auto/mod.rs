@@ -675,6 +675,12 @@ fn outline_after(
 fn turning(mut element: Element) -> Element {
     if matches!(element.shape, Shape::Fill { .. }) {
         element.params.set(TURN_STITCHES, "true");
+        // EXPERIMENT (x/fill-stitch, `SC_X_FILL=3`): C's longest stitch on the fills digitizing makes.
+        if let Some(longest) = crate::x_fill::longest()
+            && element.params.get("max_stitch_length_mm").is_none()
+        {
+            element.params.set("max_stitch_length_mm", longest);
+        }
     }
     element
 }

@@ -933,6 +933,11 @@ fn fill_settings(sewing: &Sewing, diagnostics: &mut Vec<Diagnostic>) -> Option<F
     if crate::x_small::on("rows") && crate::x_small::rows_piece(&sewing.set) {
         fill.top.stitching.clear = crate::x_small::clear(longest.get());
     }
+    // EXPERIMENT (x/fill-stitch): C's row ends on every automatic fill, and its split of a long end stitch.
+    if crate::x_fill::on("ends") && crate::x_fill::automatic(&sewing.set) {
+        fill.top.stitching.clear = crate::x_small::clear(longest.get());
+    }
+    fill.top.stitching.split = crate::x_fill::on("split");
     Some(fill)
 }
 

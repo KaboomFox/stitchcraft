@@ -349,6 +349,7 @@ impl Guide {
             skip_last: guided.skip_last,
             jitter: None,
             clear: 0.0,
+            split: false,
         };
         Layer { stitching, travel: guided.travel, pull: Pull::default(), gap_rows: 0 }
     }
