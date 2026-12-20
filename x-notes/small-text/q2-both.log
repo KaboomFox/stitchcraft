@@ -1,0 +1,4 @@
+q1-both: texts 30, rows 3150 (105/text), needle points on rows 239/text, along-row stitch median 1.10 mm, mean 1.16, under 0.5 mm 4.7/text; across >0.6 mm 21.0/text median, 21.1 mean
+   row length bucket (mm): rows, mean points per row: 0-1: 743 2.03 1-2: 1834 2.18 2-3: 399 2.63 3-4: 161 3.39 4-5: 12 4.50 5-6: 1 5.00
+C: texts 30, rows 2906 (97/text), needle points on rows 219/text, along-row stitch median 1.10 mm, mean 1.20, under 0.5 mm 2.5/text; across >0.6 mm 10.0/text median, 9.5 mean
+   row length bucket (mm): rows, mean points per row: 0-1: 593 2.00 1-2: 1785 2.14 2-3: 391 2.75 3-4: 120 3.41 4-5: 14 4.21 5-6: 3 6.67

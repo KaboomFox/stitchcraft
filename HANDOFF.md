@@ -87,6 +87,26 @@ Stitches, medians main / rows / C: 4 mm 277 / 264 / 224, 5 mm 346 / 328 / 300, 6
 8 551 / 516 / 530, all 382 / 362 / 340 (-5 %). Jumps, runs, locks unchanged. `pieces.py`: no piece lost, no run
 untied; sizes move by 0.2 mm in 91 texts.
 
+### Both together (step 5)
+
+30 texts: sewn moves 98 / 100, runs 1, locks 7 per text, thickest 1.96 median (main 2.07, ends 1.99), lock thread at
+the thickest window 0.00 (9/30 texts have any), same-piece tie-in and tie-off at the thickest spot 0/30; rows: needle
+points 239 per text (C 219), stitches under 0.5 mm 4.7 (C 2.5), crossing stitches 21.0 (main 16.5, C 10.0).
+
+Corpus (`corpus-h-both.md`), same-face medians main / both / C:
+
+| height | n | thickest | stitches | jumps | runs | lock-like end stitches | over 3.25 |
+|---|---:|---|---|---|---|---|---|
+| 4 | 256 | 1.96 / 1.91 / 1.75 | 277 / 250 / 224 | 4 / 0 / 3 | 4 / 1 / 3 | 36 / 9 / 27 | 0 / 0 / 0 |
+| 5 | 250 | 1.95 / 1.87 / 1.87 | 346 / 314 / 300 | 4 / 0 / 4 | 4 / 1 / 4 | 38 / 9 / 36 | 0 / 0 / 0 |
+| 6 | 253 | 1.99 / 1.91 / 1.94 | 413 / 380 / 371 | 4 / 0 / 5 | 4 / 1 / 5 | 38 / 10 / 45 | 0 / 0 / 0 |
+| 7 | 257 | 1.98 / 1.92 / 2.00 | 483 / 447 / 450 | 4 / 2 / 5 | 4 / 2 / 5 | 39 / 18 / 47 | 0 / 0 / 0 |
+| 8 | 257 | 2.00 / 1.96 / 2.02 | 551 / 521 / 530 | 4 / 3 / 6 | 4 / 2 / 6 | 39 / 20 / 54 | 0 / 0 / 0 |
+| all | 1273 | 1.98 / 1.91 / 1.93 | 382 / 345 / 340 | 4 / 0 / 5 | 4 / 1 / 5 | 38 / 10 / 45 | 0 / 0 / 0 |
+
+All 1,455 change; rise / fall by more than 0.05: 448 / 671; beyond 0.3: 93 rise (max +0.84), 147 fall; over 3.25:
+0 / 0; over 2.5: 16 / 29. No piece lost, no run untied, runs 5,849 -> 2,529.
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
