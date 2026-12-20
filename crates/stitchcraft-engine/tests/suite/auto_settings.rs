@@ -84,6 +84,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         (FILL_ANGLE, "0"),
         ("auto_fill_outline", "true"),
         ("auto_narrow_rows", "true"),
+        // And keeps the needle points of its fills clear of their rows' ends (`REQ-AUTO-230`, M13.102).
+        ("auto_clear_row_ends", "true"),
     ];
     // A column's pull compensation tapers into its points over 2 mm (`REQ-AUTO-183`, M13.62).
     let neighbours = [(OVERLAP, "1"), (PULL, "0.4"), ("auto_point_taper_mm", "2"), (IGNORE_BACKGROUND, "true")];

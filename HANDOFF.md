@@ -1,29 +1,68 @@
-# HANDOFF: m13-row-ends (PROOF lane, M13.102)
+# HANDOFF: m13-row-ends (PROOF lane, M13.102) — STOPPED at a stop condition of the brief
 
 Brief: `/home/claude/work/notes/row-ends-proof-prompt.md`. Experiment: branch `x/fill-stitch`, `SC_X_FILL=ends,split`.
-Build folder `/home/claude/work/targets/row-ends`, notes `/home/claude/work/notes/row-ends-work`.
+Build folder `/home/claude/work/targets/row-ends`, notes `/home/claude/work/notes/row-ends-work`. No pull request opened.
 
-## Built so far
+## Why stopped
+
+The brief: "If rows no longer reach as far as they did (an edge pulled in), that is a fault: stop and hand back."
+`req_auto_007_digitized_the_edges_the_test_pictures_shapes_share_stay_covered_once_pulled_in` fails with the rule on:
+the shared edges of the badges pictures covered once pulled in, off (main) / on: badges-abutting 0.972 / 0.948,
+badges-stacked 0.972 / 0.948 (bound 0.96). stripes 0.991 / 0.991, badge-abutting 1.000 / 1.000, badge-stacked
+1.000 / 1.000. And rows end short of where main ended them (below).
+
+## Built
 
 - `clear_row_ends` (tatami, StitchCraft's own, off by default): `generators/tatami/stitches.rs` (`clearance`,
-  `CLEAR_SHARE`, `CLEAR_MOST`, `split_ends`), `Stitching::clear_ends`.
-- `auto_clear_row_ends` (automatic digitizing, on by default): `auto/fills.rs::turning` sets `clear_row_ends` on the
-  fills it makes (moved out of `auto/mod.rs`, which is at the 1,500-line limit). The outline round a fill drops it.
-- Requirements `REQ-FILL-TAT-024`, `REQ-AUTO-230` (numbers still the experiment's).
+  `CLEAR_SHARE`, `CLEAR_MOST`, `split_ends`), `Stitching::clear_ends`; the top rows only.
+- `auto_clear_row_ends` (`auto::ROW_ENDS`, on by default): `auto/fills.rs::turning` sets `clear_row_ends` on the fills
+  automatic digitizing makes (moved out of `auto/mod.rs`, at the 1,500-line limit). The base layer doesn't take it.
+- The differential's `stitchcraft_testkit::inkstitch::digitized` sets it off, as it sets the satin rules off.
+- Requirements `REQ-FILL-TAT-024`, `REQ-AUTO-230` (rationale numbers still the experiment's). Cases
+  `tests/suite/fill_row_ends.rs` (7, pass), `tests/suite/auto_row_ends.rs` (2, pass), cli
+  `req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file` (not run yet; fixture
+  `docs/fixtures/letters-rows-main-2e5c6ae1.pes` is main's `letters-rows.pes`). Fixture `docs/fixtures/row-ends.svg`
+  (no shot yet). `fills.md` text and property row.
 
-## Found (notes in row-ends-work/shift and row-ends-work/thick)
+## Byte equality (release build of this branch, `notes/row-ends-work/bin/stitch-rule`)
 
-- The 0.1 mm shift: on main the turn rule (`turned`, REQ-FILL-TAT-014) takes a stitch of a few hundredths at a row's
-  start or end, between 2 stitches running opposite ways, for a turn, and moves its points apart: the row's end point
-  goes up to 0.15 mm past where the row ends. With the rule that stitch doesn't exist, the row ends where its
-  segment and pull say. The design's box changes by that much, and centring moves the picture by half of it, which
-  the 0.1 mm grid of a machine file rounds to 0.1. Typed qt09 (lumthimo 4.5 mm): main's l starts its top row 0.118 mm
-  left of its end, pushed out from (-0.320) to (-0.438) by a 0.064 mm first stitch.
-- Thickest on photos: with the cap off (`auto_thick_cap_fills=50`), the exact thread at the engine's thickest spot is
-  the same or lower with the rule (k21 6.376 -> 6.327, k01 7.541 -> 7.393), total thread +0.01 % / -0.08 %. The rises
-  come from the measure's steps (k01-3: same exact thread 5.130 in the window, engine +0.09) and from the cap's other
-  choices.
+- Font corpus, 1,455 texts: on = experiment's `corpus/f4es` byte for byte (0 differ); `--set auto_clear_row_ends=false`
+  = `corpus/main` byte for byte (0 differ). None fails.
+- Design sets (`ql.py`, run_ql with the reader set to this build since score_lp's reader folder is gone): logos 60,
+  patches 60, text 60 placed files equal to `design-fs-f4es` (0 differ); images 97 of 124 compared so far, 0 differ.
+  So the experiment's numbers stand as restated in the brief.
 
-## Next
+## Causes found
 
-Cases (stitches.rs tests, fills tests, a cli fixture case off = main's file), goldens, docs, numbers.
+- The 0.1 mm shift: the turn rule (`turned`, REQ-FILL-TAT-014) takes a stitch of a few hundredths at a row's start or
+  end, between 2 stitches that run opposite ways, for a turn, and moves its 2 points apart by half of what it falls
+  short of 0.3 mm. On main that pushed a row's end point past the row's own (pulled) end by up to 0.15 mm. With the
+  rule the short stitch doesn't exist, so the row ends at its segment's end and pull. Typed `lumthimo` 4.5 mm: the l's
+  row at its top starts at -0.320 with the rule, -0.438 on main (a 0.064 mm first stitch pushed out by 0.118): the
+  word is 0.118 mm narrower, on the left only, and centring moves it 0.059 mm, which the DST grid rounds to 0.1.
+  Design pictures (experiment builds): 15 of 45 change their box, a side moving in by up to 0.118 mm or out by up to
+  0.063 mm; at the 3 sides checked (qt12, dp5, qt02) the extreme point is a turn point 0.3 mm from the next.
+  Case `req_fill_tat_024_the_rows_still_reach_the_fill_s_sides`: rectangle 20 mm, main 20.005 wide, rule 20.000.
+- So the rule pulls rows in from where main's turn rule had pushed them; that is the stop condition, and it shows in
+  REQ-AUTO-007's edge coverage (badges 0.972 -> 0.948).
+- Thickest on photos (k01-8-vt-stacked, k21-8-vt-stacked, placed copies, `notes/row-ends-work/thick/`): with the cap
+  off (`auto_thick_cap_fills=50`) the exact thread in the engine's thickest window on the 0.1 mm grid is the same or
+  lower with the rule (k21 6.376 -> 6.327, k01 7.541 -> 7.393 and 7.245 -> 7.249), total thread +0.013 % / -0.083 %.
+  The rises are the measure's steps (k01 placement 3: same exact thread 5.130, engine +0.09) and the cap's other
+  choices (k01 placement 1's thickest moves to another place).
+
+## Other cases that fail with the rule (not restated; proposed edits in notes/row-ends-work/proposed-restatements.diff)
+
+- `req_font_069_a_joined_word_sews_one_layer_of_rows_at_its_join`: joined 2.070 / apart 2.150 (main 1.961 / 2.147),
+  margin 0.1 not met. Exact thread at the spot on the grid: 2.3553 rule, 2.3548 main; the measure reads +0.11.
+- `req_font_064_a_text_of_heavy_bowls...`: thickest 3.084 -> 3.094. Exact thread +0.021 fills: one row there reaches
+  -0.053 where main's turn ended it at +0.005.
+- `ts13_sheets_have_the_sizes_and_stitches...`: sizes same; stitches A 23,777 -> 23,808, B 14,378 -> 14,398, C 9,973
+  -> 9,988, D 19,533 -> 19,561, E 5,918 -> 5,920.
+- `req_auto_173_crowded_gives_today_s_columns`: TS-13C thickest 3.93 -> 3.91.
+- `req_auto_067_where_3_areas_meet...`: corner 2.92, below the case's 3.0 floor (thinner).
+
+## Not done
+
+Goldens, docs pictures and shots, generated docs, changelog, roadmap row, machine-testing row, perf records,
+auto_photos in release, other packages' tests, mutants, prepush, the pull request.
