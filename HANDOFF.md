@@ -28,6 +28,14 @@ not tell it from one over cloth; near has more moves crossing a sewn face by > 1
 against 2). Rule added (`x_best::Faces`, `on_faces`, `ON_FACE` 1 mm; binary `bin/stitch-x6b`, wrapper `bin/stitch-n6b`):
 13 -> 6 pictures (ql14, ql15, dp3, dp4, qp14, qp15 keep +1; there main's way of the piece crosses too, in the same build).
 
+Item 3 built (`x_sections`, `LEAD` 0.3 mm): with `near`, where the first section starts farther from the needle than the
+outline point nearest it by > 0.3 mm, a lead-in from that point (or the needle, inside the piece) over the piece's own
+grid (`Grid::under`, nothing sewn yet) to the first row; in both the held and the loose order. Binary `bin/stitch-x6`,
+wrapper `bin/stitch-n6`. Ways (`x-notes/small-text/ways6.txt`, logos and patches, placement 0): of round 5's 41 pieces
+refused for a cut move in (and > 0.05 lower), 19 now keep sections; of round 4's 174, 126 (round 5: 117). Main kept on
+187: sections thicker 84, sewn move over cloth 58, a cut more 16, move over a sewn face 10, other 17. ql08's N now keeps
+sections (2.15 against 2.92 alone): in this build both ways' move in are cut (the needle lies 1.1 mm from the N's outline).
+
 ## Round 5: `SC_X_SMALL=ends,best,all,near` (2026-12-20/21; brief `notes/round5-ends-all-prompt.md`) - IN PROGRESS
 
 Built (commit "round 5 step 1"; binary `notes/small-text-work/bin/stitch-x5`, wrapper `bin/stitch-ebn`): for a rows piece

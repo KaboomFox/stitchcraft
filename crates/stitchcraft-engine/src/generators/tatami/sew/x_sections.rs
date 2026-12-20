@@ -67,6 +67,9 @@ const FEW: usize = 3;
 /// end about as near, in millimetres; and the section with the row nearest either point is sewn in halves
 /// whenever that row is not one of its ends.
 const NEAR_TIE: f64 = 0.3;
+/// With `near`: a lead-in is laid where the first section's start lies farther from the needle than the outline's
+/// nearest point by more than this, in millimetres.
+const LEAD: f64 = 0.3;
 
 /// A row segment of a section: where it lies across the rows, its span along them (`a` < `b`), and its ends.
 #[derive(Clone, Copy, Debug)]
@@ -126,13 +129,13 @@ pub(super) fn sewn(
     meter: &mut Meter,
 ) -> Result<Option<Vec<Vec<Point>>>, Exhausted> {
     if !(crate::x_small::near() && (start.is_some() || end.is_some())) {
-        return Ok(sewn_as(part, rings, layer, start, end, false, rng, meter)?.map(|(runs, _)| runs));
+        return Ok(sewn_as(part, rings, layer, start, end, (false, false), rng, meter)?.map(|(runs, _)| runs));
     }
     let mut tight_rng = rng.clone();
-    let Some((tight, tight_over)) = sewn_as(part, rings, layer, start, end, true, &mut tight_rng, meter)? else { return Ok(None) };
+    let Some((tight, tight_over)) = sewn_as(part, rings, layer, start, end, (true, true), &mut tight_rng, meter)? else { return Ok(None) };
     if tight_over > 0 {
         let mut loose_rng = rng.clone();
-        if let Some((loose, loose_over)) = sewn_as(part, rings, layer, start, end, false, &mut loose_rng, meter)?
+        if let Some((loose, loose_over)) = sewn_as(part, rings, layer, start, end, (false, true), &mut loose_rng, meter)?
             && loose_over < tight_over
         {
             *rng = loose_rng;
@@ -143,7 +146,7 @@ pub(super) fn sewn(
     Ok(Some(tight))
 }
 
-/// [`sewn`], held to start and end near (`near`) or as round 2 built it; with the runs, how many ways over rows
+/// [`sewn`], held to start and end near (`near`) or as round 2 built it, with a lead-in (`lead`) or not; with the runs, how many ways over rows
 /// already sewn it took.
 #[allow(clippy::too_many_arguments)] // EXPERIMENT
 fn sewn_as(
@@ -152,7 +155,7 @@ fn sewn_as(
     layer: &Layer,
     start: Option<Point>,
     end: Option<Point>,
-    near: bool,
+    (near, lead): (bool, bool),
     rng: &mut SplitMix64,
     meter: &mut Meter,
 ) -> Result<Option<(Vec<Vec<Point>>, usize)>, Exhausted> {
@@ -480,6 +483,35 @@ fn sewn_as(
     let mut grid = Grid::new(part, &frame, stitching.grid.spacing);
     let (mut runs, mut cuts) = (Vec::new(), 0_usize);
     let mut run: Vec<Point> = Vec::new();
+    // With `near` (round 6, item 3): where the first section starts farther from the needle than the outline does, a
+    // lead-in from the outline point nearest the needle to the first row's start, inside the piece under rows of its
+    // own still to sew (none is sewn yet), as main's route starts at that point.
+    if lead
+        && let Some(needle) = start
+        && let Some(first) = order.first().and_then(|&s| state(s))
+    {
+        let rings_of: Vec<&[Point]> = part.rings().collect();
+        let entry = if rings.covers(needle, meter)? {
+            Some(needle)
+        } else {
+            crate::normalize::near::nearest_to_point(&rings_of, needle, meter)?.map(|(on, _)| on)
+        };
+        if std::env::var("SC_X_SECTIONS_DEBUG").is_ok() {
+            eprintln!("x_sections lead: needle to first {:.2}, to entry {:?}", needle.distance(first.first), entry.map(|e| (needle.distance(e) * 100.0).round() / 100.0));
+        }
+        if let Some(entry) = entry
+            && needle.distance(first.first) > needle.distance(entry) + LEAD
+            && let Some(mut way) = grid.under(entry, first.first_raw, &[], rings, meter)?
+        {
+            if let Some(f) = way.first_mut() {
+                *f = entry;
+            }
+            if let Some(l) = way.last_mut() {
+                *l = first.first;
+            }
+            extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+        }
+    }
     let mut done = 0_u64;
     for (k, &s) in order.iter().enumerate() {
         let Some(sewn) = state(s) else { continue };

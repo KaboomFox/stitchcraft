@@ -1,0 +1,16 @@
+  of the 174 now sections 126
+  of them now sections 19
+round 4 refused (174) 174
+round 5 refused for a cut move in 41
+('kept', 'main (unread)') 2
+('kept', 'main') 185
+('kept', 'sections') 390
+main kept: a cut more 1
+main kept: a cut more (in) 1
+main kept: a cut more (in) (out) 1
+main kept: a cut more (out) 13
+main kept: move out > main + 1 mm 2
+main kept: move over a sewn face 10
+main kept: other (a move cut where main sews it, tie-break) 15
+main kept: sections thicker 84
+main kept: sewn move over cloth 58
