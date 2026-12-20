@@ -15,12 +15,13 @@
 //! it. Routing ([`super::sew`]) decides which way each segment is sewn, and sewn the other way a segment
 //! takes the same grid points.
 //!
-//! **Clear row ends** (`clear_row_ends`, StitchCraft's own, `REQ-FILL-TAT-024`): a grid point is taken only
-//! where it lies [`clearance`] or farther from both ends of the segment, a quarter of the longest stitch and at
-//! most 0.5 mm, so that no stitch shorter than that starts or ends a row. The start and the end stay, so the row
-//! still reaches the edge. The first or last stitch that this leaves longer than the longest stitch, up to a
-//! stitch and a clearance, is then split into the fewest equal parts no longer than it. Ink/Stitch takes every
-//! grid point, and a point a few hundredths of a millimetre inside a row's end crowds the needle holes along a
+//! **Clear row ends** (`clear_row_ends`, StitchCraft's own, `REQ-FILL-TAT-024`): [`clear_row`] takes a row's
+//! needle points as they are sewn, its first and last where the turns between rows put them
+//! (`super::sew::turned`), and leaves out each point between them that lies nearer either than [`clearance`],
+//! a quarter of the longest stitch and at most 0.5 mm. The first and the last point stay, so the row reaches
+//! as far as before. A first or last stitch that this leaves longer than the longest stitch, up to a stitch and
+//! a clearance, is then split into the fewest equal parts no longer than it. Ink/Stitch takes every grid
+//! point, and a point a few hundredths of a millimetre inside a row's end crowds the needle holes along a
 //! fill's edge.
 //!
 //! **Random lengths** (`enable_random_stitch_length`) take the place of the grid: the first point lies a
@@ -64,14 +65,14 @@ pub struct Stitching {
     /// With random lengths, how much longer or shorter each stitch may be, as a fraction of the longest
     /// stitch; `None` for the stagger grid.
     pub jitter: Option<f64>,
-    /// Whether the grid points keep [`clearance`] from both ends of each row, and a row's first and last
-    /// stitch longer than the longest stitch is split (`clear_row_ends`).
+    /// Whether each row, once sewn, keeps its needle points clear of its ends ([`clear_row`],
+    /// `clear_row_ends`): the top rows' alone, and only a tatami fill's.
     pub clear_ends: bool,
 }
 
 /// The needle points of the row segment from `start` to `end`, sewn that way, as `stitching` says, with
 /// random lengths drawn from `rng`. A unit of `meter`'s work per point, and per place the grid has at the
-/// start, and a stitch per point, and with clear ends per point a split adds.
+/// start, and a stitch per point.
 pub fn row_points(start: Point, end: Point, stitching: &Stitching, rng: &mut SplitMix64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
     meter.charge(1)?;
     meter.charge_stitches(1)?;
@@ -83,15 +84,13 @@ pub fn row_points(start: Point, end: Point, stitching: &Stitching, rng: &mut Spl
     let direction = ((end.x() - start.x()) / length, (end.y() - start.y()) / length);
     let at = |by: f64| Point::new(start.x() + by * direction.0, start.y() + by * direction.1).unwrap_or(start);
     let stitch = stitching.length;
-    // A grid point lies no nearer either end than this: anywhere past the start without clear ends.
-    let clear = if stitching.clear_ends { clearance(stitch) } else { 0.0 };
     let mut by = match stitching.jitter {
         Some(_) => stitch * rng.next_f64(),
         None => first_on_grid(start, direction, stitching),
     };
     while by < length {
         meter.charge(1)?;
-        if by > 0.0 && by >= clear && length - by >= clear {
+        if by > 0.0 {
             meter.charge_stitches(1)?;
             points.push(at(by));
         }
@@ -105,17 +104,28 @@ pub fn row_points(start: Point, end: Point, stitching: &Stitching, rng: &mut Spl
         meter.charge_stitches(1)?;
         points.push(end);
     }
-    if stitching.clear_ends { split_ends(&points, stitch, meter) } else { Ok(points) }
+    Ok(points)
 }
 
-/// `points`, a row's needle points, with its first and its last stitch split into the fewest equal parts no
-/// longer than `stitch` where longer (by more than a millionth of a millimetre). A unit of `meter`'s work and
-/// a stitch for each point added.
-fn split_ends(points: &[Point], stitch: f64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
-    let last = points.len().saturating_sub(2);
-    let mut out = Vec::with_capacity(points.len() + 4);
-    out.extend(points.first());
-    for (at, (&from, &to)) in points.iter().zip(points.iter().skip(1)).enumerate() {
+/// `points`, a row's needle points as sewn, with its ends clear (`REQ-FILL-TAT-024`): each point between its
+/// first and its last that lies nearer either of them than [`clearance`] of `stitch` left out, and then its
+/// first and its last stitch split into the fewest equal parts no longer than `stitch` where longer (by more
+/// than a millionth of a millimetre). The first and the last point stay. A unit of `meter`'s work for each
+/// point, and a stitch for each point a split adds.
+pub fn clear_row(points: &[Point], stitch: f64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
+    let (Some(&first), Some(&end)) = (points.first(), points.last()) else { return Ok(Vec::new()) };
+    let keep = clearance(stitch);
+    meter.charge(points.len() as u64)?;
+    let inner = points.get(1..points.len().saturating_sub(1)).unwrap_or_default();
+    let mut kept = vec![first];
+    kept.extend(inner.iter().copied().filter(|p| p.distance(first) >= keep && p.distance(end) >= keep));
+    if points.len() > 1 {
+        kept.push(end);
+    }
+    let last = kept.len().saturating_sub(2);
+    let mut out = Vec::with_capacity(kept.len() + 4);
+    out.extend(kept.first());
+    for (at, (&from, &to)) in kept.iter().zip(kept.iter().skip(1)).enumerate() {
         let length = from.distance(to);
         if (at == 0 || at == last) && length > stitch + 1e-6 {
             let parts = (length / stitch).ceil();

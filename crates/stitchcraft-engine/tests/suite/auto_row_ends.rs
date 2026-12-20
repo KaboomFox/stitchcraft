@@ -23,7 +23,11 @@ fn shapes(rules: &[(&str, &str)]) -> Vec<Element> {
 fn made(rules: &[(&str, &str)]) -> Vec<(bool, Option<String>)> {
     let design = Design::new(shapes(rules), DesignSettings::default()).unwrap();
     let (elements, _) = digitized(&design, &Budget::DEFAULT);
-    elements.iter().filter(|e| !e.id.as_str().starts_with("stitchcraft:")).map(|e| (matches!(e.shape, Shape::Fill { .. }), e.params.get("clear_row_ends").map(str::to_string))).collect()
+    elements
+        .iter()
+        .filter(|e| !e.id.as_str().starts_with("stitchcraft:"))
+        .map(|e| (matches!(e.shape, Shape::Fill { .. }), e.params.get("clear_row_ends").map(str::to_string)))
+        .collect()
 }
 
 #[test]
