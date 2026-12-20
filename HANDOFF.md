@@ -63,7 +63,7 @@ Corpus by height (`corpus_h.py ends`, `x-notes/small-text/corpus-h-ends.md`): 1,
 - Script words joined by M13.100 (one glyph): `sass` and `camp` in Pacifico, Grand Hotel, MonteCarlo, Sacramento and
   Lobster Two do not change (one piece, nothing before or after it). `Sages` changes (the S and the joined `ages`
   meet), stitches equal, thickest about the same (`script_faces.py ends`).
-- Outline sizes move by 0.2 mm in 190 texts (DST size read at 0.2 mm steps): where a run starts and ends moved.
+- Outline sizes move in 293 texts, by 0.2 to 0.4 mm (DST size read at 0.2 mm steps): where a run starts and ends moved.
 
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
