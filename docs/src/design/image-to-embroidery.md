@@ -436,6 +436,50 @@ A word drawn as a picture's shapes, digitized with the rows off and with them on
 The [roadmap](../plan/roadmap.md) has later steps of their own for 2 passes of every fill's rows and for
 jumps across bare cloth above 1 mm. The outline round wide fills and the thickness cap are their own steps too.
 
+### A row's needle points keep clear of its ends
+
+Since M13.102 each piece sewn as rows, a letter of a text or a picture's narrow part, keeps its rows' needle
+points clear of their ends (`REQ-AUTO-230`, `auto_clear_row_ends`, on by default). Its rows are sewn as before,
+their turns kept, and then each needle point nearer a row's first or last point than a quarter of the longest
+stitch, at most 0.5 mm, is left out. A first or last stitch that this leaves longer than the longest stitch is
+split into equal parts. The fill's setting is `clear_row_ends` ([needle points along a row](algorithms/fills.md#2-needle-points-along-a-row)),
+and `auto::rows` sets it. The code is `stitchcraft_engine::generators::tatami::sew::ends`.
+
+The needle points of a fill lie on a grid, and a row's end falls anywhere along it. Where a grid point lies a
+few hundredths of a millimetre inside the end, the row ends in a stitch that short, and its needle hole crowds
+the end's. Measured on 2026-12-20 at the square millimetre with the most needle points of 10 drawn pictures,
+104 of the 166 points ended a stitch under 0.5 mm, most of them at a row's end. C, the other open digitizer,
+keeps its points clear of a row's ends so. The row's first and last points stay where they were, so no row
+ends short of where it ended before. Where the cleanup of needle points too near each other left a row's own
+last point out, the row now reaches it, by no more than the machine's shortest stitch.
+
+Only the pieces sewn as rows do so. Tried on every fill of automatic digitizing, the rule left longer stitches
+at the ends of the wide fills' rows, and where the thickness cap trims a row it takes its whole end stitch: on
+the 2 badges test pictures more of the edges they share went bare (M13.103). The cap can trim a piece sewn as
+rows as any fill, and on the test pictures, their narrow parts sewn as rows, the shared edges stay covered as
+before. The wide fills, and every photo in the photo style, sew as before.
+
+Scored on the design sets beside main and C, with the setting on and off (a / l / b counts the pictures ahead
+of C, level with it and behind it):
+
+| Pictures | Measure | main | the rule | C |
+|---|---|---:|---:|---:|
+| logos | stitches | 2,372 (2/4/9) | 2,295 (3/8/4) | 2,210 |
+| text | stitches | 1,599 (2/9/4) | 1,521 (5/7/3) | 1,524 |
+| patches | stitches | 6,005 (9/6/0) | 5,947 (9/6/0) | 6,641 |
+| text | thickest, fills | 2.04 (4/11/0) | 2.07 (4/10/1) | 2.24 |
+| text | needle holes in 1 mm² | 15 (0/10/5) | 15 (0/11/4) | 14 |
+
+Bare cloth, thread past the drawn edge and threads to cut don't change on any kind, and the 31 photos sew the same
+files. On the font corpus every one of 1,455 texts changes, and none fails: 382 stitches at the median and 363,
+where C sews 340, the thickest spot 1.98 fills either way, and no text up or down by more than 0.3 fills. Every
+text keeps its box.
+
+The letter A sewn as rows, its needle points drawn, with the row ends off and on:
+
+<!-- shot: auto-row-ends -->
+<!-- /shot -->
+
 ### Choosing a style
 
 The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style would choose `logo` or `photo`
@@ -6661,7 +6705,7 @@ interoperability contract.
 
 | What digitizing makes | The ordinary element | Its settings |
 |---|---|---|
-| An area's fill, with its angle, underlay and overlap | the area as digitizing sews it, which reaches under the shapes sewn after it and holds the specks merged into it | the fill effect, tatami, with `angle`, `row_spacing_mm`, `max_stitch_length_mm`, `staggers`, `underpath`, `fill_underlay` and `turn_stitches` |
+| An area's fill, with its angle, underlay and overlap | the area as digitizing sews it, which reaches under the shapes sewn after it and holds the specks merged into it | the fill effect, tatami, with `angle`, `row_spacing_mm`, `max_stitch_length_mm`, `staggers`, `underpath`, `fill_underlay` and `turn_stitches`, and for a piece sewn as rows `clear_row_ends` |
 | A satin column | a line along the column's centre, as wide as the column (`REQ-SAT-016`) | the satin effect with `satin_column`, the underlay of its width, `pull_compensation_mm`, `push_compensation_mm`, the short stitches and the nearest start and end |
 | A line, a narrow part and an outline | a line along the path the stitches follow | the stroke effect, with `bean_stitch_repeats` for a triple run and `running_stitch_tolerance_mm` |
 | A guided fill (`REQ-AUTO-109`) | the fill, and its guide line grouped with it | the fill effect, guided |
