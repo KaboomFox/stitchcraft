@@ -61,3 +61,32 @@ By our plan's roles at the same cells: Top tatami 124, Lock 37, Underlay 5; the 
 narrow part (the grid point dropped just past a row start or before its end), with a lock on top in 5 of 10; C's
 crowd at its locks (4 lock stitches each end of a run, at the same spot). Ours is worse on dl1 (19 / 15), dl6 (23 / 15:
 a lock stack, 14 lock points), ql10, ql13; C worse on dp2, dp4, qp09.
+
+## Measured (2026-12-20)
+
+### Build and no-switch check
+
+Release build in `targets/fill-stitch` (18 min, 1 job), copied to `notes/fill-stitch-work/bin/stitch-x`. With no switch
+it sews main's files: the 38 drawn design pictures (`longest.py bin/stitch-x x0`) are byte for byte `longest-work/out-main`
+(0 of 38 differ), and 2 photos (pear, dog-running-6, photo style) byte for byte the `st-main` run's.
+
+### The longest planned stitch, 38 drawn pictures (`longest.py BIN LABEL`, `longest-LABEL.json`)
+
+| | main | 3 | 3 + rows | 3,split + rows | 3,ends,split |
+|---|---:|---:|---:|---:|---:|
+| median longest stitch of a picture, mm | 4.27 | 3.28 | 3.57 | 3.22 | 3.20 |
+| pictures with no stitch over 3.2 mm | 0 / 38 | 7 | 1 | 18 | 25 |
+| stitches, all 38 | 146,611 | 162,693 | 157,375 | 159,287 | 159,681 |
+| stitches over 3.2 mm | 44,042 | 7,604 | 8,655 | 7,417 | 7,275 |
+
+- What stays over 3.2 mm with `3,ends,split`: satin columns of the patches (dp1, dp3, dp4, qp08, qp10, qp13, qp15: 3.6 to
+  6.4 mm wide; C's longest on those is 3.4 to 6.0 too) and the base layer's underlay (3.2 to 3.3 mm, `stitchcraft:base`
+  sets its own length). The 4.2 to 4.4 mm stitches of main are fill row ends: pull compensation lengthens the first and
+  last stitch of a row after the grid is placed.
+- `rows` alone raises the longest (3.28 -> 3.57), as on x/small-text; `split` takes that back (3.22).
+- Stitches: +11 % with `3` (more grid points per row), +8.6 % with `3,split + rows`, +8.9 % with `3,ends,split`.
+
+### Lettering
+
+The switches change `stitch lettering` (glyph pieces are fills automatic digitizing makes): lumthimo 4.5 mm,
+629 stitches main, 628 with `3`, 583 with `3,ends,split` and with `3,split + rows`. So the font corpus is to be run.
