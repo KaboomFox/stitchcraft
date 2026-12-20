@@ -32,6 +32,8 @@ pub const FILL_UNEVEN: &str = "auto_fill_uneven";
 pub const FILL_OUTLINE: &str = "auto_fill_outline";
 /// The key of the switch that sews the narrow parts of an area as rows (`REQ-AUTO-226`).
 pub const NARROW_ROWS: &str = "auto_narrow_rows";
+/// The key of the switch that keeps the needle points of a fill's rows clear of their ends (`REQ-AUTO-230`).
+pub const ROW_ENDS: &str = "auto_clear_row_ends";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.

@@ -18,7 +18,7 @@
 //! as they were written (`REQ-PRM-003`, `REQ-SVG-009`).
 
 use stitchcraft_core::{Budget, Diagnostic};
-use stitchcraft_engine::auto::{EVEN_BELOW, SHORT_STITCHES, TAPER};
+use stitchcraft_engine::auto::{EVEN_BELOW, ROW_ENDS, SHORT_STITCHES, TAPER};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::Cloned;
 use stitchcraft_svg::written::{self, Options, Params};
@@ -26,13 +26,14 @@ pub use stitchcraft_svg::written::{MARGIN, data, sewn_alike};
 
 /// The ordinary elements `design` sews as, as `stitchcraft_engine::auto::digitized` makes them with `budget`,
 /// its automatic shapes digitized with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0 and `auto_even_zigzag_below_mm` 0, so that
-/// Ink/Stitch sews their satin columns alike, the settings themselves left out of them; with what digitizing said. A design that can't be made again is digitized as it is.
+/// Ink/Stitch sews their satin columns alike, and `auto_clear_row_ends` off, so that it sews their fills' rows alike, the settings themselves left out of them; with what digitizing said. A design that can't be made again is digitized as it is.
 pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let mut elements = design.elements().to_vec();
     for element in elements.iter_mut().filter(|element| element.automatic) {
         element.params.set(SHORT_STITCHES, "crowded");
         element.params.set(TAPER, "0");
         element.params.set(EVEN_BELOW, "0");
+        element.params.set(ROW_ENDS, "false");
     }
     let (made, said) = match Design::new(elements, design.settings) {
         Ok(crowded) => {
@@ -51,6 +52,7 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
             element.params.remove(SHORT_STITCHES);
             element.params.remove(TAPER);
             element.params.remove(EVEN_BELOW);
+            element.params.remove(ROW_ENDS);
             element
         })
         .collect();

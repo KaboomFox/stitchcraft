@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="14mm" viewBox="0 0 30 14">
+  <!-- A fill's needle points at its rows' ends (M13.102), drawn as a picture's shapes with no StitchCraft
+       settings: a green leaf 14 mm long and 9 mm wide, whose rows grow from nothing at its tips, and a red
+       bar 3 mm wide leaning at 60°, whose rows are 3.5 mm long and end on its slanted sides. -->
+  <path id="leaf" fill="#2e7d32" d="M 1 7 Q 8 -2 15 7 Q 8 16 1 7 Z"/>
+  <path id="bar" fill="#c8102e" d="M 18 12.5 L 23.8 1.5 H 27.3 L 21.5 12.5 Z"/>
+</svg>
