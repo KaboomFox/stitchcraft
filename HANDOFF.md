@@ -142,6 +142,45 @@ patches 3.28 -> 3.28.
 cutout, temple-8, k03 cutout; `run_ql.py images design ... NAMES`): `rows` changes none of the 40 files (photo style
 sews no rows piece).
 
+### Both on the design sets (step 6; `scoreboard-st-both.md`)
+
+`ends` changes only what `stitch lettering` sews: the 15 logos, 15 patches and the 8 drawn text pictures (qt01-08)
+are byte for byte as with `rows` alone; the 7 typed texts (qt09-15) change. Typed texts, main -> both (C):
+
+| picture | stitches | threads to cut | thickest |
+|---|---|---|---|
+| qt09 | 629 -> 560 (522) | 6 -> 1 (7) | 2.30 -> 1.95 (2.06) |
+| qt10 | 1599 -> 1461 (1524) | 8 -> 1 (13) | 2.19 -> 2.02 (2.13) |
+| qt11 | 1428 -> 1349 (1415) | 10 -> 9 (13) | 1.93 -> 2.28 (2.04) |
+| qt12 | 1628 -> 1528 (1635) | 11 -> 5 (17) | 2.04 -> 2.23 (2.24) |
+| qt13 | 1404 -> 1318 (1372) | 8 -> 1 (18) | 2.03 -> 2.28 (2.08) |
+| qt14 | 1948 -> 1790 (2208) | 10 -> 7 (15) | 2.00 -> 1.98 (2.45) |
+| qt15 | 1053 -> 912 (880) | 8 -> 1 (5) | 2.09 -> 2.25 (2.20) |
+
+Text board, ours against C (ahead / level / behind), main -> both: threads to cut 13/0/2 -> 14/0/1, jumps left visible
+12/2/1 -> 14/1/0, stitches 2/9/4 -> 4/9/2, needle holes 0/10/5 -> 2/11/2, thickest 4/11/0 -> 4/11/0 (median 2.04 ->
+2.15, C 2.24), right thread 2/12/1 -> 2/13/0. Thickest rises on 4 of the 7 typed texts (+0.16 to +0.35) and falls
+on 3: the same travel over sewn rows as on the corpus.
+
+## Not done
+
+- Step 8 (C's section order) not built.
+- `ends` alone was not run on the design sets: on them it changes only the 7 typed texts, and `both` shows those.
+- No sew-out. No requirement, test, mutant or doc work (experiment lane).
+
+## Recommendation
+
+`rows` goes to a proof now; `ends` does not, until step 8 (sewing a glyph's rows in sections, with no travel across
+rows already sewn) is built under it and the corpus shows its thickness rises gone. `rows`: -5 % stitches on the
+corpus and 2-6 % on every logo, patch and text, short row stitches 16.7 -> 4.5 per text (C 2.5), thickness, colour,
+bare cloth and photos unchanged, no edge eaten. Its proof must settle: how a rows piece is marked (today by its three
+settings, so a hand-drawn fill with the same settings changes too), the longest-stitch rise (median +0.2 to +0.4 mm),
+every golden file of lettering, logos and patches, and a machine checkpoint entry. `ends` cuts runs 4 -> 1, locks
+38 -> 10 and jumps 4 -> 0 per text and takes the stacked tie-in and tie-off off the thickest spot (19/30 -> 0/30), but
+raises the thickest by more than 0.3 fills on 100 of 1,455 texts (up to +1.0); its proof would restate
+`REQ-FONT-047` as "a glyph sews the same wherever it stands, except where it starts and ends, which its neighbours
+set".
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
@@ -198,7 +237,7 @@ Mean points per row by row length: 0-1 mm 2.12 against 2.00; 1-2 mm 2.32 against
 - `ends` should take both away at once: a letter left by a sewn move has no tie-off, and its end is no longer at its
   start.
 
-## Next (in order; steps 1-3 done, step 4: design sets running)
+## Next (as first written; steps 1-7 done 2026-12-20, step 8 not built)
 
 1. Build: `cd /home/claude/work/wt/small-text && CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0
    CARGO_TARGET_DIR=/home/claude/work/targets/small-text nice -n 19 cargo build --release -p stitchcraft-cli --bin stitch`
