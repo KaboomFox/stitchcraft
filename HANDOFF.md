@@ -46,6 +46,59 @@ moves are cut (es 11), 2 runs a text (es 1), 14 locks (es 7). Cause: the choice 
 pieces `sections` from main's start (no needle, no next) reads more than 0.05 fills lower than `ends,sections`, so the
 piece starts and ends where main's would and the move to the next letter is cut. The tie-breaks only act within 0.05.
 
+### Step 2: the corpus (`corpus_runb.py BIN LABEL --ways`, `corpus_h.py`, `rise.py`, `ways.py`, `pieces.py`; files `x-notes/small-text/{corpus-h,rise,ways}-{best,eb}.md`, `pieces-eb.log`)
+
+Same-face texts (1,273), medians:
+
+| height | thickest main / es / best / ends,best (C) | stitches main / es / best / eb (C) | jumps es / best / eb | runs es / best / eb | lock-like main / es / best / eb (C) |
+|---|---|---|---|---|---|
+| 4 | 1.96 / 1.61 / 1.65 / 1.58 (1.75) | 277 / 239 / 250 / 242 (224) | 0 / 3 / 2 | 1 / 3 / 2 | 36 / 10 / 27 / 18 (27) |
+| 5 | 1.95 / 1.61 / 1.64 / 1.60 (1.87) | 346 / 305 / 319 / 308 (300) | 0 / 4 / 2 | 1 / 4 / 2 | 38 / 10 / 36 / 20 (36) |
+| 6 | 1.99 / 1.67 / 1.65 / 1.62 (1.94) | 413 / 374 / 388 / 380 (371) | 2 / 4 / 3 | 2 / 4 / 3 | 38 / 18 / 36 / 27 (45) |
+| 7 | 1.98 / 1.66 / 1.68 / 1.64 (2.00) | 483 / 439 / 451 / 445 (450) | 2 / 4 / 3 | 2 / 4 / 3 | 39 / 19 / 37 / 31 (47) |
+| 8 | 2.00 / 1.67 / 1.65 / 1.61 (2.02) | 551 / 510 / 518 / 515 (530) | 3 / 4 / 4 | 3 / 4 / 4 | 39 / 27 / 37 / 36 (54) |
+| all | 1.98 / 1.64 / 1.65 / 1.61 (1.93) | 382 / 338 / 352 / 345 (340) | 2 / 4 / 3 (main 4, C 5) | 2 / 4 / 3 (main 4, C 5) | 38 / 18 / 36 / 27 (45) |
+
+Thickest against main, all 1,455 texts (`rise.py`):
+
+| all 1,455 | changed | rise / fall > 0.05 | rise / fall > 0.3 | largest rise | over 2.5 (main 16) | newly over 2.5 | over 3.25 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| es (round 2) | 1455 | 226 / 1134 | 95 / 706 | +1.42 | 41 | 37 | 2 |
+| best | 1387 | 48 / 1159 | 2 / 725 | +0.45 | 3 | 1 (Henny Penny 4 mm sass 2.37 -> 2.53) | 0 |
+| ends,best | 1392 | 44 / 1236 | 2 / 806 | +0.40 | 1 | 0 | 0 |
+
+`pieces.py` (ends,best, all 1,455): no text loses a piece; runs not tied at both ends 0 (main 0); runs 5,849 -> 4,145 (es 3,057).
+
+**THE BAR for `ends,best` is met**: 2 texts rise by more than 0.3 (at most 3), none newly over 2.5, none over 3.25, no
+piece lost, no run untied. Of es's gain (medians, same-face): thickest kept whole and more (1.98 -> 1.61, es 1.64: 109 %),
+stitches 37 of 44 (84 %), jumps and runs 1 of 2 (50 %), lock-like stitches 11 of 20 (55 %).
+
+Ways kept, pieces (`ways.py`; the last choice of each element, the one sewn; groups: script/display as `q1.py` names
+them, italic by file name, else the corpus's kind):
+
+| ends,best | main | sections | ends | ends,sections | pieces |
+|---|---:|---:|---:|---:|---:|
+| italic | 108 (7 %) | 638 (43 %) | 36 (2 %) | 713 (48 %) | 1495 |
+| mono | 9 (7 %) | 52 (40 %) | 0 | 69 (53 %) | 130 |
+| sans | 53 (3 %) | 701 (45 %) | 33 (2 %) | 773 (50 %) | 1560 |
+| script/display | 222 (9 %) | 1304 (55 %) | 107 (5 %) | 728 (31 %) | 2361 |
+| serif | 22 (3 %) | 413 (53 %) | 13 (2 %) | 332 (43 %) | 780 |
+| all | 414 (7 %) | 3108 (49 %) | 189 (3 %) | 2615 (41 %) | 6326 |
+
+`best` alone: main 758 (12 %), sections 5,568 (88 %); script/display 16 % main, italic 14 %, serif 6 %.
+
+So half the pieces keep `sections` sewn from main's start (no needle, no next): it reads lower than `ends,sections` by more
+than 0.05 there, and the move to the next letter is then cut. That is where es's joins and locks are given back.
+
+The 3 worst risers of ends,best, the thickest window's thread (`roles2.py`, `cause_split.py`; main -> eb):
+- 867 Amita Bold 6 mm camp 2.07 -> 2.47: the m (glyph-2, kept ends,sections, read alone 2.235 against main's 2.233);
+  its own top 2.02 (row 1.03, turn 0.57, travel 0.53) plus a lock 0.30 that main had elsewhere.
+- 1246 Lobster Two 5 mm Sages 1.84 -> 2.14: the joined `ages` (kept `ends`, read alone 1.886 < main 1.959) at the S's
+  side: own top 0.95-1.40, the S 0.16-0.57, a lock 0.51.
+- 497 Nunito Sans Italic 6 mm Sages 1.84 -> 2.12: the g (kept ends,sections, 1.967 < 1.996): own top 1.80-2.01, a lock 0.32.
+In all 3 the piece read alone is no thicker; what lifts the text is a lock (tie-in or tie-off at a cut) that now lands on
+the piece's thickest spot, and once a neighbour. The piece's reading leaves out the locks assembly adds.
+
 ## Switches (built)
 
 - `SC_X_DUMP_PLAN=FILE` (from x/letter-joins, `apps/stitchcraft-cli/src/commands/plan/xdump.rs`): the planned stitches
