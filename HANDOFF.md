@@ -14,7 +14,7 @@ hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_
 `bin/stitch-x` (round 1's build kept as `bin/stitch-x-r1`); wrappers `bin/stitch-sections`, `bin/stitch-es` (ends,sections),
 `bin/stitch-esr` (ends,sections,rows). Measurements below under "sections" as they come in.
 
-## Round 6 (brief `notes/round6-edge-leadin-prompt.md`; the last round for pieces that are no glyph) - IN PROGRESS
+## Round 6 (brief `notes/round6-edge-leadin-prompt.md`; the last round for pieces that are no glyph): the bar is NOT met, parked
 
 Item 1 done (`x-notes/small-text/r6-item1.md`): past the drawn edge is partly the scorer's alignment step (ql09, ql10,
 qt02, qt07: near's shift moves 0.125 mm; in main's frame they read main's worst or one pixel more; picture
@@ -35,6 +35,28 @@ wrapper `bin/stitch-n6`. Ways (`x-notes/small-text/ways6.txt`, logos and patches
 refused for a cut move in (and > 0.05 lower), 19 now keep sections; of round 4's 174, 126 (round 5: 117). Main kept on
 187: sections thicker 84, sewn move over cloth 58, a cut more 16, move over a sewn face 10, other 17. ql08's N now keeps
 sections (2.15 against 2.92 alone): in this build both ways' move in are cut (the needle lies 1.1 mm from the N's outline).
+
+Measured (`x-notes/small-text/r6-table.md`, main | near r5 | round 6 | C; labels st-main, st5-ebn, st6-r6):
+logos thickest 2/9/4 2.59 | 3/7/5 2.57 | 2/8/5 2.57 (C 2.28); stitches 2/4/9 2372 | 5/6/4 2210 | 4/7/4 2299 (C 2210);
+cuts 12 all; visible jumps 9 | 9 | 9; past behind C 1 | 3 | 2 (ql10, ql11). Patches: thickest 3.28 | 3.23 | 3.23; cuts
+12 | 10 | 12; visible 7 | 6 | 7; past behind C 5 | 6 | 4. Text: thickest 2.04 | 1.85 | 1.89; visible 8 | 7 | 7; past behind
+C 1 | 2 | 2 (qt06, qt07). Per picture against main (round 6): no thickest rise > 0.1 on logos or patches (largest +0.09
+ql09), text qt09 +0.20 (a glyph, round 3's); cuts at most +1; visible jumps > +1 only qt05 (14 -> 16); longest jump
+thread > +1 mm: logos 0, patches 0 (r5 2 each), text 4; ql08 2.77 -> 2.07 (C 2.04; its N in sections with the lead-in);
+ql11 2.46 -> 2.55 (r5 1.83: its pieces refused by the cloth rule). Moves crossing a sewn face (moves6-all-r6.txt): totals
+201 / 187 / 175, more than main on dp4 and qp15 (+1 each; r5 13 pictures). Past the edge in main's frame
+(past6-r6.md): ql10 equal to main, ql11, qt07, qt06 one pixel (0.04 mm, turns at sections' row ends): the scorer's
+alignment step and frame. Photos 10 of 10 byte for byte main; corpus 1,455 files equal round 3's; planning time x2.7
+logos, x2.8 patches, x3.9 text (timing6.log, machine shared).
+Pictures (all looked at): `notes/small-text-work/pics/r6/real-*.png` (31 strips main | r5 | r6 | C),
+`sheet-all-1..3.png` (45, main | r6), `past-shift-ql09-ql10.png`, `edge-ql11-qp10.png`, `edge-ql11a.png`, `edge-qp10a.png`.
+Every word whole. Round 6 brings back main's lines on ql11 (down to the rule), dp5, qp12 and qp08; qt05 keeps r5's extra
+lines between its words.
+
+Recommendation (round 6): park `all,near` (the brief's rule for this last round): the bar is missed on qt05's visible
+jumps (+2), on 2 pictures with one more move over a sewn face (dp4, qp15), and on past the edge behind C (logos 2, text
+2 against 1), the last mostly the scorer's 0.125 mm alignment step. Take round 3's `ends,best` (glyphs only) to its proof
+alone.
 
 ## Round 5: `SC_X_SMALL=ends,best,all,near` (2026-12-20/21; brief `notes/round5-ends-all-prompt.md`) - IN PROGRESS
 
