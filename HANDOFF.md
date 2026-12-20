@@ -51,8 +51,9 @@ The maker of the spot (the element kind with most top thread there; * = behind C
 - Patches: the border's satin makes the spot on 7 of 15 (with the ground fill under its edge); rows pieces of lettering
   on 3, none of them behind C; the 3 behind are dp5 (a rows piece of the border + underlay), qp12 (a fill of the drawing
   + base 1.0 + locks 0.53) and qp15 (border satin on the ground fill). So rows pieces can touch at most dp5 there.
-- C at its own thickest spot: on lettering on 9 of 15 logos (fill rows 1.0-1.9 plus its own travel 0.1-1.1 or lock-like
-  end stitches 0.4-0.8); on 4 logos the lettering spot carries C's travel across its rows of 0.5 to 1.1 fills.
+- C at its own thickest spot: on lettering on 12 of 15 logos (its fill rows 1.0 to 3.1 fills; its travel across them
+  0.5 to 1.1 on 5 of them; lock-like end stitches 0.4 to 1.0 on 6). Its spot is rows of lettering where ours is a fill
+  or satin of the drawing on 5 (dl2, dl4, dl7, ql09 and, on patches, dp2, dp5, qp08, qp09, qp14, qp15 on text too).
 
 ### Question 2: why `sections` cost threads to cut on logos (`q2sets.py`, `q2sets-sections.log`)
 
