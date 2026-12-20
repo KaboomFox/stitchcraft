@@ -10,6 +10,8 @@ import cut_sheets as CS
 rows = json.load(open('/home/claude/work/notes/margins-serif-work/s5-corpus.json')); CORPUS = '/root/.cache/stitchcraft/corpus'
 QL = '/home/claude/work/notes/quality-loop-work'; S = 40; M = 0.6
 VARS = [('main', ''), ('ends', 'ends'), ('rows', 'rows'), ('both', 'ends,rows')]
+if os.environ.get('ORDER_VARS'):
+    VARS = [(v.split('=')[0], v.split('=')[1].replace('+', ',')) for v in os.environ['ORDER_VARS'].split(';')]
 col = lambda t: tuple(int(255 * v) for v in colorsys.hsv_to_rgb(0.66 * (1 - t), 0.9, 0.8))
 def dump(i, var):
     m = rows[i]; p = f'{HERE}/out/order.json'

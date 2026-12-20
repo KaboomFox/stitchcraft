@@ -1,0 +1,37 @@
+890 Andada Pro 4 sass runs 2 3 fit 0.09
+10 Caladea 4 camp runs 1 2 fit 0.08
+60 Carlito 4 Sages runs 2 3 fit 0.14
+935 Domine 4 sass runs 2 4 fit 0.14
+1105 Instrument Serif 4 camp runs 2 3 fit 0.13
+120 Inter 4 Sages runs 2 4 fit 0.13
+185 Lato 4 sass runs 3 2 fit 0.15
+235 Liberation Mono 4 camp runs 4 3 fit 0.12
+285 Liberation Sans 4 Sages runs 3 7 fit 0.11
+350 Liberation Serif 4 sass runs 2 3 fit 0.14
+415 Merriweather 4 camp runs 3 3 fit 0.13
+480 Noto Sans 4 Sages runs 2 3 fit 0.14
+530 Open Sans 4 sass runs 3 3 fit 0.14
+565 Playfair Display 4 camp runs 3 3 fit 0.12
+585 Poppins 4 Sages runs 2 3 fit 0.15
+896 Andada Pro 5 camp runs 3 5 fit 0.07
+1 Caladea 5 Sages runs 6 7 fit 0.2
+66 Carlito 5 sass runs 4 3 fit 0.17
+941 Domine 5 camp runs 3 4 fit 0.09
+1096 Instrument Serif 5 Sages runs 3 3 fit 0.07
+126 Inter 5 sass runs 4 4 fit 0.15
+191 Lato 5 camp runs 2 5 fit 0.08
+226 Liberation Mono 5 Sages runs 5 8 fit 0.14
+291 Liberation Sans 5 sass runs 4 7 fit 0.15
+356 Liberation Serif 5 camp runs 3 6 fit 0.11
+406 Merriweather 5 Sages runs 4 6 fit 0.15
+486 Noto Sans 5 sass runs 3 6 fit 0.14
+536 Open Sans 5 camp runs 4 8 fit 0.07
+556 Playfair Display 5 Sages runs 5 6 fit 0.13
+591 Poppins 5 sass runs 4 4 fit 0.15
+ours: moves 100, sewn 42, cut 58; median gap sewn 2.17 cut 4.27; least outline gap at its cuts 0.18; cuts where the least gap is <= 1 mm: 58
+c: moves 118, sewn 84, cut 34; median gap sewn 1.11 cut 4.31; least outline gap at its cuts 0.23; cuts where the least gap is <= 1 mm: 32
+runs median ours 3.0 C 4.0 | mean ours 3.1 C 4.37
+ours: cuts in all 63, at a move between letters 58, inside a letter 5
+c: cuts in all 101, at a move between letters 34, inside a letter 67
+4 mm: runs ours 2 C 3; moves cut ours 20/50 C 12/55
+5 mm: runs ours 4 C 6; moves cut ours 38/50 C 22/63

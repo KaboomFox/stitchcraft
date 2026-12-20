@@ -37,6 +37,79 @@ hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_
   holding the row nearest the end point is split in 2 halves when that row is more than 3 rows from both its ends.
   Not built: C's hidden-zone routing under later elements, and its gap rows; main's gap-fill rows are not sewn.
 
+## `sections` measured (round 2, part B, 2026-12-20; final build = commit after 654861c4)
+
+How it was got to: build 1 (sections, straight / ring ways only, crossing sewn rows where nothing better) rose 125 texts
+by > 0.3 with `ends,sections` (up to +1.34, 69 newly over 2.5): script and italic faces, many small sections, the
+nearest-next order crossing sewn rows. Build 2 added the way under the rows still to sew (`Grid::under`, a cell grid
+of 0.1 mm with steps onto sewn rows 50 times dearer, then straightened) and C's cut where even that crosses more than
+4 sewn rows. Build 3 also left out segments under 0.3 mm as C does: it left letters bare (Montserrat Italic `sass`
+lost most of its strokes, whose rows are all that short), so it was taken out again; the final build is build 2
+(its corpus files are identical to build 2's).
+
+No switch: 0 of 1,455 corpus files differ from `bin/stitch-main` (`corpus/x1`).
+
+30 texts (`q1.py`, `q2.py`, `q3.py`, `q3b.py`; logs `x-notes/small-text/q*-{sections,es,esr}.log`; es = ends,sections,
+esr = ends,sections,rows):
+
+| 30 texts | main | ends | sections | es | esr | C |
+|---|---:|---:|---:|---:|---:|---:|
+| moves between letters sewn / cut | 15 / 85 | 98 / 2 | 42 / 58 | 84 / 16 | 84 / 16 | 84 / 34 |
+| median gap of a sewn move, mm | 2.62 | 0.53 | 2.17 | 1.13 | 1.15 | 1.11 |
+| cuts inside a letter | 0 | 0 | 5 | 8 | 8 | 67 |
+| runs per text median (mean) | 4 (3.83) | 1 (1.07) | 3 (3.1) | 1 (1.8) | 1 (1.8) | 4 (4.37) |
+| lock stitches per text | 28 | 7 | 21 | 7 | 7 | 27 |
+| thickest, median | 2.07 | 1.99 | 1.65 | 1.65 | 1.67 | |
+| texts with lock thread at the thickest window | 28 | 10 | 8 | 6 | 4 | |
+| thickest spot with tie-in and tie-off of one piece | 19 | 0 | 0 | 1 | 0 | |
+| needle points on rows | 251 | 254 | 248 | 244 | 228 | 219 |
+| row stitches under 0.5 mm | 16.7 | 17.8 | 16.2 | 16.3 | 2.0 | 2.5 |
+| stitches crossing the rows > 0.6 mm, median (mean) | 16.5 | 21.0 | 6.0 (6.3) | 4.0 (6.1) | 4.0 (6.1) | 10.0 (9.5) |
+
+Corpus, same-face medians main / switch / C (`corpus-h-{sections,es,esr}.md`):
+
+| height | thickest: sections / es / esr | stitches: sections / es / esr | jumps es | runs es | lock-like es |
+|---|---|---|---|---|---|
+| 4 | main 1.96: 1.62 / 1.56 / 1.54 (C 1.75) | main 277: 248 / 238 / 223 (C 224) | 4 -> 0 (C 3) | 4 -> 1 (3) | 36 -> 11 (27) |
+| 5 | 1.95: 1.58 / 1.57 / 1.56 (1.87) | 346: 319 / 305 / 284 (300) | 4 -> 2 (4) | 4 -> 2 (4) | 38 -> 18 (36) |
+| 6 | 1.99: 1.56 / 1.56 / 1.56 (1.94) | 413: 388 / 370 / 346 (371) | 4 -> 3 (5) | 4 -> 3 (5) | 38 -> 27 (45) |
+| 7 | 1.98: 1.57 / 1.58 / 1.58 (2.00) | 483: 451 / 438 / 407 (450) | 4 -> 4 (5) | 4 -> 4 (5) | 39 -> 36 (47) |
+| 8 | 2.00: 1.57 / 1.58 / 1.58 (2.02) | 551: 518 / 508 / 468 (530) | 4 -> 4 (6) | 4 -> 4 (6) | 39 -> 37 (54) |
+| all | 1.98: 1.58 / 1.57 / 1.57 (1.93) | 382: 350 / 338 / 317 (340) | 4 -> 2 (5) | 4 -> 2 (5) | 38 -> 22 (45) |
+
+Thickest against main over all 1,455 (`rise.py`, `rise-*.md`):
+
+| all 1,455 | changed | rise / fall > 0.05 | rise / fall > 0.3 | largest rise | over 2.5 (main 16) | newly over 2.5 | over 3.25 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| rows | 1455 | 160 / 171 | 3 / 1 | +0.33 | 16 | 1 | 0 |
+| ends | 1375 | 444 / 641 | 100 / 130 | +1.02 | 30 | 24 | 0 |
+| ends,rows | 1455 | 448 / 671 | 93 / 147 | +0.84 | 29 | 22 | 0 |
+| sections | 1455 | 70 / 1320 | 13 / 934 | +0.77 | 7 | 5 | 0 |
+| ends,sections | 1455 | 60 / 1336 | 16 / 947 | +0.82 | 13 | 10 | 0 |
+| ends,sections,rows | 1455 | 59 / 1330 | 18 / 962 | +0.82 | 11 | 9 | 0 |
+
+THE BAR (ends,sections: no more than 3 texts rising by 0.3, none newly over 2.5) is NOT met: 16 rise by more than 0.3,
+10 go newly over 2.5 (Playfair Italic camp, Amita Bold and Regular camp, Jacquard 12 sass, Kaushan Script camp,
+MonteCarlo Sages 4/6/8 mm). All are script, italic or blackletter faces; at 7 mm none rises by 0.3. By height, rise > 0.3:
+4 mm 3, 5 mm 5, 6 mm 4, 7 mm 0, 8 mm 4. The 3 worst, the thickest window's thread by kind of stitch (`roles2.py`: row =
+along the rows, turn = 0.6 mm or less, travel = longer and not along), main -> es:
+
+| text | thickest | row | turn | travel | lock |
+|---|---|---:|---:|---:|---:|
+| 1307 MonteCarlo 6 mm Sages | 2.04 -> 2.96 | 1.20 -> 1.17 | 0.79 -> 0.66 | 0.05 -> 0.91 | 0 -> 0.23 |
+| 869 Amita Bold 8 mm camp | 2.13 -> 2.84 | 1.31 -> 1.14 | 0.15 -> 0.42 | 0.31 -> 0.84 | 0.36 -> 0.43 |
+| 1131 Jacquard 12 5 mm sass | 2.13 -> 2.49 | 1.32 -> 1.09 | 0.46 -> 0.42 | 0.36 -> 0.98 | 0 |
+
+So what still rises is travel between sections (0.8 to 1.0 fills more at the spot) and, where the thread is cut inside a
+letter, its locks: these glyphs break into 10 to 45 small sections (MonteCarlo `ages` 45), past the 8 an order is
+searched for, so the nearest-next order leaves sections whose way in runs under or along rows sewn later or crosses up
+to 4 sewn rows, several times through one spot.
+
+`pieces2.py` (all 1,455, `pieces2-es.json`): no text loses a piece; no run untied (0 / 0); runs 5,849 -> 4,339. Its
+bare-cloth reading (stitches drawn 0.4 mm wide from the plan dump) says 6.6 % of what main covers is bare at 4-5 mm
+(median), but on the narrow letters that is main's travel beside its rows going away, not rows missing (looked at:
+Montserrat Italic `sass`, every stroke sewn once with sections, twice on main); it is no measure of bare cloth here.
+
 ## Measured with the switches (2026-12-20)
 
 ### `ends` (step 3)

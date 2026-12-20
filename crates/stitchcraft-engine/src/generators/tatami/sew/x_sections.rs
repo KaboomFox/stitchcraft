@@ -13,7 +13,12 @@
 //! - **Sections.** Rows are taken in order across. A row's segment continues a section when it overlaps,
 //!   along the rows, exactly one segment of the row before that is the last of an open section, and that
 //!   segment overlaps no other segment of this row. Otherwise it starts a section. A row with no segment,
-//!   or a gap in the rows, closes every section.
+//!   or a gap in the rows, closes every section. C leaves out segments narrower than 0.3 mm; here they are
+//!   sewn, since a rows piece is often a narrow part of a letter whose rows are all that short (tried: it
+//!   left 8 % of the cloth bare).
+//! - **Under the rows still to sew**: where the straight way and the ways along the ring cross more than
+//!   `FEW_ROWS` rows already sewn, a way over a grid of the piece kept off the rows already sewn
+//!   (`Grid::under`); where that crosses more too, the thread is cut there, as C cuts it.
 //! - **Inside a section** the rows are sewn back and forth. From the end of one row to the start of the next
 //!   the needle goes straight where that stays in the piece, and otherwise back along the row just sewn to
 //!   where the next row lies over it, across, and along the next row to its start (a dogleg), so the join is
@@ -139,7 +144,13 @@ pub(super) fn sewn(
                 let (ua, ub) = (frame.u(s.start), frame.u(s.end));
                 Span { across: row.across, a: ua.min(ub), b: ua.max(ub), start: s.start, end: s.end }
             })
+            // (C leaves out a segment narrower than half the spacing and 0.3 mm, "too narrow to sew"; here a
+            // rows piece is often a narrow part of a letter, whose rows are all that short, so all are sewn.)
             .collect();
+        if spans.is_empty() {
+            open.clear();
+            continue;
+        }
         let overlaps = |x: &Span, y: &Span| x.a < y.b && y.a < x.b;
         let mut hits = vec![0_usize; open.len()];
         let candidates: Vec<Vec<usize>> = spans
@@ -177,6 +188,11 @@ pub(super) fn sewn(
             }
         }
         open = now_open;
+    }
+    if std::env::var("SC_X_SECTIONS_DEBUG").is_ok() {
+        let all: Vec<f64> = found.iter().flat_map(|r| r.segments.iter().map(|s| s.start.distance(s.end))).collect();
+        let kept: usize = sections.iter().map(Vec::len).sum();
+        eprintln!("x_sections: angle {} spacing {} rows {} segments {} kept {kept} lengths {:?}", stitching.grid.angle, stitching.grid.spacing, found.len(), all.len(), all.iter().take(12).map(|l| (l * 100.0).round() / 100.0).collect::<Vec<_>>());
     }
     if sections.is_empty() {
         return Ok(None);
@@ -374,13 +390,39 @@ pub(super) fn sewn(
     }
 
     // Sew them.
+    let mut grid = Grid::new(part, &frame, stitching.grid.spacing);
+    let (mut runs, mut cuts) = (Vec::new(), 0_usize);
     let mut run: Vec<Point> = Vec::new();
     let mut done = 0_u64;
     for (k, &s) in order.iter().enumerate() {
         let Some(sewn) = state(s) else { continue };
         if let Some(before) = k.checked_sub(1).and_then(|i| order.get(i)).and_then(|&p| state(p)) {
-            let found = ways(before.last_raw, sewn.first_raw, meter)?;
-            if let Some((_, _, i)) = best(&found, done)
+            let mut found = ways(before.last_raw, sewn.first_raw, meter)?;
+            let mut pick = best(&found, done);
+            if pick.is_none_or(|(over, ..)| over > 0) {
+                // Under the rows still to sew: a way over the piece kept off the rows already sewn.
+                let sewn_rows: Vec<(Span, [Point; 2])> = (0..n)
+                    .filter(|k| done >> k & 1 == 1)
+                    .filter_map(|k| state(4 * k))
+                    .flat_map(|st| st.rows.iter().copied())
+                    .collect();
+                if let Some(way) = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, rings, meter)? {
+                    let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
+                    let mut crossed = Vec::with_capacity(n);
+                    for section in 0..n {
+                        crossed.push(crossings(&way, state(4 * section).map_or(&[][..], |s| &s.rows[..]), frame, meter)?);
+                    }
+                    found.push((way, length, crossed));
+                    pick = best(&found, done);
+                }
+            }
+            if pick.is_some_and(|(over, ..)| over > 0) {
+                // No way off the rows already sewn: the thread is cut here, as C cuts it.
+                cuts += 1;
+                runs.push(std::mem::take(&mut run));
+                pick = None;
+            }
+            if let Some((_, _, i)) = pick
                 && let Some((way, ..)) = found.get(i)
             {
                 let mut way = way.clone();
@@ -404,7 +446,11 @@ pub(super) fn sewn(
         }
         done |= 1 << (s / 4);
     }
-    Ok(Some(vec![run]))
+    runs.push(run);
+    if std::env::var("SC_X_SECTIONS_DEBUG").is_ok() {
+        eprintln!("x_sections: {n} sections, order {order:?}, cuts {cuts}");
+    }
+    Ok(Some(runs))
 }
 
 /// The way from `ended`, the end of row `prev`, to `from`, the start of the next row `next` of the section:
@@ -460,4 +506,212 @@ fn crossings(way: &[Point], rows: &[(Span, [Point; 2])], frame: Frame, meter: &m
         }
     }
     Ok(count)
+}
+
+/// Cells this big at least, in millimetres, for the way under the rows still to sew.
+const CELL: f64 = 0.1;
+/// And no more cells than this in a piece.
+const MOST_CELLS: f64 = 60_000.0;
+/// What a step onto a cell under rows already sewn costs, times its length.
+const ON_SEWN: f64 = 50.0;
+
+/// The piece as a grid of cells in its rows' frame (rows of cells along the rows), for the way under the rows
+/// still to sew. Which cells lie in the piece is found when first needed.
+struct Grid<'p> {
+    part: &'p Polygon,
+    frame: Frame,
+    spacing: f64,
+    u0: f64,
+    v0: f64,
+    cell: f64,
+    w: usize,
+    h: usize,
+    inside: Option<Vec<bool>>,
+}
+
+impl<'p> Grid<'p> {
+    fn new(part: &'p Polygon, frame: &Frame, spacing: f64) -> Grid<'p> {
+        let us = part.outline.iter().map(|&p| frame.u(p));
+        let vs = part.outline.iter().map(|&p| frame.v(p));
+        let (u0, u1) = us.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), u| (a.min(u), b.max(u)));
+        let (v0, v1) = vs.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
+        let (bw, bh) = ((u1 - u0).max(CELL), (v1 - v0).max(CELL));
+        let cell = CELL.max((bw * bh / MOST_CELLS).sqrt());
+        let (w, h) = ((bw / cell).ceil() as usize + 3, (bh / cell).ceil() as usize + 3);
+        Grid { part, frame: *frame, spacing, u0: u0 - cell, v0: v0 - cell, cell, w, h, inside: None }
+    }
+
+    fn centre(&self, c: usize) -> (f64, f64) {
+        let (i, j) = (c % self.w.max(1), c / self.w.max(1));
+        (self.u0 + (i as f64 + 0.5) * self.cell, self.v0 + (j as f64 + 0.5) * self.cell)
+    }
+
+    fn at(&self, u: f64, v: f64) -> Option<usize> {
+        let (i, j) = (((u - self.u0) / self.cell).floor(), ((v - self.v0) / self.cell).floor());
+        if i < 0.0 || j < 0.0 || i >= self.w as f64 || j >= self.h as f64 {
+            return None;
+        }
+        Some(j as usize * self.w + i as usize)
+    }
+
+    /// The way from `p` to `q` over the cells in the piece, steps onto cells under `sewn` rows costing
+    /// `ON_SEWN` times more, straightened where a straight stitch crosses no more of those rows; `None` where
+    /// no way joins them.
+    fn under(&mut self, p: Point, q: Point, sewn: &[(Span, [Point; 2])], rings: &Rings<'_>, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
+        let count = self.w.saturating_mul(self.h);
+        if self.inside.is_none() {
+            let mut inside = Vec::with_capacity(count);
+            for c in 0..count {
+                meter.charge(1)?;
+                let (u, v) = self.centre(c);
+                inside.push(match self.frame.point(u, v) {
+                    Some(pt) => rings.covers(pt, meter)?,
+                    None => false,
+                });
+            }
+            self.inside = Some(inside);
+        }
+        let Some(inside) = self.inside.as_ref() else { return Ok(None) };
+        // Cells under rows already sewn.
+        let mut on = vec![false; count];
+        let half = 0.5 * self.spacing;
+        for (span, [s, e]) in sewn {
+            let (lo, hi) = (self.frame.u(*s).min(self.frame.u(*e)), self.frame.u(*s).max(self.frame.u(*e)));
+            let j0 = ((span.across - half - self.v0) / self.cell).floor().max(0.0) as usize;
+            let j1 = (((span.across + half - self.v0) / self.cell).ceil().max(0.0) as usize).min(self.h);
+            let i0 = ((lo - self.u0) / self.cell).floor().max(0.0) as usize;
+            let i1 = (((hi - self.u0) / self.cell).ceil().max(0.0) as usize).min(self.w);
+            for j in j0..j1 {
+                meter.charge(1 + (i1.saturating_sub(i0)) as u64)?;
+                for i in i0..i1 {
+                    if let Some(c) = on.get_mut(j * self.w + i) {
+                        *c = true;
+                    }
+                }
+            }
+        }
+        // The cells in the piece nearest the 2 ends (they lie on its outline, or just past it).
+        let snap = |pt: Point| -> Option<usize> {
+            let (u, v) = (self.frame.u(pt), self.frame.v(pt));
+            let start = self.at(u, v)?;
+            if inside.get(start).copied().unwrap_or(false) {
+                return Some(start);
+            }
+            let (ci, cj) = ((start % self.w) as i64, (start / self.w) as i64);
+            let mut best: Option<(f64, usize)> = None;
+            for dj in -3_i64..=3 {
+                for di in -3_i64..=3 {
+                    let (i, j) = (ci + di, cj + dj);
+                    if i < 0 || j < 0 || i >= self.w as i64 || j >= self.h as i64 {
+                        continue;
+                    }
+                    let c = j as usize * self.w + i as usize;
+                    if inside.get(c).copied().unwrap_or(false) {
+                        let (cu, cv) = self.centre(c);
+                        let d = (cu - u).hypot(cv - v);
+                        if best.is_none_or(|(b, _)| d < b) {
+                            best = Some((d, c));
+                        }
+                    }
+                }
+            }
+            best.map(|(_, c)| c)
+        };
+        let (Some(from), Some(to)) = (snap(p), snap(q)) else { return Ok(None) };
+        // The cheapest way over the cells (8 neighbours).
+        let mut cost = vec![f64::INFINITY; count];
+        let mut came = vec![usize::MAX; count];
+        let mut heap = std::collections::BinaryHeap::new();
+        if let Some(c) = cost.get_mut(from) {
+            *c = 0.0;
+        }
+        heap.push((std::cmp::Reverse(0_u64), from));
+        let w = self.w as i64;
+        while let Some((std::cmp::Reverse(bits), c)) = heap.pop() {
+            meter.charge(1)?;
+            let here = f64::from_bits(bits);
+            if cost.get(c).is_none_or(|&k| here > k) {
+                continue;
+            }
+            if c == to {
+                break;
+            }
+            let (ci, cj) = ((c % self.w) as i64, (c / self.w) as i64);
+            for (di, dj) in [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)] {
+                let (i, j) = (ci + di, cj + dj);
+                if i < 0 || j < 0 || i >= w || j >= self.h as i64 {
+                    continue;
+                }
+                let d = j as usize * self.w + i as usize;
+                if !inside.get(d).copied().unwrap_or(false) {
+                    continue;
+                }
+                let step = if di != 0 && dj != 0 { std::f64::consts::SQRT_2 } else { 1.0 } * self.cell;
+                let k = here + step * if on.get(d).copied().unwrap_or(false) { ON_SEWN } else { 1.0 };
+                if let Some(old) = cost.get_mut(d)
+                    && k < *old
+                {
+                    *old = k;
+                    if let Some(back) = came.get_mut(d) {
+                        *back = c;
+                    }
+                    heap.push((std::cmp::Reverse(k.to_bits()), d));
+                }
+            }
+        }
+        if cost.get(to).is_none_or(|k| !k.is_finite()) {
+            return Ok(None);
+        }
+        let mut cells = vec![to];
+        let mut at = to;
+        while at != from {
+            meter.charge(1)?;
+            let Some(&back) = came.get(at) else { return Ok(None) };
+            if back == usize::MAX || cells.len() > count {
+                return Ok(None);
+            }
+            cells.push(back);
+            at = back;
+        }
+        cells.reverse();
+        let mut pts: Vec<Point> = vec![p];
+        pts.extend(cells.iter().filter_map(|&c| {
+            let (u, v) = self.centre(c);
+            self.frame.point(u, v)
+        }));
+        pts.push(q);
+        // Straightened: from each point, as far on as a straight stitch stays in the piece and crosses no more
+        // rows already sewn than the cells' way did.
+        let mut kept = vec![p];
+        let mut i = 0;
+        while i + 1 < pts.len() {
+            let mut j = (i + 200).min(pts.len() - 1);
+            while j > i + 1 {
+                meter.charge(1)?;
+                let (Some(&a), Some(&b)) = (pts.get(i), pts.get(j)) else { break };
+                let along = pts.get(i..=j).unwrap_or(&[]);
+                let straight = crossings(&[a, b], sewn, self.frame, meter)?;
+                if straight <= crossings(along, sewn, self.frame, meter)? {
+                    let mut ok = true;
+                    let steps = ((a.distance(b) / self.cell).ceil() as usize).max(2);
+                    for k in 1..steps {
+                        if !rings.covers(a.lerp(b, k as f64 / steps as f64), meter)? {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if ok {
+                        break;
+                    }
+                }
+                j -= 1;
+            }
+            if let Some(&b) = pts.get(j) {
+                kept.push(b);
+            }
+            i = j;
+        }
+        let _ = self.part;
+        Ok(Some(kept))
+    }
 }
