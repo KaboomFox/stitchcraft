@@ -3,7 +3,7 @@
 Small plain text (4 to 5 mm) sews more stitches and thicker than C's. Cut from `origin/main` 83dfb453 (M13.100 merged).
 With no `SC_X_` variable set this branch should sew as `main` (not yet shown on the corpus).
 
-**Continued 2026-12-20.** Step 1 done: the release build compiles with both switches, no fix needed
+**Continued 2026-12-20.** Round 2 part B (sections) results are in "`sections` measured" below; round 1 notes follow. Step 1 done: the release build compiles with both switches, no fix needed
 (`bin/stitch-x` in the notes; wrappers `bin/stitch-ends`, `bin/stitch-rows`, `bin/stitch-both` set `SC_X_SMALL`).
 Step 2 done: with no switch the branch sews main's 1,455 corpus texts byte for byte (`corpus_run.py`, 0 of 1,455
 files differ from `bin/stitch-main`).
@@ -300,22 +300,26 @@ on 3: the same travel over sewn rows as on the corpus.
 
 ## Not done
 
-- Step 8 (C's section order) not built.
-- `ends` alone was not run on the design sets: on them it changes only the 7 typed texts, and `both` shows those.
-- No sew-out. No requirement, test, mutant or doc work (experiment lane).
+- No sew-out. No requirement, test, mutant or doc work (experiment lane). `x_sections.rs` has a debug print
+  (`SC_X_SECTIONS_DEBUG`) and `eprintln!`, fine for an experiment, not for a proof.
+- `ends` alone was not run on the design sets (round 1); `ends,sections` and es+cut on the text set only (they change
+  only lettering there). `pieces2.py` was run for es and es+cut, not for sections and esr.
+- Not built from C's method: its section-order search past 8 sections (C stops at 6-7 too), its leaving out rows under
+  0.3 mm (tried, it unsewed narrow letters), and its trims inside a letter as the default (a switch word: assembly sews a
+  short cut straight, see `order-s-3.png`).
+- The bare-cloth reading from DST files (`bare.py`) cannot compare switches that move a text's first stitch (`ends`);
+  `pieces2.py` reads the plan instead, but counts main's travel beside narrow rows; neither is a bare-cloth measure here.
 
-## Recommendation
+## Recommendation (round 2, part B)
 
-`rows` goes to a proof now; `ends` does not, until step 8 (sewing a glyph's rows in sections, with no travel across
-rows already sewn) is built under it and the corpus shows its thickness rises gone. `rows`: -5 % stitches on the
-corpus and 2-6 % on every logo, patch and text, short row stitches 16.7 -> 4.5 per text (C 2.5), thickness, colour,
-bare cloth and photos unchanged, no edge eaten. Its proof must settle: how a rows piece is marked (today by its three
-settings, so a hand-drawn fill with the same settings changes too), the longest-stitch rise (median +0.2 to +0.4 mm),
-every golden file of lettering, logos and patches, and a machine checkpoint entry. `ends` cuts runs 4 -> 1, locks
-38 -> 10 and jumps 4 -> 0 per text and takes the stacked tie-in and tie-off off the thickest spot (19/30 -> 0/30), but
-raises the thickest by more than 0.3 fills on 100 of 1,455 texts (up to +1.0); its proof would restate
-`REQ-FONT-047` as "a glyph sews the same wherever it stands, except where it starts and ends, which its neighbours
-set".
+`rows` goes to a proof now, as one step (round 1's case stands; the bar was met). `sections` does not, yet, with or
+without `ends`: the bar for `ends,sections` is missed by far (95 texts rise by more than 0.3, 37 newly over 2.5,
+against 3 and 0), all in script, italic, blackletter and display faces, and all of it travel between sections in
+letters that split into 9 to 45 small sections. What it gives elsewhere is large: thickest median 1.98 -> 1.64 (C 1.93),
+stitches 382 -> 338 (C 340), runs 4 -> 2, lock-like stitches 38 -> 18, stitches across rows 16.5 -> 7.5 (C 10), no
+design picture rising, text pictures ahead of C on thickness 12 of 15. The next experiment (not a proof) must make a
+letter with many small sections stop stacking travel: fewer sections (small ones joined to the section they touch, or
+sewn as part of it) or an order search that scales past 8, judged on the 95 risers and the 582 sheets.
 
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
