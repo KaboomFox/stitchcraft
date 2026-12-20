@@ -116,6 +116,24 @@ sections, cuts there (and has fewer: it leaves out rows under 0.3 mm, which here
 `pieces2.py` (all 1,455): no text loses a piece and no run is untied, es and es+cut; runs 5,849 -> 3,057 (es), 4,312
 (es+cut). Its bare-cloth reading is no measure here (it counts main's travel beside narrow rows), see the pictures.
 
+### Pictures of `sections` (final build; in `/home/claude/work/notes/small-text-work/pics/`, every one looked at)
+
+- `order-s-1.png`, `order-s-2.png` (`ORDER_VARS=... order.py`): the six letters (Caladea 4 mm a, Liberation Sans 4 mm s,
+  Playfair 5 mm a, Carlito 5 mm a, Inter 4 mm m, Merriweather 4 mm e), main | ends | sections | ends,sections | es+cut |
+  C. With sections each letter is sewn in blocks back and forth, as C's are; the long lines across sewn bowls that
+  `ends` had (Playfair and Carlito a) are gone. Carlito's a: the move into it (grey) runs under the bowl still to sew.
+  Inter's m: stems and arches in blocks; a lock only where the letter is left by a jump.
+- `order-s-3.png`: Montserrat 4 mm c and Carlito 5 mm m. With `cut` the c's mouth is closed by a sewn move (the c reads
+  as an o): why the cut is a switch and not the default. The m keeps all 3 stems (build 2 lost one).
+- `thick-es.png` (8 px/mm, realistic and thickness, main | es | C): the 4 texts. Long lines between letters gone; Playfair
+  Italic camp shows more yellow (over 2.5) than main; the other 3 none.
+- `thick-es-worst.png` (MonteCarlo 6 mm and 4 mm Sages, Shojumaru 4 mm SAGES) and `thick-esc-worst.png` (MonteCarlo
+  6 and 4 mm, Sancreek 4 mm Sages, with cut): the yellow sits where several letters or swashes join (the g of MonteCarlo,
+  the ends of Shojumaru's S); the words read.
+- `sheet-main-es-01..07.png` (`SHEET_H=4,5 sheets.py main es 9`): all 582 texts at 4 and 5 mm, main | es | C. Every
+  word reads as on main, no letter or stem missing; the orange jumps between letters are gone on nearly all; a few
+  script and display words (Shojumaru, Sacramento, Lobster Two) keep long lines across a word.
+
 ## Measured with the switches (2026-12-20)
 
 ### `ends` (step 3)
