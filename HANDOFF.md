@@ -1,3 +1,20 @@
+# HANDOFF: m13-row-ends — STOPPED a third time (the cap takes more thread at row ends)
+
+## Third round (measure corrected as the lead asked)
+
+- `testkit::metrics::pulled_in` (inside `edge_coverage`) now draws the pull back along a straight line of stitches
+  from each end, so a short end stitch can't hold the row out. Unit case
+  `the_pull_draws_the_thread_back_along_the_row_past_a_short_end_stitch`.
+- Read with the corrected measure, shared edges covered, setting off / on: stripes pull 0.3 0.9988/0.9988, 0.5
+  0.9950/0.9950, 1.0 0.9831/0.9819; badges-abutting and badges-stacked 0.3 and 0.5 1.000/1.000, 1.0 0.9715/0.9480;
+  badge-abutting and badge-stacked 1.000 at every pull. The rule reads below off at 1 mm: the lead's stop.
+- Cause: the thickness cap (`auto_thick_cap_fills`). With the cap off (50), the rule reads exactly as off: badges
+  0.9998/0.9998, stripes 0.9831/0.9831. With the cap at 3.25, at badges-abutting's row y = -2.25 (left side), the
+  generator's run with the rule is ... -29, -31.15 (split), -33.30 (the row's end, as main's), -33.12 (next row);
+  main's is ... -29, -33.00, -33.30, -33.12. In the plan, the rule's row stops at -31.15 and goes on to the next
+  row at -30: the cap removed the end stitch, 2.15 mm long, and the turn. Main keeps its 0.3 mm end stitch there.
+  So it is thread the cap takes, at row ends where it now meets long end stitches in place of short ones.
+
 # HANDOFF: m13-row-ends (PROOF lane, M13.102) — STOPPED again (second build)
 
 ## Second build (after the lead's decision: keep main's row ends)
