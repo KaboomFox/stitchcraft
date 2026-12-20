@@ -15,6 +15,9 @@
 //!   ends of its row, and at most 0.5 mm, as C keeps its points. Main takes every grid point past the start
 //!   and sews the end unless it lies within 0.1 mm, so a short row gets a stitch of a few tenths at its ends.
 //!   The marker is the settings: a fill drawn with those same three settings by hand would change too.
+//! - `sections`: the rows of a piece sewn as rows in sections, as C sews them (`generators::tatami::sew::x_sections`).
+//! - `best`: each piece of a glyph sewn as rows is sewn every candidate way and one is kept
+//!   (`pipeline::x_best`): main's way and `sections`, and with `ends` also `ends` alone and `ends,sections`.
 
 use stitchcraft_core::Point;
 use stitchcraft_params::{Family, ParamSet, StitchType};
@@ -24,6 +27,24 @@ use crate::generators::Approach;
 /// Whether `SC_X_SMALL` names `word`.
 pub(crate) fn on(word: &str) -> bool {
     std::env::var("SC_X_SMALL").is_ok_and(|value| value.split(',').any(|w| w.trim() == word))
+}
+
+std::thread_local! {
+    /// With `best`, whether the piece being generated is sewn in sections, in place of what `SC_X_SMALL` says.
+    static SECTIONS: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// Whether a piece sewn as rows is sewn in sections: as [`with_sections`] says while it runs, else `sections`.
+pub(crate) fn sections() -> bool {
+    SECTIONS.with(std::cell::Cell::get).unwrap_or_else(|| on("sections"))
+}
+
+/// `run` with pieces sewn as rows sewn in sections or not, as `sewn` says.
+pub(crate) fn with_sections<R>(sewn: bool, run: impl FnOnce() -> R) -> R {
+    let before = SECTIONS.with(|cell| cell.replace(Some(sewn)));
+    let result = run();
+    SECTIONS.with(|cell| cell.set(before));
+    result
 }
 
 /// Whether `set` is the settings of a piece sewn as rows (`auto::rows::settings`).

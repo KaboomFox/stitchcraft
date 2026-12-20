@@ -128,6 +128,9 @@ pub(crate) fn from_sewing(
     let mut held: BTreeMap<usize, Layered> = BTreeMap::new();
     // The glyph whose elements are being generated, in its frame, and its needle there (`REQ-FONT-047`).
     let mut glyph: Option<(&Frame, Option<Point>)> = None;
+    // EXPERIMENT (x/small-text, `SC_X_SMALL=best`): the step's piece's neighbours on main and with everything known.
+    let mut best: Option<(Neighbours, Neighbours)>;
+    let x_cap = limits.or_else(thick::by_default).map_or(4.0, |held| held.cap);
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
@@ -149,10 +152,24 @@ pub(crate) fn from_sewing(
                     None if ends => offer(i + 1, false).map(|approach| crate::x_small::mapped(approach, into)),
                     None => None,
                 };
+                // EXPERIMENT (x/small-text, `SC_X_SMALL=best`): the piece's neighbours on main, with `ends`, and
+                // where the needle is and what comes next whatever the way, for `x_best`.
+                best = (crate::x_small::on("best") && crate::x_small::rows_piece(&placing.local.params)).then(|| {
+                    let full = Neighbours {
+                        needle: within.or_else(|| needle.map(into)),
+                        next: match next {
+                            Some(_) => offer(i + 1, true),
+                            None => offer(i + 1, false).map(|approach| crate::x_small::mapped(approach, into)),
+                        },
+                    };
+                    let main = Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) };
+                    (main, full)
+                });
                 (&placing.local, Neighbours { needle: needle_here, next: next_here })
             }
             None => {
                 glyph = None;
+                best = None;
                 (element, Neighbours { needle, next: after.and_then(|_| offer(i + 1, false)) })
             }
         };
@@ -180,6 +197,10 @@ pub(crate) fn from_sewing(
         let whole = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
+            Layer::Whole if let Some((main, full)) = &best => {
+                let ends = crate::x_small::on("ends").then_some(full);
+                x_best::chosen(whole, &design.settings, profile, budget, left, (main, ends), (full.needle, full.next.as_ref()), x_cap)
+            }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
@@ -416,6 +437,7 @@ fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
 
 mod decide;
 mod ends;
+mod x_best;
 
 #[cfg(test)]
 mod tests;
