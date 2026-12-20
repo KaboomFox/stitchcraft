@@ -144,3 +144,17 @@ ahead / level / behind C, (median ours; median C)
 | right thread on top % (higher is better) | 2 / 12 / 1 (99.4) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 99.7 |
 | past the drawn edge mm (lower is better) | 4 / 10 / 1 (0.64) | 4 / 9 / 2 (0.62) | 4 / 10 / 1 (0.62) | 0.62 |
 | threads to cut (lower is better) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 15 |
+
+### `3,split + rows` (design sets)
+
+The same as `3,ends,split` within one picture on every measure: longest level 15 / 13 / 15 (logos / patches / text),
+stitches behind 10 / 6 / 3, holes behind 5 / 3 / 4, thickest behind 3 / 4 / 0, bare cloth unchanged.
+
+### Font corpus, `3,ends,split` (`corpus_run.py bin/stitch-f3es f3es`, `corpus_h.py f3es`, `corpus_long.py f3es`)
+
+All 1,455 texts change; none fails. Same-face texts (1,273), medians main / switch / C: stitches 382 / 371 / 340 (-3 %),
+thickest 1.98 / 1.98 / 1.93, jumps, runs and lock-like stitches unchanged. Thickest rises by more than 0.05 on 301, falls
+on 250; most raised +0.31 (Kaushan Script 4 mm sass 1.88 -> 2.19), within the placement noise (0.30 at the 90th
+percentile); none over 3.25 (0 / 0). Longest stitch, medians main / switch / C: 4 mm 2.50 / 2.50 / 2.50, 6 mm 3.10 /
+2.80 / 2.90, 8 mm 3.90 / 3.00 / 3.00; level with C (within 0.5 mm) 734 -> 1,231 of 1,273 (97 %). Sizes move by 0.2 mm
+on 28 texts. `corpus-h-f3es.md`, `corpus-long-f3es.md` in the notes.
