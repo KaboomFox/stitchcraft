@@ -71,3 +71,53 @@ pub(crate) fn cleared(
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use stitchcraft_core::{Budget, Point};
+
+    use super::{Row, cleared};
+
+    /// Points on y = 0 at `xs`.
+    fn line(xs: &[f64]) -> Vec<Point> {
+        xs.iter().map(|&x| Point::new(x, 0.0).unwrap()).collect()
+    }
+
+    /// The x of each point of each run.
+    fn xs(runs: &[Vec<Point>]) -> Vec<Vec<f64>> {
+        runs.iter().map(|run| run.iter().map(|q| (q.x() * 1e9).round() / 1e9).collect()).collect()
+    }
+
+    fn sew(runs: Vec<Vec<Point>>, left: &[BTreeSet<usize>], rows: &[Row]) -> Vec<Vec<f64>> {
+        xs(&cleared(runs, left, rows, 4.0, &mut Budget::DEFAULT.meter()).unwrap())
+    }
+
+    #[test]
+    fn req_fill_tat_024_each_row_of_each_run_is_cleared_in_place() {
+        // Travel to 0, a row from 0 to 8.3 whose points at 0.2 and 8 go, its last stitch, 4.3 mm, split, travel on,
+        // and a second run untouched.
+        let runs = vec![line(&[-1.0, 0.0, 0.2, 4.0, 8.0, 8.3, 9.0]), line(&[0.0, 0.2, 4.0])];
+        let row = Row { run: 0, first: 1, last: 5 };
+        assert_eq!(sew(runs.clone(), &[], &[row]), [vec![-1.0, 0.0, 4.0, 6.15, 8.3, 9.0], vec![0.0, 0.2, 4.0]]);
+        // Without rows, the runs as they are.
+        assert_eq!(sew(runs.clone(), &[], &[]), xs(&runs));
+        // Where the turns left out the row's first point, it starts at its next: 0.2, and 4 stays. The runs are
+        // as the turns left them, and the rows' places as sewn.
+        let gone = [BTreeSet::from([1])];
+        let turned = vec![line(&[-1.0, 0.2, 4.0, 8.0, 8.3, 9.0]), line(&[0.0, 0.2, 4.0])];
+        assert_eq!(sew(turned, &gone, &[row]), [vec![-1.0, 0.2, 4.0, 6.15, 8.3, 9.0], vec![0.0, 0.2, 4.0]]);
+        // A row whose every point the turns left out leaves its run as the turns left it.
+        let gone = [BTreeSet::from([1, 2, 3, 4, 5])];
+        assert_eq!(sew(vec![line(&[-1.0, 9.0]), runs[1].clone()], &gone, &[row]), [vec![-1.0, 9.0], vec![0.0, 0.2, 4.0]]);
+    }
+
+    #[test]
+    fn req_fill_tat_024_rows_that_meet_end_to_end_share_their_point() {
+        // 2 segments of one row meet at 8: each is cleared, and 8 is sewn once.
+        let runs = vec![line(&[0.0, 0.3, 4.0, 7.8, 8.0, 8.4, 12.0, 15.9, 16.0])];
+        let rows = [Row { run: 0, first: 0, last: 4 }, Row { run: 0, first: 4, last: 8 }];
+        assert_eq!(sew(runs, &[], &rows), [vec![0.0, 4.0, 8.0, 12.0, 16.0]]);
+    }
+}

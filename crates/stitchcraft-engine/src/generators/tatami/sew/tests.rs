@@ -20,7 +20,7 @@ const TRAVEL: Travel = Travel { length: 2.0, tolerance: 0.2, min_stitch: 1e-6, u
 fn plain<'a>(route: &'a Route, rings: &'a Rings<'a>, (segments, rows): &'a RowSegments, how: &'a Stitching, meter: &mut Meter) -> Sewing<'a> {
     let network = Rows::Straight(segments).network(&route.nodes, rings, &row_steps(route), meter).unwrap();
     let ways = Ways { route, rings, travel: TRAVEL, lines: None, network, start: None };
-    Sewing { ways, stitching: how, segments, rows, pull: Pull::default(), joints: joints(segments, meter).unwrap(), gap_rows: 0 }
+    Sewing { ways, stitching: how, segments, rows, pull: Pull::default(), joints: joints(segments, meter).unwrap(), gap_rows: 0, sewn: Vec::new() }
 }
 
 /// `sewing` travelling as `travel` says, under `lines` where there are any.
