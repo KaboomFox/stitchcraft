@@ -90,3 +90,57 @@ it sews main's files: the 38 drawn design pictures (`longest.py bin/stitch-x x0`
 
 The switches change `stitch lettering` (glyph pieces are fills automatic digitizing makes): lumthimo 4.5 mm,
 629 stitches main, 628 with `3`, 583 with `3,ends,split` and with `3,split + rows`. So the font corpus is to be run.
+
+### Design sets, main | switch | C (in progress: `3,split + rows`, `3 + rows`, photos and `3.5,ends,split` still running)
+
+`run_sets.sh x0 f3 f3es f3rs f3r` then `board_ql.py --label fs-LABEL`, `combine.py x0 f3 f3es`. With no switch (`fs-x0`)
+the 45 logo, patch and text files are byte for byte the `st-main` run's (0 of 45 differ). Level band of the longest
+stitch: 0.5 mm.
+
+### logos
+
+ahead / level / behind C, (median ours; median C)
+
+| measure | main | 3 | 3,ends,split | C median |
+|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 0 / 15 (4.2) | 0 / 15 / 0 (3.3) | 0 / 15 / 0 (3.0) | 3.1 |
+| stitches (lower is better) | 2 / 4 / 9 (2372) | 0 / 3 / 12 (2518) | 0 / 5 / 10 (2384) | 2210 |
+| needle holes in 1 mm² (lower is better) | 2 / 8 / 5 (17) | 3 / 7 / 5 (17) | 3 / 7 / 5 (17) | 16 |
+| thickest, fills (median of 4) (lower is better) | 2 / 9 / 4 (2.59) | 2 / 10 / 3 (2.63) | 3 / 9 / 3 (2.63) | 2.28 |
+| mm² at 4 fills or more (lower is better) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0.0 |
+| bare % (lower is better) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 0.6 |
+| right thread on top % (higher is better) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 97.8 |
+| past the drawn edge mm (lower is better) | 3 / 11 / 1 (0.62) | 3 / 11 / 1 (0.62) | 5 / 10 / 0 (0.56) | 0.64 |
+| threads to cut (lower is better) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 18 |
+
+### patches
+
+ahead / level / behind C, (median ours; median C)
+
+| measure | main | 3 | 3,ends,split | C median |
+|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 4 / 11 (4.4) | 0 / 13 / 2 (3.5) | 0 / 13 / 2 (3.3) | 3.1 |
+| stitches (lower is better) | 9 / 6 / 0 (6005) | 1 / 7 / 7 (6914) | 2 / 7 / 6 (6861) | 6641 |
+| needle holes in 1 mm² (lower is better) | 6 / 6 / 3 (15) | 4 / 7 / 4 (17) | 5 / 7 / 3 (16) | 18 |
+| thickest, fills (median of 4) (lower is better) | 7 / 5 / 3 (3.28) | 7 / 4 / 4 (3.32) | 7 / 4 / 4 (3.28) | 3.67 |
+| mm² at 4 fills or more (lower is better) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 0.0 |
+| bare % (lower is better) | 1 / 12 / 2 (0.1) | 1 / 13 / 1 (0.1) | 1 / 13 / 1 (0.1) | 0.3 |
+| right thread on top % (higher is better) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 95.3 |
+| past the drawn edge mm (lower is better) | 2 / 8 / 5 (0.62) | 2 / 9 / 4 (0.62) | 2 / 9 / 4 (0.56) | 0.53 |
+| threads to cut (lower is better) | 13 / 1 / 1 (12) | 14 / 0 / 1 (12) | 13 / 1 / 1 (12) | 18 |
+
+### text
+
+ahead / level / behind C, (median ours; median C)
+
+| measure | main | 3 | 3,ends,split | C median |
+|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 2 / 13 (4.1) | 0 / 15 / 0 (3.1) | 0 / 15 / 0 (3.0) | 3.0 |
+| stitches (lower is better) | 2 / 9 / 4 (1599) | 1 / 3 / 11 (1667) | 2 / 10 / 3 (1573) | 1524 |
+| needle holes in 1 mm² (lower is better) | 0 / 10 / 5 (15) | 0 / 9 / 6 (15) | 0 / 11 / 4 (15) | 14 |
+| thickest, fills (median of 4) (lower is better) | 4 / 11 / 0 (2.04) | 4 / 10 / 1 (2.09) | 4 / 11 / 0 (2.09) | 2.24 |
+| mm² at 4 fills or more (lower is better) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0.0 |
+| bare % (lower is better) | 3 / 8 / 4 (0.6) | 3 / 8 / 4 (0.5) | 3 / 8 / 4 (0.5) | 0.3 |
+| right thread on top % (higher is better) | 2 / 12 / 1 (99.4) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 99.7 |
+| past the drawn edge mm (lower is better) | 4 / 10 / 1 (0.64) | 4 / 9 / 2 (0.62) | 4 / 10 / 1 (0.62) | 0.62 |
+| threads to cut (lower is better) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 15 |
