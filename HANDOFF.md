@@ -7,6 +7,57 @@ Switches to build: `SC_X_FILL=3` (fills of automatic digitizing sew with a 3 mm 
 
 Notes folder `/home/claude/work/notes/fill-stitch-work`, build folder `/home/claude/work/targets/fill-stitch`.
 
-## Status
+## Switches (built, `crates/stitchcraft-engine/src/x_fill.rs`)
 
-- Step 0: branch cut, nothing built yet.
+`SC_X_FILL`, comma-separated words; with none set nothing changes.
+
+- a number (`3`): every fill automatic digitizing makes (`auto::turning`, which sets `turn_stitches` on each) gets
+  `max_stitch_length_mm` = that number unless the shape sets it. Its underlay follows (it takes the fill's longest
+  stitch unless set). Hand-set elements and Ink/Stitch files are not automatic and don't change.
+- `ends`: C's row ends on every automatic fill (grid points keep min(stitch / 4, 0.5 mm) from both row ends;
+  marker: `turn_stitches` on). `SC_X_SMALL=rows` does the same on pieces sewn as rows only.
+- `split`: a row's first and last stitch, when longer than the longest stitch, split into equal parts no longer than
+  it (C's rule; `generators/tatami/stitches.rs::split_ends`). Only the row-end clearance makes such a stitch.
+
+Wrappers in `notes/fill-stitch-work/bin/`: `stitch-x` (no switch), `stitch-f3` (3), `stitch-f3r` (3 + rows),
+`stitch-f3rs` (3,split + rows), `stitch-f3es` (3,ends,split). `run_sets.sh LABEL...` runs the design sets.
+
+## Answers
+
+### 1. C's source (read for the method only)
+
+- Fill rows (`stitch/fill.rs`, `params.rs`): the row stitch is the fabric's fill length, 3.0 mm on the standard
+  fabric (2.8 to 4.0 on others), stagger 4 (each row's grid a quarter stitch on). The grid points keep
+  min(len / 4, 0.5 mm) (and at least the shortest stitch) from both row ends, and the row's first and last stitch,
+  which that can make up to 1.25 stitches long, is split into ceil(d / len) EQUAL parts: no stitch of a row is
+  longer than len. The travel between rows along the outline is split the same way. Underlay rows: 3 mm, stagger 1.
+- Satin (`stitch/satin.rs`): plain satin stitches longer than 7 mm are split (default `split` 7 mm, staggered split
+  points 0 / +0.33 / -0.33 of a part). A column from a filled shape wider than 8 mm anywhere (`AUTO_MAX_WIDTH`, 80
+  units of 0.1 mm) is sewn in rows that turn with it, stitches of the fill length (3 mm), stagger 4, the same row-end
+  rule. So C keeps satin stitches up to 7 mm: the same bound as ours (`auto_max_satin_width_mm` 7, split above).
+  A shape with no kind set is a fill in C (`kind.unwrap_or(Fill)`), so its traced pictures are fills.
+- Running stitch: the fabric's run length, 2.5 mm on standard (2.0 to 3.0); edge walk 2 mm.
+- Ours: a fill's longest stitch is the registry default `max_stitch_length_mm` 4 (Ink/Stitch's; `REQ-FILL-TAT-003`),
+  read in `generate.rs::fill_lengths`; automatic digitizing sets none, so 4. A satin's longest stitch is
+  `auto_max_satin_width_mm` (7, `auto/params.rs::LONGEST_SATIN_STITCH`), wider columns split (`auto/wide.rs`). A
+  run's length is `running_stitch_length_mm` (2.5 default). On main no row stitch exceeds the longest stitch: the
+  first runs to the first grid point, the last from the last one. The 4.2 to 4.4 mm stitches the board measures are
+  measured on the sewn file; see the measurements below for where they come from.
+- So: the fill length is the difference (4 against 3). Satin's bound is the same as C's, and runs are 2.5 in both:
+  no `SC_X_SATIN` or `SC_X_RUN` was built.
+
+### 2. Where needle holes crowd (`q2_holes.py st-main longest-work/out-main`, `q2-main.log`)
+
+10 drawn pictures (dl1, dl3, dl6, ql10, ql13, dp2, dp4, qp09, qt02, qt05), the 1 mm cell with the most needle points
+(the board's measure), each point classed from the DST alone, the same rule for both programs:
+
+| points at the worst cell, 10 pictures | lock | short (< 1 mm) | row turn | row middle | max per picture |
+|---|---:|---:|---:|---:|---|
+| ours (main) | 52 | 82 | 27 | 8 | 14 to 23 |
+| C | 102 | 46 | 17 | 5 | 14 to 26 |
+
+By our plan's roles at the same cells: Top tatami 124, Lock 37, Underlay 5; the stitch into the point is under
+0.5 mm for 104 of 166 and under 1 mm for 133. So ours crowd where fill rows end in short stitches at an edge or a
+narrow part (the grid point dropped just past a row start or before its end), with a lock on top in 5 of 10; C's
+crowd at its locks (4 lock stitches each end of a run, at the same spot). Ours is worse on dl1 (19 / 15), dl6 (23 / 15:
+a lock stack, 14 lock points), ql10, ql13; C worse on dp2, dp4, qp09.
