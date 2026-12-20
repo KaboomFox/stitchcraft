@@ -65,6 +65,28 @@ Corpus by height (`corpus_h.py ends`, `x-notes/small-text/corpus-h-ends.md`): 1,
   meet), stitches equal, thickest about the same (`script_faces.py ends`).
 - Outline sizes move in 293 texts, by 0.2 to 0.4 mm (DST size read at 0.2 mm steps): where a run starts and ends moved.
 
+### `rows` (step 4)
+
+30 texts: moves, runs and locks as on main (runs 4, locks 28, sewn moves 15 of 100); thickest 2.09 median (main 2.07,
+within noise); locks at the thickest window 0.41; tie-in and tie-off of the same piece at the thickest spot 20/30
+(main 19). `q2.py` (rows read from the DST files; `x-notes/small-text/q2-rows.log`):
+
+| per text | main | rows | ends | C |
+|---|---:|---:|---:|---:|
+| needle points on rows | 251 | 237 | 254 | 219 |
+| row stitches, median / mean | 1.00 / 1.06 | 1.10 / 1.17 | 1.00 / 1.04 | 1.10 / 1.20 |
+| row stitches under 0.5 mm | 16.7 | 4.5 | 17.8 | 2.5 |
+| stitches crossing the rows by > 0.6 mm | 16.5 | 16.5 | 21.0 | 10.0 |
+
+So `rows` makes the row stitches like C's (short ones 16.7 -> 4.5, C 2.5) and leaves the crossing travel alone;
+`ends` adds crossing travel (16.5 -> 21): that is where its thickness rises come from.
+
+Corpus (`corpus-h-rows.md`): all 1,455 texts change. Thickest unchanged in the median at every height; rise / fall
+by more than 0.05: 160 / 171; beyond 0.3: 3 rise (max +0.33), 1 falls; over 3.25: 0 / 0; over 2.5: 16 / 16.
+Stitches, medians main / rows / C: 4 mm 277 / 264 / 224, 5 mm 346 / 328 / 300, 6 413 / 392 / 371, 7 483 / 455 / 450,
+8 551 / 516 / 530, all 382 / 362 / 340 (-5 %). Jumps, runs, locks unchanged. `pieces.py`: no piece lost, no run
+untied; sizes move by 0.2 mm in 91 texts.
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
@@ -121,7 +143,7 @@ Mean points per row by row length: 0-1 mm 2.12 against 2.00; 1-2 mm 2.32 against
 - `ends` should take both away at once: a letter left by a sewn move has no tie-off, and its end is no longer at its
   start.
 
-## Next (in order)
+## Next (in order; steps 1-3 done, step 4: design sets running)
 
 1. Build: `cd /home/claude/work/wt/small-text && CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0
    CARGO_TARGET_DIR=/home/claude/work/targets/small-text nice -n 19 cargo build --release -p stitchcraft-cli --bin stitch`
