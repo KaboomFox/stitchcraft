@@ -107,29 +107,29 @@ text pictures (qt01-08) and the 10 design photos (dog-on-turf-6, dog-running-6, 
 temple-8, k03 cutouts) sew byte for byte as main with `ends,best`; so logos' threads to cut are main's (12 median), and
 every other measure of those sets is main's. The 7 typed texts (qt09-15) change, with `best` and with `ends,best`.
 
-The scoring step of `run_ql.py` failed this round on every picture: `logo-patch-work/score_lp.py` reads machine files
-with `/home/claude/work/targets/x-fixes-rel/release/stitch`, which no longer exists after the restarts (not my folder, not
-rebuilt). So the boards (`board_ql.py --label st-eb|st-best`) are empty; the sewn files are there. The typed texts were
-read instead with one reader for all (`typed.py`: `bin/stitch-main inspect`; it gives main's round-2 board numbers back
-exactly, e.g. qt09 629 / 6 / 2.30; C's thickest the median of its 4 placements, its trims read the same way, which counts
-a few more for C than the board did):
+The first run's scoring failed (the scorer's reader, `targets/x-fixes-rel/release/stitch`, was gone); the lead rebuilt it
+from the same commit (5290724e) and the sets were run again with it (`run_sets3.sh`, no fault). Boards:
+`x-notes/small-text/scoreboard-st-{eb,best}.md`. Logos (stitches 2372, threads to cut 12, thickest 2.59), patches
+(6005 / 12 / 3.28) and photos: as main, file for file. Threads to cut on logos are not above main's: equal.
 
-| picture | main st / cut / thickest | es | best | ends,best | C |
+Typed texts, from the scorer's rows (stitches / threads to cut / thickest / jumps left visible / right thread %):
+
+| picture | main | es | best | ends,best | C |
 |---|---|---|---|---|---|
-| qt09 | 629 / 6 / 2.30 | 539 / 1 / 1.95 | 575 / 3 / 2.49 | 572 / 3 / 2.50 | 522 / 7 / 2.06 |
-| qt10 | 1599 / 8 / 2.19 | 1422 / 1 / 1.63 | 1447 / 7 / 1.96 | 1452 / 4 / 1.63 | 1524 / 14 / 2.13 |
-| qt11 | 1428 / 10 / 1.93 | 1355 / 11 / 1.56 | 1363 / 12 / 1.61 | 1361 / 11 / 1.56 | 1415 / 14 / 2.04 |
-| qt12 | 1628 / 11 / 2.04 | 1545 / 7 / 1.89 | 1551 / 10 / 1.79 | 1542 / 9 / 1.89 | 1635 / 23 / 2.24 |
-| qt13 | 1404 / 8 / 2.03 | 1330 / 3 / 1.96 | 1342 / 7 / 1.89 | 1343 / 7 / 1.89 | 1372 / 18 / 2.08 |
-| qt14 | 1948 / 10 / 2.00 | 1800 / 6 / 1.64 | 1843 / 11 / 1.86 | 1830 / 9 / 1.69 | 2208 / 15 / 2.45 |
-| qt15 | 1053 / 8 / 2.09 | 917 / 1 / 1.64 | 952 / 4 / 1.60 | 945 / 4 / 1.62 | 880 / 5 / 2.20 |
-| median | 1428 / 8 / 2.04 | 1355 / 3 / 1.64 | 1363 / 7 / 1.86 | 1361 / 7 / 1.69 | 1415 / 14 / 2.13 |
+| qt09 | 629 / 6 / 2.30 / 6 / 100.0 | 539 / 1 / 1.95 / 1 / 99.5 | 575 / 3 / 2.49 / 3 / 99.9 | 572 / 3 / 2.50 / 3 / 100.0 | 522 / 7 / 2.06 / 6 / 99.9 |
+| qt10 | 1599 / 8 / 2.19 / 8 / 85.4 | 1422 / 1 / 1.63 / 1 / 84.4 | 1447 / 7 / 1.96 / 7 / 85.4 | 1452 / 4 / 1.63 / 4 / 85.0 | 1524 / 13 / 2.13 / 13 / 83.6 |
+| qt11 | 1428 / 10 / 1.93 / 10 / 98.8 | 1355 / 11 / 1.56 / 11 / 98.6 | 1363 / 12 / 1.61 / 11 / 98.6 | 1361 / 11 / 1.56 / 11 / 98.7 | 1415 / 13 / 2.04 / 13 / 100.0 |
+| qt12 | 1628 / 11 / 2.04 / 11 / 100.0 | 1545 / 7 / 1.89 / 7 / 100.0 | 1551 / 10 / 1.79 / 10 / 100.0 | 1542 / 9 / 1.89 / 9 / 100.0 | 1635 / 17 / 2.24 / 17 / 99.5 |
+| qt13 | 1404 / 8 / 2.03 / 8 / 99.7 | 1330 / 3 / 1.96 / 3 / 99.8 | 1342 / 7 / 1.89 / 7 / 99.7 | 1343 / 7 / 1.89 / 7 / 99.7 | 1372 / 18 / 2.08 / 18 / 98.8 |
+| qt14 | 1948 / 10 / 2.00 / 10 / 99.2 | 1800 / 6 / 1.64 / 6 / 99.2 | 1843 / 11 / 1.86 / 11 / 99.2 | 1830 / 9 / 1.69 / 8 / 99.2 | 2208 / 15 / 2.45 / 15 / 99.7 |
+| qt15 | 1053 / 8 / 2.09 / 8 / 85.7 | 917 / 1 / 1.64 / 1 / 84.7 | 952 / 4 / 1.60 / 4 / 85.7 | 945 / 4 / 1.62 / 4 / 85.8 | 880 / 5 / 2.20 / 5 / 81.2 |
 
-ends,best: stitches as es, thickest falls on 6 of 7 (es 7 of 7) but RISES on qt09 by 0.20 (2.30 -> 2.50; es 1.95), under
-the 0.3 placement spread but the only riser; threads to cut 8 -> 7 in the median (es 3), one more than main on qt11 (as es).
-Not split further. Right thread, bare cloth, past the edge: not read (the scorer is down). INTERIM: the lead is rebuilding
-the scorer's reader from the same commit; the design sets are to be run again with `run_sets3.sh` once
-`/home/claude/work/targets/x-fixes-rel/release/stitch` exists (never with another reader).
+Text board medians (ahead / level / behind C), main -> ends,best: stitches 1599 (2/9/4) -> 1535 (3/8/4); threads to cut
+10 (13/0/2) -> 9 (14/0/1); jumps left visible 8 -> 7 (14/1/0); thickest 2.04 (4/11/0) -> 1.97 (8/6/1); right thread,
+bare, past the edge, longest stitch as main. (es's text board, 1.66 thickest, also changed the 8 drawn pictures, whose
+rows pieces `sections` sewed; best changes only typed text.) ends,best: thickest falls on 6 of 7 typed texts, RISES on
+qt09 by 0.20 (2.30 -> 2.50; es 1.95), the one behind C; threads to cut 1 more than main on qt11 (as es).
+(`typed.py`, my own reading of the same files with `bin/stitch-main inspect`, gave the same stitches and thickest.)
 
 ### Step 4: the cost (`timing.py`; `x-notes/small-text/timing-{corpus,line}.log`)
 
