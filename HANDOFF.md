@@ -91,59 +91,76 @@ it sews main's files: the 38 drawn design pictures (`longest.py bin/stitch-x x0`
 The switches change `stitch lettering` (glyph pieces are fills automatic digitizing makes): lumthimo 4.5 mm,
 629 stitches main, 628 with `3`, 583 with `3,ends,split` and with `3,split + rows`. So the font corpus is to be run.
 
-### Design sets, main | switch | C (in progress: `3,split + rows`, `3 + rows`, photos and `3.5,ends,split` still running)
+### Design sets, main | each switch | C (`combine.py x0 f3 f3r f3rs f3es f35es`, `table-design.md`)
 
-`run_sets.sh x0 f3 f3es f3rs f3r` then `board_ql.py --label fs-LABEL`, `combine.py x0 f3 f3es`. With no switch (`fs-x0`)
-the 45 logo, patch and text files are byte for byte the `st-main` run's (0 of 45 differ). Level band of the longest
-stitch: 0.5 mm.
+`run_sets.sh LABEL` then `board_ql.py --label fs-LABEL`. With no switch (`fs-x0`) the 45 logo, patch and text files
+are byte for byte the `st-main` run's (0 of 45 differ). Level band of the longest stitch: 0.5 mm; of stitches 5 %;
+of thickest 0.3 fills. `3.5,ends,split` (`f35es`) was added to price a longer stitch; photos ran for main, `3` and
+`3,ends,split` only (`rows` and `split` change no photo: photo style sews no rows piece).
 
 ### logos
 
 ahead / level / behind C, (median ours; median C)
 
-| measure | main | 3 | 3,ends,split | C median |
-|---|---|---|---|---|
-| longest stitch mm (lower is better) | 0 / 0 / 15 (4.2) | 0 / 15 / 0 (3.3) | 0 / 15 / 0 (3.0) | 3.1 |
-| stitches (lower is better) | 2 / 4 / 9 (2372) | 0 / 3 / 12 (2518) | 0 / 5 / 10 (2384) | 2210 |
-| needle holes in 1 mm² (lower is better) | 2 / 8 / 5 (17) | 3 / 7 / 5 (17) | 3 / 7 / 5 (17) | 16 |
-| thickest, fills (median of 4) (lower is better) | 2 / 9 / 4 (2.59) | 2 / 10 / 3 (2.63) | 3 / 9 / 3 (2.63) | 2.28 |
-| mm² at 4 fills or more (lower is better) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0.0 |
-| bare % (lower is better) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 0.6 |
-| right thread on top % (higher is better) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 97.8 |
-| past the drawn edge mm (lower is better) | 3 / 11 / 1 (0.62) | 3 / 11 / 1 (0.62) | 5 / 10 / 0 (0.56) | 0.64 |
-| threads to cut (lower is better) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 18 |
+| measure | main | 3 | 3 + rows | 3,split + rows | 3,ends,split | f35es | C median |
+|---|---|---|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 0 / 15 (4.2) | 0 / 15 / 0 (3.3) | 0 / 11 / 4 (3.5) | 0 / 15 / 0 (3.1) | 0 / 15 / 0 (3.0) | 0 / 11 / 4 (3.5) | 3.1 |
+| stitches (lower is better) | 2 / 4 / 9 (2372) | 0 / 3 / 12 (2518) | 0 / 7 / 8 (2366) | 0 / 5 / 10 (2384) | 0 / 5 / 10 (2384) | 2 / 7 / 6 (2338) | 2210 |
+| needle holes in 1 mm² (lower is better) | 2 / 8 / 5 (17) | 3 / 7 / 5 (17) | 3 / 7 / 5 (17) | 3 / 7 / 5 (17) | 3 / 7 / 5 (17) | 3 / 7 / 5 (17) | 16 |
+| thickest, fills (median of 4) (lower is better) | 2 / 9 / 4 (2.59) | 2 / 10 / 3 (2.63) | 2 / 10 / 3 (2.63) | 2 / 10 / 3 (2.63) | 3 / 9 / 3 (2.63) | 2 / 9 / 4 (2.63) | 2.28 |
+| mm² at 4 fills or more (lower is better) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0.0 |
+| bare % (lower is better) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.2) | 6 / 8 / 1 (0.3) | 0.6 |
+| right thread on top % (higher is better) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 4 / 11 / 0 (99.0) | 97.8 |
+| past the drawn edge mm (lower is better) | 3 / 11 / 1 (0.62) | 3 / 11 / 1 (0.62) | 5 / 10 / 0 (0.56) | 5 / 10 / 0 (0.56) | 5 / 10 / 0 (0.56) | 5 / 10 / 0 (0.56) | 0.64 |
+| threads to cut (lower is better) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 14 / 0 / 1 (12) | 18 |
 
 ### patches
 
 ahead / level / behind C, (median ours; median C)
 
-| measure | main | 3 | 3,ends,split | C median |
-|---|---|---|---|---|
-| longest stitch mm (lower is better) | 0 / 4 / 11 (4.4) | 0 / 13 / 2 (3.5) | 0 / 13 / 2 (3.3) | 3.1 |
-| stitches (lower is better) | 9 / 6 / 0 (6005) | 1 / 7 / 7 (6914) | 2 / 7 / 6 (6861) | 6641 |
-| needle holes in 1 mm² (lower is better) | 6 / 6 / 3 (15) | 4 / 7 / 4 (17) | 5 / 7 / 3 (16) | 18 |
-| thickest, fills (median of 4) (lower is better) | 7 / 5 / 3 (3.28) | 7 / 4 / 4 (3.32) | 7 / 4 / 4 (3.28) | 3.67 |
-| mm² at 4 fills or more (lower is better) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 0.0 |
-| bare % (lower is better) | 1 / 12 / 2 (0.1) | 1 / 13 / 1 (0.1) | 1 / 13 / 1 (0.1) | 0.3 |
-| right thread on top % (higher is better) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 95.3 |
-| past the drawn edge mm (lower is better) | 2 / 8 / 5 (0.62) | 2 / 9 / 4 (0.62) | 2 / 9 / 4 (0.56) | 0.53 |
-| threads to cut (lower is better) | 13 / 1 / 1 (12) | 14 / 0 / 1 (12) | 13 / 1 / 1 (12) | 18 |
+| measure | main | 3 | 3 + rows | 3,split + rows | 3,ends,split | f35es | C median |
+|---|---|---|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 4 / 11 (4.4) | 0 / 13 / 2 (3.5) | 0 / 9 / 6 (3.8) | 0 / 13 / 2 (3.3) | 0 / 13 / 2 (3.3) | 0 / 8 / 7 (3.6) | 3.1 |
+| stitches (lower is better) | 9 / 6 / 0 (6005) | 1 / 7 / 7 (6914) | 3 / 9 / 3 (6718) | 2 / 7 / 6 (6850) | 2 / 7 / 6 (6861) | 6 / 9 / 0 (6354) | 6641 |
+| needle holes in 1 mm² (lower is better) | 6 / 6 / 3 (15) | 4 / 7 / 4 (17) | 5 / 7 / 3 (16) | 5 / 7 / 3 (16) | 5 / 7 / 3 (16) | 6 / 6 / 3 (16) | 18 |
+| thickest, fills (median of 4) (lower is better) | 7 / 5 / 3 (3.28) | 7 / 4 / 4 (3.32) | 7 / 4 / 4 (3.31) | 7 / 4 / 4 (3.27) | 7 / 4 / 4 (3.28) | 6 / 5 / 4 (3.35) | 3.67 |
+| mm² at 4 fills or more (lower is better) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 2 / 13 / 0 (0.0) | 0.0 |
+| bare % (lower is better) | 1 / 12 / 2 (0.1) | 1 / 13 / 1 (0.1) | 1 / 13 / 1 (0.1) | 1 / 13 / 1 (0.1) | 1 / 13 / 1 (0.1) | 1 / 12 / 2 (0.1) | 0.3 |
+| right thread on top % (higher is better) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 1 / 12 / 2 (94.7) | 95.3 |
+| past the drawn edge mm (lower is better) | 2 / 8 / 5 (0.62) | 2 / 9 / 4 (0.62) | 2 / 9 / 4 (0.56) | 2 / 9 / 4 (0.56) | 2 / 9 / 4 (0.56) | 2 / 9 / 4 (0.56) | 0.53 |
+| threads to cut (lower is better) | 13 / 1 / 1 (12) | 14 / 0 / 1 (12) | 13 / 1 / 1 (12) | 13 / 1 / 1 (12) | 13 / 1 / 1 (12) | 13 / 1 / 1 (12) | 18 |
 
 ### text
 
 ahead / level / behind C, (median ours; median C)
 
-| measure | main | 3 | 3,ends,split | C median |
-|---|---|---|---|---|
-| longest stitch mm (lower is better) | 0 / 2 / 13 (4.1) | 0 / 15 / 0 (3.1) | 0 / 15 / 0 (3.0) | 3.0 |
-| stitches (lower is better) | 2 / 9 / 4 (1599) | 1 / 3 / 11 (1667) | 2 / 10 / 3 (1573) | 1524 |
-| needle holes in 1 mm² (lower is better) | 0 / 10 / 5 (15) | 0 / 9 / 6 (15) | 0 / 11 / 4 (15) | 14 |
-| thickest, fills (median of 4) (lower is better) | 4 / 11 / 0 (2.04) | 4 / 10 / 1 (2.09) | 4 / 11 / 0 (2.09) | 2.24 |
-| mm² at 4 fills or more (lower is better) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0.0 |
-| bare % (lower is better) | 3 / 8 / 4 (0.6) | 3 / 8 / 4 (0.5) | 3 / 8 / 4 (0.5) | 0.3 |
-| right thread on top % (higher is better) | 2 / 12 / 1 (99.4) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 99.7 |
-| past the drawn edge mm (lower is better) | 4 / 10 / 1 (0.64) | 4 / 9 / 2 (0.62) | 4 / 10 / 1 (0.62) | 0.62 |
-| threads to cut (lower is better) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 15 |
+| measure | main | 3 | 3 + rows | 3,split + rows | 3,ends,split | f35es | C median |
+|---|---|---|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 2 / 13 (4.1) | 0 / 15 / 0 (3.1) | 0 / 11 / 4 (3.5) | 0 / 15 / 0 (3.0) | 0 / 15 / 0 (3.0) | 0 / 13 / 2 (3.5) | 3.0 |
+| stitches (lower is better) | 2 / 9 / 4 (1599) | 1 / 3 / 11 (1667) | 2 / 10 / 3 (1566) | 2 / 10 / 3 (1573) | 2 / 10 / 3 (1573) | 4 / 8 / 3 (1514) | 1524 |
+| needle holes in 1 mm² (lower is better) | 0 / 10 / 5 (15) | 0 / 9 / 6 (15) | 0 / 11 / 4 (15) | 0 / 11 / 4 (15) | 0 / 11 / 4 (15) | 0 / 11 / 4 (15) | 14 |
+| thickest, fills (median of 4) (lower is better) | 4 / 11 / 0 (2.04) | 4 / 10 / 1 (2.09) | 4 / 11 / 0 (2.09) | 4 / 11 / 0 (2.09) | 4 / 11 / 0 (2.09) | 4 / 11 / 0 (2.07) | 2.24 |
+| mm² at 4 fills or more (lower is better) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0 / 15 / 0 (0.0) | 0.0 |
+| bare % (lower is better) | 3 / 8 / 4 (0.6) | 3 / 8 / 4 (0.5) | 3 / 8 / 4 (0.5) | 3 / 8 / 4 (0.5) | 3 / 8 / 4 (0.5) | 3 / 8 / 4 (0.5) | 0.3 |
+| right thread on top % (higher is better) | 2 / 12 / 1 (99.4) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 2 / 12 / 1 (99.5) | 99.7 |
+| past the drawn edge mm (lower is better) | 4 / 10 / 1 (0.64) | 4 / 9 / 2 (0.62) | 4 / 10 / 1 (0.62) | 4 / 10 / 1 (0.62) | 4 / 10 / 1 (0.62) | 4 / 10 / 1 (0.62) | 0.62 |
+| threads to cut (lower is better) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 13 / 0 / 2 (10) | 15 |
+
+### images
+
+ahead / level / behind C, (median ours; median C)
+
+| measure | main | 3 | 3 + rows | 3,split + rows | 3,ends,split | f35es | C median |
+|---|---|---|---|---|---|---|---|
+| longest stitch mm (lower is better) | 0 / 0 / 31 (4.4) | 0 / 28 / 3 (3.4) | not run | not run | 0 / 31 / 0 (3.2) | not run | 3.1 |
+| stitches (lower is better) | 16 / 10 / 5 (22516) | 14 / 6 / 11 (24354) | not run | not run | 13 / 12 / 6 (24247) | not run | 27873 |
+| needle holes in 1 mm² (lower is better) | 17 / 5 / 9 (29) | 15 / 8 / 8 (30) | not run | not run | 15 / 8 / 8 (29) | not run | 29 |
+| thickest, fills (median of 4) (lower is better) | 16 / 10 / 5 (3.62) | 16 / 11 / 4 (3.64) | not run | not run | 16 / 11 / 4 (3.64) | not run | 3.93 |
+| mm² at 4 fills or more (lower is better) | 13 / 18 / 0 (0.0) | 13 / 18 / 0 (0.0) | not run | not run | 13 / 18 / 0 (0.0) | not run | 0.0 |
+| bare % (lower is better) | 0 / 31 / 0 (0.0) | 0 / 31 / 0 (0.0) | not run | not run | 0 / 31 / 0 (0.0) | not run | 0.0 |
+| right thread on top % (higher is better) | 28 / 3 / 0 (91.9) | 28 / 3 / 0 (91.9) | not run | not run | 28 / 3 / 0 (91.9) | not run | 89.2 |
+| past the drawn edge mm (lower is better) | 5 / 24 / 2 (0.12) | 5 / 24 / 2 (0.12) | not run | not run | 5 / 24 / 2 (0.12) | not run | 0.12 |
+| threads to cut (lower is better) | 31 / 0 / 0 (69) | 31 / 0 / 0 (69) | not run | not run | 31 / 0 / 0 (69) | not run | 247 |
 
 ### `3,split + rows` (design sets)
 
@@ -163,5 +180,55 @@ on 28 texts. `corpus-h-f3es.md`, `corpus-long-f3es.md` in the notes.
 
 With no switch the 31 photos are main's (10 of them checked byte for byte against the `st-main` run). `3`: longest
 level with C on 28 of 31 (main 0), stitches behind on 11 (main 5; median 22,516 -> 24,354, C 27,873), needle holes
-behind 9 -> 8, thickest behind 5 -> 4, bare cloth, right thread and edge unchanged. `3,ends,split` and
-`3.5,ends,split` are running (`run_rest.sh`).
+behind 9 -> 8, thickest behind 5 -> 4, bare cloth, right thread and edge unchanged. `3,ends,split`: longest
+level on 31 of 31, stitches behind on 6 (main 5; median 24,247), holes behind 8, thickest behind 4, the rest unchanged.
+
+## The bar
+
+Longest stitch level with C on at least 80 % of every kind, nothing level or ahead falling behind, stitches behind C on
+no more pictures than today.
+
+| switch | longest level: logos / patches / text / photos | stitches behind C (main: 9 / 0 / 4 / 5) | thickest behind (main: 4 / 3 / 0 / 5) | met |
+|---|---|---|---|---|
+| `3` | 15 / 13 / 15 / 28 of 15 / 15 / 15 / 31 | 12 / 7 / 11 / 11 | 3 / 4 / 1 / 4 | no |
+| `3` + rows | 11 / 9 / 11 / - | 8 / 3 / 3 / - | 3 / 4 / 0 / - | no (longest) |
+| `3,split` + rows | 15 / 13 / 15 / - | 10 / 6 / 3 / - | 3 / 4 / 0 / - | no (stitches) |
+| `3,ends,split` | 15 / 13 / 15 / 31 | 10 / 6 / 3 / 6 | 3 / 4 / 0 / 4 | no (stitches) |
+| `3.5,ends,split` | 11 / 8 / 13 / - | 6 / 0 / 3 / - | 4 / 4 / 0 / - | no (longest) |
+
+- `3,ends,split` meets the longest-stitch part on every kind (100 / 87 / 100 / 100 %; the 2 patches left are satin
+  borders 4.3 to 5.0 mm wide, where C is 3.9 to 4.5 too). Bare cloth, right thread, edge and cuts: no picture falls
+  behind; holes behind falls on patches (3), text (5 -> 4) and photos (9 -> 8). It fails on stitches: logos 9 -> 10
+  behind, patches 0 -> 6 (median 6,005 -> 6,861, +14 %; C 6,641), photos 5 -> 6 (+7.7 %); text 4 -> 3 (-1.6 %), font
+  corpus -3 %. And one patch goes from level to behind on thickest (qp08 3.57 -> 3.69, C 3.34: +0.12, within the
+  placement noise of 0.16 at the median).
+- The stitch cost is the shorter grid: a 3 mm row has a third more points in its middle. `ends` (C's row ends) takes
+  back about 5 % where rows are short (text, small logos), not on the large fills of patches and photos.
+- `3.5,ends,split` costs no stitches (patches 0 behind, logos 6, text 3) but leaves the longest behind on 4 / 7 / 2.
+
+## Pictures (all in `/home/claude/work/notes/fill-stitch-work/pics/`, all looked at)
+
+- `real-logos.png` (dl1, dl3, ql10), `real-patches.png` (dp2, dp4, qp09), `real-text.png` (qt02, qt05, qt10 typed),
+  `real-images.png` (pear, dog-running-6, k08-town-8 cutout): realistic at 8 px/mm, main | 3 | 3,ends,split | C. At this
+  scale the three of ours look the same; the brick texture of large fills (dp2's background, the pear's background) is
+  finer and still even with 3 mm; no gap, no ragged edge, routes and jumps unchanged.
+- `close-dp2-background.png` (10 mm square of dp2's background and lettering) and `close-dl3-H.png` (the crossbar of
+  dl3's H), 24 px/mm: needle points drawn, realistic, thickness. Needle points: dp2 294 / 323 / 314 (C 294), dl3 176 /
+  190 / 198 (C 162). The stagger of 4 is kept at 3 mm (each row's points a quarter stitch on): the pattern stays even,
+  only finer. Thickness: no new yellow at 3 mm; the H crossbar's yellow spot is the same in all three of ours (C's has
+  a band along its crossbar).
+
+## Not run
+
+- `3 + rows`, `3,split + rows` and `3.5,ends,split` on photos (photo style sews no rows piece, so `rows` and `split`
+  change nothing there; 3.5 was not needed once it failed the longest bar on the drawn sets).
+- The font corpus only for `3,ends,split`. No unseen set (the lead scores it). No sew-out. No requirement, test or doc
+  work (experiment lane). `SC_X_SATIN` / `SC_X_RUN` not built (C's satin bound is ours, its run is 2.5 mm as ours).
+
+## Recommendation
+
+Take `3,ends,split` (C's fill: 3 mm stitches, row ends kept min(stitch / 4, 0.5 mm) clear, a long end stitch split)
+forward, with a sew-out of dp2 and qp08 at the next machine checkpoint before any proof: it is the only switch that
+brings the longest stitch level with C on every kind (87 to 100 %) with no loss of bare cloth, colour, edge or holes, and
+it contains `SC_X_SMALL=rows`. Its price is the bar's stitch clause: patches +14 % (0 -> 6 behind C) and photos +8 %
+(5 -> 6), which the lead has to accept or reject on the sew-out.
