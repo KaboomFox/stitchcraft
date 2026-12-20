@@ -116,6 +116,32 @@ sections, cuts there (and has fewer: it leaves out rows under 0.3 mm, which here
 `pieces2.py` (all 1,455): no text loses a piece and no run is untied, es and es+cut; runs 5,849 -> 3,057 (es), 4,312
 (es+cut). Its bare-cloth reading is no measure here (it counts main's travel beside narrow rows), see the pictures.
 
+### `sections` on the design sets (`run_sets2.sh`, `board_ql.py --label st-...`; `x-notes/small-text/scoreboard-st-*.md`)
+
+`sections` changes all 60 of our PES files of the 15 logos, 15 patches and 15 text pictures (every one has rows pieces),
+and none of the 40 files of the 10 design photos (photo style sews no rows piece). `ends` changes only the typed texts,
+so es and es+cut were run on the text set alone. No picture's thickest rises by more than 0.3 with any variant; it falls
+by more than 0.3 on 4 logos (sections, esr), 0 patches, and 9 (sections), 11 (es, esr) and 13 (es+cut) text pictures.
+Medians, with (ahead / level / behind C):
+
+| set, measure | main | rows | sections | ends,sections,rows | ends,sections | es + cut | C |
+|---|---|---|---|---|---|---|---|
+| logos stitches | 2372 (2/4/9) | 2291 (3/8/4) | 2186 (4/8/3) | 2109 (7/5/3) | | | 2210 |
+| logos threads to cut | 12 (14/0/1) | 12 | 15 (13/0/2) | 15 (13/0/2) | | | 18 |
+| logos thickest | 2.59 (2/9/4) | 2.65 | 2.57 (5/6/4) | 2.55 (5/6/4) | | | 2.28 |
+| logos needle holes | 17 (2/8/5) | 17 | 16 (4/9/2) | 16 (5/8/2) | | | 16 |
+| patches stitches | 6005 (9/6/0) | 5860 | 5833 (12/3/0) | 5677 (13/2/0) | | | 6641 |
+| patches threads to cut | 12 (13/1/1) | 12 | 10 (13/1/1) | 10 (13/1/1) | | | 18 |
+| patches thickest | 3.28 (7/5/3) | 3.28 | 3.23 (7/6/2) | 3.23 (7/5/3) | | | 3.67 |
+| text stitches | 1599 (2/9/4) | 1517 (5/7/3) | 1447 (8/5/2) | 1342 (14/1/0) | 1422 (8/7/0) | 1446 (7/7/1) | 1524 |
+| text threads to cut | 10 (13/0/2) | 10 | 10 (14/0/1) | 7 (14/0/1) | 7 (14/0/1) | 11 (13/0/2) | 15 |
+| text thickest | 2.04 (4/11/0) | 2.04 | 1.78 (11/4/0) | 1.70 (12/3/0) | 1.66 (12/3/0) | 1.65 (13/2/0) | 2.24 |
+| text needle holes | 15 (0/10/5) | 15 | 13 (6/6/3) | 11 (7/7/1) | 11 (7/6/2) | 13 (4/9/2) | 14 |
+| text longest stitch, mm | 4.1 | 4.5 | 4.1 | 4.5 | 4.1 | 4.1 | 3.0 |
+
+Bare cloth, right thread on top and small-text bare are unchanged within the band on every set; past the drawn edge
+moves by 0.0 to 0.05 mm in the median (text sections 0.64 -> 0.67, 3 behind C against 1).
+
 ### Pictures of `sections` (final build; in `/home/claude/work/notes/small-text-work/pics/`, every one looked at)
 
 - `order-s-1.png`, `order-s-2.png` (`ORDER_VARS=... order.py`): the six letters (Caladea 4 mm a, Liberation Sans 4 mm s,
