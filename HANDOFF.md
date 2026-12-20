@@ -158,3 +158,10 @@ on 250; most raised +0.31 (Kaushan Script 4 mm sass 1.88 -> 2.19), within the pl
 percentile); none over 3.25 (0 / 0). Longest stitch, medians main / switch / C: 4 mm 2.50 / 2.50 / 2.50, 6 mm 3.10 /
 2.80 / 2.90, 8 mm 3.90 / 3.00 / 3.00; level with C (within 0.5 mm) 734 -> 1,231 of 1,273 (97 %). Sizes move by 0.2 mm
 on 28 texts. `corpus-h-f3es.md`, `corpus-long-f3es.md` in the notes.
+
+### Photos (31 design photos, photo style)
+
+With no switch the 31 photos are main's (10 of them checked byte for byte against the `st-main` run). `3`: longest
+level with C on 28 of 31 (main 0), stitches behind on 11 (main 5; median 22,516 -> 24,354, C 27,873), needle holes
+behind 9 -> 8, thickest behind 5 -> 4, bare cloth, right thread and edge unchanged. `3,ends,split` and
+`3.5,ends,split` are running (`run_rest.sh`).
