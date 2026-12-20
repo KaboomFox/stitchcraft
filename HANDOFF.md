@@ -30,6 +30,13 @@ Measured so far: `x-notes/small-text/r5-table.md` (r5table.py: main | r4 | near 
 thread), `ways5-ebn.txt` (ways kept; of round 4's 174 refused pieces 117 now keep sections: logos 77/106, patches
 40/68), `q1sets-ebn.log`. Photos 10 of 10 byte for byte main.
 
+The bar (near against main; r5-table.md): logos and patches pass on visible jumps (max +1), threads to cut (max 0) and
+thickest (no rise > 0.1); text fails on qt05 (visible jumps 14 -> 18, as round 4) and qt09 (thickest +0.20, round 3's
+glyph choice). Past the drawn edge behind C: logos 1 -> 3 (ql09, ql10, ql11 at 0.64-0.67 against C 0.53-0.56), patches
+5 -> 6, text 1 -> 2: FAILS. Bare within band everywhere. Logos stitches behind C 9 -> 4: passes. So the bar is NOT met.
+Pictures (all looked at), `notes/small-text-work/pics/r5/`: `real-NAME.png` (36 pictures, main | r4 | near | C,
+realistic with jump threads), `order5-1.png`, `order5-2.png` (the 6 drawn letters), `sheet-all-1..3.png` (45, main | near).
+
 ## Round 4: `SC_X_SMALL=best,all` (2026-12-20; brief `notes/round4-all-rows-prompt.md`)
 
 Built (commit "round 4 step 2"): with `all` beside `best`, a piece sewn as rows that is NO glyph's (the narrow parts of
