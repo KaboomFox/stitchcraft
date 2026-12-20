@@ -141,8 +141,9 @@ are counted as cuts by both ways at 1 mm, so the no-new-cut rule lets `sections`
 edge falls behind C on one more patch and 2 more texts. Kept: no thickest rise over 0.1 on logos and patches, threads to
 cut at most +1, bare cloth within its band everywhere, photos byte for byte main.
 
-Why so little on logos (`ways4.py`, `ways4-eba.txt`; the last choice of each piece, placement 0): of 415 rows pieces,
-`sections` is kept on 336 and main on 241 lines (elements: logos 178 sections / 141 main, patches 158 / 100). Main is kept
+Why so little on logos (`ways4.py`, `ways4-eba.txt`; the last choice of each piece, placement 0): of 577 rows pieces
+(logos 319, patches 258), `sections` is kept on 336 (logos 178, patches 158) and main on 241 (141, 2 of them unread, and
+100). Main is kept
 because `sections` reads more than 0.05 lower but needs one cut more on 106 logo and 68 patch pieces; because `sections`
 reads thicker on 20 and 19; on a tie-break on 13 and 13. The pieces that make the spots lose it that way: ql08's N
 (path@2:fill#6, main 2.92 / 1 cut against sections 2.15 / 2 cuts) and ql11's W (path@2:fill#6, kept at placement 0 where
@@ -183,13 +184,13 @@ are not slivers between sections) and none for the visible jumps or the refused 
 main's 4 and 3; visible jumps up by 2 to 4 on 4 of them; past the edge one more behind on patches), and what it gains
 there is small (3 logos and 1 patch fall by more than 0.1). The cause is not the section way inside a letter, which the
 pictures show is right, but its end: a piece in sections can end only at a section's last row, so it lands 1-5 mm from the
-next piece where main's ends 0.3-1.3 mm away, and the no-new-cut rule then refuses it on 174 of 415 pieces, the pieces of
+next piece where main's ends 0.3-1.3 mm away, and the no-new-cut rule then refuses it on 174 of 577 pieces, the pieces of
 the spots among them. What would have to change: let a sectioned piece end where main's does, at the point of its
 outline nearest the next piece (travel from the last section along the ring or under its own rows), and count the
-move's length (not only a cut at 1 mm) in the choice; then measure again. Even then, 5 of the 7 behind pictures have
+move's length (not only a cut at 1 mm) in the choice; then measure again. Even then, 4 of the 7 behind pictures have
 their spot outside rows pieces (ql10 a wide letter fill, ql15 a fill with a line on it, qp12 a fill with base layer and
-locks, qp15 the border satin, dl6 rows piece plus base layer and two locks): those need the fill's own route and the locks
-kept off the spot, not `all`. The drawn texts (qt01-08) gain a lot with `all` and could be a step of their own once the
+locks, qp15 the border satin) and dl6's is a rows piece with the base layer and two locks on it: those need the fill's own
+route and the locks kept off the spot, not `all`. The drawn texts (qt01-08) gain a lot with `all` and could be a step of their own once the
 end is fixed.
 
 ## Round 3: `SC_X_SMALL=best` (2026-12-20; brief `notes/round3-best-prompt.md`)
