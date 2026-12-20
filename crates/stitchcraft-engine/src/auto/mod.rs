@@ -84,6 +84,7 @@ mod corners;
 pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
 mod ends;
 mod expand;
+mod fills;
 mod flat;
 pub(crate) mod glyphs;
 mod guides;
@@ -145,7 +146,7 @@ use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
 use crate::generators::satin::{self, PUSH_COMPENSATION};
-use crate::generators::tatami::{ANGLE, TURN_STITCHES};
+use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
 use crate::normalize::strips::Line;
@@ -533,7 +534,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
             reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
-            element: turning(element),
+            element: fills::turning(element, rules),
             automatic: true,
             shape: index,
             line: made.lines.get(at).copied().unwrap_or_default(),
@@ -658,7 +659,7 @@ fn outline_after(
     let name = named.and_then(|name| ElementId::new(name).ok())?;
     let (rest, after) = split_after(&fill.params);
     fill.params = rest.clone();
-    let mut params: ParamSet = rest.iter().filter(|(key, _)| ![TURN_STITCHES, ANGLE].contains(key)).collect();
+    let mut params: ParamSet = rest.iter().filter(|(key, _)| ![TURN_STITCHES, CLEAR_ROW_ENDS, ANGLE].contains(key)).collect();
     if params.get(TOLERANCE).is_none() {
         params.set(TOLERANCE, OUTLINE_TOLERANCE.get().to_string());
     }
@@ -667,16 +668,6 @@ fn outline_after(
     keep_after(&mut outline, &after);
     elements.splice(at + 1..at + 1, outline);
     None
-}
-
-/// `element` as automatic digitizing made it, a fill with its turns kept as stitches (`turn_stitches`,
-/// `REQ-FILL-TAT-014`): its rows lie closer together than a machine's shortest stitch, and a row that
-/// starts inside the outline leaves a notch of bare fabric in the fill's edge (`REQ-AUTO-027`).
-fn turning(mut element: Element) -> Element {
-    if matches!(element.shape, Shape::Fill { .. }) {
-        element.params.set(TURN_STITCHES, "true");
-    }
-    element
 }
 
 /// `made`, the parts of the automatic `element`, named for the plan with `meter`'s work: each keeps its id,

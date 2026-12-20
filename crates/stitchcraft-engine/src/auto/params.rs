@@ -157,6 +157,14 @@ params! {
         /// with `auto_stitch` sews as named either way.
         auto_narrow_rows: Toggle = "true", label "Narrow parts as rows",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether each fill that automatic digitizing makes keeps its needle points clear of its rows'
+        /// ends, as a fill's `clear_row_ends` does: a quarter of the longest stitch, and at most 0.5 mm. A
+        /// needle point just inside a row's end makes a stitch of a few hundredths of a millimetre there, and
+        /// the needle holes of such stitches crowd along the edges of the fills and of the letters. Off, the
+        /// fills take every needle point of their rows, as Ink/Stitch's do.
+        auto_clear_row_ends: Toggle = "true", label "Clear row ends",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Neighbours" {

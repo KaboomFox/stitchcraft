@@ -19,7 +19,7 @@ use stitchcraft_testkit::designs::{RED, fill, p, planned};
 
 /// Rows at `angle`, 0.25 mm apart, sewn in stitches of 4 mm staggered over 4 rows: Ink/Stitch's defaults.
 fn stitching(angle: f64) -> Stitching {
-    Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: 4.0, staggers: 4.0, skip_last: false, jitter: None }
+    Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: 4.0, staggers: 4.0, skip_last: false, jitter: None, clear_ends: false }
 }
 
 fn sewn(start: Point, end: Point, how: &Stitching) -> Vec<Point> {
@@ -166,7 +166,7 @@ fn req_fill_tat_003_a_fill_s_stitch_settings_are_ink_stitch_s() {
     let running = RunningParams::from_set(&none).unwrap().params;
     assert_eq!(
         tatami.stitching(longest, &running),
-        Stitching { grid: Grid { angle: 0.0, spacing: 0.25, end_spacing: None }, length: 4.0, staggers: 4.0, skip_last: false, jitter: None }
+        Stitching { grid: Grid { angle: 0.0, spacing: 0.25, end_spacing: None }, length: 4.0, staggers: 4.0, skip_last: false, jitter: None, clear_ends: false }
     );
     let set: ParamSet =
         [("staggers", "2.5"), ("skip_last", "true"), ("enable_random_stitch_length", "true"), ("random_stitch_length_jitter_percent", "30")]
@@ -212,7 +212,7 @@ proptest! {
         staggers in 1.0..6.0_f64,
         backwards in any::<bool>(),
     ) {
-        let how = Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: stitch, staggers, skip_last: false, jitter: None };
+        let how = Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: stitch, staggers, skip_last: false, jitter: None, clear_ends: false };
         let (sin, cos) = math::sin_cos(math::to_radians(angle));
         let (along, across) = ((cos, -sin), (sin, cos));
         let dot = |q: Point, (u, v): (f64, f64)| q.x() * u + q.y() * v;
