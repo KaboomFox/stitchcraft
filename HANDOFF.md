@@ -3,7 +3,7 @@
 Small plain text (4 to 5 mm) sews more stitches and thicker than C's. Cut from `origin/main` 83dfb453 (M13.100 merged).
 With no `SC_X_` variable set this branch should sew as `main` (not yet shown on the corpus).
 
-**Round 3 (2026-12-20): `SC_X_SMALL=best` built and measured, the bar for `ends,best` met; see "Round 3" below and its
+**Round 4 (2026-12-20): `SC_X_SMALL=best,all` built; questions 1 and 2 answered, see "Round 4" below.** **Round 3 (2026-12-20): `SC_X_SMALL=best` built and measured, the bar for `ends,best` met; see "Round 3" below and its
 recommendation.** Round 2 part B (sections) results are in "`sections` measured" below; round 1 notes follow. Step 1 done: the release build compiles with both switches, no fix needed
 (`bin/stitch-x` in the notes; wrappers `bin/stitch-ends`, `bin/stitch-rows`, `bin/stitch-both` set `SC_X_SMALL`).
 Step 2 done: with no switch the branch sews main's 1,455 corpus texts byte for byte (`corpus_run.py`, 0 of 1,455
@@ -13,6 +13,57 @@ files differ from `bin/stitch-main`).
 hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_settings` on rows pieces). Binary in the notes:
 `bin/stitch-x` (round 1's build kept as `bin/stitch-x-r1`); wrappers `bin/stitch-sections`, `bin/stitch-es` (ends,sections),
 `bin/stitch-esr` (ends,sections,rows). Measurements below under "sections" as they come in.
+
+## Round 4: `SC_X_SMALL=best,all` (2026-12-20; brief `notes/round4-all-rows-prompt.md`)
+
+Built (commit "round 4 step 2"): with `all` beside `best`, a piece sewn as rows that is NO glyph's (the narrow parts of
+drawn lettering and of drawings in logos and patches) chooses too (`pipeline.rs`, the non-glyph branch; `x_best.rs`).
+It already starts nearest the needle and ends nearest the next element on main, so its ways are main's and `sections`,
+both with main's neighbours; `ends` adds no way for it, so `best,all` and `ends,best,all` differ only in glyphs, as
+round 3's `best` and `ends,best` do. Its needle and next element count for its cuts only when they have its thread. A way
+that needs more cuts than main's is never kept (for a non-glyph piece only: a glyph's choice stays round 3's, so `all`
+changes no lettering file). The dump (`SC_X_DUMP_PLAN`) now writes each element's thread and whether it is a rows piece.
+Binary `notes/small-text-work/bin/stitch-x4`; wrappers `bin/stitch-ba` (best,all), `bin/stitch-eba` (ends,best,all).
+
+### Question 1: what makes each design logo's and patch's thickest spot (main; `q1sets.py`, `q1table.py`, `q1sets-main.md`)
+
+The plan dump at placement 0, the engine's thickness measure replayed per element and role (4 grids, the one with most);
+each element's top classed as a rows piece, fill, satin or run, of lettering (half its top points on the set's text mask)
+or of a patch's border (its thread is the border's) or of the drawing. C from its DST the same way as far as a stitch file
+allows: a run between jumps by its shape (satin / fill / run by the share of stitches that turn back), lettering or not,
+its short end stitches (lock-like) and long cross stitches in a fill (travel). Board: logos behind C on thickest (by more
+than the 0.30 band) are dl6, ql08, ql10, ql15; patches dp5, qp12, qp15 (and dp6 level).
+
+The maker of the spot (the element kind with most top thread there; * = behind C):
+
+| kind | rows piece of lettering | rows piece of a border | fill of lettering (wide letters, not rows) | fill of the drawing | satin of the drawing / border |
+|---|---|---|---|---|---|
+| 15 logos | 6: dl1, dl5, dl6*, ql08*, ql11, ql14 | 0 | 2: dl3, ql10* | 4: dl2, dl4, ql09 (rows letters 1.37 on it), ql15* | 3: dl7, ql12, ql13 |
+| 15 patches | 3: dp6, dp7, qp11 (each on a fill or another rows piece) | 2: dp5*, qp09 | 0 | 3: dp2, qp12*, qp14 | 7 (border): dp1, dp3, dp4, qp08, qp10, qp13, qp15* |
+
+- Logos: a rows piece of drawn lettering makes the spot on 6 of 15 (7 with ql09, where it lies on the ribbon's fill).
+  Of the 4 behind C, 2 are rows pieces: ql08 (the piece alone, 2.80 at placement 0) and dl6 (the 12 mm `a`: its rows
+  1.50 + the base layer under it 0.78 + two locks, the base's tie-off and the piece's tie-in, 0.53 each). ql10's is a
+  wide fill of a 9 mm italic letter (not rows): 3.15 in itself, its route over its own rows; ql15's a fill of the icon
+  with a running stitch on it. So a better way for rows pieces can close at most 2 of the 4 (dl6 only partly: its locks
+  and base layer stay); ql10 and ql15 need the fill's own route (a wide fill sewn in sections, or its travel kept off
+  its rows) and lines laid on fills.
+- Patches: the border's satin makes the spot on 7 of 15 (with the ground fill under its edge); rows pieces of lettering
+  on 3, none of them behind C; the 3 behind are dp5 (a rows piece of the border + underlay), qp12 (a fill of the drawing
+  + base 1.0 + locks 0.53) and qp15 (border satin on the ground fill). So rows pieces can touch at most dp5 there.
+- C at its own thickest spot: on lettering on 9 of 15 logos (fill rows 1.0-1.9 plus its own travel 0.1-1.1 or lock-like
+  end stitches 0.4-0.8); on 4 logos the lettering spot carries C's travel across its rows of 0.5 to 1.1 fills.
+
+### Question 2: why `sections` cost threads to cut on logos (`q2sets.py`, `q2sets-sections.log`)
+
+Cuts of the 15 logos at placement 0 (lock to lock gaps in the dump, equal to the board's counts): main 179, `sections`
+207 (+28). Of `sections`' cuts: 133 are main's too and 31 are thread changes; 31 are moves between 2 rows pieces of the
+same word that main SEWS (gap 0.3 to 1.3 mm, inside the 1 mm rule's reach or under later rows) and that `sections` leaves
+1.0 to 12.4 mm apart (median about 3 mm); 6 are inside one piece, between its sections (dl2 3, dl7 1, ql10 2); 9 of
+main's cuts go. Why: on main a non-glyph rows piece's route ends at any point of its outline nearest the next letter
+(travel along the ring is free); in sections a piece can end only where a section's last row ends, at a corner of a
+row, and the order search that ends near a point stops at 8 sections, so the end lies a section's width or more from the
+next letter and the move is cut. The rule "no way needing a cut main's way does not" is what `all` adds for these pieces.
 
 ## Round 3: `SC_X_SMALL=best` (2026-12-20; brief `notes/round3-best-prompt.md`)
 

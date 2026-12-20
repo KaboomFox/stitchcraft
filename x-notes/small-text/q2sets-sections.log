@@ -1,0 +1,53 @@
+dl1-wordmark-rule: cuts main 8 -> sections 9; cut on main too: 6; sewn on main: 2; thread change: 1
+     sewn on main: svg:path@1:fill#3 -> svg:path@1:fill#4 gap 12.36 mm (main sewed it, gap 1.02)
+     sewn on main: svg:path@2:fill#3 -> svg:path@2:fill#4 gap 3.21 mm (main sewed it, gap 0.91)
+dl2-disc-reversed: cuts main 14 -> sections 16; thread change: 3; inside one element (between its sections): 3; cut on main too: 8; sewn on main: 2
+     inside one element (between its sections): svg:circle@1:fill -> svg:circle@1:fill gap 4.8 mm
+     inside one element (between its sections): svg:circle@1:fill#2 -> svg:circle@1:fill#2 gap 4.86 mm
+     inside one element (between its sections): svg:circle@1:fill#2 -> svg:circle@1:fill#2 gap 29.13 mm
+     sewn on main: svg:path@3:fill#2 -> svg:path@3:fill#3 gap 3.0 mm (main sewed it, gap 0.64)
+     sewn on main: svg:path@3:fill#11 -> svg:path@3:fill#12 gap 2.41 mm (main sewed it, gap 0.46)
+dl3-arc-seal: cuts main 12 -> sections 16; cut on main too: 11; sewn on main: 4; thread change: 1
+     sewn on main: svg:path@1:fill#10 -> svg:path@1:fill#11 gap 4.09 mm (main sewed it, gap 0.67)
+     sewn on main: svg:path@1:fill#11 -> svg:path@1:fill#12 gap 1.01 mm (main sewed it, gap 0.83)
+     sewn on main: svg:path@2:fill#7 -> svg:path@2:fill#8 gap 3.27 mm (main sewed it, gap 1.31)
+     sewn on main: svg:path@2:fill#12 -> svg:path@2:fill#13 gap 1.7 mm (main sewed it, gap 0.54)
+dl4-icon-word-row: cuts main 13 -> sections 16; cut on main too: 10; thread change: 2; sewn on main: 4
+     sewn on main: svg:path@3:fill#3 -> svg:path@3:fill#4 gap 3.07 mm (main sewed it, gap 0.87)
+     sewn on main: svg:path@3:fill#7 -> svg:path@3:fill#8 gap 1.51 mm (main sewed it, gap 0.92)
+     sewn on main: svg:path@3:fill#8 -> svg:path@3:fill#9 gap 1.61 mm (main sewed it, gap 0.98)
+     sewn on main: svg:path@3:fill#9 -> svg:path@3:fill#10 gap 2.37 mm (main sewed it, gap 0.98)
+dl5-framed-stack: cuts main 12 -> sections 16; cut on main too: 11; sewn on main: 4; thread change: 1
+     sewn on main: svg:path@4:fill#5 -> svg:path@4:fill#6 gap 3.79 mm (main sewed it, gap 0.88)
+     sewn on main: svg:path@4:fill#7 -> svg:path@4:fill#8 gap 1.59 mm (main sewed it, gap 0.82)
+     sewn on main: svg:path@4:fill#13 -> svg:path@4:fill#14 gap 4.89 mm (main sewed it, gap 0.96)
+     sewn on main: svg:path@3:fill#9 -> svg:path@3:fill#10 gap 3.35 mm (main sewed it, gap 0.51)
+dl6-multicolour-word: cuts main 11 -> sections 14; cut on main too: 7; thread change: 4; sewn on main: 3
+     sewn on main: svg:path@6:fill#2 -> svg:path@6:fill#3 gap 3.34 mm (main sewed it, gap 0.5)
+     sewn on main: svg:path@6:fill#6 -> svg:path@6:fill#7 gap 2.33 mm (main sewed it, gap 1.11)
+     sewn on main: svg:path@6:fill#8 -> svg:path@6:fill#9 gap 3.04 mm (main sewed it, gap 0.36)
+dl7-hex-leaf: cuts main 4 -> sections 3; inside one element (between its sections): 1; thread change: 1; cut on main too: 1
+     inside one element (between its sections): svg:path@2:fill#2 -> svg:path@2:fill#2 gap 7.06 mm
+ql08-arc-only: cuts main 8 -> sections 10; thread change: 1; sewn on main: 2; cut on main too: 7
+     sewn on main: svg:path@2:fill -> svg:path@2:fill#2 gap 5.05 mm (main sewed it, gap 0.97)
+     sewn on main: svg:path@2:fill#2 -> svg:path@2:fill#3 gap 3.79 mm (main sewed it, gap 0.98)
+ql09-ribbon: cuts main 11 -> sections 15; thread change: 3; cut on main too: 7; sewn on main: 5
+     sewn on main: svg:path@6:fill#3 -> svg:path@6:fill#4 gap 3.22 mm (main sewed it, gap 0.73)
+     sewn on main: svg:path@6:fill#6 -> svg:path@6:fill#7 gap 2.67 mm (main sewed it, gap 0.32)
+     sewn on main: svg:path@6:fill#11 -> svg:path@6:fill#12 gap 1.76 mm (main sewed it, gap 0.49)
+     sewn on main: svg:path@6:fill#12 -> svg:path@6:fill#13 gap 2.03 mm (main sewed it, gap 0.5)
+     sewn on main: svg:path@5:fill#4 -> svg:path@5:fill#5 gap 3.68 mm (main sewed it, gap 0.89)
+ql10-multicolour-word: cuts main 15 -> sections 15; cut on main too: 8; thread change: 5; inside one element (between its sections): 2
+     inside one element (between its sections): svg:path@10:fill -> svg:path@10:fill gap 1.33 mm
+     inside one element (between its sections): svg:path@10:fill#2 -> svg:path@10:fill#2 gap 3.93 mm
+ql11-wordmark-rule: cuts main 11 -> sections 10; cut on main too: 9; thread change: 1
+ql12-seal: cuts main 18 -> sections 17; cut on main too: 13; sewn on main: 2; thread change: 2
+     sewn on main: svg:path@1:fill#6 -> svg:path@1:fill#7 gap 4.39 mm (main sewed it, gap 0.78)
+     sewn on main: svg:path@1:fill#13 -> svg:path@1:fill#14 gap 1.69 mm (main sewed it, gap 1.0)
+ql13-badge-outline: cuts main 13 -> sections 12; cut on main too: 10; thread change: 2
+ql14-stacked-icon: cuts main 12 -> sections 14; cut on main too: 10; sewn on main: 2; thread change: 2
+     sewn on main: svg:path@2:fill#2 -> svg:path@2:fill#3 gap 4.18 mm (main sewed it, gap 0.59)
+     sewn on main: svg:path@3:fill#8 -> svg:path@3:fill#9 gap 2.53 mm (main sewed it, gap 0.31)
+ql15-icon-beside: cuts main 17 -> sections 18; cut on main too: 15; sewn on main: 1; thread change: 2
+     sewn on main: svg:path@1:fill#11 -> svg:path@1:fill#12 gap 1.18 mm (main sewed it, gap 1.02)
+TOTAL {'cut on main too': 133, 'sewn on main': 31, 'thread change': 31, 'main cuts gone': 9, 'inside one element (between its sections)': 6}

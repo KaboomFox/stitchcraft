@@ -14,6 +14,11 @@
 //! or from its end to the next element: `moves::SEWN_ANYWHERE`), then the end nearest the next element (in steps of
 //! a tenth of a millimetre, a machine file's step), then the fewest stitches. A way that can't be generated or read
 //! is passed over; main's is kept where main's can't be read.
+//!
+//! With `all` (`SC_X_SMALL=best,all`) a piece sewn as rows that is no glyph's chooses too, between main's way and
+//! `sections`, both with main's neighbours (it already starts nearest the needle and ends nearest the next element on
+//! main). Its needle and next element count for its cuts only when they have its thread, and a way that needs more
+//! cuts than main's is never kept.
 
 use std::io::Write as _;
 
@@ -59,6 +64,7 @@ pub(super) fn chosen(
     (main, ends): (&Neighbours, Option<&Neighbours>),
     (needle, next): (Option<Point>, Option<&Approach>),
     cap: f64,
+    no_new_cut: bool,
 ) -> Result<Generation, Vec<Diagnostic>> {
     let generate = |neighbours: &Neighbours, sections: bool| {
         crate::x_small::with_sections(sections, || {
@@ -90,13 +96,18 @@ pub(super) fn chosen(
     }
     let Some(main_most) = tried.iter().find(|t| t.way == 0).map(|t| t.most) else {
         log(element, "main (unread)", &tried);
-        return Ok(main_way.or_else(|| tried.into_iter().next().map(|t| t.generation)).unwrap_or(Generation { generated: None, diagnostics: Vec::new() }));
+        return Ok(main_way
+            .or_else(|| tried.into_iter().next().map(|t| t.generation))
+            .unwrap_or(Generation { generated: None, diagnostics: Vec::new() }));
     };
-    let lowest = tried.iter().map(|t| t.most).fold(f64::INFINITY, f64::min);
+    // With `no_new_cut` (`all`, a piece that is no glyph's), a way that needs more cuts than main's is never kept.
+    let main_cuts = tried.iter().find(|t| t.way == 0).map_or(usize::MAX, |t| t.cuts);
+    let allowed = |t: &Tried| !no_new_cut || t.cuts <= main_cuts;
+    let lowest = tried.iter().filter(|t| allowed(t)).map(|t| t.most).fold(f64::INFINITY, f64::min);
     let at = tried
         .iter()
         .enumerate()
-        .filter(|(_, t)| t.most <= main_most + OVER_MAIN && t.most <= lowest + NEAR)
+        .filter(|(_, t)| allowed(t) && t.most <= main_most + OVER_MAIN && t.most <= lowest + NEAR)
         .min_by_key(|(_, t)| (t.cuts, t.end, t.stitches, t.way))
         .map_or(0, |(at, _)| at);
     let name = tried.get(at).and_then(|t| NAMES.get(t.way)).copied().unwrap_or("main");
@@ -141,10 +152,8 @@ fn read(sewn: &Generated, cap: f64, (needle, next): (Option<Point>, Option<&Appr
 /// With `SC_X_BEST_LOG` set, a line for `element` in that file: the way kept and each way's reading.
 fn log(element: &Element, kept: &str, tried: &[Tried]) {
     let Ok(path) = std::env::var("SC_X_BEST_LOG") else { return };
-    let ways: Vec<String> = tried
-        .iter()
-        .map(|t| format!("{}={:.3}/{}/{}/{}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches))
-        .collect();
+    let ways: Vec<String> =
+        tried.iter().map(|t| format!("{}={:.3}/{}/{}/{}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches)).collect();
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(file, "{}\t{}\t{}", element.id.as_str(), kept, ways.join(" "));
     }

@@ -131,6 +131,8 @@ pub(crate) fn from_sewing(
     // EXPERIMENT (x/small-text, `SC_X_SMALL=best`): the step's piece's neighbours on main and with everything known.
     let mut best: Option<(Neighbours, Neighbours)>;
     let x_cap = limits.or_else(thick::by_default).map_or(4.0, |held| held.cap);
+    // EXPERIMENT (x/small-text, `SC_X_SMALL=best,all`): the thread of the last element that sewn any.
+    let mut x_sewn_thread: Option<stitchcraft_plan::Thread> = None;
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
@@ -169,8 +171,20 @@ pub(crate) fn from_sewing(
             }
             None => {
                 glyph = None;
-                best = None;
-                (element, Neighbours { needle, next: after.and_then(|_| offer(i + 1, false)) })
+                let main = Neighbours { needle, next: after.and_then(|_| offer(i + 1, false)) };
+                // EXPERIMENT (x/small-text, `SC_X_SMALL=best,all`): a piece sewn as rows that is no glyph's chooses
+                // its way too. It already starts nearest the needle and ends nearest the next element on main, so
+                // its ways are main's and `sections`, both with main's neighbours; the needle and the next element
+                // count for its cuts only when they have its thread.
+                best = (crate::x_small::on("best") && crate::x_small::on("all") && crate::x_small::rows_piece(&element.params)).then(|| {
+                    let same = |other: Option<&Element>| other.is_some_and(|other| other.thread == element.thread);
+                    let read = Neighbours {
+                        needle: needle.filter(|_| x_sewn_thread.as_ref() == Some(&element.thread)),
+                        next: main.next.clone().filter(|_| same(after)),
+                    };
+                    (main.clone(), read)
+                });
+                (element, main)
             }
         };
         // A run of open columns sews from the ends the order chooses over the whole run (`REQ-AUTO-223`), a
@@ -198,8 +212,18 @@ pub(crate) fn from_sewing(
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
             Layer::Whole if let Some((main, full)) = &best => {
-                let ends = crate::x_small::on("ends").then_some(full);
-                x_best::chosen(whole, &design.settings, profile, budget, left, (main, ends), (full.needle, full.next.as_ref()), x_cap)
+                let ends = (crate::x_small::on("ends") && placing.is_some()).then_some(full);
+                x_best::chosen(
+                    whole,
+                    &design.settings,
+                    profile,
+                    budget,
+                    left,
+                    (main, ends),
+                    (full.needle, full.next.as_ref()),
+                    x_cap,
+                    placing.is_none(),
+                )
             }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
@@ -239,6 +263,9 @@ pub(crate) fn from_sewing(
         left = left.saturating_sub(u32::try_from(made).unwrap_or(u32::MAX));
         diagnostics.extend(said);
         needle = last(sewn.as_ref()).or(needle);
+        if sewn.is_some() {
+            x_sewn_thread = Some(element.thread.clone());
+        }
         // Every stitch of the base layer is underlay, its top rows too (`REQ-AUTO-028`).
         let layer = |sewn: Generated| if base.contains(&element.id) { Generated { layer: Layer::Base, ..sewn } } else { sewn };
         generated.extend(sewn.map(|sewn| (element, layer(sewn))));

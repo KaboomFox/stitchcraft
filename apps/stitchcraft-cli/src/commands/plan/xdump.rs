@@ -19,7 +19,16 @@ pub(super) fn dump(design: &Design, plan: &StitchPlan) {
     let mut kinds: BTreeMap<String, Value> = BTreeMap::new();
     for element in elements.iter() {
         let stitch = stitch_type_of(element, &design.settings).map(|kind| format!("{kind:?}"));
-        kinds.insert(element.id.to_string(), json!({ "stitch": stitch, "glyph": element.lettered.is_some() }));
+        // x/small-text: a piece sewn as rows (`x_small::rows_piece`'s settings) and its thread.
+        let p = |key: &str| element.params.get(key);
+        let rows = p("fill_method") == Some("tatami_fill")
+            && p("fill_underlay") == Some("false")
+            && p("pull_compensation_mm") == Some("0.2")
+            && p("expand_mm") == Some("0");
+        kinds.insert(
+            element.id.to_string(),
+            json!({ "stitch": stitch, "glyph": element.lettered.is_some(), "rows": rows, "thread": element.thread.color.to_string() }),
+        );
     }
     let ids: Vec<String> = plan.elements.iter().map(|id| id.to_string()).collect();
     let sewn: Vec<Value> = plan
