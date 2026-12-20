@@ -160,15 +160,6 @@ params! {
         /// with `auto_stitch` sews as named either way.
         auto_narrow_rows: Toggle = "true", label "Narrow parts as rows",
             origin Origin::StitchCraft, stability Stability::Experimental;
-
-        /// Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`),
-        /// keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the
-        /// longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a
-        /// row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such
-        /// stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows,
-        /// as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.
-        auto_clear_row_ends: Toggle = "true", label "Clear row ends",
-            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Neighbours" {
@@ -488,6 +479,15 @@ params! {
         /// compares the 2 edges of small letters.
         auto_even_zigzag_open: Toggle = "false", label "Even zigzag on open columns",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`),
+        /// keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the
+        /// longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a
+        /// row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such
+        /// stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows,
+        /// as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.
+        auto_clear_row_ends: Toggle = "true", label "Clear row ends",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -509,7 +509,7 @@ mod tests {
     #[test]
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
-        let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS, ROW_ENDS];
+        let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS];
         let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
         let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
         let bounds = [
@@ -552,12 +552,13 @@ mod tests {
                     GLYPH_ROUTE,
                     LETTERING_COLUMN,
                     EVEN_BELOW,
-                    EVEN_OPEN
+                    EVEN_OPEN,
+                    ROW_ENDS
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, and the row ends kept clear,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -576,7 +577,8 @@ mod tests {
                     GLYPH_ROUTE,
                     LETTERING_COLUMN,
                     EVEN_BELOW,
-                    EVEN_OPEN
+                    EVEN_OPEN,
+                    ROW_ENDS
                 ]
             ]
             .concat()
