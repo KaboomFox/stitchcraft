@@ -117,6 +117,21 @@ digitizing turns it on for its fills.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `clear_row_ends`
+
+**Clear row ends.** Keep the needle points of each row a quarter of the longest stitch, and at most 0.5 mm, from both
+ends of the row. The row still starts and ends at its ends. A first or last stitch that this
+leaves longer than the longest stitch is split into equal parts. Off, a needle point can lie a
+few hundredths of a millimetre inside a row's end, and the needle holes of those short stitches
+crowd along the fill's edge. Automatic digitizing turns it on for its fills
+(`auto_clear_row_ends`).
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Tatami fill
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Travel
 
 ### `underpath`

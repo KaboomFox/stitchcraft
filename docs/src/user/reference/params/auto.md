@@ -584,3 +584,17 @@ compares the 2 edges of small letters.
 - **Default:** `false`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_clear_row_ends`
+
+**Clear row ends.** Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`),
+keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the
+longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a
+row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such
+stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows,
+as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

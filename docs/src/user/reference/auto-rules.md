@@ -77,3 +77,4 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_min_lettering_column_mm`](params/auto.md#auto_min_lettering_column_mm) | 0.8 mm | no: advanced |
 | [`auto_even_zigzag_below_mm`](params/auto.md#auto_even_zigzag_below_mm) | 0 mm | no: advanced |
 | [`auto_even_zigzag_open`](params/auto.md#auto_even_zigzag_open) | false | no: advanced |
+| [`auto_clear_row_ends`](params/auto.md#auto_clear_row_ends) | true | no: advanced |

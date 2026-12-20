@@ -478,6 +478,9 @@ text keeps its box.
 The letter A sewn as rows, its needle points drawn, with the row ends off and on:
 
 <!-- shot: auto-row-ends -->
+| row ends off, as before | row ends clear, the default |
+|:-:|:-:|
+| ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row still reaches the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends off, as before](../images/generated/auto-row-ends-1.png) | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row still reaches the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends clear, the default](../images/generated/auto-row-ends-2.png) |
 <!-- /shot -->
 
 ### Choosing a style

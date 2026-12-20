@@ -58,14 +58,14 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Satin parameters](params/satin.md) | 38 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
-| [Tatami parameters](params/tatami.md) | 16 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
+| [Tatami parameters](params/tatami.md) | 17 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
 | [Contour parameters](params/contour.md) | 4 | Contour fill |
 | [Meander parameters](params/meander.md) | 6 | Meander fill |
 | [Cross parameters](params/cross.md) | 8 | Cross stitch |
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 43 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 44 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -79,6 +79,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_base_rows`](params/auto.md#auto_base_rows) | Base layer's rows | Auto parameters |
 | [`auto_base_sliver_mm2`](params/auto.md#auto_base_sliver_mm2) | Largest sliver | Auto parameters |
 | [`auto_base_stitch_length_mm`](params/auto.md#auto_base_stitch_length_mm) | Base layer's stitch length | Auto parameters |
+| [`auto_clear_row_ends`](params/auto.md#auto_clear_row_ends) | Clear row ends | Auto parameters |
 | [`auto_column_overlap_mm`](params/auto.md#auto_column_overlap_mm) | Overlap under a column | Auto parameters |
 | [`auto_column_reach_mm`](params/auto.md#auto_column_reach_mm) | Reach under a column | Auto parameters |
 | [`auto_details_last`](params/auto.md#auto_details_last) | Details sew last | Auto parameters |
@@ -125,6 +126,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`center_walk_underlay_repeats`](params/satin.md#center_walk_underlay_repeats) | Centre walk repeats | Satin parameters |
 | [`center_walk_underlay_stitch_length_mm`](params/satin.md#center_walk_underlay_stitch_length_mm) | Centre walk stitch length | Satin parameters |
 | [`center_walk_underlay_stitch_tolerance_mm`](params/satin.md#center_walk_underlay_stitch_tolerance_mm) | Centre walk tolerance | Satin parameters |
+| [`clear_row_ends`](params/tatami.md#clear_row_ends) | Clear row ends | Tatami parameters |
 | [`clip`](params/meander.md#clip) | Clip to the shape | Meander parameters |
 | [`clockwise`](params/contour.md#clockwise) | Clockwise | Contour parameters |
 | [`contour_strategy`](params/contour.md#contour_strategy) | Strategy | Contour parameters |
