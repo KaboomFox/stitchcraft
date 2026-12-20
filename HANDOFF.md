@@ -1,5 +1,19 @@
 # HANDOFF: m13-row-ends (PROOF lane, M13.102), rule on pieces sewn as rows only (lead's decision)
 
+## STOPPED (fourth): `auto_photos` moves with the rule on pieces sewn as rows
+
+`cargo test --release --locked -p stitchcraft-engine --test auto_photos`: 7 of 13 fail (log
+`notes/row-ends-work/test-auto-photos.log`). The traced dogs are digitized with their narrow parts sewn as rows,
+so the rule reaches them. Found / recorded:
+- 026 stitches astray: dog-running-6 loses `vc:42:fill` (one fewer astray); the rest as listed.
+- 027 bare share (hundredths of a %): turf-6 17 / 13, turf-9 6 / 7, running-6 3 / 3, running-9 9 / 9.
+- 067 area at 4 fills (hundredths of mm²? as recorded): turf-6 2675 / 2750, turf-9 3250 / 2850, running-6 2275 / 2150,
+  running-9 4275 / 4750.
+- 073 and 102 thickest (hundredths of a fill): turf-6 378 / 378, turf-9 347 / 367, running-6 346 / 366, running-9 376 / 375.
+- 189 and 103: running-6 370 / 369, the rest as recorded.
+Picture golden files (dogs, pear) were rewritten in 9b8d9039; TS sheets' goldens unchanged.
+
+
 State at 501188ce: rule only in `auto::rows::settings`; measure as on main; engine suite passes. Release binary
 `notes/row-ends-work/bin/stitch-rule` = df0b77db code (later commits change tests and docs only).
 
