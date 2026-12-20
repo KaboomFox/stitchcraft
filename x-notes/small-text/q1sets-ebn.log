@@ -1,0 +1,8 @@
+logos dl3-arc-seal: ours 2.815 (engine 2.73, file 2.66) text True {'fill of lettering': 1.427, 'underlay': 0.997, 'run of lettering': 0.279, 'lock': 0.112}
+logos dl6-multicolour-word: ours 3.213 (engine 3.23, file 3.33) text True {'rows piece of lettering': 1.499, 'lock': 1.05, 'underlay': 0.663}
+logos ql08-arc-only: ours 2.798 (engine 2.77, file 2.7) text True {'rows piece of lettering': 2.798}
+logos ql11-wordmark-rule: ours 1.863 (engine 1.77, file 1.89) text True {'rows piece of lettering': 1.563, 'lock': 0.3}
+logos ql14-stacked-icon: ours 2.475 (engine 2.13, file 2.31) text False {'rows piece of drawing': 1.106, 'underlay': 0.844, 'lock': 0.525}
+patches qp11-round-arcs: ours 3.253 (engine 3.18, file 3.05) text True {'rows piece of lettering': 1.533, 'fill of drawing': 1.37, 'lock': 0.225, 'underlay': 0.125}
+patches qp12-shield-motif-word: ours 3.155 (engine 2.72, file 2.63) text False {'fill of drawing': 1.413, 'underlay': 0.998, 'lock': 0.525, 'run of drawing': 0.219}
+patches qp15-oval-motif-word: ours 4.118 (engine 3.7, file 4.1) text False {'satin of border': 2.801, 'fill of drawing': 1.192, 'underlay': 0.125}

@@ -14,6 +14,22 @@ hooked in `Part::sew` by a new `Stitching::sections`, set in `generate.rs::fill_
 `bin/stitch-x` (round 1's build kept as `bin/stitch-x-r1`); wrappers `bin/stitch-sections`, `bin/stitch-es` (ends,sections),
 `bin/stitch-esr` (ends,sections,rows). Measurements below under "sections" as they come in.
 
+## Round 5: `SC_X_SMALL=ends,best,all,near` (2026-12-20/21; brief `notes/round5-ends-all-prompt.md`) - IN PROGRESS
+
+Built (commit "round 5 step 1"; binary `notes/small-text-work/bin/stitch-x5`, wrapper `bin/stitch-ebn`): for a rows piece
+that is no glyph's, `x_best` sets `x_small::with_near` while generating `sections`; `x_sections::sewn` then (reusing the
+round-2 code, no second one) splits the section holding the row nearest the next element AND the one nearest the needle
+in halves whenever that row is not an end of its section, holds the order to start on a state within 0.3 mm
+(`NEAR_TIE`) of the nearest start to the needle and end on one within 0.3 mm of the nearest end; where that order takes
+more ways over sewn rows than round 2's order, round 2's is sewn (no travel on sewn rows to reach an end). The choice
+(`x_best`, non-glyph with `near`): a way whose move in or out is cut (> 1 mm) where main's is sewn is refused; a way
+whose move out is longer than main's by > 1 mm is refused; within 0.05 fills: fewest cuts, then shortest moves in+out,
+then fewest stitches. Glyphs untouched. The best log now adds the start distance as a 5th field.
+
+Measured so far: `x-notes/small-text/r5-table.md` (r5table.py: main | r4 | near | C, per picture with longest jump
+thread), `ways5-ebn.txt` (ways kept; of round 4's 174 refused pieces 117 now keep sections: logos 77/106, patches
+40/68), `q1sets-ebn.log`. Photos 10 of 10 byte for byte main.
+
 ## Round 4: `SC_X_SMALL=best,all` (2026-12-20; brief `notes/round4-all-rows-prompt.md`)
 
 Built (commit "round 4 step 2"): with `all` beside `best`, a piece sewn as rows that is NO glyph's (the narrow parts of
