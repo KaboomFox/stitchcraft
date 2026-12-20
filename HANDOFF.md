@@ -127,7 +127,26 @@ a few more for C than the board did):
 
 ends,best: stitches as es, thickest falls on 6 of 7 (es 7 of 7) but RISES on qt09 by 0.20 (2.30 -> 2.50; es 1.95), under
 the 0.3 placement spread but the only riser; threads to cut 8 -> 7 in the median (es 3), one more than main on qt11 (as es).
-Not split further. Right thread, bare cloth, past the edge: not read (the scorer is down).
+Not split further. Right thread, bare cloth, past the edge: not read (the scorer is down). INTERIM: the lead is rebuilding
+the scorer's reader from the same commit; the design sets are to be run again with `run_sets3.sh` once
+`/home/claude/work/targets/x-fixes-rel/release/stitch` exists (never with another reader).
+
+### Step 4: the cost (`timing.py`; `x-notes/small-text/timing-{corpus,line}.log`)
+
+CPU seconds of `stitch lettering` (user + system of the child, one run at a time, builds interleaved text by text; the
+machine was loaded by another helper's build, which CPU time feels less than wall time):
+
+| | main | es | ends,best |
+|---|---:|---:|---:|
+| corpus, 1,455 texts, CPU s summed (median per text) | 31.9 (0.021) | | 110.5 (0.068), 3.5 x |
+| 400 letters, Carlito 4 mm, 14 lines of a pangram | 0.24 | 1.32 | 2.41, 10 x |
+| 400 letters, MonteCarlo 4 mm, same lines | 1.80 | 64.96 | 45.75, 25 x |
+
+(A first try with one 400-letter line did not fit the hoop: SC-E0701, nothing written; those numbers were thrown away.)
+Why: on main a glyph is digitized and planned once wherever it stands (`REQ-FONT-047`), so a repeated letter costs
+little; with `ends` each letter's piece depends on its neighbours and is planned at every place, 4 ways, each read on
+25 grids, and `sections` searches orders (up to 8 sections) for pieces that must end near a point. Script faces with
+many sections pay most.
 
 ### Step 5: pictures (in `/home/claude/work/notes/small-text-work/pics/`, every one looked at)
 

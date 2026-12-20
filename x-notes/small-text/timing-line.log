@@ -1,0 +1,7 @@
+letters 400 lines 14
+Carlito-Regular.ttf main: CPU s median 0.24 (runs 0.24, 0.24, 0.24), wall median 0.48
+Carlito-Regular.ttf es: CPU s median 1.32 (runs 1.32, 1.32, 1.34), wall median 2.66
+Carlito-Regular.ttf eb: CPU s median 2.41 (runs 2.41, 2.41, 2.41), wall median 4.85
+MonteCarlo-Regular.ttf main: CPU s median 1.80 (runs 1.80, 1.80, 1.78), wall median 3.61
+MonteCarlo-Regular.ttf es: CPU s median 64.96 (runs 66.49, 64.58, 64.96), wall median 65.75
+MonteCarlo-Regular.ttf eb: CPU s median 45.75 (runs 45.34, 45.99, 45.75), wall median 51.20
