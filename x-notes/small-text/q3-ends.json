@@ -1,0 +1,524 @@
+[
+ {
+  "i": 890,
+  "fam": "Andada Pro",
+  "h": 4,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.562210690407359,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.562
+  },
+  "c_locks": 18,
+  "c_along": 16,
+  "c_runs": 2
+ },
+ {
+  "i": 10,
+  "fam": "Caladea",
+  "h": 4,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.9947293086954363,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.995
+  },
+  "c_locks": 9,
+  "c_along": 8,
+  "c_runs": 1
+ },
+ {
+  "i": 60,
+  "fam": "Carlito",
+  "h": 4,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.7993680450398857,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.799
+  },
+  "c_locks": 19,
+  "c_along": 17,
+  "c_runs": 2
+ },
+ {
+  "i": 935,
+  "fam": "Domine",
+  "h": 4,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.0274216902604287,
+  "thick_lock": 0.119,
+  "thick_roles": {
+   "lock": 0.119,
+   "own glyph top": 1.909
+  },
+  "c_locks": 27,
+  "c_along": 24,
+  "c_runs": 3
+ },
+ {
+  "i": 1105,
+  "fam": "Instrument Serif",
+  "h": 4,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 7,
+  "thick": 2.622730898957255,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.623
+  },
+  "c_locks": 18,
+  "c_along": 12,
+  "c_runs": 2
+ },
+ {
+  "i": 120,
+  "fam": "Inter",
+  "h": 4,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.9241713003408585,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.924
+  },
+  "c_locks": 27,
+  "c_along": 20,
+  "c_runs": 3
+ },
+ {
+  "i": 185,
+  "fam": "Lato",
+  "h": 4,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.7036582843883592,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.704
+  },
+  "c_locks": 9,
+  "c_along": 8,
+  "c_runs": 1
+ },
+ {
+  "i": 235,
+  "fam": "Liberation Mono",
+  "h": 4,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.219202244224779,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.219
+  },
+  "c_locks": 18,
+  "c_along": 16,
+  "c_runs": 2
+ },
+ {
+  "i": 285,
+  "fam": "Liberation Sans",
+  "h": 4,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.9876214809860344,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.988
+  },
+  "c_locks": 54,
+  "c_along": 44,
+  "c_runs": 6
+ },
+ {
+  "i": 350,
+  "fam": "Liberation Serif",
+  "h": 4,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.013053556680343,
+  "thick_lock": 0.237,
+  "thick_roles": {
+   "lock": 0.237,
+   "own glyph top": 1.776
+  },
+  "c_locks": 19,
+  "c_along": 17,
+  "c_runs": 2
+ },
+ {
+  "i": 415,
+  "fam": "Merriweather",
+  "h": 4,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.9833377305277746,
+  "thick_lock": 0.212,
+  "thick_roles": {
+   "lock": 0.212,
+   "own glyph top": 1.771
+  },
+  "c_locks": 18,
+  "c_along": 16,
+  "c_runs": 2
+ },
+ {
+  "i": 480,
+  "fam": "Noto Sans",
+  "h": 4,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.864313034132293,
+  "thick_lock": 0,
+  "thick_roles": {
+   "other glyph top": 0.527,
+   "own glyph top": 1.337
+  },
+  "c_locks": 19,
+  "c_along": 17,
+  "c_runs": 2
+ },
+ {
+  "i": 530,
+  "fam": "Open Sans",
+  "h": 4,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.002242505320165,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.002
+  },
+  "c_locks": 18,
+  "c_along": 16,
+  "c_runs": 2
+ },
+ {
+  "i": 565,
+  "fam": "Playfair Display",
+  "h": 4,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 3,
+  "thick": 2.800815659551046,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.801
+  },
+  "c_locks": 18,
+  "c_along": 12,
+  "c_runs": 2
+ },
+ {
+  "i": 585,
+  "fam": "Poppins",
+  "h": 4,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.8605471923669936,
+  "thick_lock": 0.3,
+  "thick_roles": {
+   "own glyph top": 1.561,
+   "lock": 0.3
+  },
+  "c_locks": 18,
+  "c_along": 12,
+  "c_runs": 2
+ },
+ {
+  "i": 896,
+  "fam": "Andada Pro",
+  "h": 5,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.263529947256576,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.264
+  },
+  "c_locks": 36,
+  "c_along": 28,
+  "c_runs": 4
+ },
+ {
+  "i": 1,
+  "fam": "Caladea",
+  "h": 5,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.8073066611228403,
+  "thick_lock": 0.237,
+  "thick_roles": {
+   "lock": 0.237,
+   "own glyph top": 1.57
+  },
+  "c_locks": 55,
+  "c_along": 45,
+  "c_runs": 6
+ },
+ {
+  "i": 66,
+  "fam": "Carlito",
+  "h": 5,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.9795147858749522,
+  "thick_lock": 0.27,
+  "thick_roles": {
+   "lock": 0.27,
+   "own glyph top": 1.709
+  },
+  "c_locks": 18,
+  "c_along": 12,
+  "c_runs": 2
+ },
+ {
+  "i": 941,
+  "fam": "Domine",
+  "h": 5,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.053114735033556,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.053
+  },
+  "c_locks": 27,
+  "c_along": 20,
+  "c_runs": 3
+ },
+ {
+  "i": 1096,
+  "fam": "Instrument Serif",
+  "h": 5,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.1876888280280253,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.188
+  },
+  "c_locks": 18,
+  "c_along": 16,
+  "c_runs": 2
+ },
+ {
+  "i": 126,
+  "fam": "Inter",
+  "h": 5,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 7,
+  "thick": 2.160981101702178,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.161
+  },
+  "c_locks": 27,
+  "c_along": 20,
+  "c_runs": 3
+ },
+ {
+  "i": 191,
+  "fam": "Lato",
+  "h": 5,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.941478899712496,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.941
+  },
+  "c_locks": 36,
+  "c_along": 28,
+  "c_runs": 4
+ },
+ {
+  "i": 226,
+  "fam": "Liberation Mono",
+  "h": 5,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.8450540440426195,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 1.845
+  },
+  "c_locks": 64,
+  "c_along": 45,
+  "c_runs": 7
+ },
+ {
+  "i": 291,
+  "fam": "Liberation Sans",
+  "h": 5,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 7,
+  "thick": 1.8595009869192607,
+  "thick_lock": 0.3,
+  "thick_roles": {
+   "own glyph top": 1.56,
+   "lock": 0.3
+  },
+  "c_locks": 55,
+  "c_along": 41,
+  "c_runs": 6
+ },
+ {
+  "i": 356,
+  "fam": "Liberation Serif",
+  "h": 5,
+  "text": "camp",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.8055077494483183,
+  "thick_lock": 0.3,
+  "thick_roles": {
+   "own glyph top": 1.506,
+   "lock": 0.3
+  },
+  "c_locks": 45,
+  "c_along": 32,
+  "c_runs": 5
+ },
+ {
+  "i": 406,
+  "fam": "Merriweather",
+  "h": 5,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 7,
+  "thick": 2.1954541292336787,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.195
+  },
+  "c_locks": 45,
+  "c_along": 36,
+  "c_runs": 5
+ },
+ {
+  "i": 486,
+  "fam": "Noto Sans",
+  "h": 5,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.7751133835344894,
+  "thick_lock": 0.237,
+  "thick_roles": {
+   "lock": 0.237,
+   "own glyph top": 1.538
+  },
+  "c_locks": 45,
+  "c_along": 40,
+  "c_runs": 5
+ },
+ {
+  "i": 536,
+  "fam": "Open Sans",
+  "h": 5,
+  "text": "camp",
+  "locks": 21,
+  "on_rows": 21,
+  "along": 11,
+  "thick": 2.128311013187825,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.128
+  },
+  "c_locks": 63,
+  "c_along": 48,
+  "c_runs": 7
+ },
+ {
+  "i": 556,
+  "fam": "Playfair Display",
+  "h": 5,
+  "text": "Sages",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 2.153860378006741,
+  "thick_lock": 0,
+  "thick_roles": {
+   "own glyph top": 2.105,
+   "other glyph top": 0.049
+  },
+  "c_locks": 45,
+  "c_along": 36,
+  "c_runs": 5
+ },
+ {
+  "i": 591,
+  "fam": "Poppins",
+  "h": 5,
+  "text": "sass",
+  "locks": 7,
+  "on_rows": 7,
+  "along": 4,
+  "thick": 1.6800458107106564,
+  "thick_lock": 0.27,
+  "thick_roles": {
+   "lock": 0.27,
+   "own glyph top": 1.41
+  },
+  "c_locks": 28,
+  "c_along": 17,
+  "c_runs": 3
+ }
+]

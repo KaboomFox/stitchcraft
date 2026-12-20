@@ -24,6 +24,47 @@ files differ from `bin/stitch-main`).
   C does. It applies to every rows piece, glyphs and pictures' narrow parts alike. Not built: C's section order
   (rows joined into sections with doglegs along the rows) and its travel rules. Decide that after measuring `rows`.
 
+## Measured with the switches (2026-12-20)
+
+### `ends` (step 3)
+
+30 texts (`q1.py`, `q3.py`, `q3b.py`; logs in `x-notes/small-text/*-ends.log`):
+
+| 30 texts | main | ends | C |
+|---|---:|---:|---:|
+| moves between letters: sewn / cut | 15 / 85 | 98 / 2 | 84 / 34 |
+| median gap of a sewn move | 2.62 mm | 0.53 mm | 1.11 mm |
+| runs per text, median (4 mm, 5 mm) | 4 (3, 4) | 1 (1, 1) | 4 (3, 6) |
+| lock stitches per text | 28 | 7 | 27 |
+| thickest, median | 2.07 | 1.99 | |
+| lock thread at the thickest window, median (texts with any) | 0.41 (28/30) | 0.00 (10/30) | |
+| thickest spot holding a tie-in and tie-off of the same piece | 19/30 | 0/30 | |
+
+Corpus by height (`corpus_h.py ends`, `x-notes/small-text/corpus-h-ends.md`): 1,375 of 1,455 texts change (275 of
+291 at each height). Same-face texts, medians main / ends / C:
+
+| height | n | thickest | stitches | jumps | runs | lock-like end stitches | over 3.25 |
+|---|---:|---|---|---|---|---|---|
+| 4 | 256 | 1.96 / 1.92 / 1.75 | 277 / 264 / 224 | 4 / 0 / 3 | 4 / 1 / 3 | 36 / 9 / 27 | 0 / 0 / 0 |
+| 5 | 250 | 1.95 / 1.88 / 1.87 | 346 / 334 / 300 | 4 / 0 / 4 | 4 / 1 / 4 | 38 / 10 / 36 | 0 / 0 / 0 |
+| 6 | 253 | 1.99 / 1.91 / 1.94 | 413 / 400 / 371 | 4 / 0 / 5 | 4 / 1 / 5 | 38 / 10 / 45 | 0 / 0 / 0 |
+| 7 | 257 | 1.98 / 1.92 / 2.00 | 483 / 479 / 450 | 4 / 2 / 5 | 4 / 2 / 5 | 39 / 18 / 47 | 0 / 0 / 0 |
+| 8 | 257 | 2.00 / 1.96 / 2.02 | 551 / 556 / 530 | 4 / 3 / 6 | 4 / 2 / 6 | 39 / 20 / 54 | 0 / 0 / 0 |
+| all | 1273 | 1.98 / 1.92 / 1.93 | 382 / 364 / 340 | 4 / 0 / 5 | 4 / 1 / 5 | 38 / 10 / 45 | 0 / 0 / 0 |
+
+- Thickest of the changed texts: rise 444, fall 641 (by more than 0.05), median -0.03. Beyond the placement noise
+  (0.3): rise 100, fall 130, by height 4 mm 16/33, 5 mm 20/30, 6 17/20, 7 23/19, 8 24/28. None goes over 3.25 (0 on
+  main, 0 with ends); over 2.5: 16 on main, 30 with ends. Most raised: Playfair Display 8 mm Sages 1.97 -> 2.99,
+  Carlito 5 mm sass 1.82 -> 2.55, Playfair 8 mm sass 1.98 -> 2.68. The cause, split at the spot (`cause_split`): all
+  of it is the glyph's own top (rows and its in-fill travel), no lock: a route that starts and ends inside the letter
+  sews some of its travel over rows already sewn. The lock thread it takes away is 0.4 fills; this adds up to 0.9.
+- `pieces.py` over all 1,455: no text loses a piece; no run is left without a tie at either end (0 main, 0 ends);
+  runs 5,849 -> 2,524.
+- Script words joined by M13.100 (one glyph): `sass` and `camp` in Pacifico, Grand Hotel, MonteCarlo, Sacramento and
+  Lobster Two do not change (one piece, nothing before or after it). `Sages` changes (the S and the joined `ages`
+  meet), stitches equal, thickest about the same (`script_faces.py ends`).
+- Outline sizes move by 0.2 mm in 190 texts (DST size read at 0.2 mm steps): where a run starts and ends moved.
+
 ## Answers (main 83dfb453, 30 plain same-face texts: 15 faces at 4 mm and 15 at 5 mm, words Sages / sass / camp in turn)
 
 ### 1. Runs: the moves between letters
