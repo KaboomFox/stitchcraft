@@ -1,4 +1,32 @@
-# HANDOFF: m13-row-ends (PROOF lane, M13.102) — STOPPED at a stop condition of the brief
+# HANDOFF: m13-row-ends (PROOF lane, M13.102) — STOPPED again (second build)
+
+## Second build (after the lead's decision: keep main's row ends)
+
+Rows are sewn as on main and the turns kept (`turned`, REQ-FILL-TAT-014); then each top row's points nearer its
+own first or last point than the clearance are left out and a long end stitch split
+(`generators/tatami/sew/ends.rs::cleared`, `stitches.rs::clear_row`). Release build:
+`/home/claude/work/notes/row-ends-work/bin/stitch-rule`, code of commit 091dbc46 (later commits: tests only).
+
+Stop conditions met:
+- `req_auto_007_..._stay_covered_once_pulled_in` still fails: badges 0.972 main -> 0.948 rule (bound 0.96). Cause:
+  the measure (`testkit::metrics::edge_coverage`) shortens a stitch by the 1 mm pull at an end where the thread
+  turns. On main a row ends in a stub of a few tenths, which is shortened to nothing, and the stitch after it,
+  straight on, keeps its whole length; with the rule the first stitch is the row's, and it loses 1 mm. With no
+  pull, or 0.3 or 0.5 mm, both cover 100 %: the thread reaches the same edges.
+- A box moves: design photo cat-4-vt-cutout, right side 451 -> 452 (0.1 mm units, placement 0 DST). One row there
+  ends at 449 on main and 452 with the rule: on main finalize's thinning leaves out the row's own last point, 0.3 mm
+  past the grid point before it, and keeps that grid point; with the rule the grid point is cleared and the row's
+  last point stays. Every other design picture (60 drawn, 30 photos) and all 1,455 corpus texts keep main's box.
+
+Other cases failing (causes not yet split): `req_font_069` joined 2.070 / apart 2.157; TS-13 stitches A 23,777 ->
+24,077, B 14,378 -> 14,512, C 9,973 -> 9,975, D 19,533 -> 19,549, E same; `req_auto_002` (a plan's exact points);
+`req_auto_073` TS-13C 3.94 -> 3.95; `req_auto_173` TS-13C 3.93 -> 3.91.
+
+Numbers (standard reader; design sets labelled re-off = this build with the setting off, byte-equal to main's
+fs-x0 on all 244 placed files, and re-rule2): `notes/row-ends-work/table-design.md`, corpus
+`notes/row-ends-work/corpus_stats.py rule2`.
+
+## First build (experiment's order)
 
 Brief: `/home/claude/work/notes/row-ends-proof-prompt.md`. Experiment: branch `x/fill-stitch`, `SC_X_FILL=ends,split`.
 Build folder `/home/claude/work/targets/row-ends`, notes `/home/claude/work/notes/row-ends-work`. No pull request opened.
