@@ -1,11 +1,11 @@
 | esr vs main | changed | rise / fall > 0.05 | rise / fall > 0.3 | largest rise | over 2.5 main / esr | newly over 2.5 | over 3.25 main / esr |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 4 mm | 291 | 11 / 268 | 5 / 199 | +0.69 | 7 / 4 | 3 | 0 / 0 |
-| 5 mm | 291 | 14 / 256 | 5 / 186 | +0.64 | 1 / 1 | 1 | 0 / 0 |
-| 6 mm | 291 | 10 / 276 | 5 / 203 | +0.82 | 1 / 3 | 3 | 0 / 0 |
-| 7 mm | 291 | 12 / 264 | 0 / 175 | +0.23 | 2 / 0 | 0 | 0 / 0 |
-| 8 mm | 291 | 12 / 266 | 3 / 199 | +0.80 | 5 / 3 | 2 | 0 / 0 |
-| all | 1455 | 59 / 1330 | 18 / 962 | +0.82 | 16 / 11 | 9 | 0 / 0 |
+| 4 mm | 291 | 38 / 238 | 18 / 158 | +1.22 | 7 / 13 | 10 | 0 / 1 |
+| 5 mm | 291 | 53 / 222 | 20 / 152 | +0.78 | 1 / 8 | 8 | 0 / 0 |
+| 6 mm | 291 | 45 / 230 | 13 / 139 | +1.42 | 1 / 9 | 9 | 0 / 1 |
+| 7 mm | 291 | 50 / 226 | 20 / 122 | +0.78 | 2 / 4 | 4 | 0 / 0 |
+| 8 mm | 291 | 35 / 234 | 17 / 148 | +1.08 | 5 / 5 | 4 | 0 / 0 |
+| all | 1455 | 221 / 1150 | 88 / 719 | +1.42 | 16 / 39 | 35 | 0 / 2 |
 
-most raised: 1307 MonteCarlo-Regular 6 Sages 1.85->2.67, 869 Amita-Bold 8 camp 2.00->2.80, 1402 Sacramento-Regular 6 sass 1.73->2.47, 1305 MonteCarlo-Regular 4 Sages 2.04->2.73, 1131 Jacquard12-Regular 5 sass 1.78->2.42, 1180 KaushanScript-Regular 4 camp 2.16->2.79, 1405 Sacramento-Regular 4 camp 2.62->3.24, 882 Amita-Regular 6 camp 2.08->2.61, 867 Amita-Bold 6 camp 2.07->2.58, 1309 MonteCarlo-Regular 8 Sages 2.07->2.54, 1346 Pacifico-Regular 5 camp 1.93->2.40, 566 PlayfairDisplay-Italic 5 camp 2.19->2.62
-newly over 2.5: 566 PlayfairDisplay-Italic 5 camp 2.19->2.62, 865 Amita-Bold 4 camp 2.33->2.70, 867 Amita-Bold 6 camp 2.07->2.58, 869 Amita-Bold 8 camp 2.00->2.80, 882 Amita-Regular 6 camp 2.08->2.61, 1180 KaushanScript-Regular 4 camp 2.16->2.79, 1305 MonteCarlo-Regular 4 Sages 2.04->2.73, 1307 MonteCarlo-Regular 6 Sages 1.85->2.67, 1309 MonteCarlo-Regular 8 Sages 2.07->2.54
+most raised: 1307 MonteCarlo-Regular 6 Sages 1.85->3.27, 1305 MonteCarlo-Regular 4 Sages 2.04->3.26, 1425 Shojumaru-Regular 4 Sages 1.81->2.91, 1309 MonteCarlo-Regular 8 Sages 2.07->3.15, 1180 KaushanScript-Regular 4 camp 2.16->3.21, 1255 LobsterTwo-Regular 4 camp 1.84->2.77, 1410 Sancreek-Regular 4 Sages 2.31->3.12, 1401 Sacramento-Regular 5 sass 1.90->2.68, 1308 MonteCarlo-Regular 7 Sages 1.86->2.64, 1137 Jacquard12-Regular 6 camp 2.19->2.94, 451 Montserrat-Italic 5 Sages 1.85->2.57, 1132 Jacquard12-Regular 6 sass 2.05->2.75
+newly over 2.5: 451 Montserrat-Italic 5 Sages 1.85->2.57, 566 PlayfairDisplay-Italic 5 camp 2.19->2.64, 567 PlayfairDisplay-Italic 6 camp 2.13->2.56, 820 Amiri-BoldItalic 4 camp 2.07->2.75, 822 Amiri-BoldItalic 6 camp 2.13->2.57, 823 Amiri-BoldItalic 7 camp 2.00->2.52, 865 Amita-Bold 4 camp 2.33->2.85, 880 Amita-Regular 4 camp 2.50->2.54, 883 Amita-Regular 7 camp 2.12->2.61, 1132 Jacquard12-Regular 6 sass 2.05->2.75, 1137 Jacquard12-Regular 6 camp 2.19->2.94, 1180 KaushanScript-Regular 4 camp 2.16->3.21, 1184 KaushanScript-Regular 8 camp 2.20->2.73, 1252 LobsterTwo-Regular 6 sass 2.15->2.53, 1255 LobsterTwo-Regular 4 camp 1.84->2.77, 1305 MonteCarlo-Regular 4 Sages 2.04->3.26, 1306 MonteCarlo-Regular 5 Sages 1.98->2.65, 1307 MonteCarlo-Regular 6 Sages 1.85->3.27, 1308 MonteCarlo-Regular 7 Sages 1.86->2.64, 1309 MonteCarlo-Regular 8 Sages 2.07->3.15, 1316 MonteCarlo-Regular 5 camp 2.03->2.63, 1317 MonteCarlo-Regular 6 camp 2.03->2.58, 1319 MonteCarlo-Regular 8 camp 2.16->2.67, 1345 Pacifico-Regular 4 camp 2.28->2.52, 1348 Pacifico-Regular 7 camp 2.10->2.54, 1361 ReenieBeanie 5 camp 2.48->2.58, 1396 Sacramento-Regular 5 Sages 2.09->2.61, 1397 Sacramento-Regular 6 Sages 2.07->2.59, 1401 Sacramento-Regular 5 sass 1.90->2.68, 1406 Sacramento-Regular 5 camp 2.28->2.94, 1409 Sacramento-Regular 8 camp 2.19->2.52, 1410 Sancreek-Regular 4 Sages 2.31->3.12, 1420 Sancreek-Regular 4 camp 2.21->2.78, 1422 Sancreek-Regular 6 camp 2.37->2.58, 1425 Shojumaru-Regular 4 Sages 1.81->2.91

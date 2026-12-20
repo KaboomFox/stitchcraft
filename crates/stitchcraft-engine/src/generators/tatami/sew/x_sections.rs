@@ -18,7 +18,8 @@
 //!   left 8 % of the cloth bare).
 //! - **Under the rows still to sew**: where the straight way and the ways along the ring cross more than
 //!   `FEW_ROWS` rows already sewn, a way over a grid of the piece kept off the rows already sewn
-//!   (`Grid::under`); where that crosses more too, the thread is cut there, as C cuts it.
+//!   (`Grid::under`); where that crosses more too, C cuts the thread; here the way over the fewest rows
+//!   already sewn is taken (a cut inside a letter is sewn straight across by assembly when short).
 //! - **Inside a section** the rows are sewn back and forth. From the end of one row to the start of the next
 //!   the needle goes straight where that stays in the piece, and otherwise back along the row just sewn to
 //!   where the next row lies over it, across, and along the next row to its start (a dogleg), so the join is
@@ -28,7 +29,8 @@
 //! - **Ways between sections**: the straight way kept in the piece, and both ways along the ring both ends
 //!   lie on. A way's cost is how many rows of the sections already sewn it crosses: up to `FEW_ROWS` count
 //!   as hidden, more as seen. The cheapest way is taken: fewest rows seen, then shortest.
-//! - **Order**: from the needle (or the first row's start), the section whose start is nearest, each time.
+//! - **Order**: from the needle (or the first row's start), the section whose start is nearest, each time,
+//!   among those whose way in crosses no more than `FEW_ROWS` rows already sewn where there are any.
 //!   When that order takes a way over rows already sewn, or the piece has to end near a point, every order
 //!   is tried (up to `MOST` sections) and the best taken: fewest rows seen, then shortest travel.
 //! - **Ending near a point** (`end`): the order ends on a section whose end lies about as near the point as
@@ -305,13 +307,34 @@ pub(super) fn sewn(
         while order.len() < n {
             meter.charge(4 * n as u64)?;
             let left = n - order.len();
-            let pick = (0..4 * n)
-                .filter(|&t| done >> (t / 4) & 1 == 0)
-                .filter(|&t| left > 1 || last_ok.get(t).copied().unwrap_or(true))
-                .min_by(|&a, &b| {
-                    let d = |t: usize| here.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first));
-                    d(a).total_cmp(&d(b))
-                });
+            // Toward an end point, the sections that can end near it are kept for last (as C keeps its
+            // sections sewn toward the exit), and the last one sewn ends near it where it can.
+            let finals = |t: usize| (0..4).any(|c| last_ok.get(4 * (t / 4) + c).copied().unwrap_or(false));
+            let others_left = (0..n).any(|k| done >> k & 1 == 0 && !finals(4 * k));
+            // Each state still to sew by the rows already sewn its way in crosses past the few (none for the
+            // first), then by how near its start is: the nearest section next whose way in is hidden.
+            let mut keyed: Vec<(usize, usize, f64)> = Vec::new();
+            for t in (0..4 * n).filter(|&t| done >> (t / 4) & 1 == 0) {
+                let near = here.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first));
+                let over = match (order.last().and_then(|&s| state(s)), state(t)) {
+                    (Some(from), Some(to)) => best(&ways(from.last_raw, to.first_raw, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
+                    _ => 0,
+                };
+                keyed.push((t, over, near));
+            }
+            let nearest = |keep: &dyn Fn(usize) -> bool| {
+                keyed.iter().filter(|(t, ..)| keep(*t)).min_by(|a, b| a.1.cmp(&b.1).then(a.2.total_cmp(&b.2))).map(|(t, ..)| *t)
+            };
+            let pick = if end.is_none() {
+                nearest(&|_| true)
+            } else if others_left {
+                nearest(&|t| !finals(t))
+            } else if left == 1 {
+                nearest(&|t| last_ok.get(t).copied().unwrap_or(false)).or_else(|| nearest(&|_| true))
+            } else {
+                nearest(&|_| true)
+            };
+            // (Every section is sewn: no pick only when none is left.)
             let Some(t) = pick else { break };
             match (order.last().and_then(|&s| state(s)), state(t)) {
                 (Some(from), Some(to)) => {
@@ -416,11 +439,16 @@ pub(super) fn sewn(
                     pick = best(&found, done);
                 }
             }
-            if pick.is_some_and(|(over, ..)| over > 0) {
-                // No way off the rows already sewn: the thread is cut here, as C cuts it.
+            if pick.is_some_and(|(over, ..)| over > 0) && crate::x_small::on("cut") {
+                // (`SC_X_SMALL=...,cut`: C's cut, a run of its own from here.)
                 cuts += 1;
                 runs.push(std::mem::take(&mut run));
                 pick = None;
+            } else if pick.is_some_and(|(over, ..)| over > 0) {
+                // No way off the rows already sewn. C cuts the thread here; assembly here would sew a cut this
+                // short straight across, often outside the letter (tried: a c closed into an o), so the way
+                // over the fewest rows already sewn is taken instead, inside the piece.
+                cuts += 1;
             }
             if let Some((_, _, i)) = pick
                 && let Some((way, ..)) = found.get(i)
@@ -448,7 +476,7 @@ pub(super) fn sewn(
     }
     runs.push(run);
     if std::env::var("SC_X_SECTIONS_DEBUG").is_ok() {
-        eprintln!("x_sections: {n} sections, order {order:?}, cuts {cuts}");
+        eprintln!("x_sections: {n} sections, order {order:?}, ways over sewn rows {cuts}");
     }
     Ok(Some(runs))
 }
