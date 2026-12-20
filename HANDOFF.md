@@ -99,6 +99,31 @@ The 3 worst risers of ends,best, the thickest window's thread (`roles2.py`, `cau
 In all 3 the piece read alone is no thicker; what lifts the text is a lock (tie-in or tie-off at a cut) that now lands on
 the piece's thickest spot, and once a neighbour. The piece's reading leaves out the locks assembly adds.
 
+### Step 5: pictures (in `/home/claude/work/notes/small-text-work/pics/`, every one looked at)
+
+- `order-b-1.png`, `order-b-2.png` (`ORDER_VARS='main=;es=ends+sections;best=best;ends,best=ends+best' order.py`): the six
+  letters (Caladea 4 mm a, Liberation Sans 4 mm s, Playfair 5 mm a, Carlito 5 mm a, Inter 4 mm m, Merriweather 4 mm e),
+  main | es | best | ends,best | C. `best` keeps `sections` from main's start on 5 of 6 (Inter's m keeps main's route): each
+  is sewn in blocks back and forth as with es, but starts and ends where main's would, so the moves out are long (orange).
+  `ends,best`: Caladea a, Playfair a, Carlito a, Inter m and Merriweather e sew as es does (start near the letter before,
+  end near the next); Liberation Sans s keeps a way whose travel runs up through the s (grey) and ends next to its start
+  with a lock, then a cut.
+- `order-b-3.png`, `order-b-4.png`: 6 letters of round 2's worst risers (MonteCarlo 6 and 4 mm `ages`, Shojumaru 4 mm S,
+  Kaushan 4 mm m, Lobster Two 4 mm camp, Sancreek 4 mm a). es's long travel lines across the joined letters are gone:
+  best and ends,best keep main's route on MonteCarlo 4 mm, Kaushan m (best) and Lobster Two, `ends` on MonteCarlo 6 mm and
+  Kaushan m (eb), `sections` on the S of Shojumaru (less travel across it than es). Sancreek's a with ends,best still has 2
+  lines across its middle.
+- `thick-eb.png` (realistic and thickness, 8 px/mm, main | ends,best | C): the 4 texts. As es; Playfair Italic camp has 2
+  small yellow spots (main 3, es 4) and keeps main's long line from c to p.
+- `thick-eb-worst.png`: round 2's 3 worst (MonteCarlo 6 and 4 mm Sages, Shojumaru 4 mm SAGES): no yellow left (es had it
+  on all 3); main's long line across Sages is gone; words read.
+- `thick-eb-risers.png`: round 3's 3 worst (Amita 6 mm camp, Lobster Two 5 mm Sages, Nunito Sans Italic 6 mm Sages): one
+  small yellow spot each (the m, the S, the g), where the lock lands; letters read.
+- `sheet-main-eb-01..07.png` (`SHEET_H=4,5 sheets.py main eb 9`; looked at in halves, `pics/view/eb-*.png`): all 560
+  changed texts at 4 and 5 mm. Every word reads as on main, no letter or stem missing; jump lines between letters fewer
+  than main's on most words, more than es's: a script or display word (Shojumaru, Sacramento, Reenie Beanie, Lobster Two,
+  Jacquard) keeps one or two lines across.
+
 ## Switches (built)
 
 - `SC_X_DUMP_PLAN=FILE` (from x/letter-joins, `apps/stitchcraft-cli/src/commands/plan/xdump.rs`): the planned stitches
