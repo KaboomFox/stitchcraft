@@ -12,8 +12,9 @@ notes `/home/claude/work/notes/patch-border-work`. Builds: `CARGO_BUILD_JOBS=1`,
 - [x] step 1: table of satin-over-fill pairs (ours, C), main's rule named, C's method in our words
 - [x] step 2: switch built (`auto/neighbours/under.rs`, `SC_X_BORDER=MM`); off = main byte for byte on all 45
   design pictures (`pairs.py` compares every file)
-- [ ] step 3: scoreboard, seams, corners, byte checks
-- [ ] pictures, sew-out files
+- [x] step 3: scoreboard (0.3, 0.5, 1.0, 1.25, 1.5), seams, corners, byte checks
+- [x] pictures, sew-out files (notes `pics/`, `sewout/`)
+- Result: the bar is NOT met at any overlap (see "The bar" at the end).
 
 ## Step 1 (notes `pairs.py main`, rows `step1/main/`)
 Pictures of the design sets (logos, patches, text: 45) where a satin lies over a fill of another element: 5,
@@ -192,3 +193,63 @@ ground's cut edge (0.3 to 1.4): cutting the ground lowers the band, not the sati
 | qp15-oval-motif-word | b10 | 3.39 | border (38.2, -0.5) | stitchcraft:base 0.0/0.25, path@1:fill 1.07/0.0, path@1:stroke 2.07/0.0 |
 | qp15-oval-motif-word | b125 | 3.53 | border (38.7, -0.5) | path@1:fill 1.19/0.0, path@1:stroke 2.34/0.0 |
 | qp15-oval-motif-word | b15 | 3.47 | border (40.2, -0.5) | stitchcraft:base 0.0/0.32, path@1:fill 1.05/0.0, path@1:stroke 2.1/0.0 |
+
+# pb2-b125 against pb-main (design sets)
+
+| picture | thickest: main / switch / C | stitches: main / switch / C | bare %: main / switch / C | cuts: main / switch / C | jumps seen: main / switch / C | P2 bare along the ground edge %: main / switch / C | P7 most thread in 1 mm2 at the border edge: main / switch / C |
+|---|---|---|---|---|---|---|---|
+| dp1-round-stroke | 3.92 / 3.80 / 4.06 | 7397 / 7006 / 8168 | 0.29 / 0.42 / 0.31 | 14 / 14 / 27 | 11 / 11 / 24 | 0.0 / 0.0 / 0.0 | 16.1 / 16.2 / 17.5 |
+| dp3-rect-bigword | 3.71 / 3.69 / 3.55 | 10224 / 9837 / 11067 | 0.16 / 0.22 / 0.50 | 12 / 12 / 26 | 8 / 8 / 23 | 0.0 / 0.0 / 0.0 | 13.7 / 13.3 / 13.5 |
+| dp4-banner-smile | 3.95 / 3.73 / 8.52 | 4358 / 4159 / 4388 | 0.19 / 0.29 / 0.32 | 6 / 6 / 13 | 2 / 2 / 12 | 0.0 / 0.0 / 0.0 | 16.7 / 15.4 / 35.0 |
+| qp08-pill-two-lines | 3.57 / 3.75 / 3.34 | 6509 / 6210 / 6641 | 0.24 / 0.38 / 0.50 | 13 / 13 / 25 | 6 / 6 / 22 | 0.0 / 0.0 / 0.0 | 15.5 / 15.0 / 13.1 |
+| qp15-oval-motif-word | 4.09 / 3.81 / 3.47 | 8430 / 8162 / 9343 | 0.13 / 0.19 / 0.28 | 13 / 13 / 24 | 10 / 10 / 20 | 0.0 / 0.0 / 0.0 | 16.6 / 15.6 / 14.0 |
+
+Byte for byte main on all 4 placements: 40 of 45 pictures. Differ: dp1-round-stroke, dp3-rect-bigword, dp4-banner-smile, qp08-pill-two-lines, qp15-oval-motif-word.
+
+# pb2-b15 against pb-main (design sets)
+
+| picture | thickest: main / switch / C | stitches: main / switch / C | bare %: main / switch / C | cuts: main / switch / C | jumps seen: main / switch / C | P2 bare along the ground edge %: main / switch / C | P7 most thread in 1 mm2 at the border edge: main / switch / C |
+|---|---|---|---|---|---|---|---|
+| dp1-round-stroke | 3.92 / 3.94 / 4.06 | 7397 / 7062 / 8168 | 0.29 / 0.42 / 0.31 | 14 / 14 / 27 | 11 / 11 / 24 | 0.0 / 0.0 / 0.0 | 16.1 / 16.3 / 17.5 |
+| dp3-rect-bigword | 3.71 / 3.67 / 3.55 | 10224 / 9896 / 11067 | 0.16 / 0.22 / 0.50 | 12 / 12 / 26 | 8 / 8 / 23 | 0.0 / 0.0 / 0.0 | 13.7 / 13.1 / 13.5 |
+| dp4-banner-smile | 3.95 / 3.82 / 8.52 | 4358 / 4198 / 4388 | 0.19 / 0.29 / 0.32 | 6 / 6 / 13 | 2 / 2 / 12 | 0.0 / 0.0 / 0.0 | 16.7 / 17.0 / 35.0 |
+| qp08-pill-two-lines | 3.57 / 3.71 / 3.34 | 6509 / 6259 / 6641 | 0.24 / 0.37 / 0.50 | 13 / 13 / 25 | 6 / 6 / 22 | 0.0 / 0.0 / 0.0 | 15.5 / 14.8 / 13.1 |
+| qp15-oval-motif-word | 4.09 / 3.79 / 3.47 | 8430 / 8189 / 9343 | 0.13 / 0.19 / 0.28 | 13 / 13 / 24 | 10 / 10 / 20 | 0.0 / 0.0 / 0.0 | 16.6 / 15.9 / 14.0 |
+
+Byte for byte main on all 4 placements: 40 of 45 pictures. Differ: dp1-round-stroke, dp3-rect-bigword, dp4-banner-smile, qp08-pill-two-lines, qp15-oval-motif-word.
+
+## Corners (only dp4's border turns over 40 degrees within 1.5 mm; seam.py, the engine's measure replayed, most
+of any window within 2 mm, max of 4 grids; the replay reads about 0.1 to 0.2 above the engine's own reading)
+| dp4 corner | main | 0.3 | 0.5 | 1.0 | 1.25 | 1.5 | C (its own corners) |
+|---|---|---|---|---|---|---|---|
+| 1 | 3.43 | 3.28 | 3.59 | 3.44 | 3.54 | 3.68 | 8.09 |
+| 2 | 3.67 | 3.81 | 3.69 | 3.84 | 3.65 | 3.96 | 7.85 |
+| 3 | 3.77 | 3.41 | 3.58 | 3.88 | 3.91 | 3.77 | 8.08 |
+| 4 | 4.09 | 3.65 | 3.82 | 3.93 | 3.96 | 3.79 | 8.60 |
+Main is already above the cap (3.25) at every dp4 corner; the switch does not bring a corner under it. C's corners
+read 7.9 to 8.6 (its satin piles at the corners); ours never comes near that.
+
+## The bar (5 pictures of step 1)
+- Thickest falls where the border made it: at 0.3 and 0.5 it falls on all 5 (0.11 to 0.69); at 1.0 qp08 rises
+  0.11 (3.57 -> 3.68), at 1.25 by 0.18, at 1.5 by 0.14 (dp1 +0.02 too). The spot stays on the border: the border's
+  own start/end overlap and dp4's corners (2.0 to 3.15 fills of its own thread), which the cut does not touch.
+- Seam covered at 0.3 and 0.5 mm pull: counting bare cloth at least 0.1 mm across, 1.0 (and 1.25 but one 0.2 mm
+  spot on dp4, and 1.5) cover it on every picture; 0.3 and 0.5 leave gaps (0.5: dp4 0.35 mm, qp08 0.7 mm). With
+  one-pixel slits counted, none is 100 % (slits between the ground's cut rows, 0.5 mm long).
+- Seam at 1.0 mm pull no worse than main: NOT met at any overlap. Main 100 %. 0.3: 33-63 %, 0.5 (C's): 54-86 %,
+  1.0: 94-100 % (worst 0.95 mm, dp4's inner corner), 1.25: 99.7-100 %, 1.5: 99.7-100 %. C itself: 20-76 %.
+- Bare cloth within its band (0.5 %): met at every overlap (+0.01 to +0.21).
+- Stitches not above main: met at every overlap of v2 (-3 to -8 %).
+- No corner reading above the cap: not met, by main or by any overlap (dp4, above).
+- Everything else unchanged: met. 40 of 45 design pictures byte for byte main on all 4 placements; the 31 design
+  photos byte for byte; logos and text scoreboards identical.
+
+## Pictures (notes `pics/`), sew-out (notes `sewout/`)
+pair-NAME.png (main | 1.0 | C, realistic over thickness), seam-NAME.png and seams-all.png (1.0 mm pull, main |
+1.0), sheet-all.png (45 pictures, main | 1.0). v1 pictures in pics/v1. Sew-out: dp1-round-stroke-main.pes and
+dp1-round-stroke-border-b10.pes.
+
+## How to run
+`bin/stitch-x` is this branch (release). `SC_X_BORDER=1.0 bin/stitch-x plan FILE.svg --auto -o OUT.pes`.
+Notes scripts: `pairs.py LABEL [--env SC_X_BORDER=V] [names]` (step 1 and dumps), `seam.py`, `run_board2.sh`,
+`compare_board.py LABEL`, `pics.py b10`, `photos_bytes2.sh`.
