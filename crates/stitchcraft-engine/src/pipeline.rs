@@ -62,6 +62,42 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
+    let toured = plan_once(design, profile, budget);
+    if !(crate::xp::on("order") || crate::xp::on("hide") || crate::xp::on("stop")) {
+        return toured;
+    }
+    // EXPERIMENT (x/jump-threads): thickness comes before jump threads. The order moves where the needle enters
+    // each shape, and with it where a fill's sections meet and its gap rows lie, and which locks the last pass
+    // can take: a spot can sew thicker for it. The design is planned as main plans it too, and main's plan is
+    // kept where the switch's sews thicker, as the machine file will be read, by more than 0.05 fills.
+    let main = crate::xp::as_main(|| plan_once(design, profile, budget));
+    let thickest = |outcome: &PlanOutcome| {
+        let mut plan = outcome.plan.clone()?;
+        for block in &mut plan.blocks {
+            for stitch in &mut block.stitches {
+                if let Some((x, y)) = stitch.at.to_tenths() {
+                    stitch.at = Point::from_tenths(x, y);
+                }
+            }
+        }
+        let measured = stitchcraft_plan::thickness::Thickness::of(&plan, &mut budget.meter()).ok()??;
+        Some(measured.most(stitchcraft_plan::thickness::Measure::Fills).value)
+    };
+    match (thickest(&toured), thickest(&main)) {
+        (Some(new), Some(was)) if new > was + 0.05 => {
+            let mut main = main;
+            main.diagnostics.push(Diagnostic::new(
+                Code::AutoOrder,
+                format!("EXPERIMENT: the switch's plan sews {new:.2} fills at its thickest, main's {was:.2}: main's plan is kept."),
+            ));
+            main
+        }
+        _ => toured,
+    }
+}
+
+/// [`plan`] once (main's planning).
+fn plan_once(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
     let (outcome, once, thickest) = planned(design, profile, budget, false);
     // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
     // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).

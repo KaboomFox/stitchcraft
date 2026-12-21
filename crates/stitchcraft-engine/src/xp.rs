@@ -9,10 +9,24 @@
 
 /// Whether step `step` of `SC_X_JUMPS` is on.
 pub(crate) fn on(step: &str) -> bool {
-    std::env::var("SC_X_JUMPS").is_ok_and(|value| value.split(',').any(|item| item.trim() == step || item.trim() == "all"))
+    !MAIN.with(std::cell::Cell::get)
+        && std::env::var("SC_X_JUMPS").is_ok_and(|value| value.split(',').any(|item| item.trim() == step || item.trim() == "all"))
 }
 
 /// The number in the environment variable `name`, or `default` when it is unset or not a number.
 pub(crate) fn number(name: &str, default: f64) -> f64 {
     std::env::var(name).ok().and_then(|value| value.trim().parse::<f64>().ok()).filter(|value| value.is_finite()).unwrap_or(default)
+}
+
+std::thread_local! {
+    /// Whether the switch is held off for this thread: the plan is being made as main makes it.
+    static MAIN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `make` run with the switch held off, as main runs it.
+pub(crate) fn as_main<T>(make: impl FnOnce() -> T) -> T {
+    let was = MAIN.with(|main| main.replace(true));
+    let made = make();
+    MAIN.with(|main| main.set(was));
+    made
 }

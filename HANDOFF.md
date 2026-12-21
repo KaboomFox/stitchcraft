@@ -79,8 +79,30 @@ ring is sewn from its path's start whatever the needle (so it is modelled entere
 Threads to cut (moves) fall by 481 in all; bare cloth up by more than 0.5 % on none. Planning time: no slowdown
 measured (images 181 s main, 135 s all, for the 31; noisy).
 
+## Round 2 (brief notes/jump-threads-round2-prompt.md), in its order
+### Item 1: the thickest spot on G28 and G76: cause found, guarded (commit after 564c96f2)
+- G28 (3.23 -> 3.44 at the band's start corner, x -37.9 y 9.3): the column ALONE reads 3.23 in main and 3.49 on
+  the switch (other stitches made jumps, `spot.py`-style masking). Its stitches differ at 13 points, all ones the
+  cap pulls in. Main sews the band first, after a jump, with a tie-in at that corner; the last pass takes those
+  lock stitches (SC-I1119 "took 0.6 mm of lock stitches") and the cap then pulls the corner's crowded column
+  points. The switch sews the band last, reached by a hidden run (no tie-in): the cap's own measure, which
+  counts a column's stitch only as the fabric pulls it in (REQ-AUTO-112), stays under 3.25 there and pulls
+  nothing; the file, read at full width, reads 3.3-3.5. Removing the run's stitches changes no reading.
+- G76 (placement 1, 3.93 -> 4.44 at x -12.6..-14.1, y 18): a fill entered from the tour's new neighbour at
+  (-8.9, 17.8) splits its rows into sections whose seam lies on y 17.5-18.6: rows 0.1-0.2 mm apart there
+  (its gap rows), its entry travel along y 18, then a hidden run and a later fill's rows and travel on the same
+  line. The planner sees it too: SC-I1119 leaves 4.5 fills there (main 3.8). Taking the entry travel out alone
+  only lowers it to 4.28.
+- Tried and dropped (diff in notes scratch/round2-start-abandoned.diff): runs keep off cells 3 layers deep (no
+  change: the run is not the cause); rounding to 0.1 mm before the cap (no change; broke the plan check).
+- Both causes live in main's code (the cap's column model and the lock pass; tatami's section seams) and are
+  reached only through the entry the order gives a shape. Fix in the switch: `pipeline::plan` plans as main too
+  (`xp::as_main`) and keeps main's plan where the switch's reads thicker (Thickness::of on points rounded to
+  0.1 mm, as the file is read) by more than 0.05 fills, with an info diagnostic. Four placements now: G28 3.23 x4
+  (main 3.23 x4); G76 3.73 / 3.93 / 3.77 / 3.85 (main 3.90 / 3.93 / 3.77 / 3.85). Cost: every plan twice.
+
 ## Next
-Find why G28 and G76 read thicker (the stops' tie-off/tie-in, or a fill's new start), then the proof lane.
+Item 2 (thread on top of sewn thread), item 3 (tour cost: longest first, then the sum), item 4 (typed text).
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).
