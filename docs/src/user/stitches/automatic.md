@@ -67,7 +67,7 @@ roadmap.
 **Digitized**
 
 <!-- shot: auto-pear -->
-![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. No thread runs from the stem to the bands: the machine cuts at a stop before each of the 2 jumps.](../../images/generated/auto-pear.png)
+![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. The machine cuts the thread at a stop before each of the 2 jumps between the stem and the bands.](../../images/generated/auto-pear.png)
 <!-- /shot -->
 
 **Digitized, on black fabric**
@@ -79,8 +79,8 @@ roadmap.
 The photo is drawn in code for these pages. `stitch plan` traced it 90 mm across with VectorCraft 0.19.0, into
 `docs/fixtures/traced-pear.vectorcraft`. The pear's shading became 3 bands of green, and the backdrop the
 4th colour, which is left out as the picture's background. The thread of each darker band sews a side of
-the stem too, between the band's 2 ends. Each jumps once to do so, farther than 10 mm, and a stop before each
-jump has the machine cut the thread there ([jump threads](#jump-threads)).
+the stem too, between the band's 2 ends. Each jumps once to the stem, and a stop before the
+jump has the machine cut the thread ([jump threads](#jump-threads)).
 
 To digitize a photo:
 
@@ -158,7 +158,7 @@ To sew the outlines in the `photo` style, add `--set auto_fill_outline=true`.
 <!-- shot: auto-photo-outline -->
 | the photo style | with an outline, as before |
 |:-:|:-:|
-| ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In neither does a thread run from the stem to the bands: the machine cuts at a stop before each jump., the photo style](../../images/generated/auto-photo-outline-1.png) | ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In neither does a thread run from the stem to the bands: the machine cuts at a stop before each jump., with an outline, as before](../../images/generated/auto-photo-outline-2.png) |
+| ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, the machine cuts the thread at a stop before each jump between the stem and the bands., the photo style](../../images/generated/auto-photo-outline-1.png) | ![The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, the machine cuts the thread at a stop before each jump between the stem and the bands., with an outline, as before](../../images/generated/auto-photo-outline-2.png) |
 <!-- /shot -->
 
 ## A photo with its background removed
@@ -531,17 +531,17 @@ allows to look for them, and then sews with its jumps.
 **A stop before the longest.** Many entry-level machines cut the thread when it changes, but at no jump. For
 such a machine StitchCraft puts a stop in the same thread before the longest jump threads left: up to 3, each
 before a jump that would leave 10 mm of thread or more on top of the design. The machine cuts the thread there
-and waits. Change nothing and press the start button, and it sews on. `SC-I0931` lists the stops.
+and waits. Keep the thread, press the start button, and it sews on. `SC-I0931` lists the stops.
 
 <!-- shot: auto-jump-stops -->
 | no stops, as before | a stop before the longest jumps, the default |
 |:-:|:-:|
-| ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut., no stops, as before](../../images/generated/auto-jump-stops-1.png) | ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut., a stop before the longest jumps, the default](../../images/generated/auto-jump-stops-2.png) |
+| ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone. The short one between the 2 small squares is left to cut., no stops, as before](../../images/generated/auto-jump-stops-1.png) | ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone. The short one between the 2 small squares is left to cut., a stop before the longest jumps, the default](../../images/generated/auto-jump-stops-2.png) |
 <!-- /shot -->
 
 The machine's screen shows each stop as one more step in the same colour. If the machine, or a program the
 file passes through, is set to merge steps of one colour, the stop is lost and the jump thread is left for
-you to cut, as before. A machine that trims jumps by itself, or where the file asks, gets no such stops.
+you to cut, as before. The stops aren't made for a machine that trims jumps by itself, or where the file asks.
 
 Set [`auto_stops`](../reference/params/auto.md#auto_stops) to 0 for none, or higher for more, and
 [`auto_stop_jump_mm`](../reference/params/auto.md#auto_stop_jump_mm) for the shortest jump thread that gets

@@ -392,8 +392,8 @@ macro_rules! auto_codes {
 
         /// The machine cuts the thread at a thread change and at a stop, and at no jump, so each jump inside a
         /// colour leaves a thread on the cloth. Before the longest of them that no later stitch covers, planning
-        /// puts a stop in the same thread. The machine cuts the thread there and waits: snip nothing, change
-        /// nothing, press the start button, and it sews on. In the file, and on the machine's screen, each stop is
+        /// puts a stop in the same thread. The machine cuts the thread there and waits: keep the thread,
+        /// press the start button, and it sews on. In the file, and on the machine's screen, each stop is
         /// one more step in the same colour.
         ///
         /// The message says how many stops there are, and for each where the needle waits, the shape it goes on

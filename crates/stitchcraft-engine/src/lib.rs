@@ -12,7 +12,8 @@
 //! [`registry`] with the settings every stitch type shares ([`common`]). [`route`] joins satin columns into one
 //! route, as a host's routing tools and lettering ask. `underlays_first` finds the runs of elements that sew
 //! their underlays before their top stitches, which `plan` sews as 2 layers each. Finalize and the generators that
-//! join pieces of their own leave out stitches shorter than the shortest by one rule, `thin`. Design:
+//! join pieces of their own leave out stitches shorter than the shortest by one rule, `thin`. `stops` puts a stop
+//! before the longest jump threads for a machine that cuts no jump. Design:
 //! `docs/src/design/engine-pipeline.md`.
 #![forbid(unsafe_code)]
 

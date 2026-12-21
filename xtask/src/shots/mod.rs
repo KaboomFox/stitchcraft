@@ -697,7 +697,7 @@ mod tests {
             auto: true,
             allow: [
                 "SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915",
-                "SC-I0907", "SC-I0902",
+                "SC-I0907", "SC-I0902", "SC-I0931",
             ]
             .map(str::to_string)
             .to_vec(),
@@ -794,7 +794,7 @@ mod tests {
     #[test]
     fn a_shot_with_its_jump_threads_cut_says_so() {
         let root = util::root();
-        let allow = "auto = true\nallow = [\"SC-I0901\", \"SC-I0912\", \"SC-I0923\", \"SC-I0907\", \"SC-I0904\", \"SC-I0908\", \"SC-I0909\", \"SC-I0504\", \"SC-W0913\", \"SC-I1119\"]";
+        let allow = "auto = true\nallow = [\"SC-I0901\", \"SC-I0912\", \"SC-I0923\", \"SC-I0907\", \"SC-I0904\", \"SC-I0908\", \"SC-I0909\", \"SC-I0504\", \"SC-W0913\", \"SC-I1119\", \"SC-I0931\"]";
         let loose = |scene: &Scene| scene.holes.iter().filter(|hole| hole.arrival == Arrival::Loose).count();
         let carried = scenes(&root, &option("docs/fixtures/rules.svg", allow)).unwrap();
         let cut = scenes(&root, &option("docs/fixtures/rules.svg", &format!("cut_jumps = true\n{allow}"))).unwrap();
