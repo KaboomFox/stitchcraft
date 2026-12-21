@@ -71,6 +71,20 @@ pub enum Approach {
     Area(Vec<Polygon>),
 }
 
+impl Approach {
+    /// The same offer, each of its points taken through `to`: from the design into a letter's frame.
+    pub(crate) fn mapped(self, to: impl Fn(Point) -> Point) -> Approach {
+        let line = |line: Vec<Point>| line.into_iter().map(&to).collect::<Vec<_>>();
+        match self {
+            Approach::Point(point) => Approach::Point(to(point)),
+            Approach::Shape(lines) => Approach::Shape(lines.into_iter().map(line).collect()),
+            Approach::Area(parts) => Approach::Area(
+                parts.into_iter().map(|part| Polygon { outline: line(part.outline), holes: part.holes.into_iter().map(line).collect() }).collect(),
+            ),
+        }
+    }
+}
+
 /// Which of an element's stitches are sewn: all of them, or one of the 2 layers an element of a run of
 /// underlays first is sewn as (`REQ-ASM-009`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

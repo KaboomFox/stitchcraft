@@ -120,7 +120,7 @@ pub use neighbours::{TOUCHING, is_part};
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE,
     IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
-    MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, ROW_ENDS, SHORT_STITCHES,
+    MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, ROW_ENDS, ROWS_LEAST_THICK, SHORT_STITCHES,
     STITCH, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
@@ -146,7 +146,7 @@ use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
 use crate::generators::satin::{self, PUSH_COMPENSATION};
-use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, TURN_STITCHES};
+use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, ROWS_ORDER, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
 use crate::normalize::strips::Line;
@@ -659,7 +659,7 @@ fn outline_after(
     let name = named.and_then(|name| ElementId::new(name).ok())?;
     let (rest, after) = split_after(&fill.params);
     fill.params = rest.clone();
-    let mut params: ParamSet = rest.iter().filter(|(key, _)| ![TURN_STITCHES, CLEAR_ROW_ENDS, ANGLE].contains(key)).collect();
+    let mut params: ParamSet = rest.iter().filter(|(key, _)| ![TURN_STITCHES, CLEAR_ROW_ENDS, ROWS_ORDER, ANGLE].contains(key)).collect();
     if params.get(TOLERANCE).is_none() {
         params.set(TOLERANCE, OUTLINE_TOLERANCE.get().to_string());
     }

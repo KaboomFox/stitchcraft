@@ -55,6 +55,17 @@ pub const TURN_STITCHES: &str = "turn_stitches";
 /// ([`TatamiParams::clear_row_ends`]), which automatic digitizing sets on its fills.
 pub const CLEAR_ROW_ENDS: &str = "clear_row_ends";
 
+/// The key of the order a fill's rows are sewn in ([`TatamiParams::rows_order`]), which automatic digitizing
+/// sets on the pieces it sews as rows.
+pub const ROWS_ORDER: &str = "rows_order";
+
+/// [`ROWS_ORDER`]'s value that sews the rows in sections (`sew::sections`).
+pub const IN_SECTIONS: &str = "sections";
+
+/// [`ROWS_ORDER`]'s value that sews the rows of a letter's piece the least thick way
+/// (`crate::pipeline::rows_way`, `REQ-FONT-047`); a fill that is no letter's sews its rows as `route` does.
+pub const LEAST_THICK: &str = "least_thick";
+
 /// The stitch types whose rows the end spacing spaces: a tatami fill's own, and a circular fill's circles.
 const ROUTED: &[StitchType] = &[StitchType::TatamiFill, StitchType::CircularFill];
 
@@ -181,6 +192,17 @@ params! {
         /// after it, which hide it. Off, the needle travels along the fill's outline, where the travel can
         /// show along the edge.
         underpath: Toggle = "true", label "Underpath", applies TRAVELLED;
+
+        /// The order the rows are sewn in. Route: as Ink/Stitch routes them, each row once, the needle
+        /// travelling between stretches of rows. Sections: the rows grouped into sections, each sewn back and
+        /// forth, the nearest section next, the needle travelling between sections under the rows still to
+        /// sew where it can. Least thick: for a piece of a letter of a font file, whichever of the route, the
+        /// sections and the same 2 started near the letter before and ended near the next reads least thick,
+        /// and a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick
+        /// on the pieces of letters it sews as rows (`auto_rows_least_thick`).
+        rows_order: Choice = "route", label "Rows order",
+            options ["route" => "Route", "sections" => "Sections", "least_thick" => "Least thick"], applies TATAMI,
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Underlay" {
@@ -232,6 +254,7 @@ impl TatamiParams {
             skip_last: self.skip_last,
             jitter: running.enable_random_stitch_length.then_some(running.random_stitch_length_jitter_percent / 100.0),
             clear_ends: self.clear_row_ends,
+            sections: self.rows_order == IN_SECTIONS,
         }
     }
 
@@ -274,6 +297,7 @@ impl TatamiParams {
                 skip_last: self.fill_underlay_skip_last,
                 jitter: None,
                 clear_ends: false,
+                sections: false,
             },
             travel,
             pull: Pull::default(),
@@ -310,6 +334,7 @@ mod tests {
             skip_last: false,
             jitter: None,
             clear_ends: false,
+            sections: false,
         };
         assert_eq!(
             fill.underlay(longest, TRAVEL),

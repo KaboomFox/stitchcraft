@@ -73,6 +73,7 @@
 //! (`crate::thin`), applied here so that the generator hands finalize stitches it has nothing to thin.
 
 mod ends;
+mod sections;
 pub(crate) mod lines;
 
 use std::collections::BTreeSet;
@@ -565,6 +566,12 @@ impl Part<'_> {
     ) -> Result<(Runs, bool, Vec<ends::Row>), Exhausted> {
         let Layer { stitching, travel, pull, gap_rows } = layer;
         let (part, rings) = (self.polygon, &self.rings);
+        // The rows in sections (`rows_order`), where the part has a row.
+        if stitching.sections
+            && let Some((runs, rows)) = sections::sewn(part, rings, layer, start, end, rng, meter)?
+        {
+            return Ok((runs, false, rows));
+        }
         let (segments, rows) = segments(part, stitching, meter)?;
         let joints = joints(&segments, meter)?;
         let across = Rows::Straight(&segments);

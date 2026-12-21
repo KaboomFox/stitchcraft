@@ -26,6 +26,7 @@ fn stitching(angle: f64) -> Stitching {
         skip_last: false,
         jitter: None,
         clear_ends: false,
+        sections: false,
     }
 }
 
@@ -179,7 +180,8 @@ fn req_fill_tat_003_a_fill_s_stitch_settings_are_ink_stitch_s() {
             staggers: 4.0,
             skip_last: false,
             jitter: None,
-            clear_ends: false
+            clear_ends: false,
+            sections: false
         }
     );
     let set: ParamSet =
@@ -226,7 +228,7 @@ proptest! {
         staggers in 1.0..6.0_f64,
         backwards in any::<bool>(),
     ) {
-        let how = Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: stitch, staggers, skip_last: false, jitter: None, clear_ends: false };
+        let how = Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: stitch, staggers, skip_last: false, jitter: None, clear_ends: false, sections: false };
         let (sin, cos) = math::sin_cos(math::to_radians(angle));
         let (along, across) = ((cos, -sin), (sin, cos));
         let dot = |q: Point, (u, v): (f64, f64)| q.x() * u + q.y() * v;
