@@ -4,10 +4,10 @@
 repository = "https://github.com/storytold/vectorcraft"
 
 [tracks.stable]
-tag = "v0.25.2"
+tag = "v0.26.0"
 # The SHA-256 of the release's Linux x86_64 archive, whose app the window probe runs (`cargo xtask compat
 # window`). A new tag needs its own, which the release lists in its `SHA256SUMS.txt`.
-linux-x86_64-sha256 = "41d607979bdbe012f8cd601ea23762123026a4db0ed4471aaee82d1146331037"
+linux-x86_64-sha256 = "46af105429dbf799e1150123ed19e40c546ecfe2a77a9b790a29b7438ce48691"
 
 # The release whose source the browser demo's editor is built from (`web/build.py`,
 # docs/src/design/vectorcraft-integration.md › Browser distribution), and the commit its tag names. It is
