@@ -93,3 +93,19 @@ half its width).
 | qp15-oval-motif-word | b125 | 100.0, 0.00 | 100.0, 0.00 | 99.9, 0.05 |
 | qp15-oval-motif-word | b15 | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
 | qp15-oval-motif-word | C | 100.0, 0.00 | 100.0, 0.00 | 12.1, 0.85 |
+
+## Step 3, scoreboard (quality-loop `run_ql.py` labels pb-main, pb-b03, pb-b05, pb-b10; notes `run_board.sh`,
+`compare_board.py LABEL` -> board-LABEL.md). Thickest = the scorer's reading, median of 4 placements.
+Photos: the 31 design photos (images/design, photo style) are byte for byte main at 0.5 and 1.0 (`photos_bytes.sh`).
+
+# pb-b05 against pb-main (design sets)
+
+| picture | thickest: main / switch / C | stitches: main / switch / C | bare %: main / switch / C | cuts: main / switch / C | jumps seen: main / switch / C | P2 bare along the ground edge %: main / switch / C | P7 most thread in 1 mm2 at the border edge: main / switch / C |
+|---|---|---|---|---|---|---|---|
+| dp1-round-stroke | 3.92 / 3.42 / 4.06 | 7397 / 6867 / 8168 | 0.29 / 0.48 / 0.31 | 14 / 14 / 27 | 11 / 11 / 24 | 0.0 / 0.0 / 0.0 | 16.1 / 14.7 / 17.5 |
+| dp3-rect-bigword | 3.71 / 3.32 / 3.55 | 10224 / 9633 / 11067 | 0.16 / 0.22 / 0.50 | 12 / 12 / 26 | 8 / 8 / 23 | 0.0 / 0.0 / 0.0 | 13.7 / 12.9 / 13.5 |
+| dp4-banner-smile | 3.95 / 3.79 / 8.52 | 4358 / 4038 / 4388 | 0.19 / 0.30 / 0.32 | 6 / 6 / 13 | 2 / 2 / 12 | 0.0 / 0.0 / 0.0 | 16.7 / 15.7 / 35.0 |
+| qp08-pill-two-lines | 3.57 / 3.46 / 3.34 | 6509 / 6042 / 6641 | 0.24 / 0.41 / 0.50 | 13 / 13 / 25 | 6 / 6 / 22 | 0.0 / 0.0 / 0.0 | 15.5 / 16.0 / 13.1 |
+| qp15-oval-motif-word | 4.09 / 3.67 / 3.47 | 8430 / 7965 / 9343 | 0.13 / 0.21 / 0.28 | 13 / 13 / 24 | 10 / 10 / 20 | 0.0 / 0.0 / 0.0 | 16.6 / 15.1 / 14.0 |
+
+Byte for byte main on all 4 placements: 40 of 45 pictures. Differ: dp1-round-stroke, dp3-rect-bigword, dp4-banner-smile, qp08-pill-two-lines, qp15-oval-motif-word.
