@@ -128,7 +128,7 @@ impl Grid {
     }
 
     /// The cell of `inside` nearest `at`, a place on the piece's outline or just past it.
-    fn nearest_inside(&self, at: Point, inside: &[bool]) -> Option<usize> {
+    pub(super) fn nearest_inside(&self, at: Point, inside: &[bool]) -> Option<usize> {
         let (u, v) = (self.frame.u(at), self.frame.v(at));
         let start = self.at(u, v)?;
         let within = |c: &usize| inside.get(*c).copied().unwrap_or(false);

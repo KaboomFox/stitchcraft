@@ -56,15 +56,15 @@ fn req_font_070_no_way_thicker_than_the_route_or_farther_outside_is_kept() {
     assert_eq!(pick(&[(Way::Sections, read(1.0, 0, 0, 1, 0.0))]), None);
 }
 
-/// A small fill sewn as rows, as `auto::rows` sets it: 1.2 by 3 mm, in sections.
-fn piece() -> Generated {
+/// A small fill sewn as rows, as `auto::rows` sets it: 1.2 by 3 mm, in sections, with its shape moved by `by`.
+fn drawn(by: f64) -> Element {
     let p = |x: f64, y: f64| Point::new(x, y).unwrap();
     let ring = Subpath {
-        start: p(0.0, 0.0),
-        segments: vec![Segment::Line(p(1.2, 0.0)), Segment::Line(p(1.2, 3.0)), Segment::Line(p(0.0, 3.0))],
+        start: p(by, 0.0),
+        segments: vec![Segment::Line(p(1.2 + by, 0.0)), Segment::Line(p(1.2 + by, 3.0)), Segment::Line(p(by, 3.0))],
         closed: true,
     };
-    let element = Element {
+    Element {
         id: ElementId::new("piece").unwrap(),
         name: None,
         shape: Shape::Fill { path: Path { subpaths: vec![ring] }, rule: FillRule::NonZero, gradient: None },
@@ -74,7 +74,12 @@ fn piece() -> Generated {
         lettered: None,
         hints: Hints::default(),
         clips: Vec::new(),
-    };
+    }
+}
+
+/// What [`drawn`] sews where it stands.
+fn piece() -> Generated {
+    let element = drawn(0.0);
     let budget = Budget::DEFAULT;
     let generation = generate_with(&element, &DesignSettings::default(), REFERENCE, &Neighbours::default(), &budget, &mut budget.meter()).unwrap();
     generation.generated.unwrap()
@@ -122,4 +127,73 @@ fn req_font_070_a_move_of_exactly_a_millimetre_is_sewn_and_one_more_is_cut() {
     let sewn = Generated { groups: vec![vec![p(0.0), p(1.0)], vec![p(2.001), p(3.0)]], ..sewn };
     let more = cuts(&sewn, (Some(p(-1.001)), Some(&next(4.001))), &Budget::DEFAULT).unwrap();
     assert_eq!((more.tied, more.gaps, more.count), ((true, true), vec![true], 3));
+}
+
+#[test]
+fn req_font_070_a_way_of_2_groups_is_read_with_its_jump_and_the_locks_at_it() {
+    // A group of rows, then one a jump away: the jump runs back over the first and lays no thread, and where the
+    // thread is cut at it, the first is tied off and the second tied in there.
+    let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+    let rows = |x: f64| -> Vec<Point> { (0..8).flat_map(|k| [p(x, 0.4 * f64::from(k)), p(x + 2.0, 0.4 * f64::from(k))]).collect() };
+    let one = |group: Vec<Point>| Generated { groups: vec![group], ..piece() };
+    let two = Generated { groups: vec![rows(0.0), rows(-4.0)], ..piece() };
+    let read =
+        |sewn: &Generated, gaps: Vec<bool>| thickest(sewn, &Cuts { tied: (false, false), gaps, count: 0, end: 0 }, 4.0, &Budget::DEFAULT).unwrap();
+    let alone = read(&one(rows(0.0)), Vec::new()).max(read(&one(rows(-4.0)), Vec::new()));
+    let sewn_over = read(&one([rows(0.0), rows(-4.0)].concat()), Vec::new());
+    assert!(sewn_over > alone, "{sewn_over} {alone}");
+    assert_eq!(read(&two, vec![false]), alone);
+    let cut = read(&two, vec![true]);
+    assert!(cut > alone, "{cut} against {alone}");
+    // Each side of the cut alone: the first group tied off, the second tied in.
+    let half = |tied: (bool, bool), group: Vec<Point>| {
+        thickest(&one(group), &Cuts { tied, gaps: Vec::new(), count: 0, end: 0 }, 4.0, &Budget::DEFAULT).unwrap()
+    };
+    assert_eq!(cut, half((false, true), rows(0.0)).max(half((true, false), rows(-4.0))));
+}
+
+/// [`drawn`] planned with `left` stitches left, its neighbours none, with what `planned` keeps.
+fn choose(element: &Element, left: u32, planned: &mut Planned) -> Result<Generation, Vec<Diagnostic>> {
+    let sides = Sides { alone: Neighbours::default(), beside: Neighbours::default() };
+    chosen(element, (&DesignSettings::default(), REFERENCE, &Budget::DEFAULT), left, (&sides, 4.0), planned)
+}
+
+#[test]
+fn req_font_070_a_way_is_generated_once_for_like_pieces_and_counts_against_the_stitches_left() {
+    let mut planned = Planned::default();
+    let first = choose(&drawn(0.0), u32::MAX, &mut planned).unwrap();
+    assert_eq!((planned.generations.len(), planned.thickest.len(), planned.past.len()), (2, 2, 2));
+    // A piece whose points differ by less than half a ten-thousandth of a millimetre is a like one, and sews what
+    // is kept: here each way kept has a needle point more at its end.
+    let more = |generation: &mut Generation| generation.generated.as_mut().unwrap().groups[0].push(Point::new(0.5, 9.0).unwrap());
+    planned.generations.values_mut().for_each(more);
+    let again = choose(&drawn(0.000_01), u32::MAX, &mut planned).unwrap();
+    assert_eq!((points(&again), planned.generations.len()), (points(&first) + 1, 2));
+    // With as many stitches left as it has it is kept, and with one less generated again.
+    let enough = u32::try_from(planned.generations.values().map(points).max().unwrap()).unwrap();
+    assert_eq!(points(&choose(&drawn(0.0), enough, &mut planned).unwrap()), points(&again));
+    assert!(choose(&drawn(0.0), 5, &mut planned).is_err());
+    // Other pieces, a hundredth of a millimetre or a whole millimetre off, are not like it.
+    for by in [0.01, 1.0] {
+        let before = planned.generations.len();
+        choose(&drawn(by), u32::MAX, &mut planned).unwrap();
+        assert_eq!(planned.generations.len(), before + 2, "{by}");
+    }
+}
+
+#[test]
+fn req_font_070_the_route_s_way_is_kept_where_it_can_t_be_read() {
+    // Work enough to generate the piece as the route sews it, and too little to read it on 25 grids.
+    let sides = Sides { alone: Neighbours::default(), beside: Neighbours::default() };
+    let route = with(&drawn(0.0), &[(ROWS_ORDER, BY_ROUTE.to_string())]);
+    let settings = DesignSettings::default();
+    let mut spent = Budget::DEFAULT.meter();
+    let expected = generate_with(&route, &settings, REFERENCE, &Neighbours::default(), &Budget::DEFAULT, &mut spent).unwrap();
+    let budget = Budget { max_work: Budget::DEFAULT.max_work - spent.work_left(), ..Budget::DEFAULT };
+    let sewn = chosen(&drawn(0.0), (&settings, REFERENCE, &budget), u32::MAX, (&sides, 4.0), &mut Planned::default()).unwrap();
+    assert!(
+        thickest(expected.generated.as_ref().unwrap(), &cuts(expected.generated.as_ref().unwrap(), (None, None), &budget).unwrap(), 4.0, &budget)
+            .is_none()
+    );
+    assert_eq!(sewn.generated.map(|sewn| sewn.groups), expected.generated.map(|sewn| sewn.groups));
 }

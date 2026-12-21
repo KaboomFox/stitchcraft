@@ -126,7 +126,8 @@ impl Planned {
         let needle = neighbours.needle.as_ref().map(point).unwrap_or_default();
         // A word of joined letters is made in the design and taken into its frame, so the same word's outline differs
         // in its last digits from line to line: its points count to a ten-thousandth of a millimetre too.
-        let near = |v: f64| (v * 1e4).round() / 1e4;
+        // In those here, so that a point is a pair of whole numbers.
+        let near = |v: f64| (v * 1e4).round();
         let rounded = element.map(|p| Point::new(near(p.x()), near(p.y())));
         let shape = rounded.as_ref().map_or(&element.shape, |rounded| &rounded.shape);
         let clips = rounded.as_ref().map_or(&element.clips, |rounded| &rounded.clips);
@@ -159,7 +160,9 @@ pub(super) fn chosen(
         }
         Ok((key, generation))
     };
-    let mut ways: Vec<(Way, (String, Generation))> = vec![(Way::Route, generate(&sides.alone, false)?)];
+    let first = generate(&sides.alone, false)?;
+    let route = first.1.clone();
+    let mut ways: Vec<(Way, (String, Generation))> = vec![(Way::Route, first)];
     if let Ok(generation) = generate(&sides.alone, true) {
         ways.push((Way::Sections, generation));
     }
@@ -176,7 +179,6 @@ pub(super) fn chosen(
     };
     let mut tried: Vec<(Way, Reading)> = Vec::new();
     let mut generations: Vec<Generation> = Vec::new();
-    let mut route = None;
     for (way, (key, generation)) in ways {
         let read = generation.generated.as_ref().and_then(|sewn| {
             let cuts = cuts(sewn, ends, budget)?;
@@ -187,20 +189,13 @@ pub(super) fn chosen(
             };
             Some(Reading { most, cuts: cuts.count, end: cuts.end, stitches: sewn.groups.iter().map(Vec::len).sum(), past })
         });
-        match read {
-            Some(reading) => {
-                tried.push((way, reading));
-                generations.push(generation);
-            }
-            None if way == Way::Route => route = Some(generation),
-            None => {}
+        if let Some(reading) = read {
+            tried.push((way, reading));
+            generations.push(generation);
         }
     }
-    match pick(&tried) {
-        Some(at) if at < generations.len() => Ok(generations.swap_remove(at)),
-        // The route's way unread is kept as it is.
-        _ => Ok(route.or_else(|| generations.into_iter().next()).unwrap_or(Generation { generated: None, diagnostics: Vec::new() })),
-    }
+    // The route's way unread is kept as it is.
+    Ok(pick(&tried).and_then(|at| generations.into_iter().nth(at)).unwrap_or(route))
 }
 
 /// How many needle points `generation` sews.
@@ -244,16 +239,16 @@ fn cuts(sewn: &Generated, (needle, next): (Option<Point>, Option<&Approach>), bu
 /// `cuts` add, as assembly sews them; `None` where it can't be read.
 fn thickest(sewn: &Generated, cuts: &Cuts, cap: f64, budget: &Budget) -> Option<f64> {
     let mut meter = budget.meter();
-    let count = sewn.groups.len();
     let mut stitches = Vec::new();
     let normal = |at: Point| Stitch { at, kind: StitchKind::Normal, origin: Provenance::plan(Role::Top) };
     for (k, group) in sewn.groups.iter().enumerate() {
         let Some(&first) = group.first() else { continue };
-        if k > 0 {
+        if !stitches.is_empty() {
             stitches.push(Stitch { at: first, kind: StitchKind::Jump, origin: Provenance::plan(Role::Top) });
         }
-        let tied_in = if k == 0 { cuts.tied.0 } else { cuts.gaps.get(k - 1).copied().unwrap_or(false) };
-        let tied_off = if k + 1 == count { cuts.tied.1 } else { cuts.gaps.get(k).copied().unwrap_or(false) };
+        // Between 2 groups it is tied where the thread is cut there, and at either end as the cuts say.
+        let tied_in = k.checked_sub(1).map_or(cuts.tied.0, |before| cuts.gaps.get(before) == Some(&true));
+        let tied_off = cuts.gaps.get(k).copied().unwrap_or(cuts.tied.1);
         if tied_in {
             stitches.extend(tie_in(group, &sewn.common, &mut meter).ok()?.points.into_iter().map(normal));
         }

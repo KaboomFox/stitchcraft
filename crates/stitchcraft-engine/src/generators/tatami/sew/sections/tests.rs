@@ -666,9 +666,25 @@ fn req_fill_tat_025_the_grid_s_cells_cover_the_part() {
         assert!((1780..=1820).contains(&area), "{area}");
         assert!(rings.covers(p(0.5, 0.5), &mut meter()).unwrap());
     });
+    // An end on the outline or just past it goes in at the nearest cell in the part, of those at most 3 off.
+    ring_grid(|grid, _, inside| {
+        let (along, across) = axes(0.0);
+        let frame = Frame { along, across };
+        for at in [p(-0.09, 2.03), p(-0.08, -0.17), p(6.07, 3.98), p(2.93, 0.97), p(1.43, 2.97), p(3.0, 1.2), p(3.0, 1.4), p(0.52, 0.52)] {
+            let (u, v) = (frame.u(at), frame.v(at));
+            let away = |c: usize| hypot(grid.centre(c).0 - u, grid.centre(c).1 - v);
+            let near = |c: usize| {
+                let ((cu, cv), (hu, hv)) = (grid.centre(c), grid.centre(grid.at(u, v).unwrap()));
+                (cu - hu).abs() < 0.35 && (cv - hv).abs() < 0.35
+            };
+            let least = (0..grid.count()).filter(|&c| inside[c] && near(c)).map(away).reduce(f64::min);
+            assert_eq!(grid.nearest_inside(at, inside).map(away), least, "{at:?}");
+        }
+        assert_eq!(grid.nearest_inside(p(3.0, 1.9), inside), None, "deep in the hole");
+    });
     // A big part has bigger cells, no more than about 60,000 of them.
     let (along, across) = axes(0.0);
-    let big = Grid::new(&part(&[(0.0, 0.0), (0.0, 90.0), (60.0, 90.0), (60.0, 0.0)]), &Frame { along, across }, 0.25);
+    let big = Grid::new(&part(&[(7.0, 5.0), (7.0, 95.0), (67.0, 95.0), (67.0, 5.0)]), &Frame { along, across }, 0.25);
     assert!((big.cell - 0.3).abs() < 1e-9 && big.count() == 203 * 303, "{} {}", big.cell, big.count());
 }
 
