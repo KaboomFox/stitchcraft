@@ -30,6 +30,15 @@ pub(super) fn on() -> bool {
     std::env::var("SC_X_BORDER_CORNERS").is_ok_and(|v| v.split(',').any(|w| w == "mitre"))
 }
 
+/// Whether the switch's word `end` is on: a closed column stops a spacing short of its start, where it otherwise sews its
+/// last pair of needle points on its first.
+pub(super) fn ends() -> bool {
+    std::env::var("SC_X_BORDER_CORNERS").is_ok_and(|v| v.split(',').any(|w| w == "end"))
+}
+
+/// The push compensation of a closed column that stops short: its spacing off its end.
+pub(super) const SHORT_OF_START: &str = "0 0.4";
+
 /// A number of the experiment, `or` unless the environment sets it.
 fn number(key: &str, or: f64) -> f64 {
     std::env::var(key).ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(or)
@@ -45,10 +54,16 @@ fn fan() -> f64 {
     number("SC_X_BC_FAN", 0.6)
 }
 
-/// How far each side's rail lies from the divider, in millimetres. A rung reaches a hundredth of its length past the
-/// points it pairs, and must not meet the other side's rail.
-fn apart() -> f64 {
-    number("SC_X_BC_APART", 0.05)
+/// How far each side's rail lies from the divider, in millimetres, so that its stitches, lengthened by `pull`, reach
+/// `SC_X_BC_OVER` past it; `half_sin` is the sine of the angle between them and it. Never less than 0.05: a rung
+/// reaches a hundredth of its length past the points it pairs, and must not meet the other side's rail.
+fn apart(pull: f64, half_sin: f64) -> f64 {
+    (pull * half_sin - number("SC_X_BC_OVER", 0.2)).max(0.05)
+}
+
+/// The most the divider ends short of the outer edge, along the corner's bisector, in millimetres.
+fn short() -> f64 {
+    number("SC_X_BC_SHORT", 0.3)
 }
 
 /// How far apart the rungs of a corner lie along the side, in millimetres.
@@ -62,11 +77,17 @@ fn dump(what: &str, points: &[Point]) {
     }
 }
 
+/// Over how much of a side, in stroke widths, its way at a corner is taken.
+const WAY_OVER: f64 = 0.25;
+
 /// How far past the bevel a point past the miter's limit reaches, in stroke widths.
 const POINT: f64 = 1.0;
 
-/// Half the width of a point's end, in millimetres: the shortest stitch.
+/// The shortest rung of a corner, in millimetres, twice over: the shortest stitch.
 const FLAT: f64 = 0.3;
+
+/// How a line is drawn: its width, its join, and its column's pull compensation on each side.
+type Drawing = (f64, Join, f64);
 
 /// A sharp corner of the line.
 #[derive(Clone, Copy)]
@@ -80,6 +101,8 @@ struct Corner {
     outward: Way,
     /// The cosine of half its turn.
     half_cos: f64,
+    /// Whether a miter there is past its limit, which the offset squares off.
+    past: bool,
 }
 
 fn shifted(p: Point, way: Way, by: f64) -> Option<Point> {
@@ -99,7 +122,7 @@ impl Corner {
 }
 
 /// The corners of `line`, a ring when `closed` (its last point then its first).
-fn corners(line: &Along, closed: bool, meter: &mut Meter) -> Result<Vec<Corner>, Exhausted> {
+fn corners(line: &Along, closed: bool, (width, join, _): Drawing, meter: &mut Meter) -> Result<Vec<Corner>, Exhausted> {
     let least = stitchcraft_core::math::cos(stitchcraft_core::math::to_radians(least_turn()));
     let (points, n) = (line.points, line.points.len());
     let mut found = Vec::new();
@@ -111,11 +134,17 @@ fn corners(line: &Along, closed: bool, meter: &mut Meter) -> Result<Vec<Corner>,
         if dot(into, out) > least {
             continue;
         }
+        let cosine = |into: Way, out: Way| hypot(into.0 + out.0, into.1 + out.1) / 2.0;
+        let past = matches!(join, Join::Miter { limit } if cosine(into, out) * limit < 1.0);
+        // The sides' ways over a stretch of each: a drawn curve can turn sharply in its last hair.
+        let total = line.length();
+        let stretch = WAY_OVER * width;
+        let at = |s: f64| line.point(if closed && s < 0.0 { s + total } else { s.min(total) });
+        let (into, out) = (unit(at(along - stretch), b).unwrap_or(into), unit(b, at(along + stretch)).unwrap_or(out));
         let (x, y) = (into.0 - out.0, into.1 - out.1);
-        let length = hypot(x, y);
-        let half_cos = hypot(into.0 + out.0, into.1 + out.1) / 2.0;
-        if length > 0.0 && half_cos > 1e-3 {
-            found.push(Corner { at: b, along, into, out, outward: (x / length, y / length), half_cos });
+        let (length, half_cos) = (hypot(x, y), cosine(into, out));
+        if length > 0.0 && half_cos > 1e-3 && dot(into, out) <= least {
+            found.push(Corner { at: b, along, into, out, outward: (x / length, y / length), half_cos, past });
         }
     }
     Ok(found)
@@ -181,18 +210,22 @@ fn inner_corner(rails: &[Along; 2], corner: Corner, half: f64, meter: &mut Meter
 
 /// What `corner` does to `rails`, a column `width` wide along `line` with `join`; why nothing when it can't.
 #[allow(clippy::too_many_lines)]
-fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join): (f64, Join), meter: &mut Meter) -> Result<Result<Cut, &'static str>, Exhausted> {
-    let (half, c, gap) = (width / 2.0, corner.half_cos, apart());
+fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join, pull): Drawing, meter: &mut Meter) -> Result<Result<Cut, &'static str>, Exhausted> {
+    let (half, c) = (width / 2.0, corner.half_cos);
+    let gap = apart(pull, (1.0 - c * c).max(0.0).sqrt());
     let Some((inner, at, foot)) = inner_corner(rails, corner, half, meter)? else { return Ok(Err("its inner edges don't meet")) };
     let [first, second] = rails;
     let (inside, outside) = if inner == 0 { (first, second) } else { (second, first) };
     // The outer edge's farthest point along the bisector, and where the divider ends.
     let (miter, sharp) = match join {
-        Join::Miter { limit } => (true, 1.0 / c > limit),
+        Join::Miter { .. } => (true, corner.past),
         _ => (false, false),
     };
     let tip = if sharp { (half / c).min(half * c + POINT * width) } else if miter { half / c } else { half };
-    let end = if sharp { tip - 2.0 * FLAT } else { ((half - fan().min(half)) / c).min(tip - fan().min(half)) };
+    let end = if sharp { tip - short() } else { {
+        let turned = fan().min(half);
+        tip - if miter { (turned / c).min(short()) } else { turned.max(half - (half - turned) / c) }
+    } };
     let (Some(end_at), Some(tip_at)) = (shifted(corner.at, corner.outward, end), shifted(corner.at, corner.outward, tip)) else {
         return Ok(Err("a point of it is no number"));
     };
@@ -203,17 +236,11 @@ fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join): (f64, Jo
     let mut edge = outside.points.to_vec();
     if sharp {
         let (Some(a), Some(b)) = (shifted(corner.at, n_in, half), shifted(corner.at, n_out, half)) else { return Ok(Err("a point of it is no number")) };
-        let side = |p: Point| {
-            let across = (-corner.outward.1, corner.outward.0);
-            let by = if station(p, corner.at, across) >= 0.0 { FLAT } else { -FLAT };
-            shifted(tip_at, across, by)
-        };
         let (from, to) = (outside.project(a, meter)?, outside.project(b, meter)?);
-        let (Some(p), Some(q)) = (side(a), side(b)) else { return Ok(Err("a point of it is no number")) };
         if from >= to {
             return Ok(Err("its sides are too short"));
         }
-        let points = vec![a, p, q, b];
+        let points = vec![a, tip_at, b];
         edge = outside.part(0.0, from);
         edge.extend(points.iter().copied());
         edge.extend(outside.part(to, outside.length()));
@@ -271,12 +298,12 @@ fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join): (f64, Jo
                 (shifted(corner.at, ahead, d), normal)
             } else {
                 // Square to the line there.
-                let (p, r) = (on_side(line, corner, going_out, -d), on_side(line, corner, going_out, -d + 0.04));
+                let (p, r) = (on_side(line, corner, going_out, -d), on_side(line, corner, going_out, -d + WAY_OVER * width));
                 let n = p.zip(r).and_then(|(p, r)| unit(r, p)).map_or(normal, |w| if w.1 * normal.0 - w.0 * normal.1 >= 0.0 { (w.1, -w.0) } else { (-w.1, w.0) });
                 (on_side(line, corner, going_out, -d), n)
             };
             let Some(q) = q else { continue };
-            let inside_at = if k <= 1.0 { Some(from) } else if k > steps { Some(to) } else { hit(&spur, shifted(q, n, half).unwrap_or(q), (-n.0, -n.1), reach, meter)? };
+            let inside_at = if k <= 1.0 { Some(from.lerp(to, 0.02)) } else if k > steps { Some(to.lerp(from, 0.02)) } else { hit(&spur, shifted(q, n, half).unwrap_or(q), (-n.0, -n.1), reach, meter)? };
             let Some(i) = inside_at else { continue };
             let Some(o) = hit(&edge, i, n, reach, meter)? else { continue };
             if o.distance(i) > FLAT / 2.0 {
@@ -345,8 +372,9 @@ type Drawn = ([Vec<Point>; 2], Vec<[Point; 2]>);
 /// The column of `line`'s first subpath, whose rails and rungs on main are `found`, drawn with its sharp corners
 /// mitred; what is said of the corners left as they were goes to `said`. `None` when it has no such corner or none could be
 /// cut.
-pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, said: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Option<Path>, Exhausted> {
+pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): (Style, f64), said: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Option<Path>, Exhausted> {
     let Some(subpath) = line.subpaths.first() else { return Ok(None) };
+    let drawing = (style.width.get(), style.join, pull);
     let mut points = stroke::flattened(subpath, meter)?;
     points.dedup_by(|a, b| a.distance(*b) < 1e-6);
     if subpath.closed && points.first().zip(points.last()).is_some_and(|(a, b)| a.distance(*b) > 1e-6) {
@@ -354,7 +382,7 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, s
     }
     let (corners, total) = {
         let line = Along::new(&points, meter)?;
-        (corners(&line, subpath.closed, meter)?, line.length())
+        (corners(&line, subpath.closed, drawing, meter)?, line.length())
     };
     if corners.is_empty() {
         return Ok(None);
@@ -366,6 +394,17 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, s
     let line = Along::new(&points, meter)?;
     dump("line", &points);
     let mut list = pieces(&corners, total, subpath.closed);
+    // A piece ends inside one of the line's segments, where its rails and the next one's end square to the same way.
+    let inside = |at: f64| {
+        let k = line.at.partition_point(|a| *a <= at).clamp(1, line.at.len().saturating_sub(1).max(1));
+        match (line.at.get(k - 1), line.at.get(k)) {
+            (Some(&a), Some(&b)) if at > 1e-9 && at < line.length() - 1e-9 && (at - a).min(b - at) < 0.3 => at.clamp(a + 0.3_f64.min((b - a) / 2.0), b - 0.3_f64.min((b - a) / 2.0)),
+            _ => at,
+        }
+    };
+    for (from, to, _) in &mut list {
+        (*from, *to) = (inside(*from), inside(*to));
+    }
     // A ring starts on the side main starts it on.
     if let (true, [Some(&a), Some(&b)]) = (subpath.closed, [found.rails[0].first(), found.rails[1].first()]) {
         let at = line.project(a.lerp(b, 0.5), meter)?;
@@ -387,7 +426,7 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, s
         if let Some(corner) = corner {
             let along = Along::new(&piece, meter)?;
             let corner = Corner { along: corner.along - from, ..corner };
-            match cornered(&drawn, &along, corner, (width, style.join), meter)? {
+            match cornered(&drawn, &along, corner, drawing, meter)? {
                 Ok(done) => drawn = done,
                 Err(why) => {
                     dump(why, &[corner.at]);
@@ -401,8 +440,11 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, s
             whole.1.push([a, b]);
         }
         for (rail, part) in whole.0.iter_mut().zip(drawn.0) {
+            // The pieces meet where the line is cut: a hair of rail between them would kink it.
+            if rail.last().zip(part.first()).is_some_and(|(a, b): (&Point, &Point)| a.distance(*b) < 0.05) {
+                rail.pop();
+            }
             rail.extend(part);
-            rail.dedup_by(|a, b| a.distance(*b) < 1e-4);
         }
         whole.1.extend(drawn.1);
     }
@@ -420,6 +462,11 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, s
         dump("made0", &whole.0[0]);
         dump("made1", &whole.0[1]);
         dump("rungs", &whole.1.concat());
+        if std::env::var("SC_X_BC_DUMP").is_ok()
+            && let Some((column, _)) = crate::generators::satin::drawn::drawing(whole.0.clone(), whole.1.clone(), [0.0, 0.0])
+        {
+            eprintln!("SAID {:?}", crate::normalize::satin::recognize(&column.path(), meter)?.warnings);
+        }
         made = from_rails(whole.0, whole.1, [0.0, 0.0], meter)?.ok().map(|column| column.path());
         if made.is_none() {
             left.push("the column would be read back with other rails");
@@ -434,7 +481,7 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, style: Style, s
 }
 
 /// A piece's rails and rungs `drawn` with its `corner` cut.
-fn cornered((rails, rungs): &Drawn, line: &Along, corner: Corner, style: (f64, Join), meter: &mut Meter) -> Result<Result<Drawn, &'static str>, Exhausted> {
+fn cornered((rails, rungs): &Drawn, line: &Along, corner: Corner, style: Drawing, meter: &mut Meter) -> Result<Result<Drawn, &'static str>, Exhausted> {
     /// A rung nearer the corner's own than this goes, in millimetres along a rail.
     const NEAR: f64 = 0.4;
     let [a, b] = rails;

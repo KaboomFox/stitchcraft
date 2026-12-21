@@ -198,6 +198,7 @@ fn contour(
     let length = raised("contour_underlay_stitch_length_mm", params.contour_underlay_stitch_length_mm, min_stitch, warnings);
     let mut side = |pick: fn(&Pair) -> Point, peaks: [Option<Point>; 2]| -> Result<(Vec<Point>, bool), Exhausted> {
         let line: Vec<Point> = placed.iter().map(pick).collect();
+        let line = if params.underlay_skips_spurs { unspurred(line, 2.5 * inset[0].max(inset[1]).max(0.2), meter)? } else { line };
         let run = stopped(along_line(&line, length, tolerance, min_stitch, meter)?, peaks, meter)?;
         pushed(&run, inset, meter)
     };
@@ -213,6 +214,32 @@ fn contour(
         second.reverse();
     }
     Ok([first, second])
+}
+
+/// EXPERIMENT (x/border-corners): `line` without its spurs, stretches that run out and come back within `near` of where
+/// they left, at least 3 times as far round as across.
+pub(crate) fn unspurred(line: Vec<Point>, near: f64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
+    const LONGEST: f64 = 60.0;
+    let mut out: Vec<Point> = Vec::with_capacity(line.len());
+    let mut k = 0;
+    while let Some(&here) = line.get(k) {
+        out.push(here);
+        let (mut gone, mut last, mut skip) = (0.0, here, None);
+        for (j, &p) in line.iter().enumerate().skip(k + 1) {
+            meter.charge(1)?;
+            gone += last.distance(p);
+            last = p;
+            if gone > LONGEST {
+                break;
+            }
+            let across = here.distance(p);
+            if across < near && gone > 3.0 * across && gone > 2.0 * near {
+                skip = Some(j);
+            }
+        }
+        k = skip.unwrap_or(k + 1);
+    }
+    Ok(out)
 }
 
 /// The side `run` cut where the points `[start, end]` meet it, at its points nearest them: first after the

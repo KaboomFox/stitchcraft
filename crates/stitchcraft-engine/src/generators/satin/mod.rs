@@ -126,6 +126,9 @@ pub const RANDOM_SPLIT_JITTER_PERCENT: &str = "random_split_jitter_percent";
 /// See [`SPLIT_METHOD`].
 pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 
+/// EXPERIMENT (x/border-corners): the key of the setting that keeps a column's underlays out of the spurs of its rails.
+pub const UNDERLAY_SKIPS_SPURS: &str = "underlay_skips_spurs";
+
 /// The stitch types of satin columns, one per method.
 const SATINS: &[StitchType] = &[StitchType::SatinColumn, StitchType::EStitch, StitchType::SStitch, StitchType::SatinZigzag];
 
@@ -295,6 +298,12 @@ params! {
         /// How many stitches the staggered splits take to come back to where they started. A fraction draws
         /// diagonals that show less than whole numbers do.
         split_staggers: Number = "4", label "Staggers", range (0.01, 100.0), when split_method == "staggered";
+    }
+
+    "Underlay" {
+        /// EXPERIMENT: leave the underlays out of a rail's spur, where it runs out and back along one line.
+        underlay_skips_spurs: Toggle = "false", label "Underlay skips spurs", applies SATIN_COLUMNS,
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Centre walk underlay" {

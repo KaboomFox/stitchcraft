@@ -1006,10 +1006,14 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
             // The column's rails as the satin column makes them; what it would say of them it says itself.
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
                 // EXPERIMENT (x/border-corners): its sharp corners mitred in its one column.
-                let cornered = if border_corners::on() { border_corners::mitred(&id, &line, &found, style, &mut made.diagnostics, meter)? } else { None };
+                let cornered = if border_corners::on() { border_corners::mitred(&id, &line, &found, (style, letters::own_pull(style.width.get(), rules)), &mut made.diagnostics, meter)? } else { None };
                 if let Some(path) = cornered {
                     let mut params = column.clone();
                     satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
+                    if border_corners::ends() && subpath.closed {
+                        params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::SHORT_OF_START);
+                    }
+                    params.set(crate::generators::satin::UNDERLAY_SKIPS_SPURS, "true");
                     let shape = Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
                     satin = true;
@@ -1020,6 +1024,9 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                 if legs.is_empty() {
                     let mut params = column.clone();
                     satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
+                    if border_corners::ends() && subpath.closed {
+                        params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::SHORT_OF_START);
+                    }
                     let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
                 }
