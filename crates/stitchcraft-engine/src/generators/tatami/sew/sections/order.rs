@@ -22,6 +22,16 @@ type Memo = RefCell<BTreeMap<[(u64, u64); 2], Vec<Found>>>;
 /// A way's cost with the sections `done` sewn: the rows already sewn it crosses past the few, and its length.
 type Cost = (usize, f64);
 
+/// Whether section `k` is among the sections `done`, a bit each.
+pub(super) fn has(done: u64, k: usize) -> bool {
+    done >> k & 1 == 1
+}
+
+/// The sections `done` and section `k`.
+pub(super) fn with(done: u64, k: usize) -> u64 {
+    done | 1 << k
+}
+
 /// The best of `found`, the ways between 2 states, with the sections in `done` sewn: the rows already sewn it
 /// crosses past [`FEW_ROWS`] (none up to them), its length, and which of them; fewest rows, then shortest.
 pub(super) fn best(found: &[Found], done: u64) -> Option<(usize, f64, usize)> {
@@ -29,7 +39,7 @@ pub(super) fn best(found: &[Found], done: u64) -> Option<(usize, f64, usize)> {
         .iter()
         .enumerate()
         .map(|(i, (_, length, crossed))| {
-            let seen: usize = crossed.iter().enumerate().filter(|(k, _)| done >> k & 1 == 1).map(|(_, c)| c).sum();
+            let seen: usize = crossed.iter().enumerate().filter(|(k, _)| has(done, *k)).map(|(_, c)| c).sum();
             (if seen > FEW_ROWS { seen } else { 0 }, *length, i)
         })
         .min_by(|x, y| x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)))
@@ -154,7 +164,7 @@ impl Order<'_> {
             {
                 seen += over;
             }
-            done |= 1 << (t / 4);
+            done = with(done, t / 4);
             here = self.state(t).map(|s| s.last);
             order.push(t);
         }
@@ -167,14 +177,12 @@ impl Order<'_> {
     pub(super) fn next(&self, here: Option<Point>, order: &[usize], done: u64, meter: &mut Meter) -> Result<Option<usize>, Exhausted> {
         let n = self.n;
         let finals = |t: usize| (0..4).any(|c| self.may_end(4 * (t / 4) + c));
-        let others_left = (0..n).any(|k| done >> k & 1 == 0 && !finals(4 * k));
+        let others_left = (0..n).any(|k| !has(done, k) && !finals(4 * k));
         // Each state still to sew by the rows already sewn its way in crosses past the few (none for the first),
         // then by how near its start is. The states are tried nearest first, and the ways in are found only until
         // one is hidden: no farther state can then come first.
-        let mut keyed: Vec<(usize, f64)> = (0..4 * n)
-            .filter(|&t| done >> (t / 4) & 1 == 0)
-            .map(|t| (t, here.zip(self.state(t)).map_or(0.0, |(h, s)| h.distance(s.first))))
-            .collect();
+        let mut keyed: Vec<(usize, f64)> =
+            (0..4 * n).filter(|&t| !has(done, t / 4)).map(|t| (t, here.zip(self.state(t)).map_or(0.0, |(h, s)| h.distance(s.first)))).collect();
         keyed.sort_by(|a, b| a.1.total_cmp(&b.1));
         let mut overs: BTreeMap<usize, usize> = BTreeMap::new();
         let mut nearest = |keep: &dyn Fn(usize) -> bool, meter: &mut Meter| -> Result<Option<usize>, Exhausted> {
@@ -227,19 +235,19 @@ impl Order<'_> {
         let mut table: Vec<Option<(Cost, usize)>> = vec![None; size];
         let index = |done: u64, s: usize| usize::try_from(done).unwrap_or(usize::MAX).saturating_mul(states).saturating_add(s);
         for t in 0..states {
-            if let Some(slot) = table.get_mut(index(1 << (t / 4), t)) {
+            if let Some(slot) = table.get_mut(index(with(0, t / 4), t)) {
                 *slot = Some(((0, self.first_cost(t)), usize::MAX));
             }
         }
         for done in 1..=full {
             for s in 0..states {
                 let Some(((over, length), _)) = table.get(index(done, s)).copied().flatten() else { continue };
-                for t in (0..states).filter(|&t| done >> (t / 4) & 1 == 0) {
+                for t in (0..states).filter(|&t| !has(done, t / 4)) {
                     meter.charge(1)?;
                     let Some(found) = found_ways.get(s * states + t) else { continue };
                     let step = best(found, done).map_or((usize::MAX, f64::INFINITY), |(o, l, _)| (o, l));
                     let next = (over.saturating_add(step.0), length + step.1);
-                    if let Some(slot) = table.get_mut(index(done | 1 << (t / 4), t))
+                    if let Some(slot) = table.get_mut(index(with(done, t / 4), t))
                         && slot.is_none_or(|(c, _)| less(next, c))
                     {
                         *slot = Some((next, s));

@@ -62,7 +62,7 @@ use crate::normalize::region::Polygon;
 mod grid;
 mod order;
 use grid::Grid;
-use order::{Order, best};
+use order::{Order, best, has, with};
 
 /// A way may cross this many rows already sewn and still count as hidden: about a millimetre at a section's
 /// edge (C's count).
@@ -260,13 +260,7 @@ fn split_toward(sections: &mut Vec<Vec<Span>>, e: Point, frame: Frame, meter: &m
     for (si, section) in sections.iter().enumerate() {
         for (ri, span) in section.iter().enumerate() {
             meter.charge(1)?;
-            let du = if eu < span.a {
-                span.a - eu
-            } else if eu > span.b {
-                eu - span.b
-            } else {
-                0.0
-            };
+            let du = (span.a - eu).max(eu - span.b).max(0.0);
             let d = hypot(du, ev - span.across);
             if near.is_none_or(|(_, _, best)| d < best) {
                 near = Some((si, ri, d));
@@ -329,11 +323,8 @@ fn sew_in(
             let mut pick = best(&found, done);
             if pick.is_none_or(|(over, ..)| over > 0) {
                 // Under the rows still to sew: a way over the piece kept off the rows already sewn.
-                let sewn_rows: Vec<(Span, [Point; 2])> = (0..order.n)
-                    .filter(|k| done >> k & 1 == 1)
-                    .filter_map(|k| order.states.get(4 * k))
-                    .flat_map(|st| st.rows.iter().copied())
-                    .collect();
+                let sewn_rows: Vec<(Span, [Point; 2])> =
+                    (0..order.n).filter(|&k| has(done, k)).filter_map(|k| order.states.get(4 * k)).flat_map(|st| st.rows.iter().copied()).collect();
                 if let Some(way) = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, order.rings, meter)? {
                     found.push(order.found(way, meter)?);
                     pick = best(&found, done);
@@ -364,7 +355,7 @@ fn sew_in(
                 sewn_rows.push(Row { run: 0, first, last: run.len().saturating_sub(1) });
             }
         }
-        done |= 1 << (s / 4);
+        done = with(done, s / 4);
     }
     Ok((vec![run], sewn_rows))
 }
@@ -391,10 +382,8 @@ fn clear_of_turns(points: Vec<Point>, min_stitch: f64) -> Vec<Point> {
 fn joined(prev: &Span, ended: Point, next: &Span, from: Point, rings: &Rings<'_>, frame: Frame, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
     // From just inside the outline: a row's ends are lengthened past it.
     let inset = |span: &Span, p: Point| {
-        let u = frame.u(p).clamp(span.a, span.b);
         let eps = 0.1_f64.min((span.b - span.a) * 0.25);
-        let u = if (u - span.a).abs() < (u - span.b).abs() { u + eps } else { u - eps };
-        frame.point(u, span.across)
+        frame.point(frame.u(p).clamp(span.a + eps, span.b - eps), span.across)
     };
     if let (Some(a), Some(b)) = (inset(prev, ended), inset(next, from)) {
         let mut inside = true;
