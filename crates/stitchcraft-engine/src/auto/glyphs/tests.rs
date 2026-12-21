@@ -81,12 +81,13 @@ fn planned(glyphs: Vec<Element>) -> StitchPlan {
 }
 
 /// The needle points of the elements of the glyph `id` in `plan` from its first stitch, moved back into its
-/// `frame`, with their kinds.
+/// `frame`, with their kinds. A stop before the jump to the next glyph is the text's (`REQ-AUTO-231`).
 fn sewn(plan: &StitchPlan, id: &str, frame: &Frame) -> Vec<(StitchKind, Point)> {
     let of = |element: &str| element == id || element.starts_with(&format!("{id}#"));
     let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
     stitches
         .filter(|stitch| stitch.origin.element.is_some_and(|element| of(plan.elements[element.index()].as_str())))
+        .filter(|stitch| stitch.kind != StitchKind::Stop)
         .map(|stitch| (stitch.kind, frame.local(stitch.at)))
         // The moves to the glyph's first stitch come from where the needle was.
         .skip_while(|(kind, _)| *kind != StitchKind::Normal)

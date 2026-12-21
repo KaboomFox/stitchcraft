@@ -62,10 +62,11 @@ fn req_auto_053_the_needle_runs_from_one_shape_to_the_next_under_a_shape_sewn_la
     assert_eq!(in_place(&design).plan.unwrap(), plan);
     // Without the bar nothing covers a way. The thread jumps from one square to the other, and so does the
     // base layer's, from its piece under one to its piece under the other, and from there back to the first:
-    // 3 jump threads.
+    // 3 jumps. Each has a stop before it, where the machine cuts the thread (`REQ-AUTO-231`).
     let bare = squares(false);
     let plan = in_place(&bare).plan.unwrap();
-    assert_eq!((left(&bare, &plan), runs(&plan).len(), plan.stats().color_changes), ((4, 3, 0), 0, 0));
+    assert_eq!((left(&bare, &plan), runs(&plan).len(), plan.stats().color_changes), ((4, 0, 0), 0, 0));
+    assert_eq!(plan.stats().stops, 3);
 }
 
 #[test]

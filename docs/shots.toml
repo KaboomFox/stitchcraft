@@ -1309,6 +1309,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-jump-stops"
+kind = "stitch"
+fixture = "docs/fixtures/jump-stops.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0904", "SC-I0931"]
+alt = "A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut."
+panels = [
+  { caption = "no stops, as before", params = { auto_base_layer = "false", auto_stops = "0" } },
+  { caption = "a stop before the longest jumps, the default", params = { auto_base_layer = "false" } },
+]
+
+[[shot]]
 id = "auto-row-ends"
 kind = "stitch"
 fixture = "docs/fixtures/row-ends.svg"

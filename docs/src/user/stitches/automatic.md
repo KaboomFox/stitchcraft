@@ -528,6 +528,22 @@ a few more jump threads to cut: a traced photo about 12 more. A stitch that does
 becomes a run if a way is covered. The runs are always on. `SC-I0914` says when a design needs more work than the budget
 allows to look for them, and then sews with its jumps.
 
+**A stop before the longest.** Many entry-level machines cut the thread when it changes, but at no jump. For
+such a machine StitchCraft puts a stop in the same thread before the longest jump threads left: up to 3, each
+before a jump that would leave 10 mm of thread or more on top of the design. The machine cuts the thread there
+and waits. Change nothing and press the start button, and it sews on. `SC-I0931` lists the stops.
+
+<!-- shot: auto-jump-stops -->
+<!-- /shot -->
+
+The machine's screen shows each stop as one more step in the same colour. If the machine, or a program the
+file passes through, is set to merge steps of one colour, the stop is lost and the jump thread is left for
+you to cut, as before. A machine that trims jumps by itself, or where the file asks, gets no such stops.
+
+Set [`auto_stops`](../reference/params/auto.md#auto_stops) to 0 for none, or higher for more, and
+[`auto_stop_jump_mm`](../reference/params/auto.md#auto_stop_jump_mm) for the shortest jump thread that gets
+one. On the command line: `--set auto_stops=0`.
+
 ### Settings by width
 
 Each satin column digitizing makes has the underlay of its width. A shape's column has 0.4 mm of pull

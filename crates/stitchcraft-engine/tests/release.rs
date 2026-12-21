@@ -54,7 +54,7 @@ fn req_auto_003_a_closed_line_wider_than_the_circle_it_follows_is_filled_in_a_re
     let codes: Vec<Code> = outcome.diagnostics.iter().map(|d| d.code).collect();
     assert_eq!(
         codes,
-        [Code::AutoDigitized, Code::AutoSatinFilled, Code::AutoSatinFilled, Code::AutoRule, Code::AutoBase],
+        [Code::AutoDigitized, Code::AutoSatinFilled, Code::AutoSatinFilled, Code::AutoRule, Code::AutoBase, Code::AutoStops],
         "{:?}",
         messages(&outcome)
     );

@@ -2445,6 +2445,14 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.105: a stop before the longest jump threads (`REQ-AUTO-231`, `REQ-AUTO-232`,
+  [a stop before the longest jump threads](docs/src/design/image-to-embroidery.md#a-stop-before-the-longest-jump-threads)).
+  On a machine that cuts the thread at a thread change but at no jump, a design digitized automatically, typed text
+  included, gets a stop in the same thread before each jump that leaves 10 mm or more of uncovered thread, the
+  longest first and 3 at the most. The machine cuts there and waits for the start button. `SC-I0931` says where. Two
+  new settings of automatic digitizing, `auto_stop_jump_mm` (10) and `auto_stops` (3, 0 for none). No stitch moves.
+  Machines that trim jumps get the same files as before. On 76 design pictures the uncovered jump thread falls from
+  28,587 to 22,319 mm (C 37,991), and on the logos, patches and texts from 3,376 to 1,228 mm.
 - M13.102: a row's needle points keep clear of its ends on the pieces sewn as rows (`REQ-FILL-TAT-024`,
   `REQ-AUTO-230`, [a row's needle points keep clear of its ends](docs/src/design/image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
   A tatami fill's new setting `clear_row_ends`, StitchCraft's own and off by default, sews each row as before, its

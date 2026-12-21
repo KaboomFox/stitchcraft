@@ -5677,6 +5677,43 @@ The pass is `stitchcraft_svg::lettering::pictures`. It works on a design once a 
 before anything is digitized (`REQ-AUTO-063` to `REQ-AUTO-066`). What is left of the traced shapes is then
 digitized as if the letters had never been traced, with its overlaps and its base layer.
 
+### A stop before the longest jump threads
+
+Several entry-level machines cut the thread at a thread change but at no jump. Every jump inside a colour then
+leaves a thread on top of the design, and the longest run from one side of it to the other. For such a machine
+planning puts a stop in the same thread before the longest of them (`REQ-AUTO-231`, M13.105,
+`stitchcraft_engine::stops`). The machine cuts there and waits, and sews on when a person presses the start button.
+
+<!-- shot: auto-jump-stops -->
+<!-- /shot -->
+
+**Which jumps.** What counts of a jump is how much of its straight way no later stitch covers, since a thread
+under later stitching doesn't show. A jump with 10 mm or more uncovered gets a stop, the longest first, 3 in a
+design at the most. `auto_stop_jump_mm` and `auto_stops` set the 2 numbers, and 0 stops turns the rule off
+(`REQ-AUTO-232`). Only jumps between elements that digitizing made are looked at, a font file's letters among
+them. A design drawn with stitch settings of its own sews as set. A thread change or a stop that the design
+already has on the way cuts the thread, so it needs no other.
+
+**Which machines.** The rule goes by one property of the machine's profile, how it trims
+(`stitchcraft_plan::TrimSupport`). Only a profile that trims nothing gets the stops. Other machines trim every
+jump over a length that a person sets on the machine, often between 1 and 50 mm, or trim where the file asks.
+Their plans stay as they were.
+
+**What the file has.** The PES and DST writers write every stop as a change to the same thread. So the stop
+works wherever the machine cuts at a thread change, and the machine's screen shows one more step of the same
+colour. A machine or a program set to merge steps of one colour drops the stop and leaves the jump thread as
+before.
+
+**Nothing else moves.** A jump already has a tie-off before it and a tie-in after it. The stops go into the
+finished plan, after the cap, between the two, and add no stitch. A letter's trial plans have none, because
+they count its jumps.
+
+**Measured** (2026-12-21, 76 design pictures, main, the rule and C). The uncovered jump thread falls from
+28,587 to 22,319 mm, where C leaves 37,991. The 45 logos, patches and texts fall from 3,376 to 1,228 mm with 1.8
+stops each. The 31 photos fall from 25,211 to 21,091 mm with 3 each: a photo has scores of jumps, and most stay
+to be cut by hand. The longest thread falls from 40 to 10 mm at the median. On no picture is the sum or the
+longest thread above main's. The stitches and the thickest spot are main's on all 76.
+
 ### The marker
 
 A marker is a shape named `stitch:text` and the text, such as `stitch:text SAMPLE PATCH`. The name is an
