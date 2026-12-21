@@ -1478,6 +1478,51 @@ The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
+### The least thick way for each letter's rows
+
+A letter sewn alone in its frame starts and ends where its route does
+([a glyph sews the same wherever it stands](#a-glyph-sews-the-same-wherever-it-stands)). So the move to the next
+letter runs about an advance long, and is cut, tied off and tied in. The route also travels over rows it has
+already sewn. On small text those locks and that travel made the thickest spots. Since M13.104 each piece of a
+letter sewn as rows chooses its way (`REQ-FONT-070`, `stitchcraft_engine::pipeline::rows_way`):
+
+- **The ways.** Its rows as the route sews them, and in sections (`REQ-FILL-TAT-025`), both alone in its
+  frame, and in sections started near the needle and ended near the next letter, taken into its frame.
+- **The reading.** Each way is read alone on the 25 shared grids of `REQ-FONT-062`, with the tie-in and the
+  tie-off that assembly sews where its thread is cut. A lock that lands on the piece's thickest spot made the
+  texts that rose most when the locks were left out of the reading.
+- **The choice.** No way whose farthest needle point lies outside the letter more than 0.1 mm farther than the
+  route's. Of the others within 0.05 fills of the least thick, the fewest cuts, then the end nearest the next
+  letter, then the fewest stitches.
+
+Each way is generated and read once for the pieces like it, so a repeated letter costs little: on the font
+corpus planning takes 1.8 times main's time, and 400 letters about the same as main. `auto_rows_least_thick`
+off sews each piece as the route does, alone in its letter, as before.
+
+On the font corpus of 1,455 texts, against main and C, the other open digitizer, on the 1,273 texts C sets in
+the same face, the medians:
+
+| | main | least thick way | C |
+|---|---:|---:|---:|
+| thickest spot, fills | 1.98 | 1.65 | 1.93 |
+| stitches | 363 | 328 | 340 |
+| jumps | 4 | 3 | 5 |
+| lock-like stitches | 38 | 27 | 45 |
+
+728 texts fall by more than 0.3 fills and 1 rises by 0.31. Texts over 2.5 fills go from 16 to 1. On 11 texts the
+box shrinks by 0.2 to 0.3 mm: main's route ran its travel up to 0.3 mm past the letter there. Letters sewn in
+sections leave a few cells on their outer edges bare that the route covered only with that travel: on the typed
+texts of the design sets up to 0.47 points of bare cloth, inside the band of 0.5.
+
+The letters font built in code at capitals 4 mm, its pieces sewn as the route sews them, then the least thick
+way:
+
+<!-- shot: letters-least-route -->
+<!-- /shot -->
+
+<!-- shot: letters-least -->
+<!-- /shot -->
+
 ## Letters that overlap sew once
 
 The letters of a connected script overlap where they join: one letter's stroke runs into the next. Each

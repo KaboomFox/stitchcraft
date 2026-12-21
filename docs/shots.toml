@@ -1174,6 +1174,28 @@ panels = [
 ]
 
 [[shot]]
+id = "letters-least-route"
+kind = "stitch"
+file = "docs/fixtures/letters-least-route.pes"
+scale = 24.0
+alt = "TODO"
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
+id = "letters-least"
+kind = "stitch"
+file = "docs/fixtures/letters-least.pes"
+scale = 24.0
+alt = "TODO"
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
 id = "script-joins-main"
 kind = "stitch"
 file = "docs/fixtures/script-joins-main-fd2d8cac.pes"

@@ -2445,6 +2445,18 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.104: each piece of a letter sewn as rows is sewn the least thick of 3 ways (`REQ-FONT-070`,
+  `REQ-FILL-TAT-025`, `REQ-FONT-047` restated, [the least thick way for each letter's rows](docs/src/design/fonts.md#the-least-thick-way-for-each-letters-rows)).
+  A tatami fill's new setting `rows_order`, StitchCraft's own, sews its rows as the route does (`route`, the
+  default), in sections, each back and forth and the nearest next (`sections`), or, for a letter's piece, the least
+  thick way (`least_thick`). A new setting of automatic digitizing, `auto_rows_least_thick`, on by default, sets
+  `least_thick` on the pieces it sews as rows; planning then sews each letter's piece as the route, in sections, or
+  in sections started near the letter before and ended near the next, read with the locks its cuts add, never more
+  than 0.1 mm farther outside the letter than the route. Off sews as before, byte for byte. On the font corpus,
+  same-face medians main -> this (C): thickest 1.98 -> 1.65 (1.93), stitches 363 -> 328 (340), lock-like stitches
+  38 -> 27 (45); 728 texts fall and 1 rises by more than 0.3 fills; over 2.5 fills 16 -> 1. Pictures' shapes, logos
+  and patches sew the same files. Golden files: the fixtures of the letters font's text (`letters-*.pes`) and the
+  cases that sew rows of glyphs change with the pieces' new ways.
 - M13.102: a row's needle points keep clear of its ends on the pieces sewn as rows (`REQ-FILL-TAT-024`,
   `REQ-AUTO-230`, [a row's needle points keep clear of its ends](docs/src/design/image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
   A tatami fill's new setting `clear_row_ends`, StitchCraft's own and off by default, sews each row as before, its
