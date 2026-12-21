@@ -618,16 +618,19 @@ fn beside(
         let deeper = joined(intersection(&joined(buffered(&apart, -reach.column, meter))?, &painted, meter))?;
         joined(union([cut_zone.as_slice(), deeper.as_slice()], meter))?
     };
-    // EXPERIMENT (x/patch-border): under a satin column of a stroke it is cut away up to the switch's overlap
-    // inside the edge of what covers it, deeper or shallower than its overlap elsewhere.
-    let cut_zone = match border {
+    // EXPERIMENT (x/patch-border): under a satin column of a stroke it keeps only the band within the switch's
+    // overlap of what shows of it, and is cut away from the rest of the column: deeper or shallower than its
+    // overlap elsewhere. The band is measured from what shows, not from the column's other edge, so a narrow
+    // column whose middle is cut keeps no strip along its far side.
+    let (cut_zone, band) = match border {
         Some(kept) if !bordered.is_empty() => {
             let bordered = joined(union([bordered.as_slice()], meter))?;
             let elsewhere = joined(difference(&cut_zone, &bordered, meter))?;
-            let edge = joined(intersection(&joined(buffered(&apart, -kept, meter))?, &bordered, meter))?;
-            joined(union([elsewhere.as_slice(), edge.as_slice()], meter))?
+            let band = joined(intersection(&joined(buffered(&uncovered, kept, meter))?, &bordered, meter))?;
+            let edge = joined(difference(&bordered, &band, meter))?;
+            (joined(union([elsewhere.as_slice(), edge.as_slice()], meter))?, band)
         }
-        _ => cut_zone,
+        _ => (cut_zone, Vec::new()),
     };
     let left = attached(joined(difference(&area, &cut_zone, meter))?, &uncovered, meter)?;
     let cut = !no_area(area_of(&area) - area_of(&left));
@@ -677,12 +680,8 @@ fn beside(
     } else {
         joined(intersection(&joined(buffered(&from_near(&columns, reach.column, meter)?, reach.column, meter))?, &columns, meter))?
     };
-    let under_borders = match border {
-        Some(kept) if !borders.is_empty() => {
-            joined(intersection(&joined(buffered(&from_near(&borders, kept, meter)?, kept, meter))?, &borders, meter))?
-        }
-        _ => Vec::new(),
-    };
+    // EXPERIMENT (x/patch-border): under a satin column of a stroke it reaches the band it keeps there.
+    let under_borders = if borders.is_empty() { Vec::new() } else { joined(intersection(&band, &borders, meter))? };
     let reached = joined(union(
         [across.as_slice(), under_wide.as_slice(), under_narrow.as_slice(), under_open.as_slice(), under_columns.as_slice(), under_borders.as_slice()],
         meter,
