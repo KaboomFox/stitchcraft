@@ -119,9 +119,22 @@ order,hide 87 / 144, all 87 / 141. More than main on 9 pictures for order,hide (
 G75: +0.5 to +5.3 mm each) and 12 for all (also G02 G26 G49). Not fixed this round.
 `all` with the guards (sewn/all4): 2549 / 2354 / 19,591 mm; bar vs C 63 of 76; never worse than main.
 
+### Item 4: typed text (`stitch lettering`)
+What decides the jumps on main: each distinct glyph is digitized alone in its own frame (REQ-FONT-047), with no
+neighbour before it and none after, so it starts at its own first piece and its last element ends wherever
+nearest its own start: every glyph ends near its left, and each jump is a letter's width. The glyphs are not
+free in the order (`Moving::free` leaves out glyph shapes) and `fresh_start` skips them, so round 1 never
+reached them. Change (`order`): a glyph's last element ends toward the middle of the right side of its own
+outline box in its frame (`pipeline::onward`): the reading direction, the same wherever the glyph stands.
+7 typed pictures (main -> order,hide: jumps / longest / sum): qt09 6/6.0/24.0 -> 3/1.8/4.4; qt10 8/13.8/68.0 ->
+7/9.3/33.7; qt11 10/10.8/57.5 -> 10/5.7/29.2; qt12 11/11.4/63.3 -> 7/3.4/15.9; qt13 8/12.0/54.3 -> 6/6.9/23.9;
+qt14 10/10.9/72.0 -> 8/5.9/26.8; qt15 8/8.3/44.4 -> 8/4.3/23.0 (C 5.2/22.2: the one still missing the bar).
+200 corpus texts (random.Random(20261221).sample of the 1,455; corpus200.py): uncovered sum 2,602 -> 991 mm,
+median longest 5.0 -> 1.6 mm; bar vs C 75 -> 170 of 200; worse than main on none; thickest (one reading) median
++0.00, p90 +0.13, max +0.31 (1 text over +0.2), 46 texts lower by more than 0.1.
+
 ## Next
-Item 4 (typed text: a glyph's last element ends toward the next glyph, `pipeline::onward`, uncommitted build),
-boards, pictures.
+Tables, boards and pictures for order,hide and all with bin x11; switch off byte for byte check.
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).

@@ -203,7 +203,14 @@ pub(crate) fn from_sewing(
                 let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
-                (&placing.local, Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) })
+                // EXPERIMENT (x/jump-threads, `SC_X_JUMPS=order`): a glyph's last element ends toward the next glyph,
+                // the right of its own outline in its frame, the reading direction: the same wherever it stands.
+                let next = match next {
+                    Some(_) => offer(i + 1, true),
+                    None if crate::xp::on("order") => onward(&placing.frame),
+                    None => None,
+                };
+                (&placing.local, Neighbours { needle: within, next })
             }
             None => {
                 glyph = None;
@@ -391,6 +398,15 @@ pub(crate) fn from_sewing(
     };
     names.tell(&mut diagnostics);
     (PlanOutcome { plan, diagnostics, names }, once, thickest)
+}
+
+/// EXPERIMENT (x/jump-threads): the point a glyph's last element ends toward, in its frame: the middle of the
+/// right side of the box round its outline, toward the glyph set after it.
+fn onward(frame: &Frame) -> Option<Approach> {
+    let points: Vec<Point> = frame.outline().points().collect();
+    let right = points.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max);
+    let (low, high) = points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), p| (lo.min(p.y()), hi.max(p.y())));
+    Point::new(right, (low + high) / 2.0).ok().map(Approach::Point)
 }
 
 /// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=order`): `element` generated as [`generate_with`] does, and again
