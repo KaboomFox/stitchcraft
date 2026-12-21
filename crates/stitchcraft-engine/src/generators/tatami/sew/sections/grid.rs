@@ -2,6 +2,7 @@
 //! onto a cell under a row already sewn costing many times a step elsewhere, the way found then straightened.
 //! Where it crosses as many sewn rows as the ways round the edge, they are as good.
 
+use stitchcraft_core::math::hypot;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::super::super::rings::Rings;
@@ -52,6 +53,9 @@ pub(super) struct Grid<'p> {
     inside: Option<Vec<bool>>,
 }
 
+// The grid's cells are counted from a box no bigger than `MOST_CELLS` cells, so every cast of a cell's number
+// or place is a small whole number, and a place outside the grid is refused before it is cast.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, clippy::cast_possible_wrap)]
 impl<'p> Grid<'p> {
     pub(super) fn new(part: &'p Polygon, frame: &Frame, spacing: f64) -> Grid<'p> {
         let us = part.outline.iter().map(|&p| frame.u(p));
@@ -138,7 +142,7 @@ impl<'p> Grid<'p> {
                     let c = j as usize * self.w + i as usize;
                     if inside.get(c).copied().unwrap_or(false) {
                         let (cu, cv) = self.centre(c);
-                        let d = (cu - u).hypot(cv - v);
+                        let d = hypot(cu - u, cv - v);
                         if best.is_none_or(|(b, _)| d < b) {
                             best = Some((d, c));
                         }

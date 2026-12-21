@@ -31,7 +31,7 @@
 //!   this short straight across, often outside the letter (tried: a `c` closed into an `o`).
 //! - **Order**: from the needle (or the first row's start), the section whose way in crosses the fewest rows
 //!   already sewn past the few, and of those the nearest, each time. When that order takes a way over rows
-//!   already sewn, or the piece has to end near a point, every order is tried (up to [`MOST`] sections) and
+//!   already sewn, or the piece has to end near a point, every order is tried (up to `order::MOST` sections) and
 //!   the best taken: fewest rows seen, then shortest travel.
 //! - **Ending near a point**: the order ends on a section whose end lies about as near the point as any
 //!   ([`END_TIE`]), and keeps the sections that can for last. The section with the row nearest the point is
@@ -44,15 +44,14 @@
 //! gap-filling rows.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
 
+use stitchcraft_core::math::hypot;
 use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
-use super::super::clamp::clamp;
-use super::super::rings::{Place, Rings};
-use super::super::rows::{axes, rows};
-use super::super::stitches::row_points;
+use super::super::rings::Rings;
+use super::super::rows::{Row as RowOf, axes, rows};
+use super::super::stitches::{Stitching, row_points};
 use super::ends::Row;
 use super::{Layer, extend, joints};
 use crate::generators::pull::offset;
@@ -61,15 +60,15 @@ use crate::normalize::near::key;
 use crate::normalize::region::Polygon;
 
 mod grid;
+mod order;
 use grid::Grid;
+use order::{Order, best};
 
 /// A way may cross this many rows already sewn and still count as hidden: about a millimetre at a section's
 /// edge (C's count).
 const FEW_ROWS: usize = 4;
 /// A piece of more sections than this is sewn by the route ([`sewn`] gives `None`).
 const MOST_SECTIONS: usize = 64;
-/// Every order is tried for up to this many sections.
-const MOST: usize = 7;
 /// Sections whose ends lie within this of the nearest end to the point the piece ends near end about as near
 /// it, in millimetres.
 const END_TIE: f64 = 1.0;
@@ -121,6 +120,9 @@ impl Frame {
     }
 }
 
+/// What sections sew: their run, and where each row lies in it when the rows keep their ends clear.
+type Sewing = (Vec<Vec<Point>>, Vec<Row>);
+
 /// The run of `layer` over `part` sewn in sections from `start`, to end near `end`, and where each row lies in
 /// it when the rows keep their ends clear (none otherwise); `None` where the part has no row, for the route to
 /// sew. Random lengths draw from `rng`; every row, section, way and cell costs `meter`'s work.
@@ -128,12 +130,11 @@ pub(super) fn sewn(
     part: &Polygon,
     rings: &Rings<'_>,
     layer: &Layer,
-    start: Option<Point>,
-    end: Option<Point>,
+    (start, end): (Option<Point>, Option<Point>),
     rng: &mut SplitMix64,
     meter: &mut Meter,
-) -> Result<Option<(Vec<Vec<Point>>, Vec<Row>)>, Exhausted> {
-    let Layer { stitching, travel, pull, .. } = layer;
+) -> Result<Option<Sewing>, Exhausted> {
+    let Layer { stitching, pull, .. } = layer;
     let (along, across) = axes(stitching.grid.angle);
     let frame = Frame { along, across };
     let found = rows(part, &stitching.grid, meter)?;
@@ -145,195 +146,23 @@ pub(super) fn sewn(
         let [s, e] = offset([span.start, span.end], [ms, me], [ss, se]);
         if forward { [s, e] } else { [e, s] }
     };
-
-    // Sections, row by row across.
-    let mut sections: Vec<Vec<Span>> = Vec::new();
-    let mut open: Vec<usize> = Vec::new();
-    let mut last_across: Option<f64> = None;
-    let spacing = stitching.grid.spacing.max(f64::MIN_POSITIVE);
-    for row in &found {
-        meter.charge(1 + row.segments.len() as u64)?;
-        if last_across.is_some_and(|v| (row.across - v).abs() > 1.5 * spacing.max(stitching.grid.end_spacing.unwrap_or(0.0))) {
-            open.clear();
-        }
-        last_across = Some(row.across);
-        let spans: Vec<Span> = row
-            .segments
-            .iter()
-            .map(|s| {
-                let (ua, ub) = (frame.u(s.start), frame.u(s.end));
-                Span { across: row.across, a: ua.min(ub), b: ua.max(ub), start: s.start, end: s.end }
-            })
-            // (C leaves out a segment narrower than half the spacing and 0.3 mm, "too narrow to sew"; here a
-            // rows piece is often a narrow part of a letter, whose rows are all that short, so all are sewn.)
-            .collect();
-        if spans.is_empty() {
-            open.clear();
-            continue;
-        }
-        let overlaps = |x: &Span, y: &Span| x.a < y.b && y.a < x.b;
-        let mut hits = vec![0_usize; open.len()];
-        let candidates: Vec<Vec<usize>> = spans
-            .iter()
-            .map(|span| {
-                let c: Vec<usize> = open
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, si)| sections.get(**si).and_then(|s| s.last()).is_some_and(|last| overlaps(last, span)))
-                    .map(|(i, _)| i)
-                    .collect();
-                for &i in &c {
-                    if let Some(h) = hits.get_mut(i) {
-                        *h += 1;
-                    }
-                }
-                c
-            })
-            .collect();
-        let mut now_open = Vec::with_capacity(spans.len());
-        for (span, c) in spans.into_iter().zip(candidates) {
-            let joined = match c.as_slice() {
-                [i] if hits.get(*i) == Some(&1) => open.get(*i).copied(),
-                _ => None,
-            };
-            match joined.and_then(|si| sections.get_mut(si).map(|s| (si, s))) {
-                Some((si, section)) => {
-                    section.push(span);
-                    now_open.push(si);
-                }
-                None => {
-                    sections.push(vec![span]);
-                    now_open.push(sections.len() - 1);
-                }
-            }
-        }
-        open = now_open;
-    }
-    // The order keeps the sections sewn as the bits of a 64-bit word.
+    let mut sections = sections_of(&found, stitching, frame, meter)?;
     if sections.is_empty() || sections.len() > MOST_SECTIONS {
         return Ok(None);
     }
-
-    // Toward an end point: the section with the row nearest it, in halves where that row is deep inside.
     if let Some(e) = end {
-        let (eu, ev) = (frame.u(e), frame.v(e));
-        let mut near: Option<(usize, usize, f64)> = None;
-        for (si, section) in sections.iter().enumerate() {
-            for (ri, span) in section.iter().enumerate() {
-                meter.charge(1)?;
-                let du = if eu < span.a {
-                    span.a - eu
-                } else if eu > span.b {
-                    eu - span.b
-                } else {
-                    0.0
-                };
-                let d = du.hypot(ev - span.across);
-                if near.is_none_or(|(_, _, best)| d < best) {
-                    near = Some((si, ri, d));
-                }
-            }
-        }
-        if let Some((si, ri, _)) = near {
-            let n = sections.get(si).map_or(0, Vec::len);
-            if ri > FEW && n - 1 - ri > FEW {
-                if let Some(section) = sections.get_mut(si) {
-                    let second = section.split_off(ri + 1);
-                    sections.push(second);
-                }
-            }
-        }
+        split_toward(&mut sections, e, frame, meter)?;
     }
-
-    // Each section sewn from each corner: (section, corner) as state 4 * section + corner.
+    // The order keeps the sections sewn as the bits of a 64-bit word.
     let n = sections.len();
-    let mut states: Vec<Sewn> = Vec::with_capacity(4 * n);
-    for section in &sections {
-        for corner in 0..4_usize {
-            meter.charge(section.len() as u64)?;
-            let from_last = corner & 2 != 0;
-            let first_back = corner & 1 != 0;
-            let order: Vec<&Span> = if from_last { section.iter().rev().collect() } else { section.iter().collect() };
-            let rows: Vec<(Span, [Point; 2])> =
-                order.iter().enumerate().map(|(j, span)| (**span, lengthened(span, (j % 2 == 0) != first_back))).collect();
-            let (Some(first), Some(last)) = (rows.first().map(|r| r.1[0]), rows.last().map(|r| r.1[1])) else { continue };
-            let (Some(head), Some(tail)) = (order.first(), order.last()) else { continue };
-            let first_raw = if first_back { head.end } else { head.start };
-            let last_forward = ((order.len() - 1) % 2 == 0) != first_back;
-            let last_raw = if last_forward { tail.end } else { tail.start };
-            states.push(Sewn { rows, first, last, first_raw, last_raw });
-        }
+    if n > MOST_SECTIONS {
+        return Ok(None);
     }
+    let states = states_of(&sections, &lengthened, meter)?;
     if states.len() != 4 * n {
         return Ok(None);
     }
-    let state = |s: usize| states.get(s);
-
-    // Each section's rows as sewn, by where they lie across, for counting the rows a way crosses.
-    let bands = Bands::of((0..n).map(|section| state(4 * section).map_or(&[][..], |s| &s.rows[..])), frame);
-    // The ways from the end of state `s` to the start of state `t`: each with its length and how many rows
-    // of each section it crosses.
-    // Where each section's ends lie on the rings, found once.
-    let places: RefCell<BTreeMap<(u64, u64), Option<Place>>> = RefCell::new(BTreeMap::new());
-    let place = |p: Point, meter: &mut Meter| -> Result<Option<Place>, Exhausted> {
-        if let Some(found) = places.borrow().get(&key(p)) {
-            return Ok(*found);
-        }
-        let found = rings.locate(p, |_| true, meter)?;
-        places.borrow_mut().insert(key(p), found);
-        Ok(found)
-    };
-    let ways = |p: Point, q: Point, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
-        let mut out = Vec::new();
-        let mut candidates = vec![clamp(&[p, q], rings, meter)?];
-        if let (Some(at_p), Some(at_q)) = (place(p, meter)?, place(q, meter)?)
-            && at_p.ring == at_q.ring
-        {
-            for forwards in [true, false] {
-                let mut way = vec![p];
-                way.extend(rings.way(at_p.ring, at_p.at, at_q.at, forwards, meter)?);
-                way.push(q);
-                candidates.push(way);
-            }
-        }
-        for way in candidates {
-            if way.len() < 2 {
-                continue;
-            }
-            let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
-            let crossed = bands.crossings(&way, n, frame, meter)?;
-            out.push((way, length, crossed));
-        }
-        Ok(out)
-    };
-    // The ways from state `s` to state `t`, found once: an order asks for the same pair many times.
-    // States of a section of one row share their ends, so the ways are kept by the 2 points they join.
-    let memo: RefCell<BTreeMap<[(u64, u64); 2], Vec<Found>>> = RefCell::new(BTreeMap::new());
-    let between = |s: usize, t: usize, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
-        let (Some(a), Some(b)) = (state(s), state(t)) else { return Ok(Vec::new()) };
-        let pair = [key(a.last_raw), key(b.first_raw)];
-        if let Some(found) = memo.borrow().get(&pair) {
-            return Ok(found.clone());
-        }
-        let found = ways(a.last_raw, b.first_raw, meter)?;
-        memo.borrow_mut().insert(pair, found.clone());
-        Ok(found)
-    };
-    // The best of `ways` with the sections in `done` sewn: (rows seen past the few, length, which way).
-    let best = |found: &[Found], done: u64| -> Option<(usize, f64, usize)> {
-        found
-            .iter()
-            .enumerate()
-            .map(|(i, (_, length, crossed))| {
-                let seen: usize = crossed.iter().enumerate().filter(|(k, _)| done >> k & 1 == 1).map(|(_, c)| c).sum();
-                (if seen > FEW_ROWS { seen } else { 0 }, *length, i)
-            })
-            .min_by(|x, y| x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)))
-    };
-    let here0 = start.or_else(|| sections.first().and_then(|s| s.first()).map(|s| s.start));
-    let first_cost = |t: usize| here0.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first));
-
-    // Which states an order may end on.
+    let bands = Bands::of((0..n).map(|section| states.get(4 * section).map_or(&[][..], |s| &s.rows[..])), frame);
     let last_ok: Vec<bool> = match end {
         None => vec![true; 4 * n],
         Some(e) => {
@@ -341,154 +170,177 @@ pub(super) fn sewn(
             states.iter().map(|s| s.last.distance(e) <= nearest + END_TIE).collect()
         }
     };
-
-    // The usual order: the nearest start each time.
-    let greedy = |meter: &mut Meter| -> Result<(Vec<usize>, usize, f64), Exhausted> {
-        let mut here = here0;
-        let (mut done, mut order, mut seen, mut length) = (0_u64, Vec::with_capacity(n), 0, 0.0);
-        while order.len() < n {
-            meter.charge(4 * n as u64)?;
-            let left = n - order.len();
-            // Toward an end point, the sections that can end near it are kept for last (as C keeps its
-            // sections sewn toward the exit), and the last one sewn ends near it where it can.
-            let finals = |t: usize| (0..4).any(|c| last_ok.get(4 * (t / 4) + c).copied().unwrap_or(false));
-            let others_left = (0..n).any(|k| done >> k & 1 == 0 && !finals(4 * k));
-            // Each state still to sew by the rows already sewn its way in crosses past the few (none for the
-            // first), then by how near its start is: the nearest section next whose way in is hidden. The states
-            // are tried nearest first, and the ways in are found only until one is hidden: no farther state can
-            // then come first.
-            let mut keyed: Vec<(usize, f64)> =
-                (0..4 * n).filter(|&t| done >> (t / 4) & 1 == 0).map(|t| (t, here.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first)))).collect();
-            keyed.sort_by(|a, b| a.1.total_cmp(&b.1));
-            let mut overs: BTreeMap<usize, usize> = BTreeMap::new();
-            let mut nearest = |keep: &dyn Fn(usize) -> bool, meter: &mut Meter| -> Result<Option<usize>, Exhausted> {
-                let mut least: Option<(usize, usize)> = None;
-                for &(t, _) in keyed.iter().filter(|(t, _)| keep(*t)) {
-                    let over = match (overs.get(&t), order.last()) {
-                        (Some(&over), _) => over,
-                        (None, Some(&s)) => best(&between(s, t, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
-                        (None, None) => 0,
-                    };
-                    overs.insert(t, over);
-                    if over == 0 {
-                        return Ok(Some(t));
-                    }
-                    if least.is_none_or(|(_, o)| over < o) {
-                        least = Some((t, over));
-                    }
-                }
-                Ok(least.map(|(t, _)| t))
-            };
-            let pick = if end.is_none() {
-                nearest(&|_| true, meter)?
-            } else if others_left {
-                nearest(&|t| !finals(t), meter)?
-            } else if left == 1 {
-                match nearest(&|t| last_ok.get(t).copied().unwrap_or(false), meter)? {
-                    Some(t) => Some(t),
-                    None => nearest(&|_| true, meter)?,
-                }
-            } else {
-                nearest(&|_| true, meter)?
-            };
-            // (Every section is sewn: no pick only when none is left.)
-            let Some(t) = pick else { break };
-            match order.last() {
-                Some(&s) => {
-                    if let Some((over, l, _)) = best(&between(s, t, meter)?, done) {
-                        seen += over;
-                        length += l;
-                    }
-                }
-                None => length += first_cost(t),
-            }
-            done |= 1 << (t / 4);
-            here = state(t).map(|s| s.last);
-            order.push(t);
-        }
-        Ok((order, seen, length))
+    let here = start.or_else(|| sections.first().and_then(|s| s.first()).map(|s| s.start));
+    let order = Order {
+        states: &states,
+        n,
+        frame,
+        rings,
+        bands: &bands,
+        here,
+        toward: end.is_some(),
+        last_ok,
+        places: RefCell::default(),
+        memo: RefCell::default(),
     };
-    let (mut order, seen, _) = greedy(meter)?;
-    // Every order is tried only where the nearest-next order crosses rows already sewn, or toward an end point
-    // ends on a section that can't end near it.
-    let ends_far = end.is_some() && order.last().is_none_or(|&t| !last_ok.get(t).copied().unwrap_or(false));
-    if n <= MOST && n >= 2 && (seen > 0 || ends_far) {
-        // Every order: the best way to have sewn each set of sections, ending on each state.
-        let mut found_ways: Vec<Vec<Found>> = vec![Vec::new(); 16 * n * n];
-        for s in 0..4 * n {
-            for t in 0..4 * n {
-                if s / 4 == t / 4 {
-                    continue;
-                }
-                if let Some(slot) = found_ways.get_mut(s * 4 * n + t) {
-                    *slot = between(s, t, meter)?;
-                }
-            }
+    let chosen = order.chosen(meter)?;
+    let mut grid = Grid::new(part, &frame, stitching.grid.spacing);
+    sew_in(&order, &chosen, (layer, &mut grid), rng, meter).map(Some)
+}
+
+/// The sections of the rows `found`, as the module's docs say, each its row segments in order across.
+fn sections_of(found: &[RowOf], stitching: &Stitching, frame: Frame, meter: &mut Meter) -> Result<Vec<Vec<Span>>, Exhausted> {
+    let mut sections: Vec<Vec<Span>> = Vec::new();
+    let mut open: Vec<usize> = Vec::new();
+    let mut last_across: Option<f64> = None;
+    let gap = 1.5 * stitching.grid.spacing.max(f64::MIN_POSITIVE).max(stitching.grid.end_spacing.unwrap_or(0.0));
+    for row in found {
+        meter.charge(1 + row.segments.len() as u64)?;
+        if last_across.is_some_and(|v| (row.across - v).abs() > gap) {
+            open.clear();
         }
-        let full = (1_u64 << n) - 1;
-        let size = usize::try_from(full + 1).unwrap_or(0) * 4 * n;
-        let mut table: Vec<Option<((usize, f64), usize)>> = vec![None; size];
-        let index = |done: u64, s: usize| usize::try_from(done).unwrap_or(usize::MAX).saturating_mul(4 * n).saturating_add(s);
-        for t in 0..4 * n {
-            if let Some(slot) = table.get_mut(index(1 << (t / 4), t)) {
-                *slot = Some(((0, first_cost(t)), usize::MAX));
-            }
-        }
-        let less = |a: (usize, f64), b: (usize, f64)| a.0 < b.0 || (a.0 == b.0 && a.1 < b.1);
-        for done in 1..=full {
-            for s in 0..4 * n {
-                let Some(((over, length), _)) = table.get(index(done, s)).copied().flatten() else { continue };
-                for t in (0..4 * n).filter(|&t| done >> (t / 4) & 1 == 0) {
-                    meter.charge(1)?;
-                    let Some(found) = found_ways.get(s * 4 * n + t) else { continue };
-                    let step = best(found, done).map_or((usize::MAX / 4, f64::INFINITY), |(o, l, _)| (o, l));
-                    let next = (over.saturating_add(step.0), length + step.1);
-                    if let Some(slot) = table.get_mut(index(done | 1 << (t / 4), t))
-                        && slot.is_none_or(|(c, _)| less(next, c))
-                    {
-                        *slot = Some((next, s));
-                    }
+        last_across = Some(row.across);
+        // (C leaves out a segment narrower than half the spacing and 0.3 mm, "too narrow to sew"; here a rows
+        // piece is often a narrow part of a letter, whose rows are all that short, so all are sewn.)
+        let spans: Vec<Span> = row
+            .segments
+            .iter()
+            .map(|s| {
+                let (ua, ub) = (frame.u(s.start), frame.u(s.end));
+                Span { across: row.across, a: ua.min(ub), b: ua.max(ub), start: s.start, end: s.end }
+            })
+            .collect();
+        open = continued(&mut sections, &open, spans);
+    }
+    Ok(sections)
+}
+
+/// Adds `spans`, the segments of a row, to `sections`, whose sections `open` end on the row before: a segment
+/// continues the one open section whose last segment it alone overlaps, and starts a section otherwise. The
+/// sections open after the row.
+fn continued(sections: &mut Vec<Vec<Span>>, open: &[usize], spans: Vec<Span>) -> Vec<usize> {
+    let overlaps = |x: &Span, y: &Span| x.a < y.b && y.a < x.b;
+    let mut hits = vec![0_usize; open.len()];
+    let candidates: Vec<Vec<usize>> = spans
+        .iter()
+        .map(|span| {
+            let c: Vec<usize> = open
+                .iter()
+                .enumerate()
+                .filter(|(_, si)| sections.get(**si).and_then(|s| s.last()).is_some_and(|last| overlaps(last, span)))
+                .map(|(i, _)| i)
+                .collect();
+            for &i in &c {
+                if let Some(h) = hits.get_mut(i) {
+                    *h += 1;
                 }
             }
-        }
-        let finish = (0..4 * n)
-            .filter(|&t| last_ok.get(t).copied().unwrap_or(false))
-            .filter_map(|t| table.get(index(full, t)).copied().flatten().map(|(c, _)| (t, c)))
-            .reduce(|a, b| if less(b.1, a.1) { b } else { a });
-        if let Some((mut at, _)) = finish {
-            let mut back = Vec::with_capacity(n);
-            let mut done = full;
-            while at != usize::MAX && back.len() < n {
-                back.push(at);
-                let Some((_, before)) = table.get(index(done, at)).copied().flatten() else { break };
-                done &= !(1 << (at / 4));
-                at = before;
+            c
+        })
+        .collect();
+    let mut now_open = Vec::with_capacity(spans.len());
+    for (span, c) in spans.into_iter().zip(candidates) {
+        let joined = match c.as_slice() {
+            [i] if hits.get(*i) == Some(&1) => open.get(*i).copied(),
+            _ => None,
+        };
+        match joined.and_then(|si| sections.get_mut(si).map(|s| (si, s))) {
+            Some((si, section)) => {
+                section.push(span);
+                now_open.push(si);
             }
-            back.reverse();
-            if back.len() == n {
-                order = back;
+            None => {
+                sections.push(vec![span]);
+                now_open.push(sections.len() - 1);
             }
         }
     }
+    now_open
+}
 
-    // Sew them.
-    let mut grid = Grid::new(part, &frame, stitching.grid.spacing);
+/// `sections` toward the end point `e`: the section with the row nearest it in 2 halves where that row lies more
+/// than [`FEW`] rows from both its ends.
+fn split_toward(sections: &mut Vec<Vec<Span>>, e: Point, frame: Frame, meter: &mut Meter) -> Result<(), Exhausted> {
+    let (eu, ev) = (frame.u(e), frame.v(e));
+    let mut near: Option<(usize, usize, f64)> = None;
+    for (si, section) in sections.iter().enumerate() {
+        for (ri, span) in section.iter().enumerate() {
+            meter.charge(1)?;
+            let du = if eu < span.a {
+                span.a - eu
+            } else if eu > span.b {
+                eu - span.b
+            } else {
+                0.0
+            };
+            let d = hypot(du, ev - span.across);
+            if near.is_none_or(|(_, _, best)| d < best) {
+                near = Some((si, ri, d));
+            }
+        }
+    }
+    if let Some((si, ri, _)) = near
+        && let Some(section) = sections.get_mut(si)
+        && ri > FEW
+        && section.len() - 1 - ri > FEW
+    {
+        let second = section.split_off(ri + 1);
+        sections.push(second);
+    }
+    Ok(())
+}
+
+/// Each section sewn from each of its corners: state `4 * section + corner`, its rows lengthened by
+/// `lengthened` from the end each is sewn from.
+fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point; 2], meter: &mut Meter) -> Result<Vec<Sewn>, Exhausted> {
+    let mut states: Vec<Sewn> = Vec::with_capacity(4 * sections.len());
+    for section in sections {
+        for corner in 0..4_usize {
+            meter.charge(section.len() as u64)?;
+            let from_last = corner & 2 != 0;
+            let first_back = corner & 1 != 0;
+            let order: Vec<&Span> = if from_last { section.iter().rev().collect() } else { section.iter().collect() };
+            let rows: Vec<(Span, [Point; 2])> =
+                order.iter().enumerate().map(|(j, span)| (**span, lengthened(span, j.is_multiple_of(2) != first_back))).collect();
+            let (Some(first), Some(last)) = (rows.first().map(|r| r.1[0]), rows.last().map(|r| r.1[1])) else { continue };
+            let (Some(head), Some(tail)) = (order.first(), order.last()) else { continue };
+            let first_raw = if first_back { head.end } else { head.start };
+            let last_forward = (order.len() - 1).is_multiple_of(2) != first_back;
+            let last_raw = if last_forward { tail.end } else { tail.start };
+            states.push(Sewn { rows, first, last, first_raw, last_raw });
+        }
+    }
+    Ok(states)
+}
+
+/// The run of the states `chosen` in that order, each section back and forth, the way between 2 of them the best
+/// of `order`'s or one under the rows still to sew over `grid`; with where each row lies in the run when the
+/// layer's rows keep their ends clear.
+fn sew_in(
+    order: &Order<'_>,
+    chosen: &[usize],
+    (layer, grid): (&Layer, &mut Grid<'_>),
+    rng: &mut SplitMix64,
+    meter: &mut Meter,
+) -> Result<Sewing, Exhausted> {
+    let Layer { stitching, travel, .. } = layer;
     let mut sewn_rows = Vec::new();
     let mut run: Vec<Point> = Vec::new();
     let mut done = 0_u64;
-    for (k, &s) in order.iter().enumerate() {
-        let Some(sewn) = state(s) else { continue };
-        if let Some((&p, before)) = k.checked_sub(1).and_then(|i| order.get(i)).and_then(|p| Some((p, state(*p)?))) {
-            let mut found = between(p, s, meter)?;
+    for (k, &s) in chosen.iter().enumerate() {
+        let Some(sewn) = order.states.get(s) else { continue };
+        if let Some((&p, before)) = k.checked_sub(1).and_then(|i| chosen.get(i)).and_then(|p| Some((p, order.states.get(*p)?))) {
+            let mut found = order.between(p, s, meter)?;
             let mut pick = best(&found, done);
             if pick.is_none_or(|(over, ..)| over > 0) {
                 // Under the rows still to sew: a way over the piece kept off the rows already sewn.
-                let sewn_rows: Vec<(Span, [Point; 2])> =
-                    (0..n).filter(|k| done >> k & 1 == 1).filter_map(|k| state(4 * k)).flat_map(|st| st.rows.iter().copied()).collect();
-                if let Some(way) = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, rings, meter)? {
-                    let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
-                    let crossed = bands.crossings(&way, n, frame, meter)?;
-                    found.push((way, length, crossed));
+                let sewn_rows: Vec<(Span, [Point; 2])> = (0..order.n)
+                    .filter(|k| done >> k & 1 == 1)
+                    .filter_map(|k| order.states.get(4 * k))
+                    .flat_map(|st| st.rows.iter().copied())
+                    .collect();
+                if let Some(way) = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, order.rings, meter)? {
+                    found.push(order.found(way, meter)?);
                     pick = best(&found, done);
                 }
             }
@@ -506,10 +358,8 @@ pub(super) fn sewn(
             }
         }
         for (j, (span, [from, to])) in sewn.rows.iter().enumerate() {
-            if j > 0
-                && let Some((prev, [_, ended])) = sewn.rows.get(j - 1)
-            {
-                let join = joined(prev, *ended, span, *from, rings, frame, meter)?;
+            if let Some((prev, [_, ended])) = j.checked_sub(1).and_then(|i| sewn.rows.get(i)) {
+                let join = joined(prev, *ended, span, *from, order.rings, order.frame, meter)?;
                 extend(&mut run, along_line(&join, travel.length, travel.tolerance, travel.min_stitch, meter)?);
             }
             let points = clear_of_turns(row_points(*from, *to, stitching, rng, meter)?, travel.min_stitch);
@@ -521,7 +371,7 @@ pub(super) fn sewn(
         }
         done |= 1 << (s / 4);
     }
-    Ok(Some((vec![run], sewn_rows)))
+    Ok((vec![run], sewn_rows))
 }
 
 /// `points`, a row's needle points, without those between its ends that lie nearer either end than `min_stitch`.

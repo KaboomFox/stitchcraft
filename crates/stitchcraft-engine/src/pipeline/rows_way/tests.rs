@@ -101,3 +101,17 @@ fn req_font_070_a_way_is_read_with_the_locks_its_cuts_add() {
     let (untied, tied) = (thickest(&sewn, &joined, cap, &Budget::DEFAULT).unwrap(), thickest(&sewn, &apart, cap, &Budget::DEFAULT).unwrap());
     assert!(tied > untied, "{tied} against {untied}");
 }
+
+#[test]
+fn req_font_070_a_move_of_exactly_a_millimetre_is_sewn_and_one_more_is_cut() {
+    let p = |x: f64| Point::new(x, 0.0).unwrap();
+    let sewn = Generated { groups: vec![vec![p(0.0), p(1.0)], vec![p(2.0), p(3.0)]], ..piece() };
+    let next = |x: f64| Approach::Point(p(x));
+    // 1 mm from the needle, between the groups and to the next element: nothing is cut.
+    let exact = cuts(&sewn, (Some(p(-1.0)), Some(&next(4.0))), &Budget::DEFAULT).unwrap();
+    assert_eq!((exact.tied, exact.gaps.clone(), exact.count, exact.end), ((false, false), vec![false], 0, 10));
+    // A little more each way: each move is cut, 3 cuts.
+    let sewn = Generated { groups: vec![vec![p(0.0), p(1.0)], vec![p(2.001), p(3.0)]], ..sewn };
+    let more = cuts(&sewn, (Some(p(-1.001)), Some(&next(4.001))), &Budget::DEFAULT).unwrap();
+    assert_eq!((more.tied, more.gaps, more.count), ((true, true), vec![true], 3));
+}

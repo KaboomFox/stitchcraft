@@ -141,7 +141,7 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let text = timing::median_ms(runs, || plan(&loads.0, REFERENCE, &Budget::DEFAULT));
-    let each = timing::median_ms(runs, || loads.1.iter().map(|word| plan(word, REFERENCE, &Budget::DEFAULT)).count());
+    let each = timing::median_ms(runs, || loads.1.iter().filter(|word| plan(word, REFERENCE, &Budget::DEFAULT).plan.is_some()).count());
     println!("median {text:.1} ms, {stitches} stitches");
     println!("median {each:.1} ms, {words} words");
     ExitCode::SUCCESS

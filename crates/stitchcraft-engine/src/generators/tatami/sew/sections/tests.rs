@@ -25,7 +25,8 @@ fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
         let turned = turned(vec![run], 0.3, &mut Budget::DEFAULT.meter()).unwrap();
         turned[0].iter().map(|q| q.x()).fold(f64::INFINITY, f64::min)
     };
-    assert!(end(row.clone()) < -0.1, "{}", end(row.clone()));
+    let pushed = end(row.clone());
+    assert!(pushed < -0.1, "{pushed}");
     // Without the grid point the end stays within 0.01 mm of where the row ends.
     let cleared = clear_of_turns(row, 0.3);
     assert_eq!(cleared, [p(1.35, -1.0), p(-0.01, -1.0)]);
