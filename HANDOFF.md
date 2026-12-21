@@ -95,11 +95,25 @@ side of a 3 mm border at 1.0 and more; v2 keeps the band within the overlap of w
 | qp15-oval-motif-word | b15 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.25 (0.00) | 99.7 (99.7), 0.55 (0.50) |
 | qp15-oval-motif-word | C | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 12.1 (20.3), 0.85 (0.85) |
 
-## Step 3, scoreboard (quality-loop `run_ql.py` labels pb-main, pb-b03, pb-b05, pb-b10; notes `run_board.sh`,
-`compare_board.py LABEL` -> board-LABEL.md). Thickest = the scorer's reading, median of 4 placements.
-Photos: the 31 design photos (images/design, photo style) are byte for byte main at 0.5 and 1.0 (`photos_bytes.sh`).
+## Step 3, scoreboard (quality-loop `run_ql.py`, labels pb-main and pb2-bNN = v2 of the switch; notes
+`run_board2.sh`, `compare_board.py LABEL` -> board-LABEL.md). Thickest = the scorer's reading, median of 4 placements.
+Photos: the 31 design photos (images/design, photo style) are byte for byte main at 0.5 and 1.0 (`photos_bytes2.sh`).
+40 of the 45 design pictures sew main's files byte for byte on all 4 placements at every overlap; the 5 that
+differ are step 1's.
 
-# pb-b05 against pb-main (design sets)
+# pb2-b03 against pb-main (design sets)
+
+| picture | thickest: main / switch / C | stitches: main / switch / C | bare %: main / switch / C | cuts: main / switch / C | jumps seen: main / switch / C | P2 bare along the ground edge %: main / switch / C | P7 most thread in 1 mm2 at the border edge: main / switch / C |
+|---|---|---|---|---|---|---|---|
+| dp1-round-stroke | 3.92 / 3.38 / 4.06 | 7397 / 6820 / 8168 | 0.29 / 0.50 / 0.31 | 14 / 14 / 27 | 11 / 11 / 24 | 0.0 / 0.0 / 0.0 | 16.1 / 14.2 / 17.5 |
+| dp3-rect-bigword | 3.71 / 3.24 / 3.55 | 10224 / 9544 / 11067 | 0.16 / 0.23 / 0.50 | 12 / 12 / 26 | 8 / 8 / 23 | 0.0 / 0.0 / 0.0 | 13.7 / 12.1 / 13.5 |
+| dp4-banner-smile | 3.95 / 3.67 / 8.52 | 4358 / 4009 / 4388 | 0.19 / 0.31 / 0.32 | 6 / 6 / 13 | 2 / 2 / 12 | 0.0 / 0.0 / 0.0 | 16.7 / 15.5 / 35.0 |
+| qp08-pill-two-lines | 3.57 / 3.46 / 3.34 | 6509 / 5997 / 6641 | 0.24 / 0.42 / 0.50 | 13 / 13 / 25 | 6 / 6 / 22 | 0.0 / 0.0 / 0.0 | 15.5 / 14.7 / 13.1 |
+| qp15-oval-motif-word | 4.09 / 3.40 / 3.47 | 8430 / 7943 / 9343 | 0.13 / 0.22 / 0.28 | 13 / 13 / 24 | 10 / 10 / 20 | 0.0 / 0.0 / 0.0 | 16.6 / 15.1 / 14.0 |
+
+Byte for byte main on all 4 placements: 40 of 45 pictures. Differ: dp1-round-stroke, dp3-rect-bigword, dp4-banner-smile, qp08-pill-two-lines, qp15-oval-motif-word.
+
+# pb2-b05 against pb-main (design sets)
 
 | picture | thickest: main / switch / C | stitches: main / switch / C | bare %: main / switch / C | cuts: main / switch / C | jumps seen: main / switch / C | P2 bare along the ground edge %: main / switch / C | P7 most thread in 1 mm2 at the border edge: main / switch / C |
 |---|---|---|---|---|---|---|---|
@@ -110,3 +124,71 @@ Photos: the 31 design photos (images/design, photo style) are byte for byte main
 | qp15-oval-motif-word | 4.09 / 3.67 / 3.47 | 8430 / 7965 / 9343 | 0.13 / 0.21 / 0.28 | 13 / 13 / 24 | 10 / 10 / 20 | 0.0 / 0.0 / 0.0 | 16.6 / 15.1 / 14.0 |
 
 Byte for byte main on all 4 placements: 40 of 45 pictures. Differ: dp1-round-stroke, dp3-rect-bigword, dp4-banner-smile, qp08-pill-two-lines, qp15-oval-motif-word.
+
+# pb2-b10 against pb-main (design sets)
+
+| picture | thickest: main / switch / C | stitches: main / switch / C | bare %: main / switch / C | cuts: main / switch / C | jumps seen: main / switch / C | P2 bare along the ground edge %: main / switch / C | P7 most thread in 1 mm2 at the border edge: main / switch / C |
+|---|---|---|---|---|---|---|---|
+| dp1-round-stroke | 3.92 / 3.62 / 4.06 | 7397 / 6959 / 8168 | 0.29 / 0.43 / 0.31 | 14 / 14 / 27 | 11 / 11 / 24 | 0.0 / 0.0 / 0.0 | 16.1 / 15.9 / 17.5 |
+| dp3-rect-bigword | 3.71 / 3.69 / 3.55 | 10224 / 9731 / 11067 | 0.16 / 0.22 / 0.50 | 12 / 12 / 26 | 8 / 8 / 23 | 0.0 / 0.0 / 0.0 | 13.7 / 13.2 / 13.5 |
+| dp4-banner-smile | 3.95 / 3.79 / 8.52 | 4358 / 4105 / 4388 | 0.19 / 0.29 / 0.32 | 6 / 6 / 13 | 2 / 2 / 12 | 0.0 / 0.0 / 0.0 | 16.7 / 15.9 / 35.0 |
+| qp08-pill-two-lines | 3.57 / 3.68 / 3.34 | 6509 / 6148 / 6641 | 0.24 / 0.39 / 0.50 | 13 / 13 / 25 | 6 / 6 / 22 | 0.0 / 0.0 / 0.0 | 15.5 / 15.8 / 13.1 |
+| qp15-oval-motif-word | 4.09 / 3.78 / 3.47 | 8430 / 8085 / 9343 | 0.13 / 0.20 / 0.28 | 13 / 13 / 24 | 10 / 10 / 20 | 0.0 / 0.0 / 0.0 | 16.6 / 15.6 / 14.0 |
+
+Byte for byte main on all 4 placements: 40 of 45 pictures. Differ: dp1-round-stroke, dp3-rect-bigword, dp4-banner-smile, qp08-pill-two-lines, qp15-oval-motif-word.
+
+Standard scoreboard, patches design set (board_ql.py; logos and text are unchanged):
+
+| set | measure | pb-main: ahead/level/behind C, median | pb2-b03: ahead/level/behind C, median | pb2-b05: ahead/level/behind C, median | pb2-b10: ahead/level/behind C, median | C median |
+|---|---|---|---|---|---|---|
+| patches | stitches (lower is better) | 9 / 6 / 0, 6005 | 11 / 4 / 0, 5997 | 11 / 4 / 0, 6005 | 11 / 4 / 0, 6005 | 6641 |
+| patches | threads to cut (lower is better) | 13 / 1 / 1, 12 | 13 / 1 / 1, 12 | 13 / 1 / 1, 12 | 13 / 1 / 1, 12 | 18 |
+| patches | jumps left visible (>=1 mm uncovered) (lower is better) | 13 / 1 / 1, 7 | 13 / 1 / 1, 7 | 13 / 1 / 1, 7 | 13 / 1 / 1, 7 | 12 |
+| patches | longest stitch mm (lower is better) | 0 / 4 / 11, 4.4 | 0 / 4 / 11, 4.4 | 0 / 4 / 11, 4.4 | 0 / 4 / 11, 4.4 | 3.1 |
+| patches | thickest, fills (median of 4) (lower is better) | 7 / 5 / 3, 3.28 | 9 / 4 / 2, 3.24 | 8 / 5 / 2, 3.28 | 8 / 3 / 4, 3.28 | 3.67 |
+| patches | mm² at 4 fills or more (lower is better) | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 0.0 |
+| patches | bare % (lower is better) | 1 / 12 / 2, 0.1 | 1 / 12 / 2, 0.2 | 1 / 12 / 2, 0.2 | 1 / 12 / 2, 0.2 | 0.3 |
+| patches | right thread on top % (higher is better) | 1 / 12 / 2, 94.7 | 1 / 12 / 2, 94.7 | 1 / 12 / 2, 94.7 | 1 / 12 / 2, 94.7 | 95.3 |
+| patches | past the drawn edge mm (lower is better) | 2 / 8 / 5, 0.62 | 2 / 8 / 5, 0.62 | 2 / 8 / 5, 0.62 | 2 / 8 / 5, 0.62 | 0.53 |
+| patches | needle holes in 1 mm² (lower is better) | 6 / 6 / 3, 15 | 6 / 6 / 3, 15 | 6 / 6 / 3, 15 | 6 / 6 / 3, 15 | 18 |
+| patches | small text (cap <=6 mm) bare % (lower is better) | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 0.0 |
+| patches | small text wrong thread % (lower is better) | 2 / 10 / 3, 0.2 | 2 / 10 / 3, 0.2 | 2 / 10 / 3, 0.2 | 2 / 10 / 3, 0.2 | 0.5 |
+| patches | all text wrong thread % (lower is better) | 1 / 13 / 1, 0.2 | 1 / 13 / 1, 0.2 | 1 / 13 / 1, 0.2 | 1 / 13 / 1, 0.2 | 0.5 |
+| patches | all text bare % (lower is better) | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 2 / 13 / 0, 0.0 | 0.0 |
+
+Where the engine's thickest spot is (k=0 file, plan dump): on the border in every build but dp3 at 0.3. The stack
+there is the border's own thread doubled (2.0 to 3.15 fills: its start and end overlap, dp4's corners) over the
+ground's cut edge (0.3 to 1.4): cutting the ground lowers the band, not the satin's own doubling.
+
+| picture | build | engine thickest (k=0 file) | where | stack: element top/under |
+|---|---|---|---|---|
+| dp1-round-stroke | main | 3.77 | border (-0.9, -29.9) | stitchcraft:base 0.0/0.25, circle@1:fill 1.18/0.0, circle@1:stroke 2.34/0.0 |
+| dp1-round-stroke | b03 | 3.68 | border (-0.9, -28.9) | stitchcraft:base 0.0/0.25, circle@1:fill 1.27/0.15, circle@1:stroke 2.0/0.0 |
+| dp1-round-stroke | b05 | 3.46 | border (-0.9, -28.9) | stitchcraft:base 0.0/0.25, circle@1:fill 1.21/0.0, circle@1:stroke 2.0/0.0 |
+| dp1-round-stroke | b10 | 3.69 | border (-0.9, -29.9) | stitchcraft:base 0.0/0.25, circle@1:fill 0.89/0.15, circle@1:stroke 2.4/0.0 |
+| dp1-round-stroke | b125 | 3.87 | border (-0.9, -29.9) | stitchcraft:base 0.0/0.25, circle@1:fill 1.07/0.15, circle@1:stroke 2.4/0.0 |
+| dp1-round-stroke | b15 | 3.88 | border (-0.9, -29.9) | stitchcraft:base 0.0/0.25, circle@1:fill 1.23/0.0, circle@1:stroke 2.4/0.0 |
+| dp3-rect-bigword | main | 3.61 | border (-34.1, -22.6) | path@1:fill 1.36/0.0, path@1:stroke 2.25/0.0 |
+| dp3-rect-bigword | b03 | 3.21 | elsewhere (8.4, -0.1) | stitchcraft:base 0.0/0.25, path@1:fill 1.43/0.0, path@2:fill#6 1.53/0.0 |
+| dp3-rect-bigword | b05 | 3.25 | border (-41.1, -20.1) | stitchcraft:base 0.0/0.25, path@1:fill 0.97/0.0, path@1:stroke 2.03/0.0 |
+| dp3-rect-bigword | b10 | 3.48 | border (-17.1, -22.6) | stitchcraft:base 0.0/0.25, path@1:fill 1.05/0.0, path@1:stroke 2.18/0.0 |
+| dp3-rect-bigword | b125 | 3.64 | border (34.9, -22.6) | stitchcraft:base 0.0/0.25, path@1:fill 1.16/0.0, path@1:stroke 2.23/0.0 |
+| dp3-rect-bigword | b15 | 3.49 | border (-42.6, 2.4) | path@1:fill 1.32/0.0, path@1:stroke 2.17/0.0 |
+| dp4-banner-smile | main | 3.90 | border (39.4, 1.2) | path@1:fill 1.55/0.0, path@1:stroke 2.35/0.0 |
+| dp4-banner-smile | b03 | 3.92 | border (-31.6, -11.3) | path@1:fill 0.77/0.0, path@1:stroke 3.15/0.0 |
+| dp4-banner-smile | b05 | 3.75 | border (-31.6, -11.3) | path@1:fill 0.6/0.0, path@1:stroke 3.15/0.0 |
+| dp4-banner-smile | b10 | 3.90 | border (-31.6, -11.3) | path@1:fill 0.75/0.0, path@1:stroke 3.15/0.0 |
+| dp4-banner-smile | b125 | 3.80 | border (38.9, 2.7) | path@1:fill 0.98/0.16, path@1:stroke 2.56/0.09 |
+| dp4-banner-smile | b15 | 3.98 | border (-31.6, -11.3) | path@1:fill 0.83/0.0, path@1:stroke 3.15/0.0 |
+| qp08-pill-two-lines | main | 3.89 | border (-37.8, 0.8) | stitchcraft:base 0.0/0.25, path@1:fill 0.84/0.0, path@1:stroke 2.8/0.0 |
+| qp08-pill-two-lines | b03 | 3.89 | border (-37.8, 1.3) | stitchcraft:base 0.0/0.25, path@1:fill 0.34/0.15, path@1:stroke 3.15/0.0 |
+| qp08-pill-two-lines | b05 | 3.85 | border (-37.8, 1.3) | stitchcraft:base 0.0/0.25, path@1:fill 1.0/0.15, path@1:stroke 2.45/0.0 |
+| qp08-pill-two-lines | b10 | 3.82 | border (-37.8, 1.3) | stitchcraft:base 0.0/0.25, path@1:fill 1.12/0.0, path@1:stroke 2.45/0.0 |
+| qp08-pill-two-lines | b125 | 3.78 | border (-37.8, 0.8) | stitchcraft:base 0.0/0.25, path@1:fill 0.73/0.0, path@1:stroke 2.8/0.0 |
+| qp08-pill-two-lines | b15 | 3.64 | border (-37.8, 1.3) | stitchcraft:base 0.0/0.25, path@1:fill 0.94/0.0, path@1:stroke 2.45/0.0 |
+| qp15-oval-motif-word | main | 3.70 | border (38.7, -0.5) | path@1:fill 1.24/0.0, path@1:stroke 2.42/0.04 |
+| qp15-oval-motif-word | b03 | 3.39 | border (38.2, -0.5) | stitchcraft:base 0.0/0.25, path@1:fill 0.92/0.16, path@1:stroke 2.07/0.0 |
+| qp15-oval-motif-word | b05 | 3.71 | border (38.2, -0.5) | stitchcraft:base 0.0/0.25, path@1:fill 1.43/0.07, path@1:stroke 1.96/0.0 |
+| qp15-oval-motif-word | b10 | 3.39 | border (38.2, -0.5) | stitchcraft:base 0.0/0.25, path@1:fill 1.07/0.0, path@1:stroke 2.07/0.0 |
+| qp15-oval-motif-word | b125 | 3.53 | border (38.7, -0.5) | path@1:fill 1.19/0.0, path@1:stroke 2.34/0.0 |
+| qp15-oval-motif-word | b15 | 3.47 | border (40.2, -0.5) | stitchcraft:base 0.0/0.32, path@1:fill 1.05/0.0, path@1:stroke 2.1/0.0 |
