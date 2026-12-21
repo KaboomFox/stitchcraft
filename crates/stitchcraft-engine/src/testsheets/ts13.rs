@@ -24,8 +24,8 @@
 //! its pictures: which shapes it digitized, what it did with the specks and the stacked badge, and so on.
 
 use stitchcraft_core::Code::{
-    self, AutoBase, AutoDigitized, AutoLayers, AutoOrder, AutoSatinFilled, AutoSpeck, AutoStyle, AutoThick, AutoThinned, AutoUnder, FillPartsApart,
-    LockStitchLengthened, StitchesMerged,
+    self, AutoBase, AutoDigitized, AutoLayers, AutoOrder, AutoSatinFilled, AutoSpeck, AutoStops, AutoStyle, AutoThick, AutoThinned, AutoUnder,
+    FillPartsApart, LockStitchLengthened, StitchesMerged,
 };
 
 use super::designed::Drawing;
@@ -37,8 +37,9 @@ use super::sketch::SheetError;
 /// each speck round the disc, 6 merged into it and 1 left out; the order; the areas that reach under others
 /// and the red discs cut away under the shapes on them; the base layer; the specks in paint order, sewn in parts; and the
 /// needle points left out where rows end close together; the thread a last pass took where a spot sewed above
-/// the cap (`SC-I1119`); and where the design sews thick (`SC-W0913`), which each sheet that does is told last.
-pub(super) const NEIGHBOURS_SAY: [Code; 16] = [
+/// the cap (`SC-I1119`); and where the design sews thick (`SC-W0913`), and last the stops before the digitized half's longest jump threads
+/// (`SC-I0931`, `REQ-AUTO-231`), as of each sheet.
+pub(super) const NEIGHBOURS_SAY: [Code; 17] = [
     AutoDigitized,
     AutoLayers,
     AutoSpeck,
@@ -55,6 +56,7 @@ pub(super) const NEIGHBOURS_SAY: [Code; 16] = [
     StitchesMerged,
     AutoThinned,
     AutoThick,
+    AutoStops,
 ];
 
 /// What the engine says of TS-13B, in order: how many shapes it digitized, the order, the areas that reach
@@ -64,14 +66,15 @@ pub(super) const NEIGHBOURS_SAY: [Code; 16] = [
 /// (`REQ-AUTO-113`). With each thread threaded once (M13.63) a letter's column sews into its end from the
 /// other side, and its end lock, inside the column since M13.62, would sew a stitch of 0.14 mm: it is sewn
 /// along the last stitch, and said.
-pub(super) const LETTERS_SAY: [Code; 7] = [AutoDigitized, AutoOrder, AutoUnder, AutoBase, LockStitchLengthened, StitchesMerged, AutoThinned];
+pub(super) const LETTERS_SAY: [Code; 8] =
+    [AutoDigitized, AutoOrder, AutoUnder, AutoBase, LockStitchLengthened, StitchesMerged, AutoThinned, AutoStops];
 
 /// What the engine says of TS-13C, in order: how many shapes it digitized, the pupils and hairs that no
 /// satin column can follow, filled; the face, digitized whole under the eyes in its holes; the order; the
 /// areas that reach under others; the base layer; that the `logo` style would sew the star's points as
 /// columns, which stay in its fill (`REQ-AUTO-175`); the eyes, sewn in parts in both halves; the needle points
 /// left out; and what the last pass took. No place of 1 mm² sews 4 fills, the warning's limit (`REQ-AUTO-113`).
-pub(super) const LINES_AND_PARTS_SAY: [Code; 15] = [
+pub(super) const LINES_AND_PARTS_SAY: [Code; 16] = [
     AutoDigitized,
     AutoSatinFilled,
     AutoSatinFilled,
@@ -87,6 +90,7 @@ pub(super) const LINES_AND_PARTS_SAY: [Code; 15] = [
     FillPartsApart,
     StitchesMerged,
     AutoThinned,
+    AutoStops,
 ];
 
 /// What the engine says of TS-13D, in order: how many shapes it digitized; the areas that sew only what
@@ -98,15 +102,17 @@ pub(super) const LINES_AND_PARTS_SAY: [Code; 15] = [
 /// round the abutting emblem's star, whose width swells and tapers between the star's points, is filled whole
 /// under the star since M13.59 (`REQ-AUTO-174`), and its outline starting at its fill's last stitch leaves
 /// needle points out again.
-pub(super) const LAYERS_SAY: [Code; 8] = [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, StitchesMerged, AutoThinned, AutoThick];
+pub(super) const LAYERS_SAY: [Code; 9] =
+    [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, StitchesMerged, AutoThinned, AutoThick, AutoStops];
 
 /// What the engine says of TS-13E, in order: as of TS-13D, and the needle points left out where an outline
 /// starts at its fill's last stitch. A button's rim is a ring a column follows.
-pub(super) const BUTTONS_SAY: [Code; 8] = [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, StitchesMerged, AutoThinned, AutoThick];
+pub(super) const BUTTONS_SAY: [Code; 9] =
+    [AutoDigitized, AutoLayers, AutoOrder, AutoUnder, AutoBase, StitchesMerged, AutoThinned, AutoThick, AutoStops];
 
 /// The check of every TS-13 sheet that asks where a jump thread is sewn down: the reference machine cuts
 /// none (MC-1), and the sheets sew their pictures as the engine plans any design.
-pub(super) const JUMP_THREADS: &str = "The machine cuts the thread at thread changes and at the stop, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?";
+pub(super) const JUMP_THREADS: &str = "The machine cuts the thread at thread changes and at stops, the one between the halves and up to 3 before the digitized half's longest jumps, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?";
 
 /// A sheet's pictures, each where it lies in the half whose top is at the y given (mm).
 type Pictures = fn(f64) -> Result<Vec<Picture>, SheetError>;
@@ -235,9 +241,8 @@ mod tests {
             let (last, rest) = drawn.split_last().unwrap();
             assert!(!last.automatic && last.params.get(STOP_AFTER) == Some("true"), "{id}");
             assert!(rest.iter().all(|e| !e.automatic && e.params.iter().next().is_none()), "{id}");
-            // The digitized half's settings sew its narrow parts as columns and lines, as the sheet was drawn for, and put no
-            // stop before a jump thread, so that the sheet's one stop parts its halves.
-            let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false"), (crate::auto::STOPS, "0")]);
+            // The digitized half's one setting sews its narrow parts as columns and lines, as the sheet was drawn for.
+            let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false")]);
             assert!(digitized.iter().all(|e| e.automatic && columns(e)), "{id}");
             // The half as drawn lies below the digitized one, which is at the top.
             let top = |elements: &[&crate::design::Element]| {
@@ -275,9 +280,14 @@ mod tests {
         for id in SHEETS {
             let sheet = find(id).unwrap();
             let plan = sheet.plan().unwrap();
-            // One stop, at the end of the half as drawn: every stitch of its shapes before every stitch of the
-            // digitized ones.
-            assert_eq!(plan.stats().stops, 1, "{id}");
+            // One stop at the end of the half as drawn, every stitch of whose shapes comes before every stitch of the
+            // digitized ones, and then those before the digitized half's longest jump threads (`REQ-AUTO-231`).
+            let drawn: Vec<bool> = plan
+                .stitches()
+                .filter(|s| s.kind == StitchKind::Stop)
+                .map(|s| plan.elements[s.origin.element.unwrap().index()].as_str().contains(":drawn:"))
+                .collect();
+            assert!(drawn[0] && drawn.len() <= 4 && !drawn[1..].contains(&true), "{id}: {drawn:?}");
             let halves_sewn: Vec<bool> =
                 plan.stitches().filter_map(|s| s.origin.element).map(|e| plan.elements[e.index()].as_str().contains(":auto:")).collect();
             assert!(halves_sewn.windows(2).all(|w| w[0] <= w[1]), "{id}: the halves are sewn one after the other");
