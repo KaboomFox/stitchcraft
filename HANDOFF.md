@@ -112,8 +112,16 @@ measured (images 181 s main, 135 s all, for the 31; noisy).
   76 (python measure, 0.05 mm); bar against C 55 of 76 (round 1: 60). Main kept on 15 (8 thickness: G31 G34
   text, G68 G71 G74 photos..., 7 jumps: G02 G26 G76 G52 G54 ...). Planning time 290 s for all 76 (twice).
 
+### Item 2: thread sewn on top of thread sewn before (xp/jump-threads/ontop.py, ontop-table.md)
+From plan dumps (SC_X_DUMP): runs of travel (role Travel, or a stitch sewn on from one element to the next)
+with more than 1 mm lying on thread sewn before and under none sewn after. Totals (runs / mm): main 85 / 137,
+order,hide 87 / 144, all 87 / 141. More than main on 9 pictures for order,hide (G03 G09 G27 G51 G53 G57 G62 G66
+G75: +0.5 to +5.3 mm each) and 12 for all (also G02 G26 G49). Not fixed this round.
+`all` with the guards (sewn/all4): 2549 / 2354 / 19,591 mm; bar vs C 63 of 76; never worse than main.
+
 ## Next
-Item 2 (thread on top of sewn thread), `all` with guards, boards, pictures, item 4 (typed text).
+Item 4 (typed text: a glyph's last element ends toward the next glyph, `pipeline::onward`, uncommitted build),
+boards, pictures.
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).
