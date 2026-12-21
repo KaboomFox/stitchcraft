@@ -1511,16 +1511,23 @@ the same face, the medians:
 
 728 texts fall by more than 0.3 fills and 1 rises by 0.31. Texts over 2.5 fills go from 16 to 1. On 11 texts the
 box shrinks by 0.2 to 0.3 mm: main's route ran its travel up to 0.3 mm past the letter there. Letters sewn in
-sections leave a few cells on their outer edges bare that the route covered only with that travel: on the typed
-texts of the design sets up to 0.47 points of bare cloth, inside the band of 0.5.
+sections leave a few cells on their outer edges bare that the route covered only with that travel: on 2 typed
+texts of the design sets 0.52 and 0.60 points more bare cloth, just past the band of 0.5 the scoreboard counts as
+level. Only a sew-out tells whether that shows.
 
 The letters font built in code at capitals 4 mm, its pieces sewn as the route sews them, then the least thick
 way:
 
 <!-- shot: letters-least-route -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![TODO, the stitches](../images/generated/letters-least-route-1.png) | ![TODO, as they sew](../images/generated/letters-least-route-2.png) |
 <!-- /shot -->
 
 <!-- shot: letters-least -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![TODO, the stitches](../images/generated/letters-least-1.png) | ![TODO, as they sew](../images/generated/letters-least-2.png) |
 <!-- /shot -->
 
 ## Letters that overlap sew once

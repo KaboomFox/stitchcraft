@@ -147,6 +147,22 @@ show along the edge.
   - **DEV-FILL-011.** With underpath off, or in a part the gratings of lines miss, the needle travels between 2 points of one ring the shorter way round it, by length, and on a tie the way that does not pass the ring's start. Ink/Stitch's travel along the outline counts nodes instead: its graph has a node every CSS pixel along the outline's sides, and at their corners and the rows' ends, and its edges carry no length, so the way with fewer nodes is taken. That is about the shorter way, but a way past many short sides, as round a curve drawn in short pieces, has more nodes for its length, and the way with fewer nodes can be the longer.
   - **DEV-FILL-013.** In a part the gratings of lines miss, with underpath on, the needle travels along the part's rings, as with underpath off. Ink/Stitch also travels along the outline there, but it smooths every way it travels with underpath on, as it smooths a way under the rows: the way cuts the outline's corners inside the part, and is kept inside it where it leaves it.
 
+### `rows_order`
+
+**Rows order.** The order the rows are sewn in. Route: as Ink/Stitch routes them, each row once, the needle
+travelling between stretches of rows. Sections: the rows grouped into sections, each sewn back and
+forth, the nearest section next, the needle travelling between sections under the rows still to
+sew where it can. Least thick: for a piece of a letter of a font file, whichever reads least thick of
+the route, the sections, and the sections started near the letter before and ended near the next;
+a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick on
+the pieces it sews as rows (`auto_rows_least_thick`).
+
+- **Accepts:** one of `route` (Route), `sections` (Sections), `least_thick` (Least thick)
+- **Default:** `route`
+- **Applies to:** Tatami fill
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Underlay
 
 ### `fill_underlay`
