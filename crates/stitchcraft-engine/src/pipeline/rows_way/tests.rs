@@ -48,7 +48,7 @@ fn req_font_070_no_way_thicker_than_the_route_or_farther_outside_is_kept() {
     assert_eq!(pick(&tried), Some(1));
     // A way 0.1 mm farther outside the outline than the route's is kept; one just farther is not, and it does
     // not count as the lowest either: the route is then within reach.
-    let tried = three(read(1.5, 1, 0, 50, 0.2), read(1.2, 0, 0, 50, 0.3), read(1.0, 0, 0, 40, 0.3001));
+    let tried = three(read(1.5, 1, 0, 50, 0.2), read(1.2, 0, 0, 50, 0.2 + PAST_ROUTE), read(1.0, 0, 0, 40, 0.3001));
     assert_eq!(pick(&tried), Some(1));
     let tried = three(read(1.5, 1, 0, 50, 0.2), read(1.5, 1, 0, 60, 0.3001), read(1.0, 0, 0, 40, 0.31));
     assert_eq!(pick(&tried), Some(0));
@@ -100,6 +100,14 @@ fn req_font_070_a_way_is_read_with_the_locks_its_cuts_add() {
     let cap = 4.0;
     let (untied, tied) = (thickest(&sewn, &joined, cap, &Budget::DEFAULT).unwrap(), thickest(&sewn, &apart, cap, &Budget::DEFAULT).unwrap());
     assert!(tied > untied, "{tied} against {untied}");
+    // Each lock alone lays thread too.
+    let tied_in = cuts(&sewn, (Some(far), Some(&next)), &Budget::DEFAULT).unwrap();
+    let tied_off = cuts(&sewn, (Some(start), None), &Budget::DEFAULT).unwrap();
+    assert_eq!((tied_in.tied, tied_off.tied), ((true, false), (false, true)));
+    for one in [tied_in, tied_off] {
+        let most = thickest(&sewn, &one, cap, &Budget::DEFAULT).unwrap();
+        assert!(most > untied, "{most} against {untied}");
+    }
 }
 
 #[test]

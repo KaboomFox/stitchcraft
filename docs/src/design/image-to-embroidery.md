@@ -445,6 +445,11 @@ stitch, at most 0.5 mm, is left out. A first or last stitch that this leaves lon
 split into equal parts. The fill's setting is `clear_row_ends` ([needle points along a row](algorithms/fills.md#2-needle-points-along-a-row)),
 and `auto::rows` sets it. The code is `stitchcraft_engine::generators::tatami::sew::ends`.
 
+Since M13.104 `auto::rows` also sets `rows_order` to `least_thick` on each piece, unless
+`auto_rows_least_thick` is off. Only the pieces of a font file's letters choose their way by it
+([the least thick way for each letter's rows](fonts.md#the-least-thick-way-for-each-letters-rows)). A picture's
+narrow part sews its rows as before.
+
 The needle points of a fill lie on a grid, and a row's end falls anywhere along it. Where a grid point lies a
 few hundredths of a millimetre inside the end, the row ends in a stitch that short, and its needle hole crowds
 the end's. Measured on 2026-12-20 at the square millimetre with the most needle points of 10 drawn pictures,
@@ -6708,7 +6713,7 @@ interoperability contract.
 
 | What digitizing makes | The ordinary element | Its settings |
 |---|---|---|
-| An area's fill, with its angle, underlay and overlap | the area as digitizing sews it, which reaches under the shapes sewn after it and holds the specks merged into it | the fill effect, tatami, with `angle`, `row_spacing_mm`, `max_stitch_length_mm`, `staggers`, `underpath`, `fill_underlay` and `turn_stitches`, and for a piece sewn as rows `clear_row_ends` |
+| An area's fill, with its angle, underlay and overlap | the area as digitizing sews it, which reaches under the shapes sewn after it and holds the specks merged into it | the fill effect, tatami, with `angle`, `row_spacing_mm`, `max_stitch_length_mm`, `staggers`, `underpath`, `fill_underlay` and `turn_stitches`, and for a piece sewn as rows `clear_row_ends` and `rows_order` |
 | A satin column | a line along the column's centre, as wide as the column (`REQ-SAT-016`) | the satin effect with `satin_column`, the underlay of its width, `pull_compensation_mm`, `push_compensation_mm`, the short stitches and the nearest start and end |
 | A line, a narrow part and an outline | a line along the path the stitches follow | the stroke effect, with `bean_stitch_repeats` for a triple run and `running_stitch_tolerance_mm` |
 | A guided fill (`REQ-AUTO-109`) | the fill, and its guide line grouped with it | the fill effect, guided |

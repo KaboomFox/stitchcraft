@@ -1,6 +1,6 @@
 //! The way between 2 sections under the rows still to sew (`super`): over a grid of cells of the piece, a step
 //! onto a cell under a row already sewn costing many times a step elsewhere, the way found then straightened.
-//! Where it crosses as many sewn rows as the ways round the edge, they are as good.
+//! It is asked only where the straight way and the ways round the edge cross too many rows already sewn.
 
 use stitchcraft_core::math::hypot;
 use stitchcraft_core::{Exhausted, Meter, Point};
@@ -41,8 +41,7 @@ const ON_SEWN: f64 = 50.0;
 
 /// The piece as a grid of cells in its rows' frame (rows of cells along the rows), for the way under the rows
 /// still to sew. Which cells lie in the piece is found when first needed.
-pub(super) struct Grid<'p> {
-    part: &'p Polygon,
+pub(super) struct Grid {
     frame: Frame,
     spacing: f64,
     u0: f64,
@@ -56,8 +55,8 @@ pub(super) struct Grid<'p> {
 // The grid's cells are counted from a box no bigger than `MOST_CELLS` cells, so every cast of a cell's number
 // or place is a small whole number, and a place outside the grid is refused before it is cast.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, clippy::cast_possible_wrap)]
-impl<'p> Grid<'p> {
-    pub(super) fn new(part: &'p Polygon, frame: &Frame, spacing: f64) -> Grid<'p> {
+impl Grid {
+    pub(super) fn new(part: &Polygon, frame: &Frame, spacing: f64) -> Grid {
         let us = part.outline.iter().map(|&p| frame.u(p));
         let vs = part.outline.iter().map(|&p| frame.v(p));
         let (u0, u1) = us.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), u| (a.min(u), b.max(u)));
@@ -65,7 +64,7 @@ impl<'p> Grid<'p> {
         let (bw, bh) = ((u1 - u0).max(CELL), (v1 - v0).max(CELL));
         let cell = CELL.max((bw * bh / MOST_CELLS).sqrt());
         let (w, h) = ((bw / cell).ceil() as usize + 3, (bh / cell).ceil() as usize + 3);
-        Grid { part, frame: *frame, spacing, u0: u0 - cell, v0: v0 - cell, cell, w, h, inside: None }
+        Grid { frame: *frame, spacing, u0: u0 - cell, v0: v0 - cell, cell, w, h, inside: None }
     }
 
     fn centre(&self, c: usize) -> (f64, f64) {
@@ -245,7 +244,6 @@ impl<'p> Grid<'p> {
             }
             i = j;
         }
-        let _ = self.part;
         Ok(Some(kept))
     }
 }

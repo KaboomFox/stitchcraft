@@ -36,7 +36,7 @@ pub(super) fn best(found: &[Found], done: u64) -> Option<(usize, f64, usize)> {
 }
 
 /// Whether the cost `a` is less than `b`: fewer rows seen, then shorter.
-fn less(a: Cost, b: Cost) -> bool {
+pub(super) fn less(a: Cost, b: Cost) -> bool {
     a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
 }
 
@@ -141,11 +141,11 @@ impl Order<'_> {
     }
 
     /// The nearest-next order, and the rows already sewn its ways cross past the few.
-    fn greedy(&self, meter: &mut Meter) -> Result<(Vec<usize>, usize), Exhausted> {
+    pub(super) fn greedy(&self, meter: &mut Meter) -> Result<(Vec<usize>, usize), Exhausted> {
         let n = self.n;
         let mut here = self.here;
         let (mut done, mut order, mut seen) = (0_u64, Vec::with_capacity(n), 0);
-        while order.len() < n {
+        for _ in 0..n {
             meter.charge(4 * n as u64)?;
             // (Every section is sewn: no pick only when none is left.)
             let Some(t) = self.next(here, &order, done, meter)? else { break };
@@ -164,7 +164,7 @@ impl Order<'_> {
     /// The state sewn next after `order`, the sections `done` sewn, the needle at `here`. Toward an end point,
     /// the sections that can end near it are kept for last (as C keeps its sections sewn toward the exit), and
     /// the last one sewn ends near it where it can.
-    fn next(&self, here: Option<Point>, order: &[usize], done: u64, meter: &mut Meter) -> Result<Option<usize>, Exhausted> {
+    pub(super) fn next(&self, here: Option<Point>, order: &[usize], done: u64, meter: &mut Meter) -> Result<Option<usize>, Exhausted> {
         let n = self.n;
         let finals = |t: usize| (0..4).any(|c| self.may_end(4 * (t / 4) + c));
         let others_left = (0..n).any(|k| done >> k & 1 == 0 && !finals(4 * k));
@@ -182,7 +182,7 @@ impl Order<'_> {
             for &(t, _) in keyed.iter().filter(|(t, _)| keep(*t)) {
                 let over = match (overs.get(&t), order.last()) {
                     (Some(&over), _) => over,
-                    (None, Some(&s)) => best(&self.between(s, t, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
+                    (None, Some(&s)) => best(&self.between(s, t, meter)?, done).map_or(usize::MAX, |(o, ..)| o),
                     (None, None) => 0,
                 };
                 overs.insert(t, over);
@@ -211,7 +211,7 @@ impl Order<'_> {
 
     /// Every order: the best way to have sewn each set of sections, ending on each state, and of those that sew
     /// every section and end where the piece may end, the best; `None` where none does.
-    fn every(&self, meter: &mut Meter) -> Result<Option<Vec<usize>>, Exhausted> {
+    pub(super) fn every(&self, meter: &mut Meter) -> Result<Option<Vec<usize>>, Exhausted> {
         let n = self.n;
         let states = 4 * n;
         let mut found_ways: Vec<Vec<Found>> = vec![Vec::new(); states * states];
@@ -237,7 +237,7 @@ impl Order<'_> {
                 for t in (0..states).filter(|&t| done >> (t / 4) & 1 == 0) {
                     meter.charge(1)?;
                     let Some(found) = found_ways.get(s * states + t) else { continue };
-                    let step = best(found, done).map_or((usize::MAX / 4, f64::INFINITY), |(o, l, _)| (o, l));
+                    let step = best(found, done).map_or((usize::MAX, f64::INFINITY), |(o, l, _)| (o, l));
                     let next = (over.saturating_add(step.0), length + step.1);
                     if let Some(slot) = table.get_mut(index(done | 1 << (t / 4), t))
                         && slot.is_none_or(|(c, _)| less(next, c))
@@ -254,13 +254,14 @@ impl Order<'_> {
         let Some((mut at, _)) = finish else { return Ok(None) };
         let mut back = Vec::with_capacity(n);
         let mut done = full;
-        while at != usize::MAX && back.len() < n {
+        for _ in 0..n {
             back.push(at);
-            let Some((_, before)) = table.get(index(done, at)).copied().flatten() else { break };
+            // (Each set of sections reached was reached from one with a section less, back to the first.)
+            let Some((_, before)) = table.get(index(done, at)).copied().flatten() else { return Ok(None) };
             done &= !(1 << (at / 4));
             at = before;
         }
         back.reverse();
-        Ok((back.len() == n).then_some(back))
+        Ok(Some(back))
     }
 }

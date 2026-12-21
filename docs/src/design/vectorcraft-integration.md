@@ -155,7 +155,7 @@ insets and its shortest random split. A choice leaves out the options that a tex
 custom locks, and `fill_method` leaves out Ink/Stitch's legacy fill, which StitchCraft sews as a tatami fill
 (`REQ-FILL-005`). `satin_column` belongs to the effect, which sets it from its family. From M13.26 the fill's dialog
 has `turn_stitches`, the switch that automatic digitizing sets on its own fills, from M13.102 `clear_row_ends`, which it
-sets on its pieces sewn as rows, and every stitch effect's
+sets on its pieces sewn as rows, from M13.104 `rows_order`, which it sets on them too, and every stitch effect's
 dialog `digitized_as`, last of the settings every element shares: VectorCraft admits an effect record only
 with the parameters its manifest takes, and an expanded part sets them (`REQ-VC-035`,
 [Expand](image-to-embroidery.md#expand)). The Auto effect's dialog

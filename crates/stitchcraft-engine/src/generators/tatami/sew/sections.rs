@@ -147,21 +147,15 @@ pub(super) fn sewn(
         if forward { [s, e] } else { [e, s] }
     };
     let mut sections = sections_of(&found, stitching, frame, meter)?;
-    if sections.is_empty() || sections.len() > MOST_SECTIONS {
-        return Ok(None);
-    }
     if let Some(e) = end {
         split_toward(&mut sections, e, frame, meter)?;
     }
     // The order keeps the sections sewn as the bits of a 64-bit word.
     let n = sections.len();
-    if n > MOST_SECTIONS {
+    if n == 0 || n > MOST_SECTIONS {
         return Ok(None);
     }
     let states = states_of(&sections, &lengthened, meter)?;
-    if states.len() != 4 * n {
-        return Ok(None);
-    }
     let bands = Bands::of((0..n).map(|section| states.get(4 * section).map_or(&[][..], |s| &s.rows[..])), frame);
     let last_ok: Vec<bool> = match end {
         None => vec![true; 4 * n],
@@ -293,7 +287,7 @@ fn split_toward(sections: &mut Vec<Vec<Span>>, e: Point, frame: Frame, meter: &m
 /// Each section sewn from each of its corners: state `4 * section + corner`, its rows lengthened by
 /// `lengthened` from the end each is sewn from.
 fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point; 2], meter: &mut Meter) -> Result<Vec<Sewn>, Exhausted> {
-    let mut states: Vec<Sewn> = Vec::with_capacity(4 * sections.len());
+    let mut states: Vec<Sewn> = Vec::new();
     for section in sections {
         for corner in 0..4_usize {
             meter.charge(section.len() as u64)?;
@@ -305,7 +299,8 @@ fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point;
             let (Some(first), Some(last)) = (rows.first().map(|r| r.1[0]), rows.last().map(|r| r.1[1])) else { continue };
             let (Some(head), Some(tail)) = (order.first(), order.last()) else { continue };
             let first_raw = if first_back { head.end } else { head.start };
-            let last_forward = (order.len() - 1).is_multiple_of(2) != first_back;
+            // Every second row is sewn the other way: with an even number the last runs against the first.
+            let last_forward = order.len().is_multiple_of(2) == first_back;
             let last_raw = if last_forward { tail.end } else { tail.start };
             states.push(Sewn { rows, first, last, first_raw, last_raw });
         }
@@ -319,7 +314,7 @@ fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point;
 fn sew_in(
     order: &Order<'_>,
     chosen: &[usize],
-    (layer, grid): (&Layer, &mut Grid<'_>),
+    (layer, grid): (&Layer, &mut Grid),
     rng: &mut SplitMix64,
     meter: &mut Meter,
 ) -> Result<Sewing, Exhausted> {

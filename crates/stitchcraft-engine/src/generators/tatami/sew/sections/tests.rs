@@ -3,14 +3,531 @@
 // Test code may unwrap (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used)]
 
+use std::cell::RefCell;
+
 use stitchcraft_core::Budget;
 
 use super::super::turned;
 use super::*;
+use crate::generators::tatami::fixture::{p, rectangle};
+use crate::generators::tatami::rows::Grid as RowGrid;
+use crate::generators::tatami::sew::{Pull, Travel};
 
-fn p(x: f64, y: f64) -> Point {
-    Point::new(x, y).unwrap()
+fn meter() -> Meter {
+    Budget::DEFAULT.meter()
 }
+
+/// A layer of rows at 0 degrees, 0.25 mm apart, in stitches of 2 mm.
+fn layer() -> Layer {
+    let grid = RowGrid { angle: 0.0, spacing: 0.25, end_spacing: None };
+    let stitching = Stitching { grid, length: 2.0, staggers: 4.0, skip_last: false, jitter: None, clear_ends: true, sections: true };
+    Layer {
+        stitching,
+        travel: Travel { length: 1.5, tolerance: 0.1, min_stitch: 0.3, underpath: true, jump: 3.0 },
+        pull: Pull::default(),
+        gap_rows: 0,
+    }
+}
+
+/// The part of the closed ring `points`.
+fn part(points: &[(f64, f64)]) -> Polygon {
+    let mut outline: Vec<Point> = points.iter().map(|&(x, y)| p(x, y)).collect();
+    outline.push(outline[0]);
+    Polygon { outline, holes: Vec::new() }
+}
+
+/// An `H` 3 mm wide and 4.2 mm tall, its strokes 1 mm wide and its bar 1 mm tall: 5 sections of rows. No side
+/// of it lies on a row, as in the parts below: a row along a side is split where it leaves it.
+fn aitch() -> Polygon {
+    part(&[
+        (0.0, -0.1),
+        (0.0, 4.1),
+        (1.0, 4.1),
+        (1.0, 2.6),
+        (2.0, 2.6),
+        (2.0, 4.1),
+        (3.0, 4.1),
+        (3.0, -0.1),
+        (2.0, -0.1),
+        (2.0, 1.4),
+        (1.0, 1.4),
+        (1.0, -0.1),
+    ])
+}
+
+/// A `U` 3 mm wide and 3 mm tall, of strokes 1 mm wide: 3 sections.
+fn you() -> Polygon {
+    part(&[(0.0, -0.1), (0.0, 2.9), (3.0, 2.9), (3.0, -0.1), (2.0, -0.1), (2.0, 1.9), (1.0, 1.9), (1.0, -0.1)])
+}
+
+/// A rectangle 6 by 4 mm with a hole 3 by 2 mm in its middle: 4 sections.
+fn ring_part() -> Polygon {
+    let hole = vec![p(1.5, 0.9), p(4.5, 0.9), p(4.5, 2.9), p(1.5, 2.9), p(1.5, 0.9)];
+    Polygon { holes: vec![hole], ..part(&[(0.0, -0.1), (0.0, 3.9), (6.0, 3.9), (6.0, -0.1)]) }
+}
+
+/// `ask`, given the order of the sections of `part`, from `start` and toward `end`, no row lengthened.
+fn ordered<R>(part: &Polygon, (start, end): (Option<Point>, Option<Point>), ask: impl FnOnce(&Order<'_>) -> R) -> R {
+    let (layer, mut meter) = (layer(), meter());
+    let (along, across) = axes(layer.stitching.grid.angle);
+    let frame = Frame { along, across };
+    let rings = Rings::new(part, &mut meter).unwrap();
+    let found = rows(part, &layer.stitching.grid, &mut meter).unwrap();
+    let sections = sections_of(&found, &layer.stitching, frame, &mut meter).unwrap();
+    let as_drawn = |span: &Span, forward: bool| if forward { [span.start, span.end] } else { [span.end, span.start] };
+    let states = states_of(&sections, &as_drawn, &mut meter).unwrap();
+    let n = sections.len();
+    let bands = Bands::of((0..n).map(|k| &states[4 * k].rows[..]), frame);
+    let last_ok = match end {
+        None => vec![true; 4 * n],
+        Some(e) => {
+            let nearest = states.iter().map(|s| s.last.distance(e)).fold(f64::INFINITY, f64::min);
+            states.iter().map(|s| s.last.distance(e) <= nearest + END_TIE).collect()
+        }
+    };
+    let here = start.or(Some(sections[0][0].start));
+    let (places, memo) = (RefCell::default(), RefCell::default());
+    ask(&Order { states: &states, n, frame, rings: &rings, bands: &bands, here, toward: end.is_some(), last_ok, places, memo })
+}
+
+/// What sewing the states `order` costs: the rows already sewn its ways cross past the few, and its length.
+fn cost(of: &Order<'_>, order: &[usize]) -> (usize, f64) {
+    let mut done = 0_u64;
+    let mut sum = (0, of.here.unwrap().distance(of.states[order[0]].first));
+    for pair in order.windows(2) {
+        done |= 1 << (pair[0] / 4);
+        let (over, length, _) = best(&of.between(pair[0], pair[1], &mut meter()).unwrap(), done).unwrap();
+        sum = (sum.0 + over, sum.1 + length);
+    }
+    sum
+}
+
+/// Every order of the `n` sections, each from each of its corners.
+fn every_order(n: usize) -> Vec<Vec<usize>> {
+    let mut all: Vec<Vec<usize>> = vec![Vec::new()];
+    for _ in 0..n {
+        let longer = |order: &Vec<usize>| {
+            let left = (0..4 * n).filter(|t| order.iter().all(|s| s / 4 != t / 4)).collect::<Vec<_>>();
+            left.into_iter().map(|t| [&order[..], &[t]].concat()).collect::<Vec<_>>()
+        };
+        all = all.iter().flat_map(longer).collect();
+    }
+    all
+}
+
+/// Where the cases start and end: no needle, and points round the parts.
+const POINTS: [Option<(f64, f64)>; 5] = [None, Some((-1.0, 0.2)), Some((4.0, 3.9)), Some((1.5, -0.5)), Some((0.4, 5.0))];
+
+fn at(place: Option<(f64, f64)>) -> Option<Point> {
+    place.map(|(x, y)| p(x, y))
+}
+
+#[test]
+fn req_fill_tat_025_the_rows_fall_into_sections() {
+    let sections = |part: &Polygon, spacing: Option<f64>| {
+        let (mut layer, mut meter) = (layer(), meter());
+        layer.stitching.grid.end_spacing = spacing;
+        let grid = RowGrid { angle: 0.0, spacing: 0.25, end_spacing: None };
+        let found = rows(part, &grid, &mut meter).unwrap();
+        let (along, across) = axes(0.0);
+        sections_of(&found, &layer.stitching, Frame { along, across }, &mut meter).unwrap().iter().map(Vec::len).collect::<Vec<_>>()
+    };
+    // The H: 2 strokes above the bar, the bar, 2 strokes below; a rectangle is one section; round a hole, the
+    // rows part into 2 and meet again.
+    let aitch = sections(&aitch(), None);
+    assert_eq!(aitch, [6, 6, 5, 6, 6]);
+    assert_eq!(sections(&rectangle(4.1), None).len(), 1);
+    assert_eq!(sections(&ring_part(), None), [4, 8, 8, 4]);
+    // Rows a gap apart start new sections: 1.5 spacings is no gap, and more is one.
+    let (along, across) = axes(0.0);
+    let row = |y: f64| RowOf { across: y, segments: vec![crate::generators::tatami::rows::Segment { start: p(0.0, y), end: p(2.0, y) }] };
+    let count = |ys: &[f64], end_spacing: Option<f64>| {
+        let mut layer = layer();
+        layer.stitching.grid.end_spacing = end_spacing;
+        let found: Vec<RowOf> = ys.iter().map(|&y| row(y)).collect();
+        sections_of(&found, &layer.stitching, Frame { along, across }, &mut meter()).unwrap().len()
+    };
+    assert_eq!([count(&[0.0, 0.25, 0.625], None), count(&[0.0, 0.25, 0.626], None)], [1, 2]);
+    assert_eq!(count(&[0.0, 0.25, 0.626], Some(0.5)), 1);
+    // Segments that only touch along the rows are not one section.
+    let mut touching = vec![row(0.0), row(0.25)];
+    touching[1].segments[0] = crate::generators::tatami::rows::Segment { start: p(2.0, 0.25), end: p(3.0, 0.25) };
+    assert_eq!(sections_of(&touching, &layer().stitching, Frame { along, across }, &mut meter()).unwrap().len(), 2);
+}
+
+#[test]
+fn req_fill_tat_025_a_section_splits_at_the_row_nearest_the_end() {
+    let (along, across) = axes(0.0);
+    let frame = Frame { along, across };
+    let section = |x: f64, n: usize| -> Vec<Span> {
+        (0..n)
+            .map(|k| {
+                let y = 0.25 * k as f64;
+                Span { across: frame.v(p(0.0, y)), a: x, b: x + 1.0, start: p(x, y), end: p(x + 1.0, y) }
+            })
+            .collect()
+    };
+    let split = |sections: &[Vec<Span>], e: Point| {
+        let mut sections = sections.to_vec();
+        split_toward(&mut sections, e, frame, &mut meter()).unwrap();
+        sections.iter().map(Vec::len).collect::<Vec<_>>()
+    };
+    // The 5th of 9 rows lies 4 rows from both ends: 2 halves, the first ending on it. One row off either way, or
+    // in 8 rows, one end is 3 rows off, and it stays whole.
+    assert_eq!(split(&[section(0.0, 9)], p(-1.0, 1.0)), [5, 4]);
+    assert_eq!(split(&[section(0.0, 9)], p(-1.0, 0.75)), [9]);
+    assert_eq!(split(&[section(0.0, 9)], p(-1.0, 1.25)), [9]);
+    assert_eq!(split(&[section(0.0, 8)], p(2.0, 1.0)), [8]);
+    // Of 2 sections, the one nearest along the rows, from the left, the right and between them.
+    let two = [section(0.0, 9), section(3.0, 9)];
+    assert_eq!(split(&two, p(5.0, 1.0)), [9, 5, 4]);
+    assert_eq!(split(&two, p(-1.0, 1.0)), [5, 9, 4]);
+    assert_eq!(split(&two, p(2.3, 1.0)), [9, 5, 4]);
+    assert_eq!(split(&two, p(1.7, 1.0)), [5, 9, 4]);
+    // Midway between 2 rows, the first of them.
+    assert_eq!(split(&[section(0.0, 10)], p(-1.0, 1.125)), [5, 5]);
+}
+
+#[test]
+fn req_fill_tat_025_a_section_is_sewn_from_any_corner() {
+    let corners = |rows: usize| {
+        let span = |k: usize| Span { across: k as f64, a: 0.0, b: 1.0, start: p(0.0, k as f64), end: p(1.0, k as f64) };
+        let section: Vec<Span> = (0..rows).map(span).collect();
+        // Lengthened by 0.2 at both ends, so that the ends as drawn show beside them.
+        let longer = |s: &Span, forward: bool| {
+            let ends = [p(-0.2, s.across), p(1.2, s.across)];
+            if forward { ends } else { [ends[1], ends[0]] }
+        };
+        let states = states_of(&[section], &longer, &mut meter()).unwrap();
+        states.iter().map(|s| [s.first, s.last, s.first_raw, s.last_raw].map(|q| (q.x(), q.y()))).collect::<Vec<_>>()
+    };
+    // 3 rows end on the side across from where they start, 2 on the same side.
+    let of = |x: f64, y: f64, u: f64, v: f64| {
+        let out = |x: f64| if x == 0.0 { -0.2 } else { 1.2 };
+        [(out(x), y), (out(u), v), (x, y), (u, v)]
+    };
+    assert_eq!(corners(3), [of(0.0, 0.0, 1.0, 2.0), of(1.0, 0.0, 0.0, 2.0), of(0.0, 2.0, 1.0, 0.0), of(1.0, 2.0, 0.0, 0.0)]);
+    assert_eq!(corners(2), [of(0.0, 0.0, 0.0, 1.0), of(1.0, 0.0, 1.0, 1.0), of(0.0, 1.0, 0.0, 0.0), of(1.0, 1.0, 1.0, 0.0)]);
+}
+
+#[test]
+fn req_fill_tat_025_the_best_way_crosses_the_fewest_rows_sewn_past_4() {
+    let way = |length: f64, crossed: [usize; 2]| -> Found { (Vec::new(), length, crossed.to_vec()) };
+    // Up to 4 rows of the sections sewn count as none, and the shorter way is best; 5 count.
+    assert_eq!(best(&[way(2.0, [1, 0]), way(1.0, [4, 0])], 0b01), Some((0, 1.0, 1)));
+    assert_eq!(best(&[way(2.0, [1, 0]), way(1.0, [5, 0])], 0b01), Some((0, 2.0, 0)));
+    assert_eq!(best(&[way(1.0, [5, 9])], 0b01), Some((5, 1.0, 0)));
+    // The sections still to sew don't count, and those sewn add up.
+    assert_eq!(best(&[way(1.0, [2, 3])], 0b10), Some((0, 1.0, 0)));
+    assert_eq!(best(&[way(1.0, [2, 3])], 0b11), Some((5, 1.0, 0)));
+    assert_eq!(best(&[], 0), None);
+    // A cost is less by fewer rows seen, then by length, and not when both are the same.
+    let less = order::less;
+    assert!(less((0, 9.0), (5, 1.0)) && less((5, 1.0), (5, 2.0)));
+    assert!(!less((5, 1.0), (0, 9.0)) && !less((5, 2.0), (5, 1.0)) && !less((5, 1.0), (5, 1.0)));
+}
+
+#[test]
+fn req_fill_tat_025_the_next_section_is_the_nearest_whose_way_in_is_hidden() {
+    // Against the rule as it reads, every state's way in found: fewest rows sewn past 4, then nearest.
+    for part in [aitch(), you(), ring_part()] {
+        for start in POINTS {
+            for end in POINTS {
+                ordered(&part, (at(start), at(end)), |order| {
+                    let (mut here, mut done, mut sewn) = (order.here.unwrap(), 0_u64, Vec::new());
+                    let finals = |t: usize| (0..4).any(|c| order.last_ok[t / 4 * 4 + c]);
+                    while sewn.len() < order.n {
+                        let left: Vec<usize> = (0..4 * order.n).filter(|t| done >> (t / 4) & 1 == 0).collect();
+                        let allowed: Vec<usize> = if end.is_none() {
+                            left.clone()
+                        } else if left.iter().any(|&t| !finals(t)) {
+                            left.iter().copied().filter(|&t| !finals(t)).collect()
+                        } else if left.len() == 4 {
+                            left.iter().copied().filter(|&t| order.last_ok[t]).collect()
+                        } else {
+                            left.clone()
+                        };
+                        let key = |t: usize| {
+                            let over = sewn.last().map_or(0, |&s| best(&order.between(s, t, &mut meter()).unwrap(), done).unwrap().0);
+                            (over, here.distance(order.states[t].first))
+                        };
+                        let next = order.next(Some(here), &sewn, done, &mut meter()).unwrap().unwrap();
+                        assert!(allowed.contains(&next), "{start:?} {end:?} {sewn:?} {next}");
+                        let least = allowed.iter().map(|&t| key(t)).reduce(|a, b| if b.0 < a.0 || (b.0 == a.0 && b.1 < a.1) { b } else { a });
+                        assert_eq!(Some(key(next)), least, "{start:?} {end:?} {sewn:?} {next}");
+                        done |= 1 << (next / 4);
+                        here = order.states[next].last;
+                        sewn.push(next);
+                    }
+                    let (greedy, seen) = order.greedy(&mut meter()).unwrap();
+                    assert_eq!((greedy, seen), (sewn.clone(), cost(order, &sewn).0));
+                });
+            }
+        }
+    }
+}
+
+#[test]
+fn req_fill_tat_025_every_order_is_tried_and_the_best_kept() {
+    // Against every order of the sections, one by one: the U's 3 and the ring's 4.
+    for part in [you(), ring_part()] {
+        for start in [POINTS[1], POINTS[2]] {
+            for end in [None, POINTS[2], POINTS[3]] {
+                ordered(&part, (at(start), at(end)), |order| {
+                    let kept = order.every(&mut meter()).unwrap().unwrap();
+                    assert!(order.last_ok[*kept.last().unwrap()]);
+                    let ends_there = |o: &Vec<usize>| order.last_ok[*o.last().unwrap()];
+                    let least = every_order(order.n)
+                        .iter()
+                        .filter(|o| ends_there(o))
+                        .map(|o| cost(order, o))
+                        .reduce(|a, b| if b.0 < a.0 || (b.0 == a.0 && b.1 < a.1) { b } else { a });
+                    let (least, mine) = (least.unwrap(), cost(order, &kept));
+                    assert!(mine.0 == least.0 && (mine.1 - least.1).abs() < 1e-9, "{start:?} {end:?} {mine:?} {least:?}");
+                });
+            }
+        }
+    }
+}
+
+#[test]
+fn req_fill_tat_025_every_order_is_tried_only_where_the_nearest_next_one_falls_short() {
+    let (mut kept, mut tried) = (0, 0);
+    for part in [aitch(), you(), ring_part()] {
+        for start in POINTS {
+            for end in POINTS {
+                ordered(&part, (at(start), at(end)), |order| {
+                    let (greedy, seen) = order.greedy(&mut meter()).unwrap();
+                    let short = seen > 0 || !order.last_ok[*greedy.last().unwrap()];
+                    let expected = if short { order.every(&mut meter()).unwrap().unwrap() } else { greedy };
+                    assert_eq!(order.chosen(&mut meter()).unwrap(), expected, "{start:?} {end:?}");
+                    (kept, tried) = (kept + usize::from(!short), tried + usize::from(short));
+                });
+            }
+        }
+    }
+    assert!(kept > 0 && tried > 0, "{kept} {tried}");
+    // More sections than 7 keep the nearest-next order: a comb of 7 teeth and its bar are 8, one of 6 are 7.
+    let comb = |teeth: usize| {
+        let mut ring = vec![(0.0, 2.9), (2.0 * teeth as f64, 2.9)];
+        for k in (0..teeth).rev() {
+            let x = 2.0 * k as f64;
+            ring.extend([(x + 2.0, 1.9), (x + 1.0, 1.9), (x + 1.0, -0.1), (x, -0.1)]);
+        }
+        part(&ring)
+    };
+    let far = Some(p(5.5, 9.0));
+    ordered(&comb(6), (None, far), |order| {
+        assert_eq!(order.n, 7);
+        let greedy = order.greedy(&mut meter()).unwrap().0;
+        let every = order.every(&mut meter()).unwrap().unwrap();
+        let chosen = order.chosen(&mut meter()).unwrap();
+        assert!(chosen == greedy || chosen == every);
+    });
+    ordered(&comb(7), (None, far), |order| {
+        assert_eq!(order.n, 8);
+        assert_eq!(order.chosen(&mut meter()).unwrap(), order.greedy(&mut meter()).unwrap().0);
+    });
+}
+
+/// The rows of `part` whose middle lies where `sewn` says, as sewn rows.
+fn sewn_rows(part: &Polygon, sewn: impl Fn(f64, f64) -> bool) -> Vec<(Span, [Point; 2])> {
+    let (along, across) = axes(0.0);
+    let frame = Frame { along, across };
+    let found = rows(part, &layer().stitching.grid, &mut meter()).unwrap();
+    let segments = found.iter().flat_map(|row| row.segments.iter().map(|s| (row.across, s.start, s.end)));
+    segments
+        .filter(|(_, s, e)| sewn(0.5 * (s.x() + e.x()), s.y()))
+        .map(|(v, s, e)| (Span { across: v, a: frame.u(s).min(frame.u(e)), b: frame.u(s).max(frame.u(e)), start: s, end: e }, [s, e]))
+        .collect()
+}
+
+#[test]
+fn req_fill_tat_025_the_way_under_the_rows_to_sew_keeps_off_those_sewn() {
+    // Round the hole of a frame 6 by 4 mm, from its left side to its right: with the rows on one side of the hole
+    // sewn it goes by the other.
+    let part = ring_part();
+    let rings = Rings::new(&part, &mut meter()).unwrap();
+    let (along, across) = axes(0.0);
+    let frame = Frame { along, across };
+    let mut grid = Grid::new(&part, &frame, 0.25);
+    let (from, to) = (p(0.0, 1.9), p(6.0, 1.9));
+    for (below, sewn) in [(true, sewn_rows(&part, |_, y| y < 0.9)), (false, sewn_rows(&part, |_, y| y > 2.9))] {
+        assert!(!sewn.is_empty());
+        let way = grid.under(from, to, &sewn, &rings, &mut meter()).unwrap().unwrap();
+        assert_eq!((way.first(), way.last()), (Some(&from), Some(&to)));
+        assert_eq!(grid::crossings(&way, &sewn, frame, &mut meter()).unwrap(), 0);
+        let middle = way.windows(2).find(|w| w[0].x() <= 3.0 && w[1].x() >= 3.0).unwrap();
+        assert_eq!(middle.iter().all(|q| q.y() > 1.9), below, "{way:?}");
+        // Straightened: about as long as the way round the hole's 2 corners, in a few stitches, all inside.
+        let length: f64 = way.windows(2).map(|w| w[0].distance(w[1])).sum();
+        assert!((6.6..7.0).contains(&length) && way.len() <= 8, "{length} {way:?}");
+        for w in way.windows(2) {
+            for k in 1..20 {
+                let q = w[0].lerp(w[1], f64::from(k) / 20.0);
+                assert!(rings.covers(q, &mut meter()).unwrap() || rings.locate(q, |_| true, &mut meter()).unwrap().is_some(), "{q:?}");
+            }
+        }
+    }
+    // With the rows sewn on both sides of the hole it crosses as few of them as it can, the 2 corners' side.
+    let all = sewn_rows(&part, |_, _| true);
+    let way = grid.under(from, to, &all, &rings, &mut meter()).unwrap().unwrap();
+    assert!(grid::crossings(&way, &all, frame, &mut meter()).unwrap() >= 8, "{way:?}");
+    // From a point far off the part there is no way, nor across a neck too thin for a cell.
+    assert!(grid.under(p(50.0, 50.0), to, &all, &rings, &mut meter()).unwrap().is_none());
+    let neck = self::part(&[
+        (0.0, 0.0),
+        (0.0, 2.0),
+        (2.0, 2.0),
+        (2.0, 1.003),
+        (4.0, 1.003),
+        (4.0, 2.0),
+        (6.0, 2.0),
+        (6.0, 0.0),
+        (4.0, 0.0),
+        (4.0, 1.0),
+        (2.0, 1.0),
+        (2.0, 0.0),
+    ]);
+    let rings = Rings::new(&neck, &mut meter()).unwrap();
+    assert!(Grid::new(&neck, &frame, 0.25).under(p(0.0, 1.0), p(6.0, 1.0), &[], &rings, &mut meter()).unwrap().is_none());
+}
+
+#[test]
+fn req_fill_tat_025_the_join_of_2_rows_stays_in_the_piece() {
+    let (along, across) = axes(0.0);
+    let frame = Frame { along, across };
+    let span = |a: f64, b: f64, y: f64| Span { across: frame.v(p(0.0, y)), a, b, start: p(a, y), end: p(b, y) };
+    // Up a rectangle's side the join is straight.
+    let rings_of = rectangle(4.0);
+    let rings = Rings::new(&rings_of, &mut meter()).unwrap();
+    let (prev, next) = (span(0.0, 10.0, 1.0), span(0.0, 10.0, 1.25));
+    let straight = joined(&prev, p(10.2, 1.0), &next, p(10.2, 1.25), &rings, frame, &mut meter()).unwrap();
+    assert_eq!(straight, [p(10.2, 1.0), p(10.2, 1.25)]);
+    // A step in the outline: the next row ends 6 mm short, so the needle goes back along the row to over the
+    // next, across, and along it to its start.
+    let step = part(&[(0.0, 0.0), (0.0, 4.0), (4.0, 4.0), (4.0, 1.1), (10.0, 1.1), (10.0, 0.0)]);
+    let rings = Rings::new(&step, &mut meter()).unwrap();
+    let next = span(0.0, 4.0, 2.0);
+    let round = joined(&prev, p(10.2, 1.0), &next, p(4.2, 2.0), &rings, frame, &mut meter()).unwrap();
+    assert_eq!(round, [p(10.2, 1.0), p(4.0, 1.0), p(4.0, 2.0), p(4.2, 2.0)]);
+    // Up both sides of a strip 0.08 mm wide, away from the origin, the join is straight: whether it stays inside is
+    // looked at from just inside each side, a quarter of so short a row in.
+    let strip = part(&[(5.0, 0.0), (5.0, 4.0), (5.08, 4.0), (5.08, 0.0)]);
+    let rings = Rings::new(&strip, &mut meter()).unwrap();
+    let (prev, next) = (span(5.0, 5.08, 1.0), span(5.0, 5.08, 1.25));
+    for x in [4.8, 5.28] {
+        let way = joined(&prev, p(x, 1.0), &next, p(x, 1.25), &rings, frame, &mut meter()).unwrap();
+        assert_eq!(way, [p(x, 1.0), p(x, 1.25)]);
+    }
+}
+
+#[test]
+fn req_fill_tat_025_the_rows_frame_turns_with_them() {
+    for angle in [0.0, 30.0, 90.0, 137.0] {
+        let (along, across) = axes(angle);
+        let frame = Frame { along, across };
+        let q = frame.point(1.25, -0.5).unwrap();
+        assert!((frame.u(q) - 1.25).abs() < 1e-12 && (frame.v(q) + 0.5).abs() < 1e-12, "{angle}");
+    }
+}
+
+#[test]
+fn req_fill_tat_025_a_part_of_more_than_64_sections_or_none_is_left_to_the_route() {
+    // Teeth 0.5 mm apart above a bar: with 63 teeth, 64 sections. Toward the foot of a long tooth, whose rows then
+    // split in 2, 62 teeth make 64 and 63 make one too many.
+    let comb = |teeth: usize| {
+        let mut ring = vec![(0.0, 0.4), (0.5 * teeth as f64, 0.4)];
+        for k in (0..teeth).rev() {
+            let (x, top) = (0.5 * k as f64, if k == 0 { -3.1 } else { -0.6 });
+            ring.extend([(x + 0.5, -0.1), (x + 0.25, -0.1), (x + 0.25, top), (x, top)]);
+        }
+        part(&ring)
+    };
+    let sews = |part: &Polygon, end: Option<Point>| {
+        let rings = Rings::new(part, &mut meter()).unwrap();
+        sewn(part, &rings, &layer(), (None, end), &mut SplitMix64::new(1), &mut meter()).unwrap().is_some()
+    };
+    assert_eq!([63, 64].map(|teeth| sews(&comb(teeth), None)), [true, false]);
+    let toward = Some(p(-0.5, -1.5));
+    assert_eq!([62, 63].map(|teeth| sews(&comb(teeth), toward)), [true, false]);
+    // A part between 2 rows has none.
+    assert!(!sews(&part(&[(0.0, 0.05), (0.0, 0.2), (3.0, 0.2), (3.0, 0.05)]), None));
+}
+
+/// The stitches of `run` after its needle point `from` and up to `to`.
+fn between(run: &[Point], from: Point, to: Point) -> Vec<Point> {
+    let start = run.iter().position(|q| q.distance(from) < 1e-9).unwrap();
+    let end = start + run[start..].iter().position(|q| q.distance(to) < 1e-9).unwrap();
+    run[start..=end].to_vec()
+}
+
+#[test]
+fn req_fill_tat_025_the_needle_goes_under_the_rows_still_to_sew() {
+    // A frame 6 by 6 mm round a hole, 8 rows above it and 8 below. The rows above are sewn, then the left side
+    // from its outer edge, and the needle goes from there to the right side's inner edge. Straight and kept inside
+    // it follows the hole over the rows above it, sewn; under the rows below it crosses none sewn.
+    let hole = vec![p(1.5, 1.9), p(4.5, 1.9), p(4.5, 3.9), p(1.5, 3.9), p(1.5, 1.9)];
+    let part = Polygon { holes: vec![hole], ..part(&[(0.0, -0.1), (0.0, 5.9), (6.0, 5.9), (6.0, -0.1)]) };
+    let (mut under, mut fewer) = (0, 0);
+    ordered(&part, (None, None), |order| {
+        assert_eq!(order.states.iter().step_by(4).map(|s| s.rows.len()).collect::<Vec<_>>(), [8, 8, 8, 8]);
+        let layer = layer();
+        for corners in 0..64 {
+            let chosen = [corners / 16, 4 + corners / 4 % 4, 8 + corners % 4, 12];
+            let mut grid = Grid::new(&part, &order.frame, 0.25);
+            let (runs, rows) = sew_in(order, &chosen, (&layer, &mut grid), &mut SplitMix64::new(1), &mut meter()).unwrap();
+            assert_eq!((runs.len(), rows.len()), (1, 32));
+            // Each row lies in the run where it says, from one end of its segment to the other.
+            let segments = chosen.iter().flat_map(|&s| &order.states[s].rows);
+            for (row, (_, [from, to])) in rows.iter().zip(segments) {
+                assert_eq!((runs[0][row.first], runs[0][row.last]), (*from, *to));
+            }
+            // From the left side to the right it crosses no more rows sewn, those above and the left side's, than
+            // the straight way or a way round the edge would.
+            let (left, right) = (&order.states[chosen[1]], &order.states[chosen[2]]);
+            let way = between(&runs[0], left.last, right.first);
+            let sewn: Vec<_> = [&order.states[0].rows[..], &left.rows[..]].concat();
+            let crossed = grid::crossings(&way, &sewn, order.frame, &mut meter()).unwrap();
+            let past_few = if crossed > FEW_ROWS { crossed } else { 0 };
+            let (round, ..) = best(&order.between(chosen[1], chosen[2], &mut meter()).unwrap(), 0b11).unwrap();
+            assert!(past_few <= round, "{corners} {crossed} {round} {way:?}");
+            (under, fewer) = (under + usize::from(round > 0), fewer + usize::from(past_few < round));
+        }
+    });
+    assert_eq!((under, fewer), (8, 4), "how many of the 64 look under the rows still to sew, and cross fewer there");
+}
+
+#[test]
+fn req_fill_tat_025_the_parts_sew_as_recorded() {
+    // The run of each part as sewn when M13.104 was proved: its needle points, its length to a micrometre, its
+    // rows and the work it costs. A change here is a change of what sections sew or cost: record it again, with the
+    // cause.
+    let sew = |part: &Polygon, start: Option<(f64, f64)>, end: Option<(f64, f64)>| {
+        let rings = Rings::new(part, &mut meter()).unwrap();
+        let mut spent = meter();
+        let (runs, rows) = sewn(part, &rings, &layer(), (at(start), at(end)), &mut SplitMix64::new(1), &mut spent).unwrap().unwrap();
+        assert_eq!(runs.len(), 1);
+        for row in &rows {
+            assert!((runs[0][row.first].y() - runs[0][row.last].y()).abs() < 1e-9, "{row:?}");
+        }
+        let length: f64 = runs[0].windows(2).map(|w| w[0].distance(w[1])).sum();
+        (runs[0].len(), (length * 1e3).round() / 1e3, rows.len(), Budget::DEFAULT.max_work - spent.work_left())
+    };
+    let got: Vec<_> = [aitch(), you(), ring_part()]
+        .iter()
+        .flat_map(|part| [sew(part, None, None), sew(part, POINTS[1], POINTS[2]), sew(part, POINTS[2], POINTS[1]), sew(part, POINTS[3], POINTS[3])])
+        .collect();
+    assert_eq!(got, RECORDED);
+}
+
+/// [`req_fill_tat_025_the_parts_sew_as_recorded`]'s runs: the H, the U and the ring, each from no needle and from 3.
+#[rustfmt::skip]
+const RECORDED: [(usize, f64, usize, u64); 12] = [
+    (73, 51.018, 29, 88013), (73, 51.018, 29, 88042), (73, 51.018, 29, 88045), (74, 51.811, 29, 88050),
+    (50, 34.736, 20, 1238), (52, 37.199, 20, 1291), (50, 35.486, 20, 18760), (50, 34.736, 20, 18760),
+    (81, 82.11, 24, 1457), (84, 84.16, 24, 1500), (83, 84.33, 24, 1583), (83, 84.651, 24, 1582),
+];
 
 #[test]
 fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
@@ -22,7 +539,7 @@ fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
     let next = [p(0.045, -0.75), p(1.0, -0.75)];
     let end = |row: Vec<Point>| {
         let run: Vec<Point> = row.into_iter().chain(next).collect();
-        let turned = turned(vec![run], 0.3, &mut Budget::DEFAULT.meter()).unwrap();
+        let turned = turned(vec![run], 0.3, &mut meter()).unwrap();
         turned[0].iter().map(|q| q.x()).fold(f64::INFINITY, f64::min)
     };
     let pushed = end(row.clone());
@@ -35,9 +552,9 @@ fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
 
 #[test]
 fn req_fill_tat_025_a_row_keeps_its_ends_and_the_points_a_shortest_stitch_from_them() {
-    let row = vec![p(0.0, 0.0), p(0.29, 0.0), p(0.3, 0.0), p(1.0, 0.0), p(1.7, 0.0), p(1.71, 0.0), p(2.0, 0.0)];
-    // 0.3 from the start stays, 0.29 goes; 0.3 from the end stays, 0.29 goes.
-    assert_eq!(clear_of_turns(row, 0.3), [p(0.0, 0.0), p(0.3, 0.0), p(1.0, 0.0), p(1.7, 0.0), p(2.0, 0.0)]);
+    let row = vec![p(0.0, 0.0), p(0.24, 0.0), p(0.25, 0.0), p(1.0, 0.0), p(1.75, 0.0), p(1.76, 0.0), p(2.0, 0.0)];
+    // 0.25 from the start stays, 0.24 goes; 0.25 from the end stays, 0.24 goes.
+    assert_eq!(clear_of_turns(row, 0.25), [p(0.0, 0.0), p(0.25, 0.0), p(1.0, 0.0), p(1.75, 0.0), p(2.0, 0.0)]);
     // A row of 2 points, or 1, is as it is.
     assert_eq!(clear_of_turns(vec![p(0.0, 0.0), p(0.1, 0.0)], 0.3), [p(0.0, 0.0), p(0.1, 0.0)]);
     assert_eq!(clear_of_turns(vec![p(0.0, 0.0)], 0.3), [p(0.0, 0.0)]);
@@ -56,7 +573,7 @@ fn req_fill_tat_025_rows_crossed_are_counted_by_band_as_row_by_row() {
         for (k, section) in sections.iter_mut().enumerate() {
             for r in 0..12 {
                 let v = 0.25 * r as f64 + 0.1 * k as f64;
-                let (a, b) = (rng.next_f64() * 2.0 + 2.5 * k as f64, rng.next_f64() * 2.0 + 2.5 * k as f64 + 1.0);
+                let (a, b) = (rng.next_f64() + 2.5 * k as f64, rng.next_f64() + 2.5 * k as f64 + 1.0);
                 let (s, e) = (frame.point(a, v).unwrap(), frame.point(b, v).unwrap());
                 section.push((Span { across: v, a, b, start: s, end: e }, [s, e]));
             }
@@ -64,16 +581,25 @@ fn req_fill_tat_025_rows_crossed_are_counted_by_band_as_row_by_row() {
         let bands = Bands::of(sections.iter().map(Vec::as_slice), frame);
         for _ in 0..40 {
             let way: Vec<Point> = (0..6).map(|_| frame.point(rng.next_f64() * 9.0 - 1.0, rng.next_f64() * 3.6 - 0.3).unwrap()).collect();
-            let by_band = bands.crossings(&way, 3, frame, &mut Budget::DEFAULT.meter()).unwrap();
-            let by_row: Vec<usize> = sections.iter().map(|rows| grid::crossings(&way, rows, frame, &mut Budget::DEFAULT.meter()).unwrap()).collect();
+            let by_band = bands.crossings(&way, 3, frame, &mut meter()).unwrap();
+            let by_row: Vec<usize> = sections.iter().map(|rows| grid::crossings(&way, rows, frame, &mut meter()).unwrap()).collect();
             assert_eq!(by_band, by_row, "{angle}");
-            // A stitch ending exactly on a row's line crosses it once, from either side.
-            let on = sections[0][3].0.across;
-            let stair = [frame.point(0.5, on - 0.1).unwrap(), frame.point(0.5, on).unwrap(), frame.point(0.5, on + 0.1).unwrap()];
-            assert_eq!(
-                bands.crossings(&stair, 3, frame, &mut Budget::DEFAULT.meter()).unwrap(),
-                sections.iter().map(|rows| grid::crossings(&stair, rows, frame, &mut Budget::DEFAULT.meter()).unwrap()).collect::<Vec<_>>()
-            );
+        }
+        // A stitch ending exactly on a row's line crosses it once, from either side, between the row's ends, at
+        // both of them, and not beyond.
+        let (row, _) = sections[0][3];
+        let middle = 0.5 * (row.a + row.b);
+        for (u, on_it) in [(row.a, 1), (middle, 1), (row.b, 1), (row.a - 0.001, 0), (row.b + 0.001, 0)] {
+            let place = |v: f64| frame.point(u, v).unwrap();
+            let one = [(row, sections[0][3].1)];
+            let alone = Bands::of(std::iter::once(&one[..]), frame);
+            for stair in [
+                [place(row.across - 0.1), place(row.across), place(row.across + 0.1)],
+                [place(row.across + 0.1), place(row.across), place(row.across - 0.1)],
+            ] {
+                assert_eq!(alone.crossings(&stair, 1, frame, &mut meter()).unwrap(), [on_it], "{angle} {u}");
+                assert_eq!(grid::crossings(&stair, &one, frame, &mut meter()).unwrap(), on_it, "{angle} {u}");
+            }
         }
     }
 }

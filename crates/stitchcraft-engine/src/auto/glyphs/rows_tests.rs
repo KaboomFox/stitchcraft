@@ -4,6 +4,7 @@
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
+use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{StitchKind, StitchPlan};
 
 use super::tests::{Stand, at, design, frame, glyph, planned, same, sewn};
@@ -74,5 +75,21 @@ fn req_font_070_letters_sewn_the_least_thick_way_join_by_sewn_moves() {
         let id = format!("g{n}");
         let of = |plan: &StitchPlan| sewn(plan, &id, &frame(&ENN, at(3.0 * n as f64, 0.0))).len();
         assert!(of(&on) > 10, "{id}");
+    }
+}
+
+#[test]
+fn req_font_070_a_way_kept_for_a_like_letter_counts_against_the_stitches_left() {
+    // 12 like letters reuse each other's ways. A budget one stitch short of the text is refused, as with the
+    // setting off, wherever in the text it runs out.
+    let design = design(line(12, "true"));
+    let with = |max_stitches: u32| crate::plan(&design, REFERENCE, &Budget { max_stitches, ..Budget::DEFAULT });
+    let points: usize = planned(line(12, "true")).blocks.iter().map(|block| block.stitches.len()).sum();
+    let points = u32::try_from(points).unwrap();
+    assert!(with(2 * points).plan.is_some());
+    for short in [points / 2, points / 4, points / 8] {
+        let outcome = with(short);
+        assert!(outcome.plan.is_none(), "{short} of {points}");
+        assert!(outcome.diagnostics.iter().any(|said| said.code == Code::BudgetExhausted), "{:?}", outcome.diagnostics);
     }
 }

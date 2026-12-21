@@ -93,7 +93,7 @@ pub(super) struct Sides {
     pub(super) beside: Neighbours,
 }
 
-/// What planning a letter's pieces has found so far, kept for the pieces like them (`REQ-FONT-047`): a piece of the
+/// What planning a letter's pieces has found so far, kept for the pieces like them (`REQ-FONT-070`): a piece of the
 /// same shape and settings in the same place of its frame, with the same neighbours there, sews the same, so each
 /// way is generated, and read, once.
 #[derive(Default)]
@@ -147,7 +147,8 @@ pub(super) fn chosen(
     let sectioned = with(element, &[(ROWS_ORDER, IN_SECTIONS.to_string())]);
     let mut generate = |neighbours: &Neighbours, sections: bool| -> Result<(String, Generation), Vec<Diagnostic>> {
         let key = Planned::key(element, neighbours, sections);
-        if let Some(generation) = planned.generations.get(&key) {
+        // A way kept that no longer fits the stitches left is generated again, which says so as for any element.
+        if let Some(generation) = planned.generations.get(&key).filter(|kept| points(kept) <= u64::from(left)) {
             return Ok((key, generation.clone()));
         }
         let element = if sections { &sectioned } else { &routed };
@@ -200,6 +201,11 @@ pub(super) fn chosen(
         // The route's way unread is kept as it is.
         _ => Ok(route.or_else(|| generations.into_iter().next()).unwrap_or(Generation { generated: None, diagnostics: Vec::new() })),
     }
+}
+
+/// How many needle points `generation` sews.
+fn points(generation: &Generation) -> u64 {
+    generation.generated.iter().flat_map(|sewn| &sewn.groups).map(|group| group.len() as u64).sum()
 }
 
 /// Where a way's thread is cut, from the needle to the next element.
