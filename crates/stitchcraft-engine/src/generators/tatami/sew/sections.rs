@@ -66,7 +66,7 @@ const FEW_ROWS: usize = 4;
 /// A piece of more sections than this is sewn by the route ([`sewn`] gives `None`).
 const MOST_SECTIONS: usize = 64;
 /// Every order is tried for up to this many sections.
-const MOST: usize = 6;
+const MOST: usize = 7;
 /// Sections whose ends lie within this of the nearest end to the point the piece ends near end about as near
 /// it, in millimetres.
 const END_TIE: f64 = 1.0;
