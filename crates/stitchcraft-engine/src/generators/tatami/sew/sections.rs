@@ -43,6 +43,9 @@
 //! Not built: C's routing of a way under later elements, and its gap-filling rows; this order sews no
 //! gap-filling rows.
 
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
 use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
@@ -60,6 +63,8 @@ use crate::normalize::region::Polygon;
 /// A way may cross this many rows already sewn and still count as hidden: about a millimetre at a section's
 /// edge (C's count).
 const FEW_ROWS: usize = 4;
+/// A piece of more sections than this is sewn by the route ([`sewn`] gives `None`).
+const MOST_SECTIONS: usize = 64;
 /// Every order is tried for up to this many sections.
 const MOST: usize = 8;
 /// Sections whose ends lie within this of the nearest end to the point the piece ends near end about as near
@@ -68,6 +73,9 @@ const END_TIE: f64 = 1.0;
 /// A section is sewn in halves toward the point it ends near when the row nearest the point lies more than
 /// this many rows from both its ends.
 const FEW: usize = 3;
+
+/// A way between 2 sections: its points, its length, and how many rows of each section it crosses.
+type Found = (Vec<Point>, f64, Vec<usize>);
 
 /// A row segment of a section: where it lies across the rows, its span along them (`a` < `b`), and its ends.
 #[derive(Clone, Copy, Debug)]
@@ -198,7 +206,8 @@ pub(super) fn sewn(
         }
         open = now_open;
     }
-    if sections.is_empty() {
+    // The order keeps the sections sewn as the bits of a 64-bit word.
+    if sections.is_empty() || sections.len() > MOST_SECTIONS {
         return Ok(None);
     }
 
@@ -253,7 +262,7 @@ pub(super) fn sewn(
 
     // The ways from the end of state `s` to the start of state `t`: each with its length and how many rows
     // of each section it crosses.
-    let ways = |p: Point, q: Point, meter: &mut Meter| -> Result<Vec<(Vec<Point>, f64, Vec<usize>)>, Exhausted> {
+    let ways = |p: Point, q: Point, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
         let mut out = Vec::new();
         let mut candidates = vec![clamp(&[p, q], rings, meter)?];
         if let (Some(at_p), Some(at_q)) = (rings.locate(p, |_| true, meter)?, rings.locate(q, |_| true, meter)?)
@@ -279,8 +288,19 @@ pub(super) fn sewn(
         }
         Ok(out)
     };
+    // The ways from state `s` to state `t`, found once for each pair: an order asks for the same pair many times.
+    let memo: RefCell<BTreeMap<(usize, usize), Vec<Found>>> = RefCell::new(BTreeMap::new());
+    let between = |s: usize, t: usize, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
+        if let Some(found) = memo.borrow().get(&(s, t)) {
+            return Ok(found.clone());
+        }
+        let (Some(a), Some(b)) = (state(s), state(t)) else { return Ok(Vec::new()) };
+        let found = ways(a.last_raw, b.first_raw, meter)?;
+        memo.borrow_mut().insert((s, t), found.clone());
+        Ok(found)
+    };
     // The best of `ways` with the sections in `done` sewn: (rows seen past the few, length, which way).
-    let best = |found: &[(Vec<Point>, f64, Vec<usize>)], done: u64| -> Option<(usize, f64, usize)> {
+    let best = |found: &[Found], done: u64| -> Option<(usize, f64, usize)> {
         found
             .iter()
             .enumerate()
@@ -318,9 +338,9 @@ pub(super) fn sewn(
             let mut keyed: Vec<(usize, usize, f64)> = Vec::new();
             for t in (0..4 * n).filter(|&t| done >> (t / 4) & 1 == 0) {
                 let near = here.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first));
-                let over = match (order.last().and_then(|&s| state(s)), state(t)) {
-                    (Some(from), Some(to)) => best(&ways(from.last_raw, to.first_raw, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
-                    _ => 0,
+                let over = match order.last() {
+                    Some(&s) => best(&between(s, t, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
+                    None => 0,
                 };
                 keyed.push((t, over, near));
             }
@@ -338,15 +358,14 @@ pub(super) fn sewn(
             };
             // (Every section is sewn: no pick only when none is left.)
             let Some(t) = pick else { break };
-            match (order.last().and_then(|&s| state(s)), state(t)) {
-                (Some(from), Some(to)) => {
-                    let found = ways(from.last_raw, to.first_raw, meter)?;
-                    if let Some((over, l, _)) = best(&found, done) {
+            match order.last() {
+                Some(&s) => {
+                    if let Some((over, l, _)) = best(&between(s, t, meter)?, done) {
                         seen += over;
                         length += l;
                     }
                 }
-                _ => length += first_cost(t),
+                None => length += first_cost(t),
             }
             done |= 1 << (t / 4);
             here = state(t).map(|s| s.last);
@@ -357,14 +376,14 @@ pub(super) fn sewn(
     let (mut order, seen, _) = greedy(meter)?;
     if n <= MOST && n >= 2 && (seen > 0 || end.is_some()) {
         // Every order: the best way to have sewn each set of sections, ending on each state.
-        let mut found_ways: Vec<Vec<(Vec<Point>, f64, Vec<usize>)>> = vec![Vec::new(); 16 * n * n];
+        let mut found_ways: Vec<Vec<Found>> = vec![Vec::new(); 16 * n * n];
         for s in 0..4 * n {
             for t in 0..4 * n {
                 if s / 4 == t / 4 {
                     continue;
                 }
-                if let (Some(a), Some(b), Some(slot)) = (state(s), state(t), found_ways.get_mut(s * 4 * n + t)) {
-                    *slot = ways(a.last_raw, b.first_raw, meter)?;
+                if let Some(slot) = found_ways.get_mut(s * 4 * n + t) {
+                    *slot = between(s, t, meter)?;
                 }
             }
         }
@@ -421,8 +440,8 @@ pub(super) fn sewn(
     let mut done = 0_u64;
     for (k, &s) in order.iter().enumerate() {
         let Some(sewn) = state(s) else { continue };
-        if let Some(before) = k.checked_sub(1).and_then(|i| order.get(i)).and_then(|&p| state(p)) {
-            let mut found = ways(before.last_raw, sewn.first_raw, meter)?;
+        if let Some((&p, before)) = k.checked_sub(1).and_then(|i| order.get(i)).and_then(|p| Some((p, state(*p)?))) {
+            let mut found = between(p, s, meter)?;
             let mut pick = best(&found, done);
             if pick.is_none_or(|(over, ..)| over > 0) {
                 // Under the rows still to sew: a way over the piece kept off the rows already sewn.
@@ -461,7 +480,7 @@ pub(super) fn sewn(
                 let join = joined(prev, *ended, span, *from, rings, frame, meter)?;
                 extend(&mut run, along_line(&join, travel.length, travel.tolerance, travel.min_stitch, meter)?);
             }
-            let points = row_points(*from, *to, stitching, rng, meter)?;
+            let points = clear_of_turns(row_points(*from, *to, stitching, rng, meter)?, travel.min_stitch);
             let first = run.len().saturating_sub(usize::from(run.last() == points.first()));
             extend(&mut run, points);
             if stitching.clear_ends {
@@ -471,6 +490,22 @@ pub(super) fn sewn(
         done |= 1 << (s / 4);
     }
     Ok(Some((vec![run], sewn_rows)))
+}
+
+/// `points`, a row's needle points, without those between its ends that lie nearer either end than `min_stitch`.
+/// Such a point and the end make a stitch the turn rule (`super::turned`) takes for a turn, when the stitch on
+/// from the end runs back, and it pushes the row's end out along the row by up to half `min_stitch`, past where
+/// the route's rows end (measured: 0.1 to 0.15 mm farther outside the letter). Thinning would leave the point out
+/// anyway, and with `clear_row_ends` clearing does.
+fn clear_of_turns(points: Vec<Point>, min_stitch: f64) -> Vec<Point> {
+    let (Some(&first), Some(&last)) = (points.first(), points.last()) else { return points };
+    let count = points.len();
+    points
+        .into_iter()
+        .enumerate()
+        .filter(|&(k, p)| k == 0 || k + 1 == count || (p.distance(first) >= min_stitch && p.distance(last) >= min_stitch))
+        .map(|(_, p)| p)
+        .collect()
 }
 
 /// The way from `ended`, the end of row `prev`, to `from`, the start of the next row `next` of the section:

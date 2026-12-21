@@ -131,6 +131,8 @@ pub(crate) fn from_sewing(
     let mut glyph: Option<(&Frame, Option<Point>)> = None;
     // The thickness cap that a letter's piece sewn as rows is read against when it chooses its way.
     let cap = limits.or_else(thick::by_default).map(|held| held.cap);
+    // What planning a letter's pieces sewn as rows found, for the pieces like them.
+    let mut rows_planned = rows_way::Planned::default();
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
@@ -188,7 +190,7 @@ pub(crate) fn from_sewing(
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
             Layer::Whole if let (Some(sides), Some(cap)) = (&sides, cap) => {
-                rows_way::chosen(whole, (&design.settings, profile, budget), left, sides, cap)
+                rows_way::chosen(whole, (&design.settings, profile, budget), left, (sides, cap), &mut rows_planned)
             }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
