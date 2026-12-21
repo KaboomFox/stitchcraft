@@ -52,6 +52,7 @@ mod auto_settings;
 mod auto_small_details;
 mod auto_smooth;
 mod auto_smooth_edges;
+mod auto_stops;
 mod auto_thick;
 mod auto_tour;
 mod auto_wide;

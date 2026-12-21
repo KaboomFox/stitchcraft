@@ -196,7 +196,7 @@ fn whole(value: f64) -> i64 {
 }
 
 /// The square of the distance from `point` to the stitch `[from, to]`.
-fn apart(point: (f64, f64), [from, to]: [Point; 2]) -> f64 {
+pub(crate) fn apart(point: (f64, f64), [from, to]: [Point; 2]) -> f64 {
     let (dx, dy) = (to.x() - from.x(), to.y() - from.y());
     let (px, py) = (point.0 - from.x(), point.1 - from.y());
     let length = dx * dx + dy * dy;

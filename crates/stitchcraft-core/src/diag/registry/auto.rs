@@ -389,6 +389,20 @@ macro_rules! auto_codes {
         /// where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
         /// one text, or plan with a larger budget.
         LettersSewnApart = "SC-W0930", Warning, "Overlapping letters sewn apart";
+
+        /// The machine cuts the thread at a thread change and at a stop, and at no jump, so each jump inside a
+        /// colour leaves a thread on the cloth. Before the longest of them that no later stitch covers, planning
+        /// puts a stop in the same thread. The machine cuts the thread there and waits: snip nothing, change
+        /// nothing, press the start button, and it sews on. In the file, and on the machine's screen, each stop is
+        /// one more step in the same colour.
+        ///
+        /// The message says how many stops there are, and for each where the needle waits, the shape it goes on
+        /// to, and how much of the jump's thread would lie uncovered. A design gets `auto_stops` of them at the
+        /// most, 3 by default, for jumps that leave `auto_stop_jump_mm` uncovered or more, 10 mm by default. With
+        /// `auto_stops` at 0 there are none, and every jump thread is cut by hand. A machine that cuts jumps gets
+        /// none either. Where finding the jumps needs more work than the budget allows, the message says that no
+        /// stop was put in.
+        AutoStops = "SC-I0931", Info, "Stops before the longest jump threads";
         } }
     };
 }

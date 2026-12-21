@@ -444,7 +444,8 @@ fn line(id: &str, subpaths: Vec<Subpath>, width: f64, cap: Cap, thread: &Thread)
 
 /// An automatic element named `id`, of `shape`, sewn with `thread`. Its narrow parts sew as satin columns and
 /// lines, as the rules choose (`auto_narrow_rows` off, `REQ-AUTO-226`): the TS-13 sheets and their checks were
-/// drawn for them, and the cases measure what the sheets sew.
+/// drawn for them, and the cases measure what the sheets sew. No stop goes before a long jump thread (`auto_stops`
+/// 0, `REQ-AUTO-231`): the one stop of a TS-13 sheet parts its halves, whose jump threads a person counts.
 fn automatic(id: &str, shape: Shape, thread: &Thread) -> Result<Element, SheetError> {
     let id = ElementId::new(id)?;
     Ok(Element {
@@ -452,7 +453,7 @@ fn automatic(id: &str, shape: Shape, thread: &Thread) -> Result<Element, SheetEr
         name: None,
         shape,
         thread: thread.clone(),
-        params: [(crate::auto::NARROW_ROWS, "false")].into_iter().collect(),
+        params: [(crate::auto::NARROW_ROWS, "false"), (crate::auto::STOPS, "0")].into_iter().collect(),
         automatic: true,
         lettered: None,
         hints: Hints::default(),

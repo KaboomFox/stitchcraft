@@ -181,9 +181,10 @@ impl Drawing {
     pub fn picture(&mut self, half: &str, picture: Picture, automatic: bool) -> Result<(), SheetError> {
         for mut element in picture.elements {
             let id = ElementId::new(format!("{}:{half}:{}:{}", self.sheet, picture.name, element.id))?;
-            // A shape sewn as drawn has no settings: the picture's setting of the rules is digitizing's alone.
+            // A shape sewn as drawn has no settings: the picture's settings of the rules are digitizing's alone.
             if !automatic {
                 element.params.remove(crate::auto::NARROW_ROWS);
+                element.params.remove(crate::auto::STOPS);
             }
             self.elements.push(Element { id, automatic, ..element });
         }

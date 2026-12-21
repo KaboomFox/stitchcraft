@@ -20,7 +20,7 @@ use stitchcraft_params::ParamSet;
 
 use super::cap::{self, Capped, Pull, Pullable};
 use super::thin::{self, Thinned};
-use super::{AutoParams, OVERLAP, THICK_CAP_FILLS, THICK_WARN_FILLS};
+use super::{AutoParams, OVERLAP, STOP_JUMP, STOPS, THICK_CAP_FILLS, THICK_WARN_FILLS};
 use crate::names::Names;
 
 /// How many of the shapes stacked at the thickest spot the warning names at the most: those with the most
@@ -60,10 +60,10 @@ pub(crate) fn limits(rules: &AutoParams) -> Limits {
     }
 }
 
-/// What a design digitized automatically is held to: the limits of its thickness and the overlap of its
-/// areas, by its lowest automatic shape's settings. An expanded design keeps them as a design setting
+/// What a design digitized automatically is held to: the limits of its thickness, the overlap of its areas
+/// and the stops before its longest jumps, by its lowest automatic shape's settings. An expanded design keeps them as a design setting
 /// ([`DesignSettings::cap`](crate::design::DesignSettings::cap)), by the names of the Auto effect's settings
-/// ([`Held::KEYS`]), so that its parts are thinned as the automatic design's were (`REQ-AUTO-143`).
+/// ([`Held::KEYS`]), so that its parts are thinned, and its jumps stopped before, as the automatic design's were (`REQ-AUTO-143`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Held {
     /// The limits of its thickness.
@@ -72,13 +72,17 @@ pub struct Held {
     pub overlap: f64,
     /// The most fills of thread a spot of a millimetre sews (`auto_thick_cap_fills`, `REQ-AUTO-099`).
     pub cap: f64,
+    /// The shortest uncovered jump that a stop goes before, in millimetres (`auto_stop_jump_mm`, `REQ-AUTO-231`).
+    pub stop_jump: f64,
+    /// The most stops before jumps (`auto_stops`).
+    pub stops: u32,
 }
 
 impl Held {
     /// The settings of the Auto effect that say what a design is held to, in the order [`Held::values`]
     /// gives them.
-    pub const KEYS: [&str; 6] =
-        [THICK_WARN_FILLS, "auto_thick_fail_fills", "auto_thick_warn_points", "auto_thick_fail_points", THICK_CAP_FILLS, OVERLAP];
+    pub const KEYS: [&str; 8] =
+        [THICK_WARN_FILLS, "auto_thick_fail_fills", "auto_thick_warn_points", "auto_thick_fail_points", THICK_CAP_FILLS, OVERLAP, STOP_JUMP, STOPS];
 
     /// What `set` holds a design to: its settings among [`Held::KEYS`], read as the Auto effect reads them,
     /// each it leaves out at its default. The others are passed over. An error names each value that
@@ -90,9 +94,9 @@ impl Held {
 
     /// Its values as a design keeps them, each with its key ([`Held::KEYS`]), written as the shortest
     /// decimals that read back as they are.
-    pub fn values(&self) -> [(&'static str, String); 6] {
+    pub fn values(&self) -> [(&'static str, String); 8] {
         let Limits { warn_fills, fail_fills, warn_points, fail_points } = self.limits;
-        let [a, b, c, d, e, f] = Held::KEYS;
+        let [a, b, c, d, e, f, g, h] = Held::KEYS;
         [
             (a, warn_fills.to_string()),
             (b, fail_fills.to_string()),
@@ -100,13 +104,21 @@ impl Held {
             (d, fail_points.to_string()),
             (e, self.cap.to_string()),
             (f, self.overlap.to_string()),
+            (g, self.stop_jump.to_string()),
+            (h, self.stops.to_string()),
         ]
     }
 }
 
 /// What `rules` hold a design to.
 pub(crate) fn held(rules: &AutoParams) -> Held {
-    Held { limits: limits(rules), overlap: rules.auto_overlap_mm.get(), cap: rules.auto_thick_cap_fills }
+    Held {
+        limits: limits(rules),
+        overlap: rules.auto_overlap_mm.get(),
+        cap: rules.auto_thick_cap_fills,
+        stop_jump: rules.auto_stop_jump_mm.get(),
+        stops: rules.auto_stops,
+    }
 }
 
 /// The finished `plan` of a design digitized automatically, thinned where a spot sews above the cap
@@ -497,7 +509,7 @@ mod tests {
         // 5 fills, above the cap of 3 and at the warning's limit: the warning gives the limits a person acts on,
         // and `SC-I1119` what is left above the cap.
         let mut sewn = plan(4, 1);
-        let held = Held { limits: Limits::DEFAULT, overlap: 1.0, cap: 3.0 };
+        let held = Held { limits: Limits::DEFAULT, overlap: 1.0, cap: 3.0, ..by_default().unwrap() };
         let (said, _) = finished(
             &mut sewn,
             &held,
@@ -526,7 +538,7 @@ mod tests {
 
     #[test]
     fn req_auto_074_a_pass_that_takes_nothing_says_what_is_left_and_one_out_of_work_says_so() {
-        let held = Held { limits: Limits::DEFAULT, overlap: 1.0, cap: 4.0 };
+        let held = Held { limits: Limits::DEFAULT, overlap: 1.0, cap: 4.0, ..by_default().unwrap() };
         let profile = stitchcraft_plan::profiles::REFERENCE;
         // 5 squares of rows of no shape, which no shape hides: the pass looks and takes nothing. SC-I1119 says
         // what is left above the cap (`REQ-AUTO-113`), and SC-W0913 that it sews thick.

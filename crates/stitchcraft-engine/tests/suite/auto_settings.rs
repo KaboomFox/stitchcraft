@@ -134,6 +134,9 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_even_zigzag_open", "false"),
         // And the pieces sewn as rows keep their rows' needle points clear of their ends (`REQ-AUTO-230`, M13.102).
         ("auto_clear_row_ends", "true"),
+        // And the stops before the longest jump threads: from 10 mm uncovered, 3 at the most (`REQ-AUTO-232`, M13.105).
+        ("auto_stop_jump_mm", "10"),
+        ("auto_stops", "3"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();

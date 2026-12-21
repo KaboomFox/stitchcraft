@@ -235,8 +235,9 @@ mod tests {
             let (last, rest) = drawn.split_last().unwrap();
             assert!(!last.automatic && last.params.get(STOP_AFTER) == Some("true"), "{id}");
             assert!(rest.iter().all(|e| !e.automatic && e.params.iter().next().is_none()), "{id}");
-            // The digitized half's one setting sews its narrow parts as columns and lines, as the sheet was drawn for.
-            let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false")]);
+            // The digitized half's settings sew its narrow parts as columns and lines, as the sheet was drawn for, and put no
+            // stop before a jump thread, so that the sheet's one stop parts its halves.
+            let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false"), (crate::auto::STOPS, "0")]);
             assert!(digitized.iter().all(|e| e.automatic && columns(e)), "{id}");
             // The half as drawn lies below the digitized one, which is at the top.
             let top = |elements: &[&crate::design::Element]| {

@@ -40,6 +40,7 @@ pub mod normalize;
 mod pipeline;
 pub mod registry;
 pub mod route;
+mod stops;
 pub mod testsheets;
 mod thin;
 mod underlays_first;
