@@ -1521,13 +1521,13 @@ way:
 <!-- shot: letters-least-route -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![TODO, the stitches](../images/generated/letters-least-route-1.png) | ![TODO, as they sew](../images/generated/letters-least-route-2.png) |
+| ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, sewn as rows with each piece as the route sews it, as main sewed them before M13.104 (auto_rows_least_thick off). The stitches are on the left and the letters as they sew on the right. Each letter starts and ends where its route does: jump threads run from the s to the v, from the v to the top of the 7 and from the 7 to the dot of the i. 243 stitches, 4 jumps, the thickest spot 1.84 fills., the stitches](../images/generated/letters-least-route-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, sewn as rows with each piece as the route sews it, as main sewed them before M13.104 (auto_rows_least_thick off). The stitches are on the left and the letters as they sew on the right. Each letter starts and ends where its route does: jump threads run from the s to the v, from the v to the top of the 7 and from the 7 to the dot of the i. 243 stitches, 4 jumps, the thickest spot 1.84 fills., as they sew](../images/generated/letters-least-route-2.png) |
 <!-- /shot -->
 
 <!-- shot: letters-least -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![TODO, the stitches](../images/generated/letters-least-1.png) | ![TODO, as they sew](../images/generated/letters-least-2.png) |
+| ![The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them; a thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills., the stitches](../images/generated/letters-least-1.png) | ![The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them; a thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills., as they sew](../images/generated/letters-least-2.png) |
 <!-- /shot -->
 
 ## Letters that overlap sew once

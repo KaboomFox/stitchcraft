@@ -1178,7 +1178,7 @@ id = "letters-least-route"
 kind = "stitch"
 file = "docs/fixtures/letters-least-route.pes"
 scale = 24.0
-alt = "TODO"
+alt = "The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, sewn as rows with each piece as the route sews it, as main sewed them before M13.104 (auto_rows_least_thick off). The stitches are on the left and the letters as they sew on the right. Each letter starts and ends where its route does: jump threads run from the s to the v, from the v to the top of the 7 and from the 7 to the dot of the i. 243 stitches, 4 jumps, the thickest spot 1.84 fills."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
@@ -1189,7 +1189,7 @@ id = "letters-least"
 kind = "stitch"
 file = "docs/fixtures/letters-least.pes"
 scale = 24.0
-alt = "TODO"
+alt = "The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them; a thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
