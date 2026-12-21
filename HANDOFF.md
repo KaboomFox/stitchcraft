@@ -133,8 +133,19 @@ qt14 10/10.9/72.0 -> 8/5.9/26.8; qt15 8/8.3/44.4 -> 8/4.3/23.0 (C 5.2/22.2: the 
 median longest 5.0 -> 1.6 mm; bar vs C 75 -> 170 of 200; worse than main on none; thickest (one reading) median
 +0.00, p90 +0.13, max +0.31 (1 text over +0.2), 46 texts lower by more than 0.1.
 
+### Final round-2 numbers (bin x11 = 979bd7fd's code; sewn/off5, oh5, all5)
+- Switch off: all 76 PES byte for byte main.
+- Jumps (n / visible / sum): main 2924/2736/28,587; order,hide 2718/2519/22,953; all 2537/2342/19,365; C 4942/
+  4477/37,991. Never worse than main (sum or longest, 0.05 mm) on any picture, both. Bar vs C: order,hide 58 of
+  76 (round 1: 60), all 66. Main's plan kept by the guards: order,hide 15 pictures, all 9.
+- Board order,hide (board-main-vs-orderhide-round2.md): stitches max +3.23 % (G43, typed), median 0.0;
+  thickest beyond wobble + 0.1 only G45 (typed, 2.09 -> 2.23, one file); G28 3.23 x3 + 3.32, G76 within wobble.
+- Planning time (s, main / order,hide / all): logos 1.7/3.3/3.5, patches 2.6/5.7/5.8, text 1.4/3.2/2.4,
+  images 149/328/294 (every plan made twice for the guards).
+- Pictures: notes jump-threads-work/pictures2/ (40), all looked at.
+
 ## Next
-Tables, boards and pictures for order,hide and all with bin x11; switch off byte for byte check.
+Board for all (board-all5.out running), then hand back.
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).
