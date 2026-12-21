@@ -79,10 +79,10 @@ pub(crate) fn added(
 /// What is said of the stops before the jumps `found`, each with the length it leaves uncovered, in the order
 /// they sew; nothing without one. A place is given from the design's centre, x to the right and y down.
 fn said(plan: &StitchPlan, found: &[(f64, Jump)], names: &Names) -> Option<Diagnostic> {
-    let count = match found.len() {
+    let (count, each) = match found.len() {
         0 => return None,
-        1 => "1 stop".to_string(),
-        many => format!("{many} stops"),
+        1 => ("1 stop".to_string(), "It is"),
+        many => (format!("{many} stops"), "Each is"),
     };
     let places: Vec<String> = found
         .iter()
@@ -92,7 +92,7 @@ fn said(plan: &StitchPlan, found: &[(f64, Jump)], names: &Names) -> Option<Diagn
         })
         .collect();
     let message = format!(
-        "{count} in the same thread, since this machine cuts the thread at a thread change but at no jump: it cuts there and waits for the start button. Each is before a jump whose thread would lie on top of the design: {}. Places are in mm from the design's centre.",
+        "{count} in the same thread, since this machine cuts the thread at a thread change but at no jump: it cuts there and waits for the start button. {each} before a jump whose thread would lie on top of the design: {}. Places are in mm from the design's centre.",
         places.join("; ")
     );
     Some(Diagnostic::new(Code::AutoStops, message))

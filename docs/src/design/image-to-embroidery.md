@@ -5377,7 +5377,7 @@ moves dashed. Each ray starts and ends at its end nearer the rays before and aft
 which M13.81 takes up.
 
 <!-- shot: sun-order-crossing -->
-![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the short moves between them, each from the end of a ray at the disc to the next ray's end beside it. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
+![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
 <!-- /shot -->
 
 <!-- shot: sun-order-round -->

@@ -179,5 +179,6 @@ fn diag_sc_i0931_the_stops_are_told_with_their_places_and_why() {
                    Places are in mm from the design's centre.";
     assert_eq!(said(&outcome), [message]);
     // One stop is told so.
-    assert!(said(&sewn(&row(&[(STOPS, "1")])))[0].starts_with("info SC-I0931: 1 stop in the same thread, "));
+    let one = &said(&sewn(&row(&[(STOPS, "1")])))[0];
+    assert!(one.starts_with("info SC-I0931: 1 stop in the same thread, ") && one.contains(" button. It is before a jump "), "{one}");
 }
