@@ -49,50 +49,51 @@ fill is planned. A bad value is said (SC-I0904) and the switch is off. SC-I0904 
 under such columns. The satin keeps the underlay of its width (contour, 2 to 4 mm) and the base layer under it.
 `SC_X_DUMP_PLAN=FILE` dumps the plan (from x/letter-joins).
 
-## Step 3, seam (notes `seam.py`, `seam.json`): our files in main's frame; C in its own (for comparison only)
+## Step 3, seam (notes `seam.py`, `seam.json`; v2 of the switch): our files in main's frame; C in its own (comparison only)
 Labels: bNN = SC_X_BORDER=N.N (b03 0.3, b05 0.5 = C's, b10 1.0, b125 1.25, b15 1.5). Covered = share of the border's
 inner edge (main's satin, points 0.1 mm apart) with no bare stretch across it once every top stitch is pulled in
-(testkit edge-coverage rule); worst = the widest bare stretch. The gaps lie where the ground's rows meet the
-border end on (left and right ends of horizontal rows). At 1.5 a 3 mm border is not cut at all (the overlap is
-half its width).
+(testkit edge-coverage rule); worst = the widest bare stretch. In brackets: counting only bare cloth at least 0.1 mm
+across both ways (one-pixel slits between fill rows dropped). The gaps lie where the ground's rows meet the border
+end on, and at the satin's start and end. v1 of the switch (`seam-v1.json`) left a strip of ground along the far
+side of a 3 mm border at 1.0 and more; v2 keeps the band within the overlap of what shows.
 
-| picture | build | pull 0.3: covered %, worst mm | pull 0.5 | pull 1.0 |
+| picture | build | pull 0.3: covered % (bare at least 0.1 mm across), worst mm | pull 0.5 | pull 1.0 |
 |---|---|---|---|---|
-| dp1-round-stroke | main | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| dp1-round-stroke | b03 | 99.2, 0.30 | 99.4, 0.30 | 21.3, 0.75 |
-| dp1-round-stroke | b05 | 99.4, 0.30 | 99.6, 0.30 | 44.0, 0.55 |
-| dp1-round-stroke | b10 | 100.0, 0.10 | 99.7, 0.15 | 99.9, 0.05 |
-| dp1-round-stroke | b125 | 100.0, 0.00 | 100.0, 0.00 | 99.9, 0.05 |
-| dp1-round-stroke | b15 | 100.0, 0.00 | 100.0, 0.00 | 99.9, 0.05 |
-| dp1-round-stroke | C | 99.9, 0.10 | 98.9, 0.15 | 27.8, 0.55 |
-| dp3-rect-bigword | main | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| dp3-rect-bigword | b03 | 100.0, 0.00 | 100.0, 0.05 | 61.9, 0.95 |
-| dp3-rect-bigword | b05 | 100.0, 0.00 | 100.0, 0.00 | 63.4, 0.75 |
-| dp3-rect-bigword | b10 | 99.8, 0.50 | 99.7, 0.50 | 96.6, 0.50 |
-| dp3-rect-bigword | b125 | 100.0, 0.00 | 100.0, 0.30 | 99.9, 0.35 |
-| dp3-rect-bigword | b15 | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| dp3-rect-bigword | C | 100.0, 0.05 | 100.0, 0.05 | 10.3, 0.80 |
-| dp4-banner-smile | main | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| dp4-banner-smile | b03 | 99.8, 0.15 | 99.5, 0.15 | 44.2, 0.85 |
-| dp4-banner-smile | b05 | 99.7, 0.15 | 98.1, 0.35 | 79.0, 1.00 |
-| dp4-banner-smile | b10 | 99.9, 0.10 | 99.4, 0.20 | 98.2, 0.95 |
-| dp4-banner-smile | b125 | 99.7, 0.10 | 99.5, 0.20 | 98.4, 0.50 |
-| dp4-banner-smile | b15 | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| dp4-banner-smile | C | 100.0, 0.00 | 99.5, 0.05 | 17.0, 0.85 |
-| qp08-pill-two-lines | main | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| qp08-pill-two-lines | b03 | 99.9, 0.15 | 98.7, 0.55 | 59.5, 1.45 |
-| qp08-pill-two-lines | b05 | 99.7, 0.35 | 99.1, 0.70 | 66.1, 2.05 |
-| qp08-pill-two-lines | b10 | 100.0, 0.00 | 100.0, 0.00 | 91.3, 0.40 |
-| qp08-pill-two-lines | b125 | 100.0, 0.15 | 100.0, 0.55 | 99.5, 1.60 |
-| qp08-pill-two-lines | b15 | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| qp08-pill-two-lines | C | 100.0, 0.00 | 100.0, 0.00 | 54.0, 0.80 |
-| qp15-oval-motif-word | main | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| qp15-oval-motif-word | b03 | 99.8, 0.20 | 95.9, 0.35 | 26.9, 1.05 |
-| qp15-oval-motif-word | b05 | 100.0, 0.15 | 100.0, 0.10 | 53.3, 0.80 |
-| qp15-oval-motif-word | b10 | 100.0, 0.00 | 100.0, 0.00 | 99.6, 0.50 |
-| qp15-oval-motif-word | b125 | 100.0, 0.00 | 100.0, 0.00 | 99.9, 0.05 |
-| qp15-oval-motif-word | b15 | 100.0, 0.00 | 100.0, 0.00 | 100.0, 0.00 |
-| qp15-oval-motif-word | C | 100.0, 0.00 | 100.0, 0.00 | 12.1, 0.85 |
+| dp1-round-stroke | main | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) |
+| dp1-round-stroke | b03 | 99.2 (100.0), 0.30 (0.00) | 99.4 (100.0), 0.30 (0.00) | 21.3 (33.3), 0.75 (0.75) |
+| dp1-round-stroke | b05 | 99.4 (100.0), 0.30 (0.00) | 99.6 (100.0), 0.30 (0.00) | 44.0 (54.5), 0.55 (0.55) |
+| dp1-round-stroke | b10 | 100.0 (100.0), 0.10 (0.00) | 99.7 (100.0), 0.15 (0.00) | 99.9 (100.0), 0.05 (0.00) |
+| dp1-round-stroke | b125 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.9 (100.0), 0.05 (0.00) |
+| dp1-round-stroke | b15 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.9 (100.0), 0.05 (0.00) |
+| dp1-round-stroke | C | 99.9 (100.0), 0.10 (0.00) | 98.9 (100.0), 0.15 (0.00) | 27.8 (75.9), 0.55 (0.55) |
+| dp3-rect-bigword | main | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) |
+| dp3-rect-bigword | b03 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.05 (0.00) | 61.9 (63.2), 0.95 (0.95) |
+| dp3-rect-bigword | b05 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 63.4 (65.4), 0.75 (0.75) |
+| dp3-rect-bigword | b10 | 99.8 (100.0), 0.50 (0.00) | 99.7 (100.0), 0.50 (0.00) | 96.6 (98.0), 0.50 (0.35) |
+| dp3-rect-bigword | b125 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.30 (0.00) | 99.9 (100.0), 0.35 (0.00) |
+| dp3-rect-bigword | b15 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) |
+| dp3-rect-bigword | C | 100.0 (100.0), 0.05 (0.00) | 100.0 (100.0), 0.05 (0.00) | 10.3 (61.1), 0.80 (0.75) |
+| dp4-banner-smile | main | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) |
+| dp4-banner-smile | b03 | 99.8 (100.0), 0.15 (0.00) | 99.5 (100.0), 0.15 (0.00) | 44.2 (63.2), 0.85 (0.80) |
+| dp4-banner-smile | b05 | 99.7 (100.0), 0.15 (0.00) | 98.1 (99.3), 0.35 (0.35) | 79.0 (85.7), 1.00 (1.00) |
+| dp4-banner-smile | b10 | 99.9 (100.0), 0.10 (0.00) | 99.4 (100.0), 0.20 (0.00) | 98.2 (99.5), 0.95 (0.95) |
+| dp4-banner-smile | b125 | 99.7 (100.0), 0.10 (0.00) | 99.5 (99.8), 0.20 (0.20) | 98.4 (99.7), 0.50 (0.50) |
+| dp4-banner-smile | b15 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.4 (100.0), 0.20 (0.00) |
+| dp4-banner-smile | C | 100.0 (100.0), 0.00 (0.00) | 99.5 (100.0), 0.05 (0.00) | 17.0 (31.9), 0.85 (0.85) |
+| qp08-pill-two-lines | main | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) |
+| qp08-pill-two-lines | b03 | 99.9 (100.0), 0.15 (0.00) | 98.7 (99.9), 0.55 (0.40) | 59.5 (62.5), 1.45 (1.45) |
+| qp08-pill-two-lines | b05 | 99.7 (99.9), 0.35 (0.25) | 99.1 (99.7), 0.70 (0.70) | 66.1 (71.0), 2.05 (1.85) |
+| qp08-pill-two-lines | b10 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 91.2 (94.0), 0.60 (0.25) |
+| qp08-pill-two-lines | b125 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.8 (100.0), 0.05 (0.00) |
+| qp08-pill-two-lines | b15 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.7 (99.9), 0.60 (0.60) |
+| qp08-pill-two-lines | C | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 54.0 (59.6), 0.80 (0.80) |
+| qp15-oval-motif-word | main | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) |
+| qp15-oval-motif-word | b03 | 99.8 (100.0), 0.20 (0.00) | 95.9 (100.0), 0.35 (0.00) | 26.9 (40.3), 1.05 (1.05) |
+| qp15-oval-motif-word | b05 | 100.0 (100.0), 0.15 (0.00) | 100.0 (100.0), 0.10 (0.00) | 53.3 (63.7), 0.80 (0.75) |
+| qp15-oval-motif-word | b10 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.6 (99.8), 0.50 (0.20) |
+| qp15-oval-motif-word | b125 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 99.9 (100.0), 0.05 (0.00) |
+| qp15-oval-motif-word | b15 | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.25 (0.00) | 99.7 (99.7), 0.55 (0.50) |
+| qp15-oval-motif-word | C | 100.0 (100.0), 0.00 (0.00) | 100.0 (100.0), 0.00 (0.00) | 12.1 (20.3), 0.85 (0.85) |
 
 ## Step 3, scoreboard (quality-loop `run_ql.py` labels pb-main, pb-b03, pb-b05, pb-b10; notes `run_board.sh`,
 `compare_board.py LABEL` -> board-LABEL.md). Thickest = the scorer's reading, median of 4 placements.
