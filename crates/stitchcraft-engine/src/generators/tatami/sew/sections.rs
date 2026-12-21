@@ -260,6 +260,8 @@ pub(super) fn sewn(
     }
     let state = |s: usize| states.get(s);
 
+    // Each section's rows as sewn, by where they lie across, for counting the rows a way crosses.
+    let bands: Vec<Band> = (0..n).map(|section| Band::of(state(4 * section).map_or(&[][..], |s| &s.rows[..]), frame)).collect();
     // The ways from the end of state `s` to the start of state `t`: each with its length and how many rows
     // of each section it crosses.
     let ways = |p: Point, q: Point, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
@@ -282,7 +284,7 @@ pub(super) fn sewn(
             let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
             let mut crossed = Vec::with_capacity(n);
             for section in 0..n {
-                crossed.push(crossings(&way, state(4 * section).map_or(&[][..], |s| &s.rows[..]), frame, meter)?);
+                crossed.push(bands.get(section).map_or(Ok(0), |band| band.crossings(&way, frame, meter))?);
             }
             out.push((way, length, crossed));
         }
@@ -334,27 +336,42 @@ pub(super) fn sewn(
             let finals = |t: usize| (0..4).any(|c| last_ok.get(4 * (t / 4) + c).copied().unwrap_or(false));
             let others_left = (0..n).any(|k| done >> k & 1 == 0 && !finals(4 * k));
             // Each state still to sew by the rows already sewn its way in crosses past the few (none for the
-            // first), then by how near its start is: the nearest section next whose way in is hidden.
-            let mut keyed: Vec<(usize, usize, f64)> = Vec::new();
-            for t in (0..4 * n).filter(|&t| done >> (t / 4) & 1 == 0) {
-                let near = here.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first));
-                let over = match order.last() {
-                    Some(&s) => best(&between(s, t, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
-                    None => 0,
-                };
-                keyed.push((t, over, near));
-            }
-            let nearest = |keep: &dyn Fn(usize) -> bool| {
-                keyed.iter().filter(|(t, ..)| keep(*t)).min_by(|a, b| a.1.cmp(&b.1).then(a.2.total_cmp(&b.2))).map(|(t, ..)| *t)
+            // first), then by how near its start is: the nearest section next whose way in is hidden. The states
+            // are tried nearest first, and the ways in are found only until one is hidden: no farther state can
+            // then come first.
+            let mut keyed: Vec<(usize, f64)> =
+                (0..4 * n).filter(|&t| done >> (t / 4) & 1 == 0).map(|t| (t, here.zip(state(t)).map_or(0.0, |(h, s)| h.distance(s.first)))).collect();
+            keyed.sort_by(|a, b| a.1.total_cmp(&b.1));
+            let mut overs: BTreeMap<usize, usize> = BTreeMap::new();
+            let mut nearest = |keep: &dyn Fn(usize) -> bool, meter: &mut Meter| -> Result<Option<usize>, Exhausted> {
+                let mut least: Option<(usize, usize)> = None;
+                for &(t, _) in keyed.iter().filter(|(t, _)| keep(*t)) {
+                    let over = match (overs.get(&t), order.last()) {
+                        (Some(&over), _) => over,
+                        (None, Some(&s)) => best(&between(s, t, meter)?, done).map_or(usize::MAX / 4, |(o, ..)| o),
+                        (None, None) => 0,
+                    };
+                    overs.insert(t, over);
+                    if over == 0 {
+                        return Ok(Some(t));
+                    }
+                    if least.is_none_or(|(_, o)| over < o) {
+                        least = Some((t, over));
+                    }
+                }
+                Ok(least.map(|(t, _)| t))
             };
             let pick = if end.is_none() {
-                nearest(&|_| true)
+                nearest(&|_| true, meter)?
             } else if others_left {
-                nearest(&|t| !finals(t))
+                nearest(&|t| !finals(t), meter)?
             } else if left == 1 {
-                nearest(&|t| last_ok.get(t).copied().unwrap_or(false)).or_else(|| nearest(&|_| true))
+                match nearest(&|t| last_ok.get(t).copied().unwrap_or(false), meter)? {
+                    Some(t) => Some(t),
+                    None => nearest(&|_| true, meter)?,
+                }
             } else {
-                nearest(&|_| true)
+                nearest(&|_| true, meter)?
             };
             // (Every section is sewn: no pick only when none is left.)
             let Some(t) = pick else { break };
@@ -454,7 +471,7 @@ pub(super) fn sewn(
                     let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
                     let mut crossed = Vec::with_capacity(n);
                     for section in 0..n {
-                        crossed.push(crossings(&way, state(4 * section).map_or(&[][..], |s| &s.rows[..]), frame, meter)?);
+                        crossed.push(bands.get(section).map_or(Ok(0), |band| band.crossings(&way, frame, meter))?);
                     }
                     found.push((way, length, crossed));
                     pick = best(&found, done);
@@ -537,6 +554,53 @@ fn joined(prev: &Span, ended: Point, next: &Span, from: Point, rings: &Rings<'_>
     way.extend(frame.point(u, next.across));
     way.push(from);
     Ok(way)
+}
+
+/// A section's rows as sewn, each as where it lies across the rows and the span along them it covers, in order
+/// across, and the box round them along and across: the rows a way crosses are found by where the way lies, not
+/// by trying every row.
+struct Band {
+    rows: Vec<(f64, f64, f64)>,
+    along: (f64, f64),
+    across: (f64, f64),
+}
+
+impl Band {
+    /// The band of the sewn `rows` (each with its ends as sewn).
+    fn of(rows: &[(Span, [Point; 2])], frame: Frame) -> Band {
+        let mut rows: Vec<(f64, f64, f64)> =
+            rows.iter().map(|(span, [s, e])| (span.across, frame.u(*s).min(frame.u(*e)), frame.u(*s).max(frame.u(*e)))).collect();
+        rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let along = rows.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), row| (lo.min(row.1), hi.max(row.2)));
+        let across = (rows.first().map_or(f64::INFINITY, |row| row.0), rows.last().map_or(f64::NEG_INFINITY, |row| row.0));
+        Band { rows, along, across }
+    }
+
+    /// How many of its rows the polyline `way` crosses, as [`crossings`] counts them.
+    fn crossings(&self, way: &[Point], frame: Frame, meter: &mut Meter) -> Result<usize, Exhausted> {
+        let mut count = 0;
+        for w in way.windows(2) {
+            let (Some(&p), Some(&q)) = (w.first(), w.get(1)) else { continue };
+            let (pu, pv, qu, qv) = (frame.u(p), frame.v(p), frame.u(q), frame.v(q));
+            // A row at `v` is crossed when exactly one end lies below it: `lo < v <= hi`, where the stitch lies
+            // along between its ends' places.
+            let (lo, hi) = (pv.min(qv), pv.max(qv));
+            if hi < self.across.0 || lo >= self.across.1 || pu.max(qu) < self.along.0 - 1e-6 || pu.min(qu) > self.along.1 + 1e-6 {
+                meter.charge(1)?;
+                continue;
+            }
+            let (from, to) = (self.rows.partition_point(|row| row.0 <= lo), self.rows.partition_point(|row| row.0 <= hi));
+            let rows = self.rows.get(from..to).unwrap_or_default();
+            meter.charge(1 + rows.len() as u64)?;
+            for &(v, a, b) in rows {
+                let u = pu + (v - pv) / (qv - pv) * (qu - pu);
+                if u >= a - 1e-6 && u <= b + 1e-6 {
+                    count += 1;
+                }
+            }
+        }
+        Ok(count)
+    }
 }
 
 /// How many of the sewn `rows` (each with its ends as sewn) the polyline `way` crosses.
