@@ -68,7 +68,7 @@ instructions = 9494000000
 [pictures.dog-running-6]
 args = ["export", "docs/fixtures/traced-dog-running-6.vectorcraft"]
 golden = "conformance/golden/pictures/dog-running-6.pes"
-instructions = 8980000000
+instructions = 8951000000
 
 [pictures.dog-running-9]
 args = ["export", "docs/fixtures/traced-dog-running-9.vectorcraft"]

@@ -10,7 +10,7 @@ use crate::normalize::stroke::distance_to_segment;
 
 /// Rows 1 mm apart in stitches of 3 mm, and travel in stitches of 2 mm, nothing thinned.
 fn stitching(skip_last: bool) -> Stitching {
-    Stitching { grid: Grid { angle: 0.0, spacing: 1.0, end_spacing: None }, length: 3.0, staggers: 4.0, skip_last, jitter: None }
+    Stitching { grid: Grid { angle: 0.0, spacing: 1.0, end_spacing: None }, length: 3.0, staggers: 4.0, skip_last, jitter: None, clear_ends: false }
 }
 
 const TRAVEL: Travel = Travel { length: 2.0, tolerance: 0.2, min_stitch: 1e-6, underpath: false, jump: 3.0 };
@@ -20,7 +20,7 @@ const TRAVEL: Travel = Travel { length: 2.0, tolerance: 0.2, min_stitch: 1e-6, u
 fn plain<'a>(route: &'a Route, rings: &'a Rings<'a>, (segments, rows): &'a RowSegments, how: &'a Stitching, meter: &mut Meter) -> Sewing<'a> {
     let network = Rows::Straight(segments).network(&route.nodes, rings, &row_steps(route), meter).unwrap();
     let ways = Ways { route, rings, travel: TRAVEL, lines: None, network, start: None };
-    Sewing { ways, stitching: how, segments, rows, pull: Pull::default(), joints: joints(segments, meter).unwrap(), gap_rows: 0 }
+    Sewing { ways, stitching: how, segments, rows, pull: Pull::default(), joints: joints(segments, meter).unwrap(), gap_rows: 0, sewn: Vec::new() }
 }
 
 /// `sewing` travelling as `travel` says, under `lines` where there are any.

@@ -91,6 +91,30 @@ fn req_font_068_the_small_rows_file_is_what_the_crates_sew() {
 }
 
 #[test]
+fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
+    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` off they sew the file main
+    // sewed before M13.102, byte for byte.
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let design = with_rows(&set.design, true, false);
+    let off = design.with_elements(
+        design
+            .elements()
+            .iter()
+            .cloned()
+            .map(|mut element| {
+                element.params.set("auto_clear_row_ends", "false");
+                element
+            })
+            .collect(),
+    );
+    let plan = plan(&off.unwrap(), REFERENCE, &Budget::DEFAULT).plan.unwrap();
+    let main = encode(&plan, FormatId::PesV1, "letters").unwrap().bytes;
+    assert_ne!(main, sewn(false, true));
+    fixture("letters-rows-main-2e5c6ae1.pes", &main);
+}
+
+#[test]
 fn req_auto_226_the_letters_rows_file_is_what_the_crates_sew() {
     // At capitals 8 mm the letters' text sews columns with the rows off, and rows with them on, its default.
     let (rows, columns) = (sewn(false, true), sewn(false, false));

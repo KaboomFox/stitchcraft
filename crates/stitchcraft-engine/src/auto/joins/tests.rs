@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, ElementId, Point};
 use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::thickness::{Measure, Thickness};
 use stitchcraft_plan::{Rgb, StitchKind, StitchPlan, Thread};
 
 use super::{Apart, OVERLAP_MM2, joined, joins_of, said};
@@ -89,12 +90,6 @@ fn planned(elements: Vec<Element>) -> StitchPlan {
     outcome.plan.unwrap_or_else(|| panic!("{:?}", outcome.diagnostics))
 }
 
-/// The most thread on a spot of `plan`, in fills.
-fn thickest(plan: &StitchPlan) -> f64 {
-    let reading = stitchcraft_plan::thickness::Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
-    reading.values(stitchcraft_plan::thickness::Measure::Fills).iter().copied().fold(0.0, f64::max)
-}
-
 /// The box round the needle points of `plan`: least x, least y, greatest x, greatest y.
 fn extent(plan: &StitchPlan) -> [f64; 4] {
     let sewn = plan.blocks.iter().flat_map(|block| &block.stitches).filter(|s| s.kind == StitchKind::Normal);
@@ -138,10 +133,16 @@ fn req_font_069_glyphs_of_a_text_that_overlap_sew_as_one_glyph() {
 fn req_font_069_a_joined_word_sews_one_layer_of_rows_at_its_join() {
     // The stroke reaches 1 mm into the next stem. Apart, as 2 texts, both glyphs sew rows over the join; joined,
     // once. Both read the same thread elsewhere.
-    // Apart, the first reaches under the second as any neighbours do, so the join reads less than twice.
-    let joined = thickest(&planned(word(1.0, &[], &[], 1)));
-    let apart = thickest(&planned(word(1.0, &[], &[], 0)));
-    assert!(apart > joined + 0.1, "joined {joined}, apart {apart}");
+    // Apart, the first reaches under the second as any neighbours do, so the join reads less than twice. The
+    // join is where the glyphs apart read thickest: there the joined word lays less thread by more than a tenth
+    // of a fill (1.35 fills against 2.58 on the machine's grid). The joined word reads thickest elsewhere, on its
+    // stem, and with its rows' ends clear (`REQ-AUTO-230`) the measure reads the same thread there higher than
+    // without, by how it steps its stitches.
+    let (joined, apart) = (planned(word(1.0, &[], &[], 1)), planned(word(1.0, &[], &[], 0)));
+    let reading = |plan: &StitchPlan| Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+    let join = reading(&apart).most(Measure::Fills);
+    let there = reading(&joined).at(Measure::Fills, join.at);
+    assert!(join.value > there + 0.1, "joined {there}, apart {} at the join", join.value);
 }
 
 #[test]

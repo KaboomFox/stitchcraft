@@ -51,6 +51,10 @@ pub const ANGLE: &str = "angle";
 /// which automatic digitizing sets on its fills and a host's dialog may leave out.
 pub const TURN_STITCHES: &str = "turn_stitches";
 
+/// The key of the switch that keeps a fill's needle points clear of its rows' ends
+/// ([`TatamiParams::clear_row_ends`]), which automatic digitizing sets on its fills.
+pub const CLEAR_ROW_ENDS: &str = "clear_row_ends";
+
 /// The stitch types whose rows the end spacing spaces: a tatami fill's own, and a circular fill's circles.
 const ROUTED: &[StitchType] = &[StitchType::TatamiFill, StitchType::CircularFill];
 
@@ -161,6 +165,15 @@ params! {
         /// digitizing turns it on for its fills.
         turn_stitches: Toggle = "false", label "Keep turn stitches", applies TURNED,
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Keep the needle points of each row a quarter of the longest stitch, and at most 0.5 mm, from both
+        /// ends of the row. The row still starts and ends at its ends. A first or last stitch that this
+        /// leaves longer than the longest stitch is split into equal parts. Off, a needle point can lie a
+        /// few hundredths of a millimetre inside a row's end, and the needle holes of those short stitches
+        /// crowd along the fill's edge. Automatic digitizing turns it on for its fills
+        /// (`auto_clear_row_ends`).
+        clear_row_ends: Toggle = "false", label "Clear row ends", applies TATAMI,
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Travel" {
@@ -218,6 +231,7 @@ impl TatamiParams {
             staggers: self.staggers,
             skip_last: self.skip_last,
             jitter: running.enable_random_stitch_length.then_some(running.random_stitch_length_jitter_percent / 100.0),
+            clear_ends: self.clear_row_ends,
         }
     }
 
@@ -259,6 +273,7 @@ impl TatamiParams {
                 staggers: self.staggers,
                 skip_last: self.fill_underlay_skip_last,
                 jitter: None,
+                clear_ends: false,
             },
             travel,
             pull: Pull::default(),
@@ -294,6 +309,7 @@ mod tests {
             staggers: 3.0,
             skip_last: false,
             jitter: None,
+            clear_ends: false,
         };
         assert_eq!(
             fill.underlay(longest, TRAVEL),

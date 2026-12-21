@@ -124,6 +124,18 @@
         "unit": "mm"
       }
     },
+    "auto_clear_row_ends": {
+      "default": true,
+      "description": "Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`), keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows, as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.",
+      "title": "Clear row ends",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_column_overlap_mm": {
       "default": null,
       "description": "How far an area stays under a satin column that digitizing makes of a part of another shape and sews after it: the area is cut away that far inside the column's edge, and reaches that far under it where they meet. Left empty, the default, it is the overlap, as everywhere else. A column's thread pulls its stitches in by about its pull compensation, 0.4 mm, so less than that may show fabric between the fill and the column. Less overlap sews thinner where a column edges a fill, but only a sew-out shows how little is enough. A value above the overlap reads as the overlap. Under an area, a running line or a satin column drawn as a stroke, lettering's too, the overlap stays.",
@@ -837,6 +849,20 @@
         "origin": "inkstitch-deviates",
         "stability": "stable",
         "unit": "mm"
+      }
+    },
+    "clear_row_ends": {
+      "default": false,
+      "description": "Keep the needle points of each row a quarter of the longest stitch, and at most 0.5 mm, from both ends of the row. The row still starts and ends at its ends. A first or last stitch that this leaves longer than the longest stitch is split into equal parts. Off, a needle point can lie a few hundredths of a millimetre inside a row's end, and the needle holes of those short stitches crowd along the fill's edge. Automatic digitizing turns it on for its fills (`auto_clear_row_ends`).",
+      "title": "Clear row ends",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "tatami_fill"
+        ],
+        "group": "Stitches",
+        "origin": "stitchcraft",
+        "stability": "experimental"
       }
     },
     "clip": {
@@ -3631,6 +3657,7 @@
           "staggers",
           "skip_last",
           "turn_stitches",
+          "clear_row_ends",
           "underpath",
           "fill_underlay",
           "fill_underlay_angle",
@@ -3752,7 +3779,8 @@
           "auto_glyph_route",
           "auto_min_lettering_column_mm",
           "auto_even_zigzag_below_mm",
-          "auto_even_zigzag_open"
+          "auto_even_zigzag_open",
+          "auto_clear_row_ends"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

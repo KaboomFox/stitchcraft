@@ -72,6 +72,7 @@
 //! and the points before it that it is too near go instead. It is finalize's rule, the same function
 //! (`crate::thin`), applied here so that the generator hands finalize stitches it has nothing to thin.
 
+mod ends;
 pub(crate) mod lines;
 
 use std::collections::BTreeSet;
@@ -163,6 +164,9 @@ pub struct Fill {
     pub turns: bool,
 }
 
+/// Runs of needle points, each sewn without a jump.
+type Runs = Vec<Vec<Point>>;
+
 /// `runs`, a fill's top rows, with each turn between 2 rows kept as a stitch (`REQ-FILL-TAT-014`), with
 /// `meter`'s work, a unit for each needle point. A turn is a stitch shorter than `min_stitch` between 2
 /// stitches that run opposite ways: the end of a row and the start of the next. Thinning leaves its second
@@ -171,7 +175,13 @@ pub struct Fill {
 /// left out when it lies nearer the turn than `min_stitch`, since thinning would leave out the turn's first
 /// point for it. It stays when it is the run's first or the turn before moved it.
 pub(crate) fn turned(runs: Vec<Vec<Point>>, min_stitch: f64, meter: &mut Meter) -> Result<Vec<Vec<Point>>, Exhausted> {
-    let mut turned = Vec::with_capacity(runs.len());
+    Ok(turned_leaving(runs, min_stitch, meter)?.0)
+}
+
+/// [`turned`], with the places in each run as sewn of the needle points it leaves out: a turn's 2 points move
+/// in place, so every other point keeps its place but for those left out before it.
+fn turned_leaving(runs: Vec<Vec<Point>>, min_stitch: f64, meter: &mut Meter) -> Result<(Runs, Vec<BTreeSet<usize>>), Exhausted> {
+    let (mut turned, mut left) = (Vec::with_capacity(runs.len()), Vec::with_capacity(runs.len()));
     for mut run in runs {
         meter.charge(run.len() as u64)?;
         // The needle points left out, and the place of the last turn's first point.
@@ -192,8 +202,9 @@ pub(crate) fn turned(runs: Vec<Vec<Point>>, min_stitch: f64, meter: &mut Meter) 
             last = Some(at);
         }
         turned.push(run.into_iter().enumerate().filter(|(at, _)| !gone.contains(at)).map(|(_, point)| point).collect());
+        left.push(gone);
     }
-    Ok(turned)
+    Ok((turned, left))
 }
 
 /// The stitches of the tatami `fill` over `region`: in each part the layers of its underlay in order, each
@@ -230,9 +241,10 @@ fn sewn(
                    meter: &mut Meter,
                    warnings: &mut Vec<Diagnostic>| {
         let part = Part { polygon: piece, rings: Rings::new(piece, meter)? };
-        let (runs, rowless) = part.sew(&fill.top, needle, here, rng, meter, warnings)?;
+        let (runs, rowless, rows) = part.sew_rows(&fill.top, needle, here, rng, meter, warnings)?;
         (tops, outlined) = (tops + 1, outlined + usize::from(rowless));
-        if fill.turns { turned(runs, fill.top.travel.min_stitch, meter) } else { Ok(runs) }
+        let (runs, left) = if fill.turns { turned_leaving(runs, fill.top.travel.min_stitch, meter)? } else { (runs, Vec::new()) };
+        ends::cleared(runs, &left, &rows, fill.top.stitching.length, meter)
     };
     let parts = Parts {
         underlay: &fill.underlay,
@@ -536,17 +548,33 @@ impl Part<'_> {
         meter: &mut Meter,
         warnings: &mut Vec<Diagnostic>,
     ) -> Result<(Vec<Vec<Point>>, bool), Exhausted> {
+        let (runs, rowless, _) = self.sew_rows(layer, start, end, rng, meter, warnings)?;
+        Ok((runs, rowless))
+    }
+
+    /// [`Part::sew`], with where each row lies in the runs when the layer's rows keep their ends clear
+    /// ([`ends::Row`]), and none otherwise.
+    fn sew_rows(
+        &self,
+        layer: &Layer,
+        start: Option<Point>,
+        end: Option<Point>,
+        rng: &mut SplitMix64,
+        meter: &mut Meter,
+        warnings: &mut Vec<Diagnostic>,
+    ) -> Result<(Runs, bool, Vec<ends::Row>), Exhausted> {
         let Layer { stitching, travel, pull, gap_rows } = layer;
         let (part, rings) = (self.polygon, &self.rings);
         let (segments, rows) = segments(part, stitching, meter)?;
         let joints = joints(&segments, meter)?;
         let across = Rows::Straight(&segments);
         let Some(route) = route(rings, across, start, end, meter)? else {
-            return Ok((vec![along_line(&part.outline, travel.length, travel.tolerance, travel.min_stitch, meter)?], true));
+            return Ok((vec![along_line(&part.outline, travel.length, travel.tolerance, travel.min_stitch, meter)?], true, Vec::new()));
         };
         let ways = Ways::new(part, rings, &route, across, stitching.grid.angle, *travel, start, meter)?;
-        let mut sewing = Sewing { ways, stitching, segments: &segments, rows: &rows, pull: *pull, joints, gap_rows: *gap_rows };
-        Ok((sewing.sew(rng, meter, warnings)?, false))
+        let mut sewing = Sewing { ways, stitching, segments: &segments, rows: &rows, pull: *pull, joints, gap_rows: *gap_rows, sewn: Vec::new() };
+        let runs = sewing.sew(rng, meter, warnings)?;
+        Ok((runs, false, sewing.sewn))
     }
 }
 
@@ -718,6 +746,8 @@ struct Sewing<'a> {
     joints: BTreeSet<(u64, u64)>,
     /// How many rows to sew again where the route leaves a stretch of rows.
     gap_rows: usize,
+    /// Where each row lies in the runs, when the rows keep their ends clear.
+    sewn: Vec<ends::Row>,
 }
 
 /// The stretch of rows the route is sewing, for gap-fill rows: how many of its rows came after travel, as
@@ -794,13 +824,14 @@ impl Sewing<'_> {
             match *step {
                 Step::Row { segment, .. } => {
                     let Some([a, b]) = sewn.get(i).copied().flatten() else { continue };
-                    extend(&mut run, row_points(a, b, self.stitching, rng, meter)?);
+                    let points = row_points(a, b, self.stitching, rng, meter)?;
+                    self.row_in(runs.len(), &mut run, points);
                     self.ways.sewn(segment);
                     stretch.row(segment, self.rows.get(segment).copied());
                 }
                 Step::Travel { from, to, beside, leaves } => {
                     if let (Some(rows), Some(ended)) = (stretch.travel(leaves), row_before(i)) {
-                        self.fill_gap(&mut run, rows, ended, rng, meter)?;
+                        self.fill_gap((runs.len(), &mut run), rows, ended, rng, meter)?;
                     }
                     let next = start_of(i + 1);
                     match self.ways.way(from, to, meter)? {
@@ -824,6 +855,16 @@ impl Sewing<'_> {
             warnings.push(Diagnostic::new(Code::InternalCheckFailed, "The needle found no way between 2 rows of this fill, so it jumps there."));
         }
         Ok(runs)
+    }
+
+    /// Adds a row's needle points, `points`, to `run`, the part's run numbered `index`, and notes where they lie
+    /// in it when the rows keep their ends clear: the first where the run already ends there.
+    fn row_in(&mut self, index: usize, run: &mut Vec<Point>, points: Vec<Point>) {
+        let first = run.len().saturating_sub(usize::from(run.last() == points.first()));
+        extend(run, points);
+        if self.stitching.clear_ends {
+            self.sewn.push(ends::Row { run: index, first, last: run.len().saturating_sub(1) });
+        }
     }
 
     /// The row `step` sews, between its segment's ends lengthened by the pull compensation, from the end the
@@ -850,8 +891,8 @@ impl Sewing<'_> {
     /// the rows are, with a hop from each to the next, and one back to `b`. Where no row lies past it, the
     /// part ends there, and nothing is sewn.
     fn fill_gap(
-        &self,
-        run: &mut Vec<Point>,
+        &mut self,
+        (at_run, run): (usize, &mut Vec<Point>),
         [last, before]: [usize; 2],
         [a, b]: [Point; 2],
         rng: &mut SplitMix64,
@@ -868,7 +909,8 @@ impl Sewing<'_> {
             let [from, to] = self.lengthened((start, end), ahead);
             let (enters, leaves) = if ahead { (start, end) } else { (end, start) };
             self.hop(run, [at, enters], from, meter)?;
-            extend(run, row_points(from, to, self.stitching, rng, meter)?);
+            let points = row_points(from, to, self.stitching, rng, meter)?;
+            self.row_in(at_run, run, points);
             at = leaves;
         }
         self.hop(run, [at, ended], b, meter)

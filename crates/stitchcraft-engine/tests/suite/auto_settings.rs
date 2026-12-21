@@ -132,6 +132,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_min_lettering_column_mm", "0.8"),
         ("auto_even_zigzag_below_mm", "0"),
         ("auto_even_zigzag_open", "false"),
+        // And the pieces sewn as rows keep their rows' needle points clear of their ends (`REQ-AUTO-230`, M13.102).
+        ("auto_clear_row_ends", "true"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();

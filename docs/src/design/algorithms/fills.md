@@ -205,6 +205,15 @@ grid point past the start and before the end, and then its end, unless `skip_las
 point lies within 0.1 mm of it. A start on the grid is sewn once. Sewn the other way, a segment takes the
 same grid points.
 
+With `clear_row_ends`, StitchCraft's own switch, off by default, each top row is sewn as without it, its
+turns kept, and then the needle points nearer the row's first or last point than a quarter of the longest
+stitch, and at most 0.5 mm, are left out (`REQ-FILL-TAT-024`). Ink/Stitch takes every grid point past the
+start, so a point can lie a few hundredths of a millimetre inside an end, where its needle hole crowds the
+end's. The first and the last point stay where the turns put them. The row ends where it ends without the
+switch. A first or last stitch that is then longer than the longest stitch is split into the fewest equal parts
+no longer than it. The grid, its stagger, the underlay and the travel are as without the switch. Automatic digitizing turns the switch on for its pieces sewn as rows
+([a row's needle points keep clear of its ends](../image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
+
 With `enable_random_stitch_length`, random lengths take the grid's place. The point nearest the start
 lies a random share of the longest stitch past it, and each next one a stitch on, longer or shorter by up to
 `random_stitch_length_jitter_percent` of it, while they lie before the end. The draws come from the
@@ -548,6 +557,7 @@ is judged from an exact count.
 | `REQ-FILL-TAT-012` | The underlay covers the part shrunk by its inset and the top rows the part grown by `expand_mm`, as shapely buffers it, within a nanometre |
 | `REQ-FILL-TAT-013` | Questions about the rings look only at their sides near each point, line and stitch, and answer as a look at every side would: a 70 mm square with 14 × 14 round holes and a 120 × 60 mm background with 60 detailed holes plan within a tenth of the default work budget |
 | `REQ-FILL-TAT-014` | With `turn_stitches`, a turn between 2 rows closer together than the shortest stitch stays a stitch that long, and every row of a rectangle has a needle point on both sides |
+| `REQ-FILL-TAT-024` | With `clear_row_ends`, every needle point between a row's first and last lies a quarter of the longest stitch or 0.5 mm from both, the row's first and last point are where they are without it, and every end stitch is at most the longest stitch |
 | `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work (planned, M13.72) |
 | `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in (planned, M13.72) |
 | `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was (planned, M13.72) |

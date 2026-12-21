@@ -32,6 +32,9 @@ pub const FILL_UNEVEN: &str = "auto_fill_uneven";
 pub const FILL_OUTLINE: &str = "auto_fill_outline";
 /// The key of the switch that sews the narrow parts of an area as rows (`REQ-AUTO-226`).
 pub const NARROW_ROWS: &str = "auto_narrow_rows";
+/// The key of the switch that keeps the needle points of the rows of the pieces sewn as rows clear of their
+/// ends (`REQ-AUTO-230`).
+pub const ROW_ENDS: &str = "auto_clear_row_ends";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -476,6 +479,15 @@ params! {
         /// compares the 2 edges of small letters.
         auto_even_zigzag_open: Toggle = "false", label "Even zigzag on open columns",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`),
+        /// keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the
+        /// longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a
+        /// row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such
+        /// stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows,
+        /// as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.
+        auto_clear_row_ends: Toggle = "true", label "Clear row ends",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -540,12 +552,13 @@ mod tests {
                     GLYPH_ROUTE,
                     LETTERING_COLUMN,
                     EVEN_BELOW,
-                    EVEN_OPEN
+                    EVEN_OPEN,
+                    ROW_ENDS
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, and the row ends kept clear,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -564,7 +577,8 @@ mod tests {
                     GLYPH_ROUTE,
                     LETTERING_COLUMN,
                     EVEN_BELOW,
-                    EVEN_OPEN
+                    EVEN_OPEN,
+                    ROW_ENDS
                 ]
             ]
             .concat()

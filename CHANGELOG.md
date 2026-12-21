@@ -2445,6 +2445,19 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.102: a row's needle points keep clear of its ends on the pieces sewn as rows (`REQ-FILL-TAT-024`,
+  `REQ-AUTO-230`, [a row's needle points keep clear of its ends](docs/src/design/image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
+  A tatami fill's new setting `clear_row_ends`, StitchCraft's own and off by default, sews each row as before, its
+  turns kept, and then leaves out the needle points nearer the row's first or last point than a quarter of the
+  longest stitch, at most 0.5 mm, and splits a first or last stitch longer than the longest stitch. A new setting of
+  automatic digitizing, `auto_clear_row_ends`, on by default, turns it on for the pieces sewn as rows: the letters
+  of a text and a picture's narrow parts. Other fills, and every photo in the photo style, sew as before. No row
+  ends short of where it ended. On the design sets, logos behind C on stitches 9 -> 4 (median 2,372 -> 2,295, C
+  2,210), text 4 -> 3 (1,599 -> 1,521, C 1,524), patches 6,005 -> 5,947. The photos sew the same files. On the font
+  corpus every file changes and none fails: 382 -> 363 stitches at the median (C 340), the thickest spot 1.98 as
+  before, and every text within 0.3 fills of it. Golden files moved: those of the lettering and of the designs
+  whose narrow parts sew as rows, listed in the pull request. Docs pictures moved: those that sew letters or narrow
+  parts as rows; new `auto-row-ends`.
 - M13.100: letters of a text that overlap sew once (`REQ-FONT-069`, `REQ-AUTO-229`,
   [letters that overlap sew once](docs/src/design/fonts.md#letters-that-overlap-sew-once)). The glyphs of one text
   that overlap by more than 0.01 mm², in one thread with the same settings, are one glyph, the union of their
