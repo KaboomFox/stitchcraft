@@ -12,8 +12,9 @@ jump: every jump within a colour stays on the cloth.
   (comma list, or `all`). Code: `crates/stitchcraft-engine/src/xp.rs` (switch), `auto/neighbours/order/tour.rs`
   + `order.rs` (`Order::shorten`, parts that touch keep their order), `pipeline.rs` (`fresh_start`, the stop
   pass), `moves.rs` (`hide` window, `Stops`), `assemble.rs` (the stop).
-- [ ] Step 3: jump table done (`xp/jump-threads/table-main-order-hide-all-C.md`); boards (`board.py`), pictures,
-  sew-out files next.
+- [x] Step 3: jump table `xp/jump-threads/table-main-order-hide-all-C.md`; board `xp/jump-threads/board-main-vs-all.md`
+  (`board.py`); timing `timing.md`; pictures and sew-out files in `notes/jump-threads-work/` (pictures/, sheets/,
+  sewout/), all looked at.
 
 ## Step 1: the measure
 For each jump within a colour (a run of moves between 2 sewn stitches of one thread block; the move from the
@@ -61,7 +62,25 @@ Stops (all): 41 pictures get 1 to 3 (17 x 1, 9 x 2, 15 x 3), SC_X_STOP_MM=20, SC
 Lessons: summing box or outline gaps alone is wrong for strokes: an open column runs end to end, and a satin
 ring is sewn from its path's start whatever the needle (so it is modelled entered and left there).
 
-## Next (was)
+## Step 3: the bar (SC_X_JUMPS=all against main and C, 76 design pictures)
+1. Sum <= C's and longest <= C's + 2 mm on 4 of 5: MET, 68 of 76 (order alone 60, order+hide 60, main 32). The 8
+   that miss: the 7 typed-text pictures sew `stitch lettering`, which the switch does not reach (byte for byte
+   main; 4 of them miss), G04, G06, G20 (small logos, a few mm), G52 (sum 1698 against C's 1552).
+2. Neither worse than main on any picture: MET for `all` (none, even by 0.05 mm). Not for order or hide alone
+   (G26 longest +6.2 mm, G54 +4.1 mm, a few others +0.2 to +1.8 mm).
+3. Thickest up by no more than 0.1 beyond its wobble: NOT MET on 2: G28 3.23 -> 3.38 (main's 4 placements all
+   3.23, so wobble 0; the switch's own 4 read 3.23 to 3.47), G76 3.875 -> 4.175 (wobble 0.16; switch's 4 read 3.73
+   to 4.44). Not investigated further.
+4. Stitches not above main by more than 3 %: MET (largest +2.58 %, median -0.01 %).
+5. Nothing sewn on top of sewn thread that main does not sew: NOT MEASURED. By construction the only new sewn
+   travel is a `hide` run, which keeps to cells covered later (main's rule, only a wider search window).
+6. Pictures with no jump within a colour byte for byte main: no design picture has none; switch off is byte
+   for byte main on all 76 (PES compared).
+Threads to cut (moves) fall by 481 in all; bare cloth up by more than 0.5 % on none. Planning time: no slowdown
+measured (images 181 s main, 135 s all, for the 31; noisy).
+
+## Next
+Find why G28 and G76 read thicker (the stops' tie-off/tie-in, or a fill's new start), then the proof lane.
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).
