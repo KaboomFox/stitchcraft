@@ -81,7 +81,7 @@ pub(super) struct Planned {
 
 impl Planned {
     /// The key of `element` generated with `neighbours`, its rows in sections or not: its shape, settings, thread
-    /// and clips, and its neighbours' points to a ten-thousandth of a millimetre.
+    /// and clips, and its neighbours' points, every point to a ten-thousandth of a millimetre.
     fn key(element: &Element, neighbours: &Neighbours, sections: bool) -> String {
         let point = |p: &Point| format!("{:.4},{:.4}", p.x(), p.y());
         let line = |line: &Vec<Point>| line.iter().map(point).collect::<Vec<_>>().join(" ");
@@ -94,7 +94,13 @@ impl Planned {
             }
         };
         let needle = neighbours.needle.as_ref().map(point).unwrap_or_default();
-        format!("{:?} {:?} {:?} {:?} {needle} {next} {sections}", element.shape, element.params, element.thread, element.clips)
+        // A word of joined letters is made in the design and taken into its frame, so the same word's outline differs
+        // in its last digits from line to line: its points count to a ten-thousandth of a millimetre too.
+        let near = |v: f64| (v * 1e4).round() / 1e4;
+        let rounded = element.map(|p| Point::new(near(p.x()), near(p.y())));
+        let shape = rounded.as_ref().map_or(&element.shape, |rounded| &rounded.shape);
+        let clips = rounded.as_ref().map_or(&element.clips, |rounded| &rounded.clips);
+        format!("{shape:?} {:?} {:?} {clips:?} {needle} {next} {sections}", element.params, element.thread)
     }
 }
 

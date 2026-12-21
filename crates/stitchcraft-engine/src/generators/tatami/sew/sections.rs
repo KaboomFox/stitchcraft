@@ -50,7 +50,7 @@ use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::super::clamp::clamp;
-use super::super::rings::Rings;
+use super::super::rings::{Place, Rings};
 use super::super::rows::{axes, rows};
 use super::super::stitches::row_points;
 use super::ends::Row;
@@ -261,13 +261,23 @@ pub(super) fn sewn(
     let state = |s: usize| states.get(s);
 
     // Each section's rows as sewn, by where they lie across, for counting the rows a way crosses.
-    let bands: Vec<Band> = (0..n).map(|section| Band::of(state(4 * section).map_or(&[][..], |s| &s.rows[..]), frame)).collect();
+    let bands = Bands::of((0..n).map(|section| state(4 * section).map_or(&[][..], |s| &s.rows[..])), frame);
     // The ways from the end of state `s` to the start of state `t`: each with its length and how many rows
     // of each section it crosses.
+    // Where each section's ends lie on the rings, found once.
+    let places: RefCell<BTreeMap<(u64, u64), Option<Place>>> = RefCell::new(BTreeMap::new());
+    let place = |p: Point, meter: &mut Meter| -> Result<Option<Place>, Exhausted> {
+        if let Some(found) = places.borrow().get(&key(p)) {
+            return Ok(*found);
+        }
+        let found = rings.locate(p, |_| true, meter)?;
+        places.borrow_mut().insert(key(p), found);
+        Ok(found)
+    };
     let ways = |p: Point, q: Point, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
         let mut out = Vec::new();
         let mut candidates = vec![clamp(&[p, q], rings, meter)?];
-        if let (Some(at_p), Some(at_q)) = (rings.locate(p, |_| true, meter)?, rings.locate(q, |_| true, meter)?)
+        if let (Some(at_p), Some(at_q)) = (place(p, meter)?, place(q, meter)?)
             && at_p.ring == at_q.ring
         {
             for forwards in [true, false] {
@@ -282,10 +292,7 @@ pub(super) fn sewn(
                 continue;
             }
             let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
-            let mut crossed = Vec::with_capacity(n);
-            for section in 0..n {
-                crossed.push(bands.get(section).map_or(Ok(0), |band| band.crossings(&way, frame, meter))?);
-            }
+            let crossed = bands.crossings(&way, n, frame, meter)?;
             out.push((way, length, crossed));
         }
         Ok(out)
@@ -469,10 +476,7 @@ pub(super) fn sewn(
                     .collect();
                 if let Some(way) = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, rings, meter)? {
                     let length: f64 = way.windows(2).map(|w| w.first().zip(w.get(1)).map_or(0.0, |(a, b)| a.distance(*b))).sum();
-                    let mut crossed = Vec::with_capacity(n);
-                    for section in 0..n {
-                        crossed.push(bands.get(section).map_or(Ok(0), |band| band.crossings(&way, frame, meter))?);
-                    }
+                    let crossed = bands.crossings(&way, n, frame, meter)?;
                     found.push((way, length, crossed));
                     pick = best(&found, done);
                 }
@@ -556,50 +560,43 @@ fn joined(prev: &Span, ended: Point, next: &Span, from: Point, rings: &Rings<'_>
     Ok(way)
 }
 
-/// A section's rows as sewn, each as where it lies across the rows and the span along them it covers, in order
-/// across, and the box round them along and across: the rows a way crosses are found by where the way lies, not
-/// by trying every row.
-struct Band {
-    rows: Vec<(f64, f64, f64)>,
-    along: (f64, f64),
-    across: (f64, f64),
-}
+/// The sections' rows as sewn, each as where it lies across the rows, the span along them it covers and its
+/// section, in order across: the rows a way crosses are found by where each of its stitches lies across, not by
+/// trying every row.
+struct Bands(Vec<(f64, f64, f64, usize)>);
 
-impl Band {
-    /// The band of the sewn `rows` (each with its ends as sewn).
-    fn of(rows: &[(Span, [Point; 2])], frame: Frame) -> Band {
-        let mut rows: Vec<(f64, f64, f64)> =
-            rows.iter().map(|(span, [s, e])| (span.across, frame.u(*s).min(frame.u(*e)), frame.u(*s).max(frame.u(*e)))).collect();
+impl Bands {
+    /// The bands of each section's sewn `rows` (each with its ends as sewn), in order.
+    fn of<'r>(sections: impl Iterator<Item = &'r [(Span, [Point; 2])]>, frame: Frame) -> Bands {
+        let mut rows: Vec<(f64, f64, f64, usize)> = sections
+            .enumerate()
+            .flat_map(|(k, rows)| rows.iter().map(move |(span, [s, e])| (span.across, frame.u(*s).min(frame.u(*e)), frame.u(*s).max(frame.u(*e)), k)))
+            .collect();
         rows.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let along = rows.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), row| (lo.min(row.1), hi.max(row.2)));
-        let across = (rows.first().map_or(f64::INFINITY, |row| row.0), rows.last().map_or(f64::NEG_INFINITY, |row| row.0));
-        Band { rows, along, across }
+        Bands(rows)
     }
 
-    /// How many of its rows the polyline `way` crosses, as [`crossings`] counts them.
-    fn crossings(&self, way: &[Point], frame: Frame, meter: &mut Meter) -> Result<usize, Exhausted> {
-        let mut count = 0;
+    /// How many rows of each of the `n` sections the polyline `way` crosses, as [`crossings`] counts them.
+    fn crossings(&self, way: &[Point], n: usize, frame: Frame, meter: &mut Meter) -> Result<Vec<usize>, Exhausted> {
+        let mut counts = vec![0; n];
         for w in way.windows(2) {
             let (Some(&p), Some(&q)) = (w.first(), w.get(1)) else { continue };
             let (pu, pv, qu, qv) = (frame.u(p), frame.v(p), frame.u(q), frame.v(q));
-            // A row at `v` is crossed when exactly one end lies below it: `lo < v <= hi`, where the stitch lies
-            // along between its ends' places.
+            // A row at `v` is crossed when exactly one end lies below it: `lo < v <= hi`.
             let (lo, hi) = (pv.min(qv), pv.max(qv));
-            if hi < self.across.0 || lo >= self.across.1 || pu.max(qu) < self.along.0 - 1e-6 || pu.min(qu) > self.along.1 + 1e-6 {
-                meter.charge(1)?;
-                continue;
-            }
-            let (from, to) = (self.rows.partition_point(|row| row.0 <= lo), self.rows.partition_point(|row| row.0 <= hi));
-            let rows = self.rows.get(from..to).unwrap_or_default();
+            let (from, to) = (self.0.partition_point(|row| row.0 <= lo), self.0.partition_point(|row| row.0 <= hi));
+            let rows = self.0.get(from..to).unwrap_or_default();
             meter.charge(1 + rows.len() as u64)?;
-            for &(v, a, b) in rows {
+            for &(v, a, b, k) in rows {
                 let u = pu + (v - pv) / (qv - pv) * (qu - pu);
-                if u >= a - 1e-6 && u <= b + 1e-6 {
-                    count += 1;
+                if u >= a - 1e-6 && u <= b + 1e-6
+                    && let Some(count) = counts.get_mut(k)
+                {
+                    *count += 1;
                 }
             }
         }
-        Ok(count)
+        Ok(counts)
     }
 }
 
