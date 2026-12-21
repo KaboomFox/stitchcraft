@@ -26,7 +26,20 @@ use stitchcraft_plan::{Rgb, Thread};
 const LETTERS: [&[(f64, f64)]; 3] = [
     &[(0.0, 0.0), (0.4, 0.0), (0.4, -2.6), (1.6, -2.6), (1.6, 0.0), (2.0, 0.0), (2.0, -3.0), (0.0, -3.0)],
     &[(0.0, -3.0), (0.4, -3.0), (0.4, -0.4), (1.6, -0.4), (1.6, -3.0), (2.0, -3.0), (2.0, 0.0), (0.0, 0.0)],
-    &[(0.0, 0.0), (2.0, 0.0), (2.0, -1.7), (0.4, -1.7), (0.4, -2.6), (2.0, -2.6), (2.0, -3.0), (0.0, -3.0), (0.0, -1.3), (1.6, -1.3), (1.6, -0.4), (0.0, -0.4)],
+    &[
+        (0.0, 0.0),
+        (2.0, 0.0),
+        (2.0, -1.7),
+        (0.4, -1.7),
+        (0.4, -2.6),
+        (2.0, -2.6),
+        (2.0, -3.0),
+        (0.0, -3.0),
+        (0.0, -1.3),
+        (1.6, -1.3),
+        (1.6, -0.4),
+        (0.0, -0.4),
+    ],
 ];
 
 /// How far the pen moves for a letter, in millimetres: 0.9 mm between letters.
@@ -42,9 +55,28 @@ fn p(x: f64, y: f64) -> Point {
 fn glyph(id: &str, kind: usize, (x, y): (f64, f64), least: &str) -> Option<Element> {
     let ring = LETTERS.get(kind % LETTERS.len())?;
     let (first, rest) = ring.split_first()?;
-    let outline = Path { subpaths: vec![Subpath { start: p(first.0, first.1), segments: rest.iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(), closed: true }] };
+    let outline = Path {
+        subpaths: vec![Subpath { start: p(first.0, first.1), segments: rest.iter().map(|&(x, y)| Segment::Line(p(x, y))).collect(), closed: true }],
+    };
     let frame = Frame::new(p(x, y), [1.0, 0.0], Arc::new(outline.clone()))?;
-    let path = Path { subpaths: outline.subpaths.iter().map(|sub| Subpath { start: frame.place(sub.start), segments: sub.segments.iter().map(|s| match *s { Segment::Line(q) => Segment::Line(frame.place(q)), other => other }).collect(), closed: true }).collect() };
+    let path = Path {
+        subpaths: outline
+            .subpaths
+            .iter()
+            .map(|sub| Subpath {
+                start: frame.place(sub.start),
+                segments: sub
+                    .segments
+                    .iter()
+                    .map(|s| match *s {
+                        Segment::Line(q) => Segment::Line(frame.place(q)),
+                        other => other,
+                    })
+                    .collect(),
+                closed: true,
+            })
+            .collect(),
+    };
     Some(Element {
         id: ElementId::new(id).ok()?,
         name: Some(id.to_string()),

@@ -94,8 +94,8 @@ fn req_font_068_the_small_rows_file_is_what_the_crates_sew() {
 
 #[test]
 fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
-    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` off they sew the file main
-    // sewed before M13.102, byte for byte.
+    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` and `auto_rows_least_thick` off
+    // they sew the file main sewed before M13.102, byte for byte.
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let design = with_rows(&set.design, true, false);
@@ -106,6 +106,8 @@ fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
             .cloned()
             .map(|mut element| {
                 element.params.set("auto_clear_row_ends", "false");
+                // And each piece sewn as the route sews it, as main did before M13.104 too.
+                element.params.set(ROWS_LEAST_THICK, "false");
                 element
             })
             .collect(),

@@ -77,3 +77,26 @@ fn req_fill_tat_025_no_needle_point_lies_farther_outside_than_the_route_s() {
         assert!(sections <= route + 0.1 + 1e-9, "{ring:?}: {sections} against the route's {route}");
     }
 }
+
+/// A comb of `teeth` teeth 0.4 mm wide and 0.4 mm apart, 2 mm tall, on a bar 0.6 mm tall: each tooth's rows are a
+/// section, and the bar's another.
+fn comb(teeth: usize) -> Vec<(f64, f64)> {
+    let mut ring = vec![(0.0, 0.0)];
+    for k in 0..teeth {
+        let x = 0.8 * k as f64;
+        ring.extend([(x, -2.6), (x + 0.4, -2.6), (x + 0.4, -0.6)]);
+        if k + 1 < teeth {
+            ring.push((x + 0.8, -0.6));
+        }
+    }
+    ring.push((0.8 * teeth as f64 - 0.4, 0.0));
+    ring
+}
+
+#[test]
+fn req_fill_tat_025_a_fill_of_more_than_64_sections_sews_as_the_route() {
+    let same = |teeth: usize| needle(&sewn(&comb(teeth), "sections")) == needle(&sewn(&comb(teeth), "route"));
+    // 63 teeth and the bar are 64 sections, sewn in sections; 64 and the bar are 65, sewn by the route.
+    assert!(!same(63));
+    assert!(same(64));
+}
