@@ -5685,6 +5685,9 @@ planning puts a stop in the same thread before the longest of them (`REQ-AUTO-23
 `stitchcraft_engine::stops`). The machine cuts there and waits, and sews on when a person presses the start button.
 
 <!-- shot: auto-jump-stops -->
+| no stops, as before | a stop before the longest jumps, the default |
+|:-:|:-:|
+| ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut., no stops, as before](../images/generated/auto-jump-stops-1.png) | ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut., a stop before the longest jumps, the default](../images/generated/auto-jump-stops-2.png) |
 <!-- /shot -->
 
 **Which jumps.** What counts of a jump is how much of its straight way no later stitch covers, since a thread

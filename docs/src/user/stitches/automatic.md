@@ -534,6 +534,9 @@ before a jump that would leave 10 mm of thread or more on top of the design. The
 and waits. Change nothing and press the start button, and it sews on. `SC-I0931` lists the stops.
 
 <!-- shot: auto-jump-stops -->
+| no stops, as before | a stop before the longest jumps, the default |
+|:-:|:-:|
+| ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut., no stops, as before](../../images/generated/auto-jump-stops-1.png) | ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone, and only the short one between the 2 small squares is left to cut., a stop before the longest jumps, the default](../../images/generated/auto-jump-stops-2.png) |
 <!-- /shot -->
 
 The machine's screen shows each stop as one more step in the same colour. If the machine, or a program the
