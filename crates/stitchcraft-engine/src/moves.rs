@@ -258,6 +258,21 @@ impl<'c> Move<'c> {
         (steps, length / f64::from(steps))
     }
 
+    /// EXPERIMENT (x/jump-threads): how much of the straight line between the ends nothing sewn after the move
+    /// covers, in millimetres: no fill or column sewn later, and no stitch of the move's colour sewn later.
+    fn uncovered(&self) -> f64 {
+        let [from, to] = self.ends;
+        let (steps, step) = Self::steps(from, to);
+        let open = (0..steps)
+            .filter(|&k| {
+                let at = from.lerp(to, (f64::from(k) + 0.5) / f64::from(steps));
+                let cell = self.cover.cell((at.x(), at.y()));
+                !(self.later(cell) || (self.own(cell) && self.cover.at(&self.cover.top, cell) > self.after))
+            })
+            .count();
+        f64::from(u32::try_from(open).unwrap_or(u32::MAX)) * step
+    }
+
     /// The longest stretch of the straight stitch between the ends that shows, in millimetres: on a colour
     /// that is not the move's, or on none, where nothing sewn later covers it.
     fn showing(&self) -> f64 {
@@ -329,7 +344,10 @@ impl<'c> Move<'c> {
     /// than [`longest`]. A unit of `meter`'s work for each cell of the box, and for each cell looked at.
     fn cells_between(&self, meter: &mut Meter) -> Result<Option<Vec<Cell>>, Exhausted> {
         let [start, goal] = self.cells;
-        let margin = cells(WINDOW);
+        // EXPERIMENT (x/jump-threads, `SC_X_JUMPS=hide`): round a long jump the way is searched as far as half
+        // its length, so a way round under what is sewn later is found where 10 mm doesn't reach.
+        let window = if crate::xp::on("hide") { WINDOW.max(self.ends[0].distance(self.ends[1]) / 2.0) } else { WINDOW };
+        let margin = cells(window);
         let corner = (start.0.min(goal.0) - margin, start.1.min(goal.1) - margin);
         let (width, height) = ((start.0 - goal.0).abs() + 2 * margin + 1, (start.1 - goal.1).abs() + 2 * margin + 1);
         let size = usize::try_from(width * height).unwrap_or(0);
@@ -423,6 +441,41 @@ pub(crate) struct Routing<'m> {
     meter: Meter,
     /// The element at whose move the work ran out.
     out_at: Option<ElementId>,
+    /// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=stop`): the stops in the same thread, on a machine that cuts only
+    /// at thread changes and stops; `None` otherwise.
+    pub(crate) stops: Option<Stops>,
+}
+
+/// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=stop`): where a jump left uncovered gets a stop in the same thread,
+/// which the machine cuts the thread at: the longest such jumps over [`Stops::from`], at most [`Stops::most`]
+/// of them in the design. Assembly runs once to find them, and once more with them.
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Stops {
+    /// The shortest uncovered length that gets a stop, in millimetres (`SC_X_STOP_MM`, 20 by default).
+    pub(crate) from: f64,
+    /// The most stops in a design (`SC_X_STOPS`, 3 by default).
+    pub(crate) most: usize,
+    /// Each jump looked at: the place of the group it reaches, and its uncovered length.
+    pub(crate) found: Vec<(usize, f64)>,
+    /// The places of the groups that a stop comes before.
+    pub(crate) chosen: BTreeSet<usize>,
+}
+
+impl Stops {
+    /// The rule as `SC_X_STOP_MM` and `SC_X_STOPS` set it.
+    pub(crate) fn of_environment() -> Stops {
+        let most = crate::xp::number("SC_X_STOPS", 3.0).max(0.0);
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A small count.
+        let most = most as usize;
+        Stops { from: crate::xp::number("SC_X_STOP_MM", 20.0), most, found: Vec::new(), chosen: BTreeSet::new() }
+    }
+
+    /// The jumps found that get a stop: the longest over [`Stops::from`], at most [`Stops::most`].
+    pub(crate) fn choose(&self) -> BTreeSet<usize> {
+        let mut long: Vec<(usize, f64)> = self.found.iter().copied().filter(|&(_, length)| length >= self.from).collect();
+        long.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        long.into_iter().take(self.most).map(|(place, _)| place).collect()
+    }
 }
 
 impl<'m> Routing<'m> {
@@ -432,8 +485,8 @@ impl<'m> Routing<'m> {
         let first = elements.iter().find(|(element, _)| made.contains(&element.id))?.0;
         let mut meter = budget.meter();
         Some(match Cover::painted(elements, &mut meter) {
-            Ok(cover) => Routing { cover, made, meter, out_at: None },
-            Err(_) => Routing { cover: Cover::default(), made, meter, out_at: Some(first.id.clone()) },
+            Ok(cover) => Routing { cover, made, meter, out_at: None, stops: None },
+            Err(_) => Routing { cover: Cover::default(), made, meter, out_at: Some(first.id.clone()), stops: None },
         })
     }
 
@@ -453,6 +506,18 @@ impl<'m> Routing<'m> {
             self.out_at = Some(elements[1].id.clone());
             None
         })
+    }
+
+    /// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=stop`): whether the jump between `ends` to the `place`th group,
+    /// sewn in a thread of `colour`, gets a stop in the same thread; it is noted as found either way.
+    pub(crate) fn stop(&mut self, place: usize, ends: [Point; 2], colour: Rgb) -> bool {
+        if self.out_at.is_some() || ends[0] == ends[1] {
+            return false;
+        }
+        let uncovered = Move::new(&self.cover, ends, place, colour).uncovered();
+        let Some(stops) = self.stops.as_mut() else { return false };
+        stops.found.push((place, uncovered));
+        stops.chosen.contains(&place)
     }
 
     /// Whether the move between `ends`, from an element to the next of `elements`, may be sewn on where the

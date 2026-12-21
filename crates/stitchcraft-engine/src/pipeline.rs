@@ -123,6 +123,8 @@ pub(crate) fn from_sewing(
     let mut choosing = Some(budget.meter());
     let mut generated: Vec<(&Element, Generated)> = Vec::new();
     let mut needle = None;
+    // EXPERIMENT (x/jump-threads): the thread the last element generated ends in.
+    let mut last_colour: Option<stitchcraft_plan::Rgb> = None;
     let mut left = budget.max_stitches;
     // The elements of a run between their underlay and their top, by their places.
     let mut held: BTreeMap<usize, Layered> = BTreeMap::new();
@@ -169,7 +171,17 @@ pub(crate) fn from_sewing(
         // Only an element sewn whole is turned.
         let whole = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
+        // EXPERIMENT (x/jump-threads, `SC_X_JUMPS=order`): the first element after a thread change, whose thread
+        // was just cut, starts where it ends nearest the next element of its thread.
+        let fresh = crate::xp::on("order")
+            && step.layer == Layer::Whole
+            && placing.is_none()
+            && changes.is_empty()
+            && made.contains(&element.id)
+            && last_colour.is_none_or(|colour| crate::generate::colours(element).first() != Some(&colour))
+            && after.is_some_and(|next| crate::generate::colours(next).first() == crate::generate::colours(element).last());
         let generation = match step.layer {
+            Layer::Whole if fresh => fresh_start(whole, &design.settings, profile, &neighbours, budget, left),
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
@@ -208,6 +220,9 @@ pub(crate) fn from_sewing(
         left = left.saturating_sub(u32::try_from(made).unwrap_or(u32::MAX));
         diagnostics.extend(said);
         needle = last(sewn.as_ref()).or(needle);
+        if sewn.is_some() {
+            last_colour = crate::generate::colours(element).last().copied().or(last_colour);
+        }
         // Every stitch of the base layer is underlay, its top rows too (`REQ-AUTO-028`).
         let layer = |sewn: Generated| if base.contains(&element.id) { Generated { layer: Layer::Base, ..sewn } } else { sewn };
         generated.extend(sewn.map(|sewn| (element, layer(sewn))));
@@ -246,7 +261,35 @@ pub(crate) fn from_sewing(
     // Where shapes sewn later cover the way between 2 elements that digitizing made, the needle runs under
     // them and leaves no jump thread (`REQ-AUTO-053`).
     let mut routing = Routing::of(&generated, &made, budget);
-    let finished = assemble_routed(&generated, &design.settings, routing.as_mut(), &mut meter).and_then(|assembled| match assembled {
+    // EXPERIMENT (x/jump-threads, `SC_X_JUMPS=stop`): on a machine that cuts only at thread changes and stops,
+    // assembly runs once to find the jumps left uncovered, and again with a stop before the longest.
+    let stopping = crate::xp::on("stop") && profile.trims == stitchcraft_plan::TrimSupport::None;
+    let mut assembled = if stopping {
+        if let Some(routing) = routing.as_mut() {
+            routing.stops = Some(crate::moves::Stops::of_environment());
+        }
+        assemble_routed(&generated, &design.settings, routing.as_mut(), &mut meter)
+    } else {
+        Ok(None)
+    };
+    if stopping && let Some(chosen) = routing.as_ref().and_then(|routing| routing.stops.as_ref()).map(crate::moves::Stops::choose) {
+        if !chosen.is_empty() {
+            let count = chosen.len();
+            let mut again = Routing::of(&generated, &made, budget);
+            if let Some(routing) = again.as_mut() {
+                routing.stops = Some(crate::moves::Stops { chosen, ..crate::moves::Stops::of_environment() });
+            }
+            meter = budget.meter();
+            assembled = assemble_routed(&generated, &design.settings, again.as_mut(), &mut meter);
+            routing = again;
+            diagnostics.push(Diagnostic::new(
+                Code::AutoRunsLeft,
+                format!("EXPERIMENT: {count} stops in the same thread, where the machine cuts the thread, before the longest jumps left uncovered."),
+            ));
+        }
+    }
+    let assembled = if stopping { assembled } else { assemble_routed(&generated, &design.settings, routing.as_mut(), &mut meter) };
+    let finished = assembled.and_then(|assembled| match assembled {
         Some(Assembled { plan, warnings, shortest }) => {
             diagnostics.extend(warnings);
             fitted(plan, profile, &design.settings, &shortest, &mut meter).map(Some)
@@ -286,6 +329,85 @@ pub(crate) fn from_sewing(
     };
     names.tell(&mut diagnostics);
     (PlanOutcome { plan, diagnostics, names }, once, thickest)
+}
+
+/// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=order`): `element` generated as [`generate_with`] does, and again
+/// from the point of what the next element offers nearest the element's middle, and the one that ends nearer
+/// what the next element offers kept (the first unless the second ends more than 0.5 mm nearer). The thread was
+/// cut at the thread change before it, so where it starts costs nothing. Each with `left` stitches.
+fn fresh_start(
+    element: &Element,
+    settings: &crate::design::DesignSettings,
+    profile: &MachineProfile,
+    neighbours: &Neighbours,
+    budget: &Budget,
+    left: u32,
+) -> Result<Generation, Vec<Diagnostic>> {
+    let mut meter = Budget { max_stitches: left, ..*budget }.meter();
+    let first = generate_with(element, settings, profile, neighbours, budget, &mut meter)?;
+    let Some(next) = neighbours.next.as_ref() else { return Ok(first) };
+    let points: Vec<Point> = element.shape.path().points().collect();
+    let low = |of: fn(Point) -> f64| points.iter().copied().map(of).fold(f64::INFINITY, f64::min);
+    let high = |of: fn(Point) -> f64| points.iter().copied().map(of).fold(f64::NEG_INFINITY, f64::max);
+    let Ok(middle) = Point::new((low(Point::x) + high(Point::x)) / 2.0, (low(Point::y) + high(Point::y)) / 2.0) else { return Ok(first) };
+    // From the point offered nearest its middle (a ring or an area then starts and ends by it), and from each end
+    // of its path (an open line or column then runs away from it, toward the other).
+    let ends_of = element.shape.path().subpaths.first().map(|subpath| subpath.start).into_iter().chain(points.last().copied());
+    let tried: Vec<Point> = aimed(next, middle).into_iter().chain(ends_of).collect();
+    let ends = |generation: &Generation| last(generation.generated.as_ref()).map_or(f64::INFINITY, |end| to_approach(end, next));
+    let mut best = (ends(&first) - 0.5, first);
+    for aim in tried {
+        let mut meter = Budget { max_stitches: left, ..*budget }.meter();
+        let Ok(other) = generate_with(element, settings, profile, &Neighbours { needle: Some(aim), next: neighbours.next.clone() }, budget, &mut meter)
+        else {
+            continue;
+        };
+        let reach = ends(&other);
+        if reach < best.0 {
+            best = (reach - 0.5, other);
+        }
+    }
+    Ok(best.1)
+}
+
+/// EXPERIMENT: the point of what `approach` offers nearest `at`: its point, or the nearest of its points.
+fn aimed(approach: &Approach, at: Point) -> Option<Point> {
+    let nearest = |points: &mut dyn Iterator<Item = Point>| points.min_by(|a, b| a.distance(at).total_cmp(&b.distance(at)));
+    match approach {
+        Approach::Point(point) => Some(*point),
+        Approach::Shape(lines) => nearest(&mut lines.iter().flatten().copied()),
+        Approach::Area(parts) => nearest(&mut parts.iter().flat_map(|part| part.rings().flatten().copied().collect::<Vec<_>>())),
+    }
+}
+
+/// EXPERIMENT: how far `at` lies from what `approach` offers: 0 inside an area it offers.
+fn to_approach(at: Point, approach: &Approach) -> f64 {
+    let to_line = |line: &[Point]| {
+        line.windows(2).filter_map(|pair| Some(segment(at, *pair.first()?, *pair.last()?))).fold(
+            line.first().map_or(f64::INFINITY, |p| p.distance(at)),
+            f64::min,
+        )
+    };
+    match approach {
+        Approach::Point(point) => point.distance(at),
+        Approach::Shape(lines) => lines.iter().map(|line| to_line(line)).fold(f64::INFINITY, f64::min),
+        Approach::Area(parts) => {
+            if parts.iter().any(|part| part.covers(at)) {
+                0.0
+            } else {
+                parts.iter().flat_map(|part| part.rings().map(to_line).collect::<Vec<_>>()).fold(f64::INFINITY, f64::min)
+            }
+        }
+    }
+}
+
+/// EXPERIMENT: the distance from `p` to the segment from `a` to `b`.
+fn segment(p: Point, a: Point, b: Point) -> f64 {
+    let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
+    let length = dx * dx + dy * dy;
+    let along = if length > 0.0 { (((p.x() - a.x()) * dx + (p.y() - a.y()) * dy) / length).clamp(0.0, 1.0) } else { 0.0 };
+    let (x, y) = (a.x() + along * dx - p.x(), a.y() + along * dy - p.y());
+    (x * x + y * y).sqrt()
 }
 
 /// `plan`, finalized, through the stages that come after finalize, `cap` (on an automatic design the

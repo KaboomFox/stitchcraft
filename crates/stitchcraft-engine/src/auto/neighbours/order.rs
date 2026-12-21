@@ -89,6 +89,7 @@ const PLACE: &str = "it keeps its place in paint order: the elements drawn befor
 mod fewest;
 mod moves;
 mod once;
+mod tour;
 
 use moves::Moves;
 
@@ -172,6 +173,8 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
         found: Vec::new(),
         chosen: None,
         lines: Vec::new(),
+        toured: crate::xp::on("order").then(|| ((0..shapes.len()).map(|index| tour::Outline::of(shapes, index, reach(shapes, index))).collect(), *budget)),
+        untoured: None,
     };
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
@@ -183,6 +186,13 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
     let mut sewing = Sewing::default();
     let spent = order.sew(&runs, &mut sewing, budget).is_err();
     said.extend(order.unsought.and_then(|index| shapes.id(index)).map(|id| unsought(budget.max_work, id)));
+    if let Some(id) = order.untoured.and_then(|index| shapes.id(index)) {
+        let message = format!(
+            "EXPERIMENT: shortening the tour of the elements of one thread from `{id}` needed more than the work budget of {} units: they sew in the nearest-next order.",
+            budget.max_work
+        );
+        said.push(Diagnostic::new(Code::AutoOrder, message).with_element(id));
+    }
     // What wasn't placed sews in paint order after the rest: what the work left, and so no element is lost.
     let rest: Vec<usize> = live.iter().copied().filter(|index| !sewing.placed.contains(index)).collect();
     if spent {
@@ -328,6 +338,11 @@ struct Order<'o> {
     /// Each 2 lines of a shape one after the other as drawn, the last part of the first and the first of the
     /// second: a batch keeps the drawn order of its lines unless the tour moves less ([`Self::run`]).
     lines: Vec<(usize, usize)>,
+    /// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=order`): each element's outline, and the budget each batch's
+    /// tour has; `None` with the switch off.
+    toured: Option<(Vec<tour::Outline>, Budget)>,
+    /// EXPERIMENT: the first element of a batch whose tour needed more work than the budget allows.
+    untoured: Option<usize>,
 }
 
 /// How a shape lies beside one drawn before it.
@@ -389,7 +404,24 @@ impl Order<'_> {
     fn relate(&mut self, shapes: &mut Shapes, run: &[usize], budget: &Budget, said: &mut Vec<Diagnostic>) {
         let pairs = |items: &[usize]| items.iter().copied().zip(items.iter().copied().skip(1)).collect::<Vec<_>>();
         let fixed: Vec<usize> = run.iter().copied().filter(|&index| !self.movable(index)).collect();
-        let parts: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.parts(a, b)).collect();
+        let parts: Vec<(usize, usize)> = if self.toured.is_some() {
+            // EXPERIMENT (x/jump-threads): parts of one line of a shape keep their order only where they touch,
+            // as a line's legs at a mitre and an area's parts cut square do; separate ones, as the letters of
+            // a word drawn as one path, tour as shapes do.
+            let reach = |index: usize| self.facts.get(index).and_then(|facts| facts.reach);
+            let touch = |a: usize, b: usize| reach(a).zip(reach(b)).is_none_or(|(a, b)| near(&a, TOUCHING, &b));
+            let mut found = Vec::new();
+            for (at, &a) in run.iter().enumerate() {
+                for &b in run.get(at + 1..).unwrap_or_default() {
+                    if self.parts(a, b) && touch(a, b) {
+                        found.push((a, b));
+                    }
+                }
+            }
+            found
+        } else {
+            pairs(run).into_iter().filter(|&(a, b)| self.parts(a, b)).collect()
+        };
         let lines: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.lines(a, b)).collect();
         self.lines.extend(lines);
         for (from, to) in pairs(&fixed).into_iter().chain(parts).chain(self.ended(run)) {
@@ -591,11 +623,31 @@ impl Order<'_> {
                 Err(spent) => placed = Err(spent),
             }
         }
+        if placed.is_ok() {
+            self.shorten(&mut order, sewing, &graph);
+        }
         self.graph = graph;
         for index in order {
             sewing.sew(index, self.facts);
         }
         placed
+    }
+
+    /// EXPERIMENT (x/jump-threads, `SC_X_JUMPS=order`): `order`, a batch placed after those `sewing` holds,
+    /// shortened by the gaps between the shapes themselves ([`tour`]), when every element of it sews in the one
+    /// thread. Its first move is free when a thread change comes before it.
+    fn shorten(&mut self, order: &mut [usize], sewing: &Sewing, graph: &Graph) {
+        let Some((outlines, budget)) = &self.toured else { return };
+        let colours = |index: &usize| self.facts.get(*index).map(|facts| facts.colours.clone()).unwrap_or_default();
+        let Some(first) = order.first().map(colours) else { return };
+        if first.len() != 1 || order.iter().any(|index| colours(index) != first) {
+            return;
+        }
+        let from = sewing.last.filter(|_| sewing.thread == first.first().copied());
+        let mut meter = budget.meter();
+        if tour::shortened(order, from, graph, outlines, &mut meter).is_err() && self.untoured.is_none() {
+            self.untoured = order.first().copied();
+        }
     }
 
     /// The elements of `members` placed with the lines of each shape in their drawn order, as `drawn` holds

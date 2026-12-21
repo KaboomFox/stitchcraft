@@ -255,7 +255,14 @@ impl<'a> Assembly<'a, '_, '_> {
             match run {
                 Some(run) => self.stitch(&run, Provenance::new(group.reference, Role::Travel), meter)?,
                 None if sews_on => {}
-                None => self.tie_off(meter)?,
+                None => {
+                    self.tie_off(meter)?;
+                    // EXPERIMENT (x/jump-threads, `SC_X_JUMPS=stop`): a stop in the same thread, which the machine
+                    // cuts the thread at, before a long jump left uncovered.
+                    if self.routing.as_mut().is_some_and(|routing| routing.stop(self.place, [needle, next], group.thread.color)) {
+                        self.builder.stop(Some(open.reference));
+                    }
+                }
             }
         }
         self.place += 1;

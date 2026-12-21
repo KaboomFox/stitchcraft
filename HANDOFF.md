@@ -8,8 +8,12 @@ jump: every jump within a colour stays on the cloth.
 
 ## Status
 - [x] Step 1: measure (`xp/jump-threads/jumps.py`, `table1.py`; table `xp/jump-threads/table-main-C.md`).
-- [ ] Step 2: `SC_X_JUMPS` (off = main byte for byte): `order`, `hide`, `stop` (comma list, or `all`).
-- [ ] Step 3: tables, boards, pictures, sew-out files.
+- [x] Step 2: `SC_X_JUMPS` (off = main byte for byte, checked on all 76 PES files): `order`, `hide`, `stop`
+  (comma list, or `all`). Code: `crates/stitchcraft-engine/src/xp.rs` (switch), `auto/neighbours/order/tour.rs`
+  + `order.rs` (`Order::shorten`, parts that touch keep their order), `pipeline.rs` (`fresh_start`, the stop
+  pass), `moves.rs` (`hide` window, `Stops`), `assemble.rs` (the stop).
+- [ ] Step 3: jump table done (`xp/jump-threads/table-main-order-hide-all-C.md`); boards (`board.py`), pictures,
+  sew-out files next.
 
 ## Step 1: the measure
 For each jump within a colour (a run of moves between 2 sewn stitches of one thread block; the move from the
@@ -48,7 +52,16 @@ C, where it hides travel: up to 50 mm of travel kept out of sight, through the o
 holes), under its own satin columns still to sew, and under anything sewn later on top, on 0.25 mm cells,
 keeping 0.5 mm off their edges; gaps up to 1 mm sewn across; otherwise the thread is cut (a jump here).
 
-## Next
+## Step 2 results so far (bin = targets/jump-threads build of this branch)
+Jumps within a colour, all 76 (jumps / visible / uncovered sum mm): main 2924 / 2736 / 28,587; order 2457 / 2256 /
+20,449; order,hide 2445 / 2244 / 20,304; order,hide,stop 2365 / 2164 / 17,203; C 4942 / 4477 / 37,991.
+Bar (sum <= C's and longest <= C's + 2 mm): main 32/76, order 60, order+hide 60, all 68 (61 needed).
+Worse than main by more than 2 mm (sum or longest): order 2 (G26 longest +6.2, G54 +4.1), hide 2, all 0.
+Stops (all): 41 pictures get 1 to 3 (17 x 1, 9 x 2, 15 x 3), SC_X_STOP_MM=20, SC_X_STOPS=3.
+Lessons: summing box or outline gaps alone is wrong for strokes: an open column runs end to end, and a satin
+ring is sewn from its path's start whatever the needle (so it is modelled entered and left there).
+
+## Next (was)
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).
