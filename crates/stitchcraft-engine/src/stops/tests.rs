@@ -100,6 +100,7 @@ fn req_auto_231_a_later_stitch_covers_a_thread_s_width_of_the_way_and_an_earlier
     close(way(false, (5.0, 8.0), 0.0), 11.8 - 3.4);
     // Beside the way it covers as far as half a thread, 0.2 mm.
     assert!(way(false, (5.0, 8.0), 0.19) < 9.0);
+    close(way(false, (5.0, 8.0), 0.2), 11.8 - 3.0);
     close(way(false, (5.0, 8.0), 0.21), 11.8);
     // Sewn before the jump it lies under the thread, and covers nothing.
     close(way(true, (5.0, 8.0), 0.0), 11.8);
@@ -176,4 +177,16 @@ fn diag_sc_i0931_a_design_whose_jumps_need_more_work_than_the_budget_gets_no_sto
         assert_eq!((said.map(|said| said.to_string()).as_deref(), plan.stats().stops), (Some(message), 0), "{short}");
     }
     assert_eq!(told(207).0.stats().stops, 1);
+}
+
+#[test]
+fn req_auto_231_a_stitch_too_far_from_the_way_to_cover_it_costs_one_unit_of_work() {
+    // The way of 20 mm costs 207 units, as above. A stitch in another thread 20 mm beside its middle can't cover it:
+    // its 3 entries and one look at it cost 4 more, and none of the way's 200 points is measured against it.
+    let mut laid = Laid::new();
+    laid.run((0.0, 0.0), (2.0, 0.0)).run((22.0, 0.0), (24.0, 0.0));
+    laid.plan.change_thread(Thread::new(Rgb::new(0, 0, 200)));
+    laid.run((12.0, 20.0), (14.0, 20.0));
+    let stops = |max_work: u64| laid.stopped(3, &Budget { max_work, ..Budget::DEFAULT }).0.stats().stops;
+    assert_eq!((stops(210), stops(211)), (0, 1));
 }
