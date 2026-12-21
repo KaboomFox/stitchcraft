@@ -2454,7 +2454,7 @@ What a user can do with this version, before its first release. The entries belo
   in sections started near the letter before and ended near the next, read with the locks its cuts add, never more
   than 0.1 mm farther outside the letter than the route. Off sews as before, byte for byte. On the font corpus,
   same-face medians main -> this (C): thickest 1.98 -> 1.65 (1.93), stitches 363 -> 328 (340), lock-like stitches
-  38 -> 27 (45); 728 texts fall and 1 rises by more than 0.3 fills; over 2.5 fills 16 -> 1. Pictures' shapes, logos
+  38 -> 27 (45). 728 texts fall and 1 rises by more than 0.3 fills. Over 2.5 fills 16 -> 1. Pictures' shapes, logos
   and patches sew the same files. Golden files: the fixtures of the letters font's text (`letters-*.pes`) and the
   cases that sew rows of glyphs change with the pieces' new ways.
 - M13.102: a row's needle points keep clear of its ends on the pieces sewn as rows (`REQ-FILL-TAT-024`,

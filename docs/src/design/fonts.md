@@ -1482,21 +1482,21 @@ The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 
 A letter sewn alone in its frame starts and ends where its route does
 ([a glyph sews the same wherever it stands](#a-glyph-sews-the-same-wherever-it-stands)). So the move to the next
-letter runs about an advance long, and is cut, tied off and tied in. The route also travels over rows it has
+letter runs about an advance long, and is cut, tied off and tied in. The route's travel also runs over rows it has
 already sewn. On small text those locks and that travel made the thickest spots. Since M13.104 each piece of a
 letter sewn as rows chooses its way (`REQ-FONT-070`, `stitchcraft_engine::pipeline::rows_way`):
 
 - **The ways.** Its rows as the route sews them, and in sections (`REQ-FILL-TAT-025`), both alone in its
   frame, and in sections started near the needle and ended near the next letter, taken into its frame.
 - **The reading.** Each way is read alone on the 25 shared grids of `REQ-FONT-062`, with the tie-in and the
-  tie-off that assembly sews where its thread is cut. A lock that lands on the piece's thickest spot made the
+  tie-off that assembly sews where its thread is cut. A lock sewn on the piece's thickest spot made the
   texts that rose most when the locks were left out of the reading.
 - **The choice.** No way whose farthest needle point lies outside the letter more than 0.1 mm farther than the
   route's. Of the others within 0.05 fills of the least thick, the fewest cuts, then the end nearest the next
   letter, then the fewest stitches.
 
-Each way is generated and read once for the pieces like it, so a repeated letter costs little: on the font
-corpus planning takes 1.8 times main's time, and 400 letters about the same as main. `auto_rows_least_thick`
+Each way is generated and read once for the pieces like it. On the font corpus planning takes 1.8 times
+main's time, and on 400 letters about as long as main's. `auto_rows_least_thick`
 off sews each piece as the route does, alone in its letter, as before.
 
 On the font corpus of 1,455 texts, against main and C, the other open digitizer, on the 1,273 texts C sets in
@@ -1527,7 +1527,7 @@ way:
 <!-- shot: letters-least -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them; a thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills., the stitches](../images/generated/letters-least-1.png) | ![The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them; a thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills., as they sew](../images/generated/letters-least-2.png) |
+| ![The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them. A thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills., the stitches](../images/generated/letters-least-1.png) | ![The same letters, capitals 4 mm tall, each piece sewn the least thick way, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them. A thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills., as they sew](../images/generated/letters-least-2.png) |
 <!-- /shot -->
 
 ## Letters that overlap sew once
