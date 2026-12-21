@@ -84,6 +84,9 @@ fn req_fill_tat_024_a_long_end_stitch_splits_into_equal_parts() {
     // A stitch within a millionth of a millimetre of the longest stitch is not split; a longer one is.
     assert_eq!(row(-4.000_000_5, 2.0), [-4.000_000_5, 0.0, 2.0]);
     assert_eq!(row(-4.000_002, 2.0), [-4.000_002, -2.000_001, 0.0, 2.0]);
+    // The millionth itself is within it: a stitch of the longest stitch and exactly a millionth stays whole.
+    let at_most = [p(0.0, 0.0), p(4.0 + 1e-6, 0.0)];
+    assert_eq!(clear_row(&at_most, 4.0, &mut Budget::DEFAULT.meter()).unwrap(), at_most);
     // So too a row of one stitch: from -0.3 to 4.4 both its grid points go, and its 4.7 mm are 2 stitches.
     assert_eq!(row(-0.3, 4.4), [-0.3, 2.05, 4.4]);
     // A split adds a stitch to the plan's count, as any needle point does: 2 here.
