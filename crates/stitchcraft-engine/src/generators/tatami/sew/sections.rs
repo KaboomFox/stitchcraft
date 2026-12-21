@@ -297,15 +297,17 @@ pub(super) fn sewn(
         }
         Ok(out)
     };
-    // The ways from state `s` to state `t`, found once for each pair: an order asks for the same pair many times.
-    let memo: RefCell<BTreeMap<(usize, usize), Vec<Found>>> = RefCell::new(BTreeMap::new());
+    // The ways from state `s` to state `t`, found once: an order asks for the same pair many times.
+    // States of a section of one row share their ends, so the ways are kept by the 2 points they join.
+    let memo: RefCell<BTreeMap<[(u64, u64); 2], Vec<Found>>> = RefCell::new(BTreeMap::new());
     let between = |s: usize, t: usize, meter: &mut Meter| -> Result<Vec<Found>, Exhausted> {
-        if let Some(found) = memo.borrow().get(&(s, t)) {
+        let (Some(a), Some(b)) = (state(s), state(t)) else { return Ok(Vec::new()) };
+        let pair = [key(a.last_raw), key(b.first_raw)];
+        if let Some(found) = memo.borrow().get(&pair) {
             return Ok(found.clone());
         }
-        let (Some(a), Some(b)) = (state(s), state(t)) else { return Ok(Vec::new()) };
         let found = ways(a.last_raw, b.first_raw, meter)?;
-        memo.borrow_mut().insert((s, t), found.clone());
+        memo.borrow_mut().insert(pair, found.clone());
         Ok(found)
     };
     // The best of `ways` with the sections in `done` sewn: (rows seen past the few, length, which way).
@@ -398,7 +400,10 @@ pub(super) fn sewn(
         Ok((order, seen, length))
     };
     let (mut order, seen, _) = greedy(meter)?;
-    if n <= MOST && n >= 2 && (seen > 0 || end.is_some()) {
+    // Every order is tried only where the nearest-next order crosses rows already sewn, or toward an end point
+    // ends on a section that can't end near it.
+    let ends_far = end.is_some() && order.last().is_none_or(|&t| !last_ok.get(t).copied().unwrap_or(false));
+    if n <= MOST && n >= 2 && (seen > 0 || ends_far) {
         // Every order: the best way to have sewn each set of sections, ending on each state.
         let mut found_ways: Vec<Vec<Found>> = vec![Vec::new(); 16 * n * n];
         for s in 0..4 * n {

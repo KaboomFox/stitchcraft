@@ -43,7 +43,7 @@ const NEAR: f64 = 0.05;
 const PAST_ROUTE: f64 = 0.1;
 
 /// The ways a piece may be sewn, by name.
-const NAMES: [&str; 4] = ["main", "sections", "ends", "ends,sections"];
+const NAMES: [&str; 3] = ["main", "sections", "ends,sections"];
 
 /// A way tried: its name's place in [`NAMES`], what it generated, its reading, its cuts, how far its end lies from
 /// the next element in tenths of a millimetre, and its stitches.
@@ -134,12 +134,10 @@ pub(super) fn chosen(
         ways.push((1, generation));
     }
     // With no needle and nothing next beyond its letter, it sews as alone.
-    if sides.beside != sides.alone {
-        for (way, sections) in [(2, false), (3, true)] {
-            if let Ok(generation) = generate(&sides.beside, sections) {
-                ways.push((way, generation));
-            }
-        }
+    if sides.beside != sides.alone
+        && let Ok(generation) = generate(&sides.beside, true)
+    {
+        ways.push((2, generation));
     }
     let ends = (sides.beside.needle, sides.beside.next.as_ref());
     let mut tried: Vec<Tried> = Vec::new();
