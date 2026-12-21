@@ -77,6 +77,7 @@
 //! neighbours, and the areas sewn before it reach under it.
 
 mod area;
+mod border_corners;
 pub(crate) mod cap;
 mod clips;
 mod columns;
@@ -1004,6 +1005,16 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
             let line = Path { subpaths: vec![centre_line(subpath, directions, style)] };
             // The column's rails as the satin column makes them; what it would say of them it says itself.
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
+                // EXPERIMENT (x/border-corners): its sharp corners mitred in its one column.
+                let cornered = if border_corners::on() { border_corners::mitred(&id, &line, &found, style, &mut made.diagnostics, meter)? } else { None };
+                if let Some(path) = cornered {
+                    let mut params = column.clone();
+                    satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
+                    let shape = Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap };
+                    made.add_on(n, part(element, id, shape, params));
+                    satin = true;
+                    continue;
+                }
                 // A line that turns sharply sews a column per leg, mitred (`REQ-AUTO-178`).
                 let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
                 if legs.is_empty() {
