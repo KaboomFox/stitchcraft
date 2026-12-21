@@ -69,6 +69,7 @@ mod fill_region;
 mod fill_routing;
 mod fill_row_ends;
 mod fill_rows;
+mod fill_sections;
 mod fill_stitches;
 mod fill_tartan;
 mod finalize;

@@ -491,12 +491,13 @@ params! {
         auto_clear_row_ends: Toggle = "true", label "Clear row ends",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// Whether each piece of a letter of a font file sewn as rows is sewn the least thick of several ways
-        /// (`rows_order` least thick): its rows routed as Ink/Stitch routes them or sewn in sections, and
-        /// started near the letter before and ended near the next, kept where it reads least thick alone and
-        /// never thicker than the route's way. Measured on 1,455 texts, the thickest spot of a text falls by
-        /// about a third of a fill at the median and fewer threads are cut between letters. Off, each piece
-        /// sews its rows as the route does, alone in its letter, as every other fill of a picture does.
+        /// Whether each piece of a letter of a font file sewn as rows is sewn the least thick of 3 ways
+        /// (`rows_order` least thick): its rows as Ink/Stitch routes them, in sections, or in sections started
+        /// near the letter before and ended near the next, kept where it reads least thick alone, its locks with
+        /// it, and never thicker than the route's way. Measured on 1,455 texts, the thickest spot of a text
+        /// falls by about a third of a fill at the median, with fewer stitches and locks. Off, each piece sews
+        /// its rows as the route does, alone in its letter, as every other fill does. Pictures' narrow parts
+        /// sew as the route does either way.
         auto_rows_least_thick: Toggle = "true", label "Least thick letter rows",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }

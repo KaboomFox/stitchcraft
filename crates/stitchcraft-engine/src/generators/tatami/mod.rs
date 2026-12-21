@@ -59,6 +59,9 @@ pub const CLEAR_ROW_ENDS: &str = "clear_row_ends";
 /// sets on the pieces it sews as rows.
 pub const ROWS_ORDER: &str = "rows_order";
 
+/// [`ROWS_ORDER`]'s value that sews the rows as the route does, its default.
+pub const BY_ROUTE: &str = "route";
+
 /// [`ROWS_ORDER`]'s value that sews the rows in sections (`sew::sections`).
 pub const IN_SECTIONS: &str = "sections";
 
@@ -196,10 +199,10 @@ params! {
         /// The order the rows are sewn in. Route: as Ink/Stitch routes them, each row once, the needle
         /// travelling between stretches of rows. Sections: the rows grouped into sections, each sewn back and
         /// forth, the nearest section next, the needle travelling between sections under the rows still to
-        /// sew where it can. Least thick: for a piece of a letter of a font file, whichever of the route, the
-        /// sections and the same 2 started near the letter before and ended near the next reads least thick,
-        /// and a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick
-        /// on the pieces of letters it sews as rows (`auto_rows_least_thick`).
+        /// sew where it can. Least thick: for a piece of a letter of a font file, whichever reads least thick of
+        /// the route, the sections, and the sections started near the letter before and ended near the next;
+        /// a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick on
+        /// the pieces it sews as rows (`auto_rows_least_thick`).
         rows_order: Choice = "route", label "Rows order",
             options ["route" => "Route", "sections" => "Sections", "least_thick" => "Least thick"], applies TATAMI,
             origin Origin::StitchCraft, stability Stability::Experimental;

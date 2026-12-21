@@ -73,8 +73,8 @@
 //! (`crate::thin`), applied here so that the generator hands finalize stitches it has nothing to thin.
 
 mod ends;
-mod sections;
 pub(crate) mod lines;
+mod sections;
 
 use std::collections::BTreeSet;
 

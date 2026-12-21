@@ -1,25 +1,29 @@
-//! Each piece of a letter sewn as rows is sewn the least thick of its ways (`rows_order` least thick,
-//! `auto_rows_least_thick`, `REQ-FONT-047`).
+//! Each piece of a letter sewn as rows is sewn the least thick of 3 ways (`rows_order` least thick,
+//! `auto_rows_least_thick`, `REQ-FONT-070`).
 //!
-//! **Why.** A letter of a font file is sewn alone in its frame, so that it sews the same wherever it stands: its
-//! pieces sewn as rows start and end at their first row's start, and the move to the next letter runs about an
-//! advance long and is cut, tied in and tied off. And the route over all the rows travels over rows it has sewn.
-//! Sewn in sections (`generators::tatami::sew::sections`), started near the letter before and ended near the
-//! next, most letters sew less thick and the moves between them are sewn; but letters of script, italic and
-//! display faces that break into many small sections stack their travel there. So each piece chooses.
+//! **Why.** A letter of a font file is sewn alone in its frame, so that it sews the same wherever it stands
+//! (`REQ-FONT-047`): a piece sewn as rows starts and ends where its route starts, and the move to the next letter
+//! runs about an advance long and is cut, tied off and tied in. The route over all the rows also travels over rows
+//! it has sewn. Sewn in sections (`generators::tatami::sew::sections`), started near the letter before and ended
+//! near the next, most letters sew less thick and the moves between them are sewn. But letters of script, italic
+//! and display faces that break into many small sections stack their travel there. So each piece chooses.
 //!
-//! **The rule.** The ways are the route's (as without the setting) and the sections', each alone in the letter,
-//! and with a letter before or after it, also the route and the sections started near the needle and ended near
-//! the next element. Each is read alone as a letter's ways are read for `REQ-FONT-062` (`kept::on_grids`: the 25
-//! shared grids laid from the letter's pen point, and the most thread on a spot of any of them). A way that reads
-//! thicker than the route's alone by more than [`OVER_ROUTE`] is never kept. Among the ways within [`NEAR`] of the
-//! lowest: the fewest cuts (a gap of more than `moves::SEWN_ANYWHERE` between its groups, from the needle to its
-//! start, or from its end to the next element), then the end nearest the next element (in tenths of a
-//! millimetre, a machine file's step), then the fewest stitches. A way that can't be generated or read is passed
-//! over; the route's alone is kept where it can't be read.
+//! **The rule.** The ways are the route's (as with the setting off) and the sections', both alone in the letter,
+//! and, with a letter before or after it, the sections started near the needle and ended near the next element.
+//! Each is read alone as a letter's ways are read for `REQ-FONT-062` (`kept::on_grids`: the 25 shared grids laid
+//! from the letter's pen point, the most thread on a spot of any of them), with the tie-in and the tie-off that
+//! assembly sews where its thread is cut. [`pick`] keeps one: never one whose farthest needle point lies outside the
+//! piece's outline farther than the route's by more than [`PAST_ROUTE`]; among the others within [`NEAR`] of the
+//! lowest of them, the route's among them, so never one more than that above the route's, the fewest cuts (a gap of more
+//! than `moves::SEWN_ANYWHERE` between its groups, from the needle to its start, or from its end to the next
+//! element), then the end nearest the next element (in tenths of a millimetre, a machine file's step), then the
+//! fewest stitches. A way that can't be generated or read is passed over; the route's is kept where it can't be
+//! read.
+//!
+//! **The cost.** A letter is no longer planned once wherever it stands, so [`Planned`] keeps each way generated and
+//! read for the pieces like it: the same shape and settings in its frame, with the same neighbours there.
 
 use std::collections::BTreeMap;
-use std::io::Write as _;
 
 use stitchcraft_core::{Budget, Diagnostic, Point};
 use stitchcraft_plan::{ColorBlock, MachineProfile, Provenance, Rgb, Role, Stitch, StitchKind, StitchPlan, Thread};
@@ -29,33 +33,57 @@ use super::with;
 use crate::auto::glyphs::kept;
 use crate::design::{DesignSettings, Element};
 use crate::generate::{Generated, Generation, generate_with};
-use crate::generators::tatami::{IN_SECTIONS, ROWS_ORDER};
+use crate::generators::tatami::{BY_ROUTE, IN_SECTIONS, ROWS_ORDER};
 use crate::generators::{Approach, Neighbours};
 use crate::locks::{tie_in, tie_off};
 use crate::moves::SEWN_ANYWHERE;
 
-/// How much thicker than the route's way alone a kept way may read, in fills.
-const OVER_ROUTE: f64 = 0.05;
-/// How near the lowest reading a way counts as low as it, in fills.
+/// How near the lowest reading a way counts as low as it, in fills. The route's way is always among those read,
+/// so no way kept reads thicker than the route's by more than this.
 const NEAR: f64 = 0.05;
 /// How much farther outside the piece's outline than the route's farthest needle point a kept way's may lie,
 /// in millimetres: a machine file's step.
 const PAST_ROUTE: f64 = 0.1;
 
-/// The ways a piece may be sewn, by name.
-const NAMES: [&str; 3] = ["main", "sections", "ends,sections"];
+/// The ways a piece may be sewn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Way {
+    /// The route over all its rows, alone in its letter: as with the setting off.
+    Route,
+    /// Its rows in sections, alone in its letter.
+    Sections,
+    /// Its rows in sections, started near the needle and ended near the next element.
+    Beside,
+}
 
-/// A way tried: its name's place in [`NAMES`], what it generated, its reading, its cuts, how far its end lies from
-/// the next element in tenths of a millimetre, and its stitches.
-struct Tried {
-    way: usize,
-    generation: Generation,
+/// What a way tried reads.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Reading {
+    /// The most thread on a spot of the shared grids, its locks with it, in fills.
     most: f64,
+    /// The cuts it needs from the needle to the next element.
     cuts: usize,
+    /// How far its end lies from the next element, in tenths of a millimetre.
     end: i64,
+    /// Its needle points.
     stitches: usize,
     /// How far its farthest needle point lies outside the piece's outline, in millimetres.
     past: f64,
+}
+
+/// Which of `tried`, the ways read, a piece keeps, by its place, as the module's docs say; `None` where the
+/// route's was not read.
+fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
+    let route = tried.iter().find(|(way, _)| *way == Way::Route).map(|(_, reading)| *reading)?;
+    let allowed = |reading: &Reading| reading.past <= route.past + PAST_ROUTE;
+    let lowest =
+        tried.iter().map(|(_, reading)| reading).filter(|reading| allowed(reading)).map(|reading| reading.most).fold(f64::INFINITY, f64::min);
+    tried
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= lowest + NEAR)
+        .min_by_key(|(_, (way, reading))| (reading.cuts, reading.end, reading.stitches, *way))
+        .map(|(at, _)| at)
 }
 
 /// Where a piece sews from and to: its neighbours alone in its letter, and with the letters beside it (`None`
@@ -75,8 +103,8 @@ pub(super) struct Planned {
     /// The most thread on a spot of each way generated, by its key and whether its first and its last group are
     /// tied; `None` where it can't be read.
     thickest: BTreeMap<(String, bool, bool), Option<f64>>,
-    /// How far each way generated sews outside its piece's outline, by its key.
-    past: BTreeMap<String, f64>,
+    /// How far each way generated sews outside its piece's outline, by its key; `None` where the work ran out.
+    past: BTreeMap<String, Option<f64>>,
 }
 
 impl Planned {
@@ -89,9 +117,11 @@ impl Planned {
             None => String::new(),
             Some(Approach::Point(p)) => point(p),
             Some(Approach::Shape(lines)) => lines.iter().map(line).collect::<Vec<_>>().join("|"),
-            Some(Approach::Area(parts)) => {
-                parts.iter().map(|part| part.rings().map(|ring| ring.iter().map(point).collect::<Vec<_>>().join(" ")).collect::<Vec<_>>().join("/")).collect::<Vec<_>>().join("|")
-            }
+            Some(Approach::Area(parts)) => parts
+                .iter()
+                .map(|part| part.rings().map(|ring| ring.iter().map(point).collect::<Vec<_>>().join(" ")).collect::<Vec<_>>().join("/"))
+                .collect::<Vec<_>>()
+                .join("|"),
         };
         let needle = neighbours.needle.as_ref().map(point).unwrap_or_default();
         // A word of joined letters is made in the design and taken into its frame, so the same word's outline differs
@@ -113,7 +143,7 @@ pub(super) fn chosen(
     (sides, cap): (&Sides, f64),
     planned: &mut Planned,
 ) -> Result<Generation, Vec<Diagnostic>> {
-    let routed = with(element, &[(ROWS_ORDER, "route".to_string())]);
+    let routed = with(element, &[(ROWS_ORDER, BY_ROUTE.to_string())]);
     let sectioned = with(element, &[(ROWS_ORDER, IN_SECTIONS.to_string())]);
     let mut generate = |neighbours: &Neighbours, sections: bool| -> Result<(String, Generation), Vec<Diagnostic>> {
         let key = Planned::key(element, neighbours, sections);
@@ -128,60 +158,48 @@ pub(super) fn chosen(
         }
         Ok((key, generation))
     };
-    let first = generate(&sides.alone, false)?;
-    let mut ways: Vec<(usize, (String, Generation))> = vec![(0, first)];
+    let mut ways: Vec<(Way, (String, Generation))> = vec![(Way::Route, generate(&sides.alone, false)?)];
     if let Ok(generation) = generate(&sides.alone, true) {
-        ways.push((1, generation));
+        ways.push((Way::Sections, generation));
     }
     // With no needle and nothing next beyond its letter, it sews as alone.
     if sides.beside != sides.alone
         && let Ok(generation) = generate(&sides.beside, true)
     {
-        ways.push((2, generation));
+        ways.push((Way::Beside, generation));
     }
     let ends = (sides.beside.needle, sides.beside.next.as_ref());
-    let mut tried: Vec<Tried> = Vec::new();
-    let mut route_way = None;
     let outline = match crate::generate::approach(element, settings, budget) {
         Some(area @ Approach::Area(_)) => Some(area),
         _ => None,
     };
+    let mut tried: Vec<(Way, Reading)> = Vec::new();
+    let mut generations: Vec<Generation> = Vec::new();
+    let mut route = None;
     for (way, (key, generation)) in ways {
         let read = generation.generated.as_ref().and_then(|sewn| {
             let cuts = cuts(sewn, ends, budget)?;
-            let thickest = *planned
-                .thickest
-                .entry((key.clone(), cuts.tied.0, cuts.tied.1))
-                .or_insert_with(|| thickest(sewn, &cuts, cap, budget));
-            Some((thickest?, cuts))
+            let most = (*planned.thickest.entry((key.clone(), cuts.tied.0, cuts.tied.1)).or_insert_with(|| thickest(sewn, &cuts, cap, budget)))?;
+            let past = match &outline {
+                Some(area) => (*planned.past.entry(key).or_insert_with(|| outside(sewn, area, budget)))?,
+                None => 0.0,
+            };
+            Some(Reading { most, cuts: cuts.count, end: cuts.end, stitches: sewn.groups.iter().map(Vec::len).sum(), past })
         });
-        let past = match (&outline, generation.generated.as_ref()) {
-            (Some(area), Some(sewn)) => *planned.past.entry(key).or_insert_with(|| outside(sewn, area, budget).unwrap_or(f64::INFINITY)),
-            _ => 0.0,
-        };
-        let stitches = generation.generated.as_ref().map_or(0, |sewn| sewn.groups.iter().map(Vec::len).sum());
         match read {
-            Some((most, cuts)) => tried.push(Tried { way, generation, most, cuts: cuts.count, end: cuts.end, stitches, past }),
-            None if way == 0 => route_way = Some(generation),
+            Some(reading) => {
+                tried.push((way, reading));
+                generations.push(generation);
+            }
+            None if way == Way::Route => route = Some(generation),
             None => {}
         }
     }
-    let Some(route_most) = tried.iter().find(|t| t.way == 0).map(|t| t.most) else {
-        log(element, "main (unread)", &tried);
-        return Ok(route_way.or_else(|| tried.into_iter().next().map(|t| t.generation)).unwrap_or(Generation { generated: None, diagnostics: Vec::new() }));
-    };
-    let route_past = tried.iter().find(|t| t.way == 0).map_or(0.0, |t| t.past);
-    let allowed = |t: &Tried| t.past <= route_past + PAST_ROUTE;
-    let lowest = tried.iter().filter(|t| allowed(t)).map(|t| t.most).fold(f64::INFINITY, f64::min);
-    let at = tried
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| allowed(t) && t.most <= route_most + OVER_ROUTE && t.most <= lowest + NEAR)
-        .min_by_key(|(_, t)| (t.cuts, t.end, t.stitches, t.way))
-        .map_or(0, |(at, _)| at);
-    let name = tried.get(at).and_then(|t| NAMES.get(t.way)).copied().unwrap_or("main");
-    log(element, name, &tried);
-    if at < tried.len() { Ok(tried.swap_remove(at).generation) } else { Err(Vec::new()) }
+    match pick(&tried) {
+        Some(at) if at < generations.len() => Ok(generations.swap_remove(at)),
+        // The route's way unread is kept as it is.
+        _ => Ok(route.or_else(|| generations.into_iter().next()).unwrap_or(Generation { generated: None, diagnostics: Vec::new() })),
+    }
 }
 
 /// Where a way's thread is cut, from the needle to the next element.
@@ -254,15 +272,5 @@ fn outside(sewn: &Generated, area: &Approach, budget: &Budget) -> Option<f64> {
     Some(most)
 }
 
-/// STEP 0 ONLY (taken out before the pull request): with `SC_ROWS_WAY_LOG` set, a line for `element` in that
-/// file: the way kept and each way's reading.
-fn log(element: &Element, kept: &str, tried: &[Tried]) {
-    let Ok(path) = std::env::var("SC_ROWS_WAY_LOG") else { return };
-    let ways: Vec<String> = tried
-        .iter()
-        .map(|t| format!("{}={:.3}/{}/{}/{}/{:.3}", NAMES.get(t.way).copied().unwrap_or("?"), t.most, t.cuts, t.end, t.stitches, t.past))
-        .collect();
-    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(file, "{}\t{}\t{}", element.id.as_str(), kept, ways.join(" "));
-    }
-}
+#[cfg(test)]
+mod tests;
