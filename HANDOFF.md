@@ -144,8 +144,12 @@ median longest 5.0 -> 1.6 mm; bar vs C 75 -> 170 of 200; worse than main on none
   images 149/328/294 (every plan made twice for the guards).
 - Pictures: notes jump-threads-work/pictures2/ (40), all looked at.
 
+- Board all (board-main-vs-all-round2.md): the same three typed-text flags (G43 +3.2 % stitches, G45 thickest
+  +0.14, G40 bare +0.85 %); threads to cut -324.
+
 ## Next
-Board for all (board-all5.out running), then hand back.
+Round 2 handed back. Open: thread on top of sewn thread on 9 pictures (item 2), typed text G43/G45 flags,
+order,hide 58 < 60 against C.
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).
