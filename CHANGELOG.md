@@ -2453,9 +2453,9 @@ What a user can do with this version, before its first release. The entries belo
   automatic digitizing, `auto_clear_row_ends`, on by default, turns it on for the pieces sewn as rows: the letters
   of a text and a picture's narrow parts. Other fills, and every photo in the photo style, sew as before. No row
   ends short of where it ended. On the design sets, logos behind C on stitches 9 -> 4 (median 2,372 -> 2,295, C
-  2,210), text 4 -> 3 (1,599 -> 1,521, C 1,524), patches 6,005 -> 5,947; photos byte for byte as before. On the font
+  2,210), text 4 -> 3 (1,599 -> 1,521, C 1,524), patches 6,005 -> 5,947. The photos sew the same files. On the font
   corpus every file changes and none fails: 382 -> 363 stitches at the median (C 340), the thickest spot 1.98 as
-  before, no text up or down by more than 0.3 fills. Golden files moved: those of the lettering and of the designs
+  before, and every text within 0.3 fills of it. Golden files moved: those of the lettering and of the designs
   whose narrow parts sew as rows, listed in the pull request. Docs pictures moved: those that sew letters or narrow
   parts as rows; new `auto-row-ends`.
 - M13.100: letters of a text that overlap sew once (`REQ-FONT-069`, `REQ-AUTO-229`,

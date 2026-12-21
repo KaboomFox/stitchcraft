@@ -449,18 +449,18 @@ The needle points of a fill lie on a grid, and a row's end falls anywhere along 
 few hundredths of a millimetre inside the end, the row ends in a stitch that short, and its needle hole crowds
 the end's. Measured on 2026-12-20 at the square millimetre with the most needle points of 10 drawn pictures,
 104 of the 166 points ended a stitch under 0.5 mm, most of them at a row's end. C, the other open digitizer,
-keeps its points clear of a row's ends so. The row's first and last points stay where they were, so no row
-ends short of where it ended before. Where the cleanup of needle points too near each other left a row's own
-last point out, the row now reaches it, by no more than the machine's shortest stitch.
+leaves its points out of that band at a row's ends too. The row's first and last points are where they were.
+No row ends short of where it ended before. Where the cleanup of needle points too near each other left a row's
+own last point out, the row now ends at that point, at most the machine's shortest stitch farther out.
 
 Only the pieces sewn as rows do so. Tried on every fill of automatic digitizing, the rule left longer stitches
 at the ends of the wide fills' rows, and where the thickness cap trims a row it takes its whole end stitch: on
-the 2 badges test pictures more of the edges they share went bare (M13.103). The cap can trim a piece sewn as
-rows as any fill, and on the test pictures, their narrow parts sewn as rows, the shared edges stay covered as
-before. The wide fills, and every photo in the photo style, sew as before.
+the 2 badges test pictures more of the edges they share went bare (M13.103). The cap may take needle points of a
+piece sewn as rows as of any fill. On the test pictures with their narrow parts sewn as rows, the shared edges are
+covered as much as before. The wide fills, and every photo in the photo style, sew as before.
 
-Scored on the design sets beside main and C, with the setting on and off (a / l / b counts the pictures ahead
-of C, level with it and behind it):
+Scored on the design sets beside main and C, with the setting on and off. The counts in brackets are the
+pictures ahead of C, level with it and behind it:
 
 | Pictures | Measure | main | the rule | C |
 |---|---|---:|---:|---:|
@@ -480,7 +480,7 @@ The letter A sewn as rows, its needle points drawn, with the row ends off and on
 <!-- shot: auto-row-ends -->
 | row ends off, as before | row ends clear, the default |
 |:-:|:-:|
-| ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row still reaches the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends off, as before](../images/generated/auto-row-ends-1.png) | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row still reaches the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends clear, the default](../images/generated/auto-row-ends-2.png) |
+| ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends off, as before](../images/generated/auto-row-ends-1.png) | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends clear, the default](../images/generated/auto-row-ends-2.png) |
 <!-- /shot -->
 
 ### Choosing a style

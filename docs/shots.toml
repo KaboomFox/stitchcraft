@@ -1316,7 +1316,7 @@ auto = true
 style = "simple"
 scale = 24.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0904", "SC-W0208"]
-alt = "The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row still reaches the edge, and a first or last stitch that would be longer than 4 mm is split in 2."
+alt = "The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2."
 panels = [
   { caption = "row ends off, as before", params = { auto_clear_row_ends = "false" } },
   { caption = "row ends clear, the default" },

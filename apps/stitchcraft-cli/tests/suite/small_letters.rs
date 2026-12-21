@@ -98,10 +98,15 @@ fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let design = with_rows(&set.design, true, false);
     let off = design.with_elements(
-        design.elements().iter().cloned().map(|mut element| {
-            element.params.set("auto_clear_row_ends", "false");
-            element
-        }).collect(),
+        design
+            .elements()
+            .iter()
+            .cloned()
+            .map(|mut element| {
+                element.params.set("auto_clear_row_ends", "false");
+                element
+            })
+            .collect(),
     );
     let plan = plan(&off.unwrap(), REFERENCE, &Budget::DEFAULT).plan.unwrap();
     let main = encode(&plan, FormatId::PesV1, "letters").unwrap().bytes;
