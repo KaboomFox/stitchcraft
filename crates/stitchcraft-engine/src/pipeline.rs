@@ -62,6 +62,24 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
+    let outcome = plan_guarded(design, profile, budget);
+    // EXPERIMENT (x/jump-threads): `SC_X_DUMP=FILE` writes the plan's needle points with their kinds and roles,
+    // for the measures of the experiment; it changes nothing of the plan.
+    if let (Ok(path), Some(plan)) = (std::env::var("SC_X_DUMP"), outcome.plan.as_ref()) {
+        let mut text = String::from("block,x,y,kind,role,element\n");
+        for (b, block) in plan.blocks.iter().enumerate() {
+            for stitch in &block.stitches {
+                let element = stitch.origin.element.map_or(-1, |element| i64::try_from(element.index()).unwrap_or(-1));
+                text.push_str(&format!("{b},{:.4},{:.4},{:?},{:?},{element}\n", stitch.at.x(), stitch.at.y(), stitch.kind, stitch.origin.role));
+            }
+        }
+        let _ = std::fs::write(path, text);
+    }
+    outcome
+}
+
+/// EXPERIMENT (x/jump-threads): [`plan`] with the thickness guard.
+fn plan_guarded(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
     let toured = plan_once(design, profile, budget);
     if !(crate::xp::on("order") || crate::xp::on("hide") || crate::xp::on("stop")) {
         return toured;
@@ -83,16 +101,24 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
         let measured = stitchcraft_plan::thickness::Thickness::of(&plan, &mut budget.meter()).ok()??;
         Some(measured.most(stitchcraft_plan::thickness::Measure::Fills).value)
     };
-    match (thickest(&toured), thickest(&main)) {
-        (Some(new), Some(was)) if new > was + 0.05 => {
+    // And main's plan is kept where the switch's leaves a longer jump thread showing, or more of them in all
+    // (`xp_jumps`): the order is a guess, and main's is sometimes the better one.
+    let shows = |outcome: &PlanOutcome| outcome.plan.as_ref().and_then(|plan| crate::xp_jumps::uncovered(plan, &mut budget.meter()));
+    let why = match ((thickest(&toured), thickest(&main)), (shows(&toured), shows(&main))) {
+        ((Some(new), Some(was)), _) if new > was + 0.2 => Some(format!("sews {new:.2} fills at its thickest, main's {was:.2}")),
+        (_, (Some(new), Some(was))) if new.0 > was.0 || new.1 > was.1 => Some(format!(
+            "leaves jump threads showing {:.1} mm at the longest and {:.1} mm in all, main's {:.1} and {:.1}",
+            new.0, new.1, was.0, was.1
+        )),
+        _ => None,
+    };
+    match why {
+        Some(why) => {
             let mut main = main;
-            main.diagnostics.push(Diagnostic::new(
-                Code::AutoOrder,
-                format!("EXPERIMENT: the switch's plan sews {new:.2} fills at its thickest, main's {was:.2}: main's plan is kept."),
-            ));
+            main.diagnostics.push(Diagnostic::new(Code::AutoOrder, format!("EXPERIMENT: the switch's plan {why}: main's plan is kept.")));
             main
         }
-        _ => toured,
+        None => toured,
     }
 }
 

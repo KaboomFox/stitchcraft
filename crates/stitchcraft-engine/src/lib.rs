@@ -44,5 +44,6 @@ pub mod testsheets;
 mod thin;
 mod underlays_first;
 mod xp;
+mod xp_jumps;
 
 pub use pipeline::{PlanOutcome, plan};

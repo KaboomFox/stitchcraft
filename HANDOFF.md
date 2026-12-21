@@ -101,8 +101,19 @@ measured (images 181 s main, 135 s all, for the 31; noisy).
   0.1 mm, as the file is read) by more than 0.05 fills, with an info diagnostic. Four placements now: G28 3.23 x4
   (main 3.23 x4); G76 3.73 / 3.93 / 3.77 / 3.85 (main 3.90 / 3.93 / 3.77 / 3.85). Cost: every plan twice.
 
+### Item 1 revised, and item 3: order,hide never worse than main (commit after f1c25056)
+- Tour cost now longest move first, then the sum (`Cost` in tour.rs for batches with lines; a multiset of moves
+  for areas): alone it leaves G02 +5.2 mm sum, G26 +6.2 longest, G49/G54/G76 +0.1-0.9 longest.
+- So `pipeline::plan_guarded` keeps main's plan where the switch's (a) reads more than 0.2 fills thicker
+  (0.05 kept 23 plans; 0.2 is about one reading's spread between placements) or (b) leaves a longer jump
+  thread showing or more in all (`xp_jumps::uncovered`, the jumps.py measure in Rust, on 0.1 mm points).
+  `SC_X_DUMP=FILE` writes the plan's points with kinds and roles (for item 2).
+- order,hide (bin x10, sewn/oh4): jumps 2730 / visible 2531 / sum 23,180 mm; never worse than main on any of the
+  76 (python measure, 0.05 mm); bar against C 55 of 76 (round 1: 60). Main kept on 15 (8 thickness: G31 G34
+  text, G68 G71 G74 photos..., 7 jumps: G02 G26 G76 G52 G54 ...). Planning time 290 s for all 76 (twice).
+
 ## Next
-Item 2 (thread on top of sewn thread), item 3 (tour cost: longest first, then the sum), item 4 (typed text).
+Item 2 (thread on top of sewn thread), `all` with guards, boards, pictures, item 4 (typed text).
 Step 2 in order: `order` (exact gaps + tour improvement, letters of one shape free to tour, the first element
 after a thread change starts where it ends best), `hide` (search window grows with the jump), `stop` (a stop
 in the same thread at the longest uncovered jumps, profile without trims only, a few per design).

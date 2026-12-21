@@ -179,6 +179,25 @@ enum Exit {
     At(Point),
 }
 
+/// The moves of a tour, weighed longest first, then by their sum.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Cost {
+    longest: f64,
+    sum: f64,
+}
+
+impl Cost {
+    /// This cost and one more move of `step` mm.
+    fn then(self, step: f64) -> Cost {
+        Cost { longest: self.longest.max(step), sum: self.sum + step }
+    }
+
+    /// Whether it is less than `other`: a shorter longest move, or as long and a smaller sum.
+    fn less(self, other: Cost) -> bool {
+        self.longest < other.longest - 1e-6 || (self.longest <= other.longest + 1e-6 && self.sum < other.sum - 1e-6)
+    }
+}
+
 /// The outlines of a batch with lines or columns, and the gaps found between them.
 struct Tour<'t> {
     outlines: &'t [Outline],
@@ -224,45 +243,37 @@ impl Tour<'_> {
 
     /// The moves of sewing `tour` after `from` (`Exit::Cut` when a thread change comes before), with the best
     /// way round for each open line: shape by shape, the cheapest way to leave it each way it can be left.
-    fn moves(&mut self, from: Exit, tour: &[usize], meter: &mut Meter) -> Result<f64, Exhausted> {
-        let mut states: Vec<(Exit, f64)> = vec![(from, 0.0)];
+    fn moves(&mut self, from: Exit, tour: &[usize], meter: &mut Meter) -> Result<Cost, Exhausted> {
+        let mut states: Vec<(Exit, Cost)> = vec![(from, Cost::default())];
         for &index in tour {
             meter.charge(1)?;
             let through = self.outline(index).map_or(Through::Free, |outline| outline.through);
-            let mut next: Vec<(Exit, f64)> = Vec::new();
-            match through {
-                Through::Free => {
-                    let mut best = f64::INFINITY;
-                    for &(exit, cost) in &states {
-                        best = best.min(cost + self.into_free(exit, index, meter)?);
+            let mut next: Vec<(Exit, Cost)> = Vec::new();
+            let entries: Vec<(Option<Point>, Exit)> = match through {
+                Through::Free => vec![(None, Exit::Free(index))],
+                Through::Open([a, b]) => vec![(Some(a), Exit::At(b)), (Some(b), Exit::At(a))],
+                // A satin ring is sewn from its path's start whatever the needle: in and out there.
+                Through::Ring(at) => vec![(Some(at), Exit::At(at))],
+            };
+            for (into, out) in entries {
+                let mut best: Option<Cost> = None;
+                for &(exit, cost) in &states {
+                    let step = match into {
+                        None => self.into_free(exit, index, meter)?,
+                        Some(point) => self.into_point(exit, point, meter)?,
+                    };
+                    let reached = cost.then(step);
+                    if best.is_none_or(|known| reached.less(known)) {
+                        best = Some(reached);
                     }
-                    next.push((Exit::Free(index), best));
                 }
-                Through::Open([a, b]) => {
-                    for (into, out) in [(a, b), (b, a)] {
-                        let mut best = f64::INFINITY;
-                        for &(exit, cost) in &states {
-                            best = best.min(cost + self.into_point(exit, into, meter)?);
-                        }
-                        next.push((Exit::At(out), best));
-                    }
-                }
-                Through::Ring(at) => {
-                    // A satin ring is sewn from its path's start whatever the needle: in and out there.
-                    let mut best = f64::INFINITY;
-                    for &(exit, cost) in &states {
-                        best = best.min(cost + self.into_point(exit, at, meter)?);
-                    }
-                    next.push((Exit::At(at), best));
-                }
-            }
-            if next.is_empty() {
-                next.push((Exit::Free(index), states.iter().map(|&(_, cost)| cost).fold(f64::INFINITY, f64::min)));
+                next.extend(best.map(|best| (out, best)));
             }
             states = next;
         }
-        Ok(states.iter().map(|&(_, cost)| cost).fold(f64::INFINITY, f64::min))
+        Ok(states.iter().map(|&(_, cost)| cost).reduce(|a, b| if b.less(a) { b } else { a }).unwrap_or_default())
     }
+
 }
 
 /// `order`, a batch of one thread placed by main's tour, shortened (see the module's docs), with `meter`'s
@@ -326,7 +337,7 @@ fn along_lines(order: &mut [usize], from: Option<usize>, before: &[bool], outlin
                     continue;
                 }
                 let cost = tour.moves(start, &global(&next), meter)?;
-                if cost < best - 1e-6 {
+                if cost.less(best) {
                     (best_tour, best, better) = (next, cost, true);
                 }
             }
@@ -347,7 +358,7 @@ fn along_lines(order: &mut [usize], from: Option<usize>, before: &[bool], outlin
                 let mut next = rest.clone();
                 next.insert(j.min(next.len()), x);
                 let cost = tour.moves(start, &global(&next), meter)?;
-                if cost < best - 1e-6 {
+                if cost.less(best) {
                     (best_tour, best, better) = (next, cost, true);
                     break;
                 }
@@ -401,6 +412,35 @@ fn among_areas(order: &mut [usize], from: Option<usize>, before: &[bool], outlin
         _ => 0.0,
     };
     let mut tour: Vec<usize> = (0..m).collect();
+    // The moves of the tour as a multiset, so that the longest is known after any change: the tour is shortened
+    // longest move first, then the sum, and never traded a longer longest for a smaller sum.
+    let key = |cost: f64| cost.max(0.0).to_bits();
+    let mut edges: BTreeMap<u64, usize> = BTreeMap::new();
+    let add_edge = |edges: &mut BTreeMap<u64, usize>, cost: f64, by: i64| {
+        let entry = edges.entry(key(cost)).or_insert(0);
+        *entry = usize::try_from(i64::try_from(*entry).unwrap_or(0) + by).unwrap_or(0);
+    };
+    for t in 0..m {
+        let p = if t == 0 { None } else { tour.get(t - 1).copied() };
+        add_edge(&mut edges, c(p, tour.get(t).copied()), 1);
+    }
+    // The longest move once `removed` are taken out and `added` put in.
+    let longest = |edges: &BTreeMap<u64, usize>, removed: &[f64], added: &[f64]| {
+        let mut skip: BTreeMap<u64, usize> = BTreeMap::new();
+        for &r in removed {
+            *skip.entry(key(r)).or_insert(0) += 1;
+        }
+        let kept = edges.iter().rev().find(|&(k, &n)| n > skip.get(k).copied().unwrap_or(0)).map_or(0.0, |(&k, _)| f64::from_bits(k));
+        added.iter().copied().fold(kept, f64::max)
+    };
+    let current = |edges: &BTreeMap<u64, usize>| edges.iter().rev().find(|&(_, &n)| n > 0).map_or(0.0, |(&k, _)| f64::from_bits(k));
+    // Whether a change that takes out `removed` and puts in `added` is better: a shorter longest, or the same
+    // longest and a smaller sum.
+    let better_than = |edges: &BTreeMap<u64, usize>, removed: &[f64], added: &[f64]| {
+        let (was, now) = (current(edges), longest(edges, removed, added));
+        let delta: f64 = added.iter().sum::<f64>() - removed.iter().sum::<f64>();
+        now < was - 1e-6 || (now <= was + 1e-6 && delta < -1e-6)
+    };
     let mut changed = false;
     for _ in 0..PASSES {
         let mut better = false;
@@ -421,9 +461,15 @@ fn among_areas(order: &mut [usize], from: Option<usize>, before: &[bool], outlin
                 let at = |p: usize| tour.get(p).copied();
                 let before_i = if i == 0 { None } else { at(i - 1) };
                 let after_k = at(k + 1);
-                let was = c(before_i, at(i)) + c(at(k), after_k);
-                let now = c(before_i, at(k)) + c(at(i), after_k);
-                if now < was - 1e-6 {
+                let removed = [c(before_i, at(i)), c(at(k), after_k)];
+                let added = [c(before_i, at(k)), c(at(i), after_k)];
+                if better_than(&edges, &removed, &added) {
+                    for r in removed {
+                        add_edge(&mut edges, r, -1);
+                    }
+                    for a in added {
+                        add_edge(&mut edges, a, 1);
+                    }
                     if let Some(stretch) = tour.get_mut(i..=k) {
                         stretch.reverse();
                     }
@@ -447,19 +493,26 @@ fn among_areas(order: &mut [usize], from: Option<usize>, before: &[bool], outlin
             let rest: Vec<usize> = tour.iter().copied().enumerate().filter(|&(p, _)| p != i).map(|(_, y)| y).collect();
             let at = |p: usize| rest.get(p).copied();
             let (p, n) = (if i == 0 { None } else { tour.get(i - 1).copied() }, tour.get(i + 1).copied());
-            let removed = c(p, Some(x)) + c(Some(x), n) - c(p, n);
             let lowest = rest.iter().rposition(|&y| must(y, x)).map_or(0, |p| p + 1);
             let highest = rest.iter().position(|&y| must(x, y)).unwrap_or(rest.len());
-            let mut best = (removed - 1e-6, None);
+            let mut found = None;
             for j in lowest..=highest {
                 meter.charge(1)?;
-                let (p, n) = (if j == 0 { None } else { at(j - 1) }, at(j));
-                let added = c(p, Some(x)) + c(Some(x), n) - c(p, n);
-                if added < best.0 {
-                    best = (added, Some(j));
+                let (p2, n2) = (if j == 0 { None } else { at(j - 1) }, at(j));
+                let removed = [c(p, Some(x)), c(Some(x), n), c(p2, n2)];
+                let added = [c(p, n), c(p2, Some(x)), c(Some(x), n2)];
+                if (p2, n2) != (p, n) && better_than(&edges, &removed, &added) {
+                    found = Some((j, removed, added));
+                    break;
                 }
             }
-            if let (_, Some(j)) = best {
+            if let Some((j, removed, added)) = found {
+                for r in removed {
+                    add_edge(&mut edges, r, -1);
+                }
+                for a in added {
+                    add_edge(&mut edges, a, 1);
+                }
                 let mut next = rest;
                 next.insert(j.min(next.len()), x);
                 tour = next;
