@@ -6,12 +6,12 @@ traced-badge.svg
   size      50.0 × 50.0 mm
   stitches  3431 stitches, 3 jumps, 2 trims, 2 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. unnamed (#ed171f), shown as Brother PEC 5 "Red"
-            2. unnamed (#0a55a3), shown as Brother PEC 2 "Blue"
-            3. unnamed (#e8a900), shown as Brother PEC 11 "Deep Gold"
-  shares    1. unnamed (#ed171f): 2592 stitches, 75.5 %, threaded once
-            2. unnamed (#0a55a3): 655 stitches, 19.1 %, threaded once
-            3. unnamed (#e8a900): 184 stitches, 5.4 %, threaded once
+  threads   1. red (#ed171f), shown as Brother PEC 5 "Red"
+            2. blue (#0a55a3), shown as Brother PEC 2 "Blue"
+            3. light yellow (#e8a900), shown as Brother PEC 11 "Deep Gold"
+  shares    1. red (#ed171f): 2592 stitches, 75.5 %, threaded once
+            2. blue (#0a55a3): 655 stitches, 19.1 %, threaded once
+            3. light yellow (#e8a900): 184 stitches, 5.4 %, threaded once
   preview   traced-badge.png (432 × 432 pixels)
 info SC-I0901: 3 shapes are digitized automatically: all sew as tatami fills.
 info SC-I0912 ("Fill 1, Red", svg:red:fill): This shape sews by the rule area.

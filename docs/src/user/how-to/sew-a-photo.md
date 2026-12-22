@@ -12,7 +12,7 @@ stitch plan photo.jpg --style photo --size 90 -o photo.pes --preview photo-sewn.
 is laid flat in the 8 colours picked, which is what VectorCraft traces, and the swatches show the colours:
 
 <!-- shot: photo-own-colours -->
-![PLACEHOLDER](../../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop, a small red berry at its lower right. On the right, the same photo laid flat in 8 colours: the pear in 4 flat greens from pale to dark olive with ragged edges between them, its stem brown, and the berry red with a dark side. Below, a swatch of each colour, the one that covers most first: light grey, 4 greens, red, brown and a greyish green that shows only as a thin rim on the pear.](../../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 ## Read the list of threads

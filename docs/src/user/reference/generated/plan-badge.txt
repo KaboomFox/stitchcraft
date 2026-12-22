@@ -6,8 +6,8 @@ badge.svg
   size      44.0 × 44.0 mm
   stitches  124 stitches, 2 jumps, 1 trim, 1 colour change, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
-  threads   1. unnamed (#c8102e), shown as Brother PEC 5 "Red"
-            2. unnamed (#1f4e9c), shown as Brother PEC 2 "Blue"
-  shares    1. unnamed (#c8102e): 59 stitches, 47.6 %, threaded once
-            2. unnamed (#1f4e9c): 65 stitches, 52.4 %, threaded once
+  threads   1. red (#c8102e), shown as Brother PEC 5 "Red"
+            2. blue (#1f4e9c), shown as Brother PEC 2 "Blue"
+  shares    1. red (#c8102e): 59 stitches, 47.6 %, threaded once
+            2. blue (#1f4e9c): 65 stitches, 52.4 %, threaded once
   preview   badge.png (384 × 384 pixels)
