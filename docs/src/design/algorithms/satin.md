@@ -415,6 +415,10 @@ by default (`REQ-SAT-037`), keeps the outside as closed as the straight parts an
   every second one moves in along its stitch. It stops where the stitches on both sides of it lie as far apart as the other
   rail's points do. Where they crowd more than fourfold every fourth moves in too, by less. Every eighth stays. A
   stitch gives up half of its width at most and keeps 1 mm. The pairs of a mitred corner stay.
+- **Inside a tight bend.** `bend_short_percent`, 0 by default (`REQ-SAT-038`), stops every second stitch short by that share
+  of its width where every second point alone would lie at most 1.25 times as far apart as the points outside. That is a
+  bend whose outer edge is 1.6 times as long as its inner one or more, such as a line 2 mm wide round a circle 10 mm
+  across.
 
 These points move before step 3 looks for crowded ones.
 

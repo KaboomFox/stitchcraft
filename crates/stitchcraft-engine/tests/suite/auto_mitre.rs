@@ -1,5 +1,6 @@
 //! A satin line's sharp corners sewn mitred in its one column (`REQ-AUTO-233`), and a closed line's end that stops
-//! short of its start (`REQ-AUTO-234`), and its bends closed outside (`REQ-AUTO-235`), M13.90.
+//! short of its start (`REQ-AUTO-234`), its bends closed outside (`REQ-AUTO-235`), and thinned inside over a fill
+//! (`REQ-AUTO-236`), M13.90.
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › A line's corners. Each case draws its lines in code: an
 //! angle of 2 sides, squares, a slim diamond, a comb. What is compared is relations, square against leaning and with
@@ -10,10 +11,11 @@
 
 use stitchcraft_core::math::{atan2, hypot, sin_cos, to_degrees};
 use stitchcraft_core::{Budget, Code, Diagnostic};
-use stitchcraft_engine::auto::{CORNERS_MITRED, digitize};
+use stitchcraft_engine::auto::{CORNERS_MITRED, digitize, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Join, Shape};
-use stitchcraft_engine::generators::satin::{CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION};
-use stitchcraft_testkit::designs::{RED, along, automatic, in_place, polylines, rings, widened};
+use stitchcraft_engine::generators::satin::{BEND_SHORT, CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION};
+use stitchcraft_plan::Role;
+use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, columns, fill, in_place, planned, polylines, rings, widened};
 use stitchcraft_testkit::fabric;
 
 type Pt = (f64, f64);
@@ -334,13 +336,60 @@ fn req_auto_235_a_line_s_bend_is_closed_outside_and_thinned_inside() {
 #[test]
 fn req_auto_235_an_area_s_columns_keep_their_bends() {
     // A ring drawn as an area, sewn as a satin column: no line, so nothing of the rule's.
-    let ring = |radius: f64| {
-        (0..60).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 60.0)).map(|(s, c)| (30.0 + radius * c, 30.0 + radius * s)).collect::<Vec<_>>()
-    };
     let hole: Vec<Pt> = ring(8.0).into_iter().rev().collect();
-    let (made, _) = made(&stitchcraft_testkit::designs::columns(stitchcraft_testkit::designs::fill("area", &[&ring(11.0), &hole], &RED, &[])));
+    let (made, _) = made(&columns(fill("area", &[&ring(11.0), &hole], &RED, &[])));
     assert!(
         !made.is_empty() && made.iter().all(|e| e.params.get("satin_column") == Some("true") && e.params.get(CLOSED_BENDS).is_none()),
         "{made:?}"
     );
+}
+
+/// A circle of `radius` round (30, 30), by 60 points.
+fn ring(radius: f64) -> Vec<Pt> {
+    (0..60).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 60.0)).map(|(s, c)| (30.0 + radius * c, 30.0 + radius * s)).collect()
+}
+
+/// A disc of `radius` round (30, 30), filled in blue, automatic.
+fn disc(id: &str, radius: f64) -> Element {
+    automatic(fill(id, &[&ring(radius)], &BLUE, &[]))
+}
+
+/// How far short of the inside the second of each 2 stitches of `line` stops in tight bends, as digitizing sets it in a
+/// design of `under`, the line and `after`, in that order.
+fn short_over(under: Vec<Element>, line: Element, after: Vec<Element>) -> Option<String> {
+    let id = line.id.clone();
+    let design = Design::new([under, vec![line], after].concat(), DesignSettings::default()).unwrap();
+    let (elements, _) = digitized(&design, &Budget::DEFAULT);
+    elements.iter().find(|element| element.id == id).unwrap().params.get(BEND_SHORT).map(str::to_string)
+}
+
+#[test]
+fn req_auto_236_a_line_over_a_fill_stops_every_second_stitch_short_in_a_tight_bend() {
+    let circle = |params: &[(&str, &str)]| line(&ring(8.0), true, 3.0, Join::Round, params);
+    let thinned = Some("33".to_string());
+    // Over a larger disc, and on the edge of one, where only its inner edge lies on the fill.
+    assert_eq!(short_over(vec![disc("under", 14.0)], circle(&[]), Vec::new()), thinned);
+    assert_eq!(short_over(vec![disc("under", 8.0)], circle(&[]), Vec::new()), thinned);
+    // Over cloth, over a disc inside it that it doesn't touch, and under a fill it keeps its stitches.
+    assert_eq!(short_over(Vec::new(), circle(&[]), Vec::new()), None);
+    assert_eq!(short_over(vec![disc("under", 5.0)], circle(&[]), Vec::new()), None);
+    assert_eq!(short_over(Vec::new(), circle(&[]), vec![disc("after", 5.0)]), None);
+    // Its own setting stays, and with the rule off nothing is set.
+    assert_eq!(short_over(vec![disc("under", 14.0)], circle(&[(BEND_SHORT, "10")]), Vec::new()).as_deref(), Some("10"));
+    assert_eq!(short_over(vec![disc("under", 14.0)], circle(&[(CORNERS_MITRED, "false")]), Vec::new()), None);
+}
+
+#[test]
+fn req_auto_236_a_ring_over_a_fill_sews_thinner_and_its_outside_stays_closed() {
+    // A ring 2 mm wide round a circle 10 mm across, on a disc 24 mm across.
+    let sewn = |short: &[(&str, &str)]| {
+        let design = vec![disc("under", 12.0), line(&ring(5.0), true, 2.0, Join::Round, short)];
+        let plan = planned(design).plan.unwrap();
+        let tops = plan.stitches().filter(|s| s.origin.role == Role::Top).map(|s| (s.at.x(), s.at.y()));
+        let ends: Vec<Pt> = tops.filter(|q| (hypot(q.0 - 30.0, q.1 - 30.0) - 6.2).abs() < 0.1).collect();
+        (fabric::thickness(&plan, &fabric::Limits { warn_fills: 2.5, ..fabric::Limits::DEFAULT }).thick.area, ends)
+    };
+    let ((thin, ends), (thick, all)) = (sewn(&[]), sewn(&[(BEND_SHORT, "0")]));
+    assert!(thin < 0.8 * thick, "{thin:.2} mm² at 2.5 fills or more, {thick:.2} without");
+    assert_eq!(ends, all, "the outside");
 }

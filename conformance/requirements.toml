@@ -1999,6 +1999,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-SAT-038"
+area = "satin"
+level = "L1"
+statement = "`bend_short_percent`, StitchCraft's own, 0 by default and 50 at most, stops every second stitch of a satin column with `closed_bends` on (REQ-SAT-037) short inside a tight bend, by that share of its width. A bend is tight where every second point inside alone would lie at most 1.25 times as far apart as the points outside, measured as REQ-SAT-037 measures them. Where the points crowd so that REQ-SAT-037 moves one in farther, it moves that far. No stitch is left shorter than 1 mm by it, and the pairs of a mitred corner stay. At 0, and with `closed_bends` off, a column sews as before."
+rationale = "RATIONALE038"
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-219"
 area = "auto"
 level = "L2"
@@ -4049,6 +4058,15 @@ area = "auto"
 level = "L2"
 statement = "With `auto_mitred_corners` on, the satin column of an automatic stroke (REQ-AUTO-003), with corners or without, open or closed, has `closed_bends` (REQ-SAT-037) on, unless the stroke sets it. A line sewn as one column though its corners can't be mitred (REQ-AUTO-233) has it too, and the columns of its legs (REQ-AUTO-178) don't. The columns of an area's parts and of a glyph's don't get it, and with the setting off no column does."
 rationale = "Measured 2026-12-22 (M13.90) with letters sewn as satin columns: closed bends thicken their thickest spot by 0.14 fills at the median on logos and by 0.17 on patches, above the 0.1 set as the bound, so they are kept to lines. With the default settings 65 of the 76 design pictures sew what they sewed, and the 11 with a border sewn as a line change."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-236"
+area = "auto"
+level = "L2"
+statement = "A satin column of an automatic stroke with closed bends (REQ-AUTO-235) that lies over a fill has `bend_short_percent` (REQ-SAT-038) at 33, unless the stroke sets it. It lies over a fill where one of its 2 drawn edges lies on fills that sew before it, as they are cut to sew, along half of its length or more, looked at every 0.5 mm. The base layer is no fill. A line over bare cloth, over other lines or under a fill gets nothing set, and neither does one whose ground takes more work than the budget allows. With `auto_mitred_corners` off no line gets it."
+rationale = "RATIONALE236"
 milestone = "M13"
 status = "active"
 
