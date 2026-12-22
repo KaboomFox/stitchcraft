@@ -4344,8 +4344,7 @@ through every spot of the measure for each spot passed by, and every point for e
 hand-set half sews far above 4 fills, 25 times its plan's work. Then come the pull-ins below the limit, on the
 columns sewn with `knots`, of points near a spot above the cap. A point is a knot when its rail's neighbour
 lies closer than half the column's zigzag spacing, compared as lengths are, so a neighbour exactly 0.2 mm
-away makes none. With `closed_bends` on ([a line's corners](#a-lines-corners)) it is two fifths of it, 0.16 mm: the outside
-keeps to 0.4 mm there, so the rails' lengths differ by the same 2.5 times. Its new end is covered when a top stitch of another shape sewn later covers the first 0.1 mm
+away makes none. A column with `closed_bends` on ([a line's corners](#a-lines-corners)) has no knot, since it thins its tight turns itself. Its new end is covered when a top stitch of another shape sewn later covers the first 0.1 mm
 of its way back. The cap's measure is held during these pulls: no spot that a moved stitch lays thread in
 ends thicker than the larger of what it was and the limit. The measure is kept up to date as above the limit,
 with no second measure of the plan: the test sheets' work has no room for one. A first build measured the

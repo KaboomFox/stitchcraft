@@ -117,18 +117,17 @@ fn req_auto_195_below_the_limit_a_point_off_a_knot_moves_only_under_a_later_shap
 }
 
 #[test]
-fn req_auto_195_a_column_with_closed_bends_has_a_knot_only_where_its_rails_differ_as_much() {
-    // Points 0.18 mm apart are a knot where the outside opens to 0.5 mm, and none where it keeps to 0.4 mm: there
-    // points 0.15 mm apart are.
-    let pulled = |apart: f64, closed: bool| {
-        let (mut sewn, column, _) = fanned(apart);
+fn req_auto_195_a_column_with_closed_bends_has_no_knot() {
+    // It thins its tight turns itself (`REQ-SAT-037`). Above the limit its points move as any column's do.
+    let pulled = |closed: bool, limit: f64| {
+        let (mut sewn, column, _) = fanned(0.08);
         let mut pulls = pullable(&column, true);
         pulls.values_mut().for_each(|column| column.closed = closed);
-        let (capped, _, _) = cap(&mut sewn, &Rules { cap: 1.5, limit: 4.0, columns: &column, pulls: &pulls, ..rules() });
+        let (capped, _, _) = cap(&mut sewn, &Rules { cap: 2.0, limit, columns: &column, pulls: &pulls, ..rules() });
         capped.map_or(0, |capped| capped.pulled[0])
     };
-    assert!(pulled(0.18, false) > 0 && pulled(0.15, true) > 0);
-    assert_eq!(pulled(0.18, true), 0);
+    assert!(pulled(false, 4.0) > 0 && pulled(true, 3.0) > 0);
+    assert_eq!(pulled(true, 4.0), 0);
 }
 
 #[test]
