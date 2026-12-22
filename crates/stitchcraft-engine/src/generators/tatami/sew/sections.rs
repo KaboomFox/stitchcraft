@@ -355,8 +355,9 @@ fn sew_in(
             if let Some(l) = way.last_mut() {
                 *l = sewn.first;
             }
+            // At the very same point neither moves (`away` keeps a point with nowhere to go), and the needle stays there.
             let step = before.last.distance(sewn.first);
-            if step > 0.0 && !at_least(step, min) && !turns(before, sewn) {
+            if !at_least(step, min) && !turns(before, sewn) {
                 let by = 0.5 * (min - step) / step;
                 start = away(sewn.first, before.last, by);
                 if let Some(ended) = run.last_mut() {

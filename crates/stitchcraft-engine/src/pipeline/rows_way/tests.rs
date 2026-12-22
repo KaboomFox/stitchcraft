@@ -246,6 +246,22 @@ fn req_font_070_a_way_is_generated_once_for_like_pieces_and_counts_against_the_s
 }
 
 #[test]
+fn req_font_070_the_route_is_tried_onward_only_with_a_letter_beside() {
+    let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+    let beside = Neighbours { needle: Some(p(-2.0, 0.0)), next: Some(Approach::Point(p(3.0, 0.0))) };
+    let ways = |beside: Neighbours| {
+        let mut planned = Planned::default();
+        let sides = Sides { alone: Neighbours::default(), beside: beside.clone() };
+        chosen(&drawn(0.0), (&DesignSettings::default(), REFERENCE, &Budget::DEFAULT), u32::MAX, (&sides, 4.0), &mut planned).unwrap();
+        let onward = Planned::key(&drawn(0.0), &beside, false);
+        (planned.generations.len(), planned.generations.contains_key(&onward))
+    };
+    // The route alone, the sections and the route from letter to letter; with none beside, that last is the first.
+    assert_eq!(ways(beside), (3, true));
+    assert_eq!(ways(Neighbours::default()), (2, true));
+}
+
+#[test]
 fn req_font_070_the_route_s_way_is_kept_where_it_can_t_be_read() {
     // Work enough to generate the piece as the route sews it, and too little to read it on 25 grids.
     let sides = Sides { alone: Neighbours::default(), beside: Neighbours::default() };
