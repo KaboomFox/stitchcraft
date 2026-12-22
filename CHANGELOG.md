@@ -2456,7 +2456,9 @@ What a user can do with this version, before its first release. The entries belo
   corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
   cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
   side of a corner, is now what an open line with sharp corners sews with the setting off.
-GOLDENS
+  In a column with closed bends the thickness cap finds a tight turn at 0.16 mm between stitch ends, where 0.2 mm is
+  the measure of the others. One golden file changes, `TS-13C.pes`: the face of TS-13C is drawn in lines, and its half
+  digitized automatically sews 190 stitches more, 10,163 in all, with its rings closed outside.
 - M13.105: a stop before the longest jump threads (`REQ-AUTO-231`, `REQ-AUTO-232`,
   [a stop before the longest jump threads](docs/src/design/image-to-embroidery.md#a-stop-before-the-longest-jump-threads)).
   On a machine that cuts the thread at a thread change but at no jump, a design digitized automatically, typed text
