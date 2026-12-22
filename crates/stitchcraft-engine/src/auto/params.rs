@@ -36,7 +36,7 @@ pub const NARROW_ROWS: &str = "auto_narrow_rows";
 /// ends (`REQ-AUTO-230`).
 pub const ROW_ENDS: &str = "auto_clear_row_ends";
 /// The key of the switch that sews each piece of a letter sewn as rows the least thick way (`REQ-FONT-047`).
-pub const ROWS_LEAST_THICK: &str = "auto_rows_least_thick";
+pub const ROWS_ONWARD: &str = "auto_rows_onward";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -516,7 +516,7 @@ params! {
         /// falls by about a third of a fill at the median, with fewer stitches and locks. Off, each piece sews
         /// its rows as the route does, alone in its letter, as every other fill does. Pictures' narrow parts
         /// sew as the route does either way.
-        auto_rows_least_thick: Toggle = "true", label "Least thick letter rows",
+        auto_rows_onward: Toggle = "true", label "Least thick letter rows",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
@@ -586,7 +586,7 @@ mod tests {
                     ROW_ENDS,
                     STOP_JUMP,
                     STOPS,
-                    ROWS_LEAST_THICK
+                    ROWS_ONWARD
                 ]
             ]
             .concat()
@@ -614,7 +614,7 @@ mod tests {
                     ROW_ENDS,
                     STOP_JUMP,
                     STOPS,
-                    ROWS_LEAST_THICK
+                    ROWS_ONWARD
                 ]
             ]
             .concat()

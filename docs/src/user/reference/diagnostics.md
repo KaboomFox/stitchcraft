@@ -4,6 +4,12 @@
 
 Every problem StitchCraft reports has a code. `E` codes are errors (nothing is written), `W` codes are warnings (the file is written), `I` codes are information. `stitch explain <code>` prints the same explanation in the terminal. Codes are never reused.
 
+<!-- shot: inspect-patch -->
+| the stitches as read | how thick they sew |
+|:-:|:-:|
+| ![The patch of the conformance suite, read back from its PES file. As read, it sews a red rectangle, a blue band, a green wave line and 2 gold squares joined by a jump thread. As a heat map, most of it is grey, under 2 fills of thread. A yellow diagonal, 2 fills or more, crosses the left gold square, and yellow specks mark the lock stitches. No spot is orange, 4 fills., the stitches as read](../../images/generated/inspect-patch-1.png) | ![The patch of the conformance suite, read back from its PES file. As read, it sews a red rectangle, a blue band, a green wave line and 2 gold squares joined by a jump thread. As a heat map, most of it is grey, under 2 fills of thread. A yellow diagonal, 2 fills or more, crosses the left gold square, and yellow specks mark the lock stitches. No spot is orange, 4 fills., how thick they sew](../../images/generated/inspect-patch-2.png) |
+<!-- /shot -->
+
 | Code | Severity | Title |
 |---|---|---|
 | [`SC-E0004`](#sc-e0004) | Error | Budget exhausted |

@@ -4,6 +4,10 @@
 
 A font in Ink/Stitch's format keeps its settings in `font.json`, in the font's folder ([fonts](../../design/fonts.md#the-reader)). StitchCraft reads each key below as Ink/Stitch's lettering reads it, at Ink/Stitch's default where the file has none. Lengths are in the glyph files' pixels, 1/96 inch, and `size` in millimetres. A value of another type keeps the default, and [`SC-W1102`](diagnostics.md#sc-w1102) names it.
 
+<!-- shot: kerned-word -->
+![The words LAVA VALLEY twice, in plain capitals 12 mm tall made of straight strokes, with a triangular counter in each A. Above, in grey, each letter stands at its advance, and wide gaps open between A and V and between V and A. Below, in blue, the same glyphs with the font's kerning: each V and A move 1.5 mm closer, so the line is 4.6 mm shorter.](../../images/generated/kerned-word.png)
+<!-- /shot -->
+
 | Key | Takes | Default | What it does |
 |---|---|---|---|
 | `name` | a text | `""` | The font's name, which lists of fonts show. Ink/Stitch's lists leave out a font without one. |

@@ -6,6 +6,10 @@
 PES (Brother) and DST (Tajima) come first because the first target machine is a Brother and DST is the
 lingua franca every machine and digitizer reads.
 
+<!-- shot: testsheet-ts-02 -->
+![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../images/generated/testsheet-ts-02.png)
+<!-- /shot -->
+
 ## Principles
 
 - **Quantize once.** Absolute positions are rounded to 0.1 mm (round half to even) at the start of

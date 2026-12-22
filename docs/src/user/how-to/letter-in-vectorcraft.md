@@ -15,6 +15,10 @@ settings, which the command line shares.
 
 The text can still be retyped, and the effect's dialog opens again from the Appearance panel.
 
+<!-- shot: vectorcraft-plugins-menu -->
+![VectorCraft's Effect menu, open at Plug-ins, which lists the 5 StitchCraft effects, Auto, Fill, Lettering, Satin and Stroke.](../../images/generated/vectorcraft-plugins-menu.png)
+<!-- /shot -->
+
 ## What you see before the export
 
 On the canvas the text keeps the look VectorCraft gives it, in its own font, and the embroidery font

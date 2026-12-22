@@ -8,6 +8,10 @@ also has keeps Ink/Stitch's key, meaning and default, so files move between the 
 otherwise, its entry says how, and [below](#where-reading-differs-from-inkstitch) is how reading any value
 differs.
 
+<!-- shot: vectorcraft-auto-dialog -->
+![The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked.](../../images/generated/vectorcraft-auto-dialog.png)
+<!-- /shot -->
+
 StitchCraft never falls back to a default in silence. A value it cannot use is an error that says what is
 accepted ([`SC-E0101`](diagnostics.md#sc-e0101)); a value outside its range is clamped, with a warning
 ([`SC-W0102`](diagnostics.md#sc-w0102)); a key it does not know is kept unchanged, with a warning

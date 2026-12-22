@@ -5,7 +5,7 @@
 //! `letters RUNS [off]` plans once to warm up, then `RUNS` times each of 2 loads, and prints each median time in
 //! milliseconds: a text of 406 letters in 14 lines, and 60 words of 4 letters each planned alone, as a corpus of
 //! short texts is. `letters 0` plans each once, for valgrind's callgrind to count the instructions in `plan`
-//! below. `off` turns `auto_rows_least_thick` off, as every piece sewed before M13.104.
+//! below. `off` turns `auto_rows_onward` off, as every piece sewed before M13.104.
 
 // A binary prints what it measured, which library code never may (clippy.toml).
 #![allow(clippy::print_stdout, clippy::print_stderr)]
@@ -16,7 +16,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use stitchcraft_core::{Budget, ElementId, Point};
-use stitchcraft_engine::auto::{NARROW_ROWS, ROWS_LEAST_THICK};
+use stitchcraft_engine::auto::{NARROW_ROWS, ROWS_ONWARD};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, FillRule, Frame, Hints, Lettered, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::{PlanOutcome, plan};
 use stitchcraft_plan::profiles::REFERENCE;
@@ -51,7 +51,7 @@ fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap_or(Point::ORIGIN)
 }
 
-/// The glyph `id`, letter `kind` of [`LETTERS`], its pen point at (`x`, `y`), with `auto_rows_least_thick` `least`.
+/// The glyph `id`, letter `kind` of [`LETTERS`], its pen point at (`x`, `y`), with `auto_rows_onward` `least`.
 fn glyph(id: &str, kind: usize, (x, y): (f64, f64), least: &str) -> Option<Element> {
     let ring = LETTERS.get(kind % LETTERS.len())?;
     let (first, rest) = ring.split_first()?;
@@ -82,7 +82,7 @@ fn glyph(id: &str, kind: usize, (x, y): (f64, f64), least: &str) -> Option<Eleme
         name: Some(id.to_string()),
         shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(0, 0, 0)),
-        params: [(NARROW_ROWS, "true"), (ROWS_LEAST_THICK, least)].into_iter().collect(),
+        params: [(NARROW_ROWS, "true"), (ROWS_ONWARD, least)].into_iter().collect(),
         automatic: true,
         lettered: Some(Lettered::Glyph(frame)),
         hints: Hints::default(),

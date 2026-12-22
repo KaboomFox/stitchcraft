@@ -12,7 +12,7 @@
 #![allow(clippy::unwrap_used)]
 
 use stitchcraft_core::Budget;
-use stitchcraft_engine::auto::{NARROW_ROWS, ROWS_LEAST_THICK};
+use stitchcraft_engine::auto::{NARROW_ROWS, ROWS_ONWARD};
 use stitchcraft_engine::design::Design;
 use stitchcraft_engine::plan;
 use stitchcraft_formats::encode;
@@ -94,7 +94,7 @@ fn req_font_068_the_small_rows_file_is_what_the_crates_sew() {
 
 #[test]
 fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
-    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` and `auto_rows_least_thick` off
+    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` and `auto_rows_onward` off
     // they sew the file main sewed before M13.102, byte for byte.
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
@@ -107,7 +107,7 @@ fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
             .map(|mut element| {
                 element.params.set("auto_clear_row_ends", "false");
                 // And each piece sewn as the route sews it, as main did before M13.104 too.
-                element.params.set(ROWS_LEAST_THICK, "false");
+                element.params.set(ROWS_ONWARD, "false");
                 element
             })
             .collect(),
@@ -146,7 +146,7 @@ fn least(least: bool) -> Vec<u8> {
     let set = glyphs::set(&font, "letters", TEXT, SMALL, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let design = with_rows(&set.design, true, false);
     let elements = design.elements().iter().cloned().map(|mut element| {
-        element.params.set(ROWS_LEAST_THICK, if least { "true" } else { "false" });
+        element.params.set(ROWS_ONWARD, if least { "true" } else { "false" });
         element
     });
     let plan = plan(&design.with_elements(elements.collect()).unwrap(), REFERENCE, &Budget::DEFAULT).plan.unwrap();

@@ -11,6 +11,12 @@ Design ──▶ 0 auto ──▶ 1 normalize ──▶ 2 validate ──▶ 3 g
               └────────────┴───────────────┴───── diagnostics accumulate at every stage ┴──────────────┴──────────────┘
 ```
 
+<!-- shot: patch -->
+![The patch as it will sew. A red fill with rows at 45 degrees has a blue satin band and a green curve of running stitch under it. Under them, 2 gold squares with upright rows have the loose thread of the jump between them. The placement line and the start marker are not sewn.](../images/generated/patch.png)
+<!-- /shot -->
+
+*A design after the pipeline. The thread between the 2 squares is a jump.*
+
 ## 0. Automatic digitizing
 
 Since M13.1, before anything else, each element the host marked automatic, a shape without settings read

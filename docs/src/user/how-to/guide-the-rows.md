@@ -9,6 +9,10 @@ Everything else is digitized as before. The guided parts still overlap their nei
 layer under them and sew in the order automatic digitizing chooses, and the cap on thickness still holds.
 The guide itself is never sewn.
 
+<!-- shot: auto-guide-leaves -->
+![2 green leaves alike, digitized automatically. The left one sews in level rows with an outline round it. The right one has a guide drawn from its foot to its tip, and its rows run along the guide and bend with it.](../../images/generated/auto-guide-leaves.png)
+<!-- /shot -->
+
 ## What follows a guide
 
 - **The filled parts it crosses.** A part follows the guide when a stretch of the line lies inside it. A
@@ -17,8 +21,7 @@ The guide itself is never sewn.
   again where the rows go wrong.
 - **Not the shape under a detail.** A guide drawn over a detail, such as an eye, steers the detail. The fur
   round it follows the guide only where the line crosses the fur itself.
-- **Not the narrow parts.** A part sewn as a satin column or a running stitch keeps its stitches: a column's
-  stitches already lie across its width, and a running stitch follows its middle.
+- **Not the narrow parts.** A guide doesn't change how a line, a letter's stroke or another narrow part sews.
 - **Not the specks.** A part under 1 mm² stays in its area's fill and merges as before.
 - **The guide drawn last** steers a part that 2 guides cross, the one you see on top.
 
@@ -73,5 +76,5 @@ its line has no length, or the design has no such shape. The design then sews as
 ## What it costs
 
 Each area a guide steers sews one element more, so the rest of the design may sew in another order and
-start or end its threads elsewhere. The thread may lie thicker in a few places, and the cap on thickness,
-4 fills, applies to the whole design all the same.
+start or end its threads elsewhere. The thread may lie thicker in a few places, and the
+[cap on thickness](../stitches/automatic.md#how-thick-it-sews) applies to the whole design all the same.

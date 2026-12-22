@@ -9,21 +9,21 @@ use stitchcraft_plan::{StitchKind, StitchPlan};
 
 use super::tests::{Stand, at, design, frame, glyph, planned, same, sewn};
 use super::*;
-use crate::auto::{NARROW_ROWS, ROWS_LEAST_THICK, sewing};
-use crate::generators::tatami::{LEAST_THICK, ROWS_ORDER};
+use crate::auto::{NARROW_ROWS, ROWS_ONWARD, sewing};
+use crate::generators::tatami::{ONWARD, ROWS_ORDER};
 
 /// A letter like an `n`, of strokes 0.4 mm wide, 2 mm wide and 3 mm tall: it sews as rows.
 const ENN: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (0.4, 0.0), (0.4, -2.6), (1.6, -2.6), (1.6, 0.0), (2.0, 0.0), (2.0, -3.0), (0.0, -3.0)]];
 
-/// The glyph `id`, an [`ENN`], at `stand`, its narrow parts sewn as rows, with `auto_rows_least_thick` `least`.
+/// The glyph `id`, an [`ENN`], at `stand`, its narrow parts sewn as rows, with `auto_rows_onward` `least`.
 fn enn(id: &str, stand: Stand, least: &str) -> Element {
     let mut element = glyph(id, &ENN, stand);
     element.params.set(NARROW_ROWS, "true");
-    element.params.set(ROWS_LEAST_THICK, least);
+    element.params.set(ROWS_ONWARD, least);
     element
 }
 
-/// A line of `count` [`ENN`]s 3 mm apart, 1 mm between them, with `auto_rows_least_thick` `least`.
+/// A line of `count` [`ENN`]s 3 mm apart, 1 mm between them, with `auto_rows_onward` `least`.
 fn line(count: usize, least: &str) -> Vec<Element> {
     (0..count).map(|n| enn(&format!("g{n}"), at(3.0 * n as f64, 0.0), least)).collect()
 }
@@ -41,7 +41,7 @@ fn req_font_070_digitizing_marks_the_pieces_of_letters_it_sews_as_rows() {
         sewn.elements.iter().map(|element| element.params.get(ROWS_ORDER).map(str::to_string)).collect::<Vec<_>>()
     };
     let on = marks("true");
-    assert!(!on.is_empty() && on.iter().all(|mark| mark.as_deref() == Some(LEAST_THICK)), "{on:?}");
+    assert!(!on.is_empty() && on.iter().all(|mark| mark.as_deref() == Some(ONWARD)), "{on:?}");
     // Off, no piece is marked, and each sews its rows as the route does.
     assert!(marks("false").iter().all(Option::is_none));
     // A glyph whose narrow parts don't sew as rows has no piece to mark.

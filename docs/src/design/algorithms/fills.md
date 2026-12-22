@@ -30,6 +30,12 @@ method see it, as Ink/Stitch cuts its shape, so `expand_mm` grows the cut area p
 the cut leaves too small to sew are left out as any are (`SC-W0303`), and a fill wholly outside its clips
 isn't sewn (`SC-W0013`).
 
+<!-- shot: tatami-staggers -->
+| 4 staggers | 1 stagger |
+|:-:|:-:|
+| ![The patch sewn as a tatami fill with its rows 1 mm apart, a dot at each needle point, 4 staggers](../../images/generated/tatami-staggers-1.png) | ![The patch sewn as a tatami fill with its rows 1 mm apart, a dot at each needle point, 1 stagger](../../images/generated/tatami-staggers-2.png) |
+<!-- /shot -->
+
 ## Region
 
 A fill's region is the area an SVG renderer paints for its path, in parts with holes
@@ -571,10 +577,10 @@ is judged from an exact count.
 | `REQ-FILL-TAT-014` | With `turn_stitches`, a turn between 2 rows closer together than the shortest stitch stays a stitch that long, and every row of a rectangle has a needle point on both sides |
 | `REQ-FILL-TAT-024` | With `clear_row_ends`, every needle point between a row's first and last lies a quarter of the longest stitch or 0.5 mm from both, the row's first and last point are where they are without it, and every end stitch is at most the longest stitch |
 | `REQ-FILL-TAT-025` | With `rows_order` `sections`, every row is sewn once in one run, in sections, and no needle point lies farther outside the fill than the route's by more than 0.1 mm |
-| `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work (planned, M13.72) |
-| `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in (planned, M13.72) |
-| `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was (planned, M13.72) |
-| `REQ-FILL-TAT-023` | The lines under the rows keep their edges in one list each, and every machine file stays the same byte for byte, with TS-13A's export at most 76 % of VectorCraft's budget (planned, M13.72) |
+| `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work |
+| `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in |
+| `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was |
+| `REQ-FILL-TAT-023` | The lines under the rows keep their edges in one list each, and every machine file stays the same byte for byte, with TS-13A's export at most 76 % of VectorCraft's budget |
 
 Machine checkpoint MC-4 sews a density ladder, an angle set and a fill-with-outline registration test
 to tune pull compensation ([machine testing](../../plan/machine-testing.md)).

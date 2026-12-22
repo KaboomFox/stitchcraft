@@ -10,7 +10,8 @@ A name gives how the shape sews, its number among the shapes of its thread that 
 last its thread:
 
 - `Fill 3, Red` is the third red area that sews as a fill.
-- `Column 1, Deep Gold` sews as satin columns, and `Line 12, Black` as running stitches.
+- `Column 1, Deep Gold` sews as satin columns, and `Line 12, Black` as running stitches. Traced areas sew
+  as fills by default, so most names in a traced picture start with `Fill`.
 - `Left out 1, White` sews nothing. It is the picture's background, or merged into the shapes beside it.
 
 The thread is named as your machine names it. A colour that none of its threads has is named by its hex

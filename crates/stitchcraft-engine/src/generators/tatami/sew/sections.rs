@@ -56,7 +56,9 @@ use super::ends::Row;
 use super::{Layer, extend, joints};
 use crate::generators::pull::offset;
 use crate::generators::running::along_line;
+use crate::moves::SEWN_ANYWHERE;
 use crate::normalize::near::key;
+use crate::normalize::near::nearest_to_point;
 use crate::normalize::region::Polygon;
 
 mod grid;
@@ -70,8 +72,8 @@ const FEW_ROWS: usize = 4;
 /// A piece of more sections than this is sewn by the route ([`sewn`] gives `None`).
 const MOST_SECTIONS: usize = 64;
 /// Sections whose ends lie within this of the nearest end to the point the piece ends near end about as near
-/// it, in millimetres.
-const END_TIE: f64 = 1.0;
+/// it, in millimetres. (C's is 1 mm, which left the thread to the next letter a stitch or 2 longer.)
+const END_TIE: f64 = 0.3;
 /// A section is sewn in halves toward the point it ends near when the row nearest the point lies more than
 /// this many rows from both its ends.
 const FEW: usize = 3;
@@ -179,7 +181,12 @@ pub(super) fn sewn(
     };
     let chosen = order.chosen(meter)?;
     let mut grid = Grid::new(part, &frame, stitching.grid.spacing);
-    sew_in(&order, &chosen, (layer, &mut grid), rng, meter).map(Some)
+    // The run comes in at the place of the outline nearest the needle, and goes to its first row under the rows to come.
+    let entry = match start {
+        Some(needle) => nearest_to_point(&part.rings().collect::<Vec<_>>(), needle, meter)?.map(|(at, _)| at),
+        None => None,
+    };
+    sew_in(&order, &chosen, entry, (layer, &mut grid), rng, meter).map(Some)
 }
 
 /// The sections of the rows `found`, as the module's docs say, each its row segments in order across.
@@ -303,11 +310,13 @@ fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point;
 }
 
 /// The run of the states `chosen` in that order, each section back and forth, the way between 2 of them the best
-/// of `order`'s or one under the rows still to sew over `grid`; with where each row lies in the run when the
+/// of `order`'s or one under the rows still to sew over `grid`, and from `entry` to the first of them where it lies
+/// farther than a sewn move from it; with where each row lies in the run when the
 /// layer's rows keep their ends clear.
 fn sew_in(
     order: &Order<'_>,
     chosen: &[usize],
+    entry: Option<Point>,
     (layer, grid): (&Layer, &mut Grid),
     rng: &mut SplitMix64,
     meter: &mut Meter,
@@ -339,12 +348,21 @@ fn sew_in(
             }
             extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
         }
+        if k == 0
+            && let Some(entry) = entry.filter(|entry| entry.distance(sewn.first) > SEWN_ANYWHERE)
+            && let Some(mut way) = grid.under(entry, sewn.first_raw, &[], order.rings, meter)?
+        {
+            if let Some(l) = way.last_mut() {
+                *l = sewn.first;
+            }
+            extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+        }
         for (j, (span, [from, to])) in sewn.rows.iter().enumerate() {
             if let Some((prev, [_, ended])) = j.checked_sub(1).and_then(|i| sewn.rows.get(i)) {
                 let join = joined(prev, *ended, span, *from, order.rings, order.frame, meter)?;
                 extend(&mut run, along_line(&join, travel.length, travel.tolerance, travel.min_stitch, meter)?);
             }
-            let points = clear_of_turns(row_points(*from, *to, stitching, rng, meter)?, travel.min_stitch);
+            let points = clear_of_turns(row_points(*from, *to, stitching, rng, meter)?, *to, travel.min_stitch);
             let first = run.len().saturating_sub(usize::from(run.last() == points.first()));
             extend(&mut run, points);
             if stitching.clear_ends {
@@ -360,16 +378,17 @@ fn sew_in(
 /// Such a point and the end make a stitch the turn rule (`super::turned`) takes for a turn, when the stitch on
 /// from the end runs back, and it pushes the row's end out along the row by up to half `min_stitch`, past where
 /// the route's rows end (measured: 0.1 to 0.15 mm farther outside the letter). Thinning would leave the point out
-/// anyway, and with `clear_row_ends` clearing does.
-fn clear_of_turns(points: Vec<Point>, min_stitch: f64) -> Vec<Point> {
-    let (Some(&first), Some(&last)) = (points.first(), points.last()) else { return points };
-    let count = points.len();
-    points
-        .into_iter()
-        .enumerate()
-        .filter(|&(k, p)| k == 0 || k + 1 == count || (p.distance(first) >= min_stitch && p.distance(last) >= min_stitch))
-        .map(|(_, p)| p)
-        .collect()
+/// anyway, and with `clear_row_ends` clearing does. The row ends at `end`, where the join to the next row starts: a
+/// row's points stop at a grid point within a tenth of a millimetre of it (`row_points`), and that point and the
+/// join's first then made such a stitch, which left every fourth row of a straight stem 0.12 mm proud of its edge.
+fn clear_of_turns(points: Vec<Point>, end: Point, min_stitch: f64) -> Vec<Point> {
+    let Some(&first) = points.first() else { return points };
+    let inner = points.into_iter().skip(1).filter(|p| p.distance(first) >= min_stitch && p.distance(end) >= min_stitch);
+    let mut cleared: Vec<Point> = std::iter::once(first).chain(inner).collect();
+    if end != first {
+        cleared.push(end);
+    }
+    cleared
 }
 
 /// Whether the points a quarter, a half and 3 quarters of the way from `a` to `b` lie in the piece.

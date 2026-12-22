@@ -7,6 +7,12 @@ offset so that they never line up. Ink/Stitch's default fill. A contour fill tak
 its expand and its underlay from these settings too, a meander fill its expand and its underlay, and a
 circular fill all but its gap-filling rows.
 
+<!-- shot: tatami-angle -->
+| 0° | 45° | 90° |
+|:-:|:-:|:-:|
+| ![The patch sewn as a tatami fill with its rows 1 mm apart, to show them, 0°](../../../images/generated/tatami-angle-1.png) | ![The patch sewn as a tatami fill with its rows 1 mm apart, to show them, 45°](../../../images/generated/tatami-angle-2.png) | ![The patch sewn as a tatami fill with its rows 1 mm apart, to show them, 90°](../../../images/generated/tatami-angle-3.png) |
+<!-- /shot -->
+
 Applies to Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill.
 
 ## Rows

@@ -5,6 +5,10 @@
 Pull compensation: how far a satin column's stitches and a tatami fill's rows reach past the
 shape's edge, to make up for the thread pulling the fabric in.
 
+<!-- shot: testsheet-ts-07 -->
+![TS-07 as it will sew: three red tatami circles, two side by side and one below them, each with a thin black outline along its edge.](../../../images/generated/testsheet-ts-07.png)
+<!-- /shot -->
+
 Applies to Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill.
 
 ## Pull compensation

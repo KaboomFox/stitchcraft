@@ -8,6 +8,12 @@ file, or a path named `stitch:guide` in a VectorCraft document. A fill without o
 fill (`SC-W0331`). An anchor line, marked with Ink/Stitch's anchor-line marker or named
 `stitch:anchor`, says where the rows that close start.
 
+<!-- shot: guided-angle -->
+| Square to the guide | Copy angle 45° |
+|:-:|:-:|
+| ![A leaf 42 mm long sewn without underlay as a guided fill, its rows copies of an S-shaped line along its middle, 1 mm apart, Square to the guide](../../../images/generated/guided-angle-1.png) | ![A leaf 42 mm long sewn without underlay as a guided fill, its rows copies of an S-shaped line along its middle, 1 mm apart, Copy angle 45°](../../../images/generated/guided-angle-2.png) |
+<!-- /shot -->
+
 Applies to Guided fill.
 
 ## Guided fill

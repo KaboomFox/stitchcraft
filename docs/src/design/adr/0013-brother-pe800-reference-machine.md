@@ -5,6 +5,10 @@
 **Status:** Accepted · 2026-10-10
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: testsheet-ts-10b -->
+![TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
+<!-- /shot -->
+
 ## Context
 
 [ADR-0007](0007-pes-first-brother-profile.md) took the first test machine to be a Brother with a

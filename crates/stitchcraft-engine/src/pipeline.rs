@@ -39,7 +39,7 @@ use crate::generate::layered::{Layered, underlay};
 use crate::generate::{Generated, Generation, approach, generate_with};
 use crate::generators::pull::PullParams;
 use crate::generators::satin::SatinParams;
-use crate::generators::tatami::{LEAST_THICK, ROWS_ORDER};
+use crate::generators::tatami::{ONWARD, ROWS_ORDER};
 use crate::generators::{Approach, Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
@@ -151,7 +151,7 @@ pub(crate) fn from_sewing(
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
                 let alone = Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) };
-                if placing.local.params.get(ROWS_ORDER) == Some(LEAST_THICK) && step.layer == Layer::Whole {
+                if placing.local.params.get(ROWS_ORDER) == Some(ONWARD) && step.layer == Layer::Whole {
                     let into = |at: Point| placing.frame.local(at);
                     let beside = Neighbours {
                         needle: within.or_else(|| needle.map(into)),

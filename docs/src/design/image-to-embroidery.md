@@ -4,10 +4,19 @@
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
-the stitches of each shape by its width at the size it sews. A colour drawn under others sews what shows of
+the stitches of each shape from its geometry at the size it sews. A colour drawn under others sews what shows of
 it, and neighbouring shapes overlap where they meet. Specks and the background are left out, and the
 sewing is ordered for few colour changes and short jumps. Milestone M13 of the [roadmap](../plan/roadmap.md)
-builds it, and its steps M13.8 and M13.20 are still to come. Photographs sewn in blended colours need another technique, outside the roadmap.
+builds it. Photographs sewn in blended colours need another technique, outside the roadmap.
+
+This page is long, since it keeps what each step measured beside the rule it chose. Read it by its headings:
+
+- To use automatic digitizing, read the [user's page](../user/stitches/automatic.md) instead.
+- A section says first what the code does. The parts headed "measured", "today" or "the numbers" record the
+  step that built the rule, and "today" in them means the code before that step.
+- By default the narrow parts of an area sew as rows of fill
+  ([narrow parts sew as rows](#narrow-parts-sew-as-rows)). What this page says of an area's satin columns and
+  running lines holds with `auto_narrow_rows` off, and for lines drawn as strokes where it names them.
 
 ## The flow
 
@@ -15,24 +24,22 @@ A picture becomes a machine file in 2 steps:
 
 1. In VectorCraft, place the picture, scale it to the size it will sew, and trace it with Object › Image
    Trace › Make.
-2. Run `stitch export picture.vectorcraft --auto -o picture.pes --preview picture.png`.
+2. Run `stitch export picture.vectorcraft -o picture.pes --preview picture.png`.
 
 With VectorCraft installed, `stitch export picture.png -o picture.pes` takes both steps itself
 ([below](#pictures-from-the-command-line)).
 
 An Image Trace object is a group of the traced paths, with the source image hidden beside them
 (`imageTrace.make` in VectorCraft's `crates/engine`, `main` at `0842941`). `stitch export` already reads
-those paths, and Expand is optional. Without `--auto` it sews each of them as Ink/Stitch sews an SVG
-shape: every area as a tatami fill and every line as a running stitch, in paint order. In a test document
-of a traced square and a strip 2.1 mm wide beside it, both sewed as tatami fills. With `--auto`, each
-shape sews as this page describes. M13.8 makes automatic digitizing the default for VectorCraft documents,
-and `--auto` is then needed for SVG files only ([below](#automatic-digitizing-by-default)).
+those paths, and Expand is optional. Each shape sews as this page describes. That is the default for
+VectorCraft documents since M13.8, and an SVG file needs `--auto`
+([below](#automatic-digitizing-by-default)). With `--no-auto` each sews as Ink/Stitch sews an SVG
+shape: every area as a tatami fill and every line as a running stitch, in paint order.
 
 VectorCraft's exporter plug-ins ([P1](rfc-vectorcraft-abi-v2.md#p1-exporter-plug-ins), 0.14) move the second
 step into VectorCraft, as File › Export › Export As › PES, which StitchCraft's formats are exporters for since
-M6.9. Their `auto` option is `--auto`. Since M13.7, StitchCraft's Auto effect on the traced group says it in
-the document itself, with the rules' settings in its dialog, and previews each path's stitches: the
-document then sews digitized automatically from either step, without the switch.
+M6.9. Their option **Digitize automatically** is on by default. StitchCraft's Auto effect on the traced group
+(M13.7) keeps the rules' settings in the document, and previews each path's stitches.
 
 An SVG file traced elsewhere, such as by Inkscape's Trace Bitmap, sews the same way with
 `stitch plan picture.svg --auto`. Without the switch, an SVG file's shapes sew as Ink/Stitch sews them,
@@ -63,9 +70,9 @@ Trace's Document Library palette then traces the picture in the threads' colours
 
 An automatic element is a shape whose stitches StitchCraft chooses. The readers make one of:
 
-- each object of a VectorCraft document that has no StitchCraft effect, with `--auto`;
+- each object of a VectorCraft document that has no StitchCraft effect, unless `--no-auto` is given;
 - each path with the StitchCraft Auto effect, on the path itself or on a group or a layer around it, with
-  or without `--auto` (M13.7, `REQ-VC-016`). A path nearer to a StitchCraft stitch effect, its own or a
+  or without `--no-auto` (M13.7, `REQ-VC-016`). A path nearer to a StitchCraft stitch effect, its own or a
   group's, sews as that says. The effect's parameters are the shape's settings of the rules
   ([below](#settings)). A stitch effect says how an object sews, so an Auto effect beside one isn't used,
   and `SC-W0807` says so;

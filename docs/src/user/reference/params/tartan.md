@@ -7,6 +7,12 @@ The sett gives the stripes, each a colour and a width, and the rows go to the wa
 weft's in turns. Each colour's rows are sewn in its own thread, after the fill's underlay, and the
 stripes too narrow for rows are sewn as runs along their middles last.
 
+<!-- shot: tartan-setts -->
+| Mirrored | Repeated | Warp and weft apart |
+|:-:|:-:|:-:|
+| ![A square 30 mm a side sewn as a tartan fill in 3 setts, its rows slanting across the stripes so that the warp's and the weft's colours weave, Mirrored](../../../images/generated/tartan-setts-1.png) | ![A square 30 mm a side sewn as a tartan fill in 3 setts, its rows slanting across the stripes so that the warp's and the weft's colours weave, Repeated](../../../images/generated/tartan-setts-2.png) | ![A square 30 mm a side sewn as a tartan fill in 3 setts, its rows slanting across the stripes so that the warp's and the weft's colours weave, Warp and weft apart](../../../images/generated/tartan-setts-3.png) |
+<!-- /shot -->
+
 Applies to Tartan fill.
 
 ## Tartan

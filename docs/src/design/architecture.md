@@ -6,6 +6,12 @@ This page is the map of the code: which crate owns what, which way dependencies 
 new piece of code belongs. If you are about to add a file and are not sure where, the
 [decision table](#where-does-my-code-go) at the end answers it.
 
+<!-- shot: vectorcraft-patch-sewn -->
+![The VectorCraft tutorial's patch as it will sew. The blue fill's rows run at 45 degrees, and a white star of running stitch lies on it, inside a gold satin border.](../images/generated/vectorcraft-patch-sewn.png)
+<!-- /shot -->
+
+*A VectorCraft document, planned by the engine and drawn by the renderer.*
+
 ## Principles
 
 1. **The engine doesn't read a host's documents.** It never sees an SVG document, VectorCraft, files or

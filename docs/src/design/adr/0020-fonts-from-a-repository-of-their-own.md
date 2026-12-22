@@ -5,6 +5,10 @@
 **Status:** Accepted · 2026-11-08, after spike M14.1 · amends decision 4 of [ADR-0001](0001-license-and-clean-room.md) · decision 6 amended by [ADR-0021](0021-fonts-read-by-skrifa-and-harfrust.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: font-sample -->
+![TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, 6 mm tall. Below, the same glyphs 25 mm tall on 2 rows. Every letter sews as rows of a fill, edge to edge. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from some rows to the next.](../../images/generated/font-sample.png)
+<!-- /shot -->
+
 ## Context
 
 M14 sews text in embroidery fonts, folders of glyphs digitized by hand in Ink/Stitch's format

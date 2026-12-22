@@ -16,3 +16,9 @@
 6. **Oracle:** add the format to the pyembroidery oracle job if pyembroidery supports it.
 7. **Profiles:** if a machine uses it, add or update a profile — and schedule a machine test before
    calling it supported.
+<!-- shot: testsheet-ts-02 -->
+![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../images/generated/testsheet-ts-02.png)
+<!-- /shot -->
+
+*TS-02 has the colour changes, stops, jumps and trims that a format has to keep.*
+

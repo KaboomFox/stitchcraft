@@ -67,7 +67,7 @@ pub const IN_SECTIONS: &str = "sections";
 
 /// [`ROWS_ORDER`]'s value that sews the rows of a letter's piece the least thick way
 /// (`crate::pipeline::rows_way`, `REQ-FONT-047`); a fill that is no letter's sews its rows as `route` does.
-pub const LEAST_THICK: &str = "least_thick";
+pub const ONWARD: &str = "onward";
 
 /// The stitch types whose rows the end spacing spaces: a tatami fill's own, and a circular fill's circles.
 const ROUTED: &[StitchType] = &[StitchType::TatamiFill, StitchType::CircularFill];
@@ -202,9 +202,9 @@ params! {
         /// sew where it can. Least thick: for a piece of a letter of a font file, whichever reads least thick of
         /// the route, the sections, and the sections started near the letter before and ended near the next;
         /// a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick on
-        /// the pieces it sews as rows (`auto_rows_least_thick`).
+        /// the pieces it sews as rows (`auto_rows_onward`).
         rows_order: Choice = "route", label "Rows order",
-            options ["route" => "Route", "sections" => "Sections", "least_thick" => "Least thick"], applies TATAMI,
+            options ["route" => "Route", "sections" => "Sections", "onward" => "Least thick"], applies TATAMI,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 

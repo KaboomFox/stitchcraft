@@ -4,6 +4,10 @@
 
 Repeats and bean stitch: sewing a line more than once, for a bolder line or one that comes back.
 
+<!-- shot: testsheet-ts-03 -->
+![TS-03 as it will sew, in blue: five long lines with stitches from 1.5 to 4 mm, two bolder bean-stitch lines, three small circles, the right-hand one visibly many-sided, and five short lines of tiny stitches growing longer towards the bottom.](../../../images/generated/testsheet-ts-03.png)
+<!-- /shot -->
+
 Applies to Running stitch, Ripple stitch, Zigzag stitch, Manual stitch.
 
 ## Repeats

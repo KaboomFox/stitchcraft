@@ -6,7 +6,7 @@ it will sew, and sew it. The design is a red star inside a blue ring, 44 mm acro
 ## You need
 
 - StitchCraft, [installed](../install.md).
-- A text editor, or a drawing program that saves SVG, such as Inkscape.
+- A text editor. A drawing program that saves SVG, such as Inkscape, does for your own designs.
 - To sew it: the machine and materials of [your first sew-out](first-sew-out.md#you-need).
 
 ## 1. Save the design
@@ -17,7 +17,8 @@ Save this text as `badge.svg`:
 {{#include ../../../fixtures/badge.svg}}
 ```
 
-StitchCraft sews each shape's stroke as a line of running stitch, in the stroke's colour. It reads the
+StitchCraft sews each shape's stroke as a line of running stitch, in the stroke's colour, and an area's fill
+as a tatami fill. It reads the
 design's size from `width`, `height` and `viewBox`, and here one unit is 1 mm. Shapes are sewn in the
 order the file lists them, and the star comes first.
 
@@ -74,4 +75,7 @@ scripts.
 
 ## Next
 
-[Stitch types](../stitches/) shows what each stitch type does and the parameters that change it.
+- [Stitch types](../stitches/) shows what each stitch type does and the parameters that change it.
+- With `--auto`, StitchCraft chooses the stitches of the shapes without settings and mends the places where
+  they meet ([automatic digitizing](../stitches/automatic.md)). Use it for a logo or a traced picture.
+- [Fit a design to the hoop](../how-to/fit-the-hoop.md), when yours is larger than 130 × 180 mm.

@@ -1,27 +1,28 @@
-//! Each piece of a letter sewn as rows is sewn the least thick of 3 ways (`rows_order` least thick,
-//! `auto_rows_least_thick`, `REQ-FONT-070`).
+//! Each piece of a letter sewn as rows is sewn onward: from near the letter before to near the next
+//! (`rows_order` onward, `auto_rows_onward`, `REQ-FONT-070`).
 //!
 //! **Why.** A letter of a font file is sewn alone in its frame, so that it sews the same wherever it stands
 //! (`REQ-FONT-047`): a piece sewn as rows starts and ends where its route starts, and the move to the next letter
-//! runs about an advance long and is cut, tied off and tied in. The route over all the rows also travels over rows
-//! it has sewn. Sewn in sections (`generators::tatami::sew::sections`), started near the letter before and ended
-//! near the next, most letters sew less thick and the moves between them are sewn. But letters of script, italic
-//! and display faces that break into many small sections stack their travel there. So each piece chooses.
+//! runs about an advance long. A machine that cuts no jump leaves that thread on the cloth, and one that does ties
+//! off and ties in at it. A piece started near the letter before and ended near the next mostly needs no such move.
+//! But where the next letter's thread starts is no use if the way there sews a stack of thread, or reaches past the
+//! outline. So each piece is sewn 3 ways, and keeps one.
 //!
-//! **The rule.** The ways are the route's (as with the setting off) and the sections', both alone in the letter,
-//! and, with a letter before or after it, the sections started near the needle and ended near the next element.
-//! Each is read alone as a letter's ways are read for `REQ-FONT-062` (`kept::on_grids`: the 25 shared grids laid
-//! from the letter's pen point, the most thread on a spot of any of them), with the tie-in and the tie-off that
-//! assembly sews where its thread is cut. [`pick`] keeps one: never one whose farthest needle point lies outside the
-//! piece's outline farther than the route's by more than [`PAST_ROUTE`]; among the others within [`NEAR`] of the
-//! lowest of them, the route's among them, so never one more than that above the route's, the fewest cuts (a gap of more
-//! than `moves::SEWN_ANYWHERE` between its groups, from the needle to its start, or from its end to the next
-//! element), then the end nearest the next element (in tenths of a millimetre, a machine file's step), then the
-//! fewest stitches. A way that can't be generated or read is passed over; the route's is kept where it can't be
-//! read.
+//! **The ways.** The route's, alone in the letter (as with the setting off), and, started near the needle and ended
+//! near the next element, its rows in sections (`generators::tatami::sew::sections`) and the route again.
+//!
+//! **The choice** ([`pick`]). The way that leaves the least jump thread showing ([`showing`], by the covering the stops
+//! before jumps are placed by), then the fewest cuts, then the end nearest the next element (in tenths of a
+//! millimetre, a machine file's step), then the fewest stitches. Never one whose farthest needle point lies outside
+//! the piece's outline farther than the route's by more than [`PAST_ROUTE`], and never one that sews thick: it
+//! reads at most [`THIN`], or no thicker than the route's, or within [`NEAR`] of the thinnest. Each is read alone as a
+//! letter's ways are read for `REQ-FONT-062` (`kept::on_grids`: the 25 shared grids laid from the letter's pen
+//! point, the most thread on a spot of any of them), with the tie-in and the tie-off that assembly sews where its
+//! thread is cut. A way that can't be generated or read is passed over; the route's is kept where it can't be read.
 //!
 //! **The cost.** A letter is no longer planned once wherever it stands, so [`Planned`] keeps each way generated and
-//! read for the pieces like it: the same shape and settings in its frame, with the same neighbours there.
+//! read for the pieces like it: the same shape and settings in its frame, with the same neighbours there. And the
+//! ways are read in the order of the choice, so that the first that reads thin is kept with the others unread.
 
 use std::collections::BTreeMap;
 
@@ -37,10 +38,13 @@ use crate::generators::tatami::{BY_ROUTE, IN_SECTIONS, ROWS_ORDER};
 use crate::generators::{Approach, Neighbours};
 use crate::locks::{tie_in, tie_off};
 use crate::moves::SEWN_ANYWHERE;
+use crate::stops::shows;
 
-/// How near the lowest reading a way counts as low as it, in fills. The route's way is always among those read,
-/// so no way kept reads thicker than the route's by more than this.
-const NEAR: f64 = 0.05;
+/// A way that reads at most this many fills is thin enough: below it the thickness doesn't decide. The thickest spot
+/// of small text sewn by the route lay at 1.98 fills at the median, and the cap is 3.25.
+const THIN: f64 = 2.2;
+/// Of ways that all read thicker than [`THIN`], how near the thinnest counts as thin as it, in fills.
+const NEAR: f64 = 0.15;
 /// How much farther outside the piece's outline than the route's farthest needle point a kept way's may lie,
 /// in millimetres: a machine file's step.
 const PAST_ROUTE: f64 = 0.1;
@@ -50,17 +54,17 @@ const PAST_ROUTE: f64 = 0.1;
 enum Way {
     /// The route over all its rows, alone in its letter: as with the setting off.
     Route,
-    /// Its rows in sections, alone in its letter.
-    Sections,
     /// Its rows in sections, started near the needle and ended near the next element.
-    Beside,
+    Sections,
+    /// The route, started near the needle and ended near the next element.
+    Onward,
 }
 
-/// What a way tried reads.
+/// What a way tried leaves between the letters, and how far outside its piece it sews.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Reading {
-    /// The most thread on a spot of the shared grids, its locks with it, in fills.
-    most: f64,
+    /// The jump thread it leaves showing from the needle to the next element, in half millimetres.
+    shows: i64,
     /// The cuts it needs from the needle to the next element.
     cuts: usize,
     /// How far its end lies from the next element, in tenths of a millimetre.
@@ -71,19 +75,24 @@ struct Reading {
     past: f64,
 }
 
-/// Which of `tried`, the ways read, a piece keeps, by its place, as the module's docs say; `None` where the
-/// route's was not read.
-fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
-    let route = tried.iter().find(|(way, _)| *way == Way::Route).map(|(_, reading)| *reading)?;
-    let allowed = |reading: &Reading| reading.past <= route.past + PAST_ROUTE;
-    let lowest =
-        tried.iter().map(|(_, reading)| reading).filter(|reading| allowed(reading)).map(|reading| reading.most).fold(f64::INFINITY, f64::min);
-    tried
-        .iter()
-        .enumerate()
-        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= lowest + NEAR)
-        .min_by_key(|(_, (way, reading))| (reading.cuts, reading.end, reading.stitches, *way))
-        .map(|(at, _)| at)
+/// Which of `tried` a piece keeps, by its place, as the module's docs say, with `most` the most thread on a spot of
+/// the way at a place, in fills, read only for the ways it is asked of; `None` where the route's can't be read and
+/// none before it is thin.
+fn pick(tried: &[(Way, Reading)], mut most: impl FnMut(usize) -> Option<f64>) -> Option<usize> {
+    let (route, past) = tried.iter().enumerate().find(|(_, (way, _))| *way == Way::Route).map(|(at, (_, reading))| (at, reading.past))?;
+    let mut order: Vec<(usize, &(Way, Reading))> = tried.iter().enumerate().filter(|(_, (_, reading))| reading.past <= past + PAST_ROUTE).collect();
+    order.sort_by_key(|(_, (way, reading))| (reading.shows, reading.cuts, reading.end, reading.stitches, *way));
+    let mut read: Vec<(usize, f64)> = Vec::new();
+    for (at, _) in order {
+        match most(at) {
+            Some(fills) if fills <= THIN => return Some(at),
+            Some(fills) => read.push((at, fills)),
+            None => {}
+        }
+    }
+    let thinnest = read.iter().map(|(_, fills)| *fills).fold(f64::INFINITY, f64::min);
+    let limit = read.iter().find(|(at, _)| *at == route)?.1.max(thinnest + NEAR);
+    read.into_iter().find(|(_, fills)| *fills <= limit).map(|(at, _)| at)
 }
 
 /// Where a piece sews from and to: its neighbours alone in its letter, and with the letters beside it (`None`
@@ -163,33 +172,38 @@ pub(super) fn chosen(
     let first = generate(&sides.alone, false)?;
     let route = first.1.clone();
     let mut ways: Vec<(Way, (String, Generation))> = vec![(Way::Route, first)];
-    if let Ok(generation) = generate(&sides.alone, true) {
+    if let Ok(generation) = generate(&sides.beside, true) {
         ways.push((Way::Sections, generation));
     }
-    // With no needle and nothing next beyond its letter, it sews as alone.
+    // With no needle and nothing next beyond its letter, the route sews as alone.
     if sides.beside != sides.alone
-        && let Ok(generation) = generate(&sides.beside, true)
+        && let Ok(generation) = generate(&sides.beside, false)
     {
-        ways.push((Way::Beside, generation));
+        ways.push((Way::Onward, generation));
     }
     let ends = (sides.beside.needle, sides.beside.next.as_ref());
     let outline = crate::generate::approach(element, settings, budget).filter(|offer| matches!(offer, Approach::Area(_)));
     let mut tried: Vec<(Way, Reading)> = Vec::new();
-    let mut generations: Vec<Generation> = Vec::new();
+    let mut found: Vec<(String, Cuts, Generation)> = Vec::new();
     for (way, (key, generation)) in ways {
         let read = generation.generated.as_ref().and_then(|sewn| {
             let cuts = cuts(sewn, ends, budget)?;
-            let most = (*planned.thickest.entry((key.clone(), cuts.tied.0, cuts.tied.1)).or_insert_with(|| thickest(sewn, &cuts, cap, budget)))?;
-            let past = outline.as_ref().map_or(Some(0.0), |area| *planned.past.entry(key).or_insert_with(|| outside(sewn, area, budget)))?;
-            Some(Reading { most, cuts: cuts.count, end: cuts.end, stitches: sewn.groups.iter().map(Vec::len).sum(), past })
+            let past = outline.as_ref().map_or(Some(0.0), |area| *planned.past.entry(key.clone()).or_insert_with(|| outside(sewn, area, budget)))?;
+            let stitches = sewn.groups.iter().map(Vec::len).sum();
+            Some((Reading { shows: showing(sewn, ends, budget)?, cuts: cuts.count, end: cuts.end, stitches, past }, cuts))
         });
-        if let Some(reading) = read {
+        if let Some((reading, cuts)) = read {
             tried.push((way, reading));
-            generations.push(generation);
+            found.push((key, cuts, generation));
         }
     }
+    let kept = pick(&tried, |at| {
+        let (key, cuts, generation) = found.get(at)?;
+        let sewn = generation.generated.as_ref()?;
+        *planned.thickest.entry((key.clone(), cuts.tied.0, cuts.tied.1)).or_insert_with(|| thickest(sewn, cuts, cap, budget))
+    });
     // The route's way unread is kept as it is.
-    Ok(pick(&tried).and_then(|at| generations.into_iter().nth(at)).unwrap_or(route))
+    Ok(kept.and_then(|at| found.into_iter().nth(at)).map_or(route, |(_, _, generation)| generation))
 }
 
 /// How many needle points `generation` sews.
@@ -227,6 +241,30 @@ fn cuts(sewn: &Generated, (needle, next): (Option<Point>, Option<&Approach>), bu
     #[allow(clippy::cast_possible_truncation)]
     let end = (away * 10.0).round() as i64;
     Some(Cuts { tied: (cut_in, cut_out), gaps, count, end })
+}
+
+/// The jump thread `sewn` leaves showing from `needle` to `next`, in half millimetres: of each move longer than a sewn
+/// one, what no stitch of the piece sewn after it covers. The way out counts whole: the next letter is not sewn
+/// yet, and where it lies over this piece it shows most. `None` where the work runs out.
+fn showing(sewn: &Generated, (needle, next): (Option<Point>, Option<&Approach>), budget: &Budget) -> Option<i64> {
+    let mut meter = budget.meter();
+    let mut total = 0.0;
+    let mut from = needle;
+    for (k, group) in sewn.groups.iter().enumerate() {
+        let (Some(&first), Some(&last)) = (group.first(), group.last()) else { continue };
+        if let Some(from) = from.filter(|from| from.distance(first) > SEWN_ANYWHERE) {
+            let later: Vec<[Point; 2]> =
+                sewn.groups.iter().skip(k).flat_map(|group| group.iter().zip(group.iter().skip(1)).map(|(a, b)| [*a, *b])).collect();
+            total += shows([from, first], &later, &mut meter).ok()?;
+        }
+        from = Some(last);
+    }
+    if let (Some(from), Some(next)) = (from, next) {
+        let away = nearest(from, std::slice::from_ref(next), &mut meter).ok()?.unwrap_or(0.0);
+        total += if away > SEWN_ANYWHERE { away } else { 0.0 };
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    Some((total * 2.0).round() as i64)
 }
 
 /// The most thread on a spot of the shared grids of `sewn`, a piece in its letter's frame, with the locks its

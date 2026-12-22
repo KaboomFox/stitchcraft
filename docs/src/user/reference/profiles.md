@@ -4,6 +4,10 @@
 
 A profile holds the facts about one machine and hoop that decide what StitchCraft may ask of it. Its values are machine facts: they change only with a sew-out report that justifies them, and each profile says where its values come from. `stitch profiles` prints the same list.
 
+<!-- shot: testsheet-ts-10b -->
+![TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
+<!-- /shot -->
+
 ## `brother-pe800-5x7`
 
 Brother PE800 with its 5 × 7 in hoop

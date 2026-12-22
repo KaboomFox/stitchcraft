@@ -66,7 +66,8 @@ pub fn check(root: &Path, pages: &[(PathBuf, String)], findings: &mut Findings) 
 
 /// The page's sentences of [`MIN_WORDS`] or more words, as lowercase words joined by spaces, each with
 /// the line it starts on. Prose only: code, tables, headings and comments are left out, and inline code
-/// counts as one word.
+/// counts as one word. A picture on a line of its own is left out too: its alternative text is its shot's, in
+/// `docs/shots.toml`, on every page that shows it.
 fn sentences(text: &str) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     let mut words: Vec<String> = Vec::new();
@@ -79,7 +80,7 @@ fn sentences(text: &str) -> Vec<(usize, String)> {
     };
     for (number, line) in markdown::prose_lines(text) {
         let trimmed = line.trim_start();
-        if trimmed.is_empty() || trimmed.starts_with('|') || trimmed.starts_with('#') || trimmed.starts_with("<!--") {
+        if trimmed.is_empty() || trimmed.starts_with('|') || trimmed.starts_with('#') || trimmed.starts_with("<!--") || trimmed.starts_with("![") {
             flush(&mut words, start, &mut out);
             continue;
         }
@@ -181,6 +182,13 @@ mod tests {
                 "docs/src/c.md:2: this sentence is also on docs/src/a.md:3; keep it on one page and link to it",
             ]
         );
+    }
+
+    #[test]
+    fn a_picture_shown_on_two_pages_is_no_repeated_sentence() {
+        let picture = "![A picture whose alternative text says what it shows in more than twelve words.](a.png)";
+        assert!(sentences(picture).is_empty());
+        assert_eq!(sentences(&picture[2..]).len(), 1, "the same words as prose are compared");
     }
 
     #[test]

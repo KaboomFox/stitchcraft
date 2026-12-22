@@ -4,6 +4,24 @@
 
 Satin column: a band of stitches between two rails.
 
+<!-- shot: satin-column-underlays -->
+**No underlay**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, No underlay](../../../images/generated/satin-column-underlays-1.png)
+
+**Centre walk**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, Centre walk](../../../images/generated/satin-column-underlays-2.png)
+
+**Contour**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, Contour](../../../images/generated/satin-column-underlays-3.png)
+
+**Zigzag**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, Zigzag](../../../images/generated/satin-column-underlays-4.png)
+<!-- /shot -->
+
 Applies to Satin column, E-stitch, S-stitch, Zigzag satin.
 
 ## Satin column

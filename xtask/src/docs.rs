@@ -108,8 +108,12 @@ fn generated_pages(root: &Path, check_only: bool, findings: &mut Findings) -> Re
             println!("deleted {page}");
         }
     }
-    // Hand-written pages with figures: the figures are written from their shots.
+    // Figures are written from their shots: the one a generated page is given, then those of hand-written pages.
     let shots = shots::load(root)?;
+    for (page, text) in &mut pages {
+        let with_figure = figures::placed(page, std::mem::take(text));
+        *text = if figures::has_figures(&with_figure) { figures::refresh(page, &with_figure, &shots)? } else { with_figure };
+    }
     for path in util::files(&root.join(DOCS_SRC), &["md"]) {
         let page = util::rel(&path);
         let text = util::read(&path)?;

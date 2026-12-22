@@ -25,6 +25,12 @@ A text of several lines has `\n` where each line ends:
 stitch lettering "Stitch\nCraft" --font fonts/small_font --align center -o name.pes
 ```
 
+<!-- shot: kerned-word -->
+![The words LAVA VALLEY twice, in plain capitals 12 mm tall made of straight strokes, with a triangular counter in each A. Above, in grey, each letter stands at its advance, and wide gaps open between A and V and between V and A. Below, in blue, the same glyphs with the font's kerning: each V and A move 1.5 mm closer, so the line is 4.6 mm shorter.](../../images/generated/kerned-word.png)
+<!-- /shot -->
+
+A font's kerning closes the gaps between letters such as A and V, as the lower line shows.
+
 ## Choose the size
 
 A font sews well between 2 heights, which its author set. `--scale` gives the size in percent of the

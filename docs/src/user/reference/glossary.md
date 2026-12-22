@@ -1,5 +1,12 @@
 # Glossary
 
+These are the words this guide uses. In the picture a dot is a needle point and a line between 2 dots is a stitch.
+Grey dashes are a jump.
+
+<!-- shot: badge-simple -->
+![The badge in the simple style: the needle points of the star and the ring, and grey dashes where the frame moves from the star to the ring after the colour change](../../images/generated/badge-simple.png)
+<!-- /shot -->
+
 | Term | Meaning |
 |---|---|
 | **Automatic digitizing** | StitchCraft choosing each shape's stitches from its geometry, for a shape that has no settings ([automatic digitizing](../stitches/automatic.md)) |
