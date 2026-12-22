@@ -160,6 +160,7 @@ pub(crate) fn from_sewing(
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
                 let within_glyph = next.and_then(|_| offer(i + 1, true));
+                let main_next = within_glyph.clone();
                 let next_here = match next {
                     None if crate::xp::on("onward") => onward(&placing.frame),
                     _ => within_glyph.clone(),
@@ -174,7 +175,7 @@ pub(crate) fn from_sewing(
                             None => offer(i + 1, false).map(|approach| approach.mapped(into)),
                         },
                     };
-                    sides = Some(rows_way::Sides { alone: alone.clone(), beside });
+                    sides = Some(rows_way::Sides { alone: alone.clone(), beside, main: Neighbours { needle: within, next: main_next } });
                 }
                 (&placing.local, alone)
             }

@@ -9,3 +9,6 @@ Question: #434 leaves fewer jump threads than main, but they cross letters. Can 
 Method notes from C (Apache-2.0, read only): with an exit, its sections finish only near the exit (`section_order`), and a letter's search asks whether each end reaches the next letter unseen. Ours looked at the end only after the thickness.
 
 Bar: slanted visible jumps (over 20 degrees, 1 mm or more uncovered) not above main's, uncovered sum at or under #434's, thickest under main's at the median; by eye no thread across an S, a counter or a letter's middle where main has none.
+
+Round 2 words: `enter` (sections come in at the outline place nearest the needle and run to the first section under rows to come, C's method), `main` (main's own way is read too, and a way no thicker than it by `SC_X_OVER` (0) is allowed), `few` (with `onward,pick`: only main's way and the 2 beside the letters, 3 ways as in #434). `SC_X_LOG` prints each piece's readings.
+Numbers on the 200 texts, round 1 (tools: notes/best-way-work/x_run.py): uncovered mm main 2,531, #434 1,545, onward 573, onward,pick at tie 0.15 439, at 0.40 232, C 2,497; slanted visible 43, 260, 184, 140, 68, 378; thickest median 1.98, 1.67, 1.69, 1.73, 1.81, 1.88.

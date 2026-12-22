@@ -179,7 +179,15 @@ pub(super) fn sewn(
     };
     let chosen = order.chosen(meter)?;
     let mut grid = Grid::new(part, &frame, stitching.grid.spacing);
-    sew_in(&order, &chosen, (layer, &mut grid), rng, meter).map(Some)
+    // EXPERIMENT (`enter`): the run comes in at the place of the outline nearest the needle.
+    let entry = match start.filter(|_| crate::xp::on("enter")) {
+        Some(needle) => {
+            let outline: Vec<&[Point]> = part.rings().collect();
+            crate::normalize::near::nearest_to_point(&outline, needle, meter)?.map(|(at, _)| at)
+        }
+        None => None,
+    };
+    sew_in(&order, &chosen, entry, (layer, &mut grid), rng, meter).map(Some)
 }
 
 /// The sections of the rows `found`, as the module's docs say, each its row segments in order across.
@@ -308,6 +316,7 @@ fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point;
 fn sew_in(
     order: &Order<'_>,
     chosen: &[usize],
+    entry: Option<Point>,
     (layer, grid): (&Layer, &mut Grid),
     rng: &mut SplitMix64,
     meter: &mut Meter,
@@ -334,6 +343,15 @@ fn sew_in(
             if let Some(f) = way.first_mut() {
                 *f = before.last;
             }
+            if let Some(l) = way.last_mut() {
+                *l = sewn.first;
+            }
+            extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+        }
+        if k == 0
+            && let Some(entry) = entry.filter(|entry| entry.distance(sewn.first) > crate::moves::SEWN_ANYWHERE)
+            && let Some(mut way) = grid.under(entry, sewn.first_raw, &[], order.rings, meter)?
+        {
             if let Some(l) = way.last_mut() {
                 *l = sewn.first;
             }

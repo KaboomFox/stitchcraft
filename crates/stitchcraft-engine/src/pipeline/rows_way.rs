@@ -56,6 +56,8 @@ enum Way {
     Beside,
     /// EXPERIMENT (`onward`): the route, started near the needle and ended near the next element.
     RouteBeside,
+    /// EXPERIMENT (`main`): the route as main sews it.
+    Main,
 }
 
 /// What a way tried reads.
@@ -82,12 +84,13 @@ fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
     let by_eye = crate::xp::on("pick");
     let near = if by_eye { crate::xp::number("SC_X_TIE", 0.15) } else { NEAR };
     let allowed = |reading: &Reading| reading.past <= route.past + PAST_ROUTE;
+    let over = tried.iter().find(|(way, _)| *way == Way::Main).map(|(_, reading)| reading.most + crate::xp::number("SC_X_OVER", 0.0));
     let lowest =
         tried.iter().map(|(_, reading)| reading).filter(|reading| allowed(reading)).map(|reading| reading.most).fold(f64::INFINITY, f64::min);
     tried
         .iter()
         .enumerate()
-        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= lowest + near)
+        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= over.map_or(lowest + near, |over| over.max(lowest + near)))
         .min_by_key(|(_, (way, reading))| (if by_eye { reading.shows } else { 0 }, reading.cuts, reading.end, reading.stitches, *way))
         .map(|(at, _)| at)
 }
@@ -97,6 +100,8 @@ fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
 pub(super) struct Sides {
     pub(super) alone: Neighbours,
     pub(super) beside: Neighbours,
+    /// EXPERIMENT: as main sews it, ended nowhere where nothing comes next in its letter.
+    pub(super) main: Neighbours,
 }
 
 /// What planning a letter's pieces has found so far, kept for the pieces like them (`REQ-FONT-070`): a piece of the
@@ -166,10 +171,19 @@ pub(super) fn chosen(
         }
         Ok((key, generation))
     };
-    let first = generate(&sides.alone, false)?;
+    // `few`: main's way and the 2 beside, where there is a letter beside.
+    let few = crate::xp::on("few") && sides.beside != sides.main;
+    let first = generate(if few { &sides.main } else { &sides.alone }, false)?;
     let route = first.1.clone();
-    let mut ways: Vec<(Way, (String, Generation))> = vec![(Way::Route, first)];
-    if let Ok(generation) = generate(&sides.alone, true) {
+    let mut ways: Vec<(Way, (String, Generation))> = vec![(Way::Route, first.clone())];
+    if few {
+        ways.push((Way::Main, first));
+    } else if crate::xp::on("main")
+        && let Ok(generation) = generate(&sides.main, false)
+    {
+        ways.push((Way::Main, generation));
+    }
+    if !few && let Ok(generation) = generate(&sides.alone, true) {
         ways.push((Way::Sections, generation));
     }
     // With no needle and nothing next beyond its letter, it sews as alone.
@@ -206,6 +220,10 @@ pub(super) fn chosen(
             tried.push((way, reading));
             generations.push(generation);
         }
+    }
+    if std::env::var_os("SC_X_LOG").is_some() {
+        let chosen = pick(&tried).and_then(|at| tried.get(at)).map(|(way, _)| *way);
+        eprintln!("piece {} keeps {chosen:?}: {tried:?}", element.id);
     }
     // The route's way unread is kept as it is.
     Ok(pick(&tried).and_then(|at| generations.into_iter().nth(at)).unwrap_or(route))
