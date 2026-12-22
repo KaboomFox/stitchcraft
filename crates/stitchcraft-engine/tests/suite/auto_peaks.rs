@@ -107,14 +107,14 @@ fn hundredths(value: f64) -> f64 {
 /// spot. Main's thickest spot reads 3.89 as before. At the new spot main read 3.83, and no lock thread lies there:
 /// the face fill's top and the eyes' are thicker, rows the cap's last pass took before and leaves now (inferred,
 /// not traced). With a line's corners mitred and its bends closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`)
-/// TS-13C's, whose face is drawn in lines, sews 3.92 where main sews 3.94.
+/// TS-13C's, whose face is drawn in lines, sews 3.99 where main sews 3.94: its bends lie closer outside than main's, on the fills of the face.
 const ABOVE: [(&str, f64); 7] = [
     ("badges-abutting", 3.99),
     ("badges-stacked", 3.99),
     ("lettered-patch", 3.86),
     ("ts-13a", 3.99),
     ("ts-13b", 3.4),
-    ("ts-13c", 3.92),
+    ("ts-13c", 3.99),
     ("ts-13d", 3.75),
 ];
 
