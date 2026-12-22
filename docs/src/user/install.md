@@ -1,7 +1,11 @@
 # Install StitchCraft
 
 StitchCraft has no packaged releases yet. Build the `stitch` command from its source on Linux, macOS or
-Windows. It takes a few minutes.
+Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
+
+You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins),
+[VectorCraft's command line](#vectorcrafts-command-line) and the [cut-out's
+models](#the-subject-cut-outs-models) are for some of them, and each page says so.
 
 ## Build it
 
@@ -22,7 +26,16 @@ cargo puts `stitch` in its `bin` folder, which rustup adds to your `PATH`.
 stitch --version
 ```
 
-It prints `stitch` and its version number.
+It prints `stitch`, its version number and the commit it was built from. Then write a file and a picture of it:
+
+```sh
+stitch testsheet TS-01 -o TS-01.pes
+stitch preview TS-01.pes -o TS-01.png
+```
+
+`TS-01.png` should look like this:
+
+![The preview of TS-01, the first test sheet. It has a cross with ticks, an upright F and 4 small squares, in black thread.](../images/generated/testsheet-ts-01.png)
 
 To update StitchCraft, run `git pull` in the `stitchcraft` folder and the `cargo install` line again.
 
@@ -35,7 +48,7 @@ with a feature of its own:
 | Module | VectorCraft shows it as | Where |
 |---|---|---|
 | `stitchcraft-fill.wasm`, `stitchcraft-stroke.wasm`, `stitchcraft-satin.wasm` | StitchCraft Fill, Stroke and Satin, one effect for each kind of stitch | Effect › Plug-ins |
-| `stitchcraft-auto.wasm` | StitchCraft Auto, which chooses each shape's stitches by its width | Effect › Plug-ins |
+| `stitchcraft-auto.wasm` | StitchCraft Auto, which chooses each shape's stitches from its shape | Effect › Plug-ins |
 | `stitchcraft-lettering.wasm` | StitchCraft Lettering, which sews a text in an embroidery font | Effect › Plug-ins |
 | `stitchcraft-pes.wasm`, `stitchcraft-dst.wasm` | PES embroidery and DST embroidery (StitchCraft) | File › Export › Export As |
 | `stitchcraft-settings.wasm` | StitchCraft Design Settings, which keeps a design's settings and machine with the document | Object › Plug-ins |
@@ -93,8 +106,8 @@ first. [VectorCraft compatibility](reference/compatibility.md) says which releas
 ([from a picture to a machine file](tutorials/picture-to-machine-file.md#from-the-command-line)). VectorCraft
 publishes it with each [release](https://github.com/storytold/vectorcraft/releases): beside the app in the
 Windows and Linux downloads, and as a zip of its own for macOS. Put it in a folder on your `PATH`, or name it
-with `stitch plan --vectorcraft-cli`. Check it with `vectorcraft-cli --version`. Only `stitch plan` uses it,
-to trace a picture.
+with `stitch plan --vectorcraft-cli`. Check it with `vectorcraft-cli --version`. Only `stitch plan`
+and `stitch expand` use it, to trace a picture.
 
 ## The subject cut-out's models
 
@@ -112,5 +125,5 @@ ready, `SC-E1201` names each file's address, size and SHA-256, and the folder.
 
 ## Next
 
-[Sew your first test sheet](tutorials/first-sew-out.md), or [turn an SVG into a PES
-file](tutorials/svg-to-pes.md). The [command line](reference/cli.md) reference lists every command.
+[Sew your first test sheet](tutorials/first-sew-out.md), [turn an SVG into a PES
+file](tutorials/svg-to-pes.md) or [digitize a picture](tutorials/picture-to-machine-file.md). The [command line](reference/cli.md) reference lists every command.

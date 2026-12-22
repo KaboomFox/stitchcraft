@@ -1,7 +1,7 @@
 <h1 align="center">StitchCraft</h1>
 
 <p align="center"><b>Machine embroidery for <a href="https://github.com/storytold/vectorcraft">VectorCraft</a>, in pure Rust.</b><br>
-Vector art in, machine files out — PES for Brother first, then DST and more.</p>
+Vector art in, machine files out: PES for Brother machines, and DST.</p>
 
 <p align="center">
   <a href="https://kaboomfox.github.io/stitchcraft/dev/"><img alt="Documentation" src="https://img.shields.io/badge/docs-user%20guide-8a5cf6"></a>
@@ -9,34 +9,34 @@ Vector art in, machine files out — PES for Brother first, then DST and more.</
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-555555">
 </p>
 
-StitchCraft brings machine embroidery to VectorCraft, ArtCraft's open-source Illustrator, as sandboxed
-WebAssembly plug-ins plus a command-line tool. It sews running and bean stitch, satin columns with
-underlay, and tatami, contour, meander and circular fills, among other stitch types. It reads the
-embroidery parameters Ink/Stitch stores in SVG files, so designs move between the tools.
+StitchCraft turns drawings and pictures into files that an embroidery machine sews. It is a command-line
+tool, `stitch`, and a set of sandboxed WebAssembly plug-ins for VectorCraft, the open-source vector drawing
+app. It reads the embroidery settings that Ink/Stitch stores in SVG files, so designs move between the tools.
 
-How it is built:
+<p align="center">
+  <img alt="A stitched emblem with a red star on a white disc in a navy square, with 3 gold bars below it." src="docs/src/images/generated/auto-emblem.png" width="360">
+</p>
 
-- **Never crashes.** Every file and parameter is untrusted input; no panics, no `unsafe`, bounded work,
-  and every problem is a coded diagnostic with an explanation page.
-- **Deterministic.** The same design produces the same file on Linux, macOS, Windows and the web.
-- **Proven.** Behaviour is specified as numbered requirements and checked by a conformance suite on every
-  pull request — and sewn on a real Brother machine at every milestone.
-- **Docs that cannot drift.** Parameter, diagnostic, CLI and profile references and the pictures in the
-  docs are generated from the code and regenerated in CI.
-- **Survives VectorCraft releases.** The plug-in is tested daily against VectorCraft's stable releases,
-  pre-releases, its `release` branch and `main`.
+## Features
 
-## Status
+- **Sews a drawing.** An SVG file, an Ink/Stitch file or a VectorCraft document becomes a machine file, in
+  all 17 of Ink/Stitch's stitch types.
+- **Digitizes a picture.** Automatic digitizing chooses the stitches of each shape of a drawing or a traced
+  picture, covers the fabric under them and orders them for few thread changes. You set nothing on the shapes.
+- **Sews text,** in embroidery fonts of Ink/Stitch's format and in TrueType and OpenType font files.
+- **Works inside VectorCraft,** with previews of the stitches and export from its own menu.
+- **Checks machine files.** It inspects, draws and converts the PES, PEC and DST files of other programs.
 
-StitchCraft sews all 17 of Ink/Stitch's stitch types. Strokes sew as running, manual or zigzag stitches or
-ripples. Satin columns sew in their 4 methods. Fills sew as tatami, legacy, contour, meander, circular, cross
-stitch, tartan, guided and linear gradient fills. It writes PES and DST files, with locks, trims and stops, and reads, draws
-and converts PES, PEC and DST files from other software. It sews SVG files with their Ink/Stitch settings,
-commands, clips and clones, and VectorCraft documents, whose plug-in previews and exports the stitches.
-Automatic digitizing of a design or a traced picture (M13) and lettering in embroidery fonts (M14) are
-under way. Each milestone closes when its machine checkpoint's sew-out report is in, and M2 is the one
-closed so far.
-[ROADMAP.md](ROADMAP.md) is the status board.
+What isn't there yet:
+
+- It writes PES and DST files only.
+- Its 3 built-in machine profiles are the 3 hoops of one machine, the Brother PE800. A PES or DST file may
+  sew on another machine, but no profile checks it.
+- It has one thread list, Brother's.
+- It has no packaged release. You build it from source.
+- Few of its defaults are proved on fabric. The test sheets that will prove them are ready to sew.
+
+[ROADMAP.md](ROADMAP.md) says what is being worked on and what comes next.
 
 ## Use it
 
@@ -47,21 +47,33 @@ stitch plan design.svg -o design.pes --preview design.png
 ```
 
 The [user guide](https://kaboomfox.github.io/stitchcraft/dev/user/) has tutorials, how-to guides and a
-page for each stitch type.
+page for each stitch type. New to embroidery? Read the
+[embroidery basics](https://kaboomfox.github.io/stitchcraft/dev/user/explanation/embroidery-basics.html) first.
 
 ## Try it in a browser
 
 The [browser demo](docs/src/browser-demo.md) runs StitchCraft inside VectorCraft's web editor, with a
 drawing to turn into stitches and export. [`web/README.md`](web/README.md) says how it is built.
 
+## Principles
+
+- **Never crashes.** Files and settings are untrusted input. The code doesn't panic, its work is bounded,
+  and every problem is a coded diagnostic with an explanation.
+- **Deterministic.** The same design produces the same file on Linux, macOS, Windows and the web.
+- **Checked.** Behaviour is written as numbered requirements, and a conformance suite runs on every pull
+  request. Test sheets for a real Brother machine check what software can't.
+- **Docs that follow the code.** The reference pages and the pictures are generated from the code, and CI
+  fails when one is out of date.
+- **Tested against VectorCraft every day:** its stable releases, pre-releases, `release` branch and `main`.
+
 ## Read more
 
 | | |
 |---|---|
-| The whole design in 25 minutes | [Technical design document](docs/src/design/tdd.md) |
-| How the code is organised | [Architecture](docs/src/design/architecture.md) |
-| Small steps to the final project | [Roadmap](docs/src/plan/roadmap.md) |
-| How we prove it works | [Conformance](docs/src/design/conformance.md) · [Machine testing](docs/src/plan/machine-testing.md) |
+| The whole design on one page | [Technical design document](docs/src/design/tdd.md) |
+| The crates and their layers | [Architecture](docs/src/design/architecture.md) |
+| Every step, done and open | [Roadmap](docs/src/plan/roadmap.md) |
+| How it is checked | [Conformance](docs/src/design/conformance.md) · [Machine testing](docs/src/plan/machine-testing.md) |
 | How it fits VectorCraft | [Integration](docs/src/design/vectorcraft-integration.md) · [Compatibility gate](docs/src/design/compatibility-gate.md) |
 | Contributing | [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) |
 
@@ -75,9 +87,9 @@ cd docs && mdbook serve             # the documentation site, live
 
 ## Workspace
 
-`crates/{stitchcraft-core, stitchcraft-params, stitchcraft-plan, stitchcraft-outlines, stitchcraft-engine,
-stitchcraft-formats, stitchcraft-render, stitchcraft-svg, stitchcraft-vectorcraft, stitchcraft-testkit}`
-and `apps/{stitchcraft-cli, stitchcraft-vc-plugin}`, layered and enforced by `cargo xtask layers`.
+Libraries are in `crates/`, the command line, the plug-ins and the photo cut-out in `apps/`, and the
+repository's own tools in `xtask/`. [Architecture](docs/src/design/architecture.md) says what each one does.
+`cargo xtask layers` checks that each depends only on the layers below it.
 
 ## License
 
