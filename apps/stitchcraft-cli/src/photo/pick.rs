@@ -8,7 +8,7 @@
 //!
 //! **How they are found.** The photo's [`CLASSES`] most different colours are merged pair by pair, the merge that
 //! moves least first, down to the count asked. Then the colours settle: each pixel goes to its nearest, and each
-//! colour to the middle of its pixels ([`middles`]). Then a colour that pays little moves to where it pays most, as
+//! colour to the middle of its pixels. Then a colour that pays little moves to where it pays most, as
 //! long as the sum falls by [`WORTH`] or more.
 //!
 //! **From a list.** With threads named by a person ([`super::Named`]) the kept ones are picked first, and then one
@@ -25,15 +25,15 @@ use super::{Colour, Named, apart, number, units};
 /// How much a difference in hue counts against one in lightness.
 pub const HUE: f64 = 1.5;
 /// The power of a colour's share of the photo that its pixels count by.
-const RARE: f64 = -0.4;
+pub const RARE: f64 = -0.4;
 /// The least share a colour counts as having.
 const LEAST_SHARE: f64 = 0.002;
 /// How many pixels of the photo are looked at.
-const SAMPLE: usize = 8_000;
+pub const SAMPLE: usize = 8_000;
 /// How many colours a photo is sorted into to tell the rare ones, and to start from.
-const CLASSES: usize = 24;
+pub const CLASSES: usize = 24;
 /// What a move must leave of the sum to be worth making.
-const WORTH: f64 = 0.99;
+pub const WORTH: f64 = 0.99;
 /// How many pixels a colour that moves is tried at.
 const TRIED: usize = 100;
 /// How often the colours settle at the most: the classes, the colours at first, and after a move.

@@ -15,13 +15,13 @@ use stitchcraft_core::{Exhausted, Meter};
 use super::{Pixels, number, units};
 
 /// How many levels of a channel a flat pixel's neighbours may lie from it.
-const NOISE: u8 = 3;
+pub const NOISE: u8 = 3;
 /// The least share of a drawing's opaque pixels that are flat.
-const FLAT: f64 = 0.25;
+pub const FLAT: f64 = 0.25;
 /// How many colours a drawing's flat pixels are of.
-const FEW: usize = 8;
+pub const FEW: usize = 8;
 /// The least share of a drawing's flat pixels that are of those colours.
-const SHARE: f64 = 0.9875;
+pub const SHARE: f64 = 0.9875;
 /// How many levels of a channel wide the steps are that colours are counted in. A colour is its step and the
 /// steps beside it.
 const STEP: u8 = 4;

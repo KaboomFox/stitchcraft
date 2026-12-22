@@ -14,7 +14,7 @@
 //!
 //! The entry is only the name a machine's screen shows. The thread keeps its own colour everywhere else, and
 //! [`words`] say it in plain words. CIEDE2000 forgives a grey thread a vivid entry of its lightness, and a person
-//! doesn't, so an entry much more colourful than the thread counts as further from it ([`VIVID`]).
+//! doesn't, so an entry much more colourful than the thread counts as further from it (`VIVID`).
 //!
 //! A palette's threads are also written as a GIMP palette ([`Palette::gpl`]), for VectorCraft's Image Trace
 //! to trace a picture in them.
@@ -127,7 +127,7 @@ impl Palette {
     /// The entries `threads` are written as, one for each, in order (REQ-THREAD-002). A thread that is an
     /// entry ([`Palette::entry_of`]) is written as that entry. The others get the entries matching may pick:
     /// different threads different entries, those whose CIEDE2000 differences, with what a much more colourful
-    /// entry counts further ([`VIVID`]), add up to the least (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
+    /// entry counts further (`VIVID`), add up to the least (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
     /// left, the entries go to the nearest pairs first, ties to the thread that comes first, then to the
     /// lower index, and each thread left is written as its nearest entry, which another thread has too.
     ///

@@ -18,19 +18,19 @@ use super::sheet::Sheet;
 use super::{Colour, Laid, apart, number, units};
 
 /// A patch smaller than this, in square millimetres, is a speck.
-const SPECK_MM2: f64 = 0.3;
+pub const SPECK_MM2: f64 = 0.3;
 /// How often specks are looked for: a speck gone may leave another beside it.
 const SPECK_ROUNDS: usize = 4;
 /// The patches that join a neighbour, in square millimetres, the smallest first.
-const SMALL_MM2: [f64; 3] = [0.8, 1.5, 4.0];
+pub const SMALL_MM2: [f64; 3] = [0.8, 1.5, 4.0];
 /// The least a patch that stays for its colour covers, in square millimetres.
-const CARRIES_MM2: f64 = 0.8;
+pub const CARRIES_MM2: f64 = 0.8;
 /// How far a patch's colour lies from what is round it for the patch to stay.
-const STANDS_OUT: f64 = 22.0;
+pub const STANDS_OUT: f64 = 22.0;
 /// How far round a patch its colour is compared, in pixels.
 const ROUND: usize = 3;
 /// How much nearer a neighbour counts that has all of a patch's edge.
-const EDGE: f64 = 12.0;
+pub const EDGE: f64 = 12.0;
 
 /// `sheet` laid in `colours`.
 pub fn lay(sheet: &Sheet, colours: &[Rgb], meter: &mut Meter) -> Result<Laid, Exhausted> {

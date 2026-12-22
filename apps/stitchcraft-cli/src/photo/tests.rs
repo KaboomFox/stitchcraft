@@ -32,7 +32,8 @@ impl Drawn {
     }
 }
 
-/// `channel` a share `t` of the way to `to`, with `grain`.
+/// A pixel a share `t` of the way from `from` to `to`, with `grain`.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to 0 to 255.
 fn mix(from: [f64; 3], to: [f64; 3], t: f64, grain: f64) -> [u8; 4] {
     let [r, g, b] = [0, 1, 2].map(|i| (from[i] + (to[i] - from[i]) * t + grain).round().clamp(0.0, 255.0) as u8);
     [r, g, b, 255]

@@ -18,7 +18,7 @@ pub const PER_MM: f64 = 4.0;
 /// The most pixels: a picture sewn larger than about 35 cm across has fewer to the millimetre.
 pub const MOST: f64 = 2_000_000.0;
 /// The standard deviation of the smoothing, in millimetres.
-const SMOOTH_MM: f64 = 0.15;
+pub const SMOOTH_MM: f64 = 0.15;
 /// The exponent that turns a code value into light, near enough for an average.
 const LIGHT: f64 = 2.2;
 /// The least alpha Image Trace keeps a pixel at.
