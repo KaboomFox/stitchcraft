@@ -160,6 +160,13 @@ def finish(a,blk,s):
             cur=[i] if b else []
     if cur: runs.append(cur)
     r=max(runs,key=len); return a[r[-1],:2],a[r[0],:2],len(r)
+def pulled(a,blk,by):
+    """The path with each border stitch shortened by `by` at an end where the thread turns 10 degrees or more: the fabric's pull."""
+    out=[]; n=len(a); u=np.zeros((n,2)); u[1:]=a[1:,:2]-a[:-1,:2]; L=np.hypot(*u.T); ok=(a[:,2]==0)&(L>0)&np.isin(a[:,3],blk); ok[0]=False
+    for i in np.nonzero(ok)[0]:
+        d=u[i]/L[i]; st=lambda j: 0<j<n and ok[j] and (u[j]/L[j])@d>=math.cos(math.radians(10)); f=0 if st(i-1) else by; g=0 if st(i+1) else by
+        if L[i]>f+g: p=a[i-1,:2]+d*f; q=a[i,:2]-d*g; out+= [[*p,1,0],[*q,0,0]]
+    return np.array(out)
 def measure(name,who):
     """Per corner of the widest stroke, and the place the border starts and ends."""
     reads=[]; 
@@ -174,13 +181,13 @@ def measure(name,who):
             nearf=np.minimum(np.hypot(*(C-fin[0]).T),np.hypot(*(C-fin[1]).T))<=max(w,1.5); reads[-1]['fin']=float(f[nearf&inb].max(initial=0)); rest=f[far&~nearf]; reads[-1]['plain']=float(np.percentile(rest,95)) if len(rest) else None
         if k==0: a0,blk0,fin0=a,blk,fin
     a=a0; blk=blk0; P=painted(s); m=mask(P,size); top=lay(a,(0,0),size); any_=top>=0; border=any_&np.isin(a[np.maximum(top,0),3],blk)
-    dist=ndimage.distance_transform_edt(~m)/PX; yy,xx=np.mgrid[:m.shape[0],:m.shape[1]]; rows=[]; seg=np.c_[a[:-1,:2],a[1:,:2]]; ok=(a[1:,2]==0)&np.isin(a[1:,3],blk); L=np.hypot(seg[:,2]-seg[:,0],seg[:,3]-seg[:,1])
+    held=lay(pulled(a,blk,0.3),(0,0),size)>=0; dist=ndimage.distance_transform_edt(~m)/PX; yy,xx=np.mgrid[:m.shape[0],:m.shape[1]]; rows=[]; seg=np.c_[a[:-1,:2],a[1:,:2]]; ok=(a[1:,2]==0)&np.isin(a[1:,3],blk); L=np.hypot(seg[:,2]-seg[:,0],seg[:,3]-seg[:,1])
     for i,c in enumerate(cs):
         at=np.array(c['at']); R=max(w,0.8); reg=np.hypot(xx/PX-at[0],yy/PX-at[1])<=1.5*R; on=reg&m
         mid=(seg[:,:2]+seg[:,2:])/2; nearby=ok&(np.hypot(*(mid-at).T)<=R); out=reg&border&~m
         rows.append(dict(name=name,who=who,at=[round(float(v),2) for v in at],width=round(w,2),join=s['join'],turn=c['turn'],vertex=c['vertex'],closed=s['closed'],
             thick=round(float(np.median([r['c'][i] for r in reads])),2),thick_all=[round(r['c'][i],2) for r in reads],holes=holes(a,at,R),longest=round(float(L[nearby].max(initial=0)),2),
-            bare=round(100*float((on&~any_).sum()/on.sum()),1),notborder=round(100*float((on&~border).sum()/on.sum()),1),out=round(float(out.sum())/PX/PX,2),past=round(float(dist[out].max(initial=0)),2)))
+            bare=round(100*float((on&~any_).sum()/on.sum()),1),notborder=round(100*float((on&~border).sum()/on.sum()),1),pbare=round(100*float((on&~held).sum()/on.sum()),1),out=round(float(out.sum())/PX/PX,2),past=round(float(dist[out].max(initial=0)),2)))
     b=a[np.isin(a[:,3],blk)]
     return dict(name=name,who=who,width=round(w,2),corners=rows,fin=None if fin0 is None else dict(at=[round(float(v),2) for v in fin0[0]],thick=round(float(np.median([r['fin'] for r in reads])),2),plain=None if reads[0].get('plain') is None else round(float(np.median([r['plain'] for r in reads])),2)),
         stitches=int((a[:,2]==0).sum()),border=int((b[:,2]==0).sum()),jumps=len(jumps.jump_runs(a)),jump_sum=round(float(jumps.measure(a)['sum']),1))

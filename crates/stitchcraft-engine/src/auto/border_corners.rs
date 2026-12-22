@@ -51,7 +51,7 @@ fn least_turn() -> f64 {
 
 /// How far from the outer edge the divider ends, in millimetres: the radius of the fan left round its end.
 fn fan() -> f64 {
-    number("SC_X_BC_FAN", 0.6)
+    number("SC_X_BC_FAN", 0.3)
 }
 
 /// How far each side's rail lies from the divider, in millimetres, so that its stitches, lengthened by `pull`, reach
