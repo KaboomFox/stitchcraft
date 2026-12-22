@@ -147,10 +147,12 @@ pub(crate) fn walk_line(
     tolerance: f64,
     length: f64,
     min_stitch: f64,
+    skips: bool,
     meter: &mut Meter,
 ) -> Result<Vec<Point>, Exhausted> {
     let placed = pairs(sections, tolerance, &mut Processor::inset([0.0; 2], [position, 1.0 - position]), meter)?;
     let line: Vec<Point> = placed.iter().map(|[a, _]| *a).collect();
+    let line = if skips { unspurred(line, &pairs(sections, tolerance, &mut Processor::inset([0.0; 2], [0.0; 2]), meter)?, None, 0.0) } else { line };
     along_line(&line, length, tolerance, min_stitch, meter)
 }
 
@@ -177,7 +179,7 @@ fn centre_walk(
 ) -> Result<Layer, Exhausted> {
     let (position, tolerance) = (params.center_walk_underlay_position / 100.0, params.center_walk_underlay_stitch_tolerance_mm.get());
     let length = raised("center_walk_underlay_stitch_length_mm", params.center_walk_underlay_stitch_length_mm, min_stitch, warnings);
-    let way = walk_line(sections, position, tolerance, length, min_stitch, meter)?;
+    let way = walk_line(sections, position, tolerance, length, min_stitch, params.underlay_skips_spurs, meter)?;
     Ok(Layer::Walk { way, repeats: params.center_walk_underlay_repeats })
 }
 
@@ -195,16 +197,17 @@ fn contour(
     let share = params.contour_underlay_inset_percent.map(|percent| percent / 100.0);
     let tolerance = params.contour_underlay_stitch_tolerance_mm.get();
     let placed = pairs(sections, tolerance, &mut Processor::inset(inset, share), meter)?;
+    let raw = if params.underlay_skips_spurs { pairs(sections, tolerance, &mut Processor::inset([0.0; 2], [0.0; 2]), meter)? } else { Vec::new() };
     let length = raised("contour_underlay_stitch_length_mm", params.contour_underlay_stitch_length_mm, min_stitch, warnings);
-    let mut side = |pick: fn(&Pair) -> Point, peaks: [Option<Point>; 2]| -> Result<(Vec<Point>, bool), Exhausted> {
+    let mut side = |rail: usize, pick: fn(&Pair) -> Point, peaks: [Option<Point>; 2]| -> Result<(Vec<Point>, bool), Exhausted> {
         let line: Vec<Point> = placed.iter().map(pick).collect();
-        let line = if params.underlay_skips_spurs { unspurred(line, 2.5 * inset[0].max(inset[1]).max(0.2), meter)? } else { line };
+        let line = if raw.is_empty() { line } else { unspurred(line, &raw, Some(rail), inset[0] + inset[1] + 0.4) };
         let run = stopped(along_line(&line, length, tolerance, min_stitch, meter)?, peaks, meter)?;
         pushed(&run, inset, meter)
     };
     let first_peaks = [None, peaks.map(|p| p.first_last)];
     let second_peaks = [peaks.map(|p| p.second_first), peaks.map(|p| p.second_last)];
-    let ((mut first, kept_first), (mut second, kept_second)) = (side(|[a, _]| *a, first_peaks)?, side(|[_, b]| *b, second_peaks)?);
+    let ((mut first, kept_first), (mut second, kept_second)) = (side(0, |[a, _]| *a, first_peaks)?, side(1, |[_, b]| *b, second_peaks)?);
     if kept_first || kept_second {
         warnings.push(too_short(inset));
     }
@@ -216,30 +219,40 @@ fn contour(
     Ok([first, second])
 }
 
-/// EXPERIMENT (x/border-corners): `line` without its spurs, stretches that run out and come back within `near` of where
-/// they left, at least 3 times as far round as across.
-pub(crate) fn unspurred(line: Vec<Point>, near: f64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
-    const LONGEST: f64 = 60.0;
-    let mut out: Vec<Point> = Vec::with_capacity(line.len());
+/// EXPERIMENT (x/border-corners): `line`, one point for each of `raw`, the column's pairs as its rails are drawn, without
+/// what runs out along a mitred corner's divider and back. There the pairs are shorter than the column is wide, and one
+/// rail returns to where it left. `side` is the rail `line` follows, `None` for the middle. The other rail's line keeps
+/// going round the corner, but for the tip, where the pairs are too short for `least` between the 2 lines.
+pub(crate) fn unspurred(line: Vec<Point>, raw: &[Pair], side: Option<usize>, least: f64) -> Vec<Point> {
+    let mut lengths: Vec<f64> = raw.iter().map(|[a, b]| a.distance(*b)).collect();
+    let all = lengths.clone();
+    lengths.sort_by(f64::total_cmp);
+    let short = 0.97 * lengths.get(lengths.len() / 2).copied().unwrap_or(0.0);
+    let mut keep = vec![true; line.len()];
     let mut k = 0;
-    while let Some(&here) = line.get(k) {
-        out.push(here);
-        let (mut gone, mut last, mut skip) = (0.0, here, None);
-        for (j, &p) in line.iter().enumerate().skip(k + 1) {
-            meter.charge(1)?;
-            gone += last.distance(p);
-            last = p;
-            if gone > LONGEST {
-                break;
-            }
-            let across = here.distance(p);
-            if across < near && gone > 3.0 * across && gone > 2.0 * near {
-                skip = Some(j);
+    while k < all.len() {
+        let run = all.iter().skip(k).take_while(|&&l| l < short).count();
+        if run == 0 {
+            k += 1;
+            continue;
+        }
+        let ends = (raw.get(k.saturating_sub(1)), raw.get((k + run).min(raw.len().saturating_sub(1))));
+        if let (Some(before), Some(after)) = ends {
+            let across = [before[0].distance(after[0]), before[1].distance(after[1])];
+            let round = |s: usize| {
+                let on = |p: &Pair| p.get(s).copied().unwrap_or(Point::ORIGIN);
+                raw.iter().skip(k.saturating_sub(1)).take(run + 2).zip(raw.iter().skip(k).take(run + 1)).map(|(a, b)| on(a).distance(on(b))).sum::<f64>()
+            };
+            let inner = usize::from(across[1] < across[0]);
+            if across.get(inner).copied().unwrap_or(0.0) < 0.5 * round(inner) {
+                for (slot, &l) in keep.iter_mut().zip(&all).skip(k).take(run) {
+                    *slot = side == Some(1 - inner) && l >= least;
+                }
             }
         }
-        k = skip.unwrap_or(k + 1);
+        k += run;
     }
-    Ok(out)
+    line.into_iter().zip(keep).filter_map(|(p, keep)| keep.then_some(p)).collect()
 }
 
 /// The side `run` cut where the points `[start, end]` meet it, at its points nearest them: first after the

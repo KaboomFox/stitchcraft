@@ -1015,6 +1015,9 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                         params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::SHORT_OF_START);
                     }
                     params.set(crate::generators::satin::UNDERLAY_SKIPS_SPURS, "true");
+                    if !matches!(style.join, Join::Miter { .. }) {
+                        params.set(crate::generators::satin::TURNS_AS_SEWN, "true");
+                    }
                     let shape = Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
                     satin = true;

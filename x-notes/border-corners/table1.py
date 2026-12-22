@@ -1,7 +1,7 @@
 """python3 -I table1.py WHO,WHO [detail] : medians by turn band and width band over every corner."""
 import json,glob,sys,statistics as S,os
 W='/home/claude/work/notes/border-corners-work'; whos=sys.argv[1].split(','); des={'dl3-arc-seal','dl7-hex-leaf','ql12-seal','ql13-badge-outline','dp1-round-stroke','dp3-rect-bigword','dp4-banner-smile','qp08-pill-two-lines','qp10-chamferedrectangle-motif-word','qp13-arcbanner-arcs','qp15-oval-motif-word'}
-R={w:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f'{W}/rows/{w}/*.json')} for w in whos}
+R={w:{os.path.basename(f)[:-5]:json.load(open(f)) for f in glob.glob(f'{W}/rows/{w}/*.json') if not f.endswith('.edge.json')} for w in whos}
 names=sorted(set.intersection(*[set(n for n,r in R[w].items() if 'error' not in r) for w in whos]))
 bands=[(28,50),(50,70),(70,100),(100,128),(128,181)]; K=('thick','holes','longest','bare','pbare','out','past')
 def cell(cs): return ' / '.join(f"{S.median(c[k] for c in cs):.{0 if k=='holes' else 2 if k in('thick','past') else 1}f}" for k in K)

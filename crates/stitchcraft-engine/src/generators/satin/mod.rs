@@ -128,6 +128,8 @@ pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 
 /// EXPERIMENT (x/border-corners): the key of the setting that keeps a column's underlays out of the spurs of its rails.
 pub const UNDERLAY_SKIPS_SPURS: &str = "underlay_skips_spurs";
+/// EXPERIMENT (x/border-corners): the key of the setting that spaces sharply turning stitches as they are sewn.
+pub const TURNS_AS_SEWN: &str = "turns_as_sewn";
 
 /// The stitch types of satin columns, one per method.
 const SATINS: &[StitchType] = &[StitchType::SatinColumn, StitchType::EStitch, StitchType::SStitch, StitchType::SatinZigzag];
@@ -303,6 +305,11 @@ params! {
     "Underlay" {
         /// EXPERIMENT: leave the underlays out of a rail's spur, where it runs out and back along one line.
         underlay_skips_spurs: Toggle = "false", label "Underlay skips spurs", applies SATIN_COLUMNS,
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// EXPERIMENT: where a stitch turns sharply from the one before, keep the spacing between their ends as sewn,
+        /// pull compensation and all, not as drawn.
+        turns_as_sewn: Toggle = "false", label "Turns as sewn", applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 

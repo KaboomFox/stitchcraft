@@ -105,6 +105,21 @@ struct Corner {
     past: bool,
 }
 
+/// How a line's corners are tried: as measured first, then `tight`, for sides hardly long enough, or a stroke that
+/// tapers to less than the 2 rails of the divider need.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Try {
+    Measured,
+    Tight,
+}
+
+impl Try {
+    /// How near a piece's end a corner's divider may start along the inner rail, in millimetres.
+    fn room(self) -> f64 {
+        if self == Try::Tight { 0.1 } else { 0.3 }
+    }
+}
+
 fn shifted(p: Point, way: Way, by: f64) -> Option<Point> {
     Point::new(p.x() + way.0 * by, p.y() + way.1 * by).ok()
 }
@@ -210,9 +225,10 @@ fn inner_corner(rails: &[Along; 2], corner: Corner, half: f64, meter: &mut Meter
 
 /// What `corner` does to `rails`, a column `width` wide along `line` with `join`; why nothing when it can't.
 #[allow(clippy::too_many_lines)]
-fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join, pull): Drawing, meter: &mut Meter) -> Result<Result<Cut, &'static str>, Exhausted> {
+fn cut(rails: &[Along; 2], line: &Along, corner: Corner, ((width, join, pull), tried): (Drawing, Try), meter: &mut Meter) -> Result<Result<Cut, &'static str>, Exhausted> {
     let (half, c) = (width / 2.0, corner.half_cos);
-    let gap = apart(pull, (1.0 - c * c).max(0.0).sqrt());
+    let sine = (1.0 - c * c).max(0.0).sqrt();
+    let gap = if tried == Try::Tight { 0.05 } else { apart(pull, sine) };
     let Some((inner, at, foot)) = inner_corner(rails, corner, half, meter)? else { return Ok(Err("its inner edges don't meet")) };
     let [first, second] = rails;
     let (inside, outside) = if inner == 0 { (first, second) } else { (second, first) };
@@ -226,6 +242,9 @@ fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join, pull): Dr
         let turned = fan().min(half);
         tip - if miter { (turned / c).min(short()) } else { turned.max(half - (half - turned) / c) }
     } };
+    // Where the 2 outer edges close in on the tip, both of the divider's rails need room between them.
+    let slope = half * sine / (tip - half * c).max(1e-6);
+    let end = if tried == Try::Tight && miter { end.min(tip - (gap + 0.1) / slope.max(1e-6)) } else { end };
     let (Some(end_at), Some(tip_at)) = (shifted(corner.at, corner.outward, end), shifted(corner.at, corner.outward, tip)) else {
         return Ok(Err("a point of it is no number"));
     };
@@ -252,7 +271,7 @@ fn cut(rails: &[Along; 2], line: &Along, corner: Corner, (width, join, pull): Dr
     let (in_side, out_side) = (toward(across), toward((-across.0, -across.1)));
     let lean = (1.0 - dot(way, corner.into).powi(2)).max(0.01).sqrt();
     let back = gap / lean;
-    if at - back < 0.3 || at + back > inside.length() - 0.3 {
+    if at - back < tried.room() || at + back > inside.length() - tried.room() {
         return Ok(Err("its sides are too short"));
     }
     let (start_in, start_out) = (inside.point(at - back), inside.point(at + back));
@@ -393,40 +412,131 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): 
     }
     let line = Along::new(&points, meter)?;
     dump("line", &points);
-    let mut list = pieces(&corners, total, subpath.closed);
+    let start = match (subpath.closed, [found.rails[0].first(), found.rails[1].first()]) {
+        (true, [Some(&a), Some(&b)]) => Some(line.project(a.lerp(b, 0.5), meter)?),
+        _ => None,
+    };
+    let (mut made, mut left) = attempt(&line, &corners, (total, start), drawing, Try::Measured, meter)?;
+    if !left.is_empty() {
+        let (again, rest) = attempt(&line, &corners, (total, start), drawing, Try::Tight, meter)?;
+        if again.is_some() && (made.is_none() || rest.len() < left.len()) {
+            (made, left) = (again, rest);
+        }
+    }
+    if let Some(why) = left.last() {
+        let kept = if made.is_some() { left.len() } else { corners.len() };
+        let message = format!("{kept} of the {} sharp corners of this satin line sew round in a fan, not mitred: {why}.", corners.len());
+        said.push(Diagnostic::new(Code::SatinCornerFanned, message).with_element(id.clone()));
+    }
+    Ok(made)
+}
+
+/// Where a piece starts or ends along the line: on the rail on the side of the line's normal `(-y, x)`, and on the other.
+type Ends = [f64; 2];
+
+/// The normal of the line at `at`, or just before it when `before`, on the first side of [`Ends`].
+fn normal_at(line: &Along, at: f64, before: bool) -> Option<Way> {
+    let (a, b) = if before { (at - 0.01, at) } else { (at, at + 0.01) };
+    unit(line.point(a.max(0.0)), line.point(b)).map(|w| (-w.1, w.0))
+}
+
+/// The pieces of [`pieces`] for sides hardly long enough: each side's slack is shared evenly, and where a corner needs
+/// more of one rail than the next leaves on the other, the 2 rails are cut apart, the column leaning between them.
+fn tight_pieces(corners: &[Corner], (total, start): (f64, Option<f64>), half: f64) -> Vec<(Ends, Ends, Option<Corner>)> {
+    let closed = start.is_some();
+    let needs = |c: &Corner| half * (1.0 - c.half_cos * c.half_cos).max(0.0).sqrt() / c.half_cos + 0.05 / c.half_cos + 0.12;
+    let inner = |c: &Corner| usize::from(c.into.0 * c.out.1 - c.into.1 * c.out.0 <= 0.0);
+    let between = |a: &Corner, b: &Corner| -> Ends {
+        let long = b.along - a.along;
+        let room = |side: usize| {
+            let (low, high) = (if inner(a) == side { needs(a) } else { 0.1 }, long - if inner(b) == side { needs(b) } else { 0.1 });
+            if low <= high { [low, high] } else { [long * low / (low + long - high); 2] }
+        };
+        let [p, q] = [room(0), room(1)];
+        let (low, high) = (p[0].max(q[0]), p[1].min(q[1]));
+        let ends = if low <= high { [(low + high) / 2.0; 2] } else if p[0] > q[1] { [p[0], q[1]] } else { [p[1], q[0]] };
+        ends.map(|e| a.along + e)
+    };
+    let moved = |c: &Corner, by: f64| Corner { along: c.along + by, ..*c };
+    let on = |(a, b, c): (Ends, Ends, Option<Corner>)| {
+        if closed && a[0].min(a[1]) < 0.0 { (a.map(|x| x + total), b.map(|x| x + total), c.map(|c| moved(&c, total))) } else { (a, b, c) }
+    };
+    let (Some(first), Some(last)) = (corners.first(), corners.last()) else { return Vec::new() };
+    if closed && corners.len() == 1 {
+        return pieces(corners, total, closed).into_iter().map(|(a, b, c)| ([a; 2], [b; 2], c)).collect();
+    }
+    let mut list = Vec::new();
+    let mut from = if closed { between(&moved(last, -total), first) } else { [0.0; 2] };
+    for (k, corner) in corners.iter().enumerate() {
+        let to = match corners.get(k + 1) {
+            Some(next) => between(corner, next),
+            None if closed => between(corner, &moved(first, total)),
+            None => [total; 2],
+        };
+        list.push(on((from, to, Some(*corner))));
+        from = to;
+    }
+    list
+}
+
+/// The column of `line`, a ring held twice when it has a `start`, with its `corners` mitred as `tried` says, and why each
+/// corner left as it was is left; no column when none could be.
+fn attempt(
+    line: &Along,
+    corners: &[Corner],
+    (total, start): (f64, Option<f64>),
+    drawing: Drawing,
+    tried: Try,
+    meter: &mut Meter,
+) -> Result<(Option<Path>, Vec<&'static str>), Exhausted> {
+    let (width, join, _) = drawing;
+    let half = width / 2.0;
+    let mut list = if tried == Try::Tight {
+        tight_pieces(corners, (total, start), half)
+    } else {
+        pieces(corners, total, start.is_some()).into_iter().map(|(a, b, c)| ([a; 2], [b; 2], c)).collect()
+    };
     // A piece ends inside one of the line's segments, where its rails and the next one's end square to the same way.
     let inside = |at: f64| {
         let k = line.at.partition_point(|a| *a <= at).clamp(1, line.at.len().saturating_sub(1).max(1));
         match (line.at.get(k - 1), line.at.get(k)) {
-            (Some(&a), Some(&b)) if at > 1e-9 && at < line.length() - 1e-9 && (at - a).min(b - at) < 0.3 => at.clamp(a + 0.3_f64.min((b - a) / 2.0), b - 0.3_f64.min((b - a) / 2.0)),
+            (Some(&a), Some(&b)) if at > 1e-9 && at < line.length() - 1e-9 && (at - a).min(b - at) < 0.3 => {
+                let off = if tried == Try::Tight { 0.05_f64 } else { 0.3 }.min((b - a) / 2.0);
+                at.clamp(a + off, b - off)
+            }
             _ => at,
         }
     };
     for (from, to, _) in &mut list {
-        (*from, *to) = (inside(*from), inside(*to));
+        (*from, *to) = (from.map(inside), to.map(inside));
     }
     // A ring starts on the side main starts it on.
-    if let (true, [Some(&a), Some(&b)]) = (subpath.closed, [found.rails[0].first(), found.rails[1].first()]) {
-        let at = line.project(a.lerp(b, 0.5), meter)?;
-        let far = |x: f64| { let d = (x - at).abs() % total; d.min(total - d) };
-        let k = list.iter().enumerate().min_by(|(_, p), (_, q)| far(p.0).total_cmp(&far(q.0))).map_or(0, |(k, _)| k);
+    if let Some(at) = start {
+        let far = |x: f64| {
+            let d = (x - at).abs() % total;
+            d.min(total - d)
+        };
+        let k = list.iter().enumerate().min_by(|(_, p), (_, q)| far(p.0[0]).total_cmp(&far(q.0[0]))).map_or(0, |(k, _)| k);
         list.rotate_left(k);
     }
-    let width = style.width.get();
     let mut left: Vec<&'static str> = Vec::new();
     let mut whole: Drawn = ([Vec::new(), Vec::new()], Vec::new());
     for (k, (from, to, corner)) in list.into_iter().enumerate() {
-        let piece = line.part(from, to);
-        let made = rails_and_rungs(&piece, false, width, style.join, meter)?.filter(|made| made.left_out == 0);
+        let (first, last) = (from[0].min(from[1]), to[0].max(to[1]));
+        let piece = line.part(first, last);
+        let made = rails_and_rungs(&piece, false, width, join, meter)?.filter(|made| made.left_out == 0);
         let Some(made) = made else {
             left.resize(corners.len(), "its sides are too short");
             break;
         };
         let mut drawn = (made.rails, made.rungs);
+        if from[0] != from[1] || to[0] != to[1] {
+            drawn = trimmed(drawn, line, (from, to), half, meter)?;
+        }
         if let Some(corner) = corner {
             let along = Along::new(&piece, meter)?;
-            let corner = Corner { along: corner.along - from, ..corner };
-            match cornered(&drawn, &along, corner, drawing, meter)? {
+            let corner = Corner { along: corner.along - first, ..corner };
+            match cornered(&drawn, &along, corner, (drawing, tried), meter)? {
                 Ok(done) => drawn = done,
                 Err(why) => {
                     dump(why, &[corner.at]);
@@ -448,40 +558,56 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): 
         }
         whole.1.extend(drawn.1);
     }
-    let count = corners.len() - left.len();
-    let mut made = None;
-    if count > 0 {
-        if subpath.closed {
-            for rail in &mut whole.0 {
-                let first = rail.first().copied();
-                if let (Some(first), Some(last)) = (first, rail.last_mut()) {
-                    *last = first;
-                }
+    if left.len() >= corners.len() {
+        return Ok((None, left));
+    }
+    if start.is_some() {
+        for rail in &mut whole.0 {
+            let first = rail.first().copied();
+            if let (Some(first), Some(last)) = (first, rail.last_mut()) {
+                *last = first;
             }
         }
-        dump("made0", &whole.0[0]);
-        dump("made1", &whole.0[1]);
-        dump("rungs", &whole.1.concat());
-        if std::env::var("SC_X_BC_DUMP").is_ok()
-            && let Some((column, _)) = crate::generators::satin::drawn::drawing(whole.0.clone(), whole.1.clone(), [0.0, 0.0])
-        {
-            eprintln!("SAID {:?}", crate::normalize::satin::recognize(&column.path(), meter)?.warnings);
+    }
+    dump("made0", &whole.0[0]);
+    dump("made1", &whole.0[1]);
+    dump("rungs", &whole.1.concat());
+    let made = from_rails(whole.0, whole.1, [0.0, 0.0], meter)?.ok().map(|column| column.path());
+    if made.is_none() {
+        left.push("the column would be read back with other rails");
+    }
+    Ok((made, left))
+}
+
+/// A piece's rails and rungs with each rail cut to where the piece starts and ends on its side, `from` and `to` along
+/// `line`, and without the rungs that reach past.
+fn trimmed((rails, rungs): Drawn, line: &Along, (from, to): (Ends, Ends), half: f64, meter: &mut Meter) -> Result<Drawn, Exhausted> {
+    let (Some(n), Some(m)) = (normal_at(line, from[0].min(from[1]), false), normal_at(line, to[0].max(to[1]), true)) else { return Ok((rails, rungs)) };
+    let begin = line.point(from[0].min(from[1]));
+    let mut out = [Vec::new(), Vec::new()];
+    let mut kept = vec![true; rungs.len()];
+    for (k, (out, rail)) in out.iter_mut().zip(&rails).enumerate() {
+        let side = usize::from(rail.first().is_some_and(|p| station(*p, begin, n) < 0.0));
+        let by = if side == 0 { half } else { -half };
+        let along = Along::new(rail, meter)?;
+        let foot = |at: f64, n: Way| shifted(line.point(at), n, by).unwrap_or(line.point(at));
+        let (a, b) = (from.get(side).copied().unwrap_or(from[0]), to.get(side).copied().unwrap_or(to[0]));
+        let (a, b) = (along.project(foot(a, n), meter)?, along.project(foot(b, m), meter)?);
+        if a >= b {
+            return Ok((rails, rungs));
         }
-        made = from_rails(whole.0, whole.1, [0.0, 0.0], meter)?.ok().map(|column| column.path());
-        if made.is_none() {
-            left.push("the column would be read back with other rails");
+        *out = along.part(a, b);
+        for (keep, rung) in kept.iter_mut().zip(&rungs) {
+            let at = along.project(rung.get(k).copied().unwrap_or(rung[0]), meter)?;
+            *keep &= at > a + 0.1 && at < b - 0.1;
         }
     }
-    if let Some(why) = left.last() {
-        let kept = if made.is_some() { left.len() } else { corners.len() };
-        let message = format!("{kept} of the {} sharp corners of this satin line sew round in a fan, not mitred: {why}.", corners.len());
-        said.push(Diagnostic::new(Code::SatinCornerFanned, message).with_element(id.clone()));
-    }
-    Ok(made)
+    let rungs = rungs.into_iter().zip(kept).filter_map(|(rung, keep)| keep.then_some(rung)).collect();
+    Ok((out, rungs))
 }
 
 /// A piece's rails and rungs `drawn` with its `corner` cut.
-fn cornered((rails, rungs): &Drawn, line: &Along, corner: Corner, style: Drawing, meter: &mut Meter) -> Result<Result<Drawn, &'static str>, Exhausted> {
+fn cornered((rails, rungs): &Drawn, line: &Along, corner: Corner, style: (Drawing, Try), meter: &mut Meter) -> Result<Result<Drawn, &'static str>, Exhausted> {
     /// A rung nearer the corner's own than this goes, in millimetres along a rail.
     const NEAR: f64 = 0.4;
     let [a, b] = rails;

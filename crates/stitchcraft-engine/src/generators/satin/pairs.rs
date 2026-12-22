@@ -60,7 +60,14 @@ pub(crate) fn pairs(sections: &[Section], spacing: f64, processor: &mut Processo
 /// measures them with the opening `open`: 1 keeps the spacing at the farther end, and more keeps it at the
 /// nearer end, the farther opening to `open` times the spacing at the most.
 pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
-    let gap = |pair: Pair, previous: Pair| gap(pair, previous, open);
+    // EXPERIMENT (x/border-corners): a pair turned 15 degrees or more from the one before, as in the fan at the end of a
+    // corner's divider, is measured where its ends sew, farther out than they are drawn, and at the farther end.
+    let measured = |pair: Pair, previous: Pair, processor: &Processor| {
+        let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
+        let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
+        let turned = ux * vx + uy * vy < TURNED * pair[0].distance(pair[1]) * previous[0].distance(previous[1]);
+        if processor.as_sewn && turned { gap(processor.compensated(pair), processor.compensated(previous), 1.0) } else { gap(pair, previous, open) }
+    };
     let mut pairs: Vec<Pair> = Vec::new();
     let mut last: Option<Pair> = None;
     for [first, second] in sections {
@@ -76,13 +83,13 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         };
         let step = spacing / a.length().max(b.length()).max(NO_LENGTH);
         let mut times = processor.step();
-        let mut ahead = (1.0 - (gap(start, previous) / spacing).min(1.0)) * step * times;
+        let mut ahead = (1.0 - (measured(start, previous, processor) / spacing).min(1.0)) * step * times;
         let (mut done, mut tries) = (0.0, 0);
         while done + ahead <= 1.0 {
             meter.charge(1)?;
             tries += 1;
             let pair = at(done + ahead);
-            let (apart, wanted) = (gap(pair, previous), spacing * times);
+            let (apart, wanted) = (measured(pair, previous, processor), spacing * times);
             if tries <= MOVES && apart > NO_LENGTH && ((wanted - apart) / wanted).abs() > OFF {
                 ahead *= wanted / apart;
                 if tries == 1 {
@@ -101,12 +108,15 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         last = Some(previous);
     }
     if let (Some(previous), Some(end)) = (last, sections.last().map(end_of))
-        && gap(end, previous) > END
+        && measured(end, previous, processor) > END
     {
         pairs.push(processor.widened(end));
     }
     Ok(pairs)
 }
+
+/// The cosine of 15 degrees.
+const TURNED: f64 = 0.965_925_826_289_068_3;
 
 /// How many places per zigzag spacing the even zigzag measures its column at.
 const MEASURED_PER_SPACING: f64 = 8.0;

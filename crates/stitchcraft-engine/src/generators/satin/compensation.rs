@@ -68,9 +68,17 @@ pub(crate) struct Processor<'r> {
     percent: [f64; 2],
     /// The column's points, each with the length over which its pull compensation tapers.
     points: Vec<(Point, f64)>,
+    /// EXPERIMENT (x/border-corners): whether sharply turning pairs are measured apart as sewn (`turns_as_sewn`).
+    pub(crate) as_sewn: bool,
 }
 
 impl<'r> Processor<'r> {
+    /// `pair` widened by pull compensation alone, nothing drawn.
+    pub(crate) fn compensated(&self, pair: Pair) -> Pair {
+        let kept = self.kept(pair);
+        offset(pair, self.pull.map(|pull| pull * kept), self.percent.map(|percent| percent * kept))
+    }
+
     /// The processor a satin column's `params` and `pull` compensation describe, drawing from `rng`.
     pub(crate) fn new(params: &SatinParams, pull: &PullParams, rng: &'r mut SplitMix64) -> Processor<'r> {
         let fraction = |[a, b]: [f64; 2]| [a / 100.0, b / 100.0];
@@ -87,6 +95,7 @@ impl<'r> Processor<'r> {
             rng: Some(rng),
             percent: [pull_a, pull_b],
             points: Vec::new(),
+            as_sewn: params.turns_as_sewn,
         }
     }
 
@@ -121,6 +130,7 @@ impl<'r> Processor<'r> {
             rng: None,
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         }
     }
 
