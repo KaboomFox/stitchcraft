@@ -1947,9 +1947,15 @@ compensation 0.2 mm past the divider. The last 0.3 mm turn round its end.
 **The outer rail.** The edge the stroke's join paints, sharp, round or cut flat. A miter past its limit was squared off
 4 half widths out, a spike on a heart's notch. It runs from its bevel to a point one stroke width past it.
 
-**Round joins.** Pull compensation sews the outer needle points farther out than the rail is drawn. Where the stitches
-turn round a round or flat edge, 2 or 3 of them were missing, which showed as a notch. The column's `mitred_corners`
-is `round` there, and pairs that turn by 15° or more are spaced where they sew (`REQ-SAT-035`).
+**The tip.** Near a sharp tip the stitches are too short to sew, and the edge showed a nick. The column's
+`mitred_corners` is `sharp` there, and its last millimetre sews as a fan centred on the divider
+([mitred corners](algorithms/satin.md#mitred-corners)). It is `round` for a round or a bevel join.
+
+**Bends.** Between its corners a line can bend, and a round join is a bend of its own. The column's stitches opened
+there by up to a quarter, and pull compensation opened them further. Each automatic stroke's column now has
+`closed_bends` on (`REQ-AUTO-235`), which keeps the outside closed and thins the inside
+([closed bends](algorithms/satin.md#closed-bends)). The columns of an area's parts and of letters keep
+their bends. With it, letters sewn as satin columns read 0.14 to 0.17 fills more at the median of their thickest spots.
 
 **Underlays.** The centre walk and the contours go round the corner and leave the divider out. Running out along it
 and back, they laid a second and a third thread there.

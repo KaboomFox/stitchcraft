@@ -558,12 +558,15 @@ and no tie.
 <!-- /shot -->
 
 A corner is a place where the line turns by 29° or more. Its outside is as the stroke draws it, sharp, round or cut
-flat. A corner so sharp that the stroke's miter limit cuts it flat ends in a short point.
+flat. The tip of a sharp one sews as a small fan, so that its edge stays closed. A corner so sharp that the stroke's miter limit cuts it flat ends in a short point.
+
+Where the line bends, its outside is as closed as its straight parts. On the inside, where the stitches crowd, every
+second one stops short.
 
 The column of a closed line, such as a patch's border, stops 0.3 mm short of where it started. Its last stitches
 then don't lie on its first.
 
-A line with sides too short for its width can't be mitred. It sews in a fan, and `SC-W0219` says so. Draw it narrower
+A line with sides too short for its width can't be mitred. Its corners sew in a fan, and `SC-W0219` says so. Draw it narrower
 to get the corners back. To sew every line in a fan, turn
 [`auto_mitred_corners`](../reference/params/auto.md#auto_mitred_corners) off: `--set auto_mitred_corners=false`.
 
