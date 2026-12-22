@@ -11,7 +11,7 @@ def rec(n,w):
         p,q=a[i-1,:2],a[i,:2]; m=(p+q)/2; t=np.clip(((m-L)*V).sum(1)/Q**2,0,1); k=np.argmin(np.hypot(*(L+V*t[:,None]-m).T)); l=np.hypot(*(q-p)); r.append((*np.round([*p,*q],1),at[k]+t[k]*Q[k],l>0.75*s['width'] and abs((q-p)@V[k]/Q[k])/max(l,1e-9)<0.35))
     return r,s,float(Q.sum())
 if __name__=='__main__':
-    G={'v7':[],'new':[],'main':[]}; late=[]; R={}
+    G={'v7':[],'new':[],'main':[],'e3':[]}; late=[]; R={}
     for n in N:
         for w in G:
             r,s,tot=rec(n,w); R[w]=r

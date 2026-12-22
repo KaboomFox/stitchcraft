@@ -4,16 +4,29 @@ Cut from origin/main b174f477. Work folder: `/home/claude/work/notes/border-corn
 `bin/`, `bin/stitch-v7` is the final one). Scripts and tables are copied to `x-notes/border-corners/`. "C" is the other
 open digitizer. Steps 1 to 3 are done; what is left is the lead's choice (see Recommendation).
 
-## Round 2 (in progress)
+## Round 2 (done; this section wins over the round 1 text below)
 
-Build labels (binaries in the work folder's `bin/`): `v7` is round 1's final one, `new` is `bin/stitch-r7`, this commit's code.
+Build labels in the work folder's `bin/`: `v7` round 1's final, `new` round 2's (`stitch-r7`; `stitch-r8` only makes the `end`
+length a number, `SC_X_BC_END`). Tables: `table-edge.md`, `table-round2.md`, `table-board2.md`, `worse2.txt`, `gap.txt`.
 
-- Done, 1 (round joins): spacing in the fan at the divider's end is measured where the needle goes, pull included, not where
-  the rail is drawn, so the arc gets the stitches it needs (`turns_as_sewn`, round and bevel joins only, `pairs.rs`).
-- Done, 2 (short sides): a second try (`Try::Tight`) for a line of which a corner couldn't be made: each rail of a side is cut
-  where its own corner needs it, the divider keeps room in a narrow tip, and rungs that cross are left out.
-- Done, 3 (gentle turns): the underlay doubled in the divider; it now leaves out the corner's shortened pairs (`unspurred`).
-- Left: measure `new` on all drawings, byte checks, tables, pictures, the sew-out file.
+1. Round joins. Cause of the nick: in the turn round the divider's end the stitches were spaced where the rail is drawn, and pull
+   sews them farther out, so 2 or 3 were missing. Sharply turning pairs are now also measured as sewn (`turns_as_sewn` in
+   `generators/satin/pairs.rs`, round and bevel joins only). Notch in the sewn edge at 170 round corners, median / worst mm: main
+   0.05 / 0.35, v7 0.07 / 0.51, new 0.05 / 0.16, C 0.04 / 0.31 (C pokes 0.51 / 1.17 past instead, new 0.04 / 0.07).
+2. Short sides. The 5 drawings fell back for 3 reasons: no room for 2 inner corners on one side (star, diamond 4 mm, V at the
+   tip), rungs crossing on a tight curve (heart), and 2 sides' rails meeting in a narrow tip (diamond 2.4, V). `Try::Tight` cuts each rail
+   where its own corner needs it, keeps room in the tip and leaves out crossing rungs. All 98 drawings are made; `SC-W0219` stays
+   for what can't be, and no drawing here reaches it now. Such a ring keeps its last pair on its first.
+3. Gentle turns. The extra thread was underlay: contour and centre walk ran out along the divider and back. They now leave out the
+   corner's shortened pairs. The chamfered patch: 1.66 main, 2.36 v7, 1.92 new, 3.59 C. Corners over 3.25 on a ground: 97 main, 94 v7,
+   104 new, 137 C. They sit at the cap along the whole border, from border on ground, not from the corner. Less overlap at the divider
+   (`SC_X_BC_OVER=0`) brought 105 to 69, but up to 21 needle points in 1 mm2 and 0.8 % bare after a pull: not kept.
+
+Kept from v7: of the 70 drawings and designs with a miter or no corner, 64 have every top stitch as in v7 (the underlay differs at corners);
+the others are the 5 of point 2, and one patch where the thickness cap took out 2 other stitches.
+
+Found, not changed: with `end` the gap where a ring closes is 0.42 mm at the median and up to 0.5, in v7 too, since a last pair within 0.1 mm
+of the one before is left out. It shows as a fine light line on some borders.
 
 ## The switch: `SC_X_BORDER_CORNERS`, words `mitre` and `end`, joined by a comma
 
@@ -56,7 +69,7 @@ degrees. Its square join shows a step in the outer edge. The mitre as one column
   3.25, all on patches with a ground or 5 mm wide. All 453 but 13 are at or under C's.
 - A heart's notch at 1.5 and 2.4 mm (both sides curve away): bare 0.5 to 2.7 % and 0.2 to 1.6 %.
 - Round joins: a nick of about a thread's width in the outer edge at the corner; main's edge is smoother there.
-- 5 of 98 drawings keep main's fan with SC-W0219: strokes nearly as wide as their sides are long.
+- (Round 1 only: 5 of 98 drawings kept main's fan.)
 - Needle points in 1 mm2 rise by 1 to 3 at the median, to 15 at the most (main 14, C 33).
 
 ## x/patch-border
