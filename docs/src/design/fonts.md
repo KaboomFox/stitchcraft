@@ -1499,7 +1499,7 @@ near the next, where that sews well (`REQ-FONT-070`, `stitchcraft_engine::pipeli
 The ways are compared by the piece's own stitches. The stops go into the finished plan alone, so no way gains by one.
 
 Each way is generated once for the pieces like it, and the ways are read in the order of the choice, so the first that
-reads at most 2.2 fills is kept and the others stay unread. On the font corpus planning takes 1.55 times
+reads at most 2.2 fills is kept and no other is read. On the font corpus planning takes 1.55 times
 main's time. `auto_rows_onward` off sews each piece as the route does, alone in its letter, as before.
 
 On the font corpus of 1,455 texts, against main and C, the other open digitizer:
