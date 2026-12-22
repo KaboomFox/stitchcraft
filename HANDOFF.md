@@ -14,3 +14,7 @@ Brief, scripts, numbers and sheets are in the work notes. The experiment's hand-
 
 ## Plan
 `apps/stitchcraft-cli/src/photo/`: `sheet` (resampled to 4 px/mm), `drawing` (the test), `pick`, `lay`. `trace::picture` calls it.
+
+## State
+Built, with cases, docs and the shot. Port check, the 12 photos sewn and the logos are measured (work notes, `photo-proof-work/`). Left: a clean
+`cargo xtask prepush`, delete this file, then the draft pull request (body in the work notes, `pr.md`).
