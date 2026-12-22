@@ -207,7 +207,7 @@ impl Crowd {
             let there = kept.iter().chain(picked.iter().filter(|at| Some(**at) != but).filter_map(|at| others.get(*at)));
             let near = there.fold(vec![f64::INFINITY; self.pixels.len()], |near, far| near.iter().zip(far).map(|(x, y)| x.min(*y)).collect());
             let free = others.iter().enumerate().filter(|(at, _)| Some(*at) == but || !picked.contains(at));
-            Ok(free.map(|(at, far)| (at, near.iter().zip(far).map(|(x, y)| x.min(*y)).sum())).min_by(|x, y| x.1.total_cmp(&y.1)))
+            Ok(free.map(|(at, far)| (at, near.iter().zip(far).map(|(x, y)| x.min(*y)).sum::<f64>())).min_by(|x, y| x.1.total_cmp(&y.1)))
         };
         while picked.len() < left {
             let Some((at, _)) = best(&picked, None, meter)? else { break };

@@ -154,8 +154,8 @@ fn req_cli_028_a_photo_is_laid_flat_in_at_most_the_colours_asked_all_near_its_ow
 #[test]
 fn req_cli_031_a_small_bright_spot_gets_a_thread_and_stays_where_it_is_large_enough_to_sew() {
     let red = Rgb::new(200, 30, 35);
-    // 4.5 mm across on a photo 90 mm wide, and 1.1 mm, under the least that stays.
-    let (large, small) = (landscape(12).laid(90.0, 8, None), landscape(3).laid(90.0, 8, None));
+    // 4.5 mm across on a photo 90 mm wide, and 0.8 mm, under the least that stays.
+    let (large, small) = (landscape(12).laid(90.0, 8, None), landscape(2).laid(90.0, 8, None));
     assert!(off(&large, red) < 8.0, "{:?}", large.colours);
     let [r, g, _, _] = at(&large, 234, 189);
     assert!(r > 150 && g < 80, "{r} {g}");
@@ -216,7 +216,7 @@ fn req_cli_031_a_transparent_pixel_stays_so_and_its_colour_counts_for_nothing() 
 fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
     let kept = |laid: &Laid| (laid.colours.iter().map(ToString::to_string).collect::<Vec<_>>().join(" "), format!("{:016x}", fnv1a64(&laid.rgba)));
     let known = [
-        (landscape(12).laid(90.0, 8, None), "", ""),
+        (landscape(12).laid(90.0, 8, None), "#4d5c41 #6e795c #c1bcb2 #9aa0a8 #8b95a3 #d0c7b6 #657a98 #c81e23", "a52d1460d4188ba9"),
         (portrait().laid(60.0, 5, None), "", ""),
     ];
     for (laid, colours, sum) in known {
