@@ -696,6 +696,15 @@ fn req_fill_tat_025_the_run_comes_in_at_the_place_nearest_the_needle() {
     // No farther than a sewn move from a corner it starts at the corner, as it does without a needle.
     assert_eq!(first(Some(p(-0.5, 3.6))), p(0.0, 3.75));
     assert_eq!(first(None), p(0.0, 0.0));
+    // Exactly a sewn move away it still starts at the corner, and a hundredth of a millimetre farther it comes in there.
+    ordered(&square, (None, None), |order| {
+        let from = |entry: Point| {
+            let mut grid = Grid::new(&square, &order.frame, 0.25);
+            sew_in(order, &[0], Some(entry), (&layer(), &mut grid), &mut SplitMix64::new(1), &mut meter()).unwrap().0[0][0]
+        };
+        assert_eq!(order.states[0].first, p(0.0, 0.0));
+        assert_eq!((from(p(SEWN_ANYWHERE, 0.0)), from(p(SEWN_ANYWHERE + 0.01, 0.0))), (p(0.0, 0.0), p(SEWN_ANYWHERE + 0.01, 0.0)));
+    });
 }
 
 #[test]
