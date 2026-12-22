@@ -53,7 +53,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### cli
 
-27 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+31 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-CLI-1** The command line behaves alike on Linux, macOS and Windows, the systems CI runs its tests on. Other systems are not tested.
 
@@ -84,7 +84,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### threads
 
-3 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+4 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-THREADS-1** A thread chart's colours are the maker's published values. Thread on fabric looks different, and no case looks at it.
 

@@ -6,7 +6,7 @@ traces a picture (ADR-0015).
 
 | Command | Since | What it does |
 |---|---|---|
-| `stitch plan design.svg -o design.pes --preview design.png --report design.json` | M3.9 | Plans a design for the machine `--profile` names, `brother-pe800-5x7` by default, and writes the machine file (`--format pes\|dst` overrides the extension). `--preview` adds a picture of what it will sew, and `--report` a JSON report. Prints what was said about the design, element by element. The design is an SVG file, or from M6.5 a VectorCraft document (`.vectorcraft`, `.drawcraft` from before VectorCraft's rename, or a `.vctemplate` template), and `stitch export` is another name for the command. From M13.1, `--auto` digitizes automatically the shapes that have no settings. From M13.10 a picture (a PNG or JPEG file) is traced by VectorCraft's command line in the machine's threads (`--vectorcraft-cli`, `--size`, `--colours`), and StitchCraft digitizes it automatically. `--traced` also writes the document VectorCraft traced |
+| `stitch plan design.svg -o design.pes --preview design.png --report design.json` | M3.9 | Plans a design for the machine `--profile` names, `brother-pe800-5x7` by default, and writes the machine file (`--format pes\|dst` overrides the extension). `--preview` adds a picture of what it will sew, and `--report` a JSON report. Prints what was said about the design, element by element. The design is an SVG file, or from M6.5 a VectorCraft document (`.vectorcraft`, `.drawcraft` from before VectorCraft's rename, or a `.vctemplate` template), and `stitch export` is another name for the command. From M13.1, `--auto` digitizes automatically the shapes that have no settings. From M13.10 a picture (a PNG or JPEG file) is traced by VectorCraft's command line in the machine's threads (`--vectorcraft-cli`, `--size`, `--colours`), and StitchCraft digitizes it automatically. From M13.106 a photo is laid flat in 8 colours picked from it first, and traced in those. `--traced` also writes the document VectorCraft traced |
 | `stitch testsheet TS-01 -o TS-01.pes` | M1.8 | Writes a machine-checkpoint test sheet, checked against the profile of the hoop it is for unless `--profile` names another (`--list` lists them, and `--format pes\|dst` overrides the extension). Prints its SHA-256, size and counts, its threads in the order they are sewn, and what to check after sewing |
 | `stitch inspect design.pes --profile brother-pe800-5x7` | M2.1 | Reads any PES, PEC or DST file and describes it: size, counts, extent, stitch lengths, threads; with `--profile`, the hoop check and stitches outside the machine's limits |
 | `stitch preview design.pes -o design.png` | M2.7 | Draws any PES, PEC or DST file as it will sew (`--style realistic\|simple`, `--scale` in pixels per millimetre) |
@@ -34,6 +34,8 @@ Coming with their milestones: `conformance run`, and after 1.0 `import-inkstitch
 - `files.rs` — files are written under a temporary name and renamed into place, so a machine never sees
   half a file, and reads stop past a cap. A file another program writes for `stitch` goes into a folder of
   its own beside the output, removed once read.
+- `photo.rs` tells a photo from a flat drawing, picks a few colours from it and lays it flat in them, before
+  `trace.rs` has it traced.
 - `trace.rs` has VectorCraft's command line trace a picture, with the steps it runs and the
   program it runs.
 - `tests/picture.rs` runs `stitch plan picture.png` with the test program itself in place of VectorCraft's

@@ -5,9 +5,11 @@
 //! machine is the reference machine unless `--profile` names another, and the palette goes to standard
 //! output unless `-o` names a file.
 
-use stitchcraft_plan::MachineProfile;
-use stitchcraft_plan::palette::PaletteEntry;
+use std::fmt::Write as _;
+
+use stitchcraft_plan::palette::{PaletteEntry, words};
 use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::{MachineProfile, Rgb};
 
 use super::{Outcome, asked_profile, write_files};
 use crate::cli::PaletteArgs;
@@ -45,6 +47,16 @@ pub fn gpl_of(profile: &MachineProfile, kept: &[&PaletteEntry]) -> String {
             out.push_str(line);
             out.push('\n');
         }
+    }
+    out
+}
+
+/// `colours` as a GIMP palette, each named in plain words: the swatch library a photo laid in them is traced in
+/// (`REQ-CLI-028`).
+pub fn gpl_colours(colours: &[Rgb]) -> String {
+    let mut out = "GIMP Palette\nName: Picked colours\nColumns: 8\n# Picked from a photo by StitchCraft's stitch plan.\n".to_string();
+    for colour in colours {
+        let _ = writeln!(out, "{:3} {:3} {:3}\t{}", colour.r, colour.g, colour.b, words(*colour));
     }
     out
 }

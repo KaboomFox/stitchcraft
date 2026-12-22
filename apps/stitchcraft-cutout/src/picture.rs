@@ -12,7 +12,8 @@
 
 use std::io::Cursor;
 
-use image::{ImageReader, Limits};
+use image::codecs::png::PngEncoder;
+use image::{ImageEncoder as _, ImageReader, Limits};
 use stitchcraft_core::{Code, Diagnostic, Fix};
 
 use crate::work::Work;
@@ -79,6 +80,15 @@ impl Picture {
         &self.rgba
     }
 
+    /// The picture as a PNG file, its pixels as they are.
+    pub fn png(&self) -> Result<Vec<u8>, Diagnostic> {
+        let mut png = Vec::new();
+        PngEncoder::new(&mut png)
+            .write_image(&self.rgba, self.width, self.height, image::ExtendedColorType::Rgba8)
+            .map_err(|e| Diagnostic::new(Code::InternalCheckFailed, format!("The PNG encoder refused a picture: {e}.")))?;
+        Ok(png)
+    }
+
     /// How many pixels it has.
     pub fn pixels(&self) -> u64 {
         u64::from(self.width) * u64::from(self.height)
@@ -121,6 +131,12 @@ mod tests {
         let mut small = Work::new(Budget { max_work: 5, ..Budget::DEFAULT });
         assert_eq!(Picture::decode(&png(3, 2, [0; 4]), &mut small).unwrap_err().code, stitchcraft_core::Code::BudgetExhausted);
         assert_eq!(picture.view().unwrap().dimensions(), (3, 2));
+    }
+
+    #[test]
+    fn a_picture_written_as_a_png_file_reads_back_as_it_was() {
+        let picture = Picture::new(2, 2, vec![1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 0, 10, 11, 12, 128]).unwrap();
+        assert_eq!(Picture::decode(&picture.png().unwrap(), &mut Work::new(Budget::DEFAULT)), Ok(picture));
     }
 
     #[test]

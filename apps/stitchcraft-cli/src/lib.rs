@@ -1,6 +1,6 @@
 //! The `stitch` command line as a library: its grammar ([`cli`]), its subcommands ([`commands`]), safe file
-//! writing ([`files`]), pictures traced by VectorCraft's command line ([`trace`]), and their subjects cut
-//! out first ([`subject`]).
+//! writing ([`files`]), pictures traced by VectorCraft's command line ([`trace`]), their subjects cut
+//! out ([`subject`]) and photos laid in a few colours of their own ([`photo`]) first.
 //!
 //! The binary (`src/main.rs`) only parses arguments and prints; everything else lives here so the
 //! subcommands are tested without a terminal, and so `cargo xtask docs` can generate the command-line
@@ -18,6 +18,7 @@ pub mod files;
 pub mod fonts;
 pub mod guide;
 pub mod keep;
+pub mod photo;
 pub mod subject;
 pub mod text;
 pub mod trace;

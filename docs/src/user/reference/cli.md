@@ -105,13 +105,13 @@ Options:
           How large a picture is sewn: its longer side, in millimetres, its background included; by default as large as the machine's hoop holds
 
       --colours <N>
-          How many colours a picture has, its background included: Image Trace traces it in at most that many of the machine's threads, 2 to 256; by default 6
+          How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the machine's threads, by default 6, and a photo in colours picked from it, by default 8
 
       --fewer-points
           Trace a picture with fewer points: Image Trace's Paths and Corners at their lowest, which draw its outlines with about a third fewer anchors and fewer jags. Off by default, since it changes how many shapes of a traced picture sew
 
       --keep-colour <COLOUR>
-          Give a colour of a picture a thread at any --colours: a thread of the machine by its name, in any case; a colour as #rrggbb, for the thread nearest it; or a pixel of the picture as X,Y, from its left and top edges, for the thread nearest its colour. May be given several times. The picture is then traced twice, the second time in the threads the first chose and the kept ones
+          Give a colour of a picture a thread at any --colours: a thread of the machine by its name, in any case; a colour as #rrggbb, for the thread nearest it; or a pixel of the picture as X,Y, from its left and top edges, for the thread nearest its colour. May be given several times. A photo's other colours are then picked from the machine's threads too. A flat drawing is traced twice, the second time in the threads the first chose and the kept ones
 
       --drop-colour <COLOUR>
           Trace a picture without a thread of the machine, so that its colours take the nearest of the others: a colour read as --keep-colour reads it. May be given several times
@@ -187,13 +187,13 @@ Options:
           How large a picture is sewn: its longer side, in millimetres, its background included; by default as large as the machine's hoop holds
 
       --colours <N>
-          How many colours a picture has, its background included: Image Trace traces it in at most that many of the machine's threads, 2 to 256; by default 6
+          How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the machine's threads, by default 6, and a photo in colours picked from it, by default 8
 
       --fewer-points
           Trace a picture with fewer points: Image Trace's Paths and Corners at their lowest, which draw its outlines with about a third fewer anchors and fewer jags. Off by default, since it changes how many shapes of a traced picture sew
 
       --keep-colour <COLOUR>
-          Give a colour of a picture a thread at any --colours: a thread of the machine by its name, in any case; a colour as #rrggbb, for the thread nearest it; or a pixel of the picture as X,Y, from its left and top edges, for the thread nearest its colour. May be given several times. The picture is then traced twice, the second time in the threads the first chose and the kept ones
+          Give a colour of a picture a thread at any --colours: a thread of the machine by its name, in any case; a colour as #rrggbb, for the thread nearest it; or a pixel of the picture as X,Y, from its left and top edges, for the thread nearest its colour. May be given several times. A photo's other colours are then picked from the machine's threads too. A flat drawing is traced twice, the second time in the threads the first chose and the kept ones
 
       --drop-colour <COLOUR>
           Trace a picture without a thread of the machine, so that its colours take the nearest of the others: a colour read as --keep-colour reads it. May be given several times

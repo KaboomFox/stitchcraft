@@ -39,6 +39,38 @@ impl Lab {
         let [fx, fy, fz] = [x / WHITE[0], y / WHITE[1], z / WHITE[2]].map(lab_f);
         Lab { l: 116.0 * fy - 16.0, a: 500.0 * (fx - fy), b: 200.0 * (fy - fz) }
     }
+
+    /// The sRGB colour nearest these coordinates, each channel held to what sRGB has: the way back from
+    /// [`Lab::from_rgb`].
+    pub fn to_rgb(self) -> Rgb {
+        let fy = (self.l + 16.0) / 116.0;
+        let [x, y, z] = [fy + self.a / 500.0, fy, fy - self.b / 200.0].map(lab_f_back);
+        // The reference white's Y is 1.
+        let (x, z) = (x * WHITE[0], z * WHITE[2]);
+        let r = 3.240_454_2 * x - 1.537_138_5 * y - 0.498_531_4 * z;
+        let g = -0.969_266_0 * x + 1.876_010_8 * y + 0.041_556_0 * z;
+        let b = 0.055_643_4 * x - 0.204_025_9 * y + 1.057_225_2 * z;
+        let [r, g, b] = [r, g, b].map(channel);
+        Rgb::new(r, g, b)
+    }
+
+    /// How colourful it is: its distance from grey in the plane of hues.
+    pub fn chroma(self) -> f64 {
+        math::hypot(self.a, self.b)
+    }
+}
+
+/// Linear light (0–1) to an sRGB channel (0–255), the way back from [`linear`].
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to 0 to 255.
+fn channel(light: f64) -> u8 {
+    let c = if light <= 0.003_130_8 { light * 12.92 } else { 1.055 * math::pow(light, 1.0 / 2.4) - 0.055 };
+    (c * 255.0).round().clamp(0.0, 255.0) as u8
+}
+
+/// The way back from [`lab_f`].
+fn lab_f_back(f: f64) -> f64 {
+    const DELTA: f64 = 6.0 / 29.0;
+    if f > DELTA { f * f * f } else { 3.0 * DELTA * DELTA * (f - 4.0 / 29.0) }
 }
 
 /// sRGB channel (0–255) to linear light (0–1).
@@ -202,6 +234,17 @@ mod tests {
                 assert_eq!((ciede2000(grey, mirrored), ciede2000(mirrored, grey)), (d, d), "mirrored hue");
             }
         }
+    }
+
+    #[test]
+    fn a_colour_comes_back_from_cielab_as_it_was_and_one_outside_srgb_is_held_to_it() {
+        for rgb in [0x00_00_00, 0xFF_FF_FF, 0x01_02_03, 0x0A_0B_0C, 0xC8_1E_23, 0x10_90_30, 0x20_40_B0, 0x80_80_80, 0xF0_D0_20, 0x7B_4A_2D] {
+            let rgb = Rgb::from_hex(rgb);
+            assert_eq!(Lab::from_rgb(rgb).to_rgb(), rgb);
+        }
+        assert_eq!(lab(100.0, 0.0, 128.0).to_rgb().b, 0);
+        assert_eq!((lab(120.0, 0.0, 0.0).to_rgb(), lab(-5.0, 0.0, 0.0).to_rgb()), (Rgb::new(255, 255, 255), Rgb::new(0, 0, 0)));
+        assert_eq!(lab(50.0, 3.0, -4.0).chroma(), 5.0);
     }
 
     #[test]

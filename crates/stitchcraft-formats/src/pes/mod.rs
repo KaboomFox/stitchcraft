@@ -75,7 +75,7 @@ fn far(threads: &[Thread], assigned: &Assigned) -> Vec<Diagnostic> {
         said.push(thread);
         let named = thread.name.as_deref().map(|name| format!(" \"{name}\"")).unwrap_or_default();
         let message = format!(
-            "The thread {}{named} is written as Brother colour {} \"{}\", {difference:.1} from it by CIEDE2000, more than {FAR:.0}: the machine and previews show another colour than the thread's.",
+            "The thread {}{named} is written as Brother colour {} \"{}\", {difference:.1} from it by CIEDE2000, more than {FAR:.0}: the machine's screen shows another colour than the thread's. Thread it by the thread's own colour, which StitchCraft's lists and previews show.",
             thread.color, entry.index, entry.name
         );
         notes.push(Diagnostic::new(Code::ThreadFarFromColor, message));

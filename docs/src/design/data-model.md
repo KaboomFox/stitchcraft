@@ -403,7 +403,9 @@ matched. A format that names threads by entries gives a design's threads theirs 
 (`Palette::assign`, REQ-THREAD-002). A thread read from such a file gets its own ([formats](formats.md),
 PES). The other threads get different entries, those whose CIEDE2000 differences add up to the least (M1.11).
 Given to the nearest pairs first, as before M1.11, an entry 2 threads want went to the nearer one, and the
-other could end far from its colour: of 2 blues, the lighter was named Silver, 18.0 away.
+other could end far from its colour: of 2 blues, the lighter was named Silver, 18.0 away. An entry much more
+colourful than the thread counts as further from it (`VIVID`,
+[a photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours)).
 
 The assignment is the Hungarian method with shortest augmenting paths, exact on whole millionths of a
 difference, so that sums and ties are alike on every platform. The threads are placed in their order, each
@@ -415,7 +417,7 @@ Entries 62 to 64 stay out of it. A thread more than `palette::FAR` (13) from its
 on the repository's designs and the 18 review drawings, every thread further away looks another colour
 beside its entry, pure blue named Purple at 13.7 the nearest of them. Every thread nearer looks a shade of
 it, #B02A2A named Red at 12.3 the furthest. The palette has no mid brown: #7B4A2D is 19.5 from Clay
-Brown, its nearest.
+Brown, its nearest, and is named Dark Brown, 21.2 away and less vivid.
 
 <!-- shot: thread-names -->
 ![6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, greyer blue. In the middle, Sky Blue above a pale Light Blue, as the nearest pairs first named them, and the pale one looks unlike the lighter blue. On the right, a deep Electric Blue above Sky Blue, the colours of least total difference, each a blue near its own.](../images/generated/thread-names.png)

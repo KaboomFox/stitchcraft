@@ -42,6 +42,11 @@
 //! picture traces the same for everyone. Its standard input is written from a thread of its own while its
 //! standard error is read, so that neither waits on the other.
 //!
+//! **A photo** (`REQ-CLI-028`) isn't traced as it is: it is laid flat in a few colours picked from it
+//! ([`crate::photo`]), and that picture is placed and traced in a library of exactly those colours. With threads
+//! kept or dropped the colours are picked from the machine's threads, all at once, so it is traced once. What
+//! follows is of a flat drawing.
+//!
 //! **A kept colour** (`REQ-AUTO-160`). Image Trace chooses which of the library's colours a picture gets,
 //! and gives none a place among them: its `keepColors` traces only the listed colours and leaves the rest of
 //! the picture out. So a picture with kept threads ([`Tracing::kept`]) is traced twice ([`picture`]). First
@@ -69,13 +74,14 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Mm};
-use stitchcraft_plan::MachineProfile;
-use stitchcraft_plan::palette::PaletteEntry;
+use stitchcraft_plan::palette::{PaletteEntry, words};
+use stitchcraft_plan::{MachineProfile, Rgb};
 
 use crate::cli::TracingArgs;
 use crate::colours::{self, Unchosen};
 use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
+use crate::photo::Named;
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -96,7 +102,8 @@ pub enum Fitting {
 
 /// The extensions of the pictures `stitch plan` traces, in any case.
 pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg"];
-/// How many colours Image Trace keeps when `--colours` doesn't say: its own default.
+/// How many colours Image Trace keeps of a flat drawing when `--colours` doesn't say: its own default. A photo
+/// gets [`crate::photo::COLOURS`].
 pub const COLOURS: u32 = 6;
 /// How far in from each side of the machine's hoop a picture given no size is fitted: as far as an automatic
 /// satin column along the picture's edge sews past it ([the module](self)).
@@ -199,8 +206,8 @@ pub struct Tracing<'a> {
     pub program: Option<&'a Path>,
     /// The picture's longer side, or else the hoop's.
     pub size: Option<Mm>,
-    /// How many colours at the most.
-    pub colours: u32,
+    /// How many colours at the most, when `--colours` says.
+    pub colours: Option<u32>,
     /// How its outlines are fitted.
     pub fitting: Fitting,
     /// The machine's threads the picture keeps, each once, in the order named.
@@ -233,13 +240,23 @@ impl<'a> Tracing<'a> {
             return Err(format!("{DROP} leaves {} with fewer than 2 threads to trace in", palette.name));
         }
         let fitting = if args.fewer_points { Fitting::Fewest } else { Fitting::Defaults };
-        Ok(Tracing { program: args.vectorcraft_cli.as_deref(), size: args.size, colours, fitting, kept, dropped })
+        Ok(Tracing { program: args.vectorcraft_cli.as_deref(), size: args.size, colours: args.colours, fitting, kept, dropped })
+    }
+
+    /// The threads named with `--keep-colour` and `--drop-colour`, for a photo's colours to be picked from: the kept
+    /// ones, and the machine's others without the dropped; nothing when none is named.
+    #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
+    fn named(&self, profile: &MachineProfile) -> Option<Named> {
+        let named = !self.kept.is_empty() || !self.dropped.is_empty();
+        let others = colours::threads(profile.palette.palette()).filter(|entry| !held(&self.dropped, entry) && !held(&self.kept, entry));
+        named.then(|| Named { kept: self.kept.iter().map(|entry| entry.color).collect(), others: others.map(|entry| entry.color).collect() })
     }
 }
 
 /// The document VectorCraft's command line traces the picture `bytes`, named `name`, into for `profile`, as
-/// `tracing` asks, into the folder `scratch`, with what was said of the threads kept (`SC-W0822`); or why it
-/// wasn't traced, as [`traced`] says. With kept threads it is traced twice ([the module](self)).
+/// `tracing` asks, into the folder `scratch`, with what was said of it: a photo's colours (`SC-I1208`), a picture
+/// that couldn't be read for them (`SC-W1209`), and the threads kept that it lacks (`SC-W0822`); or why it
+/// wasn't traced, as [`traced`] says. A flat drawing with kept threads is traced twice ([the module](self)).
 pub fn picture(
     name: &str,
     bytes: &[u8],
@@ -247,7 +264,114 @@ pub fn picture(
     tracing: &Tracing<'_>,
     scratch: &Scratch,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
+    let mut said = match photo(bytes, profile, tracing)? {
+        Photo::Laid { png, colours } => return photo_traced(name, (&png, &colours), profile, tracing, scratch),
+        Photo::Drawing => Vec::new(),
+        Photo::NotRead(why) => vec![why],
+    };
+    let (document, untraced) = drawing_traced(name, bytes, profile, tracing, scratch)?;
+    said.extend(untraced);
+    Ok((document, said))
+}
+
+/// What a picture is, to trace it.
+#[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
+enum Photo {
+    /// A photo, laid flat in colours picked from it: a PNG file, and its colours.
+    Laid { png: Vec<u8>, colours: Vec<Rgb> },
+    /// A flat drawing, traced as it is.
+    Drawing,
+    /// It couldn't be read, so it is traced as it is, and why (`SC-W1209`).
+    NotRead(Diagnostic),
+}
+
+/// The picture `bytes`, laid flat for `profile` when it is a photo ([`crate::photo`]).
+#[cfg(feature = "cutout")]
+fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>) -> Result<Photo, Diagnostic> {
+    use crate::photo;
+    use stitchcraft_cutout::{Picture, Work};
+
+    let picture = match Picture::decode(bytes, &mut Work::new(Budget::DEFAULT)) {
+        Ok(picture) => picture,
+        Err(said) => return Ok(Photo::NotRead(not_read(&said.message))),
+    };
+    let [width, height] = [picture.width(), picture.height()];
+    let pixels = |side: u32| usize::try_from(side).unwrap_or(usize::MAX);
+    let decoded = photo::Pixels { width: pixels(width), height: pixels(height), rgba: picture.rgba() };
+    let colours = tracing.colours.unwrap_or(photo::COLOURS);
+    let laid = photo::laid(decoded, longer_side(tracing.size, profile, [width, height]), colours, tracing.named(profile).as_ref())?;
+    let Some(photo::Laid { width, height, rgba, colours }) = laid else { return Ok(Photo::Drawing) };
+    let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
+    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours })
+}
+
+/// A build without the `cutout` feature decodes no picture, so it can't tell a photo.
+#[cfg(not(feature = "cutout"))]
+fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>) -> Result<Photo, Diagnostic> {
+    Ok(Photo::NotRead(not_read("this stitch was built without its `cutout` feature, which decodes pictures.")))
+}
+
+/// How long the longer side of a picture of `pixels` across and down sews: `size`, or else as long as `profile`'s
+/// hoop holds [`HOOP_MARGIN`] in from each side.
+#[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
+fn longer_side(size: Option<Mm>, profile: &MachineProfile, pixels: [u32; 2]) -> Mm {
+    size.unwrap_or_else(|| {
+        let [across, down] = pixels.map(f64::from);
+        let [width, height] = [profile.hoop.width, profile.hoop.height].map(|side| side.get() - 2.0 * HOOP_MARGIN.get());
+        let longer = across.max(down) * (width / across).min(height / down);
+        Mm::new(longer).unwrap_or(profile.hoop.width)
+    })
+}
+
+/// The photo `laid`, a PNG file and its colours, traced in exactly those, with `SC-I1208` and what was said of the
+/// threads kept.
+fn photo_traced(
+    name: &str,
+    (png, colours): (&[u8], &[Rgb]),
+    profile: &MachineProfile,
+    tracing: &Tracing<'_>,
+    scratch: &Scratch,
+) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
+    // Image Trace takes 2 colours at the least.
+    let count = u32::try_from(colours.len()).unwrap_or(u32::MAX).max(2);
+    let steps = steps_in(&palette::gpl_colours(colours), name, png, profile, tracing.size, count, tracing.fitting);
+    let document = traced(tracing.program, name, &steps, scratch)?;
+    let traced_in = used(&document, &tracing.kept)?;
+    let untraced = tracing.kept.iter().filter(|entry| !held(&traced_in, entry)).map(|entry| untraced(entry));
+    let said = std::iter::once(photo_laid(colours)).chain(untraced).collect();
+    Ok((document, said))
+}
+
+/// `SC-I1208`: the picture is a photo, laid in `colours`.
+fn photo_laid(colours: &[Rgb]) -> Diagnostic {
+    let (count, them) = if colours.len() == 1 { ("1 colour".to_string(), "it") } else { (format!("{} colours", colours.len()), "them") };
+    let list: Vec<String> = colours.iter().map(|colour| format!("{} {colour}", words(*colour))).collect();
+    Diagnostic::new(
+        Code::PhotoLaid,
+        format!("The picture is a photo, so it was laid flat in {count} picked for it, and traced in {them}: {}.", list.join(", ")),
+    )
+    .with_fix(Fix::Hint(
+        "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.".to_string(),
+    ))
+}
+
+/// `SC-W1209`: the picture couldn't be read to tell a photo and pick its colours, and `why`, a sentence.
+fn not_read(why: &str) -> Diagnostic {
+    let message = format!("The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: {why}");
+    Diagnostic::new(Code::PhotoNotRead, message)
+        .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG or JPEG file of at most 50 megapixels.".to_string()))
+}
+
+/// The picture `bytes` traced as it is, in the machine's threads, with what was said of the threads kept.
+fn drawing_traced(
+    name: &str,
+    bytes: &[u8],
+    profile: &MachineProfile,
+    tracing: &Tracing<'_>,
+    scratch: &Scratch,
+) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
     let Tracing { program, size, colours, fitting, ref kept, ref dropped } = *tracing;
+    let colours = colours.unwrap_or(COLOURS);
     if kept.is_empty() && dropped.is_empty() {
         return traced(program, name, &steps(name, bytes, profile, size, colours, fitting), scratch).map(|document| (document, Vec::new()));
     }
@@ -351,6 +475,35 @@ mod tests {
         );
         let args = TracingArgs { colours: Some(2), keep_colour: vec![thread("Red"), thread("Blue")], ..TracingArgs::default() };
         assert_eq!(Tracing::asked(&args, b"", REFERENCE).unwrap().kept.len(), 2);
+    }
+
+    #[test]
+    fn req_cli_030_a_photo_s_colours_are_picked_from_the_threads_named_and_only_when_some_are() {
+        let red = || vec![crate::colours::Colour::Thread("Red".to_string())];
+        let white = || vec![crate::colours::Colour::Thread("White".to_string())];
+        let named = |keep_colour, drop_colour| {
+            let args = TracingArgs { keep_colour, drop_colour, ..TracingArgs::default() };
+            Tracing::asked(&args, b"", REFERENCE).unwrap().named(REFERENCE)
+        };
+        let all = crate::colours::threads(REFERENCE.palette.palette()).count();
+        let [red_rgb, white_rgb] = [0xED_17_1F, 0xF0_F0_F0].map(Rgb::from_hex);
+        assert_eq!(named(Vec::new(), Vec::new()), None);
+        for (kept, dropped, others) in [(red(), Vec::new(), all - 1), (Vec::new(), white(), all - 1), (red(), white(), all - 2)] {
+            let keeps = !kept.is_empty();
+            let named = named(kept, dropped.clone()).unwrap();
+            assert_eq!((named.kept, named.others.len()), (if keeps { vec![red_rgb] } else { Vec::new() }, others));
+            assert_eq!((named.others.contains(&red_rgb), named.others.contains(&white_rgb)), (!keeps, dropped.is_empty()));
+        }
+    }
+
+    #[test]
+    fn req_cli_028_a_photo_s_longer_side_is_the_size_asked_or_what_the_hoop_holds() {
+        let longer = |size, pixels| longer_side(size, REFERENCE, pixels).get();
+        assert_eq!(longer(Some(Mm::new(80.0).unwrap()), [300, 200]), 80.0);
+        // Inside 129 × 179 mm: as wide as that, or as tall.
+        for (pixels, mm) in [([300, 200], 129.0), ([200, 200], 129.0), ([100, 200], 179.0), ([129, 179], 179.0)] {
+            assert!((longer(None, pixels) - mm).abs() < 1e-9, "{pixels:?}: {}", longer(None, pixels));
+        }
     }
 
     #[test]

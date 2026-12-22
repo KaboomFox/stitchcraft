@@ -138,6 +138,8 @@ pub stitchcraft_core::diag::Code::ParamClamped
 pub stitchcraft_core::diag::Code::ParamForOtherFamily
 pub stitchcraft_core::diag::Code::ParamInvalid
 pub stitchcraft_core::diag::Code::ParamUnknown
+pub stitchcraft_core::diag::Code::PhotoLaid
+pub stitchcraft_core::diag::Code::PhotoNotRead
 pub stitchcraft_core::diag::Code::PreviewTooLarge
 pub stitchcraft_core::diag::Code::RippleGuideUnusable
 pub stitchcraft_core::diag::Code::RippleLinesCut
@@ -464,6 +466,8 @@ pub stitchcraft_core::Code::ParamClamped
 pub stitchcraft_core::Code::ParamForOtherFamily
 pub stitchcraft_core::Code::ParamInvalid
 pub stitchcraft_core::Code::ParamUnknown
+pub stitchcraft_core::Code::PhotoLaid
+pub stitchcraft_core::Code::PhotoNotRead
 pub stitchcraft_core::Code::PreviewTooLarge
 pub stitchcraft_core::Code::RippleGuideUnusable
 pub stitchcraft_core::Code::RippleLinesCut

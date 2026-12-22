@@ -120,14 +120,14 @@ instead. These options change the trace:
 | Option | What it does |
 |---|---|
 | `--size 80` | Sews the picture 80 mm on its longer side, background included. Without it the picture fills your hoop |
-| `--colours 4` | Traces at most 4 colours, 6 unless you say otherwise. Count the background too: the badge has 3 colours on white |
+| `--colours 4` | Traces at most 4 colours. Without it, 6 of a flat drawing and 8 of a photo. Count the background too: the badge has 3 colours on white |
 | `--keep-colour "dark fuchsia"` | Gives a small colour a thread, such as a red flower that 6 colours would lose. Name a thread as `stitch palette` names it, or give a colour as `#c70156`, or a pixel of the picture as `X,Y` |
 | `--drop-colour "dark fuchsia"` | Leaves a thread out. Its colours take the nearest of the others |
 | `--fewer-points` | Draws the shapes with about a third fewer points and fewer jags. It rounds a logo's corners and changes how many shapes sew, so it is off by default |
 | `--traced badge.vectorcraft` | Keeps the document VectorCraft traced, to correct in VectorCraft and digitize again. Its shapes have the names the notices use |
 | `--subject` | Cuts a photo's subject out first, so that its background isn't sewn ([how](../how-to/cut-out-a-photos-subject.md)) |
 
-Give `--keep-colour` or `--drop-colour` once for each colour. With `--keep-colour` the picture is traced
+Give `--keep-colour` or `--drop-colour` once for each colour. With `--keep-colour` a flat drawing is traced
 twice, and `SC-W0822` says when no part of the picture is nearest a kept thread. To trace by hand as
 `--fewer-points` does, set **Paths** and **Corners** to 0 under **Advanced** in the Image Trace panel.
 

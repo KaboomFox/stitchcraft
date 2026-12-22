@@ -399,8 +399,8 @@ pub struct TracingArgs {
     /// as large as the machine's hoop holds.
     #[arg(long, value_name = "MM", value_parser = positive_mm)]
     pub size: Option<Mm>,
-    /// How many colours a picture has, its background included: Image Trace traces it in at most that many
-    /// of the machine's threads, 2 to 256; by default 6.
+    /// How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the
+    /// machine's threads, by default 6, and a photo in colours picked from it, by default 8.
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(2..=256))]
     pub colours: Option<u32>,
     /// Trace a picture with fewer points: Image Trace's Paths and Corners at their lowest, which draw its
@@ -410,8 +410,9 @@ pub struct TracingArgs {
     pub fewer_points: bool,
     /// Give a colour of a picture a thread at any --colours: a thread of the machine by its name, in any
     /// case; a colour as #rrggbb, for the thread nearest it; or a pixel of the picture as X,Y, from its left
-    /// and top edges, for the thread nearest its colour. May be given several times. The picture is then
-    /// traced twice, the second time in the threads the first chose and the kept ones.
+    /// and top edges, for the thread nearest its colour. May be given several times. A photo's other
+    /// colours are then picked from the machine's threads too. A flat drawing is traced twice, the second time in
+    /// the threads the first chose and the kept ones.
     #[arg(long, value_name = "COLOUR", value_parser = crate::colours::colour)]
     pub keep_colour: Vec<crate::colours::Colour>,
     /// Trace a picture without a thread of the machine, so that its colours take the nearest of the others:
