@@ -133,6 +133,8 @@ pub const MITRED_CORNERS: &str = "mitred_corners";
 pub const SHARP_OUTSIDE: &str = "sharp";
 /// The key of the setting that keeps a bend's outside closed (`REQ-SAT-037`).
 pub const CLOSED_BENDS: &str = "closed_bends";
+/// The key of the setting that stops every other stitch short inside a tight closed bend (`REQ-SAT-038`).
+pub const BEND_SHORT: &str = "bend_short_percent";
 /// The value of [`MITRED_CORNERS`] for corners round or cut flat outside, as a round or a bevel join's are.
 pub const ROUND_OUTSIDE: &str = "round";
 
@@ -219,6 +221,14 @@ params! {
         /// where the rails are drawn. Only the satin column method moves points in. Automatic digitizing turns it on
         /// for the lines it sews as satin columns (`auto_mitred_corners`).
         closed_bends: Toggle = "false", label "Closed bends", applies SATIN_COLUMNS,
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// How far short of the inside of a tight closed bend (`closed_bends`) every other stitch stops, as a
+        /// percentage of its width. A bend is tight where the points inside lie so close that every other one alone
+        /// would lie at most a quarter farther apart than the points outside. At 0 stitches stop short only where
+        /// the points inside crowd more than twice as close. Automatic digitizing sets 33 on the lines it sews over a
+        /// fill, where the thread of both adds up and no cloth shows between the stitches.
+        bend_short_percent: Percent = "0", label "Short stitches in bends", range (0.0, 50.0), applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
@@ -813,7 +823,8 @@ fn top_stitches(
             (placed, drawn) = mitred::fanned(&placed, &drawn, sections, meter)?;
         }
         if params.closed_bends {
-            own = short::closed(&placed, &if params.mitred() { mitred::dividers(&drawn) } else { Vec::new() });
+            let corners = if params.mitred() { mitred::dividers(&drawn) } else { Vec::new() };
+            own = short::closed(&placed, &corners, params.bend_short_percent / 100.0);
             &own
         } else {
             &placed

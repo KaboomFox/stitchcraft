@@ -87,6 +87,7 @@ mod expand;
 mod fills;
 mod flat;
 pub(crate) mod glyphs;
+mod ground;
 mod guides;
 mod holes;
 mod joins;
@@ -585,6 +586,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     }
     // The elements with settings that are set as digitizing's own sew as it made them too (`REQ-AUTO-143`).
     let mut base = beside.base;
+    ground::thinned(&mut elements, &made, &base, budget);
     let elements = expand::marked(Cow::Owned(elements), &mut base, &mut made);
     let limits = expand::limits(limits, &made, &design.settings);
     let leaning = style::leaning(&tally, &elements, &made);

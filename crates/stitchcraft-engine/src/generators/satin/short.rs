@@ -54,6 +54,10 @@ const LEAST_LEFT: f64 = 1.0;
 /// and one step a little short of the next, as at a rung, would cut one stitch and notch the edge.
 const MEASURED: usize = 2;
 
+/// How many times as far apart as the points outside a tight bend those that reach its inside may lie, every second one
+/// stopping short: a bend opened by as much outside before (`REQ-AUTO-170`), and no gap showed.
+const WIDENED: f64 = 1.25;
+
 /// Which of the needle points along a rail reach farther than the `k`th where they crowd, one in so many: every other point
 /// moves in furthest, every other of the rest less, and so on, and every eighth stays. `None` for one that stays.
 fn beyond(k: usize) -> Option<f64> {
@@ -69,7 +73,10 @@ fn beyond(k: usize) -> Option<f64> {
 /// points that reach farther lie as far apart as the points of the other rail do, so that the inside lies no thicker
 /// than the outside. A pair of a mitred corner, `corners`, or within [`MEASURED`] of one, stays: along a divider one
 /// rail's points lie farther apart than the other's, and neither crowd.
-pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
+///
+/// With `short`, a share of a stitch's width, every second point also moves in by that much on a tight bend, where the
+/// points left lie at most [`WIDENED`] times as far apart as those of the other rail (`REQ-SAT-038`).
+pub(crate) fn closed(pairs: &[Pair], corners: &[Divider], short: f64) -> Vec<Pair> {
     let mut whole = vec![false; pairs.len()];
     for Divider { pairs, .. } in corners {
         for slot in whole.iter_mut().skip(pairs.start.saturating_sub(MEASURED)).take(pairs.len() + 2 * MEASURED) {
@@ -90,7 +97,11 @@ pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
         };
         // Half way across at the most: there the stitches 2 apart lie the spacing apart where one rail's points don't advance.
         let most = (1.0 - LEAST_LEFT / a.distance(b)).max(0.0);
-        let share = |near: f64, far: f64| if near * beyond < far { ((far / beyond - near) / (far - near)).min(most) } else { 0.0 };
+        let share = |near: f64, far: f64| {
+            let crowded = if near * beyond < far { (far / beyond - near) / (far - near) } else { 0.0 };
+            let tight = if k % 2 == 1 && near * 2.0 <= WIDENED * far { short } else { 0.0 };
+            crowded.max(tight).min(most)
+        };
         let (first, second) = (apart(k, 0), apart(k, 1));
         moved.push([a.lerp(b, share(first, second)), b.lerp(a, share(second, first))]);
     }
@@ -217,7 +228,7 @@ mod tests {
     fn req_sat_037_a_closed_bend_s_inside_lies_no_thicker_than_its_outside() {
         // More than twice as crowded inside: every other point moves in, to where its neighbours, which stay, lie 0.4 mm apart.
         let pairs = bend(0.15);
-        let sewn = closed(&pairs, &[]);
+        let sewn = closed(&pairs, &[], 0.0);
         assert!(pairs.iter().zip(&sewn).all(|([a, _], [now, _])| a == now), "the outside stays");
         let in_by = moved(&pairs, &sewn);
         for k in (1..32).step_by(2) {
@@ -227,15 +238,15 @@ mod tests {
             assert!((before.distance(after) - 0.4).abs() < 1e-9, "{k}: {before:?} {after:?}");
         }
         let tighter = bend(0.08);
-        let deeper = moved(&tighter, &closed(&tighter, &[]));
+        let deeper = moved(&tighter, &closed(&tighter, &[], 0.0));
         // More than four times as crowded: every other point moves in furthest, every other of the rest less, the fourth stays.
         assert!((0..32).step_by(4).all(|k| deeper[k] < 1e-9), "{deeper:?}");
         assert!((0..32).step_by(4).all(|k| deeper[k + 1] > deeper[k + 2] && deeper[k + 2] > 0.1), "{deeper:?}");
         // No stitch gives up more than half of its width, nor is left shorter than 1 mm.
         let tight = bend(0.02);
-        assert!(tight.iter().zip(closed(&tight, &[])).all(|([a, b], [now, end])| now.distance(end) >= a.distance(*b) / 2.0 - 1e-9));
+        assert!(tight.iter().zip(closed(&tight, &[], 0.0)).all(|([a, b], [now, end])| now.distance(end) >= a.distance(*b) / 2.0 - 1e-9));
         let narrow: Vec<Pair> = tight.iter().map(|[a, b]| [*a, p(b.x(), 1.2)]).collect();
-        let kept = closed(&narrow, &[]);
+        let kept = closed(&narrow, &[], 0.0);
         assert!(kept.iter().all(|[a, b]| a.distance(*b) >= 1.0 - 1e-9) && kept != narrow, "{kept:?}");
     }
 
@@ -243,13 +254,34 @@ mod tests {
     fn req_sat_037_what_does_not_crowd_stays() {
         // Even on both sides, and a bend whose inside is less than twice as crowded.
         for near in [0.4, 0.3, 0.21] {
-            assert_eq!(closed(&bend(near), &[]), bend(near), "{near}");
+            assert_eq!(closed(&bend(near), &[], 0.0), bend(near), "{near}");
         }
-        assert!(closed(&[], &[]).is_empty());
+        assert!(closed(&[], &[], 0.0).is_empty());
         // The pairs of a mitred corner and 2 either side of them stay; the others move as without it.
         let pairs = bend(0.1);
-        let corner = closed(&pairs, &[Divider { pairs: 12..20, inner: 1 }]);
-        let without = closed(&pairs, &[]);
+        let corner = closed(&pairs, &[Divider { pairs: 12..20, inner: 1 }], 0.0);
+        let without = closed(&pairs, &[], 0.0);
         assert!((0..33).all(|k| corner[k] == if (10..22).contains(&k) { pairs[k] } else { without[k] }), "{corner:?}");
+    }
+
+    #[test]
+    fn req_sat_038_every_second_stitch_stops_short_inside_a_tight_bend() {
+        // 0.24 mm apart inside and 0.4 mm outside: every second end alone would lie 0.48 mm apart, within a quarter more.
+        let pairs = bend(0.24);
+        let in_by = moved(&pairs, &closed(&pairs, &[], 0.3));
+        for (k, by) in in_by.iter().enumerate() {
+            let expected = if k % 2 == 1 { 0.3 * pairs[k][0].distance(pairs[k][1]) } else { 0.0 };
+            assert!((by - expected).abs() < 1e-9, "{k}: {by}");
+        }
+        // Wider, 0.26 mm apart, none does, nor on a straight column or one at 0. None is left shorter than 1 mm.
+        for (near, short) in [(0.26, 0.3), (0.4, 0.3), (0.24, 0.0)] {
+            assert_eq!(closed(&bend(near), &[], short), bend(near), "{near}, {short}");
+        }
+        let narrow: Vec<Pair> = pairs.iter().map(|[a, b]| [*a, p(b.x(), 1.2)]).collect();
+        assert!(closed(&narrow, &[], 0.5).iter().all(|[a, b]| a.distance(*b) >= 1.0 - 1e-9));
+        // Where it crowds more, a stitch stops short by the more of the 2 shares.
+        let crowded = bend(0.1);
+        let (less, more) = (moved(&crowded, &closed(&crowded, &[], 0.0)), moved(&crowded, &closed(&crowded, &[], 0.45)));
+        assert!(less.iter().zip(&more).all(|(less, more)| more >= less) && more[1] > less[1]);
     }
 }
