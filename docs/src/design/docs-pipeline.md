@@ -155,7 +155,7 @@ hold the rows' text, the record says so and the picture is kept.
 A shot's document can be a traced picture. `stitch` holds `stitch plan`'s arguments, with a picture of the
 repository and `--traced FILE`. The pinned command line traces the picture as a person's would, and the
 shot's run opens the traced document with its shapes' names, and then draws its `steps` on it. The
-`vectorcraft-layers-names` shot traces the pear photo so, and shows its names in the Layers panel.
+`vectorcraft-layers-names` shot traces the pear so, from its picture in 4 flat colours, and shows its names in the Layers panel.
 
 A render shot can keep its document as a file of the repository, `document`, for the pages that sew it:
 the tutorial's patch is sewn from `docs/fixtures/round-patch.vectorcraft`, which VectorCraft draws from

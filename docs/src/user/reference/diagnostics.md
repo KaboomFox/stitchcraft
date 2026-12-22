@@ -196,6 +196,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E1205`](#sc-e1205) | Error | Cut-out model has a random operator |
 | [`SC-I1206`](#sc-i1206) | Info | Subject cut out |
 | [`SC-E1207`](#sc-e1207) | Error | Subject cut-out left out of this build |
+| [`SC-I1208`](#sc-i1208) | Info | Photo laid in a few colours of its own |
+| [`SC-W1209`](#sc-w1209) | Warning | Picture's colours not read |
 
 ## SC-E0004
 
@@ -1147,10 +1149,11 @@ Or use fewer different threads: merge those of nearly the same colour.
 
 **Warning** — Thread far from its Brother colour
 
-A PES file names each thread by a colour of the Brother palette, and a machine or a viewer shows
-that colour, not the thread's own. This thread is so far from the colour it is named, by the
+A PES file names each thread by a colour of the Brother palette, and a machine's screen or another
+program that opens the file shows that colour, not the thread's own. StitchCraft's own preview, list
+and report of the plan show the thread's. This thread is so far from the colour it is named, by the
 CIEDE2000 difference the message gives, that a person sees another colour, not another shade. The palette has gaps, a mid brown
-such as #7B4A2D among them, 19.5 from its nearest, Clay Brown. Or the nearer colours went to
+such as #7B4A2D among them, 19.5 from its nearest, Clay Brown, and named Dark Brown, which is less vivid. Or the nearer colours went to
 the design's other threads, each thread a colour of its own.
 
 The stitches are not affected: load the thread the report lists, not the colour the machine shows.
@@ -2626,3 +2629,28 @@ feature, on by default. This `stitch` was built without it, as the WASI build th
 golden files is, so `--subject` and `stitch cutout` can't run. Nothing was written but the report.
 
 Plan the picture without `--subject`, or use a `stitch` built with its default features.
+
+## SC-I1208
+
+**Info** — Photo laid in a few colours of its own
+
+The picture is a photo, not a flat drawing, so `stitch` picked a few colours from it, 8 unless
+`--colours` says otherwise, laid the photo flat in them, and had VectorCraft trace that. The threads
+of the plan are those colours, not the machine's few: choose the spool nearest each. The machine's
+screen names each by the nearest colour of its own list, which the list of threads gives beside it.
+
+The message gives each colour, the one that covers most first. Ask for another count with
+`--colours`, though each colour more is a thread change more, or name threads of the machine with
+`--keep-colour` and `--drop-colour`: the colours are then picked from the machine's threads.
+
+## SC-W1209
+
+**Warning** — Picture's colours not read
+
+`stitch` couldn't read the picture's pixels, so it couldn't tell whether it is a photo and pick
+colours from it. VectorCraft traced the picture as it is, in the machine's threads, which are few and
+vivid: a photo's skin, fur or grass sews in colours it doesn't have. The message says why: the file is
+more than 16,384 px on a side or 50 megapixels in all, or this `stitch` was built without its `cutout`
+feature, which decodes pictures and is on by default.
+
+Nothing to do for a flat drawing. For a photo, give a smaller picture.

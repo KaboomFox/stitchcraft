@@ -43,7 +43,9 @@ pub stitchcraft_plan::palette::color::Lab::a: f64
 pub stitchcraft_plan::palette::color::Lab::b: f64
 pub stitchcraft_plan::palette::color::Lab::l: f64
 impl stitchcraft_plan::palette::color::Lab
+pub fn stitchcraft_plan::palette::color::Lab::chroma(self) -> f64
 pub fn stitchcraft_plan::palette::color::Lab::from_rgb(stitchcraft_plan::thread::Rgb) -> stitchcraft_plan::palette::color::Lab
+pub fn stitchcraft_plan::palette::color::Lab::to_rgb(self) -> stitchcraft_plan::thread::Rgb
 pub fn stitchcraft_plan::palette::color::ciede2000(stitchcraft_plan::palette::color::Lab, stitchcraft_plan::palette::color::Lab) -> f64
 pub struct stitchcraft_plan::palette::Assigned
 pub stitchcraft_plan::palette::Assigned::differences: alloc::vec::Vec<f64>
@@ -68,6 +70,7 @@ pub stitchcraft_plan::palette::PaletteEntry::matchable: bool
 pub stitchcraft_plan::palette::PaletteEntry::name: &'static str
 pub const stitchcraft_plan::palette::FAR: f64
 pub static stitchcraft_plan::palette::BROTHER_PEC: stitchcraft_plan::palette::Palette
+pub fn stitchcraft_plan::palette::words(stitchcraft_plan::thread::Rgb) -> alloc::string::String
 pub mod stitchcraft_plan::plan
 pub enum stitchcraft_plan::plan::Role
 pub stitchcraft_plan::plan::Role::Command

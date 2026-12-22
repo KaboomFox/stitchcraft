@@ -1,5 +1,6 @@
 //! `stitch plan picture.png` end to end, with this test program standing in for VectorCraft's command line
-//! (`REQ-CLI-012`, `REQ-CLI-013`, `SC-E0816`), with `--subject` (`REQ-CLI-014`, `REQ-CLI-016`), and with kept colours (`REQ-AUTO-160`, `SC-W0822`).
+//! (`REQ-CLI-012`, `REQ-CLI-013`, `SC-E0816`), with `--subject` (`REQ-CLI-014`, `REQ-CLI-016`), of a photo
+//! (`REQ-CLI-028`, `REQ-CLI-030`), and with kept colours (`REQ-AUTO-160`, `SC-W0822`).
 //!
 //! **Why a stand-in.** VectorCraft isn't installed where these tests run. The compatibility gate's `picture`
 //! case runs the real one on every track, and here `stitch` is given this program as `--vectorcraft-cli`.
@@ -43,11 +44,50 @@ const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
 /// What the stand-in says when it fails: VectorCraft's own words, and a colour code a terminal would act on.
 const SAID: &str = "vectorcraft-cli: step 1 (file.place): not an image VectorCraft reads (see document.formats)\x1b[0m";
-/// A picture, as far as the stand-in reads one: it reads none.
-const PICTURE: &[u8] = b"\x89PNG\r\n\x1a\n a badge";
+/// A file named as a picture that is none, which the stand-in doesn't mind: it reads none.
+const UNREAD: &[u8] = b"\x89PNG\r\n\x1a\n a badge";
+
+/// A flat drawing as a PNG file: a red square on white.
+fn drawing() -> Vec<u8> {
+    let red = |x: u32, y: u32| (20..60).contains(&x) && (20..60).contains(&y);
+    png(&image::RgbaImage::from_fn(80, 80, |x, y| image::Rgba(if red(x, y) { [237, 23, 31, 255] } else { [255; 4] })))
+}
+
+/// A photo as a PNG file, drawn: a sky from blue to cream over green hills, in grain, with a red spot.
+fn photo() -> Vec<u8> {
+    png(&image::RgbaImage::from_fn(240, 160, |x, y| {
+        let grain = (x * 7919 + y * 104_729 + x * y * 31) % 17;
+        let [r, g, b] = match (x, y) {
+            (150..162, 120..132) => [190, 24, 28],
+            (_, 0..90) => [90 + y * 5 / 4, 110 + y, 145 + y / 3],
+            _ => [66 + x / 6, 80 + x / 7, 54 + x / 8],
+        };
+        image::Rgba([r + grain, g + grain, b + grain, 255].map(|level| u8::try_from(level).unwrap()))
+    }))
+}
+
+/// `image` as a PNG file.
+fn png(image: &image::RgbaImage) -> Vec<u8> {
+    let mut png = Vec::new();
+    image.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+    png
+}
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
+    ("diag_sc_i1208_a_photo_says_each_colour_picked_for_it", diag_sc_i1208_a_photo_says_each_colour_picked_for_it),
+    (
+        "req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those",
+        req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those,
+    ),
+    (
+        "req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine",
+        req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine,
+    ),
+    (
+        "diag_sc_w1209_a_picture_that_can_t_be_read_for_its_colours_is_traced_as_it_is_and_said",
+        diag_sc_w1209_a_picture_that_can_t_be_read_for_its_colours_is_traced_as_it_is_and_said,
+    ),
     ("req_cli_025_stitch_expand_traces_a_picture_first", req_cli_025_stitch_expand_traces_a_picture_first),
     (
         "req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_sews_it_digitized_automatically",
@@ -198,15 +238,23 @@ fn stitch_calls(dir: &Path, args: &[&str], behaviour: Option<&str>, vars: &[(&st
     (out, kept.lines().map(|line| serde_json::from_str(line).unwrap()).collect())
 }
 
-/// A new folder for one test, with [`PICTURE`] in it as `name`.
+/// A new folder for one test, with the [`drawing`] in it as `name`.
 fn folder(test: &str, name: &str) -> TempDir {
     let dir = TempDir::new(&format!("picture-{test}"));
-    std::fs::write(dir.join(name), PICTURE).unwrap();
+    std::fs::write(dir.join(name), drawing()).unwrap();
     dir
 }
 
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+/// What `stderr` says but for `SC-W1209` and its hint, which a `stitch` built without its `cutout` feature says first
+/// of every picture.
+fn but_not_read(stderr: &[u8]) -> String {
+    let said = text(stderr);
+    let first = if said.starts_with("warning SC-W1209: ") && cfg!(not(feature = "cutout")) { 2 } else { 0 };
+    said.split_inclusive('\n').skip(first).collect()
 }
 
 /// The names of the files and folders in `dir`, but `kept.json`, in order.
@@ -225,7 +273,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
     // VectorCraft runs the steps from standard input, without the user's preferences, and saves the document
     // into a folder of the command's own beside the machine file, which is gone.
     let kept = kept.unwrap();
-    assert_eq!(kept["steps"], steps("badge.png", PICTURE, REFERENCE, None, COLOURS, Fitting::Defaults).to_string());
+    assert_eq!(kept["steps"], steps("badge.png", &drawing(), REFERENCE, None, COLOURS, Fitting::Defaults).to_string());
     assert_eq!(kept["no_prefs"], "1");
     let given: Vec<&str> = kept["args"].as_array().unwrap().iter().map(|arg| arg.as_str().unwrap()).collect();
     assert_eq!(given[..4], ["run", "--commands", "-", "--export"]);
@@ -248,7 +296,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
         .unwrap();
     assert_eq!(planned.status.code(), Some(0), "{}", text(&planned.stderr));
     assert_eq!(std::fs::read(dir.join("badge.pes")).unwrap(), std::fs::read(again.join("badge.pes")).unwrap());
-    assert_eq!(text(&out.stderr), text(&planned.stderr));
+    assert_eq!(but_not_read(&out.stderr), text(&planned.stderr));
     assert!(text(&out.stderr).contains("warning SC-W0906 ("), "the white round the badge is left out: {}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.starts_with("badge.png\n") && stdout.ends_with("  report    badge.json\n  traced    traced.vectorcraft\n"), "{stdout}");
@@ -267,6 +315,127 @@ fn traced_in(call: &Value) -> (Vec<String>, u64) {
 
 fn names(names: &[&str]) -> Vec<String> {
     names.iter().map(|name| name.to_string()).collect()
+}
+
+/// What `call` gave VectorCraft: the library's lines after its header, the picture placed, and the trace's options.
+fn given(call: &Value) -> (Vec<String>, Vec<u8>, Value) {
+    let steps: Value = serde_json::from_str(call["steps"].as_str().unwrap()).unwrap();
+    let library = steps[0]["params"]["data"].as_str().unwrap().lines().skip(4).map(str::to_string).collect();
+    let placed = steps[1]["params"]["dataBase64"].as_str().unwrap();
+    (library, base64_decoded(placed), steps[2]["params"]["params"].clone())
+}
+
+/// The bytes `text` is the base64 of.
+fn base64_decoded(text: &str) -> Vec<u8> {
+    const DIGITS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let digits: Vec<u32> =
+        text.bytes().filter_map(|byte| DIGITS.iter().position(|digit| *digit == byte)).map(|at| u32::try_from(at).unwrap()).collect();
+    let bytes = |group: &[u32]| {
+        let bits = group.iter().fold(0, |bits, digit| (bits << 6) | digit) << (6 * (4 - group.len()));
+        bits.to_be_bytes()[1..group.len()].to_vec()
+    };
+    digits.chunks(4).flat_map(bytes).collect()
+}
+
+fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those() {
+    let dir = TempDir::new("picture-photo");
+    std::fs::write(dir.join("hills.jpg"), photo()).unwrap();
+    for (options, most, width) in [(&["--size", "60"][..], 8, 240), (&["--size", "60", "--colours", "3"], 3, 240), (&[], 8, 477)] {
+        let mut args = vec!["plan", "hills.jpg", "-o", "hills.pes", "--report", "hills.json"];
+        args.extend(options);
+        let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
+        let (library, placed, trace) = given(call);
+        if cfg!(not(feature = "cutout")) {
+            // Without the feature that reads pictures the photo is traced as it is, and that is said.
+            assert_eq!(placed, photo());
+            assert!(text(&out.stderr).starts_with("warning SC-W1209: The picture's colours could not be read"), "{}", text(&out.stderr));
+            continue;
+        }
+        // The library is the flat picture's colours and no other, and Image Trace is asked for as many.
+        let flat = image::load_from_memory(&placed).unwrap().into_rgba8();
+        let mut colours: Vec<[u8; 3]> = flat.pixels().map(|pixel| [pixel[0], pixel[1], pixel[2]]).collect();
+        colours.sort_unstable();
+        colours.dedup();
+        let mut listed: Vec<[u8; 3]> = library
+            .iter()
+            .map(|line| line.split('\t').next().unwrap().split_whitespace().map(|n| n.parse().unwrap()).collect::<Vec<u8>>().try_into().unwrap())
+            .collect();
+        listed.sort_unstable();
+        assert_eq!((colours.len() <= most, &colours), (true, &listed), "{options:?}");
+        let expected =
+            json!({"mode": "color", "palette": "documentLibrary", "library": "loaded/threads.gpl", "colors": listed.len(), "method": "abutting"});
+        assert_eq!(trace, expected);
+        // At 4 pixels to the millimetre of the size it sews at: the one asked, or the hoop's 129 × 179 mm less a pixel's share.
+        assert!(flat.width().abs_diff(width) < 40 && flat.width() * 2 == flat.height() * 3, "{} × {}", flat.width(), flat.height());
+        // What was picked is said first, each in plain words and as a colour.
+        let said = text(&out.stderr);
+        let start =
+            format!("info SC-I1208: The picture is a photo, so it was laid flat in {} colours picked for it, and traced in them: ", listed.len());
+        assert!(said.starts_with(&start), "{said}");
+        for [r, g, b] in listed {
+            assert!(said.contains(&format!(" #{r:02x}{g:02x}{b:02x}")), "{said}");
+        }
+        let report: Value = serde_json::from_slice(&std::fs::read(dir.join("hills.json")).unwrap()).unwrap();
+        assert_eq!(report["diagnostics"][0]["code"], "SC-I1208");
+    }
+}
+
+fn req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-named");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let args =
+        ["expand", "hills.png", "-o", "hills.svg", "--size", "60", "--colours", "4", "--keep-colour", "Dark Fuchsia", "--drop-colour", "Olive Green"];
+    let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
+    let threads: Vec<_> = stitchcraft_cli::colours::threads(REFERENCE.palette.palette()).collect();
+    for line in given(call).0 {
+        let rgb = line.split('\t').next().unwrap();
+        let entry = threads.iter().find(|entry| format!("{:3} {:3} {:3}", entry.color.r, entry.color.g, entry.color.b) == rgb);
+        assert!(entry.is_some_and(|entry| entry.name != "Olive Green"), "{line}");
+    }
+    // No part of the photo is laid in fuchsia, and the kept thread is said to be missing.
+    assert!(text(&out.stderr).contains("warning SC-W0822: The thread Dark Fuchsia (#c70156)"), "{}", text(&out.stderr));
+}
+
+fn diag_sc_i1208_a_photo_says_each_colour_picked_for_it() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-said");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let (out, _) = stitch_calls(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "60", "--colours", "2"], None, &[]);
+    let said = text(&out.stderr);
+    let first = said.lines().next().unwrap();
+    assert!(
+        first.starts_with("info SC-I1208: The picture is a photo, so it was laid flat in 2 colours picked for it, and traced in them: "),
+        "{said}"
+    );
+    assert_eq!(first.matches('#').count(), 2, "{said}");
+    assert!(
+        said.lines().nth(1).unwrap().starts_with("  hint: Choose the spool nearest each colour, not the name on the machine's screen."),
+        "{said}"
+    );
+}
+
+fn diag_sc_w1209_a_picture_that_can_t_be_read_for_its_colours_is_traced_as_it_is_and_said() {
+    let dir = TempDir::new("picture-unread");
+    std::fs::write(dir.join("badge.png"), UNREAD).unwrap();
+    let (out, calls) = stitch_calls(dir.path(), &["plan", "badge.png", "-o", "badge.pes"], None, &[]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert_eq!(calls[0]["steps"], steps("badge.png", UNREAD, REFERENCE, None, COLOURS, Fitting::Defaults).to_string());
+    let said = text(&out.stderr);
+    assert!(
+        said.starts_with(
+            "warning SC-W1209: The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: "
+        ),
+        "{said}"
+    );
 }
 
 fn req_auto_160_a_kept_colour_traces_the_picture_twice() {
@@ -319,7 +488,7 @@ fn diag_sc_w0822_a_kept_thread_the_trace_leaves_out_is_named() {
         let (out, calls) = stitch_calls(dir.path(), &[command, "badge.png", "-o", output, "--keep-colour", "Dark Fuchsia"], None, &[]);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         assert_eq!(calls.len(), 2);
-        assert!(text(&out.stderr).starts_with(warning), "{command}: {}", text(&out.stderr));
+        assert!(text(&out.stderr).contains(warning), "{command}: {}", text(&out.stderr));
     }
 }
 
@@ -372,7 +541,7 @@ fn req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else() {
         .unwrap();
     assert_eq!(planned.status.code(), Some(0), "{}", text(&planned.stderr));
     assert_eq!(std::fs::read(dir.join("badge.pes")).unwrap(), std::fs::read(again.join("badge.pes")).unwrap());
-    assert_eq!(text(&out.stderr), text(&planned.stderr));
+    assert_eq!(but_not_read(&out.stderr), text(&planned.stderr));
     assert!(text(&out.stderr).contains(r#"info SC-I0912 ("Fill 1, Red", vc:6:fill): "#), "{}", text(&out.stderr));
 }
 
@@ -383,7 +552,7 @@ fn req_cli_012_the_picture_is_traced_for_the_machine_at_the_size_and_in_the_colo
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     assert_eq!(
         kept.unwrap()["steps"],
-        steps("photo.JPG", PICTURE, &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults).to_string()
+        steps("photo.JPG", &drawing(), &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults).to_string()
     );
     assert!(text(&out.stdout).contains(&format!("  profile   {} (", BROTHER_PE800_4X4.id)), "{}", text(&out.stdout));
 }
@@ -400,7 +569,7 @@ fn req_cli_024_fewer_points_asks_image_trace_for_its_fewest_points_in_every_styl
             let (out, kept) = stitch(dir.path(), &args, None);
             assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
             let sent = kept.unwrap()["steps"].as_str().unwrap().to_string();
-            assert_eq!(sent, steps("badge.png", PICTURE, REFERENCE, None, COLOURS, fitting).to_string(), "{args:?}");
+            assert_eq!(sent, steps("badge.png", &drawing(), REFERENCE, None, COLOURS, fitting).to_string(), "{args:?}");
             let sent: Value = serde_json::from_str(&sent).unwrap();
             assert_eq!(&sent[2]["params"]["params"], trace, "{args:?}");
         }
@@ -476,10 +645,19 @@ fn req_cli_014_stitch_plan_subject_gives_vectorcraft_the_photos_cut_out_and_writ
     let args = ["plan", "dog.jpg", "-o", "dog.pes", "--subject", "--not-subject", "640,720", "--cutout", "cut.png", "--report", "dog.json"];
     let (out, kept) = stitch(dir.path(), &args, None);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    // VectorCraft placed the cut-out, which `--cutout` wrote with the other files.
+    // VectorCraft placed the cut-out, which `--cutout` wrote with the other files, laid flat in colours of its own as
+    // any photo is: as tall for its width, and as much of it left clear.
     let cut = std::fs::read(dir.join("cut.png")).unwrap();
-    let steps: Value = serde_json::from_str(kept.unwrap()["steps"].as_str().unwrap()).unwrap();
-    assert_eq!(steps[1]["params"]["dataBase64"], stitchcraft_vectorcraft::base64(&cut));
+    let (_, placed, _) = given(&kept.unwrap());
+    let [cut_out, flat] = [&cut, &placed].map(|png| image::load_from_memory(png).unwrap().into_rgba8());
+    let shape = |image: &image::RgbaImage| f64::from(image.height()) / f64::from(image.width());
+    assert!((shape(&cut_out) - shape(&flat)).abs() < 0.01, "{:?} {:?}", cut_out.dimensions(), flat.dimensions());
+    let clear = |image: &image::RgbaImage| image.pixels().filter(|pixel| pixel[3] < 128).count() as f64 / f64::from(image.width() * image.height());
+    assert!(clear(&flat) > 0.1 && (clear(&cut_out) - clear(&flat)).abs() < 0.01, "{} {}", clear(&cut_out), clear(&flat));
+    let mut colours: Vec<[u8; 4]> = flat.pixels().map(|pixel| pixel.0).collect();
+    colours.sort_unstable();
+    colours.dedup();
+    assert!((3..=9).contains(&colours.len()) && colours.contains(&[0; 4]), "8 colours at the most, and clear: {colours:?}");
     assert_eq!(left(dir.path()), ["cut.png", "dog.jpg", "dog.json", "dog.pes"]);
     // The running dog, cropped round what was kept: 500 × 1,064 px of the photo's 1,200 × 1,786.
     let decoded = image::load_from_memory(&cut).unwrap();

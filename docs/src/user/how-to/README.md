@@ -35,6 +35,7 @@ Each guide solves one problem.
 
 ## Pictures
 
+- [Sew a photo in a few threads](sew-a-photo.md), in colours picked from it, and read the list of threads
 - [Cut a photo's subject out](cut-out-a-photos-subject.md) before it is traced, so that its background
   isn't sewn (`stitch plan --subject`)
 - [Keep small parts of a picture](keep-small-parts.md), such as an eye, from merging into their

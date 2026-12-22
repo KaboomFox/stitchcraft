@@ -1,6 +1,6 @@
 # Diagnostics
 
-<!-- implements: crates/stitchcraft-core/src/diag.rs, crates/stitchcraft-core/src/diag/registry.rs, crates/stitchcraft-core/src/diag/registry/auto.rs, crates/stitchcraft-core/src/diag/registry/cutout.rs, crates/stitchcraft-core/src/text.rs, apps/stitchcraft-cli/src/commands/explain.rs -->
+<!-- implements: crates/stitchcraft-core/src/diag.rs, crates/stitchcraft-core/src/diag/registry.rs, crates/stitchcraft-core/src/diag/registry/auto.rs, crates/stitchcraft-core/src/diag/registry/pictures.rs, crates/stitchcraft-core/src/text.rs, apps/stitchcraft-cli/src/commands/explain.rs -->
 
 A diagnostic is a problem with the user's design or input, explained in the user's terms, with a
 stable code. Diagnostics are values: the engine collects them and keeps planning whatever it can.
@@ -51,7 +51,8 @@ Codes are never reused. A retired code keeps its page with "retired in vX".
 
 The codes are one table in `stitchcraft-core`, the `registry!` block in `src/diag/registry.rs`, which
 defines the `Code` enum. Automatic digitizing's codes, `SC-x09xx`, are written in `src/diag/registry/auto.rs`,
-and the subject cut-out's, `SC-x12xx`, in `src/diag/registry/cutout.rs`. That keeps the table's file under the size limit. `Code` lists them in the order of their codes.
+and those of the pictures `stitch` reads, `SC-x12xx`, in `src/diag/registry/pictures.rs`. That keeps the table's
+file under the size limit. `Code` lists them in the order of their codes.
 Each entry is one line (variant, id, severity, title), and its doc comment is
 the long explanation (Markdown: what it means, why it matters for the sew-out, how to fix it), so the
 text users read is also the code's rustdoc. Tests reject an entry whose id is malformed or duplicated,
@@ -283,3 +284,5 @@ another.
 | `SC-E1205` | Error | Cut-out model has a random operator (refused before it runs, as tract would seed it from the computer) | M13 |
 | `SC-I1206` | Info | Subject cut out (the box it came from, the share of the picture kept and the cut-out's size) | M13 |
 | `SC-E1207` | Error | Subject cut-out left out of this build (a `stitch` built without its `cutout` feature) | M13 |
+| `SC-I1208` | Info | Photo laid in a few colours of its own (each colour, in words and as `#rrggbb`) | M13 |
+| `SC-W1209` | Warning | Picture's colours not read (the picture is traced as it is, in the machine's threads) | M13 |

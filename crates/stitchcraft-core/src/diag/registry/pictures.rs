@@ -1,9 +1,10 @@
-//! The diagnostic codes of the subject cut-out, `SC-x12xx`: a part of the registry ([`super`]) in a file of its own,
-//! which keeps the registry's within the size a file may have. An entry is added here, in the order of its code, and
+//! The diagnostic codes of the pictures `stitch` reads itself, `SC-x12xx`: a photo's subject cut out, and a photo's
+//! colours picked. They are a part of the registry ([`super`]) in a file of its own, as automatic digitizing's
+//! are, which keeps the table's file under the size limit. An entry is added here, in the order of its code, and
 //! nowhere else.
 
-/// Gives `$before`, the entries before the cut-out's, and these to the macro `$registry`.
-macro_rules! cutout_codes {
+/// Gives `$before`, the entries before the pictures', and these, the last, to the macro `$registry`.
+macro_rules! picture_codes {
     ($registry:ident, { $($before:tt)* }) => {
         $registry! {
         $($before)*
@@ -63,6 +64,25 @@ macro_rules! cutout_codes {
         ///
         /// Plan the picture without `--subject`, or use a `stitch` built with its default features.
         CutoutLeftOut = "SC-E1207", Error, "Subject cut-out left out of this build";
+
+        /// The picture is a photo, not a flat drawing, so `stitch` picked a few colours from it, 8 unless
+        /// `--colours` says otherwise, laid the photo flat in them, and had VectorCraft trace that. The threads
+        /// of the plan are those colours, not the machine's few: choose the spool nearest each. The machine's
+        /// screen names each by the nearest colour of its own list, which the list of threads gives beside it.
+        ///
+        /// The message gives each colour, the one that covers most first. Ask for another count with
+        /// `--colours`, though each colour more is a thread change more, or name threads of the machine with
+        /// `--keep-colour` and `--drop-colour`: the colours are then picked from the machine's threads.
+        PhotoLaid = "SC-I1208", Info, "Photo laid in a few colours of its own";
+
+        /// `stitch` couldn't read the picture's pixels, so it couldn't tell whether it is a photo and pick
+        /// colours from it. VectorCraft traced the picture as it is, in the machine's threads, which are few and
+        /// vivid: a photo's skin, fur or grass sews in colours it doesn't have. The message says why: the file is
+        /// more than 16,384 px on a side or 50 megapixels in all, or this `stitch` was built without its `cutout`
+        /// feature, which decodes pictures and is on by default.
+        ///
+        /// Nothing to do for a flat drawing. For a photo, give a smaller picture.
+        PhotoNotRead = "SC-W1209", Warning, "Picture's colours not read";
         }
     };
 }

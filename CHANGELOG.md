@@ -11,7 +11,8 @@ What a user can do with this version, before its first release. The entries belo
 - `stitch plan` writes PES and DST files from SVG files, Ink/Stitch's files and VectorCraft documents, in
   the stitch types of Ink/Stitch, with their lock stitches.
 - `stitch plan` chooses the stitches of a VectorCraft document's shapes without settings, such as a
-  picture traced in VectorCraft, and `--auto` does so for an SVG file, and `stitch plan picture.png` traces the picture with VectorCraft's command line first.
+  picture traced in VectorCraft, and `--auto` does so for an SVG file, and `stitch plan picture.png` traces the picture with VectorCraft's command line first,
+  a photo in 8 colours picked from it.
   `stitch expand` makes such a design the ordinary shapes it sews as, to edit one by one.
 - `stitch lettering` sets text in Ink/Stitch's embroidery fonts, and in TrueType and OpenType font files.
 - `stitch inspect`, `stitch preview` and `stitch convert` read, draw and convert machine files, and
@@ -19,6 +20,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.106: a photo in 8 threads of its own ([how](docs/src/user/how-to/sew-a-photo.md),
+  [design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). `stitch plan photo.jpg` picks 8
+  colours from the photo, lays it flat in them and has VectorCraft trace that picture in exactly those colours, in
+  place of the machine's 61 threads (`REQ-CLI-028`, `REQ-CLI-031`, `SC-I1208`). `--colours` asks for another count, and
+  `--keep-colour` and `--drop-colour` pick from the machine's threads (`REQ-CLI-030`). A flat drawing, such as a logo,
+  is traced as before (`REQ-CLI-029`). Lists of threads say each colour in plain words (`REQ-THREAD-004`), and a
+  PES file no longer names a grey thread by a vivid entry (`REQ-THREAD-002`). `SC-W0607` says that the machine's
+  screen shows another colour, and no longer that the preview does. On 350 photos the mean distance from the
+  photo falls from 19.5 to 9.9.
 - M13.97: letters and narrow parts sew as rows ([automatic digitizing](docs/src/design/image-to-embroidery.md#narrow-parts-sew-as-rows),
   [fonts](docs/src/design/fonts.md#letters-as-rows)). A new setting of automatic digitizing, `auto_narrow_rows`, on by
   default, sews every part that the rules would sew as satin columns or a running stitch, a glyph's included, as
@@ -2457,10 +2467,10 @@ What a user can do with this version, before its first release. The entries belo
   corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
   cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
   side of a corner, is now what an open line with sharp corners sews with the setting off.
-  Over a fill, where the thread of both adds up, a bend may open outside to 0.44 mm between stitches (`REQ-AUTO-236`).
+  Over a fill, where the thread of both adds up, a bend may open outside to 0.46 mm between stitches (`REQ-AUTO-236`).
   In a column with closed bends the thickness cap finds a tight turn at 0.16 mm between stitch ends, where 0.2 mm is
   the measure of the others. One golden file changes, `TS-13C.pes`: the face of TS-13C is drawn in lines, and its half
-  digitized automatically sews 189 stitches more, 10,162 in all, with its rings closed outside.
+  digitized automatically sews 79 stitches more, 10,052 in all, with its rings closed outside.
 - M13.104: letters sewn onward (`REQ-FONT-070`, `REQ-FILL-TAT-025`, `REQ-FONT-047` restated,
   [letters sewn onward](docs/src/design/fonts.md#letters-sewn-onward)). Each piece of a letter sewn as rows goes from near
   the letter before to near the next, so that few jump threads lie between the letters and hardly any across one. A new

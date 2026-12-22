@@ -366,7 +366,7 @@ fn open_over(under: Vec<Element>, line: Element, after: Vec<Element>) -> Option<
 #[test]
 fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
     let circle = |params: &[(&str, &str)]| line(&ring(8.0), true, 3.0, Join::Round, params);
-    let opened = Some("10".to_string());
+    let opened = Some("15".to_string());
     // Over a larger disc, and on the edge of one, where only its inner edge lies on the fill.
     assert_eq!(open_over(vec![disc("under", 14.0)], circle(&[]), Vec::new()), opened);
     assert_eq!(open_over(vec![disc("under", 8.0)], circle(&[]), Vec::new()), opened);
@@ -396,5 +396,5 @@ fn req_auto_236_a_ring_over_a_fill_sews_thinner_with_every_stitch_from_edge_to_e
     assert!(outside.len() < closed.len() && inside.len().abs_diff(outside.len()) <= 3, "{} outside, {} inside", outside.len(), inside.len());
     let mut apart: Vec<f64> = outside.windows(2).map(|two| hypot(two[0].0 - two[1].0, two[0].1 - two[1].1)).collect();
     apart.sort_by(f64::total_cmp);
-    assert!(apart[apart.len() * 9 / 10] < 0.47, "{apart:?}");
+    assert!(apart[apart.len() * 9 / 10] < 0.49, "{apart:?}");
 }

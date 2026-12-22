@@ -84,8 +84,9 @@ jump has the machine cut the thread ([jump threads](#jump-threads)).
 
 To digitize a photo:
 
-- `stitch plan pear.png --colours 4 --size 90 -o pear.pes` traces the photo in 4 threads, 90 mm across, and
-  digitizes the shapes. `--colours` counts the backdrop's colour too.
+- `stitch plan pear.png --size 90 -o pear.pes` picks 8 colours from the photo itself, 90 mm across, has it
+  traced in them and digitizes the shapes ([how to](../how-to/sew-a-photo.md)). `--colours 4` asks for 4,
+  the backdrop's among them.
 - In VectorCraft, trace it with Image Trace's **Colors** set to 4, then give the traced shapes StitchCraft's
   Auto effect
   ([from a picture to a machine file](../tutorials/picture-to-machine-file.md#2-trace-the-picture-in-those-threads)).
@@ -565,7 +566,7 @@ flat. The tip of a sharp one sews as a small fan that closes its edge. A corner 
 flat ends in a short point.
 
 Where the line bends, its outside is as closed as its straight parts. On the inside, where the stitches crowd, every
-second one stops short. Over a fill, where the thread of both adds up, the outside opens a little, to 0.44 mm between
+second one stops short. Over a fill, where the thread of both adds up, the outside opens a little, to 0.46 mm between
 stitches.
 
 The column of a closed line, such as a patch's border, stops 0.3 mm short of where it started. Its last stitches

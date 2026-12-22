@@ -86,7 +86,7 @@ pub fn shares(plan: &StitchPlan) -> Vec<Share<'_>> {
 /// The shares, one line each, as `stitch plan` prints them under `shares`.
 pub fn describe(out: &mut String, shares: &[Share<'_>]) {
     for (i, share) in shares.iter().enumerate() {
-        let name = share.thread.name.as_deref().unwrap_or("unnamed");
+        let name = crate::commands::thread_name(share.thread);
         let stitches = if share.stitches == 1 { "stitch" } else { "stitches" };
         let threaded = match share.threaded {
             1 => "once".to_string(),
@@ -155,7 +155,7 @@ mod tests {
         assert_eq!(tenths(&shares), [250, 750]);
         let mut out = String::new();
         describe(&mut out, &shares);
-        assert!(out.contains("1. Red (#c80000): 1 stitch, 25.0 %") && out.contains("2. unnamed (#c80000): 3 stitches, 75.0 %"), "{out}");
+        assert!(out.contains("1. Red (#c80000): 1 stitch, 25.0 %") && out.contains("2. red (#c80000): 3 stitches, 75.0 %"), "{out}");
     }
 
     #[test]

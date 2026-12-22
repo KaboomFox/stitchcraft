@@ -10,7 +10,7 @@
 #[macro_use]
 mod auto;
 #[macro_use]
-mod cutout;
+mod pictures;
 
 /// Gives the table's entries to the macro `$registry`: those up to automatic digitizing's here, which hands
 /// them on to `auto_codes` in `auto.rs`, which hands them all on to the entries after them (`later_codes`).
@@ -723,10 +723,11 @@ macro_rules! codes {
         /// Or use fewer different threads: merge those of nearly the same colour.
         ThreadsShareColor = "SC-W0606", Warning, "Threads share a Brother colour";
 
-        /// A PES file names each thread by a colour of the Brother palette, and a machine or a viewer shows
-        /// that colour, not the thread's own. This thread is so far from the colour it is named, by the
+        /// A PES file names each thread by a colour of the Brother palette, and a machine's screen or another
+        /// program that opens the file shows that colour, not the thread's own. StitchCraft's own preview, list
+        /// and report of the plan show the thread's. This thread is so far from the colour it is named, by the
         /// CIEDE2000 difference the message gives, that a person sees another colour, not another shade. The palette has gaps, a mid brown
-        /// such as #7B4A2D among them, 19.5 from its nearest, Clay Brown. Or the nearer colours went to
+        /// such as #7B4A2D among them, 19.5 from its nearest, Clay Brown, and named Dark Brown, which is less vivid. Or the nearer colours went to
         /// the design's other threads, each thread a colour of its own.
         ///
         /// The stitches are not affected: load the thread the report lists, not the colour the machine shows.
@@ -1063,10 +1064,11 @@ macro_rules! codes {
 }
 
 /// Gives the table's entries to the macro `$registry`: those handed on, `$before`, and the entries after
-/// automatic digitizing's, from routing on. `cutout_codes` in `cutout.rs` adds the last ones.
+/// automatic digitizing's, from routing on. It hands them all on to `picture_codes` in `pictures.rs`, which adds
+/// the last.
 macro_rules! later_codes {
     ($registry:ident, { $($before:tt)* }) => {
-        cutout_codes! { $registry, {
+        picture_codes! { $registry, {
         $($before)*
 
         /// Routing joins satin columns, and the running stitches among them, into one route, as Ink/Stitch's

@@ -18,9 +18,9 @@ use crate::generators::satin::{self, BEND_OPEN, CLOSED_BENDS};
 use crate::normalize::along::Along;
 use crate::normalize::region::{self, Polygon};
 
-/// How much farther apart than the spacing the stitches of a line over a fill may lie outside a bend, in percent: 0.44 mm at
+/// How much farther apart than the spacing the stitches of a line over a fill may lie outside a bend, in percent: 0.46 mm at
 /// the automatic columns' 0.4 mm, with thread 0.4 mm wide.
-const OPENED: &str = "10";
+const OPENED: &str = "15";
 
 /// How much of one of a line's 2 edges must have a fill under it. A border lies on its patch with its inner edge alone.
 const COVERED: f64 = 0.5;
