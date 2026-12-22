@@ -18,6 +18,7 @@
 pub mod color;
 mod gpl;
 mod least;
+pub mod x_photo;
 
 mod brother_pec;
 
@@ -138,12 +139,16 @@ impl Palette {
         for &i in &open {
             meter.charge(u64::try_from(choices.len()).unwrap_or(u64::MAX))?;
             let color = Lab::from_rgb(distinct.get(i).map_or(Rgb::new(0, 0, 0), |(thread, _)| thread.color));
-            differences.push(choices.iter().map(|&(_, lab)| ciede2000(color, lab)).collect());
+            let apart = if x_photo::names() { x_photo::apart } else { ciede2000 };
+            differences.push(choices.iter().map(|&(_, lab)| apart(color, lab)).collect());
         }
         let costs: Vec<Vec<i64>> = differences.iter().map(|row| row.iter().map(|&d| least::cost(d)).collect()).collect();
         if let Some(mut columns) = least::least_total(&costs, choices.len(), meter)? {
             let colors: Vec<Rgb> = open.iter().filter_map(|&i| distinct.get(i).map(|(thread, _)| thread.color)).collect();
             least::in_order(&mut columns, &costs, &colors);
+            if x_photo::shares() {
+                x_photo::share(&mut columns, &differences, &open, &order);
+            }
             for (&i, column) in open.iter().zip(columns) {
                 if let (Some((_, slot)), Some(&(entry, _))) = (distinct.get_mut(i), choices.get(column)) {
                     *slot = Some(entry);

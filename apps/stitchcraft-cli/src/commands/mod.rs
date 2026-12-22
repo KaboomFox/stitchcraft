@@ -270,7 +270,8 @@ pub fn describe_threads(out: &mut String, plan: &StitchPlan, entries: Option<Ent
     };
     for (i, entry) in colors.iter().enumerate() {
         let thread = entry.thread;
-        let name = thread.name.as_deref().unwrap_or("unnamed");
+        let said = stitchcraft_plan::palette::x_photo::names().then(|| stitchcraft_plan::palette::x_photo::words(thread.color));
+        let name = thread.name.as_deref().or(said.as_deref()).unwrap_or("unnamed");
         let mut line = format!("{}. {name} ({})", i + 1, thread.color);
         let shown = |line: &mut String, palette: &Palette, entry: &PaletteEntry| {
             let _ = write!(line, ", shown as {} {} \"{}\"", palette.name, entry.index, entry.name);
