@@ -257,7 +257,11 @@ fn req_auto_233_hundreds_of_corners_are_the_line_s_work() {
 /// The needle points of `points` outside a miter's tip at `tip`, within `reach` of it, in order round it: those no nearer
 /// than `half`, half the line's width, to either side of the line, whose ways away from the corner are `sides`.
 fn round_the_tip(points: &[Pt], corner: Pt, tip: Pt, sides: [Pt; 2], half: f64, reach: f64) -> Vec<Pt> {
-    let off = |q: Pt, way: Pt| ((q.0 - corner.0) * way.1 - (q.1 - corner.1) * way.0).abs();
+    // How far out from a side a point lies, on the side of it where the tip is.
+    let off = |q: Pt, way: Pt| {
+        let across = |q: Pt| (q.0 - corner.0) * way.1 - (q.1 - corner.1) * way.0;
+        across(q) * across(tip).signum()
+    };
     let mut edge: Vec<Pt> =
         points.iter().copied().filter(|&q| apart(q, tip) < reach && off(q, sides[0]).max(off(q, sides[1])) > half - 0.15).collect();
     // The divider runs from the corner to the tip; the edge's points lie in order across it.
@@ -319,8 +323,8 @@ fn req_auto_235_an_area_s_columns_keep_their_bends() {
     let ring = |radius: f64| {
         (0..60).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 60.0)).map(|(s, c)| (30.0 + radius * c, 30.0 + radius * s)).collect::<Vec<_>>()
     };
-    let area = stitchcraft_testkit::designs::fill("area", &[&ring(11.0), &ring(8.0)], &RED, &[]);
-    let (made, _) = made(&automatic(stitchcraft_testkit::designs::columns(area)));
+    let hole: Vec<Pt> = ring(8.0).into_iter().rev().collect();
+    let (made, _) = made(&stitchcraft_testkit::designs::columns(stitchcraft_testkit::designs::fill("area", &[&ring(11.0), &hole], &RED, &[])));
     assert!(
         !made.is_empty() && made.iter().all(|e| e.params.get("satin_column") == Some("true") && e.params.get(CLOSED_BENDS).is_none()),
         "{made:?}"
