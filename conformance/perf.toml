@@ -27,7 +27,7 @@ budget_ms = 1000.0
 # The instructions one run takes, counted by valgrind's callgrind. More than this plus 2 % fails.
 # `cargo xtask perf --record` lowers it and never raises it: raise it by hand, in a pull request that
 # says why.
-instructions = 6784000000
+instructions = 6325000000
 
 # The pictures of automatic digitizing (xtask/src/pictures.rs): `stitch` run with each one's `args` and
 # `-o FILE`, built with the `profiling` profile, writes the `golden` file when it has one. `instructions` is

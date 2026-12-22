@@ -452,9 +452,9 @@ stitch, at most 0.5 mm, is left out. A first or last stitch that this leaves lon
 split into equal parts. The fill's setting is `clear_row_ends` ([needle points along a row](algorithms/fills.md#2-needle-points-along-a-row)),
 and `auto::rows` sets it. The code is `stitchcraft_engine::generators::tatami::sew::ends`.
 
-Since M13.104 `auto::rows` also sets `rows_order` to `least_thick` on each piece, unless
-`auto_rows_least_thick` is off. Only the pieces of a font file's letters choose their way by it
-([the least thick way for each letter's rows](fonts.md#the-least-thick-way-for-each-letters-rows)). A picture's
+Since M13.104 `auto::rows` also sets `rows_order` to `onward` on each piece, unless
+`auto_rows_onward` is off. Only the pieces of a font file's letters choose their way by it
+([letters sewn onward](fonts.md#letters-sewn-onward)). A picture's
 narrow part sews its rows as before.
 
 The needle points of a fill lie on a grid, and a row's end falls anywhere along it. Where a grid point lies a

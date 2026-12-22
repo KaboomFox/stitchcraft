@@ -2445,18 +2445,16 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
-- M13.104: each piece of a letter sewn as rows is sewn the least thick of 3 ways (`REQ-FONT-070`,
-  `REQ-FILL-TAT-025`, `REQ-FONT-047` restated, [the least thick way for each letter's rows](docs/src/design/fonts.md#the-least-thick-way-for-each-letters-rows)).
-  A tatami fill's new setting `rows_order`, StitchCraft's own, sews its rows as the route does (`route`, the
-  default), in sections, each back and forth and the nearest next (`sections`), or, for a letter's piece, the least
-  thick way (`least_thick`). A new setting of automatic digitizing, `auto_rows_least_thick`, on by default, sets
-  `least_thick` on the pieces it sews as rows; planning then sews each letter's piece as the route, in sections, or
-  in sections started near the letter before and ended near the next, read with the locks its cuts add, never more
-  than 0.1 mm farther outside the letter than the route. Off sews as before, byte for byte. On the font corpus,
-  same-face medians main -> this (C): thickest 1.98 -> 1.65 (1.93), stitches 363 -> 328 (340), lock-like stitches
-  38 -> 27 (45). 728 texts fall and 1 rises by more than 0.3 fills. Over 2.5 fills 16 -> 1. Pictures' shapes, logos
-  and patches sew the same files. Golden files: the fixtures of the letters font's text (`letters-*.pes`) and the
-  cases that sew rows of glyphs change with the pieces' new ways.
+- M13.104: letters sewn onward (`REQ-FONT-070`, `REQ-FILL-TAT-025`, `REQ-FONT-047` restated,
+  [letters sewn onward](docs/src/design/fonts.md#letters-sewn-onward)). Each piece of a letter sewn as rows goes from near
+  the letter before to near the next, so that few jump threads lie between the letters and hardly any across one. A new
+  setting of automatic digitizing, `auto_rows_onward`, on by default; off sews as before, byte for byte. A tatami
+  fill's new setting `rows_order`, StitchCraft's own, sews its rows as the route does (`route`, the default), in
+  sections, each back and forth and the nearest next (`sections`), or, for a letter's piece, onward (`onward`). On the
+  font corpus, main -> this (C): jump threads 4,340 -> 787 (5,657), of them uncovered 19,288 -> 1,425 mm (19,307),
+  thickest spot at the median 1.98 -> 1.82 fills (1.91). Pictures' shapes, logos and patches sew the same files. Golden
+  files: the fixtures of the letters font's text (`letters-*.pes`, `script-joins.pes`) and the cases that sew rows of
+  glyphs change with the pieces' new ways.
 - M13.105: a stop before the longest jump threads (`REQ-AUTO-231`, `REQ-AUTO-232`,
   [a stop before the longest jump threads](docs/src/design/image-to-embroidery.md#a-stop-before-the-longest-jump-threads)).
   On a machine that cuts the thread at a thread change but at no jump, a design digitized automatically, typed text

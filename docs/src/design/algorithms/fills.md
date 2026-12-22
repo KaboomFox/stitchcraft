@@ -227,10 +227,13 @@ the last of an open section, which overlaps no other. Each section is sewn back 
 corners, and the nearest section whose way in crosses the fewest rows already sewn comes next. The way
 between 2 sections is the straight way kept inside, a way along the ring, or a way over a grid of the fill
 that keeps off the rows already sewn: the one that crosses the fewest of them beyond 4, then the shortest.
-Toward an end point every order is tried for up to 7 sections. A grid point within the shortest stitch of a
-row's end is left out before the turns are kept: the turn rule took it and the end for a turn and pushed the
-end out along the row. Lettering sews a letter's pieces so where that reads less thick
-([the least thick way for each letter's rows](../fonts.md#the-least-thick-way-for-each-letters-rows)).
+From a needle the run comes in at the place of the outline nearest it and goes to its first section under the rows
+to come. Toward an end point every order is tried for up to 7 sections, and the last ends within 0.3 mm as near it as
+any can. A grid point within the shortest stitch of a row's end is left out, and the row sewn to its end, before
+the turns are kept: the turn rule took the 2 for a turn and pushed the end out along the row, which left every fourth
+row of a straight stem 0.12 mm proud of its edge. Where a section ends within the shortest stitch of where the next
+one starts, the 2 points move apart to it, so that the next section's first row keeps its start. Lettering sews a letter's pieces so from one letter to the next
+([letters sewn onward](../fonts.md#letters-sewn-onward)).
 
 With `enable_random_stitch_length`, random lengths take the grid's place. The point nearest the start
 lies a random share of the longest stitch past it, and each next one a stitch on, longer or shorter by up to

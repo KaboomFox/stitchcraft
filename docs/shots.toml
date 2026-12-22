@@ -1189,7 +1189,7 @@ id = "letters-onward"
 kind = "stitch"
 file = "docs/fixtures/letters-onward.pes"
 scale = 24.0
-alt = "The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The s, the v and the 7 sew their rows in sections and run from one letter into the next, with no jump thread between them. A thread still runs from the 7 to the dot of the i. 210 stitches, 3 jumps, the thickest spot 1.39 fills."
+alt = "The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The needle goes from each letter into the next, so no jump thread lies between the s, the v and the 7, nor between the i and the H. A thread still runs from the 7 to the dot of the i. 212 stitches, 2 jumps, the thickest spot 1.63 fills."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
