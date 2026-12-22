@@ -88,13 +88,14 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
     // rows (REQ-AUTO-226, M13.97), whose fills sew no outline, the ear leaves one, and sews no move from one
     // element to the next where it sewed one. With a move sewn only where its thread is hidden (M13.98,
     // REQ-AUTO-053) the button's 6 moves across its yellow are jumps: 6 jump threads, and no move that shows.
-    // The pear's 2 jump threads have a stop before them, where the machine cuts (REQ-AUTO-231, M13.105).
+    // The pear's 2 jump threads and the 3 longest of each of the badges have a stop before them, where the machine
+    // cuts (REQ-AUTO-231, M13.105).
     let recorded = [
         ("stripes", 0, 0),
         ("badge-abutting", 0, 0),
         ("badge-stacked", 0, 0),
-        ("badges-abutting", 0, 4),
-        ("badges-stacked", 0, 4),
+        ("badges-abutting", 0, 1),
+        ("badges-stacked", 0, 1),
         ("emblem-abutting", 0, 2),
         ("button-abutting", 0, 6),
         ("emblem-stacked", 0, 2),
