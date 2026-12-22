@@ -218,13 +218,20 @@ mod tests {
 
     #[test]
     fn req_sat_037_a_closed_bend_s_inside_lies_no_thicker_than_its_outside() {
-        // Twice as crowded inside: every other point moves in, to where its neighbours that stay lie 0.4 mm apart.
-        let half = bend(0.2);
-        let sewn = closed(&half, &[]);
-        assert!(half.iter().zip(&sewn).all(|([a, _], [now, _])| a == now), "the outside stays");
-        let quarter = bend(0.1);
-        let deeper = moved(&quarter, &closed(&quarter, &[]));
-        // Four times as crowded: every other point moves in furthest, every other of the rest less, the fourth stays.
+        // More than twice as crowded inside: every other point moves in, to where its neighbours, which stay, lie 0.4 mm apart.
+        let pairs = bend(0.15);
+        let sewn = closed(&pairs, &[]);
+        assert!(pairs.iter().zip(&sewn).all(|([a, _], [now, _])| a == now), "the outside stays");
+        let in_by = moved(&pairs, &sewn);
+        for k in (1..32).step_by(2) {
+            assert!(in_by[k - 1] < 1e-9 && in_by[k + 1] < 1e-9 && in_by[k] > 0.1, "{in_by:?}");
+            let share = in_by[k] / pairs[k][0].distance(pairs[k][1]);
+            let [before, after] = [k - 1, k + 1].map(|k| pairs[k][1].lerp(pairs[k][0], share));
+            assert!((before.distance(after) - 0.4).abs() < 1e-9, "{k}: {before:?} {after:?}");
+        }
+        let tighter = bend(0.08);
+        let deeper = moved(&tighter, &closed(&tighter, &[]));
+        // More than four times as crowded: every other point moves in furthest, every other of the rest less, the fourth stays.
         assert!((0..32).step_by(4).all(|k| deeper[k] < 1e-9), "{deeper:?}");
         assert!((0..32).step_by(4).all(|k| deeper[k + 1] > deeper[k + 2] && deeper[k + 2] > 0.1), "{deeper:?}");
         // No stitch gives up more than half of its width, nor is left shorter than 1 mm.

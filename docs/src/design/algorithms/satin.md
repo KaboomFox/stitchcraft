@@ -398,8 +398,8 @@ along the edge and end on the divider, with one along the divider in the middle.
   whose whole stitches start farther out gives back pairs until both start as far from the tip, to 0.2 mm. The fan is
   then centred on the divider.
 - **The edge.** Where the needle goes, past the drawn edge by the pull compensation. At an open angle, 106° or
-  more, it carries on until the 2 sides meet, and a square's corner sews as a square one. At a sharp tip, 47° or
-  less, it tapers to nothing, and the tip stays where it is drawn. Between them it does each by a share.
+  more, it carries on until the 2 sides meet. At a sharp tip, 47° or less, it tapers to nothing, and the tip stays
+  where it is drawn. Between them it does each by a share: a square's corner sews three quarters as far out.
 - **How many.** The stitches of a side lie as far apart as each other, at most 0.55 mm at a sharp tip and 0.5 mm at
   an open one.
 - **How deep.** They end at 3 depths along the divider in turn: 0.4, 0 and 0.4 of the way from its foot to a sharp

@@ -275,24 +275,27 @@ mod tests {
         let placed = sewn(&drawn, 0.4);
         let (made, own) = fanned(placed.clone(), &drawn, &sections, &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!(made.len(), own.len());
-        // The pairs whose outer point lies more than a millimetre from the tip stay.
+        // The pairs whose outer point lies more than a millimetre from the tip, as drawn, stay.
         let kept = |pair: &Pair| placed.contains(pair);
         let fan: Vec<Pair> = made.iter().copied().filter(|pair| !kept(pair)).collect();
         assert_eq!(placed.iter().filter(|pair| made.contains(pair)).count() + fan.len(), made.len());
         assert!(drawn.iter().zip(&placed).all(|([a, _], pair)| made.contains(pair) == (a.distance(p(20.0, 0.0)) > 1.0)), "{fan:?}");
-        // One stitch along the divider, to where the 2 sides' needle lines meet.
+        // One stitch along the divider, past the tip as drawn, short of where the 2 sides' needle lines meet: a right
+        // angle is less than wide open.
         let middle = fan[fan.len() / 2];
-        assert!(middle[0].distance(p(20.4, -0.4)) < 1e-9 && (middle[1].x() - 20.0 + middle[1].y()).abs() < 1e-9, "{middle:?}");
+        assert!(middle.iter().all(|q| (q.x() - 20.0 + q.y()).abs() < 1e-9), "{middle:?}");
+        assert!(middle[0].x() > 20.25 && middle[0].x() < 20.4, "{middle:?}");
         // The rest even on both sides of it: mirrored over the divider, the fan is itself turned round.
         assert_eq!(fan.len() % 2, 1);
         let over = |q: Point| p(20.0 - q.y(), 20.0 - q.x());
         for (one, other) in fan.iter().zip(fan.iter().rev()) {
             assert!(over(one[0]).distance(other[0]) < 1e-6 && over(one[1]).distance(other[1]) < 1e-6, "{one:?} {other:?}");
         }
-        // Each starts on the edge as it sews, no farther than 0.5 mm from the next, the whole stitches included.
+        // Each starts on the edge as it sews, about 0.5 mm from the next at most, the whole stitches included.
         let around: Vec<Point> = made.iter().map(|pair| pair[0]).filter(|q| q.distance(p(20.0, 0.0)) < 2.0).collect();
-        assert!(around.iter().all(|q| (q.y() + 0.4).abs() < 1e-9 || (q.x() - 20.4).abs() < 1e-9), "{around:?}");
-        assert!(around.windows(2).all(|two| two[0].distance(two[1]) <= 0.5 + 1e-9), "{around:?}");
+        let past = |q: &Point| f64::max(-q.y(), q.x() - 20.0);
+        assert!(around.iter().all(|q| past(q) > 0.25 && past(q) < 0.4 + 1e-9), "{around:?}");
+        assert!(around.windows(2).all(|two| two[0].distance(two[1]) <= 0.52), "{around:?}");
         // Neighbours end at different depths, and none is shorter than the shortest stitch.
         let depth = |pair: &Pair| pair[1].distance(p(20.0, 0.0));
         assert!(fan.windows(2).all(|two| (depth(&two[0]) - depth(&two[1])).abs() > 0.05), "{fan:?}");
