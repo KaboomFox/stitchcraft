@@ -565,7 +565,7 @@ flat. The tip of a sharp one sews as a small fan that closes its edge. A corner 
 flat ends in a short point.
 
 Where the line bends, its outside is as closed as its straight parts. On the inside, where the stitches crowd, every
-second one stops short.
+second one stops short. Over a fill it does so on every tight bend, since the thread of both adds up there.
 
 The column of a closed line, such as a patch's border, stops 0.3 mm short of where it started. Its last stitches
 then don't lie on its first.
