@@ -2445,6 +2445,16 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.90: a line's corners sew mitred in its one satin column (`REQ-AUTO-233`, `REQ-AUTO-234`, `REQ-SAT-035`,
+  [a line's corners](docs/src/design/image-to-embroidery.md#a-lines-corners)). Where an automatic stroke turns by 29° or
+  more, its stitches stay square to each side and get shorter into the corner, on open and closed lines and with
+  sharp, round and flat joins. A miter past its limit ends in a point one width past its bevel, where a spike 4 half
+  widths long was. A closed line's column stops 0.3 mm short of its start. A line whose corners can't be made so sews as
+  before, and the new `SC-W0219` says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
+  and `mitred_corners` of a satin column, off by default, which digitizing sets. On 285 drawn corners the thickest
+  spot falls from 2.63 to 2.03 fills at the median and bare cloth from 2.3 to 0.1 %. `REQ-AUTO-178`, a column to each
+  side of a corner, is now what an open line with sharp corners sews with the setting off.
+GOLDENS
 - M13.105: a stop before the longest jump threads (`REQ-AUTO-231`, `REQ-AUTO-232`,
   [a stop before the longest jump threads](docs/src/design/image-to-embroidery.md#a-stop-before-the-longest-jump-threads)).
   On a machine that cuts the thread at a thread change but at no jump, a design digitized automatically, typed text

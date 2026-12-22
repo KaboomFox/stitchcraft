@@ -178,18 +178,24 @@ fn rails_and_rungs(lines: &[Line], warnings: &mut Vec<Diagnostic>, meter: &mut M
     // Where each pair of subpaths that meets meets, by their positions in `lines`, the lesser first: a unit
     // for each pair compared, whether or not their boxes meet.
     let mut shared: BTreeMap<(usize, usize), Vec<Point>> = BTreeMap::new();
+    // How many others each subpath meets.
+    let mut meets = vec![0; lines.len()];
     for (i, a) in lines.iter().enumerate() {
         for (j, b) in lines.iter().enumerate().skip(i + 1) {
             meter.charge(1)?;
             let points = meeting(a, b, meter)?;
             if !points.is_empty() {
                 shared.insert((i, j), points);
+                for line in [i, j] {
+                    if let Some(meets) = meets.get_mut(line) {
+                        *meets += 1;
+                    }
+                }
             }
         }
     }
     let at = |i: usize, j: usize| shared.get(&(i.min(j), i.max(j))).map_or(&[][..], Vec::as_slice);
-    let meets = |i: usize| (0..lines.len()).filter(|&j| j != i && !at(i, j).is_empty()).count();
-    let rule = |i: usize| if lines.len() == 3 { meets(i) == 1 } else { meets(i) > 2 };
+    let rule = |i: usize| meets.get(i).is_some_and(|&meets| if lines.len() == 3 { meets == 1 } else { meets > 2 });
     let mut rails: Vec<usize> = (0..lines.len()).filter(|&i| rule(i) && length(lines, i) > MIN_RAIL).collect();
     if rails.len() != 2 {
         // The two longest; of equally long ones, the first drawn.

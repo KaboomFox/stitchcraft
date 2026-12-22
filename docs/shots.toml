@@ -1323,6 +1323,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-line-corners"
+kind = "stitch"
+fixture = "docs/fixtures/line-corners.svg"
+auto = true
+style = "realistic"
+scale = 9.0
+allow = ["SC-I0901", "SC-I0912", "SC-W0208", "SC-I1119"]
+alt = "The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it."
+panels = [
+  { caption = "in a fan, as before", params = { auto_mitred_corners = "false" } },
+  { caption = "mitred, the default" },
+]
+
+[[shot]]
 id = "auto-row-ends"
 kind = "stitch"
 fixture = "docs/fixtures/row-ends.svg"

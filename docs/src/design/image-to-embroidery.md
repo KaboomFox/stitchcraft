@@ -1875,7 +1875,8 @@ expanded and drawn by hand ([Expand](#expand)).
   column's start took its finish's joined edge for its own fold or for a bend: a leg of a line 5 mm wide
   leaned 43.5° at its start, and the middle leg 10 mm long of a U-shaped line 5 mm wide leaned 41°. The
   running dog's end that leaned 53° in phase 1 now leans as on `main`.
-- **Mitred legs.** An open stroke drawn with straight segments and a miter join, whose rails pair its points one
+- **Mitred legs.** With `auto_mitred_corners` off, or where a corner can't be made in one column
+  ([a line's corners](#a-lines-corners)), an open stroke drawn with straight segments and a miter join, whose rails pair its points one
   for one, is cut at each corner turning more than 60°. Each leg is a column of its own, named after the
   subpath with `~leg1`, `~leg2` and so on from its start. A line that walks its middle once sews that walk as
   a running stitch under the subpath's own name, then its legs' tops from the far end back with no underlay.
@@ -1917,6 +1918,59 @@ stitches over 20° where it had 2, its most lean the same. The rules leave curve
 cusp sews 3.73 fills as on `main`. The sew-out at the next
 machine checkpoint sews the bands and lines as `main` plans them and with M13.60 ([machine
 testing](../plan/machine-testing.md)).
+
+### A line's corners
+
+A satin column that turns a sharp corner fans. Its outer edge is far longer than its inner one, so the stitches lean
+along the line, lie open outside and crowd inside. An automatic stroke's column instead stays one column and sews
+its corners mitred (`REQ-AUTO-233`, M13.90, `stitchcraft_engine::auto::mitre`). `auto_mitred_corners` turns the rule
+off, and the strokes then sew as they did before it.
+
+<!-- shot: auto-line-corners -->
+<!-- /shot -->
+
+**A corner.** A point of the flattened line where it turns by 29° or more, both at the point and over a quarter of
+the line's width to each side. A drawn curve can turn sharply in its last hair, and the second test leaves it alone.
+
+**The divider.** From the inner corner a line runs to the outside along the corner's bisector and ends 0.3 mm short of
+the outer edge. The inner rail runs out along one side of it and back along the other. Rungs every 0.5 mm, square
+to each side, pair the outer edge with the divider. The stitches so get shorter into the corner, with their pull
+compensation 0.2 mm past the divider. The last 0.3 mm turn round its end.
+
+**The outer rail.** The edge the stroke's join paints, sharp, round or cut flat. A miter past its limit was squared off
+4 half widths out, a spike on a heart's notch. It runs from its bevel to a point one stroke width past it.
+
+**Round joins.** Pull compensation sews the outer needle points farther out than the rail is drawn. Where the stitches
+turn round a round or flat edge, 2 or 3 of them were missing, which showed as a notch. The column's `mitred_corners`
+is `round` there, and pairs that turn by 15° or more are spaced where they sew (`REQ-SAT-035`).
+
+**Underlays.** The centre walk and the contours go round the corner and leave the divider out. Running out along it
+and back, they laid a second and a third thread there.
+
+**Pieces.** The line is cut into a piece for each corner, on the side between 2 corners, shared by how much of it each
+one's inner edge takes. Each piece's rails are made as a whole line's are, its corner is cut into them, and the
+pieces are joined. A line one of whose corners can't be made is tried once more for short sides. Each rail is cut
+where its own corner needs it, the divider's 2 rails lie 0.05 mm to each side of it, and rungs that would cross are
+left out. When that fails too, or when the line turns back on itself, the line sews as with the setting off, and
+`SC-W0219` says why.
+
+**The end of a closed line.** A closed column sewed its last pair of needle points on its first. It now stops 0.3 mm
+short of its start (`REQ-AUTO-234`). At one spacing, 0.4 mm, the gap reached 0.5 mm on some borders, because a pair
+within 0.1 mm of the one before is left out, and it showed as a slit. A column made at the second try may start
+leaning, with its rails close to a divider. It still ends on its start, since a gap there would be a wedge.
+
+**Two rules for corners.** The older rule cuts an open line with sharp joins into a column for each leg
+([a column's ends](#a-columns-ends)). It adds starts, ties and moves, and it can't mitre a closed line or a round join.
+It stays for the setting off, whose stitches are those of before, and for a line whose corner can't be made in one
+column.
+
+**Measured** (2026-12-22, 453 corners of 98 drawings and 11 design pictures, 4 placements each, main, the rule and C):
+
+RESULTS
+
+**What stays worse.** The notch of a small heart, both of whose sides curve away from it, shows more cloth: 1.9 % of it at
+1.5 mm wide, where the fan left 0.5 %. Corners of a border over a fill are as thick as before, since the border
+sews at the cap along its whole length there. Up to 15 needle points lie in 1 mm² at a corner, against 14.
 
 ### A column's point
 

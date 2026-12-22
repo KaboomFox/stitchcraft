@@ -30,7 +30,9 @@ A path with a stroke sews as a column as wide as the stroke, its middle along th
 half the stroke's width to each side of the path, and rungs cross it at the path's nodes and on either
 side of each sharp corner, where the stitches fan round it. Automatic digitizing sews a stroke this way
 when it is wider than the design's narrowest satin stroke and no wider than the widest satin column
-([automatic digitizing](automatic.md#stitches-by-width)).
+([automatic digitizing](automatic.md#stitches-by-width)). It draws the stroke's sharp corners mitred, with rails
+and rungs of its own ([corners of a line](automatic.md#corners-of-a-line)). To get the same corners on a column of
+your own, run `stitch expand` on the stroke and edit the column it writes.
 
 <!-- shot: satin-column-one-path -->
 **Running stitch, as a stroke sews by default**
