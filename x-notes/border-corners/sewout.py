@@ -15,6 +15,7 @@ def mark(x,y,n):
         q=[(x+30*i,y+20*j) for j in range(4)]; lock=[q[0],(q[0][0],q[0][1]+10),q[0]]; out+=[(*q[0],'j'),*[(*p,'s') for p in lock],*[(*p,'s') for p in q[1:]],*[(*p,'s') for p in q[::-1]],*[(*p,'s') for p in lock]]
     return out
 for (T,w,r) in cells[:2]+cells[:1:-1]:
+    if T==45: r=[(-x,y,k) for x,y,k in r]      # both cells of this row mirrored left to right, so that no jump crosses a cell
     s=[p for p in r if p[2]=='s']; x0=min(p[0] for p in s); y0=min(p[1] for p in s); x1=max(p[0] for p in s); y1=max(p[1] for p in s)
     cx=(0 if w=='main' else 480); cy=0 if T==90 else 290; dx=cx-(x0+x1)//2; dy=cy-y0; q=place(r,dx,dy); i=next(k for k,p in enumerate(q) if p[2]=='s'); print(T,w,'size mm',(x1-x0)/10,(y1-y0)/10,'stitches',len(s))
     R+=mark(cx-15 if w!='main' else cx,cy-100,1 if w=='main' else 2)+q
