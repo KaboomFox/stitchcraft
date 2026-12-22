@@ -145,8 +145,10 @@ impl Grid {
     /// What stepping from cell `a` to `b` beside it costs: its length, [`ON_SEWN`] times over onto a cell `on`
     /// rows already sewn.
     pub(super) fn step(&self, a: usize, b: usize, on: &[bool]) -> f64 {
-        let ((au, av), (bu, bv)) = (self.centre(a), self.centre(b));
-        hypot(bu - au, bv - av) * if on.get(b).copied().unwrap_or(false) { ON_SEWN } else { 1.0 }
+        // By the cells' numbers, not their places, so that ways of as many steps cost exactly the same wherever they lie.
+        let straight = a % self.w == b % self.w || a / self.w == b / self.w;
+        let length = if straight { self.cell } else { std::f64::consts::SQRT_2 * self.cell };
+        length * if on.get(b).copied().unwrap_or(false) { ON_SEWN } else { 1.0 }
     }
 
     /// The cheapest way from cell `from` to `to` over the cells of `inside`, each step to one of the 8 round it
