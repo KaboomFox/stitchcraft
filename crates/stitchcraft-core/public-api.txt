@@ -152,6 +152,7 @@ pub stitchcraft_core::diag::Code::SatinCentreLineFailed
 pub stitchcraft_core::diag::Code::SatinCentreLinePartsLeftOut
 pub stitchcraft_core::diag::Code::SatinClipNotApplied
 pub stitchcraft_core::diag::Code::SatinContourTooShort
+pub stitchcraft_core::diag::Code::SatinCornerNotMitred
 pub stitchcraft_core::diag::Code::SatinNoSection
 pub stitchcraft_core::diag::Code::SatinNodesUnequal
 pub stitchcraft_core::diag::Code::SatinPushTooLong
@@ -478,6 +479,7 @@ pub stitchcraft_core::Code::SatinCentreLineFailed
 pub stitchcraft_core::Code::SatinCentreLinePartsLeftOut
 pub stitchcraft_core::Code::SatinClipNotApplied
 pub stitchcraft_core::Code::SatinContourTooShort
+pub stitchcraft_core::Code::SatinCornerNotMitred
 pub stitchcraft_core::Code::SatinNoSection
 pub stitchcraft_core::Code::SatinNodesUnequal
 pub stitchcraft_core::Code::SatinPushTooLong
