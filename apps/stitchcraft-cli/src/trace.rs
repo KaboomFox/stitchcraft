@@ -81,7 +81,7 @@ use crate::cli::TracingArgs;
 use crate::colours::{self, Unchosen};
 use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
-use crate::photo::{self, Named};
+use crate::photo::Named;
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -103,7 +103,7 @@ pub enum Fitting {
 /// The extensions of the pictures `stitch plan` traces, in any case.
 pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg"];
 /// How many colours Image Trace keeps of a flat drawing when `--colours` doesn't say: its own default. A photo
-/// gets [`photo::COLOURS`].
+/// gets [`crate::photo::COLOURS`].
 pub const COLOURS: u32 = 6;
 /// How far in from each side of the machine's hoop a picture given no size is fitted: as far as an automatic
 /// satin column along the picture's edge sews past it ([the module](self)).
@@ -245,6 +245,7 @@ impl<'a> Tracing<'a> {
 
     /// The threads named with `--keep-colour` and `--drop-colour`, for a photo's colours to be picked from: the kept
     /// ones, and the machine's others without the dropped; nothing when none is named.
+    #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
     fn named(&self, profile: &MachineProfile) -> Option<Named> {
         let named = !self.kept.is_empty() || !self.dropped.is_empty();
         let others = colours::threads(profile.palette.palette()).filter(|entry| !held(&self.dropped, entry) && !held(&self.kept, entry));
@@ -274,6 +275,7 @@ pub fn picture(
 }
 
 /// What a picture is, to trace it.
+#[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 enum Photo {
     /// A photo, laid flat in colours picked from it: a PNG file, and its colours.
     Laid { png: Vec<u8>, colours: Vec<Rgb> },
@@ -286,6 +288,7 @@ enum Photo {
 /// The picture `bytes`, laid flat for `profile` when it is a photo ([`crate::photo`]).
 #[cfg(feature = "cutout")]
 fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>) -> Result<Photo, Diagnostic> {
+    use crate::photo;
     use stitchcraft_cutout::{Picture, Work};
 
     let picture = match Picture::decode(bytes, &mut Work::new(Budget::DEFAULT)) {
@@ -310,6 +313,7 @@ fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>) -> Result<Photo, Diagnos
 
 /// How long the longer side of a picture of `pixels` across and down sews: `size`, or else as long as `profile`'s
 /// hoop holds [`HOOP_MARGIN`] in from each side.
+#[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 fn longer_side(size: Option<Mm>, profile: &MachineProfile, pixels: [u32; 2]) -> Mm {
     size.unwrap_or_else(|| {
         let [across, down] = pixels.map(f64::from);
