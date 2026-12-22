@@ -58,3 +58,8 @@ photos). 12 photos are few. Nothing here is sewn on fabric.
 ## How to run it
 `SC_X_PHOTO=names stitch plan FILE.svg --auto --style photo -o out.pes`, on a picture already traced in the picked colours. The picking is only in the
 experiment's scripts, in the work notes.
+
+# Round 2 (in progress)
+
+A public set of 500 natural photos, kept in the work notes, measuring only, never in the repository. Split by a hash before anybody looked: 250 design, 250
+held out (numbers only, once). The first 100 design photos are judged by eye, and every fifth of them is sewn.
