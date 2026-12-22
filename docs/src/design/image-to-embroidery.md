@@ -1977,13 +1977,33 @@ leaning, with its rails close to a divider. It still ends on its start, since a 
 It stays for the setting off, whose stitches are those of before, and for a line whose corner can't be made in one
 column.
 
-**Measured** (2026-12-22, 453 corners of 98 drawings and 11 design pictures, 4 placements each, main, the rule and C):
+**Measured** (2026-12-22, 453 corners of 98 drawings and 11 design pictures, 4 placements each). The first 3 rows are
+medians of each corner's thickest spot, in fills, with the most in brackets.
 
-RESULTS
+| Measure | Main | The rule | C |
+|---|---|---|---|
+| 285 drawn corners, nothing under them | 2.63 (5.01) | 2.38 (3.71) | 6.27 (17.52) |
+| 138 drawn corners over a fill | 3.38 (4.11) | 3.52 (4.08) | 7.56 (13.24) |
+| 30 corners of design pictures | 1.63 (3.79) | 2.23 (3.43) | 3.52 (9.28) |
+| Corners of the 285, of the 138 and of the 30 above 3.25 fills | 61, 97, 6 | 12, 126, 3 | 226, 137, 16 |
+| Bare cloth at the 285, the 138 and the 30, median | 2.3, 0.8, 1.4 % | 0.1, 0.0, 0.1 % | 0.5, 0.2, 1.2 % |
+| Corners of the 423 drawn with a gap over 0.6 mm in their outer edge | 360 | 43 | 66 |
+| Needle points in 1 mm², most | 14 | 16 | 33 |
+| A closed line's start, median | 3.52 | 2.25 | 6.95 |
+| Jumps | 107 | 107 | 197 |
+| Stitches | 152,455 | 165,525 | 165,324 |
 
-**What stays worse.** The notch of a small heart, both of whose sides curve away from it, shows more cloth: 1.9 % of it at
-1.5 mm wide, where the fan left 0.5 %. Corners of a border over a fill are as thick as before, since the border
-sews at the cap along its whole length there. Up to 15 needle points lie in 1 mm² at a corner, against 14.
+Of the 76 design pictures, 11 change, the ones with a border sewn as a satin line. None of them reads worse than main
+on a measure of the standard scoreboard by more than that measure's own wobble.
+
+**What stays worse.** Main leaves cloth open where the rule lays thread, so some corners sew thicker:
+
+- A corner over a fill reads 3.52 fills at the median where main reads 3.38, and 126 of 138 are above the cap where 97
+  were. A design picture's corner reads 2.23 where main reads 1.63. The most is lower on both.
+- Up to 16 needle points lie in 1 mm² at a corner over a fill, against 12.
+- The middle of a star 4 mm wide and 20 mm across, where 5 corners overlap, reads 3.71 fills. Main reads 4.18.
+- 43 corners keep a gap of 0.6 to 1 mm between needle points on the outer edge, most of them round ones up to 0.76 mm.
+- Cloth that pulls in by 0.3 mm would show 4.4 % bare at the notch of a heart 1.5 mm wide, where main shows 1.5 %.
 
 ### A column's point
 
