@@ -184,16 +184,13 @@ impl Order<'_> {
         let mut keyed: Vec<(usize, f64)> =
             (0..4 * n).filter(|&t| !has(done, t / 4)).map(|t| (t, here.zip(self.state(t)).map_or(0.0, |(h, s)| h.distance(s.first)))).collect();
         keyed.sort_by(|a, b| a.1.total_cmp(&b.1));
-        let mut overs: BTreeMap<usize, usize> = BTreeMap::new();
-        let mut nearest = |keep: &dyn Fn(usize) -> bool, meter: &mut Meter| -> Result<Option<usize>, Exhausted> {
+        let nearest = |keep: &dyn Fn(usize) -> bool, meter: &mut Meter| -> Result<Option<usize>, Exhausted> {
             let mut least: Option<(usize, usize)> = None;
             for &(t, _) in keyed.iter().filter(|(t, _)| keep(*t)) {
-                let over = match (overs.get(&t), order.last()) {
-                    (Some(&over), _) => over,
-                    (None, Some(&s)) => best(&self.between(s, t, meter)?, done).map_or(usize::MAX, |(o, ..)| o),
-                    (None, None) => 0,
+                let over = match order.last() {
+                    Some(&s) => best(&self.between(s, t, meter)?, done).map_or(usize::MAX, |(o, ..)| o),
+                    None => 0,
                 };
-                overs.insert(t, over);
                 if over == 0 {
                     return Ok(Some(t));
                 }
@@ -222,12 +219,11 @@ impl Order<'_> {
     pub(super) fn every(&self, meter: &mut Meter) -> Result<Option<Vec<usize>>, Exhausted> {
         let n = self.n;
         let states = 4 * n;
-        let mut found_ways: Vec<Vec<Found>> = vec![Vec::new(); states * states];
+        // The ways from each state to each, none between a section's own.
+        let mut found_ways: Vec<Vec<Found>> = Vec::with_capacity(states * states);
         for s in 0..states {
-            for t in (0..states).filter(|t| t / 4 != s / 4) {
-                if let Some(slot) = found_ways.get_mut(s * states + t) {
-                    *slot = self.between(s, t, meter)?;
-                }
+            for t in 0..states {
+                found_ways.push(if t / 4 == s / 4 { Vec::new() } else { self.between(s, t, meter)? });
             }
         }
         let full = (1_u64 << n) - 1;

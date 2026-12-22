@@ -325,23 +325,19 @@ fn sew_in(
                 // Under the rows still to sew: a way over the piece kept off the rows already sewn.
                 let sewn_rows: Vec<(Span, [Point; 2])> =
                     (0..order.n).filter(|&k| has(done, k)).filter_map(|k| order.states.get(4 * k)).flat_map(|st| st.rows.iter().copied()).collect();
-                if let Some(way) = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, order.rings, meter)? {
-                    found.push(order.found(way, meter)?);
-                    pick = best(&found, done);
-                }
+                let under = grid.under(before.last_raw, sewn.first_raw, &sewn_rows, order.rings, meter)?;
+                found.extend(under.map(|way| order.found(way, meter)).transpose()?);
+                pick = best(&found, done);
             }
-            if let Some((_, _, i)) = pick
-                && let Some((way, ..)) = found.get(i)
-            {
-                let mut way = way.clone();
-                if let Some(f) = way.first_mut() {
-                    *f = before.last;
-                }
-                if let Some(l) = way.last_mut() {
-                    *l = sewn.first;
-                }
-                extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+            // With no way found, the needle goes straight to the next section's first row.
+            let mut way = pick.and_then(|(_, _, i)| found.get(i)).map(|(way, ..)| way.clone()).unwrap_or_default();
+            if let Some(f) = way.first_mut() {
+                *f = before.last;
             }
+            if let Some(l) = way.last_mut() {
+                *l = sewn.first;
+            }
+            extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
         }
         for (j, (span, [from, to])) in sewn.rows.iter().enumerate() {
             if let Some((prev, [_, ended])) = j.checked_sub(1).and_then(|i| sewn.rows.get(i)) {
@@ -376,6 +372,16 @@ fn clear_of_turns(points: Vec<Point>, min_stitch: f64) -> Vec<Point> {
         .collect()
 }
 
+/// Whether the points a quarter, a half and 3 quarters of the way from `a` to `b` lie in the piece.
+fn inside(a: Point, b: Point, rings: &Rings<'_>, meter: &mut Meter) -> Result<bool, Exhausted> {
+    for k in 1..4 {
+        if !rings.covers(a.lerp(b, f64::from(k) / 4.0), meter)? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// The way from `ended`, the end of row `prev`, to `from`, the start of the next row `next` of the section:
 /// straight where that stays in the piece, else back along `prev` to where `next` lies over it, across, and
 /// along `next` to its start.
@@ -385,17 +391,10 @@ fn joined(prev: &Span, ended: Point, next: &Span, from: Point, rings: &Rings<'_>
         let eps = 0.1_f64.min((span.b - span.a) * 0.25);
         frame.point(frame.u(p).clamp(span.a + eps, span.b - eps), span.across)
     };
-    if let (Some(a), Some(b)) = (inset(prev, ended), inset(next, from)) {
-        let mut inside = true;
-        for k in 1..4 {
-            if !rings.covers(a.lerp(b, f64::from(k) / 4.0), meter)? {
-                inside = false;
-                break;
-            }
-        }
-        if inside {
-            return Ok(vec![ended, from]);
-        }
+    if let (Some(a), Some(b)) = (inset(prev, ended), inset(next, from))
+        && inside(a, b, rings, meter)?
+    {
+        return Ok(vec![ended, from]);
     }
     let u = frame.u(ended).clamp(next.a, next.b);
     let mut way = vec![ended];
