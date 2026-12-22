@@ -41,19 +41,21 @@ impl Sheet {
     /// `picture` as it sews with its longer side `longer`.
     pub fn of(picture: Pixels<'_>, longer: Mm, meter: &mut Meter) -> Result<Sheet, Exhausted> {
         let (across, down) = (number(picture.width), number(picture.height));
-        let mm = longer.get() / across.max(down).max(1.0);
-        let per_mm = per_mm(across * mm, down * mm);
-        let (width, height) = (pixels(across * mm * per_mm), pixels(down * mm * per_mm));
+        let (per_mm, [width, height]) = size(across, down, longer.get());
         let resampled = resampled(picture, width, height, meter)?;
         let colours = smoothed(&resampled, width, SMOOTH_MM * per_mm, meter)?;
         Ok(Sheet { width, height, per_mm, colours })
     }
 }
 
-/// How many pixels to the millimetre a picture sewn `width` × `height` mm has: [`PER_MM`], or fewer so that it has
-/// [`MOST`] pixels.
-fn per_mm(width: f64, height: f64) -> f64 {
-    PER_MM.min((MOST / (width * height)).sqrt())
+/// How many pixels to the millimetre a picture of `across` × `down` pixels has at the size it sews, `longer` mm along
+/// its longer side, [`PER_MM`] or fewer so that it has [`MOST`] pixels, and how many pixels across and down it has then.
+fn size(across: f64, down: f64, longer: f64) -> (f64, [usize; 2]) {
+    let mm = longer / across.max(down).max(1.0);
+    let sides = [across, down].map(|side| side * mm);
+    let area: f64 = sides.iter().product();
+    let per_mm = PER_MM.min((MOST / area).sqrt());
+    (per_mm, sides.map(|side| pixels(side * per_mm)))
 }
 
 /// `length` as whole pixels, 1 at the least.
@@ -137,7 +139,7 @@ fn smoothed(rgb: &[Option<Rgb>], width: usize, deviation: f64, meter: &mut Meter
     let light: Vec<f64> = (0..=255u8).map(|code| math::pow(f64::from(code) / 255.0, LIGHT)).collect();
     let lit = |code: u8| light.get(usize::from(code)).copied().unwrap_or_default();
     let start: Vec<Sum> = rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |c| [lit(c.r), lit(c.g), lit(c.b), 1.0])).collect();
-    meter.charge(units(rgb.len()).saturating_mul(units(2 * reach + 1)))?;
+    meter.charge(units(rgb.len()).saturating_mul(units(bell.len())))?;
     let across =
         averaged(&start, &bell, |at, step| (at % width + step < width).then_some(at + step), |at, step| (at % width >= step).then(|| at - step));
     let down = averaged(&across, &bell, |at, step| Some(at + step * width), |at, step| at.checked_sub(step * width));
@@ -199,6 +201,8 @@ mod tests {
 
     #[test]
     fn req_cli_028_a_picture_has_4_pixels_to_the_millimetre_and_fewer_past_2_million() {
-        assert_eq!((per_mm(90.0, 60.0), per_mm(1000.0, 500.0), per_mm(2000.0, 1000.0)), (4.0, 2.0, 1.0));
+        assert_eq!(size(300.0, 200.0, 90.0), (4.0, [360, 240]));
+        assert_eq!(size(20.0, 40.0, 1000.0), (2.0, [1000, 2000]));
+        assert_eq!(size(4000.0, 2000.0, 2000.0), (1.0, [2000, 1000]));
     }
 }

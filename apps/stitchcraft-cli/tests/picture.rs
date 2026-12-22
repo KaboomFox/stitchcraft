@@ -249,6 +249,14 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// What `stderr` says but for `SC-W1209` and its hint, which a `stitch` built without its `cutout` feature says first
+/// of every picture.
+fn but_not_read(stderr: &[u8]) -> String {
+    let said = text(stderr);
+    let first = if said.starts_with("warning SC-W1209: ") && cfg!(not(feature = "cutout")) { 2 } else { 0 };
+    said.split_inclusive('\n').skip(first).collect()
+}
+
 /// The names of the files and folders in `dir`, but `kept.json`, in order.
 fn left(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
@@ -288,7 +296,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
         .unwrap();
     assert_eq!(planned.status.code(), Some(0), "{}", text(&planned.stderr));
     assert_eq!(std::fs::read(dir.join("badge.pes")).unwrap(), std::fs::read(again.join("badge.pes")).unwrap());
-    assert_eq!(text(&out.stderr), text(&planned.stderr));
+    assert_eq!(but_not_read(&out.stderr), text(&planned.stderr));
     assert!(text(&out.stderr).contains("warning SC-W0906 ("), "the white round the badge is left out: {}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.starts_with("badge.png\n") && stdout.ends_with("  report    badge.json\n  traced    traced.vectorcraft\n"), "{stdout}");
@@ -533,7 +541,7 @@ fn req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else() {
         .unwrap();
     assert_eq!(planned.status.code(), Some(0), "{}", text(&planned.stderr));
     assert_eq!(std::fs::read(dir.join("badge.pes")).unwrap(), std::fs::read(again.join("badge.pes")).unwrap());
-    assert_eq!(text(&out.stderr), text(&planned.stderr));
+    assert_eq!(but_not_read(&out.stderr), text(&planned.stderr));
     assert!(text(&out.stderr).contains(r#"info SC-I0912 ("Fill 1, Red", vc:6:fill): "#), "{}", text(&out.stderr));
 }
 

@@ -322,6 +322,21 @@ mod tests {
     }
 
     #[test]
+    fn req_cli_031_a_colour_that_moves_is_tried_at_the_last_hundredth_of_what_the_pixels_cost_too() {
+        // 2 colours at 0, one of them for nothing. The pixels at 40 and 60 cost 1,600 and 3,600, and the last, between
+        // them, 50 of 5,250 in all. A colour there serves the 3 best.
+        let greys = crowd(&[(40.0, 1.0), (60.0, 1.0), (50.0, 0.02)]);
+        assert_eq!(greys.moved(&[grey(0.0), grey(0.0)], &mut Budget::DEFAULT.meter()).unwrap(), Some(vec![grey(50.0), grey(0.0)]));
+    }
+
+    #[test]
+    fn req_cli_031_a_photo_of_fewer_colours_than_asked_starts_from_those_it_has() {
+        // Its one class, and the pixel far from it. The third pixel is one of them already.
+        let merged = crowd(&[(0.0, 1.0), (10.0, 1.0), (10.0, 1.0)]).merged(5, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(merged, [grey(0.0), grey(10.0)]);
+    }
+
+    #[test]
     fn req_cli_030_a_thread_is_picked_by_the_squares_of_the_distances_times_what_each_pixel_counts() {
         let [black, mid] = [0x00_00_00, 0x4D_4D_4D].map(Rgb::from_hex);
         let step = colour(mid)[0] / 3.0;
