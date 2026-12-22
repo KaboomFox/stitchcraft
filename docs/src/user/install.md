@@ -1,7 +1,7 @@
 # Install StitchCraft
 
 StitchCraft has no packaged releases yet. Build the `stitch` command from its source on Linux, macOS or
-Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): it needs no installation.
+Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
 
 You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins),
 [VectorCraft's command line](#vectorcrafts-command-line) and the [cut-out's
@@ -35,7 +35,7 @@ stitch preview TS-01.pes -o TS-01.png
 
 `TS-01.png` should look like this:
 
-![TS-01, the first test sheet, as the preview draws it: a cross with ticks in black thread, an upright F and 4 small squares.](../images/generated/testsheet-ts-01.png)
+![The preview of TS-01, the first test sheet. It has a cross with ticks, an upright F and 4 small squares, in black thread.](../images/generated/testsheet-ts-01.png)
 
 To update StitchCraft, run `git pull` in the `stitchcraft` folder and the `cargo install` line again.
 

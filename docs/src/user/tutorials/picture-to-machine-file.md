@@ -68,8 +68,8 @@ What StitchCraft did, and the message that says so:
 Each notice about one shape names it, such as "Fill 1, Red" ([find a shape by its
 name](../how-to/find-a-shape.md)).
 
-`shares` lists each thread in the order you thread it first: its stitches, underlay included, their share of
-the design, and how many times you thread it. A machine with one needle is rethreaded by hand for each
+`shares` lists the threads in the order you first use them. It gives each one's stitches, underlay included, and
+their share of the design. It also says how many times you thread it. A machine with one needle is rethreaded by hand for each
 thread, so look here for a thread that sews little. The badge's gold disc sews 184 stitches, 5.4 % of it.
 Whether to leave such a thread out is your choice (`--drop-colour`, [below](#from-the-command-line)). A
 report (`--report`) has the same list.
@@ -113,7 +113,7 @@ takes the steps above itself:
 stitch plan badge.png -o badge.pes --traced badge.vectorcraft
 ```
 
-It traces the picture in your machine's threads, as you do in steps 1 and 2, and digitizes the shapes. When
+It does steps 1 to 3 by itself. When
 `stitch` can't start VectorCraft's command line, it says so with `SC-E0815`: trace the picture in VectorCraft
 instead. These options change the trace:
 
@@ -127,7 +127,7 @@ instead. These options change the trace:
 | `--traced badge.vectorcraft` | Keeps the document VectorCraft traced, to correct in VectorCraft and digitize again. Its shapes have the names the notices use |
 | `--subject` | Cuts a photo's subject out first, so that its background isn't sewn ([how](../how-to/cut-out-a-photos-subject.md)) |
 
-`--keep-colour` and `--drop-colour` may be given several times. With `--keep-colour` the picture is traced
+Give `--keep-colour` or `--drop-colour` once for each colour. With `--keep-colour` the picture is traced
 twice, and `SC-W0822` says when no part of the picture is nearest a kept thread. To trace by hand as
 `--fewer-points` does, set **Paths** and **Corners** to 0 under **Advanced** in the Image Trace panel.
 

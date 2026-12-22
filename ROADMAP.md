@@ -13,7 +13,7 @@ StitchCraft has no release yet. You build it from source, or try it in the
 - `stitch plan` turns an SVG file or a VectorCraft document into a machine file, in all 17 of Ink/Stitch's
   stitch types. An Ink/Stitch file sews with its own settings, commands, clips and clones.
 - Automatic digitizing chooses the stitches of a drawing or a traced picture, and the order they sew in. It
-  covers the fabric under the shapes, limits how thick the thread lies, and sews letters and narrow parts as rows of fill.
+  covers the fabric under the shapes and limits how thick the thread lies. Letters and narrow parts sew as rows of fill.
 - Lettering sews text in embroidery fonts of Ink/Stitch's format, and in TrueType and OpenType font files.
 - In VectorCraft, plug-ins preview the stitches and export the machine file. The browser demo has them too.
 - `stitch` also inspects, draws and converts PES, PEC and DST files that other programs wrote.

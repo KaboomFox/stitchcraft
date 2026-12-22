@@ -11,8 +11,8 @@ drawing app.
 
 ## Start here
 
-- **You have a picture or a drawing to embroider.** Try the [browser demo](browser-demo.md), which needs no
-  installation. Then [install StitchCraft](user/install.md) and follow
+- **You have a picture or a drawing to embroider.** Try the [browser demo](browser-demo.md) first, in your
+  browser. Then [install StitchCraft](user/install.md) and follow
   [from a picture to a machine file](user/tutorials/picture-to-machine-file.md).
 - **You are new to embroidery.** Read the [embroidery basics](user/explanation/embroidery-basics.md).
 - **You want to know what it can do.** The [user guide](user/) lists the tutorials, the guides and every

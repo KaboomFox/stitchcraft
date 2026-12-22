@@ -14,15 +14,15 @@ tool, `stitch`, and a set of sandboxed WebAssembly plug-ins for VectorCraft, the
 app. It reads the embroidery settings that Ink/Stitch stores in SVG files, so designs move between the tools.
 
 <p align="center">
-  <img alt="An emblem as it will sew: a navy square with a white disc and a red star on it, and 3 gold bars, all in stitches." src="docs/src/images/generated/auto-emblem.png" width="360">
+  <img alt="An emblem in stitches: a red star on a white disc in a navy square, with 3 gold bars below it." src="docs/src/images/generated/auto-emblem.png" width="360">
 </p>
 
-## What it does today
+## Features
 
 - **Sews a drawing.** An SVG file, an Ink/Stitch file or a VectorCraft document becomes a machine file, in
   all 17 of Ink/Stitch's stitch types.
 - **Digitizes a picture.** Automatic digitizing chooses the stitches of each shape of a drawing or a traced
-  picture, covers the fabric under them and orders them for few thread changes. No shape needs a setting.
+  picture, covers the fabric under them and orders them for few thread changes. You set nothing on the shapes.
 - **Sews text,** in embroidery fonts of Ink/Stitch's format and in TrueType and OpenType font files.
 - **Works inside VectorCraft,** with previews of the stitches and export from its own menu.
 - **Checks machine files.** It inspects, draws and converts the PES, PEC and DST files of other programs.
@@ -55,9 +55,9 @@ page for each stitch type. New to embroidery? Read the
 The [browser demo](docs/src/browser-demo.md) runs StitchCraft inside VectorCraft's web editor, with a
 drawing to turn into stitches and export. [`web/README.md`](web/README.md) says how it is built.
 
-## How it is built
+## Principles
 
-- **Never crashes.** Every file and setting is untrusted input. The code doesn't panic, its work is bounded,
+- **Never crashes.** Files and settings are untrusted input. The code doesn't panic, its work is bounded,
   and every problem is a coded diagnostic with an explanation.
 - **Deterministic.** The same design produces the same file on Linux, macOS, Windows and the web.
 - **Checked.** Behaviour is written as numbered requirements, and a conformance suite runs on every pull
@@ -71,7 +71,7 @@ drawing to turn into stitches and export. [`web/README.md`](web/README.md) says 
 | | |
 |---|---|
 | The whole design on one page | [Technical design document](docs/src/design/tdd.md) |
-| How the code is organised | [Architecture](docs/src/design/architecture.md) |
+| The crates and their layers | [Architecture](docs/src/design/architecture.md) |
 | Every step, done and open | [Roadmap](docs/src/plan/roadmap.md) |
 | How it is checked | [Conformance](docs/src/design/conformance.md) · [Machine testing](docs/src/plan/machine-testing.md) |
 | How it fits VectorCraft | [Integration](docs/src/design/vectorcraft-integration.md) · [Compatibility gate](docs/src/design/compatibility-gate.md) |
