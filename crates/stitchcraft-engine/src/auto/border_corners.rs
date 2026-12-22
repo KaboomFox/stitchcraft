@@ -36,8 +36,11 @@ pub(super) fn ends() -> bool {
     std::env::var("SC_X_BORDER_CORNERS").is_ok_and(|v| v.split(',').any(|w| w == "end"))
 }
 
-/// The push compensation of a closed column that stops short: its spacing off its end.
-pub(super) const SHORT_OF_START: &str = "0 0.4";
+/// The push compensation of a closed column that stops short of its start: a spacing off its end. The last pair is left
+/// out where it would lie within 0.1 mm of the one before, so the gap to the first is this and up to 0.1 mm more.
+pub(super) fn short_of_start() -> String {
+    format!("0 {}", number("SC_X_BC_END", 0.4))
+}
 
 /// A number of the experiment, `or` unless the environment sets it.
 fn number(key: &str, or: f64) -> f64 {

@@ -1012,7 +1012,7 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                     let mut params = column.clone();
                     satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
                     if border_corners::ends() && subpath.closed && square {
-                        params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::SHORT_OF_START);
+                        params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::short_of_start().as_str());
                     }
                     params.set(crate::generators::satin::UNDERLAY_SKIPS_SPURS, "true");
                     if !matches!(style.join, Join::Miter { .. }) {
@@ -1030,7 +1030,7 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                     satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
                     // A column left fanning round its corners ends where it did: its rails there may not lie side by side.
                     if border_corners::ends() && subpath.closed && made.diagnostics.len() == told {
-                        params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::SHORT_OF_START);
+                        params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::short_of_start().as_str());
                     }
                     let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));

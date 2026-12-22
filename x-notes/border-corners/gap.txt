@@ -1,0 +1,5 @@
+v7 closing gap: median 0.42 over 0.45: 31 of 105 [(18.78, 'rh-t75-w5.0-round'), (18.82, 'rh-t75-w5.0-miter'), (20.36, 'rh-t60-w5.0-round'), (20.39, 'rh-t60-w5.0-miter'), (20.89, 'rh-t45-w5.0-miter'), (20.95, 'rh-t45-w5.0-round')]
+new closing gap: median 0.42 over 0.45: 36 of 106 [(18.78, 'rh-t75-w5.0-round'), (18.82, 'rh-t75-w5.0-miter'), (20.36, 'rh-t60-w5.0-round'), (20.39, 'rh-t60-w5.0-miter'), (20.89, 'rh-t45-w5.0-miter'), (20.95, 'rh-t45-w5.0-round')]
+main closing gap: median 0.0 over 0.45: 40 of 105 [(23.43, 'rh-t30-w5.0-round'), (24.05, 'rh-t45-w5.0-miter'), (27.79, 'rh-t60-w5.0-round'), (28.01, 'rh-t60-w5.0-miter'), (29.43, 'rh-t75-w5.0-round'), (29.56, 'rh-t75-w5.0-miter')]
+miter drawings: 70 top stitches all as v7: 64
+  not: [('xp-heart-w4', 285, 335), ('xp-diamond-w2.4', 276, 315), ('xp-diamond-w4', 333, 399), ('xp-star-w4', 663, 783), ('xp-vee-w4', 137, 162), ('patch-house-w4.0-miter', 216, 926)]
