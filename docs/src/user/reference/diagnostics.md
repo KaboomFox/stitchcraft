@@ -142,6 +142,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0928`](#sc-w0928) | Warning | Threaded once a little above the thickness limit |
 | [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
 | [`SC-W0930`](#sc-w0930) | Warning | Overlapping letters sewn apart |
+| [`SC-I0931`](#sc-i0931) | Info | Stops before the longest jump threads |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2013,6 +2014,23 @@ joined into one shape before they are digitized, so that each join sews once. Jo
 letters needed more work than the budget allows. Each letter sews alone, as without the rule, and
 where 2 letters overlap both sew there, which lays more thread at the joins. Set fewer letters in
 one text, or plan with a larger budget.
+
+## SC-I0931
+
+**Info** — Stops before the longest jump threads
+
+The machine cuts the thread at a thread change and at a stop, and at no jump, so each jump inside a
+colour leaves a thread on the cloth. Before the longest of them that no later stitch covers, planning
+puts a stop in the same thread. The machine cuts the thread there and waits: keep the thread,
+press the start button, and it sews on. In the file, and on the machine's screen, each stop is
+one more step in the same colour.
+
+The message says how many stops there are, and for each where the needle waits, the shape it goes on
+to, and how much of the jump's thread would lie uncovered. A design gets `auto_stops` of them at the
+most, 3 by default, for jumps that leave `auto_stop_jump_mm` uncovered or more, 10 mm by default. With
+`auto_stops` at 0 there are none, and every jump thread is cut by hand. A machine that cuts jumps gets
+none either. Where finding the jumps needs more work than the budget allows, the message says that no
+stop was put in.
 
 ## SC-E1001
 

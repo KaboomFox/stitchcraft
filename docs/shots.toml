@@ -1257,7 +1257,7 @@ kind = "stitch"
 sheet = "TS-15"
 style = "realistic"
 scale = 4.0
-alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, 6 mm tall. Below, the same glyphs 25 mm tall on 2 rows. Every letter sews as rows of a fill, edge to edge. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from each row to the next."
+alt = "TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, 6 mm tall. Below, the same glyphs 25 mm tall on 2 rows. Every letter sews as rows of a fill, edge to edge. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from some rows to the next."
 
 [[shot]]
 id = "thread-names"
@@ -1301,11 +1301,25 @@ fixture = "docs/fixtures/rows-letters.svg"
 auto = true
 style = "realistic"
 scale = 12.0
-allow = ["SC-I0901", "SC-I0912", "SC-W0208", "SC-I0909", "SC-I0504", "SC-I0904"]
+allow = ["SC-I0901", "SC-I0912", "SC-W0208", "SC-I0909", "SC-I0504", "SC-I0904", "SC-I0931"]
 alt = "The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline."
 panels = [
   { caption = "rows off, as before", params = { auto_narrow_rows = "false" } },
   { caption = "rows, the default" },
+]
+
+[[shot]]
+id = "auto-jump-stops"
+kind = "stitch"
+fixture = "docs/fixtures/jump-stops.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0904", "SC-I0931", "SC-I0907", "SC-I0911"]
+alt = "A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone. The short one between the 2 small squares is left to cut."
+panels = [
+  { caption = "no stops, as before", params = { auto_base_layer = "false", auto_stops = "0" } },
+  { caption = "a stop before the longest jumps, the default", params = { auto_base_layer = "false" } },
 ]
 
 [[shot]]
@@ -1373,8 +1387,8 @@ auto = true
 style = "realistic"
 scale = 6.0
 panels = [{ caption = "logo style", auto_style = "logo" }, { caption = "photo style", auto_style = "photo" }]
-allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902"]
-alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with thin jump threads from the sun and the tree that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-I0931"]
+alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with a thin jump thread from the sun to the hills that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
 
 [[shot]]
 id = "auto-pond-picture"
@@ -1391,7 +1405,7 @@ auto = true
 style = "realistic"
 scale = 6.0
 panels = [{ caption = "by width", auto_style = "photo", params = { auto_stitch = "auto", auto_narrow_rows = "false" } }, { caption = "photo style", auto_style = "photo" }]
-allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-W0307"]
+allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-W0307", "SC-I0931"]
 alt = "The pond digitized automatically in the photo style, its shapes sewn by their width on the left and all filled on the right. On the left the reeds sew as satin columns and the ripples as running stitches over the pond's fill. On the right the reeds and the ripples sew as tatami fills in rows of the fill's direction."
 
 [[shot]]
@@ -1414,8 +1428,8 @@ fixture = "docs/fixtures/traced-pear.vectorcraft"
 auto = true
 style = "realistic"
 scale = 5.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119"]
-alt = "The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. Thin threads run straight from the stem to the bands, 2 jumps that the machine doesn't cut."
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0931"]
+alt = "The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. The machine cuts the thread at a stop before each of the 2 jumps between the stem and the bands."
 
 [[shot]]
 id = "auto-photo-outline"
@@ -1424,8 +1438,8 @@ fixture = "docs/fixtures/traced-pear.vectorcraft"
 auto = true
 style = "realistic"
 scale = 5.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0915", "SC-I0908", "SC-I0902", "SC-W0307"]
-alt = "The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, thin threads run straight from the stem down the pear's right side, jumps that the machine doesn't cut."
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0915", "SC-I0908", "SC-I0902", "SC-W0307", "SC-I0931"]
+alt = "The traced pear digitized automatically in the photo style, without and with an outline round each fill. On the left each green, the light grey ground and the stem sew as tatami fills that meet edge to edge, with no line along their edges. On the right a darker running stitch in each fill's own thread runs round each patch, along the ragged edges between the greens and round the pear. In both, the machine cuts the thread at a stop before each jump between the stem and the bands."
 panels = [
   { caption = "the photo style", auto_style = "photo" },
   { caption = "with an outline, as before", auto_style = "photo", params = { auto_fill_outline = "true" } },
@@ -1439,7 +1453,7 @@ auto = true
 style = "realistic"
 fabric = "#000000"
 scale = 5.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-W0906", "SC-I0907", "SC-I0904", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0931"]
 alt = "The traced pear digitized automatically, as it sews on black fabric: the same stitches as on unbleached cotton. No black shows inside the pear, between its 3 greens or along its stem."
 
 [[shot]]
@@ -1462,7 +1476,7 @@ fixture = "docs/fixtures/traced-dog-running-9.vectorcraft"
 auto = true
 style = "realistic"
 scale = 4.5
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-I0931"]
 alt = "The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as rows of fills, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut."
 
 [[shot]]
@@ -1472,7 +1486,7 @@ fixture = "docs/fixtures/traced-dog-running-9.vectorcraft"
 auto = true
 style = "thickness"
 scale = 4.5
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-I0931"]
 alt = "How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. No spot is orange, 4 fills, or red, 6 fills or more."
 
 [[shot]]
@@ -1483,7 +1497,7 @@ auto = true
 style = "realistic"
 fabric = "#000000"
 scale = 4.5
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-I0931"]
 alt = "The traced running dog digitized automatically, as it sews on black fabric: the same stitches as on unbleached cotton. Its white face and chest and its tan legs stand out, and its black patches merge with the fabric. No black fabric shows between its patches."
 
 [[shot]]
@@ -1497,7 +1511,7 @@ panels = [
   { caption = "Tolerance 0: each line after its fills, threaded 9 times", params = { auto_details_last = "true", auto_thread_once_tolerance_fills = "0", auto_narrow_rows = "false" } },
   { caption = "Tolerance 0.25, the default: threaded once, 6 times", params = { auto_details_last = "true", auto_narrow_rows = "false" } },
 ]
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-W0927", "SC-W0928", "SC-W0502"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-W0927", "SC-W0928", "SC-W0502", "SC-I0931"]
 alt = "The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs."
 
 [[shot]]
@@ -1507,8 +1521,8 @@ fixture = "docs/fixtures/sun-crossing.svg"
 auto = true
 style = "simple"
 scale = 6.0
-allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
-alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the short moves between them, each from the end of a ray at the disc to the next ray's end beside it. No move crosses the disc. The rays end square where they were drawn round."
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119", "SC-I0931"]
+alt = "The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end square where they were drawn round."
 
 [[shot]]
 id = "sun-order-round"
@@ -1517,7 +1531,7 @@ fixture = "docs/fixtures/sun-round.svg"
 auto = true
 style = "simple"
 scale = 6.0
-allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119", "SC-I0931"]
 alt = "The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same short moves between the rays' ends at the disc."
 
 [[shot]]
@@ -1547,7 +1561,7 @@ fixture = "docs/fixtures/sun-crossing.svg"
 auto = true
 style = "simple"
 scale = 8.0
-allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0907", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I1119", "SC-I0931"]
 alt = "The sun in the simple style: a gold disc, filled, and 8 orange rays round it sewn as satin columns. The gold base layer lies only under the disc, 0.4 mm inside its edge, and its upright rows show through the fill. No gold row lies under the rays, which sew their own underlay over the fabric."
 
 [[shot]]
@@ -1581,7 +1595,7 @@ fixture = "docs/fixtures/rules.svg"
 auto = true
 style = "realistic"
 scale = 10.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0931"]
 alt = "The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as one fill, its tails in rows with it. The nose sews as one fill with the 2 nostrils sewn on it. The leaf, a part for a satin column, sews as one fill of rows from tip to tip."
 
 [[shot]]
@@ -1592,7 +1606,7 @@ auto = true
 style = "realistic"
 scale = 10.0
 cut_jumps = true
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0931"]
 alt = "The same shapes digitized automatically, with their jump threads cut by hand, as a person cuts them after the machine has sewn the design: no thread joins one shape to the next."
 
 [[shot]]
@@ -1612,7 +1626,7 @@ fixture = "docs/fixtures/joins.svg"
 auto = true
 style = "thickness"
 scale = 8.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0931"]
 alt = "How thick the bars and rings of joins.svg sew, as heat maps on white. 3 pairs of red and blue bars 2 to 4 mm wide stand side by side. A red ring 3 mm wide lies round a blue one. Grey is under 2 fills of thread, and yellow 2 fills or more. At 0.4 mm, the default, the yellow line along each join between 2 columns is narrow. At 1 mm, as before, it is wider, where the column sewn first lies 1 mm under the other."
 panels = [
   { caption = "0.4 mm, the default", params = { auto_column_reach_mm = "0.4", auto_narrow_rows = "false" } },
@@ -1627,7 +1641,7 @@ auto = true
 style = "thickness"
 scale = 10.0
 key = true
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0907", "SC-I0904", "SC-I0908", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0931"]
 alt = "How thick the same shapes sew, as a heat map on white with its key under it. The shapes are grey, under 2 fills of thread, with a few small yellow spots of 2 fills or more, the largest where the nostrils sew on the nose. The key is a bar of 4 colours, grey, yellow, orange and red, with the number of fills where each colour starts under its left end: 2, 4 and 6."
 
 [[shot]]

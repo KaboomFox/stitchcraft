@@ -344,20 +344,25 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // `REQ-AUTO-053`) moves across fabric or another colour are jumps, the rule's expected cost: the digitized
     // halves of TS-13B, TS-13C, TS-13D and TS-13E leave 44, 12, 12 and 16, where they left 41, 9, 9 and 4, and as
     // many are sewn down as before.
-    for (id, recorded) in [
-        ("TS-13A", [(8, 0), (18, 8)]),
-        ("TS-13B", [(6, 0), (44, 22)]),
-        ("TS-13C", [(9, 4), (12, 1)]),
-        ("TS-13D", [(1, 0), (12, 3)]),
-        ("TS-13E", [(0, 0), (16, 1)]),
-    ] {
+    // With a stop before the 3 longest jump threads (M13.105, `REQ-AUTO-231`) each digitized half leaves 3 fewer,
+    // and TS-13E's 2. Of those stopped before, a later stitch sewed down 2 of TS-13B's and one of TS-13D's and TS-13E's.
+    let recorded = [
+        ("TS-13A", [(8, 0), (15, 8)]),
+        ("TS-13B", [(6, 0), (41, 20)]),
+        ("TS-13C", [(9, 4), (9, 1)]),
+        ("TS-13D", [(1, 0), (9, 2)]),
+        ("TS-13E", [(0, 0), (14, 0)]),
+    ];
+    let found = recorded.map(|(id, _)| {
         let threads = jump_threads(&sheet(id).1);
-        let half = |stops: usize| {
-            let left: Vec<_> = threads.iter().filter(|thread| thread.after_stops == stops).collect();
+        // The first stop ends the half as drawn, and the digitized half's come after it.
+        let half = |digitized: bool| {
+            let left: Vec<_> = threads.iter().filter(|thread| (thread.after_stops > 0) == digitized).collect();
             (left.len(), left.iter().filter(|thread| thread.sewn_down > 0).count())
         };
-        assert_eq!([half(0), half(1)], recorded, "{id}");
-    }
+        (id, [half(false), half(true)])
+    });
+    assert_eq!(found, recorded);
 }
 
 /// How often the digitized half of each TS-13 sheet changes thread, from the stop after the half as drawn on,

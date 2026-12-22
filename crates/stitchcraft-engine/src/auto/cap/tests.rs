@@ -313,7 +313,7 @@ fn req_auto_101_the_cap_s_work_grows_as_the_design_does() {
 
 /// What `finished` says of `sewn` with `budget`, and the plan it leaves.
 fn said(sewn: &StitchPlan, budget: &Budget) -> (Vec<Diagnostic>, StitchPlan) {
-    let held = Held { limits: Limits::DEFAULT, overlap: 0.0, cap: 4.0 };
+    let held = Held { limits: Limits::DEFAULT, overlap: 0.0, cap: 4.0, ..crate::auto::thick::by_default().unwrap() };
     let mut kept = sewn.clone();
     let made: BTreeSet<ElementId> = sewn.elements.iter().cloned().collect();
     let (said, _) = finished(

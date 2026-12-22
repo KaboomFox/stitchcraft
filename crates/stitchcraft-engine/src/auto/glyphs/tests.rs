@@ -81,12 +81,13 @@ fn planned(glyphs: Vec<Element>) -> StitchPlan {
 }
 
 /// The needle points of the elements of the glyph `id` in `plan` from its first stitch, moved back into its
-/// `frame`, with their kinds.
+/// `frame`, with their kinds. A stop before the jump to the next glyph is the text's (`REQ-AUTO-231`).
 fn sewn(plan: &StitchPlan, id: &str, frame: &Frame) -> Vec<(StitchKind, Point)> {
     let of = |element: &str| element == id || element.starts_with(&format!("{id}#"));
     let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
     stitches
         .filter(|stitch| stitch.origin.element.is_some_and(|element| of(plan.elements[element.index()].as_str())))
+        .filter(|stitch| stitch.kind != StitchKind::Stop)
         .map(|stitch| (stitch.kind, frame.local(stitch.at)))
         // The moves to the glyph's first stitch come from where the needle was.
         .skip_while(|(kind, _)| *kind != StitchKind::Normal)
@@ -478,6 +479,25 @@ fn req_font_053_a_routed_glyph_sews_the_same_wherever_it_stands() {
             panic!("{id}: {differs}");
         }
     }
+}
+
+#[test]
+fn req_auto_231_a_glyph_s_trial_plans_count_the_jumps_a_stop_would_hide() {
+    // An H 40 mm tall jumps farther than 10 mm inside it as digitized, where its plan has a stop. Its route is
+    // chosen by its jumps, which its trial plans count: it is routed with the stops as without them.
+    let tall: Vec<(f64, f64)> = AITCH[0].iter().map(|&(x, y)| (x * 2.0, y * 4.0)).collect();
+    let sewn_with = |stops: &str, route: bool| {
+        let mut aitch = roomy("g", &[&tall], at(0.0, 0.0));
+        aitch.params.set(crate::auto::GLYPH_ROUTE, if route { "true" } else { "false" });
+        aitch.params.set(crate::auto::STOPS, stops);
+        planned(vec![aitch])
+    };
+    let points = |plan: &StitchPlan| sewn(plan, "g", &frame(&[&tall], at(0.0, 0.0)));
+    let digitized = sewn_with("3", false);
+    assert!(digitized.stats().stops > 0);
+    let routed = points(&sewn_with("0", true));
+    assert!(same(&routed, &points(&digitized)).is_err(), "the H is routed");
+    assert_eq!(same(&points(&sewn_with("3", true)), &routed), Ok(()));
 }
 
 #[test]

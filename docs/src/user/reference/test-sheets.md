@@ -315,7 +315,7 @@ After sewing, check:
 
 ## TS-13A — Pictures digitized automatically: neighbours and sewing order
 
-126.0 × 168.0 mm · 23777 stitches, 36 jumps, 35 trims, 19 colour changes, 1 stop · trims: the machine makes none of them: cut the jump threads by hand
+126.0 × 168.0 mm · 23777 stitches, 36 jumps, 35 trims, 19 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -323,7 +323,7 @@ Drawn as a design whose shapes StitchCraft digitizes automatically, as `--auto` 
 
 ![TS-13A as it will sew: the same pictures twice, digitized at the top and in paint order at the bottom. Each half has 2 red badges with a blue square and a gold disc on them, a blue disc with specks round it, a row of 3 smaller badges, and a gold square beside a blue bar. At the top the specks are blue bumps on the disc's edge, and at the bottom red knots.](../../images/generated/testsheet-ts-13a.png)
 
-Threads: Red, Blue, Deep Gold, Red, Blue, Deep Gold, Blue, Red, Blue, Deep Gold, Red, Blue, Deep Gold, Red, Blue, Deep Gold, Blue, Blue (stop), Red, Blue, Deep Gold.
+Threads: Red, Blue, Deep Gold, Red, Blue, Deep Gold, Blue, Red, Blue, Deep Gold, Red, Blue, Deep Gold, Red, Blue, Deep Gold, Blue, Blue (stop), Red, Blue, Blue (stop), Deep Gold, Deep Gold (stop), Deep Gold (stop).
 
 After sewing, check:
 
@@ -335,11 +335,11 @@ After sewing, check:
 - On the bottom half, each speck round the disc sews a red knot. On the top half, the 6 specks that touch the disc are blue, part of it, and the one apart is left out. Does the disc's edge show where they were?
 - The blue bar meets the gold square along the top half of its side, and runs on 0.5 mm from it below. On the top half, the bar, sewn first, reaches under the square only where they meet. Does the fabric that shows below read as a gap drawn there?
 - Does any shape cover one drawn over it? The order must never let that happen.
-- The machine cuts the thread at thread changes and at the stop, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
+- The machine cuts the thread at thread changes and at stops, the one between the halves and up to 3 before the digitized half's longest jumps, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
 
 ## TS-13B — Pictures digitized automatically: letters and lines traced as areas
 
-110.6 × 148.4 mm · 14378 stitches, 64 jumps, 63 trims, 16 colour changes, 1 stop · trims: the machine makes none of them: cut the jump threads by hand
+110.6 × 148.4 mm · 14378 stitches, 64 jumps, 63 trims, 16 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -347,7 +347,7 @@ Drawn as a design whose shapes StitchCraft digitizes automatically, as `--auto` 
 
 ![TS-13B as it will sew: the word MATCH in black block letters of 4 sizes, and 3 windows of red, blue and gold areas between black lines, twice. At the top, digitized, the letters are satin columns and the smallest thin runs, and the lines thin runs. At the bottom, in paint order, every letter and line is filled.](../../images/generated/testsheet-ts-13b.png)
 
-Threads: Black, Red, Blue, Deep Gold, Black, Red, Blue, Deep Gold, Black, Red, Blue, Deep Gold, Black, Black (stop), Red, Blue, Deep Gold, Black.
+Threads: Black, Red, Blue, Deep Gold, Black, Red, Blue, Deep Gold, Black, Red, Blue, Deep Gold, Black, Black (stop), Red, Blue, Deep Gold, Black, Black (stop), Black (stop), Black (stop).
 
 After sewing, check:
 
@@ -359,11 +359,11 @@ After sewing, check:
 - Do the underlays hold the columns up? With 0.4 mm of pull compensation, do they sew as wide as drawn? Measure the 15 mm T's stem, drawn 2.7 mm wide.
 - Each letter sews a column along each of its straight strokes, its stitches square to the stroke: the M's stems run top to bottom, and its middle strokes stop against them and meet at an upright line at the V. Do its stitches lie level, as a font's M's do?
 - On the top half, each window's lines sew along their middles after the areas beside them, which reach under them: a single run at 0.3 mm, and a triple run at 0.6 and 0.9 mm. Does each line reach as far as it is drawn? Do the triple runs look as wide as their lines, and the single run not too thin? Does fabric show along a line, or a gap or a knot where the branch ends at the line it meets?
-- The machine cuts the thread at thread changes and at the stop, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
+- The machine cuts the thread at thread changes and at stops, the one between the halves and up to 3 before the digitized half's longest jumps, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
 
 ## TS-13C — Pictures digitized automatically: lines, and shapes in parts
 
-111.4 × 107.8 mm · 9973 stitches, 30 jumps, 29 trims, 9 colour changes, 1 stop · trims: the machine makes none of them: cut the jump threads by hand
+111.4 × 107.8 mm · 9973 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -371,7 +371,7 @@ Drawn as a design whose shapes StitchCraft digitizes automatically, as `--auto` 
 
 ![TS-13C as it will sew: a pink face drawn with black lines, a gold star and a red balloon on its string, twice. At the top, digitized, the face's outlines are wide satin columns, and the star's points and the string are columns over their fill. At the bottom, in paint order, the lines are thin running stitches.](../../images/generated/testsheet-ts-13c.png)
 
-Threads: Flesh Pink, White, Black, Deep Gold, Red, Red (stop), Flesh Pink, White, Black, Deep Gold, Red.
+Threads: Flesh Pink, White, Black, Deep Gold, Red, Red (stop), Flesh Pink, Flesh Pink (stop), White, Black, Black (stop), Black (stop), Deep Gold, Red.
 
 After sewing, check:
 
@@ -382,11 +382,11 @@ After sewing, check:
 - The pupils are small rings, and the 3 hairs hairpins, which turn more tightly than they are wide: the top half fills them. How solid do they sew beside the columns round them?
 - On the top half, the star's points and the balloon's string sew as satin columns over the fill of the star's middle and of the balloon, cut square where they meet it. Does each column's flat end cover the fill's edge, or does fabric or a ridge show there? Do each point's stitches lie square to it from its tip to its cut?
 - Does each line sewn after the area it borders cover the area's edge? Does any shape cover one drawn over it?
-- The machine cuts the thread at thread changes and at the stop, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
+- The machine cuts the thread at thread changes and at stops, the one between the halves and up to 3 before the digitized half's longest jumps, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
 
 ## TS-13D — Pictures digitized automatically: a traced emblem
 
-89.8 × 100.4 mm · 19533 stitches, 24 jumps, 23 trims, 10 colour changes, 1 stop · trims: the machine makes none of them: cut the jump threads by hand
+89.8 × 100.4 mm · 19533 stitches, 24 jumps, 23 trims, 10 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -394,7 +394,7 @@ Drawn as a design whose shapes StitchCraft digitizes automatically, as `--auto` 
 
 ![TS-13D as it will sew: 2 emblems, a navy square in a white frame with a red star on a white disc and 3 gold bars, traced abutting and stacked, twice. At the top, digitized, both emblems sew alike: one navy fill under the disc and the bars, the bars satin columns, and the white round each star a satin column. At the bottom, in paint order, every shape is a fill.](../../images/generated/testsheet-ts-13d.png)
 
-Threads: White, Prussian Blue, Red, Deep Gold, White, Deep Gold, Red, Prussian Blue, Prussian Blue (stop), White, Red, Deep Gold.
+Threads: White, Prussian Blue, Red, Deep Gold, White, Deep Gold, Red, Prussian Blue, Prussian Blue (stop), White, White (stop), Red, Red (stop), Deep Gold, Deep Gold (stop).
 
 After sewing, check:
 
@@ -403,11 +403,11 @@ After sewing, check:
 - On the bottom half, the stacked emblem sews each colour whole under the colours drawn over it, the white under everything. How stiff is it beside the abutting one? On the top half, it sews only what shows of each colour: does it sew as the abutting emblem beside it?
 - On the top half, each navy square is one fill under the white disc and the bars, which sew after it, cut away 1 mm inside their edges. The white round each star, narrower than a satin column there, is a satin column round it. On the bottom half, the abutting emblem's navy sews round the disc and between the bars as drawn. Which sews better between the bars? Does fabric or a ridge show round the bars, the disc and the star?
 - On the top half, the gold bars sew as satin columns, 2.1 mm tall as drawn. Do they keep their height, and do their ends stay square?
-- The machine cuts the thread at thread changes and at the stop, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
+- The machine cuts the thread at thread changes and at stops, the one between the halves and up to 3 before the digitized half's longest jumps, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
 
 ## TS-13E — Pictures digitized automatically: a traced button
 
-24.0 × 108.4 mm · 5918 stitches, 22 jumps, 21 trims, 8 colour changes, 1 stop · trims: the machine makes none of them: cut the jump threads by hand
+24.0 × 108.4 mm · 5918 stitches, 22 jumps, 21 trims, 8 colour changes, 3 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -415,7 +415,7 @@ Drawn as a design whose shapes StitchCraft digitizes automatically, as `--auto` 
 
 ![TS-13E as it will sew: 2 buttons, a yellow disc with 7 orange dots in a black rim, one above the other, twice. At the top, digitized, each button's rim is a satin column round one yellow fill under its dots. At the bottom, in paint order, every shape is a fill.](../../images/generated/testsheet-ts-13e.png)
 
-Threads: Black, Yellow, Tangerine, Black, Yellow, Tangerine, Tangerine (stop), Yellow, Black, Tangerine.
+Threads: Black, Yellow, Tangerine, Black, Yellow, Tangerine, Tangerine (stop), Yellow, Black, Black (stop), Tangerine, Tangerine (stop).
 
 After sewing, check:
 
@@ -423,7 +423,7 @@ After sewing, check:
 - The bottom half changes thread 5 times and jumps 4 times, the top half 2 and 18 times. The base layer's thread and pieces are among the top half's. How long does each half take?
 - On the bottom half, the stacked button sews its yellow whole under the dots and the rim. How stiff is it beside the abutting one? On the top half, it sews only what shows of each colour: does it sew as the abutting button above it?
 - On the top half, each button's yellow is one fill under the dots, which sew after it, and its black rim a satin column round it. On the bottom half, the abutting button's yellow sews round the dots as drawn. Which sews better between the dots? Does the rim cover the yellow's edge?
-- The machine cuts the thread at thread changes and at the stop, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
+- The machine cuts the thread at thread changes and at stops, the one between the halves and up to 3 before the digitized half's longest jumps, but at no jump, and the pictures sew as any design does: a shape sewn after a jump may sew its thread down. Snip the jump threads at each stop and after sewing. Where is one sewn down, and does it show?
 
 ## TS-13F — How thick a design may sew: squares of 1 to 6 fills
 

@@ -271,7 +271,8 @@ fn req_auto_026_digitized_dogs_lay_no_thread_that_shows_where_it_should_not_but_
     // With a move sewn only where its thread is hidden (M13.98, `REQ-AUTO-053`), no move shows, where 5, 5, 5 and 4
     // did, and 42, 50, 33 and 43 jump threads are left, where 35, 45, 26 and 37 were: the rule's cost. The stitches
     // astray are as they were.
-    let recorded = [("dog-on-turf-6", 0, 42), ("dog-on-turf-9", 0, 50), ("dog-running-6", 0, 33), ("dog-running-9", 0, 43)];
+    // With a stop before the 3 longest jump threads (M13.105, `REQ-AUTO-231`), each dog leaves 3 fewer.
+    let recorded = [("dog-on-turf-6", 0, 39), ("dog-on-turf-9", 0, 47), ("dog-running-6", 0, 30), ("dog-running-9", 0, 40)];
     let recorded = recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps));
     assert_eq!((found, apart), (listed, recorded.to_vec()), "the stitches astray, as found and as listed in ASTRAY, and the moves and jumps");
 }

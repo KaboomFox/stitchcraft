@@ -70,6 +70,10 @@ pub const OVERLAP: &str = "auto_overlap_mm";
 pub const THICK_WARN_FILLS: &str = "auto_thick_warn_fills";
 /// The key of the most thread on a spot that planning aims at, the cap's level, in fills.
 pub const THICK_CAP_FILLS: &str = "auto_thick_cap_fills";
+/// The key of the shortest uncovered jump that a stop goes before (`REQ-AUTO-231`).
+pub const STOP_JUMP: &str = "auto_stop_jump_mm";
+/// The key of the most stops before jumps (`REQ-AUTO-231`).
+pub const STOPS: &str = "auto_stops";
 /// The key of the overlap under a part's satin column.
 pub const COLUMN_OVERLAP: &str = "auto_column_overlap_mm";
 /// The key of how far a satin column reaches under a later satin column.
@@ -488,6 +492,20 @@ params! {
         /// as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.
         auto_clear_row_ends: Toggle = "true", label "Clear row ends",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// The shortest jump thread that a stop is put before, in millimetres of it that no later stitch
+        /// covers. A machine that cuts the thread only at a thread change or a stop leaves a thread on the cloth
+        /// at every jump inside a colour. At a stop in the same thread it cuts, waits, and sews on when the start
+        /// button is pressed. Shorter jump threads stay, to be cut by hand. A machine that cuts jumps gets no
+        /// such stop. The design goes by the setting of its lowest automatic shape.
+        auto_stop_jump_mm: Length = "10", label "Shortest jump to stop before", range (1.0, 300.0),
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// How many stops a design gets at the most before its longest jump threads (`auto_stop_jump_mm`), the
+        /// longest first. Each saves a long thread to cut by hand and costs one press of the start button. At 0
+        /// there are none. The design goes by the setting of its lowest automatic shape.
+        auto_stops: Count = "3", label "Most stops before jumps", range (0, 20),
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -553,12 +571,14 @@ mod tests {
                     LETTERING_COLUMN,
                     EVEN_BELOW,
                     EVEN_OPEN,
-                    ROW_ENDS
+                    ROW_ENDS,
+                    STOP_JUMP,
+                    STOPS
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, and the row ends kept clear,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, and the stops before jumps,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -578,7 +598,9 @@ mod tests {
                     LETTERING_COLUMN,
                     EVEN_BELOW,
                     EVEN_OPEN,
-                    ROW_ENDS
+                    ROW_ENDS,
+                    STOP_JUMP,
+                    STOPS
                 ]
             ]
             .concat()
