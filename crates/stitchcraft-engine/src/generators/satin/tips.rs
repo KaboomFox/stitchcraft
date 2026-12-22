@@ -108,7 +108,7 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
         return placed;
     }
     let least = number("SC_X_TIP_FROM", 0.5);
-    let step = number("SC_X_TIP_STEP", 0.4);
+    let step = number("SC_X_TIP_STEP", 0.5);
     let mut out = Vec::with_capacity(placed.len());
     let mut next = 0;
     for (run, inner) in corners(drawn) {
@@ -127,7 +127,7 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
             let &[p, v, q] = three else { continue };
             let (Some(u), Some(w)) = (unit(p, v), unit(v, q)) else { continue };
             let far = v.distance(middle);
-            if u.0 * w.0 + u.1 * w.1 < number("SC_X_TIP_TURN", 0.75) && far < 2.0 && tip.is_none_or(|(least, _)| far < least) {
+            if u.0 * w.0 + u.1 * w.1 < number("SC_X_TIP_TURN", 0.64) && far < 2.0 && tip.is_none_or(|(least, _)| far < least) {
                 tip = Some((far, v));
             }
         }
@@ -178,8 +178,9 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
             let along = sides.iter().map(|(line, _)| length(line)).fold(0.0, f64::max);
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let count = ((along / number("SC_X_TIP_ALONG", 0.5)).round().max(((a.distance(b) / 2.0 + pull * blunt) / step).round())).clamp(1.0, 6.0) as u32;
-            // Every other stitch stops short of the foot, so that they don't share one needle hole.
-            let short = number("SC_X_TIP_HUB", 0.35);
+            // Every other stitch goes half way, and the rest stop at different places, so that the fan is as thick at its
+            // foot as at the edge and its stitches don't share one needle hole.
+            let (odd, even) = (number("SC_X_TIP_ODD", 0.5), number("SC_X_TIP_EVEN", 0.2));
             let mut fans: [Vec<Pair>; 2] = [Vec::new(), Vec::new()];
             for ((line, _), made) in sides.iter().zip(&mut fans) {
                 for k in 1..count {
@@ -189,13 +190,13 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
                     let normal = (ahead.1, -ahead.0);
                     let normal = if normal.0 * (on.x() - foot.x()) + normal.1 * (on.y() - foot.y()) >= 0.0 { normal } else { (-normal.0, -normal.1) };
                     let on = go(on, normal, pull * (blunt + (1.0 - blunt) * share));
-                    let hub = if k % 2 == 1 { foot.lerp(tip, (short / foot.distance(tip)).min(0.5)) } else { foot };
+                    let hub = foot.lerp(tip, if k % 2 == 1 { odd } else { even });
                     made.push(ordered(on, hub));
                 }
             }
             let [first, second] = fans;
             out.extend(first.into_iter().rev());
-            out.push(ordered(go(tip, way, pull * blunt), foot));
+            out.push(ordered(go(tip, way, number("SC_X_TIP_PULL", 0.6) * pull * blunt), foot));
             out.extend(second);
             continue;
         }
