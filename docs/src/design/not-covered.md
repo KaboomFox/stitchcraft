@@ -96,7 +96,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### fonts
 
-69 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+70 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-FONTS-1** The corpus's fonts stand for the fonts users letter with.
 - **A-FONTS-2** A glyph planned alone sews as it does in a word, but for the jumps that join it to its neighbours.
@@ -123,6 +123,6 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### fill
 
-95 active requirement(s), 8 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+96 active requirement(s), 8 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-FILL-1** Rows at a fill's spacing cover the fabric. Cases measure the spacing and the bare share in the plan, not on cloth.

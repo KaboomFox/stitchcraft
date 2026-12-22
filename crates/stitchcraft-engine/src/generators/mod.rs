@@ -71,6 +71,20 @@ pub enum Approach {
     Area(Vec<Polygon>),
 }
 
+impl Approach {
+    /// The same offer, each of its points taken through `to`: from the design into a letter's frame.
+    pub(crate) fn mapped(self, to: impl Fn(Point) -> Point) -> Approach {
+        let line = |line: Vec<Point>| line.into_iter().map(&to).collect::<Vec<_>>();
+        match self {
+            Approach::Point(point) => Approach::Point(to(point)),
+            Approach::Shape(lines) => Approach::Shape(lines.into_iter().map(line).collect()),
+            Approach::Area(parts) => Approach::Area(
+                parts.into_iter().map(|part| Polygon { outline: line(part.outline), holes: part.holes.into_iter().map(line).collect() }).collect(),
+            ),
+        }
+    }
+}
+
 /// Which of an element's stitches are sewn: all of them, or one of the 2 layers an element of a run of
 /// underlays first is sewn as (`REQ-ASM-009`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -186,6 +200,18 @@ mod tests {
     use stitchcraft_params::Family;
 
     use super::*;
+
+    #[test]
+    fn req_font_070_an_offer_is_taken_into_a_letter_s_frame_point_by_point() {
+        let p = |x: f64, y: f64| stitchcraft_core::Point::new(x, y).unwrap();
+        let to = |q: stitchcraft_core::Point| p(q.x() + 1.0, -q.y());
+        let ring = |y: f64| vec![p(0.0, y), p(2.0, y), p(0.0, y)];
+        let area = |outline, hole| Approach::Area(vec![crate::normalize::region::Polygon { outline, holes: vec![hole] }]);
+        assert_eq!(Approach::Point(p(1.0, 2.0)).mapped(to), Approach::Point(p(2.0, -2.0)));
+        assert_eq!(Approach::Shape(vec![ring(3.0)]).mapped(to), Approach::Shape(vec![vec![p(1.0, -3.0), p(3.0, -3.0), p(1.0, -3.0)]]));
+        let moved = |y: f64| vec![p(1.0, -y), p(3.0, -y), p(1.0, -y)];
+        assert_eq!(area(ring(4.0), ring(5.0)).mapped(to), area(moved(4.0), moved(5.0)));
+    }
 
     #[test]
     fn each_method_leads_back_to_its_stitch_type() {

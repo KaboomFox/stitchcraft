@@ -503,6 +503,18 @@
         "unit": "mm"
       }
     },
+    "auto_rows_onward": {
+      "default": true,
+      "description": "Whether each piece of a letter of a font file sewn as rows is sewn onward (`rows_order` onward): from near the letter before to near the next, so that few jump threads lie between the letters and hardly any across one. Of 3 ways each piece takes the one that leaves the least thread showing: its rows in sections or as Ink/Stitch routes them, both from letter to letter, or routed alone in its letter. A way that sews thick, or farther past the outline, isn't taken. Off, each piece sews its rows as the route does, alone in its letter, as every other fill does. Pictures' narrow parts sew as the route does either way.",
+      "title": "Letters sewn onward",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_short_stitches": {
       "default": "knots",
       "description": "Where a satin column's crowded needle points move in. Each stitch runs from rail to rail as it is made, and a bend keeps its spacing on the inside and opens its outside by a quarter at the most (`bend_open_percent` 25). `above_limit`: the cap pulls crowded points in only where a spot would sew above the warning's limit. `knots`, the default: as well, below the limit and down to the cap, it pulls in only the points of a tight turn, closer than half the spacing to the next point on their rail, and points whose new end a later shape covers, each by a quarter of its stitch, so that an edge that shows keeps one row of stitch ends. Above the limit the cap then goes on past a spot it can't lower, to the others. `crowded`: as before M13.58, the outside keeps the spacing, and every point closer than 0.35 mm to the one before it on its rail moves in, by a quarter of its stitch and then by half. A shape that sets its own short-stitch settings keeps them in each case.",
@@ -2611,6 +2623,25 @@
         "unit": "mm"
       }
     },
+    "rows_order": {
+      "default": "route",
+      "description": "The order the rows are sewn in. Route: as Ink/Stitch routes them, each row once, the needle travelling between stretches of rows. Sections: the rows grouped into sections, each sewn back and forth, the nearest section next, the needle travelling between sections under the rows still to sew where it can. Onward: for a piece of a letter of a font file, from near the letter before to near the next, in sections or as the route does, or as the route alone, whichever leaves the least thread showing between the letters without sewing thick; a fill that is no letter's piece sews as the route does. Automatic digitizing sets onward on the pieces it sews as rows (`auto_rows_onward`).",
+      "enum": [
+        "route",
+        "sections",
+        "onward"
+      ],
+      "title": "Rows order",
+      "type": "string",
+      "x-stitchcraft": {
+        "applies_to": [
+          "tatami_fill"
+        ],
+        "group": "Travel",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "rows_per_thread": {
       "default": 2,
       "description": "How many rows in a row go to the warp's stripes, before as many go to the weft's. More rows to a thread make the weave coarser, as a heavier twill.",
@@ -3688,6 +3719,7 @@
           "turn_stitches",
           "clear_row_ends",
           "underpath",
+          "rows_order",
           "fill_underlay",
           "fill_underlay_angle",
           "fill_underlay_row_spacing_mm",
@@ -3811,7 +3843,8 @@
           "auto_even_zigzag_open",
           "auto_clear_row_ends",
           "auto_stop_jump_mm",
-          "auto_stops"
+          "auto_stops",
+          "auto_rows_onward"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

@@ -86,3 +86,4 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_clear_row_ends`](params/auto.md#auto_clear_row_ends) | true | no: advanced |
 | [`auto_stop_jump_mm`](params/auto.md#auto_stop_jump_mm) | 10 mm | no: advanced |
 | [`auto_stops`](params/auto.md#auto_stops) | 3 | no: advanced |
+| [`auto_rows_onward`](params/auto.md#auto_rows_onward) | true | no: advanced |

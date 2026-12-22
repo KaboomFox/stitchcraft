@@ -49,6 +49,7 @@ fn plain() -> Fill {
         skip_last: false,
         jitter: None,
         clear_ends: false,
+        sections: false,
     };
     Fill {
         top: Layer { stitching, travel: TRAVEL, pull: Pull::default(), gap_rows: 0 },
