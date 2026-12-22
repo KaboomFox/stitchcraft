@@ -222,11 +222,12 @@ impl Cap<'_, '_> {
             let Some(at) = at else { return Ok(false) };
             let Some(across) = pass.beside((point.0, at), later, meter)? else { return Ok(false) };
             let Some(next) = pass.beside((point.0, across), later, meter)? else { return Ok(false) };
-            if pass.stitch((point.0, next)).is_none_or(|(_, role, other)| role != Role::Top || other != element) {
+            let apart = |at: usize| pass.at(point).zip(pass.at((point.0, at))).map_or(f64::INFINITY, |(here, there)| here.distance(there));
+            // The needle comes to the first pair, and leaves the last one, from farther than its rail's points lie apart.
+            if pass.stitch((point.0, next)).is_none_or(|(_, role, other)| role != Role::Top || other != element) || apart(next) > 3.0 * spacing {
                 return Ok(false);
             }
-            let apart = pass.at(point).zip(pass.at((point.0, at))).map_or(f64::INFINITY, |(here, there)| here.distance(there));
-            near |= !at_least(apart, spacing * KNOT_CLOSED);
+            near |= !at_least(apart(at), spacing * KNOT_CLOSED);
         }
         Ok(near)
     }
