@@ -134,7 +134,14 @@ fn req_auto_233_a_line_turning_29_degrees_is_the_least_corner() {
     for (turn, corner) in [(28.9, false), (29.1, true)] {
         assert_eq!(mitred(&line(&angle(turn), false, 3.0, Join::Round, &[])), corner, "{turn}°");
     }
-    // A gentle bend sews as it does without the rule, stitch for stitch.
+    // Nor is a step in a drawn line a corner, 0.12 mm long, whose 2 ends turn by 45° and back.
+    let step = [(2.0, 30.0), (30.0, 30.0), (30.085, 30.085), (58.0, 30.085)];
+    assert!(!mitred(&line(&step, false, 3.0, Join::Round, &[])));
+    // What lies outside a corner is said for the column: a point or a rounded edge.
+    for (join, outside) in [(MITER, "sharp"), (Join::Round, "round"), (Join::Bevel, "round")] {
+        assert_eq!(setting(&line(&angle(90.0), false, 3.0, join, &[]), MITRED_CORNERS).as_deref(), Some(outside));
+    }
+    // A gentle bend has the shape it has without the rule.
     let gentle = |on| made(&line(&angle(25.0), false, 3.0, MITER, &[(CORNERS_MITRED, on)]));
     let ([on], [off]) = (&gentle("true").0[..], &gentle("false").0[..]) else { panic!("one column each") };
     assert_eq!(on.shape, off.shape);

@@ -377,9 +377,8 @@ along the column as it was.
 
 ### Mitred corners
 
-A column can be drawn with **mitred corners**: one rail runs out along the line that divides a corner's 2 sides, the
-**divider**, and back, while the other goes round the outside. Automatic digitizing draws a line's corners so
-([a line's corners](../image-to-embroidery.md#a-lines-corners)). `mitred_corners`, StitchCraft's own and `none` by
+At a **mitred corner** one rail of a column runs out along the line between the corner's 2 sides, the **divider**, and
+back. The other rail goes round the outside. Automatic digitizing makes a line's corners this way ([a line's corners](../image-to-embroidery.md#a-lines-corners)). `mitred_corners`, StitchCraft's own and `none` by
 default (`REQ-SAT-035`), says that a column is drawn so and what lies outside its corners: `sharp` for a point, `round`
 for an edge that is round or cut flat.
 
@@ -402,7 +401,7 @@ along the edge and end on the divider, with one along the divider in the middle.
   where it is drawn. Between them it does each by a share: a square's corner sews three quarters as far out.
 - **How many.** The stitches of a side lie as far apart as each other, at most 0.55 mm at a sharp tip and 0.5 mm at
   an open one.
-- **How deep.** They end at 3 depths along the divider in turn: 0.4, 0 and 0.4 of the way from its foot to a sharp
+- **How deep.** They end at 3 depths along the divider, one after another: 0.4, 0 and 0.4 of the way from its foot to a sharp
   tip, and 0.6, 0.2 and 0.5 to an open one. Ending all at the foot, they would lay a knot there.
 
 ### Closed bends
@@ -413,8 +412,8 @@ by default (`REQ-SAT-037`), keeps the outside as closed as the straight parts an
 - **Outside.** A pair is measured at its farther end as it sews. Pull compensation sews the outer ends farther out than
   the rails are drawn, so measured as drawn they open.
 - **Inside.** Where one rail's points lie less than half as far apart as the other's, measured over 2 pairs to each side,
-  every second one moves in along its stitch. It stops where those that reach farther lie as far apart as the other
-  rail's do. Where they crowd more than fourfold, every fourth moves in too, by less, and every eighth stays. A
+  every second one moves in along its stitch. It stops where the stitches on both sides of it lie as far apart as the other
+  rail's points do. Where they crowd more than fourfold every fourth moves in too, by less. Every eighth stays. A
   stitch gives up half of its width at most and keeps 1 mm. The pairs of a mitred corner stay.
 
 These points move before step 3 looks for crowded ones.

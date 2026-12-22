@@ -551,7 +551,7 @@ one. On the command line: `--set auto_stops=0`.
 ### Corners of a line
 
 A line sewn as a satin column has its corners mitred. The stitches lie square to each side of the corner and get
-shorter into it, as the 2 sides of a picture frame meet. The line stays one column, so a corner costs no jump
+shorter into it, as the 2 sides of a picture frame meet. The line is one column all the way round. A corner costs no jump
 and no tie.
 
 <!-- shot: auto-line-corners -->
@@ -561,7 +561,8 @@ and no tie.
 <!-- /shot -->
 
 A corner is a place where the line turns by 29° or more. Its outside is as the stroke draws it, sharp, round or cut
-flat. The tip of a sharp one sews as a small fan, so that its edge stays closed. A corner so sharp that the stroke's miter limit cuts it flat ends in a short point.
+flat. The tip of a sharp one sews as a small fan that closes its edge. A corner so sharp that the stroke's miter limit cuts it
+flat ends in a short point.
 
 Where the line bends, its outside is as closed as its straight parts. On the inside, where the stitches crowd, every
 second one stops short.

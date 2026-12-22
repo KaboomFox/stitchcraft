@@ -2447,11 +2447,11 @@ What a user can do with this version, before its first release. The entries belo
 ### Changed
 - M13.90: a line's corners sew mitred in its one satin column (`REQ-AUTO-233` to `REQ-AUTO-235`, `REQ-SAT-035` to `REQ-SAT-037`,
   [a line's corners](docs/src/design/image-to-embroidery.md#a-lines-corners)). Where an automatic stroke turns by 29° or
-  more, its stitches stay square to each side and get shorter into the corner, on open and closed lines and with
+  more, its stitches lie square to each side and get shorter into the corner, on open and closed lines and with
   sharp, round and flat joins. A miter past its limit ends in a point one width past its bevel, where a spike 4 half
-  widths long was. The tip of a sharp corner sews as a small fan, so that its edge stays closed. Where a line bends,
-  its outside lies as closed as its straight parts, and its crowded inside is thinned. A closed line's column stops 0.3 mm short of its start. A line whose corners can't be made so sews as
-  before, and the new `SC-W0219` says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
+  widths long was. The tip of a sharp corner sews as a small fan that closes its edge. Where a line bends,
+  its outside lies as closed as its straight parts, and its crowded inside is thinned. A closed line's column stops
+  0.3 mm short of its start. Where a line's corners can't be made so they sew as before, and the new `SC-W0219` says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
   and `mitred_corners` and `closed_bends` of a satin column, off by default, which digitizing sets. On 285 drawn
   corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
   cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each

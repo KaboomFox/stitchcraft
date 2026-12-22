@@ -1928,7 +1928,7 @@ testing](../plan/machine-testing.md)).
 
 ### A line's corners
 
-A satin column that turns a sharp corner fans. Its outer edge is far longer than its inner one, so the stitches lean
+A satin column that turns a sharp corner fans. Its outer edge is far longer than its inner one. The stitches lean
 along the line, lie open outside and crowd inside. An automatic stroke's column instead stays one column and sews
 its corners mitred (`REQ-AUTO-233`, M13.90, `stitchcraft_engine::auto::mitre`). `auto_mitred_corners` turns the rule
 off, and the strokes then sew as they did before it.
@@ -1975,7 +1975,7 @@ short of its start (`REQ-AUTO-234`). At one spacing, 0.4 mm, the gap reached 0.5
 within 0.1 mm of the one before is left out, and it showed as a slit. A column made at the second try may start
 leaning, with its rails close to a divider. It still ends on its start, since a gap there would be a wedge.
 
-**Two rules for corners.** The older rule cuts an open line with sharp joins into a column for each leg
+**The older rule.** It cuts an open line with sharp joins into a column for each leg
 ([a column's ends](#a-columns-ends)). It adds starts, ties and moves, and it can't mitre a closed line or a round join.
 It stays for the setting off, whose stitches are those of before, and for a line whose corner can't be made in one
 column.
@@ -1996,8 +1996,8 @@ medians of each corner's thickest spot, in fills, with the most in brackets.
 | Jumps | 107 | 107 | 197 |
 | Stitches | 152,455 | 165,525 | 165,324 |
 
-Of the 76 design pictures, 11 change, the ones with a border sewn as a satin line. None of them reads worse than main
-on a measure of the standard scoreboard by more than that measure's own wobble.
+Of the 76 design pictures, 11 change, the ones with a border sewn as a satin line. On every measure of the standard
+scoreboard each of the 11 reads as main does, within the measure's own wobble, or better.
 
 **What stays worse.** Main leaves cloth open where the rule lays thread, so some corners sew thicker:
 
