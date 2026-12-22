@@ -47,10 +47,6 @@ pub(crate) fn inset_run(run: &[Point], distance: f64, insets: &[f64], limit: Opt
     inset
 }
 
-/// The most of its width a stitch of a closed bend stops short by at one end: half way across, the stitches either side
-/// of it lie the spacing apart where one rail's points don't advance at all.
-const SHORT_MOST: f64 = 0.5;
-
 /// The shortest a stitch of a closed bend is left, in millimetres.
 const LEAST_LEFT: f64 = 1.0;
 
@@ -92,7 +88,8 @@ pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
             moved.push([a, b]);
             continue;
         };
-        let most = (1.0 - LEAST_LEFT / a.distance(b)).clamp(0.0, SHORT_MOST);
+        // Half way across at the most: there the stitches 2 apart lie the spacing apart where one rail's points don't advance.
+        let most = (1.0 - LEAST_LEFT / a.distance(b)).max(0.0);
         let share = |near: f64, far: f64| if near * beyond < far { ((far / beyond - near) / (far - near)).min(most) } else { 0.0 };
         let (first, second) = (apart(k, 0), apart(k, 1));
         moved.push([a.lerp(b, share(first, second)), b.lerp(a, share(second, first))]);
@@ -237,8 +234,9 @@ mod tests {
         // No stitch gives up more than half of its width, nor is left shorter than 1 mm.
         let tight = bend(0.02);
         assert!(tight.iter().zip(closed(&tight, &[])).all(|([a, b], [now, end])| now.distance(end) >= a.distance(*b) / 2.0 - 1e-9));
-        let narrow: Vec<Pair> = tight.iter().map(|[a, b]| [*a, p(a.x() + 0.05 * (b.x() - a.x()), 1.2)]).collect();
-        assert!(closed(&narrow, &[]).iter().all(|[a, b]| a.distance(*b) >= 1.0 - 1e-9));
+        let narrow: Vec<Pair> = tight.iter().map(|[a, b]| [*a, p(b.x(), 1.2)]).collect();
+        let kept = closed(&narrow, &[]);
+        assert!(kept.iter().all(|[a, b]| a.distance(*b) >= 1.0 - 1e-9) && kept != narrow, "{kept:?}");
     }
 
     #[test]

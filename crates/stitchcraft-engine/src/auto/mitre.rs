@@ -20,11 +20,14 @@
 
 use stitchcraft_core::math::hypot;
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Point};
+use stitchcraft_params::ParamSet;
 
-use super::Style;
 use super::ends::{Rails, Way, dot, unit};
+use super::params::AutoParams;
+use super::{Style, letters};
 use crate::design::{Join, Path};
 use crate::generators::satin::drawn::{REACH, from_rails};
+use crate::generators::satin::{CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
 use crate::normalize::along::Along;
 use crate::normalize::centre_line::rails_and_rungs;
 use crate::normalize::satin::shared;
@@ -145,31 +148,50 @@ type Ends = [f64; 2];
 type Piece = (Ends, Ends, Option<Corner>);
 
 /// What becomes of a line's corners.
-pub(super) struct Mitred {
+struct Mitred {
     /// Its column, drawn with rails and rungs; `None` when it has no sharp corner or one can't be made, and the
     /// line sews as without the rule.
-    pub(super) path: Option<Path>,
+    path: Option<Path>,
     /// Whether its column, when closed, stops [`SHORT`] of its start. One made at the second try, or whose corner
     /// can't be made, may start leaning, its rails close to a divider: it keeps its last stitches on its first.
-    pub(super) stops_short: bool,
+    stops_short: bool,
     /// `SC-W0219`, when a corner can't be made.
-    pub(super) said: Option<Diagnostic>,
+    said: Option<Diagnostic>,
 }
 
-/// How far a closed column's end keeps from its start, as the push compensation of its start and its end.
-pub(super) fn stopped_short() -> String {
-    format!("0 {SHORT}")
+/// The column of the stroke `id` drawn with `style` along the first subpath of `line`, whose column without the rule has
+/// the rails `rails`: its path with its corners mitred ([`mitred`]), and why not when one can't be. Sets the settings
+/// of the column in `params`, but those the stroke sets, and none with `auto_mitred_corners` off: its bends closed outside (`REQ-AUTO-235`), its end short of
+/// its start (`REQ-AUTO-234`), and what lies outside its corners.
+pub(super) fn sewn(
+    (id, line): (&ElementId, &Path),
+    rails: &[Vec<Point>; 2],
+    style: Style,
+    rules: &AutoParams,
+    params: &mut ParamSet,
+    meter: &mut Meter,
+) -> Result<(Option<Path>, Option<Diagnostic>), Exhausted> {
+    if !rules.auto_mitred_corners {
+        return Ok((None, None));
+    }
+    if params.get(CLOSED_BENDS).is_none() {
+        params.set(CLOSED_BENDS, "true");
+    }
+    let Mitred { path, stops_short, said } = mitred(id, line, rails, (style, letters::own_pull(style.width.get(), rules)), meter)?;
+    // A closed column's last stitches keep off its first. An even zigzag has none there.
+    let closed = line.subpaths.first().is_some_and(|subpath| subpath.closed);
+    if closed && stops_short && params.get(EVEN_ZIGZAG) != Some("true") && params.get(PUSH_COMPENSATION).is_none() {
+        params.set(PUSH_COMPENSATION, format!("0 {SHORT}").as_str());
+    }
+    if path.is_some() {
+        params.set(MITRED_CORNERS, if matches!(style.join, Join::Miter { .. }) { SHARP_OUTSIDE } else { ROUND_OUTSIDE });
+    }
+    Ok((path, said))
 }
 
 /// The first subpath of `line` as one column with its sharp corners mitred, for the stroke `id` drawn with
 /// `style` and `pull` compensation, whose column without the rule has the rails `rails`.
-pub(super) fn mitred(
-    id: &ElementId,
-    line: &Path,
-    rails: &[Vec<Point>; 2],
-    (style, pull): (Style, f64),
-    meter: &mut Meter,
-) -> Result<Mitred, Exhausted> {
+fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (Style, f64), meter: &mut Meter) -> Result<Mitred, Exhausted> {
     let none = Mitred { path: None, stops_short: true, said: None };
     let Some(subpath) = line.subpaths.first() else { return Ok(none) };
     let mut points = stroke::flattened(subpath, meter)?;
@@ -202,7 +224,7 @@ pub(super) fn mitred(
         }
     }
     let message =
-        format!("The sharp corners of this satin line can't be sewn mitred in one column: {why}. It sews as with `auto_mitred_corners` off.");
+        format!("The sharp corners of this satin line can't be sewn mitred in one column: {why}. They sew as with `auto_mitred_corners` off.");
     Ok(Mitred { stops_short: false, said: Some(Diagnostic::new(Code::SatinCornerNotMitred, message).with_element(id.clone())), ..none })
 }
 
@@ -481,7 +503,8 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
         edge.dedup_by(|a, b| a.distance(*b) < 1e-6);
     }
     // The inner rail, out along the divider on the side it comes from and back on the other.
-    let back = gap / (1.0 - dot(way, corner.ways[0]).powi(2)).max(0.01).sqrt();
+    let along = dot(way, corner.ways[0]);
+    let back = gap / (1.0 - along * along).max(0.01).sqrt();
     if at - back < room || at + back > inner.length() - room {
         return Err(Halt::Cant(NO_ROOM));
     }

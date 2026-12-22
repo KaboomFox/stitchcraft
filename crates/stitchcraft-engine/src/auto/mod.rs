@@ -146,7 +146,7 @@ use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
-use crate::generators::satin::{self, CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
+use crate::generators::satin::{self, PUSH_COMPENSATION};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
@@ -1007,32 +1007,15 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
                 let mut params = column.clone();
                 satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
-                if rules.auto_mitred_corners {
-                    // Its sharp corners mitred in its one column (`REQ-AUTO-233`).
-                    let drawing = (style, letters::own_pull(style.width.get(), rules));
-                    // Its bends closed outside (`REQ-AUTO-235`).
-                    if params.get(CLOSED_BENDS).is_none() {
-                        params.set(CLOSED_BENDS, "true");
-                    }
-                    let mitre::Mitred { path, stops_short, said } = mitre::mitred(&id, &line, &found.rails, drawing, meter)?;
-                    made.diagnostics.extend(said);
-                    // A closed column's last stitches keep off its first (`REQ-AUTO-234`). An even zigzag has none there.
-                    if subpath.closed && stops_short && params.get(EVEN_ZIGZAG) != Some("true") && params.get(PUSH_COMPENSATION).is_none() {
-                        params.set(PUSH_COMPENSATION, mitre::stopped_short().as_str());
-                    }
-                    if let Some(path) = path {
-                        params.set(MITRED_CORNERS, if matches!(style.join, Join::Miter { .. }) { SHARP_OUTSIDE } else { ROUND_OUTSIDE });
-                        let shape = Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap };
-                        made.add_on(n, part(element, id, shape, params));
-                        satin = true;
-                        continue;
-                    }
-                }
+                // Its sharp corners mitred in its one column, and its bends closed (`REQ-AUTO-233` to `REQ-AUTO-235`).
+                let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, rules, &mut params, meter)?;
+                made.diagnostics.extend(said);
                 // Without that rule, or where a corner can't be made so, a line that turns sharply sews a column per
                 // leg (`REQ-AUTO-178`).
-                let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
+                let legs =
+                    if mitred.is_some() { Vec::new() } else { ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)? };
                 if legs.is_empty() {
-                    let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
+                    let shape = Shape::Stroke { path: mitred.unwrap_or(line), width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
                 }
                 for leg in legs {

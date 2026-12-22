@@ -810,7 +810,7 @@ fn top_stitches(
         &own
     } else if params.satin_method == StitchType::SatinColumn.id() {
         if params.mitred_corners == SHARP_OUTSIDE {
-            (placed, drawn) = mitred::fanned(placed, &drawn, sections, meter)?;
+            (placed, drawn) = mitred::fanned(&placed, &drawn, sections, meter)?;
         }
         if params.closed_bends {
             own = short::closed(&placed, &if params.mitred() { mitred::dividers(&drawn) } else { Vec::new() });

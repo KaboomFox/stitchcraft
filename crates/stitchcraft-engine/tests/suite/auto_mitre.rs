@@ -254,16 +254,20 @@ fn req_auto_233_hundreds_of_corners_are_the_line_s_work() {
     }
 }
 
-/// The needle points of `points` outside a miter's tip at `tip`, within `reach` of it, in order round it: those no nearer
-/// than `half`, half the line's width, to either side of the line, whose ways away from the corner are `sides`.
-fn round_the_tip(points: &[Pt], corner: Pt, tip: Pt, sides: [Pt; 2], half: f64, reach: f64) -> Vec<Pt> {
-    // How far out from a side a point lies, on the side of it where the tip is.
-    let off = |q: Pt, way: Pt| {
+/// How far out from the line's middle `q` lies, on the side of it where the tip is, at a corner whose sides' ways away
+/// from it are `sides`: from the side it is farther from.
+fn edge_past(q: Pt, corner: Pt, tip: Pt, sides: [Pt; 2]) -> f64 {
+    let off = |way: Pt| {
         let across = |q: Pt| (q.0 - corner.0) * way.1 - (q.1 - corner.1) * way.0;
         across(q) * across(tip).signum()
     };
-    let mut edge: Vec<Pt> =
-        points.iter().copied().filter(|&q| apart(q, tip) < reach && off(q, sides[0]).max(off(q, sides[1])) > half - 0.15).collect();
+    off(sides[0]).max(off(sides[1]))
+}
+
+/// The needle points of `points` outside a miter's tip at `tip`, within `reach` of it, in order round it: those no nearer
+/// than `half`, half the line's width, to either side of the line, whose ways away from the corner are `sides`.
+fn round_the_tip(points: &[Pt], corner: Pt, tip: Pt, sides: [Pt; 2], half: f64, reach: f64) -> Vec<Pt> {
+    let mut edge: Vec<Pt> = points.iter().copied().filter(|&q| apart(q, tip) < reach && edge_past(q, corner, tip, sides) > half - 0.15).collect();
     // The divider runs from the corner to the tip; the edge's points lie in order across it.
     let out = ((tip.0 - corner.0) / apart(corner, tip), (tip.1 - corner.1) / apart(corner, tip));
     let across = |q: &Pt| (q.0 - corner.0) * out.1 - (q.1 - corner.1) * out.0;
@@ -291,6 +295,10 @@ fn req_sat_036_a_corner_s_edge_is_closed_and_its_tip_centred() {
             let off = (far.0 - 30.0) * out.1 - (far.1 - 30.0) * out.0;
             assert!(off.abs() < 0.03, "{turn}°, {width} mm: the tip's stitch ends {off:.2} mm off its middle");
             assert!(depth(far) > apart(points[1], tip) - 0.02, "{turn}°, {width} mm: it reaches the drawn tip");
+            // Away from the tip each side's pull compensation, a tenth of the width, comes back by degrees.
+            let past = |q: Pt| edge_past(q, points[1], tip, [(-1.0, 0.0), (c, s)]) - width / 2.0;
+            let some = edge.iter().filter(|q| apart(**q, tip) > 0.4).map(|q| past(*q)).fold(f64::MAX, f64::min);
+            assert!(some > 0.02 * width, "{turn}°, {width} mm: {some:.2} mm past the drawn side");
         }
     }
 }
@@ -301,8 +309,7 @@ fn bend(element: Element) -> f64 {
     let points = needles(element);
     let far = |q: &Pt| hypot(q.0 - 30.0, q.1 - 30.0);
     let outside: Vec<Pt> = points.iter().copied().filter(|q| far(q) > 10.9 && q.1 > 32.0).collect();
-    let widest = outside.windows(2).map(|two| apart(two[0], two[1])).fold(0.0, f64::max);
-    widest
+    outside.windows(2).map(|two| apart(two[0], two[1])).fold(0.0, f64::max)
 }
 
 #[test]

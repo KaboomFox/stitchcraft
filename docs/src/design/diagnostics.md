@@ -51,7 +51,7 @@ Codes are never reused. A retired code keeps its page with "retired in vX".
 
 The codes are one table in `stitchcraft-core`, the `registry!` block in `src/diag/registry.rs`, which
 defines the `Code` enum. Automatic digitizing's codes, `SC-x09xx`, are written in `src/diag/registry/auto.rs`,
-which keeps the table's file under the size limit. `Code` lists them in the order of their codes.
+and the subject cut-out's, `SC-x12xx`, in `src/diag/registry/cutout.rs`. That keeps the table's file under the size limit. `Code` lists them in the order of their codes.
 Each entry is one line (variant, id, severity, title), and its doc comment is
 the long explanation (Markdown: what it means, why it matters for the sew-out, how to fix it), so the
 text users read is also the code's rustdoc. Tests reject an entry whose id is malformed or duplicated,
