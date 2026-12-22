@@ -163,6 +163,13 @@ impl<'r> Processor<'r> {
         self.always = true;
     }
 
+    /// EXPERIMENT (x/border-tips): whether `pair` lies in a bend whose outside is kept closed: any but a turn round a corner.
+    pub(crate) fn bends(&self, pair: Pair, previous: Pair) -> bool {
+        let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
+        let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
+        self.always && ux * vx + uy * vy >= Self::TURNED * pair[0].distance(pair[1]) * previous[0].distance(previous[1])
+    }
+
     /// `pair` and the one before it as they are measured apart where they turn round a mitred corner: widened by
     /// pull compensation alone, nothing drawn. `None` elsewhere.
     pub(crate) fn turned(&self, pair: Pair, previous: Pair) -> Option<[Pair; 2]> {

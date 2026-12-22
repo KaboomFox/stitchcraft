@@ -783,7 +783,7 @@ fn top_stitches(
     let (spacing, zigzag) = (params.zigzag_spacing_mm.get(), params.satin_method == StitchType::SatinZigzag.id());
     // EXPERIMENT (x/border-tips): an automatic column's bend.
     let curve = params.bend_open_percent > 0.0 && tips::on("curve");
-    let open = if curve { 1.0 } else { 1.0 + params.bend_open_percent / 100.0 };
+    let open = 1.0 + params.bend_open_percent / 100.0;
     let mut processor = Processor::new(params, pull, rng).pointed(sections, params, lengths.min_stitch.get());
     let insets: Vec<f64> = params.short_stitch_inset.iter().map(|percent| percent / 100.0).collect();
     if params.even_zigzag && params.satin_method == StitchType::SatinColumn.id() {

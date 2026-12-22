@@ -34,6 +34,48 @@ fn go(p: Point, (x, y): (f64, f64), by: f64) -> Point {
     Point::new(p.x() + x * by, p.y() + y * by).unwrap_or(p)
 }
 
+/// `line` from its start to its point nearest `to`, within its first 5 mm.
+fn cut(line: &[Point], to: Point) -> Vec<Point> {
+    let mut best = (f64::MAX, vec![to]);
+    let (mut sofar, mut kept) = (0.0, Vec::new());
+    for side in line.windows(2) {
+        let &[p, q] = side else { continue };
+        kept.push(p);
+        let (dx, dy) = (q.x() - p.x(), q.y() - p.y());
+        let t = (((to.x() - p.x()) * dx + (to.y() - p.y()) * dy) / (dx * dx + dy * dy).max(1e-12)).clamp(0.0, 1.0);
+        let on = p.lerp(q, t);
+        if on.distance(to) < best.0 - 1e-6 {
+            let mut line = kept.clone();
+            line.push(on);
+            best = (on.distance(to), line);
+        }
+        sofar += p.distance(q);
+        if sofar > 5.0 {
+            break;
+        }
+    }
+    best.1
+}
+
+fn length(line: &[Point]) -> f64 {
+    line.windows(2).map(|two| two[0].distance(two[1])).sum()
+}
+
+/// The point `at` along `line` and the way it goes there.
+fn walk(line: &[Point], at: f64) -> (Point, (f64, f64)) {
+    let mut left = at;
+    let mut last = (line.first().copied().unwrap_or(Point::ORIGIN), (1.0, 0.0));
+    for two in line.windows(2) {
+        let (long, way) = (two[0].distance(two[1]), unit(two[0], two[1]).unwrap_or((1.0, 0.0)));
+        if left <= long {
+            return (go(two[0], way, left), way);
+        }
+        left -= long;
+        last = (two[1], way);
+    }
+    last
+}
+
 /// The runs of `drawn` along mitred corners' dividers, each with its inner rail.
 fn corners(drawn: &[Pair]) -> Vec<(std::ops::Range<usize>, usize)> {
     let long: Vec<f64> = drawn.iter().map(|[a, b]| a.distance(*b)).collect();
@@ -71,15 +113,10 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
     let mut next = 0;
     for (run, inner) in corners(drawn) {
         let pick = |pair: &Pair, rail: usize| if rail == 0 { pair[0] } else { pair[1] };
-        let tiny = |k: &usize| drawn.get(*k).is_some_and(|[a, b]| a.distance(*b) < least);
-        let (Some(i), Some(j)) = (run.clone().find(tiny), run.clone().rev().find(tiny)) else { continue };
-        if i < next + 1 || j + 1 >= drawn.len() {
-            continue;
-        }
-        let (Some(before), Some(after)) = (drawn.get(i - 1), drawn.get(j + 1)) else { continue };
         let outer = 1 - inner;
-        let (a, b) = (pick(before, outer), pick(after, outer));
-        // The tip: the outer rail's sharp vertex nearest both.
+        // The tip: the outer rail's sharp vertex nearest the run's middle pair.
+        let long = |k: usize| drawn.get(k).map_or(f64::MAX, |[a, b]| a.distance(*b));
+        let Some(middle) = run.clone().min_by(|a, b| long(*a).total_cmp(&long(*b))).and_then(|k| drawn.get(k)).map(|pair| pick(pair, outer)) else { continue };
         let rail: Vec<Point> = {
             let mut all: Vec<Point> = sections.iter().flat_map(|s| if outer == 0 { s[0].clone() } else { s[1].clone() }).collect();
             all.dedup_by(|p, q| p.distance(*q) < 1e-6);
@@ -89,12 +126,21 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
         for three in rail.windows(3) {
             let &[p, v, q] = three else { continue };
             let (Some(u), Some(w)) = (unit(p, v), unit(v, q)) else { continue };
-            let far = v.distance(a) + v.distance(b);
-            if u.0 * w.0 + u.1 * w.1 < 0.5 && far < 6.0 && tip.is_none_or(|(least, _)| far < least) {
+            let far = v.distance(middle);
+            if u.0 * w.0 + u.1 * w.1 < number("SC_X_TIP_TURN", 0.75) && far < 2.0 && tip.is_none_or(|(least, _)| far < least) {
                 tip = Some((far, v));
             }
         }
         let Some((_, tip)) = tip else { continue };
+        // The pairs that give way: too short, or their outer point near the tip.
+        let edge = number("SC_X_TIP_EDGE", 1.0);
+        let tiny = |k: &usize| long(*k) < least || drawn.get(*k).is_some_and(|pair| pick(pair, outer).distance(tip) < edge);
+        let (Some(i), Some(j)) = (run.clone().find(tiny), run.clone().rev().find(tiny)) else { continue };
+        if i < next + 1 || j + 1 >= drawn.len() {
+            continue;
+        }
+        let (Some(before), Some(after)) = (drawn.get(i - 1), drawn.get(j + 1)) else { continue };
+        let (a, b) = (pick(before, outer), pick(after, outer));
         let foot = pick(before, inner).lerp(pick(after, inner), 0.5);
         let Some(way) = unit(foot, tip) else { continue };
         let depth = |p: Point| (tip.x() - p.x()) * way.0 + (tip.y() - p.y()) * way.1;
@@ -118,17 +164,39 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let count = (deep / step).round().max(1.0) as u32;
         if fan {
-            let hub = go(tip, way, -deep);
-            for side in [0, 1] {
-                for k in 1..=count {
-                    let x = if side == 0 { deep * f64::from(count - k) / f64::from(count) } else { deep * f64::from(k) / f64::from(count) };
-                    if side == 1 && k == count {
-                        continue;
-                    }
-                    let [one, other] = edges(x);
-                    out.push(ordered(if side == 0 { one } else { other }, hub));
+            // The outer rail from the tip back to where each side starts to give way.
+            let at = rail.iter().position(|p| p.distance(tip) < 1e-9).unwrap_or(0);
+            let back: Vec<Point> = rail.get(..=at).unwrap_or_default().iter().rev().copied().collect();
+            let sides = [(cut(&back, a), a), (cut(rail.get(at..).unwrap_or_default(), b), b)];
+            // How open the corner is: 0 for a sharp tip, which stays where it is drawn, 1 for one near a right angle, whose
+            // edges sew as far out as the sides do.
+            let sine = {
+                let (Some(u), Some(w)) = (unit(tip, a), unit(tip, b)) else { continue };
+                hypot(u.0 - w.0, u.1 - w.1) / 2.0
+            };
+            let blunt = ((sine - 0.4) / 0.4).clamp(0.0, 1.0);
+            let along = sides.iter().map(|(line, _)| length(line)).fold(0.0, f64::max);
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let count = ((along / number("SC_X_TIP_ALONG", 0.5)).round().max(((a.distance(b) / 2.0 + pull * blunt) / step).round())).clamp(1.0, 6.0) as u32;
+            // Every other stitch stops short of the foot, so that they don't share one needle hole.
+            let short = number("SC_X_TIP_HUB", 0.35);
+            let mut fans: [Vec<Pair>; 2] = [Vec::new(), Vec::new()];
+            for ((line, _), made) in sides.iter().zip(&mut fans) {
+                for k in 1..count {
+                    let share = f64::from(k) / f64::from(count);
+                    let (on, ahead) = walk(line, share * length(line));
+                    // Out from the edge, away from the divider.
+                    let normal = (ahead.1, -ahead.0);
+                    let normal = if normal.0 * (on.x() - foot.x()) + normal.1 * (on.y() - foot.y()) >= 0.0 { normal } else { (-normal.0, -normal.1) };
+                    let on = go(on, normal, pull * (blunt + (1.0 - blunt) * share));
+                    let hub = if k % 2 == 1 { foot.lerp(tip, (short / foot.distance(tip)).min(0.5)) } else { foot };
+                    made.push(ordered(on, hub));
                 }
             }
+            let [first, second] = fans;
+            out.extend(first.into_iter().rev());
+            out.push(ordered(go(tip, way, pull * blunt), foot));
+            out.extend(second);
             continue;
         }
         for k in 1..count {
