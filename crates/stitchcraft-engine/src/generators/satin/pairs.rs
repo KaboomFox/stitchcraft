@@ -60,6 +60,18 @@ pub(crate) fn pairs(sections: &[Section], spacing: f64, processor: &mut Processo
 /// measures them with the opening `open`: 1 keeps the spacing at the farther end, and more keeps it at the
 /// nearer end, the farther opening to `open` times the spacing at the most.
 pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+    opened_as(sections, spacing, open, processor, &mut Vec::new(), meter)
+}
+
+/// [`opened`], and each pair as its rails are drawn, in `drawn`.
+pub(crate) fn opened_as(
+    sections: &[Section],
+    spacing: f64,
+    open: f64,
+    processor: &mut Processor,
+    drawn: &mut Vec<Pair>,
+    meter: &mut Meter,
+) -> Result<Vec<Pair>, Exhausted> {
     // Where a mitred corner's stitches turn round its outer edge they sew farther out than they are drawn, and so
     // farther apart: they are measured there.
     let gap = |pair: Pair, previous: Pair, processor: &Processor| {
@@ -75,6 +87,7 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         let mut previous = match last {
             Some(pair) => pair,
             None => {
+                drawn.push(start);
                 pairs.push(processor.widened(start));
                 start
             }
@@ -101,6 +114,7 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
             tries = 0;
             previous = pair;
             meter.room(2 * (pairs.len() + 1))?;
+            drawn.push(pair);
             pairs.push(processor.widened(pair));
         }
         last = Some(previous);
@@ -108,6 +122,7 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
     if let (Some(previous), Some(end)) = (last, sections.last().map(end_of))
         && gap(end, previous, processor) > END
     {
+        drawn.push(end);
         pairs.push(processor.widened(end));
     }
     Ok(pairs)

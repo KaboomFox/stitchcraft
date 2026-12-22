@@ -35,6 +35,7 @@ mod pairs;
 pub(crate) use pairs::OFF;
 mod short;
 mod split;
+pub(crate) mod tips;
 mod turn;
 mod underlay;
 
@@ -780,7 +781,9 @@ fn top_stitches(
     meter: &mut Meter,
 ) -> Result<Top, Exhausted> {
     let (spacing, zigzag) = (params.zigzag_spacing_mm.get(), params.satin_method == StitchType::SatinZigzag.id());
-    let open = 1.0 + params.bend_open_percent / 100.0;
+    // EXPERIMENT (x/border-tips): an automatic column's bend.
+    let curve = params.bend_open_percent > 0.0 && tips::on("curve");
+    let open = if curve { 1.0 } else { 1.0 + params.bend_open_percent / 100.0 };
     let mut processor = Processor::new(params, pull, rng).pointed(sections, params, lengths.min_stitch.get());
     let insets: Vec<f64> = params.short_stitch_inset.iter().map(|percent| percent / 100.0).collect();
     if params.even_zigzag && params.satin_method == StitchType::SatinColumn.id() {
@@ -791,7 +794,14 @@ fn top_stitches(
         let stitches = splitter.sew_run(&run, &short, meter)?;
         return Ok(Top { placed, stitches, peaks: None });
     }
-    let placed = pairs::opened(sections, if zigzag { spacing / 2.0 } else { spacing }, open, &mut processor, meter)?;
+    if curve {
+        processor.always_as_sewn();
+    }
+    let mut drawn = Vec::new();
+    let mut placed = pairs::opened_as(sections, if zigzag { spacing / 2.0 } else { spacing }, open, &mut processor, &mut drawn, meter)?;
+    if params.mitred_corners == SHARP_OUTSIDE {
+        placed = tips::tips(placed, &drawn, sections, pull.pull_compensation_mm[0].get());
+    }
     let zigzagged;
     let sewn: &[Pair] = if zigzag {
         zigzagged = pairs::zigzag(&placed);
@@ -800,6 +810,8 @@ fn top_stitches(
         &placed
     };
     let mut splitter = Splitter::new(params, lengths.max_stitch.map(Mm::get), lengths.min_stitch.get(), rng);
+    let thinned = if curve { tips::thinned(sewn) } else { Vec::new() };
+    let sewn: &[Pair] = if curve { &thinned } else { sewn };
     let short = short::inset(sewn, params.short_stitch_distance_mm.get(), &insets, splitter.inset_limit());
     let stitches = if params.satin_method == StitchType::EStitch.id() {
         splitter.sew_e(sewn, &short, spacing, meter)?

@@ -70,6 +70,7 @@ pub(crate) struct Processor<'r> {
     points: Vec<(Point, f64)>,
     /// Whether pairs that turn round a corner are measured apart as they sew (`REQ-SAT-035`).
     as_sewn: bool,
+    always: bool,
 }
 
 impl<'r> Processor<'r> {
@@ -93,6 +94,7 @@ impl<'r> Processor<'r> {
             percent: [pull_a, pull_b],
             points: Vec::new(),
             as_sewn: params.mitred_corners == ROUND_OUTSIDE,
+            always: false,
         }
     }
 
@@ -128,6 +130,7 @@ impl<'r> Processor<'r> {
             percent: [0.0; 2],
             points: Vec::new(),
             as_sewn: false,
+            always: false,
         }
     }
 
@@ -155,13 +158,18 @@ impl<'r> Processor<'r> {
         offset(pair, [pull_a * kept, pull_b * kept], [share_a - percent_a * lost, share_b - percent_b * lost])
     }
 
+    /// EXPERIMENT (x/border-tips): every pair is measured as it sews.
+    pub(crate) fn always_as_sewn(&mut self) {
+        self.always = true;
+    }
+
     /// `pair` and the one before it as they are measured apart where they turn round a mitred corner: widened by
     /// pull compensation alone, nothing drawn. `None` elsewhere.
     pub(crate) fn turned(&self, pair: Pair, previous: Pair) -> Option<[Pair; 2]> {
         let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
         let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
         let lengths = pair[0].distance(pair[1]) * previous[0].distance(previous[1]);
-        (self.as_sewn && ux * vx + uy * vy < Self::TURNED * lengths).then(|| {
+        (self.always || self.as_sewn && ux * vx + uy * vy < Self::TURNED * lengths).then(|| {
             [pair, previous].map(|pair| {
                 let kept = self.kept(pair);
                 offset(pair, self.pull.map(|pull| pull * kept), self.percent.map(|percent| percent * kept))
@@ -282,6 +290,7 @@ mod tests {
             percent: [0.0; 2],
             points: Vec::new(),
             as_sewn: false,
+            always: false,
         };
         let (mut steps, mut sides) = (Vec::new(), Vec::new());
         for _ in 0..1000 {
@@ -307,6 +316,7 @@ mod tests {
             percent: [0.0; 2],
             points: Vec::new(),
             as_sewn: false,
+            always: false,
         };
         let steps: Vec<f64> = (0..100).map(|_| wild.step()).collect();
         assert!(steps.iter().all(|step| *step >= SHORTEST_STEP) && steps.contains(&SHORTEST_STEP), "{steps:?}");
@@ -336,6 +346,7 @@ mod tests {
             percent: [0.0; 2],
             points: Vec::new(),
             as_sewn: false,
+            always: false,
         };
         assert_eq!(processor.step(), 1.0 + (step_roll - 0.5) * 2.0 * 0.25);
         let [a, b] = processor.widened([p(0.0, 0.0), p(0.0, 10.0)]);
