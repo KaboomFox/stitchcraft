@@ -11,6 +11,7 @@ Ink/Stitch's does, in the form [ADR-0017](adr/0017-routing-is-one-engine-functio
 behaviour on this page was read in its source at `d59c9ab` ([ADR-0012](adr/0012-read-dont-copy.md)).
 
 <!-- shot: routing-letters -->
+![TS-17C's letters ROUTE drawn as thin lines, twice: at the top sewn column by column, and at the bottom as Auto-Route Satin Columns routes them. Dashed lines are jumps, which the reference machine leaves as threads to cut by hand, and orange rings mark lock stitches. The routed letters jump only from one letter to the next.](../images/generated/routing-letters.png)
 <!-- /shot -->
 
 ## Where routing runs

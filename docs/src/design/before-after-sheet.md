@@ -11,6 +11,7 @@ number for another on purpose, and the cases that pin a number already fail when
 fail are in [the browser's checks](#the-browsers-checks).
 
 <!-- shot: auto-dog -->
+![The traced running dog digitized automatically. Its patches sew as tatami fills, the broad and the ragged alike, its thin, ragged strands of fur as part of the patches beside them, and its narrow even parts as rows of fills, in black, greys, white, tan and dark brown. Thin threads run straight between patches of one colour, jumps that the machine doesn't cut.](../images/generated/auto-dog.png)
 <!-- /shot -->
 
 *One of the pictures on every sheet.*

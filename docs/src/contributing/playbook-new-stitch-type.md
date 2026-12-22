@@ -46,6 +46,7 @@ gates catch anything you miss.
    in both programs (`conformance/inkstitch/README.md`).
 11. **Sew-out.** If the type is new to the machine, list it for the next machine checkpoint (TS-11).
 <!-- shot: testsheet-ts-11a -->
+![TS-11A as it will sew: 4 bands of the new strokes and satins, most of them hooks that run straight and then turn down, in rows that turn back on each other. At the top, in green, 9 zigzag strokes in 3 rows, narrow to wide, and a straight one whose stitches slant. Under them, in red, E-stitches along the sides of a square and round 4 circles, over the lines that place and tack down the appliqué fabric. Then, in blue, 6 S-stitches in 2 rows, 6 and 10 mm wide. At the bottom, in gold, zigzag satins beside satin columns in 2 rows, 4 and 8 mm wide, and one more under them. Jump threads join the samples in each band.](../images/generated/testsheet-ts-11a.png)
 <!-- /shot -->
 
 *A test sheet samples each new stitch type.*

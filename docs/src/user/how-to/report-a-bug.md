@@ -36,6 +36,7 @@ Open an issue at <https://github.com/KaboomFox/stitchcraft/issues>. Say what you
 got, and attach the bundle. GitHub takes `.json` files up to 25 MB. Zip a larger one first.
 
 <!-- shot: badge-simple -->
+![The badge in the simple style: the needle points of the star and the ring, and grey dashes where the frame moves from the star to the ring after the colour change](../../images/generated/badge-simple.png)
 <!-- /shot -->
 
 A picture helps too. `stitch preview FILE.pes -o picture.png --style simple` draws every stitch, as here.

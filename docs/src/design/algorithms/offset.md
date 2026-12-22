@@ -9,6 +9,13 @@ StitchCraft builds the curves that function returns, point for point (`REQ-SAT-0
 Ink/Stitch passes and 16 segments to a quarter circle, shapely's default.
 
 <!-- shot: satin-column-one-path -->
+**Running stitch, as a stroke sews by default**
+
+![A wave 36 mm long drawn 3 mm wide as one path, Running stitch, as a stroke sews by default](../../images/generated/satin-column-one-path-1.png)
+
+**Satin column**
+
+![A wave 36 mm long drawn 3 mm wide as one path, Satin column](../../images/generated/satin-column-one-path-2.png)
 <!-- /shot -->
 
 ## The curve and its side

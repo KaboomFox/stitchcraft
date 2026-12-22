@@ -6,6 +6,7 @@
 <!-- vale ai-tells.ColonUsage = YES -->
 
 <!-- shot: font-sample -->
+![TS-15, the sample sheet of a small font built in code, in black on cream. At the top, the 6 of its 8 glyphs that are Basic Latin's, A E L O V Y, 6 mm tall. Below, the same glyphs 25 mm tall on 2 rows. Every letter sews as rows of a fill, edge to edge. Below them, the pangram in capitals 6 mm tall, with only the letters the font has, and at the bottom its 3 kerning pairs LY, AV and VA 25 mm tall. Loose jump threads run between the glyphs and from some rows to the next.](../../images/generated/font-sample.png)
 <!-- /shot -->
 
 ## Context

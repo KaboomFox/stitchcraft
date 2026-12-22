@@ -6,6 +6,12 @@ A fill sewn as a path, a contour, meander or circular fill's: how the path is sm
 repeats and bean stitch, which Ink/Stitch declares for its fills apart from a stroke's. Bean stitch
 comes first, and each repeat then sews everything sewn so far again, the other way round.
 
+<!-- shot: contour-path -->
+| Steps crossing | Alternating | Smoothed by 1 mm |
+|:-:|:-:|:-:|
+| ![The patch sewn as a contour fill with its rings 1 mm apart, inner to outer, Steps crossing](../../../images/generated/contour-path-1.png) | ![The patch sewn as a contour fill with its rings 1 mm apart, inner to outer, Alternating](../../../images/generated/contour-path-2.png) | ![The patch sewn as a contour fill with its rings 1 mm apart, inner to outer, Smoothed by 1 mm](../../../images/generated/contour-path-3.png) |
+<!-- /shot -->
+
 Applies to Contour fill, Meander fill, Circular fill.
 
 ## Path

@@ -4,6 +4,12 @@
 
 Automatic digitizing chooses the stitches of each part of a shape by the first of these rules that the part matches. Why each rule is there, and how a part is measured, is in [which stitch a shape gets](../../design/image-to-embroidery.md#which-stitch-a-shape-gets). The values are the defaults of the [settings](params/auto.md) that set them.
 
+<!-- shot: auto-rules -->
+![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as one fill, its tails in rows with it. The nose sews as one fill with the 2 nostrils sewn on it. The leaf, a part for a satin column, sews as one fill of rows from tip to tip.](../../images/generated/auto-rules.png)
+<!-- /shot -->
+
+By default no part of an area sews as satin columns or a running stitch. Where a rule names those, the part sews as rows of a fill instead ([`auto_narrow_rows`](params/auto.md#auto_narrow_rows)). Turn that setting off to sew what the table says. A line drawn as a stroke sews as the table says either way.
+
 | Rule | The part is | Sewn as | Settings |
 |---|---|---|---|
 | Asked (`asked`) | of a shape whose `auto_stitch` names a stitch, and can sew so | that stitch: a running stitch along its centre lines, satin columns along them, or a tatami fill of the whole shape | [`auto_stitch`](params/auto.md#auto_stitch) |

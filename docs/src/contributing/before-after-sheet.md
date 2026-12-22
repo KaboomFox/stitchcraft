@@ -5,6 +5,7 @@ does to a set of standard pictures, and a reader doesn't have to build anything.
 it under **Before and after** and lists the numbers that got worse most.
 
 <!-- shot: auto-pear -->
+![The traced pear digitized automatically. Its 3 greens sew as tatami fills, whole to the narrow ends of the olive and dark olive bands. Its stem sews as rows, an olive and a dark olive fill side by side, and the light grey square is left out. The machine cuts the thread at a stop before each of the 2 jumps between the stem and the bands.](../images/generated/auto-pear.png)
 <!-- /shot -->
 
 *The traced pear, one of the pictures on the sheet.*

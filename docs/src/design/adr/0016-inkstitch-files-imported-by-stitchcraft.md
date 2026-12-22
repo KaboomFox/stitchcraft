@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-11-02, after spike M8.11
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: testsheet-ts-16 -->
+<!-- /shot -->
+
 ## Context
 
 An Ink/Stitch file should preview and sew in VectorCraft as its settings say (M8.12).

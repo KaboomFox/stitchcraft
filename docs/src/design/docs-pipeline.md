@@ -5,6 +5,7 @@ lists kept apart from the code and an unversioned site all go stale without anyo
 generated where they can be, tested where they cannot, and regenerated on every pull request.
 
 <!-- shot: badge -->
+![A red star inside a blue ring, as the badge will sew](../images/generated/badge.png)
 <!-- /shot -->
 
 *A picture the pipeline makes, from `docs/fixtures/badge.svg`.*

@@ -18,6 +18,9 @@ pub struct Diagnostic {
 }
 ```
 
+<!-- shot: inspect-patch -->
+<!-- /shot -->
+
 ## Codes
 
 `SC-` + `E` (error: this element, or the design, cannot be stitched), `W` (warning: stitched, but

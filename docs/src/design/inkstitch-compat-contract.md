@@ -7,6 +7,10 @@ its commands, and when StitchCraft supports each one. This is the interoperabili
 registry uses these names as its keys so files move between the tools unchanged
 ([ADR-0001](adr/0001-license-and-clean-room.md)).
 
+<!-- shot: testsheet-ts-16 -->
+![TS-16 as it will sew, turned right: from the left, a black zigzag in 2 pieces, a green quarter of a disc, a blue satin column 40 mm long and a red tatami rectangle 30 mm wide and 40 mm tall, its rows running down. Below the red rectangle, its red clone, turned 45° from it, its rows along its long sides. Above them, 2 black lines 40 mm long with small locks drawn as paths at their ends.](../images/generated/testsheet-ts-16.png)
+<!-- /shot -->
+
 - **Checked against:** Ink/Stitch `main` at `d59c9ab` (2026-09-17). The last line counts the declarations.
 - **Facts only:** names, types, units, defaults and applicability. Ink/Stitch's descriptions are GPL text
   and are not copied; StitchCraft's own help text lives in the [parameter registry](params.md).

@@ -20,6 +20,9 @@ Ink/Stitch's library at `c7e3a05`, sew tartan fills. All but the last set herrin
 some of their shapes.
 
 <!-- shot: tartan-setts -->
+| Mirrored | Repeated | Warp and weft apart |
+|:-:|:-:|:-:|
+| ![A square 30 mm a side sewn as a tartan fill in 3 setts, its rows slanting across the stripes so that the warp's and the weft's colours weave, Mirrored](../../images/generated/tartan-setts-1.png) | ![A square 30 mm a side sewn as a tartan fill in 3 setts, its rows slanting across the stripes so that the warp's and the weft's colours weave, Repeated](../../images/generated/tartan-setts-2.png) | ![A square 30 mm a side sewn as a tartan fill in 3 setts, its rows slanting across the stripes so that the warp's and the weft's colours weave, Warp and weft apart](../../images/generated/tartan-setts-3.png) |
 <!-- /shot -->
 
 ## Parameters

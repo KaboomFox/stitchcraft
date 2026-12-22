@@ -7,6 +7,12 @@ ends, a trim or a stop after it, the shortest stitch and jump, the longest stitc
 variation starts. Plan assembly sews the locks, trims and stops, and finalize holds each element's
 stitches to its shortest stitch.
 
+<!-- shot: lock-drawn -->
+| arrow | bowtie | cross | star |
+|:-:|:-:|:-:|:-:|
+| ![An 8 mm line with a lock at each end, arrow](../../../images/generated/lock-drawn-1.png) | ![An 8 mm line with a lock at each end, bowtie](../../../images/generated/lock-drawn-2.png) | ![An 8 mm line with a lock at each end, cross](../../../images/generated/lock-drawn-3.png) | ![An 8 mm line with a lock at each end, star](../../../images/generated/lock-drawn-4.png) |
+<!-- /shot -->
+
 Applies to every stitch type.
 
 ## Lock stitches

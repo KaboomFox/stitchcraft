@@ -10,6 +10,7 @@ layer under them and sew in the order automatic digitizing chooses, and the cap 
 The guide itself is never sewn.
 
 <!-- shot: auto-guide-leaves -->
+![2 green leaves alike, digitized automatically. The left one sews in level rows with an outline round it. The right one has a guide drawn from its foot to its tip, and its rows run along the guide and bend with it.](../../images/generated/auto-guide-leaves.png)
 <!-- /shot -->
 
 ## What follows a guide

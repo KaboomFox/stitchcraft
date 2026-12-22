@@ -25,6 +25,11 @@ Name the hoop's profile, and StitchCraft checks the design against that hoop. Te
 {{#include ../reference/generated/testsheet-ts-10b-4x4.txt}}
 ```
 
+<!-- shot: testsheet-ts-10b -->
+<!-- /shot -->
+
+*TS-10B is as large as the 5 × 7 in hoop's field.*
+
 `stitch profiles` lists every profile with its hoop.
 
 ## Larger than the comfort zone

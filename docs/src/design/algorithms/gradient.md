@@ -15,6 +15,13 @@ own words (ADR-0012), and the generator is written from these words. Ink/Stitch 
 on gradients made for the purpose, with the cases below.
 
 <!-- shot: gradient-stops -->
+**Rows 0.25 mm apart**
+
+![3 squares 30 mm a side sewn as linear gradient fills without underlay, each colour's rows in its own thread and square to its gradient. Red blends into blue across the first square and deep gold through white into emerald green up the second. In the third, tangerine thins out to bare fabric, and Prussian blue grows from it down the square, Rows 0.25 mm apart](../../images/generated/gradient-stops-1.png)
+
+**Rows 0.5 mm apart**
+
+![3 squares 30 mm a side sewn as linear gradient fills without underlay, each colour's rows in its own thread and square to its gradient. Red blends into blue across the first square and deep gold through white into emerald green up the second. In the third, tangerine thins out to bare fabric, and Prussian blue grows from it down the square, Rows 0.5 mm apart](../../images/generated/gradient-stops-2.png)
 <!-- /shot -->
 
 ## Parameters

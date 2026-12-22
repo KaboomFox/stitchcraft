@@ -4,6 +4,7 @@ These are the words this guide uses. In the picture a dot is a needle point and 
 Grey dashes are a jump.
 
 <!-- shot: badge-simple -->
+![The badge in the simple style: the needle points of the star and the ring, and grey dashes where the frame moves from the star to the ring after the colour change](../../images/generated/badge-simple.png)
 <!-- /shot -->
 
 | Term | Meaning |

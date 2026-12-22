@@ -14,6 +14,11 @@ not being built, with the reason in the row. A row without a mark is open. "The 
 the project. "C" in the rows of M13 and M15 is another open-source embroidery digitizer, which the same
 pictures and texts are compared with.
 
+<!-- shot: alpine-night -->
+<!-- /shot -->
+
+*Alpine Night, the browser demo's drawing, as M13 digitizes it.*
+
 ## M0 — Foundations and guardrails
 
 Goal: a repository where the rules are enforced before the first line of engine code.

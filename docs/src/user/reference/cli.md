@@ -4,6 +4,10 @@
 
 `stitch` is StitchCraft's command-line tool. Each section shows the command's own `--help`.
 
+<!-- shot: badge -->
+![A red star inside a blue ring, as the badge will sew](../../images/generated/badge.png)
+<!-- /shot -->
+
 ## stitch
 
 ```text

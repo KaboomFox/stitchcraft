@@ -5,6 +5,7 @@ picks the format, or `--format` names it. Each format records some things the ot
 command says what changed.
 
 <!-- shot: testsheet-ts-02 -->
+![TS-02 as it will sew if the machine leaves plain jumps uncut: four red rows of two dashes with nothing between them, four blue rows whose dashes and rows are joined by loose threads, and a green line underneath.](../../images/generated/testsheet-ts-02.png)
 <!-- /shot -->
 
 *Test sheet TS-02, which the examples convert.*

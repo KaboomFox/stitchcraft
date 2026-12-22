@@ -3,6 +3,7 @@
 Each guide solves one problem.
 
 <!-- shot: patch -->
+![The patch as it will sew. A red fill with rows at 45 degrees has a blue satin band and a green curve of running stitch under it. Under them, 2 gold squares with upright rows have the loose thread of the jump between them. The placement line and the start marker are not sewn.](../../images/generated/patch.png)
 <!-- /shot -->
 
 ## Machine files and hoops

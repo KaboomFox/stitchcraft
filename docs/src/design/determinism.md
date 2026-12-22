@@ -6,6 +6,11 @@
 wasm32.** This makes golden-file conformance possible, makes bug reports reproducible, makes caches
 safe, and means the docs images regenerated in CI match the ones on a contributor's laptop.
 
+<!-- shot: badge -->
+<!-- /shot -->
+
+*The same bytes on every system: this picture is compared with a new one on each pull request.*
+
 ## Sources of non-determinism and how we remove them
 
 | Source | Rule | Enforced by |

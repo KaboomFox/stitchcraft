@@ -8,6 +8,7 @@ the protocol for **machine checkpoints** (MC-1 … MC-12) on the reference machi
 sheets test them ([ADR 0013](../design/adr/0013-brother-pe800-reference-machine.md)).
 
 <!-- shot: testsheet-ts-13d -->
+![TS-13D as it will sew: 2 emblems, a navy square in a white frame with a red star on a white disc and 3 gold bars, traced abutting and stacked, twice. At the top, digitized, both emblems sew alike: one navy fill under the disc and the bars, the bars satin columns, and the white round each star a satin column. At the bottom, in paint order, every shape is a fill.](../images/generated/testsheet-ts-13d.png)
 <!-- /shot -->
 
 *TS-13D, one of the sheets of MC-8.*

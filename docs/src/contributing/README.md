@@ -3,6 +3,9 @@
 Welcome. StitchCraft is built to be easy to change safely: the rules are checked by machines, common
 changes follow playbooks, and every behaviour has a requirement and a test.
 
+<!-- shot: auto-emblem -->
+<!-- /shot -->
+
 ## Start here
 
 1. Read `AGENTS.md` at the repository root (the short contract for humans and agents) and the

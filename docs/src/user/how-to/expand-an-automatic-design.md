@@ -7,6 +7,7 @@ each with its own StitchCraft effect, which you edit one by one, as other embroi
 design it digitized.
 
 <!-- shot: auto-emblem -->
+![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out.](../../images/generated/auto-emblem.png)
 <!-- /shot -->
 
 *Digitized automatically, this emblem expands into its square, disc, star and bars, each a shape of its own.*

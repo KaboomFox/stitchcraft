@@ -2,6 +2,9 @@
 
 **Status:** Accepted · 2026-10-08
 
+<!-- shot: vectorcraft-auto-dialog -->
+<!-- /shot -->
+
 ## Context
 
 Parameters appear in at least seven places: generators, validation, VectorCraft manifests, the CLI,

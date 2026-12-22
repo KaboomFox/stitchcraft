@@ -6,6 +6,12 @@ Cross stitch: a cross in each cell of a grid laid over the fill, where the fill 
 cell, as a hand embroiderer counts crosses on even-weave fabric. Each cross sews its bars one over
 another, and the crosses that meet sew in one run. Half crosses sew one diagonal in each cell, in rows.
 
+<!-- shot: cross-methods -->
+| Upright | Dense upright | Double | Smyrna |
+|:-:|:-:|:-:|:-:|
+| ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Upright](../../../images/generated/cross-methods-1.png) | ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Dense upright](../../../images/generated/cross-methods-2.png) | ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Double](../../../images/generated/cross-methods-3.png) | ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Smyrna](../../../images/generated/cross-methods-4.png) |
+<!-- /shot -->
+
 Applies to Cross stitch.
 
 ## Crosses

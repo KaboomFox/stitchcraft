@@ -12,6 +12,7 @@ File references below are to the first unless a version is named. The
 [compatibility gate](compatibility-gate.md) tests the plug-ins against each VectorCraft release and branch.
 
 <!-- shot: vectorcraft-patch -->
+![The patch in VectorCraft's canvas, as the plug-ins' previews show it. The blue disc is solid, with hairlines at 45 degrees along its rows, and a white star of running stitch lies on it, inside a gold satin border.](../images/generated/vectorcraft-patch.png)
 <!-- /shot -->
 
 ## 1. VectorCraft in brief

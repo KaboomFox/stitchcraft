@@ -51,6 +51,9 @@ Each letter sews as rows of a plain fill, edge to edge. A letter is one fill, an
 small for rows runs round its outline. The letters look flat and even at every size, small ones too.
 
 <!-- shot: letters-rows -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
 ## Satin letters instead

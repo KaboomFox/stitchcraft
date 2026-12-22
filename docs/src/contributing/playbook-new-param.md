@@ -24,3 +24,8 @@
    effect is visual.
 7. **Changing** an existing parameter's meaning, unit or default is a breaking change: add a migration
    and a case with old input, and a changelog line.
+<!-- shot: vectorcraft-auto-dialog -->
+<!-- /shot -->
+
+*A new parameter appears in a dialog like this one, with the label, unit and help of its declaration.*
+

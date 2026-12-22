@@ -6,6 +6,7 @@
 <!-- vale ai-tells.ColonUsage = YES -->
 
 <!-- shot: testsheet-ts-10b -->
+![TS-10B as it will sew: a blue frame 130 mm wide and 180 mm high, the 5 × 7 in hoop's field, with an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
 <!-- /shot -->
 
 ## Context

@@ -4,6 +4,10 @@
 
 How a stroke is sewn.
 
+<!-- shot: vectorcraft-stroke-dialog -->
+![The StitchCraft Stroke dialog in VectorCraft, its settings in sections, from Stroke, with Method, to Shortest stitch and jump and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked.](../../../images/generated/vectorcraft-stroke-dialog.png)
+<!-- /shot -->
+
 Applies to Running stitch, Ripple stitch, Zigzag stitch, Manual stitch.
 
 ## Stroke

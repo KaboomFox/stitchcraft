@@ -20,6 +20,9 @@ words, ADR-0012). The copy strategy came with M10.9 and the other 2 with M10.10.
 [cutting](#cutting-the-rows) and [sewing](#sewing-the-lines) are the same for all.
 
 <!-- shot: guided-angle -->
+| Square to the guide | Copy angle 45° |
+|:-:|:-:|
+| ![A leaf 42 mm long sewn without underlay as a guided fill, its rows copies of an S-shaped line along its middle, 1 mm apart, Square to the guide](../../images/generated/guided-angle-1.png) | ![A leaf 42 mm long sewn without underlay as a guided fill, its rows copies of an S-shaped line along its middle, 1 mm apart, Copy angle 45°](../../images/generated/guided-angle-2.png) |
 <!-- /shot -->
 
 ## The guide line

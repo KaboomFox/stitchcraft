@@ -31,6 +31,9 @@ the cut leaves too small to sew are left out as any are (`SC-W0303`), and a fill
 isn't sewn (`SC-W0013`).
 
 <!-- shot: tatami-staggers -->
+| 4 staggers | 1 stagger |
+|:-:|:-:|
+| ![The patch sewn as a tatami fill with its rows 1 mm apart, a dot at each needle point, 4 staggers](../../images/generated/tatami-staggers-1.png) | ![The patch sewn as a tatami fill with its rows 1 mm apart, a dot at each needle point, 1 stagger](../../images/generated/tatami-staggers-2.png) |
 <!-- /shot -->
 
 ## Region

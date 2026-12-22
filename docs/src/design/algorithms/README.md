@@ -19,6 +19,7 @@ Travel and the joining of elements, and which ends get a lock, are part of
 a narrow part of a shape, which automatic digitizing sews along.
 
 <!-- shot: testsheet-ts-11b -->
+![TS-11B as it will sew: 9 contour fills in 3 rows and 3 circular fills under them. At the top, in green, 3 discs: one round a hole set off its middle, a single spiral and a double spiral. In the second row, in blue, 3 five-pointed stars whose rings have round, mitred and bevelled corners. In the third, in red, 2 squares joined by a narrow neck, a rectangle, and a leaf. At the bottom, in gold, a spiral round the middle of a disc with a hole, of a star and of a rectangle whose rings fade. Jump threads join the samples in each row.](../../images/generated/testsheet-ts-11b.png)
 <!-- /shot -->
 
 ## The generator contract

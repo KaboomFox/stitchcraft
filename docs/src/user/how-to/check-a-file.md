@@ -29,7 +29,7 @@ machine will sew, before you spend thread on it. The examples use test sheet TS-
 
 The simple style draws each stitch as a thin line with a dot at each needle point. A red cross marks a
 trim and a blue square a stop. Grey dashes show where the frame travels after a cut, and dashes in the
-thread's colour show a jump thread left on the fabric.
+thread's colour show a jump thread left on the fabric. The PE800 cuts no jump, so this picture has no red cross.
 
 <!-- shot: testsheet-ts-02-simple -->
 ![TS-02 in the simple style. A red cross marks the trim after the first dash of each red row, and a blue square marks the stop in the middle of the green line. Grey dashes show moves after a cut, and blue dashes show jump threads left in place.](../../images/generated/testsheet-ts-02-simple.png)

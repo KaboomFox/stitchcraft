@@ -25,6 +25,17 @@ nearest the first piece they leave. A ripple stitch cuts its needle points inste
 ([clips](#clips)).
 
 <!-- shot: zigzag-spacing -->
+**0.4 mm**
+
+![A wave 36 mm long sewn as a zigzag 3 mm wide, its needle points dotted on both sides, 0.4 mm](../../images/generated/zigzag-spacing-1.png)
+
+**1 mm**
+
+![A wave 36 mm long sewn as a zigzag 3 mm wide, its needle points dotted on both sides, 1 mm](../../images/generated/zigzag-spacing-2.png)
+
+**2 mm**
+
+![A wave 36 mm long sewn as a zigzag 3 mm wide, its needle points dotted on both sides, 2 mm](../../images/generated/zigzag-spacing-3.png)
 <!-- /shot -->
 
 ## Running stitch

@@ -13,6 +13,9 @@ tie-off). The lock stops the thread from pulling out when it is trimmed or the n
 ([reference](../../user/reference/params/common.md#lock-stitches)).
 
 <!-- shot: lock-drawn -->
+| arrow | bowtie | cross | star |
+|:-:|:-:|:-:|:-:|
+| ![An 8 mm line with a lock at each end, arrow](../../images/generated/lock-drawn-1.png) | ![An 8 mm line with a lock at each end, bowtie](../../images/generated/lock-drawn-2.png) | ![An 8 mm line with a lock at each end, cross](../../images/generated/lock-drawn-3.png) | ![An 8 mm line with a lock at each end, star](../../images/generated/lock-drawn-4.png) |
 <!-- /shot -->
 
 ## Placement

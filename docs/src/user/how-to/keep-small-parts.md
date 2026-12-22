@@ -14,6 +14,7 @@ The rest of the picture sews by the same rules as before. A part that crosses th
 if there were no mark. The mark itself is never sewn.
 
 <!-- shot: auto-keep-marks -->
+![2 gold fish alike, digitized automatically. The left one has lost its eye, a speck that merged into its body. The right one has its small blue eye, which a mark keeps. Thin threads run between the shapes, jumps that the machine leaves.](../../images/generated/auto-keep-marks.png)
 <!-- /shot -->
 
 ## Mark a part in VectorCraft

@@ -17,6 +17,11 @@ name, which links point at. The [roadmap](../plan/roadmap.md) plans StitchCraft'
 features in M6.8 to M6.12, and proposes the open parts of P4 and P6 in M9. Raising P9 upstream is the
 owner's choice ([fonts](fonts.md#decisions-for-the-owner)).
 
+<!-- shot: vectorcraft-auto-dialog -->
+<!-- /shot -->
+
+*A dialog made with P2's labels, units, sections and help links.*
+
 ## Status
 
 Checked against VectorCraft's `docs/plugins.md` and its history, in the 0.18.0 release (2026-10-28). The

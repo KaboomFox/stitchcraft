@@ -6,6 +6,12 @@ Meander fill: a line that wanders through a network of short lines, the sides of
 passing a point twice, as a quilter's meander does. It covers the area evenly with one line that
 never crosses itself.
 
+<!-- shot: meander-tiles -->
+| Honeycomb | Squares | Triangles | Octagons and squares |
+|:-:|:-:|:-:|:-:|
+| ![A rounded square 30 mm a side sewn as a meander fill without underlay: one line along the sides of a tiling, Honeycomb](../../../images/generated/meander-tiles-1.png) | ![A rounded square 30 mm a side sewn as a meander fill without underlay: one line along the sides of a tiling, Squares](../../../images/generated/meander-tiles-2.png) | ![A rounded square 30 mm a side sewn as a meander fill without underlay: one line along the sides of a tiling, Triangles](../../../images/generated/meander-tiles-3.png) | ![A rounded square 30 mm a side sewn as a meander fill without underlay: one line along the sides of a tiling, Octagons and squares](../../../images/generated/meander-tiles-4.png) |
+<!-- /shot -->
+
 Applies to Meander fill.
 
 ## Meander

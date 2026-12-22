@@ -6,6 +6,7 @@
 <!-- vale ai-tells.ColonUsage = YES -->
 
 <!-- shot: auto-dog-photo -->
+![The owner's photo of her dog running towards the camera, cut out of its background: a tricolour dog, black, white and tan, its mouth open and its ears flying, on white.](../../images/generated/auto-dog-photo.png)
 <!-- /shot -->
 
 ## Context

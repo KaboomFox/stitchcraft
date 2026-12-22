@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-10-08 · decisions 2 and 3 replaced by [ADR-0013](0013-brother-pe800-reference-machine.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: testsheet-ts-01 -->
+<!-- /shot -->
+
 ## Context
 
 The first physical test machine is a Brother with a 200 × 200 mm (8 × 8 in) hoop; designs are kept to
