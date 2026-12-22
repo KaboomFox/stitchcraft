@@ -60,7 +60,12 @@ pub(crate) fn pairs(sections: &[Section], spacing: f64, processor: &mut Processo
 /// measures them with the opening `open`: 1 keeps the spacing at the farther end, and more keeps it at the
 /// nearer end, the farther opening to `open` times the spacing at the most.
 pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
-    let gap = |pair: Pair, previous: Pair| gap(pair, previous, open);
+    // Where a mitred corner's stitches turn round its outer edge they sew farther out than they are drawn, and so
+    // farther apart: they are measured there.
+    let gap = |pair: Pair, previous: Pair, processor: &Processor| {
+        let sewn = processor.turned(pair, previous).map_or(0.0, |[pair, previous]| gap(pair, previous, open));
+        gap(pair, previous, open).max(sewn)
+    };
     let mut pairs: Vec<Pair> = Vec::new();
     let mut last: Option<Pair> = None;
     for [first, second] in sections {
@@ -76,13 +81,13 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         };
         let step = spacing / a.length().max(b.length()).max(NO_LENGTH);
         let mut times = processor.step();
-        let mut ahead = (1.0 - (gap(start, previous) / spacing).min(1.0)) * step * times;
+        let mut ahead = (1.0 - (gap(start, previous, processor) / spacing).min(1.0)) * step * times;
         let (mut done, mut tries) = (0.0, 0);
         while done + ahead <= 1.0 {
             meter.charge(1)?;
             tries += 1;
             let pair = at(done + ahead);
-            let (apart, wanted) = (gap(pair, previous), spacing * times);
+            let (apart, wanted) = (gap(pair, previous, processor), spacing * times);
             if tries <= MOVES && apart > NO_LENGTH && ((wanted - apart) / wanted).abs() > OFF {
                 ahead *= wanted / apart;
                 if tries == 1 {
@@ -101,7 +106,7 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         last = Some(previous);
     }
     if let (Some(previous), Some(end)) = (last, sections.last().map(end_of))
-        && gap(end, previous) > END
+        && gap(end, previous, processor) > END
     {
         pairs.push(processor.widened(end));
     }

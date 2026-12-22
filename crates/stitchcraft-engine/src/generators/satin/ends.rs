@@ -182,7 +182,7 @@ impl Guides {
     ) -> Result<Guides, Exhausted> {
         let min_stitch = lengths.min_stitch.get();
         let position = params.running_stitch_position / 100.0;
-        let line = walk_line(sections, position, lengths.tolerance.get(), travel, min_stitch, meter)?;
+        let line = walk_line(sections, position, lengths.tolerance.get(), travel, min_stitch, params.mitred_corners, meter)?;
         Ok(Guides { line, cuts, min_stitch })
     }
 

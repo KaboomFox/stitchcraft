@@ -126,6 +126,10 @@ pub const RANDOM_SPLIT_JITTER_PERCENT: &str = "random_split_jitter_percent";
 /// See [`SPLIT_METHOD`].
 pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 
+/// The key of the setting for a column drawn with mitred corners (`REQ-SAT-035`).
+pub const MITRED_CORNERS: &str = "mitred_corners";
+pub const TURNS_AS_SEWN: &str = "turns_as_sewn";
+
 /// The stitch types of satin columns, one per method.
 const SATINS: &[StitchType] = &[StitchType::SatinColumn, StitchType::EStitch, StitchType::SStitch, StitchType::SatinZigzag];
 
@@ -190,6 +194,16 @@ params! {
         /// Ink/Stitch sews it. Only the satin column method sews it. Automatic digitizing turns it on for
         /// its narrow columns (`auto_even_zigzag_below_mm`).
         even_zigzag: Toggle = "false", label "Even zigzag", applies SATIN_COLUMNS,
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// The column's corners are drawn mitred: at a corner one rail runs out along the line that divides the
+        /// corner's 2 sides, and back. On, the underlays go round such a corner without running out along that
+        /// line.
+        mitred_corners: Toggle = "false", label "Mitred corners", applies SATIN_COLUMNS,
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Turns as sewn.
+        turns_as_sewn: Toggle = "false", label "Turns as sewn", applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 

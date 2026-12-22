@@ -68,9 +68,14 @@ pub(crate) struct Processor<'r> {
     percent: [f64; 2],
     /// The column's points, each with the length over which its pull compensation tapers.
     points: Vec<(Point, f64)>,
+    /// Whether pairs that turn round a corner are measured apart as they sew (`REQ-SAT-035`).
+    as_sewn: bool,
 }
 
 impl<'r> Processor<'r> {
+    /// The cosine of 15°: pairs that turn by less from the one before are measured apart as they are drawn.
+    const TURNED: f64 = 0.965_925_826_289_068_3;
+
     /// The processor a satin column's `params` and `pull` compensation describe, drawing from `rng`.
     pub(crate) fn new(params: &SatinParams, pull: &PullParams, rng: &'r mut SplitMix64) -> Processor<'r> {
         let fraction = |[a, b]: [f64; 2]| [a / 100.0, b / 100.0];
@@ -87,6 +92,7 @@ impl<'r> Processor<'r> {
             rng: Some(rng),
             percent: [pull_a, pull_b],
             points: Vec::new(),
+            as_sewn: params.turns_as_sewn,
         }
     }
 
@@ -121,6 +127,7 @@ impl<'r> Processor<'r> {
             rng: None,
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         }
     }
 
@@ -146,6 +153,20 @@ impl<'r> Processor<'r> {
         let ([pull_a, pull_b], [percent_a, percent_b], [share_a, share_b]) = (self.pull, self.percent, shares);
         let lost = 1.0 - kept;
         offset(pair, [pull_a * kept, pull_b * kept], [share_a - percent_a * lost, share_b - percent_b * lost])
+    }
+
+    /// `pair` and the one before it as they are measured apart where they turn round a mitred corner: widened by
+    /// pull compensation alone, nothing drawn. `None` elsewhere.
+    pub(crate) fn turned(&self, pair: Pair, previous: Pair) -> Option<[Pair; 2]> {
+        let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
+        let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
+        let lengths = pair[0].distance(pair[1]) * previous[0].distance(previous[1]);
+        (self.as_sewn && ux * vx + uy * vy < Self::TURNED * lengths).then(|| {
+            [pair, previous].map(|pair| {
+                let kept = self.kept(pair);
+                offset(pair, self.pull.map(|pull| pull * kept), self.percent.map(|percent| percent * kept))
+            })
+        })
     }
 
     /// The share of its pull compensation `pair` keeps: its middle's distance from the nearest point over
@@ -260,6 +281,7 @@ mod tests {
             rng: Some(&mut rng),
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         };
         let (mut steps, mut sides) = (Vec::new(), Vec::new());
         for _ in 0..1000 {
@@ -284,6 +306,7 @@ mod tests {
             rng: Some(&mut rng),
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         };
         let steps: Vec<f64> = (0..100).map(|_| wild.step()).collect();
         assert!(steps.iter().all(|step| *step >= SHORTEST_STEP) && steps.contains(&SHORTEST_STEP), "{steps:?}");
@@ -312,6 +335,7 @@ mod tests {
             rng: Some(&mut rng),
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         };
         assert_eq!(processor.step(), 1.0 + (step_roll - 0.5) * 2.0 * 0.25);
         let [a, b] = processor.widened([p(0.0, 0.0), p(0.0, 10.0)]);
