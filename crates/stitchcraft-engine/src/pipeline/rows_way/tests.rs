@@ -107,7 +107,7 @@ fn req_font_070_the_thread_showing_is_what_no_later_stitch_of_the_piece_covers()
 fn req_font_070_a_way_lies_outside_by_its_farthest_needle_point() {
     let p = |x: f64, y: f64| Point::new(x, y).unwrap();
     let square = Approach::Area(vec![crate::normalize::region::Polygon {
-        outline: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 4.0), p(0.0, 4.0)],
+        outline: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 4.0), p(0.0, 4.0), p(0.0, 0.0)],
         holes: Vec::new(),
     }]);
     let past = |groups: Vec<Vec<Point>>| outside(&Generated { groups, ..piece() }, &square, &Budget::DEFAULT);

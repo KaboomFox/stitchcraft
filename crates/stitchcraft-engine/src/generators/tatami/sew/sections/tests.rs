@@ -512,7 +512,7 @@ fn req_fill_tat_025_the_needle_goes_under_the_rows_still_to_sew() {
         for corners in 0..64 {
             let chosen = [corners / 16, 4 + corners / 4 % 4, 8 + corners % 4, 12];
             let mut grid = Grid::new(&part, &order.frame, 0.25);
-            let (runs, rows) = sew_in(order, &chosen, (&layer, &mut grid), &mut SplitMix64::new(1), &mut meter()).unwrap();
+            let (runs, rows) = sew_in(order, &chosen, None, (&layer, &mut grid), &mut SplitMix64::new(1), &mut meter()).unwrap();
             assert_eq!((runs.len(), rows.len()), (1, 32));
             long += runs[0].windows(2).map(|w| w[0].distance(w[1])).sum::<f64>();
             // Each row lies in the run where it says, from one end of its segment to the other.
@@ -563,9 +563,9 @@ fn req_fill_tat_025_the_parts_sew_as_recorded() {
 /// [`req_fill_tat_025_the_parts_sew_as_recorded`]'s runs: the H, the U and the ring, each from no needle and from 3.
 #[rustfmt::skip]
 const RECORDED: [(usize, f64, usize, u64); 12] = [
-    (73, 51.018, 29, 88013), (73, 51.018, 29, 88042), (73, 51.018, 29, 88045), (74, 51.811, 29, 88050),
-    (50, 34.736, 20, 1238), (52, 37.199, 20, 1291), (50, 35.486, 20, 18760), (50, 34.736, 20, 18760),
-    (81, 82.11, 24, 1457), (84, 84.16, 24, 1500), (83, 84.33, 24, 1583), (83, 84.651, 24, 1582),
+    (73, 51.018, 29, 46221), (75, 53.06, 29, 65860), (75, 53.046, 29, 65845), (74, 52.592, 29, 46270),
+    (50, 34.736, 20, 1238), (52, 36.885, 20, 20023), (51, 36.508, 20, 9978), (50, 35.517, 20, 9972),
+    (81, 82.11, 24, 1457), (84, 84.16, 24, 1508), (84, 85.584, 24, 26492), (86, 87.852, 24, 27801),
 ];
 
 #[test]
