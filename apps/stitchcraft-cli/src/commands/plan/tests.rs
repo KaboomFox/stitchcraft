@@ -52,7 +52,7 @@ fn req_thread_003_the_report_lists_each_thread_of_an_element_sewn_in_3() {
     let printed = summary(&args, REFERENCE, FormatId::PesV1, (&plan, &back), &file);
     let listed: Vec<&str> = printed.lines().filter(|line| line.contains(", shown as Brother PEC ")).collect();
     assert_eq!(listed.len(), 3, "{printed}");
-    for (line, colour) in listed.iter().zip(["1. unnamed (#c80000)", "2. unnamed (#00a000)", "3. unnamed (#0000c8)"]) {
+    for (line, colour) in listed.iter().zip(["1. red (#c80000)", "2. green (#00a000)", "3. blue (#0000c8)"]) {
         assert!(line.contains(colour), "{printed}");
     }
 }
@@ -67,7 +67,7 @@ fn writes_the_machine_file_a_picture_and_a_report() {
     assert!(std::fs::read(&preview).unwrap().starts_with(b"\x89PNG"));
     // The file's counts: a PES file flags 5 of the plan's 6 jumps as trims, which the machine cuts.
     assert!(out.stdout.contains("  stitches  556 stitches, 6 jumps, 5 trims, 3 colour changes, 0 stops\n"), "{}", out.stdout);
-    assert!(out.stdout.contains("  threads   1. unnamed (#c00000), shown as Brother PEC 5 \"Red\"\n"));
+    assert!(out.stdout.contains("  threads   1. red (#c00000), shown as Brother PEC 5 \"Red\"\n"));
     // What was said names its element, on the terminal and in the report.
     assert_eq!(
         out.stderr,

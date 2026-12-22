@@ -155,7 +155,7 @@ mod tests {
         assert_eq!(tenths(&shares), [250, 750]);
         let mut out = String::new();
         describe(&mut out, &shares);
-        assert!(out.contains("1. Red (#c80000): 1 stitch, 25.0 %") && out.contains("2. unnamed (#c80000): 3 stitches, 75.0 %"), "{out}");
+        assert!(out.contains("1. Red (#c80000): 1 stitch, 25.0 %") && out.contains("2. red (#c80000): 3 stitches, 75.0 %"), "{out}");
     }
 
     #[test]

@@ -300,6 +300,20 @@ mod tests {
     }
 
     #[test]
+    fn req_thread_002_a_grey_thread_is_not_named_by_a_vivid_entry_of_its_lightness() {
+        // CIEDE2000 alone is nearest a blue, a teal and a red, each of far more chroma than the thread.
+        for (grey, vivid, named) in [(0x5B697F, "Cornflower Blue", "Pewter"), (0x55726B, "Teal Green", "Pewter"), (0x7B6069, "Amber Red", "Gray")] {
+            assert_eq!(BROTHER_PEC.nearest(Rgb::from_hex(grey)).unwrap().name, vivid);
+            assert_eq!(BROTHER_PEC.assign(&[thread(grey)]).unwrap().entries[0].name, named);
+        }
+        // The charge starts past VIVID, and is half a unit for each step of chroma more.
+        let (thread, entry) = (Lab { l: 50.0, a: 0.0, b: 0.0 }, |a: f64| Lab { l: 50.0, a, b: 0.0 });
+        assert_eq!(unlike(thread, entry(20.0)), ciede2000(thread, entry(20.0)));
+        assert_eq!(unlike(thread, entry(30.0)), ciede2000(thread, entry(30.0)) + 5.0);
+        assert_eq!(unlike(entry(30.0), thread), ciede2000(entry(30.0), thread));
+    }
+
+    #[test]
     fn req_thread_002_a_thread_that_is_an_entry_is_written_as_that_entry() {
         // As a PES file is read: each thread has its entry's colour and name, the appliqué steps included,
         // which colour matching never picks. Entries 63 and 64 share a colour; their names tell them apart.

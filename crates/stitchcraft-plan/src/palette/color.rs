@@ -236,6 +236,17 @@ mod tests {
     }
 
     #[test]
+    fn a_colour_comes_back_from_cielab_as_it_was_and_one_outside_srgb_is_held_to_it() {
+        for rgb in [0x00_00_00, 0xFF_FF_FF, 0x01_02_03, 0x0A_0B_0C, 0xC8_1E_23, 0x10_90_30, 0x20_40_B0, 0x80_80_80, 0xF0_D0_20, 0x7B_4A_2D] {
+            let rgb = Rgb::from_hex(rgb);
+            assert_eq!(Lab::from_rgb(rgb).to_rgb(), rgb);
+        }
+        assert_eq!(lab(100.0, 0.0, 128.0).to_rgb().b, 0);
+        assert_eq!((lab(120.0, 0.0, 0.0).to_rgb(), lab(-5.0, 0.0, 0.0).to_rgb()), (Rgb::new(255, 255, 255), Rgb::new(0, 0, 0)));
+        assert_eq!(lab(50.0, 3.0, -4.0).chroma(), 5.0);
+    }
+
+    #[test]
     fn identical_colours_have_no_difference() {
         let c = Lab::from_rgb(Rgb::new(10, 85, 163));
         assert_eq!(ciede2000(c, c), 0.0);
