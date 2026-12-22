@@ -716,7 +716,7 @@ macro_rules! codes {
         /// program that opens the file shows that colour, not the thread's own. StitchCraft's own preview, list
         /// and report of the plan show the thread's. This thread is so far from the colour it is named, by the
         /// CIEDE2000 difference the message gives, that a person sees another colour, not another shade. The palette has gaps, a mid brown
-        /// such as #7B4A2D among them, 19.5 from its nearest, Clay Brown. Or the nearer colours went to
+        /// such as #7B4A2D among them, 19.5 from its nearest, Clay Brown, and named Dark Brown, which is less vivid. Or the nearer colours went to
         /// the design's other threads, each thread a colour of its own.
         ///
         /// The stitches are not affected: load the thread the report lists, not the colour the machine shows.

@@ -124,7 +124,7 @@ fn diag_sc_w0607_a_thread_far_from_every_brother_colour_is_named() {
     assert_eq!(
         notes(&plan, FormatId::PesV1),
         [
-            "warning SC-W0607: The thread #7b4a2d \"Bark\" is written as Brother colour 36 \"Clay Brown\", 19.5 from it by CIEDE2000, more than 13: the machine's screen shows another colour than the thread's. Thread it by the thread's own colour, which StitchCraft's lists and previews show."
+            "warning SC-W0607: The thread #7b4a2d \"Bark\" is written as Brother colour 24 \"Dark Brown\", 21.2 from it by CIEDE2000, more than 13: the machine's screen shows another colour than the thread's. Thread it by the thread's own colour, which StitchCraft's lists and previews show."
         ]
     );
     // DST stores no colours, so its file shows none of them.

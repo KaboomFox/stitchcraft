@@ -300,6 +300,10 @@ tall: `stitch plan docs/fixtures/traced-dog-running-9.vectorcraft --auto -o dog.
 fur, the face and the eyes as hers, and do its jump threads, which the PE800 doesn't cut, take long to
 snip? 3 rows of its fills show beside thin lines of fur of another colour (M13.18): do they show?
 
+MC-8 also sews a photo in colours of its own (M13.106): any photo the owner likes, by
+`stitch plan photo.jpg --style photo --size 90 -o photo.pes`, each thread the spool nearest the colour the list
+gives. Does it look like the photo from half a metre, and is a spool found near each colour?
+
 M13.27 changed what the dog sews: 2 blobs of its fur that sewed as satin columns are fills now, as a small
 star is ([which stitch a shape gets](../design/image-to-embroidery.md#which-stitch-a-shape-gets)). MC-8 also sews the demo's badge, `web/templates/alpine-night.svg`, twice:
 `stitch plan web/templates/alpine-night.svg --auto -o badge.pes`, and the same with
