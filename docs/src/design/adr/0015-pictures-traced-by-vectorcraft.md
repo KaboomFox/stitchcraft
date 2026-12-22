@@ -57,8 +57,10 @@ What was checked, on 2026-10-31:
 
 - StitchCraft's crates don't read PNG or JPEG files, and don't trace. The WebAssembly build and the
   layering stay as they are. (Amended by ADR-0019 on 2026-11-08: `stitchcraft-cutout` reads them for the
-  subject cut-out. StitchCraft still doesn't trace.)
-- A picture given to `stitch` sews as the same picture traced in VectorCraft does, in the tutorial's flow.
+  subject cut-out. StitchCraft still doesn't trace.) (Amended by M13.106 on 2026-12-22: `stitch` reads every
+  picture, and lays a photo flat in colours of its own before VectorCraft traces it, with the same 4 commands
+  ([a photo in its own colours](../image-to-embroidery.md#a-photo-in-its-own-colours)).)
+- A flat drawing given to `stitch` sews as the same picture traced in VectorCraft does, in the tutorial's flow.
   A fix to VectorCraft's tracer helps both, and the user can open the saved document in VectorCraft to
   correct the trace.
 - `stitch plan picture.png` needs VectorCraft installed. Without it, the user traces the picture in

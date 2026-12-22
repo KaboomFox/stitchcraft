@@ -1,6 +1,6 @@
 # Image to embroidery
 
-<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
+<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
@@ -6992,6 +6992,9 @@ stitches reach 0.4 mm past its rails, its pull compensation, from rails that may
 shapes meet within outside the shape. Fitted to the hoop itself, a picture whose shapes reach its sides
 would sew past the hoop, which `SC-E0701` refuses.
 
+**A photo** is laid flat in 8 colours of its own first, and steps 1 to 3 take those colours and that picture
+([below](#a-photo-in-its-own-colours)). What follows is of a flat drawing.
+
 **How many colours.** Image Trace keeps at most `--colours` of the library's colours, 6 unless it says
 otherwise, as in its own panel. The count takes in the background's colour. A picture with smooth edges, or a
 JPEG file, has colours between its shapes' colours, which may trace as threads of their own. A `--colours`
@@ -7005,6 +7008,79 @@ the report.
 StitchCraft traces nothing itself. A tracer of its own would repeat VectorCraft's, which a harness
 measures. It would also trace a picture otherwise than VectorCraft does, and the command line would then
 sew it unlike the tutorial's flow.
+
+## A photo in its own colours
+
+M13.106 (`REQ-CLI-028` to `REQ-CLI-031`). Thread is sold in hundreds of colours, and the reference machine
+names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
+doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
+trace that flat picture.
+
+<!-- shot: photo-own-colours -->
+![PLACEHOLDER](../../images/generated/photo-own-colours.png)
+<!-- /shot -->
+
+**A drawing or a photo.** A logo has its colours already, and it is traced as it is given. `stitch` tells the
+2 apart by the picture's flat pixels (`photo/drawing.rs`). A pixel is flat when the 4 beside it lie within 3
+levels of it in each channel. In a flat drawing at least a quarter of the opaque pixels are flat, and 98.75 %
+of those are of 8 colours at the most. The bounds were set on 300 pictures of 30 logos and patches, drawn in 3
+sizes with soft edges, as PNG files and as JPEG files at quality 90 and 70, and on 250 photos. On other
+pictures, looked at once, all 610 of drawings were told right and 247 of 250 photos. A photo taken for a
+drawing is a dark shape before a plain sky, and it traces in the machine's threads. A drawing in more than 8
+flat colours, or with a gradient or a shadow, is taken for a photo.
+
+**The size.** The photo is resampled to 4 pixels to the millimetre of the size it sews at
+(`photo/sheet.rs`), and its colours are averaged over 0.15 mm, in light. A photo of 12 megapixels
+takes no more work after that than a small one.
+
+**The pick** (`photo/pick.rs`). The colours are those with the least sum of squared distances from a sample of
+8,000 pixels to the nearest colour. The distance is HyAB, the difference in lightness and the distance in
+CIELAB's plane of hues added, with hue counted 1.5 times. A pixel counts by its colour's share of the photo to
+the power -0.4. The square and that weight give a small red roof a thread, and hue counted more keeps grey
+off skin.
+
+**The laying** (`photo/lay.rs`). Each pixel takes the nearest colour. A patch under 4 mm² then joins the
+neighbour nearest the photo's colour there. A patch of 0.8 mm² or more stays when the photo there lies more
+than 22 from what is round it, as an eye or a nose does.
+
+**The count is 8.** The owner's rule is that a photo sews in fewer than 10 thread changes. With 8 colours the
+20 photos sewn took 7 to 9. `--colours` asks for more or fewer. A rule that took fewer when the photo looked
+the same lost something on 3 of the 23 photos it changed.
+
+**Measured** on a public set of natural photos, kept out of the repository, 90 mm across. The distance is
+HyAB from the traced picture to the photo, on average, and the same seen from half a metre. An area is a
+region of the photo of 4 mm² or more, and it is far off when it ends more than 25 away. The rule was made on
+the first 100 photos, and the other 250 were measured once.
+
+| Photos | Colours | Distance | Seen from half a metre | Areas far off | Patches |
+|---|---|---|---|---|---|
+| 100 | 8 of the machine's 61 | 19.9 | 15.3 | 8.8 % | 284 |
+| 100 | 8 of the photo's own | 10.0 | 6.2 | 0.4 % | 179 |
+| 250 others | 8 of the machine's 61 | 19.4 | 15.1 | 10.6 % | 256 |
+| 250 others | 8 of the photo's own | 9.9 | 6.3 | 0.6 % | 161 |
+
+Each of the 350 photos came nearer. Given the photo itself in place of the flat picture, with the same 8
+colours, Image Trace left 51 loose threads on the 20 photos sewn, and 32 given the flat picture, at the same
+distance.
+
+**Threads a person names.** With `--keep-colour` or `--drop-colour` the colours are picked from the machine's
+threads: the kept ones, and with them those that bring the photo nearest. The photo is traced once then.
+
+**The thread's identity is the wanted colour.** The plan, its preview, its report and the printed list keep
+it. A PES file has room for one of the machine's entries for each thread, so the machine's screen shows the
+nearest of those, and each thread gets an entry of its own ([data model](data-model.md)). An entry more than 20
+more colourful than the thread, in CIELAB's chroma, counts 0.5 further for each step past that. CIEDE2000
+alone names a grey by a vivid entry of its lightness. On 12 photos the area named much too vivid fell from
+11.9 % to 0.5 %. The list gives each thread's own colour in plain words and as `#rrggbb`, and the screen's name
+beside it (`REQ-THREAD-004`).
+
+**What it doesn't do.** Patterns of low contrast fade, such as a leopard's spots, since a quiet patch joins its
+neighbours. Dark skin before a dark, muted background can share a thread with it. 2 colours can have one
+nearest spool on a chart. Nothing of this has been sewn on fabric yet.
+
+**When the picture can't be read** by `stitch`, it is traced as it is, in the machine's threads, and
+`SC-W1209` says why. So it is with a `stitch` built without its `cutout` feature, which decodes pictures and
+is on by default.
 
 ## A picture in 6 threads
 
@@ -7105,7 +7181,7 @@ is a thread of the machine by its name, in any case, a colour as `#rrggbb`, whic
 it by the palette's own matching, or a pixel of the picture as X,Y, from its left and top edges, which
 keeps the thread nearest that pixel's colour, its alpha left aside. A name is the first thread of that
 name. Brother's palette has 2 named Flesh Pink, and the other is named by its colour. VectorCraft then
-traces twice.
+traces a flat drawing twice. A photo is traced once ([above](#a-photo-in-its-own-colours)).
 
 1. It traces the picture in at most `--colours` less the kept threads, chosen from the machine's threads
    without the kept ones. These are the threads the tracer itself would choose for the rest. Image Trace

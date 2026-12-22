@@ -12,6 +12,9 @@
 //!   `docs/fixtures/traced-pear.vectorcraft` is the document VectorCraft traced it into
 //!   (`docs/fixtures/README.md`). A test keeps the hash of the picture it traced, so a change to the picture
 //!   fails it until the picture is traced again.
+//! - **A photo in its own colours** (`picture`): [`own_colours`], the pear beside a small red berry, and the same
+//!   photo as `stitch plan` lays it flat before VectorCraft traces it, by `stitch`'s own code, with a swatch of
+//!   each colour picked.
 //! - **A PNG file** (`fixture` ending in `.png`): its pixels on white ([`on_white`]), as a drawing program
 //!   shows a picture with a transparent background. The owner's dog, cut out of her photos, is such a file,
 //!   and the dogs VectorCraft traced keep the hash of the cut-out each was traced from, as the pear does.
@@ -25,6 +28,7 @@
 use std::path::Path;
 
 use stitchcraft_cli::commands::plan::Source;
+use stitchcraft_cli::photo;
 use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::{Budget, math};
 use stitchcraft_engine::design::{FillRule, Reading, Shape};
@@ -43,7 +47,7 @@ const MAX_SIDE: u32 = 1024;
 /// A picture drawn in code: its PNG file, or why it could not be made.
 type Draw = fn() -> Result<Vec<u8>, String>;
 /// The pictures drawn in code, by the names shots give them.
-const DRAWN: &[(&str, Draw)] = &[("pear", pear)];
+const DRAWN: &[(&str, Draw)] = &[("pear", pear), ("own-colours", own_colours)];
 
 /// What is wrong with the picture shot `shot`'s declaration: it draws a design, a PNG file or a picture drawn
 /// in code, and sets nothing of another kind.
@@ -232,10 +236,66 @@ const GRAIN: f64 = 4.5;
 const LIGHT: [f64; 3] = [-0.45, -0.55, 0.70];
 
 /// A photo of a pear, [`PEAR_SIDE`] pixels square, as a PNG file: a yellow-green pear with a brown stem,
-/// lit from the top left, on a light backdrop with a faint shadow, and a little grain. Each pixel averages
-/// [`SAMPLES`] × [`SAMPLES`] samples of the scene, and the grain is added after.
+/// lit from the top left, on a light backdrop with a faint shadow, and a little grain.
 fn pear() -> Result<Vec<u8>, String> {
     let light = Light::from(LIGHT);
+    encoded(taken(|x, y| scene(x, y, &light)), PEAR_SIDE, PEAR_SIDE)
+}
+
+/// The berry beside the pear: its middle and its radius, in pixels.
+const BERRY: ((f64, f64), f64) = ((275.0, 268.0), 13.0);
+/// How wide the pear's photo is sewn in [`own_colours`], in millimetres.
+const SEWN_MM: f64 = 90.0;
+/// The space round each part of [`own_colours`], in pixels, and how tall a swatch is.
+const SPACE: u32 = 12;
+const SWATCH: u32 = 36;
+
+/// The pear's photo with a small red berry beside it, and next to it the photo laid flat in the 8 colours
+/// `stitch plan` picks from it, sewn [`SEWN_MM`] across, with a swatch of each under both, the colour that covers
+/// most first.
+fn own_colours() -> Result<Vec<u8>, String> {
+    let light = Light::from(LIGHT);
+    let berry = |x: f64, y: f64| {
+        let ((cx, cy), radius) = BERRY;
+        let (nx, ny) = ((x - cx) / radius, (y - cy) / radius);
+        let nz = (1.0 - nx * nx - ny * ny).max(0.0).sqrt();
+        let [lx, ly, lz] = light.towards;
+        let lit = 0.55 + 0.55 * (nx * lx + ny * ly + nz * lz).clamp(0.0, 1.0);
+        (nx * nx + ny * ny < 1.0).then(|| [205.0, 30.0, 36.0].map(|channel| channel * lit))
+    };
+    let taken = taken(|x, y| berry(x, y).unwrap_or_else(|| scene(x, y, &light)));
+    let side = PEAR_SIDE as usize;
+    let longer = stitchcraft_core::Mm::new(SEWN_MM).map_err(|e| e.to_string())?;
+    let laid = photo::laid(photo::Pixels { width: side, height: side, rgba: &taken }, longer, photo::COLOURS, None).map_err(|d| d.to_string())?;
+    let laid = laid.ok_or("the pear's photo was taken for a flat drawing")?;
+    let laid_side = u32::try_from(laid.width).map_err(|e| e.to_string())?;
+    let (width, height) = (PEAR_SIDE + laid_side + 3 * SPACE, laid_side + SWATCH + 3 * SPACE);
+    let mut sheet = Pixmap::new(width, height).ok_or("a picture with no pixels")?;
+    sheet.fill(Color::WHITE);
+    let mut place = |rgba: &[u8], across: u32, (left, top): (u32, u32)| {
+        for (at, pixel) in (0u32..).zip(rgba.as_chunks::<4>().0) {
+            let (x, y) = (left + at % across, top + at / across);
+            let [r, g, b, a] = *pixel;
+            let to = sheet.pixels_mut().get_mut((y * width + x) as usize);
+            if let (Some(to), Some(colour)) = (to, PremultipliedColorU8::from_rgba(r, g, b, a)) {
+                *to = colour;
+            }
+        }
+    };
+    place(&taken, PEAR_SIDE, (SPACE, SPACE + (laid_side - PEAR_SIDE) / 2));
+    place(&laid.rgba, laid_side, (PEAR_SIDE + 2 * SPACE, SPACE));
+    let count = u32::try_from(laid.colours.len()).map_err(|e| e.to_string())?;
+    let each = (width - SPACE) / count - SPACE;
+    for (at, colour) in (0..count).zip(&laid.colours) {
+        let swatch: Vec<u8> = (0..each * SWATCH).flat_map(|_| [colour.r, colour.g, colour.b, 255]).collect();
+        place(&swatch, each, (SPACE + at * (each + SPACE), laid_side + 2 * SPACE));
+    }
+    sheet.encode_png().map_err(|e| format!("the PNG encoder failed: {e}"))
+}
+
+/// The pixels of a photo of `scene`, [`PEAR_SIDE`] square, as red, green, blue and alpha: each averages
+/// [`SAMPLES`] × [`SAMPLES`] samples of the scene, and the grain is added after.
+fn taken(scene: impl Fn(f64, f64) -> [f64; 3]) -> Vec<u8> {
     let mut grain = SplitMix64::new(GRAIN_SEED);
     let mut pixels = Vec::with_capacity((PEAR_SIDE * PEAR_SIDE * 4) as usize);
     let step = 1.0 / f64::from(SAMPLES);
@@ -246,7 +306,7 @@ fn pear() -> Result<Vec<u8>, String> {
                 for sx in 0..SAMPLES {
                     let x = f64::from(column) + (f64::from(sx) + 0.5) * step;
                     let y = f64::from(row) + (f64::from(sy) + 0.5) * step;
-                    for (total, channel) in sum.iter_mut().zip(scene(x, y, &light)) {
+                    for (total, channel) in sum.iter_mut().zip(scene(x, y)) {
                         *total += channel;
                     }
                 }
@@ -259,7 +319,12 @@ fn pear() -> Result<Vec<u8>, String> {
             pixels.push(255);
         }
     }
-    let size = tiny_skia::IntSize::from_wh(PEAR_SIDE, PEAR_SIDE).ok_or("a picture with no pixels")?;
+    pixels
+}
+
+/// The opaque `pixels`, `width` × `height`, as a PNG file.
+fn encoded(pixels: Vec<u8>, width: u32, height: u32) -> Result<Vec<u8>, String> {
+    let size = tiny_skia::IntSize::from_wh(width, height).ok_or("a picture with no pixels")?;
     let pixmap = Pixmap::from_vec(pixels, size).ok_or("the pixels make no picture")?;
     pixmap.encode_png().map_err(|e| format!("the PNG encoder failed: {e}"))
 }
@@ -394,7 +459,7 @@ mod tests {
     fn a_picture_shot_draws_a_design_or_a_picture_drawn_in_code() {
         assert_eq!(problems(&shot("fixture = \"docs/fixtures/emblem.svg\"\nscale = 2.0")), Vec::<String>::new());
         assert_eq!(problems(&shot("picture = \"pear\"")), Vec::<String>::new());
-        assert_eq!(problems(&shot("picture = \"apple\"")), ["there is no picture `apple` drawn in code (known: `pear`)"]);
+        assert_eq!(problems(&shot("picture = \"apple\"")), ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`)"]);
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));
         assert_eq!(scaled, ["a picture drawn in code has pixels of its own: `scale` is for a design (`fixture`)"]);
         for neither_or_both in ["", "fixture = \"docs/fixtures/emblem.svg\"\npicture = \"pear\""] {
