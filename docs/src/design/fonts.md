@@ -1495,6 +1495,11 @@ letter sewn as rows chooses its way (`REQ-FONT-070`, `stitchcraft_engine::pipeli
   route's. Of the others within 0.05 fills of the least thick, the fewest cuts, then the end nearest the next
   letter, then the fewest stitches.
 
+The ways are compared by the piece's own stitches. The stops before the longest jump threads
+([M13.105](image-to-embroidery.md#a-stop-before-the-longest-jump-threads)) go into the finished plan alone, so no way
+gains by one. Jump threads left long after the choice still get their stops: on the font corpus 54 texts have one with
+the route's way and 21 with the least thick way.
+
 Each way is generated and read once for the pieces like it. On the font corpus planning takes 1.8 times
 main's time, and on 400 letters about as long as main's. `auto_rows_least_thick`
 off sews each piece as the route does, alone in its letter, as before.
