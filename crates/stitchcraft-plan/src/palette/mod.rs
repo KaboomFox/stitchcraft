@@ -12,16 +12,22 @@
 //! such a file already is an entry ([`Palette::entry_of`]), and is written back as it, machine-special
 //! entries included. A thread more than [`FAR`] from its entry will not look like it on the machine.
 //!
+//! The entry is only the name a machine's screen shows. The thread keeps its own colour everywhere else, and
+//! [`words`] say it in plain words. CIEDE2000 forgives a grey thread a vivid entry of its lightness, and a person
+//! doesn't, so an entry much more colourful than the thread counts as further from it ([`VIVID`]).
+//!
 //! A palette's threads are also written as a GIMP palette ([`Palette::gpl`]), for VectorCraft's Image Trace
 //! to trace a picture in them.
 
 pub mod color;
 mod gpl;
 mod least;
+mod words;
 
 mod brother_pec;
 
 pub use brother_pec::BROTHER_PEC;
+pub use words::words;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -64,6 +70,17 @@ pub struct Assigned {
 /// 13.7 the nearest, and every thread nearer a shade of it, #B02A2A named Red at 12.3 the furthest.
 pub const FAR: f64 = 13.0;
 
+/// How much more colourful than a thread, in CIELAB's chroma, its entry may be before it counts as further from it.
+const VIVID: f64 = 20.0;
+/// How much further it then counts for each step of chroma more.
+const VIVID_COST: f64 = 0.5;
+
+/// How far the entry of colour `entry` is from the thread of colour `thread` when an entry is chosen for it: their
+/// CIEDE2000 difference, and [`VIVID_COST`] for each step the entry is more than [`VIVID`] more colourful.
+fn unlike(thread: Lab, entry: Lab) -> f64 {
+    ciede2000(thread, entry) + VIVID_COST * (entry.chroma() - thread.chroma() - VIVID).max(0.0)
+}
+
 /// A table of thread colours.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Palette {
@@ -79,10 +96,15 @@ impl Palette {
     /// The matchable entry closest to `color` (CIEDE2000; lower index on ties), or `None` for a palette
     /// without matchable entries.
     pub fn nearest(&self, color: Rgb) -> Option<&'static PaletteEntry> {
+        self.least(color, ciede2000)
+    }
+
+    /// The matchable entry that `far` says is least far from `color`; the lower index on ties.
+    fn least(&self, color: Rgb, far: fn(Lab, Lab) -> f64) -> Option<&'static PaletteEntry> {
         let target = Lab::from_rgb(color);
         let mut best: Option<(&'static PaletteEntry, f64)> = None;
         for entry in self.entries.iter().filter(|e| e.matchable) {
-            let distance = ciede2000(target, Lab::from_rgb(entry.color));
+            let distance = far(target, Lab::from_rgb(entry.color));
             if best.is_none_or(|(_, d)| distance < d) {
                 best = Some((entry, distance));
             }
@@ -104,8 +126,8 @@ impl Palette {
 
     /// The entries `threads` are written as, one for each, in order (REQ-THREAD-002). A thread that is an
     /// entry ([`Palette::entry_of`]) is written as that entry. The others get the entries matching may pick:
-    /// different threads different entries, those whose CIEDE2000 differences add up to the least
-    /// (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
+    /// different threads different entries, those whose CIEDE2000 differences, with what a much more colourful
+    /// entry counts further ([`VIVID`]), add up to the least (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
     /// left, the entries go to the nearest pairs first, ties to the thread that comes first, then to the
     /// lower index, and each thread left is written as its nearest entry, which another thread has too.
     ///
@@ -138,7 +160,7 @@ impl Palette {
         for &i in &open {
             meter.charge(u64::try_from(choices.len()).unwrap_or(u64::MAX))?;
             let color = Lab::from_rgb(distinct.get(i).map_or(Rgb::new(0, 0, 0), |(thread, _)| thread.color));
-            differences.push(choices.iter().map(|&(_, lab)| ciede2000(color, lab)).collect());
+            differences.push(choices.iter().map(|&(_, lab)| unlike(color, lab)).collect());
         }
         let costs: Vec<Vec<i64>> = differences.iter().map(|row| row.iter().map(|&d| least::cost(d)).collect()).collect();
         if let Some(mut columns) = least::least_total(&costs, choices.len(), meter)? {
@@ -152,7 +174,7 @@ impl Palette {
         } else {
             nearest_pairs_first(&mut distinct, &open, &differences, &choices);
         }
-        let Some(entries) = distinct.iter().map(|&(thread, entry)| entry.or_else(|| self.nearest(thread.color))).collect::<Option<Vec<_>>>() else {
+        let Some(entries) = distinct.iter().map(|&(thread, entry)| entry.or_else(|| self.least(thread.color, unlike))).collect::<Option<Vec<_>>>() else {
             return Ok(None);
         };
         let used = entries.iter().map(|e| e.index).collect::<BTreeSet<_>>().len();

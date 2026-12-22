@@ -22,8 +22,8 @@ use std::process::ExitCode;
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Code, Diagnostic, Fix, Severity};
 use stitchcraft_formats::Decoded;
-use stitchcraft_plan::palette::{Palette, PaletteEntry};
-use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
+use stitchcraft_plan::palette::{Palette, PaletteEntry, words};
+use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, Thread, TrimSupport};
 
 use crate::files::{self, Unwritten};
 
@@ -260,6 +260,11 @@ pub enum Entries<'p> {
     Written(&'p Palette),
 }
 
+/// What a list calls `thread`: its name, or else its colour in plain words.
+pub fn thread_name(thread: &Thread) -> String {
+    thread.name.clone().unwrap_or_else(|| words(thread.color))
+}
+
 /// The threads the machine asks for, one line each, with the palette entry a machine shows for each: the
 /// entry the file has, or is written with, as `entries` says.
 pub fn describe_threads(out: &mut String, plan: &StitchPlan, entries: Option<Entries<'_>>) {
@@ -270,7 +275,7 @@ pub fn describe_threads(out: &mut String, plan: &StitchPlan, entries: Option<Ent
     };
     for (i, entry) in colors.iter().enumerate() {
         let thread = entry.thread;
-        let name = thread.name.as_deref().unwrap_or("unnamed");
+        let name = thread_name(thread);
         let mut line = format!("{}. {name} ({})", i + 1, thread.color);
         let shown = |line: &mut String, palette: &Palette, entry: &PaletteEntry| {
             let _ = write!(line, ", shown as {} {} \"{}\"", palette.name, entry.index, entry.name);

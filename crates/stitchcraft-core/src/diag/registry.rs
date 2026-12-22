@@ -712,8 +712,9 @@ macro_rules! codes {
         /// Or use fewer different threads: merge those of nearly the same colour.
         ThreadsShareColor = "SC-W0606", Warning, "Threads share a Brother colour";
 
-        /// A PES file names each thread by a colour of the Brother palette, and a machine or a viewer shows
-        /// that colour, not the thread's own. This thread is so far from the colour it is named, by the
+        /// A PES file names each thread by a colour of the Brother palette, and a machine's screen or another
+        /// program that opens the file shows that colour, not the thread's own. StitchCraft's own preview, list
+        /// and report of the plan show the thread's. This thread is so far from the colour it is named, by the
         /// CIEDE2000 difference the message gives, that a person sees another colour, not another shade. The palette has gaps, a mid brown
         /// such as #7B4A2D among them, 19.5 from its nearest, Clay Brown. Or the nearer colours went to
         /// the design's other threads, each thread a colour of its own.
@@ -1495,6 +1496,25 @@ macro_rules! later_codes {
         ///
         /// Plan the picture without `--subject`, or use a `stitch` built with its default features.
         CutoutLeftOut = "SC-E1207", Error, "Subject cut-out left out of this build";
+
+        /// The picture is a photo, not a flat drawing, so `stitch` picked a few colours from it, 8 unless
+        /// `--colours` says otherwise, laid the photo flat in them, and had VectorCraft trace that. The threads
+        /// of the plan are those colours, not the machine's few: choose the spool nearest each. The machine's
+        /// screen names each by the nearest colour of its own list, which the list of threads gives beside it.
+        ///
+        /// The message gives each colour, the one that covers most first. Ask for another count with
+        /// `--colours`, though each colour more is a thread change more, or name threads of the machine with
+        /// `--keep-colour` and `--drop-colour`: the colours are then picked from the machine's threads.
+        PhotoLaid = "SC-I1208", Info, "Photo laid in a few colours of its own";
+
+        /// `stitch` couldn't read the picture's pixels, so it couldn't tell whether it is a photo and pick
+        /// colours from it. VectorCraft traced the picture as it is, in the machine's threads, which are few and
+        /// vivid: a photo's skin, fur or grass sews in colours it doesn't have. The message says why: the file is
+        /// more than 16,384 px on a side or 50 megapixels in all, or this `stitch` was built without its `cutout`
+        /// feature, which decodes pictures and is on by default.
+        ///
+        /// Nothing to do for a flat drawing. For a photo, give a smaller picture.
+        PhotoNotRead = "SC-W1209", Warning, "Picture's colours not read";
         }
     };
 }

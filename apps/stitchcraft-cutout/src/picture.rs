@@ -12,7 +12,8 @@
 
 use std::io::Cursor;
 
-use image::{ImageReader, Limits};
+use image::codecs::png::PngEncoder;
+use image::{ImageEncoder as _, ImageReader, Limits};
 use stitchcraft_core::{Code, Diagnostic, Fix};
 
 use crate::work::Work;
@@ -77,6 +78,15 @@ impl Picture {
     /// Its pixels, 4 bytes each, row by row.
     pub fn rgba(&self) -> &[u8] {
         &self.rgba
+    }
+
+    /// The picture as a PNG file, its pixels as they are.
+    pub fn png(&self) -> Result<Vec<u8>, Diagnostic> {
+        let mut png = Vec::new();
+        PngEncoder::new(&mut png)
+            .write_image(&self.rgba, self.width, self.height, image::ExtendedColorType::Rgba8)
+            .map_err(|e| Diagnostic::new(Code::InternalCheckFailed, format!("The PNG encoder refused a picture: {e}.")))?;
+        Ok(png)
     }
 
     /// How many pixels it has.
