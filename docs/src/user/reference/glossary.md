@@ -1,7 +1,7 @@
 # Glossary
 
-The words this guide uses. The picture shows needle points as dots, stitches as lines between them, and jumps as
-grey dashes.
+These are the words this guide uses. In the picture a dot is a needle point and a line between 2 dots is a stitch.
+Grey dashes are a jump.
 
 <!-- shot: badge-simple -->
 <!-- /shot -->

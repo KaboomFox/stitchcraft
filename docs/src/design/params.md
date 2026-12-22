@@ -19,7 +19,7 @@ Nothing about a declaration is written twice, so its label, help, range and defa
 between the code, the docs and the user interfaces. The diagram is the design's aim. [Generated
 outputs](#generated-outputs) says which outputs exist today and which steps add the others.
 
-<!-- shot: vectorcraft-stroke-dialog -->
+<!-- shot: vectorcraft-auto-dialog -->
 <!-- /shot -->
 
 *A dialog in VectorCraft, made from the registry's declarations.*

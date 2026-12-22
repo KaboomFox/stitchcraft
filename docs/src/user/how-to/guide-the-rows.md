@@ -20,7 +20,7 @@ The guide itself is never sewn.
   again where the rows go wrong.
 - **Not the shape under a detail.** A guide drawn over a detail, such as an eye, steers the detail. The fur
   round it follows the guide only where the line crosses the fur itself.
-- **Not the narrow parts.** A line, a letter's stroke or another narrow part keeps its own stitches.
+- **Not the narrow parts.** A guide doesn't change how a line, a letter's stroke or another narrow part sews.
 - **Not the specks.** A part under 1 mm² stays in its area's fill and merges as before.
 - **The guide drawn last** steers a part that 2 guides cross, the one you see on top.
 

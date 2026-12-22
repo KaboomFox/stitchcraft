@@ -19,5 +19,5 @@ docs` rewrites them, and CI fails when one is stale.
 
 Each setting in the plug-ins' dialogs has a button that opens its entry here:
 
-<!-- shot: vectorcraft-fill-dialog -->
+<!-- shot: vectorcraft-auto-dialog -->
 <!-- /shot -->

@@ -14,7 +14,7 @@ Design ──▶ 0 auto ──▶ 1 normalize ──▶ 2 validate ──▶ 3 g
 <!-- shot: patch -->
 <!-- /shot -->
 
-*One design through the pipeline: a fill, a satin column, a running stitch and 2 squares joined by a jump.*
+*A design after the pipeline. The thread between the 2 squares is a jump.*
 
 ## 0. Automatic digitizing
 

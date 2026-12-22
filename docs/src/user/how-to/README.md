@@ -48,6 +48,6 @@ Each guide solves one problem.
 
 - [Report a bug](report-a-bug.md) with a bundle that reproduces it (`stitch bug-report`)
 
-Not written yet: how to stop a fill from puckering, which waits for the sew-outs, and how to open an Ink/Stitch
-design in VectorCraft with its settings, which StitchCraft can't do yet (step M8.12 of the
-[roadmap](../../plan/roadmap.md)). `stitch plan` sews an Ink/Stitch file as it is.
+A guide on stopping a fill from puckering waits for the sew-outs. StitchCraft can't yet open an Ink/Stitch design in
+VectorCraft with its settings (step M8.12 of the [roadmap](../../plan/roadmap.md)), but `stitch plan` sews an
+Ink/Stitch file as it is.

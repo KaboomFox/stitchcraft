@@ -65,7 +65,7 @@ Each stroke then sews by its width:
 
 - A stroke as wide as a satin column sews as one, and a stroke wider than 7 mm is filled. A stroke that
   turns a corner, as in s, v or 7, is cut there into columns.
-- A stroke that bends too tightly for a clean column, as an s's spine does, sews as one column all the same,
+- An s's spine bends too tightly for a clean column. Such a stroke sews as one column all the same,
   or as a triple run, with `SC-W1128`. Now and then a piece can't be measured, and that part of the letter
   is filled, with `SC-W1129`.
 - When the text's strokes are too thin for satin, the whole text sews as rows after all. `SC-W1133` says so,

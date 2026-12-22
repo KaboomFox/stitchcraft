@@ -250,7 +250,7 @@ and their stitches fanned round bends. Rows lie flat. Lines drawn as strokes kee
 
 **For satin,** add `--set auto_narrow_rows=false`, or turn **Narrow parts as rows** off in the Auto effect's
 dialog. The lines and columns that the rules above choose then sew. Where this page speaks of an area's satin
-columns or running lines, the design is sewn so. The `logo` style and the `satin` choice of **Prefer**
+columns or running lines, the design is sewn so. The `logo` style and the `satin` choice of **Satin or fill**
 lean the rules towards satin, but sew none in an area while `auto_narrow_rows` is on
 ([narrow parts sew as rows](../../design/image-to-embroidery.md#narrow-parts-sew-as-rows)).
 
@@ -287,7 +287,7 @@ A part whose width swells and tapers is filled whole when it is 4 mm wide somewh
 (`auto_min_fill_width_mm`), such as a leaf or a petal. Its outline runs to its points, and 2 like leaves sew
 alike. A narrower one, such as a ray, keeps its satin column. Where a broad shape narrows to a point, as a
 crescent moon's tips do, the point stays in the shape's fill, while an even stick or string still sews as a
-column over it. The `satin` choice of **Prefer** keeps a leaf a column, and so does the `logo` style.
+column over it. The `satin` choice of **Satin or fill** keeps a leaf a column, and so does the `logo` style.
 
 A small star is filled too. Its centre line runs from one point to the point opposite, and one satin
 column along that line would sew the other points as bumps on its sides. StitchCraft measures how far a
@@ -570,7 +570,7 @@ VectorCraft document. The word stands where the drawing has it, on its baseline 
 text's colour.
 
 Its letters are not those of the drawing's typeface. StitchCraft doesn't look up the typeface of a text in a
-drawing yet, so the text comes out in the embroidery font's letters, which are light and upright in Ink/Stitch Small
+drawing yet. The text comes out in the embroidery font's letters, which are light and upright in Ink/Stitch Small
 Font. A bold text sews in Barstitch Bold, whose strokes are half again as wide, when its font size is 51
 points (17.9 mm) or more. A smaller bold text sews in Small Font, and the report says from what size it
 would sew bold. Small Font's letters are wider than most typefaces', so a line at the text's height would often run past

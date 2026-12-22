@@ -14,6 +14,11 @@ artboard of 60 mm. None of its shapes has a stitch effect yet. Turning them into
 The **Start here** panel is open at the lower right of the page. A session that has a document of its own
 keeps it, and the panel starts closed.
 
+<!-- shot: alpine-night -->
+<!-- /shot -->
+
+*Alpine Night as the exported file sews it.*
+
 ## From the drawing to a machine file
 
 1. Press **Turn the drawing into stitches** in the panel. Each shape gets StitchCraft's Auto effect, and

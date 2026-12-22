@@ -1391,6 +1391,16 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909",
 alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with a thin jump thread from the sun to the hills that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
 
 [[shot]]
+id = "alpine-night"
+kind = "stitch"
+fixture = "web/templates/alpine-night.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0902", "SC-I0908", "SC-I0907", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I1119", "SC-I0931"]
+alt = "Alpine Night digitized automatically: a round badge with a gold border and a dark blue sky. A teal mountain and a gold one, each with a cream snowcap, stand over a teal lake, under a cream moon and 2 stars. A few thin jump threads run between shapes of one colour."
+
+[[shot]]
 id = "auto-keep-marks"
 kind = "stitch"
 fixture = "docs/fixtures/keep-marks.svg"
