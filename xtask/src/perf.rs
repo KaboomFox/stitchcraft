@@ -8,7 +8,7 @@
 //! - **`insets`** shrinks a region 150 mm across, of 1,000 points, 300 times, each inset from the last, as
 //!   contour fill will. It does so for 4 regions: round or with 7 waves, by 0.25 mm and by 0.4 mm.
 //!   NFR-PERF-3, the third criterion of ADR-0005, gives each 200 ms, which the offsetter meets since M7.6.
-//! - **`letters`** plans small text whose letters sew as rows, each piece choosing the least thick of its ways
+//! - **`letters`** plans small text whose letters sew as rows, each piece choosing its way from the letter before to the next
 //!   (`REQ-FONT-070`): a text of 406 letters in 14 lines, and 60 words of 4 letters each planned alone.
 //! - **The pictures** of automatic digitizing, each a run of `stitch` that writes a traced dog, the pear or
 //!   a TS-13 sheet, counted whole and by stage (`REQ-AUTO-083`, [`crate::pictures`]). They have no time

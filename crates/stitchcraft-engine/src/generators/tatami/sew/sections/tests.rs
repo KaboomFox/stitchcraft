@@ -558,20 +558,54 @@ fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
     let pushed = end(row.clone());
     assert!(pushed < -0.1, "{pushed}");
     // Without the grid point the end stays within 0.01 mm of where the row ends.
-    let cleared = clear_of_turns(row, 0.3);
+    let cleared = clear_of_turns(row, p(-0.01, -1.0), 0.3);
     assert_eq!(cleared, [p(1.35, -1.0), p(-0.01, -1.0)]);
     assert!(end(cleared) > -0.02);
+}
+
+/// The run of `part` sewn in sections from `start` to near `end`, its turns kept.
+fn run_of(part: &Polygon, start: Option<Point>, end: Option<Point>) -> Vec<Point> {
+    let mut meter = meter();
+    let rings = Rings::new(part, &mut meter).unwrap();
+    let (runs, _) = sewn(part, &rings, &layer(), (start, end), &mut stitchcraft_core::rng::SplitMix64::new(1), &mut meter).unwrap().unwrap();
+    turned(runs, layer().travel.min_stitch, &mut meter).unwrap().remove(0)
+}
+
+#[test]
+fn req_fill_tat_025_the_rows_of_a_straight_stem_end_along_its_edge() {
+    // A stem from 0.6 to 2.06: on every fourth row a grid point lies at 2, 0.06 short of the stem's edge. Those rows
+    // were sewn to the grid point and joined from the edge, and that short stitch was taken for a turn and pushed
+    // 0.12 mm past the edge, so the edge sewed notched.
+    let run = run_of(&part(&[(0.6, -0.1), (0.6, 4.1), (2.06, 4.1), (2.06, -0.1)]), None, None);
+    let reach = |sign: f64| run.iter().map(|q| sign * q.x()).fold(f64::NEG_INFINITY, f64::max);
+    assert!((reach(1.0) - 2.06).abs() < 1e-9 && (reach(-1.0) + 0.6).abs() < 1e-9, "{} {}", reach(1.0), -reach(-1.0));
+    // 17 rows, each ending at the edge.
+    assert_eq!(run.iter().filter(|q| (q.x() - 2.06).abs() < 1e-9).count(), 17);
+}
+
+#[test]
+fn req_fill_tat_025_the_run_comes_in_at_the_place_nearest_the_needle() {
+    let square = part(&[(0.0, -0.1), (0.0, 3.9), (6.0, 3.9), (6.0, -0.1)]);
+    let first = |needle: Option<Point>| run_of(&square, needle, None)[0];
+    // From above the middle of the top it comes in there, and goes to its first row's corner under the rows.
+    assert_eq!(first(Some(p(3.0, 5.0))), p(3.0, 3.9));
+    // No farther than a sewn move from a corner it starts at the corner, as it does without a needle.
+    assert_eq!(first(Some(p(-0.5, 3.6))), p(0.0, 3.75));
+    assert_eq!(first(None), p(0.0, 0.0));
 }
 
 #[test]
 fn req_fill_tat_025_a_row_keeps_its_ends_and_the_points_a_shortest_stitch_from_them() {
     let row = vec![p(0.0, 0.0), p(0.24, 0.0), p(0.25, 0.0), p(1.0, 0.0), p(1.75, 0.0), p(1.76, 0.0), p(2.0, 0.0)];
     // 0.25 from the start stays, 0.24 goes; 0.25 from the end stays, 0.24 goes.
-    assert_eq!(clear_of_turns(row, 0.25), [p(0.0, 0.0), p(0.25, 0.0), p(1.0, 0.0), p(1.75, 0.0), p(2.0, 0.0)]);
+    assert_eq!(clear_of_turns(row, p(2.0, 0.0), 0.25), [p(0.0, 0.0), p(0.25, 0.0), p(1.0, 0.0), p(1.75, 0.0), p(2.0, 0.0)]);
+    // A row whose points stop at a grid point just short of its end ends at its end.
+    let short = vec![p(0.0, 0.0), p(1.0, 0.0), p(1.93, 0.0)];
+    assert_eq!(clear_of_turns(short, p(2.0, 0.0), 0.3), [p(0.0, 0.0), p(1.0, 0.0), p(2.0, 0.0)]);
     // A row of 2 points, or 1, is as it is.
-    assert_eq!(clear_of_turns(vec![p(0.0, 0.0), p(0.1, 0.0)], 0.3), [p(0.0, 0.0), p(0.1, 0.0)]);
-    assert_eq!(clear_of_turns(vec![p(0.0, 0.0)], 0.3), [p(0.0, 0.0)]);
-    assert!(clear_of_turns(Vec::new(), 0.3).is_empty());
+    assert_eq!(clear_of_turns(vec![p(0.0, 0.0), p(0.1, 0.0)], p(0.1, 0.0), 0.3), [p(0.0, 0.0), p(0.1, 0.0)]);
+    assert_eq!(clear_of_turns(vec![p(0.0, 0.0)], p(0.0, 0.0), 0.3), [p(0.0, 0.0)]);
+    assert!(clear_of_turns(Vec::new(), p(0.0, 0.0), 0.3).is_empty());
 }
 
 #[test]

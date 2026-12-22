@@ -4,8 +4,8 @@
 //! by the rules of small lettering (`REQ-FONT-058` to `REQ-FONT-061`), and `docs/fixtures/small-letters-shapes.pes`
 //! sews the same outlines as a picture's shapes, which is how a glyph's columns sewed before those rules. Both
 //! sew with `auto_narrow_rows` off, the columns those rules make; `docs/fixtures/letters-rows.pes` sews the
-//! glyphs with it on, its default, as rows (`REQ-AUTO-226`), and `docs/fixtures/letters-least.pes` and
-//! `letters-least-route.pes` the same at capitals 4 mm with each letter's pieces sewn the least thick way, the
+//! glyphs with it on, its default, as rows (`REQ-AUTO-226`), and `docs/fixtures/letters-onward.pes` and
+//! `letters-onward-off.pes` the same at capitals 4 mm with each letter's pieces sewn onward, the
 //! default, and as the route sews them (`REQ-FONT-070`). The
 //! docs' shots read both as `stitch inspect` does. A case fails when its file isn't what the crates sew: run it
 //! with `STITCHCRAFT_WRITE_FIXTURE=1` to write the file, then `cargo xtask shots` for the pictures.
@@ -140,13 +140,13 @@ fn req_font_069_the_script_word_file_is_what_the_crates_sew() {
 }
 
 /// The PES file of [`TEXT`] in the letters font at [`SMALL`], its narrow parts as rows, its default, each piece of
-/// a letter the least thick way when `least`, its default, else as the route sews it.
-fn least(least: bool) -> Vec<u8> {
+/// a letter onward when `onward`, its default, else as the route sews it.
+fn onward(onward: bool) -> Vec<u8> {
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, SMALL, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let design = with_rows(&set.design, true, false);
     let elements = design.elements().iter().cloned().map(|mut element| {
-        element.params.set(ROWS_ONWARD, if least { "true" } else { "false" });
+        element.params.set(ROWS_ONWARD, if onward { "true" } else { "false" });
         element
     });
     let plan = plan(&design.with_elements(elements.collect()).unwrap(), REFERENCE, &Budget::DEFAULT).plan.unwrap();
@@ -154,10 +154,10 @@ fn least(least: bool) -> Vec<u8> {
 }
 
 #[test]
-fn req_font_070_the_least_thick_letters_files_are_what_the_crates_sew() {
+fn req_font_070_the_onward_letters_files_are_what_the_crates_sew() {
     // At capitals 4 mm the letters' pieces sewn as rows choose their way; off, each sews as the route does.
-    let (chosen, route) = (least(true), least(false));
+    let (chosen, route) = (onward(true), onward(false));
     assert_ne!(chosen, route);
-    fixture("letters-least.pes", &chosen);
-    fixture("letters-least-route.pes", &route);
+    fixture("letters-onward.pes", &chosen);
+    fixture("letters-onward-off.pes", &route);
 }

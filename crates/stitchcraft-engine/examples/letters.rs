@@ -1,5 +1,5 @@
 //! Plans small text whose letters sew as rows, for `cargo xtask perf`, which builds this in release: each piece of
-//! a letter chooses the least thick of its ways (`REQ-FONT-070`), which costs planning time. Glyphs built in code,
+//! a letter chooses its way from the letter before to the next (`REQ-FONT-070`), which costs planning time. Glyphs built in code,
 //! 3 letters 3 mm tall in strokes 0.4 mm wide, as a font file's glyphs are set.
 //!
 //! `letters RUNS [off]` plans once to warm up, then `RUNS` times each of 2 loads, and prints each median time in
@@ -51,8 +51,8 @@ fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap_or(Point::ORIGIN)
 }
 
-/// The glyph `id`, letter `kind` of [`LETTERS`], its pen point at (`x`, `y`), with `auto_rows_onward` `least`.
-fn glyph(id: &str, kind: usize, (x, y): (f64, f64), least: &str) -> Option<Element> {
+/// The glyph `id`, letter `kind` of [`LETTERS`], its pen point at (`x`, `y`), with `auto_rows_onward` `onward`.
+fn glyph(id: &str, kind: usize, (x, y): (f64, f64), onward: &str) -> Option<Element> {
     let ring = LETTERS.get(kind % LETTERS.len())?;
     let (first, rest) = ring.split_first()?;
     let outline = Path {
@@ -82,7 +82,7 @@ fn glyph(id: &str, kind: usize, (x, y): (f64, f64), least: &str) -> Option<Eleme
         name: Some(id.to_string()),
         shape: Shape::Fill { path, rule: FillRule::NonZero, gradient: None },
         thread: Thread::new(Rgb::new(0, 0, 0)),
-        params: [(NARROW_ROWS, "true"), (ROWS_ONWARD, least)].into_iter().collect(),
+        params: [(NARROW_ROWS, "true"), (ROWS_ONWARD, onward)].into_iter().collect(),
         automatic: true,
         lettered: Some(Lettered::Glyph(frame)),
         hints: Hints::default(),
@@ -91,22 +91,22 @@ fn glyph(id: &str, kind: usize, (x, y): (f64, f64), least: &str) -> Option<Eleme
 }
 
 /// A text of `lines` lines of `per` letters, the letters in turn, starting at the letter `from`.
-fn text(lines: usize, per: usize, from: usize, least: &str) -> Option<Design> {
+fn text(lines: usize, per: usize, from: usize, onward: &str) -> Option<Design> {
     let mut glyphs = Vec::new();
     for line in 0..lines {
         for n in 0..per {
             #[allow(clippy::cast_precision_loss)]
             let at = (ADVANCE * n as f64, LINE * line as f64);
-            glyphs.push(glyph(&format!("g{line}-{n}"), from + n * 7 / 3 + line, at, least)?);
+            glyphs.push(glyph(&format!("g{line}-{n}"), from + n * 7 / 3 + line, at, onward)?);
         }
     }
     Design::new(glyphs, DesignSettings::default()).ok()
 }
 
 /// The loads: the text of 406 letters, and the 60 words of 4.
-fn loads(least: &str) -> Option<(Design, Vec<Design>)> {
-    let words = (0..60).map(|k| text(1, 4, k, least)).collect::<Option<Vec<_>>>()?;
-    Some((text(14, 29, 0, least)?, words))
+fn loads(onward: &str) -> Option<(Design, Vec<Design>)> {
+    let words = (0..60).map(|k| text(1, 4, k, onward)).collect::<Option<Vec<_>>>()?;
+    Some((text(14, 29, 0, onward)?, words))
 }
 
 /// One plan of the text, and one of each word. Callgrind counts its instructions by its name, `letters::plan`,
@@ -125,8 +125,8 @@ fn main() -> ExitCode {
         eprintln!("usage: letters RUNS [off], a whole number of plans to time");
         return ExitCode::FAILURE;
     };
-    let least = if args.get(2).is_some_and(|word| word == "off") { "false" } else { "true" };
-    let Some(loads) = loads(least) else {
+    let onward = if args.get(2).is_some_and(|word| word == "off") { "false" } else { "true" };
+    let Some(loads) = loads(onward) else {
         eprintln!("the letters can't be set");
         return ExitCode::FAILURE;
     };

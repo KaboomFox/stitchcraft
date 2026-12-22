@@ -1,4 +1,4 @@
-//! The pieces of letters sewn as rows, sewn the least thick way (`REQ-FONT-070`), and what stays of a glyph
+//! The pieces of letters sewn as rows, sewn onward (`REQ-FONT-070`), and what stays of a glyph
 //! sewing the same wherever it stands (`REQ-FONT-047`): glyphs built in code, as `super::tests` builds them.
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
@@ -15,17 +15,17 @@ use crate::generators::tatami::{ONWARD, ROWS_ORDER};
 /// A letter like an `n`, of strokes 0.4 mm wide, 2 mm wide and 3 mm tall: it sews as rows.
 const ENN: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (0.4, 0.0), (0.4, -2.6), (1.6, -2.6), (1.6, 0.0), (2.0, 0.0), (2.0, -3.0), (0.0, -3.0)]];
 
-/// The glyph `id`, an [`ENN`], at `stand`, its narrow parts sewn as rows, with `auto_rows_onward` `least`.
-fn enn(id: &str, stand: Stand, least: &str) -> Element {
+/// The glyph `id`, an [`ENN`], at `stand`, its narrow parts sewn as rows, with `auto_rows_onward` `onward`.
+fn enn(id: &str, stand: Stand, onward: &str) -> Element {
     let mut element = glyph(id, &ENN, stand);
     element.params.set(NARROW_ROWS, "true");
-    element.params.set(ROWS_ONWARD, least);
+    element.params.set(ROWS_ONWARD, onward);
     element
 }
 
-/// A line of `count` [`ENN`]s 3 mm apart, 1 mm between them, with `auto_rows_onward` `least`.
-fn line(count: usize, least: &str) -> Vec<Element> {
-    (0..count).map(|n| enn(&format!("g{n}"), at(3.0 * n as f64, 0.0), least)).collect()
+/// A line of `count` [`ENN`]s 3 mm apart, 1 mm between them, with `auto_rows_onward` `onward`.
+fn line(count: usize, onward: &str) -> Vec<Element> {
+    (0..count).map(|n| enn(&format!("g{n}"), at(3.0 * n as f64, 0.0), onward)).collect()
 }
 
 /// The jumps and trims of `plan`: each a cut thread.
@@ -35,8 +35,8 @@ fn cut(plan: &StitchPlan) -> usize {
 
 #[test]
 fn req_font_070_digitizing_marks_the_pieces_of_letters_it_sews_as_rows() {
-    let marks = |least: &str| {
-        let design = design(line(2, least));
+    let marks = |onward: &str| {
+        let design = design(line(2, onward));
         let sewn = sewing(&design, &Budget::DEFAULT, false, None);
         sewn.elements.iter().map(|element| element.params.get(ROWS_ORDER).map(str::to_string)).collect::<Vec<_>>()
     };
@@ -65,7 +65,7 @@ fn req_font_047_off_a_letter_sewn_as_rows_sews_the_same_wherever_it_stands() {
 }
 
 #[test]
-fn req_font_070_letters_sewn_the_least_thick_way_join_by_sewn_moves() {
+fn req_font_070_letters_sewn_onward_join_by_sewn_moves() {
     // Each letter starts near the one before and ends near the next, so the moves between them are sewn: alone
     // in its frame each starts and ends where its route does, and every move is cut.
     let (on, off) = (planned(line(6, "true")), planned(line(6, "false")));

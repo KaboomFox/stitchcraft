@@ -65,8 +65,8 @@ pub const BY_ROUTE: &str = "route";
 /// [`ROWS_ORDER`]'s value that sews the rows in sections (`sew::sections`).
 pub const IN_SECTIONS: &str = "sections";
 
-/// [`ROWS_ORDER`]'s value that sews the rows of a letter's piece the least thick way
-/// (`crate::pipeline::rows_way`, `REQ-FONT-047`); a fill that is no letter's sews its rows as `route` does.
+/// [`ROWS_ORDER`]'s value that sews the rows of a letter's piece from near the letter before to near
+/// the next (`crate::pipeline::rows_way`, `REQ-FONT-070`); a fill that is no letter's sews its rows as `route` does.
 pub const ONWARD: &str = "onward";
 
 /// The stitch types whose rows the end spacing spaces: a tatami fill's own, and a circular fill's circles.
@@ -199,12 +199,12 @@ params! {
         /// The order the rows are sewn in. Route: as Ink/Stitch routes them, each row once, the needle
         /// travelling between stretches of rows. Sections: the rows grouped into sections, each sewn back and
         /// forth, the nearest section next, the needle travelling between sections under the rows still to
-        /// sew where it can. Least thick: for a piece of a letter of a font file, whichever reads least thick of
-        /// the route, the sections, and the sections started near the letter before and ended near the next;
-        /// a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick on
-        /// the pieces it sews as rows (`auto_rows_onward`).
+        /// sew where it can. Onward: for a piece of a letter of a font file, from near the letter before to near
+        /// the next, in sections or as the route does, or as the route alone, whichever leaves the least thread
+        /// showing between the letters without sewing thick; a fill that is no letter's piece sews as the route
+        /// does. Automatic digitizing sets onward on the pieces it sews as rows (`auto_rows_onward`).
         rows_order: Choice = "route", label "Rows order",
-            options ["route" => "Route", "sections" => "Sections", "onward" => "Least thick"], applies TATAMI,
+            options ["route" => "Route", "sections" => "Sections", "onward" => "Onward"], applies TATAMI,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 

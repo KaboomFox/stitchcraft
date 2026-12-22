@@ -143,7 +143,7 @@ pub(crate) fn from_sewing(
         let placing = framed.placings.get(&element.id);
         // A glyph's element is generated in its frame, with the neighbours it has alone: none before the glyph
         // and none after it, wherever it stands.
-        // A letter's piece sewn as rows the least thick way also knows the letters beside it (`rows_way`).
+        // A letter's piece sewn as rows onward also knows the letters beside it (`rows_way`).
         let mut sides: Option<rows_way::Sides> = None;
         let (element, neighbours) = match placing {
             Some(placing) => {

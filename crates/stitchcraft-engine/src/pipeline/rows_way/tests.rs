@@ -11,49 +11,112 @@ use super::*;
 use crate::design::{FillRule, Hints, Path, Segment, Shape, Subpath};
 use crate::generators::tatami::{FILL_UNDERLAY, IN_SECTIONS};
 
-/// A reading of `most` fills, `cuts` cuts, its end `end` tenths of a millimetre from the next element, `stitches`
-/// needle points, `past` mm outside the outline.
-fn read(most: f64, cuts: usize, end: i64, stitches: usize, past: f64) -> Reading {
-    Reading { most, cuts, end, stitches, past }
+/// A way that leaves `shows` half millimetres of thread showing and needs `cuts` cuts, its end `end` tenths of a
+/// millimetre from the next element, of `stitches` needle points, `past` mm outside the outline.
+fn left(shows: i64, cuts: usize, end: i64, stitches: usize, past: f64) -> Reading {
+    Reading { shows, cuts, end, stitches, past }
 }
 
-/// The ways of the route, the sections and the sections beside, as read.
-fn three(route: Reading, sections: Reading, beside: Reading) -> Vec<(Way, Reading)> {
-    vec![(Way::Route, route), (Way::Sections, sections), (Way::Beside, beside)]
-}
-
-#[test]
-fn req_font_070_the_least_thick_way_within_reach_of_the_route_is_kept() {
-    // Sections read lowest; the route is 0.1 fills higher, beyond the reach of the lowest: sections, whatever
-    // their cuts.
-    let tried = three(read(1.6, 0, 0, 50, 0.2), read(1.5, 2, 10, 60, 0.2), read(1.56, 0, 0, 40, 0.2));
-    assert_eq!(pick(&tried), Some(1));
-    // Within reach of the lowest, the fewest cuts, then the end nearest the next element, then the fewest
-    // stitches, then the route before the sections.
-    let tried = three(read(1.54, 1, 0, 50, 0.2), read(1.5, 1, 3, 60, 0.2), read(1.54, 0, 9, 70, 0.2));
-    assert_eq!(pick(&tried), Some(2));
-    let tried = three(read(1.5, 0, 4, 50, 0.2), read(1.5, 0, 3, 60, 0.2), read(1.5, 0, 3, 55, 0.2));
-    assert_eq!(pick(&tried), Some(2));
-    let tried = three(read(1.5, 0, 3, 55, 0.2), read(1.5, 0, 3, 55, 0.2), read(1.5, 0, 3, 56, 0.2));
-    assert_eq!(pick(&tried), Some(0));
-    // Exactly the reach of the lowest is within it; just past it is not.
-    let tried = three(read(1.55, 0, 0, 50, 0.2), read(1.5, 1, 0, 50, 0.2), read(1.5501, 0, 0, 40, 0.2));
-    assert_eq!(pick(&tried), Some(0));
+/// The way kept of the route, the sections and the route onward, left as `tried` says and each reading `most`
+/// fills, and the ways read for it, in order.
+fn kept(tried: [Reading; 3], most: [Option<f64>; 3]) -> (Option<Way>, Vec<Way>) {
+    let ways = [Way::Route, Way::Sections, Way::Onward];
+    let tried: Vec<(Way, Reading)> = ways.into_iter().zip(tried).collect();
+    let mut read = Vec::new();
+    let at = pick(&tried, |at| {
+        read.push(ways[at]);
+        most[at]
+    });
+    (at.map(|at| ways[at]), read)
 }
 
 #[test]
-fn req_font_070_no_way_thicker_than_the_route_or_farther_outside_is_kept() {
-    // A way 0.05 fills over the route's is kept for its cuts; one just more over is not.
-    let tried = three(read(1.5, 2, 0, 50, 0.2), read(1.55, 0, 0, 50, 0.2), read(1.5501, 0, 0, 40, 0.2));
-    assert_eq!(pick(&tried), Some(1));
-    // A way 0.1 mm farther outside the outline than the route's is kept; one just farther is not, and it does
-    // not count as the lowest either: the route is then within reach.
-    let tried = three(read(1.5, 1, 0, 50, 0.2), read(1.2, 0, 0, 50, 0.2 + PAST_ROUTE), read(1.0, 0, 0, 40, 0.3001));
-    assert_eq!(pick(&tried), Some(1));
-    let tried = three(read(1.5, 1, 0, 50, 0.2), read(1.5, 1, 0, 60, 0.3001), read(1.0, 0, 0, 40, 0.31));
-    assert_eq!(pick(&tried), Some(0));
-    // Without the route read there is nothing to hold the others to.
-    assert_eq!(pick(&[(Way::Sections, read(1.0, 0, 0, 1, 0.0))]), None);
+fn req_font_070_the_way_that_leaves_the_least_thread_showing_is_kept() {
+    let thin = [Some(1.9), Some(2.2), Some(1.5)];
+    // The least thread showing, whatever the cuts, the ends and the thickness, up to the thickness that is thin
+    // enough; the others are not read.
+    let tried = [left(9, 0, 0, 10, 0.2), left(3, 2, 9, 90, 0.2), left(4, 0, 0, 10, 0.2)];
+    assert_eq!(kept(tried, thin), (Some(Way::Sections), vec![Way::Sections]));
+    // Then the fewest cuts, then the end nearest the next element, then the fewest stitches, then the route.
+    let tried = [left(3, 1, 0, 10, 0.2), left(3, 1, 0, 10, 0.2), left(3, 0, 9, 90, 0.2)];
+    assert_eq!(kept(tried, thin).0, Some(Way::Onward));
+    let tried = [left(3, 1, 5, 10, 0.2), left(3, 1, 4, 90, 0.2), left(3, 1, 5, 10, 0.2)];
+    assert_eq!(kept(tried, thin).0, Some(Way::Sections));
+    let tried = [left(3, 1, 5, 11, 0.2), left(3, 1, 5, 12, 0.2), left(3, 1, 5, 10, 0.2)];
+    assert_eq!(kept(tried, thin).0, Some(Way::Onward));
+    let tried = [left(3, 1, 5, 10, 0.2); 3];
+    assert_eq!(kept(tried, thin).0, Some(Way::Route));
+}
+
+#[test]
+fn req_font_070_a_way_that_sews_thick_is_kept_only_where_the_others_do_too() {
+    // The sections leave the least showing, then the route onward, and the route the most.
+    let tried = [left(9, 0, 0, 10, 0.2), left(1, 0, 0, 10, 0.2), left(2, 0, 0, 10, 0.2)];
+    let kept = |route: f64, sections: f64, onward: f64| kept(tried, [Some(route), Some(sections), Some(onward)]);
+    // Just over the thickness that is thin enough: the next way that is, is kept.
+    assert_eq!(kept(1.9, 2.201, 2.2), (Some(Way::Onward), vec![Way::Sections, Way::Onward]));
+    assert_eq!(kept(1.9, 2.201, 2.201).0, Some(Way::Route));
+    // With none thin, one no thicker than the route's, or within 0.15 fills of the thinnest, is as thin.
+    assert_eq!(kept(2.5, 2.5, 2.4), (Some(Way::Sections), vec![Way::Sections, Way::Onward, Way::Route]));
+    assert_eq!(kept(2.5, 2.7, 2.501).0, Some(Way::Onward));
+    assert_eq!(kept(2.5, 2.7, 2.7).0, Some(Way::Route));
+    // 2.625 is 0.125 over the thinnest and 2.75 is 0.25 over it.
+    assert_eq!(kept(2.5, 2.625, 2.9).0, Some(Way::Sections));
+    assert_eq!(kept(2.5, 2.75, 2.9).0, Some(Way::Route));
+}
+
+#[test]
+fn req_font_070_no_way_farther_outside_than_the_route_and_none_unread_is_kept() {
+    let thin = [Some(1.9); 3];
+    // Exactly 0.1 mm farther outside the outline than the route's farthest point is kept, a little more is not,
+    // and is not read.
+    let tried = [left(9, 0, 0, 10, 0.2), left(1, 0, 0, 10, 0.2 + PAST_ROUTE), left(0, 0, 0, 10, 0.3001)];
+    assert_eq!(kept(tried, thin), (Some(Way::Sections), vec![Way::Sections]));
+    // A way that can't be read is passed over.
+    let tried = [left(9, 0, 0, 10, 0.2), left(1, 0, 0, 10, 0.2), left(2, 0, 0, 10, 0.2)];
+    assert_eq!(kept(tried, [Some(1.9), None, Some(1.9)]).0, Some(Way::Onward));
+    // Where none before it is thin and the route's can't be read, there is nothing to hold the others to.
+    assert_eq!(kept(tried, [None, Some(2.5), Some(2.5)]).0, None);
+    assert_eq!(pick(&[(Way::Sections, left(0, 0, 0, 1, 0.0))], |_| Some(1.0)), None);
+}
+
+#[test]
+fn req_font_070_the_thread_showing_is_what_no_later_stitch_of_the_piece_covers() {
+    let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+    let shown = |groups: Vec<Vec<Point>>, needle: Option<Point>, next: Option<Approach>| {
+        showing(&Generated { groups, ..piece() }, (needle, next.as_ref()), &Budget::DEFAULT).unwrap()
+    };
+    let row = vec![p(0.0, 0.0), p(4.0, 0.0)];
+    // 3 mm in, over cloth, in half millimetres; a move of 1 mm is sewn and shows nothing; nor does no needle.
+    assert!((5..=6).contains(&shown(vec![row.clone()], Some(p(-3.0, 0.0)), None)));
+    assert_eq!(shown(vec![row.clone()], Some(p(-1.0, 0.0)), None), 0);
+    assert_eq!(shown(vec![row.clone()], None, None), 0);
+    // In along the row it then sews: covered but for the thread's half width past its end.
+    assert_eq!(shown(vec![row.clone()], Some(p(4.0, 0.0)), None), 0);
+    // Out to the next element 2 mm away: all of it shows, over the piece's own stitches too.
+    let point = |x: f64| Some(Approach::Point(p(x, 0.0)));
+    assert_eq!((shown(vec![row.clone()], None, point(6.0)), shown(vec![row.clone()], None, point(5.0))), (4, 0));
+    assert_eq!(shown(vec![row.clone()], None, point(0.0)), 8);
+    // Between 2 groups, over cloth; and over a group sewn before, which covers nothing.
+    let below = vec![p(4.0, 3.0), p(0.0, 3.0)];
+    assert_eq!(shown(vec![row.clone(), below.clone()], None, None), shown(vec![below], Some(p(4.0, 0.0)), None));
+    assert!(shown(vec![row, vec![p(0.0, 3.0), p(4.0, 3.0)]], None, None) >= 9);
+}
+
+#[test]
+fn req_font_070_a_way_lies_outside_by_its_farthest_needle_point() {
+    let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+    let square = Approach::Area(vec![crate::normalize::region::Polygon {
+        outline: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 4.0), p(0.0, 4.0)],
+        holes: Vec::new(),
+    }]);
+    let past = |groups: Vec<Vec<Point>>| outside(&Generated { groups, ..piece() }, &square, &Budget::DEFAULT);
+    // Inside and on the outline it lies 0 out; outside, as far as the farthest point of any group.
+    assert_eq!(past(vec![vec![p(1.0, 1.0), p(4.0, 2.0)]]), Some(0.0));
+    assert_eq!(past(vec![vec![p(1.0, 1.0), p(4.25, 2.0)], vec![p(-0.5, 1.0), p(2.0, 2.0)]]), Some(0.5));
+    // With no work left it can't be read.
+    let sewn = Generated { groups: vec![vec![p(1.0, 1.0)]], ..piece() };
+    assert_eq!(outside(&sewn, &square, &Budget { max_work: 0, ..Budget::DEFAULT }), None);
 }
 
 /// A small fill sewn as rows, as `auto::rows` sets it: 1.2 by 3 mm, in sections, with its shape moved by `by`.
@@ -162,7 +225,8 @@ fn choose(element: &Element, left: u32, planned: &mut Planned) -> Result<Generat
 fn req_font_070_a_way_is_generated_once_for_like_pieces_and_counts_against_the_stitches_left() {
     let mut planned = Planned::default();
     let first = choose(&drawn(0.0), u32::MAX, &mut planned).unwrap();
-    assert_eq!((planned.generations.len(), planned.thickest.len(), planned.past.len()), (2, 2, 2));
+    // The 2 ways are generated and measured, and only the one kept is read on the grids.
+    assert_eq!((planned.generations.len(), planned.thickest.len(), planned.past.len()), (2, 1, 2));
     // A piece whose points differ by less than half a ten-thousandth of a millimetre is a like one, and sews what
     // is kept: here each way kept has a needle point more at its end.
     let more = |generation: &mut Generation| generation.generated.as_mut().unwrap().groups[0].push(Point::new(0.5, 9.0).unwrap());
