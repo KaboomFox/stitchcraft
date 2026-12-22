@@ -5,6 +5,10 @@
 **Status:** Accepted · 2026-10-31, after spike M13.9 · consequence 1 amended by [ADR-0019](0019-subject-cut-out-before-tracing.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: auto-pear-traced -->
+![The pear photo traced in 4 of the machine's threads: a light grey square, and on it the pear in 3 flat greens. It is pale green where the light falls, olive in a band across its middle and dark olive on its shaded side, and its stem is olive and dark olive. The bands' edges are ragged where the shading crossed from one thread to the next.](../../images/generated/auto-pear-traced.png)
+<!-- /shot -->
+
 ## Context
 
 M13 sews a picture traced in VectorCraft from one command ([image to embroidery](../image-to-embroidery.md)).

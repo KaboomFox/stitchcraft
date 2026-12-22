@@ -21,7 +21,7 @@ staggers show for staggered splits. VectorCraft before 0.14 lists every setting,
 name.
 
 StitchCraft digitizes an object without a StitchCraft effect automatically: it chooses the object's
-stitches by width, as for a picture traced into shapes. To sew such an object as drawn instead, with its
+stitches from its shape, as for a picture traced into shapes. To sew such an object as drawn instead, with its
 fills filled and its strokes sewn as running stitch, apply StitchCraft's Fill or Stroke effect to it. To
 sew every such object as drawn, turn **Digitize automatically** off as you export, or write the file with
 `stitch export --no-auto`. **Effect › Plug-ins › StitchCraft Auto** sets the rules' settings of an object,
@@ -31,9 +31,9 @@ or of the group or the layer it is in.
   ([below](#keep-the-designs-settings-and-machine-with-it)). From 0.5 mm wide it is a triple run, each
   stitch sewn 3 times.
 - A line up to 7 mm wide is a satin column as wide as drawn, its round or square caps included.
-- A wider line, or a fill, is a tatami fill. A part of a fill no wider than the narrowest satin stroke
-  anywhere runs along its middle, as so narrow a line does, and a part no wider than 7 mm anywhere sews as
-  satin columns along its middle, between its own edges, as the strokes of traced letters do.
+- A wider line, or an area, is a tatami fill. A narrow part of an area, such as a stroke of a traced letter,
+  sews as rows of fill too, edge to edge. To sew such parts as satin columns and running stitches instead,
+  turn **Narrow parts as rows** off in the Auto effect's dialog.
 
 The Auto effect's dialog has the settings of these rules, with the numbers above as their defaults
 ([reference](../reference/params/auto.md)). A path with the effect on it or on its group shows the
@@ -76,8 +76,7 @@ With the [exporters installed](../install.md#the-vectorcraft-plug-ins), choose *
 As**, and **PES embroidery (StitchCraft)** or **DST embroidery (StitchCraft)** as the format. Once the file
 is picked, a dialog shows 2 options:
 
-- **Digitize automatically** chooses the stitches of the objects without a StitchCraft effect by their
-  width, as `stitch export` does. It is on by default. Off, those objects sew as drawn,
+- **Digitize automatically** chooses the stitches of the objects without a StitchCraft effect, as `stitch export` does. It is on by default. Off, those objects sew as drawn,
   as with `stitch export --no-auto`. The objects the Auto effect reaches are digitized automatically
   either way.
 - **Machine**, the machine and hoop the design is planned for: `document`, the one the document keeps

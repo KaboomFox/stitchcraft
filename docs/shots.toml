@@ -38,7 +38,7 @@ kind = "stitch"
 sheet = "TS-01"
 style = "realistic"
 scale = 4.0
-alt = "TS-01 as it will sew, in black: a cross with arms 100 mm long and a tick every 10 mm, an upright F in the top-left quarter, and a 10 mm square in each corner."
+alt = "TS-01 as it will sew, in black. The cross has arms 100 mm long and a tick every 10 mm. An upright F stands in the top-left quarter, and each corner has a 10 mm square. Thin jump threads join the parts."
 
 [[shot]]
 id = "testsheet-ts-02"
@@ -46,7 +46,7 @@ kind = "stitch"
 sheet = "TS-02"
 style = "realistic"
 scale = 4.0
-alt = "TS-02 as it will sew if the machine leaves plain jumps uncut: four red rows of two dashes with nothing between them, four blue rows whose dashes and rows are joined by loose threads, and a green line underneath."
+alt = "TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop."
 
 [[shot]]
 id = "inspect-patch"
@@ -65,7 +65,7 @@ kind = "stitch"
 sheet = "TS-02"
 style = "simple"
 scale = 4.0
-alt = "TS-02 in the simple style. A red cross marks the trim after the first dash of each red row, and a blue square marks the stop in the middle of the green line. Grey dashes show moves after a cut, and blue dashes show jump threads left in place."
+alt = "TS-02 in the simple style, with a dot at each needle point. Red and blue dashes show the jump threads that the reference machine leaves in place. Grey dashes show the moves after a thread change, where it cuts. A blue square marks the stop in the middle of the green line."
 
 [[shot]]
 id = "testsheet-ts-02b"
@@ -73,7 +73,7 @@ kind = "stitch"
 sheet = "TS-02B"
 style = "realistic"
 scale = 4.0
-alt = "TS-02B as it will sew if the machine leaves plain jumps uncut: four red rows of two dashes with nothing between them, four blue rows whose top row is one line and whose other dashes and rows are joined by loose threads, and a green line underneath."
+alt = "TS-02B as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right, joined by loose threads. The top blue row is sewn as one line. A green line lies below them."
 
 [[shot]]
 id = "testsheet-ts-02b-simple"
@@ -81,7 +81,7 @@ kind = "stitch"
 sheet = "TS-02B"
 style = "simple"
 scale = 4.0
-alt = "TS-02B in the simple style: a red cross marks the trim after every red dash but the last, grey dashes show moves after a cut, blue dashes show jump threads left in place, and a blue square marks the stop in the middle of the green line."
+alt = "TS-02B in the simple style. Red and blue dashes show the jump threads that the reference machine leaves in place, and grey dashes the moves after a thread change, where it cuts. Orange rings mark the locks where stitching starts and ends. A blue square marks the stop in the middle of the green line."
 
 [[shot]]
 id = "testsheet-ts-03"
@@ -153,7 +153,7 @@ kind = "stitch"
 sheet = "TS-10B"
 style = "realistic"
 scale = 3.0
-alt = "TS-10B as it will sew: a blue frame 130 mm wide and 180 mm high, the 5 × 7 in hoop's field, with an F at the top left and a small cross in the centre."
+alt = "TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre."
 
 [[shot]]
 id = "testsheet-ts-10c"
@@ -169,7 +169,7 @@ kind = "stitch"
 sheet = "TS-11A"
 style = "realistic"
 scale = 3.0
-alt = "TS-11A as it will sew: 4 bands of the new strokes and satins, most of them hooks that run straight and then turn down, in rows that turn back on each other. At the top, in green, 9 zigzag strokes in 3 rows, narrow to wide, and a straight one whose stitches slant. Under them, in red, E-stitches along the sides of a square and round 4 circles, over the lines that place and tack down the appliqué fabric. Then, in blue, 6 S-stitches in 2 rows, 6 and 10 mm wide. At the bottom, in gold, zigzag satins beside satin columns in 2 rows, 4 and 8 mm wide, and one more under them. Jump threads join the samples in each band."
+alt = "TS-11A as it will sew. Its 4 bands sample the new strokes and satins, most of them as hooks that run straight and then turn down. At the top, in green, 9 zigzag strokes in 3 rows, narrow to wide, and a straight one whose stitches slant. Under them, in red, E-stitches along the sides of a square and round 4 circles, over the lines that place and tack down the appliqué fabric. Then, in blue, 6 S-stitches in 2 rows, 6 and 10 mm wide. At the bottom, in gold, zigzag satins beside satin columns in 2 rows, 4 and 8 mm wide, and one more under them. Jump threads join the samples in each band."
 
 [[shot]]
 id = "testsheet-ts-11b"
@@ -177,7 +177,7 @@ kind = "stitch"
 sheet = "TS-11B"
 style = "realistic"
 scale = 3.0
-alt = "TS-11B as it will sew: 9 contour fills in 3 rows and 3 circular fills under them. At the top, in green, 3 discs: one round a hole set off its middle, a single spiral and a double spiral. In the second row, in blue, 3 five-pointed stars whose rings have round, mitred and bevelled corners. In the third, in red, 2 squares joined by a narrow neck, a rectangle, and a leaf. At the bottom, in gold, a spiral round the middle of a disc with a hole, of a star and of a rectangle whose rings fade. Jump threads join the samples in each row."
+alt = "TS-11B as it will sew: 9 contour fills in 3 rows and 3 circular fills under them. At the top, in green, 3 discs: one round a hole set off its middle, a spiral and a double spiral. In the second row, in blue, 3 five-pointed stars whose rings have round, mitred and bevelled corners. In the third, in red, 2 squares joined by a narrow neck, a rectangle, and a leaf. At the bottom, in gold, a spiral round the middle of a disc with a hole, of a star and of a rectangle whose rings fade. Jump threads join the samples in each row."
 
 [[shot]]
 id = "testsheet-ts-11c"
@@ -217,7 +217,7 @@ kind = "stitch"
 sheet = "TS-13D"
 style = "realistic"
 scale = 3.0
-alt = "TS-13D as it will sew: 2 emblems, a navy square in a white frame with a red star on a white disc and 3 gold bars, traced abutting and stacked, twice. At the top, digitized, both emblems sew alike: one navy fill under the disc and the bars, the bars satin columns, and the white round each star a satin column. At the bottom, in paint order, every shape is a fill."
+alt = "TS-13D as it will sew, with 2 emblems at the top and the same 2 below. Each is a navy square in a white frame, with a red star on a white disc above 3 gold bars. The left one was traced abutting and the right one stacked. At the top, digitized, both sew alike. One navy fill lies under the disc and the bars. The bars and the white round each star are satin columns. At the bottom, in paint order, every shape is a fill."
 
 [[shot]]
 id = "testsheet-ts-13e"
@@ -249,7 +249,7 @@ kind = "stitch"
 sheet = "TS-17B"
 style = "realistic"
 scale = 4.0
-alt = "TS-17B as it will sew: 6 tartans and 3 linear gradients 40 mm square in 3 rows. The tartans are woven in rows that slant across their stripes. In the top row, left to right, are stripes of red, white, Prussian blue and gold mirrored at their ends, stripes of green, black and white repeated, and a warp of red and black under a weft of blue and white. Below are blue and black stripes with thin white and red lines along their middles, stripes of gold, black and tangerine turned 30°, and stripes of blue, white, red and black in a herringbone, their rows in narrow upright bands slanting one way and then the other. In the bottom row, red blends into blue up to the right and gold through white into green down to the right. The last square's tangerine thins out to bare fabric, and Prussian blue grows from it down to the left."
+alt = "TS-17B as it will sew, 4 rows of 3 fills. The first 2 rows are tartans and the third linear gradients, each 40 mm square. The fourth has guided fills. The tartans are woven in rows that slant across their stripes. In the top row, left to right, are stripes of red, white, Prussian blue and gold mirrored at their ends, stripes of green, black and white repeated, and a warp of red and black under a weft of blue and white. Below are blue and black stripes with thin white and red lines along their middles, stripes of gold, black and tangerine turned 30°, and stripes of blue, white, red and black in a herringbone, their rows in narrow upright bands slanting one way and then the other. In the third row, red blends into blue up to the right and gold through white into green down to the right. The last square's tangerine thins out to bare fabric, and Prussian blue grows from it down to the left. In the fourth row are a green leaf, a yellow fan and a pink egg, whose rows follow a line drawn with them."
 
 # ── How-to pages ────────────────────────────────────────────────────────────────────────────────────
 
@@ -291,7 +291,7 @@ kind = "stitch"
 sheet = "TS-16"
 style = "realistic"
 scale = 6.0
-alt = "TS-16 as it will sew, turned right: from the left, a black zigzag in 2 pieces, a green quarter of a disc, a blue satin column 40 mm long and a red tatami rectangle 30 mm wide and 40 mm tall, its rows running down. Below the red rectangle, its red clone, turned 45° from it, its rows along its long sides. Above them, 2 black lines 40 mm long with small locks drawn as paths at their ends."
+alt = "TS-16 as it will sew, turned right. A black zigzag in 2 pieces is on the left, with a green quarter of a disc beside it. Next is a blue satin column 40 mm long. The red tatami rectangle right of it is 30 mm wide and 40 mm tall, and its rows run down. Below the red rectangle, its red clone, turned 45° from it, its rows along its long sides. Above them, 2 black lines 40 mm long with small locks drawn as paths at their ends."
 
 [[shot]]
 id = "testsheet-ts-17a"
@@ -1405,6 +1405,36 @@ allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909",
 alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with a thin jump thread from the sun to the hills that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
 
 [[shot]]
+id = "alpine-night"
+kind = "stitch"
+fixture = "web/templates/alpine-night.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0902", "SC-I0908", "SC-I0907", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I1119", "SC-I0931"]
+alt = "Alpine Night digitized automatically: a round badge with a gold border and a dark blue sky. A teal mountain and a gold one, each with a cream snowcap, stand over a teal lake, under a cream moon and 2 stars. A few thin jump threads run between shapes of one colour."
+
+[[shot]]
+id = "auto-keep-marks"
+kind = "stitch"
+fixture = "docs/fixtures/keep-marks.svg"
+auto = true
+style = "realistic"
+scale = 12.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0908", "SC-I0905", "SC-I0904", "SC-I0909", "SC-I0916", "SC-I0923", "SC-W0307", "SC-I0504", "SC-I0931"]
+alt = "2 gold fish alike, digitized automatically. The left one has lost its eye, a speck that merged into its body. The right one has its small blue eye, which a mark keeps. Thin threads run between the shapes, jumps that the machine leaves."
+
+[[shot]]
+id = "auto-guide-leaves"
+kind = "stitch"
+fixture = "docs/fixtures/guide-leaves.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0918", "SC-I0504", "SC-I0931"]
+alt = "2 green leaves alike, digitized automatically. The left one sews in level rows with an outline round it. The right one has a guide drawn from its foot to its tip, and its rows run along the guide and bend with it."
+
+[[shot]]
 id = "auto-pond-picture"
 kind = "picture"
 fixture = "docs/fixtures/pond-patches.svg"
@@ -1769,7 +1799,7 @@ steps = [
 ]
 menu = ["Effect", "Plug-ins"]
 dialog = "fill"
-alt = "The StitchCraft Fill dialog in VectorCraft, its settings in sections, from Fill, with Sew the fill and Fill method, to Longest stitch and Preview. Each row has a label, a field with its unit, and a button that opens the setting's help page. Under them are the Preview checkbox, checked, and the Cancel and OK buttons."
+alt = "The StitchCraft Fill dialog in VectorCraft, its settings in sections, from Fill, with Sew the fill and Fill method, to Longest stitch and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked."
 
 [[shot]]
 id = "vectorcraft-satin-dialog"
@@ -1784,7 +1814,7 @@ steps = [
 ]
 menu = ["Effect", "Plug-ins"]
 dialog = "satin"
-alt = "The StitchCraft Satin dialog in VectorCraft, its settings in sections, from Satin column, with Method and Zigzag spacing, through the 3 underlays to Longest stitch and Preview. Each row has a label, a field with its unit, and a button that opens the setting's help page. Under them are the Preview checkbox, checked, and the Cancel and OK buttons."
+alt = "The StitchCraft Satin dialog in VectorCraft, its settings in sections, from Satin column, with Method and Zigzag spacing, through the 3 underlays to Longest stitch and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked."
 
 [[shot]]
 id = "vectorcraft-auto-dialog"
@@ -1797,7 +1827,7 @@ steps = [
 ]
 menu = ["Effect", "Plug-ins"]
 dialog = "auto"
-alt = "The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label, a field with its unit, a drop-down or a checkbox, and a button that opens the setting's help page. Under them are VectorCraft's Preview checkbox, checked, and the Cancel and OK buttons."
+alt = "The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked."
 
 [[shot]]
 id = "vectorcraft-stroke-dialog"
@@ -1809,7 +1839,7 @@ steps = [
 ]
 menu = ["Effect", "Plug-ins"]
 dialog = "stroke"
-alt = "The StitchCraft Stroke dialog in VectorCraft, its settings in sections, from Stroke, with Method, to Shortest stitch and jump and Preview. Each row has a label, a field with its unit, and a button that opens the setting's help page. Under them are the Preview checkbox, checked, and the Cancel and OK buttons."
+alt = "The StitchCraft Stroke dialog in VectorCraft, its settings in sections, from Stroke, with Method, to Shortest stitch and jump and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked."
 
 [[shot]]
 id = "vectorcraft-satin-rails"
@@ -1842,7 +1872,7 @@ steps = [
   { cmd = "stroke.set", params = { weight = 8.5 } },
 ]
 menu = ["Object", "Plug-ins"]
-alt = "VectorCraft's Object menu, open at Plug-ins, which lists StitchCraft Stroke to Satin, over a curved blue line 3 mm wide."
+alt = "VectorCraft's Object menu, open at Plug-ins, which lists StitchCraft Stroke to Satin below VectorCraft's own tools."
 
 [[shot]]
 id = "vectorcraft-patch"

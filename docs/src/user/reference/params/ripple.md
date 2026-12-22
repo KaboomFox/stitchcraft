@@ -5,6 +5,10 @@
 Ripple stitch: copies of a stroke's line that shrink towards a point or follow a guide line, or lines
 along a satin column from one rail to the other, sewn as one running stitch.
 
+<!-- shot: ripple-kinds -->
+![TS-17C's 3 ripple stitches in green. On the left, a rainbow: 7 arches sewn back and forth from the outer edge of a column drawn as 2 arches and a rung to its inner edge. In the middle, a wave and its copies, which shrink to a point 20 mm above its middle, each copy meeting the next at a point. On the right, a circle 22 mm across that spirals in to its middle.](../../../images/generated/ripple-kinds.png)
+<!-- /shot -->
+
 Applies to Ripple stitch.
 
 ## Ripple

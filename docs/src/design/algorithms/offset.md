@@ -8,6 +8,16 @@ to each side ([single-path satin](satin.md#single-path-satin)). Ink/Stitch makes
 StitchCraft builds the curves that function returns, point for point (`REQ-SAT-016`), with the join
 Ink/Stitch passes and 16 segments to a quarter circle, shapely's default.
 
+<!-- shot: satin-column-one-path -->
+**Running stitch, as a stroke sews by default**
+
+![A wave 36 mm long drawn 3 mm wide as one path, Running stitch, as a stroke sews by default](../../images/generated/satin-column-one-path-1.png)
+
+**Satin column**
+
+![A wave 36 mm long drawn 3 mm wide as one path, Satin column](../../images/generated/satin-column-one-path-2.png)
+<!-- /shot -->
+
 ## The curve and its side
 
 An offset curve runs beside a line at a fixed distance, on the line's left in y-up axes for a positive

@@ -4,6 +4,20 @@
 
 Running stitch: single stitches along the path, for outlines, details and travel.
 
+<!-- shot: running-length -->
+**1.5 mm**
+
+![A wave 36 mm long in running stitch, its needle points dotted along it, 1.5 mm](../../../images/generated/running-length-1.png)
+
+**2.5 mm**
+
+![A wave 36 mm long in running stitch, its needle points dotted along it, 2.5 mm](../../../images/generated/running-length-2.png)
+
+**4 mm**
+
+![A wave 36 mm long in running stitch, its needle points dotted along it, 4 mm](../../../images/generated/running-length-3.png)
+<!-- /shot -->
+
 Applies to Running stitch, Ripple stitch.
 
 ## Running stitch

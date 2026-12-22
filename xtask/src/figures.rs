@@ -21,6 +21,48 @@ const CLOSE: &str = "<!-- /shot -->";
 /// Where pages live.
 const SRC: &str = "docs/src/";
 
+/// The figure of each page a generator writes, by the page's path and the shot's id: every page of the book has
+/// a picture, and a generated page can't be given one by hand. [`placed`] puts it below the page's first
+/// paragraph.
+const GENERATED_PAGES: &[(&str, &str)] = &[
+    ("docs/src/design/inkstitch-compat-contract.md", "testsheet-ts-16"),
+    ("docs/src/user/reference/auto-rules.md", "auto-rules"),
+    ("docs/src/user/reference/cli.md", "badge"),
+    ("docs/src/user/reference/compatibility.md", "vectorcraft-plugins-menu"),
+    ("docs/src/user/reference/diagnostics.md", "inspect-patch"),
+    ("docs/src/user/reference/font-settings.md", "kerned-word"),
+    ("docs/src/user/reference/formats.md", "testsheet-ts-02"),
+    ("docs/src/user/reference/params.md", "vectorcraft-auto-dialog"),
+    ("docs/src/user/reference/params/auto.md", "auto-emblem"),
+    ("docs/src/user/reference/params/common.md", "lock-drawn"),
+    ("docs/src/user/reference/params/contour.md", "contour-strategies"),
+    ("docs/src/user/reference/params/cross.md", "cross-methods"),
+    ("docs/src/user/reference/params/fill.md", "tatami-fill"),
+    ("docs/src/user/reference/params/guided.md", "guided-angle"),
+    ("docs/src/user/reference/params/meander.md", "meander-tiles"),
+    ("docs/src/user/reference/params/path-fill.md", "contour-path"),
+    ("docs/src/user/reference/params/pull.md", "testsheet-ts-07"),
+    ("docs/src/user/reference/params/repeat.md", "testsheet-ts-03"),
+    ("docs/src/user/reference/params/ripple.md", "ripple-kinds"),
+    ("docs/src/user/reference/params/running.md", "running-length"),
+    ("docs/src/user/reference/params/satin.md", "satin-column-underlays"),
+    ("docs/src/user/reference/params/stroke.md", "vectorcraft-stroke-dialog"),
+    ("docs/src/user/reference/params/tartan.md", "tartan-setts"),
+    ("docs/src/user/reference/params/tatami.md", "tatami-angle"),
+    ("docs/src/user/reference/params/zigzag-stroke.md", "zigzag-spacing"),
+    ("docs/src/user/reference/profiles.md", "testsheet-ts-10b"),
+];
+
+/// `text`, the generated page at `page`, with the lines of its figure below its first paragraph, for
+/// [`refresh`] to fill. A page without a figure of its own is returned as it is.
+pub fn placed(page: &str, text: String) -> String {
+    let Some((_, id)) = GENERATED_PAGES.iter().find(|(path, _)| *path == page) else { return text };
+    let Some(title) = text.find("\n# ") else { return text };
+    let Some(intro) = text[title..].find("\n\n").map(|at| title + at + 2) else { return text };
+    let end = text[intro..].find("\n\n").map_or(text.len(), |at| intro + at + 2);
+    format!("{}{OPEN}{id} -->\n{CLOSE}\n\n{}", &text[..end], &text[end..])
+}
+
 /// Whether `text` has a figure to write.
 pub fn has_figures(text: &str) -> bool {
     text.lines().any(|line| line.trim_start().starts_with(OPEN))
@@ -121,6 +163,16 @@ mod tests {
         let toml = "id = \"w\"\nkind = \"stitch\"\nlayout = \"rows\"";
         assert_eq!(toml::from_str::<Shot>(toml).unwrap().layout, Layout::Rows);
         assert!(toml::from_str::<Shot>("id = \"w\"\nkind = \"stitch\"\nlayout = \"grid\"").is_err(), "no other layout");
+    }
+
+    #[test]
+    fn a_generated_page_has_its_figure_below_its_first_paragraph() {
+        let text = "<!-- Generated -->\n\n# Command line\n\nThe tool\nand its help.\n\n## stitch\n";
+        assert_eq!(
+            placed("docs/src/user/reference/cli.md", text.to_string()),
+            "<!-- Generated -->\n\n# Command line\n\nThe tool\nand its help.\n\n<!-- shot: badge -->\n<!-- /shot -->\n\n## stitch\n"
+        );
+        assert_eq!(placed("docs/src/user/reference/none.md", text.to_string()), text, "a page without a figure stays as it is");
     }
 
     #[test]

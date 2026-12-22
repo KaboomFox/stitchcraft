@@ -19,6 +19,12 @@ Nothing about a declaration is written twice, so its label, help, range and defa
 between the code, the docs and the user interfaces. The diagram is the design's aim. [Generated
 outputs](#generated-outputs) says which outputs exist today and which steps add the others.
 
+<!-- shot: vectorcraft-auto-dialog -->
+![The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked.](../images/generated/vectorcraft-auto-dialog.png)
+<!-- /shot -->
+
+*A dialog in VectorCraft, made from the registry's declarations.*
+
 ## Declaring parameters
 
 Parameters are declared with a `macro_rules!` macro (no proc-macro crate, so contributors read plain

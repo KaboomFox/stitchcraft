@@ -164,12 +164,15 @@ To sew the outlines in the `photo` style, add `--set auto_fill_outline=true`.
 ## A photo with its background removed
 
 A photo's background, such as the turf a dog stands on, traces into shapes of its own, which sew too. To sew
-the subject alone, remove the background first, in any program that makes it transparent, and save the
-photo as a PNG file. Image Trace leaves transparent pixels out. The photo then traces into its subject's
-shapes alone ([subject cut-out](../../design/image-to-embroidery.md#subject-cut-out)).
-Then `stitch plan dog.png --colours 9 --size 100 -o dog.pes`, or Image Trace in VectorCraft, traces and
-digitizes it as any photo. The owner's photos of her dog were made that way. A mask checked by hand cut
-each out, as `--subject` will from M13.14.
+the subject alone, add `--subject`, which cuts it out before the photo is traced
+([cut a photo's subject out](../how-to/cut-out-a-photos-subject.md)):
+
+```sh
+stitch plan dog.jpg --subject --colours 9 --size 100 -o dog.pes
+```
+
+Or remove the background in any program that makes it transparent, and save the photo as a PNG file. Image
+Trace leaves transparent pixels out. The dog below was cut out by a mask checked by hand.
 
 In the `photo` style the lowest shape sews when it covers the whole picture, such as a white ground that a
 tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-layers)). To leave it out, add
@@ -204,11 +207,10 @@ tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-la
 digitize as fills by their shape, their narrow parts as rows ([stitches by shape](#stitches-by-shape)).
 Its ragged patches sew as flat fills, and its nose as one fill with the nostrils on it. Its thin, ragged
 strands of fur sew as part of the patches beside them ([thin lines](#neighbours)). The fabric is covered
-where the dog has a colour, on black fabric as on cream ([covering the fabric](#covering-the-fabric)). 4
-stitches still lie where they shouldn't, beside thin pieces of fur. They are 1.8 to
-4 mm long. M13.38 of the [roadmap](../../plan/roadmap.md) is to remove them, and the like stitches of the
-other traced dogs. The thin straight lines are jumps between patches of one colour, which the reference
-machine leaves for you to cut by hand, as it leaves the pear's: 64 of them. Where patches sewn later cover a
+where the dog has a colour, on black fabric as on cream ([covering the fabric](#covering-the-fabric)). 3
+stitches, 1.3 to 1.5 mm long, still lie where they shouldn't, beside thin pieces of fur. The thin straight
+lines are jumps between patches of one colour, which the reference
+machine leaves for you to cut by hand: 40 of them. Where patches sewn later cover a
 way from one patch to the next, StitchCraft sews the thread under them instead ([jump threads](#jump-threads)).
 The dog's 9 threads are threaded 9 times, with 8 thread changes: each thread sews all its shapes at once
 ([each thread threaded once](../../design/image-to-embroidery.md#each-thread-threaded-once)).
@@ -244,8 +246,12 @@ is there.
 rows of a plain tatami fill, with the shape's filled parts (`auto_narrow_rows`). Each connected piece of the
 shape, a letter or a dot, is one fill, sewn edge to edge as rows alone, its rows
 0.2 mm longer at each end. The pieces sew nearest next. Satin letters sewed thicker where their strokes met,
-and their stitches fanned round bends. Rows lie flat. Set `auto_narrow_rows` to `false`, or name the stitch
-with **Stitch**, to sew the lines and columns the rules above choose
+and their stitches fanned round bends. Rows lie flat. Lines drawn as strokes keep their runs and columns.
+
+**For satin,** add `--set auto_narrow_rows=false`, or turn **Narrow parts as rows** off in the Auto effect's
+dialog. The lines and columns that the rules above choose then sew. Where this page speaks of an area's satin
+columns or running lines, the design is sewn so. The `logo` style and the `satin` choice of **Satin or fill**
+lean the rules towards satin, but sew none in an area while `auto_narrow_rows` is on
 ([narrow parts sew as rows](../../design/image-to-embroidery.md#narrow-parts-sew-as-rows)).
 
 A satin stitch longer than 7 mm lies loose, so a part whose column would sew one is filled instead, unless
@@ -273,15 +279,15 @@ thin stroke, a blob with 2 tails, a nose with 2 nostrils and a leaf.
 <!-- /shot -->
 
 The T shows the rule's limit. Each of its strokes is even, but they are unlike each other, so the letter as
-a whole counts as ragged and is filled. For art drawn in strokes of changing thickness, turn **Fill uneven
-parts** off, or use the `logo` style ([changing the choice](#changing-the-choice)), and the T sews as 2
-satin columns.
+a whole counts as ragged and is filled. For satin on art drawn in strokes of changing thickness, turn both
+**Narrow parts as rows** and **Fill uneven parts** off ([changing the choice](#changing-the-choice)), and the T
+sews as 2 satin columns.
 
 A part whose width swells and tapers is filled whole when it is 4 mm wide somewhere
 (`auto_min_fill_width_mm`), such as a leaf or a petal. Its outline runs to its points, and 2 like leaves sew
 alike. A narrower one, such as a ray, keeps its satin column. Where a broad shape narrows to a point, as a
 crescent moon's tips do, the point stays in the shape's fill, while an even stick or string still sews as a
-column over it. The `satin` choice of **Prefer** keeps a leaf a column, and so does the `logo` style.
+column over it. The `satin` choice of **Satin or fill** keeps a leaf a column, and so does the `logo` style.
 
 A small star is filled too. Its centre line runs from one point to the point opposite, and one satin
 column along that line would sew the other points as bumps on its sides. StitchCraft measures how far a
@@ -369,8 +375,8 @@ in 6 steps:
    measured. Each line kept sews as a running stitch and can add a jump thread: the photos measured sewed 61
    to 274 more shapes as running stitches and 50 to 236 more jump threads. Lower the setting for fewer jump
    threads where the fine lines matter less, such as a photo sewn small, or set it to 0 to merge every line.
-   Keeping lines changes the order the shapes sew in. The cap on thread (`auto_thick_cap_fills`) holds
-   every spot to 4 fills in any order.
+   Keeping lines changes the order the shapes sew in. The cap on thread (`auto_thick_cap_fills`) works
+   in any order.
 4. **Specks.** A shape or a part of one smaller than 1 mm² would sew a knot. It is merged into the shape
    it shares the longest edge with (`SC-I0905`, `auto_min_area_mm2`). One that doesn't touch another shape is
    left out, unless it is a letter's piece, such as the dot of an i or a full stop: then it sews as drawn.
@@ -451,11 +457,8 @@ moves the cap.
 <!-- /shot -->
 
 `stitch preview dog.pes --style thickness -o thick.png` draws this picture of any machine file. Grey is
-thread under 2 fills, yellow is 2 or more, orange 4 or more and red 6 or more. On the dog above, a few specks
-are orange: its thickest spot has 4.0 fills, and 94 mm² of 1,944 mm² has 3 fills or more, where it had
-177 mm² with the cap at 4.
-Before StitchCraft sewed an area's overlap by the way its rows run, and one overlap alone under a
-shape, 629 mm² was orange or red, and M13.30 left 280 mm² and a thickest spot of 7.0 fills.
+thread under 2 fills, yellow is 2 or more, orange 4 or more and red 6 or more. On the dog above nothing is
+orange: its thickest spot has 3.8 fills.
 
 The limits are starting values for a 75/11 needle and 40-weight polyester thread. They come from the
 public advice of machine and software makers, who disagree. The reference machine hasn't sewn a design
@@ -484,8 +487,7 @@ choice:
    The rule is off by default. It costs no thread change, but on traced photos it leaves 1 to 7 more
    jump threads to cut by hand and shows no more of the picture. Turn it on with
    `--set auto_details_last=true` when no fill's rows may lie over the edge of an eye or a mark, as on a
-   logo or a drawing with small marks on large patches. The cap on thread still limits every spot to 4
-   fills.
+   logo or a drawing with small marks on large patches. The cap on thread still applies.
 6. Of the shapes a thread may sew, the nearest sews next.
 
 A thread comes back only where a shade is drawn both under and over another, as a roof drawn over a
@@ -517,8 +519,7 @@ What is left are the jumps that nothing sewn later covers:
 - a jump whose end lies more than 0.8 mm from the nearest place that a later shape covers
 - the jumps between shapes with settings of their own, which sew as you set them
 
-The runs took a traced dog from 73 to 96 jump threads down to 60 to 83, when the runs were first built. The traced pear keeps its 2 jumps to the
-stem, over the background, which sews nothing.
+The traced pear keeps its 2 jumps to the stem, over the background, which sews nothing.
 
 A move of 1 mm or less from one shape to the next is sewn as a stitch. A longer move, up to 3 mm, is sewn
 only where it lies on the stitches of the shape before it or the shape after it, within 0.3 mm. Anywhere
@@ -587,8 +588,8 @@ digitized one by one for the needle. An SVG file's text is such a text, and so i
 VectorCraft document. The word stands where the drawing has it, on its baseline and about as tall, in the
 text's colour.
 
-Its letters are not those of the drawing's typeface. StitchCraft can't read a typeface's letter shapes yet,
-so every text comes out in the embroidery font's letters, which are light and upright in Ink/Stitch Small
+Its letters are not those of the drawing's typeface. StitchCraft doesn't look up the typeface of a text in a
+drawing yet. The text comes out in the embroidery font's letters, which are light and upright in Ink/Stitch Small
 Font. A bold text sews in Barstitch Bold, whose strokes are half again as wide, when its font size is 51
 points (17.9 mm) or more. A smaller bold text sews in Small Font, and the report says from what size it
 would sew bold. Small Font's letters are wider than most typefaces', so a line at the text's height would often run past
@@ -606,6 +607,8 @@ Font built in. Without a font the text is left out, and `SC-W1111` says so.
 
 - **To keep the typeface's look**, make paths of the text in the drawing program, with Path › Object to Path
   in Inkscape or Type › Create Outlines in VectorCraft. The letters then sew as shapes.
+- **To sew a text in a font file** without a drawing, use `stitch lettering`
+  ([set text in a font file](../how-to/letter-in-a-font-file.md)).
 - **To choose the embroidery font and its size** in VectorCraft, give the text StitchCraft's Lettering
   effect ([letter in VectorCraft](../how-to/letter-in-vectorcraft.md)).
 - **To sew the design without the text**, hide or delete the text in the drawing.
@@ -643,10 +646,10 @@ test picture.
 
 A border, a ring or a bar between 7 and 10 mm wide is filled by default. **Widest split satin column**
 (`auto_max_split_satin_width_mm`) sews such a part as one satin column instead, its stitches split into
-pieces no longer than 7 mm:
+pieces no longer than 7 mm. An area needs `auto_narrow_rows` off too. A line drawn that wide doesn't:
 
 ```sh
-stitch plan border.svg --auto -o border.pes --set auto_max_split_satin_width_mm=10
+stitch plan border.svg --auto -o border.pes --set auto_max_split_satin_width_mm=10 --set auto_narrow_rows=false
 ```
 
 A part sews so when it is wider than a satin column somewhere and no wider than the setting anywhere. It
@@ -721,21 +724,16 @@ row. A stitch ends short of the edge where the spot would otherwise sew more tha
 where a column fans into a corner over other shapes. There the plan pulls the crowded ends in, a quarter
 of the column and then half, and the report says how many (`SC-I1119`).
 
-**Short stitches** (`auto_short_stitches`) set to `knots` also thins a column below 4 fills, down to the
+**Short stitches** (`auto_short_stitches`) says how much of this is done. Its default, `knots`, also thins a
+column below 4 fills, down to the
 cap of 3.25. There the plan pulls in only the ends of a tight turn and ends that a shape sewn later
 covers, each by a quarter of the column. A tight turn is where the ends on the inside lie closer than half
-the column's spacing, 0.2 mm: a line 5 mm wide turning by 60° sews 3.1 fills there, where it sews 3.8 by
-default. On a gentle curve the plan moves no end in. Above 4 fills it also goes on past a spot it can't
-thin, such as one of shapes sewn by their own settings, and thins the others.
+the column's spacing, 0.2 mm: a line 5 mm wide turning by 60° sews 3.1 fills there, where it sews 3.8
+with `above_limit`, which pulls ends in only above 4 fills. On a gentle curve the plan moves no end in. Above 4
+fills `knots` also goes on past a spot it can't thin, such as one of shapes sewn by their own settings, and
+thins the others.
 
-```sh
-stitch plan drawing.svg --auto -o drawing.pes --set auto_short_stitches=knots
-```
-
-It costs planning time where many columns turn tightly, and it is not yet the default for that reason: a
-design sewn through VectorCraft has a limit on the work its export may take.
-
-**Short stitches** also gives the look from before M13.58:
+The third choice, `crowded`, gives the look from before M13.58:
 
 ```sh
 stitch plan drawing.svg --auto -o drawing.pes --set auto_short_stitches=crowded
@@ -768,14 +766,13 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
   `stitch plan photo.jpg -o photo.pes --set auto_min_slenderness=4`.
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
-prefers satin columns, and fills no uneven part and merges no thin line. `--style photo` suits a traced
+merges no thin line and fills no uneven part whole. With `--set auto_narrow_rows=false` its strokes sew as satin. `--style photo` suits a traced
 photo. It fills every shape. It also sews the lowest shape, which the defaults leave out as a background. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice: StitchCraft doesn't guess it. Flat art, lettering and ink
 drawings keep their lines and columns in the `logo` style, and lose detail in the `photo` style. A traced
-photo sews thin in the `photo` style, and thick in the `logo` style, where its ragged patches keep their
-columns. A picture of both kinds, such as a label on a photo, wants each style in a part of it. Give that
+photo sews thin in the `photo` style, and thicker in the `logo` style. A picture of both kinds, such as a label on a photo, wants each style in a part of it. Give that
 part its own settings in VectorCraft, or hold its lines with a mark (`--keep`).
 
 When the other style would sew the design otherwise, planning says so once

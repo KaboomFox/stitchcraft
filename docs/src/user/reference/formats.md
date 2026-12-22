@@ -4,6 +4,10 @@
 
 The machine-file formats StitchCraft writes. How each is encoded, and why, is in the [machine formats design](../../design/formats.md).
 
+<!-- shot: testsheet-ts-02 -->
+![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../../images/generated/testsheet-ts-02.png)
+<!-- /shot -->
+
 | Format | Extension | Colour changes and stops | Colours stored as |
 |---|---|---|---|
 | PES v1 | `.pes` | at most 255 | indices into the Brother PEC palette (nearest colour, CIEDE2000) |

@@ -35,6 +35,12 @@ names another file). The bundle holds:
 Open an issue at <https://github.com/KaboomFox/stitchcraft/issues>. Say what you expected and what you
 got, and attach the bundle. GitHub takes `.json` files up to 25 MB. Zip a larger one first.
 
+<!-- shot: badge-simple -->
+![The badge in the simple style: the needle points of the star and the ring, and grey dashes where the frame moves from the star to the ring after the colour change](../../images/generated/badge-simple.png)
+<!-- /shot -->
+
+A picture helps too. `stitch preview FILE.pes -o picture.png --style simple` draws every stitch, as here.
+
 ## When StitchCraft finds the bug itself
 
 StitchCraft checks each plan before writing a machine file. If a check fails (`SC-E0009`) or StitchCraft
@@ -53,7 +59,7 @@ This plans the bundled design again with the bundled profile and format, and com
 bundle recorded:
 
 ```text
-design.bug-report.json: written by StitchCraft 0.1.0 on windows x86_64, replayed by 0.1.0 on linux x86_64
+design.bug-report.json: written by StitchCraft 0.0.1 on windows x86_64, replayed by 0.0.1 on linux x86_64
   design        same: design.svg (sha256 …)
   plan          same: 118 stitches, 4 jumps, 0 trims, 2 colour changes, 0 stops (sha256 …)
   machine file  same: 1725 bytes (sha256 …)

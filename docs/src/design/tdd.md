@@ -2,18 +2,19 @@
 
 | | |
 |---|---|
-| **Status** | Approved for M0 and M1 on 2026-10-08, and kept up to date as the milestones land |
-| **Date** | 2026-11-21 |
+| **Status** | Approved on 2026-10-08, and kept up to date as the milestones land. [ROADMAP.md](https://github.com/KaboomFox/stitchcraft/blob/main/ROADMAP.md) says what is built |
+| **Date** | 2026-12-22 |
 | **Scope** | A Rust machine-embroidery engine and its integration with VectorCraft |
-| **Reading time** | ~25 minutes; every section links to the detailed design it summarizes |
+| **Reading** | Each section links to the detailed design it sums up |
 
 StitchCraft turns vector art into machine embroidery. It is two things that ship together:
 
 1. **An engine** — host-agnostic Rust crates that turn shapes plus embroidery parameters into a
-   *stitch plan* and encode it as machine files (PES for Brother first, then DST, EXP, JEF, VP3 …).
+   *stitch plan* and encode it as machine files. PES and DST are written today, and EXP, JEF, VP3 and more
+   come with M11.
 2. **A VectorCraft plug-in** — the engine inside
-   [VectorCraft](https://github.com/storytold/vectorcraft), ArtCraft's open-source, clean-room
-   Illustrator written in Rust, so embroidery is designed where the art is drawn.
+   [VectorCraft](https://github.com/storytold/vectorcraft), an open-source vector drawing app written in
+   Rust, so embroidery is designed where the art is drawn.
 
 It covers the common machine-embroidery stitch types (running, bean, satin, tatami fill, contour,
 meander, ripple, …) and reads the embroidery parameters Ink/Stitch stores in SVG files, so designs move
@@ -21,6 +22,10 @@ between the tools. Its quality bar: **it never crashes, it produces the same fil
 and every behaviour is pinned by a conformance suite and by sew-outs on a real machine.**
 
 ---
+
+<!-- shot: auto-emblem -->
+![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out.](../images/generated/auto-emblem.png)
+<!-- /shot -->
 
 ## 1. Goals
 
@@ -55,8 +60,8 @@ its other hoops: `brother-pe800-4x4` (100 × 100 mm) and `brother-pe800-small` (
 | Hoop (hard limit) | 130 × 180 mm | Error `SC-E0701` if the plan does not fit |
 | Comfort zone | none | A profile may have one: warning `SC-W0702` if the design is larger |
 | File format | PES v1 with PEC block | Changed only after a machine checkpoint proves another works |
-| Max stitch length | 12.0 mm (split above) | Refined at MC-1 |
-| Min stitch length | 0.3 mm (merged below) | Refined at MC-2 |
+| Max stitch length | 12.0 mm (split above) | MC-1 is to confirm it |
+| Min stitch length | 0.3 mm (merged below) | MC-2 is to confirm it |
 | Trims | A trim flag on every PEC jump after the first move (REQ-FMT-010) | MC-1: the PE800 cuts none of them |
 | Thread palette | Brother PEC palette (nearest colour, CIEDE2000) | — |
 
@@ -76,14 +81,13 @@ is an independent project and contains no Ink/Stitch code, documentation text or
 
 ### 3.2 VectorCraft, the host
 
-VectorCraft (MIT OR Apache-2.0, Rust 2024, ~290,000 lines) is a clean-room Illustrator. What matters
-here (details and file references in [VectorCraft integration](vectorcraft-integration.md)):
+VectorCraft (MIT OR Apache-2.0, Rust 2024) is a vector drawing app. What matters here (details and file references in [VectorCraft integration](vectorcraft-integration.md)):
 
 - **Plug-in ABI v1**: sandboxed WebAssembly modules run by `wasmi` with no imports. Two kinds:
   *object filters* (one undo step) and *live effects* (rewrite one object's geometry whenever it is
   drawn). Parameters come from a manifest schema (number, int, bool, choice; at most 64).
 - **Live-effect parameters are stored per object** in the document as `{"id": "plugin.<id>",
-  "params": {…}}` — so embroidery settings can live on the art today, with no VectorCraft change.
+  "params": {…}}`, so embroidery settings live on the art with no VectorCraft change.
 - Limits that shaped the first design, in ABI v1 before VectorCraft 0.14: 50 M instructions per call
   (+4,000 per input byte), 5 s per live-effect run, and an input of geometry alone, without paint. A
   plug-in couldn't write a file format or add a panel. Since 0.14 a live effect is given its object's paints, exporters exist and a
@@ -199,6 +203,7 @@ Details, dependency rules and the reasoning are in [architecture](architecture.m
 | [0018](adr/0018-underlays-first-is-a-setting-of-each-element.md) | Underlays first is a setting of each element |
 | [0019](adr/0019-subject-cut-out-before-tracing.md) | A photo's subject is cut out by `stitch` before VectorCraft traces it |
 | [0020](adr/0020-fonts-from-a-repository-of-their-own.md) | Embroidery fonts come from a repository of their own |
+| [0021](adr/0021-fonts-read-by-skrifa-and-harfrust.md) | Font files are read by skrifa and shaped by harfrust |
 
 ## 7. Data model (summary)
 
@@ -252,7 +257,8 @@ why.
 
 ## 10. Machine formats
 
-PES (v1 header + PEC block) and DST first, then EXP, JEF, VP3, XXX, U01. Writers quantize once,
+PES (v1 header + PEC block) and DST are written and read, and a bare PEC file is read. EXP, JEF, VP3, XXX and
+U01 come with M11. Writers quantize once,
 encode commands per the format's rules and validate against limits (displacement per record, colour
 count). Readers are bounded and fuzzed. pyembroidery (MIT) is used in CI as an independent oracle:
 it must read our files back to the same stitches. Details: [formats](formats.md).

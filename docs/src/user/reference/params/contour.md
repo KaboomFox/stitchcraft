@@ -5,6 +5,12 @@
 Contour fill: rings that follow the fill's outline inward, like growth rings, sewn as one path of
 running stitches. It suits round and flowing shapes.
 
+<!-- shot: contour-strategies -->
+| Inner to outer | Single spiral | Double spiral |
+|:-:|:-:|:-:|
+| ![A blue star sewn as a contour fill with its rings 1 mm apart, to show them, Inner to outer](../../../images/generated/contour-strategies-1.png) | ![A blue star sewn as a contour fill with its rings 1 mm apart, to show them, Single spiral](../../../images/generated/contour-strategies-2.png) | ![A blue star sewn as a contour fill with its rings 1 mm apart, to show them, Double spiral](../../../images/generated/contour-strategies-3.png) |
+<!-- /shot -->
+
 Applies to Contour fill.
 
 ## Contour

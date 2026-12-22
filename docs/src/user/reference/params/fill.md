@@ -4,6 +4,10 @@
 
 How a fill is sewn.
 
+<!-- shot: tatami-fill -->
+![A green patch 32 mm by 20 mm with rounded corners and a round hole, sewn as a tatami fill: rows across it 0.25 mm apart, round the hole](../../../images/generated/tatami-fill.png)
+<!-- /shot -->
+
 Applies to Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill.
 
 ## Fill
