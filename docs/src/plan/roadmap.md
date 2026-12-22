@@ -15,6 +15,7 @@ the project. "C" in the rows of M13 and M15 is another open-source embroidery di
 pictures and texts are compared with.
 
 <!-- shot: alpine-night -->
+![Alpine Night digitized automatically: a round badge with a gold border and a dark blue sky. A teal mountain and a gold one, each with a cream snowcap, stand over a teal lake, under a cream moon and 2 stars. A few thin jump threads run between shapes of one colour.](../images/generated/alpine-night.png)
 <!-- /shot -->
 
 *Alpine Night, the browser demo's drawing, as M13 digitizes it.*

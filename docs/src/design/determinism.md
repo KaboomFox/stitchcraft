@@ -7,6 +7,7 @@ wasm32.** This makes golden-file conformance possible, makes bug reports reprodu
 safe, and means the docs images regenerated in CI match the ones on a contributor's laptop.
 
 <!-- shot: badge -->
+![A red star inside a blue ring, as the badge will sew](../images/generated/badge.png)
 <!-- /shot -->
 
 *The same bytes on every system: this picture is compared with a new one on each pull request.*

@@ -38,7 +38,7 @@ kind = "stitch"
 sheet = "TS-01"
 style = "realistic"
 scale = 4.0
-alt = "TS-01 as it will sew, in black: a cross with arms 100 mm long and a tick every 10 mm, an upright F in the top-left quarter, and a 10 mm square in each corner."
+alt = "TS-01 as it will sew, in black. The cross has arms 100 mm long and a tick every 10 mm. An upright F stands in the top-left quarter, and each corner has a 10 mm square. Thin jump threads join the parts."
 
 [[shot]]
 id = "testsheet-ts-02"

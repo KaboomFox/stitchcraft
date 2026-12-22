@@ -26,6 +26,7 @@ Name the hoop's profile, and StitchCraft checks the design against that hoop. Te
 ```
 
 <!-- shot: testsheet-ts-10b -->
+![TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
 <!-- /shot -->
 
 *TS-10B is as large as the 5 × 7 in hoop's field.*

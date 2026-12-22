@@ -4,6 +4,7 @@ Welcome. StitchCraft is built to be easy to change safely: the rules are checked
 changes follow playbooks, and every behaviour has a requirement and a test.
 
 <!-- shot: auto-emblem -->
+![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out.](../images/generated/auto-emblem.png)
 <!-- /shot -->
 
 ## Start here

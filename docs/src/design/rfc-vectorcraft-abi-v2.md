@@ -18,6 +18,7 @@ features in M6.8 to M6.12, and proposes the open parts of P4 and P6 in M9. Raisi
 owner's choice ([fonts](fonts.md#decisions-for-the-owner)).
 
 <!-- shot: vectorcraft-auto-dialog -->
+![The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked.](../images/generated/vectorcraft-auto-dialog.png)
 <!-- /shot -->
 
 *A dialog made with P2's labels, units, sections and help links.*

@@ -6,6 +6,7 @@
 <!-- vale ai-tells.ColonUsage = YES -->
 
 <!-- shot: testsheet-ts-16 -->
+![TS-16 as it will sew, turned right. A black zigzag in 2 pieces is on the left, with a green quarter of a disc beside it. Next is a blue satin column 40 mm long. The red tatami rectangle right of it is 30 mm wide and 40 mm tall, and its rows run down. Below the red rectangle, its red clone, turned 45° from it, its rows along its long sides. Above them, 2 black lines 40 mm long with small locks drawn as paths at their ends.](../../images/generated/testsheet-ts-16.png)
 <!-- /shot -->
 
 ## Context

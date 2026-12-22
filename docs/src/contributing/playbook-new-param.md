@@ -25,6 +25,7 @@
 7. **Changing** an existing parameter's meaning, unit or default is a breaking change: add a migration
    and a case with old input, and a changelog line.
 <!-- shot: vectorcraft-auto-dialog -->
+![The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked.](../images/generated/vectorcraft-auto-dialog.png)
 <!-- /shot -->
 
 *A new parameter appears in a dialog like this one, with the label, unit and help of its declaration.*

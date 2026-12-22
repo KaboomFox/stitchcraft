@@ -10,7 +10,7 @@ Designs drawn in code for the [machine checkpoints](../../plan/machine-testing.m
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
-![TS-01 as it will sew, in black: a cross with arms 100 mm long and a tick every 10 mm, an upright F in the top-left quarter, and a 10 mm square in each corner.](../../images/generated/testsheet-ts-01.png)
+![TS-01 as it will sew, in black. The cross has arms 100 mm long and a tick every 10 mm. An upright F stands in the top-left quarter, and each corner has a 10 mm square. Thin jump threads join the parts.](../../images/generated/testsheet-ts-01.png)
 
 Threads: Black.
 
@@ -27,9 +27,9 @@ After sewing, check:
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
-![TS-02 as it will sew if the machine leaves plain jumps uncut: four red rows of two dashes with nothing between them, four blue rows whose dashes and rows are joined by loose threads, and a green line underneath.](../../images/generated/testsheet-ts-02.png)
+![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../../images/generated/testsheet-ts-02.png)
 
-![TS-02 in the simple style. A red cross marks the trim after the first dash of each red row, and a blue square marks the stop in the middle of the green line. Grey dashes show moves after a cut, and blue dashes show jump threads left in place.](../../images/generated/testsheet-ts-02-simple.png)
+![TS-02 in the simple style, with a dot at each needle point. Red and blue dashes show the jump threads that the reference machine leaves in place. Grey dashes show the moves after a thread change, where it cuts. A blue square marks the stop in the middle of the green line.](../../images/generated/testsheet-ts-02-simple.png)
 
 Threads: Red, Blue, Emerald Green, Emerald Green (stop).
 
@@ -48,9 +48,9 @@ Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](p
 
 Drawn as a design, which VectorCraft's Test Sheet filter draws too.
 
-![TS-02B as it will sew if the machine leaves plain jumps uncut: four red rows of two dashes with nothing between them, four blue rows whose top row is one line and whose other dashes and rows are joined by loose threads, and a green line underneath.](../../images/generated/testsheet-ts-02b.png)
+![TS-02B as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right, joined by loose threads. The top blue row is sewn as one line. A green line lies below them.](../../images/generated/testsheet-ts-02b.png)
 
-![TS-02B in the simple style: a red cross marks the trim after every red dash but the last, grey dashes show moves after a cut, blue dashes show jump threads left in place, and a blue square marks the stop in the middle of the green line.](../../images/generated/testsheet-ts-02b-simple.png)
+![TS-02B in the simple style. Red and blue dashes show the jump threads that the reference machine leaves in place, and grey dashes the moves after a thread change, where it cuts. Orange rings mark the locks where stitching starts and ends. A blue square marks the stop in the middle of the green line.](../../images/generated/testsheet-ts-02b-simple.png)
 
 Threads: Red, Blue, Emerald Green, Emerald Green (stop).
 
@@ -222,7 +222,7 @@ After sewing, check:
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
-![TS-10B as it will sew: a blue frame 130 mm wide and 180 mm high, the 5 × 7 in hoop's field, with an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
+![TS-10B as it will sew. The blue frame is 130 mm wide and 180 mm high, as large as the 5 × 7 in hoop's field. It has an F at the top left and a small cross in the centre.](../../images/generated/testsheet-ts-10b.png)
 
 Threads: Blue.
 
@@ -255,7 +255,7 @@ Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](p
 
 Drawn as a design, which VectorCraft's Test Sheet filter draws too.
 
-![TS-11A as it will sew: 4 bands of the new strokes and satins, most of them hooks that run straight and then turn down, in rows that turn back on each other. At the top, in green, 9 zigzag strokes in 3 rows, narrow to wide, and a straight one whose stitches slant. Under them, in red, E-stitches along the sides of a square and round 4 circles, over the lines that place and tack down the appliqué fabric. Then, in blue, 6 S-stitches in 2 rows, 6 and 10 mm wide. At the bottom, in gold, zigzag satins beside satin columns in 2 rows, 4 and 8 mm wide, and one more under them. Jump threads join the samples in each band.](../../images/generated/testsheet-ts-11a.png)
+![TS-11A as it will sew. Its 4 bands sample the new strokes and satins, most of them as hooks that run straight and then turn down. At the top, in green, 9 zigzag strokes in 3 rows, narrow to wide, and a straight one whose stitches slant. Under them, in red, E-stitches along the sides of a square and round 4 circles, over the lines that place and tack down the appliqué fabric. Then, in blue, 6 S-stitches in 2 rows, 6 and 10 mm wide. At the bottom, in gold, zigzag satins beside satin columns in 2 rows, 4 and 8 mm wide, and one more under them. Jump threads join the samples in each band.](../../images/generated/testsheet-ts-11a.png)
 
 Threads: Emerald Green, Red, Red (stop), Red (stop), Blue, Deep Gold, Deep Gold (stop).
 
@@ -278,7 +278,7 @@ Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](p
 
 Drawn as a design, which VectorCraft's Test Sheet filter draws too.
 
-![TS-11B as it will sew: 9 contour fills in 3 rows and 3 circular fills under them. At the top, in green, 3 discs: one round a hole set off its middle, a single spiral and a double spiral. In the second row, in blue, 3 five-pointed stars whose rings have round, mitred and bevelled corners. In the third, in red, 2 squares joined by a narrow neck, a rectangle, and a leaf. At the bottom, in gold, a spiral round the middle of a disc with a hole, of a star and of a rectangle whose rings fade. Jump threads join the samples in each row.](../../images/generated/testsheet-ts-11b.png)
+![TS-11B as it will sew: 9 contour fills in 3 rows and 3 circular fills under them. At the top, in green, 3 discs: one round a hole set off its middle, a spiral and a double spiral. In the second row, in blue, 3 five-pointed stars whose rings have round, mitred and bevelled corners. In the third, in red, 2 squares joined by a narrow neck, a rectangle, and a leaf. At the bottom, in gold, a spiral round the middle of a disc with a hole, of a star and of a rectangle whose rings fade. Jump threads join the samples in each row.](../../images/generated/testsheet-ts-11b.png)
 
 Threads: Emerald Green, Blue, Red, Deep Gold.
 
@@ -392,7 +392,7 @@ Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](p
 
 Drawn as a design whose shapes StitchCraft digitizes automatically, as `--auto` does a shape without settings. VectorCraft's Test Sheet filter draws it too, those shapes with the Auto effect.
 
-![TS-13D as it will sew: 2 emblems, a navy square in a white frame with a red star on a white disc and 3 gold bars, traced abutting and stacked, twice. At the top, digitized, both emblems sew alike: one navy fill under the disc and the bars, the bars satin columns, and the white round each star a satin column. At the bottom, in paint order, every shape is a fill.](../../images/generated/testsheet-ts-13d.png)
+![TS-13D as it will sew, with 2 emblems at the top and the same 2 below. Each is a navy square in a white frame, with a red star on a white disc above 3 gold bars. The left one was traced abutting and the right one stacked. At the top, digitized, both sew alike. One navy fill lies under the disc and the bars. The bars and the white round each star are satin columns. At the bottom, in paint order, every shape is a fill.](../../images/generated/testsheet-ts-13d.png)
 
 Threads: White, Prussian Blue, Red, Deep Gold, White, Deep Gold, Red, Prussian Blue, Prussian Blue (stop), White, White (stop), Red, Red (stop), Deep Gold, Deep Gold (stop).
 
@@ -450,7 +450,7 @@ After sewing, check:
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
-![TS-16 as it will sew, turned right: from the left, a black zigzag in 2 pieces, a green quarter of a disc, a blue satin column 40 mm long and a red tatami rectangle 30 mm wide and 40 mm tall, its rows running down. Below the red rectangle, its red clone, turned 45° from it, its rows along its long sides. Above them, 2 black lines 40 mm long with small locks drawn as paths at their ends.](../../images/generated/testsheet-ts-16.png)
+![TS-16 as it will sew, turned right. A black zigzag in 2 pieces is on the left, with a green quarter of a disc beside it. Next is a blue satin column 40 mm long. The red tatami rectangle right of it is 30 mm wide and 40 mm tall, and its rows run down. Below the red rectangle, its red clone, turned 45° from it, its rows along its long sides. Above them, 2 black lines 40 mm long with small locks drawn as paths at their ends.](../../images/generated/testsheet-ts-16.png)
 
 Threads: Red, Blue, Blue (stop), Emerald Green, Black, Red, Black.
 
@@ -499,7 +499,7 @@ After sewing, check:
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
-![TS-17B as it will sew: 6 tartans and 3 linear gradients 40 mm square in 3 rows. The tartans are woven in rows that slant across their stripes. In the top row, left to right, are stripes of red, white, Prussian blue and gold mirrored at their ends, stripes of green, black and white repeated, and a warp of red and black under a weft of blue and white. Below are blue and black stripes with thin white and red lines along their middles, stripes of gold, black and tangerine turned 30°, and stripes of blue, white, red and black in a herringbone, their rows in narrow upright bands slanting one way and then the other. In the bottom row, red blends into blue up to the right and gold through white into green down to the right. The last square's tangerine thins out to bare fabric, and Prussian blue grows from it down to the left.](../../images/generated/testsheet-ts-17b.png)
+![TS-17B as it will sew, 4 rows of 3 fills. The first 2 rows are tartans and the third linear gradients, each 40 mm square. The fourth has guided fills. The tartans are woven in rows that slant across their stripes. In the top row, left to right, are stripes of red, white, Prussian blue and gold mirrored at their ends, stripes of green, black and white repeated, and a warp of red and black under a weft of blue and white. Below are blue and black stripes with thin white and red lines along their middles, stripes of gold, black and tangerine turned 30°, and stripes of blue, white, red and black in a herringbone, their rows in narrow upright bands slanting one way and then the other. In the third row, red blends into blue up to the right and gold through white into green down to the right. The last square's tangerine thins out to bare fabric, and Prussian blue grows from it down to the left. In the fourth row are a green leaf, a yellow fan and a pink egg, whose rows follow a line drawn with them.](../../images/generated/testsheet-ts-17b.png)
 
 Threads: Prussian Blue (unnamed, #0e1f7c), Red (unnamed, #ed171f), White (unnamed, #f0f0f0), Prussian Blue (unnamed, #0e1f7c), Deep Gold (unnamed, #e8a900), Black (unnamed, #000000), Emerald Green (unnamed, #00673e), Black (unnamed, #000000), White (unnamed, #f0f0f0), Blue (unnamed, #0a55a3), Red (unnamed, #ed171f), Black (unnamed, #000000), Blue (unnamed, #0a55a3), White (unnamed, #f0f0f0), Black (unnamed, #000000), Blue (unnamed, #0a55a3), Black (unnamed, #000000), White (unnamed, #f0f0f0), Red (unnamed, #ed171f), Tangerine (unnamed, #fe9e32), Deep Gold (unnamed, #e8a900), Black (unnamed, #000000), Tangerine (unnamed, #fe9e32), Black (unnamed, #000000), Red (unnamed, #ed171f), Black (unnamed, #000000), Blue (unnamed, #0a55a3), White (unnamed, #f0f0f0), Red (unnamed, #ed171f), Blue (unnamed, #0a55a3), Deep Gold (unnamed, #e8a900), White (unnamed, #f0f0f0), Emerald Green (unnamed, #00673e), Tangerine (unnamed, #fe9e32), Prussian Blue (unnamed, #0e1f7c), Emerald Green (unnamed, #00673e), Yellow (unnamed, #ffff00), Flesh Pink (unnamed, #fdd9de).
 
