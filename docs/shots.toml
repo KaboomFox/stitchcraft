@@ -520,6 +520,19 @@ panels = [
 ]
 
 [[shot]]
+id = "satin-column-closed-bends"
+kind = "stitch"
+fixture = "docs/fixtures/zigzag.svg"
+style = "realistic"
+scale = 12.0
+layout = "rows"
+alt = "A wave 36 mm long drawn 3 mm wide as one path, sewn as a satin column, the cloth showing between its stitches outside each bend or not"
+panels = [
+  { caption = "Bends opened by a quarter", params = { satin_column = "true", bend_open_percent = "25" } },
+  { caption = "Closed bends", params = { satin_column = "true", closed_bends = "true" } },
+]
+
+[[shot]]
 id = "satin-column-spacing"
 kind = "stitch"
 fixture = "docs/fixtures/s-stitch.svg"

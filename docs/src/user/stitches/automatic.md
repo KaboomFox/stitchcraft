@@ -555,6 +555,9 @@ shorter into it, as the 2 sides of a picture frame meet. The line stays one colu
 and no tie.
 
 <!-- shot: auto-line-corners -->
+| in a fan, as before | mitred, the default |
+|:-:|:-:|
+| ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., in a fan, as before](../../images/generated/auto-line-corners-1.png) | ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., mitred, the default](../../images/generated/auto-line-corners-2.png) |
 <!-- /shot -->
 
 A corner is a place where the line turns by 29° or more. Its outside is as the stroke draws it, sharp, round or cut

@@ -60,6 +60,19 @@ the band more closely, and a wider one lets the fabric show through.
 ![A curved band 36 mm long and 6 mm wide between 2 rails, sewn as a satin column, every stitch across it square to the band and every stitch back slanting to the next, 0.4 mm](../../images/generated/satin-column-spacing-2.png)
 <!-- /shot -->
 
+## Bends
+
+Round a bend the stitches spread on the outside and crowd on the inside. 2 settings, both off by default, say where the
+column gives way:
+
+- [`bend_open_percent`](../reference/params/satin.md#bend_open_percent) lets the outside open by up to that share of the
+  spacing, so that the inside doesn't crowd.
+- [`closed_bends`](../reference/params/satin.md#closed_bends) keeps the outside as closed as the straight parts. Where the
+  inside crowds, every second stitch stops short of it. Automatic digitizing sews a line this way.
+
+<!-- shot: satin-column-closed-bends -->
+<!-- /shot -->
+
 ## Underlays
 
 An underlay is a few stitches sewn first, under the column. It holds the fabric still, so that the top

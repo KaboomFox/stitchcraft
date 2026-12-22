@@ -363,7 +363,7 @@ After sewing, check:
 
 ## TS-13C — Pictures digitized automatically: lines, and shapes in parts
 
-111.4 × 107.8 mm · 9973 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+111.4 × 107.8 mm · 10163 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 

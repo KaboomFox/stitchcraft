@@ -429,6 +429,18 @@
         "unit": "mm"
       }
     },
+    "auto_mitred_corners": {
+      "default": true,
+      "description": "Whether a line sewn as a satin column has its sharp corners mitred. On, the stitches stay square to each side of a corner that turns by 29° or more and get shorter into it, in one column, and a closed line's column stops 0.3 mm short of its start, so that its last stitches don't lie on its first. A line whose corners can't be made so sews as with the setting off, and `SC-W0219` says why. Off, the stitches turn round a corner in a fan, long and open outside and crowded inside. An open line whose corners are sharp and turn by more than 60° then sews a column to each side of the corner.",
+      "title": "Mitred corners",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_narrow_rows": {
       "default": true,
       "description": "Whether the parts of an area narrow enough for satin columns or a running stitch sew as rows instead, as a glyph's do. On, each connected piece of such a shape, a letter or a dot, is a plain tatami fill of its own, edge to edge, with no outline, no underlay of its own and 0.2 mm of pull compensation at each row's end, and the pieces sew nearest next. Off, such a part sews satin columns, or a running stitch along its middle, as the rules choose. A shape that names its stitch with `auto_stitch` sews as named either way.",
@@ -920,6 +932,20 @@
         "group": "Contour",
         "origin": "inkstitch",
         "stability": "stable"
+      }
+    },
+    "closed_bends": {
+      "default": false,
+      "description": "Keep the outside of a bend closed and thin its inside. On, the needle points outside a bend lie the spacing apart where they sew, pull compensation included, and `bend_open_percent` opens nothing. Where the points inside crowd, every other stitch stops short of the edge, every other of the rest less short, and every eighth reaches it, so that the inside lies no thicker than the outside. Off, the spacing is measured where the rails are drawn. Only the satin column method moves points in. Automatic digitizing turns it on for the lines it sews as satin columns (`auto_mitred_corners`).",
+      "title": "Closed bends",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Satin column",
+        "origin": "stitchcraft",
+        "stability": "experimental"
       }
     },
     "contour_strategy": {
@@ -2153,6 +2179,25 @@
         "origin": "inkstitch",
         "stability": "stable",
         "unit": "mm"
+      }
+    },
+    "mitred_corners": {
+      "default": "none",
+      "description": "Whether the column is drawn with mitred corners, and what lies outside them. At such a corner one rail runs out along the line that divides the corner's 2 sides, and back, so that the stitches stay square to each side and get shorter into it. The underlays go round the corner without running out along that line. With `sharp`, the last millimetre before a corner's tip sews as a small fan, even on both sides, that ends in one stitch to the tip. Automatic digitizing sets it on the lines whose corners it mitres (`auto_mitred_corners`).",
+      "enum": [
+        "none",
+        "sharp",
+        "round"
+      ],
+      "title": "Mitred corners",
+      "type": "string",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Satin column",
+        "origin": "stitchcraft",
+        "stability": "experimental"
       }
     },
     "pattern_size_mm": {
@@ -3623,6 +3668,8 @@
           "zigzag_spacing_mm",
           "bend_open_percent",
           "even_zigzag",
+          "mitred_corners",
+          "closed_bends",
           "reverse_rails",
           "swap_satin_rails",
           "start_at_nearest_point",
@@ -3811,7 +3858,8 @@
           "auto_even_zigzag_open",
           "auto_clear_row_ends",
           "auto_stop_jump_mm",
-          "auto_stops"
+          "auto_stops",
+          "auto_mitred_corners"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

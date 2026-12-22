@@ -1934,6 +1934,9 @@ its corners mitred (`REQ-AUTO-233`, M13.90, `stitchcraft_engine::auto::mitre`). 
 off, and the strokes then sew as they did before it.
 
 <!-- shot: auto-line-corners -->
+| in a fan, as before | mitred, the default |
+|:-:|:-:|
+| ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., in a fan, as before](../images/generated/auto-line-corners-1.png) | ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., mitred, the default](../images/generated/auto-line-corners-2.png) |
 <!-- /shot -->
 
 **A corner.** A point of the flattened line where it turns by 29° or more, both at the point and over a quarter of
