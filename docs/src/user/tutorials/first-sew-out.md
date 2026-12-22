@@ -44,8 +44,8 @@ stop here and report that: it is the most important thing this sheet tests.
 ## 4. Hoop and sew
 
 Hoop the fabric and stabilizer drum-tight, centre the design, attach the hoop, and sew. The machine sews
-the cross first, then the "F", then the four corner squares. The PE800 doesn't trim, as `stitch testsheet`
-said: the thread runs on from part to part. Cut these jump threads, the thin lines in the picture above,
+the cross first, then the "F", then the four corner squares. The PE800 cuts the thread
+when the colour changes and at no jump, and this sheet has one colour: the thread runs on from part to part. Cut these jump threads, the thin lines in the picture above,
 once it has sewn.
 
 ## 5. Check

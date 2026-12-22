@@ -1,32 +1,38 @@
 # StitchCraft
 
-**Machine embroidery for VectorCraft, in Rust.** StitchCraft turns vector art into machine embroidery
-files — PES for Brother machines first, then DST and more — with running and bean stitch, satin columns,
-tatami, contour and meander fills, and more.
+StitchCraft turns drawings, pictures and text into files that an embroidery machine sews. It is a command,
+`stitch`, and a set of plug-ins for [VectorCraft](https://github.com/storytold/vectorcraft), an open-source
+drawing app.
 
-How it is built:
+<!-- shot: auto-emblem -->
+<!-- /shot -->
 
-- **It never crashes.** Every input is untrusted, every loop is bounded, every problem is a coded,
-  explained diagnostic.
-- **It is deterministic.** The same design gives the same file on every computer, so bugs reproduce and
-  previews match the sew-out.
-- **It is proven.** Behaviour is specified as requirements, checked by a conformance suite on every
-  change, and sewn on a real machine at every milestone.
-- **Its docs cannot drift.** Reference pages and pictures are generated from the code and regenerated on
-  every pull request.
+*An emblem drawn in flat colours, as StitchCraft sews it without a setting on any shape.*
 
-## Try it in your browser
+## Start here
 
-[Open the browser demo](demo/index.html) with the Alpine Night drawing to turn into stitches, or read the
-[browser demo guide](browser-demo.md).
+- **You have a picture or a drawing to embroider.** Try the [browser demo](browser-demo.md), which needs no
+  installation. Then [install StitchCraft](user/install.md) and follow
+  [from a picture to a machine file](user/tutorials/picture-to-machine-file.md).
+- **You are new to embroidery.** Read the [embroidery basics](user/explanation/embroidery-basics.md).
+- **You want to know what it can do.** The [user guide](user/) lists the tutorials, the guides and every
+  stitch type.
+- **You want to change the code.** Read [contributing](contributing/), then the
+  [technical design](design/tdd.md).
 
-## Where to go
+## What it sews today
 
-- **Embroidering?** Start with the [user guide](user/) and [embroidery basics](user/explanation/embroidery-basics.md).
-- **Building StitchCraft?** Read the [technical design](design/tdd.md), then the [roadmap](plan/roadmap.md).
-- **Contributing?** See [contributing](contributing/).
+StitchCraft reads SVG files, Ink/Stitch's files, VectorCraft documents, and PNG and JPEG pictures, which
+VectorCraft's command line traces first. It sews strokes, satin columns and fills with the settings you give
+them. [Automatic digitizing](user/stitches/automatic.md) chooses the stitches where you give none. It
+[sets text](user/how-to/README.md) in embroidery fonts and in ordinary font files.
 
-> **Status:** before a first release. StitchCraft sews strokes, satin columns and fills from SVG files,
-> Ink/Stitch's files and VectorCraft documents, chooses the stitches of a picture traced in VectorCraft, sets
-> text in Ink/Stitch's embroidery fonts, and writes PES and DST files. The machine checkpoints that check
-> it on fabric are out for sewing. The [roadmap](plan/roadmap.md) has every step and where each stands.
+It isn't finished. Know these limits before you start:
+
+- There is no release to download. You build it from source.
+- It writes PES files, Brother's format, and DST files, Tajima's.
+- The 3 built-in [machine profiles](user/reference/profiles.md) are the 3 hoops of one machine, the Brother
+  PE800, and the thread list is Brother's.
+- Most defaults haven't been checked on fabric yet. Sew a small test first.
+
+The [roadmap](plan/roadmap.md) lists every step, done and open.
