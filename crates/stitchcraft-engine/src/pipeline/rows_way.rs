@@ -83,7 +83,7 @@ fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
     let route = tried.iter().find(|(way, _)| *way == Way::Route).map(|(_, reading)| *reading)?;
     let by_eye = crate::xp::on("pick");
     let near = if by_eye { crate::xp::number("SC_X_TIE", 0.15) } else { NEAR };
-    let allowed = |reading: &Reading| reading.past <= route.past + PAST_ROUTE;
+    let allowed = |reading: &Reading| reading.past <= route.past + crate::xp::number("SC_X_PAST", PAST_ROUTE);
     let over = tried.iter().find(|(way, _)| *way == Way::Main).map(|(_, reading)| reading.most + crate::xp::number("SC_X_OVER", 0.0));
     let lowest =
         tried.iter().map(|(_, reading)| reading).filter(|reading| allowed(reading)).map(|reading| reading.most).fold(f64::INFINITY, f64::min);

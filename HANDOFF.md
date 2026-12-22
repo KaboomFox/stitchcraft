@@ -12,3 +12,6 @@ Bar: slanted visible jumps (over 20 degrees, 1 mm or more uncovered) not above m
 
 Round 2 words: `enter` (sections come in at the outline place nearest the needle and run to the first section under rows to come, C's method), `main` (main's own way is read too, and a way no thicker than it by `SC_X_OVER` (0) is allowed), `few` (with `onward,pick`: only main's way and the 2 beside the letters, 3 ways as in #434). `SC_X_LOG` prints each piece's readings.
 Numbers on the 200 texts, round 1 (tools: notes/best-way-work/x_run.py): uncovered mm main 2,531, #434 1,545, onward 573, onward,pick at tie 0.15 439, at 0.40 232, C 2,497; slanted visible 43, 260, 184, 140, 68, 378; thickest median 1.98, 1.67, 1.69, 1.73, 1.81, 1.88.
+
+Round 3 (words `onward,pick,enter,few`, tie 0.15): `SC_X_FLOOR` (2.2) a level in fills under which thickness does not decide, `SC_X_ENDTIE` (0.3, was 1.0) how near the exit sections must end, `SC_X_PAST` (0.1) how much farther outside than main's way.
+All 1,455 texts, main / #434 / this (level 2.2, end 0.3) / C: uncovered mm 19,288 / 11,317 / 1,573 / 19,307; slanted visible 314 / 1,847 / 252 / 3,042; thickest median 1.98 / 1.66 / 1.83 / 1.91; rises over 0.3: 12; boxes 0 out. Crossings left: ways refused at 0.32 mm outside against 0.21 + 0.1, or at 2.38 fills against 2.2.
