@@ -64,10 +64,26 @@ experiment's scripts, in the work notes.
 A public set of 500 natural photos, kept in the work notes, measuring only, never in the repository. Split by a hash before anybody looked: 250 design, 250
 held out (numbers only, once). The first 100 design photos are judged by eye, and every fifth of them is sewn.
 
-- The pick, final: as in round 1, and a pixel counts by its colour's share of the photo to the power -0.4, so that a small colour far from the rest gets a
-  thread. Pixels take their thread with the plane of hues counted 1.5 times too, which keeps grey off skin. Then fewer than 8 threads where the photo is
-  within 0.5 of 8's distance, with no more regions far off and the worst no more than 1 further: 7 on 23 of 100 photos.
-- Flat, 100 design photos, wanted colours: mean distance 9.47 before, 9.71 now; regions of 4 mm2 or more that end over 25 off 0.6 % before, 0.3 % now; the
-  worst region 25.3 before, 22.7 now; photos with such a region 41 before, 28 now.
+- The pick, final: 8 colours; as in round 1, and a pixel counts by its colour's share of the photo to the power -0.4, so that a small colour far from
+  the rest gets a thread. Pixels take their thread with the plane of hues counted 1.5 times too, which keeps grey off skin. A stronger power on the
+  distance (3, 4) made the mean 1.0 to 2.3 worse; swapping the cheapest thread for the furthest region helped least.
+- Fewer than 8 (within 0.5 of 8's distance, no more regions far off, the worst no more than 1 further) takes 7 on 23 of 100 photos and saves 1 change. By eye 3 of
+  the 23 lose something: blue trunks and clean skin, a red bottle, a calf's face. Not worth it: 8 stays.
+- Flat, traced, wanted colours. A region is 4 mm2 or more of the photo; it is far off when it ends more than 25 (HyAB) away:
+
+| Set | Choice | Off | Blurred | Regions far off | Worst region | Photo's own colours kept | Patches |
+|---|---|---|---|---|---|---|---|
+| design, 100 | main, 8 of the machine's 61 | 19.9 | 15.3 | 8.8 % | 37.9 | 79 % | 284 |
+| design, 100 | 8 picked | 10.0 | 6.2 | 0.4 % | 23.5 | 86 % | 179 |
+| held out, 250, once | main, 8 of the machine's 61 | 19.4 | 15.1 | 10.6 % | 39.9 | 77 % | 256 |
+| held out, 250, once | 8 picked | 9.9 | 6.3 | 0.6 % | 23.3 | 88 % | 161 |
+
+  Nearer than main on 350 of 350 photos.
+- Sewn, 20 photos by a fixed rule, the nearest of 425 spools: main 21.1 / 16.9 with 55 loose threads, picked 14.2 / 10.5 with 32; changes 7 to 9 in both.
 - What the tracer gets: `imageTrace.make` with `palette: documentLibrary`, a library of our threads and `colors: 8`, as `stitch plan` already sends for kept
-  threads. With the photo it gives 317 patches; with our own picture in 8 flat colours 179, for 0.4 more distance. So: hand it the flat picture and the library.
+  threads. Sewn from the photo it leaves 51.5 loose threads and up to 11 changes; from our own picture in 8 flat colours 32 and up to 9, at the same distance. So:
+  hand it the flat picture (`file.place` takes its bytes, as for the cut-out subject) and the library. Measured with VectorCraft's tracer crate 0.25.0, not yet
+  through its command line.
+
+## Next
+The proof, if the lead decides so: the pick in the `stitch` app (it reads pictures only with the `cutout` feature), the naming rule, the list with its swatches.
