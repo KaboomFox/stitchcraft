@@ -810,7 +810,7 @@ fn top_stitches(
         &placed
     };
     let mut splitter = Splitter::new(params, lengths.max_stitch.map(Mm::get), lengths.min_stitch.get(), rng);
-    let thinned = if curve { tips::thinned(sewn) } else { Vec::new() };
+    let thinned = if curve { tips::thinned(sewn, params.mitred()) } else { Vec::new() };
     let sewn: &[Pair] = if curve { &thinned } else { sewn };
     let short = short::inset(sewn, params.short_stitch_distance_mm.get(), &insets, splitter.inset_limit());
     let stitches = if params.satin_method == StitchType::EStitch.id() {

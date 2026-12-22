@@ -185,7 +185,8 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
             let count = ((along / number("SC_X_TIP_ALONG", 0.5)).round().max(((a.distance(b) / 2.0 + pull * blunt) / step).round())).clamp(1.0, 6.0) as u32;
             // Every other stitch goes half way, and the rest stop at different places, so that the fan is as thick at its
             // foot as at the edge and its stitches don't share one needle hole.
-            let (odd, even) = (number("SC_X_TIP_ODD", 0.4 + 0.1 * blunt), number("SC_X_TIP_EVEN", 0.2 * blunt));
+            let at = |sharp: f64, open: f64| sharp + (open - sharp) * blunt;
+            let (odd, even) = (at(number("SC_X_TIP_ODD", 0.4), 0.5), at(number("SC_X_TIP_EVEN", 0.0), 0.2));
             let mut fans: [Vec<Pair>; 2] = [Vec::new(), Vec::new()];
             for ((line, _), made) in sides.iter().zip(&mut fans) {
                 for k in 1..count {
@@ -218,7 +219,14 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
 
 /// `pairs` with their crowded needle points moved in along their stitches: a point goes in until those that reach at least as far
 /// lie as far apart there as the points of the other rail, every 2nd point furthest, every 4th less and every 8th least.
-pub(crate) fn thinned(pairs: &[Pair]) -> Vec<Pair> {
+pub(crate) fn thinned(pairs: &[Pair], mitred: bool) -> Vec<Pair> {
+    // Along a mitred corner's divider the inner rail's points lie farther apart than the outer's, which don't crowd.
+    let mut corner = vec![false; pairs.len()];
+    for (run, _) in if mitred { corners(pairs) } else { Vec::new() } {
+        for slot in corner.iter_mut().skip(run.start.saturating_sub(2)).take(run.len() + 4) {
+            *slot = true;
+        }
+    }
     const MOST: f64 = 0.5;
     // How far apart a rail's points lie about the `k`th, over 2 steps either side.
     let apart = |k: usize, rail: usize| {
@@ -236,6 +244,9 @@ pub(crate) fn thinned(pairs: &[Pair]) -> Vec<Pair> {
         .iter()
         .enumerate()
         .map(|(k, &[a, b])| {
+            if corner.get(k).copied().unwrap_or(false) {
+                return [a, b];
+            }
             let every = match k % 8 {
                 0 => return [a, b],
                 4 => 8.0,
