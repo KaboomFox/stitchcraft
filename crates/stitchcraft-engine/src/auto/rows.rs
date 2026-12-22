@@ -30,7 +30,7 @@ use super::narrow::Along;
 use super::{AutoParams, Digitized, letters, numbered, outline, part};
 use crate::design::{Element, FillRule, Shape};
 use crate::generators::pull::PULL_COMPENSATION;
-use crate::generators::tatami::{CLEAR_ROW_ENDS, EXPAND, FILL_UNDERLAY};
+use crate::generators::tatami::{CLEAR_ROW_ENDS, EXPAND, FILL_UNDERLAY, ONWARD, ROWS_ORDER};
 use crate::normalize::region::{Polygon, ops};
 
 /// How much longer each row of a rows fill is at each end, in millimetres: C's pull compensation for a fill's
@@ -109,6 +109,9 @@ pub(super) fn settings(params: &ParamSet, rules: &AutoParams) -> ParamSet {
     params.set(EXPAND, "0");
     if rules.auto_clear_row_ends {
         params.set(CLEAR_ROW_ENDS, "true");
+    }
+    if rules.auto_rows_onward {
+        params.set(ROWS_ORDER, ONWARD);
     }
     params
 }

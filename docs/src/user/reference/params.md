@@ -62,7 +62,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Satin parameters](params/satin.md) | 40 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
-| [Tatami parameters](params/tatami.md) | 17 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
+| [Tatami parameters](params/tatami.md) | 18 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
 | [Contour parameters](params/contour.md) | 4 | Contour fill |
 | [Meander parameters](params/meander.md) | 6 | Meander fill |
 | [Cross parameters](params/cross.md) | 8 | Cross stitch |
@@ -111,6 +111,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
 | [`auto_prefer`](params/auto.md#auto_prefer) | Satin or fill | Auto parameters |
 | [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) | Pull compensation | Auto parameters |
+| [`auto_rows_onward`](params/auto.md#auto_rows_onward) | Letters sewn onward | Auto parameters |
 | [`auto_short_stitches`](params/auto.md#auto_short_stitches) | Short stitches | Auto parameters |
 | [`auto_smooth_mm`](params/auto.md#auto_smooth_mm) | Smooth outlines | Auto parameters |
 | [`auto_stitch`](params/auto.md#auto_stitch) | Stitch | Auto parameters |
@@ -213,6 +214,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`reverse_rails`](params/satin.md#reverse_rails) | Reverse rails | Satin parameters |
 | [`rotate_ripples`](params/ripple.md#rotate_ripples) | Turn with the guide | Ripple parameters |
 | [`row_spacing_mm`](params/tatami.md#row_spacing_mm) | Row spacing | Tatami parameters |
+| [`rows_order`](params/tatami.md#rows_order) | Rows order | Tatami parameters |
 | [`rows_per_thread`](params/tartan.md#rows_per_thread) | Rows per thread | Tartan parameters |
 | [`running_stitch_length_mm`](params/running.md#running_stitch_length_mm) | Stitch length | Running parameters |
 | [`running_stitch_position`](params/satin.md#running_stitch_position) | Running stitch position | Satin parameters |

@@ -299,7 +299,7 @@ impl Run {
 
 /// How far `p` lies from the nearest place of `offers`, `None` with no offer. A point inside an area lies 0
 /// from it. Measuring costs `meter`.
-fn nearest(p: Point, offers: &[Approach], meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
+pub(super) fn nearest(p: Point, offers: &[Approach], meter: &mut Meter) -> Result<Option<f64>, Exhausted> {
     let mut least: Option<f64> = None;
     for offer in offers {
         let distance = match offer {

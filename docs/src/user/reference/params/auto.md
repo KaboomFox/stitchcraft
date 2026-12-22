@@ -627,14 +627,15 @@ there are none. The design goes by the setting of its lowest automatic shape.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
-### `auto_mitred_corners`
+### `auto_rows_onward`
 
-**Mitred corners.** Whether a line sewn as a satin column has its sharp corners mitred. On, the stitches stay square to each
-side of a corner that turns by 29° or more and get shorter into it, in one column, and a closed line's
-column stops 0.3 mm short of its start, so that its last stitches don't lie on its first. A line whose
-corners can't be made so sews as with the setting off, and `SC-W0219` says why. Off, the stitches turn
-round a corner in a fan, long and open outside and crowded inside. An open line whose corners are sharp
-and turn by more than 60° then sews a column to each side of the corner.
+**Letters sewn onward.** Whether each piece of a letter of a font file sewn as rows is sewn onward (`rows_order` onward): from
+near the letter before to near the next, so that few jump threads lie between the letters and hardly
+any across one. Of 3 ways each piece takes the one that leaves the least thread showing: its rows in
+sections or as Ink/Stitch routes them, both from letter to letter, or routed alone in its letter. A
+way that sews thick, or farther past the outline, isn't taken. Off, each piece sews its rows as the
+route does, alone in its letter, as every other fill does. Pictures' narrow parts sew as the route
+does either way.
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `true`

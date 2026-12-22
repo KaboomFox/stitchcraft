@@ -95,6 +95,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_overlap_mm: <stitchcraft_params::
 pub stitchcraft_engine::auto::AutoParams::auto_point_taper_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_prefer: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_pull_compensation_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_rows_onward: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_short_stitches: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_smooth_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_stitch: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -171,6 +172,7 @@ pub const stitchcraft_engine::auto::OUTLINE_TOLERANCE: stitchcraft_core::units::
 pub const stitchcraft_engine::auto::OUTLINE_WIDTH: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OVERLAP: &str
 pub const stitchcraft_engine::auto::PREFER: &str
+pub const stitchcraft_engine::auto::ROWS_ONWARD: &str
 pub const stitchcraft_engine::auto::ROW_ENDS: &str
 pub const stitchcraft_engine::auto::SHARP: f64
 pub const stitchcraft_engine::auto::SHORT_STITCHES: &str
@@ -956,6 +958,7 @@ pub stitchcraft_engine::generators::tatami::stitches::Stitching::clear_ends: boo
 pub stitchcraft_engine::generators::tatami::stitches::Stitching::grid: stitchcraft_engine::generators::tatami::rows::Grid
 pub stitchcraft_engine::generators::tatami::stitches::Stitching::jitter: core::option::Option<f64>
 pub stitchcraft_engine::generators::tatami::stitches::Stitching::length: f64
+pub stitchcraft_engine::generators::tatami::stitches::Stitching::sections: bool
 pub stitchcraft_engine::generators::tatami::stitches::Stitching::skip_last: bool
 pub stitchcraft_engine::generators::tatami::stitches::Stitching::staggers: f64
 pub const stitchcraft_engine::generators::tatami::stitches::CLEAR_MOST: f64
@@ -976,6 +979,7 @@ pub stitchcraft_engine::generators::tatami::TatamiParams::fill_underlay_row_spac
 pub stitchcraft_engine::generators::tatami::TatamiParams::fill_underlay_skip_last: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::tatami::TatamiParams::gap_fill_rows: <stitchcraft_params::kinds::Count as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::tatami::TatamiParams::row_spacing_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::generators::tatami::TatamiParams::rows_order: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::tatami::TatamiParams::skip_last: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::tatami::TatamiParams::staggers: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::generators::tatami::TatamiParams::turn_stitches: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
@@ -992,7 +996,11 @@ pub fn stitchcraft_engine::generators::tatami::TatamiParams::grid(&self) -> stit
 pub fn stitchcraft_engine::generators::tatami::TatamiParams::stitching(&self, stitchcraft_core::units::Mm, &stitchcraft_engine::generators::running::RunningParams) -> stitchcraft_engine::generators::tatami::stitches::Stitching
 pub fn stitchcraft_engine::generators::tatami::TatamiParams::underlay(&self, stitchcraft_core::units::Mm, stitchcraft_engine::generators::tatami::sew::Travel) -> alloc::vec::Vec<stitchcraft_engine::generators::tatami::sew::Layer>
 pub const stitchcraft_engine::generators::tatami::ANGLE: &str
+pub const stitchcraft_engine::generators::tatami::BY_ROUTE: &str
 pub const stitchcraft_engine::generators::tatami::CLEAR_ROW_ENDS: &str
+pub const stitchcraft_engine::generators::tatami::IN_SECTIONS: &str
+pub const stitchcraft_engine::generators::tatami::ONWARD: &str
+pub const stitchcraft_engine::generators::tatami::ROWS_ORDER: &str
 pub const stitchcraft_engine::generators::tatami::TURN_STITCHES: &str
 pub mod stitchcraft_engine::generators::zigzag
 pub struct stitchcraft_engine::generators::zigzag::ZigzagStrokeParams

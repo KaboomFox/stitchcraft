@@ -1466,3 +1466,9 @@ file = "crates/stitchcraft-engine/src/auto/flat.rs"
 mutant = "replace > with >= in at_share"
 line = "if left <= step && step > 0.0 {"
 why = "a step of no length lerps to its start, which is the next step's start, so the point found is the same"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/sections/grid.rs"
+mutant = "replace > with < in Grid::cheapest"
+line = "if cost.get(c).is_none_or(|&least| here > least) {"
+why = "a cell comes off the heap at its least cost or at more, never less, so then no cell is passed over: one reached more cheaply since is looked at again, and lowers no cost round it"

@@ -2451,7 +2451,8 @@ What a user can do with this version, before its first release. The entries belo
   sharp, round and flat joins. A miter past its limit ends in a point one width past its bevel, where a spike 4 half
   widths long was. The tip of a sharp corner sews as a small fan that closes its edge. Where a line bends,
   its outside lies as closed as its straight parts, and its crowded inside is thinned. A closed line's column stops
-  0.3 mm short of its start. Where a line's corners can't be made so they sew as before, and the new `SC-W0219` says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
+  0.3 mm short of its start. Where a line's corners can't be made so they sew as before, and the new `SC-W0219`
+  says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
   and `mitred_corners` and `closed_bends` of a satin column, off by default, which digitizing sets. On 285 drawn
   corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
   cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
@@ -2459,6 +2460,16 @@ What a user can do with this version, before its first release. The entries belo
   In a column with closed bends the thickness cap finds a tight turn at 0.16 mm between stitch ends, where 0.2 mm is
   the measure of the others. One golden file changes, `TS-13C.pes`: the face of TS-13C is drawn in lines, and its half
   digitized automatically sews 190 stitches more, 10,163 in all, with its rings closed outside.
+- M13.104: letters sewn onward (`REQ-FONT-070`, `REQ-FILL-TAT-025`, `REQ-FONT-047` restated,
+  [letters sewn onward](docs/src/design/fonts.md#letters-sewn-onward)). Each piece of a letter sewn as rows goes from near
+  the letter before to near the next, so that few jump threads lie between the letters and hardly any across one. A new
+  setting of automatic digitizing, `auto_rows_onward`, on by default; off sews as before, byte for byte. A tatami
+  fill's new setting `rows_order`, StitchCraft's own, sews its rows as the route does (`route`, the default), in
+  sections, each back and forth and the nearest next (`sections`), or, for a letter's piece, onward (`onward`). On the
+  font corpus, main -> this (C): jump threads 4,340 -> 787 (5,657), of them uncovered 19,288 -> 1,425 mm (19,307),
+  thickest spot at the median 1.98 -> 1.82 fills (1.91). Pictures' shapes, logos and patches sew the same files. Golden
+  files: the fixtures of the letters font's text (`letters-*.pes`, `script-joins.pes`) and the cases that sew rows of
+  glyphs change with the pieces' new ways.
 - M13.105: a stop before the longest jump threads (`REQ-AUTO-231`, `REQ-AUTO-232`,
   [a stop before the longest jump threads](docs/src/design/image-to-embroidery.md#a-stop-before-the-longest-jump-threads)).
   On a machine that cuts the thread at a thread change but at no jump, a design digitized automatically, typed text

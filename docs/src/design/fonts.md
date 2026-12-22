@@ -1478,6 +1478,63 @@ The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
+### Letters sewn onward
+
+A letter sewn alone in its frame starts and ends where its route does
+([a glyph sews the same wherever it stands](#a-glyph-sews-the-same-wherever-it-stands)). So the move to the next
+letter runs about an advance long. A machine that cuts no jump leaves that thread on the cloth, and one that does ties
+off and ties in at it. Since M13.104 each piece of a letter sewn as rows is sewn onward, from near the letter before to
+near the next, where that sews well (`REQ-FONT-070`, `stitchcraft_engine::pipeline::rows_way`):
+
+- **The ways.** Its rows as the route sews them alone in its frame, as before. And, started near the needle and ended
+  near the next letter, its rows in sections (`REQ-FILL-TAT-025`) and the route again.
+- **The choice.** The way that leaves the least jump thread showing, by the covering that places the stops
+  ([M13.105](image-to-embroidery.md#a-stop-before-the-longest-jump-threads)). Then the fewest cuts, the end nearest the
+  next letter and the fewest stitches.
+- **What it may not cost.** No way whose farthest needle point lies outside the letter more than 0.1 mm farther than
+  the route's. And none that sews thick: it reads at most 2.2 fills, or no more than the route's way, or within 0.15
+  fills of the thinnest. Each is read alone on the 25 shared grids of `REQ-FONT-062`, with the tie-in and the
+  tie-off that assembly sews where its thread is cut.
+
+The ways are compared by the piece's own stitches. The stops go into the finished plan alone, so no way gains by one.
+
+Each way is generated once for the pieces like it, and the ways are read in the order of the choice, so the first that
+reads at most 2.2 fills is kept and no other is read. On the font corpus planning takes 1.55 times
+main's time. `auto_rows_onward` off sews each piece as the route does, alone in its letter, as before.
+
+On the font corpus of 1,455 texts, against main and C, the other open digitizer:
+
+| | main | onward | C |
+|---|---:|---:|---:|
+| jump threads | 4,340 | 787 | 5,657 |
+| jump thread left uncovered, mm | 19,288 | 1,425 | 19,307 |
+| uncovered jump threads that slant more than 20° | 314 | 243 | 3,042 |
+| jump threads that cross a letter | 209 | 75 | 1,928 |
+| thickest spot, median, fills | 1.98 | 1.82 | 1.91 |
+| stitches, median | 363 | 330 | 331 |
+
+10 texts rise by more than 0.3 fills and 369 fall. Texts over 2.5 fills go from 16 to 5. The jump
+thread between 2 letters crosses one on 19 texts where main's doesn't, most of them `camp` in an italic or
+a script: the ways that would join the `m` to the `p` sew too thick there. It is a known limit.
+
+An earlier rule of the same step kept the least thick way. It sewed 0.16 fills thinner at the median, and left 6 times
+as many slanting threads as main, across the letters. The thickest spot lay well under the cap before, so that rule was
+dropped.
+
+The letters font built in code at capitals 4 mm, its pieces sewn as the route sews them, then onward:
+
+<!-- shot: letters-onward-off -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, sewn as rows with each piece as the route sews it, as main sewed them before M13.104 (auto_rows_onward off). The stitches are on the left and the letters as they sew on the right. Each letter starts and ends where its route does: jump threads run from the s to the v, from the v to the top of the 7 and from the 7 to the dot of the i. 243 stitches, 4 jumps, the thickest spot 1.84 fills., the stitches](../images/generated/letters-onward-off-1.png) | ![The letters s, v, 7, i and H of a font built in code, capitals 4 mm tall, sewn as rows with each piece as the route sews it, as main sewed them before M13.104 (auto_rows_onward off). The stitches are on the left and the letters as they sew on the right. Each letter starts and ends where its route does: jump threads run from the s to the v, from the v to the top of the 7 and from the 7 to the dot of the i. 243 stitches, 4 jumps, the thickest spot 1.84 fills., as they sew](../images/generated/letters-onward-off-2.png) |
+<!-- /shot -->
+
+<!-- shot: letters-onward -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The needle goes from each letter into the next, so no jump thread lies between the s, the v and the 7, nor between the i and the H. A thread still runs from the 7 to the dot of the i. 212 stitches, 2 jumps, the thickest spot 1.63 fills., the stitches](../images/generated/letters-onward-1.png) | ![The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The needle goes from each letter into the next, so no jump thread lies between the s, the v and the 7, nor between the i and the H. A thread still runs from the 7 to the dot of the i. 212 stitches, 2 jumps, the thickest spot 1.63 fills., as they sew](../images/generated/letters-onward-2.png) |
+<!-- /shot -->
+
 ## Letters that overlap sew once
 
 The letters of a connected script overlap where they join: one letter's stroke runs into the next. Each

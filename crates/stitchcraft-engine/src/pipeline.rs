@@ -39,6 +39,7 @@ use crate::generate::layered::{Layered, underlay};
 use crate::generate::{Generated, Generation, approach, generate_with};
 use crate::generators::pull::PullParams;
 use crate::generators::satin::SatinParams;
+use crate::generators::tatami::{ONWARD, ROWS_ORDER};
 use crate::generators::{Approach, Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
@@ -132,18 +133,36 @@ pub(crate) fn from_sewing(
     let mut held: BTreeMap<usize, Layered> = BTreeMap::new();
     // The glyph whose elements are being generated, in its frame, and its needle there (`REQ-FONT-047`).
     let mut glyph: Option<(&Frame, Option<Point>)> = None;
+    // The thickness cap that a letter's piece sewn as rows is read against when it chooses its way.
+    let cap = limits.or_else(thick::by_default).map(|held| held.cap);
+    // What planning a letter's pieces sewn as rows found, for the pieces like them.
+    let mut rows_planned = rows_way::Planned::default();
     for (i, step) in steps.iter().enumerate() {
         let Some(element) = elements.get(step.element) else { continue };
         let after = steps.get(i + 1).and_then(|next| elements.get(next.element));
         let placing = framed.placings.get(&element.id);
         // A glyph's element is generated in its frame, with the neighbours it has alone: none before the glyph
         // and none after it, wherever it stands.
+        // A letter's piece sewn as rows onward also knows the letters beside it (`rows_way`).
+        let mut sides: Option<rows_way::Sides> = None;
         let (element, neighbours) = match placing {
             Some(placing) => {
                 let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
-                (&placing.local, Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) })
+                let alone = Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) };
+                if placing.local.params.get(ROWS_ORDER) == Some(ONWARD) && step.layer == Layer::Whole {
+                    let into = |at: Point| placing.frame.local(at);
+                    let beside = Neighbours {
+                        needle: within.or_else(|| needle.map(into)),
+                        next: match next {
+                            Some(_) => alone.next.clone(),
+                            None => offer(i + 1, false).map(|approach| approach.mapped(into)),
+                        },
+                    };
+                    sides = Some(rows_way::Sides { alone: alone.clone(), beside });
+                }
+                (&placing.local, alone)
             }
             None => {
                 glyph = None;
@@ -174,6 +193,9 @@ pub(crate) fn from_sewing(
         let whole = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
+            Layer::Whole if let (Some(sides), Some(cap)) = (&sides, cap) => {
+                rows_way::chosen(whole, (&design.settings, profile, budget), left, (sides, cap), &mut rows_planned)
+            }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
@@ -417,6 +439,7 @@ fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
 
 mod decide;
 mod ends;
+mod rows_way;
 
 #[cfg(test)]
 mod tests;

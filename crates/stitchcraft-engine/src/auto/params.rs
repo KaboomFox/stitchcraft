@@ -35,6 +35,9 @@ pub const NARROW_ROWS: &str = "auto_narrow_rows";
 /// The key of the switch that keeps the needle points of the rows of the pieces sewn as rows clear of their
 /// ends (`REQ-AUTO-230`).
 pub const ROW_ENDS: &str = "auto_clear_row_ends";
+/// The key of the switch that sews each piece of a letter sewn as rows onward, from the letter before to the next
+/// (`REQ-FONT-070`).
+pub const ROWS_ONWARD: &str = "auto_rows_onward";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -509,10 +512,21 @@ params! {
         auto_stops: Count = "3", label "Most stops before jumps", range (0, 20),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether each piece of a letter of a font file sewn as rows is sewn onward (`rows_order` onward): from
+        /// near the letter before to near the next, so that few jump threads lie between the letters and hardly
+        /// any across one. Of 3 ways each piece takes the one that leaves the least thread showing: its rows in
+        /// sections or as Ink/Stitch routes them, both from letter to letter, or routed alone in its letter. A
+        /// way that sews thick, or farther past the outline, isn't taken. Off, each piece sews its rows as the
+        /// route does, alone in its letter, as every other fill does. Pictures' narrow parts sew as the route
+        /// does either way.
+        auto_rows_onward: Toggle = "true", label "Letters sewn onward",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// Whether a line sewn as a satin column has its sharp corners mitred. On, the stitches stay square to each
         /// side of a corner that turns by 29° or more and get shorter into it, in one column, and a closed line's
-        /// column stops 0.3 mm short of its start, so that its last stitches don't lie on its first. A line whose
-        /// corners can't be made so sews as with the setting off, and `SC-W0219` says why. Off, the stitches turn
+        /// column stops 0.3 mm short of its start, so that its last stitches don't lie on its first. Its bends lie
+        /// as closed outside as its straight parts (`closed_bends`). Corners that can't be made so sew as with the
+        /// setting off, and `SC-W0219` says why. Off, the stitches turn
         /// round a corner in a fan, long and open outside and crowded inside. An open line whose corners are sharp
         /// and turn by more than 60° then sews a column to each side of the corner.
         auto_mitred_corners: Toggle = "true", label "Mitred corners",
@@ -585,12 +599,13 @@ mod tests {
                     ROW_ENDS,
                     STOP_JUMP,
                     STOPS,
+                    ROWS_ONWARD,
                     CORNERS_MITRED
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, and the corners mitred,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, and the corners mitred,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -613,6 +628,7 @@ mod tests {
                     ROW_ENDS,
                     STOP_JUMP,
                     STOPS,
+                    ROWS_ONWARD,
                     CORNERS_MITRED
                 ]
             ]

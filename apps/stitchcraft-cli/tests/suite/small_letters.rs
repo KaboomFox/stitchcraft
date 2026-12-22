@@ -4,13 +4,15 @@
 //! by the rules of small lettering (`REQ-FONT-058` to `REQ-FONT-061`), and `docs/fixtures/small-letters-shapes.pes`
 //! sews the same outlines as a picture's shapes, which is how a glyph's columns sewed before those rules. Both
 //! sew with `auto_narrow_rows` off, the columns those rules make; `docs/fixtures/letters-rows.pes` sews the
-//! glyphs with it on, its default, as rows (`REQ-AUTO-226`). The
+//! glyphs with it on, its default, as rows (`REQ-AUTO-226`), and `docs/fixtures/letters-onward.pes` and
+//! `letters-onward-off.pes` the same at capitals 4 mm with each letter's pieces sewn onward, the
+//! default, and as the route sews them (`REQ-FONT-070`). The
 //! docs' shots read both as `stitch inspect` does. A case fails when its file isn't what the crates sew: run it
 //! with `STITCHCRAFT_WRITE_FIXTURE=1` to write the file, then `cargo xtask shots` for the pictures.
 #![allow(clippy::unwrap_used)]
 
 use stitchcraft_core::Budget;
-use stitchcraft_engine::auto::NARROW_ROWS;
+use stitchcraft_engine::auto::{NARROW_ROWS, ROWS_ONWARD};
 use stitchcraft_engine::design::Design;
 use stitchcraft_engine::plan;
 use stitchcraft_formats::encode;
@@ -92,8 +94,8 @@ fn req_font_068_the_small_rows_file_is_what_the_crates_sew() {
 
 #[test]
 fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
-    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` off they sew the file main
-    // sewed before M13.102, byte for byte.
+    // Their rows keep clear of their ends by default, and with `auto_clear_row_ends` and `auto_rows_onward` off
+    // they sew the file main sewed before M13.102, byte for byte.
     let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
     let set = glyphs::set(&font, "letters", TEXT, HEIGHT, &Lettering::default(), &Budget::DEFAULT).unwrap();
     let design = with_rows(&set.design, true, false);
@@ -104,6 +106,8 @@ fn req_auto_230_with_the_row_ends_off_the_letters_sew_main_s_file() {
             .cloned()
             .map(|mut element| {
                 element.params.set("auto_clear_row_ends", "false");
+                // And each piece sewn as the route sews it, as main did before M13.104 too.
+                element.params.set(ROWS_ONWARD, "false");
                 element
             })
             .collect(),
@@ -133,4 +137,27 @@ fn req_font_069_the_script_word_file_is_what_the_crates_sew() {
     assert_eq!(set.design.elements().len(), 4);
     let plan = plan(&set.design, REFERENCE, &Budget::DEFAULT).plan.unwrap();
     fixture("script-joins.pes", &encode(&plan, FormatId::PesV1, "script").unwrap().bytes);
+}
+
+/// The PES file of [`TEXT`] in the letters font at [`SMALL`], its narrow parts as rows, its default, each piece of
+/// a letter onward when `onward`, its default, else as the route sews it.
+fn onward(onward: bool) -> Vec<u8> {
+    let font = Font::open(fonts::letters(), 0, &Instance::Regular, &mut Budget::DEFAULT.meter()).unwrap();
+    let set = glyphs::set(&font, "letters", TEXT, SMALL, &Lettering::default(), &Budget::DEFAULT).unwrap();
+    let design = with_rows(&set.design, true, false);
+    let elements = design.elements().iter().cloned().map(|mut element| {
+        element.params.set(ROWS_ONWARD, if onward { "true" } else { "false" });
+        element
+    });
+    let plan = plan(&design.with_elements(elements.collect()).unwrap(), REFERENCE, &Budget::DEFAULT).plan.unwrap();
+    encode(&plan, FormatId::PesV1, "letters").unwrap().bytes
+}
+
+#[test]
+fn req_font_070_the_onward_letters_files_are_what_the_crates_sew() {
+    // At capitals 4 mm the letters' pieces sewn as rows choose their way; off, each sews as the route does.
+    let (chosen, route) = (onward(true), onward(false));
+    assert_ne!(chosen, route);
+    fixture("letters-onward.pes", &chosen);
+    fixture("letters-onward-off.pes", &route);
 }
