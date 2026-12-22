@@ -27,7 +27,7 @@ use super::params::AutoParams;
 use super::{Style, letters};
 use crate::design::{Join, Path};
 use crate::generators::satin::drawn::{REACH, from_rails};
-use crate::generators::satin::{CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
+use crate::generators::satin::{BEND_OPEN, CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
 use crate::normalize::along::Along;
 use crate::normalize::centre_line::rails_and_rungs;
 use crate::normalize::satin::shared;
@@ -161,13 +161,13 @@ struct Mitred {
 
 /// The column of the stroke `id` drawn with `style` along the first subpath of `line`, whose column without the rule has
 /// the rails `rails`: its path with its corners mitred ([`mitred`]), and why not when one can't be. Sets the settings
-/// of the column in `params`, but those the stroke sets, and none with `auto_mitred_corners` off: its bends closed outside (`REQ-AUTO-235`), its end short of
+/// of the column in `params`, but those the stroke sets, `own`, and none with `auto_mitred_corners` off: its bends closed outside (`REQ-AUTO-235`), its end short of
 /// its start (`REQ-AUTO-234`), and what lies outside its corners.
 pub(super) fn sewn(
     (id, line): (&ElementId, &Path),
     rails: &[Vec<Point>; 2],
     style: Style,
-    rules: &AutoParams,
+    (rules, own): (&AutoParams, &ParamSet),
     params: &mut ParamSet,
     meter: &mut Meter,
 ) -> Result<(Option<Path>, Option<Diagnostic>), Exhausted> {
@@ -176,6 +176,10 @@ pub(super) fn sewn(
     }
     if params.get(CLOSED_BENDS).is_none() {
         params.set(CLOSED_BENDS, "true");
+    }
+    // Closed, they don't open as the rules' other columns do, but over a fill, which `ground` finds (`REQ-AUTO-236`).
+    if own.get(BEND_OPEN).is_none() && params.get(CLOSED_BENDS) == Some("true") {
+        params.remove(BEND_OPEN);
     }
     let Mitred { path, stops_short, said } = mitred(id, line, rails, (style, letters::own_pull(style.width.get(), rules)), meter)?;
     // A closed column's last stitches keep off its first. An even zigzag has none there.

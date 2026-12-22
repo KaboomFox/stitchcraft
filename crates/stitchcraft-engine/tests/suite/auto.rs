@@ -46,7 +46,7 @@ fn satin(width: f64) -> Vec<(&'static str, String)> {
         vec![("satin_column", "true".to_string()), ("pull_compensation_mm", pull(width).to_string()), ("end_at_nearest_point", "false".to_string())];
     params.extend(underlay(Mm::new(width).unwrap()).iter().map(|&key| (key, "true".to_string())));
     // It moves no crowded point in as it is made, and keeps its spacing on the inside of a bend (`REQ-AUTO-170`).
-    params.extend([(SHORT_STITCH_DISTANCE, "0".to_string()), (SHORT_STITCH_INSET, CROWDED_INSETS.to_string()), (BEND_OPEN, BEND_OPENED.to_string())]);
+    params.extend([(SHORT_STITCH_DISTANCE, "0".to_string()), (SHORT_STITCH_INSET, CROWDED_INSETS.to_string())]);
     // Its pull compensation tapers into its points (`REQ-AUTO-183`).
     params.push((POINT_TAPER, rules().auto_point_taper_mm.get().to_string()));
     // Its bends lie closed outside (`REQ-AUTO-235`).
@@ -70,7 +70,9 @@ fn as_satin(element: Element, width: f64) -> Element {
 /// [`as_satin`] of a line whose corners aren't mitred, whose bends open as a part's columns do.
 fn in_a_fan(element: Element, width: f64) -> Element {
     let Element { params, .. } = as_satin(element.clone(), width);
-    Element { params: params.iter().filter(|(key, _)| *key != CLOSED_BENDS).collect(), ..element }
+    let mut params: ParamSet = params.iter().filter(|(key, _)| *key != CLOSED_BENDS).collect();
+    params.set(BEND_OPEN, BEND_OPENED.to_string().as_str());
+    Element { params, ..element }
 }
 
 /// The ordinary elements the automatic `element` sews as, in a design with the default settings.

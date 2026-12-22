@@ -1966,11 +1966,10 @@ there by up to a quarter, and pull compensation opened them further. Each automa
 their bends. With it, letters sewn as satin columns read 0.14 to 0.17 fills more at the median of their thickest spots.
 
 **Over a fill.** The thread of a line and of the fill under it add up. On a tight bend the ends inside lie much closer than
-those outside, and with the outside closed the middle of the line lay above the cap. There every second stitch stops a
-quarter of the width short of the inside (`REQ-AUTO-236`, `stitchcraft_engine::auto::ground`). Those left lie 0.5 mm apart at
-the most, as the outside of a bend did before, and what shows between them is the fill. A line over bare cloth keeps
-its stitches. A line lies over a fill where one of its 2 edges does along half of its length: a patch's border lies on
-the patch with its inner edge alone.
+those outside, and with the outside closed the middle of the line lay above the cap. There the outside may open by a
+tenth, to 0.44 mm between stitches (`REQ-AUTO-236`, `stitchcraft_engine::auto::ground`). Thread 0.4 mm wide leaves no gap to
+see at that, and every stitch reaches both edges. A line lies over a fill where one of its 2 edges does along half of
+its length: a patch's border lies on the patch with its inner edge alone.
 
 **Underlays.** The centre walk and the contours go round the corner and leave the divider out. Running out along it
 and back, they laid a second and a third thread there.
@@ -2006,7 +2005,7 @@ medians of each corner's thickest spot, in fills, with the most in brackets.
 | Needle points in 1 mm², most | 14 | 16 | 33 |
 | A closed line's start, median | 3.52 | 2.25 | 6.95 |
 | Jumps | 107 | 107 | 197 |
-| Stitches | 152,455 | 165,525 | 165,324 |
+| Stitches | 152,455 | 165,531 | 165,324 |
 
 Of the 76 design pictures, 11 change, the ones with a border sewn as a satin line. On every measure of the standard
 scoreboard each of the 11 reads as main does, within the measure's own wobble, or better.

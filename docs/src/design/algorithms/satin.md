@@ -340,8 +340,8 @@ along the column as it was.
      the outside of a bend opens to 1.25 times the spacing before the inside closes up, so a gentle bend
      keeps the spacing on its inside. Automatic digitizing sets 25
      ([Smooth satin edges](../image-to-embroidery.md#smooth-satin-edges)).
-   - With `closed_bends`, a pair is measured at the farther end as it sews, and `bend_open_percent` opens
-     nothing ([closed bends](#closed-bends)).
+   - With `closed_bends`, a pair is measured as it sews, pull compensation included
+     ([closed bends](#closed-bends)).
 2. **Compensate width.** Each pair is widened by pull compensation as it is placed, with its random
    share (*Compensation*).
 3. **Short stitches on curves,** as in Ink/Stitch, where they are on by default. On the inside of a
@@ -410,15 +410,12 @@ On a bend the outer ends of the pairs lie farther apart than the inner ones. `cl
 by default (`REQ-SAT-037`), keeps the outside as closed as the straight parts and thins the inside.
 
 - **Outside.** A pair is measured at its farther end as it sews. Pull compensation sews the outer ends farther out than
-  the rails are drawn, so measured as drawn they open.
+  the rails are drawn, so measured as drawn they open. `bend_open_percent` still says how much farther apart than the
+  spacing they may lie there, 0 by default.
 - **Inside.** Where one rail's points lie less than half as far apart as the other's, measured over 2 pairs to each side,
   every second one moves in along its stitch. It stops where the stitches on both sides of it lie as far apart as the other
   rail's points do. Where they crowd more than fourfold every fourth moves in too, by less. Every eighth stays. A
   stitch gives up half of its width at most and keeps 1 mm. The pairs of a mitred corner stay.
-- **Inside a tight bend.** `bend_short_percent`, 0 by default (`REQ-SAT-038`), stops every second stitch short by that share
-  of its width where every second point alone would lie at most 1.25 times as far apart as the points outside. That is a
-  bend whose outer edge is 1.6 times as long as its inner one or more, such as a line 2 mm wide round a circle 10 mm
-  across.
 
 These points move before step 3 looks for crowded ones.
 

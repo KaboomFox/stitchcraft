@@ -586,7 +586,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     }
     // The elements with settings that are set as digitizing's own sew as it made them too (`REQ-AUTO-143`).
     let mut base = beside.base;
-    ground::thinned(&mut elements, &made, &base, budget);
+    ground::opened(&mut elements, &made, &base, budget);
     let elements = expand::marked(Cow::Owned(elements), &mut base, &mut made);
     let limits = expand::limits(limits, &made, &design.settings);
     let leaning = style::leaning(&tally, &elements, &made);
@@ -1010,7 +1010,7 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                 let mut params = column.clone();
                 satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
                 // Its sharp corners mitred in its one column, and its bends closed (`REQ-AUTO-233` to `REQ-AUTO-235`).
-                let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, rules, &mut params, meter)?;
+                let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, (rules, &rest), &mut params, meter)?;
                 made.diagnostics.extend(said);
                 // Without that rule, or where a corner can't be made so, a line that turns sharply sews a column per
                 // leg (`REQ-AUTO-178`).

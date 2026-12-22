@@ -133,8 +133,6 @@ pub const MITRED_CORNERS: &str = "mitred_corners";
 pub const SHARP_OUTSIDE: &str = "sharp";
 /// The key of the setting that keeps a bend's outside closed (`REQ-SAT-037`).
 pub const CLOSED_BENDS: &str = "closed_bends";
-/// The key of the setting that stops every other stitch short inside a tight closed bend (`REQ-SAT-038`).
-pub const BEND_SHORT: &str = "bend_short_percent";
 /// The value of [`MITRED_CORNERS`] for corners round or cut flat outside, as a round or a bevel join's are.
 pub const ROUND_OUTSIDE: &str = "round";
 
@@ -215,20 +213,12 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// Keep the outside of a bend closed and thin its inside. On, the needle points outside a bend lie the
-        /// spacing apart where they sew, pull compensation included, and `bend_open_percent` opens nothing. Where the
+        /// spacing apart where they sew, pull compensation included, or farther by `bend_open_percent` at the most. Where the
         /// points inside crowd, every other stitch stops short of the edge, every other of the rest less short, and
         /// every eighth reaches it, so that the inside lies no thicker than the outside. Off, the spacing is measured
         /// where the rails are drawn. Only the satin column method moves points in. Automatic digitizing turns it on
         /// for the lines it sews as satin columns (`auto_mitred_corners`).
         closed_bends: Toggle = "false", label "Closed bends", applies SATIN_COLUMNS,
-            origin Origin::StitchCraft, stability Stability::Experimental;
-
-        /// How far short of the inside of a tight closed bend (`closed_bends`) every other stitch stops, as a
-        /// percentage of its width. A bend is tight where the points inside lie so close that every other one alone
-        /// would lie at most a quarter farther apart than the points outside. At 0 stitches stop short only where
-        /// the points inside crowd more than twice as close. Automatic digitizing sets 25 on the lines it sews over a
-        /// fill, where the thread of both adds up and no cloth shows between the stitches.
-        bend_short_percent: Percent = "0", label "Short stitches in bends", range (0.0, 50.0), applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
@@ -801,8 +791,8 @@ fn top_stitches(
     meter: &mut Meter,
 ) -> Result<Top, Exhausted> {
     let (spacing, zigzag) = (params.zigzag_spacing_mm.get(), params.satin_method == StitchType::SatinZigzag.id());
-    // A closed bend keeps its outside at the spacing (`REQ-SAT-037`), and no other opens past `bend_open_percent`.
-    let open = if params.closed_bends { 1.0 } else { 1.0 + params.bend_open_percent / 100.0 };
+    // No bend opens past `bend_open_percent`: as its rails are drawn, or with closed bends as it sews (`REQ-SAT-037`).
+    let open = 1.0 + params.bend_open_percent / 100.0;
     let mut processor = Processor::new(params, pull, rng).pointed(sections, params, lengths.min_stitch.get());
     let insets: Vec<f64> = params.short_stitch_inset.iter().map(|percent| percent / 100.0).collect();
     if params.even_zigzag && params.satin_method == StitchType::SatinColumn.id() {
@@ -823,8 +813,7 @@ fn top_stitches(
             (placed, drawn) = mitred::fanned(&placed, &drawn, sections, meter)?;
         }
         if params.closed_bends {
-            let corners = if params.mitred() { mitred::dividers(&drawn) } else { Vec::new() };
-            own = short::closed(&placed, &corners, params.bend_short_percent / 100.0);
+            own = short::closed(&placed, &if params.mitred() { mitred::dividers(&drawn) } else { Vec::new() });
             &own
         } else {
             &placed

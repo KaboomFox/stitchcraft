@@ -2445,7 +2445,7 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
-- M13.90: a line's corners sew mitred in its one satin column (`REQ-AUTO-233` to `REQ-AUTO-236`, `REQ-SAT-035` to `REQ-SAT-038`,
+- M13.90: a line's corners sew mitred in its one satin column (`REQ-AUTO-233` to `REQ-AUTO-236`, `REQ-SAT-035` to `REQ-SAT-037`,
   [a line's corners](docs/src/design/image-to-embroidery.md#a-lines-corners)). Where an automatic stroke turns by 29° or
   more, its stitches lie square to each side and get shorter into the corner, on open and closed lines and with
   sharp, round and flat joins. A miter past its limit ends in a point one width past its bevel, where a spike 4 half
@@ -2457,8 +2457,7 @@ What a user can do with this version, before its first release. The entries belo
   corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
   cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
   side of a corner, is now what an open line with sharp corners sews with the setting off.
-  Over a fill every second stitch stops a quarter short of the inside of a tight bend (`REQ-AUTO-236`, `REQ-SAT-038`,
-  the new setting `bend_short_percent`), so that the thread of both doesn't pile up.
+  Over a fill, where the thread of both adds up, a bend may open outside to 0.44 mm between stitches (`REQ-AUTO-236`).
   In a column with closed bends the thickness cap finds a tight turn at 0.16 mm between stitch ends, where 0.2 mm is
   the measure of the others. One golden file changes, `TS-13C.pes`: the face of TS-13C is drawn in lines, and its half
   digitized automatically sews 189 stitches more, 10,162 in all, with its rings closed outside.
