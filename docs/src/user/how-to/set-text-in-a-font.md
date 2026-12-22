@@ -25,6 +25,11 @@ A text of several lines has `\n` where each line ends:
 stitch lettering "Stitch\nCraft" --font fonts/small_font --align center -o name.pes
 ```
 
+<!-- shot: kerned-word -->
+<!-- /shot -->
+
+A font's kerning closes the gaps between letters such as A and V, as the lower line shows.
+
 ## Choose the size
 
 A font sews well between 2 heights, which its author set. `--scale` gives the size in percent of the

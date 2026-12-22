@@ -23,6 +23,9 @@ and every behaviour is pinned by a conformance suite and by sew-outs on a real m
 
 ---
 
+<!-- shot: auto-emblem -->
+<!-- /shot -->
+
 ## 1. Goals
 
 | ID | Goal | How we know |

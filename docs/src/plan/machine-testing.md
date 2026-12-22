@@ -7,6 +7,11 @@ the protocol for **machine checkpoints** (MC-1 … MC-12) on the reference machi
 5 × 7 in hoop sews at most 130 × 180 mm. Its 4 × 4 in and small hoops have profiles too, and the TS-10
 sheets test them ([ADR 0013](../design/adr/0013-brother-pe800-reference-machine.md)).
 
+<!-- shot: testsheet-ts-13d -->
+<!-- /shot -->
+
+*TS-13D, one of the sheets of MC-8.*
+
 ## Roles
 
 - **StitchCraft generates** each test sheet deterministically: `stitch testsheet TS-xx -o TS-xx.pes`

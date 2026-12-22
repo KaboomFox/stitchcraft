@@ -1,5 +1,11 @@
 # Glossary
 
+The words this guide uses. The picture shows needle points as dots, stitches as lines between them, and jumps as
+grey dashes.
+
+<!-- shot: badge-simple -->
+<!-- /shot -->
+
 | Term | Meaning |
 |---|---|
 | **Automatic digitizing** | StitchCraft choosing each shape's stitches from its geometry, for a shape that has no settings ([automatic digitizing](../stitches/automatic.md)) |

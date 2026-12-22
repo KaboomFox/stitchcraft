@@ -35,6 +35,11 @@ names another file). The bundle holds:
 Open an issue at <https://github.com/KaboomFox/stitchcraft/issues>. Say what you expected and what you
 got, and attach the bundle. GitHub takes `.json` files up to 25 MB. Zip a larger one first.
 
+<!-- shot: badge-simple -->
+<!-- /shot -->
+
+A picture helps too. `stitch preview FILE.pes -o picture.png --style simple` draws every stitch, as here.
+
 ## When StitchCraft finds the bug itself
 
 StitchCraft checks each plan before writing a machine file. If a check fails (`SC-E0009`) or StitchCraft

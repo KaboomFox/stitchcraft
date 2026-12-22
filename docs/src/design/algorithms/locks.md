@@ -12,6 +12,9 @@ tie-off). The lock stops the thread from pulling out when it is trimmed or the n
 `lock_start_scale_mm`, `lock_end_scale_mm`, `lock_start_scale_percent`, `lock_end_scale_percent`
 ([reference](../../user/reference/params/common.md#lock-stitches)).
 
+<!-- shot: lock-drawn -->
+<!-- /shot -->
+
 ## Placement
 
 A lock belongs to the run, the needle points sewn on from one group to the next with no cut between

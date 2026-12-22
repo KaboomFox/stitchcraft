@@ -3,6 +3,11 @@
 **Goal:** know within a day when a VectorCraft change would break the StitchCraft plug-in — ideally
 before VectorCraft ships it — and keep a public, generated table of which VectorCraft versions work.
 
+<!-- shot: vectorcraft-plugins-menu -->
+<!-- /shot -->
+
+*The plug-ins in the VectorCraft release the gate pins, as its window shows them.*
+
 ## Tracks
 
 | Track | What we test against | How it is discovered | When | Effect of a failure |

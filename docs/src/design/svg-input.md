@@ -6,6 +6,11 @@ The SVG adapter, `stitchcraft-svg`, turns an SVG file into a [`Design`](data-mod
 and a list of warnings. It reads what an SVG viewer draws, in millimetres, and reports what it leaves
 out. The engine never sees SVG ([architecture](architecture.md#hosts-ports-and-adapters)).
 
+<!-- shot: testsheet-ts-16 -->
+<!-- /shot -->
+
+*TS-16, an Ink/Stitch file, as StitchCraft reads and sews it.*
+
 ## What becomes an element
 
 - **Shapes.** Each `<path>`, `<rect>`, `<circle>`, `<ellipse>`, `<line>`, `<polyline>` and `<polygon>`

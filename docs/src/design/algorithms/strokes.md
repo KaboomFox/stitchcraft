@@ -24,6 +24,9 @@ sews a line that also touches its clip at a point whole, which StitchCraft cuts 
 nearest the first piece they leave. A ripple stitch cuts its needle points instead, and routes the pieces
 ([clips](#clips)).
 
+<!-- shot: zigzag-spacing -->
+<!-- /shot -->
+
 ## Running stitch
 
 The workhorse: outlines, details, travel, underlay.

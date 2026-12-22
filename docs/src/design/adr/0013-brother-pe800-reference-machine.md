@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-10-10
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: testsheet-ts-10b -->
+<!-- /shot -->
+
 ## Context
 
 [ADR-0007](0007-pes-first-brother-profile.md) took the first test machine to be a Brother with a

@@ -30,6 +30,11 @@ start and end commands in an SVG file or objects named `stitch:start` and `stitc
 document ([how](../how-to/embroider-a-vectorcraft-design.md#start-end-origin-and-stop-position-markers)). StitchCraft can also choose the stitches of a shape without settings
 ([automatic digitizing](automatic.md)).
 
+<!-- shot: patch -->
+<!-- /shot -->
+
+*One design in 3 stitch types: a red tatami fill, a blue satin column and a green running stitch.*
+
 ## Setting parameters
 
 A parameter belongs to one element. Ink/Stitch stores parameters in the SVG file as attributes, such as

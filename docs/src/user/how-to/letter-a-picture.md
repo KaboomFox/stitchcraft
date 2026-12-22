@@ -10,6 +10,11 @@ The exporters hold 2 fonts, and StitchCraft chooses between them unless you name
 ([which font](#which-font-the-text-is-set-in)). Ink/Stitch Small Font is light. Barstitch Bold is bold.
 [Set text in an embroidery font](set-text-in-a-font.md) describes the fonts.
 
+<!-- shot: auto-rows -->
+<!-- /shot -->
+
+*Letters left as traced shapes sew as the right picture shows. Large ones sew well so, and small ones need a font.*
+
 ## Mark the text in VectorCraft
 
 1. Trace the picture with **Object › Image Trace › Make**, as for any picture.

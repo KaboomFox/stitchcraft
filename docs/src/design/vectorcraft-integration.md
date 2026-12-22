@@ -11,6 +11,9 @@ again at `8bf090b` (2026-10-24), after 0.16.0, at `v0.17.0` (2026-10-25) and at 
 File references below are to the first unless a version is named. The
 [compatibility gate](compatibility-gate.md) tests the plug-ins against each VectorCraft release and branch.
 
+<!-- shot: vectorcraft-patch -->
+<!-- /shot -->
+
 ## 1. VectorCraft in brief
 
 | Fact | Detail | Where |

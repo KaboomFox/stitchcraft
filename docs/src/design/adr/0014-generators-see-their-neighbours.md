@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-10-10
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: sun-order-round -->
+<!-- /shot -->
+
 ## Context
 
 The engine pipeline's design generated each element on its own. The previous element's geometry was to

@@ -11,6 +11,11 @@ Design ──▶ 0 auto ──▶ 1 normalize ──▶ 2 validate ──▶ 3 g
               └────────────┴───────────────┴───── diagnostics accumulate at every stage ┴──────────────┴──────────────┘
 ```
 
+<!-- shot: patch -->
+<!-- /shot -->
+
+*One design through the pipeline: a fill, a satin column, a running stitch and 2 squares joined by a jump.*
+
 ## 0. Automatic digitizing
 
 Since M13.1, before anything else, each element the host marked automatic, a shape without settings read

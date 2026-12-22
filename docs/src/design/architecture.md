@@ -6,6 +6,11 @@ This page is the map of the code: which crate owns what, which way dependencies 
 new piece of code belongs. If you are about to add a file and are not sure where, the
 [decision table](#where-does-my-code-go) at the end answers it.
 
+<!-- shot: vectorcraft-patch-sewn -->
+<!-- /shot -->
+
+*What the crates make together: a VectorCraft document, planned by the engine and drawn by the renderer.*
+
 ## Principles
 
 1. **The engine doesn't read a host's documents.** It never sees an SVG document, VectorCraft, files or

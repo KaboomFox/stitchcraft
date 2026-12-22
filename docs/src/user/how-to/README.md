@@ -2,6 +2,9 @@
 
 Each guide solves one problem.
 
+<!-- shot: patch -->
+<!-- /shot -->
+
 ## Machine files and hoops
 
 - [Check a machine file before sewing](check-a-file.md) with `stitch inspect` and `stitch preview`

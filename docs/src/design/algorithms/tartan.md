@@ -19,6 +19,9 @@ Colorful, Emilio 20 tartan, Kum Tsoan relief, Kum Tsoan tartan and Perspective t
 Ink/Stitch's library at `c7e3a05`, sew tartan fills. All but the last set herringbones 1.6 to 5 mm wide on
 some of their shapes.
 
+<!-- shot: tartan-setts -->
+<!-- /shot -->
+
 ## Parameters
 
 | Key | Meaning | Default |

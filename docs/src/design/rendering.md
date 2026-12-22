@@ -26,6 +26,9 @@ cut the thread between colours, and at no jump between places sewn in one colour
 Its previews draw a jump thread where a plan or a file has a trim, and PES flags every jump as one
 (`REQ-FMT-010`), so they draw the jump threads the operator cuts by hand.
 
+<!-- shot: inspect-patch -->
+<!-- /shot -->
+
 ## Two steps: scene, then pixels
 
 ```text

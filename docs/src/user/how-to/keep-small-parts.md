@@ -13,6 +13,9 @@ wholly inside the mark sews in its own thread:
 The rest of the picture sews by the same rules as before. A part that crosses the mark's edge is decided as
 if there were no mark. The mark itself is never sewn.
 
+<!-- shot: auto-keep-marks -->
+<!-- /shot -->
+
 ## Mark a part in VectorCraft
 
 1. Trace the picture in VectorCraft (**Object › Image Trace › Make**).

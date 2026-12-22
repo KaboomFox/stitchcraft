@@ -4,6 +4,11 @@
 picks the format, or `--format` names it. Each format records some things the other cannot, and the
 command says what changed.
 
+<!-- shot: testsheet-ts-02 -->
+<!-- /shot -->
+
+*Test sheet TS-02, which the examples convert.*
+
 ## PES to DST
 
 DST is the format most commercial machines read. Here test sheet TS-02 is converted and the new file

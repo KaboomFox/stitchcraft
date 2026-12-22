@@ -10,6 +10,11 @@ The sheet reports. A number that got worse is marked and never fails the run, be
 number for another on purpose, and the cases that pin a number already fail when it moves. The 2 things that
 fail are in [the browser's checks](#the-browsers-checks).
 
+<!-- shot: auto-dog -->
+<!-- /shot -->
+
+*One of the pictures on every sheet.*
+
 ## The standard pictures
 
 The testkit's example `sheet` (`crates/stitchcraft-testkit/examples/sheet.rs`) holds the list:

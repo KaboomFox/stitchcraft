@@ -6,6 +6,11 @@ names steer it. When none of them gives you what you want, expand the design. It
 each with its own StitchCraft effect, which you edit one by one, as other embroidery software leaves a
 design it digitized.
 
+<!-- shot: auto-emblem -->
+<!-- /shot -->
+
+*Digitized automatically, this emblem expands into its square, disc, star and bars, each a shape of its own.*
+
 ## When to expand
 
 Expand once the automatic design is close, and what is left is a change to a part, such as another angle

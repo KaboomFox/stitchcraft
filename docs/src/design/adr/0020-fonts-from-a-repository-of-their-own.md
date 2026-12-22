@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-11-08, after spike M14.1 · amends decision 4 of [ADR-0001](0001-license-and-clean-room.md) · decision 6 amended by [ADR-0021](0021-fonts-read-by-skrifa-and-harfrust.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: font-sample -->
+<!-- /shot -->
+
 ## Context
 
 M14 sews text in embroidery fonts, folders of glyphs digitized by hand in Ink/Stitch's format

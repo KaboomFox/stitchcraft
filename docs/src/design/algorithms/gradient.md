@@ -14,6 +14,9 @@ the fill element's gradient, its underlay and its order of colours. What follows
 own words (ADR-0012), and the generator is written from these words. Ink/Stitch was also run as a black box
 on gradients made for the purpose, with the cases below.
 
+<!-- shot: gradient-stops -->
+<!-- /shot -->
+
 ## Parameters
 
 A gradient fill has one setting of its own, `stop_at_ending_point`, which it shares with the tartan fill.

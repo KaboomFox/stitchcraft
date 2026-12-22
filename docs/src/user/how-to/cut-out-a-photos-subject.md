@@ -18,6 +18,9 @@ it kept. VectorCraft's command line then traces the cut-out as it traces any pic
 [A photo with its background removed](../stitches/automatic.md#a-photo-with-its-background-removed) shows
 a cut-out of a dog, its trace and its stitches.
 
+<!-- shot: auto-dog-photo -->
+<!-- /shot -->
+
 ## The models, fetched once
 
 The cut-out runs 3 models on your computer, 49 MB together. `stitch` fetches them the first time you use

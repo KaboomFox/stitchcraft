@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-11-03, after spike M10.3
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: routing-lines -->
+<!-- /shot -->
+
 ## Context
 
 Ink/Stitch's Auto-Route Satin Columns and Auto-Route Running Stitch replace the elements a user selects

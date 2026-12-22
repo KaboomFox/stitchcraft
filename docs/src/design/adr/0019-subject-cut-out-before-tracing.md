@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-11-08, after spike M13.13
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: auto-dog-photo -->
+<!-- /shot -->
+
 ## Context
 
 A picture traced in VectorCraft sews well when it is a few flat colours on a plain background

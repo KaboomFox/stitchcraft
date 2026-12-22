@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-11-03, after spike M10.14
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: underlays-first -->
+<!-- /shot -->
+
 ## Context
 
 Each element sews its underlay and its top stitches before the next element starts. Where 2 satin columns

@@ -17,6 +17,9 @@ mm with 2 or 4 threads. They draw each letter as rectangles of whole cells, grow
 that starts at each rectangle's corner (`canvas_grid_origin` off). Jersey 15, the 25th, sews its 238
 elements as double crosses of 2 threads, grown so and on such a grid, of the default 3 mm cells.
 
+<!-- shot: cross-methods -->
+<!-- /shot -->
+
 ## Parameters
 
 | Key | Meaning | Default |

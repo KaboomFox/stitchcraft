@@ -9,6 +9,9 @@ matter most. Phase P1 (M4); the E, S and zigzag variants are P2 (M7).
 A satin column of any method is sewn whole whatever clip paths cut it, as Ink/Stitch sews it, and
 `SC-W0217` says so (`REQ-GEN-005`).
 
+<!-- shot: satin-column-underlays -->
+<!-- /shot -->
+
 ## Shape
 
 ```text

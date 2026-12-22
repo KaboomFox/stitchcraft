@@ -45,3 +45,8 @@ gates catch anything you miss.
    it sews the type, they are compared, and the nightly sample and the weekly run of every glyph sew them
    in both programs (`conformance/inkstitch/README.md`).
 11. **Sew-out.** If the type is new to the machine, list it for the next machine checkpoint (TS-11).
+<!-- shot: testsheet-ts-11a -->
+<!-- /shot -->
+
+*A test sheet samples each new stitch type.*
+

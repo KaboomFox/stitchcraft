@@ -9,6 +9,9 @@ Everything else is digitized as before. The guided parts still overlap their nei
 layer under them and sew in the order automatic digitizing chooses, and the cap on thickness still holds.
 The guide itself is never sewn.
 
+<!-- shot: auto-guide-leaves -->
+<!-- /shot -->
+
 ## What follows a guide
 
 - **The filled parts it crosses.** A part follows the guide when a stretch of the line lies inside it. A

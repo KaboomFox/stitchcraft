@@ -18,6 +18,9 @@ Travel and the joining of elements, and which ends get a lock, are part of
 [plan assembly](../engine-pipeline.md#4-plan-assembly). [Centre lines](centre-lines.md) gives the middle of
 a narrow part of a shape, which automatic digitizing sews along.
 
+<!-- shot: testsheet-ts-11b -->
+<!-- /shot -->
+
 ## The generator contract
 
 ```rust,ignore

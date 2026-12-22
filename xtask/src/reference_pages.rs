@@ -97,7 +97,10 @@ fn auto_rules() -> String {
     out.push_str(
         "Automatic digitizing chooses the stitches of each part of a shape by the first of these rules that the part matches. Why each \
          rule is there, and how a part is measured, is in [which stitch a shape gets](../../design/image-to-embroidery.md#which-stitch-a-shape-gets). \
-         The values are the defaults of the [settings](params/auto.md) that set them.\n\n| Rule | The part is | Sewn as | Settings |\n|---|---|---|---|\n",
+         The values are the defaults of the [settings](params/auto.md) that set them.\n\n\
+         By default no part of an area sews as satin columns or a running stitch. Where a rule names those, the part sews as rows of a fill \
+         instead ([`auto_narrow_rows`](params/auto.md#auto_narrow_rows)). Turn that setting off to sew what the table says. A line drawn as a \
+         stroke sews as the table says either way.\n\n| Rule | The part is | Sewn as | Settings |\n|---|---|---|---|\n",
     );
     let links = |keys: &[&str]| keys.iter().map(|key| format!("[`{key}`](params/auto.md#{key})")).collect::<Vec<_>>().join(", ");
     for rule in RULES {

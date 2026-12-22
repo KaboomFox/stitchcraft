@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-10-17, after spike M0.7 · proposed 2026-10-08
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: contour-strategies -->
+<!-- /shot -->
+
 ## Context
 
 The engine needs curve flattening, polygon booleans and offsets with holes (fill rules, insets for

@@ -4,6 +4,11 @@ The bar: **documentation that cannot silently drift from the code.** Hand-made s
 lists kept apart from the code and an unversioned site all go stale without anyone noticing. Ours are
 generated where they can be, tested where they cannot, and regenerated on every pull request.
 
+<!-- shot: badge -->
+<!-- /shot -->
+
+*A picture the pipeline makes, from `docs/fixtures/badge.svg`.*
+
 ## Structure
 
 The site is an [mdBook](https://rust-lang.github.io/mdBook/) in `docs/`, organised by the

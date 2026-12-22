@@ -6,6 +6,9 @@
 PES (Brother) and DST (Tajima) come first because the first target machine is a Brother and DST is the
 lingua franca every machine and digitizer reads.
 
+<!-- shot: testsheet-ts-02 -->
+<!-- /shot -->
+
 ## Principles
 
 - **Quantize once.** Absolute positions are rounded to 0.1 mm (round half to even) at the start of

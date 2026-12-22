@@ -5,6 +5,9 @@
 **Status:** Accepted · 2026-10-31, after spike M13.9 · consequence 1 amended by [ADR-0019](0019-subject-cut-out-before-tracing.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: auto-pear-traced -->
+<!-- /shot -->
+
 ## Context
 
 M13 sews a picture traced in VectorCraft from one command ([image to embroidery](../image-to-embroidery.md)).

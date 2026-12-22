@@ -4,6 +4,11 @@ Every pull request from a branch of the repository has a sheet. It is a page tha
 does to a set of standard pictures, and a reader doesn't have to build anything. The preview's comment on the pull request links to
 it under **Before and after** and lists the numbers that got worse most.
 
+<!-- shot: auto-pear -->
+<!-- /shot -->
+
+*The traced pear, one of the pictures on the sheet.*
+
 ## The table and the pictures
 
 The table has a row for each picture and a column for each number. A cell with one number did not change.

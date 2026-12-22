@@ -10,6 +10,9 @@ text of a font whose `auto_satin` is on. M10.4 and M10.13 build StitchCraft's ro
 Ink/Stitch's does, in the form [ADR-0017](adr/0017-routing-is-one-engine-function.md) chose. Ink/Stitch's
 behaviour on this page was read in its source at `d59c9ab` ([ADR-0012](adr/0012-read-dont-copy.md)).
 
+<!-- shot: routing-letters -->
+<!-- /shot -->
+
 ## Where routing runs
 
 One function of the engine routes, and every place that routes calls it:

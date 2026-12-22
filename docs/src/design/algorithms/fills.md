@@ -30,6 +30,9 @@ method see it, as Ink/Stitch cuts its shape, so `expand_mm` grows the cut area p
 the cut leaves too small to sew are left out as any are (`SC-W0303`), and a fill wholly outside its clips
 isn't sewn (`SC-W0013`).
 
+<!-- shot: tatami-staggers -->
+<!-- /shot -->
+
 ## Region
 
 A fill's region is the area an SVG renderer paints for its path, in parts with holes

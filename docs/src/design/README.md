@@ -3,6 +3,9 @@
 These pages are the specification StitchCraft is built from. They describe behaviour and algorithms in
 our own words and never carry Ink/Stitch's code ([ADR-0012](adr/0012-read-dont-copy.md)).
 
+<!-- shot: auto-rules -->
+<!-- /shot -->
+
 ## Reading order
 
 1. [Technical design document](tdd.md), the whole system on one page.

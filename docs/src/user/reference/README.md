@@ -16,3 +16,8 @@ docs` rewrites them, and CI fails when one is stale.
 | [Parameters](params.md) (one page per stitch type) | generated from the parameter registry |
 | [Automatic digitizing's rules](auto-rules.md) | generated from the rules and styles in `stitchcraft-engine`'s `auto::rules` |
 | [Ink/Stitch compatibility contract](../../design/inkstitch-compat-contract.md) | generated from `conformance/inkstitch-params.toml` and the parameter registry |
+
+Each setting in the plug-ins' dialogs has a button that opens its entry here:
+
+<!-- shot: vectorcraft-fill-dialog -->
+<!-- /shot -->

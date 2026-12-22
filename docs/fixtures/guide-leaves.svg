@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="64mm" height="34mm" viewBox="0 0 64 34">
+  <!-- 2 leaves alike. The line drawn over the right one is a guide, and its rows follow it. -->
+  <path id="leaf-1" fill="#3a7d44" d="M4,30C2,14 14,4 28,4C30,18 20,30 4,30Z"/>
+  <path id="leaf-2" fill="#3a7d44" d="M36,30C34,14 46,4 60,4C62,18 52,30 36,30Z"/>
+  <path id="guide" inkscape:label="stitch:guide" fill="none" stroke="#c8102e" stroke-width="0.2" d="M36,30C42,26 46,12 60,4"/>
+</svg>

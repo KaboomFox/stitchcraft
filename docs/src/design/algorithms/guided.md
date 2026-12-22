@@ -19,6 +19,9 @@ words, ADR-0012). The copy strategy came with M10.9 and the other 2 with M10.10.
 [the guide](#the-guide-line) they take and in their rows. [Stitching](#the-stitches),
 [cutting](#cutting-the-rows) and [sewing](#sewing-the-lines) are the same for all.
 
+<!-- shot: guided-angle -->
+<!-- /shot -->
+
 ## The guide line
 
 The guide line is a path grouped with the fill and marked as a guide, and is never stitched itself. In an
