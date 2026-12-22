@@ -478,6 +478,35 @@ mod tests {
     }
 
     #[test]
+    fn req_cli_030_a_photo_s_colours_are_picked_from_the_threads_named_and_only_when_some_are() {
+        let red = || vec![crate::colours::Colour::Thread("Red".to_string())];
+        let white = || vec![crate::colours::Colour::Thread("White".to_string())];
+        let named = |keep_colour, drop_colour| {
+            let args = TracingArgs { keep_colour, drop_colour, ..TracingArgs::default() };
+            Tracing::asked(&args, b"", REFERENCE).unwrap().named(REFERENCE)
+        };
+        let all = crate::colours::threads(REFERENCE.palette.palette()).count();
+        let [red_rgb, white_rgb] = [0xED_17_1F, 0xF0_F0_F0].map(Rgb::from_hex);
+        assert_eq!(named(Vec::new(), Vec::new()), None);
+        for (kept, dropped, others) in [(red(), Vec::new(), all - 1), (Vec::new(), white(), all - 1), (red(), white(), all - 2)] {
+            let keeps = !kept.is_empty();
+            let named = named(kept, dropped.clone()).unwrap();
+            assert_eq!((named.kept, named.others.len()), (if keeps { vec![red_rgb] } else { Vec::new() }, others));
+            assert_eq!((named.others.contains(&red_rgb), named.others.contains(&white_rgb)), (!keeps, dropped.is_empty()));
+        }
+    }
+
+    #[test]
+    fn req_cli_028_a_photo_s_longer_side_is_the_size_asked_or_what_the_hoop_holds() {
+        let longer = |size, pixels| longer_side(size, REFERENCE, pixels).get();
+        assert_eq!(longer(Some(Mm::new(80.0).unwrap()), [300, 200]), 80.0);
+        // Inside 129 × 179 mm: as wide as that, or as tall.
+        for (pixels, mm) in [([300, 200], 129.0), ([200, 200], 129.0), ([100, 200], 179.0), ([129, 179], 179.0)] {
+            assert!((longer(None, pixels) - mm).abs() < 1e-9, "{pixels:?}: {}", longer(None, pixels));
+        }
+    }
+
+    #[test]
     fn req_cli_012_a_picture_is_told_by_its_extension() {
         for picture in ["badge.png", "BADGE.PNG", "photo.jpg", "photo.JPEG", "dir.svg/photo.jpeg"] {
             assert!(is_picture(Path::new(picture)), "{picture}");

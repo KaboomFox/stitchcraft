@@ -134,6 +134,12 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_written_as_a_png_file_reads_back_as_it_was() {
+        let picture = Picture::new(2, 2, vec![1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 0, 10, 11, 12, 128]).unwrap();
+        assert_eq!(Picture::decode(&picture.png().unwrap(), &mut Work::new(Budget::DEFAULT)), Ok(picture));
+    }
+
+    #[test]
     fn diag_sc_e1203_a_file_that_is_no_picture_is_said_with_why() {
         let said = Picture::decode(b"<svg/>", &mut Work::new(Budget::DEFAULT)).unwrap_err();
         assert_eq!(said.code, Code::CutoutPictureUnreadable);

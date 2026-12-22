@@ -256,6 +256,23 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
 }
 
 #[test]
+fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
+    let work = |drawn: &Drawn, longer: f64, count: u32, named: Option<&Named>| {
+        let mut meter = Budget::DEFAULT.meter();
+        laid_within(drawn.pixels(), Mm::new(longer).unwrap(), count, named, &mut meter).unwrap().expect("a photo");
+        Budget::DEFAULT.max_work - meter.work_left()
+    };
+    let photo = landscape(12);
+    // 3 colours in turn, so that no pixel is flat and there are fewer colours than asked.
+    let three = Drawn::new(60, 40, |x, y| [[200, 40, 40, 255], [40, 160, 60, 255], [50, 60, 190, 255]][(x / 2 + y / 2) % 3]);
+    let threads = [0x60_76_96, 0x5a_68_4c, 0xe4_d6_be, 0xc8_1e_23, 0xff_20_c0, 0x90_98_a0, 0x30_40_28].map(Rgb::from_hex);
+    let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
+    let got = [work(&photo, 40.0, 8, None), work(&photo, 40.0, 30, None), work(&three, 40.0, 30, None), work(&photo, 40.0, 4, Some(&named))];
+    // The same on every platform. They change only with the rule, and a loop that charges less than it does shows here.
+    assert_eq!(got, [16_923_370, 112_747_046, 10_823_795, 2_199_823]);
+}
+
+#[test]
 fn diag_sc_e0004_a_photo_past_the_budget_is_said() {
     let photo = landscape(12);
     let mut meter = Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter();

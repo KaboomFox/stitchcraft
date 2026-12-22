@@ -215,3 +215,51 @@ impl Cloth<'_> {
         Laid { width: self.sheet.width, height: self.sheet.height, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::Budget;
+
+    use super::*;
+
+    /// A sheet of 6 × 5 pixels, 10 to the square millimetre, of the greys `at` gives, each laid in thread 1 where that
+    /// is over 50 and in thread 0 elsewhere.
+    fn sheet(at: impl Fn(usize, usize) -> f64) -> Sheet {
+        let colours = (0..30).map(|i| Some([at(i % 6, i / 6), 0.0, 0.0])).collect();
+        Sheet { width: 6, height: 5, per_mm: 1.0, colours }
+    }
+
+    fn cloth(sheet: &Sheet) -> Cloth<'_> {
+        let laid = sheet.colours.iter().map(|colour| colour.map(|[l, _, _]| usize::from(l > 50.0))).collect();
+        Cloth { sheet, threads: vec![[50.0, 0.0, 0.0], [72.0, 0.0, 0.0]], laid, mm2: 10.0 }
+    }
+
+    #[test]
+    fn req_cli_031_the_pixels_beside_one_stop_at_the_sides_of_the_photo() {
+        let sheet = sheet(|_, _| 50.0);
+        let beside = |at: usize| cloth(&sheet).beside(at).collect::<Vec<_>>();
+        assert_eq!((beside(8), beside(0), beside(5)), (vec![7, 9, 2, 14], vec![1, 6], vec![4, 11]));
+        assert_eq!((beside(6), beside(29), beside(24)), (vec![7, 0, 12], vec![28, 23], vec![25, 18]));
+    }
+
+    #[test]
+    fn req_cli_031_a_patch_of_the_least_size_is_no_speck() {
+        for (across, left) in [(3, 3), (2, 0)] {
+            let sheet = sheet(|x, y| if y == 2 && (1..=across).contains(&x) { 72.0 } else { 50.0 });
+            let mut cloth = cloth(&sheet);
+            cloth.sweep(&mut Budget::DEFAULT.meter()).unwrap();
+            assert_eq!(cloth.laid.iter().filter(|thread| **thread == Some(1)).count(), left);
+        }
+    }
+
+    #[test]
+    fn req_cli_031_a_patch_stays_for_a_colour_more_than_22_from_what_is_round_it() {
+        // 8 pixels, 0.8 mm²: 22 from the grey round it isn't enough, and more is.
+        for (l, left) in [(72.0, 0), (72.5, 8)] {
+            let sheet = sheet(|x, y| if (1..=2).contains(&y) && (1..=4).contains(&x) { l } else { 50.0 });
+            let mut cloth = cloth(&sheet);
+            cloth.join(1, 4.0, &mut Budget::DEFAULT.meter()).unwrap();
+            assert_eq!(cloth.laid.iter().filter(|thread| **thread == Some(1)).count(), left, "{l}");
+        }
+    }
+}

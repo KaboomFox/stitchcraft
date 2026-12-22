@@ -1402,6 +1402,18 @@ line = "found.into_iter().filter(|t| *t > 0.0 && *t < 1.0)"
 why = "a turn at t = 1 adds the curve's end, which the box holds already: de Casteljau's steps at 1 give the last control point's coordinates exactly"
 
 [[equivalent]]
+file = "crates/stitchcraft-plan/src/palette/color.rs"
+mutant = "replace > with >= in lab_f_back"
+line = "if f > DELTA { f * f * f } else { 3.0 * DELTA * DELTA * (f - 4.0 / 29.0) }"
+why = "the 2 formulas meet at DELTA: both give 216 / 24389 there, and the channel they end in is a whole number from 0 to 255"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/trace.rs"
+mutant = "replace photo -> Result<Photo, Diagnostic> with Ok(Default::default())"
+line = "Ok(Photo::NotRead(not_read(\"this stitch was built without its `cutout` feature, which decodes pictures.\")))"
+why = "this photo is compiled only without the cutout feature, which the mutants' build has on: the models workflow tests stitch without default features, and expects its SC-W1209"
+
+[[equivalent]]
 file = "apps/stitchcraft-cli/src/subject.rs"
 mutant = "replace fetched -> Result<Provided, Diagnostic> with Ok(Default::default())"
 line = "Err(left_out())"

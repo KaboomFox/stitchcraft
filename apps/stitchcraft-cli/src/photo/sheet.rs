@@ -42,12 +42,18 @@ impl Sheet {
     pub fn of(picture: Pixels<'_>, longer: Mm, meter: &mut Meter) -> Result<Sheet, Exhausted> {
         let (across, down) = (number(picture.width), number(picture.height));
         let mm = longer.get() / across.max(down).max(1.0);
-        let per_mm = PER_MM.min((MOST / (across * mm * down * mm).max(f64::MIN_POSITIVE)).sqrt());
+        let per_mm = per_mm(across * mm, down * mm);
         let (width, height) = (pixels(across * mm * per_mm), pixels(down * mm * per_mm));
         let resampled = resampled(picture, width, height, meter)?;
         let colours = smoothed(&resampled, width, SMOOTH_MM * per_mm, meter)?;
         Ok(Sheet { width, height, per_mm, colours })
     }
+}
+
+/// How many pixels to the millimetre a picture sewn `width` × `height` mm has: [`PER_MM`], or fewer so that it has
+/// [`MOST`] pixels.
+fn per_mm(width: f64, height: f64) -> f64 {
+    PER_MM.min((MOST / (width * height)).sqrt())
 }
 
 /// `length` as whole pixels, 1 at the least.
@@ -98,13 +104,13 @@ fn tents(from: usize, to: usize) -> Vec<Vec<(usize, f64)>> {
     let mut parts: Vec<Vec<(usize, f64)>> = vec![Vec::new(); from];
     for at in 0..to {
         let middle = (number(at) + 0.5) * scale;
-        let first = whole(middle - half - 0.5);
-        let under = |i: usize| (1.0 - (number(i) + 0.5 - middle).abs() / half).max(0.0);
-        let reach = first..from.min(whole(middle + half + 0.5) + 1);
-        let total: f64 = reach.clone().map(under).sum();
-        for (i, part) in parts.iter_mut().enumerate().take(reach.end).skip(first) {
-            if under(i) > 0.0 {
-                part.push((at, under(i) / total));
+        let under = |i: usize| 1.0 - (number(i) + 0.5 - middle).abs() / half;
+        let tent = (whole(middle - half)..from).map(|i| (i, under(i))).skip_while(|(_, share)| *share <= 0.0);
+        let tent: Vec<(usize, f64)> = tent.take_while(|(_, share)| *share > 0.0).collect();
+        let total: f64 = tent.iter().map(|(_, share)| share).sum();
+        for (i, share) in tent {
+            if let Some(part) = parts.get_mut(i) {
+                part.push((at, share / total));
             }
         }
     }
@@ -161,4 +167,38 @@ fn averaged(sums: &[Sum], bell: &[f64], after: impl Fn(usize, usize) -> Option<u
             sum
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[allow(clippy::cast_possible_truncation)] // At most 7 million.
+    fn req_cli_031_each_new_pixel_is_a_tent_of_the_old_ones_that_adds_up_to_1() {
+        // 4 pixels into 2: a tent 4 pixels wide round the edge between the first 2, whose shares are 3, 3 and 1.
+        let sevenths = |parts: Vec<Vec<(usize, f64)>>| -> Vec<Vec<(usize, i64)>> {
+            parts.into_iter().map(|part| part.into_iter().map(|(at, share)| (at, i64::from((share * 7.0 * 1e6).round() as i32))).collect()).collect()
+        };
+        let whole = 1_000_000;
+        assert_eq!(
+            sevenths(tents(4, 2)),
+            [vec![(0, 3 * whole)], vec![(0, 3 * whole), (1, whole)], vec![(0, whole), (1, 3 * whole)], vec![(1, 3 * whole)]]
+        );
+        // As many as there are: each is itself. 2 into 4: straight lines between the 2.
+        assert_eq!(tents(3, 3), [vec![(0, 1.0)], vec![(1, 1.0)], vec![(2, 1.0)]]);
+        assert_eq!(tents(2, 4), [vec![(0, 1.0), (1, 0.75), (2, 0.25)], vec![(1, 0.25), (2, 0.75), (3, 1.0)]]);
+        for (from, to) in [(100, 7), (7, 100), (13, 12), (1, 5), (5, 1)] {
+            let mut sums = vec![0.0; to];
+            for (at, share) in tents(from, to).into_iter().flatten() {
+                sums[at] += share;
+            }
+            assert!(sums.iter().all(|sum: &f64| (sum - 1.0).abs() < 1e-9), "{from} {to}: {sums:?}");
+        }
+    }
+
+    #[test]
+    fn req_cli_028_a_picture_has_4_pixels_to_the_millimetre_and_fewer_past_2_million() {
+        assert_eq!((per_mm(90.0, 60.0), per_mm(1000.0, 500.0), per_mm(2000.0, 1000.0)), (4.0, 2.0, 1.0));
+    }
 }

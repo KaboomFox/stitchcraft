@@ -34,6 +34,8 @@ pub const SAMPLE: usize = 8_000;
 pub const CLASSES: usize = 24;
 /// What a move must leave of the sum to be worth making.
 pub const WORTH: f64 = 0.99;
+/// How often a colour moves, at the most, for each colour picked.
+const MOVES: usize = 2;
 /// How many pixels a colour that moves is tried at.
 const TRIED: usize = 100;
 /// How often the colours settle at the most: the classes, the colours at first, and after a move.
@@ -105,7 +107,7 @@ impl Crowd {
     pub fn own(&self, count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
         let square = |far: f64| far.max(1.0);
         let mut colours = settled(&self.pixels, self.merged(count, meter)?, SETTLE[1], &square, meter)?;
-        for _ in 0..2 * count {
+        for _ in 0..count.saturating_mul(MOVES) {
             let Some(moved) = self.moved(&colours, meter)? else { break };
             colours = settled(&self.pixels, moved, SETTLE[2], &square, meter)?;
         }
@@ -140,7 +142,7 @@ impl Crowd {
         while colours.len() < count {
             meter.charge(units(self.pixels.len() * colours.len()))?;
             let far = self.pixels.iter().map(|(pixel, _)| (nearest(&colours, *pixel).map_or(0.0, |(_, far)| far), *pixel));
-            let Some((_, next)) = far.reduce(|x, y| if y.0 > x.0 { y } else { x }).filter(|(far, _)| *far > 0.0) else { break };
+            let Some((_, next)) = far.max_by(|x, y| x.0.total_cmp(&y.0)).filter(|(far, _)| *far > 0.0) else { break };
             colours.push(next);
         }
         Ok(colours)
@@ -156,7 +158,7 @@ impl Crowd {
             .map(|(pixel, _)| {
                 colours.iter().enumerate().fold((0, f64::INFINITY, f64::INFINITY), |(at, first, second), (i, colour)| {
                     let far = apart(*colour, *pixel);
-                    if far < first { (i, far, first) } else { (at, first, second.min(far)) }
+                    if far.total_cmp(&first).is_lt() { (i, far, first) } else { (at, first, second.min(far)) }
                 })
             })
             .collect();
@@ -167,21 +169,22 @@ impl Crowd {
         let Some((left, rest)) = least.filter(|(_, rest)| rest.is_finite()) else { return Ok(None) };
         // The pixels it is tried at: evenly along what each costs without it, so that the dear ones are tried most.
         let far: Vec<f64> = without(left).collect();
-        let (mut passed, mut tried) = (0.0, 0usize);
-        let mut best: Option<(f64, Colour)> = None;
-        for ((pixel, counts), far_here) in self.pixels.iter().zip(&far) {
-            passed += far_here * far_here * counts;
-            if passed < (number(tried) + 0.5) / number(TRIED) * rest {
-                continue;
-            }
-            while tried < TRIED && passed >= (number(tried) + 0.5) / number(TRIED) * rest {
-                tried += 1;
-            }
-            let now = sum(&mut far.iter().zip(&self.pixels).map(|(far, (other, _))| far.min(apart(*pixel, *other))));
-            if best.is_none_or(|(least, _)| now < least) {
-                best = Some((now, *pixel));
-            }
-        }
+        let mut passed = 0.0;
+        let costs: Vec<f64> = far
+            .iter()
+            .zip(&self.pixels)
+            .map(|(far, (_, counts))| {
+                passed += far * far * counts;
+                passed
+            })
+            .collect();
+        let mut tried: Vec<usize> = (0..TRIED)
+            .map(|at| (number(at) + 0.5) / number(TRIED) * rest)
+            .map(|mark| costs.partition_point(|cost| cost.total_cmp(&mark).is_lt()))
+            .collect();
+        tried.dedup();
+        let with = |pixel: Colour| sum(&mut far.iter().zip(&self.pixels).map(|(far, (other, _))| far.min(apart(pixel, *other))));
+        let best = tried.iter().filter_map(|at| self.pixels.get(*at)).map(|(pixel, _)| (with(*pixel), *pixel)).min_by(|x, y| x.0.total_cmp(&y.0));
         let Some((_, to)) = best.filter(|(now, _)| *now < all * WORTH) else { return Ok(None) };
         let mut moved = colours.to_vec();
         if let Some(colour) = moved.get_mut(left) {
@@ -288,4 +291,58 @@ fn middle(pixels: &[Counted]) -> Option<Colour> {
         at.or(values.last()).map(|(value, _)| *value)
     };
     Some([of(0)?, of(1)?, of(2)?])
+}
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::Budget;
+
+    use super::*;
+
+    /// A grey of lightness `l`.
+    const fn grey(l: f64) -> Colour {
+        [l, 0.0, 0.0]
+    }
+
+    /// A crowd of greys, each a lightness and how much it counts.
+    fn crowd(greys: &[(f64, f64)]) -> Crowd {
+        Crowd { pixels: greys.iter().map(|(l, counts)| (grey(*l), *counts)).collect(), classes: vec![(grey(0.0), 1.0)] }
+    }
+
+    #[test]
+    fn req_cli_031_a_colour_moves_when_the_sum_falls_by_a_hundredth_or_more() {
+        // The colour at 30 serves the pixel there, and the one at 20 the pixel at 10, for a sum of 100. Moved from 30
+        // to 10, it leaves its own pixel to the one at 20, for 100 times what that counts.
+        let moved = |counts: f64| {
+            let greys = crowd(&[(20.0, 5.0), (10.0, 1.0), (30.0, counts)]);
+            greys.moved(&[grey(20.0), grey(30.0)], &mut Budget::DEFAULT.meter()).unwrap()
+        };
+        assert_eq!(moved(0.98), Some(vec![grey(20.0), grey(10.0)]));
+        assert_eq!((moved(0.99), moved(0.995), moved(1.5)), (None, None, None));
+    }
+
+    #[test]
+    fn req_cli_030_a_thread_is_picked_by_the_squares_of_the_distances_times_what_each_pixel_counts() {
+        let [black, mid] = [0x00_00_00, 0x4D_4D_4D].map(Rgb::from_hex);
+        let step = colour(mid)[0] / 3.0;
+        let picked = |counts: f64| {
+            let named = Named { kept: Vec::new(), others: vec![black, mid] };
+            crowd(&[(0.0, counts), (10.0 * step, 1.0)]).from_list(&named, 1, &mut Budget::DEFAULT.meter()).unwrap()
+        };
+        // In steps, black costs 0 and 100. The grey costs 9 for each count of the first pixel, and 49. With 3 counts
+        // it is 76, though the plain distances say black, and with 9 it is 130.
+        assert_eq!((picked(3.0), picked(9.0)), (vec![mid], vec![black]));
+    }
+
+    #[test]
+    fn req_cli_031_colours_are_settled_when_none_moves_by_the_least_step() {
+        let work = |to: f64| {
+            let mut meter = Budget::DEFAULT.meter();
+            let settled = settled(&crowd(&[(to, 1.0)]).pixels, vec![grey(0.0)], 5, &|_| 1.0, &mut meter).unwrap();
+            assert_eq!(settled, [grey(to)]);
+            Budget::DEFAULT.max_work - meter.work_left()
+        };
+        // A move of the least step is one, and takes a second round to see that there is no more.
+        assert_eq!((work(SETTLED), work(SETTLED / 2.0)), (2, 1));
+    }
 }

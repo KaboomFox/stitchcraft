@@ -45,7 +45,8 @@ impl Lab {
     pub fn to_rgb(self) -> Rgb {
         let fy = (self.l + 16.0) / 116.0;
         let [x, y, z] = [fy + self.a / 500.0, fy, fy - self.b / 200.0].map(lab_f_back);
-        let [x, y, z] = [x * WHITE[0], y * WHITE[1], z * WHITE[2]];
+        // The reference white's Y is 1.
+        let (x, z) = (x * WHITE[0], z * WHITE[2]);
         let r = 3.240_454_2 * x - 1.537_138_5 * y - 0.498_531_4 * z;
         let g = -0.969_266_0 * x + 1.876_010_8 * y + 0.041_556_0 * z;
         let b = 0.055_643_4 * x - 0.204_025_9 * y + 1.057_225_2 * z;
