@@ -17,8 +17,7 @@ The guide itself is never sewn.
   again where the rows go wrong.
 - **Not the shape under a detail.** A guide drawn over a detail, such as an eye, steers the detail. The fur
   round it follows the guide only where the line crosses the fur itself.
-- **Not the narrow parts.** A part sewn as a satin column or a running stitch keeps its stitches: a column's
-  stitches already lie across its width, and a running stitch follows its middle.
+- **Not the narrow parts.** A line, a letter's stroke or another narrow part keeps its own stitches.
 - **Not the specks.** A part under 1 mm² stays in its area's fill and merges as before.
 - **The guide drawn last** steers a part that 2 guides cross, the one you see on top.
 
@@ -73,5 +72,5 @@ its line has no length, or the design has no such shape. The design then sews as
 ## What it costs
 
 Each area a guide steers sews one element more, so the rest of the design may sew in another order and
-start or end its threads elsewhere. The thread may lie thicker in a few places, and the cap on thickness,
-4 fills, applies to the whole design all the same.
+start or end its threads elsewhere. The thread may lie thicker in a few places, and the
+[cap on thickness](../stitches/automatic.md#how-thick-it-sews) applies to the whole design all the same.

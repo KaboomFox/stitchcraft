@@ -1,11 +1,16 @@
 # How-to guides
 
-Each guide solves one problem:
+Each guide solves one problem.
+
+## Machine files and hoops
 
 - [Check a machine file before sewing](check-a-file.md) with `stitch inspect` and `stitch preview`
 - [Judge a machine file](judge-a-file.md): its stitch lengths, moves, thickness and hoops, in words and as JSON
 - [Convert between machine formats](convert-formats.md) with `stitch convert`
 - [Fit a design to the hoop](fit-the-hoop.md) when it is larger than the hoop or the comfort zone
+
+## Drawing in VectorCraft
+
 - [Embroider a VectorCraft design](embroider-a-vectorcraft-design.md) with the plug-ins and
   `stitch export`
 - [Make satin columns and keep presets in VectorCraft](vectorcraft-columns-and-presets.md) with
@@ -15,8 +20,17 @@ Each guide solves one problem:
 - [Route running stitches](route-running-stitches.md) in VectorCraft, as Ink/Stitch's Auto-Route Running
   Stitch routes them
 - [Sew underlays first](sew-underlays-first.md) where satin columns cross, or a border lies over a fill
+
+## Text
+
 - [Set text in an embroidery font](set-text-in-a-font.md) with `stitch lettering`
 - [Set text in a font file](letter-in-a-font-file.md), TrueType or OpenType, with `stitch lettering --font`
+- [Sew a font's sample](sample-a-font.md) before you letter in it, with `stitch font sample`
+- [Letter in VectorCraft](letter-in-vectorcraft.md): a text object sews in an embroidery font
+- [Letter a picture](letter-a-picture.md): an embroidery font in place of the letters a picture was traced with
+
+## Pictures
+
 - [Cut a photo's subject out](cut-out-a-photos-subject.md) before it is traced, so that its background
   isn't sewn (`stitch plan --subject`)
 - [Keep small parts of a picture](keep-small-parts.md), such as an eye, from merging into their
@@ -26,12 +40,11 @@ Each guide solves one problem:
 - [Find a shape by its name](find-a-shape.md) in VectorCraft's Layers panel, the notices and the report
 - [Expand an automatic design](expand-an-automatic-design.md) into shapes you edit one by one
   (`stitch expand`)
+
+## When something goes wrong
+
 - [Report a bug](report-a-bug.md) with a bundle that reproduces it (`stitch bug-report`)
 
-Planned, each with the milestone that brings its feature:
-
-| Guide | Milestone |
-|---|---|
-| Make lettering-style satin borders | M4 |
-| Stop a fill from puckering (density, underlay, compensation) | M5 |
-| Bring an Ink/Stitch design into VectorCraft | M8 |
+Not written yet: how to stop a fill from puckering, which waits for the sew-outs, and how to open an Ink/Stitch
+design in VectorCraft with its settings, which StitchCraft can't do yet (step M8.12 of the
+[roadmap](../../plan/roadmap.md)). `stitch plan` sews an Ink/Stitch file as it is.

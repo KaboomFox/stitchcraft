@@ -61,4 +61,5 @@ transparent traces as its subject already, without a cut-out.
 | `SC-E1203` | The picture isn't a PNG or JPEG file the cut-out reads, or is larger than 16,384 px on a side or 50 megapixels | Save it as PNG or JPEG, or make it smaller |
 | `SC-E1207` | This `stitch` was built without the cut-out | Use a `stitch` built with its default features |
 
-Each time, `stitch` writes the report alone, and the picture plans as before without `--subject`.
+Each time, `stitch` writes no machine file, only the report if you asked for one. The picture still plans
+without `--subject`.

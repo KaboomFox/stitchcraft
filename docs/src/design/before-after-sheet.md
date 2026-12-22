@@ -18,7 +18,7 @@ The testkit's example `sheet` (`crates/stitchcraft-testkit/examples/sheet.rs`) h
   which are the documents the release cases measure
 - the traced pear the docs show
 - a lettered patch drawn in code, the word of TS-13B on a field with a border
-- the digitized half of every test sheet that has one, which today are the 4 sheets of TS-13
+- the digitized half of every test sheet that has one, which are the sheets TS-13A to TS-13E
 
 Each picture is digitized automatically and planned for the reference machine with its stitches where it
 draws its shapes, as the cases plan it. The example draws the plan with the renderer at 5 pixels to the

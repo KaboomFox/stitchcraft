@@ -20,7 +20,7 @@ owner's choice ([fonts](fonts.md#decisions-for-the-owner)).
 ## Status
 
 Checked against VectorCraft's `docs/plugins.md` and its history, in the 0.18.0 release (2026-10-28). The
-gate pins 0.24.1 now, and the table isn't checked against it yet, P3's review among the rest:
+gate pins 0.25.2 now, and the table isn't checked against it yet, P3's review among the rest:
 
 | Proposal | In VectorCraft | Since | Pull request |
 |---|---|---|---|

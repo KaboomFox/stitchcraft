@@ -4,11 +4,11 @@ Automatic digitizing tidies a traced photo. It merges specks under 1 mm² into t
 thin ragged lines into their neighbours, so that the noise of the trace doesn't sew as hundreds of short
 stitches. It can't tell noise from a part that matters: the light in an eye, the dot over a letter, a
 whisker, a window. You can tell it. Draw a mark round the part, and every part of the picture that lies
-wholly inside the mark sews in its own thread, by its width:
+wholly inside the mark sews in its own thread:
 
-- A speck narrower than the narrowest satin stroke, 1 mm unless the design sets another, sews as a short
-  running stitch along its middle. A wider one sews as a satin column or a fill.
-- A thin line sews as a running stitch along its middle.
+- A dot too small for rows sews as a short running stitch.
+- A larger speck or a thin line sews as rows of a small fill, edge to edge, as every narrow part does
+  ([automatic digitizing](../stitches/automatic.md#stitches-by-shape)).
 
 The rest of the picture sews by the same rules as before. A part that crosses the mark's edge is decided as
 if there were no mark. The mark itself is never sewn.
@@ -63,5 +63,5 @@ digitized automatically. Draw it round the whole part.
 ## What it costs
 
 Each kept part is a shape more to sew, and the rest of the design may then sew in another order. The
-thread may lie thicker somewhere else. The cap on thickness, 4 fills, applies to the whole design all the
-same.
+thread may lie thicker somewhere else. The [cap on thickness](../stitches/automatic.md#how-thick-it-sews)
+applies to the whole design all the same.

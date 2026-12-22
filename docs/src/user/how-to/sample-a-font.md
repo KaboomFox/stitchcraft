@@ -41,7 +41,6 @@ the characters you name, such as another script's letters:
 stitch font sample Roboto.ttf --characters "АБВГДЕЖЗабвгдеж" -o cyrillic.pes
 ```
 
-
 The first rows sew each glyph at the least height, and the next ones sew each at the greatest.
 Below them come the pangrams at the least height and the font's kerning pairs at the greatest, the 40
 kerned the most. The picture shows the sample
@@ -61,5 +60,5 @@ lists those on the sheets in `on_sheets`. It lists the stitch types the glyph se
 as and counts its stitches, its jumps inside the glyph and more. It says whether the glyph was refused,
 and what StitchCraft said of it. Its
 totals count, for each height, the glyphs refused, the glyphs that mix stitch types and the jumps inside
-glyphs. Read them beside the sewn sheet. Look first at the glyphs that mix satin columns with runs,
-and at those that jump inside themselves.
+glyphs. Read them beside the sewn sheet. Look first at the glyphs that jump inside themselves, and at those
+that were refused.

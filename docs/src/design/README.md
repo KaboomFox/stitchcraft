@@ -5,7 +5,7 @@ our own words and never carry Ink/Stitch's code ([ADR-0012](adr/0012-read-dont-c
 
 ## Reading order
 
-1. [Technical design document](tdd.md) — the whole system in 25 minutes.
+1. [Technical design document](tdd.md), the whole system on one page.
 2. [Architecture](architecture.md) — crates, layers, where code goes.
 3. [Data model](data-model.md), [parameter registry](params.md), [diagnostics](diagnostics.md).
 4. [Engine pipeline](engine-pipeline.md), the [stitch generators](algorithms/), the

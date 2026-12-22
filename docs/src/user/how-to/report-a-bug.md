@@ -53,7 +53,7 @@ This plans the bundled design again with the bundled profile and format, and com
 bundle recorded:
 
 ```text
-design.bug-report.json: written by StitchCraft 0.1.0 on windows x86_64, replayed by 0.1.0 on linux x86_64
+design.bug-report.json: written by StitchCraft 0.0.1 on windows x86_64, replayed by 0.0.1 on linux x86_64
   design        same: design.svg (sha256 …)
   plan          same: 118 stitches, 4 jumps, 0 trims, 2 colour changes, 0 stops (sha256 …)
   machine file  same: 1725 bytes (sha256 …)

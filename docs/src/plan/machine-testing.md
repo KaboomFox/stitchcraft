@@ -143,6 +143,10 @@ that compares 2 versions names the earlier one: write that file from the commit 
 written at another commit sews as that commit planned it. `stitch inspect FILE` gives each file's stitches,
 jumps and colour changes, which the rethreads and the cuts at the machine are counted against.
 
+Since M13.97 the narrow parts of an area sew as rows of fill. An item that tests satin columns or running lines
+made from an area, as those of M13.54 to M13.64 do, needs `--set auto_narrow_rows=false` in each of its commands.
+A line drawn as a stroke, and the TS-13 sheets, sew as before without it.
+
 | Kit item | Steps | How it is made |
 |---|---|---|
 | TS-13A to TS-13F | M13.2 to M13.46 | `stitch testsheet TS-13A -o TS-13A.pes`, and so for each sheet. The Test Sheet filter draws them too |
