@@ -1,6 +1,6 @@
 # Image to embroidery
 
-<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
+<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
@@ -5382,7 +5382,7 @@ moves dashed. Each ray starts and ends at its end nearer the rays before and aft
 which M13.81 takes up.
 
 <!-- shot: sun-order-crossing -->
-![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and orange dashes show the short moves between them, each from the end of a ray at the disc to the next ray's end beside it. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
+![The sun drawn crossing its disc in the simple style: 8 orange rays, one path drawn top, bottom, left, right and then the diagonals, round a gold disc that sews first as a tatami fill. The rays sew as satin columns in order round the disc, and dashes show the short moves between them, each from the end of a ray to the next ray beside it. Small blue squares mark the stops before the 3 longest, where the machine cuts the thread. No move crosses the disc. The rays end square where they were drawn round.](../images/generated/sun-order-crossing.png)
 <!-- /shot -->
 
 <!-- shot: sun-order-round -->
@@ -5681,6 +5681,46 @@ digitizing letters it ([text objects in automatic digitizing](fonts.md#text-obje
 The pass is `stitchcraft_svg::lettering::pictures`. It works on a design once a reader has made it and
 before anything is digitized (`REQ-AUTO-063` to `REQ-AUTO-066`). What is left of the traced shapes is then
 digitized as if the letters had never been traced, with its overlaps and its base layer.
+
+### A stop before the longest jump threads
+
+Several entry-level machines cut the thread at a thread change but at no jump. Every jump inside a colour then
+leaves a thread on top of the design, and the longest run from one side of it to the other. For such a machine
+planning puts a stop in the same thread before the longest of them (`REQ-AUTO-231`, M13.105,
+`stitchcraft_engine::stops`). The machine cuts there and waits, and sews on when a person presses the start button.
+
+<!-- shot: auto-jump-stops -->
+| no stops, as before | a stop before the longest jumps, the default |
+|:-:|:-:|
+| ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone. The short one between the 2 small squares is left to cut., no stops, as before](../images/generated/auto-jump-stops-1.png) | ![A red disc with a navy square on each side and 2 small navy squares under it, as they sew on a machine that cuts no jump. Without stops, navy threads run on top of the design from square to square, one of them across the disc. With the stops, the default, the long threads are gone. The short one between the 2 small squares is left to cut., a stop before the longest jumps, the default](../images/generated/auto-jump-stops-2.png) |
+<!-- /shot -->
+
+**Which jumps.** A jump is measured by the part of its straight way that later stitches leave uncovered, since a
+thread under later stitching doesn't show. A jump with 10 mm or more uncovered gets a stop, the longest first, 3 in a
+design at the most. `auto_stop_jump_mm` and `auto_stops` set the 2 numbers, and 0 stops turns the rule off
+(`REQ-AUTO-232`). Only jumps between elements that digitizing made are looked at, a font file's letters among
+them. A design drawn with stitch settings of its own sews as set. A thread change or a stop that the design
+has on the way already cuts the thread.
+
+**Which machines.** The rule goes by one property of the machine's profile, how it trims
+(`stitchcraft_plan::TrimSupport`). Only a profile that trims nothing gets the stops. Other machines trim every
+jump over a length that a person sets on the machine, often between 1 and 50 mm, or trim where the file asks.
+Their plans stay as they were.
+
+**What the file has.** The PES and DST writers write every stop as a change to the same thread. So the stop
+works wherever the machine cuts at a thread change, and the machine's screen shows one more step of the same
+colour. A machine or a program set to merge steps of one colour drops the stop and leaves the jump thread as
+before.
+
+**The stitches stay as they were.** A jump already has a tie-off before it and a tie-in after it. The stops go
+into the finished plan, after the cap, between the two. A letter's trial plans have none, because
+they count its jumps.
+
+**Measured** (2026-12-21, 76 design pictures, main, the rule and C). The uncovered jump thread falls from
+28,587 to 22,319 mm, where C leaves 37,991. The 45 logos, patches and texts fall from 3,376 to 1,228 mm with 1.8
+stops each. The 31 photos fall from 25,211 to 21,091 mm with 3 each: a photo has scores of jumps, and most stay
+to be cut by hand. The longest thread falls from 40 to 10 mm at the median. On no picture is the sum or the
+longest thread above main's. The stitches and the thickest spot are main's on all 76.
 
 ### The marker
 

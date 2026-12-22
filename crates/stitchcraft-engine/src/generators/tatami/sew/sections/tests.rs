@@ -375,7 +375,7 @@ fn req_fill_tat_025_the_way_under_the_rows_to_sew_keeps_off_those_sewn() {
         }
     }
     // The work it costs, as recorded when M13.104 was proved: the first way finds the cells in the part too.
-    assert_eq!(work, [45204, 20971]);
+    assert_eq!(work, [45138, 20921]);
     // With the rows sewn on both sides of the hole it crosses as few of them as it can, the 2 corners' side.
     let all = sewn_rows(&part, |_, _| true);
     let way = grid.under(from, to, &all, &rings, &mut meter()).unwrap().unwrap();

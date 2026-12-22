@@ -4251,6 +4251,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-231"
+area = "auto"
+level = "L2"
+statement = "For a machine that cuts the thread at a thread change but at no jump (`TrimSupport::None`), planning puts a stop in the same thread before each of the longest jumps inside a colour between elements that automatic digitizing made, a font file's glyphs included. A jump's thread is its straight way from the needle point it leaves to the one it reaches. What counts is the part of it that no stitch sewn after it covers, each 0.4 mm wide, looked at every 0.1 mm. The jumps with at least `auto_stop_jump_mm` uncovered get one, the longest first and of equal ones the first sewn, `auto_stops` at the most and no more than the file's format can record. A thread change or a stop on the way counts as cut. A trim doesn't, since such a machine makes none. The stop stands right before the jump's first move, after the tie-off that every jump has, so no stitch moves and none is added. `SC-I0931` says how many stops there are, where, before which shapes and why, or that finding them needs more work than the budget allows, and then there are none. For a machine that cuts long jumps by itself (`TrimSupport::LongJumps`) or obeys a trim (`TrimSupport::Command`) the plan has no such stop. The trial plans of a glyph, whose jumps are counted (REQ-FONT-050), have none."
+rationale = "Several entry-level machines trim no jump: each leaves a thread to cut by hand, and the longest cross the whole design. A stop is written as a change to the same thread, so the machine cuts there and waits for the start button. Checkpoint MC-1 showed it on the reference machine. Measured on 2026-12-21 on 76 design pictures as main sews them, with the rule, and C, the other open digitizer: 28,587, 22,319 and 37,991 mm of uncovered thread. The 45 logos, patches and texts fall from 3,376 to 1,228 mm with 1.8 stops each, and the 31 photos from 25,211 to 21,091 mm with 3 each. The longest thread falls from 40 to 10 mm at the median. No picture has more uncovered thread than on main or a longer one, and the stitches and the thickest spot are main's on all 76. 72 pictures get a stop."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-232"
+area = "auto"
+level = "L2"
+statement = "`auto_stop_jump_mm`, 10 mm by default, is the least length left uncovered that a stop goes before (REQ-AUTO-231), and `auto_stops`, 3 by default, the most stops a design gets. With `auto_stops` 0 the design plans the same machine file as before the rule, byte for byte. The design goes by its lowest automatic shape's settings, as the cap does (REQ-AUTO-099), and an expanded design keeps both and has the same stops (REQ-AUTO-143)."
+rationale = "Each stop costs a press of the start button, and saves a thread to cut. Simulated on the 76 design pictures at 8 to 30 mm and 1 to 8 stops: 10 mm and 3 leave the logos, patches and texts 36 % of their uncovered thread at 1.8 stops each. A photo has scores of jumps, and more stops than 3 would have a person wait at the machine for a small share of them. Whoever never wants to press the button sets 0."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-224"
 area = "auto"
 level = "L2"

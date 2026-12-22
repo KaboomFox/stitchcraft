@@ -519,6 +519,11 @@ Planning adds `SC-W0913` when the design sews thick and returns the plan all the
 same. The warning's hint names the photo style where a shape that the logo style leans to satin columns lies
 at the thickest spot (`REQ-AUTO-169`) ([how thick a design sews](image-to-embroidery.md#how-thick-a-design-sews)).
 
+Last, on a machine that cuts the thread at a thread change but at no jump, `plan` puts a stop before the longest
+jump threads that no later stitch covers, with the budget's work once more (`REQ-AUTO-231`, `SC-I0931`,
+[a stop before the longest jump threads](image-to-embroidery.md#a-stop-before-the-longest-jump-threads)). The
+check then reads the plan with its stops.
+
 ## 7. Incremental and parallel planning
 
 Neither is built, and no roadmap step plans them. The engine plans every element on every run: it keeps no

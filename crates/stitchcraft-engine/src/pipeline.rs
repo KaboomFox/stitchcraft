@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::Family;
-use stitchcraft_plan::{MachineProfile, StitchPlan};
+use stitchcraft_plan::{MachineProfile, StitchPlan, TrimSupport};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
@@ -43,6 +43,7 @@ use crate::generators::tatami::{LEAST_THICK, ROWS_ORDER};
 use crate::generators::{Approach, Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
+use crate::stops;
 use crate::underlays_first::{Candidate, Step, alone, steps};
 
 /// What planning a design gives.
@@ -82,8 +83,11 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
 /// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`), and
 /// a glyph of a text is digitized the least thick way, read alone (`decide::thickest`, `REQ-FONT-062`).
 fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
-    let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, profile, budget);
-    let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, profile, budget);
+    // A glyph's trial plans count its jumps, and a stop before one would hide it: they are planned as for a machine
+    // that cuts its jumps, which gets no stops (`REQ-AUTO-231`).
+    let trial = MachineProfile { trims: TrimSupport::Command, ..profile.clone() };
+    let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, &trial, budget);
+    let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, &trial, budget);
     let sewn = sewing(design, budget, strict, Some(&Planner { route: &route, read: &read }));
     from_sewing(design, sewn, profile, budget)
 }
@@ -283,7 +287,7 @@ pub(crate) fn from_sewing(
             diagnostics.extend(said);
             // A design digitized automatically is thinned where a spot sews above the cap (`REQ-AUTO-074`),
             // told where it sews thick (`SC-W0913`), and is written.
-            let cap = |plan: &mut StitchPlan| match &limits {
+            let mut cap = |plan: &mut StitchPlan| match &limits {
                 Some(held) if reach.is_empty() => thick::measured(plan, held, (&names, &leaning), budget),
                 Some(held) => {
                     let (said, most) =
@@ -293,8 +297,14 @@ pub(crate) fn from_sewing(
                 }
                 None => Vec::new(),
             };
+            // Then a stop goes before the longest jump threads left, where the machine cuts no jump (`REQ-AUTO-231`).
+            let finish = |plan: &mut StitchPlan| {
+                let mut said = cap(plan);
+                said.extend(limits.as_ref().and_then(|held| stops::added(plan, held, &reach, &names, profile, budget)));
+                said
+            };
             let asked = check::asked(generated.iter().map(|(element, sewn)| (&element.id, sewn)));
-            plan.and_then(|plan| after_finalize(plan, cap, profile, &asked, &mut diagnostics))
+            plan.and_then(|plan| after_finalize(plan, finish, profile, &asked, &mut diagnostics))
         }
         Ok(None) => {
             let message = "The design has nothing to stitch: it has no elements, or every one was skipped.";

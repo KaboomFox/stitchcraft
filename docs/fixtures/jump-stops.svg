@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64mm" height="36mm" viewBox="0 0 64 36">
+  <!-- Shapes with no StitchCraft settings (M13.105, a stop before the longest jump threads): a red disc and, sewn
+       after it in one navy thread, a square at each side of it and 2 dots 4 mm apart under it. The navy thread
+       jumps across the disc and to the dots, and a short way between the dots. -->
+  <circle id="disc" fill="#c4312e" cx="32" cy="13" r="10"/>
+  <g fill="#1f3a6e">
+    <rect id="left" x="2" y="9" width="8" height="8"/>
+    <rect id="right" x="54" y="9" width="8" height="8"/>
+    <rect id="dot-1" x="26" y="29" width="4" height="4"/>
+    <rect id="dot-2" x="34" y="29" width="4" height="4"/>
+  </g>
+</svg>

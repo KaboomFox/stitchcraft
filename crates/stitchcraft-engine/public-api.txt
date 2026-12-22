@@ -98,6 +98,8 @@ pub stitchcraft_engine::auto::AutoParams::auto_rows_least_thick: <stitchcraft_pa
 pub stitchcraft_engine::auto::AutoParams::auto_short_stitches: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_smooth_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_stitch: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_stop_jump_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_stops: <stitchcraft_params::kinds::Count as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_thick_cap_fills: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_thick_fail_fills: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_thick_fail_points: <stitchcraft_params::kinds::Number as stitchcraft_params::kinds::ParamKind>::Value
@@ -120,10 +122,12 @@ pub struct stitchcraft_engine::auto::Held
 pub stitchcraft_engine::auto::Held::cap: f64
 pub stitchcraft_engine::auto::Held::limits: stitchcraft_plan::thickness::Limits
 pub stitchcraft_engine::auto::Held::overlap: f64
+pub stitchcraft_engine::auto::Held::stop_jump: f64
+pub stitchcraft_engine::auto::Held::stops: u32
 impl stitchcraft_engine::auto::Held
-pub const stitchcraft_engine::auto::Held::KEYS: [&str; 6]
+pub const stitchcraft_engine::auto::Held::KEYS: [&str; 8]
 pub fn stitchcraft_engine::auto::Held::of(&stitchcraft_params::set::ParamSet) -> core::result::Result<stitchcraft_engine::auto::Held, alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>>
-pub fn stitchcraft_engine::auto::Held::values(&self) -> [(&'static str, alloc::string::String); 6]
+pub fn stitchcraft_engine::auto::Held::values(&self) -> [(&'static str, alloc::string::String); 8]
 pub struct stitchcraft_engine::auto::Refused
 pub stitchcraft_engine::auto::Refused::cause: stitchcraft_engine::auto::Cause
 pub stitchcraft_engine::auto::Refused::cut: bool
@@ -171,6 +175,8 @@ pub const stitchcraft_engine::auto::ROW_ENDS: &str
 pub const stitchcraft_engine::auto::SHARP: f64
 pub const stitchcraft_engine::auto::SHORT_STITCHES: &str
 pub const stitchcraft_engine::auto::STITCH: &str
+pub const stitchcraft_engine::auto::STOPS: &str
+pub const stitchcraft_engine::auto::STOP_JUMP: &str
 pub const stitchcraft_engine::auto::TAPER: &str
 pub const stitchcraft_engine::auto::THICK_CAP_FILLS: &str
 pub const stitchcraft_engine::auto::THICK_WARN_FILLS: &str

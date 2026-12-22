@@ -65,7 +65,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 45 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 47 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -110,6 +110,8 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_short_stitches`](params/auto.md#auto_short_stitches) | Short stitches | Auto parameters |
 | [`auto_smooth_mm`](params/auto.md#auto_smooth_mm) | Smooth outlines | Auto parameters |
 | [`auto_stitch`](params/auto.md#auto_stitch) | Stitch | Auto parameters |
+| [`auto_stop_jump_mm`](params/auto.md#auto_stop_jump_mm) | Shortest jump to stop before | Auto parameters |
+| [`auto_stops`](params/auto.md#auto_stops) | Most stops before jumps | Auto parameters |
 | [`auto_thick_cap_fills`](params/auto.md#auto_thick_cap_fills) | Most thread on a spot, in fills | Auto parameters |
 | [`auto_thick_fail_fills`](params/auto.md#auto_thick_fail_fills) | Thread that fails, in fills | Auto parameters |
 | [`auto_thick_fail_points`](params/auto.md#auto_thick_fail_points) | Needle points that fail, per mm² | Auto parameters |
