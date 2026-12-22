@@ -20,7 +20,7 @@ pub(crate) fn on(word: &str) -> bool {
 }
 
 /// A number of the experiment, `or` unless the environment sets it.
-fn number(key: &str, or: f64) -> f64 {
+pub(crate) fn number(key: &str, or: f64) -> f64 {
     std::env::var(key).ok().and_then(|v| v.parse::<f64>().ok()).filter(|v| v.is_finite()).unwrap_or(or)
 }
 
@@ -180,29 +180,40 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
                 hypot(u.0 - w.0, u.1 - w.1) / 2.0
             };
             let blunt = ((sine - 0.4) / 0.4).clamp(0.0, 1.0);
-            let along = sides.iter().map(|(line, _)| length(line)).fold(0.0, f64::max);
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            let count = ((along / number("SC_X_TIP_ALONG", 0.5)).round().max(((a.distance(b) / 2.0 + pull * blunt) / step).round())).clamp(1.0, 6.0) as u32;
-            // Every other stitch goes half way, and the rest stop at different places, so that the fan is as thick at its
-            // foot as at the edge and its stitches don't share one needle hole.
             let at = |sharp: f64, open: f64| sharp + (open - sharp) * blunt;
-            let (odd, even) = (at(number("SC_X_TIP_ODD", 0.4), 0.5), at(number("SC_X_TIP_EVEN", 0.0), 0.2));
+            // The corner of the edge as it sews: where the 2 sides' needle points, their compensation out, would meet.
+            let corner = go(tip, way, pull * blunt / sine.max(0.1));
+            // The stitches start from places along that edge no farther apart than this, between the corner and the last
+            // stitch of each side.
+            let apart = at(number("SC_X_TIP_GAP_SHARP", 0.5), number("SC_X_TIP_GAP_OPEN", 0.42));
+            // Where they end along the divider, from its foot to the tip, in turn from the corner out: at different places,
+            // so that the fan is as thick at its foot as at the edge and its stitches don't share one needle hole.
+            let open = [number("SC_X_TIP_IN1", 0.55), number("SC_X_TIP_IN2", 0.2), number("SC_X_TIP_IN3", 0.4)];
             let mut fans: [Vec<Pair>; 2] = [Vec::new(), Vec::new()];
-            for ((line, _), made) in sides.iter().zip(&mut fans) {
-                for k in 1..count {
-                    let share = f64::from(k) / f64::from(count);
-                    let (on, ahead) = walk(line, share * length(line));
-                    // Out from the edge, away from the divider.
+            for (((line, _), last), made) in sides.iter().zip([i - 1, j + 1]).zip(&mut fans) {
+                let long = length(line);
+                let mut sewn = vec![corner];
+                for k in 0..8 {
+                    let share = f64::from(k) / 8.0;
+                    let (on, ahead) = walk(line, share * long);
                     let normal = (ahead.1, -ahead.0);
                     let normal = if normal.0 * (on.x() - foot.x()) + normal.1 * (on.y() - foot.y()) >= 0.0 { normal } else { (-normal.0, -normal.1) };
-                    let on = go(on, normal, pull * (blunt + (1.0 - blunt) * share));
-                    let hub = foot.lerp(tip, if k % 2 == 1 { odd } else { even });
-                    made.push(ordered(on, hub));
+                    sewn.push(go(on, normal, pull * (blunt + (1.0 - blunt) * share)));
+                }
+                sewn.extend(placed.get(last).map(|pair| pick(pair, outer)));
+                let long = length(&sewn);
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let count = (long / apart).ceil().clamp(1.0, 12.0) as usize;
+                for k in 1..count {
+                    #[allow(clippy::cast_precision_loss)]
+                    let (on, _) = walk(&sewn, long * k as f64 / count as f64);
+                    let sharp = if k % 2 == 1 { 0.4 } else { 0.0 };
+                    made.push(ordered(on, foot.lerp(tip, at(sharp, open.get((k - 1) % 3).copied().unwrap_or(0.0)))));
                 }
             }
             let [first, second] = fans;
             out.extend(first.into_iter().rev());
-            out.push(ordered(go(tip, way, number("SC_X_TIP_PULL", 0.6) * pull * blunt), foot));
+            out.push(ordered(corner, foot));
             out.extend(second);
             continue;
         }

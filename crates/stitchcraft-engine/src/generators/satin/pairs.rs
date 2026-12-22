@@ -75,7 +75,7 @@ pub(crate) fn opened_as(
     // Where a mitred corner's stitches turn round its outer edge they sew farther out than they are drawn, and so
     // farther apart: they are measured there.
     let gap = |pair: Pair, previous: Pair, processor: &Processor| {
-        let open = if processor.bends(pair, previous) { 1.0 } else { open };
+        let open = processor.open(pair, previous, open);
         let sewn = processor.turned(pair, previous).map_or(0.0, |[pair, previous]| gap(pair, previous, open));
         gap(pair, previous, open).max(sewn)
     };

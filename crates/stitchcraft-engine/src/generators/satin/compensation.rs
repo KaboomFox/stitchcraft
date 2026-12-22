@@ -163,11 +163,18 @@ impl<'r> Processor<'r> {
         self.always = true;
     }
 
-    /// EXPERIMENT (x/border-tips): whether `pair` lies in a bend whose outside is kept closed: any but a turn round a corner.
-    pub(crate) fn bends(&self, pair: Pair, previous: Pair) -> bool {
+    /// EXPERIMENT (x/border-tips): how far the outside of `pair` may open: not at all in a bend, and in a turn round a corner
+    /// as `SC_X_TURN_OPEN` says.
+    pub(crate) fn open(&self, pair: Pair, previous: Pair, open: f64) -> f64 {
         let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
         let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
-        self.always && ux * vx + uy * vy >= Self::TURNED * pair[0].distance(pair[1]) * previous[0].distance(previous[1])
+        if !self.always {
+            open
+        } else if ux * vx + uy * vy >= Self::TURNED * pair[0].distance(pair[1]) * previous[0].distance(previous[1]) {
+            1.0
+        } else {
+            crate::generators::satin::tips::number("SC_X_TURN_OPEN", 1.0)
+        }
     }
 
     /// `pair` and the one before it as they are measured apart where they turn round a mitred corner: widened by
