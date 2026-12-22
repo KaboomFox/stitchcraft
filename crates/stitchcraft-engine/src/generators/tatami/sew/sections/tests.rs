@@ -591,10 +591,16 @@ fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
 
 /// The run of `part` sewn in sections from `start` to near `end`, its turns kept.
 fn run_of(part: &Polygon, start: Option<Point>, end: Option<Point>) -> Vec<Point> {
+    run_pulled(part, (start, end), 0.0)
+}
+
+/// [`run_of`] from the first place to the second, each row `pull` mm longer at both ends, as a letter's are.
+fn run_pulled(part: &Polygon, (start, end): (Option<Point>, Option<Point>), pull: f64) -> Vec<Point> {
+    let layer = Layer { pull: Pull { mm: [pull; 2], ..Pull::default() }, ..layer() };
     let mut meter = meter();
     let rings = Rings::new(part, &mut meter).unwrap();
-    let (runs, _) = sewn(part, &rings, &layer(), (start, end), &mut stitchcraft_core::rng::SplitMix64::new(1), &mut meter).unwrap().unwrap();
-    turned(runs, layer().travel.min_stitch, &mut meter).unwrap().remove(0)
+    let (runs, _) = sewn(part, &rings, &layer, (start, end), &mut stitchcraft_core::rng::SplitMix64::new(1), &mut meter).unwrap().unwrap();
+    turned(runs, layer.travel.min_stitch, &mut meter).unwrap().remove(0)
 }
 
 #[test]
@@ -607,6 +613,59 @@ fn req_fill_tat_025_the_rows_of_a_straight_stem_end_along_its_edge() {
     assert!((reach(1.0) - 2.06).abs() < 1e-9 && (reach(-1.0) + 0.6).abs() < 1e-9, "{} {}", reach(1.0), -reach(-1.0));
     // 17 rows, each ending at the edge.
     assert_eq!(run.iter().filter(|q| (q.x() - 2.06).abs() < 1e-9).count(), 17);
+}
+
+/// `run` as thinning leaves it: without each point nearer the one kept before it than the shortest stitch.
+fn thinned(run: &[Point]) -> Vec<Point> {
+    let mut kept: Vec<Point> = Vec::new();
+    for &q in run {
+        if kept.last().is_none_or(|last| last.distance(q) >= layer().travel.min_stitch - 1e-9) {
+            kept.push(q);
+        }
+    }
+    kept
+}
+
+#[test]
+fn req_fill_tat_025_every_row_keeps_both_its_ends_when_the_run_is_thinned() {
+    // Where a section ended within the shortest stitch of where the next one started, both running the same way,
+    // thinning left out the next one's first point: its first row sewed slanted from the row before, and a slit of
+    // cloth showed under it. The 2 arches of an `m` do so over a narrow notch between them.
+    let arches = |notch: f64| {
+        let (left, right) = (3.2 - notch, 3.2 + notch);
+        part(&[
+            (0.0, -0.1),
+            (0.0, 3.1),
+            (left, 3.1),
+            (3.2, 2.6),
+            (right, 3.1),
+            (6.0, 3.1),
+            (6.0, -0.1),
+            (4.6, -0.1),
+            (4.6, 2.1),
+            (1.4, 2.1),
+            (1.4, -0.1),
+        ])
+    };
+    let parts = [aitch(), you(), ring_part(), arches(0.05), arches(0.1), arches(0.15), arches(0.2)];
+    let places = [None, Some(p(-1.0, 0.2)), Some(p(7.0, 0.2)), Some(p(7.0, 3.0)), Some(p(5.0, 4.0)), Some(p(1.5, 4.0)), Some(p(3.2, 4.0))];
+    let mut lost = Vec::new();
+    for (k, part) in parts.iter().enumerate() {
+        let ends: Vec<Point> = rows(part, &layer().stitching.grid, &mut meter())
+            .unwrap()
+            .iter()
+            .flat_map(|row| row.segments.iter().flat_map(|s| [p(s.start.x() - 0.2, s.start.y()), p(s.end.x() + 0.2, s.end.y())]))
+            .collect();
+        for (start, end) in places.iter().flat_map(|&start| places.iter().map(move |&end| (start, end))) {
+            let run = thinned(&run_pulled(part, (start, end), 0.2));
+            // Each end moves by half the shortest stitch at the most.
+            let missed = ends.iter().filter(|e| run.iter().all(|q| q.distance(**e) > 0.151)).count();
+            if missed > 0 {
+                lost.push((k, start.map(|at| (at.x(), at.y())), end.map(|at| (at.x(), at.y())), missed));
+            }
+        }
+    }
+    assert!(lost.is_empty(), "{lost:?}");
 }
 
 #[test]

@@ -47,13 +47,14 @@ use std::cell::RefCell;
 
 use stitchcraft_core::math::hypot;
 use stitchcraft_core::rng::SplitMix64;
+use stitchcraft_core::units::at_least;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::super::rings::Rings;
 use super::super::rows::{Row as RowOf, axes, rows};
 use super::super::stitches::{Stitching, row_points};
 use super::ends::Row;
-use super::{Layer, extend, joints};
+use super::{Layer, away, extend, joints};
 use crate::generators::pull::offset;
 use crate::generators::running::along_line;
 use crate::moves::SEWN_ANYWHERE;
@@ -313,6 +314,11 @@ fn states_of(sections: &[Vec<Span>], lengthened: &dyn Fn(&Span, bool) -> [Point;
 /// of `order`'s or one under the rows still to sew over `grid`, and from `entry` to the first of them where it lies
 /// farther than a sewn move from it; with where each row lies in the run when the
 /// layer's rows keep their ends clear.
+///
+/// Every row keeps both its ends when the run is thinned: a run between rows has no point within the shortest
+/// stitch of either, and where a section ends nearer than that to where the next one starts, the 2 points move
+/// apart to it, as a turn's do (`super::turned`). The 2 rows run the same way there, so it is no turn: thinning
+/// left the next row's first point out, and a slit of cloth showed under the slanted row, in the arches of an `m`.
 fn sew_in(
     order: &Order<'_>,
     chosen: &[usize],
@@ -325,8 +331,11 @@ fn sew_in(
     let mut sewn_rows = Vec::new();
     let mut run: Vec<Point> = Vec::new();
     let mut done = 0_u64;
+    let min = travel.min_stitch;
     for (k, &s) in chosen.iter().enumerate() {
         let Some(sewn) = order.states.get(s) else { continue };
+        // Where the section's first row starts, moved where the section before ends nearer than the shortest stitch.
+        let mut start = sewn.first;
         if let Some((&p, before)) = k.checked_sub(1).and_then(|i| chosen.get(i)).and_then(|p| Some((p, order.states.get(*p)?))) {
             let mut found = order.between(p, s, meter)?;
             let mut pick = best(&found, done);
@@ -346,7 +355,16 @@ fn sew_in(
             if let Some(l) = way.last_mut() {
                 *l = sewn.first;
             }
-            extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+            let step = before.last.distance(sewn.first);
+            if step > 0.0 && !at_least(step, min) && !turns(before, sewn) {
+                let by = 0.5 * (min - step) / step;
+                start = away(sewn.first, before.last, by);
+                if let Some(ended) = run.last_mut() {
+                    *ended = away(before.last, sewn.first, by);
+                }
+                way = run.last().copied().into_iter().chain([start]).collect();
+            }
+            extend(&mut run, clear_of_turns(along_line(&way, travel.length, travel.tolerance, min, meter)?, start, min));
         }
         if k == 0
             && let Some(entry) = entry.filter(|entry| entry.distance(sewn.first) > SEWN_ANYWHERE)
@@ -355,14 +373,15 @@ fn sew_in(
             if let Some(l) = way.last_mut() {
                 *l = sewn.first;
             }
-            extend(&mut run, along_line(&way, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+            extend(&mut run, clear_of_turns(along_line(&way, travel.length, travel.tolerance, min, meter)?, start, min));
         }
         for (j, (span, [from, to])) in sewn.rows.iter().enumerate() {
             if let Some((prev, [_, ended])) = j.checked_sub(1).and_then(|i| sewn.rows.get(i)) {
                 let join = joined(prev, *ended, span, *from, order.rings, order.frame, meter)?;
-                extend(&mut run, along_line(&join, travel.length, travel.tolerance, travel.min_stitch, meter)?);
+                extend(&mut run, clear_of_turns(along_line(&join, travel.length, travel.tolerance, min, meter)?, *from, min));
             }
-            let points = clear_of_turns(row_points(*from, *to, stitching, rng, meter)?, *to, travel.min_stitch);
+            let from = if j == 0 { &start } else { from };
+            let points = clear_of_turns(row_points(*from, *to, stitching, rng, meter)?, *to, min);
             let first = run.len().saturating_sub(usize::from(run.last() == points.first()));
             extend(&mut run, points);
             if stitching.clear_ends {
@@ -372,6 +391,14 @@ fn sew_in(
         done = with(done, s / 4);
     }
     Ok((vec![run], sewn_rows))
+}
+
+/// Whether the last row of `before` and the first of `next` run opposite ways, so that a step between them is a turn.
+fn turns(before: &Sewn, next: &Sewn) -> bool {
+    let run = |[from, to]: [Point; 2]| (to.x() - from.x(), to.y() - from.y());
+    let (Some((_, last)), Some((_, first))) = (before.rows.last(), next.rows.first()) else { return false };
+    let ((ax, ay), (bx, by)) = (run(*last), run(*first));
+    ax * bx + ay * by < 0.0
 }
 
 /// `points`, a row's needle points, without those between its ends that lie nearer either end than `min_stitch`.
