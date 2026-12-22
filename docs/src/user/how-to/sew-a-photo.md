@@ -28,7 +28,7 @@ threads   1. brown (#7b4a2d), shown as Brother PEC 24 "Dark Brown"
   the colour, here `#7b4a2d`, on a screen, and take the nearest. 2 threads can have the same words, so go by the
   colour.
 - **"shown as" is what the machine's screen says.** A PES file can only name one of the machine's own 61
-  colours. The nearest may look different: Russet Brown is the nearest to this green. Don't thread by it.
+  colours. The nearest may look different, as Russet Brown does beside this green. Don't thread by it.
   `SC-W0607` says when the 2 are far apart.
 
 The preview shows each thread in its own colour, and the report (`--report photo.json`) lists the colours too.
