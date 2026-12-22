@@ -11,7 +11,7 @@ const SHARES: [f64; 2] = [0.25, 0.5];
 
 /// The columns of `column`, whose points the cap pulls in, below the limit too when `knots`.
 fn pullable(column: &BTreeSet<ElementRef>, knots: bool) -> BTreeMap<ElementRef, Pullable> {
-    column.iter().map(|element| (*element, Pullable { shares: SHARES.to_vec(), spacing: 0.4, knots })).collect()
+    column.iter().map(|element| (*element, Pullable { shares: SHARES.to_vec(), spacing: 0.4, knots, closed: false })).collect()
 }
 
 /// The needle points of `plan` that moved, as they were and as they are in `now`.
@@ -114,6 +114,21 @@ fn req_auto_195_below_the_limit_a_point_off_a_knot_moves_only_under_a_later_shap
     assert_eq!(before, 0);
     let (own, _, _) = pulled_in(&[("fan", Role::Top, fan), ("fan", Role::Top, over)], &["fan"]);
     assert_eq!(own, 0);
+}
+
+#[test]
+fn req_auto_195_a_column_with_closed_bends_has_a_knot_only_where_its_rails_differ_as_much() {
+    // Points 0.18 mm apart are a knot where the outside opens to 0.5 mm, and none where it keeps to 0.4 mm: there
+    // points 0.15 mm apart are.
+    let pulled = |apart: f64, closed: bool| {
+        let (mut sewn, column, _) = fanned(apart);
+        let mut pulls = pullable(&column, true);
+        pulls.values_mut().for_each(|column| column.closed = closed);
+        let (capped, _, _) = cap(&mut sewn, &Rules { cap: 1.5, limit: 4.0, columns: &column, pulls: &pulls, ..rules() });
+        capped.map_or(0, |capped| capped.pulled[0])
+    };
+    assert!(pulled(0.18, false) > 0 && pulled(0.15, true) > 0);
+    assert_eq!(pulled(0.18, true), 0);
 }
 
 #[test]

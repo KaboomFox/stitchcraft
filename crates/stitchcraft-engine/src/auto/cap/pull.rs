@@ -35,6 +35,10 @@ use crate::normalize::near::to_side;
 /// rails' lengths differ by 2.5 times or more.
 const KNOT: f64 = 0.5;
 
+/// The same share for a column whose bends lie closed outside (`REQ-SAT-037`), 0.16 mm at 0.4 mm: its outside keeps to
+/// the spacing, so its inside lies this close at the same 2.5 times.
+const KNOT_CLOSED: f64 = 0.4;
+
 /// How much of a pulled point's way back, from its new end, a later shape must cover for the end not to show,
 /// in millimetres: 2 pixels of the bare-fabric measure (`REQ-AUTO-195`).
 const END: f64 = 2.0 * PIXEL;
@@ -51,6 +55,8 @@ pub(crate) struct Pullable {
     /// Whether the cap pulls its points in below the warning's limit too, at its tight turns and under later
     /// shapes (`auto_short_stitches` `knots`, `REQ-AUTO-195`).
     pub(crate) knots: bool,
+    /// Whether its bends lie closed outside (`closed_bends`).
+    pub(crate) closed: bool,
 }
 
 /// A point the cap may move, as it would move: its 2 stitches as they are and as they would be, and where
@@ -200,7 +206,7 @@ impl Cap<'_, '_> {
         if !pass.long_enough(&[(first, now, false, f64::INFINITY), (now, last, false, f64::INFINITY)]) {
             return Ok(None);
         }
-        let knot = !at_least(nearest, column.spacing * KNOT);
+        let knot = !at_least(nearest, column.spacing * if column.closed { KNOT_CLOSED } else { KNOT });
         Ok(Some(Move { point, removed: [into, out], added, from: here, to: to_place, knot, element }))
     }
 

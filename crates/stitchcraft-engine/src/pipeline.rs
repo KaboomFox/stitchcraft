@@ -241,7 +241,8 @@ pub(crate) fn from_sewing(
         .filter_map(|(element, _)| {
             let satin = SatinParams::from_set(&element.params).ok()?.params;
             let shares = satin.short_stitch_inset.iter().map(|percent| percent / 100.0).collect();
-            let column = Pullable { shares, spacing: satin.zigzag_spacing_mm.get(), knots: crate::auto::knots(&element.params) };
+            let column =
+                Pullable { shares, spacing: satin.zigzag_spacing_mm.get(), knots: crate::auto::knots(&element.params), closed: satin.closed_bends };
             (satin.short_stitch_distance_mm.get() <= 0.0).then(|| (element.id.clone(), column))
         })
         .collect();
