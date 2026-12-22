@@ -2453,7 +2453,7 @@ What a user can do with this version, before its first release. The entries belo
   its outside lies as closed as its straight parts, and its crowded inside is thinned. A closed line's column stops 0.3 mm short of its start. A line whose corners can't be made so sews as
   before, and the new `SC-W0219` says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
   and `mitred_corners` and `closed_bends` of a satin column, off by default, which digitizing sets. On 285 drawn
-  corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 12 and bare
+  corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
   cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
   side of a corner, is now what an open line with sharp corners sews with the setting off.
 GOLDENS

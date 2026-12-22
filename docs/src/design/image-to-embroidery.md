@@ -1982,10 +1982,10 @@ medians of each corner's thickest spot, in fills, with the most in brackets.
 
 | Measure | Main | The rule | C |
 |---|---|---|---|
-| 285 drawn corners, nothing under them | 2.63 (5.01) | 2.38 (3.71) | 6.27 (17.52) |
+| 285 drawn corners, nothing under them | 2.63 (5.01) | 2.38 (3.77) | 6.27 (17.52) |
 | 138 drawn corners over a fill | 3.38 (4.11) | 3.52 (4.08) | 7.56 (13.24) |
 | 30 corners of design pictures | 1.63 (3.79) | 2.23 (3.43) | 3.52 (9.28) |
-| Corners of the 285, of the 138 and of the 30 above 3.25 fills | 61, 97, 6 | 12, 126, 3 | 226, 137, 16 |
+| Corners of the 285, of the 138 and of the 30 above 3.25 fills | 61, 97, 6 | 13, 125, 3 | 226, 137, 16 |
 | Bare cloth at the 285, the 138 and the 30, median | 2.3, 0.8, 1.4 % | 0.1, 0.0, 0.1 % | 0.5, 0.2, 1.2 % |
 | Corners of the 423 drawn with a gap over 0.6 mm in their outer edge | 360 | 43 | 66 |
 | Needle points in 1 mm², most | 14 | 16 | 33 |
@@ -1998,10 +1998,10 @@ on a measure of the standard scoreboard by more than that measure's own wobble.
 
 **What stays worse.** Main leaves cloth open where the rule lays thread, so some corners sew thicker:
 
-- A corner over a fill reads 3.52 fills at the median where main reads 3.38, and 126 of 138 are above the cap where 97
+- A corner over a fill reads 3.52 fills at the median where main reads 3.38, and 125 of 138 are above the cap where 97
   were. A design picture's corner reads 2.23 where main reads 1.63. The most is lower on both.
 - Up to 16 needle points lie in 1 mm² at a corner over a fill, against 12.
-- The middle of a small star drawn 4 mm wide, where 5 corners overlap, reads 3.71 fills. Main reads 4.18.
+- The middle of a small star drawn 4 mm wide, where 5 corners overlap, reads 3.77 fills. Main reads 4.18.
 - 43 corners keep a gap of 0.6 to 1 mm between needle points on the outer edge, most of them round ones up to 0.76 mm.
 - Cloth that pulls in by 0.3 mm would show 4.4 % bare at the notch of a heart 1.5 mm wide, where main shows 1.5 %.
 
@@ -4347,7 +4347,7 @@ lies closer than half the column's zigzag spacing, compared as lengths are, so a
 away makes none. In a column with `closed_bends` on ([a line's corners](#a-lines-corners)) a knot is closer than two fifths of it, 0.16 mm, since
 the outside keeps to 0.4 mm there and the rails' lengths then differ by the same 2.5 times. It is measured on the
 plan's own points, and none is within 2 pairs of the column's ends, where the last pair can lie near the one before.
-Without knots at all, corners above the cap with nothing under them rose from 12 to 25 of 285. Its new end is covered when a top stitch of another shape sewn later covers the first 0.1 mm
+Without knots at all, corners above the cap with nothing under them rose from 13 to 25 of 285. Its new end is covered when a top stitch of another shape sewn later covers the first 0.1 mm
 of its way back. The cap's measure is held during these pulls: no spot that a moved stitch lays thread in
 ends thicker than the larger of what it was and the limit. The measure is kept up to date as above the limit,
 with no second measure of the plan: the test sheets' work has no room for one. A first build measured the
