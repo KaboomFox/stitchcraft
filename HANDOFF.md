@@ -38,5 +38,23 @@ work notes, not in the repository. 12 design photos in 31 tracings.
   for shapes side by side). The returns come from areas sewn whole under what fills their holes (`SC-I0908`). With 9 threads that makes up to 11 changes,
   with 8 at most 9. Left as the next step.
 
-## Next
-- Check that `SC_X_PHOTO` unset gives `main`'s files byte for byte, and what `names` changes on logos, patches and text.
+- What a file can carry. PES version 1, which we write: 1 byte for each thread step, one of the machine's entries, no colour and no name of ours. DST: no
+  colours at all. A PES version 6 header can hold a list of threads with colours, which other programs read; a PE800 sews from the PEC block, which
+  has only the bytes. So the wanted colour lives in the plan, its preview, its list and its report, and all four keep it today. What loses it:
+  (1) the screen's name, when a person threads by it; (2) `stitch plan photo.png`, which gives the tracer only the 61 entries to trace in.
+- Checked with the built switch: unset, all 31 photo tracings and all 45 drawn logos, patches and texts are `main`'s files byte for byte. With `names`,
+  3 of the 45 drawings change, 1 to 4 bytes each: a teal is named Peacock Blue in place of Electric Blue. The 12 photos' files, read back, have the names worked out before.
+
+## Next, if it is kept
+1. `stitch plan photo.png` picks 8 colours for the photo as a whole and has them traced, in place of the 61 entries.
+2. The list says "thread 3, a brown, #a07860; the screen says Light Brown", and tells a person to thread by the list. Plain words alone don't tell
+   5 browns apart: it needs a swatch.
+3. The naming rule. 4. The returns that `SC-I0908` makes (above), then 9 threads fit under 10 changes.
+
+## Not solved
+Small colours still go: green eyes, a green, a pink and a dark blue hat. Dark brown eyes in dark fur go. Two wanted colours can have one nearest spool (3 of 12
+photos). 12 photos are few. Nothing here is sewn on fabric.
+
+## How to run it
+`SC_X_PHOTO=names stitch plan FILE.svg --auto --style photo -o out.pes`, on a picture already traced in the picked colours. The picking is only in the
+experiment's scripts, in the work notes.
