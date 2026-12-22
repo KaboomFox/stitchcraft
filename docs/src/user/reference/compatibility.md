@@ -4,6 +4,10 @@
 
 The VectorCraft releases the StitchCraft plug-ins work with. Each passed both levels of the [compatibility gate](../../design/compatibility-gate.md): the plug-in contract, in VectorCraft's own plug-in host, and the end-to-end scenarios, in which VectorCraft's command line applies the effects, saves, and StitchCraft sews what it saved. The gate checks VectorCraft's latest release, its latest pre-release, its `release` branch and its `main` every day. A release that passes is added here by the pull request that adopts it.
 
+<!-- shot: vectorcraft-plugins-menu -->
+![VectorCraft's Effect menu, open at Plug-ins, which lists the 5 StitchCraft effects, Auto, Fill, Lettering, Satin and Stroke.](../../images/generated/vectorcraft-plugins-menu.png)
+<!-- /shot -->
+
 | VectorCraft | Track | Passed the gate |
 |---|---|---|
 | 0.25.2 | stable | 2026-12-05 |

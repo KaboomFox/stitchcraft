@@ -7,6 +7,12 @@ the protocol for **machine checkpoints** (MC-1 … MC-12) on the reference machi
 5 × 7 in hoop sews at most 130 × 180 mm. Its 4 × 4 in and small hoops have profiles too, and the TS-10
 sheets test them ([ADR 0013](../design/adr/0013-brother-pe800-reference-machine.md)).
 
+<!-- shot: testsheet-ts-13d -->
+![TS-13D as it will sew, with 2 emblems at the top and the same 2 below. Each is a navy square in a white frame, with a red star on a white disc above 3 gold bars. The left one was traced abutting and the right one stacked. At the top, digitized, both sew alike. One navy fill lies under the disc and the bars. The bars and the white round each star are satin columns. At the bottom, in paint order, every shape is a fill.](../images/generated/testsheet-ts-13d.png)
+<!-- /shot -->
+
+*TS-13D, one of the sheets of MC-8.*
+
 ## Roles
 
 - **StitchCraft generates** each test sheet deterministically: `stitch testsheet TS-xx -o TS-xx.pes`
@@ -142,6 +148,10 @@ Write every file of the kit from the commit under test, and give that commit in 
 that compares 2 versions names the earlier one: write that file from the commit before the step. A file
 written at another commit sews as that commit planned it. `stitch inspect FILE` gives each file's stitches,
 jumps and colour changes, which the rethreads and the cuts at the machine are counted against.
+
+Since M13.97 the narrow parts of an area sew as rows of fill. An item that tests satin columns or running lines
+made from an area, as those of M13.54 to M13.64 do, needs `--set auto_narrow_rows=false` in each of its commands.
+A line drawn as a stroke, and the TS-13 sheets, sew as before without it.
 
 | Kit item | Steps | How it is made |
 |---|---|---|

@@ -9,6 +9,24 @@ matter most. Phase P1 (M4); the E, S and zigzag variants are P2 (M7).
 A satin column of any method is sewn whole whatever clip paths cut it, as Ink/Stitch sews it, and
 `SC-W0217` says so (`REQ-GEN-005`).
 
+<!-- shot: satin-column-underlays -->
+**No underlay**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, No underlay](../../images/generated/satin-column-underlays-1.png)
+
+**Centre walk**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, Centre walk](../../images/generated/satin-column-underlays-2.png)
+
+**Contour**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, Contour](../../images/generated/satin-column-underlays-3.png)
+
+**Zigzag**
+
+![The band sewn as a satin column at 1 mm spacing over each underlay, Zigzag](../../images/generated/satin-column-underlays-4.png)
+<!-- /shot -->
+
 ## Shape
 
 ```text

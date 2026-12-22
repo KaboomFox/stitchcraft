@@ -541,7 +541,9 @@ fn planned(root: &Path, fixture: &str, shot: &Shot, panels: &[Panel]) -> Result<
                     element
                 })
                 .collect();
-            let design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?.automatic_with(&styled(panel)?);
+            let mut design = Design::new(elements, read.settings).map_err(|d| format!("{fixture}: {d}"))?.automatic_with(&styled(panel)?);
+            design.marks.clone_from(&read.marks);
+            design.guides.clone_from(&read.guides);
             let outcome = stitchcraft_engine::plan(&design, REFERENCE, &Budget::DEFAULT);
             let said: Vec<String> = warnings
                 .iter()
@@ -749,6 +751,16 @@ mod tests {
     fn option(fixture: &str, toml: &str) -> Shot {
         let shot: Shot = toml::from_str(&format!("id = \"probe\"\nkind = \"stitch\"\nalt = \"A probe\"\n{toml}")).unwrap();
         Shot { fixture: Some(fixture.to_string()), ..shot }
+    }
+
+    #[test]
+    fn a_shot_plans_its_design_with_the_marks_and_guides_drawn_in_it() {
+        let shot = |allow: &str| -> Shot {
+            toml::from_str(&format!("id = \"probe\"\nkind = \"stitch\"\nalt = \"A probe\"\nauto = true\nallow = [{allow}]")).unwrap()
+        };
+        let refused = |fixture: &str| designs(&util::root(), fixture, &shot("")).unwrap_err();
+        assert!(refused("docs/fixtures/keep-marks.svg").contains("SC-I0916"), "the mark keeps an eye");
+        assert!(refused("docs/fixtures/guide-leaves.svg").contains("SC-I0918"), "the guide steers a leaf");
     }
 
     #[test]

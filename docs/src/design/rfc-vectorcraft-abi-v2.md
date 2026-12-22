@@ -17,10 +17,16 @@ name, which links point at. The [roadmap](../plan/roadmap.md) plans StitchCraft'
 features in M6.8 to M6.12, and proposes the open parts of P4 and P6 in M9. Raising P9 upstream is the
 owner's choice ([fonts](fonts.md#decisions-for-the-owner)).
 
+<!-- shot: vectorcraft-auto-dialog -->
+![The StitchCraft Auto dialog in VectorCraft. The settings of automatic digitizing's rules are in sections named Stitches by shape, from Stitch to Narrow parts as rows, Neighbours, from Overlap to Leave out the background, and Base layer. A section Preview comes last, with its drop-down at auto. Each row has a label with a field, a drop-down or a checkbox, and a button after a field or a drop-down opens the setting's help page. At the top right are the OK and Cancel buttons and VectorCraft's own Preview checkbox, checked.](../images/generated/vectorcraft-auto-dialog.png)
+<!-- /shot -->
+
+*A dialog made with P2's labels, units, sections and help links.*
+
 ## Status
 
 Checked against VectorCraft's `docs/plugins.md` and its history, in the 0.18.0 release (2026-10-28). The
-gate pins 0.24.1 now, and the table isn't checked against it yet, P3's review among the rest:
+gate pins 0.25.2 now, and the table isn't checked against it yet, P3's review among the rest:
 
 | Proposal | In VectorCraft | Since | Pull request |
 |---|---|---|---|

@@ -4,6 +4,12 @@
 picks the format, or `--format` names it. Each format records some things the other cannot, and the
 command says what changed.
 
+<!-- shot: testsheet-ts-02 -->
+![TS-02 as it will sew on a machine that cuts no jump. It has 4 red rows of 2 dashes on the left and 4 blue ones on the right. Loose threads join the dashes and the rows on both sides, thinner than the stitches. A green line lies below them, with a gap at its stop.](../../images/generated/testsheet-ts-02.png)
+<!-- /shot -->
+
+*Test sheet TS-02, which the examples convert.*
+
 ## PES to DST
 
 DST is the format most commercial machines read. Here test sheet TS-02 is converted and the new file

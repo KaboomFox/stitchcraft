@@ -8,6 +8,10 @@ takes the defaults, as every shape does with `--auto`. The machine checkpoint MC
 defaults or changes them. The settings of the last section, Advanced, are the rules' bounds: no dialog
 shows them, and `stitch plan --set` sets them.
 
+<!-- shot: auto-emblem -->
+![The emblem digitized automatically. The navy square, the white disc and the red star sew as tatami fills, and the gold bars, narrow parts, as rows of a fill each, edge to edge. The white round the square is left out.](../../../images/generated/auto-emblem.png)
+<!-- /shot -->
+
 Applies to automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type.
 
 ## Stitches by shape

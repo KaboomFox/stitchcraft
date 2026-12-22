@@ -5,6 +5,12 @@
 **Status:** Accepted · 2026-11-03, after spike M10.14
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: underlays-first -->
+| Column by column | Underlays first |
+|:-:|:-:|
+| ![2 red satin columns 5 mm wide and 16 mm long that cross, a bar and a post, each with a contour and a zigzag underlay, sewn with their stitches 1.2 mm apart so that the underlays show. Sewn column by column, the post's zigzag underlay lies on the bar's top stitches where they cross. With their underlays first, the bar's top stitches lie on both underlays there, under the post's, Column by column](../../images/generated/underlays-first-1.png) | ![2 red satin columns 5 mm wide and 16 mm long that cross, a bar and a post, each with a contour and a zigzag underlay, sewn with their stitches 1.2 mm apart so that the underlays show. Sewn column by column, the post's zigzag underlay lies on the bar's top stitches where they cross. With their underlays first, the bar's top stitches lie on both underlays there, under the post's, Underlays first](../../images/generated/underlays-first-2.png) |
+<!-- /shot -->
+
 ## Context
 
 Each element sews its underlay and its top stitches before the next element starts. Where 2 satin columns

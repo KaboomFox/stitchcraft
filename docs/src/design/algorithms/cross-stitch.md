@@ -17,6 +17,12 @@ mm with 2 or 4 threads. They draw each letter as rectangles of whole cells, grow
 that starts at each rectangle's corner (`canvas_grid_origin` off). Jersey 15, the 25th, sews its 238
 elements as double crosses of 2 threads, grown so and on such a grid, of the default 3 mm cells.
 
+<!-- shot: cross-methods -->
+| Upright | Dense upright | Double | Smyrna |
+|:-:|:-:|:-:|:-:|
+| ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Upright](../../images/generated/cross-methods-1.png) | ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Dense upright](../../images/generated/cross-methods-2.png) | ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Double](../../images/generated/cross-methods-3.png) | ![A red heart 32 mm wide in cross stitch on a 3 mm grid with 4 threads, sewn with another kind of cross in each cell, Smyrna](../../images/generated/cross-methods-4.png) |
+<!-- /shot -->
+
 ## Parameters
 
 | Key | Meaning | Default |

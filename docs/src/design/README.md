@@ -3,9 +3,13 @@
 These pages are the specification StitchCraft is built from. They describe behaviour and algorithms in
 our own words and never carry Ink/Stitch's code ([ADR-0012](adr/0012-read-dont-copy.md)).
 
+<!-- shot: auto-rules -->
+![The same shapes digitized automatically. The blob sews as a small tatami fill, and so does the letter T, bar and stem. The blob with tails sews as one fill, its tails in rows with it. The nose sews as one fill with the 2 nostrils sewn on it. The leaf, a part for a satin column, sews as one fill of rows from tip to tip.](../images/generated/auto-rules.png)
+<!-- /shot -->
+
 ## Reading order
 
-1. [Technical design document](tdd.md) — the whole system in 25 minutes.
+1. [Technical design document](tdd.md), the whole system on one page.
 2. [Architecture](architecture.md) — crates, layers, where code goes.
 3. [Data model](data-model.md), [parameter registry](params.md), [diagnostics](diagnostics.md).
 4. [Engine pipeline](engine-pipeline.md), the [stitch generators](algorithms/), the

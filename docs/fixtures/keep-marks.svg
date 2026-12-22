@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="50mm" height="24mm" viewBox="0 0 50 24">
+  <!-- 2 fish alike, each with an eye of 0.8 mm² that merges into it as a speck. A mark keeps the right one's eye. -->
+  <path id="fish-1" fill="#e8a900" d="M2,12Q9,3 18,12L23,7V17L18,12Q9,21 2,12Z"/>
+  <path id="eye-1" fill="#0a55a3" d="M6.6,10.6A0.5,0.5 0 0 1 7.6,10.6A0.5,0.5 0 0 1 6.6,10.6Z"/>
+  <path id="fish-2" fill="#e8a900" d="M27,12Q34,3 43,12L48,7V17L43,12Q34,21 27,12Z"/>
+  <path id="eye-2" fill="#0a55a3" d="M31.6,10.6A0.5,0.5 0 0 1 32.6,10.6A0.5,0.5 0 0 1 31.6,10.6Z"/>
+  <circle id="mark" inkscape:label="stitch:keep" cx="32.1" cy="10.6" r="1.5" fill="none" stroke="#c8102e" stroke-width="0.2"/>
+</svg>

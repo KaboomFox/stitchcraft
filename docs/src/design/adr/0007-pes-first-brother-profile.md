@@ -5,6 +5,10 @@
 **Status:** Accepted · 2026-10-08 · decisions 2 and 3 replaced by [ADR-0013](0013-brother-pe800-reference-machine.md)
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: testsheet-ts-01 -->
+![TS-01 as it will sew, in black. The cross has arms 100 mm long and a tick every 10 mm. An upright F stands in the top-left quarter, and each corner has a 10 mm square. Thin jump threads join the parts.](../../images/generated/testsheet-ts-01.png)
+<!-- /shot -->
+
 ## Context
 
 The first physical test machine is a Brother with a 200 × 200 mm (8 × 8 in) hoop; designs are kept to

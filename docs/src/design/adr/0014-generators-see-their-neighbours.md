@@ -5,6 +5,10 @@
 **Status:** Accepted · 2026-10-10
 <!-- vale ai-tells.ColonUsage = YES -->
 
+<!-- shot: sun-order-round -->
+![The same sun with its rays drawn in order round the disc, in the simple style. It sews as the sun drawn crossing does. The gold disc sews first and the orange rays round it after, with the same short moves between the rays' ends at the disc.](../../images/generated/sun-order-round.png)
+<!-- /shot -->
+
 ## Context
 
 The engine pipeline's design generated each element on its own. The previous element's geometry was to

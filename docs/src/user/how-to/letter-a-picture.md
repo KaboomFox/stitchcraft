@@ -10,6 +10,14 @@ The exporters hold 2 fonts, and StitchCraft chooses between them unless you name
 ([which font](#which-font-the-text-is-set-in)). Ink/Stitch Small Font is light. Barstitch Bold is bold.
 [Set text in an embroidery font](set-text-in-a-font.md) describes the fonts.
 
+<!-- shot: auto-rows -->
+| rows off, as before | rows, the default |
+|:-:|:-:|
+| ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows off, as before](../../images/generated/auto-rows-1.png) | ![The letters T, A and O, 10 mm tall in strokes 1.6 mm wide, over a red rule 0.8 mm tall, drawn as a picture's shapes and digitized automatically. On the left, with the rows off, as automatic digitizing sewed them before M13.97, each stroke is a satin column. The columns of the A and the T lie on each other where they meet, and the O's stitches fan round its ring. The rule is a running line. On the right, the default: each letter and the rule is one fill of straight rows edge to edge, with no outline., rows, the default](../../images/generated/auto-rows-2.png) |
+<!-- /shot -->
+
+*Letters left as traced shapes sew as the right picture shows. Large ones sew well so, and small ones need a font.*
+
 ## Mark the text in VectorCraft
 
 1. Trace the picture with **Object › Image Trace › Make**, as for any picture.

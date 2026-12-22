@@ -7,8 +7,8 @@ growth rings of a tree, and with rings round its holes. It sews them all as one 
 stitches that runs from ring to ring with no travel, so it suits round and flowing shapes. Set a fill's
 `fill_method` to `contour_fill` for it.
 
-Its settings come from the VectorCraft plug-in today, and from an SVG file's Ink/Stitch attributes once
-the SVG reader reads them ([setting parameters](./#setting-parameters)).
+Its settings come from StitchCraft Fill's dialog in VectorCraft, or from an SVG file's Ink/Stitch attributes
+([setting parameters](./#setting-parameters)).
 
 The pictures are drawn from `docs/fixtures/fill.svg`, the green patch 32 mm by 20 mm with a round hole
 that the [tatami fill](tatami-fill.md)'s pictures show, and from `docs/fixtures/star.svg`, a blue star.
