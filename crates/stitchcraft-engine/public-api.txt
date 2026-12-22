@@ -94,7 +94,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_overlap_mm: <stitchcraft_params::
 pub stitchcraft_engine::auto::AutoParams::auto_point_taper_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_prefer: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_pull_compensation_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
-pub stitchcraft_engine::auto::AutoParams::auto_rows_least_thick: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_rows_onward: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_short_stitches: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_smooth_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_stitch: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
@@ -170,7 +170,7 @@ pub const stitchcraft_engine::auto::OUTLINE_TOLERANCE: stitchcraft_core::units::
 pub const stitchcraft_engine::auto::OUTLINE_WIDTH: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OVERLAP: &str
 pub const stitchcraft_engine::auto::PREFER: &str
-pub const stitchcraft_engine::auto::ROWS_LEAST_THICK: &str
+pub const stitchcraft_engine::auto::ROWS_ONWARD: &str
 pub const stitchcraft_engine::auto::ROW_ENDS: &str
 pub const stitchcraft_engine::auto::SHARP: f64
 pub const stitchcraft_engine::auto::SHORT_STITCHES: &str
@@ -991,7 +991,7 @@ pub const stitchcraft_engine::generators::tatami::ANGLE: &str
 pub const stitchcraft_engine::generators::tatami::BY_ROUTE: &str
 pub const stitchcraft_engine::generators::tatami::CLEAR_ROW_ENDS: &str
 pub const stitchcraft_engine::generators::tatami::IN_SECTIONS: &str
-pub const stitchcraft_engine::generators::tatami::LEAST_THICK: &str
+pub const stitchcraft_engine::generators::tatami::ONWARD: &str
 pub const stitchcraft_engine::generators::tatami::ROWS_ORDER: &str
 pub const stitchcraft_engine::generators::tatami::TURN_STITCHES: &str
 pub mod stitchcraft_engine::generators::zigzag

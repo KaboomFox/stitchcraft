@@ -627,15 +627,15 @@ there are none. The design goes by the setting of its lowest automatic shape.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
-### `auto_rows_least_thick`
+### `auto_rows_onward`
 
-**Least thick letter rows.** Whether each piece of a letter of a font file sewn as rows is sewn the least thick of 3 ways
-(`rows_order` least thick): its rows as Ink/Stitch routes them, in sections, or in sections started
-near the letter before and ended near the next, kept where it reads least thick alone, its locks with
-it, and never thicker than the route's way. Measured on 1,455 texts, the thickest spot of a text
-falls by about a third of a fill at the median, with fewer stitches and locks. Off, each piece sews
-its rows as the route does, alone in its letter, as every other fill does. Pictures' narrow parts
-sew as the route does either way.
+**Letters sewn onward.** Whether each piece of a letter of a font file sewn as rows is sewn onward (`rows_order` onward): from
+near the letter before to near the next, so that few jump threads lie between the letters and hardly
+any across one. Of 3 ways each piece takes the one that leaves the least thread showing: its rows in
+sections or as Ink/Stitch routes them, both from letter to letter, or routed alone in its letter. A
+way that sews thick, or farther past the outline, isn't taken. Off, each piece sews its rows as the
+route does, alone in its letter, as every other fill does. Pictures' narrow parts sew as the route
+does either way.
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `true`

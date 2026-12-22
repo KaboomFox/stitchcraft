@@ -110,7 +110,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
 | [`auto_prefer`](params/auto.md#auto_prefer) | Satin or fill | Auto parameters |
 | [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) | Pull compensation | Auto parameters |
-| [`auto_rows_least_thick`](params/auto.md#auto_rows_least_thick) | Least thick letter rows | Auto parameters |
+| [`auto_rows_onward`](params/auto.md#auto_rows_onward) | Letters sewn onward | Auto parameters |
 | [`auto_short_stitches`](params/auto.md#auto_short_stitches) | Short stitches | Auto parameters |
 | [`auto_smooth_mm`](params/auto.md#auto_smooth_mm) | Smooth outlines | Auto parameters |
 | [`auto_stitch`](params/auto.md#auto_stitch) | Stitch | Auto parameters |

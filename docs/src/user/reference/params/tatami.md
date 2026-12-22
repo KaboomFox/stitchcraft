@@ -158,12 +158,12 @@ show along the edge.
 **Rows order.** The order the rows are sewn in. Route: as Ink/Stitch routes them, each row once, the needle
 travelling between stretches of rows. Sections: the rows grouped into sections, each sewn back and
 forth, the nearest section next, the needle travelling between sections under the rows still to
-sew where it can. Least thick: for a piece of a letter of a font file, whichever reads least thick of
-the route, the sections, and the sections started near the letter before and ended near the next;
-a fill that is no letter's piece sews as the route does. Automatic digitizing sets least thick on
-the pieces it sews as rows (`auto_rows_least_thick`).
+sew where it can. Onward: for a piece of a letter of a font file, from near the letter before to near
+the next, in sections or as the route does, or as the route alone, whichever leaves the least thread
+showing between the letters without sewing thick; a fill that is no letter's piece sews as the route
+does. Automatic digitizing sets onward on the pieces it sews as rows (`auto_rows_onward`).
 
-- **Accepts:** one of `route` (Route), `sections` (Sections), `least_thick` (Least thick)
+- **Accepts:** one of `route` (Route), `sections` (Sections), `onward` (Onward)
 - **Default:** `route`
 - **Applies to:** Tatami fill
 - **Ink/Stitch:** none; this is StitchCraft's own
