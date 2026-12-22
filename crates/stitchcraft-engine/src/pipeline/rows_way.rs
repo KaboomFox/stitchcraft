@@ -173,20 +173,14 @@ pub(super) fn chosen(
         ways.push((Way::Beside, generation));
     }
     let ends = (sides.beside.needle, sides.beside.next.as_ref());
-    let outline = match crate::generate::approach(element, settings, budget) {
-        Some(area @ Approach::Area(_)) => Some(area),
-        _ => None,
-    };
+    let outline = crate::generate::approach(element, settings, budget).filter(|offer| matches!(offer, Approach::Area(_)));
     let mut tried: Vec<(Way, Reading)> = Vec::new();
     let mut generations: Vec<Generation> = Vec::new();
     for (way, (key, generation)) in ways {
         let read = generation.generated.as_ref().and_then(|sewn| {
             let cuts = cuts(sewn, ends, budget)?;
             let most = (*planned.thickest.entry((key.clone(), cuts.tied.0, cuts.tied.1)).or_insert_with(|| thickest(sewn, &cuts, cap, budget)))?;
-            let past = match &outline {
-                Some(area) => (*planned.past.entry(key).or_insert_with(|| outside(sewn, area, budget)))?,
-                None => 0.0,
-            };
+            let past = outline.as_ref().map_or(Some(0.0), |area| *planned.past.entry(key).or_insert_with(|| outside(sewn, area, budget)))?;
             Some(Reading { most, cuts: cuts.count, end: cuts.end, stitches: sewn.groups.iter().map(Vec::len).sum(), past })
         });
         if let Some(reading) = read {

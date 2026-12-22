@@ -248,10 +248,7 @@ impl Grid {
         };
         let on = self.under_rows(sewn, meter)?;
         let ends = self.nearest_inside(p, &inside).zip(self.nearest_inside(q, &inside));
-        let cells = match ends {
-            Some((from, to)) => self.cheapest([from, to], &inside, &on, meter)?,
-            None => None,
-        };
+        let cells = ends.map_or(Ok(None), |(from, to)| self.cheapest([from, to], &inside, &on, meter))?;
         self.inside = Some(inside);
         let Some(cells) = cells else { return Ok(None) };
         let middles = cells.iter().filter_map(|&c| {
@@ -268,10 +265,7 @@ impl Grid {
         for c in 0..self.count() {
             meter.charge(1)?;
             let (u, v) = self.centre(c);
-            inside.push(match self.frame.point(u, v) {
-                Some(at) => rings.covers(at, meter)?,
-                None => false,
-            });
+            inside.push(self.frame.point(u, v).map_or(Ok(false), |at| rings.covers(at, meter))?);
         }
         Ok(inside)
     }

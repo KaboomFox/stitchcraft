@@ -1,7 +1,7 @@
 //! A row's points before its turns are kept, in sections (`REQ-FILL-TAT-025`).
 
 // Test code may unwrap (clippy.toml allows it in tests).
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 
 use std::cell::RefCell;
 

@@ -197,3 +197,32 @@ fn req_font_070_the_route_s_way_is_kept_where_it_can_t_be_read() {
     );
     assert_eq!(sewn.generated.map(|sewn| sewn.groups), expected.generated.map(|sewn| sewn.groups));
 }
+
+#[test]
+fn req_font_070_ways_are_like_only_with_the_same_neighbours() {
+    let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+    let line = |x: f64| vec![p(x, 0.0), p(x, 1.0)];
+    let area = |x: f64, hole: f64| Approach::Area(vec![crate::normalize::region::Polygon { outline: line(x), holes: vec![line(hole)] }]);
+    let nexts = [
+        None,
+        Some(Approach::Point(p(1.0, 0.0))),
+        Some(Approach::Point(p(1.0, 0.001))),
+        Some(Approach::Shape(vec![line(1.0)])),
+        Some(Approach::Shape(vec![line(1.001)])),
+        Some(area(1.0, 2.0)),
+        Some(area(1.0, 2.001)),
+        Some(area(1.001, 2.0)),
+    ];
+    let element = drawn(0.0);
+    let mut keys = std::collections::BTreeSet::new();
+    for next in &nexts {
+        for needle in [None, Some(p(3.0, 0.0)), Some(p(3.001, 0.0))] {
+            for sections in [false, true] {
+                keys.insert(Planned::key(&element, &Neighbours { needle, next: next.clone() }, sections));
+            }
+        }
+    }
+    assert_eq!(keys.len(), 8 * 3 * 2);
+    let of = |next: Approach| Planned::key(&element, &Neighbours { needle: None, next: Some(next) }, true);
+    assert_eq!(of(area(1.0, 2.0)), of(area(1.000_01, 2.0)));
+}
