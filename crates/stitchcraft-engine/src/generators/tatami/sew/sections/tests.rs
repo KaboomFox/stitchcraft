@@ -589,6 +589,25 @@ fn req_fill_tat_025_no_grid_point_beside_a_row_s_end_is_taken_for_a_turn() {
     assert!(end(cleared) > -0.02);
 }
 
+/// A section of one row, sewn from `from` to `to`.
+fn one_row(from: Point, to: Point) -> Sewn {
+    let span = Span { across: 0.0, a: 0.0, b: 1.0, start: from, end: to };
+    Sewn { rows: vec![(span, [from, to])], first: from, last: to, first_raw: from, last_raw: to }
+}
+
+#[test]
+fn req_fill_tat_025_a_step_between_rows_sewn_opposite_ways_is_a_turn() {
+    // Rows along the line of text, upright and slanted, off the origin: 2 sewn the same way, and the second back.
+    for (dx, dy) in [(1.0, 0.0), (0.0, 1.0), (1.0, 2.0), (-1.0, 2.0)] {
+        let before = one_row(p(3.0, 2.0), p(3.0 + dx, 2.0 + dy));
+        let (near, far) = (p(3.5, 2.5), p(3.5 + dx, 2.5 + dy));
+        assert!(!turns(&before, &one_row(near, far)), "({dx}, {dy})");
+        assert!(turns(&before, &one_row(far, near)), "({dx}, {dy})");
+    }
+    // A row of no length runs no way, so the step to it is no turn.
+    assert!(!turns(&one_row(p(3.0, 2.0), p(4.0, 2.0)), &one_row(p(3.0, 2.5), p(3.0, 2.5))));
+}
+
 /// The run of `part` sewn in sections from `start` to near `end`, its turns kept.
 fn run_of(part: &Polygon, start: Option<Point>, end: Option<Point>) -> Vec<Point> {
     run_pulled(part, (start, end), 0.0)
