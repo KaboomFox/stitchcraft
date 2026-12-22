@@ -49,7 +49,7 @@ can then be edited.
 2. Select the lines, and choose **Object › Plug-ins › StitchCraft Stroke to Satin**.
 
 <!-- shot: vectorcraft-stroke-to-satin-menu -->
-![VectorCraft's Object menu, open at Plug-ins, which lists StitchCraft Stroke to Satin, over a curved blue line 3 mm wide.](../../images/generated/vectorcraft-stroke-to-satin-menu.png)
+![VectorCraft's Object menu, open at Plug-ins, which lists StitchCraft Stroke to Satin below VectorCraft's own tools.](../../images/generated/vectorcraft-stroke-to-satin-menu.png)
 <!-- /shot -->
 
 Each line becomes a compound path of its rails and rungs, without a fill, its stroke the line's colour,

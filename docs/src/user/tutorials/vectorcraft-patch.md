@@ -36,7 +36,7 @@ Set **Angle** to 45, and choose **OK**. If the dialog is taller than your screen
 <summary>The whole StitchCraft Fill dialog</summary>
 
 <!-- shot: vectorcraft-fill-dialog -->
-![The StitchCraft Fill dialog in VectorCraft, its settings in sections, from Fill, with Sew the fill and Fill method, to Longest stitch and Preview. Each row has a label, a field with its unit, and a button that opens the setting's help page. Under them are the Preview checkbox, checked, and the Cancel and OK buttons.](../../images/generated/vectorcraft-fill-dialog.png)
+![The StitchCraft Fill dialog in VectorCraft, its settings in sections, from Fill, with Sew the fill and Fill method, to Longest stitch and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked.](../../images/generated/vectorcraft-fill-dialog.png)
 <!-- /shot -->
 
 </details>
@@ -57,7 +57,7 @@ stitch, 2.5 mm a stitch.
 <summary>The whole StitchCraft Stroke dialog</summary>
 
 <!-- shot: vectorcraft-stroke-dialog -->
-![The StitchCraft Stroke dialog in VectorCraft, its settings in sections, from Stroke, with Method, to Shortest stitch and jump and Preview. Each row has a label, a field with its unit, and a button that opens the setting's help page. Under them are the Preview checkbox, checked, and the Cancel and OK buttons.](../../images/generated/vectorcraft-stroke-dialog.png)
+![The StitchCraft Stroke dialog in VectorCraft, its settings in sections, from Stroke, with Method, to Shortest stitch and jump and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked.](../../images/generated/vectorcraft-stroke-dialog.png)
 <!-- /shot -->
 
 </details>
@@ -77,7 +77,7 @@ choose **Effect › Plug-ins › StitchCraft Satin**, then **OK**.
 <summary>The whole StitchCraft Satin dialog</summary>
 
 <!-- shot: vectorcraft-satin-dialog -->
-![The StitchCraft Satin dialog in VectorCraft, its settings in sections, from Satin column, with Method and Zigzag spacing, through the 3 underlays to Longest stitch and Preview. Each row has a label, a field with its unit, and a button that opens the setting's help page. Under them are the Preview checkbox, checked, and the Cancel and OK buttons.](../../images/generated/vectorcraft-satin-dialog.png)
+![The StitchCraft Satin dialog in VectorCraft, its settings in sections, from Satin column, with Method and Zigzag spacing, through the 3 underlays to Longest stitch and Preview. Most rows have a label, a field with its unit, and a button that opens the setting's help page. At the top right are the OK and Cancel buttons and the Preview checkbox, checked.](../../images/generated/vectorcraft-satin-dialog.png)
 <!-- /shot -->
 
 </details>

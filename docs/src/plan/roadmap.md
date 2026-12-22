@@ -311,8 +311,8 @@ M13.42), the satin split at 7 mm, M13.20 and M13.8. Since December the steps com
 many pictures and texts, and the work is on how well those sew.
 
 Rules are stated by geometry and measures and work on any subject, such as flowers, hand drawings, people and
-dogs. A test picture verifies a rule and is never its goal. A limit is set from the whole set of pictures,
-never so that one picture passes. M13.34 is a known limit that holds up no other step. Stitches that follow a
+dogs. A test picture verifies a rule and is never its goal. Limits are set from the whole set of pictures, and
+not so that one picture passes. M13.34 is a known limit that holds up no other step. Stitches that follow a
 drawn direction on a marked area are a candidate without a step. Their prototype was judged not useful on
 2026-11-10. M13.24 is another thing: a person draws the guide of one shape.
 
