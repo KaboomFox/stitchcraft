@@ -36,7 +36,7 @@ degrees. Its square join shows a step in the outer edge. The mitre as one column
 ## Step 3: main, switch, C (tables: `table-step3.md`, `table-corners.md`, `table-board.md`, `worse.txt`)
 
 - Medians per corner are in `table-step3.md`; the design scoreboard is in `table-board.md`: nothing past a band is worse.
-- Off: see `bytes-off.log` in the work folder. `mitre` changes 5 of 76 design pictures, `mitre,end` 11; no photo, no text.
+- Off: 76 of 76 design pictures byte for byte main (31 photos and 15 texts among them). `mitre` changes 5 of 76 design pictures, `mitre,end` 11; no photo, no text.
 - Jumps: 107 on main and with the switch over the 109 drawings; 991 and 981 mm.
 
 ## Worse, or not solved
@@ -46,7 +46,7 @@ degrees. Its square join shows a step in the outer edge. The mitre as one column
 - A heart's notch at 1.5 and 2.4 mm (both sides curve away): bare 0.5 to 2.7 % and 0.2 to 1.6 %.
 - Round joins: a nick of about a thread's width in the outer edge at the corner; main's edge is smoother there.
 - 5 of 98 drawings keep main's fan with SC-W0219: strokes nearly as wide as their sides are long.
-- Needle points in 1 mm2 rise by 1 to 3 at the median, to 15 at the most (main 12, C 33).
+- Needle points in 1 mm2 rise by 1 to 3 at the median, to 15 at the most (main 14, C 33).
 
 ## x/patch-border
 
