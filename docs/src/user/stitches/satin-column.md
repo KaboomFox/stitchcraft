@@ -71,6 +71,13 @@ column gives way:
   inside crowds, every second stitch stops short of it. Automatic digitizing sews a line this way.
 
 <!-- shot: satin-column-closed-bends -->
+**Bends opened by a quarter**
+
+![A wave 36 mm long drawn 3 mm wide as one path, sewn as a satin column, the cloth showing between its stitches outside each bend or not, Bends opened by a quarter](../../images/generated/satin-column-closed-bends-1.png)
+
+**Closed bends**
+
+![A wave 36 mm long drawn 3 mm wide as one path, sewn as a satin column, the cloth showing between its stitches outside each bend or not, Closed bends](../../images/generated/satin-column-closed-bends-2.png)
 <!-- /shot -->
 
 ## Underlays

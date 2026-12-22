@@ -485,11 +485,10 @@ Draw the column with 2 rails, or make the stroke narrower.
 Automatic digitizing sews a line's sharp corners mitred in its one satin column (`auto_mitred_corners`,
 `REQ-AUTO-233`): the stitches stay square to each side and get shorter into the corner. A corner of this
 line can't be made so. Its sides are shorter than the corners at their ends need, the line folds back
-on itself, or it turns too tightly beside the corner for its width. The whole line then sews as with the
-setting off, its stitches turning round each corner in a fan, or a column to each side of it.
+on itself, or it turns too tightly beside the corner for its width. Its corners then sew as with the
+setting off, the stitches turning round each in a fan, or a column to each side of it.
 
-The message says why. Draw the line narrower, or its short sides longer, or leave it: it sews as it did
-before the rule.
+The message says why. Draw the line narrower, or its short sides longer, or leave it as it is.
 
 ## SC-W0215
 

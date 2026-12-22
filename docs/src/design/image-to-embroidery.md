@@ -1443,7 +1443,7 @@ a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least.
 stroke's sides, and a narrow column pulls in less than a wide one.
 
 <!-- shot: auto-outlines -->
-![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
+![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
 <!-- /shot -->
 
 Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
