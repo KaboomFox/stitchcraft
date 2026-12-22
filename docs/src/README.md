@@ -4,8 +4,7 @@ StitchCraft turns drawings, pictures and text into files that an embroidery mach
 `stitch`, and a set of plug-ins for [VectorCraft](https://github.com/storytold/vectorcraft), an open-source
 drawing app.
 
-<!-- shot: auto-emblem -->
-<!-- /shot -->
+![A navy emblem in stitches, with a red star on a white disc and 3 gold bars.](images/generated/auto-emblem.png)
 
 *An emblem drawn in flat colours, as StitchCraft sews it without a setting on any shape.*
 
@@ -25,7 +24,7 @@ drawing app.
 StitchCraft reads SVG files, Ink/Stitch's files, VectorCraft documents, and PNG and JPEG pictures, which
 VectorCraft's command line traces first. It sews strokes, satin columns and fills with the settings you give
 them. [Automatic digitizing](user/stitches/automatic.md) chooses the stitches where you give none. It
-[sets text](user/how-to/README.md) in embroidery fonts and in ordinary font files.
+[sets text](user/how-to/) in embroidery fonts and in ordinary font files.
 
 It isn't finished. Know these limits before you start:
 

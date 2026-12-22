@@ -13,8 +13,7 @@ take the tutorial that fits what you have:
 | A logo, a badge or a photo | [From a picture to a machine file](tutorials/picture-to-machine-file.md) |
 | VectorCraft, and an idea to draw | [A patch in VectorCraft](tutorials/vectorcraft-patch.md) |
 
-<!-- shot: vectorcraft-patch-sewn -->
-<!-- /shot -->
+![A round blue patch in stitches, with a white star and a gold border.](../images/generated/vectorcraft-patch-sewn.png)
 
 ## The whole guide
 
