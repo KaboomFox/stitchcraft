@@ -2001,7 +2001,7 @@ on a measure of the standard scoreboard by more than that measure's own wobble.
 - A corner over a fill reads 3.52 fills at the median where main reads 3.38, and 126 of 138 are above the cap where 97
   were. A design picture's corner reads 2.23 where main reads 1.63. The most is lower on both.
 - Up to 16 needle points lie in 1 mm² at a corner over a fill, against 12.
-- The middle of a star 4 mm wide and 20 mm across, where 5 corners overlap, reads 3.71 fills. Main reads 4.18.
+- The middle of a small star drawn 4 mm wide, where 5 corners overlap, reads 3.71 fills. Main reads 4.18.
 - 43 corners keep a gap of 0.6 to 1 mm between needle points on the outer edge, most of them round ones up to 0.76 mm.
 - Cloth that pulls in by 0.3 mm would show 4.4 % bare at the notch of a heart 1.5 mm wide, where main shows 1.5 %.
 
