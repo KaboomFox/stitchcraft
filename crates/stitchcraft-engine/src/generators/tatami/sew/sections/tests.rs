@@ -230,6 +230,32 @@ fn req_fill_tat_025_the_best_way_crosses_the_fewest_rows_sewn_past_4() {
 }
 
 #[test]
+fn req_fill_tat_025_the_ways_back_are_the_ways_there_reversed() {
+    // From the end of a state of one section to the start of one of another, and back between the same 2 corners:
+    // asked for after the way there, each way back has its points the other way round, its length and its rows.
+    ordered(&ring_part(), (None, None), |order| {
+        let places = |s: usize, t: usize| (key(order.states[s].last_raw), key(order.states[t].first_raw));
+        let (s, t) = (0, 9);
+        let (from, to) = places(s, t);
+        let state = |section: usize, first: bool, at: (u64, u64)| {
+            let raw = |k: &usize| if first { order.states[*k].first_raw } else { order.states[*k].last_raw };
+            (4 * section..4 * section + 4).find(|k| key(raw(k)) == at).unwrap()
+        };
+        let (back_from, back_to) = (state(t / 4, false, to), state(s / 4, true, from));
+        let there = order.between(s, t, &mut meter()).unwrap();
+        let asked = order.memo.borrow().len();
+        let mut free = Budget { max_work: 0, ..Budget::DEFAULT }.meter();
+        let back = order.between(back_from, back_to, &mut free).unwrap();
+        assert_eq!((there.len(), back.len(), order.memo.borrow().len()), (3, 3, asked + 1));
+        for ((way, length, rows), (reversed, same_length, same_rows)) in there.iter().zip(&back) {
+            assert!(way.len() >= 2 && way.first() != way.last());
+            assert_eq!(way.iter().rev().collect::<Vec<_>>(), reversed.iter().collect::<Vec<_>>());
+            assert_eq!((length, rows), (same_length, same_rows));
+        }
+    });
+}
+
+#[test]
 fn req_fill_tat_025_the_next_section_is_the_nearest_whose_way_in_is_hidden() {
     // Against the rule as it reads, every state's way in found: fewest rows sewn past 4, then nearest.
     for part in [aitch(), you(), ring_part()] {

@@ -125,10 +125,15 @@ impl Order<'_> {
     pub(super) fn between(&self, s: usize, t: usize, meter: &mut Meter) -> Result<Vec<Found>, Exhausted> {
         let (Some(a), Some(b)) = (self.state(s), self.state(t)) else { return Ok(Vec::new()) };
         let pair = [key(a.last_raw), key(b.first_raw)];
-        if let Some(found) = self.memo.borrow().get(&pair) {
-            return Ok(found.clone());
+        let kept = |pair: &[(u64, u64); 2]| self.memo.borrow().get(pair).cloned();
+        if let Some(found) = kept(&pair) {
+            return Ok(found);
         }
-        let found = self.ways(a.last_raw, b.first_raw, meter)?;
+        // The way back is the way there reversed, as long and across the same rows.
+        let found = match kept(&[pair[1], pair[0]]) {
+            Some(back) => back.into_iter().map(|(way, length, crossed)| (way.into_iter().rev().collect(), length, crossed)).collect(),
+            None => self.ways(a.last_raw, b.first_raw, meter)?,
+        };
         self.memo.borrow_mut().insert(pair, found.clone());
         Ok(found)
     }
