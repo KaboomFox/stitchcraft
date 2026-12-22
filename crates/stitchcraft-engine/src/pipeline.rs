@@ -92,6 +92,15 @@ fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: b
     from_sewing(design, sewn, profile, budget)
 }
 
+/// EXPERIMENT (`SC_X_LETTERS=onward`): the point a glyph's last element ends toward, in its frame: the middle of
+/// the right side of the box round its outline, toward the glyph set after it.
+fn onward(frame: &Frame) -> Option<Approach> {
+    let points: Vec<Point> = frame.outline().points().collect();
+    let right = points.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max);
+    let (low, high) = points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), p| (low.min(p.y()), high.max(p.y())));
+    Point::new(right, (low + high) / 2.0).ok().map(Approach::Point)
+}
+
 /// [`planned`] from what automatic digitizing made of `design`, `sewn`.
 pub(crate) fn from_sewing(
     design: &Design,
@@ -150,13 +159,18 @@ pub(crate) fn from_sewing(
                 let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
                 glyph = Some((&placing.frame, within));
                 let next = after.and_then(|next| framed.placings.get(&next.id)).filter(|next| next.frame == placing.frame);
-                let alone = Neighbours { needle: within, next: next.and_then(|_| offer(i + 1, true)) };
+                let within_glyph = next.and_then(|_| offer(i + 1, true));
+                let next_here = match next {
+                    None if crate::xp::on("onward") => onward(&placing.frame),
+                    _ => within_glyph.clone(),
+                };
+                let alone = Neighbours { needle: within, next: next_here };
                 if placing.local.params.get(ROWS_ORDER) == Some(LEAST_THICK) && step.layer == Layer::Whole {
                     let into = |at: Point| placing.frame.local(at);
                     let beside = Neighbours {
                         needle: within.or_else(|| needle.map(into)),
                         next: match next {
-                            Some(_) => alone.next.clone(),
+                            Some(_) => within_glyph,
                             None => offer(i + 1, false).map(|approach| approach.mapped(into)),
                         },
                     };

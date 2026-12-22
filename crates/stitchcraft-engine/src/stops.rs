@@ -137,7 +137,7 @@ fn uncovered(plan: &StitchPlan, reach: &BTreeSet<ElementId>, meter: &mut Meter) 
 /// How much of the straight way between `ends`, in millimetres, lies under none of the stitches `later`, each
 /// [`THREAD`] wide. A unit of `meter`'s work for each stitch, and one for each point looked at on the way for
 /// each stitch near it.
-fn shows([from, to]: [Point; 2], later: &[[Point; 2]], meter: &mut Meter) -> Result<f64, Exhausted> {
+pub(crate) fn shows([from, to]: [Point; 2], later: &[[Point; 2]], meter: &mut Meter) -> Result<f64, Exhausted> {
     let length = from.distance(to);
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A length in tenths, from 1 on.
     let steps = (length / STEP).ceil().max(1.0) as u32;

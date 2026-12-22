@@ -1,0 +1,11 @@
+# x/letters-onward (experiment on m13-best-way, never merged as it is)
+
+Question: #434 leaves fewer jump threads than main, but they cross letters. Can each letter end toward the next one?
+
+`SC_X_LETTERS` (comma list; unset is #434 byte for byte):
+- `onward`: a glyph's last element ends toward the middle of the right side of its box; the route also started near the needle and ended near the next letter is a 4th way (`Way::RouteBeside`).
+- `pick`: of the ways within `SC_X_TIE` fills (0.15) of the lowest, the one that leaves the least jump thread showing (`rows_way::showing`, by the stops' covering test), then the fewest cuts and so on.
+
+Method notes from C (Apache-2.0, read only): with an exit, its sections finish only near the exit (`section_order`), and a letter's search asks whether each end reaches the next letter unseen. Ours looked at the end only after the thickness.
+
+Bar: slanted visible jumps (over 20 degrees, 1 mm or more uncovered) not above main's, uncovered sum at or under #434's, thickest under main's at the median; by eye no thread across an S, a counter or a letter's middle where main has none.

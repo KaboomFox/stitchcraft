@@ -54,6 +54,8 @@ enum Way {
     Sections,
     /// Its rows in sections, started near the needle and ended near the next element.
     Beside,
+    /// EXPERIMENT (`onward`): the route, started near the needle and ended near the next element.
+    RouteBeside,
 }
 
 /// What a way tried reads.
@@ -69,20 +71,24 @@ struct Reading {
     stitches: usize,
     /// How far its farthest needle point lies outside the piece's outline, in millimetres.
     past: f64,
+    /// EXPERIMENT (`pick`): the jump thread it leaves showing, from the needle to the next element, in half millimetres.
+    shows: i64,
 }
 
 /// Which of `tried`, the ways read, a piece keeps, by its place, as the module's docs say; `None` where the
 /// route's was not read.
 fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
     let route = tried.iter().find(|(way, _)| *way == Way::Route).map(|(_, reading)| *reading)?;
+    let by_eye = crate::xp::on("pick");
+    let near = if by_eye { crate::xp::number("SC_X_TIE", 0.15) } else { NEAR };
     let allowed = |reading: &Reading| reading.past <= route.past + PAST_ROUTE;
     let lowest =
         tried.iter().map(|(_, reading)| reading).filter(|reading| allowed(reading)).map(|reading| reading.most).fold(f64::INFINITY, f64::min);
     tried
         .iter()
         .enumerate()
-        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= lowest + NEAR)
-        .min_by_key(|(_, (way, reading))| (reading.cuts, reading.end, reading.stitches, *way))
+        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= lowest + near)
+        .min_by_key(|(_, (way, reading))| (if by_eye { reading.shows } else { 0 }, reading.cuts, reading.end, reading.stitches, *way))
         .map(|(at, _)| at)
 }
 
@@ -172,6 +178,12 @@ pub(super) fn chosen(
     {
         ways.push((Way::Beside, generation));
     }
+    if crate::xp::on("onward")
+        && sides.beside != sides.alone
+        && let Ok(generation) = generate(&sides.beside, false)
+    {
+        ways.push((Way::RouteBeside, generation));
+    }
     let ends = (sides.beside.needle, sides.beside.next.as_ref());
     let outline = crate::generate::approach(element, settings, budget).filter(|offer| matches!(offer, Approach::Area(_)));
     let mut tried: Vec<(Way, Reading)> = Vec::new();
@@ -181,7 +193,14 @@ pub(super) fn chosen(
             let cuts = cuts(sewn, ends, budget)?;
             let most = (*planned.thickest.entry((key.clone(), cuts.tied.0, cuts.tied.1)).or_insert_with(|| thickest(sewn, &cuts, cap, budget)))?;
             let past = outline.as_ref().map_or(Some(0.0), |area| *planned.past.entry(key).or_insert_with(|| outside(sewn, area, budget)))?;
-            Some(Reading { most, cuts: cuts.count, end: cuts.end, stitches: sewn.groups.iter().map(Vec::len).sum(), past })
+            Some(Reading {
+                most,
+                cuts: cuts.count,
+                end: cuts.end,
+                stitches: sewn.groups.iter().map(Vec::len).sum(),
+                past,
+                shows: showing(sewn, ends, budget)?,
+            })
         });
         if let Some(reading) = read {
             tried.push((way, reading));
@@ -227,6 +246,30 @@ fn cuts(sewn: &Generated, (needle, next): (Option<Point>, Option<&Approach>), bu
     #[allow(clippy::cast_possible_truncation)]
     let end = (away * 10.0).round() as i64;
     Some(Cuts { tied: (cut_in, cut_out), gaps, count, end })
+}
+
+/// EXPERIMENT (`pick`): the jump thread `sewn` leaves showing from `needle` to `next`, in half millimetres: of each
+/// move longer than a sewn one, what no stitch of the piece sewn after it covers. The way out is all of it: it
+/// lies on the piece. `None` where the work runs out.
+fn showing(sewn: &Generated, (needle, next): (Option<Point>, Option<&Approach>), budget: &Budget) -> Option<i64> {
+    let mut meter = budget.meter();
+    let mut total = 0.0;
+    let mut from = needle;
+    for (k, group) in sewn.groups.iter().enumerate() {
+        let (Some(&first), Some(&last)) = (group.first(), group.last()) else { continue };
+        if let Some(from) = from.filter(|from| from.distance(first) > SEWN_ANYWHERE) {
+            let later: Vec<[Point; 2]> =
+                sewn.groups.iter().skip(k).flat_map(|group| group.windows(2).filter_map(|w| Some([*w.first()?, *w.get(1)?]))).collect();
+            total += crate::stops::shows([from, first], &later, &mut meter).ok()?;
+        }
+        from = Some(last);
+    }
+    if let (Some(from), Some(next)) = (from, next) {
+        let away = nearest(from, std::slice::from_ref(next), &mut meter).ok()?.unwrap_or(0.0);
+        total += if away > SEWN_ANYWHERE { away } else { 0.0 };
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    Some((total * 2.0).round() as i64)
 }
 
 /// The most thread on a spot of the shared grids of `sewn`, a piece in its letter's frame, with the locks its
