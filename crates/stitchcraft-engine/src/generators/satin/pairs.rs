@@ -439,7 +439,8 @@ mod tests {
     fn round_a_bend(closed: &str) -> (Vec<Pair>, Vec<Pair>) {
         let set: ParamSet = [("pull_compensation_mm", "0.4"), ("closed_bends", closed)].into_iter().collect();
         let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
-        let arc = |radius: f64| (0..=60).map(|k| stitchcraft_core::math::sin_cos(f64::from(k) * 0.025)).map(|(s, c)| p(radius * c, radius * s)).collect();
+        let arc =
+            |radius: f64| (0..=60).map(|k| stitchcraft_core::math::sin_cos(f64::from(k) * 0.025)).map(|(s, c)| p(radius * c, radius * s)).collect();
         let mut rng = SplitMix64::new(0);
         opened(&[[arc(5.0), arc(2.0)]], 0.4, 1.0, &mut Processor::new(&params, &pull, &mut rng), &mut Budget::DEFAULT.meter()).unwrap()
     }

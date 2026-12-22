@@ -9,10 +9,10 @@
 
 use stitchcraft_core::{Budget, Code, Mm, Point, math};
 use stitchcraft_engine::PlanOutcome;
-use stitchcraft_engine::auto::{BEND_OPENED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
+use stitchcraft_engine::auto::{BEND_OPENED, CORNERS_MITRED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
 use stitchcraft_engine::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
-use stitchcraft_engine::generators::satin::{BEND_OPEN, POINT_TAPER, SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
+use stitchcraft_engine::generators::satin::{BEND_OPEN, CLOSED_BENDS, POINT_TAPER, SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
 use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::stroke::SHAPE_TOLERANCE;
 use stitchcraft_params::ParamSet;
@@ -49,6 +49,8 @@ fn satin(width: f64) -> Vec<(&'static str, String)> {
     params.extend([(SHORT_STITCH_DISTANCE, "0".to_string()), (SHORT_STITCH_INSET, CROWDED_INSETS.to_string()), (BEND_OPEN, BEND_OPENED.to_string())]);
     // Its pull compensation tapers into its points (`REQ-AUTO-183`).
     params.push((POINT_TAPER, rules().auto_point_taper_mm.get().to_string()));
+    // Its bends lie closed outside (`REQ-AUTO-235`).
+    params.push((CLOSED_BENDS, "true".to_string()));
     params
 }
 
@@ -63,6 +65,12 @@ fn as_satin(element: Element, width: f64) -> Element {
     let params = satin(width);
     let pairs: Vec<(&str, &str)> = params.iter().map(|(key, value)| (*key, value.as_str())).collect();
     with(element, &pairs)
+}
+
+/// [`as_satin`] of a line whose corners aren't mitred, whose bends open as a part's columns do.
+fn in_a_fan(element: Element, width: f64) -> Element {
+    let Element { params, .. } = as_satin(element.clone(), width);
+    Element { params: params.iter().filter(|(key, _)| *key != CLOSED_BENDS).collect(), ..element }
 }
 
 /// The ordinary elements the automatic `element` sews as, in a design with the default settings.
@@ -127,10 +135,10 @@ fn req_auto_003_a_line_up_to_7_mm_is_a_satin_column_as_wide_as_it_is_drawn() {
         (Stitches::Satin, Stitches::Satin, Stitches::Satin, Stitches::FilledStroke)
     );
     assert!(Stitches::Satin.across() && Stitches::FilledStroke.across() && !Stitches::Running.across() && !Stitches::Fill.across());
-    // A line 3 mm wide sews as the satin column drawn as that line, keeping its other settings. It turns by 45°:
-    // one turning by more than 60° sews a column per leg (REQ-AUTO-178).
-    let line = with(drawn("line", &[(0.0, 0.0), (20.0, 0.0), (30.0, 10.0)], 3.0), &[("trim_after", "true")]);
-    let column = as_satin(line.clone(), 3.0);
+    // A line 3 mm wide sews as the satin column drawn as that line, keeping its other settings. It turns by 45°, with
+    // its corner not mitred (REQ-AUTO-233): one turning by more than 60° then sews a column per leg (REQ-AUTO-178).
+    let line = with(drawn("line", &[(0.0, 0.0), (20.0, 0.0), (30.0, 10.0)], 3.0), &[("trim_after", "true"), (CORNERS_MITRED, "false")]);
+    let column = in_a_fan(line.clone(), 3.0);
     assert_eq!(made(&line), vec![column.clone()]);
     // Planned with the cap above every spot: its miter's corner fans above the warning's limit, and there the
     // cap pulls crowded points in (REQ-AUTO-171).
@@ -226,12 +234,12 @@ fn req_auto_003_round_and_square_caps_reach_half_the_width_past_an_open_end() {
             "ring",
             Path { subpaths: vec![Subpath { closed: true, ..polylines(&[&[(0.0, 0.0), (20.0, 0.0), (20.0, 20.0)]]).subpaths[0].clone() }] },
             &RED,
-            &[],
+            &[(CORNERS_MITRED, "false")],
         ),
         3.0,
     );
     let round = capped(ring, Cap::Round);
-    assert_eq!(made(&round), vec![as_satin(round, 3.0)]);
+    assert_eq!(made(&round), vec![in_a_fan(round, 3.0)]);
     // Where the path starts or ends with a curve, the cap reaches on along the curve's tangent there.
     let curve = Path {
         subpaths: vec![Subpath { start: p(0.0, 0.0), segments: vec![Segment::Cubic(p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0))], closed: false }],

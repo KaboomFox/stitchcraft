@@ -208,8 +208,7 @@ fn nearby(rail: &[Point], at: usize, back: bool) -> Vec<Point> {
     const REACH: f64 = 5.0;
     let mut line: Vec<Point> = Vec::new();
     let mut gone = 0.0;
-    let points: Box<dyn Iterator<Item = &Point>> =
-        if back { Box::new(rail.iter().take(at + 1).rev()) } else { Box::new(rail.iter().skip(at)) };
+    let points: Box<dyn Iterator<Item = &Point>> = if back { Box::new(rail.iter().take(at + 1).rev()) } else { Box::new(rail.iter().skip(at)) };
     for &point in points {
         gone += line.last().map_or(0.0, |before| before.distance(point));
         line.push(point);
@@ -223,4 +222,113 @@ fn nearby(rail: &[Point], at: usize, back: bool) -> Vec<Point> {
 /// `p` moved `by` along `way`.
 fn moved(p: Point, (x, y): (f64, f64), by: f64) -> Point {
     Point::new(p.x() + x * by, p.y() + y * by).unwrap_or(p)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use stitchcraft_core::Budget;
+
+    fn p(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    /// The pairs of a column 3 mm wide along x to x = 20 and then along y, its corner mitred: its first rail outside
+    /// the corner at (20, 0), its second running out from (17, 3) along the divider to (19.7, 0.3), and back; its pairs
+    /// 0.3 mm apart, as its rails are drawn.
+    fn corner() -> (Vec<Pair>, Vec<Section>) {
+        let into = (0..=56).map(|k| f64::from(k) * 0.3).map(|x| [p(x, 0.0), p(x, 3.0)]);
+        let out = (0..=9).map(|k| 17.0 + f64::from(k) * 0.3).map(|x| [p(x, 0.0), p(x, 20.0 - x)]);
+        let back = (0..=9).map(|k| 0.3 + f64::from(k) * 0.3).map(|y| [p(20.0, y), p(20.0 - y, y)]);
+        let on = (1..=56).map(|k| 3.0 + f64::from(k) * 0.3).map(|y| [p(20.0, y), p(17.0, y)]);
+        let sections =
+            vec![[vec![p(0.0, 0.0), p(20.0, 0.0), p(20.0, 19.8)], vec![p(0.0, 3.0), p(17.0, 3.0), p(19.7, 0.3), p(17.0, 3.0), p(17.0, 19.8)]]];
+        (into.chain(out).chain(back).chain(on).collect(), sections)
+    }
+
+    /// `pairs` as they sew with `pull` compensation.
+    fn sewn(pairs: &[Pair], pull: f64) -> Vec<Pair> {
+        pairs.iter().map(|&pair| crate::generators::pull::offset(pair, [pull; 2], [0.0; 2])).collect()
+    }
+
+    /// Each of `pairs` with its rails swapped.
+    fn swapped(pairs: &[Pair]) -> Vec<Pair> {
+        pairs.iter().map(|&[a, b]| [b, a]).collect()
+    }
+
+    #[test]
+    fn req_sat_035_a_corner_s_pairs_are_those_that_reach_its_divider() {
+        let (pairs, _) = corner();
+        // The pairs shorter than 0.97 of the 3 mm.
+        let found = dividers(&pairs);
+        let short: Vec<usize> = pairs.iter().enumerate().filter(|(_, [a, b])| a.distance(*b) < 2.91).map(|(k, _)| k).collect();
+        assert_eq!(found, [Divider { pairs: short[0]..short[short.len() - 1] + 1, inner: 1 }]);
+        assert_eq!(dividers(&swapped(&pairs)), [Divider { inner: 0, ..found[0].clone() }]);
+        // A column that narrows and widens again brings no rail back.
+        let waist: Vec<Pair> = (0..40).map(|k| [p(f64::from(k), 0.0), p(f64::from(k), if (10..20).contains(&k) { 2.0 } else { 3.0 })]).collect();
+        assert!(dividers(&waist).is_empty() && dividers(&[]).is_empty());
+    }
+
+    #[test]
+    fn req_sat_036_a_right_angle_s_last_millimetre_sews_as_an_even_fan() {
+        let (drawn, sections) = corner();
+        let placed = sewn(&drawn, 0.4);
+        let (made, own) = fanned(placed.clone(), &drawn, &sections, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(made.len(), own.len());
+        // The pairs whose outer point lies more than a millimetre from the tip stay.
+        let kept = |pair: &Pair| placed.contains(pair);
+        let fan: Vec<Pair> = made.iter().copied().filter(|pair| !kept(pair)).collect();
+        assert_eq!(placed.iter().filter(|pair| made.contains(pair)).count() + fan.len(), made.len());
+        assert!(drawn.iter().zip(&placed).all(|([a, _], pair)| made.contains(pair) == (a.distance(p(20.0, 0.0)) > 1.0)), "{fan:?}");
+        // One stitch along the divider, to where the 2 sides' needle lines meet.
+        let middle = fan[fan.len() / 2];
+        assert!(middle[0].distance(p(20.4, -0.4)) < 1e-9 && (middle[1].x() - 20.0 + middle[1].y()).abs() < 1e-9, "{middle:?}");
+        // The rest even on both sides of it: mirrored over the divider, the fan is itself turned round.
+        assert_eq!(fan.len() % 2, 1);
+        let over = |q: Point| p(20.0 - q.y(), 20.0 - q.x());
+        for (one, other) in fan.iter().zip(fan.iter().rev()) {
+            assert!(over(one[0]).distance(other[0]) < 1e-6 && over(one[1]).distance(other[1]) < 1e-6, "{one:?} {other:?}");
+        }
+        // Each starts on the edge as it sews, no farther than 0.5 mm from the next, the whole stitches included.
+        let around: Vec<Point> = made.iter().map(|pair| pair[0]).filter(|q| q.distance(p(20.0, 0.0)) < 2.0).collect();
+        assert!(around.iter().all(|q| (q.y() + 0.4).abs() < 1e-9 || (q.x() - 20.4).abs() < 1e-9), "{around:?}");
+        assert!(around.windows(2).all(|two| two[0].distance(two[1]) <= 0.5 + 1e-9), "{around:?}");
+        // Neighbours end at different depths, and none is shorter than the shortest stitch.
+        let depth = |pair: &Pair| pair[1].distance(p(20.0, 0.0));
+        assert!(fan.windows(2).all(|two| (depth(&two[0]) - depth(&two[1])).abs() > 0.05), "{fan:?}");
+        assert!(fan.iter().all(|[a, b]| a.distance(*b) >= 0.3));
+        // The other rail outside: the same fan, each pair the other way round.
+        let turned = [[sections[0][1].clone(), sections[0][0].clone()]];
+        let (other, _) = fanned(swapped(&placed), &swapped(&drawn), &turned, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(swapped(&other), made);
+    }
+
+    #[test]
+    fn req_sat_036_a_corner_with_no_sharp_tip_keeps_its_pairs() {
+        let (drawn, mut sections) = corner();
+        let placed = sewn(&drawn, 0.4);
+        // The outer rail cut round, in turns of 15°.
+        let round: Vec<Point> =
+            (0..=6).map(|k| stitchcraft_core::math::sin_cos(f64::from(k) * std::f64::consts::PI / 12.0)).map(|(s, c)| p(19.0 + s, 1.0 - c)).collect();
+        sections[0][0] = [vec![p(0.0, 0.0)], round, vec![p(20.0, 19.8)]].concat();
+        assert_eq!(fanned(placed.clone(), &drawn, &sections, &mut Budget::DEFAULT.meter()).unwrap(), (placed.clone(), drawn.clone()));
+        // A column without a corner, and one of no pair.
+        let straight: Vec<Pair> = drawn.iter().copied().take(50).collect();
+        let of = &sewn(&straight, 0.4);
+        assert_eq!(fanned(of.clone(), &straight, &sections, &mut Budget::DEFAULT.meter()).unwrap().0, *of);
+        assert!(fanned(Vec::new(), &[], &[], &mut Budget::DEFAULT.meter()).unwrap().0.is_empty());
+    }
+
+    #[test]
+    fn req_sat_036_a_fan_is_the_column_s_work() {
+        let (drawn, sections) = corner();
+        let made = |budget: Budget| fanned(sewn(&drawn, 0.4), &drawn, &sections, &mut budget.meter());
+        for units in 0.. {
+            if made(Budget { max_work: units, ..Budget::DEFAULT }).is_ok() {
+                assert!(units > 100, "fanned within {units} units");
+                break;
+            }
+        }
+        assert_eq!(made(Budget { max_stitches: 10, ..Budget::DEFAULT }), Err(Exhausted::Stitches));
+    }
 }

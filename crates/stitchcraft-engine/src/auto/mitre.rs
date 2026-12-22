@@ -201,7 +201,8 @@ pub(super) fn mitred(
             Err(Halt::Cant(reason)) => why = reason,
         }
     }
-    let message = format!("The sharp corners of this satin line can't be sewn mitred in one column: {why}. It sews as with `auto_mitred_corners` off.");
+    let message =
+        format!("The sharp corners of this satin line can't be sewn mitred in one column: {why}. It sews as with `auto_mitred_corners` off.");
     Ok(Mitred { stops_short: false, said: Some(Diagnostic::new(Code::SatinCornerNotMitred, message).with_element(id.clone())), ..none })
 }
 

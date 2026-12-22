@@ -1,5 +1,5 @@
 //! A satin line's sharp corners sewn mitred in its one column (`REQ-AUTO-233`), and a closed line's end that stops
-//! short of its start (`REQ-AUTO-234`), M13.90.
+//! short of its start (`REQ-AUTO-234`), and its bends closed outside (`REQ-AUTO-235`), M13.90.
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › A line's corners. Each case draws its lines in code: an
 //! angle of 2 sides, squares, a slim diamond, a comb. What is compared is relations, square against leaning and with
@@ -12,7 +12,7 @@ use stitchcraft_core::math::{atan2, hypot, sin_cos, to_degrees};
 use stitchcraft_core::{Budget, Code, Diagnostic};
 use stitchcraft_engine::auto::{CORNERS_MITRED, digitize};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Join, Shape};
-use stitchcraft_engine::generators::satin::{EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION};
+use stitchcraft_engine::generators::satin::{CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION};
 use stitchcraft_testkit::designs::{RED, along, automatic, in_place, polylines, rings, widened};
 use stitchcraft_testkit::fabric;
 
@@ -169,7 +169,8 @@ fn closing_gap(element: Element) -> f64 {
 
 #[test]
 fn req_auto_234_a_closed_line_s_column_stops_short_of_its_start() {
-    let circle: Vec<Pt> = (0..90).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 90.0)).map(|(s, c)| (30.0 + 12.0 * c, 30.0 + 12.0 * s)).collect();
+    let circle: Vec<Pt> =
+        (0..90).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 90.0)).map(|(s, c)| (30.0 + 12.0 * c, 30.0 + 12.0 * s)).collect();
     for (name, points) in [("a square", &SQUARE[..]), ("a circle", &circle)] {
         let gap = |on| closing_gap(line(points, true, 3.0, Join::Round, &[(CORNERS_MITRED, on)]));
         let (with, without) = (gap("true"), gap("false"));
@@ -251,4 +252,77 @@ fn req_auto_233_hundreds_of_corners_are_the_line_s_work() {
     for part in [0, work / 7, work / 3, work / 2, work - 1] {
         assert!(digitize(&element, &DesignSettings::default(), &mut Budget { max_work: part, ..Budget::DEFAULT }.meter()).is_err(), "{part} units");
     }
+}
+
+/// The needle points of `points` outside a miter's tip at `tip`, within `reach` of it, in order round it: those no nearer
+/// than `half`, half the line's width, to either side of the line, whose ways away from the corner are `sides`.
+fn round_the_tip(points: &[Pt], corner: Pt, tip: Pt, sides: [Pt; 2], half: f64, reach: f64) -> Vec<Pt> {
+    let off = |q: Pt, way: Pt| ((q.0 - corner.0) * way.1 - (q.1 - corner.1) * way.0).abs();
+    let mut edge: Vec<Pt> =
+        points.iter().copied().filter(|&q| apart(q, tip) < reach && off(q, sides[0]).max(off(q, sides[1])) > half - 0.15).collect();
+    // The divider runs from the corner to the tip; the edge's points lie in order across it.
+    let out = ((tip.0 - corner.0) / apart(corner, tip), (tip.1 - corner.1) / apart(corner, tip));
+    let across = |q: &Pt| (q.0 - corner.0) * out.1 - (q.1 - corner.1) * out.0;
+    edge.sort_by(|p, q| across(p).total_cmp(&across(q)));
+    edge
+}
+
+#[test]
+fn req_sat_036_a_corner_s_edge_is_closed_and_its_tip_centred() {
+    for turn in [72.0, 90.0, 120.0, 140.0] {
+        for width in [1.5, 2.4, 4.0] {
+            let points = angle(turn);
+            let (sine, cosine) = sin_cos(f64::to_radians(turn / 2.0));
+            let out = (sine, -cosine);
+            // Within the limit of 4 at every turn here.
+            let tip = (30.0 + out.0 * width / 2.0 / cosine, 30.0 + out.1 * width / 2.0 / cosine);
+            let (s, c) = sin_cos(f64::to_radians(turn));
+            let sewn = needles(line(&points, false, width, MITER, &[]));
+            let edge = round_the_tip(&sewn, points[1], tip, [(-1.0, 0.0), (c, s)], width / 2.0, 1.6);
+            let widest = edge.windows(2).map(|two| apart(two[0], two[1])).fold(0.0, f64::max);
+            assert!(edge.len() >= 5 && widest < 0.62, "{turn}°, {width} mm: {widest:.2} mm apart, {edge:?}");
+            // The farthest point out lies on the corner's bisector.
+            let depth = |q: &Pt| (q.0 - 30.0) * out.0 + (q.1 - 30.0) * out.1;
+            let far = edge.iter().max_by(|p, q| depth(p).total_cmp(&depth(q))).unwrap();
+            let off = (far.0 - 30.0) * out.1 - (far.1 - 30.0) * out.0;
+            assert!(off.abs() < 0.03, "{turn}°, {width} mm: the tip's stitch ends {off:.2} mm off its middle");
+            assert!(depth(far) > apart(points[1], tip) - 0.02, "{turn}°, {width} mm: it reaches the drawn tip");
+        }
+    }
+}
+
+/// How far apart the needle points on the outside of a half circle of radius 9.5 mm, a line 3 mm wide, lie: the most, but
+/// for the ends.
+fn bend(element: Element) -> f64 {
+    let points = needles(element);
+    let far = |q: &Pt| hypot(q.0 - 30.0, q.1 - 30.0);
+    let outside: Vec<Pt> = points.iter().copied().filter(|q| far(q) > 10.9 && q.1 > 32.0).collect();
+    let widest = outside.windows(2).map(|two| apart(two[0], two[1])).fold(0.0, f64::max);
+    widest
+}
+
+#[test]
+fn req_auto_235_a_line_s_bend_is_closed_outside_and_thinned_inside() {
+    let half: Vec<Pt> =
+        (0..=90).map(|k| sin_cos(f64::from(k) * std::f64::consts::PI / 90.0)).map(|(s, c)| (30.0 + 9.5 * c, 30.0 + 9.5 * s)).collect();
+    let closed = bend(line(&half, false, 3.0, Join::Round, &[]));
+    let open = bend(line(&half, false, 3.0, Join::Round, &[(CORNERS_MITRED, "false")]));
+    assert!(closed < 0.43 && open > 0.47, "{closed:.2} mm apart with the rule, {open:.2} without");
+    assert_eq!(setting(&line(&SQUARE, true, 3.0, MITER, &[]), CLOSED_BENDS).as_deref(), Some("true"));
+    assert_eq!(setting(&line(&SQUARE, true, 3.0, MITER, &[(CORNERS_MITRED, "false")]), CLOSED_BENDS), None);
+    assert_eq!(setting(&line(&SQUARE, true, 3.0, MITER, &[(CLOSED_BENDS, "false")]), CLOSED_BENDS).as_deref(), Some("false"), "its own");
+}
+
+#[test]
+fn req_auto_235_an_area_s_columns_keep_their_bends() {
+    // A ring drawn as an area, sewn as a satin column: no line, so nothing of the rule's.
+    let ring = |radius: f64| {
+        (0..60).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 60.0)).map(|(s, c)| (30.0 + radius * c, 30.0 + radius * s)).collect::<Vec<_>>()
+    };
+    let area = stitchcraft_testkit::designs::fill("area", &[&ring(11.0), &ring(8.0)], &RED, &[]);
+    let (made, _) = made(&automatic(stitchcraft_testkit::designs::columns(area)));
+    assert!(
+        !made.is_empty() && made.iter().all(|e| e.params.get("satin_column") == Some("true") && e.params.get(CLOSED_BENDS).is_none()),
+        "{made:?}"
+    );
 }
