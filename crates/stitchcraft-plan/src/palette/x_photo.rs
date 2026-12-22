@@ -30,7 +30,7 @@ pub fn shares() -> bool {
 }
 
 /// How much more colourful than the thread an entry may be at no charge, and what each step past that costs.
-const FREE: f64 = 10.0;
+const FREE: f64 = 20.0;
 const CHARGE: f64 = 0.5;
 
 /// The distance the experiment names threads by: `x` the thread's colour, `y` the entry's.
