@@ -13,7 +13,7 @@ use crate::auto::sewing;
 use crate::common::TRIM_AFTER;
 use crate::design::{FillRule, Hints, Path, Segment, Shape, Subpath};
 
-fn p(x: f64, y: f64) -> Point {
+pub(super) fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()
 }
 
@@ -27,7 +27,7 @@ const WIDE: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (45.0, 0.0), (45.0, -25.0), (0.0
 const STEM: [&[(f64, f64)]; 1] = [&[(0.0, 0.0), (1.5, 0.0), (1.5, -10.0), (0.0, -10.0)]];
 
 /// Where a glyph stands: its pen point and the direction its baseline runs.
-type Stand = (Point, [f64; 2]);
+pub(super) type Stand = (Point, [f64; 2]);
 
 /// The outline of the rings `parts`, as they are.
 fn outline(parts: &[&[(f64, f64)]]) -> Path {
@@ -43,13 +43,13 @@ fn outline(parts: &[&[(f64, f64)]]) -> Path {
 }
 
 /// The frame of the glyph of the rings `parts` where it stands.
-fn frame(parts: &[&[(f64, f64)]], (origin, along): Stand) -> Frame {
+pub(super) fn frame(parts: &[&[(f64, f64)]], (origin, along): Stand) -> Frame {
     Frame::new(origin, along, Arc::new(outline(parts))).unwrap()
 }
 
 /// The automatic glyph `id` of the rings `parts`, drawn in its frame, standing at `stand`, as lettering sets a
 /// font file's glyph: its frame carries the rings, and its shape is placed from them.
-fn glyph(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
+pub(super) fn glyph(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
     let frame = frame(parts, stand);
     let Ok(path) = frame.outline().map(|at| Ok::<_, Infallible>(frame.place(at)));
     Element {
@@ -66,23 +66,23 @@ fn glyph(id: &str, parts: &[&[(f64, f64)]], stand: Stand) -> Element {
     }
 }
 
-fn at(x: f64, y: f64) -> Stand {
+pub(super) fn at(x: f64, y: f64) -> Stand {
     (p(x, y), [1.0, 0.0])
 }
 
 /// A design of `glyphs` whose plan keeps the design's coordinates.
-fn design(glyphs: Vec<Element>) -> Design {
+pub(super) fn design(glyphs: Vec<Element>) -> Design {
     Design::new(glyphs, DesignSettings { origin: Some(p(0.0, 0.0)), ..DesignSettings::default() }).unwrap()
 }
 
-fn planned(glyphs: Vec<Element>) -> StitchPlan {
+pub(super) fn planned(glyphs: Vec<Element>) -> StitchPlan {
     let outcome = crate::plan(&design(glyphs), REFERENCE, &Budget::DEFAULT);
     outcome.plan.unwrap_or_else(|| panic!("{:?}", outcome.diagnostics))
 }
 
 /// The needle points of the elements of the glyph `id` in `plan` from its first stitch, moved back into its
 /// `frame`, with their kinds. A stop before the jump to the next glyph is the text's (`REQ-AUTO-231`).
-fn sewn(plan: &StitchPlan, id: &str, frame: &Frame) -> Vec<(StitchKind, Point)> {
+pub(super) fn sewn(plan: &StitchPlan, id: &str, frame: &Frame) -> Vec<(StitchKind, Point)> {
     let of = |element: &str| element == id || element.starts_with(&format!("{id}#"));
     let stitches = plan.blocks.iter().flat_map(|block| &block.stitches);
     stitches
@@ -95,7 +95,7 @@ fn sewn(plan: &StitchPlan, id: &str, frame: &Frame) -> Vec<(StitchKind, Point)> 
 }
 
 /// Whether `a` and `b` are the same stitches, each needle point within 0.1 mm, the grid of a machine file.
-fn same(a: &[(StitchKind, Point)], b: &[(StitchKind, Point)]) -> Result<(), String> {
+pub(super) fn same(a: &[(StitchKind, Point)], b: &[(StitchKind, Point)]) -> Result<(), String> {
     if a.len() != b.len() {
         return Err(format!("{} stitches against {}", a.len(), b.len()));
     }

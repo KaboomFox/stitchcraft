@@ -68,6 +68,9 @@ pub struct Stitching {
     /// Whether each row, once sewn, keeps its needle points clear of its ends ([`clear_row`],
     /// `clear_row_ends`): the top rows' alone, and only a tatami fill's.
     pub clear_ends: bool,
+    /// Whether the rows are sewn in sections (`super::sew::sections`, `rows_order`), in place of the route
+    /// over all of them: the top rows' alone, and only a tatami fill's.
+    pub sections: bool,
 }
 
 /// The needle points of the row segment from `start` to `end`, sewn that way, as `stitching` says, with

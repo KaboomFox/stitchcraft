@@ -220,6 +220,21 @@ switch. A first or last stitch that is then longer than the longest stitch is sp
 no longer than it. The grid, its stagger, the underlay and the travel are as without the switch. Automatic digitizing turns the switch on for its pieces sewn as rows
 ([a row's needle points keep clear of its ends](../image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
 
+With `rows_order` `sections`, StitchCraft's own, the rows are sewn in sections in place of the route
+(`REQ-FILL-TAT-025`, `generators::tatami::sew::sections`), as C, the other open digitizer, sews a fill. Taken
+in order across, a row's segment continues a section when it overlaps exactly one segment of the row before,
+the last of an open section, which overlaps no other. Each section is sewn back and forth from one of its 4
+corners, and the nearest section whose way in crosses the fewest rows already sewn comes next. The way
+between 2 sections is the straight way kept inside, a way along the ring, or a way over a grid of the fill
+that keeps off the rows already sewn: the one that crosses the fewest of them beyond 4, then the shortest.
+From a needle the run comes in at the place of the outline nearest it and goes to its first section under the rows
+to come. Toward an end point every order is tried for up to 7 sections, and the last ends within 0.3 mm as near it as
+any can. A grid point within the shortest stitch of a row's end is left out, and the row sewn to its end, before
+the turns are kept: the turn rule took the 2 for a turn and pushed the end out along the row, which left every fourth
+row of a straight stem 0.12 mm proud of its edge. Where a section ends within the shortest stitch of where the next
+one starts, the 2 points move apart to it, so that the next section's first row keeps its start. Lettering sews a letter's pieces so from one letter to the next
+([letters sewn onward](../fonts.md#letters-sewn-onward)).
+
 With `enable_random_stitch_length`, random lengths take the grid's place. The point nearest the start
 lies a random share of the longest stitch past it, and each next one a stitch on, longer or shorter by up to
 `random_stitch_length_jitter_percent` of it, while they lie before the end. The draws come from the
@@ -564,6 +579,7 @@ is judged from an exact count.
 | `REQ-FILL-TAT-013` | Questions about the rings look only at their sides near each point, line and stitch, and answer as a look at every side would: a 70 mm square with 14 × 14 round holes and a 120 × 60 mm background with 60 detailed holes plan within a tenth of the default work budget |
 | `REQ-FILL-TAT-014` | With `turn_stitches`, a turn between 2 rows closer together than the shortest stitch stays a stitch that long, and every row of a rectangle has a needle point on both sides |
 | `REQ-FILL-TAT-024` | With `clear_row_ends`, every needle point between a row's first and last lies a quarter of the longest stitch or 0.5 mm from both, the row's first and last point are where they are without it, and every end stitch is at most the longest stitch |
+| `REQ-FILL-TAT-025` | With `rows_order` `sections`, every row is sewn once in one run, in sections, and no needle point lies farther outside the fill than the route's by more than 0.1 mm |
 | `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work |
 | `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in |
 | `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was |

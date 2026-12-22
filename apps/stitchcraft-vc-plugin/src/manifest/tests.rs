@@ -101,10 +101,10 @@ fn req_vc_016_the_auto_effect_s_dialog_holds_the_rules_settings_and_its_preview_
     assert_eq!(keys, [&shape[..], &neighbours[..], &base[..], &[PREVIEW_LEVEL]].concat());
     // The advanced settings, the rules' bounds (the least unevenness of a thin line that merges among them, M13.18, and the
     // least likeness that merging keeps, M13.44), the base layer's offset, the 2 limits of the cover's check and the 4
-    // of how thick the design sews (M13.29) with its cap (M13.35), the switch that sews the details last (M13.40), the smoothing of outlines (M13.52), the widest split satin column (M13.54), the overlap under a part's column (M13.55), the reach under a later column (M13.57), where a column's crowded points move in (M13.58) each thread threaded once (M13.63), its tolerance above the limit (M13.74), routing inside glyphs (M15.8), the narrowest lettering column (M15.7), the even zigzag's 2 rules (M15.19), the row ends kept clear (M13.102) and the stops before jumps (M13.105), have no row: the dialog holds 12 rows, one fewer than the 13 that made it 3 px taller than its window. The
+    // of how thick the design sews (M13.29) with its cap (M13.35), the switch that sews the details last (M13.40), the smoothing of outlines (M13.52), the widest split satin column (M13.54), the overlap under a part's column (M13.55), the reach under a later column (M13.57), where a column's crowded points move in (M13.58) each thread threaded once (M13.63), its tolerance above the limit (M13.74), routing inside glyphs (M15.8), the narrowest lettering column (M15.7), the even zigzag's 2 rules (M15.19), the row ends kept clear (M13.102), the stops before jumps (M13.105) and letters sewn onward (M13.104), have no row: the dialog holds 12 rows, one fewer than the 13 that made it 3 px taller than its window. The
     // outline's switch has a row (M13.28), and the offset, the base layer's finest adjustment, gave it its place.
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
-    assert_eq!(advanced.len(), 33);
+    assert_eq!(advanced.len(), 34);
     assert!(advanced.contains(&MIN_AREA) && advanced.iter().all(|key| !keys.contains(key)), "{advanced:?}");
     assert_eq!(keys.len() + advanced.len(), AutoParams::SPECS.len() + 1);
     // Each setting's row has the registry's label, unit, section, help and page, and always shows: the
@@ -214,10 +214,10 @@ fn req_vc_021_the_fill_dialog_holds_a_tartan_s_sett_as_text_after_its_method() {
     // 0.12 and 0.13 take, which refuse the fill effect for its text anyway. From 0.14 a manifest holds 256, at
     // most 64 outside groups, and every one of these is in a group. From M13.26 it holds M13.16's
     // `turn_stitches`, which automatic digitizing sets on its own fills, and `digitized_as` (`REQ-VC-035`), and
-    // from M13.102 `clear_row_ends`, which it sets on its pieces sewn as rows.
-    assert_eq!(keys.len(), limits::MAX_PARAMS_BEFORE_0_14 + 4);
+    // from M13.102 `clear_row_ends`, which it sets on its pieces sewn as rows, and from M13.104 `rows_order`.
+    assert_eq!(keys.len(), limits::MAX_PARAMS_BEFORE_0_14 + 5);
     assert!(fill.params.iter().all(|(_, param)| param.ui.group.is_some()));
-    assert!(keys.contains(&"turn_stitches") && keys.contains(&"digitized_as") && keys.contains(&"clear_row_ends"));
+    assert!(keys.contains(&"turn_stitches") && keys.contains(&"digitized_as") && keys.contains(&"clear_row_ends") && keys.contains(&"rows_order"));
     validate(&serde_json::to_vec(&fill).unwrap()).unwrap();
     // The other families' effects install in 0.12 and 0.13 too, and stay within their 64.
     for each in [Family::Stroke, Family::Satin] {

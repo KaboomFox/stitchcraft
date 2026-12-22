@@ -27,6 +27,7 @@ fn stitching(length: f64) -> Stitching {
         skip_last: false,
         jitter: None,
         clear_ends: false,
+        sections: false,
     }
 }
 
@@ -197,7 +198,7 @@ proptest! {
         staggers in 1.0..6.0_f64,
         backwards in any::<bool>(),
     ) {
-        let how = Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: stitch, staggers, skip_last: false, jitter: None, clear_ends: false };
+        let how = Stitching { grid: Grid { angle, spacing: 0.25, end_spacing: None }, length: stitch, staggers, skip_last: false, jitter: None, clear_ends: false, sections: false };
         let (sin, cos) = math::sin_cos(math::to_radians(angle));
         let along = (cos, -sin);
         let (a, b) = (p(x, y), p(x + length * along.0, y + length * along.1));

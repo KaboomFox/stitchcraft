@@ -8,6 +8,8 @@
 //! - **`insets`** shrinks a region 150 mm across, of 1,000 points, 300 times, each inset from the last, as
 //!   contour fill will. It does so for 4 regions: round or with 7 waves, by 0.25 mm and by 0.4 mm.
 //!   NFR-PERF-3, the third criterion of ADR-0005, gives each 200 ms, which the offsetter meets since M7.6.
+//! - **`letters`** plans small text whose letters sew as rows, each piece choosing its way from the letter before to
+//!   the next (`REQ-FONT-070`): a text of 406 letters in 14 lines, and 60 words of 4 letters each planned alone.
 //! - **The pictures** of automatic digitizing, each a run of `stitch` that writes a traced dog, the pear or
 //!   a TS-13 sheet, counted whole and by stage (`REQ-AUTO-083`, [`crate::pictures`]). They have no time
 //!   budget, and their records are the `[pictures]` table. `--pictures` counts them alone.
@@ -64,7 +66,7 @@ struct Bench {
 }
 
 /// The benchmarks, in the order the record lists them.
-const BENCHES: [Bench; 2] = [
+const BENCHES: [Bench; 3] = [
     Bench {
         name: "field",
         what: "planning the hoop's whole field",
@@ -78,6 +80,15 @@ const BENCHES: [Bench; 2] = [
         budget: &[
             "The most the median of 21 runs may take natively for the slowest of the 4 regions, in milliseconds",
             "(NFR-PERF-3, ADR-0005's third criterion). Over it is a warning.",
+        ],
+    },
+    Bench {
+        name: "letters",
+        what: "planning small text whose letters choose their ways, the slower of 2 loads,",
+        counted: "letters::plan_all",
+        budget: &[
+            "The most the median of 21 runs may take natively for the slower of its 2 loads, a text of 406 letters and",
+            "60 words planned alone, in milliseconds (REQ-FONT-070). Over it is a warning.",
         ],
     },
 ];

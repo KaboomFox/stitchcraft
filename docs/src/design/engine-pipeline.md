@@ -217,7 +217,10 @@ Rules every generator follows:
   distinct glyph is also routed inside it and planned alone, once, and its route is kept only where that plan
   sews better ([routing inside a glyph](fonts.md#routing-inside-a-glyph)). From M15.7 the glyphs of a text are measured
   together before digitizing, and a glyph planned alone up to the warning's limit is digitized again as a
-  picture's shape ([thin strokes and small letters](fonts.md#thin-strokes-and-small-letters)).
+  picture's shape ([thin strokes and small letters](fonts.md#thin-strokes-and-small-letters)). From M13.104 a
+  glyph's piece sewn as rows is generated up to 3 ways, and the one that leaves the least jump thread showing without
+  sewing thick is kept (`pipeline::rows_way`). 2 of the 3 know where the needle is and what sews next outside the glyph
+  ([letters sewn onward](fonts.md#letters-sewn-onward)).
 
 Generators are listed in [algorithms](algorithms/).
 
