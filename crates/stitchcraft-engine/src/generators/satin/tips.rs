@@ -139,6 +139,11 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
         if i < next + 1 || j + 1 >= drawn.len() {
             continue;
         }
+        // Both sides give way as near the tip as the nearer one, so that the fan is centred on the divider.
+        let from = |k: usize| drawn.get(k).map_or(f64::MAX, |pair| pick(pair, outer).distance(tip));
+        let near = from(i - 1).min(from(j + 1)) + 0.2;
+        let inside = |k: &usize| from(*k) < near;
+        let (Some(i), Some(j)) = ((i..=j).find(inside), (i..=j).rev().find(inside)) else { continue };
         let (Some(before), Some(after)) = (drawn.get(i - 1), drawn.get(j + 1)) else { continue };
         let (a, b) = (pick(before, outer), pick(after, outer));
         let foot = pick(before, inner).lerp(pick(after, inner), 0.5);
@@ -180,7 +185,7 @@ pub(crate) fn tips(placed: Vec<Pair>, drawn: &[Pair], sections: &[Section], pull
             let count = ((along / number("SC_X_TIP_ALONG", 0.5)).round().max(((a.distance(b) / 2.0 + pull * blunt) / step).round())).clamp(1.0, 6.0) as u32;
             // Every other stitch goes half way, and the rest stop at different places, so that the fan is as thick at its
             // foot as at the edge and its stitches don't share one needle hole.
-            let (odd, even) = (number("SC_X_TIP_ODD", 0.5), number("SC_X_TIP_EVEN", 0.2));
+            let (odd, even) = (number("SC_X_TIP_ODD", 0.4 + 0.1 * blunt), number("SC_X_TIP_EVEN", 0.2 * blunt));
             let mut fans: [Vec<Pair>; 2] = [Vec::new(), Vec::new()];
             for ((line, _), made) in sides.iter().zip(&mut fans) {
                 for k in 1..count {
