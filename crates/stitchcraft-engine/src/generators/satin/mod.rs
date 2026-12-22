@@ -226,7 +226,7 @@ params! {
         /// How far short of the inside of a tight closed bend (`closed_bends`) every other stitch stops, as a
         /// percentage of its width. A bend is tight where the points inside lie so close that every other one alone
         /// would lie at most a quarter farther apart than the points outside. At 0 stitches stop short only where
-        /// the points inside crowd more than twice as close. Automatic digitizing sets 33 on the lines it sews over a
+        /// the points inside crowd more than twice as close. Automatic digitizing sets 25 on the lines it sews over a
         /// fill, where the thread of both adds up and no cloth shows between the stitches.
         bend_short_percent: Percent = "0", label "Short stitches in bends", range (0.0, 50.0), applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;

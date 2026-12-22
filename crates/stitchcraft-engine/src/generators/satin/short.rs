@@ -97,13 +97,18 @@ pub(crate) fn closed(pairs: &[Pair], corners: &[Divider], short: f64) -> Vec<Pai
         };
         // Half way across at the most: there the stitches 2 apart lie the spacing apart where one rail's points don't advance.
         let most = (1.0 - LEAST_LEFT / a.distance(b)).max(0.0);
-        let share = |near: f64, far: f64| {
+        // How far apart the points either side of the `k`th lie, which its stitch would leave between them.
+        let left = |side: usize| {
+            let beside = |k: usize| pairs.get(k).map(|pair| on(pair, side));
+            k.checked_sub(1).and_then(beside).zip(beside(k + 1)).map_or(f64::INFINITY, |(before, after)| before.distance(after))
+        };
+        let share = |near: f64, far: f64, side: usize| {
             let crowded = if near * beyond < far { (far / beyond - near) / (far - near) } else { 0.0 };
-            let tight = if k % 2 == 1 && near * 2.0 <= WIDENED * far { short } else { 0.0 };
+            let tight = if k % 2 == 1 && f64::max(near * 2.0, left(side)) <= WIDENED * far { short } else { 0.0 };
             crowded.max(tight).min(most)
         };
         let (first, second) = (apart(k, 0), apart(k, 1));
-        moved.push([a.lerp(b, share(first, second)), b.lerp(a, share(second, first))]);
+        moved.push([a.lerp(b, share(first, second, 0)), b.lerp(a, share(second, first, 1))]);
     }
     moved
 }
@@ -279,6 +284,11 @@ mod tests {
         }
         let narrow: Vec<Pair> = pairs.iter().map(|[a, b]| [*a, p(b.x(), 1.2)]).collect();
         assert!(closed(&narrow, &[], 0.5).iter().all(|[a, b]| a.distance(*b) >= 1.0 - 1e-9));
+        // Nor one whose neighbours lie farther apart than that, as where a bend begins.
+        let mut begins = pairs.clone();
+        begins[8][1] = p(pairs[8][1].x() - 0.1, 3.0);
+        let in_by = moved(&begins, &closed(&begins, &[], 0.3));
+        assert!(in_by[7] > 0.1 && in_by[9].abs() < 1e-9 && in_by[11] > 0.1, "{in_by:?}");
         // Where it crowds more, a stitch stops short by the more of the 2 shares.
         let crowded = bend(0.1);
         let (less, more) = (moved(&crowded, &closed(&crowded, &[], 0.0)), moved(&crowded, &closed(&crowded, &[], 0.45)));

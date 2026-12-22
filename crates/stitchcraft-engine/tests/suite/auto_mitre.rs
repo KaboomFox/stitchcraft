@@ -366,7 +366,7 @@ fn short_over(under: Vec<Element>, line: Element, after: Vec<Element>) -> Option
 #[test]
 fn req_auto_236_a_line_over_a_fill_stops_every_second_stitch_short_in_a_tight_bend() {
     let circle = |params: &[(&str, &str)]| line(&ring(8.0), true, 3.0, Join::Round, params);
-    let thinned = Some("33".to_string());
+    let thinned = Some("25".to_string());
     // Over a larger disc, and on the edge of one, where only its inner edge lies on the fill.
     assert_eq!(short_over(vec![disc("under", 14.0)], circle(&[]), Vec::new()), thinned);
     assert_eq!(short_over(vec![disc("under", 8.0)], circle(&[]), Vec::new()), thinned);
@@ -390,6 +390,6 @@ fn req_auto_236_a_ring_over_a_fill_sews_thinner_and_its_outside_stays_closed() {
         (fabric::thickness(&plan, &fabric::Limits { warn_fills: 2.5, ..fabric::Limits::DEFAULT }).thick.area, ends)
     };
     let ((thin, ends), (thick, all)) = (sewn(&[]), sewn(&[(BEND_SHORT, "0")]));
-    assert!(thin < 0.8 * thick, "{thin:.2} mm² at 2.5 fills or more, {thick:.2} without");
+    assert!(thin < 0.9 * thick, "{thin:.2} mm² at 2.5 fills or more, {thick:.2} without");
     assert_eq!(ends, all, "the outside");
 }

@@ -125,6 +125,20 @@ for the lines it sews as satin columns (`auto_mitred_corners`).
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `bend_short_percent`
+
+**Short stitches in bends.** How far short of the inside of a tight closed bend (`closed_bends`) every other stitch stops, as a
+percentage of its width. A bend is tight where the points inside lie so close that every other one alone
+would lie at most a quarter farther apart than the points outside. At 0 stitches stop short only where
+the points inside crowd more than twice as close. Automatic digitizing sets 33 on the lines it sews over a
+fill, where the thread of both adds up and no cloth shows between the stitches.
+
+- **Accepts:** a percentage from 0 to 50
+- **Default:** `0`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Rails
 
 ### `reverse_rails`

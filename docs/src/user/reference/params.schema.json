@@ -793,6 +793,23 @@
         "unit": "%"
       }
     },
+    "bend_short_percent": {
+      "default": 0.0,
+      "description": "How far short of the inside of a tight closed bend (`closed_bends`) every other stitch stops, as a percentage of its width. A bend is tight where the points inside lie so close that every other one alone would lie at most a quarter farther apart than the points outside. At 0 stitches stop short only where the points inside crowd more than twice as close. Automatic digitizing sets 33 on the lines it sews over a fill, where the thread of both adds up and no cloth shows between the stitches.",
+      "maximum": 50.0,
+      "minimum": 0.0,
+      "title": "Short stitches in bends",
+      "type": "number",
+      "x-stitchcraft": {
+        "applies_to": [
+          "satin_column"
+        ],
+        "group": "Satin column",
+        "origin": "stitchcraft",
+        "stability": "experimental",
+        "unit": "%"
+      }
+    },
     "canvas_grid_origin": {
       "default": true,
       "description": "Lay the grid from the canvas's origin, so that cross stitch fills side by side share one grid and their crosses line up. Moved, the fill may then sew other crosses. Off, the grid starts at the top left corner of each part of the fill, which then sews the same wherever it lies.",
@@ -3701,6 +3718,7 @@
           "even_zigzag",
           "mitred_corners",
           "closed_bends",
+          "bend_short_percent",
           "reverse_rails",
           "swap_satin_rails",
           "start_at_nearest_point",

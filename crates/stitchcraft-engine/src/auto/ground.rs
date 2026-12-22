@@ -18,8 +18,9 @@ use crate::generators::satin::{self, BEND_SHORT, CLOSED_BENDS};
 use crate::normalize::along::Along;
 use crate::normalize::region::{self, Polygon};
 
-/// How far short of the inside every second stitch of a tight bend stops over a fill, as a percentage of its width.
-const SHORT: &str = "33";
+/// How far short of the inside every second stitch of a tight bend stops over a fill, as a percentage of its width: a
+/// quarter, as the thickness cap pulls in a point below the warning's limit (`REQ-AUTO-195`).
+const SHORT: &str = "25";
 
 /// How much of one of a line's 2 edges must have a fill under it. A border lies on its patch with its inner edge alone.
 const COVERED: f64 = 0.5;
