@@ -55,6 +55,8 @@ const WORDS: &[Word] = &[
     word(125..=169, 0..=ANY, 0..=ANY, "green", true),
     word(170..=214, 0..=ANY, 0..=ANY, "blue green", true),
     word(215..=299, 0..=ANY, 0..=ANY, "blue", true),
+    // A pure blue lies where paler colours are purple.
+    word(300..=314, 0..=ANY, 70..=ANY, "blue", true),
     word(300..=329, 0..=ANY, 0..=ANY, "purple", true),
 ];
 /// The words for how light a colour is.
@@ -125,6 +127,7 @@ mod tests {
             (0x20_80_40, "green"),
             (0x10_90_90, "blue green"),
             (0x20_50_B0, "blue"),
+            (0x00_00_C8, "dark blue"),
             (0x60_70_84, "greyish blue"),
             (0x80_30_A0, "purple"),
         ] {

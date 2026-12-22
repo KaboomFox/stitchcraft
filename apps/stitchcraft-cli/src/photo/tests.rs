@@ -215,13 +215,35 @@ fn req_cli_031_a_transparent_pixel_stays_so_and_its_colour_counts_for_nothing() 
 #[test]
 fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
     let kept = |laid: &Laid| (laid.colours.iter().map(ToString::to_string).collect::<Vec<_>>().join(" "), format!("{:016x}", fnv1a64(&laid.rgba)));
-    let known = [
-        (landscape(12).laid(90.0, 8, None), "#4d5c41 #6e795c #c1bcb2 #9aa0a8 #8b95a3 #d0c7b6 #657a98 #c81e23", "a52d1460d4188ba9"),
-        (portrait().laid(60.0, 5, None), "", ""),
+    let photo = landscape(12);
+    // A photo smaller than it sews, on a slant, its corners transparent, and one much larger than it sews.
+    let mut grain = grain(6.0);
+    let small = Drawn::new(61, 47, |x, y| {
+        let clear = x + y < 12 || x + y > 94;
+        let [r, g, b, _] = mix([60.0, 90.0, 130.0], [230.0, 170.0, 90.0], (x + 2 * y) as f64 / 155.0, grain());
+        [r, g, b, if clear { 40 } else { 200 }]
+    });
+    let large = Drawn::new(960, 640, |x, y| photo.rgba[(y / 4 * 240 + x / 4) * 4..][..4].try_into().unwrap());
+    let threads = [0x60_76_96, 0x5a_68_4c, 0xe4_d6_be, 0xc8_1e_23, 0xff_20_c0, 0x90_98_a0, 0x30_40_28].map(Rgb::from_hex);
+    let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
+    let got = [
+        kept(&photo.laid(90.0, 8, None)),
+        kept(&portrait().laid(60.0, 5, None)),
+        kept(&small.laid(50.0, 6, None)),
+        kept(&large.laid(40.0, 30, None)),
+        kept(&photo.laid(70.0, 4, Some(&named))),
     ];
-    for (laid, colours, sum) in known {
-        assert_eq!(kept(&laid), (colours.to_string(), sum.to_string()));
-    }
+    let known = [
+        ("#4d5c41 #6e795c #c1bcb2 #9aa0a8 #8b95a3 #d0c7b6 #657a98 #c81e23", "a52d1460d4188ba9"),
+        ("#677569 #8d9b8b #7d8b7d #ca9882 #bf8c76", "92971dc12f679932"),
+        ("#94836d #897e70 #b49266 #6a6f77 #c09863 #5d6979", "453c0d8676db547a"),
+        (
+            "#4b5a40 #5a674b #6b7659 #526045 #636f52 #9ea3a9 #a4a7aa #7e8c9f #77879d #8b95a3 #d3c9b8 #b1b1ae #919aa5 #6b7e99 #657a98 #b7b5b0 #c3beb4 #c8c2b6 #d9ceba #e4d6bd #c71d23 #b33730",
+            "4568ba6cdf1f125c",
+        ),
+        ("#5a684c #9098a0 #e4d6be #607696", "a6f5f4b980cd3267"),
+    ];
+    assert_eq!(got, known.map(|(colours, sum)| (colours.to_string(), sum.to_string())));
 }
 
 #[test]

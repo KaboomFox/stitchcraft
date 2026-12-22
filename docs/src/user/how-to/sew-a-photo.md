@@ -20,7 +20,7 @@ is laid flat in the 8 colours picked, which is what VectorCraft traces, and the 
 `stitch plan` prints the threads in the order they sew. This is the start of such a list:
 
 ```text
-threads   1. brown (#7b4a2d), shown as Brother PEC 36 "Clay Brown"
+threads   1. brown (#7b4a2d), shown as Brother PEC 24 "Dark Brown"
           2. olive green (#75882b), shown as Brother PEC 17 "Russet Brown"
 ```
 

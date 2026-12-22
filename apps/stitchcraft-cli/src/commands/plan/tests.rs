@@ -52,7 +52,7 @@ fn req_thread_003_the_report_lists_each_thread_of_an_element_sewn_in_3() {
     let printed = summary(&args, REFERENCE, FormatId::PesV1, (&plan, &back), &file);
     let listed: Vec<&str> = printed.lines().filter(|line| line.contains(", shown as Brother PEC ")).collect();
     assert_eq!(listed.len(), 3, "{printed}");
-    for (line, colour) in listed.iter().zip(["1. red (#c80000)", "2. green (#00a000)", "3. blue (#0000c8)"]) {
+    for (line, colour) in listed.iter().zip(["1. red (#c80000)", "2. green (#00a000)", "3. dark blue (#0000c8)"]) {
         assert!(line.contains(colour), "{printed}");
     }
 }
