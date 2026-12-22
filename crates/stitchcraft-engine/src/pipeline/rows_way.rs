@@ -87,10 +87,12 @@ fn pick(tried: &[(Way, Reading)]) -> Option<usize> {
     let over = tried.iter().find(|(way, _)| *way == Way::Main).map(|(_, reading)| reading.most + crate::xp::number("SC_X_OVER", 0.0));
     let lowest =
         tried.iter().map(|(_, reading)| reading).filter(|reading| allowed(reading)).map(|reading| reading.most).fold(f64::INFINITY, f64::min);
+    // EXPERIMENT: near the lowest, or no thicker than main's own way, or under a level where thickness doesn't decide.
+    let limit = over.unwrap_or(0.0).max(lowest + near).max(if by_eye { crate::xp::number("SC_X_FLOOR", 0.0) } else { 0.0 });
     tried
         .iter()
         .enumerate()
-        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= over.map_or(lowest + near, |over| over.max(lowest + near)))
+        .filter(|(_, (_, reading))| allowed(reading) && reading.most <= limit)
         .min_by_key(|(_, (way, reading))| (if by_eye { reading.shows } else { 0 }, reading.cuts, reading.end, reading.stitches, *way))
         .map(|(at, _)| at)
 }

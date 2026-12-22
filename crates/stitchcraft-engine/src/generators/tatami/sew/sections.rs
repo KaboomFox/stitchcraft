@@ -161,7 +161,7 @@ pub(super) fn sewn(
         None => vec![true; 4 * n],
         Some(e) => {
             let nearest = states.iter().map(|s| s.last.distance(e)).fold(f64::INFINITY, f64::min);
-            states.iter().map(|s| s.last.distance(e) <= nearest + END_TIE).collect()
+            states.iter().map(|s| s.last.distance(e) <= nearest + crate::xp::number("SC_X_ENDTIE", END_TIE)).collect()
         }
     };
     let here = start.or_else(|| sections.first().and_then(|s| s.first()).map(|s| s.start));
