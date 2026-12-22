@@ -14,7 +14,7 @@ tool, `stitch`, and a set of sandboxed WebAssembly plug-ins for VectorCraft, the
 app. It reads the embroidery settings that Ink/Stitch stores in SVG files, so designs move between the tools.
 
 <p align="center">
-  <img alt="An emblem in stitches: a red star on a white disc in a navy square, with 3 gold bars below it." src="docs/src/images/generated/auto-emblem.png" width="360">
+  <img alt="A stitched emblem with a red star on a white disc in a navy square, with 3 gold bars below it." src="docs/src/images/generated/auto-emblem.png" width="360">
 </p>
 
 ## Features
