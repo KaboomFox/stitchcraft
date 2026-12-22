@@ -4,6 +4,17 @@ Cut from origin/main b174f477. Work folder: `/home/claude/work/notes/border-corn
 `bin/`, `bin/stitch-v7` is the final one). Scripts and tables are copied to `x-notes/border-corners/`. "C" is the other
 open digitizer. Steps 1 to 3 are done; what is left is the lead's choice (see Recommendation).
 
+## Round 2 (in progress)
+
+Build labels (binaries in the work folder's `bin/`): `v7` is round 1's final one, `new` is `bin/stitch-r7`, this commit's code.
+
+- Done, 1 (round joins): spacing in the fan at the divider's end is measured where the needle goes, pull included, not where
+  the rail is drawn, so the arc gets the stitches it needs (`turns_as_sewn`, round and bevel joins only, `pairs.rs`).
+- Done, 2 (short sides): a second try (`Try::Tight`) for a line of which a corner couldn't be made: each rail of a side is cut
+  where its own corner needs it, the divider keeps room in a narrow tip, and rungs that cross are left out.
+- Done, 3 (gentle turns): the underlay doubled in the divider; it now leaves out the corner's shortened pairs (`unspurred`).
+- Left: measure `new` on all drawings, byte checks, tables, pictures, the sew-out file.
+
 ## The switch: `SC_X_BORDER_CORNERS`, words `mitre` and `end`, joined by a comma
 
 - `mitre` (`crates/stitchcraft-engine/src/auto/border_corners.rs`): a stroke, closed or open, with any join, keeps ONE

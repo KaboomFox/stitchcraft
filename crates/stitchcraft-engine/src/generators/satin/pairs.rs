@@ -61,12 +61,13 @@ pub(crate) fn pairs(sections: &[Section], spacing: f64, processor: &mut Processo
 /// nearer end, the farther opening to `open` times the spacing at the most.
 pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
     // EXPERIMENT (x/border-corners): a pair turned 15 degrees or more from the one before, as in the fan at the end of a
-    // corner's divider, is measured where its ends sew, farther out than they are drawn, and at the farther end.
+    // corner's divider, is measured where its ends sew, farther out than they are drawn.
     let measured = |pair: Pair, previous: Pair, processor: &Processor| {
         let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
         let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
         let turned = ux * vx + uy * vy < TURNED * pair[0].distance(pair[1]) * previous[0].distance(previous[1]);
-        if processor.as_sewn && turned { gap(processor.compensated(pair), processor.compensated(previous), 1.0) } else { gap(pair, previous, open) }
+        let drawn = gap(pair, previous, open);
+        if processor.as_sewn && turned { drawn.max(gap(processor.compensated(pair), processor.compensated(previous), open)) } else { drawn }
     };
     let mut pairs: Vec<Pair> = Vec::new();
     let mut last: Option<Pair> = None;

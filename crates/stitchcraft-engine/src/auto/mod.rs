@@ -1008,10 +1008,10 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                 // EXPERIMENT (x/border-corners): its sharp corners mitred in its one column.
                 let told = made.diagnostics.len();
                 let cornered = if border_corners::on() { border_corners::mitred(&id, &line, &found, (style, letters::own_pull(style.width.get(), rules)), &mut made.diagnostics, meter)? } else { None };
-                if let Some(path) = cornered {
+                if let Some((path, square)) = cornered {
                     let mut params = column.clone();
                     satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
-                    if border_corners::ends() && subpath.closed {
+                    if border_corners::ends() && subpath.closed && square {
                         params.set(crate::generators::satin::PUSH_COMPENSATION, border_corners::SHORT_OF_START);
                     }
                     params.set(crate::generators::satin::UNDERLAY_SKIPS_SPURS, "true");

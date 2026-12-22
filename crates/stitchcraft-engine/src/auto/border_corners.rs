@@ -19,10 +19,10 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use super::Style;
 use super::ends::{Way, dot, unit};
 use crate::design::{Join, Path};
-use crate::generators::satin::drawn::from_rails;
+use crate::generators::satin::drawn::{self, from_rails};
 use crate::normalize::along::Along;
 use crate::normalize::centre_line::rails_and_rungs;
-use crate::normalize::satin::Satin;
+use crate::normalize::satin::{Pairing, Satin, Shape, recognize};
 use crate::normalize::stroke;
 
 /// Whether the switch is on.
@@ -107,7 +107,7 @@ struct Corner {
 
 /// How a line's corners are tried: as measured first, then `tight`, for sides hardly long enough, or a stroke that
 /// tapers to less than the 2 rails of the divider need.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Try {
     Measured,
     Tight,
@@ -390,8 +390,9 @@ type Drawn = ([Vec<Point>; 2], Vec<[Point; 2]>);
 
 /// The column of `line`'s first subpath, whose rails and rungs on main are `found`, drawn with its sharp corners
 /// mitred; what is said of the corners left as they were goes to `said`. `None` when it has no such corner or none could be
-/// cut.
-pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): (Style, f64), said: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Option<Path>, Exhausted> {
+/// cut. With it, whether it starts square across the line: a side hardly long enough may start leaning, its rails
+/// close to a divider, and such a ring keeps its last pair on its first.
+pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): (Style, f64), said: &mut Vec<Diagnostic>, meter: &mut Meter) -> Result<Option<(Path, bool)>, Exhausted> {
     let Some(subpath) = line.subpaths.first() else { return Ok(None) };
     let drawing = (style.width.get(), style.join, pull);
     let mut points = stroke::flattened(subpath, meter)?;
@@ -417,10 +418,11 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): 
         _ => None,
     };
     let (mut made, mut left) = attempt(&line, &corners, (total, start), drawing, Try::Measured, meter)?;
+    let mut square = true;
     if !left.is_empty() {
         let (again, rest) = attempt(&line, &corners, (total, start), drawing, Try::Tight, meter)?;
         if again.is_some() && (made.is_none() || rest.len() < left.len()) {
-            (made, left) = (again, rest);
+            (made, left, square) = (again, rest, false);
         }
     }
     if let Some(why) = left.last() {
@@ -428,7 +430,7 @@ pub(super) fn mitred(id: &ElementId, line: &Path, found: &Satin, (style, pull): 
         let message = format!("{kept} of the {} sharp corners of this satin line sew round in a fan, not mitred: {why}.", corners.len());
         said.push(Diagnostic::new(Code::SatinCornerFanned, message).with_element(id.clone()));
     }
-    Ok(made)
+    Ok(made.map(|made| (made, square)))
 }
 
 /// Where a piece starts or ends along the line: on the rail on the side of the line's normal `(-y, x)`, and on the other.
@@ -572,11 +574,53 @@ fn attempt(
     dump("made0", &whole.0[0]);
     dump("made1", &whole.0[1]);
     dump("rungs", &whole.1.concat());
+    if tried == Try::Tight {
+        whole.1 = clean(&whole.0, whole.1, meter)?;
+        // The rails were cut and the rungs with them: each rung's points are where it meets the rails as they now are,
+        // a thousandth of a millimetre from where they were at the most.
+        if let Some((column, _)) = drawn::drawing(whole.0.clone(), whole.1.clone(), [0.0, 0.0])
+            && let Ok(Shape::Rails(Satin { pairing: Pairing::Rungs(met), .. })) = recognize(&column.path(), meter)?.shape
+            && met.len() == whole.1.len()
+            && met.iter().zip(&whole.1).all(|(met, rung)| met.points.iter().zip(rung).all(|(a, b)| a.distance(*b) < 1e-3))
+        {
+            whole.1 = met.into_iter().map(|met| met.points).collect();
+        }
+    }
     let made = from_rails(whole.0, whole.1, [0.0, 0.0], meter)?.ok().map(|column| column.path());
     if made.is_none() {
         left.push("the column would be read back with other rails");
     }
     Ok((made, left))
+}
+
+/// `rungs` without those that can't say which points of `rails` they pair, once drawn a hundredth past them: one that
+/// meets a rail again where it bends tightly, and one that crosses the rung kept before it.
+fn clean(rails: &[Vec<Point>; 2], rungs: Vec<[Point; 2]>, meter: &mut Meter) -> Result<Vec<[Point; 2]>, Exhausted> {
+    // A hair past what is drawn, `drawn::REACH`.
+    let past = |[a, b]: [Point; 2]| {
+        let on = |from: Point, to: Point| Point::new(to.x() + 0.012 * (to.x() - from.x()), to.y() + 0.012 * (to.y() - from.y())).unwrap_or(to);
+        [on(b, a), on(a, b)]
+    };
+    let mut kept: Vec<[Point; 2]> = Vec::with_capacity(rungs.len());
+    for rung in rungs {
+        let [p, q] = past(rung);
+        let mut once = true;
+        for (rail, own) in rails.iter().zip(rung) {
+            for pair in rail.windows(2) {
+                meter.charge(1)?;
+                let &[a, b] = pair else { continue };
+                once &= crate::normalize::satin::shared(p, q, a, b).iter().all(|on| on.distance(own) < 1e-3);
+            }
+        }
+        let crosses = kept.last().is_some_and(|&before| {
+            let [a, b] = past(before);
+            !crate::normalize::satin::shared(p, q, a, b).is_empty()
+        });
+        if once && !crosses {
+            kept.push(rung);
+        }
+    }
+    Ok(kept)
 }
 
 /// A piece's rails and rungs with each rail cut to where the piece starts and ends on its side, `from` and `to` along
