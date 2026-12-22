@@ -14,8 +14,8 @@ last its thread:
   as fills by default, so most names in a traced picture start with `Fill`.
 - `Left out 1, White` sews nothing. It is the picture's background, or merged into the shapes beside it.
 
-The thread is named as your machine names it. A colour that none of its threads has is named by its hex
-code, such as `#7d6f00`. The number counts down the Layers panel from its top row, so it doesn't change
+The thread is named as your machine names it. A colour that none of its threads has, as a photo's own colours
+are, is named by its hex code, such as `#7d6f00`. The number counts down the Layers panel from its top row, so it doesn't change
 when the design sews in another order.
 
 ## In VectorCraft
