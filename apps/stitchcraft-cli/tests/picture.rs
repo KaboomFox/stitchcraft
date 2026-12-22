@@ -637,10 +637,19 @@ fn req_cli_014_stitch_plan_subject_gives_vectorcraft_the_photos_cut_out_and_writ
     let args = ["plan", "dog.jpg", "-o", "dog.pes", "--subject", "--not-subject", "640,720", "--cutout", "cut.png", "--report", "dog.json"];
     let (out, kept) = stitch(dir.path(), &args, None);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    // VectorCraft placed the cut-out, which `--cutout` wrote with the other files.
+    // VectorCraft placed the cut-out, which `--cutout` wrote with the other files, laid flat in colours of its own as
+    // any photo is: as tall for its width, and as much of it left clear.
     let cut = std::fs::read(dir.join("cut.png")).unwrap();
-    let steps: Value = serde_json::from_str(kept.unwrap()["steps"].as_str().unwrap()).unwrap();
-    assert_eq!(steps[1]["params"]["dataBase64"], stitchcraft_vectorcraft::base64(&cut));
+    let (_, placed, _) = given(&kept.unwrap());
+    let [cut_out, flat] = [&cut, &placed].map(|png| image::load_from_memory(png).unwrap().into_rgba8());
+    let shape = |image: &image::RgbaImage| f64::from(image.height()) / f64::from(image.width());
+    assert!((shape(&cut_out) - shape(&flat)).abs() < 0.01, "{:?} {:?}", cut_out.dimensions(), flat.dimensions());
+    let clear = |image: &image::RgbaImage| image.pixels().filter(|pixel| pixel[3] < 128).count() as f64 / f64::from(image.width() * image.height());
+    assert!(clear(&flat) > 0.1 && (clear(&cut_out) - clear(&flat)).abs() < 0.01, "{} {}", clear(&cut_out), clear(&flat));
+    let mut colours: Vec<[u8; 4]> = flat.pixels().map(|pixel| pixel.0).collect();
+    colours.sort_unstable();
+    colours.dedup();
+    assert!((3..=9).contains(&colours.len()) && colours.contains(&[0; 4]), "8 colours at the most, and clear: {colours:?}");
     assert_eq!(left(dir.path()), ["cut.png", "dog.jpg", "dog.json", "dog.pes"]);
     // The running dog, cropped round what was kept: 500 × 1,064 px of the photo's 1,200 × 1,786.
     let decoded = image::load_from_memory(&cut).unwrap();

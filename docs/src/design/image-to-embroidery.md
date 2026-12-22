@@ -7681,9 +7681,9 @@ It is off by default, and a picture given without it is traced as [above](#pictu
    to the square, cut to the picture's part of it and scaled to the picture, each time bilinearly between
    the pixels' middles. The logistic function of each value, times 255, is the pixel's alpha, or the
    picture's own where that is lower.
-4. The picture with that alpha, cropped to the box round the pixels of an alpha of 128 or more, is written
-   as a PNG file. `file.place` places it where it would place the picture, so `--size` and the hoop fit
-   the subject.
+4. The picture with that alpha, cropped to the box round the pixels of an alpha of 128 or more, is made
+   a PNG file. It is laid flat in [colours of its own](#a-photo-in-its-own-colours), as any photo is, and
+   `file.place` places it where it would place the picture, so `--size` and the hoop fit the subject.
 
 Image Trace leaves out the pixels whose alpha is under 128, and gives a pixel on the cut edge the colour
 beside it (VectorCraft's `crates/trace` at `3f8d7a0`). The trace then contains the subject alone, with no
