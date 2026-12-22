@@ -132,7 +132,8 @@ fn smoothed(rgb: &[Option<Rgb>], width: usize, deviation: f64, meter: &mut Meter
     let lit = |code: u8| light.get(usize::from(code)).copied().unwrap_or_default();
     let start: Vec<Sum> = rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |c| [lit(c.r), lit(c.g), lit(c.b), 1.0])).collect();
     meter.charge(units(rgb.len()).saturating_mul(units(2 * reach + 1)))?;
-    let across = averaged(&start, &bell, |at, step| (at % width + step < width).then_some(at + step), |at, step| (at % width >= step).then(|| at - step));
+    let across =
+        averaged(&start, &bell, |at, step| (at % width + step < width).then_some(at + step), |at, step| (at % width >= step).then(|| at - step));
     let down = averaged(&across, &bell, |at, step| Some(at + step * width), |at, step| at.checked_sub(step * width));
     let dark = |light: f64| code(255.0 * math::pow(light, 1.0 / LIGHT));
     Ok(rgb

@@ -7017,7 +7017,7 @@ doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat i
 trace that flat picture.
 
 <!-- shot: photo-own-colours -->
-![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop, a small red berry at its lower right. On the right, the same photo laid flat in 8 colours: the pear in 4 flat greens from pale to dark olive with ragged edges between them, its stem brown, and the berry red with a dark side. Below, a swatch of each colour, the one that covers most first: light grey, 4 greens, red, brown and a greyish green that shows only as a thin rim on the pear.](../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first: light grey, 4 greens, red, brown and a greyish green. The greyish green shows only as a thin rim on the pear.](../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 **A drawing or a photo.** A logo has its colours already, and it is traced as it is given. `stitch` tells the
@@ -7048,7 +7048,8 @@ than 22 from what is round it, as an eye or a nose does.
 the same lost something on 3 of the 23 photos it changed.
 
 **Measured** on a public set of natural photos, kept out of the repository, 90 mm across. The distance is
-HyAB from the traced picture to the photo, on average, and the same seen from half a metre. An area is a
+the mean HyAB from the traced picture to the photo. The next column is the same with both seen from half a
+metre. An area is a
 region of the photo of 4 mm² or more, and it is far off when it ends more than 25 away. The rule was made on
 the first 100 photos, and the other 250 were measured once.
 
@@ -7067,8 +7068,8 @@ distance.
 threads: the kept ones, and with them those that bring the photo nearest. The photo is traced once then.
 
 **The thread's identity is the wanted colour.** The plan, its preview, its report and the printed list keep
-it. A PES file has room for one of the machine's entries for each thread, so the machine's screen shows the
-nearest of those, and each thread gets an entry of its own ([data model](data-model.md)). An entry more than 20
+it. A PES file has room for one of the machine's entries for each thread. The machine's screen shows the nearest of
+those, and each thread gets an entry of its own ([data model](data-model.md)). An entry more than 20
 more colourful than the thread, in CIELAB's chroma, counts 0.5 further for each step past that. CIEDE2000
 alone names a grey by a vivid entry of its lightness. On 12 photos the area named much too vivid fell from
 11.9 % to 0.5 %. The list gives each thread's own colour in plain words and as `#rrggbb`, and the screen's name

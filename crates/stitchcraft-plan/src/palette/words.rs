@@ -94,10 +94,15 @@ mod tests {
 
     #[test]
     fn req_thread_004_every_colour_has_words() {
-        for (hue, light, chroma) in (0..360).flat_map(|hue| (0..=100).step_by(4).flat_map(move |light| (0..=140).step_by(4).map(move |chroma| (hue, light, chroma)))) {
+        for (hue, light, chroma) in
+            (0..360).flat_map(|hue| (0..=100).step_by(4).flat_map(move |light| (0..=140).step_by(4).map(move |chroma| (hue, light, chroma))))
+        {
             assert_ne!(said(hue, light, chroma), "colour", "{hue} {light} {chroma}");
         }
-        assert_eq!((said(200, 50, 5), said(200, 50, 6), said(200, 50, 19), said(200, 50, 20)), ("grey".into(), "greyish blue green".into(), "greyish blue green".into(), "blue green".into()));
+        assert_eq!(
+            (said(200, 50, 5), said(200, 50, 6), said(200, 50, 19), said(200, 50, 20)),
+            ("grey".into(), "greyish blue green".into(), "greyish blue green".into(), "blue green".into())
+        );
     }
 
     #[test]

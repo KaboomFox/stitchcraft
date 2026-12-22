@@ -75,6 +75,7 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
+    ("diag_sc_i1208_a_photo_says_each_colour_picked_for_it", diag_sc_i1208_a_photo_says_each_colour_picked_for_it),
     (
         "req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those",
         req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those,
@@ -319,7 +320,8 @@ fn given(call: &Value) -> (Vec<String>, Vec<u8>, Value) {
 /// The bytes `text` is the base64 of.
 fn base64_decoded(text: &str) -> Vec<u8> {
     const DIGITS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let digits: Vec<u32> = text.bytes().filter_map(|byte| DIGITS.iter().position(|digit| *digit == byte)).map(|at| u32::try_from(at).unwrap()).collect();
+    let digits: Vec<u32> =
+        text.bytes().filter_map(|byte| DIGITS.iter().position(|digit| *digit == byte)).map(|at| u32::try_from(at).unwrap()).collect();
     let bytes = |group: &[u32]| {
         let bits = group.iter().fold(0, |bits, digit| (bits << 6) | digit) << (6 * (4 - group.len()));
         bits.to_be_bytes()[1..group.len()].to_vec()
@@ -354,13 +356,15 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
             .collect();
         listed.sort_unstable();
         assert_eq!((colours.len() <= most, &colours), (true, &listed), "{options:?}");
-        let expected = json!({"mode": "color", "palette": "documentLibrary", "library": "loaded/threads.gpl", "colors": listed.len(), "method": "abutting"});
+        let expected =
+            json!({"mode": "color", "palette": "documentLibrary", "library": "loaded/threads.gpl", "colors": listed.len(), "method": "abutting"});
         assert_eq!(trace, expected);
         // At 4 pixels to the millimetre of the size it sews at: the one asked, or the hoop's 129 × 179 mm less a pixel's share.
         assert!(flat.width().abs_diff(width) < 40 && flat.width() * 2 == flat.height() * 3, "{} × {}", flat.width(), flat.height());
         // What was picked is said first, each in plain words and as a colour.
         let said = text(&out.stderr);
-        let start = format!("info SC-I1208: The picture is a photo, so it was laid flat in {} colours picked for it, and traced in them: ", listed.len());
+        let start =
+            format!("info SC-I1208: The picture is a photo, so it was laid flat in {} colours picked for it, and traced in them: ", listed.len());
         assert!(said.starts_with(&start), "{said}");
         for [r, g, b] in listed {
             assert!(said.contains(&format!(" #{r:02x}{g:02x}{b:02x}")), "{said}");
@@ -376,7 +380,8 @@ fn req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machi
     }
     let dir = TempDir::new("picture-photo-named");
     std::fs::write(dir.join("hills.png"), photo()).unwrap();
-    let args = ["expand", "hills.png", "-o", "hills.svg", "--size", "60", "--colours", "4", "--keep-colour", "Dark Fuchsia", "--drop-colour", "Olive Green"];
+    let args =
+        ["expand", "hills.png", "-o", "hills.svg", "--size", "60", "--colours", "4", "--keep-colour", "Dark Fuchsia", "--drop-colour", "Olive Green"];
     let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
@@ -390,6 +395,26 @@ fn req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machi
     assert!(text(&out.stderr).contains("warning SC-W0822: The thread Dark Fuchsia (#c70156)"), "{}", text(&out.stderr));
 }
 
+fn diag_sc_i1208_a_photo_says_each_colour_picked_for_it() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-said");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let (out, _) = stitch_calls(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "60", "--colours", "2"], None, &[]);
+    let said = text(&out.stderr);
+    let first = said.lines().next().unwrap();
+    assert!(
+        first.starts_with("info SC-I1208: The picture is a photo, so it was laid flat in 2 colours picked for it, and traced in them: "),
+        "{said}"
+    );
+    assert_eq!(first.matches('#').count(), 2, "{said}");
+    assert!(
+        said.lines().nth(1).unwrap().starts_with("  hint: Choose the spool nearest each colour, not the name on the machine's screen."),
+        "{said}"
+    );
+}
+
 fn diag_sc_w1209_a_picture_that_can_t_be_read_for_its_colours_is_traced_as_it_is_and_said() {
     let dir = TempDir::new("picture-unread");
     std::fs::write(dir.join("badge.png"), UNREAD).unwrap();
@@ -398,7 +423,9 @@ fn diag_sc_w1209_a_picture_that_can_t_be_read_for_its_colours_is_traced_as_it_is
     assert_eq!(calls[0]["steps"], steps("badge.png", UNREAD, REFERENCE, None, COLOURS, Fitting::Defaults).to_string());
     let said = text(&out.stderr);
     assert!(
-        said.starts_with("warning SC-W1209: The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: "),
+        said.starts_with(
+            "warning SC-W1209: The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: "
+        ),
         "{said}"
     );
 }

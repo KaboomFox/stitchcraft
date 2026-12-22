@@ -342,10 +342,13 @@ fn photo_traced(
 fn photo_laid(colours: &[Rgb]) -> Diagnostic {
     let (count, them) = if colours.len() == 1 { ("1 colour".to_string(), "it") } else { (format!("{} colours", colours.len()), "them") };
     let list: Vec<String> = colours.iter().map(|colour| format!("{} {colour}", words(*colour))).collect();
-    Diagnostic::new(Code::PhotoLaid, format!("The picture is a photo, so it was laid flat in {count} picked for it, and traced in {them}: {}.", list.join(", ")))
-        .with_fix(Fix::Hint(
-            "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.".to_string(),
-        ))
+    Diagnostic::new(
+        Code::PhotoLaid,
+        format!("The picture is a photo, so it was laid flat in {count} picked for it, and traced in {them}: {}.", list.join(", ")),
+    )
+    .with_fix(Fix::Hint(
+        "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.".to_string(),
+    ))
 }
 
 /// `SC-W1209`: the picture couldn't be read to tell a photo and pick its colours, and `why`, a sentence.

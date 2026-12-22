@@ -67,7 +67,11 @@ fn portrait() -> Drawn {
     Drawn::new(200, 200, |x, y| {
         let (dx, dy) = (x as f64 - 90.0, y as f64 - 100.0);
         let (t, g) = (x as f64 / 200.0, grain());
-        if dx * dx + dy * dy < 60.0 * 60.0 { mix([222.0, 172.0, 148.0], [168.0, 116.0, 96.0], t, g) } else { mix([150.0, 164.0, 148.0], [98.0, 112.0, 100.0], t, g) }
+        if dx * dx + dy * dy < 60.0 * 60.0 {
+            mix([222.0, 172.0, 148.0], [168.0, 116.0, 96.0], t, g)
+        } else {
+            mix([150.0, 164.0, 148.0], [98.0, 112.0, 100.0], t, g)
+        }
     })
 }
 
@@ -195,7 +199,11 @@ fn req_cli_030_threads_a_person_names_are_the_only_ones_picked_and_the_kept_ones
     assert_eq!(crowd(1), [blue]);
     let mut three = crowd(3);
     three.sort_unstable();
-    assert_eq!(three, { let mut want = [blue, green, cream]; want.sort_unstable(); want });
+    assert_eq!(three, {
+        let mut want = [blue, green, cream];
+        want.sort_unstable();
+        want
+    });
     assert_eq!((crowd(4).contains(&red), crowd(4).contains(&pink)), (true, false));
     assert_eq!(crowd(9).len(), 5);
     let laid = photo.laid(90.0, 4, Some(&named));

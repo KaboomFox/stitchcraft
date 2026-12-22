@@ -174,7 +174,8 @@ impl Palette {
         } else {
             nearest_pairs_first(&mut distinct, &open, &differences, &choices);
         }
-        let Some(entries) = distinct.iter().map(|&(thread, entry)| entry.or_else(|| self.least(thread.color, unlike))).collect::<Option<Vec<_>>>() else {
+        let Some(entries) = distinct.iter().map(|&(thread, entry)| entry.or_else(|| self.least(thread.color, unlike))).collect::<Option<Vec<_>>>()
+        else {
             return Ok(None);
         };
         let used = entries.iter().map(|e| e.index).collect::<BTreeSet<_>>().len();
