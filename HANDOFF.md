@@ -27,6 +27,10 @@ the others are the 5 of point 2, and one patch where the thickness cap took out 
 
 Found, not changed: with `end` the gap where a ring closes is 0.42 mm at the median and up to 0.5, in v7 too, since a last pair within 0.1 mm
 of the one before is left out. It shows as a fine light line on some borders.
+`SC_X_BC_END=0.3` closes it (median 0.32; the slit at one drawing 1.0 % bare to 0.0): thickest at the start, median of the drawings, main 3.52,
+new 2.02, with 0.3 2.12; the hexagon 2.77 / 1.78 / 2.23 and the badge 2.49 / 1.83 / 2.29 rise most. The default stays 0.4, as v7.
+
+**Recommendation:** prove `mitre,end` as `new` sews it, with the end 0.3 mm short instead of 0.4.
 
 ## The switch: `SC_X_BORDER_CORNERS`, words `mitre` and `end`, joined by a comma
 
@@ -84,4 +88,4 @@ They were not sewn together.
 
 ## Recommendation
 
-Prove `mitre,end` as one roadmap step (the outline-corner step), and sew one 90 degree and one 45 degree corner first.
+See Round 2.
