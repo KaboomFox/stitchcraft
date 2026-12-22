@@ -35,7 +35,7 @@ use stitchcraft_core::units::MM_PER_SVG_PX;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use crate::generators::pull::{PullParams, SAME_POINT, away, offset};
-use crate::generators::satin::{ROUND_OUTSIDE, SatinParams};
+use crate::generators::satin::SatinParams;
 use crate::generators::satin::column::Section;
 use crate::generators::satin::pairs::Pair;
 use crate::normalize::along::Along;
@@ -68,14 +68,11 @@ pub(crate) struct Processor<'r> {
     percent: [f64; 2],
     /// The column's points, each with the length over which its pull compensation tapers.
     points: Vec<(Point, f64)>,
-    /// Whether pairs that turn round a corner are measured apart as they sew (`REQ-SAT-035`).
-    as_sewn: bool,
+    /// Whether the pairs are measured apart where they sew, and not only where they are drawn (`REQ-SAT-037`).
+    pub(crate) as_sewn: bool,
 }
 
 impl<'r> Processor<'r> {
-    /// The cosine of 15°: pairs that turn by less from the one before are measured apart as they are drawn.
-    const TURNED: f64 = 0.965_925_826_289_068_3;
-
     /// The processor a satin column's `params` and `pull` compensation describe, drawing from `rng`.
     pub(crate) fn new(params: &SatinParams, pull: &PullParams, rng: &'r mut SplitMix64) -> Processor<'r> {
         let fraction = |[a, b]: [f64; 2]| [a / 100.0, b / 100.0];
@@ -92,7 +89,7 @@ impl<'r> Processor<'r> {
             rng: Some(rng),
             percent: [pull_a, pull_b],
             points: Vec::new(),
-            as_sewn: params.mitred_corners == ROUND_OUTSIDE,
+            as_sewn: params.closed_bends,
         }
     }
 
@@ -155,18 +152,10 @@ impl<'r> Processor<'r> {
         offset(pair, [pull_a * kept, pull_b * kept], [share_a - percent_a * lost, share_b - percent_b * lost])
     }
 
-    /// `pair` and the one before it as they are measured apart where they turn round a mitred corner: widened by
-    /// pull compensation alone, nothing drawn. `None` elsewhere.
-    pub(crate) fn turned(&self, pair: Pair, previous: Pair) -> Option<[Pair; 2]> {
-        let way = |[a, b]: Pair| (b.x() - a.x(), b.y() - a.y());
-        let ((ux, uy), (vx, vy)) = (way(pair), way(previous));
-        let lengths = pair[0].distance(pair[1]) * previous[0].distance(previous[1]);
-        (self.as_sewn && ux * vx + uy * vy < Self::TURNED * lengths).then(|| {
-            [pair, previous].map(|pair| {
-                let kept = self.kept(pair);
-                offset(pair, self.pull.map(|pull| pull * kept), self.percent.map(|percent| percent * kept))
-            })
-        })
+    /// `pair` widened by pull compensation alone, nothing drawn: where its ends sew.
+    pub(crate) fn sewn(&self, pair: Pair) -> Pair {
+        let kept = self.kept(pair);
+        offset(pair, self.pull.map(|pull| pull * kept), self.percent.map(|percent| percent * kept))
     }
 
     /// The share of its pull compensation `pair` keeps: its middle's distance from the nearest point over
@@ -416,22 +405,11 @@ mod tests {
     }
 
     #[test]
-    fn req_sat_035_a_pair_turned_15_degrees_or_more_is_measured_as_sewn() {
-        let across = |degrees: f64| {
-            let (s, c) = stitchcraft_core::math::sin_cos(degrees.to_radians());
-            [Point::new(0.0, 0.0).unwrap(), Point::new(2.0 * s, 2.0 * c).unwrap()]
-        };
-        let turned = |mitred: &str, degrees: f64, percent: &str| {
-            let set: stitchcraft_params::ParamSet =
-                [("pull_compensation_mm", "0.4"), ("pull_compensation_percent", percent), (crate::generators::satin::MITRED_CORNERS, mitred)].into_iter().collect();
-            let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
-            Processor::new(&params, &pull, &mut SplitMix64::new(0)).turned(across(degrees), across(0.0))
-        };
-        assert!(turned("round", 14.9, "0").is_none() && turned("sharp", 40.0, "0").is_none() && turned("none", 40.0, "0").is_none());
-        let [pair, previous] = turned("round", 15.1, "0").unwrap();
-        // Each 2 mm long as drawn, 0.4 mm longer at both ends as sewn, and by 10 % of its width 0.2 mm more.
-        assert!((pair[0].distance(pair[1]) - 2.8).abs() < 1e-9 && (previous[0].distance(previous[1]) - 2.8).abs() < 1e-9);
-        let [wider, _] = turned("round", -40.0, "10").unwrap();
-        assert!((wider[0].distance(wider[1]) - 3.2).abs() < 1e-9, "{wider:?}");
+    fn req_sat_037_a_pair_sews_as_far_out_as_its_pull_compensation() {
+        let set: stitchcraft_params::ParamSet = [("pull_compensation_mm", "0.4 0.2"), ("pull_compensation_percent", "10")].into_iter().collect();
+        let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+        let [a, b] = Processor::new(&params, &pull, &mut SplitMix64::new(0)).sewn([Point::new(0.0, 0.0).unwrap(), Point::new(2.0, 0.0).unwrap()]);
+        // 10 % of its 2 mm more on each side.
+        assert!((a.x() + 0.6).abs() < 1e-9 && (b.x() - 2.4).abs() < 1e-9 && a.y() == 0.0, "{a:?} {b:?}");
     }
 }

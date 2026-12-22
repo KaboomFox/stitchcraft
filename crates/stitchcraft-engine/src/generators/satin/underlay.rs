@@ -35,6 +35,7 @@ use crate::generators::running::{along_line, raised};
 use crate::generators::satin::SatinParams;
 use crate::generators::satin::column::Section;
 use crate::generators::satin::compensation::{Processor, pushed};
+use crate::generators::satin::mitred::{Divider, dividers};
 use crate::generators::satin::pairs::{Pair, pairs};
 use crate::generators::satin::split::evenly;
 use crate::generators::{made, mm, passes};
@@ -229,34 +230,15 @@ fn drawn_pairs(sections: &[Section], spacing: f64, meter: &mut Meter) -> Result<
 }
 
 /// `line`, an underlay's with one point for each of `drawn`, the column's pairs as its rails are drawn, without
-/// what runs out along a mitred corner's divider and back (`REQ-SAT-035`). There the pairs are shorter than the
-/// column is wide, and one rail comes back near where it left. A contour's line follows a rail, `side`, and needs
+/// what runs out along a mitred corner's divider and back ([`dividers`], `REQ-SAT-035`). A contour's line follows a rail, `side`, and needs
 /// the pairs to be so long at least to clear its other line: along the outer rail it goes on round the corner, but
 /// for the tip. Without `drawn` the line stays.
 fn round_corners(line: Vec<Point>, drawn: &[Pair], side: Option<(usize, f64)>) -> Vec<Point> {
-    let long: Vec<f64> = drawn.iter().map(|[a, b]| a.distance(*b)).collect();
-    let mut sorted = long.clone();
-    sorted.sort_by(f64::total_cmp);
-    // Along a line drawn square to its width every pair is as long as it is wide, to rounding.
-    let short = 0.97 * sorted.get(sorted.len() / 2).copied().unwrap_or(0.0);
     let mut keep = vec![true; line.len()];
-    let mut k = 0;
-    while k < long.len() {
-        let run = long.iter().skip(k).take_while(|&&l| l < short).count();
-        // The short pairs, with the whole ones before and after them.
-        let corner = drawn.get(k.saturating_sub(1)..(k + run + 1).min(drawn.len())).unwrap_or_default();
-        if let (true, Some(before), Some(after)) = (run > 0, corner.first(), corner.last()) {
-            let across = [before[0].distance(after[0]), before[1].distance(after[1])];
-            let inner = usize::from(across[1] < across[0]);
-            let on = |pair: &Pair| if inner == 0 { pair[0] } else { pair[1] };
-            let round: f64 = corner.windows(2).map(|two| on(&two[0]).distance(on(&two[1]))).sum();
-            if on(before).distance(on(after)) < 0.5 * round {
-                for (keep, &l) in keep.iter_mut().zip(&long).skip(k).take(run) {
-                    *keep = side.is_some_and(|(rail, least)| rail != inner && l >= least);
-                }
-            }
+    for Divider { pairs, inner } in dividers(drawn) {
+        for (keep, [a, b]) in keep.iter_mut().zip(drawn).skip(pairs.start).take(pairs.len()) {
+            *keep = side.is_some_and(|(rail, least)| rail != inner && a.distance(*b) >= least);
         }
-        k += run + 1;
     }
     line.into_iter().zip(keep).filter_map(|(point, keep)| keep.then_some(point)).collect()
 }

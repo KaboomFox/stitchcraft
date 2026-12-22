@@ -14,6 +14,7 @@
 use stitchcraft_core::Point;
 
 use crate::generators::pull::offset;
+use crate::generators::satin::mitred::{Divider, on};
 use crate::generators::satin::pairs::Pair;
 
 /// `pairs` with their crowded needle points inset: those closer than `distance` millimetres to the last
@@ -44,6 +45,59 @@ pub(crate) fn inset_run(run: &[Point], distance: f64, insets: &[f64], limit: Opt
         inset.push(moved);
     }
     inset
+}
+
+/// The most of its width a stitch of a closed bend stops short by at one end: half way across, the stitches either side
+/// of it lie the spacing apart where one rail's points don't advance at all.
+const SHORT_MOST: f64 = 0.5;
+
+/// The shortest a stitch of a closed bend is left, in millimetres.
+const LEAST_LEFT: f64 = 1.0;
+
+/// How many steps either side of a needle point its rail's points are measured over: how crowded they are is the bend's,
+/// and one step a little short of the next, as at a rung, would cut one stitch and notch the edge.
+const MEASURED: usize = 2;
+
+/// Which of the needle points along a rail reach farther than the `k`th where they crowd, one in so many: every other point
+/// moves in furthest, every other of the rest less, and so on, and every eighth stays. `None` for one that stays.
+fn beyond(k: usize) -> Option<f64> {
+    match k % 8 {
+        0 => None,
+        4 => Some(8.0),
+        2 | 6 => Some(4.0),
+        _ => Some(2.0),
+    }
+}
+
+/// `pairs` with the crowded needle points of a closed bend moved in along their stitches (`REQ-SAT-037`): each to where the
+/// points that reach farther lie as far apart as the points of the other rail do, so that the inside lies no thicker
+/// than the outside. A pair of a mitred corner, `corners`, or within [`MEASURED`] of one, stays: along a divider one
+/// rail's points lie farther apart than the other's, and neither crowd.
+pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
+    let mut whole = vec![false; pairs.len()];
+    for Divider { pairs, .. } in corners {
+        for slot in whole.iter_mut().skip(pairs.start.saturating_sub(MEASURED)).take(pairs.len() + 2 * MEASURED) {
+            *slot = true;
+        }
+    }
+    // How far apart a rail's points lie about the `k`th.
+    let apart = |k: usize, side: usize| {
+        let near = pairs.get(k.saturating_sub(MEASURED)..(k + MEASURED + 1).min(pairs.len())).unwrap_or_default();
+        let (sum, steps) = near.windows(2).fold((0.0, 0.0), |(sum, steps), two| (sum + on(&two[0], side).distance(on(&two[1], side)), steps + 1.0));
+        sum / f64::max(steps, 1.0)
+    };
+    let mut moved = Vec::with_capacity(pairs.len());
+    for (k, (&[a, b], whole)) in pairs.iter().zip(whole).enumerate() {
+        let (Some(beyond), false) = (beyond(k), whole) else {
+            moved.push([a, b]);
+            continue;
+        };
+        let most = (1.0 - LEAST_LEFT / a.distance(b)).clamp(0.0, SHORT_MOST);
+        let share = |near: f64, far: f64| if near * beyond < far { ((far / beyond - near) / (far - near)).min(most) } else { 0.0 };
+        let (first, second) = (apart(k, 0), apart(k, 1));
+        moved.push([a.lerp(b, share(first, second)), b.lerp(a, share(second, first))]);
+    }
+    moved
 }
 
 /// What one rail remembers: the last point left in place there, and which inset comes next.

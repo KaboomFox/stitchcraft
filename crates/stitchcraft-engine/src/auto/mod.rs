@@ -146,7 +146,7 @@ use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
-use crate::generators::satin::{self, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
+use crate::generators::satin::{self, CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
@@ -1010,6 +1010,10 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                 if rules.auto_mitred_corners {
                     // Its sharp corners mitred in its one column (`REQ-AUTO-233`).
                     let drawing = (style, letters::own_pull(style.width.get(), rules));
+                    // Its bends closed outside (`REQ-AUTO-235`).
+                    if params.get(CLOSED_BENDS).is_none() {
+                        params.set(CLOSED_BENDS, "true");
+                    }
                     let mitre::Mitred { path, stops_short, said } = mitre::mitred(&id, &line, &found.rails, drawing, meter)?;
                     made.diagnostics.extend(said);
                     // A closed column's last stitches keep off its first (`REQ-AUTO-234`). An even zigzag has none there.

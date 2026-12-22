@@ -1,11 +1,8 @@
 # HANDOFF: M13.90 corners of satin borders (PROOF; branch m13-border-corners, wt/corners-proof, targets/corners-proof)
-Port of `x/border-corners` 1fff8d85b (`mitre,end`, the end 0.3 mm). Notes: `notes/corners-proof-work` (c.sh cargo, build.sh LABEL,
-addbuild.py registers a build for `notes/border-corners-work` scripts, with `auto_stops=0`: the measured builds had no stops).
-Code: `auto/mitre.rs` (rule), `auto/mod.rs` `columns`, `auto/params.rs` `auto_mitred_corners`, satin `mitred_corners`,
-`underlay.rs` `round_corners`, `compensation.rs` `turned`, `pairs.rs`, `SC-W0219`. Old rule REQ-AUTO-178 stays: it's what sews
-with the setting off, and where a corner can't be made.
-Next: build p1, compare with `e3` (rows/e3), then requirements and cases, docs, mutants, perf, prepush, pictures, PR.
-PAUSED 2026-12-22 for the experiment `x/border-tips` (tips and bends), asked by the lead. State of the proof: code, cases, docs text,
-requirements written. Open: shots and generated docs/API not run; RESULTS and GOLDENS are placeholders in image-to-embroidery.md and
-CHANGELOG.md; the engine's suite (t3.log) failed 10 cases that set or record the old corners: auto.rs (2: set the setting off),
-auto_bare_base (1), auto_pull_in (2), auto_smooth_edges, ts13 sheets: look at each; then mutants, perf, prepush, pictures, PR.
+Port of `x/border-corners` and `x/border-tips` (both kept). Notes `notes/corners-proof-work` (c.sh cargo, bb.sh LABEL release build, addbuild.py, wait.sh).
+Code: `auto/mitre.rs` (rails), `satin/mitred.rs` (dividers, the tip's fan), `satin/short.rs` `closed` (bends), `pairs.rs`, `underlay.rs`,
+settings `auto_mitred_corners`, satin `mitred_corners`, `closed_bends`; `SC-W0219`. One automatic setting turns all of it off.
+Decided 2026-12-22: `curve` only on lines (as satin letters it thickens by 0.14 to 0.17 at the median; `cmpcol.py`); none of the 65 other design pictures changes.
+Fan's numbers chosen: APART 0.55/0.5, DEPTHS (experiment label t7i; full tables t7k = 0.55/0.55).
+Next: build `f1`, compare; cases REQ-AUTO-233/234/235, REQ-SAT-035/036/037; the 8 old failing cases; off = main's bytes; 300 corners under 1.2 s;
+docs (RESULTS, GOLDENS placeholders), shots, API, mutants, perf, prepush, PR draft with golden-change.
