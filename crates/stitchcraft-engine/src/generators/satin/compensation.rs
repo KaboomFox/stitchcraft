@@ -35,7 +35,7 @@ use stitchcraft_core::units::MM_PER_SVG_PX;
 use stitchcraft_core::{Exhausted, Meter, Point};
 
 use crate::generators::pull::{PullParams, SAME_POINT, away, offset};
-use crate::generators::satin::SatinParams;
+use crate::generators::satin::{ROUND_OUTSIDE, SatinParams};
 use crate::generators::satin::column::Section;
 use crate::generators::satin::pairs::Pair;
 use crate::normalize::along::Along;
@@ -92,7 +92,7 @@ impl<'r> Processor<'r> {
             rng: Some(rng),
             percent: [pull_a, pull_b],
             points: Vec::new(),
-            as_sewn: params.turns_as_sewn,
+            as_sewn: params.mitred_corners == ROUND_OUTSIDE,
         }
     }
 
@@ -413,5 +413,25 @@ mod tests {
         assert!(close(moved(&mut processor, 0.5), 0.2));
         assert!(close(moved(&mut processor, 8.5), 0.2));
         assert!(close(moved(&mut processor, 5.0), 0.4));
+    }
+
+    #[test]
+    fn req_sat_035_a_pair_turned_15_degrees_or_more_is_measured_as_sewn() {
+        let across = |degrees: f64| {
+            let (s, c) = stitchcraft_core::math::sin_cos(degrees.to_radians());
+            [Point::new(0.0, 0.0).unwrap(), Point::new(2.0 * s, 2.0 * c).unwrap()]
+        };
+        let turned = |mitred: &str, degrees: f64, percent: &str| {
+            let set: stitchcraft_params::ParamSet =
+                [("pull_compensation_mm", "0.4"), ("pull_compensation_percent", percent), (crate::generators::satin::MITRED_CORNERS, mitred)].into_iter().collect();
+            let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+            Processor::new(&params, &pull, &mut SplitMix64::new(0)).turned(across(degrees), across(0.0))
+        };
+        assert!(turned("round", 14.9, "0").is_none() && turned("sharp", 40.0, "0").is_none() && turned("none", 40.0, "0").is_none());
+        let [pair, previous] = turned("round", 15.1, "0").unwrap();
+        // Each 2 mm long as drawn, 0.4 mm longer at both ends as sewn, and by 10 % of its width 0.2 mm more.
+        assert!((pair[0].distance(pair[1]) - 2.8).abs() < 1e-9 && (previous[0].distance(previous[1]) - 2.8).abs() < 1e-9);
+        let [wider, _] = turned("round", -40.0, "10").unwrap();
+        assert!((wider[0].distance(wider[1]) - 3.2).abs() < 1e-9, "{wider:?}");
     }
 }

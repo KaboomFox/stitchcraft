@@ -420,4 +420,37 @@ mod tests {
         assert!(ring(&[section(p(NO_LENGTH * 0.99, 0.0), p(NO_LENGTH * 0.99, 2.0))]));
         assert!(!ring(&[]));
     }
+
+    /// The pairs round a corner's outer edge, a quarter circle of 1 mm about (0, 0), each from the centre's end of a
+    /// divider, 0.3 mm short of it, `spacing` 0.4 mm apart, with 0.4 mm of pull compensation and `mitred_corners`.
+    fn round_an_edge(mitred: &str) -> Vec<Pair> {
+        let set: ParamSet = [("pull_compensation_mm", "0.4"), (crate::generators::satin::MITRED_CORNERS, mitred)].into_iter().collect();
+        let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+        let edge: Vec<Point> = (0..=30).map(|k| stitchcraft_core::math::sin_cos(f64::from(k) * 0.05)).map(|(s, c)| p(c, s)).collect();
+        let hub: Vec<Point> = edge.iter().map(|q| p(0.7 * q.x(), 0.7 * q.y())).collect();
+        let mut rng = SplitMix64::new(0);
+        pairs(&[[edge, hub]], 0.4, &mut Processor::new(&params, &pull, &mut rng), &mut Budget::DEFAULT.meter()).unwrap()
+    }
+
+    #[test]
+    fn req_sat_035_pairs_turning_round_a_corner_are_spaced_where_they_sew() {
+        // As sewn, the outer points lie 0.4 mm of compensation farther out than drawn.
+        let widest = |pairs: &[Pair]| pairs.windows(2).map(|two| two[0][0].distance(two[1][0])).fold(0.0, f64::max);
+        let (plain, sharp, round) = (round_an_edge("none"), round_an_edge("sharp"), round_an_edge("round"));
+        assert_eq!(plain, sharp);
+        assert!(widest(&plain) > 0.5 && widest(&round) < 0.47, "{} and {}", widest(&plain), widest(&round));
+        assert!(round.len() > plain.len());
+    }
+
+    #[test]
+    fn req_sat_035_a_straight_column_sews_the_same_with_mitred_corners_as_without() {
+        let sewn = |mitred: &str| {
+            let set: ParamSet = [("pull_compensation_mm", "0.4"), (crate::generators::satin::MITRED_CORNERS, mitred)].into_iter().collect();
+            let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+            let mut rng = SplitMix64::new(0);
+            let section = [vec![p(0.0, 0.0), p(20.0, 0.0)], vec![p(0.0, 3.0), p(20.0, 4.0)]];
+            pairs(&[section], 0.4, &mut Processor::new(&params, &pull, &mut rng), &mut Budget::DEFAULT.meter()).unwrap()
+        };
+        assert_eq!(sewn("round"), sewn("none"));
+    }
 }

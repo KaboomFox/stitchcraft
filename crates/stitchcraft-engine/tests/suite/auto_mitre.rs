@@ -1,0 +1,254 @@
+//! A satin line's sharp corners sewn mitred in its one column (`REQ-AUTO-233`), and a closed line's end that stops
+//! short of its start (`REQ-AUTO-234`), M13.90.
+//!
+//! Design: `docs/src/design/image-to-embroidery.md` › A line's corners. Each case draws its lines in code: an
+//! angle of 2 sides, squares, a slim diamond, a comb. What is compared is relations, square against leaning and with
+//! the rule against without it, so that no case pins the needle points of a corner.
+
+// Test code may unwrap and index (clippy.toml allows it in tests).
+#![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
+
+use stitchcraft_core::math::{atan2, hypot, sin_cos, to_degrees};
+use stitchcraft_core::{Budget, Code, Diagnostic};
+use stitchcraft_engine::auto::{CORNERS_MITRED, digitize};
+use stitchcraft_engine::design::{Design, DesignSettings, Element, Join, Shape};
+use stitchcraft_engine::generators::satin::{EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION};
+use stitchcraft_testkit::designs::{RED, along, automatic, in_place, polylines, rings, widened};
+use stitchcraft_testkit::fabric;
+
+type Pt = (f64, f64);
+
+const MITER: Join = Join::Miter { limit: 4.0 };
+
+/// An automatic red line `width` wide through `points`, closed or open, its corners drawn with `join`.
+fn line(points: &[Pt], closed: bool, width: f64, join: Join, params: &[(&str, &str)]) -> Element {
+    let path = if closed { rings(&[points]) } else { polylines(&[points]) };
+    let mut element = widened(along("line", path, &RED, params), width);
+    if let Shape::Stroke { join: drawn, .. } = &mut element.shape {
+        *drawn = join;
+    }
+    automatic(element)
+}
+
+/// 2 sides 20 mm long that meet at (30, 30), where the line turns by `turn` degrees: along x, then on.
+fn angle(turn: f64) -> [Pt; 3] {
+    let (s, c) = sin_cos(turn.to_radians());
+    [(10.0, 30.0), (30.0, 30.0), (30.0 + 20.0 * c, 30.0 + 20.0 * s)]
+}
+
+/// A square with sides 20 mm long.
+const SQUARE: [Pt; 4] = [(10.0, 10.0), (30.0, 10.0), (30.0, 30.0), (10.0, 30.0)];
+
+/// What the automatic `element` sews as, and what is said of corners that can't be mitred.
+fn made(element: &Element) -> (Vec<Element>, Vec<Diagnostic>) {
+    let made = digitize(element, &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    (made.elements, made.diagnostics.into_iter().filter(|d| d.code == Code::SatinCornerNotMitred).collect())
+}
+
+/// The setting `key` of the one element that `element` sews as.
+fn setting(element: &Element, key: &str) -> Option<String> {
+    let (made, _) = made(element);
+    assert_eq!(made.len(), 1, "one column");
+    made[0].params.get(key).map(str::to_string)
+}
+
+/// Whether `element` sews as one column with its corners mitred.
+fn mitred(element: &Element) -> bool {
+    setting(element, MITRED_CORNERS).is_some()
+}
+
+/// The needle points of `element`, sewn where it is drawn.
+fn needles(element: Element) -> Vec<Pt> {
+    let outcome = in_place(&Design::new(vec![element], DesignSettings::default()).unwrap());
+    outcome.plan.as_ref().unwrap().sewn_stitches().iter().map(|s| (s.to.x(), s.to.y())).collect()
+}
+
+fn apart(a: Pt, b: Pt) -> f64 {
+    hypot(b.0 - a.0, b.1 - a.1)
+}
+
+/// The stitches across a satin column among those through `points`, at least `shortest` long, as (from, to): a top
+/// stitch ends beside the point 2 before it, and an underlay's doesn't.
+fn across(points: &[Pt], shortest: f64) -> Vec<(Pt, Pt)> {
+    let beside = points.windows(3).filter(|three| apart(three[0], three[2]) < 0.8);
+    beside.map(|three| (three[1], three[2])).filter(|&(a, b)| apart(a, b) >= shortest).collect()
+}
+
+/// How far each stitch across the line within 6 mm of `corner` leans from square to the nearer of the ways `sides`, in
+/// degrees: the most.
+fn most_lean(points: &[Pt], corner: Pt, sides: &[Pt]) -> f64 {
+    across(points, 2.0)
+        .into_iter()
+        .filter(|&(a, b)| apart((f64::midpoint(a.0, b.0), f64::midpoint(a.1, b.1)), corner) < 6.0)
+        .map(|(a, b)| {
+            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+            let lean = |way: &Pt| to_degrees(atan2((dx * way.0 + dy * way.1).abs(), (dx * way.1 - dy * way.0).abs()));
+            sides.iter().map(lean).fold(f64::MAX, f64::min)
+        })
+        .fold(0.0, f64::max)
+}
+
+#[test]
+fn req_auto_233_stitches_stay_square_to_each_side_of_a_corner() {
+    for join in [MITER, Join::Round, Join::Bevel] {
+        for turn in [45.0, 90.0, 120.0] {
+            for width in [3.0, 5.0] {
+                let points = angle(turn);
+                let (s, c) = sin_cos(f64::to_radians(turn));
+                let ways = [(1.0, 0.0), (c, s)];
+                let sewn = |on: &str| {
+                    let element = line(&points, false, width, join, &[(CORNERS_MITRED, on)]);
+                    // The measure paints every join round, so a bevel's flat edge isn't told from cloth.
+                    if on == "true" && join != Join::Bevel {
+                        let design = Design::new(vec![element.clone()], DesignSettings::default()).unwrap();
+                        let cover = fabric::cover(&design, in_place(&design).plan.as_ref().unwrap(), fabric::GAP);
+                        assert_eq!(cover.gaps, 0, "{join:?}, {turn}°, {width} mm: {cover:?}");
+                    }
+                    needles(element)
+                };
+                // 2 stitches in one spacing, 0.4 mm: those 2 mm long or longer lean 11° or less on a straight side.
+                let lean = most_lean(&sewn("true"), points[1], &ways);
+                assert!(lean < 16.0, "{join:?}, {turn}°, {width} mm: {lean:.1}°");
+                if join == Join::Round {
+                    let fan = most_lean(&sewn("false"), points[1], &ways);
+                    assert!(fan > lean + 5.0, "{turn}°, {width} mm: a fan leans {fan:.1}°, mitred {lean:.1}°");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn req_auto_233_a_line_with_corners_is_one_column_open_and_closed() {
+    for join in [MITER, Join::Round, Join::Bevel] {
+        for element in [line(&angle(90.0), false, 3.0, join, &[]), line(&SQUARE, true, 3.0, join, &[]), line(&SQUARE, true, 1.2, join, &[])] {
+            let (made, said) = made(&element);
+            assert_eq!(made.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(), ["line"], "{join:?}");
+            assert!(said.is_empty() && mitred(&element), "{join:?}: {said:?}");
+        }
+    }
+}
+
+#[test]
+fn req_auto_233_a_line_turning_29_degrees_is_the_least_corner() {
+    for (turn, corner) in [(28.9, false), (29.1, true)] {
+        assert_eq!(mitred(&line(&angle(turn), false, 3.0, Join::Round, &[])), corner, "{turn}°");
+    }
+    // A gentle bend sews as it does without the rule, stitch for stitch.
+    let gentle = |on| made(&line(&angle(25.0), false, 3.0, MITER, &[(CORNERS_MITRED, on)]));
+    let ([on], [off]) = (&gentle("true").0[..], &gentle("false").0[..]) else { panic!("one column each") };
+    assert_eq!(on.shape, off.shape);
+}
+
+#[test]
+fn req_auto_233_a_miter_past_its_limit_ends_in_a_point_a_width_past_its_bevel() {
+    // Turning by 160° a miter reaches 5.8 half widths, past the limit of 4.
+    let (points, width) = (angle(160.0), 3.0);
+    // Outside the corner along its bisector: the way in less the way out, halfway round.
+    let (sine, cosine) = sin_cos(80.0_f64.to_radians());
+    let outward = (sine, -cosine);
+    let reach = |on: &str| {
+        let points = needles(line(&points, false, width, MITER, &[(CORNERS_MITRED, on)]));
+        points.iter().map(|q| (q.0 - 30.0) * outward.0 + (q.1 - 30.0) * outward.1).fold(f64::MIN, f64::max)
+    };
+    let (point, bevel) = (reach("true"), width / 2.0 * cosine);
+    // Its stitches reach the point to within one of the shortest, 0.3 mm, and their pull compensation past it.
+    assert!(point > bevel + width - 0.3 && point < bevel + width + 0.5, "{point:.2} mm, the bevel at {bevel:.2}");
+    assert!(reach("false") > point + 1.0, "without the rule a spike 4 half widths long: {:.2} mm", reach("false"));
+}
+
+/// How far the last pair of needle points of a closed line's column lies from its first, in millimetres, on the edge
+/// where they lie farther apart.
+fn closing_gap(element: Element) -> f64 {
+    let points = needles(element);
+    // The top: every 2 stitches across that end beside each other.
+    let top: Vec<&[Pt]> = points.windows(3).filter(|three| apart(three[0], three[2]) < 0.8 && apart(three[1], three[2]) > 2.5).collect();
+    let (first, last) = (&top[0][..2], &top[top.len() - 1][1..]);
+    first.iter().map(|&p| last.iter().map(|&q| apart(p, q)).fold(f64::MAX, f64::min)).fold(0.0, f64::max)
+}
+
+#[test]
+fn req_auto_234_a_closed_line_s_column_stops_short_of_its_start() {
+    let circle: Vec<Pt> = (0..90).map(|k| sin_cos(f64::from(k) * std::f64::consts::TAU / 90.0)).map(|(s, c)| (30.0 + 12.0 * c, 30.0 + 12.0 * s)).collect();
+    for (name, points) in [("a square", &SQUARE[..]), ("a circle", &circle)] {
+        let gap = |on| closing_gap(line(points, true, 3.0, Join::Round, &[(CORNERS_MITRED, on)]));
+        let (with, without) = (gap("true"), gap("false"));
+        // The last pair may be left out where it lies within 0.1 mm of the one before.
+        assert!((0.25..=0.55).contains(&with) && without < 0.15, "{name}: {with:.2} mm with the rule, {without:.2} without");
+    }
+    assert_eq!(setting(&line(&SQUARE, true, 3.0, MITER, &[]), PUSH_COMPENSATION).as_deref(), Some("0 0.3"));
+}
+
+#[test]
+fn req_auto_234_only_a_closed_column_of_the_rule_s_own_stops_short() {
+    let push = |element: &Element| setting(element, PUSH_COMPENSATION);
+    assert_eq!(push(&line(&angle(90.0), false, 3.0, MITER, &[])), None, "an open line");
+    assert_eq!(push(&line(&SQUARE, true, 3.0, MITER, &[(CORNERS_MITRED, "false")])), None, "without the rule");
+    assert_eq!(push(&line(&SQUARE, true, 3.0, MITER, &[(PUSH_COMPENSATION, "0.1")])).as_deref(), Some("0.1"), "a shape that sets its own");
+    // An even zigzag closes with no stitch on its first, and is no ring once it stops short.
+    let even = line(&SQUARE, true, 1.5, MITER, &[("auto_even_zigzag_below_mm", "2")]);
+    assert_eq!((setting(&even, EVEN_ZIGZAG).as_deref(), push(&even)), (Some("true"), None));
+}
+
+/// A slim diamond, 6 mm by `long` mm: closed, its corners turning far and little.
+fn diamond(long: f64) -> [Pt; 4] {
+    [(30.0, 30.0 - long / 2.0), (33.0, 30.0), (30.0, 30.0 + long / 2.0), (27.0, 30.0)]
+}
+
+#[test]
+fn req_auto_233_sides_hardly_long_enough_are_made_at_the_second_try() {
+    let element = line(&diamond(22.0), true, 3.4, MITER, &[]);
+    let (made, said) = made(&element);
+    assert!(said.is_empty() && mitred(&element), "{said:?}");
+    // It may start leaning, so its last stitches lie on its first, as without the rule.
+    assert_eq!(made[0].params.get(PUSH_COMPENSATION), None);
+    // The same corners on longer sides are made at the first.
+    let long = diamond(22.0).map(|(x, y)| (30.0 + 2.0 * (x - 30.0), 30.0 + 2.0 * (y - 30.0)));
+    assert_eq!(setting(&line(&long, true, 3.4, MITER, &[]), PUSH_COMPENSATION).as_deref(), Some("0 0.3"));
+}
+
+#[test]
+fn diag_sc_w0219_a_line_whose_corner_can_t_be_made_sews_as_without_the_rule() {
+    // A side 1 mm long between 2 corners of a line 3 mm wide, and a line that turns back on itself.
+    let step = [(10.0, 30.0), (30.0, 30.0), (30.0, 31.0), (50.0, 31.0)];
+    let back = [(10.0, 30.0), (30.0, 30.0), (12.0, 30.0)];
+    for (points, why) in [(&step[..], "its sides are too short"), (&back, "it turns back on itself")] {
+        for join in [MITER, Join::Round] {
+            let (on, said) = made(&line(points, false, 3.0, join, &[]));
+            let (off, before) = made(&line(points, false, 3.0, join, &[(CORNERS_MITRED, "false")]));
+            let [told] = &said[..] else { panic!("{why}: {said:?}") };
+            assert!(told.message.contains(why) && told.element.as_ref().is_some_and(|id| id.as_str() == "line"), "{told:?}");
+            assert!(before.is_empty(), "{before:?}");
+            let shapes = |made: &[Element]| made.iter().map(|e| (e.id.to_string(), e.shape.clone())).collect::<Vec<_>>();
+            assert_eq!(shapes(&on), shapes(&off), "{why}");
+        }
+    }
+}
+
+#[test]
+fn req_auto_233_points_drawn_twice_change_nothing() {
+    let [a, b, c, d] = SQUARE;
+    let once = made(&line(&SQUARE, true, 3.0, MITER, &[]));
+    let twice = made(&line(&[a, a, b, b, b, c, d, d, a], true, 3.0, MITER, &[]));
+    let ([once], [twice]) = (&once.0[..], &twice.0[..]) else { panic!("one column each") };
+    assert_eq!(once.shape, twice.shape);
+}
+
+/// A comb of `teeth` sharp teeth 8 mm high, 6 mm apart.
+fn comb(teeth: i32) -> Vec<Pt> {
+    (0..2 * teeth).map(|k| (3.0 * f64::from(k), if k % 2 == 0 { 10.0 } else { 18.0 })).collect()
+}
+
+#[test]
+fn req_auto_233_hundreds_of_corners_are_the_line_s_work() {
+    let element = line(&comb(150), false, 1.5, MITER, &[]);
+    let mut meter = Budget::DEFAULT.meter();
+    digitize(&element, &DesignSettings::default(), &mut meter).unwrap();
+    assert!(mitred(&element));
+    let work = Budget::DEFAULT.max_work - meter.work_left();
+    assert!(work < Budget::DEFAULT.max_work / 10, "298 corners cost {work} units");
+    // With less than its work the line isn't sewn half: digitizing it stops.
+    for part in [0, work / 7, work / 3, work / 2, work - 1] {
+        assert!(digitize(&element, &DesignSettings::default(), &mut Budget { max_work: part, ..Budget::DEFAULT }.meter()).is_err(), "{part} units");
+    }
+}

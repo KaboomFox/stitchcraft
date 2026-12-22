@@ -146,7 +146,7 @@ use crate::generate::approach;
 use crate::generators::passes::BEAN_STITCH_REPEATS;
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::running::TOLERANCE;
-use crate::generators::satin::{self, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION};
+use crate::generators::satin::{self, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, TURN_STITCHES};
 use crate::generators::{TooSmall, mm, too_small};
 use crate::normalize::region::{self, Polygon, Unjoined};
@@ -1017,8 +1017,7 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
                         params.set(PUSH_COMPENSATION, mitre::stopped_short().as_str());
                     }
                     if let Some(path) = path {
-                        params.set(MITRED_CORNERS, "true");
-                        if !matches!(style.join, Join::Miter { .. }) { params.set(crate::generators::satin::TURNS_AS_SEWN, "true"); }
+                        params.set(MITRED_CORNERS, if matches!(style.join, Join::Miter { .. }) { SHARP_OUTSIDE } else { ROUND_OUTSIDE });
                         let shape = Shape::Stroke { path, width: style.width, join: style.join, cap: style.cap };
                         made.add_on(n, part(element, id, shape, params));
                         satin = true;

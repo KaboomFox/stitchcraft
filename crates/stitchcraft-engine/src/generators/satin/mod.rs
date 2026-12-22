@@ -128,7 +128,10 @@ pub const RANDOM_SPLIT_PHASE: &str = "random_split_phase";
 
 /// The key of the setting for a column drawn with mitred corners (`REQ-SAT-035`).
 pub const MITRED_CORNERS: &str = "mitred_corners";
-pub const TURNS_AS_SEWN: &str = "turns_as_sewn";
+/// The value of [`MITRED_CORNERS`] for corners that come to a point outside, as a miter join's do.
+pub const SHARP_OUTSIDE: &str = "sharp";
+/// The value of [`MITRED_CORNERS`] for corners round or cut flat outside, as a round or a bevel join's are.
+pub const ROUND_OUTSIDE: &str = "round";
 
 /// The stitch types of satin columns, one per method.
 const SATINS: &[StitchType] = &[StitchType::SatinColumn, StitchType::EStitch, StitchType::SStitch, StitchType::SatinZigzag];
@@ -196,14 +199,15 @@ params! {
         even_zigzag: Toggle = "false", label "Even zigzag", applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// The column's corners are drawn mitred: at a corner one rail runs out along the line that divides the
-        /// corner's 2 sides, and back. On, the underlays go round such a corner without running out along that
-        /// line.
-        mitred_corners: Toggle = "false", label "Mitred corners", applies SATIN_COLUMNS,
-            origin Origin::StitchCraft, stability Stability::Experimental;
-
-        /// Turns as sewn.
-        turns_as_sewn: Toggle = "false", label "Turns as sewn", applies SATIN_COLUMNS,
+        /// Whether the column is drawn with mitred corners, and what lies outside them. At such a corner one rail
+        /// runs out along the line that divides the corner's 2 sides, and back, so that the stitches stay square to
+        /// each side and get shorter into it. The underlays go round it without running out along that line. With
+        /// `round`, a corner whose outer edge turns in a curve or is cut flat, the stitches that turn round the end
+        /// of that line are spaced where they sew, pull compensation included, and not where the rails are drawn,
+        /// so that no notch opens in the edge. Automatic digitizing sets it on the lines whose corners it mitres
+        /// (`auto_mitred_corners`).
+        mitred_corners: Choice = "none", label "Mitred corners",
+            options ["none" => "None", "sharp" => "Sharp outside", "round" => "Round or flat outside"], applies SATIN_COLUMNS,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
@@ -544,6 +548,13 @@ pub(crate) struct Column {
     travel: f64,
     /// The generator as the top stitches found it: a zigzag satin's outline draws from a copy (`outline`).
     drawn: SplitMix64,
+}
+
+impl SatinParams {
+    /// Whether the column is drawn with mitred corners.
+    pub(crate) fn mitred(&self) -> bool {
+        self.mitred_corners != "none"
+    }
 }
 
 impl Column {

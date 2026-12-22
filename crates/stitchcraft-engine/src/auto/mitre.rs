@@ -440,7 +440,7 @@ fn inner_corner(rail: &Along, corner: Corner, half: f64, meter: &mut Meter) -> R
             sharpest = Some((straight, at, b));
         }
     }
-    sharpest.map(|(_, at, b)| (at, b)).ok_or(Halt::Cant("its inner edges don't meet"))
+    sharpest.map(|(_, at, b)| (at, b)).ok_or(Halt::Cant(NO_ROOM))
 }
 
 /// The rails and rungs `drawn` of a piece whose line is `piece`, with its `corner` mitred.
