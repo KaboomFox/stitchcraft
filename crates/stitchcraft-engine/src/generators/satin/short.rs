@@ -71,10 +71,9 @@ fn beyond(k: usize) -> Option<f64> {
 /// rail's points lie farther apart than the other's, and neither crowd.
 pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
     let mut whole = vec![false; pairs.len()];
-    for Divider { pairs, .. } in corners {
-        for slot in whole.iter_mut().skip(pairs.start.saturating_sub(MEASURED)).take(pairs.len() + 2 * MEASURED) {
-            *slot = true;
-        }
+    for Divider { pairs: corner, .. } in corners {
+        let end = (corner.end + MEASURED).min(pairs.len());
+        whole.get_mut(corner.start.saturating_sub(MEASURED)..end).unwrap_or_default().fill(true);
     }
     // How far apart a rail's points lie about the `k`th.
     let apart = |k: usize, side: usize| {
@@ -237,6 +236,28 @@ mod tests {
         let narrow: Vec<Pair> = tight.iter().map(|[a, b]| [*a, p(b.x(), 1.2)]).collect();
         let kept = closed(&narrow, &[]);
         assert!(kept.iter().all(|[a, b]| a.distance(*b) >= 1.0 - 1e-9) && kept != narrow, "{kept:?}");
+    }
+
+    #[test]
+    fn req_sat_037_how_crowded_a_point_is_is_measured_over_2_steps_either_side() {
+        // The inside's points lie farther and farther apart, the outside's 0.4 mm.
+        let step = |k: usize| 0.01 * f64::from(u8::try_from(k).unwrap());
+        let mut x = 0.0;
+        let pairs: Vec<Pair> = (0..16)
+            .map(|k| {
+                x += step(k);
+                [p(0.4 * f64::from(u8::try_from(k).unwrap()), 0.0), p(x, 20.0)]
+            })
+            .collect();
+        let sewn = closed(&pairs, &[]);
+        for k in [3, 5, 7, 9, 11] {
+            let near = (step(k - 1) + step(k) + step(k + 1) + step(k + 2)) / 4.0;
+            let share = pairs[k][1].distance(sewn[k][1]) / pairs[k][0].distance(pairs[k][1]);
+            assert!((share - (0.2 - near) / (0.4 - near)).abs() < 1e-9, "{k}: {share}");
+        }
+        // Near an end over the steps there are.
+        let share = pairs[1][1].distance(sewn[1][1]) / pairs[1][0].distance(pairs[1][1]);
+        assert!((share - 0.18 / 0.38).abs() < 1e-9, "{share}");
     }
 
     #[test]

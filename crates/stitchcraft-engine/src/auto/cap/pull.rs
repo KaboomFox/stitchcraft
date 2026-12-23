@@ -224,7 +224,7 @@ impl Cap<'_, '_> {
             let Some(next) = pass.beside((point.0, across), later, meter)? else { return Ok(false) };
             let apart = |at: usize| pass.at(point).zip(pass.at((point.0, at))).map_or(f64::INFINITY, |(here, there)| here.distance(there));
             // The needle comes to the first pair, and leaves the last one, from farther than its rail's points lie apart.
-            if pass.stitch((point.0, next)).is_none_or(|(_, role, other)| role != Role::Top || other != element) || apart(next) > 3.0 * spacing {
+            if pass.stitch((point.0, next)).is_none_or(|(_, role, other)| role != Role::Top || other != element) || apart(next) >= 3.0 * spacing {
                 return Ok(false);
             }
             near |= !at_least(apart(at), spacing * KNOT_CLOSED);

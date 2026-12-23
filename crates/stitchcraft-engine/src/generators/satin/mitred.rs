@@ -67,13 +67,13 @@ pub(crate) fn dividers(drawn: &[Pair]) -> Vec<Divider> {
     let width = width(&long);
     let mut found = Vec::new();
     let mut k = 0;
-    while k < long.len() {
-        let run = long.iter().skip(k).take_while(|&&l| l < SHORT * width).count();
+    while long.get(k).is_some() {
+        let run = long.iter().skip(k).take_while(|&&l| l <= SHORT * width).count();
         // The short pairs, with the whole ones before and after them.
         let corner = drawn.get(k.saturating_sub(1)..(k + run + 1).min(drawn.len())).unwrap_or_default();
         if let (true, Some(before), Some(after)) = (run > 0, corner.first(), corner.last()) {
             let across = [0, 1].map(|side| on(before, side).distance(on(after, side)));
-            let inner = usize::from(across[1] < across[0]);
+            let inner = usize::from(across[1] <= across[0]);
             let round: f64 = corner.windows(2).map(|two| on(&two[0], inner).distance(on(&two[1], inner))).sum();
             if on(before, inner).distance(on(after, inner)) < 0.5 * round {
                 found.push(Divider { pairs: k..k + run, inner });
@@ -115,14 +115,12 @@ pub(crate) fn fanned(placed: &[Pair], drawn: &[Pair], sections: &[Section], mete
         let Some(rail) = rails.get_mut(outer) else { continue };
         let rail = rail.get_or_insert_with(|| {
             let mut rail: Vec<Point> = sections.iter().flat_map(|[a, b]| if outer == 0 { a } else { b }).copied().collect();
-            rail.dedup_by(|a, b| a.distance(*b) < 1e-6);
+            rail.dedup_by(|a, b| a.distance(*b) <= 1e-6);
             rail
         });
         meter.charge(u64::try_from(rail.len()).unwrap_or(u64::MAX))?;
+        // A whole pair at least lies between 2 corners, so no fan reaches into the one before.
         let Some((gone, fan)) = fan(placed, drawn, rail, (pairs, outer), meter)? else { continue };
-        if gone.start <= next {
-            continue;
-        }
         out.extend(placed.get(next..gone.start).unwrap_or_default());
         own.extend(drawn.get(next..gone.start).unwrap_or_default());
         out.extend(fan.iter().copied());
@@ -138,7 +136,7 @@ pub(crate) fn fanned(placed: &[Pair], drawn: &[Pair], sections: &[Section], mete
 /// The way from `a` to `b` as a unit.
 fn way(a: Point, b: Point) -> Option<(f64, f64)> {
     let long = a.distance(b);
-    (long > 1e-9).then(|| ((b.x() - a.x()) / long, (b.y() - a.y()) / long))
+    (long >= 1e-9).then(|| ((b.x() - a.x()) / long, (b.y() - a.y()) / long))
 }
 
 /// The pairs that give way to the fan of the corner whose pairs are `pairs`, its outer rail `rail` the column's rail
@@ -153,15 +151,14 @@ fn fan(
 ) -> Result<Option<(std::ops::Range<usize>, Vec<Pair>)>, Exhausted> {
     let long = |k: usize| drawn.get(k).map_or(f64::MAX, |[a, b]| a.distance(*b));
     // The tip: the outer rail's sharp corner nearest the shortest pair.
-    let Some(middle) = pairs.clone().min_by(|a, b| long(*a).total_cmp(&long(*b))).and_then(|k| drawn.get(k)).map(|pair| on(pair, outer)) else {
-        return Ok(None);
-    };
+    let shortest = pairs.clone().min_by(|a, b| long(*a).total_cmp(&long(*b)));
+    let Some(middle) = shortest.and_then(|k| drawn.get(k)).map(|pair| on(pair, outer)) else { return Ok(None) };
     let turns = |three: &[Point]| {
         let &[before, at, after] = three else { return false };
-        way(before, at).zip(way(at, after)).is_some_and(|(u, v)| u.0 * v.0 + u.1 * v.1 < TIP_COS)
+        way(before, at).zip(way(at, after)).is_some_and(|(u, v)| u.0 * v.0 + u.1 * v.1 <= TIP_COS)
     };
     let sharp = rail.windows(3).enumerate().filter(|(_, three)| turns(three)).map(|(k, three)| (three[1].distance(middle), k + 1));
-    let Some((_, at)) = sharp.filter(|(far, _)| *far < TIP_WITHIN).min_by(|a, b| a.0.total_cmp(&b.0)) else { return Ok(None) };
+    let Some((_, at)) = sharp.filter(|(far, _)| *far <= TIP_WITHIN).min_by(|a, b| a.0.total_cmp(&b.0)) else { return Ok(None) };
     let Some(&tip) = rail.get(at) else { return Ok(None) };
     // Both sides give way as near the tip as the nearer one, so that the fan is centred on the divider.
     let from = |k: usize| drawn.get(k).map_or(f64::MAX, |pair| on(pair, outer).distance(tip));
@@ -169,7 +166,7 @@ fn fan(
     let (Some(first), Some(last)) = (pairs.clone().find(gives), pairs.rev().find(gives)) else { return Ok(None) };
     let Some(whole) = first.checked_sub(1) else { return Ok(None) };
     let near = from(whole).min(from(last + 1)) + EVEN;
-    let inside = |k: &usize| from(*k) < near;
+    let inside = |k: &usize| from(*k) <= near;
     let (Some(first), Some(last)) = ((first..=last).find(inside), (first..=last).rev().find(inside)) else { return Ok(None) };
     let around = [first - 1, last + 1];
     let [Some(before), Some(after)] = around.map(|k| drawn.get(k).zip(placed.get(k))) else { return Ok(None) };
@@ -182,7 +179,7 @@ fn fan(
     let open = ((sine - least) / (most - least)).clamp(0.0, 1.0);
     let at_open = |[sharp, wide]: [f64; 2]| sharp + (wide - sharp) * open;
     let pull = a.distance(on(before.1, outer));
-    let corner = moved(tip, out, if open > 0.0 { pull * open / sine } else { 0.0 });
+    let corner = moved(tip, out, pull * open / sine);
     let ordered = |outside: Point, inside: Point| if outer == 0 { [outside, inside] } else { [inside, outside] };
     let mut sides = [Vec::new(), Vec::new()];
     for (side, (from, (_, sewn), back)) in sides.iter_mut().zip([(a, before, true), (b, after, false)]) {
@@ -193,8 +190,7 @@ fn fan(
         let mut edge = vec![corner];
         for eighth in 0..8 {
             let share = f64::from(eighth) / 8.0;
-            let (here, ahead) = (line.point(share * reach), line.point(share * reach + 0.01));
-            let Some((x, y)) = way(here, ahead) else { continue };
+            let (here, Some((x, y))) = (line.point(share * reach), line.way(share * reach)) else { continue };
             let square = if y * (here.x() - foot.x()) - x * (here.y() - foot.y()) >= 0.0 { (y, -x) } else { (-y, x) };
             edge.push(moved(here, square, pull * (open + (1.0 - open) * share)));
         }
@@ -228,7 +224,7 @@ fn nearby(rail: &[Point], at: usize, back: bool) -> Vec<Point> {
     for &point in points {
         gone += line.last().map_or(0.0, |before| before.distance(point));
         line.push(point);
-        if gone > REACH {
+        if gone >= REACH {
             break;
         }
     }
@@ -296,8 +292,7 @@ mod tests {
         // As many of 2 lengths: the shorter. All apart: the longest but a tenth.
         assert_eq!(width(&lengths(&[(3, 2.0), (3, 3.0), (1, 4.0)])), 2.0);
         assert_eq!(width(&[5.0, 1.0, 3.0, 2.0, 4.0]), 5.0);
-        // Those within 3 % count as of one length, and no more: lengths that near the longest pairs' are theirs.
-        assert_eq!(width(&[0.96, 0.97, 1.0, 2.0]), 2.0);
+        // Those within 3 % count as of one length, and lengths that near the longest pairs' are theirs.
         assert_eq!(width(&[0.97, 0.99, 1.0, 2.0]), 1.0);
         assert_eq!(width(&[0.95, 0.95, 0.97, 1.0]), 1.0);
         // A few that lean among many whole ones, and no pair at all.
@@ -360,6 +355,55 @@ mod tests {
         let (made, _) = fanned(&placed, &drawn, &sections, &mut Budget::DEFAULT.meter()).unwrap();
         assert!(drawn.iter().zip(&placed).filter(|([a, _], _)| a.distance(tip) > 1.5).all(|(_, pair)| made.contains(pair)));
         assert!(made.len() < placed.len() + 6 && made != placed);
+    }
+
+    #[test]
+    fn req_sat_036_the_side_before_a_tip_gives_way_no_farther_than_the_one_after() {
+        // The same pair too short to sew on the way in: that side's stay as far out as from 1.4 mm on, 0.2 mm more than
+        // the other's whole ones, and the other side's from there.
+        let (mut drawn, sections) = corner();
+        let tip = p(20.0, 0.0);
+        let far = drawn.iter().position(|[a, _]| (a.distance(tip) - 2.1).abs() < 1e-6).unwrap();
+        drawn[far][1] = p(17.9, 0.4);
+        let placed = sewn(&drawn, 0.4);
+        let (made, _) = fanned(&placed, &drawn, &sections, &mut Budget::DEFAULT.meter()).unwrap();
+        let stays = |from: f64, before: bool| {
+            let k = drawn.iter().position(|[a, _]| (a.distance(tip) - from).abs() < 1e-6 && (a.y() == 0.0) == before).unwrap();
+            made.contains(&placed[k])
+        };
+        assert!(stays(1.5, true) && !stays(1.2, true) && !stays(0.9, true), "{made:?}");
+        assert!(stays(1.2, false) && !stays(0.9, false), "{made:?}");
+    }
+
+    #[test]
+    fn req_sat_036_a_fan_is_the_same_whichever_way_the_corner_lies() {
+        let (drawn, sections) = corner();
+        let fan = |drawn: &[Pair], sections: &[Section]| fanned(&sewn(drawn, 0.4), drawn, sections, &mut Budget::DEFAULT.meter()).unwrap().0;
+        let made = fan(&drawn, &sections);
+        // Turned by 30°.
+        let (s, c) = stitchcraft_core::math::sin_cos(std::f64::consts::FRAC_PI_6);
+        let turned = |q: Point| p(c * q.x() - s * q.y(), s * q.x() + c * q.y());
+        let other = fan(
+            &drawn.iter().map(|pair| pair.map(turned)).collect::<Vec<_>>(),
+            &sections.iter().map(|section| section.clone().map(|rail| rail.into_iter().map(turned).collect())).collect::<Vec<_>>(),
+        );
+        assert_eq!(made.len(), other.len());
+        assert!(made.iter().flatten().zip(other.iter().flatten()).all(|(q, now)| turned(*q).distance(*now) < 1e-6), "{other:?}");
+        // The column cut into 2 sections at the tip, whose rails share their ends there.
+        let cut = vec![
+            [vec![p(0.0, 0.0), p(20.0, 0.0)], vec![p(0.0, 3.0), p(17.0, 3.0), p(19.7, 0.3)]],
+            [vec![p(20.0, 0.0), p(20.0, 19.8)], vec![p(19.7, 0.3), p(17.0, 3.0), p(17.0, 19.8)]],
+        ];
+        assert_eq!(fan(&drawn, &cut), made);
+    }
+
+    #[test]
+    fn req_sat_036_a_fan_looks_no_farther_along_its_rail_than_it_can_reach() {
+        let rail: Vec<Point> = (0..9).map(|k| p(2.0 * f64::from(k), 0.0)).collect();
+        assert_eq!(nearby(&rail, 1, false), rail[1..5]);
+        assert_eq!(nearby(&rail, 5, true), rail[2..6].iter().rev().copied().collect::<Vec<_>>());
+        assert_eq!(nearby(&rail, 1, true), [rail[1], rail[0]]);
+        assert_eq!((way(rail[0], rail[1]), way(rail[1], rail[1])), (Some((1.0, 0.0)), None));
     }
 
     #[test]

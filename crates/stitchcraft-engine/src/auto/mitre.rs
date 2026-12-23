@@ -18,6 +18,8 @@
 //!
 //! Every step costs a unit of work, the column's being part of the work of digitizing its shape.
 
+use std::cmp::Ordering;
+
 use stitchcraft_core::math::hypot;
 use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::ParamSet;
@@ -199,9 +201,9 @@ fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (
     let none = Mitred { path: None, stops_short: true, said: None };
     let Some(subpath) = line.subpaths.first() else { return Ok(none) };
     let mut points = stroke::flattened(subpath, meter)?;
-    points.dedup_by(|a, b| a.distance(*b) < 1e-6);
+    points.dedup_by(|a, b| same(*a, *b));
     if subpath.closed {
-        if points.len() > 1 && points.first().zip(points.last()).is_some_and(|(a, b)| a.distance(*b) < 1e-6) {
+        if points.len() > 1 && points.first().zip(points.last()).is_some_and(|(a, b)| same(*a, *b)) {
             points.pop();
         }
         // Round twice, and back at its start.
@@ -232,28 +234,34 @@ fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (
     Ok(Mitred { stops_short: false, said: Some(Diagnostic::new(Code::SatinCornerNotMitred, message).with_element(id.clone())), ..none })
 }
 
+/// Whether `a` and `b` are one point but for rounding.
+fn same(a: Point, b: Point) -> bool {
+    a.distance(b) <= 1e-6
+}
+
+/// Whether a line that comes in the way `into` and goes out the way `out` turns sharply there.
+fn turns(into: Way, out: Way) -> bool {
+    dot(into, out) <= LEAST_TURN_COS
+}
+
 /// The sharp corners of `line`, in order along it.
 fn corners(line: &Line, meter: &mut Meter) -> Result<Vec<Corner>, Exhausted> {
     let (along, closed) = (&line.along, line.start.is_some());
+    // A closed line's corners are those of its first time round, its start's at its end.
+    let own = if closed { along.points.len() / 2 } else { along.points.len() };
     let mut found = Vec::new();
-    for (three, &at) in along.points.windows(3).zip(along.at.iter().skip(1)) {
+    for (three, &at) in along.points.windows(3).zip(along.at.iter().skip(1)).take(own) {
         meter.charge(1)?;
         let &[a, b, c] = three else { continue };
-        // A closed line's corners are those of its first time round, its start's at its end.
-        if closed && at > line.total + 1e-9 {
-            break;
-        }
-        let (Some(into), Some(out)) = (unit(a, b), unit(b, c)) else { continue };
-        if dot(into, out) > LEAST_TURN_COS {
-            continue;
-        }
+        let Some((into, out)) = unit(a, b).zip(unit(b, c)).filter(|(into, out)| turns(*into, *out)) else { continue };
         let half_cos = |into: Way, out: Way| hypot(into.0 + out.0, into.1 + out.1) / 2.0;
         let past = matches!(line.join, Join::Miter { limit } if half_cos(into, out) * limit < 1.0);
         let stretch = WAY_OVER * line.width;
-        let before = if closed && at < stretch { at + line.total } else { at } - stretch;
+        // On a closed line's second time round there is always line before it.
+        let before = if closed { at + line.total } else { at } - stretch;
         let (into, out) = (unit(along.point(before), b).unwrap_or(into), unit(b, along.point(at + stretch)).unwrap_or(out));
         let (cos, outward) = (half_cos(into, out), unit(Point::ORIGIN, Point::new(into.0 - out.0, into.1 - out.1).unwrap_or(Point::ORIGIN)));
-        if let Some(outward) = outward.filter(|_| dot(into, out) <= LEAST_TURN_COS) {
+        if let Some(outward) = outward.filter(|_| turns(into, out)) {
             found.push(Corner { at: b, along: at, ways: [into, out], outward, cos, sin: (1.0 - cos * cos).max(0.0).sqrt(), past });
         }
     }
@@ -263,16 +271,15 @@ fn corners(line: &Line, meter: &mut Meter) -> Result<Vec<Corner>, Exhausted> {
 /// The column of `line` with its `corners` mitred as `tried` says.
 fn column(line: &Line, corners: &[Corner], tried: Try, meter: &mut Meter) -> Result<Path, Halt> {
     let (mut rails, mut rungs) = ([Vec::new(), Vec::new()], Vec::new());
-    for (k, piece) in pieces(line, corners, tried).into_iter().enumerate() {
+    for piece in pieces(line, corners, tried) {
         let (part, part_rungs) = made(line, piece, tried, meter)?;
-        if k > 0
-            && let (Some(&a), Some(&b)) = (part[0].first(), part[1].first())
-        {
+        // A rung where the piece meets the one before it.
+        if let (Some(&a), Some(&b), false) = (part[0].first(), part[1].first(), rails[0].is_empty()) {
             rungs.push([a, b]);
         }
         for (rail, part) in rails.iter_mut().zip(part) {
             // The pieces meet where the line is cut: a hair of rail between them would kink it.
-            if rail.last().zip(part.first()).is_some_and(|(a, b): (&Point, &Point)| a.distance(*b) < 0.05) {
+            if rail.last().zip(part.first()).is_some_and(|(a, b): (&Point, &Point)| a.distance(*b) <= LEAST_APART) {
                 rail.pop();
             }
             rail.extend(part);
@@ -355,7 +362,7 @@ fn cut_apart(a: &Corner, b: &Corner, half: f64) -> Ends {
     let (low, high) = (p[0].max(q[0]), p[1].min(q[1]));
     let cuts = if low <= high {
         [f64::midpoint(low, high); 2]
-    } else if p[0] > q[1] {
+    } else if p[0] >= q[1] {
         [p[0], q[1]]
     } else {
         [p[1], q[0]]
@@ -364,11 +371,14 @@ fn cut_apart(a: &Corner, b: &Corner, half: f64) -> Ends {
 }
 
 /// The place `at` along `line`, moved inside the segment it lies on when it lies near the segment's end, so that the
-/// rails of the piece that ends there and of the next one's end square to the same way.
+/// rails of the piece that ends there and of the next one's end square to the same way. An open line's start and end stay.
 fn off_nodes(line: &Line, at: f64, tried: Try) -> f64 {
+    if line.start.is_none() && at <= 0.0 {
+        return at;
+    }
     let k = line.along.at.partition_point(|node| *node <= at);
     match (k.checked_sub(1).and_then(|k| line.along.at.get(k)), line.along.at.get(k)) {
-        (Some(&a), Some(&b)) if at > 1e-9 && (at - a).min(b - at) < SHORT => {
+        (Some(&a), Some(&b)) => {
             let off = if tried == Try::Tight { LEAST_APART } else { SHORT }.min((b - a) / 2.0);
             at.max(a + off).min(b - off)
         }
@@ -384,7 +394,7 @@ fn made(line: &Line, (from, to, corner): Piece, tried: Try, meter: &mut Meter) -
     let whole = rails_and_rungs(&piece, false, line.width, line.join, meter)?.filter(|made| made.left_out == 0);
     let Some(whole) = whole else { return Err(Halt::Cant("it turns too tightly for its width")) };
     let mut drawn = (whole.rails, whole.rungs);
-    if from[0] != from[1] || to[0] != to[1] {
+    if [from, to].iter().any(|[first, second]| first != second) {
         drawn = trimmed(drawn, line, [from, to], meter)?;
     }
     let Some(corner) = corner else { return Ok(drawn) };
@@ -395,17 +405,10 @@ fn made(line: &Line, (from, to, corner): Piece, tried: Try, meter: &mut Meter) -
 /// without the rungs that reach past.
 fn trimmed((rails, mut rungs): Rails, line: &Line, ends: [Ends; 2], meter: &mut Meter) -> Result<Rails, Halt> {
     let [from, to] = ends;
-    let square = |a: f64, b: f64| unit(line.along.point(a), line.along.point(b)).map(|w| (-w.1, w.0)).ok_or(Halt::Cant(NO_ROOM));
-    let (start, end) = (from[0].min(from[1]), to[0].max(to[1]));
-    let (at_start, at_end) = (square(start, start + 0.01)?, square(end - 0.01, end)?);
     let mut out = [Vec::new(), Vec::new()];
-    for (k, (out, rail)) in out.iter_mut().zip(&rails).enumerate() {
-        // The first rail lies against the line's normal, the second along it.
-        let by = if k == 0 { -line.width / 2.0 } else { line.width / 2.0 };
-        let foot = |at: f64, normal: Way| shifted(line.along.point(at), normal, by);
+    for (k, ((out, rail), (from, to))) in out.iter_mut().zip(&rails).zip(from.into_iter().zip(to)).enumerate() {
         let along = Along::new(rail, meter)?;
-        let [Some(&a), Some(&b)] = [from.get(k), to.get(k)] else { continue };
-        let (a, b) = (along.project(foot(a, at_start)?, meter)?, along.project(foot(b, at_end)?, meter)?);
+        let (a, b) = (along.project(line.along.point(from), meter)?, along.project(line.along.point(to), meter)?);
         if a >= b {
             return Err(Halt::Cant(NO_ROOM));
         }
@@ -413,7 +416,7 @@ fn trimmed((rails, mut rungs): Rails, line: &Line, ends: [Ends; 2], meter: &mut 
         let mut kept = Vec::with_capacity(rungs.len());
         for rung in rungs {
             let at = along.project(if k == 0 { rung[0] } else { rung[1] }, meter)?;
-            if at > a + 0.1 && at < b - 0.1 {
+            if (a + 0.1..=b - 0.1).contains(&at) {
                 kept.push(rung);
             }
         }
@@ -440,7 +443,7 @@ fn hit(rail: &[Point], from: Point, way: Way, reach: f64, meter: &mut Meter) -> 
         meter.charge(1)?;
         let &[a, b] = side else { continue };
         for on in shared(from, to, a, b) {
-            if nearest.is_none_or(|before| from.distance(on) < from.distance(before)) {
+            if nearest.is_none_or(|before| from.distance(on) <= from.distance(before)) {
                 nearest = Some(on);
             }
         }
@@ -455,43 +458,81 @@ fn inner_corner(rail: &Along, corner: Corner, half: f64, meter: &mut Meter) -> R
     const BEND: f64 = 0.97;
     let deep = half / corner.cos;
     let want = shifted(corner.at, corner.outward, -deep)?;
-    let mut sharpest: Option<(f64, f64, Point)> = None;
-    for (three, &at) in rail.points.windows(3).zip(rail.at.iter().skip(1)) {
-        meter.charge(1)?;
-        let &[a, b, c] = three else { continue };
-        let (Some(into), Some(out)) = (unit(a, b), unit(b, c)) else { continue };
-        let as_line = dot((into.0 - out.0, into.1 - out.1), corner.outward) > 0.0;
-        let near = b.distance(want) <= deep && station(b, corner.at, corner.outward) < 0.0;
+    meter.charge(u64::try_from(rail.points.len()).unwrap_or(u64::MAX))?;
+    let bends = rail.points.windows(3).zip(rail.at.iter().skip(1)).filter_map(|(three, &at)| {
+        let &[a, b, c] = three else { return None };
+        let (into, out) = (unit(a, b)?, unit(b, c)?);
+        let as_line = dot((into.0 - out.0, into.1 - out.1), corner.outward) >= 0.0;
+        let near = b.distance(want) <= deep && station(b, corner.at, corner.outward) <= 0.0;
         let straight = dot(into, out);
-        if near && as_line && straight < BEND && sharpest.is_none_or(|(least, ..)| straight < least) {
-            sharpest = Some((straight, at, b));
+        (as_line && near && straight <= BEND).then_some((straight, at, b))
+    });
+    bends.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at, b)| (at, b)).ok_or(Halt::Cant(NO_ROOM))
+}
+
+/// How far a corner's parts reach along its bisector and across it, in millimetres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Depths {
+    /// How far out the outer edge reaches.
+    tip: f64,
+    /// How far out the divider ends.
+    end: f64,
+    /// How far from the divider each of its 2 rails lies.
+    gap: f64,
+    /// How much of the inner rail stays before and after the divider's.
+    room: f64,
+    /// Farther than any rung there is long.
+    reach: f64,
+}
+
+impl Depths {
+    /// Those of `corner` of `line`, tried as `tried` says.
+    fn of(corner: Corner, line: &Line, tried: Try) -> Depths {
+        let (half, cos, sin) = (line.width / 2.0, corner.cos, corner.sin);
+        let bevel = half * cos;
+        let miter = matches!(line.join, Join::Miter { .. });
+        let tip = match line.join {
+            Join::Miter { .. } if corner.past => (half / cos).min(bevel + POINT_PAST * line.width),
+            Join::Miter { .. } => half / cos,
+            Join::Round => half,
+            Join::Bevel => bevel,
+        };
+        let (gap, room) = if tried == Try::Tight { (LEAST_APART, 0.1) } else { ((line.pull * sin - OVERLAP).max(LEAST_APART), SHORT) };
+        let mut end = tip - SHORT;
+        if tried == Try::Tight && miter {
+            // Where the 2 outer edges close in on the tip, the divider's 2 rails need room between them.
+            end = end.min(tip - (gap + 0.1) * (tip - bevel) / (half * sin));
         }
+        Depths { tip, end, gap, room, reach: 2.0 * tip + line.width }
     }
-    sharpest.map(|(_, at, b)| (at, b)).ok_or(Halt::Cant(NO_ROOM))
+}
+
+/// Whether the inner rail, `long` in all, leaves `room` before and after a divider that takes `back` of it to each side
+/// of `at`.
+fn fits(at: f64, back: f64, long: f64, room: f64) -> bool {
+    at - back >= room && long - at - back >= room
+}
+
+/// Where a rung of the line lies that meets the corner's outer rail and its inner rail at `places`, the corner's own rungs
+/// taking those from `first` to `last`: before them, after them, or `None` nearer than [`CLEAR`].
+fn beside(places: Ends, first: Ends, last: Ends) -> Option<Ordering> {
+    if places.iter().zip(first).all(|(at, first)| *at <= first - CLEAR) {
+        Some(Ordering::Less)
+    } else if places.iter().zip(last).all(|(at, last)| *at >= last + CLEAR) {
+        Some(Ordering::Greater)
+    } else {
+        None
+    }
 }
 
 /// The rails and rungs `drawn` of a piece whose line is `piece`, with its `corner` mitred.
 fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, tried: Try, meter: &mut Meter) -> Result<Rails, Halt> {
-    let (half, cos, sin) = (line.width / 2.0, corner.cos, corner.sin);
+    let half = line.width / 2.0;
     let [first, second] = rails;
     let (inner, outer) = if corner.inner() == 0 { (first, second) } else { (second, first) };
     let (inner, outer) = (Along::new(inner, meter)?, Along::new(outer, meter)?);
     let (at, foot) = inner_corner(&inner, corner, half, meter)?;
-    // How far out along the bisector the outer edge reaches, and the divider's end short of it.
-    let bevel = half * cos;
-    let miter = matches!(line.join, Join::Miter { .. });
-    let tip = match line.join {
-        Join::Miter { .. } if corner.past => (half / cos).min(bevel + POINT_PAST * line.width),
-        Join::Miter { .. } => half / cos,
-        Join::Round => half,
-        Join::Bevel => bevel,
-    };
-    let (gap, room) = if tried == Try::Tight { (LEAST_APART, 0.1) } else { ((line.pull * sin - OVERLAP).max(LEAST_APART), SHORT) };
-    let mut end = tip - SHORT;
-    if tried == Try::Tight && miter {
-        // Where the 2 outer edges close in on the tip, the divider's 2 rails need room between them.
-        end = end.min(tip - (gap + 0.1) * (tip - bevel) / (half * sin));
-    }
+    let Depths { tip, end, gap, room, reach } = Depths::of(corner, line, tried);
     let end = shifted(corner.at, corner.outward, end)?;
     let way = unit(foot, end).filter(|&way| dot(way, corner.outward) > 0.0).ok_or(Halt::Cant(NO_ROOM))?;
     // The outer rail, with the point of a miter past its limit.
@@ -504,33 +545,29 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
             return Err(Halt::Cant(NO_ROOM));
         }
         edge = [outer.part(0.0, from), vec![a, shifted(corner.at, corner.outward, tip)?, b], outer.part(to, outer.length())].concat();
-        edge.dedup_by(|a, b| a.distance(*b) < 1e-6);
+        edge.dedup_by(|a, b| same(*a, *b));
     }
     // The inner rail, out along the divider on the side it comes from and back on the other.
     let along = dot(way, corner.ways[0]);
     let back = gap / (1.0 - along * along).max(0.01).sqrt();
-    if at - back < room || at + back > inner.length() - room {
+    if !fits(at, back, inner.length(), room) {
         return Err(Halt::Cant(NO_ROOM));
     }
-    let across = if dot((-way.1, way.0), corner.ways[0]) < 0.0 { (-way.1, way.0) } else { (way.1, -way.0) };
+    let across = if dot((-way.1, way.0), corner.ways[0]) <= 0.0 { (-way.1, way.0) } else { (way.1, -way.0) };
     let out = [inner.point(at - back), shifted(end, across, gap)?];
     let home = [inner.point(at + back), shifted(end, across, -gap)?];
     let spurred = {
         let mut rail = inner.part(0.0, at - back);
         rail.extend([out[1], home[1], home[0]]);
         rail.extend(inner.part(at + back, inner.length()).into_iter().skip(1));
-        rail.dedup_by(|a, b| a.distance(*b) < 1e-6);
+        rail.dedup_by(|a, b| same(*a, *b));
         rail
     };
     // Each side's rungs, from its body to the corner.
-    let reach = 2.0 * tip + line.width;
     let away = [reversed(&piece.part(0.0, corner.along)), piece.part(corner.along, piece.length())];
     let ahead = [corner.ways[0], (-corner.ways[1].0, -corner.ways[1].1)];
     let mut own = side_rungs(&away[0], (corner.at, ahead[0], normals[0]), out, &edge, (line.width, reach), meter)?;
     let leaving = side_rungs(&away[1], (corner.at, ahead[1], normals[1]), home, &edge, (line.width, reach), meter)?;
-    if own.len() < 2 || leaving.len() < 2 {
-        return Err(Halt::Cant(NO_ROOM));
-    }
     own.extend(leaving.into_iter().rev());
     // The line's own rungs clear of them, before and after.
     let edge = Along::new(&edge, meter)?;
@@ -543,11 +580,11 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
     let (mut before, mut after) = (Vec::new(), Vec::new());
     for &rung in rungs {
         let [outside, inside] = ordered(rung[1], rung[0]);
-        let (outside, inside) = (edge.project(outside, meter)?, inner.project(inside, meter)?);
-        if outside < over[0] - CLEAR && inside < at - back - CLEAR {
-            before.push(rung);
-        } else if outside > over[1] + CLEAR && inside > at + back + CLEAR {
-            after.push(rung);
+        let places = [edge.project(outside, meter)?, inner.project(inside, meter)?];
+        match beside(places, [over[0], at - back], [over[1], at + back]) {
+            Some(Ordering::Less) => before.push(rung),
+            Some(_) => after.push(rung),
+            None => {}
         }
     }
     before.extend(own.into_iter().map(|[outside, inside]| ordered(outside, inside)));
@@ -603,11 +640,11 @@ fn side_rungs(
         };
         k += 1.0;
         let Some(inside) = inside else { continue };
-        if let Some(outside) = hit(edge, inside, square, reach, meter)?.filter(|outside| outside.distance(inside) > LEAST_RUNG) {
+        if let Some(outside) = hit(edge, inside, square, reach, meter)?.filter(|outside| outside.distance(inside) >= LEAST_RUNG) {
             rungs.push([outside, inside]);
         }
     }
-    Ok(rungs)
+    if rungs.len() <= 1 { Err(Halt::Cant(NO_ROOM)) } else { Ok(rungs) }
 }
 
 /// `rungs` without those that can't say which points of `rails` they pair: one that meets a rail again where it
@@ -627,7 +664,7 @@ fn clear(rails: &[Vec<Point>; 2], rungs: Vec<[Point; 2]>, meter: &mut Meter) -> 
                 meter.charge(1)?;
                 let &[c, d] = side else { continue };
                 for on in shared(p, q, c, d) {
-                    once &= on.distance(own) < 1e-3;
+                    once &= on.distance(own) <= 1e-3;
                     *met = met.or(Some(on));
                 }
             }
@@ -640,3 +677,6 @@ fn clear(rails: &[Vec<Point>; 2], rungs: Vec<[Point; 2]>, meter: &mut Meter) -> 
     }
     Ok(kept)
 }
+
+#[cfg(test)]
+mod tests;

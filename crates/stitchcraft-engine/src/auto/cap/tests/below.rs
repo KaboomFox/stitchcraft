@@ -133,6 +133,19 @@ fn req_auto_195_a_column_with_closed_bends_has_a_knot_only_where_its_rails_diffe
     let knots = pulled(0.15, true);
     assert!(!knots.is_empty() && knots.iter().all(|k| *k > 1.5 && *k < 8.5), "{knots:?}");
     assert!(pulled(0.15, false).iter().any(|k| *k < 1.5 || *k > 8.5));
+    // The needle comes to the column's 2nd pair from 2 mm away, in the same thread and shape: the column starts there, and
+    // its points 2 and 3 of the rail are within 2 pairs of its start.
+    assert!(knots.iter().any(|k| *k < 3.5), "{knots:?}");
+    let mut points = fan(0.15);
+    points[0].1 -= 2.0;
+    points[2].1 -= 0.02;
+    let mut sewn = plan(&[("fan", Role::Top, points)]);
+    let (was, column) = (sewn.clone(), fanned(0.15).1);
+    let mut pulls = pullable(&column, true);
+    pulls.values_mut().for_each(|column| column.closed = true);
+    cap(&mut sewn, &Rules { cap: 1.0, limit: 4.0, columns: &column, pulls: &pulls, ..rules() });
+    let from: Vec<f64> = moved(&was, &sewn).iter().map(|(from, _)| from.y() / 0.15).collect();
+    assert!(!from.is_empty() && from.iter().all(|k| *k > 2.5), "{from:?}");
 }
 
 #[test]

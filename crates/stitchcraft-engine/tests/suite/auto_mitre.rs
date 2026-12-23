@@ -195,6 +195,10 @@ fn req_auto_234_only_a_closed_column_of_the_rule_s_own_stops_short() {
     assert_eq!(push(&line(&angle(90.0), false, 3.0, MITER, &[])), None, "an open line");
     assert_eq!(push(&line(&SQUARE, true, 3.0, MITER, &[(CORNERS_MITRED, "false")])), None, "without the rule");
     assert_eq!(push(&line(&SQUARE, true, 3.0, MITER, &[(PUSH_COMPENSATION, "0.1")])).as_deref(), Some("0.1"), "a shape that sets its own");
+    // One whose corner can't be made may start leaning.
+    let step = [(10.0, 30.0), (30.0, 30.0), (30.0, 31.0), (50.0, 31.0), (50.0, 50.0), (10.0, 50.0)];
+    let step = line(&step, true, 3.0, MITER, &[]);
+    assert_eq!((made(&step).1.len(), push(&step)), (1, None));
     // An even zigzag closes with no stitch on its first, and is no ring once it stops short.
     let even = line(&SQUARE, true, 1.5, MITER, &[("auto_even_zigzag_below_mm", "2")]);
     assert_eq!((setting(&even, EVEN_ZIGZAG).as_deref(), push(&even)), (Some("true"), None));
@@ -370,10 +374,18 @@ fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
     // Over a larger disc, and on the edge of one, where only its inner edge lies on the fill.
     assert_eq!(open_over(vec![disc("under", 14.0)], circle(&[]), Vec::new()), opened);
     assert_eq!(open_over(vec![disc("under", 8.0)], circle(&[]), Vec::new()), opened);
+    // Its inner edge lies 6.5 mm from the middle: a disc that reaches past it, and one that doesn't.
+    assert_eq!(open_over(vec![disc("under", 7.0)], circle(&[]), Vec::new()), opened);
+    assert_eq!(open_over(vec![disc("under", 6.2)], circle(&[]), Vec::new()), None);
     // Over cloth, over a disc inside it that it doesn't touch, and under a fill its bends stay closed.
     assert_eq!(open_over(Vec::new(), circle(&[]), Vec::new()), None);
     assert_eq!(open_over(vec![disc("under", 5.0)], circle(&[]), Vec::new()), None);
     assert_eq!(open_over(Vec::new(), circle(&[]), vec![disc("after", 5.0)]), None);
+    // A straight line over a fill along 60 % of it, and along 40 %, the first fill or a later one.
+    let straight = || line(&[(10.0, 30.0), (50.0, 30.0)], false, 3.0, Join::Round, &[]);
+    let reaching = |x: f64| automatic(fill("under", &[&[(5.0, 25.0), (x, 25.0), (x, 35.0), (5.0, 35.0)]], &BLUE, &[]));
+    assert_eq!(open_over(vec![reaching(34.0)], straight(), Vec::new()), opened);
+    assert_eq!(open_over(vec![disc("apart", 1.0), reaching(26.0)], straight(), Vec::new()), None);
     // A line with mitred corners is looked at where its rails run: over a disc past its corners, and one inside it.
     let square = || line(&[(24.0, 24.0), (36.0, 24.0), (36.0, 36.0), (24.0, 36.0)], true, 3.0, MITER, &[]);
     assert_eq!(open_over(vec![disc("under", 14.0)], square(), Vec::new()), opened);

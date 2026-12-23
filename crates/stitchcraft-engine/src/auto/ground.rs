@@ -10,10 +10,8 @@
 
 use std::collections::BTreeSet;
 
-use stitchcraft_core::units::at_least;
 use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Point};
 
-use super::ends::unit;
 use crate::design::{Element, Shape};
 use crate::generators::satin::{BEND_OPEN, CLOSED_BENDS};
 use crate::normalize::along::Along;
@@ -24,9 +22,6 @@ use crate::normalize::satin::{Shape as Recognized, recognize};
 /// How much farther apart than the spacing the stitches of a line over a fill may lie outside a bend, in percent: 0.46 mm at
 /// the automatic columns' 0.4 mm, with thread 0.4 mm wide.
 const OPENED: &str = "15";
-
-/// How much of one of a line's 2 edges must have a fill under it. A border lies on its patch with its inner edge alone.
-const COVERED: f64 = 0.5;
 
 /// How far apart an edge is looked at, in millimetres.
 const STEP: f64 = 0.5;
@@ -54,40 +49,39 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
     }
 }
 
-/// Whether one of the 2 edges of the line `element` lies on `fills` along [`COVERED`] of its length. A unit of work for
+/// Whether one of the 2 edges of the line `element` lies on `fills` along half of its length or more: a border lies on its
+/// patch with its inner edge alone. A unit of work for
 /// each side of a fill's area that a place on an edge is compared with.
 fn over(element: &Element, fills: &[(Envelope, Polygon)], meter: &mut Meter) -> Result<bool, Exhausted> {
     for edge in edges(element, meter)? {
-        let (mut places, mut covered) = (0.0, 0.0);
-        for place in edge {
-            places += 1.0;
+        let mut covered = 0;
+        for &place in &edge {
             for (_, part) in fills.iter().filter(|(bounds, _)| bounds.holds(place)) {
-                let sides: usize = part.rings().map(<[_]>::len).sum();
-                meter.charge(u64::try_from(sides).unwrap_or(u64::MAX))?;
+                meter.charge(u64::try_from(part.rings().map(<[_]>::len).sum::<usize>()).unwrap_or(u64::MAX))?;
                 if part.covers(place) {
-                    covered += 1.0;
+                    covered += 1;
                     break;
                 }
             }
         }
-        if places > 0.0 && at_least(covered, COVERED * places) {
+        if covered * 2 >= edge.len().max(1) {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-/// Places [`STEP`] apart along each edge of the line `element`: its rails where its corners are mitred, and otherwise half
-/// its width to each side of it, for rails made from it again would cost as much as all the rest of its corners' work.
+/// Places [`STEP`] apart along each edge of the line `element`, at a unit of work each: its rails where its corners are
+/// mitred, and otherwise half its width to each side of it, for making its rails again costs as much as making the column.
 fn edges(element: &Element, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhausted> {
-    let Shape::Stroke { path, width, .. } = &element.shape else { return Ok([Vec::new(), Vec::new()]) };
-    let shape = recognize(path, meter)?.shape;
     let mut found = [Vec::new(), Vec::new()];
+    let Shape::Stroke { path, width, .. } = &element.shape else { return Ok(found) };
+    let shape = recognize(path, meter)?.shape;
     if let Ok(Recognized::Rails(satin)) = &shape {
         for (rail, found) in satin.rails.iter().zip(&mut found) {
             let rail = Along::new(rail, meter)?;
-            let mut at = STEP / 2.0;
-            while at < rail.length() {
+            let mut at = 0.0;
+            while at <= rail.length() {
                 meter.charge(1)?;
                 found.push(rail.point(at));
                 at += STEP;
@@ -95,16 +89,14 @@ fn edges(element: &Element, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhaus
         }
     } else if let Ok(Recognized::CentreLine { line, .. }) = &shape {
         let line = Along::new(line, meter)?;
-        let mut at = STEP / 2.0;
-        while at < line.length() {
+        let mut at = 0.0;
+        while let Some((x, y)) = line.way(at) {
             meter.charge(1)?;
-            let (on, ahead) = (line.point(at), line.point(at + STEP / 2.0));
-            at += STEP;
-            let Some((x, y)) = unit(on, ahead) else { continue };
-            for (side, found) in [0.5, -0.5].into_iter().zip(&mut found) {
-                let by = side * width.get();
+            let on = line.point(at);
+            for (by, found) in [width.get() / 2.0, -width.get() / 2.0].into_iter().zip(&mut found) {
                 found.extend(Point::new(on.x() - y * by, on.y() + x * by));
             }
+            at += STEP;
         }
     }
     Ok(found)
