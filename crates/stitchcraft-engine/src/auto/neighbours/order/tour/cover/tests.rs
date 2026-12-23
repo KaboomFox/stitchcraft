@@ -197,3 +197,15 @@ fn req_auto_241_a_way_leaves_from_the_point_that_makes_it_shortest() {
     let ends = cover.beside(&[p(4.8, 0.6)], 1, &mut meter()).unwrap();
     assert_eq!(cover.ways(&starts, 1, &mut meter()).unwrap().shortest(&ends).unwrap().1, [p(2.0, 0.0), p(4.8, 0.6)]);
 }
+
+#[test]
+fn req_auto_241_a_way_steps_to_each_of_the_8_cells_round_a_cell() {
+    // 5 by 5 cells of turn 1, of which the 3 by 3 in the middle are hidden: columns and rows 3 to 5 of 9.
+    let cover = covered(2.0, 2.0, &[&[], &[rect(0.0, 0.0, 2.0, 2.0)]]);
+    let from = p(1.0, 1.0);
+    let ways = cover.ways(&[Beside { cell: 4 * 9 + 4, far: 0, from }], 0, &mut meter()).unwrap();
+    let far = |column: usize, row: usize| ways.0[row * 9 + column].map(|(far, _)| far);
+    let rows = [3, 4, 5].map(|row| [3, 4, 5].map(|column| far(column, row)));
+    assert_eq!(rows, [[Some(14), Some(10), Some(14)], [Some(10), Some(0), Some(10)], [Some(14), Some(10), Some(14)]]);
+    assert_eq!(ways.0.iter().flatten().count(), 9);
+}

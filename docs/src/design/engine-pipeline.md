@@ -530,6 +530,10 @@ jump threads that no later stitch covers, with the budget's work once more (`REQ
 [a stop before the longest jump threads](image-to-embroidery.md#a-stop-before-the-longest-jump-threads)). The
 check then reads the plan with its stops.
 
+A photo whose thickest spot is still above the warning's limit is planned again, up to 3 times (`pipeline::again`,
+[a photo's turns ordered whole](image-to-embroidery.md#a-photos-turns-ordered-whole)). Each element is generated
+again only where its settings or its neighbours changed.
+
 ## 7. Incremental and parallel planning
 
 Neither is built, and no roadmap step plans them. The engine plans every element on every run: it keeps no

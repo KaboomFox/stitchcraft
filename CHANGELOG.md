@@ -20,6 +20,13 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.108: a photo's turns ordered whole ([design](docs/src/design/image-to-embroidery.md#a-photos-turns-ordered-whole)).
+  In the `photo` style the shapes that a thread sews one after another are put in order together, by the gaps
+  between their outlines, with the runs hidden under later shapes known (`REQ-AUTO-240`, `REQ-AUTO-241`). On 73
+  traced photos 39 % fewer loose threads are left to cut. A fill that crosses its own narrow neck too often sews from
+  another start to another end (`REQ-AUTO-242`), and a photo above the thickness limit is planned again with less of
+  the new order (`REQ-AUTO-243`). The new setting `auto_tour` turns it off. Designs in the `logo` style or without a
+  style sew as before.
 - M13.106: a photo in 8 threads of its own ([how](docs/src/user/how-to/sew-a-photo.md),
   [design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). `stitch plan photo.jpg` picks 8
   colours from the photo, lays it flat in them and has VectorCraft trace that picture in exactly those colours, in
