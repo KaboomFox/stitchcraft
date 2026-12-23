@@ -81,7 +81,7 @@ use crate::cli::TracingArgs;
 use crate::colours::{self, Unchosen};
 use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
-use crate::photo::Named;
+use crate::photo::{Laying, MOST_CHANGES, Named};
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -214,6 +214,8 @@ pub struct Tracing<'a> {
     pub kept: Vec<&'static PaletteEntry>,
     /// The machine's threads the picture is traced without, each once, in the order named.
     pub dropped: Vec<&'static PaletteEntry>,
+    /// How it is laid flat first, when it is a photo.
+    pub laying: Laying,
 }
 
 impl<'a> Tracing<'a> {
@@ -240,7 +242,7 @@ impl<'a> Tracing<'a> {
             return Err(format!("{DROP} leaves {} with fewer than 2 threads to trace in", palette.name));
         }
         let fitting = if args.fewer_points { Fitting::Fewest } else { Fitting::Defaults };
-        Ok(Tracing { program: args.vectorcraft_cli.as_deref(), size: args.size, colours: args.colours, fitting, kept, dropped })
+        Ok(Tracing { program: args.vectorcraft_cli.as_deref(), size: args.size, colours: args.colours, fitting, kept, dropped, laying: Laying::FIRST })
     }
 
     /// The threads named with `--keep-colour` and `--drop-colour`, for a photo's colours to be picked from: the kept
@@ -299,7 +301,7 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>) -> Resul
     let pixels = |side: u32| usize::try_from(side).unwrap_or(usize::MAX);
     let decoded = photo::Pixels { width: pixels(width), height: pixels(height), rgba: picture.rgba() };
     let colours = tracing.colours.unwrap_or(photo::COLOURS);
-    let laid = photo::laid(decoded, longer_side(tracing.size, profile, [width, height]), colours, tracing.named(profile).as_ref())?;
+    let laid = photo::laid(decoded, longer_side(tracing.size, profile, [width, height]), colours, tracing.named(profile).as_ref(), tracing.laying)?;
     let Some(photo::Laid { width, height, rgba, colours }) = laid else { return Ok(Photo::Drawing) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
     Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours })
@@ -355,6 +357,14 @@ fn photo_laid(colours: &[Rgb]) -> Diagnostic {
     ))
 }
 
+/// `SC-I1210`: the photo took `first` thread changes, so it was laid again, and takes `now`.
+pub fn laid_again(first: usize, now: usize) -> Diagnostic {
+    let still = if now > MOST_CHANGES { "still takes" } else { "now takes" };
+    let message = format!("The photo took {first} thread changes, more than {MOST_CHANGES}, so it was laid again more simply. It {still} {now}.");
+    Diagnostic::new(Code::PhotoLaidAgain, message)
+        .with_fix(Fix::Hint("Ask for fewer thread changes with --colours 6, or keep every small patch by giving --colours 8.".to_string()))
+}
+
 /// `SC-W1209`: the picture couldn't be read to tell a photo and pick its colours, and `why`, a sentence.
 fn not_read(why: &str) -> Diagnostic {
     let message = format!("The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: {why}");
@@ -370,7 +380,7 @@ fn drawing_traced(
     tracing: &Tracing<'_>,
     scratch: &Scratch,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
-    let Tracing { program, size, colours, fitting, ref kept, ref dropped } = *tracing;
+    let Tracing { program, size, colours, fitting, ref kept, ref dropped, .. } = *tracing;
     let colours = colours.unwrap_or(COLOURS);
     if kept.is_empty() && dropped.is_empty() {
         return traced(program, name, &steps(name, bytes, profile, size, colours, fitting), scratch).map(|document| (document, Vec::new()));

@@ -108,10 +108,10 @@ fn place(thread: u16) -> usize {
     usize::from(thread)
 }
 
-/// `sheet`, which stands out by `out`, laid in `colours`.
-pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], meter: &mut Meter) -> Result<Cloth, Exhausted> {
+/// `sheet`, which stands out by `out`, laid in `colours`, at a price `dearer` times the photo's own.
+pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
     let mut cloth = Cloth::new(sheet, out, colours, meter)?;
-    let price = (PRICE * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
+    let price = (PRICE * dearer * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
     for step in STEPS {
         cloth.join(price, step, meter)?;
     }
@@ -428,5 +428,92 @@ impl Cells {
         if let Some(own) = near.get_mut(cell) {
             *own = best;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::Budget;
+
+    use super::*;
+
+    /// A thread of the grey of lightness `l`.
+    fn grey(l: f64) -> Thread {
+        Thread { colour: [l, 0.0, 0.0], strength: 0.0 }
+    }
+
+    /// A cloth of 8 × 5 pixels, 2 to the millimetre, of the greys `at` gives, each pixel in thread 1, of lightness 72, where
+    /// that is over 60, and in thread 0, of lightness 50, elsewhere, where a pixel counts 10 times, so that this stays.
+    fn cloth(at: impl Fn(usize, usize) -> f64) -> Cloth {
+        let greys: Vec<f64> = (0..40).map(|i| at(i % 8, i / 8)).collect();
+        let aims = greys.iter().map(|l| Some(Aim { colour: [*l, 0.0, 0.0], strength: 0.0, counts: if *l > 60.0 { 1.0 } else { 10.0 } })).collect();
+        let laid = greys.iter().map(|l| Some(u16::from(*l > 60.0))).collect();
+        Cloth { width: 8, height: 5, per_mm: 2.0, threads: vec![grey(50.0), grey(72.0)], aims, laid }
+    }
+
+    fn in_one(cloth: &Cloth) -> usize {
+        cloth.laid.iter().filter(|thread| **thread == Some(1)).count()
+    }
+
+    #[test]
+    fn req_cli_032_the_pixels_beside_one_stop_at_the_sides_of_the_photo() {
+        let cloth = cloth(|_, _| 50.0);
+        let beside = |at: usize| cloth.beside(at).collect::<Vec<_>>();
+        assert_eq!((beside(10), beside(0), beside(7)), (vec![9, 11, 2, 18], vec![1, 8], vec![6, 15]));
+        assert_eq!((beside(8), beside(39), beside(32)), (vec![9, 0, 16], vec![38, 31], vec![33, 24]));
+        // The pixel nearest a place, and none past a side.
+        assert_eq!(cloth.pixel([1.4, 1.6]), Some(17));
+        assert_eq!([[-0.6, 1.0], [7.6, 1.0], [1.0, -0.6], [1.0, 4.6]].map(|at| cloth.pixel(at)), [None; 4]);
+        assert_eq!((cloth.pixel([-0.4, 4.4]), cloth.middle(17)), (Some(32), [1.0, 2.0]));
+    }
+
+    #[test]
+    fn req_cli_032_a_patch_joins_where_that_costs_less_than_its_price() {
+        // 2 patches of 2 pixels, 1 mm apart, in a thread 22 from the one round them. A square millimetre is 4 pixels, so joining
+        // one costs 22 for each of half a square millimetre, 11 in all.
+        let two = || cloth(|x, y| if y == 2 && [1, 2, 4, 5].contains(&x) { 72.0 } else { 50.0 });
+        for (price, left) in [(11.0, 4), (11.1, 0)] {
+            let mut cloth = two();
+            cloth.join(price, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+            assert_eq!(in_one(&cloth), left, "{price}");
+        }
+        // At a tenth of the price, a tenth.
+        let mut cloth = two();
+        cloth.join(109.0, 0.1, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(in_one(&cloth), 4);
+    }
+
+    #[test]
+    fn req_cli_032_a_patch_alone_in_its_thread_costs_as_much_as_a_thread_30_mm_long() {
+        // 4 pixels, 1 mm², 22 away: 88, against a price of 9 and 12 for each of 25 mm.
+        let mut cloth = cloth(|x, y| if y == 2 && (1..=4).contains(&x) { 72.0 } else { 50.0 });
+        let patches = cloth.patches(&mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!((patches.count(), patches.patch(1)), (2, &[17, 18, 19, 20][..]));
+        assert_eq!(cloth.gaps(&patches, &mut Budget::DEFAULT.meter()).unwrap(), [60.0, 60.0]);
+        cloth.join(9.0, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(in_one(&cloth), 0);
+    }
+
+    #[test]
+    fn req_cli_032_a_speck_always_joins_and_a_patch_that_touches_no_other_stays() {
+        // One pixel is a quarter of a square millimetre.
+        let mut speck = cloth(|x, y| if (x, y) == (3, 2) { 100.0 } else { 50.0 });
+        speck.join(0.0, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(in_one(&speck), 0);
+        let mut whole = cloth(|_, _| 72.0);
+        whole.join(1e9, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(in_one(&whole), 40);
+    }
+
+    #[test]
+    fn req_cli_032_a_pixel_between_4_lies_on_straight_lines_between_the_opaque_ones() {
+        let grey = |l: f64| Some([l, 0.0, 0.0]);
+        // 2 × 2 pixels, one of them transparent.
+        let four = [grey(0.0), grey(16.0), grey(32.0), None];
+        let at = |x: usize, y: usize| between(&four, 2, x, y).map(|[l, ..]| l);
+        assert_eq!((at(0, 0), at(1, 0), at(2, 0), at(0, 1)), (Some(0.0), Some(4.0), Some(12.0), Some(8.0)));
+        assert_eq!((at(2, 2), at(3, 3)), (None, None));
+        // Three quarters of three quarters of 0, 3 sixteenths of 16 and of 32, of the 15 sixteenths there are.
+        assert_eq!(at(1, 1), Some(9.0 / (15.0 / 16.0)));
     }
 }

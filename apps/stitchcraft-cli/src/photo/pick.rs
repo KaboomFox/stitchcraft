@@ -213,3 +213,47 @@ fn middle(pixels: &[Colour]) -> Option<Colour> {
     };
     Some([of(0)?, of(1)?, of(2)?])
 }
+
+#[cfg(test)]
+mod tests {
+    use stitchcraft_core::Budget;
+
+    use super::*;
+
+    /// A crowd of greys, each a lightness and how much it counts.
+    fn crowd(greys: &[(f64, f64)]) -> Crowd {
+        Crowd { pixels: greys.iter().map(|(l, counts)| ([*l, 0.0, 0.0], *counts)).collect(), own: Vec::new() }
+    }
+
+    fn grey(code: u8) -> Rgb {
+        Rgb::new(code, code, code)
+    }
+
+    #[test]
+    fn req_cli_031_the_threads_are_picked_together_and_not_one_after_another() {
+        // Greys at 25 and 75. The one thread nearest both is between them, and picked first. With 2, each has its own.
+        let greys = crowd(&[(colour(grey(60))[0], 1.0), (colour(grey(180))[0], 1.0)]);
+        let list = [grey(120), grey(60), grey(180)];
+        let picked = |count: usize| greys.from_list(&[], &list, count, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(picked(1), [grey(120)]);
+        let mut two = picked(2);
+        two.sort_unstable();
+        assert_eq!(two, [grey(60), grey(180)]);
+        // A kept one is always there, and the other is the best beside it.
+        assert_eq!(greys.from_list(&[grey(180)], &list, 2, &mut Budget::DEFAULT.meter()).unwrap(), [grey(180), grey(60)]);
+        assert_eq!((picked(0).len(), picked(9).len()), (0, 3));
+    }
+
+    #[test]
+    fn req_cli_031_a_photos_colours_are_spread_from_its_middle_and_settle_on_its_pixels() {
+        let pixels: Vec<Colour> = [10.0, 11.0, 12.0, 50.0, 90.0].map(|l| [l, 0.0, 0.0]).to_vec();
+        let mut meter = Budget::DEFAULT.meter();
+        let of = |colours: Vec<Colour>| colours.into_iter().map(|[l, ..]| l).collect::<Vec<_>>();
+        // The middle, and then what lies furthest from what there is.
+        assert_eq!(of(spread(&pixels, 3, &mut meter).unwrap()), [12.0, 90.0, 50.0]);
+        // No more than there are.
+        assert_eq!(spread(&pixels, 9, &mut meter).unwrap().len(), 5);
+        // 12 has 10, 11 and 12, whose middle is 11.
+        assert_eq!(of(settled(&pixels, vec![[12.0, 0.0, 0.0], [90.0, 0.0, 0.0], [50.0, 0.0, 0.0], [200.0, 0.0, 0.0]], 8, &mut meter).unwrap()), [11.0, 90.0, 50.0, 200.0]);
+    }
+}

@@ -34,6 +34,28 @@ use stitchcraft_plan::palette::color::Lab;
 /// changes, some of them back to a thread sewn before.
 pub const COLOURS: u32 = 8;
 
+/// The most thread changes a photo is planned with, when laying it again can help: each is a rethread by hand on a
+/// machine with one needle.
+pub const MOST_CHANGES: usize = 9;
+
+/// How a photo is laid: at how many times the price a patch has ([`lay`]), and in how many colours fewer than asked.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Laying {
+    /// How many times its price a patch costs.
+    pub dearer: f64,
+    /// How many colours fewer it is laid in.
+    pub fewer: u32,
+}
+
+impl Laying {
+    /// How each photo is laid at first.
+    pub const FIRST: Laying = Laying { dearer: 1.0, fewer: 0 };
+    /// How it is laid again while it takes more than [`MOST_CHANGES`] thread changes. How many it takes is known only once
+    /// it is planned: which patch must sew before which depends on what the tracer and the engine make of them. Fewer
+    /// small patches cured 4 of the 7 photos in 73 that took more, and one colour fewer the other 3.
+    pub const AGAIN: [Laying; 2] = [Laying { dearer: 1.3, fewer: 0 }, Laying { dearer: 1.3, fewer: 1 }];
+}
+
 /// A colour to measure with: its lightness, and its place in the plane of hues, as CIELAB gives them.
 pub type Colour = [f64; 3];
 
@@ -121,26 +143,33 @@ pub struct Laid {
 }
 
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or
-/// from the threads `named`; nothing of a flat drawing, or of a picture without an opaque pixel. `SC-E0004` when it
-/// needs more work than the budget has.
-pub fn laid(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named>) -> Result<Option<Laid>, Diagnostic> {
-    laid_within(picture, longer, count, named, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+/// from the threads `named`, as `laying` says; nothing of a flat drawing, or of a picture without
+/// an opaque pixel. `SC-E0004` when it needs more work than the budget has.
+pub fn laid(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named>, laying: Laying) -> Result<Option<Laid>, Diagnostic> {
+    laid_within(picture, longer, count, named, laying, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
 }
 
 /// [`laid`], charging `meter`.
-fn laid_within(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named>, meter: &mut Meter) -> Result<Option<Laid>, Exhausted> {
+fn laid_within(
+    picture: Pixels<'_>,
+    longer: Mm,
+    count: u32,
+    named: Option<&Named>,
+    laying: Laying,
+    meter: &mut Meter,
+) -> Result<Option<Laid>, Exhausted> {
     if drawing::is_drawing(picture, meter)? {
         return Ok(None);
     }
     let sheet = sheet::Sheet::of(picture, longer, meter)?;
     let out = sheet.stands_out(meter)?;
     let Some(crowd) = pick::Crowd::of(&sheet, &out, meter)? else { return Ok(None) };
-    let count = usize::try_from(count).unwrap_or(usize::MAX);
+    let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
     let colours = match named {
         Some(named) => crowd.named(named, count, meter)?,
         None => crowd.own(count, meter)?,
     };
-    let mut cloth = lay::lay(&sheet, &out, &colours, meter)?;
+    let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, meter)?;
     alike::settle(&mut cloth, &sheet, meter)?;
     Ok(Some(cloth.done(&colours)))
 }

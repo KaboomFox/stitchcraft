@@ -285,3 +285,4 @@ another.
 | `SC-E1207` | Error | Subject cut-out left out of this build (a `stitch` built without its `cutout` feature) | M13 |
 | `SC-I1208` | Info | Photo laid in a few colours of its own (each colour, in words and as `#rrggbb`) | M13 |
 | `SC-W1209` | Warning | Picture's colours not read (the picture is traced as it is, in the machine's threads) | M13 |
+| `SC-I1210` | Info | Photo laid again for fewer thread changes (how many it took at first, and takes now) | M13 |

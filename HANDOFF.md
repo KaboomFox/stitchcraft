@@ -5,5 +5,7 @@ logos, patches and text can't change.
 
 - `sheet.rs` averages, `pick.rs` 8 threads all together (hue apart), `lay.rs` joins by price at 8 pixels to the millimetre,
   `look.rs` places that look alike, `alike.rs` the last step.
-- Next: compare with the scripts on the 73 photos, then the requirements (REQ-CLI-028, 031 restated, 032, 033 new), cases on
-  drawn pictures, docs, the pear's picture, changelog, roadmap row, prepush, draft pull request.
+- `commands/plan.rs` lays a photo again, twice at the most, while it takes more than 9 thread changes (`SC-I1210`, REQ-CLI-034).
+- Requirements 028, 031 to 034 written, cases on drawn pictures written; the frozen sums in `photo/tests.rs` are to be filled in last.
+- Next: every photo of the set again, sewn, the 10 worst in rounded spools beside main; docs (design page, how-to, changelog, roadmap
+  row M13.109), the pear's picture, prepush, draft pull request.

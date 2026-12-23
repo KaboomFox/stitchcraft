@@ -253,9 +253,9 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_028_a_picture_has_4_pixels_to_the_millimetre_and_fewer_past_2_million() {
+    fn req_cli_032_a_picture_has_4_pixels_to_the_millimetre_and_fewer_past_a_million() {
         assert_eq!(size(300.0, 200.0, 90.0), (4.0, [360, 240]));
-        assert_eq!(size(20.0, 40.0, 1000.0), (2.0, [1000, 2000]));
-        assert_eq!(size(4000.0, 2000.0, 2000.0), (1.0, [2000, 1000]));
+        assert_eq!(size(20.0, 40.0, 1000.0), (2.0_f64.sqrt(), [707, 1414]));
+        assert_eq!(size(4000.0, 1000.0, 2000.0), (1.0, [2000, 500]));
     }
 }

@@ -40,6 +40,9 @@ const STAND_IN: &str = "STITCHCRAFT_TEST_VECTORCRAFT_KEEPS";
 const FAILS: &str = "STITCHCRAFT_TEST_VECTORCRAFT_FAILS";
 /// Set, the stand-in ends well without saving a document.
 const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
+/// Set, the stand-in saves a document in as many colours as each of its numbers says, one call after another, and the
+/// [`TRACED`] one after the last.
+const COLOURFUL: &str = "STITCHCRAFT_TEST_VECTORCRAFT_COLOURFUL";
 /// The document the stand-in saves: a badge VectorCraft traced.
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
 /// What the stand-in says when it fails: VectorCraft's own words, and a colour code a terminal would act on.
@@ -75,6 +78,14 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
+    (
+        "diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now",
+        diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now,
+    ),
+    (
+        "req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most",
+        req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most,
+    ),
     ("diag_sc_i1208_a_photo_says_each_colour_picked_for_it", diag_sc_i1208_a_photo_says_each_colour_picked_for_it),
     (
         "req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those",
@@ -206,9 +217,31 @@ fn stand_in(keeps: &Path) -> ExitCode {
     }
     if std::env::var_os(SAVES_NOTHING).is_none() {
         let saved = args.iter().skip_while(|arg| *arg != "--export").nth(1).unwrap();
-        std::fs::copy(TRACED, saved).unwrap();
+        let calls = std::fs::read_to_string(keeps).unwrap().lines().count();
+        let counts = std::env::var(COLOURFUL).unwrap_or_default();
+        match counts.split(' ').nth(calls - 1).and_then(|count| count.parse().ok()) {
+            Some(count) => std::fs::write(saved, colourful(count)).unwrap(),
+            None => drop(std::fs::copy(TRACED, saved).unwrap()),
+        }
     }
     ExitCode::SUCCESS
+}
+
+/// The [`TRACED`] document with `count` squares in its place, side by side and each in a colour of its own.
+fn colourful(count: usize) -> Vec<u8> {
+    let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
+    let squares = (0..count).map(|at| {
+        let (left, red) = (30.0 * at as f64, at as f64 / count as f64);
+        let anchors = [[left, 0.0], [left + 28.0, 0.0], [left + 28.0, 28.0], [left, 28.0]].map(|point| json!({"p": point}));
+        let fill = json!({"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": red, "g": 0.4, "b": 1.0 - red}}});
+        json!({
+            "id": 100 + at,
+            "appearance": {"items": [fill]},
+            "kind": {"type": "path", "path": {"subpaths": [{"anchors": anchors, "closed": true}]}},
+        })
+    });
+    document["document"]["layers"][0]["kind"]["children"] = squares.collect();
+    serde_json::to_vec(&document).unwrap()
 }
 
 /// `stitch` run in `dir` with `args`, this program standing in for VectorCraft's command line with
@@ -340,7 +373,7 @@ fn base64_decoded(text: &str) -> Vec<u8> {
 fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those() {
     let dir = TempDir::new("picture-photo");
     std::fs::write(dir.join("hills.jpg"), photo()).unwrap();
-    for (options, most, width) in [(&["--size", "60"][..], 8, 240), (&["--size", "60", "--colours", "3"], 3, 240), (&[], 8, 477)] {
+    for (options, most, width) in [(&["--size", "30"][..], 8, 240), (&["--size", "30", "--colours", "3"], 3, 240), (&["--profile", "brother-pe800-4x4"], 8, 792)] {
         let mut args = vec!["plan", "hills.jpg", "-o", "hills.pes", "--report", "hills.json"];
         args.extend(options);
         let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
@@ -367,7 +400,7 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         let expected =
             json!({"mode": "color", "palette": "documentLibrary", "library": "loaded/threads.gpl", "colors": listed.len(), "method": "abutting"});
         assert_eq!(trace, expected);
-        // At 4 pixels to the millimetre of the size it sews at: the one asked, or the hoop's 129 × 179 mm less a pixel's share.
+        // At 8 pixels to the millimetre of the size it sews at: the one asked, or the hoop's 99 mm.
         assert!(flat.width().abs_diff(width) < 40 && flat.width() * 2 == flat.height() * 3, "{} × {}", flat.width(), flat.height());
         // What was picked is said first, each in plain words and as a colour.
         let said = text(&out.stderr);
@@ -379,6 +412,54 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         }
         let report: Value = serde_json::from_slice(&std::fs::read(dir.join("hills.json")).unwrap()).unwrap();
         assert_eq!(report["diagnostics"][0]["code"], "SC-I1208");
+    }
+}
+
+fn diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-said-again");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let args = ["plan", "hills.png", "-o", "hills.pes", "--size", "30"];
+    let said = text(&stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("12 8"))]).0.stderr);
+    let mut lines = said.lines().skip_while(|line| !line.contains("SC-I1210"));
+    let first = "info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It now takes 7.";
+    assert_eq!(lines.next(), Some(first), "{said}");
+    assert_eq!(lines.next(), Some("  hint: Ask for fewer thread changes with --colours 6, or keep every small patch by giving --colours 8."));
+}
+
+fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-again");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    std::fs::write(dir.join("square.png"), drawing()).unwrap();
+    // How many colours the plans have, one after another, and what is asked; then how many are traced, and what is said.
+    let again = |now: &str| Some(format!("info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It {now}."));
+    for (picture, colours, options, calls, said) in [
+        ("hills.png", "10", &[][..], 1, None),
+        ("hills.png", "12 10", &[], 2, again("now takes 9")),
+        ("hills.png", "12 11 9 9", &[], 3, again("now takes 8")),
+        ("hills.png", "12 13 12 9", &[], 3, again("still takes 11")),
+        ("hills.png", "12 10", &["--colours", "8"], 1, None),
+        ("square.png", "12 10", &[], 1, None),
+    ] {
+        let mut args = vec!["plan", picture, "-o", "out.pes", "--traced", "out.vectorcraft", "--size", "30"];
+        args.extend(options);
+        let (out, traced) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new(colours))]);
+        assert_eq!((out.status.code(), traced.len()), (Some(0), calls), "{colours} {options:?}: {}", text(&out.stderr));
+        assert_eq!(text(&out.stderr).lines().find(|line| line.contains("SC-I1210")).map(ToString::to_string), said, "{colours}");
+        // What is written is the last.
+        let last: usize = colours.split(' ').nth(calls - 1).unwrap().parse().unwrap();
+        let shapes = std::fs::read_to_string(dir.join("out.vectorcraft")).unwrap().matches("\"anchors\"").count();
+        assert_eq!(shapes, last, "{colours}");
+        if calls == 3 {
+            // Each is laid in another way.
+            let [first, second, third] = [0, 1, 2].map(|call| given(&traced[call]).1);
+            assert!(first != second && second != third && third != first);
+        }
     }
 }
 
@@ -409,7 +490,7 @@ fn diag_sc_i1208_a_photo_says_each_colour_picked_for_it() {
     }
     let dir = TempDir::new("picture-photo-said");
     std::fs::write(dir.join("hills.png"), photo()).unwrap();
-    let (out, _) = stitch_calls(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "60", "--colours", "2"], None, &[]);
+    let (out, _) = stitch_calls(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "30", "--colours", "2"], None, &[]);
     let said = text(&out.stderr);
     let first = said.lines().next().unwrap();
     assert!(

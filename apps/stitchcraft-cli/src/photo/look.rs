@@ -232,8 +232,16 @@ struct Fit {
 
 /// The points round a place that are compared, in sizes, each with its share.
 struct Grid {
-    all: Vec<([f64; 2], f64)>,
-    few: Vec<([f64; 2], f64)>,
+    all: Vec<Point>,
+    few: Vec<Point>,
+}
+
+/// A point, or a step to it, and its share.
+type Point = ([f64; 2], f64);
+
+/// The steps from a place's middle to the points `grid`, `size` as large and turned by `turn`.
+fn steps(grid: &[Point], size: f64, turn: Turn) -> Vec<Point> {
+    grid.iter().map(|(point, share)| (turned(turn, *point).map(|along| along * size), *share)).collect()
 }
 
 /// How many points the grid has along each side, how far out it reaches, in sizes, and what the square of a point's
@@ -265,6 +273,8 @@ struct Seen {
 const PASSES: [(f64, f64, f64); 3] = [(0.45, 0.3, 0.2), (0.15, 0.15, 0.1), (0.05, 0.07, 0.05)];
 /// How many steps it is moved in on either side.
 const STEPS: i32 = 2;
+/// How many ways a pass lays a place on another: 3 turns, 3 sizes and [`STEPS`] steps either way across and down.
+const PLACINGS: u64 = 9 * 25;
 /// The sizes a fit may have.
 const LARGER: std::ops::RangeInclusive<f64> = 0.7..=1.4;
 /// How much of the difference between 2 places' mean colours is overlooked: one eye may be in the shade.
@@ -281,18 +291,24 @@ impl Photo {
     }
 
     /// The photo at the points `grid` round `at`, `size` as large and turned by `turn`.
-    fn seen(&self, grid: &[([f64; 2], f64)], [x, y]: [f64; 2], size: f64, turn: Turn) -> Seen {
+    fn seen(&self, grid: &[Point], at: [f64; 2], size: f64, turn: Turn) -> Seen {
+        let mut seen = Seen { colours: Vec::with_capacity(grid.len()), mean: [0.0; 3] };
+        self.look(&steps(grid, size, turn), at, &mut seen);
+        seen
+    }
+
+    /// Looks at the photo `steps` from `at`, each with its share, into `seen`.
+    fn look(&self, steps: &[Point], [x, y]: [f64; 2], seen: &mut Seen) {
+        seen.colours.clear();
         let mut mean = [0.0; 3];
-        let mut colours = Vec::with_capacity(grid.len());
-        for (point, share) in grid {
-            let [across, down] = turned(turn, *point);
-            let colour = self.at([x + size * across, y + size * down]);
+        for ([across, down], share) in steps {
+            let colour = self.at([x + across, y + down]);
             for (mean, part) in mean.iter_mut().zip(colour) {
                 *mean += part * share;
             }
-            colours.push(colour);
+            seen.colours.push(colour);
         }
-        Seen { colours, mean }
+        seen.mean = mean;
     }
 
     /// How the surroundings of `x` lie best on those of `y`, mirrored in the line half way between them, or as they are.
@@ -306,7 +322,7 @@ impl Photo {
         let mirrored = [[1.0 - 2.0 * u * u, -2.0 * u * v], [-2.0 * u * v, 1.0 - 2.0 * v * v]];
         let start = |turn: Turn| Way { apart: f64::INFINITY, at: y.at, turned: 0.0, size: 1.0, turn };
         let mut look = |way: Way, base: Turn, pass: (f64, f64, f64)| -> Result<Way, Exhausted> {
-            meter.charge(units(grid.few.len()))?;
+            meter.charge(units(grid.few.len()) * PLACINGS)?;
             Ok(self.nearer(&grid.few, &few, (way, base), pass, size))
         };
         let [first, second, third] = PASSES;
@@ -332,9 +348,10 @@ impl Photo {
     }
 
     /// `way`, or a better one near it: moved, turned and sized by up to `pass`, on both sides.
-    fn nearer(&self, grid: &[([f64; 2], f64)], own: &Seen, (way, base): (Way, Turn), pass: (f64, f64, f64), size: f64) -> Way {
+    fn nearer(&self, grid: &[Point], own: &Seen, (way, base): (Way, Turn), pass: (f64, f64, f64), size: f64) -> Way {
         let (move_by, turn_by, size_by) = pass;
         let mut best = way;
+        let mut seen = Seen { colours: Vec::with_capacity(grid.len()), mean: [0.0; 3] };
         for turned_by in [-turn_by, 0.0, turn_by] {
             for larger in [1.0 - size_by, 1.0, 1.0 + size_by] {
                 let (angle, of) = (way.turned + turned_by, way.size * larger);
@@ -344,11 +361,13 @@ impl Photo {
                 let (sin, cos) = math::sin_cos(angle);
                 let [[a, b], [c, d]] = base;
                 let turn = [[(cos * a - sin * c) * of, (cos * b - sin * d) * of], [(sin * a + cos * c) * of, (sin * b + cos * d) * of]];
+                let steps = steps(grid, size, turn);
                 for i in -STEPS..=STEPS {
                     for k in -STEPS..=STEPS {
                         let by = |step: i32| f64::from(step) / f64::from(STEPS) * move_by * size;
                         let at = [way.at[0] + by(i), way.at[1] + by(k)];
-                        let apart = own.apart(&self.seen(grid, at, size, turn), grid, best.apart);
+                        self.look(&steps, at, &mut seen);
+                        let apart = own.apart(&seen, grid, best.apart);
                         if apart < best.apart {
                             best = Way { apart, at, turned: angle, size: of, turn };
                         }
@@ -372,13 +391,13 @@ struct Way {
 
 impl Seen {
     /// How far the colours are from their mean.
-    fn contrast(&self, grid: &[([f64; 2], f64)]) -> f64 {
+    fn contrast(&self, grid: &[Point]) -> f64 {
         self.colours.iter().zip(grid).map(|(colour, (_, share))| apart(*colour, self.mean) * share).sum()
     }
 
     /// How far the colours are from those of `other`, most of the difference between their means overlooked; or a number
     /// no less than `most`, when it is no less.
-    fn apart(&self, other: &Seen, grid: &[([f64; 2], f64)], most: f64) -> f64 {
+    fn apart(&self, other: &Seen, grid: &[Point], most: f64) -> f64 {
         let ([l, a, b], [m, c, d]) = (self.mean, other.mean);
         let [p, q, r] = [SHADE * (m - l), SHADE * (c - a), SHADE * (d - b)];
         let mut sum = (1.0 - SHADE) * apart(self.mean, other.mean) * 0.5;

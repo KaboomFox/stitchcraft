@@ -65,7 +65,8 @@ pub fn settle(cloth: &mut Cloth, sheet: &Sheet, meter: &mut Meter) -> Result<(),
     if stand.is_empty() {
         return Ok(());
     }
-    let twins: Vec<&Part> = parts.iter().enumerate().filter(|(at, _)| like.twin(*at).is_some()).map(|(_, part)| part).collect();
+    let twins = parts.iter().enumerate().filter(|(at, part)| part.mm2 >= KEPT_MM2 && like.twin(*at).is_some());
+    let twins: Vec<&Part> = twins.map(|(_, part)| part).collect();
     for Pair { from, to, size, turn } in pairs(sheet, meter)? {
         let [from, to] = [from, to].map(|at| at.map(|along| along * number(FINER) + 0.5));
         let size = size * number(FINER);
@@ -264,13 +265,16 @@ fn twin(cloth: &Cloth, before: &[Option<u16>], thread: u16, place: &[usize], twi
     meter.charge(units(place.held.len()))?;
     let (count, mm2) = (number(place.count()), cloth.pixels(1.0));
     let moved = |area: &Area| area.pixels().any(|at| before.get(at) != cloth.laid.get(at));
-    let standing = place.pixels().filter(|at| cloth.at(*at) == Some(thread)).count();
+    // What stands there already, but for a patch too small to be sewn.
+    let own = place.all(|at| cloth.at(at) == Some(thread));
+    let sewn = own.holding(own.patches(true).into_iter().filter(|patch| number(patch.len()) >= KEPT_MM2 * mm2));
+    let standing = place.pixels().filter(|at| sewn.holds(*at)).count();
     if count < SMALL_MM2.0 * mm2 || number(standing) > 0.15 * count || moved(&place) {
         return Ok(None);
     }
     // The pixels round there nearest the thread, their largest patch, without its threads and thin ends.
     let near = (0..FINER * 2).fold(place.clone(), |near, _| near.grown(false));
-    let wanted = near.only(|at| cloth.nearest(at) == Some(thread)).largest().filled();
+    let wanted = near.only(|at| own.holds(at) || cloth.nearest(at) == Some(thread)).largest().filled();
     let core = wanted.shrunk().grown(false).largest().grown(false);
     let mut back = wanted.only(|at| core.holds(at));
     let touches = |area: &Area| area.grown(false).pixels().any(|at| !area.holds(at) && cloth.at(at) == Some(thread));
@@ -280,7 +284,16 @@ fn twin(cloth: &Cloth, before: &[Option<u16>], thread: u16, place: &[usize], twi
         return Ok(None);
     }
     let common = number(back.pixels().filter(|at| place.holds(*at)).count());
-    let nearer: f64 = back.pixels().filter_map(|at| Some(cloth.cost(at, cloth.at(at)?) - cloth.cost(at, thread))).sum();
+    // A patch too small would be sewn in the thread round it.
+    let mut round = vec![0usize; cloth.threads.len()];
+    for other in back.grown(false).pixels().filter(|at| !back.holds(*at)).filter_map(|at| cloth.at(at)) {
+        if let Some(count) = round.get_mut(usize::from(other)) {
+            *count += 1;
+        }
+    }
+    let most = round.iter().enumerate().rev().max_by_key(|(_, count)| **count).and_then(|(thread, _)| u16::try_from(thread).ok());
+    let shown = |at: usize| cloth.at(at).filter(|own| *own != thread).or(most);
+    let nearer: f64 = back.pixels().filter_map(|at| Some(cloth.cost(at, shown(at)?) - cloth.cost(at, thread))).sum();
     if common < 0.25 * (size + count - common) || nearer < NEARER * size {
         return Ok(None);
     }
@@ -405,6 +418,12 @@ impl Area {
     /// Those of them that `keep` keeps.
     fn only(&self, keep: impl Fn(usize) -> bool) -> Area {
         let held = self.held.iter().enumerate().map(|(at, held)| *held && keep(self.on_cloth(at))).collect();
+        Area { held, ..self.clone() }
+    }
+
+    /// All of the window's pixels that `keep` keeps.
+    fn all(&self, keep: impl Fn(usize) -> bool) -> Area {
+        let held = (0..self.held.len()).map(|at| keep(self.on_cloth(at))).collect();
         Area { held, ..self.clone() }
     }
 
