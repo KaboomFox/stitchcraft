@@ -96,8 +96,8 @@ fn req_auto_240_a_shape_never_sews_before_one_it_overlaps_that_was_drawn_first()
     };
     let order = whole(lapped(40.5));
     assert_eq!(order, ["a", "b", "c", "d", "e", "over"]);
-    // Over `a` it sews last: the row runs the other way.
-    assert_eq!(whole(lapped(0.5)), ["e", "d", "c", "b", "a", "over"]);
+    // Lapping over `a` from the left it sews last too: the row runs the other way.
+    assert_eq!(whole(lapped(-1.5)), ["e", "d", "c", "b", "a", "over"]);
 }
 
 /// 2 red squares 10 mm apart, and a blue one over the way between them, reaching 2 mm over each: `over` that.
