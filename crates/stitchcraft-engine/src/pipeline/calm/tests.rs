@@ -113,7 +113,7 @@ fn req_auto_242_each_list_of_ways_is_tried_while_the_least_lays_too_much() {
         let kept = least(own, lists, [2.0, 3.0], |[start, _]| {
             let lays = start.unwrap().x();
             tried.push(lays);
-            Some((lays, lays)).filter(|_| lays < 9.0)
+            (lays < 9.0).then_some((lays, lays))
         });
         (kept, tried)
     };

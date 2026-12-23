@@ -2462,6 +2462,23 @@ What a user can do with this version, before its first release. The entries belo
   codes) and the first-sew-out tutorial with real output.
 
 ### Changed
+- M13.90: a line's corners sew mitred in its one satin column (`REQ-AUTO-233` to `REQ-AUTO-236`, `REQ-SAT-035` to `REQ-SAT-037`,
+  [a line's corners](docs/src/design/image-to-embroidery.md#a-lines-corners)). Where an automatic stroke turns by 29° or
+  more, its stitches lie square to each side and get shorter into the corner, on open and closed lines and with
+  sharp, round and flat joins. A miter past its limit ends in a point one width past its bevel, where a spike 4 half
+  widths long was. The tip of a sharp corner sews as a small fan that closes its edge. Where a line bends,
+  its outside lies as closed as its straight parts, and its crowded inside is thinned. A closed line's column stops
+  0.3 mm short of its start. Where a line's corners can't be made so they sew as before, and the new `SC-W0219`
+  says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
+  and `mitred_corners` and `closed_bends` of a satin column, off by default, which digitizing sets. On 285 drawn
+  corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
+  cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.47 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
+  side of a corner, is now what an open line with sharp corners sews with the setting off. The thickness cap looks up
+  fewer stitches for the same result.
+  Over a fill, where the thread of both adds up, a bend may open outside to 0.46 mm between stitches (`REQ-AUTO-236`).
+  In a column with closed bends the thickness cap finds a tight turn at 0.16 mm between stitch ends, where 0.2 mm is
+  the measure of the others. One golden file changes, `TS-13C.pes`: the face of TS-13C is drawn in lines, and its half
+  digitized automatically sews 79 stitches more, 10,052 in all, with its rings closed outside.
 - M13.104: letters sewn onward (`REQ-FONT-070`, `REQ-FILL-TAT-025`, `REQ-FONT-047` restated,
   [letters sewn onward](docs/src/design/fonts.md#letters-sewn-onward)). Each piece of a letter sewn as rows goes from near
   the letter before to near the next, so that few jump threads lie between the letters and hardly any across one. A new

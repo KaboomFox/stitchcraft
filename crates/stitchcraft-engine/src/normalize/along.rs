@@ -51,6 +51,15 @@ impl<'a> Along<'a> {
         from.lerp(to.unwrap_or(from), (at - start) / (stop - start))
     }
 
+    /// Its way at `at` as a unit: that of the side the distance falls on. `None` before its start, at its end or past it,
+    /// and where that side has next to no length.
+    pub(crate) fn way(&self, at: f64) -> Option<(f64, f64)> {
+        let end = self.at.partition_point(|a| *a <= at);
+        let (from, to) = (self.points.get(end.checked_sub(1)?)?, self.points.get(end)?);
+        let long = from.distance(*to);
+        (long >= 1e-9).then(|| ((to.x() - from.x()) / long, (to.y() - from.y()) / long))
+    }
+
     /// The distance along it to its point nearest `p`, the first of equally near ones, at a unit of
     /// `meter`'s work per side.
     pub(crate) fn project(&self, p: Point, meter: &mut Meter) -> Result<f64, Exhausted> {
@@ -97,6 +106,15 @@ mod tests {
 
     fn p(x: f64, y: f64) -> Point {
         Point::new(x, y).unwrap()
+    }
+
+    #[test]
+    fn a_line_s_way_is_that_of_the_side_it_is_on() {
+        let points = [p(1.0, 2.0), p(4.0, 6.0), p(4.0, 6.0), p(3.0, 6.0), p(3.0, 6.0 + 1e-12)];
+        let along = Along::new(&points, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!((along.way(0.0), along.way(4.9)), (Some((0.6, 0.8)), Some((0.6, 0.8))));
+        assert_eq!((along.way(5.0), along.way(5.5)), (Some((-1.0, 0.0)), Some((-1.0, 0.0))), "a side of no length has no say");
+        assert_eq!((along.way(-0.1), along.way(6.0), along.way(7.0)), (None, None, None));
     }
 
     #[test]

@@ -657,3 +657,18 @@ does either way.
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_mitred_corners`
+
+**Mitred corners.** Whether a line sewn as a satin column has its sharp corners mitred. On, the stitches stay square to each
+side of a corner that turns by 29° or more and get shorter into it, in one column, and a closed line's
+column stops 0.3 mm short of its start, so that its last stitches don't lie on its first. Its bends lie
+as closed outside as its straight parts (`closed_bends`). Corners that can't be made so sew as with the
+setting off, and `SC-W0219` says why. Off, the stitches turn
+round a corner in a fan, long and open outside and crowded inside. An open line whose corners are sharp
+and turn by more than 60° then sews a column to each side of the corner.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

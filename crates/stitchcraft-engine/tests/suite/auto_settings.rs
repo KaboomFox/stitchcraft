@@ -141,6 +141,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_stops", "3"),
         // And each piece of a letter sewn as rows onward (`REQ-FONT-070`, M13.104).
         ("auto_rows_onward", "true"),
+        // And a line's corners mitred, on by default (`REQ-AUTO-233`, M13.90).
+        ("auto_mitred_corners", "true"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();

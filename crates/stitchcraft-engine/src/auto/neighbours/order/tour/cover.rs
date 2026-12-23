@@ -88,8 +88,8 @@ impl Cover {
             }
             for (row, mut crossed) in crossed {
                 crossed.sort_by(f64::total_cmp);
-                for pair in crossed.chunks_exact(2) {
-                    let columns = self.from(pair[0], self.min.0, self.columns)..self.from(pair[1], self.min.0, self.columns);
+                for [from, to] in crossed.as_chunks::<2>().0 {
+                    let columns = self.from(*from, self.min.0, self.columns)..self.from(*to, self.min.0, self.columns);
                     if let Some(cells) = self.last.get_mut(row * self.columns + columns.start..row * self.columns + columns.end) {
                         cells.fill(turn);
                     }

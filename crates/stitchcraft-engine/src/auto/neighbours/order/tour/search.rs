@@ -168,7 +168,7 @@ impl Search {
         let after = at + long;
         let (before, stretch, rest) = (row.get(..at)?, row.get(at..after)?, row.get(after..)?);
         let turned: Vec<usize> = stretch.iter().rev().copied().collect();
-        let ways = [Some(stretch), Some(turned.as_slice()).filter(|_| self.turns(stretch))];
+        let ways = [Some(stretch), self.turns(stretch).then_some(turned.as_slice())];
         let (last, next) = (*before.last()?, *rest.first()?);
         let gone = self.joined(last, stretch, next) - self.leg(last, next);
         // The place before each shape it may move past: one it must sew before, or after, stops it.

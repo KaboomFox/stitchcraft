@@ -91,6 +91,8 @@ pub const TAPER: &str = "auto_point_taper_mm";
 pub const EVEN_BELOW: &str = "auto_even_zigzag_below_mm";
 /// The key of the choice that sews open satin columns as an even zigzag too (`REQ-AUTO-219`).
 pub const EVEN_OPEN: &str = "auto_even_zigzag_open";
+/// The key of the switch that mitres a satin line's sharp corners (`REQ-AUTO-233`).
+pub const CORNERS_MITRED: &str = "auto_mitred_corners";
 /// The key of the choice of where a satin column's crowded needle points move in.
 pub const SHORT_STITCHES: &str = "auto_short_stitches";
 /// The value of [`SHORT_STITCHES`] that moves a column's crowded points in as it is made (`REQ-AUTO-173`).
@@ -532,6 +534,16 @@ params! {
         /// does either way.
         auto_rows_onward: Toggle = "true", label "Letters sewn onward",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether a line sewn as a satin column has its sharp corners mitred. On, the stitches stay square to each
+        /// side of a corner that turns by 29° or more and get shorter into it, in one column, and a closed line's
+        /// column stops 0.3 mm short of its start, so that its last stitches don't lie on its first. Its bends lie
+        /// as closed outside as its straight parts (`closed_bends`). Corners that can't be made so sew as with the
+        /// setting off, and `SC-W0219` says why. Off, the stitches turn
+        /// round a corner in a fan, long and open outside and crowded inside. An open line whose corners are sharp
+        /// and turn by more than 60° then sews a column to each side of the corner.
+        auto_mitred_corners: Toggle = "true", label "Mitred corners",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -601,12 +613,13 @@ mod tests {
                     ROW_ENDS,
                     STOP_JUMP,
                     STOPS,
-                    ROWS_ONWARD
+                    ROWS_ONWARD,
+                    CORNERS_MITRED
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, and letters sewn onward,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, and the corners mitred,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -630,7 +643,8 @@ mod tests {
                     ROW_ENDS,
                     STOP_JUMP,
                     STOPS,
-                    ROWS_ONWARD
+                    ROWS_ONWARD,
+                    CORNERS_MITRED
                 ]
             ]
             .concat()

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="42mm" height="42mm" viewBox="0 0 42 42">
+  <!-- 2 lines 3.5 mm wide with a round corner, for a sew-out (M13.90): one turns by 90 degrees and one by 45. -->
+  <g fill="none" stroke="#1e3a8a" stroke-width="3.5" stroke-linejoin="round">
+    <path id="turn-90" d="M3.029 22.971L20 6L36.971 22.971"/>
+    <path id="turn-45" d="M2.446 37.271L20 30L37.554 37.271"/>
+  </g>
+</svg>

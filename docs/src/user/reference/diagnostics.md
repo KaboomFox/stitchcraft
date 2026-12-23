@@ -36,6 +36,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0212`](#sc-w0212) | Warning | Satin column drawn as one path too narrow; sewn as a stroke |
 | [`SC-W0213`](#sc-w0213) | Warning | Parts of a satin column drawn as one path left out |
 | [`SC-E0214`](#sc-e0214) | Error | Satin column drawn as one path could not be made into rails |
+| [`SC-W0219`](#sc-w0219) | Warning | Sharp corners of a satin line not mitred |
 | [`SC-W0215`](#sc-w0215) | Warning | Satin column too small for the shortest stitch; left out |
 | [`SC-E0216`](#sc-e0216) | Error | Satin column has no section to sew |
 | [`SC-W0217`](#sc-w0217) | Warning | Satin column is clipped; sewn whole |
@@ -478,6 +479,18 @@ however it is cut, an offset vanishes because the stroke is wider than the line'
 the line is shorter than a CSS pixel. The column is not sewn.
 
 Draw the column with 2 rails, or make the stroke narrower.
+
+## SC-W0219
+
+**Warning** — Sharp corners of a satin line not mitred
+
+Automatic digitizing sews a line's sharp corners mitred in its one satin column (`auto_mitred_corners`,
+`REQ-AUTO-233`): the stitches stay square to each side and get shorter into the corner. A corner of this
+line can't be made so. Its sides are shorter than the corners at their ends need, the line folds back
+on itself, or it turns too tightly beside the corner for its width. Its corners then sew as with the
+setting off, the stitches turning round each in a fan, or a column to each side of it.
+
+The message says why. Draw the line narrower, or its short sides longer, or leave it as it is.
 
 ## SC-W0215
 

@@ -59,7 +59,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Repeat parameters](params/repeat.md) | 2 | Running stitch, Ripple stitch, Zigzag stitch, Manual stitch |
 | [Ripple parameters](params/ripple.md) | 20 | Ripple stitch |
 | [Zigzag stroke parameters](params/zigzag-stroke.md) | 3 | Zigzag stitch |
-| [Satin parameters](params/satin.md) | 38 | Satin column, E-stitch, S-stitch, Zigzag satin |
+| [Satin parameters](params/satin.md) | 40 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
 | [Tatami parameters](params/tatami.md) | 18 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
@@ -105,6 +105,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_min_line_unevenness`](params/auto.md#auto_min_line_unevenness) | Least a merged line's width varies | Auto parameters |
 | [`auto_min_slenderness`](params/auto.md#auto_min_slenderness) | Least slenderness of a column | Auto parameters |
 | [`auto_min_triple_run_width_mm`](params/auto.md#auto_min_triple_run_width_mm) | Narrowest triple run | Auto parameters |
+| [`auto_mitred_corners`](params/auto.md#auto_mitred_corners) | Mitred corners | Auto parameters |
 | [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | Narrow parts as rows | Auto parameters |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | Overlap | Auto parameters |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
@@ -137,6 +138,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`clear_row_ends`](params/tatami.md#clear_row_ends) | Clear row ends | Tatami parameters |
 | [`clip`](params/meander.md#clip) | Clip to the shape | Meander parameters |
 | [`clockwise`](params/contour.md#clockwise) | Clockwise | Contour parameters |
+| [`closed_bends`](params/satin.md#closed_bends) | Closed bends | Satin parameters |
 | [`contour_strategy`](params/contour.md#contour_strategy) | Strategy | Contour parameters |
 | [`contour_underlay`](params/satin.md#contour_underlay) | Contour underlay | Satin parameters |
 | [`contour_underlay_inset_mm`](params/satin.md#contour_underlay_inset_mm) | Contour inset | Satin parameters |
@@ -193,6 +195,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`min_line_dist_mm`](params/ripple.md#min_line_dist_mm) | Least distance between lines | Ripple parameters |
 | [`min_random_split_length_mm`](params/satin.md#min_random_split_length_mm) | Shortest split stitch | Satin parameters |
 | [`min_stitch_length_mm`](params/common.md#min_stitch_length_mm) | Shortest stitch | Common parameters |
+| [`mitred_corners`](params/satin.md#mitred_corners) | Mitred corners | Satin parameters |
 | [`pattern_size_mm`](params/cross.md#pattern_size_mm) | Cell size | Cross parameters |
 | [`point_taper_mm`](params/satin.md#point_taper_mm) | Point taper | Satin parameters |
 | [`pull_compensation_mm`](params/pull.md#pull_compensation_mm) | Pull compensation | Pull parameters |

@@ -95,6 +95,36 @@ its narrow columns (`auto_even_zigzag_below_mm`).
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `mitred_corners`
+
+**Mitred corners.** Whether the column is drawn with mitred corners, and what lies outside them. At such a corner one rail
+runs out along the line that divides the corner's 2 sides, and back, so that the stitches stay square to
+each side and get shorter into it. The underlays go round the corner without running out along that line.
+With `sharp`, the last millimetre before a corner's tip sews as a small fan, even on both sides, that ends
+in one stitch to the tip. Automatic digitizing sets it on the lines whose corners it mitres
+(`auto_mitred_corners`).
+
+- **Accepts:** one of `none` (None), `sharp` (Sharp outside), `round` (Round or flat outside)
+- **Default:** `none`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
+### `closed_bends`
+
+**Closed bends.** Keep the outside of a bend closed and thin its inside. On, the needle points outside a bend lie the
+spacing apart where they sew, pull compensation included, or farther by `bend_open_percent` at the most. Where the
+points inside crowd, every other stitch stops short of the edge, every other of the rest less short, and
+every eighth reaches it, so that the inside lies no thicker than the outside. Off, the spacing is measured
+where the rails are drawn. Only the satin column method moves points in. Automatic digitizing turns it on
+for the lines it sews as satin columns (`auto_mitred_corners`).
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Applies to:** Satin column
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Rails
 
 ### `reverse_rails`

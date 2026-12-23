@@ -137,7 +137,8 @@ fn req_auto_220_a_piece_that_an_area_lies_on_in_part_stays_whole() {
     let stitches = base(&plan);
     assert!(stitches.iter().all(|stitch| stitch.from.x().max(stitch.to.x()) < 29.7), "a base stitch lies past the square");
     assert_eq!(stitches.len(), 174);
-    assert_eq!(measured(&corner, &plan), (0, "2.80".to_string(), 0, 0));
+    // Its corner, mitred since M13.90 (`REQ-AUTO-233`), is no longer the thickest spot, which read 2.80 fills.
+    assert_eq!(measured(&corner, &plan), (0, "2.49".to_string(), 0, 0));
 }
 
 #[test]

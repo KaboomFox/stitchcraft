@@ -20,6 +20,10 @@ use stitchcraft_testkit::fabric;
 
 type Pt = (f64, f64);
 
+/// The setting with which a line's sharp corners sew by `REQ-AUTO-178`, a column to each side of them: on, one column
+/// mitres them (`REQ-AUTO-233`).
+const LEGS: [(&str, &str); 1] = [(stitchcraft_engine::auto::CORNERS_MITRED, "false")];
+
 /// An automatic red area of the ring `ring`.
 fn area(id: &str, ring: &[Pt]) -> Element {
     automatic(fill(id, &[ring], &RED, &[]))
@@ -160,7 +164,7 @@ fn req_auto_177_a_bent_band_with_square_ends_keeps_its_stitches() {
 fn req_auto_178_a_zigzag_line_sews_mitred_corners() {
     // The review set's zigzag: 1.5 mm wide, turning 127° at each of its 3 corners.
     let points = [(5.0, 40.0), (11.0, 52.0), (17.0, 40.0), (23.0, 52.0), (29.0, 40.0)];
-    let zigzag = automatic(widened(along("zigzag", polylines(&[&points]), &RED, &[]), 1.5));
+    let zigzag = automatic(widened(along("zigzag", polylines(&[&points]), &RED, &LEGS), 1.5));
     let outcome = planned(vec![zigzag]);
     let leaning: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::SatinStitchesLean).collect();
     // Measured before M13.60: 6 warnings, 2 at each corner, stitches up to 57.7° along the line.
@@ -174,7 +178,7 @@ fn req_auto_178_a_zigzag_line_sews_mitred_corners() {
 #[test]
 fn req_auto_178_a_line_turning_60_degrees_or_less_stays_one_column() {
     let points = [(5.0, 40.0), (15.0, 40.0), (23.66, 45.0), (33.66, 45.0)];
-    let line = automatic(widened(along("gentle", polylines(&[&points]), &RED, &[]), 1.5));
+    let line = automatic(widened(along("gentle", polylines(&[&points]), &RED, &LEGS), 1.5));
     let outcome = planned(vec![line]);
     let plan = outcome.plan.as_ref().unwrap();
     let ids: std::collections::BTreeSet<String> = plan.elements.iter().map(ToString::to_string).filter(|id| id.starts_with("gentle")).collect();
@@ -198,7 +202,7 @@ fn bent_line(width: f64, turn: f64) -> Element {
     let (s, c) = sin_cos(turn.to_radians());
     let corner = (22.0 + 15.0 * c, 20.0 + 15.0 * s);
     let points = [(5.0, 20.0), (22.0, 20.0), corner, (corner.0 + 17.0, corner.1)];
-    automatic(widened(along("line", polylines(&[&points]), &RED, &[]), width))
+    automatic(widened(along("line", polylines(&[&points]), &RED, &LEGS), width))
 }
 
 #[test]
@@ -270,7 +274,7 @@ fn req_auto_178_a_leg_shorter_than_3_widths_between_2_sharp_corners_sews_square(
     for (name, points) in
         [("u", [(5.0, 20.0), (25.0, 20.0), (25.0, 30.0), (5.0, 30.0)]), ("z", [(5.0, 20.0), (25.0, 20.0), (25.0, 26.0), (45.0, 26.0)])]
     {
-        let outcome = planned(vec![automatic(widened(along(name, polylines(&[&points]), &RED, &[]), 5.0))]);
+        let outcome = planned(vec![automatic(widened(along(name, polylines(&[&points]), &RED, &LEGS), 5.0))]);
         let lean = leg_lean(&outcome, &format!("{name}~leg2"), points[1], points[2]);
         assert!(lean <= 15.0, "{name}: the middle leg's stitches lie square to it: {lean:.1}°");
     }
@@ -280,12 +284,12 @@ fn req_auto_178_a_leg_shorter_than_3_widths_between_2_sharp_corners_sews_square(
 fn req_auto_178_a_closed_line_and_round_corners_stay_one_column() {
     // A triangle's outline drawn sharp, closed: a ring, which has no ends to mitre.
     let triangle = stitchcraft_testkit::designs::rings(&[&[(5.0, 5.0), (25.0, 5.0), (15.0, 22.0)]]);
-    let outline = automatic(widened(along("triangle", triangle, &RED, &[]), 1.5));
+    let outline = automatic(widened(along("triangle", triangle, &RED, &LEGS), 1.5));
     let ids: Vec<String> = planned(vec![outline]).plan.unwrap().elements.iter().map(ToString::to_string).collect();
     assert_eq!(ids, ["triangle"]);
     // The zigzag with round joins turns its corners as bends.
     let points = [(5.0, 40.0), (11.0, 52.0), (17.0, 40.0), (23.0, 52.0), (29.0, 40.0)];
-    let mut round = widened(along("round", polylines(&[&points]), &RED, &[]), 1.5);
+    let mut round = widened(along("round", polylines(&[&points]), &RED, &LEGS), 1.5);
     if let stitchcraft_engine::design::Shape::Stroke { join, .. } = &mut round.shape {
         *join = stitchcraft_engine::design::Join::Round;
     }
