@@ -4871,6 +4871,40 @@ thick way. Then the turns that sew them keep the nearest next, and then every tu
 kept. The areas and fills that nothing changed for are taken from the plan before. An expanded design has the
 order first chosen, and none of what planning does about its thickness.
 
+**Reaching less near a thick spot** (`REQ-AUTO-244`, `under::near`). Shapes about as thin as the overlap, side by
+side, each lie whole under the next. Every order stacks them. So a design that is still above the limit is planned
+from its first order again, up to 3 times more. Near each spot above the limit the areas first reach half as far
+under the others, then a quarter, and then the turns there keep the nearest next too. The least thick of all the
+plans is kept, and `SC-I0904` says so.
+
+A spot is read in a square of 1 mm, and thread in it comes from edges up to an overlap outside it. So near is 1.5 mm
+to each side of the spot's middle. Everywhere else an area reaches as far as ever.
+
+<!-- shot: auto-thin-strips -->
+**each strip reaching its whole overlap**
+
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., each strip reaching its whole overlap](../images/generated/auto-thin-strips-1.png)
+
+**reaching less near the spots above 4 fills, as the photo style plans it**
+
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., reaching less near the spots above 4 fills, as the photo style plans it](../images/generated/auto-thin-strips-2.png)
+<!-- /shot -->
+
+**Measured** (2026-12-23, 160 photos traced in 8 threads, the photo style). 7 sewed above 4 fills after every plan
+again, up to 5.3. With this one does, at 4.1. The other 153 sew stitch for stitch as before.
+
+The overlap covers what the thread pulls in at an edge, so giving it up could show cloth. 2 measures disagreed on
+that. Each shape of 5 of the photos was drawn in by 0.3 mm on every side, and gaps up to 0.6 mm wide opened.
+Drawn in along the rows alone, 1 photo still opened 2 gaps, 0.47 mm wide. So by the shapes the rule failed. But
+shapes don't show the thread that lies there already. So the stitches themselves were drawn, as thread 0.4 mm wide
+with each row's end pulled in by 0.3 mm. On the 7 photos the cloth that shows grew by 0.009 % of the picture at the
+most. On 6 of them no new patch is wider than 0.23 mm. The seventh has one 0.34 mm wide, narrower than a thread. It
+comes from the order: against the first plan, in the same order, nothing opens wider than 0.10 mm. A
+[sew-out](../plan/machine-testing.md) decides.
+
+Letting the shapes on the thickest spot reach less along their whole edge cured as many photos. It opened gaps on up to 2.4 %
+of the picture by the first measure, 0.2 % for this rule, so it isn't done.
+
 **Photos only.** On 76 logos, patches, texts and older photos the order gained few threads on the flat
 designs. On 3 of them it sewed the letters of 2 lines to and fro between the lines with as many threads, which
 looked worse. The logo style and a design without a style keep the nearest next.

@@ -4449,6 +4449,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-244"
+area = "auto"
+level = "L2"
+statement = "A design that still sews a spot above the warning's limit (auto_thick_warn_fills) after the plans again of REQ-AUTO-243 is planned up to 3 times more, from its first order again, until one plan sews at the limit or under it. Near every spot above the limit each automatic area reaches half as far under the shapes sewn after it, and is cut away half as far inside the edge of those that cover it. Near is a square round the spot's middle that goes half the millimetre a spot is read in and the area's own reach to each side, 1.5 mm at the default overlap. Elsewhere, and where an area comes near no such spot, it is as it was, and every shape that sewed still does. The fills on the thickest spot sew the least thick way of REQ-AUTO-242. Then areas reach a quarter as far, near the spots that the plan before left too, and then the turns of the shapes on the thickest spot keep the nearest next as well. The least thick of all the plans is kept, as in REQ-AUTO-243, and one of these 3 also where it brings the design to the limit by less than 0.1 fills. SC-I0904 says so with both thickest spots. A design whose turns aren't ordered whole (REQ-AUTO-240) is planned as before."
+rationale = "Shapes about as thin as the overlap, side by side, each lie whole under the next, and no order thins that. On 160 traced photos in 8 threads 7 sewed above 4 fills for it. The overlap is there for what the thread pulls in at an edge, so it is given up last, and only where it does harm."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-160"
 area = "auto"
 level = "L2"

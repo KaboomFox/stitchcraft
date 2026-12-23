@@ -1644,6 +1644,9 @@ under them nor is cut away, and a satin column whose area needs more, which the 
 reach under, and which keeps its place in paint order beside the shapes near it. To sew a shape as it
 is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
 
+In the photo style it also says when areas reach less far, half or a quarter, near the spots where the
+design sewed too thick in every order, with the thickest spot before and after.
+
 ## SC-I0905
 
 **Info** — Speck merged into a neighbour

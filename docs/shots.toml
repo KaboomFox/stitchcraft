@@ -1373,6 +1373,21 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-thin-strips"
+kind = "stitch"
+fixture = "docs/fixtures/thin-strips.svg"
+auto = true
+style = "thickness"
+scale = 12.0
+allow = ["SC-W0307", "SC-I0923", "SC-I0909", "SC-W0906", "SC-I0901", "SC-I0908", "SC-I0912", "SC-I0904", "SC-I0907", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0931"]
+alt = "How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone."
+layout = "rows"
+panels = [
+  { caption = "each strip reaching its whole overlap", auto_style = "photo", params = { auto_thick_cap_fills = "50", auto_thick_warn_fills = "20" } },
+  { caption = "reaching less near the spots above 4 fills, as the photo style plans it", auto_style = "photo", params = { auto_thick_cap_fills = "50" } },
+]
+
+[[shot]]
 id = "auto-line-corners"
 kind = "stitch"
 fixture = "docs/fixtures/line-corners.svg"

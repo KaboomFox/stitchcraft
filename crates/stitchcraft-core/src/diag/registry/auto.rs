@@ -72,6 +72,9 @@ macro_rules! auto_codes {
         /// under them nor is cut away, and a satin column whose area needs more, which the areas before it don't
         /// reach under, and which keeps its place in paint order beside the shapes near it. To sew a shape as it
         /// is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
+        ///
+        /// In the photo style it also says when areas reach less far, half or a quarter, near the spots where the
+        /// design sewed too thick in every order, with the thickest spot before and after.
         AutoUnder = "SC-I0904", Info, "Areas reach under the shapes sewn after them";
 
         /// `--auto` takes an automatic area smaller than its smallest area, 1 mm² unless it sets another

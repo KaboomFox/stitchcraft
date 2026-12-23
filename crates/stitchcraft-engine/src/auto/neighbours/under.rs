@@ -59,7 +59,7 @@ use std::collections::BTreeMap;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
 use stitchcraft_params::{Family, StitchType};
 
-use super::{Failed, Kind, Past, Shapes, TOUCHING, envelope, joined, near, no_area};
+use super::{Again, Failed, Kind, Past, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::auto::AutoParams;
 use crate::generators::mm;
 use crate::generators::tatami::rows::axes;
@@ -70,8 +70,10 @@ use crate::normalize::region::ops::{area_of, buffered, buffered_near, difference
 /// The automatic areas of `shapes` reaching under the shapes sewn after them and cut away under the areas
 /// that cover them, and `SC-I0904` for each area cut away whole, for each that needed more work than the
 /// budget allows it and keeps the region it has, and for how many reach under others and how many are cut
-/// away. What `known` has of an area, from planning the design before, is not found again.
-pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, mut known: Option<&mut Known>) -> Vec<Diagnostic> {
+/// away. In a design planned `again`, what is known of an area from planning it before is not found again, and an
+/// area reaches less far near the spots that sewed too thick ([`near`]).
+pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut Again>) -> Vec<Diagnostic> {
+    let (thick, mut known) = again.map(|again| (again.thick.as_ref(), &mut again.known)).unzip();
     // The overlaps of the areas that reach under others, of those cut away, and of the columns that sew
     // past a rail.
     let (mut reaching, mut cut, mut columns) = (Vec::new(), Vec::new(), Vec::new());
@@ -101,7 +103,11 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, mut known: Option<&m
         let (Some(id), Some(rules)) = (shapes.id(index), shapes.rules(index)) else { continue };
         let reach = Reach::of(rules);
         let overlap = reach.along;
-        match beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())) {
+        let found = beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())).and_then(|found| match (found, thick.flatten()) {
+            (Some(whole), Some(thick)) => nearer(shapes, index, (reach, whole, thick), &mut split, &mut budget.meter()).map(Some),
+            (found, _) => Ok(found),
+        });
+        match found {
             Ok(Some(found)) => {
                 reaching.extend(found.reaching.then_some(overlap));
                 cut.extend(found.cut.then_some(overlap));
@@ -319,8 +325,13 @@ impl Reach {
 
     /// The reach under a narrow shape: [`UNDER_NARROW`] of it along the rows, and no more across them.
     fn narrow(self) -> Reach {
-        let along = self.along * UNDER_NARROW;
-        Reach { along, across: self.across.min(along), ..self }
+        Reach { column: self.column, ..self.less(UNDER_NARROW) }
+    }
+
+    /// `share` of the reach along the rows and under a part's column, and across the rows no more than that.
+    fn less(self, share: f64) -> Reach {
+        let along = self.along * share;
+        Reach { along, across: self.across.min(along), column: self.column * share, ..self }
     }
 
     /// `parts` grown by the reach, with `meter`'s work: every point within the ellipse round a point of
@@ -716,6 +727,11 @@ fn spread(overlaps: &[f64]) -> String {
     let (least, most) = (mm(least), mm(most));
     if least == most { least } else { format!("{least} to {most}") }
 }
+
+mod near;
+
+pub(crate) use near::Thick;
+use near::nearer;
 
 #[cfg(test)]
 mod tests;

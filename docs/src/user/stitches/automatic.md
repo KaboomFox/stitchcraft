@@ -453,6 +453,10 @@ column's top stitches, one at a time, those that change the column least, until 
 warning comes only where a place of 1 mm² has 4 fills or more. The advanced setting `auto_thick_cap_fills`
 moves the cap.
 
+A photo that still sews above 4 fills is planned again in the `photo` style, first in other orders. If none helps,
+the shapes near the thick spots reach less far under each other, and `SC-I0904` says so
+([how](../../design/image-to-embroidery.md#a-photos-turns-ordered-whole)).
+
 <!-- shot: auto-dog-thickness -->
 ![How thick the traced running dog sews, as a heat map on white. Most of the dog is grey, under 2 fills of thread. Yellow bands, 2 fills or more, run along the edges where 2 patches overlap, and wider where several small patches meet, on its chest, its face and its legs. No spot is orange, 4 fills, or red, 6 fills or more.](../../images/generated/auto-dog-thickness.png)
 <!-- /shot -->

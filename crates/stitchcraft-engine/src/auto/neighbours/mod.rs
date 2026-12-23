@@ -69,6 +69,7 @@ pub use lines::is_part;
 pub(super) use lines::merged as lines_merged;
 pub(crate) use order::Kept;
 pub(super) use outline::ending_near;
+pub(crate) use under::Thick;
 
 use std::collections::BTreeSet;
 
@@ -196,7 +197,7 @@ pub(super) fn beside(
     // area reaches under another.
     let (outlines, unfound) = if outlined { outline::outlines(&mut shapes, budget) } else { Default::default() };
     said.extend(unfound);
-    said.extend(under::reached(&mut shapes, budget, whole.map(|again| &mut again.known)));
+    said.extend(under::reached(&mut shapes, budget, whole));
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
     said.extend(laid.said);
@@ -214,6 +215,8 @@ pub(super) fn beside(
 pub(crate) struct Again {
     /// The shapes whose turns keep the nearest next.
     pub(crate) kept: Kept,
+    /// The spots near which areas reach less far under the shapes sewn after them (`REQ-AUTO-244`).
+    pub(crate) thick: Option<Thick>,
     /// What became of each area when the design was planned before.
     known: under::Known,
 }

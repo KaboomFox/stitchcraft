@@ -640,7 +640,7 @@ fn req_auto_205_each_window_reaches_as_far_as_its_step_needs() {
 #[test]
 fn req_auto_243_an_area_planned_again_is_as_it_was_and_found_again_only_where_what_lies_round_it_changed() {
     let sewn = |far: f64| vec![area("a", (0.0, 0.0), (10.0, 10.0)), area("b", (10.0, 0.0), (20.0, 10.0)), area("c", (far, 0.0), (far + 10.0, 10.0))];
-    let mut known = Known::default();
+    let mut known = Again::default();
     let mut again = |sewn: Vec<Sewn>, work: u64| {
         let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
         let said = super::reached(&mut shapes, &Budget { max_work: work, ..Budget::DEFAULT }, Some(&mut known));

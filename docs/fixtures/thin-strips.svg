@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36mm" height="24mm" viewBox="0 0 36 24">
+  <!-- A stand-in for the lid of an eye in a traced photo (M13.110, areas reaching less near a thick spot), drawn in code:
+       7 curved bands 2 to 5 mm high, drawn over each other as a tracer stacks them, so that thin strips of them show, on
+       sand. Shapes with no settings. -->
+  <path fill="#d8c29a" d="M0 0 H36 V24 H0 Z"/>
+  <path fill="#e8d9b0" d="M3 7 Q18 19 33 7 L33 11 Q18 24 3 11 Z"/>
+  <path fill="#5a7d4a" d="M3 7 Q18 19 33 7 L33 12 Q18 24 3 12 Z"/>
+  <path fill="#33415c" d="M3 8 Q18 20 33 8 L33 11 Q18 23 3 11 Z"/>
+  <path fill="#c0562f" d="M3 5 Q18 17 33 5 L33 9 Q18 22 3 9 Z"/>
+  <path fill="#d9a441" d="M3 5 Q18 17 33 5 L33 9 Q18 21 3 9 Z"/>
+  <path fill="#241b16" d="M3 10 Q18 22 33 10 L33 12 Q18 24 3 12 Z"/>
+  <path fill="#7a2f2a" d="M3 6 Q18 18 33 6 L33 8 Q18 20 3 8 Z"/>
+</svg>

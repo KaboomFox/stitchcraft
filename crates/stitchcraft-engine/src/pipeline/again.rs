@@ -7,6 +7,12 @@
 //! plan sews at the limit or under it. The least thick plan is kept, and `SC-I0907` says when it is one that gave
 //! up an order.
 //!
+//! **Reaching less** (`REQ-AUTO-244`). None of that helps where thin shapes lie side by side, each reaching its
+//! whole overlap under the next: every order stacks them. So a design still above the limit is planned from its
+//! first order again, up to 3 times more, with the areas near its thick spots reaching less far under the others.
+//! The overlap is there for what the thread pulls in, so it is the last thing given up, and only there
+//! (`auto::neighbours`' `under::near`). `SC-I0904` says so.
+//!
 //! **What isn't done twice.** Most of a photo's planning goes into where its areas meet and into generating them,
 //! and a plan again changes few of them. What became of each area is kept (`auto::Again`), and so is each element
 //! as it was generated ([`Made`]), for the next plan to take where nothing it goes by has changed. A step that only
@@ -14,12 +20,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use stitchcraft_core::{Code, Diagnostic, ElementId};
+use stitchcraft_core::{Code, Diagnostic, ElementId, Point};
 
 use super::Planned;
 use crate::PlanOutcome;
-use crate::auto::{self, Sewing};
-use crate::design::Element;
+use crate::auto::{self, Sewing, Thick};
+use crate::design::{Element, Turn};
 use crate::generate::Generation;
 use crate::generators::Neighbours;
 
@@ -65,7 +71,7 @@ impl Made {
 }
 
 /// What a plan again gives up of the new order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Step {
     /// Nothing: the fills on the thickest spot are sewn the least thick way.
     Fills,
@@ -73,23 +79,53 @@ enum Step {
     Turns,
     /// The order of every turn.
     All,
+    /// All but this share of what the areas reach under others near every spot above the limit, in the first order.
+    Less(f64),
+    /// The order of the turns that sew the shapes on the thickest spot too, with the areas reaching that much less.
+    TurnsLess,
+}
+
+/// The share of its reach that an area keeps near a thick spot at first.
+const HALF: f64 = 0.5;
+
+/// What is given up in turn, until one plan sews at the limit or under it.
+const STEPS: [Step; 6] = [Step::Fills, Step::Turns, Step::All, Step::Less(HALF), Step::Less(HALF / 2.0), Step::TurnsLess];
+
+impl Step {
+    /// Whether the areas near a thick spot reach less far in this step.
+    fn reaches_less(self) -> bool {
+        matches!(self, Step::Less(_) | Step::TurnsLess)
+    }
 }
 
 /// The least thick of `first`, the plan of a design whose turns are ordered whole, and the plans that `plan` makes of
-/// it again, until one sews at `limit` fills or under it.
+/// it again, until one sews at `limit` fills or under it. Areas reach less only once giving up the order didn't do,
+/// from what the first plan went by.
 pub(super) fn thinner<'d>(first: Planned, limit: f64, again: &mut Again<'d>, mut plan: impl FnMut(&mut Again<'d>) -> Planned) -> PlanOutcome {
     let most = |planned: &Planned| planned.thickest.as_ref().map_or(0.0, |spot| spot.fills);
-    let mut on = first.thickest.as_ref().map(|spot| spot.elements.clone()).unwrap_or_default();
+    let there = first.thickest.clone();
+    let mut on = there.as_ref().map(|spot| spot.elements.clone()).unwrap_or_default();
+    let (mut over, mut ordered) = (Vec::new(), true);
     let thick = most(&first);
     let (mut best, mut gave) = (first, None);
-    for step in [Step::Fills, Step::Turns, Step::All] {
+    for step in STEPS {
         if most(&best) <= limit {
             break;
         }
+        if step.reaches_less() && ordered {
+            // Not on top of the orders given up: from the first plan's again.
+            (again.thin, again.order.kept) = Default::default();
+            (on, over) = there.clone().map(|spot| (spot.elements, spot.over)).unwrap_or_default();
+            ordered = false;
+        }
         match step {
             Step::Fills => again.thin.extend(on.iter().cloned()),
-            Step::Turns => again.order.kept.extend(on.iter().cloned()),
+            Step::Turns | Step::TurnsLess => again.order.kept.extend(on.iter().cloned()),
             Step::All => again.order.kept.extend(best.outcome.plan.iter().flat_map(|plan| plan.elements.iter().cloned())),
+            Step::Less(share) => {
+                again.thin.extend(on.iter().cloned());
+                again.order.thick = Some(Thick { spots: over.clone(), share });
+            }
         }
         if step != Step::Fills {
             again.digitized = Default::default();
@@ -97,24 +133,54 @@ pub(super) fn thinner<'d>(first: Planned, limit: f64, again: &mut Again<'d>, mut
         let next = plan(again);
         let Some(spot) = &next.thickest else { continue };
         on.clone_from(&spot.elements);
-        if spot.fills < most(&best) - LESS {
+        // Spots that a plan again thickened are near ones too, beside those that it cured.
+        over.extend_from_slice(&spot.over);
+        // One whose areas reach less is also kept when it brings the design to the limit, by however little.
+        if spot.fills < most(&best) - LESS || (step.reaches_less() && spot.fills <= limit) {
             (best, gave) = (next, Some(step));
         }
     }
     let thin = most(&best);
     let mut outcome = best.outcome;
-    outcome.diagnostics.extend(gave.filter(|step| *step != Step::Fills).map(|step| said(step, thick, thin)));
+    outcome.diagnostics.extend(gave.and_then(|step| said(step, thick, thin)));
     outcome
 }
 
-/// `SC-I0907` when the design gave up the order of some turns, or of all: it would have sewn `thick` fills on a spot
-/// and sews `thin`.
-fn said(step: Step, thick: f64, thin: f64) -> Diagnostic {
-    let which = if step == Step::Turns { "the threads that sew the shapes there" } else { "every thread" };
-    let message = format!(
-        "With each thread's shapes ordered together a spot of the design sews {thick:.2} fills, so {which} sewed the nearest shape next: {thin:.2} fills at the most, with more threads to cut."
-    );
-    Diagnostic::new(Code::AutoOrder, message)
+/// What is said when the plan kept gave up more than how its fills are sewn, by its `step`: it would have sewn `thick`
+/// fills on a spot and sews `thin`. `SC-I0907` says that the order of some turns was, or of all, and `SC-I0904` that
+/// the areas reach less far there.
+fn said(step: Step, thick: f64, thin: f64) -> Option<Diagnostic> {
+    let threads = |which: &str| {
+        let message = format!(
+            "With each thread's shapes ordered together a spot of the design sews {thick:.2} fills, so {which} sewed the nearest shape next: {thin:.2} fills at the most, with more threads to cut."
+        );
+        Diagnostic::new(Code::AutoOrder, message)
+    };
+    let shapes = |how: &str| {
+        let message = format!(
+            "Where shapes reach under each other a spot of the design sews {thick:.2} fills, so near such spots they reach only {how}: {thin:.2} fills at the most."
+        );
+        Diagnostic::new(Code::AutoUnder, message)
+    };
+    match step {
+        Step::Fills => None,
+        Step::Turns => Some(threads("the threads that sew the shapes there")),
+        Step::All => Some(threads("every thread")),
+        Step::Less(share) if share >= HALF => Some(shapes("half as far")),
+        Step::Less(_) => Some(shapes("a quarter as far")),
+        Step::TurnsLess => Some(shapes("a quarter as far, and the threads that sew the shapes there sewed the nearest shape next")),
+    }
+}
+
+/// Moves `spots` from where the plan has them, on the hoop, to where the design is drawn: the pen's first point is
+/// `drawn` there and `fitted` on the hoop, where the design is turned by `turn`.
+pub(super) fn drawn(spots: &mut [Point], (drawn, fitted): (Point, Point), turn: Turn) {
+    let Some(back) = Turn::new(-turn.degrees()) else { return };
+    let Some(pen) = back.apply(fitted) else { return };
+    for spot in spots {
+        let moved = back.apply(*spot).and_then(|at| Point::new(at.x() - pen.x() + drawn.x(), at.y() - pen.y() + drawn.y()).ok());
+        *spot = moved.unwrap_or(*spot);
+    }
 }
 
 #[cfg(test)]

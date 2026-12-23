@@ -321,9 +321,11 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
     // Where shapes sewn later cover the way between 2 elements that digitizing made, the needle runs under
     // them and leaves no jump thread (`REQ-AUTO-053`).
     let mut routing = Routing::of(&generated, &made, budget);
+    let mut pen = None;
     let finished = assemble_routed(&generated, &design.settings, routing.as_mut(), &mut meter).and_then(|assembled| match assembled {
         Some(Assembled { plan, warnings, shortest }) => {
             diagnostics.extend(warnings);
+            pen = plan.stitches().next().map(|stitch| stitch.at);
             fitted(plan, profile, &design.settings, &shortest, &mut meter).map(Some)
         }
         None => Ok(None),
@@ -352,8 +354,14 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
                 said.extend(limits.as_ref().and_then(|held| stops::added(plan, held, &reach, &names, profile, budget)));
                 said
             };
+            let fitted_pen = plan.as_ref().and_then(|plan| plan.stitches().next()).map(|stitch| stitch.at);
             let asked = check::asked(generated.iter().map(|(element, sewn)| (&element.id, sewn)));
-            plan.and_then(|plan| after_finalize(plan, finish, profile, &asked, &mut diagnostics))
+            let plan = plan.and_then(|plan| after_finalize(plan, finish, profile, &asked, &mut diagnostics));
+            // Its thick spots are looked for where the design is drawn.
+            if let Some((spot, moved)) = thickest.as_mut().zip(pen.zip(fitted_pen)) {
+                again::drawn(&mut spot.over, moved, design.settings.rotate_on_export);
+            }
+            plan
         }
         Ok(None) => {
             let message = "The design has nothing to stitch: it has no elements, or every one was skipped.";

@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::diag::called;
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
 use stitchcraft_plan::thickness::{Layer, Limits, Measure, Over, Report, Spot, Thickness};
 use stitchcraft_plan::{ElementRef, MachineProfile, StitchPlan};
 
@@ -198,9 +198,19 @@ pub(crate) fn finished(
     // The thickest spot of what comes back, as measured: the thickness guard needs no measure of its own
     // (`REQ-AUTO-189`).
     let fills = measured.as_ref().ok().and_then(Option::as_ref).map(|thickness| thickness.most(Measure::Fills).value);
+    let over = measured.as_ref().ok().and_then(Option::as_ref).map(|thickness| over(thickness, held.limits.warn_fills)).unwrap_or_default();
     let (warning, elements) = told(plan, measured, &held.limits, told_by, &mut meter);
     said.extend(warning);
-    (said, fills.map(|fills| Thickest { fills, elements }))
+    (said, fills.map(|fills| Thickest { fills, elements, over }))
+}
+
+/// The middles of the spots of `thickness` above `limit` fills. Few plans have any, and none but those is gone through.
+fn over(thickness: &Thickness, limit: f64) -> Vec<Point> {
+    if thickness.most(Measure::Fills).value <= limit {
+        return Vec::new();
+    }
+    let spots = (0..thickness.values(Measure::Fills).len()).filter_map(|at| thickness.at_spot(Measure::Fills, at));
+    spots.filter(|spot| spot.value > limit).map(|spot| spot.at).collect()
 }
 
 /// The thickest spot of a plan, as the cap at the end of planning measured it.
@@ -210,6 +220,8 @@ pub(crate) struct Thickest {
     pub(crate) fills: f64,
     /// The elements that lay thread there, when the plan warns of its thickness.
     pub(crate) elements: Vec<ElementId>,
+    /// The middles of the spots above the warning's limit.
+    pub(crate) over: Vec<Point>,
 }
 
 /// The elements the pass and the cap work with, by their ids: the base layer's pieces, the elements in the
