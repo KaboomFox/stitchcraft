@@ -19,7 +19,12 @@ Notes, readings and pictures: notes/order-work. Target folder: targets/x-sew-ord
   order in the turns of the shapes on that spot, then in every turn; the least thick is kept. p10 4.1 -> 3.5 (19 loose, main 26), p20 5.0 -> 4.5. Label g1 = tour + calm + guard (stitch-t8).
 - p20 is a separate fault, also in main (5.0): strips about 1 mm high along the photo's top edge, 5 shapes each reaching 1 mm under the next, all rows level: look/p20.png.
 - The lead looked at sheets/pets (12 pets, main | c2) and approved the pictures.
-- `auto_area_angles` (row angle per area) is built, not yet measured. A drawn start or end point stands (tour.rs `doors`).
+- A drawn start or end point stands (tour.rs `doors`).
+- Each part alone, 73 photos of R (labels in reads.json; `show.py main gaps noends t3 calm angles both c2 g1 s1`): gaps between outlines alone (`SO_RUNS=0`) about -36 %;
+  with runs under later shapes known and the ends told -40 %; ends not told `noends`.
+- Row angle per area (`angles`, `both`): no loose thread fewer, 2 to 5 % more stitches, spots up to 5.1. By eye (sheets/angles): restless on fur, a little clearer on the sails.
+  Not to be taken.
+- `standout.py` counts the mm of loose thread that show, by contrast. `SO_STANDS=1` (label s1, chain6.sh, stitch-t9): the tour prefers threads that stand out less.
 - Runs: notes/order-work/chain1.sh (labels t3 = tour, gaps = SO_RUNS=0, angles, both); `why.py` says what each loose thread left is; `sheet.py` makes the pictures.
 - Scripts: notes/order-work/{common,quick,trace_main,build.sh}. `SO_DEBUG=1` prints each turn and leg, `SO_KICKS=n` the shakes (both go before a proof).
 
