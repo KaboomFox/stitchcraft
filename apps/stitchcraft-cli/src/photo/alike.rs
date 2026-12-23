@@ -8,7 +8,7 @@
 //! them, they are about as large, and their outlines lie on each other, mirrored or moved. When each is the other's
 //! only look-alike and their threads differ, both take the thread that stands out more from what lies round both.
 //!
-//! **A lost twin comes back** ([`bring_back`]). Where a small patch stands, and the photo's look-alike of its place
+//! **A lost twin comes back** (`twin`). Where a small patch stands, and the photo's look-alike of its place
 //! ([`super::look`]) holds none, the pixels there that were nearest that thread before any patch joined are laid in it
 //! again, as large as the engine sews at the least ([`SEWN_MM2`]). It must bring the place clearly nearer to the photo.
 //!
