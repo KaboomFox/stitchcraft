@@ -247,12 +247,10 @@ fn req_auto_242_a_shape_with_a_narrow_neck_sews_from_where_the_neck_is_crossed_l
 
 #[test]
 fn req_auto_242_a_fill_drawn_with_settings_sews_as_it_is_set() {
-    // The blades as a fill with settings of its own, after one square: they sew the same whether a photo's turns are
-    // ordered whole or not.
-    let elements = || {
-        let [square, blades, _] = blades().try_into().unwrap();
-        vec![square, Element { automatic: false, params: [("fill_underlay", "false")].into_iter().collect(), ..blades }]
-    };
+    // The blades with the settings that digitizing gives them, as settings of their own, after one square: they sew the
+    // same whether a photo's turns are ordered whole or not.
+    let made = digitized(&photo(blades()), &Budget::DEFAULT).0.iter().find(|element| element.id.as_str() == "blades").unwrap().clone();
+    let elements = || vec![blades().remove(0), Element { automatic: false, ..made.clone() }];
     let plan = |params: &[(&str, &str)]| sewn(&styled(elements(), "photo", &[&[("auto_thick_cap_fills", "50")], params].concat())).plan.unwrap();
     assert!(alone(&plan(&[])) > 3.25, "{}", alone(&plan(&[])));
     assert_eq!(plan(&[]), plan(&[(TOUR, "false")]));

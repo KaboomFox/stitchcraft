@@ -150,6 +150,9 @@ fn req_auto_240_a_stretch_turns_round_where_that_is_cheaper_and_nothing_holds_it
     assert_eq!(free.turned(&[4, 0, 3, 2, 1, 4], &mut meter()).unwrap(), Some(vec![4, 0, 1, 2, 3, 4]));
     assert_eq!(free.turned(&[4, 0, 1, 2, 3, 4], &mut meter()).unwrap(), None);
     assert_eq!(work(|meter| drop(free.turned(&[4, 0, 1, 2, 3, 4], meter).unwrap())), 3 + 2 + 1);
+    // The move out of the stretch counts as the one into it does.
+    let five = Search::new(5, |a, b| a.zip(b).map_or(0.0, |(a, b)| a.abs_diff(b) as f64), |_, _| false);
+    assert_eq!(five.turned(&[5, 0, 3, 2, 1, 4, 5], &mut meter()).unwrap(), Some(vec![5, 0, 1, 2, 3, 4, 5]));
     // Any 2 of the stretch may hold it, and a pair apart from it doesn't.
     for held in [(3, 2), (2, 1), (3, 1)] {
         assert_eq!(line(&[held]).turned(&[4, 0, 3, 2, 1, 4], &mut meter()).unwrap(), None, "{held:?}");
