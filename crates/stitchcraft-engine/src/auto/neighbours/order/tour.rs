@@ -75,9 +75,20 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], kept: &Kept, shape
     Ok(toured)
 }
 
-/// The number of the turn at place `at`, counted from 1.
+/// The number of the turn at place `at`, counted from 0.
 fn number(at: usize) -> u32 {
-    u32::try_from(at + 1).unwrap_or(u32::MAX)
+    u32::try_from(at).unwrap_or(u32::MAX)
+}
+
+/// What `gap` mm to the turn before or after costs.
+fn between(gap: f64) -> f64 {
+    BETWEEN * gap
+}
+
+/// `best`, or `given` where that leaves fewer threads that show, as `shows` says of each move.
+fn no_more_shown(best: Vec<usize>, given: Vec<usize>, shows: impl Fn(usize, usize) -> bool) -> Vec<usize> {
+    let shown = |row: &[usize]| row.windows(2).filter(|pair| shows(pair[0], pair[1])).count();
+    if shown(&best) > shown(&given) { given } else { best }
 }
 
 /// What each of `turns` covers with its fills and satin columns.
@@ -118,7 +129,7 @@ fn cheapest(order: &Order<'_>, turn: &[usize], around: [Option<&[usize]>; 2], le
     let away = |place: usize, beside: Option<&[usize]>| {
         let own = turn.get(place).and_then(|&index| reach(index));
         let gaps = beside.into_iter().flatten().filter_map(|&other| own.zip(reach(other))).map(|(a, b)| gap(&a, &b).sqrt());
-        BETWEEN * gaps.min_by(f64::total_cmp).unwrap_or(0.0)
+        between(gaps.min_by(f64::total_cmp).unwrap_or(0.0))
     };
     let cost = |from: Option<usize>, to: Option<usize>| match (from, to) {
         (Some(a), Some(b)) => legs.leg(a, b).map_or(f64::INFINITY, |leg| leg.cost),
@@ -131,9 +142,7 @@ fn cheapest(order: &Order<'_>, turn: &[usize], around: [Option<&[usize]>; 2], le
         _ => false,
     };
     let best = Search::new(turn.len(), cost, held).best(meter)?;
-    let given: Vec<usize> = (0..turn.len()).collect();
-    let shown = |row: &[usize]| row.windows(2).filter(|pair| legs.leg(pair[0], pair[1]).is_some_and(|leg| leg.shows)).count();
-    Ok(if shown(&best) > shown(&given) { given } else { best })
+    Ok(no_more_shown(best, (0..turn.len()).collect(), |a, b| legs.leg(a, b).is_some_and(|leg| leg.shows)))
 }
 
 /// Where the fills of a turn sewn in the order `best` are told to start and end, by their places: at the ends of

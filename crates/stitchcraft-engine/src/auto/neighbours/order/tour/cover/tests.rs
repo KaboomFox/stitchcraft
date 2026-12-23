@@ -107,6 +107,10 @@ fn req_auto_241_a_turn_covers_the_cells_whose_centres_lie_in_its_shapes_and_the_
         "0000000000",
         "0000000000",
     ]);
+    // Slanted edges that start below the first row and left of the first column.
+    let lower = Polygon { outline: vec![p(0.4, 0.8), p(2.2, 0.8), p(0.4, 2.6)], holes: Vec::new() };
+    let slanted = covered(2.4, 2.4, &[&[], &[lower]]);
+    assert_eq!(drawn(&slanted, &slanted.last)[4..8], ["0002222000", "0002220000", "0002200000", "0002000000"].map(String::from));
     // 4 rows of each of the 2 upright edges, and none of the level ones.
     let paint = |meter: &mut Meter| {
         Cover::new(&[boxed(0.0, 0.0, 2.4, 1.6)], &mut Budget::DEFAULT.meter()).unwrap().paint(&[rect(0.0, 0.0, 2.4, 1.6)], 1, meter)
@@ -123,6 +127,9 @@ fn req_auto_241_a_thread_shows_where_no_later_turn_covers_it() {
     assert!((showing(1) - 3.2).abs() < 1e-9, "{}", showing(1));
     // All of a thread of the second turn, and none of one sewn before the first.
     assert_eq!((showing(2), showing(0)), (4.0, 0.0));
+    // Looked at every 0.2 mm, in the middle of each stretch: from 0.8 mm on the cells are covered, the last stretch of 5.
+    let end = covered(4.0, 0.8, &[&[], &[rect(0.8, 0.0, 4.0, 0.8)]]);
+    assert!((end.showing(p(0.0, 0.5), p(1.0, 0.5), 1) - 0.8).abs() < 1e-9);
     // Off the grid on any side nothing covers it, and a thread of no length shows none.
     for (from, to) in [((-9.0, 0.5), (-8.0, 0.5)), ((9.0, 0.5), (10.0, 0.5)), ((1.0, -9.0), (1.0, -8.0)), ((1.0, 9.0), (1.0, 10.0))] {
         assert_eq!(cover.showing(p(from.0, from.1), p(to.0, to.1), 0), 1.0, "{from:?}");

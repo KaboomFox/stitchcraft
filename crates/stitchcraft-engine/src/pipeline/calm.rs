@@ -67,8 +67,7 @@ pub(super) fn free(element: &Element, told: &BTreeSet<ElementId>) -> bool {
 /// sews too thick.
 pub(super) fn calmed(first: Generation, element: &Element, sewn: Sewn<'_>, neighbours: &Neighbours, (left, asked): (u32, bool)) -> Generation {
     let (settings, profile, budget) = sewn;
-    let (over, enough) = if asked { (ASKED, [ASKED, STUBBORN]) } else { (ALONE, [CALM, STUBBORN]) };
-    let Some(own) = alone(&first, budget).filter(|&own| own > over) else { return first };
+    let Some((own, enough)) = alone(&first, budget).and_then(|own| Some((own, tried_to(own, asked)?))) else { return first };
     let Some(lists) = ways(&first, element, settings, neighbours, budget) else { return first };
     let calmer = least(own, lists, enough, |[start, end]| {
         let mut other = element.clone();
@@ -79,6 +78,18 @@ pub(super) fn calmed(first: Generation, element: &Element, sewn: Sewn<'_>, neigh
         Some((way, lays))
     });
     calmer.unwrap_or(first)
+}
+
+/// What a way of each list may lay for no more of it to be tried, for a fill that lays `own` fills by itself and is or
+/// isn't `asked` to sew thin; `None` when it lays little enough.
+fn tried_to(own: f64, asked: bool) -> Option<[f64; 2]> {
+    let (over, enough) = if asked { (ASKED, ASKED) } else { (ALONE, CALM) };
+    (own > over).then_some([enough, STUBBORN])
+}
+
+/// How far `p` lies from the point `told`, in the measure of a move to a neighbour: [`TOLD`] is as far as [`REACH`].
+fn from_told(told: Point, p: Point) -> f64 {
+    told.distance(p) * REACH / TOLD
 }
 
 /// What the way of `lists` that lays least makes, by `sew`, which gives what a way makes and how much it lays: each list
@@ -110,14 +121,13 @@ fn ways(first: &Generation, element: &Element, settings: &DesignSettings, neighb
     let edge = edge(&parts);
     // How far a start lies from the needle, and an end from the next shape: from the point told, where one is,
     // in the same measure.
-    let told = |told: Point, p: Point| told.distance(p) * REACH / TOLD;
     let before = |p: Point| match (element.hints.start, neighbours.needle) {
-        (Some(at), _) => told(at, p),
+        (Some(at), _) => from_told(at, p),
         (None, needle) => needle.map_or(0.0, |needle| needle.distance(p)),
     };
     let next = neighbours.next.as_slice();
     let after = |p: Point| match element.hints.end {
-        Some(at) => told(at, p),
+        Some(at) => from_told(at, p),
         None => nearest(p, next, &mut budget.meter()).ok().flatten().unwrap_or(0.0),
     };
     let near = paired(&within(start, &edge, before), &within(end, &edge, after), TRIES[0]);

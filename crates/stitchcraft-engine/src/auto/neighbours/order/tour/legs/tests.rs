@@ -81,6 +81,9 @@ fn req_auto_240_the_gap_between_2_shapes_is_that_of_their_nearest_points() {
             assert_eq!(from.distance(to), by_all(&a, &b));
         }
     }
+    // Of 2 pairs as near, the first found.
+    let into = [p(2.0, 0.0), p(1.0, 9.0), p(3.0, -9.0)];
+    assert_eq!(nearest(&[p(0.0, 0.0), p(4.0, 0.0)], &into, &mut meter()).unwrap(), Some([p(0.0, 0.0), p(2.0, 0.0)]));
     assert_eq!(nearest(&[], &[p(0.0, 0.0)], &mut meter()).unwrap(), None);
     assert_eq!(nearest(&[p(0.0, 0.0)], &[], &mut meter()).unwrap(), None);
 }
@@ -127,6 +130,8 @@ fn req_auto_241_a_run_under_a_later_turn_takes_the_place_of_a_thread_that_would_
     assert_eq!((slit.shows, slit.run), (false, None));
     let gap = between(0.0, 10.0, &under(&[(1.0, 5.0), (7.2, 11.0)]));
     assert!(gap.shows && gap.cost == 26.0, "{gap:?}");
+    // A thread of 1 mm is sewn on, and leaves nothing to cut.
+    assert_eq!(between(0.0, 3.0, &under(&[])), Leg { cost: 1.0, shows: false, run: None });
     // 2 squares that meet need no run.
     assert_eq!(between(0.0, 2.0, &under(&[(0.0, 4.0)])), Leg { cost: 0.0, shows: false, run: None });
 }

@@ -65,6 +65,11 @@ fn req_auto_240_a_turn_starts_near_the_one_before_it_and_ends_near_the_one_after
         others
     };
     assert_eq!(whole(left(row(&RED))), ["a", "b", "c", "d", "e", "over"]);
+    let mut other = row(&RED);
+    other.push(square("over", (-1.0, -1.0), 4.0, &BLUE));
+    assert_eq!(whole(other), ["e", "d", "c", "b", "a", "over"]);
+    // It counts little: 50 mm there are 1 mm in the turn.
+    assert_eq!(between(50.0), 1.0);
 }
 
 #[test]
@@ -172,6 +177,11 @@ fn req_auto_240_a_turn_never_leaves_more_threads_that_show_than_it_had() {
         }
         sewn
     };
+    // An order that leaves more is not taken, and one that leaves as many is.
+    let shows = |a: usize, b: usize| a.abs_diff(b) > 1;
+    assert_eq!(no_more_shown(vec![0, 2, 1], vec![0, 1, 2], shows), [0, 1, 2]);
+    assert_eq!(no_more_shown(vec![0, 1, 2], vec![0, 2, 1], shows), [0, 1, 2]);
+    assert_eq!(no_more_shown(vec![2, 1, 0], vec![0, 1, 2], shows), [2, 1, 0]);
     let order = whole(rows());
     assert_eq!(order.len(), 12);
     let legs = |order: &[String]| order.windows(2).filter(|pair| pair[0][..1] != pair[1][..1]).count();

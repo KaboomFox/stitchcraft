@@ -181,4 +181,9 @@ fn req_auto_240_the_search_costs_its_work_and_stops_where_that_runs_out() {
     let alone = work(|meter| drop(few.improved(row(&few, &[0, 1, 2, 3]), meter).unwrap()));
     let greedy = |start: usize| work(|meter| drop(few.greedy(start, meter).unwrap().map(|row| few.improved(row, meter).unwrap())));
     assert_eq!(work(|meter| drop(few.best(meter).unwrap())), alone + (0..4).map(greedy).sum::<u64>());
+    // One of 5 is.
+    let five = Search::new(5, |a, b| a.zip(b).map_or(0.0, |(a, b)| a.abs_diff(b) as f64), |_, _| false);
+    let alone = work(|meter| drop(five.improved(row(&five, &[0, 1, 2, 3, 4]), meter).unwrap()));
+    let greedy = |start: usize| work(|meter| drop(five.greedy(start, meter).unwrap().map(|row| five.improved(row, meter).unwrap())));
+    assert!(work(|meter| drop(five.best(meter).unwrap())) > alone + (0..5).map(greedy).sum::<u64>());
 }

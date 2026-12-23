@@ -35,7 +35,8 @@ pub(super) struct Cover {
     min: (f64, f64),
     columns: usize,
     rows: usize,
-    /// For each cell, by row then column, the last turn that covers its centre, counted from 1; 0 where none does.
+    /// For each cell, by row then column, the last turn that covers its centre, counted from 0; 0 also where none
+    /// does: nothing sews before the first turn, so what it covers hides nothing.
     last: Vec<u32>,
     /// The least of `last` over each cell and the 8 round it: 0 at the grid's border, which nothing covers.
     hidden: Vec<u32>,
@@ -69,7 +70,7 @@ impl Cover {
         Ok(Cover { min, columns, rows, last: vec![0; size], hidden: vec![0; size] })
     }
 
-    /// Marks the cells whose centres lie in `parts` as covered by `turn`, counted from 1. A unit of `meter`'s work
+    /// Marks the cells whose centres lie in `parts` as covered by `turn`, counted from 0. A unit of `meter`'s work
     /// for each row an edge crosses.
     pub(super) fn paint(&mut self, parts: &[Polygon], turn: u32, meter: &mut Meter) -> Result<(), Exhausted> {
         for part in parts {
@@ -122,7 +123,7 @@ impl Cover {
         self.hidden.get(cell).is_some_and(|&last| last > turn)
     }
 
-    /// The last turn that covers the point `at`, counted from 1; 0 where none does.
+    /// The last turn that covers the point `at`, counted from 0; 0 also where none does.
     fn covering(&self, at: Point) -> u32 {
         let cell = |at: f64, min: f64, count: usize| (at >= min).then(|| whole(((at - min) / CELL).floor())).filter(|&cell| cell < count);
         let (column, row) = (cell(at.x(), self.min.0, self.columns), cell(at.y(), self.min.1, self.rows));

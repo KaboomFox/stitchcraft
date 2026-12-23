@@ -80,6 +80,7 @@ fn req_auto_243_the_least_thick_plan_is_kept_and_one_as_thick_is_not() {
     assert_eq!(kept((5.0, &["a"]), &[(4.875, &["b"]), (4.75, &["c"]), (4.75, &["c"])]).0[0], "turns");
     let (said, _) = kept((5.0, &["a"]), &[(4.5, &["b"]), (4.75, &["c"]), (4.5, &["c"])]);
     assert_eq!(said, ["fills"]);
+    assert_eq!(kept((5.0, &["a"]), &[(5.0 - LESS, &["b"]), (5.0, &["c"]), (5.0, &["c"])]).0, ["first"]);
     // One that can't be planned or measured is passed over.
     let outcome = thinner(planned("first", 5.0, &["a"]), 4.0, &mut Again::default(), |_| Planned { thickest: None, ..planned("none", 0.0, &[]) });
     assert_eq!(outcome.diagnostics[0].message, "first");

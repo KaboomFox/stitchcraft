@@ -96,6 +96,14 @@ fn req_auto_242_a_fill_that_piles_up_its_own_thread_sews_from_elsewhere() {
 }
 
 #[test]
+fn req_auto_242_a_fill_is_sewn_again_from_more_than_its_limit_on() {
+    assert_eq!([tried_to(3.25, false), tried_to(3.3, false)], [None, Some([2.0, 3.0])]);
+    assert_eq!([tried_to(1.2, true), tried_to(1.3, true)], [None, Some([1.2, 3.0])]);
+    // 3 mm from the point told is as far as 4.4 mm from a neighbour.
+    assert!((from_told(p(1.0, 0.0), p(4.0, 0.0)) - 4.4).abs() < 1e-9);
+}
+
+#[test]
 fn req_auto_242_each_list_of_ways_is_tried_while_the_least_lays_too_much() {
     let way = |x: f64| [Some(p(x, 0.0)), None];
     // What each way lays, by its x; and the ways tried, in order, with the one kept.
