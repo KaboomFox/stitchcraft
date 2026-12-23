@@ -87,3 +87,21 @@ held out (numbers only, once). The first 100 design photos are judged by eye, an
 
 ## Next
 The proof, if the lead decides so: the pick in the `stitch` app (it reads pictures only with the `cutout` feature), the naming rule, the list with its swatches.
+
+# Round 3: detail
+
+The rule of round 2 ironed fur and other soft texture flat. "Fine detail" is how well the piece keeps the photo's light and dark between blurs of 0.4 and
+1.2 mm (1 is all of it). The new rule, one for every photo, 8 colours:
+
+- **The sheet.** 8 pixels to the millimetre in place of 4, smoothed over 0.1 mm in place of 0.15; its fine light and dark made 0.7 stronger.
+- **The pick.** As in round 2, on the photo with its fine light and dark 0.25 stronger. A pixel counts 1 to 6 times by how far its colour (blurred over 0.4 mm)
+  stands from what is round it (over 3 mm), full at 30: eyes, noses, markings.
+- **The laying.** Hues count 1.25 times, up to 2 times where a point stands out, and such a point's distance counts up to 3 times.
+- **The joining.** No fixed areas. A patch joins when that costs less, in distance times mm2, than its price: 18 times the photo's own fine contrast (the median
+  over the photo of its rms over 2 mm), between 9 and 100, and 12 more for each millimetre past 5 that it lies from the rest of its thread. The cheapest join first.
+  Under 0.3 mm2 always joins.
+- **Over 9 thread changes** the price goes up by 1.3 and it is laid and planned again, 3 times at the most, then with one thread fewer.
+
+Sewn, medians, `main` | round 2 | this: 28 cats and dogs, fine detail 0.815 | 0.794 | 0.844, loose threads 50 | 29 | 27.5; 25 photos of soft texture 0.769 | 0.724 | 0.784,
+56 | 34 | 33; 20 others 0.836 | 0.803 | 0.848, 45 | 29.5 | 27.5. Colour distance 0.2 more than round 2 in the mean. At most 9 changes on every photo. Behind `main` in
+fine detail on 8 of the 73. Held out, traced only, once: 27 cats and dogs 0.804 to 0.853, 81 textured 0.749 to 0.816, 169 others 0.809 to 0.865.
