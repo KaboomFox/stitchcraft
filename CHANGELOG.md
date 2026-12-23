@@ -2465,7 +2465,7 @@ What a user can do with this version, before its first release. The entries belo
   says why. New settings: `auto_mitred_corners` of automatic digitizing, on by default,
   and `mitred_corners` and `closed_bends` of a satin column, off by default, which digitizing sets. On 285 drawn
   corners the thickest spot falls from 2.63 to 2.38 fills at the median, corners above the cap from 61 to 13 and bare
-  cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.52 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
+  cloth from 2.3 to 0.1 %. Over a fill a corner reads 3.47 fills at the median where it read 3.38. `REQ-AUTO-178`, a column to each
   side of a corner, is now what an open line with sharp corners sews with the setting off.
   Over a fill, where the thread of both adds up, a bend may open outside to 0.46 mm between stitches (`REQ-AUTO-236`).
   In a column with closed bends the thickness cap finds a tight turn at 0.16 mm between stitch ends, where 0.2 mm is
