@@ -7254,7 +7254,9 @@ Over 9, `stitch plan` lays the photo again at twice each patch's price. What sta
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
 first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
 after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
-Laying takes 3 to 5 seconds on 2 cores, and each time more adds as much again with its trace and its plan.
+Laying takes 3 to 5 seconds on 2 cores. Of the 73 photos planned with
+[the order of a photo's turns](#a-photos-turns-ordered-whole) too, one laid once takes 7 seconds at the median. The 7 laid
+again took 12 to 24.
 
 **The count is 8.** The owner's rule is that a photo sews in fewer than 10 thread changes. `--colours` asks for
 more or fewer.
@@ -7289,6 +7291,9 @@ earlier rules.
   move apart. Picked from the 425 threads in place of the photo's own colours, 8 colours came nearer the photo than
   before on 47 of the 73. A list of a person's own threads is the next step, and the pick takes any list already.
 - **Stitches** rise by 11 % at the median of the 73.
+- **Loose threads and thickness** are of plans before the turns were ordered whole. With that order 25 threads are left
+  loose at the median, for 24 before this laying. 3 of the 73 sew over 4 fills on a spot, 5.3 at the most, where none did
+  before. The finer picture lays more strips on each other there.
 
 **Faces.** 30 faces of people and 31 of pets were looked at enlarged, as sewn, beside the photo. Of the people 19 look
 better than before, 8 the same and 3 worse. Of the pets it is 18, 11 and 2. Both eyes are there and alike on 15 of the 24
