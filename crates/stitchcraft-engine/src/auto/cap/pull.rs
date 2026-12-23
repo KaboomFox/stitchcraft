@@ -126,9 +126,12 @@ impl Cap<'_, '_> {
                     continue;
                 }
                 let Some(pulled) = self.pulled(point, times, &self.moves, spot, meter)? else { continue };
+                // Most new ends show, which costs less to find than how much a point lowers the spot.
+                if below && !pulled.knot && self.shows(&pulled, meter)? {
+                    continue;
+                }
                 let lowered = self.lowers(&pulled, was, spot, meter)?;
-                // Whether its new end shows is asked only of a point that would be chosen: it costs the most.
-                if better(lowered, best.as_ref().map(|(most, _)| *most)) && !(below && !pulled.knot && self.shows(&pulled, meter)?) {
+                if better(lowered, best.as_ref().map(|(most, _)| *most)) {
                     best = Some((lowered, pulled));
                 }
             }

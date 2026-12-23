@@ -375,7 +375,7 @@ fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
     assert_eq!(open_over(vec![disc("under", 14.0)], circle(&[]), Vec::new()), opened);
     assert_eq!(open_over(vec![disc("under", 8.0)], circle(&[]), Vec::new()), opened);
     // Its inner edge lies 6.5 mm from the middle: a disc that reaches past it, and one that doesn't.
-    assert_eq!(open_over(vec![disc("under", 7.0)], circle(&[]), Vec::new()), opened);
+    assert_eq!(open_over(vec![disc("under", 6.8)], circle(&[]), Vec::new()), opened);
     assert_eq!(open_over(vec![disc("under", 6.2)], circle(&[]), Vec::new()), None);
     // Over cloth, over a disc inside it that it doesn't touch, and under a fill its bends stay closed.
     assert_eq!(open_over(Vec::new(), circle(&[]), Vec::new()), None);

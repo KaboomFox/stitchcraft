@@ -582,7 +582,7 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
     let ordered = |outside: Point, inside: Point| if corner.inner() == 0 { [inside, outside] } else { [outside, inside] };
     let (mut before, mut after) = (Vec::new(), Vec::new());
     for &rung in rungs {
-        let [outside, inside] = ordered(rung[1], rung[0]);
+        let [outside, inside] = ordered(rung[0], rung[1]);
         let places = [edge.project(outside, meter)?, inner.project(inside, meter)?];
         match beside(places, [over[0], at - back], [over[1], at + back]) {
             Some(Ordering::Less) => before.push(rung),

@@ -357,6 +357,23 @@ fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
         let (back, side) = (gap / half, gap * half);
         let wanted = [(-20.0, 1.5), (-1.5 - back, 1.5), (end - side, -end - side), (end + side, -end + side), (-1.5, 1.5 + back), (-1.5, 20.0)];
         assert!(rails[1].len() == 6 && rails[1].iter().zip(wanted).all(|(q, (x, y))| close(*q, p(x, y))), "{rails:?}, not {wanted:?}");
+        // The same corner to the right: its rails and rungs the other way round.
+        let over = |q: Point| p(q.x(), -q.y());
+        let flipped = |line: &[Point]| line.iter().copied().map(over).collect::<Vec<_>>();
+        let turned = |rungs: &[[Point; 2]]| rungs.iter().map(|&[a, b]| [over(b), over(a)]).collect::<Vec<_>>();
+        let right = flipped(&points);
+        let made = cornered(
+            &([flipped(&inner), flipped(&outer)], turned(&own)),
+            &Along::new(&right, &mut meter()).unwrap(),
+            Corner { ways: at.ways.map(|way| (way.0, -way.1)), outward: (at.outward.0, -at.outward.1), ..at },
+            &line(&right, None, 3.0, Join::Miter { limit }),
+            Try::Measured,
+            &mut meter(),
+        );
+        let Ok((mirrored, across)) = made else { panic!("made") };
+        let alike = |one: &[Point], other: &[Point]| one.len() == other.len() && one.iter().zip(other).all(|(a, b)| close(*a, *b));
+        assert!(alike(&mirrored[0], &flipped(&rails[1])) && alike(&mirrored[1], &flipped(&rails[0])), "{mirrored:?}");
+        assert!(alike(across.as_flattened(), turned(&rungs).as_flattened()), "{across:?}");
         let back: Vec<Point> = outer.iter().rev().copied().collect();
         assert_eq!(why(mitred(&back)), NO_ROOM, "{past}");
     }
