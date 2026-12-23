@@ -69,7 +69,7 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
     let (mut best, most) = plan_once(design, profile, budget);
     // A design whose turns were ordered whole that sews over the limit is planned again with today's order in the
     // turns of the shapes on its thickest spot, then in every turn; the least thick is kept.
-    let limit: f64 = std::env::var("SO_GUARD").ok().and_then(|v| v.parse().ok()).unwrap_or(f64::INFINITY);
+    let limit: f64 = std::env::var("SO_GUARD").ok().and_then(|v| v.parse().ok()).unwrap_or(4.0);
     let mut least = most.unwrap_or(0.0);
     for step in ["fills", "turns", "all"] {
         if least <= limit || !MOVED.get() {
@@ -174,7 +174,8 @@ pub(crate) fn from_sewing(
     let mut glyph: Option<(&Frame, Option<Point>)> = None;
     // The thickness cap that a letter's piece sewn as rows is read against when it chooses its way.
     let cap = limits.or_else(thick::by_default).map(|held| held.cap);
-    let calming = std::env::var_os("SO_CALM").is_some();
+    // Only a design whose turns were ordered whole: any other sews as it did.
+    let calming = thick::again::MOVED.get() && std::env::var("SO_CALM").as_deref() != Ok("0");
     // What planning a letter's pieces sewn as rows found, for the pieces like them.
     let mut rows_planned = rows_way::Planned::default();
     for (i, step) in steps.iter().enumerate() {

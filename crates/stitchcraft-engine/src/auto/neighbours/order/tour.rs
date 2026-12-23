@@ -99,10 +99,10 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
         let first: Vec<bool> = turn.iter().flat_map(|&a| turn.iter().map(move |&b| (a, b))).map(|(a, b)| held(a, b)).collect();
         let search = Search { n: turn.len(), cost: legs.cost.clone(), from, to, first };
         let mut best = search.best(meter)?;
-        // Every thread that shows is cut by hand, a short one too: an order that leaves no fewer of them is no better.
+        // Every thread that shows is cut by hand, a short one too: an order that leaves more of them is no better.
         let given: Vec<usize> = (0..turn.len()).collect();
-        let shown = |order: &[usize]| order.windows(2).filter(|w| legs.cost[w[0] * turn.len() + w[1]] >= SHORT).count();
-        if shown(&best) >= shown(&given) {
+        let shown = |order: &[usize]| order.windows(2).filter(|w| legs.shown[w[0] * turn.len() + w[1]]).count();
+        if shown(&best) > shown(&given) {
             best = given;
         }
         again::MOVED.set(true);
@@ -145,7 +145,9 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
 
 /// What a thread shorter than a loose one costs where it shows: it is cut by hand too, and several of them in place of a
 /// loose one, to and fro between 2 lines of letters, look worse than that one.
-const SHORT: f64 = 30.0;
+fn short() -> f64 {
+    std::env::var("SO_SHORT").ok().and_then(|v| v.parse().ok()).unwrap_or(15.0)
+}
 
 /// What a jump `length` long costs, `seen` of it showing.
 fn jump(length: f64, seen: f64) -> f64 {
@@ -154,7 +156,7 @@ fn jump(length: f64, seen: f64) -> f64 {
     } else if seen >= LOOSE {
         HAND + JUMP + length
     } else if seen > ON {
-        SHORT + JUMP + length
+        short() + JUMP + length
     } else {
         JUMP + length
     }
@@ -388,6 +390,8 @@ struct Legs {
     /// Where the run between them starts and ends, where that is the best way.
     run: Vec<Option<[Point; 2]>>,
     fill: Vec<bool>,
+    /// Whether a thread longer than one sewn on shows between them.
+    shown: Vec<bool>,
 }
 
 impl Legs {
@@ -398,7 +402,7 @@ impl Legs {
         for &index in turn {
             all.push(doors(shapes, index, meter)?);
         }
-        let mut legs = Legs { cost: vec![HAND * 10.0; n * n], gap: vec![0.0; n * n], run: vec![None; n * n], fill: all.iter().map(|d| d.fill).collect() };
+        let mut legs = Legs { cost: vec![HAND * 10.0; n * n], gap: vec![0.0; n * n], run: vec![None; n * n], shown: vec![false; n * n], fill: all.iter().map(|d| d.fill).collect() };
         let stands = std::env::var_os("SO_STANDS").is_some();
         for i in 0..n {
             for j in 0..n {
@@ -407,7 +411,12 @@ impl Legs {
                     continue;
                 }
                 let Some((length, [p, q])) = nearest(&all[i].out, &all[j].into, meter)? else { continue };
-                let mut cost = jump(length, if length <= ON { 0.0 } else { cover.seen(p, q, after) });
+                let seen = if length <= ON { 0.0 } else { cover.seen(p, q, after) };
+                let mut cost = jump(length, seen);
+                legs.shown[i * n + j] = seen > ON;
+                if both {
+                    legs.shown[j * n + i] = seen > ON;
+                }
                 if cost > HAND && stands {
                     cost = HAND + JUMP + cover.stands(p, q, after);
                 }
@@ -437,6 +446,7 @@ impl Legs {
                 if length <= crate::moves::longest(p.distance(q)) && cost < legs.cost[i * n + j] {
                     legs.cost[i * n + j] = cost;
                     legs.run[i * n + j] = Some([p, q]);
+                    legs.shown[i * n + j] = false;
                 }
             }
         }

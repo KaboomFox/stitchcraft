@@ -28,6 +28,15 @@ Notes, readings and pictures: notes/order-work. Target folder: targets/x-sew-ord
 - Runs: notes/order-work/chain1.sh (labels t3 = tour, gaps = SO_RUNS=0, angles, both); `why.py` says what each loose thread left is; `sheet.py` makes the pictures.
 - Scripts: notes/order-work/{common,quick,trace_main,build.sh}. `SO_DEBUG=1` prints each turn and leg, `SO_KICKS=n` the shakes (both go before a proof).
 
+## Chosen (2026-12-23, label `vc`; `--set auto_tour=true` alone turns all of it on, no variable needed)
+1. Tour over the turn: gaps between outlines, runs under later turns, starts and ends told. A thread that shows costs 15 when short, 100 from 4.5 mm; a turn keeps today's
+   order where the new one would leave more threads that show (else letters in 2 lines are sewn to and fro: patches qp09, qp12).
+2. A fill that alone lays over 3.25 fills on a spot is sewn again from other starts and ends (`pipeline/calm.rs`). At 2.0 for every fill (label c2, g1) it added short threads to logos.
+3. A design still over 4 fills is planned again: the fills on the spot sewn the least thick way, then today's order in their turns, then in all (`pipeline.rs` `plan`).
+73 photos of R, main | new: loose pets 567 | 341, textured 686 | 424, others 476 | 296; short + loose + stops 3118 -> about 2520; engine's thickest: 5 photos over 4 -> 1 (p20 5.0 -> 4.3).
+Logos, patches, text: as many threads as main. Not kept: row angle per area; `SO_STANDS` (threads that stand out less: strong contrast 2 to 8 % fewer mm, threads 10 % longer, same number).
+Variables left for measuring: SO_ENDS=0, SO_RUNS=0, SO_CALM=0, SO_GUARD=n, SO_SHORT=n, SO_STANDS=1, SO_KICKS=n, SO_DEBUG=1.
+
 ## Added brief (lead, 2026-12-23): C's newest release (audit/zigzag/v0.1.27, read only, method not code). Report each part alone and all together
 1. Tour alone (gaps between outlines, 2-opt under rule 1), against tour with starts and ends chosen: measure both.
 2. Travel out of sight known while ordering (C asks it of the 12 nearest: 1,936 -> 1,643 trims). Ours: `tour.rs` finds the runs under later turns for all pairs.
