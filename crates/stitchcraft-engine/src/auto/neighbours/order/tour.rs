@@ -137,10 +137,8 @@ fn cheapest(order: &Order<'_>, turn: &[usize], around: [Option<&[usize]>; 2], le
         (Some(last), None) => away(last, around[1]),
         (None, None) => 0.0,
     };
-    let held = |a: usize, b: usize| match (turn.get(a), turn.get(b)) {
-        (Some(&a), Some(b)) => order.graph.after.get(a).is_some_and(|after| after.contains(b)),
-        _ => false,
-    };
+    let after = |a: usize| turn.get(a).and_then(|&a| order.graph.after.get(a));
+    let held = |a: usize, b: usize| after(a).zip(turn.get(b)).is_some_and(|(after, b)| after.contains(b));
     let best = Search::new(turn.len(), cost, held).best(meter)?;
     Ok(no_more_shown(best, (0..turn.len()).collect(), |a, b| legs.leg(a, b).is_some_and(|leg| leg.shows)))
 }

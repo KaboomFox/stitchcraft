@@ -4736,6 +4736,13 @@ over, far apart, and each leaves a thread to cut by hand. A traced photo has 50 
 rules 1 to 5 hold as before.
 
 <!-- shot: auto-photo-order -->
+**the nearest shape next, as before**
+
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. ALT, the nearest shape next, as before](../images/generated/auto-photo-order-1.png)
+
+**each thread's shapes ordered together, the photo style**
+
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. ALT, each thread's shapes ordered together, the photo style](../images/generated/auto-photo-order-2.png)
 <!-- /shot -->
 
 **What a move costs.** Between every 2 fills of the turn the gap is measured from outline to outline. The

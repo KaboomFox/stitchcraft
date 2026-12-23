@@ -246,6 +246,19 @@ fn req_auto_242_a_shape_with_a_narrow_neck_sews_from_where_the_neck_is_crossed_l
 }
 
 #[test]
+fn req_auto_242_a_fill_drawn_with_settings_sews_as_it_is_set() {
+    // The blades as a fill with settings of its own, after one square: they sew the same whether a photo's turns are
+    // ordered whole or not.
+    let elements = || {
+        let [square, blades, _] = blades().try_into().unwrap();
+        vec![square, Element { automatic: false, params: [("fill_underlay", "false")].into_iter().collect(), ..blades }]
+    };
+    let plan = |params: &[(&str, &str)]| sewn(&styled(elements(), "photo", &[&[("auto_thick_cap_fills", "50")], params].concat())).plan.unwrap();
+    assert!(alone(&plan(&[])) > 3.25, "{}", alone(&plan(&[])));
+    assert_eq!(plan(&[]), plan(&[(TOUR, "false")]));
+}
+
+#[test]
 fn req_auto_243_a_design_that_still_sews_too_thick_is_planned_again_and_the_least_thick_plan_is_kept() {
     let again = |outcome: &PlanOutcome| {
         let said = outcome.diagnostics.iter().filter(|said| said.code == Code::AutoOrder && said.message.starts_with("With each thread's"));

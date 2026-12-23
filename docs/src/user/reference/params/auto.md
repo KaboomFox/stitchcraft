@@ -474,6 +474,22 @@ shape.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_tour`
+
+**Order each thread's shapes together.** Whether the shapes that a thread sews one after another are put in order together. The gaps between the
+shapes themselves count, a run hidden under shapes sewn later is known, and each fill starts and ends
+where it serves the shapes before and after it. That leaves about 4 in 10 fewer loose threads to cut
+by hand on a traced photo. Off, the default, the shape whose box is nearest sews next, as on a logo or
+a patch, where the few threads gained are not worth letters sewn to and fro between 2 lines. The photo
+style turns it on. A fill that would then lay more than 3.25 fills of its own thread on a spot starts
+and ends elsewhere, and a design over the warning's limit keeps the nearest next where that sews
+thinner. The design goes by the setting of its lowest automatic shape.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ### `auto_thread_once_tolerance_fills`
 
 **Kept threaded once above the limit, in fills.** How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded
