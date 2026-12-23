@@ -430,6 +430,23 @@ mod tests {
         assert_eq!(limits(&rules), Limits { warn_fills: 2.5, fail_fills: 4.0, warn_points: 7.0, fail_points: 9.0 });
     }
 
+    #[test]
+    fn req_auto_244_the_spots_over_a_limit_are_those_that_sew_more_than_it() {
+        let thickness = Thickness::of(&plan(3, 0), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+        let values = thickness.values(Measure::Fills);
+        let most = thickness.most(Measure::Fills);
+        // Of the values there are, one in the middle as the limit: the spots of just that value are not over it.
+        let mut limits: Vec<f64> = values.to_vec();
+        limits.sort_by(f64::total_cmp);
+        let limit = limits[limits.len() / 2];
+        let spots = over(&thickness, limit);
+        let more = values.iter().filter(|value| **value > limit).count();
+        assert!(more > 0 && values.iter().any(|value| *value < limit));
+        assert_eq!(spots.len(), more);
+        assert!(spots.iter().all(|spot| thickness.at(Measure::Fills, *spot) > limit) && spots.contains(&most.at));
+        assert_eq!(over(&thickness, most.value), []);
+    }
+
     /// The default of the automatic setting `key`, as the settings' reference states it.
     fn default_of(key: &str) -> &'static str {
         AutoParams::SPECS.iter().find(|spec| spec.key == key).unwrap().default

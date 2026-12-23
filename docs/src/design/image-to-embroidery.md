@@ -4873,7 +4873,7 @@ order first chosen, and none of what planning does about its thickness.
 
 **Reaching less near a thick spot** (`REQ-AUTO-244`, `under::near`). Shapes about as thin as the overlap, side by
 side, each lie whole under the next. Every order stacks them. So a design that is still above the limit is planned
-from its first order again, up to 3 times more. Near each spot above the limit the areas first reach half as far
+from its first order again, up to 3 times more. Near each spot above the limit the areas lie half as far
 under the others, then a quarter, and then the turns there keep the nearest next too. The least thick of all the
 plans is kept, and `SC-I0904` says so.
 
@@ -4899,7 +4899,7 @@ Drawn in along the rows alone, 1 photo still opened 2 gaps, 0.47 mm wide. So by 
 shapes don't show the thread that lies there already. So the stitches themselves were drawn, as thread 0.4 mm wide
 with each row's end pulled in by 0.3 mm. On the 7 photos the cloth that shows grew by 0.009 % of the picture at the
 most. On 6 of them no new patch is wider than 0.23 mm. The seventh has one 0.34 mm wide, narrower than a thread. It
-comes from the order: against the first plan, in the same order, nothing opens wider than 0.10 mm. A
+comes from the order. The first plan has the same order, and against it nothing opens wider than 0.10 mm. A
 [sew-out](../plan/machine-testing.md) decides.
 
 Letting the shapes on the thickest spot reach less along their whole edge cured as many photos. It opened gaps on up to 2.4 %
