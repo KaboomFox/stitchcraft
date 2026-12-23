@@ -284,7 +284,7 @@ mod tests {
         let waist: Vec<Pair> = (0..40).map(|k| [p(f64::from(k), 0.0), p(f64::from(k), if (10..20).contains(&k) { 2.0 } else { 3.0 })]).collect();
         assert!(dividers(&waist).is_empty() && dividers(&[]).is_empty());
         // Nor has one whose whole stitches lean by turns, so that a rail steps back between them.
-        let leaning = |k: u8| if k % 2 == 0 { [0.0, 3.0] } else { [0.9, 8.19_f64.sqrt()] };
+        let leaning = |k: u8| if k.is_multiple_of(2) { [0.0, 3.0] } else { [0.9, 8.19_f64.sqrt()] };
         let stepping: Vec<Pair> = (0..20).map(|k| (0.3 * f64::from(k), leaning(k))).map(|(x, [on, up])| [p(x, 0.0), p(x + on, up)]).collect();
         assert!(dividers(&stepping).is_empty());
         // Of a short column most pairs are the corner's, and the column is as wide all the same: it is found whole.

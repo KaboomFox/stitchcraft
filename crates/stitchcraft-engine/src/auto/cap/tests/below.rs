@@ -139,19 +139,26 @@ fn req_auto_195_a_column_with_closed_bends_has_a_knot_only_where_its_rails_diffe
 fn req_auto_195_a_column_with_closed_bends_starts_where_the_needle_comes_from_farther() {
     // The crowded rail's 3rd point, 0.15 mm from the 2nd and the 4th, is a knot. With its first 2 mm away, more than 3
     // times the spacing, the column starts after that, and the 3rd lies too near its start.
-    let knot = |away: f64| {
+    let knot = |away: f64, first: Role| {
         let mut points = fan(0.15);
         points[0].1 -= away;
+        let rest = points.split_off(1);
         let (_, column, pulls) = fanned(0.15);
         let mut found = false;
-        on_cap(&mut plan(&[("fan", Role::Top, points)]), &Rules { columns: &column, pulls: &pulls, ..rules() }, |cap, entries| {
-            // The thread starts with a stitch that lays nothing.
-            let [second, third, fourth] = [3, 5, 7].map(|k| entries[k]);
-            found = cap.turns(third, [Some(second.1), Some(fourth.1)], 0.4, &mut Budget::DEFAULT.meter()).unwrap();
-        });
+        on_cap(
+            &mut plan(&[("fan", first, points), ("fan", Role::Top, rest)]),
+            &Rules { columns: &column, pulls: &pulls, ..rules() },
+            |cap, entries| {
+                // The thread starts with a stitch that lays nothing.
+                let [second, third, fourth] = [3, 5, 7].map(|k| entries[k]);
+                found = cap.turns(third, [Some(second.1), Some(fourth.1)], 0.4, &mut Budget::DEFAULT.meter()).unwrap();
+            },
+        );
         found
     };
-    assert!(knot(0.0) && !knot(2.0));
+    assert!(knot(0.0, Role::Top) && !knot(2.0, Role::Top));
+    // So it does after the last point of its underlay, however near that lies.
+    assert!(!knot(0.0, Role::Underlay));
 }
 
 #[test]

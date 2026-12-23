@@ -88,15 +88,15 @@ fn edges(element: &Element, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhaus
             }
         }
     } else if let Ok(Recognized::CentreLine { line, .. }) = &shape {
-        found = sides(&Along::new(line, meter)?, width.get() / 2.0, meter)?;
+        found = sides(&Along::new(line, meter)?, width.get(), meter)?;
     }
     Ok(found)
 }
 
-/// Places [`STEP`] apart along `line`, `half` to each side of it.
-fn sides(line: &Along, half: f64, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhausted> {
+/// Places [`STEP`] apart along both edges of `line`, drawn `width` wide.
+fn sides(line: &Along, width: f64, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhausted> {
     let mut found = [Vec::new(), Vec::new()];
-    let mut at = 0.0;
+    let (half, mut at) = (width / 2.0, 0.0);
     while let Some((x, y)) = line.way(at) {
         meter.charge(1)?;
         let on = line.point(at);
@@ -120,7 +120,7 @@ mod tests {
         let line = Along::new(&points, &mut meter).unwrap();
         // Up a slope for 1.2 mm, and back along x for 0.72 mm.
         let wanted = [[(-0.2, 2.9), (0.1, 3.3), (0.4, 3.7), (1.42, 1.46)], [(2.2, 1.1), (2.5, 1.5), (2.8, 1.9), (1.42, 4.46)]];
-        for (found, wanted) in sides(&line, 1.5, &mut meter).unwrap().iter().zip(wanted) {
+        for (found, wanted) in sides(&line, 3.0, &mut meter).unwrap().iter().zip(wanted) {
             assert_eq!(found.len(), 4, "{found:?}");
             assert!(found.iter().zip(wanted).all(|(q, (x, y))| q.distance(p(x, y)) < 1e-9), "{found:?}, not {wanted:?}");
         }

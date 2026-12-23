@@ -48,7 +48,7 @@ fn corner(along: f64, turn: f64, past: bool) -> Corner {
 }
 
 /// Why `made` failed.
-fn why<T>(made: Result<T, Halt>) -> &'static str {
+fn why<T>(made: &Result<T, Halt>) -> &'static str {
     match made {
         Err(Halt::Cant(why)) => why,
         Err(Halt::Spent(_)) => "spent",
@@ -202,13 +202,13 @@ fn req_auto_233_each_rail_of_a_piece_is_cut_at_its_own_ends() {
     let rung = |(a, b): (f64, f64)| [p(a, -1.0), p(b, 1.0)];
     // A rung goes that lies within 0.1 mm of an end of either rail, or past it.
     let rungs = [(1.0, 5.0), (2.05, 5.0), (2.15, 5.0), (5.0, 3.05), (5.0, 3.15), (12.0, 14.85), (12.0, 14.95), (15.85, 12.0), (15.95, 12.0)];
-    let drawn = (rails.clone(), rungs.map(rung).to_vec());
+    let drawn = (rails, rungs.map(rung).to_vec());
     let Ok((cut, kept)) = trimmed(drawn.clone(), &of, [[2.0, 3.0], [16.0, 15.0]], &mut meter()) else { panic!("cut") };
     assert_eq!(cut, [vec![p(2.0, -1.0), p(16.0, -1.0)], vec![p(3.0, 1.0), p(15.0, 1.0)]]);
     assert_eq!(kept, [(2.15, 5.0), (5.0, 3.15), (12.0, 14.85), (15.85, 12.0)].map(rung));
     // An end no farther along than the start leaves nothing.
     for ends in [[[5.0; 2], [4.0, 9.0]], [[5.0; 2], [9.0, 5.0]]] {
-        assert_eq!(why(trimmed(drawn.clone(), &of, ends, &mut meter())), NO_ROOM);
+        assert_eq!(why(&trimmed(drawn.clone(), &of, ends, &mut meter())), NO_ROOM);
     }
     // A piece is cut so when its rails start or end apart.
     for (from, to) in [([2.0, 3.0], [16.0, 16.0]), ([2.0, 2.0], [16.0, 15.0]), ([2.0, 3.0], [16.0, 15.0])] {
@@ -249,7 +249,7 @@ fn req_auto_233_the_inner_corner_is_the_sharpest_turn_near_where_the_edges_meet(
     // A side's bend of 10° is none.
     let (s, c) = sin_cos(10.0_f64.to_radians());
     let bent = [p(0.0, 1.5), p(8.5, 1.5), p(8.5 + 5.0 * c, 1.5 + 5.0 * s)];
-    assert_eq!(why(inner_corner(&Along::new(&bent, &mut meter()).unwrap(), at, 1.5, &mut meter())), NO_ROOM);
+    assert_eq!(why(&inner_corner(&Along::new(&bent, &mut meter()).unwrap(), at, 1.5, &mut meter())), NO_ROOM);
 }
 
 #[test]
@@ -328,8 +328,8 @@ fn req_auto_233_a_side_s_rungs_are_square_to_it_from_its_body_to_the_corner() {
         assert!((way.0 - along.1).abs() < 1e-6 && (way.1 + along.0).abs() < 1e-6, "{k}: {way:?} square to {along:?}");
     }
     // A divider that ends behind its foot has none, and neither has a side whose edge lies out of reach.
-    assert_eq!(why(rungs(&away, [spur[1], spur[0]], &edge, 4.0)), NO_ROOM);
-    assert_eq!(why(rungs(&away, spur, &[p(-10.0, -30.0), p(2.0, -30.0)], 4.0)), NO_ROOM);
+    assert_eq!(why(&rungs(&away, [spur[1], spur[0]], &edge, 4.0)), NO_ROOM);
+    assert_eq!(why(&rungs(&away, spur, &[p(-10.0, -30.0), p(2.0, -30.0)], 4.0)), NO_ROOM);
 }
 
 #[test]
@@ -375,7 +375,7 @@ fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
         assert!(alike(&mirrored[0], &flipped(&rails[1])) && alike(&mirrored[1], &flipped(&rails[0])), "{mirrored:?}");
         assert!(alike(across.as_flattened(), turned(&rungs).as_flattened()), "{across:?}");
         let back: Vec<Point> = outer.iter().rev().copied().collect();
-        assert_eq!(why(mitred(&back)), NO_ROOM, "{past}");
+        assert_eq!(why(&mitred(&back)), NO_ROOM, "{past}");
     }
 }
 
@@ -438,7 +438,7 @@ fn req_auto_233_a_column_made_at_the_second_try_leaves_out_the_rungs_that_cross(
     let points = held(&[(30.0, 18.0), (33.0, 30.0), (30.0, 42.0), (27.0, 30.0)], true);
     let of = line(&points, Some(0.0), 3.0, MITER);
     let corners = found(&of);
-    assert_eq!(why(column(&of, &corners, Try::Measured, &mut meter())), "its rails would cross");
+    assert_eq!(why(&column(&of, &corners, Try::Measured, &mut meter())), "its rails would cross");
     let Ok((_, laid)) = joined(&of, &corners, Try::Tight, &mut meter()) else { panic!("made") };
     let kept = rungs_of(&of, Try::Tight);
     assert!(kept.len() < laid.len() && kept.len() > laid.len() / 2, "{} of {}", kept.len(), laid.len());
