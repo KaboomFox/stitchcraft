@@ -398,3 +398,77 @@ fn req_auto_236_a_ring_over_a_fill_sews_thinner_with_every_stitch_from_edge_to_e
     apart.sort_by(f64::total_cmp);
     assert!(apart[apart.len() * 9 / 10] < 0.49, "{apart:?}");
 }
+
+/// How far `q` lies outside what a line of half width `half` paints along the closed or open `points`, its joins sharp up
+/// to 4 half widths: past its sides, but for a corner's point, which lies between the 2 sides carried on.
+fn outside(q: Pt, points: &[Pt], closed: bool, half: f64) -> f64 {
+    let count = points.len();
+    let sides = if closed { count } else { count - 1 };
+    let unit = |a: Pt, b: Pt| ((b.0 - a.0) / apart(a, b), (b.1 - a.1) / apart(a, b));
+    let mut least = f64::MAX;
+    for k in 0..sides {
+        let (a, b) = (points[k], points[(k + 1) % count]);
+        let way = unit(a, b);
+        let on = ((q.0 - a.0) * way.0 + (q.1 - a.1) * way.1).clamp(0.0, apart(a, b));
+        least = least.min(apart(q, (a.0 + way.0 * on, a.1 + way.1 * on)) - half);
+        if closed || k + 1 < sides {
+            let next = unit(b, points[(k + 2) % count]);
+            let off = |way: Pt| ((q.0 - b.0) * way.1 - (q.1 - b.1) * way.0).abs() - half;
+            if apart(q, b) < 4.0 * half + 2.0 {
+                least = least.min(off(way).max(off(next)));
+            }
+        }
+    }
+    least
+}
+
+/// Points along the circle through angle `from` to `to`, in degrees, of `radius` round (`x`, 30), 40 to it.
+fn arc_of(x: f64, radius: f64, from: f64, to: f64) -> Vec<Pt> {
+    (0..=40).map(|k| sin_cos((from + (to - from) * f64::from(k) / 40.0).to_radians())).map(|(s, c)| (x + radius * c, 30.0 + radius * s)).collect()
+}
+
+/// A crescent open to the right, its tips `half` degrees to each side of there on a circle of radius 16 mm round (30, 30),
+/// and hollowed from them by `deep` millimetres.
+fn crescent(half: f64, deep: f64) -> Vec<Pt> {
+    let (s, c) = sin_cos(half.to_radians());
+    let (x, up) = (30.0 + 16.0 * c, 16.0 * s);
+    let radius = (up * up + deep * deep) / (2.0 * deep);
+    let turn = to_degrees(atan2(up, deep - radius));
+    let mut points = arc_of(30.0, 16.0, half, 360.0 - half);
+    points.extend(arc_of(x - deep + radius, radius, -turn, turn - 360.0)[1..40].iter().copied());
+    points
+}
+
+#[test]
+fn req_auto_233_no_stitch_of_a_line_leaves_what_it_paints() {
+    // A closed line's 2 tips can lie either side of an open middle, which nothing sews across: neither the tops nor an
+    // underlay.
+    let star: Vec<Pt> = (0..10)
+        .map(|k| (sin_cos(f64::from(k) * std::f64::consts::PI / 5.0), if k % 2 == 0 { 14.0 } else { 6.0 }))
+        .map(|((s, c), r)| (30.0 + r * s, 30.0 - r * c))
+        .collect();
+    let drop: Vec<Pt> = std::iter::once((30.0, 8.0)).chain(arc_of(30.0, 9.0, -20.0, 200.0)).collect();
+    let mut shapes: Vec<(String, Vec<Pt>, bool)> =
+        vec![("star".into(), star, true), ("drop".into(), drop, true), ("vee".into(), vec![(20.0, 12.0), (30.0, 45.0), (40.0, 12.0)], false)];
+    for half in [30.0, 40.0, 50.0, 60.0] {
+        for deep in [8.0, 12.0, 15.0, 18.0] {
+            shapes.push((format!("crescent {half}°, {deep} mm"), crescent(half, deep), true));
+        }
+    }
+    let mut far = Vec::new();
+    for (name, points, closed) in &shapes {
+        for width in [1.5, 2.4, 3.0, 4.0, 5.0] {
+            let plan = planned(vec![line(points, *closed, width, MITER, &[])]).plan.unwrap();
+            let most = plan
+                .sewn_stitches()
+                .iter()
+                .flat_map(|s| (0..=10).map(|k| s.from.lerp(s.to, f64::from(k) / 10.0)))
+                .map(|q| outside((q.x(), q.y()), points, *closed, width / 2.0))
+                .fold(f64::MIN, f64::max);
+            if most > 1.0 {
+                far.push(format!("{name}, {width} mm: {most:.1} mm"));
+            }
+        }
+    }
+    assert!(far.is_empty(), "sewn outside: {far:?}");
+}
