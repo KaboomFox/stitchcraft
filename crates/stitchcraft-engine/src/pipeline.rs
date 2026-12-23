@@ -135,6 +135,7 @@ pub(crate) fn from_sewing(
     let mut glyph: Option<(&Frame, Option<Point>)> = None;
     // The thickness cap that a letter's piece sewn as rows is read against when it chooses its way.
     let cap = limits.or_else(thick::by_default).map(|held| held.cap);
+    let calming = std::env::var_os("SO_CALM").is_some();
     // What planning a letter's pieces sewn as rows found, for the pieces like them.
     let mut rows_planned = rows_way::Planned::default();
     for (i, step) in steps.iter().enumerate() {
@@ -195,6 +196,10 @@ pub(crate) fn from_sewing(
         let generation = match step.layer {
             Layer::Whole if let (Some(sides), Some(cap)) = (&sides, cap) => {
                 rows_way::chosen(whole, (&design.settings, profile, budget), left, (sides, cap), &mut rows_planned)
+            }
+            Layer::Whole if calming && made.contains(&element.id) && matches!(element.shape, crate::design::Shape::Fill { .. }) => {
+                generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter)
+                    .map(|first| calm::calmed(first, whole, (&design.settings, profile, budget), &neighbours, left))
             }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
@@ -436,6 +441,7 @@ fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
     Element { params, ..element.clone() }
 }
 
+mod calm;
 mod decide;
 mod ends;
 mod rows_way;
