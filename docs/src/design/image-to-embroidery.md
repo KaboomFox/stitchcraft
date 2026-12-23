@@ -4832,11 +4832,11 @@ rules 1 to 5 hold as before.
 <!-- shot: auto-photo-order -->
 **the nearest shape next, as before**
 
-![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. ALT, the nearest shape next, as before](../images/generated/auto-photo-order-1.png)
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both., the nearest shape next, as before](../images/generated/auto-photo-order-1.png)
 
 **each thread's shapes ordered together, the photo style**
 
-![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. ALT, each thread's shapes ordered together, the photo style](../images/generated/auto-photo-order-2.png)
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both., each thread's shapes ordered together, the photo style](../images/generated/auto-photo-order-2.png)
 <!-- /shot -->
 
 **What a move costs.** Between every 2 fills of the turn the gap is measured from outline to outline. The
@@ -4862,8 +4862,8 @@ allows, every turn does, and `SC-I0907` says so.
 **A neck crossed too often** (`REQ-AUTO-242`, `stitchcraft_engine::pipeline`'s `calm`). Where 2 parts of an
 area meet in a neck, the needle goes through it each time it changes sides. How often depends on where the fill
 starts and ends, and the cap can't take such a way without cutting the thread. So a fill that alone lays more
-than 3.25 fills on a spot is sewn again from other starts to other ends, 20 ways at the most, and the least
-thick way is kept.
+than 3.25 fills on a spot is sewn again from other starts to other ends. At most 20 ways are tried, and the least
+thick is kept.
 
 **Planned again** (`REQ-AUTO-243`, `stitchcraft_engine::pipeline`'s `again`). A design that still sews above
 the warning's limit is planned again up to 3 times. The fills on its thickest spot are first sewn the least
