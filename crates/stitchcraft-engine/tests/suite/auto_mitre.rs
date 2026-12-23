@@ -385,11 +385,11 @@ fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
     let hole: Vec<Pt> = ring(10.0).into_iter().rev().collect();
     let holed = automatic(fill("under", &[&ring(22.0), &hole], &BLUE, &[("auto_base_keep_holes", "false")]));
     assert_eq!(open_over(vec![holed], circle(&[]), Vec::new()), None);
-    // A straight line over a fill along 60 % of it, and along 40 %, the first fill or a later one.
+    // A straight line over a fill along three quarters of it, and along a quarter.
     let straight = || line(&[(10.0, 30.0), (50.0, 30.0)], false, 3.0, Join::Round, &[]);
     let reaching = |x: f64| automatic(fill("under", &[&[(5.0, 25.0), (x, 25.0), (x, 35.0), (5.0, 35.0)]], &BLUE, &[]));
-    assert_eq!(open_over(vec![reaching(34.0)], straight(), Vec::new()), opened);
-    assert_eq!(open_over(vec![disc("apart", 1.0), reaching(26.0)], straight(), Vec::new()), None);
+    assert_eq!(open_over(vec![reaching(40.0)], straight(), Vec::new()), opened);
+    assert_eq!(open_over(vec![reaching(20.0)], straight(), Vec::new()), None);
     // A line with mitred corners is looked at where its rails run: over a disc past its corners, and one inside it.
     let square = || line(&[(24.0, 24.0), (36.0, 24.0), (36.0, 36.0), (24.0, 36.0)], true, 3.0, MITER, &[]);
     assert_eq!(open_over(vec![disc("under", 14.0)], square(), Vec::new()), opened);

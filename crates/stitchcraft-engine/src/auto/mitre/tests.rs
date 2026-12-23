@@ -64,6 +64,10 @@ fn req_auto_233_a_corner_is_where_a_line_turns_sharply_over_a_quarter_width() {
     let half = std::f64::consts::FRAC_1_SQRT_2;
     assert!((one.cos - half).abs() < 1e-9 && (one.sin - half).abs() < 1e-9 && (one.outward.0 - half).abs() < 1e-9 && one.outward.1 < 0.0);
     assert!(found(&line(&square, None, 4.0, Join::Miter { limit: 1.2 }))[0].past);
+    // Half its turn is measured whichever way the line runs: here up both sides of a peak.
+    let peak = held(&[(0.0, 0.0), (6.0, 8.0), (0.0, 16.0)], false);
+    let [one] = found(&line(&peak, None, 4.0, MITER))[..] else { panic!("one corner") };
+    assert!((one.cos - 0.8).abs() < 1e-9 && (one.sin - 0.6).abs() < 1e-9 && one.inner() == 1, "{} {}", one.cos, one.sin);
     // A tight curve of many small turns is none, however far it turns within a quarter width.
     let curve: Vec<(f64, f64)> = (0..=9).map(|k| sin_cos(f64::from(k * 10).to_radians())).map(|(s, c)| (10.0 + 0.3 * s, 0.3 - 0.3 * c)).collect();
     let curved = held(&[&[(0.0, 0.0)][..], &curve, &[(10.3, 10.0)]].concat(), false);
@@ -133,6 +137,13 @@ fn req_auto_233_a_line_is_cut_into_a_piece_round_each_corner() {
     let of = line(&open, None, 3.0, MITER);
     let tight = cut(&of, &found(&of), Try::Tight);
     assert!((tight[0].1 - 15.0).abs() < 1e-9 && tight[1].0 == tight[0].1, "{tight:?}");
+    // Where one corner turns less, not where the first try would cut.
+    let (s, c) = sin_cos(60.0_f64.to_radians());
+    let less = held(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (10.0 - 9.0 * s, 10.0 + 9.0 * c)], false);
+    let of = line(&less, None, 3.0, MITER);
+    let (one, other) = (corner(10.0, 90.0, false), corner(20.0, 60.0, false));
+    assert!((cut(&of, &found(&of), Try::Tight)[0].1 - cut_apart(&one, &other, 1.5)[0]).abs() < 1e-9);
+    assert!((cut(&of, &found(&of), Try::Measured)[0].1 - cut_between(&one, &other)).abs() < 1e-9);
 }
 
 #[test]
@@ -207,6 +218,18 @@ fn req_auto_233_each_rail_of_a_piece_is_cut_at_its_own_ends() {
             assert!((ends(k)[0] - from[k]).abs() < 1e-3 && (ends(k)[1] - to[k]).abs() < 1e-3, "{rails:?}");
         }
     }
+}
+
+#[test]
+fn req_auto_233_a_rung_ends_where_it_first_meets_a_rail() {
+    let mut rail = [(1.0, -1.0), (1.0, 1.0), (3.0, 1.0), (3.0, -1.0)].map(|(x, y)| p(x, y));
+    let from = |rail: &[Point], reach: f64| {
+        let Ok(on) = hit(rail, Point::ORIGIN, (1.0, 0.0), reach, &mut meter()) else { panic!("looked") };
+        on
+    };
+    assert_eq!((from(&rail, 9.0), from(&rail, 0.5)), (Some(p(1.0, 0.0)), None));
+    rail.reverse();
+    assert_eq!(from(&rail, 9.0), Some(p(1.0, 0.0)));
 }
 
 #[test]
@@ -364,4 +387,16 @@ fn req_auto_233_a_column_has_a_rung_where_its_pieces_meet() {
     let of = line(&points, None, 3.0, MITER);
     let met = rungs_of(&of, Try::Measured).iter().filter(|rung| rung.iter().all(|q| (q.y() - 7.0).abs() < 1e-3)).count();
     assert_eq!(met, 1);
+}
+
+#[test]
+fn req_auto_233_a_column_made_at_the_second_try_leaves_out_the_rungs_that_cross() {
+    // A slim diamond whose rungs would cross where it starts.
+    let points = held(&[(30.0, 18.0), (33.0, 30.0), (30.0, 42.0), (27.0, 30.0)], true);
+    let of = line(&points, Some(0.0), 3.0, MITER);
+    let corners = found(&of);
+    assert_eq!(why(column(&of, &corners, Try::Measured, &mut meter())), "its rails would cross");
+    let Ok((_, laid)) = joined(&of, &corners, Try::Tight, &mut meter()) else { panic!("made") };
+    let kept = rungs_of(&of, Try::Tight);
+    assert!(kept.len() < laid.len() && kept.len() > laid.len() / 2, "{} of {}", kept.len(), laid.len());
 }

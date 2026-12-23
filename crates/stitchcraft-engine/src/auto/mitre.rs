@@ -134,7 +134,7 @@ impl Corner {
     /// The rail inside it: the second, on the left of the line in y-up axes, when it turns left.
     fn inner(self) -> usize {
         let [into, out] = self.ways;
-        usize::from(into.0 * out.1 - into.1 * out.0 > 0.0)
+        usize::from(into.0 * out.1 - into.1 * out.0 >= 0.0)
     }
 
     /// The way square to `way` toward its outside.
@@ -203,12 +203,8 @@ fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (
     let mut points = stroke::flattened(subpath, meter)?;
     points.dedup_by(|a, b| same(*a, *b));
     if subpath.closed {
-        if points.len() > 1 && points.first().zip(points.last()).is_some_and(|(a, b)| same(*a, *b)) {
-            points.pop();
-        }
-        // Round twice, and back at its start.
-        let once = points.clone();
-        points.extend(once.iter().chain(once.first()));
+        // Its points end where they start: round twice, and back at its start.
+        points.extend(points.iter().skip(1).copied().collect::<Vec<_>>());
     }
     let along = Along::new(&points, meter)?;
     let (total, start) = match (subpath.closed, rails[0].first(), rails[1].first()) {
@@ -220,7 +216,7 @@ fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (
     if found.is_empty() {
         return Ok(none);
     }
-    let folded = found.iter().any(|corner| corner.cos < LEAST_COS);
+    let folded = found.iter().any(|corner| corner.cos <= LEAST_COS);
     let mut why = "it turns back on itself";
     for tried in if folded { &[][..] } else { &[Try::Measured, Try::Tight] } {
         match column(&line, &found, *tried, meter) {
@@ -271,6 +267,15 @@ fn corners(line: &Line, meter: &mut Meter) -> Result<Vec<Corner>, Exhausted> {
 
 /// The column of `line` with its `corners` mitred as `tried` says.
 fn column(line: &Line, corners: &[Corner], tried: Try, meter: &mut Meter) -> Result<Path, Halt> {
+    let (rails, mut rungs) = joined(line, corners, tried, meter)?;
+    if tried == Try::Tight {
+        rungs = clear(&rails, rungs, meter)?;
+    }
+    from_rails(rails, rungs, [0.0, 0.0], meter)?.map(|column| column.path()).map_err(|_| Halt::Cant("its rails would cross"))
+}
+
+/// The rails and rungs of the pieces of `line`, one round each of its `corners`, one after the other.
+fn joined(line: &Line, corners: &[Corner], tried: Try, meter: &mut Meter) -> Result<Rails, Halt> {
     let (mut rails, mut rungs) = ([Vec::new(), Vec::new()], Vec::new());
     for piece in pieces(line, corners, tried) {
         let (part, part_rungs) = made(line, piece, tried, meter)?;
@@ -294,10 +299,7 @@ fn column(line: &Line, corners: &[Corner], tried: Try, meter: &mut Meter) -> Res
             }
         }
     }
-    if tried == Try::Tight {
-        rungs = clear(&rails, rungs, meter)?;
-    }
-    from_rails(rails, rungs, [0.0, 0.0], meter)?.map(|column| column.path()).map_err(|_| Halt::Cant("its rails would cross"))
+    Ok((rails, rungs))
 }
 
 /// Where `line` is cut into pieces, one round each of its `corners`, in the order they are sewn: a closed line's
@@ -535,7 +537,7 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
     let (at, foot) = inner_corner(&inner, corner, half, meter)?;
     let Depths { tip, end, gap, room, reach } = Depths::of(corner, line, tried);
     let end = shifted(corner.at, corner.outward, end)?;
-    let way = unit(foot, end).filter(|&way| dot(way, corner.outward) > 0.0).ok_or(Halt::Cant(NO_ROOM))?;
+    let way = unit(foot, end).filter(|&way| dot(way, corner.outward) >= 0.0).ok_or(Halt::Cant(NO_ROOM))?;
     // The outer rail, with the point of a miter past its limit.
     let normals = corner.ways.map(|way| corner.normal(way));
     let mut edge = outer.points.to_vec();

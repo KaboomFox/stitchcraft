@@ -299,6 +299,7 @@ mod tests {
         // As many of 2 lengths: the shorter. All apart: the longest but a tenth.
         assert_eq!(width(&lengths(&[(3, 2.0), (3, 3.0), (1, 4.0)])), 2.0);
         assert_eq!(width(&[5.0, 1.0, 3.0, 2.0, 4.0]), 5.0);
+        assert_eq!(width(&lengths(&[(1, 1.0), (2, 2.0), (3, 3.0), (1, 4.0)])), 3.0);
         // Those within half a percent count as of one length.
         assert_eq!(width(&[0.995, 0.998, 1.0, 2.0]), 1.0);
         assert_eq!(width(&[0.99, 0.99, 0.994, 1.0, 2.0]), 0.994);
@@ -405,6 +406,32 @@ mod tests {
             [vec![p(20.0, 0.0), p(20.0, 19.8)], vec![p(19.7, 0.3), p(17.0, 3.0), p(17.0, 19.8)]],
         ];
         assert_eq!(fan(&drawn, &cut), made);
+    }
+
+    #[test]
+    fn req_sat_036_a_fan_follows_an_edge_that_bends() {
+        // The outer rail bends by 20° 0.6 mm before the tip, up to where the first whole stitch lies.
+        let (drawn, mut sections) = corner();
+        let (s, c) = stitchcraft_core::math::sin_cos(20.0_f64.to_radians());
+        let before = |far: f64| p(19.4 - far * c, far * s);
+        sections[0][0] = vec![before(6.0), p(19.4, 0.0), p(20.0, 0.0), p(20.0, 19.8)];
+        let placed = sewn(&drawn, 0.4);
+        let (made, _) = fanned(&placed, &drawn, &sections, &mut Budget::DEFAULT.meter()).unwrap();
+        // Its stitches start on the rail moved out square to itself, less near the tip, as open as a right angle is.
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        let open = (half - 0.4) / 0.4;
+        let reach = 0.6 + 0.6 * c;
+        let mut edge = vec![p(20.0 + 0.4 * open, -0.4 * open)];
+        for k in 0..8 {
+            let share = f64::from(k) / 8.0;
+            let (at, out) = if share * reach < 0.6 { (p(20.0 - share * reach, 0.0), (0.0, -1.0)) } else { (before(share * reach - 0.6), (-s, -c)) };
+            edge.push(moved(at, out, 0.4 * (open + (1.0 - open) * share)));
+        }
+        edge.push(p(18.8, -0.4));
+        let fan: Vec<Point> = made.iter().filter(|pair| !placed.contains(pair)).map(|pair| pair[0]).filter(|q| q.y() < 0.0 && q.x() < 20.0).collect();
+        assert!(fan.len() >= 2, "{fan:?}");
+        let off = |q: &Point| edge.windows(2).map(|two| crate::normalize::stroke::distance_to_segment(*q, two[0], two[1])).fold(f64::MAX, f64::min);
+        assert!(fan.iter().all(|q| off(q) < 1e-6), "{:?} off {edge:?}", fan.iter().map(off).collect::<Vec<_>>());
     }
 
     #[test]

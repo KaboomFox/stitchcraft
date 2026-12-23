@@ -75,11 +75,10 @@ pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
         let end = (corner.end + MEASURED).min(pairs.len());
         whole.get_mut(corner.start.saturating_sub(MEASURED)..end).unwrap_or_default().fill(true);
     }
-    // How far apart a rail's points lie about the `k`th.
+    // How far a rail's points go about the `k`th: over as many steps on both rails.
     let apart = |k: usize, side: usize| {
         let near = pairs.get(k.saturating_sub(MEASURED)..(k + MEASURED + 1).min(pairs.len())).unwrap_or_default();
-        let (sum, steps) = near.windows(2).fold((0.0, 0.0), |(sum, steps), two| (sum + on(&two[0], side).distance(on(&two[1], side)), steps + 1.0));
-        sum / f64::max(steps, 1.0)
+        near.windows(2).map(|two| on(&two[0], side).distance(on(&two[1], side))).sum::<f64>()
     };
     let mut moved = Vec::with_capacity(pairs.len());
     for (k, (&[a, b], whole)) in pairs.iter().zip(whole).enumerate() {
