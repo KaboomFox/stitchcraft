@@ -408,8 +408,15 @@ mod tests {
     fn req_sat_037_a_pair_sews_as_far_out_as_its_pull_compensation() {
         let set: stitchcraft_params::ParamSet = [("pull_compensation_mm", "0.4 0.2"), ("pull_compensation_percent", "10")].into_iter().collect();
         let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
-        let [a, b] = Processor::new(&params, &pull, &mut SplitMix64::new(0)).sewn([Point::new(0.0, 0.0).unwrap(), Point::new(2.0, 0.0).unwrap()]);
+        let mut rng = SplitMix64::new(0);
+        let mut processor = Processor::new(&params, &pull, &mut rng);
+        let pair = [Point::new(0.0, 0.0).unwrap(), Point::new(2.0, 0.0).unwrap()];
         // 10 % of its 2 mm more on each side.
+        let [a, b] = processor.sewn(pair);
         assert!((a.x() + 0.6).abs() < 1e-9 && (b.x() - 2.4).abs() < 1e-9 && a.y() == 0.0, "{a:?} {b:?}");
+        // Halfway to a point's full pull compensation, half of all that.
+        processor.points = vec![(Point::new(1.0, 1.0).unwrap(), 2.0)];
+        let [a, b] = processor.sewn(pair);
+        assert!((a.x() + 0.3).abs() < 1e-9 && (b.x() - 2.2).abs() < 1e-9, "{a:?} {b:?}");
     }
 }

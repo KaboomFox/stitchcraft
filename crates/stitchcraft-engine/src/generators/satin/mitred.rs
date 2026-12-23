@@ -75,7 +75,7 @@ pub(crate) fn dividers(drawn: &[Pair]) -> Vec<Divider> {
             let across = [0, 1].map(|side| on(before, side).distance(on(after, side)));
             let inner = usize::from(across[1] <= across[0]);
             let round: f64 = corner.windows(2).map(|two| on(&two[0], inner).distance(on(&two[1], inner))).sum();
-            if on(before, inner).distance(on(after, inner)) < 0.5 * round {
+            if on(before, inner).distance(on(after, inner)) <= 0.5 * round {
                 found.push(Divider { pairs: k..k + run, inner });
             }
         }
@@ -279,6 +279,10 @@ mod tests {
         // A column that narrows and widens again brings no rail back.
         let waist: Vec<Pair> = (0..40).map(|k| [p(f64::from(k), 0.0), p(f64::from(k), if (10..20).contains(&k) { 2.0 } else { 3.0 })]).collect();
         assert!(dividers(&waist).is_empty() && dividers(&[]).is_empty());
+        // Nor has one whose whole stitches lean by turns, so that a rail steps back between them.
+        let leaning = |k: u8| if k % 2 == 0 { [0.0, 3.0] } else { [0.9, 8.19_f64.sqrt()] };
+        let stepping: Vec<Pair> = (0..20).map(|k| (0.3 * f64::from(k), leaning(k))).map(|(x, [on, up])| [p(x, 0.0), p(x + on, up)]).collect();
+        assert!(dividers(&stepping).is_empty());
         // Of a short column most pairs are the corner's, and the column is as wide all the same: it is found whole.
         let few = pairs.get(short[0] - 2..short[short.len() - 1] + 3).unwrap();
         assert_eq!(dividers(few), [Divider { pairs: 2..few.len() - 2, inner: 1 }]);

@@ -381,6 +381,10 @@ fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
     assert_eq!(open_over(Vec::new(), circle(&[]), Vec::new()), None);
     assert_eq!(open_over(vec![disc("under", 5.0)], circle(&[]), Vec::new()), None);
     assert_eq!(open_over(Vec::new(), circle(&[]), vec![disc("after", 5.0)]), None);
+    // Nor over the base layer alone, which sews across an area's hole here: it lies under everything.
+    let hole: Vec<Pt> = ring(10.0).into_iter().rev().collect();
+    let holed = automatic(fill("under", &[&ring(22.0), &hole], &BLUE, &[("auto_base_keep_holes", "false")]));
+    assert_eq!(open_over(vec![holed], circle(&[]), Vec::new()), None);
     // A straight line over a fill along 60 % of it, and along 40 %, the first fill or a later one.
     let straight = || line(&[(10.0, 30.0), (50.0, 30.0)], false, 3.0, Join::Round, &[]);
     let reaching = |x: f64| automatic(fill("under", &[&[(5.0, 25.0), (x, 25.0), (x, 35.0), (5.0, 35.0)]], &BLUE, &[]));

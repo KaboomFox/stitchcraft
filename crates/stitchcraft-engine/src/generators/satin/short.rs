@@ -89,7 +89,7 @@ pub(crate) fn closed(pairs: &[Pair], corners: &[Divider]) -> Vec<Pair> {
         };
         // Half way across at the most: there the stitches 2 apart lie the spacing apart where one rail's points don't advance.
         let most = (1.0 - LEAST_LEFT / a.distance(b)).max(0.0);
-        let share = |near: f64, far: f64| if near * beyond < far { ((far / beyond - near) / (far - near)).min(most) } else { 0.0 };
+        let share = |near: f64, far: f64| if near * beyond <= far { ((far / beyond - near) / (far - near)).min(most) } else { 0.0 };
         let (first, second) = (apart(k, 0), apart(k, 1));
         moved.push([a.lerp(b, share(first, second)), b.lerp(a, share(second, first))]);
     }
