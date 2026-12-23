@@ -9,7 +9,12 @@ Notes, readings and pictures: notes/order-work. Target folder: targets/x-sew-ord
 - First 4 photos (rule R's tracing), loose threads of 5 mm or more main -> new: 31 -> 18, 26 -> 13, 14 -> 10, 28 -> 18.
 - All 73 photos of rule R's tracing (2026-12-23): loose threads of 5 mm or more, tour (label `t3`) against main: pets, textured and others each about 40 % fewer
   (table: `show.py main t3`), no photo with more, no thread change more. The tour's own count of loose legs is what is sewn: what is left is real gaps.
-- One spot thicker: b10 3.8 -> 5.4 fills, a thin sliver whose start and end both lie on it, sewn over 5 times; main has the same kind (p20 5.1, dog-running 5.1).
+- Lead's hard condition: no spot over 4 fills. Cause of b10 (3.8 -> 5.4), p8, k09, k01: ONE fill goes through its own narrow neck up to 5 times, back and
+  forth; how often depends on where it starts and ends (chance: main has it on other photos: p20, dog-running, k08). The cap can't take a way from one side of a neck to
+  the other (it would cut the run); its budget did not run out. General rule built: `pipeline/calm.rs`, on with env `SO_CALM=2`: a fill that lays more than 2 fills of its
+  own thread on a spot is sewn again from other starts and ends near its neighbours, still over 3: from anywhere, and the least thick is kept. First 11: no spot over 4 but
+  p20 (5.0 in main too, 5 shapes on one spot). Labels: c2 = tour + this rule (stitch-t7), chain3.sh.
+- Logos, patches, text: loose + stops 155 -> 140: no harm, little gain. `images` set and main's tracing (P): about -40 % as well.
 - `auto_area_angles` (row angle per area) is built, not yet measured. A drawn start or end point stands (tour.rs `doors`).
 - Runs: notes/order-work/chain1.sh (labels t3 = tour, gaps = SO_RUNS=0, angles, both); `why.py` says what each loose thread left is; `sheet.py` makes the pictures.
 - Scripts: notes/order-work/{common,quick,trace_main,build.sh}. `SO_DEBUG=1` prints each turn and leg, `SO_KICKS=n` the shakes (both go before a proof).

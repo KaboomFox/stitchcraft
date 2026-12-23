@@ -22,6 +22,10 @@ const MOST: f64 = 2.0;
 const LESS: f64 = 0.1;
 /// The longest move a start or an end may be put at, in millimetres: a shorter one leaves no loose thread.
 const REACH: f64 = 4.4;
+/// How far from a point it is told to start or end at another is as good, in millimetres.
+const TOLD: f64 = 3.0;
+/// The most a fill may lay after that before it may start and end anywhere, a loose thread more or not, in fills.
+const STUBBORN: f64 = 3.0;
 /// How far apart the starts and the ends that are tried lie, in millimetres.
 const APART: f64 = 1.5;
 /// How many starts, and how many ends, are tried.
@@ -44,7 +48,9 @@ pub(super) fn calmed(
     if own <= limit {
         return first;
     }
-    let Some(Approach::Area(parts)) = approach(element, settings, budget) else { return first };
+    let mut free = element.clone();
+    (free.hints.start, free.hints.end) = (None, None);
+    let Some(Approach::Area(parts)) = approach(&free, settings, budget) else { return first };
     let (Some(start), Some(end)) = (first.generated.as_ref().and_then(head), first.generated.as_ref().and_then(tail)) else { return first };
     let mut edge = Vec::new();
     for ring in parts.iter().flat_map(crate::normalize::region::Polygon::rings) {
@@ -58,25 +64,35 @@ pub(super) fn calmed(
     }
     let mut meter = budget.meter();
     let mut away = |p: Point| neighbours.next.as_ref().and_then(|next| nearest(p, std::slice::from_ref(next), &mut meter).ok().flatten()).unwrap_or(0.0);
-    let starts = near(element.hints.start.is_some(), start, &edge, |p| neighbours.needle.map_or(0.0, |needle| needle.distance(p)));
-    let ends = near(element.hints.end.is_some(), end, &edge, &mut away);
-    let mut ways: Vec<(f64, Option<Point>, Option<Point>)> = Vec::new();
-    for &(a, start) in &starts {
-        ways.extend(ends.iter().map(|&(b, end)| (a + b, start, end)));
-    }
-    ways.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let hints = &element.hints;
     let (mut best, mut least) = (first, own);
-    for (_, start, end) in ways.into_iter().skip(1) {
-        let mut other = element.clone();
-        other.hints.start = start.or(other.hints.start);
-        other.hints.end = end.or(other.hints.end);
-        let mut meter = Budget { max_stitches: left, ..*budget }.meter();
-        let Ok(way) = generate_with(&other, settings, profile, neighbours, budget, &mut meter) else { continue };
-        let Some(lays) = way.generated.as_ref().and_then(|sewn| self::own(sewn, budget)) else { continue };
-        if lays < least - LESS {
-            (best, least) = (way, lays);
-            if least <= limit {
-                break;
+    for wide in [false, true] {
+        if wide && least <= STUBBORN {
+            break;
+        }
+        // A told point stands for a run under later shapes: another near it is as good a place for the run.
+        let starts = near(start, &edge, wide, |p| match (hints.start, neighbours.needle) {
+            (Some(told), _) => told.distance(p) * REACH / TOLD,
+            (_, needle) => needle.map_or(0.0, |needle| needle.distance(p)),
+        });
+        let ends = near(end, &edge, wide, |p| hints.end.map_or_else(|| away(p), |told| told.distance(p) * REACH / TOLD));
+        let mut ways: Vec<(f64, Option<Point>, Option<Point>)> = Vec::new();
+        for &(a, start) in &starts {
+            ways.extend(ends.iter().map(|&(b, end)| (a + b, start, end)));
+        }
+        ways.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, start, end) in ways.into_iter().skip(1) {
+            let mut other = element.clone();
+            other.hints.start = start.or(other.hints.start);
+            other.hints.end = end.or(other.hints.end);
+            let mut meter = Budget { max_stitches: left, ..*budget }.meter();
+            let Ok(way) = generate_with(&other, settings, profile, neighbours, budget, &mut meter) else { continue };
+            let Some(lays) = way.generated.as_ref().and_then(|sewn| self::own(sewn, budget)) else { continue };
+            if lays < least - LESS {
+                (best, least) = (way, lays);
+                if least <= limit {
+                    break;
+                }
             }
         }
     }
@@ -86,18 +102,24 @@ pub(super) fn calmed(
     best
 }
 
-/// The points `edge` offers in place of `now`, itself first as `None`, each with how much longer the move to it is:
-/// the nearest, [`APART`] from each other. Only `now` where it is told.
-fn near(told: bool, now: Point, edge: &[Point], mut away: impl FnMut(Point) -> f64) -> Vec<(f64, Option<Point>)> {
+/// The points `edge` offers in place of `now`, itself first as `None`, each with how much longer the move to it is: the
+/// nearest, [`APART`] from each other; with `wide`, points all round the edge, however far.
+fn near(now: Point, edge: &[Point], wide: bool, mut away: impl FnMut(Point) -> f64) -> Vec<(f64, Option<Point>)> {
     let mut found = vec![(0.0, None)];
-    if told {
+    let mut kept = vec![now];
+    let is = away(now);
+    if wide {
+        while found.len() <= EACH {
+            let far = |p: Point| kept.iter().map(|other| other.distance(p)).fold(f64::INFINITY, f64::min);
+            let Some(p) = edge.iter().copied().max_by(|a, b| far(*a).total_cmp(&far(*b))).filter(|p| far(*p) >= APART) else { break };
+            kept.push(p);
+            found.push(((away(p) - is).max(0.0), Some(p)));
+        }
         return found;
     }
-    let is = away(now);
     let most = if is < REACH { REACH } else { is + REACH / 2.0 };
     let mut others: Vec<(f64, Point)> = edge.iter().map(|&p| (away(p), p)).filter(|(far, _)| *far <= most).collect();
     others.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut kept = vec![now];
     for (far, p) in others {
         if found.len() > EACH {
             break;
