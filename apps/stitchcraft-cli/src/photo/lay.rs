@@ -1,15 +1,15 @@
 //! A photo laid in the colours picked for it: each pixel in the nearest, and patches joined to their neighbours where
 //! that costs the picture less than the patch costs to sew.
 //!
-//! **What is aimed at.** The photo smoothed over [`SMOOTH_MM`], with its fine light and dark [`STRONGER`] stronger,
+//! **What is aimed at.** The photo smoothed over `SMOOTH_MM`, with its fine light and dark `STRONGER` stronger,
 //! since tracing and sewing soften it. It is laid at [`FINER`] times the sheet's pixels, so that the traced edges keep
 //! the shape of hairs and lids. Where the photo stands out from what is round it, a wrong colour counts up to
-//! [`OUT`] times more.
+//! `OUT` times more.
 //!
 //! **Why patches join, and at what price.** Each patch is a start, an end and often a thread to cut. Joined to a
 //! neighbour, it is laid in a colour further from the photo's, and that times its area is what joining costs. A patch
 //! joins the neighbour that costs least when that is under the price, for each patch the join does away with. The cheapest join
-//! goes first, and the price rises to its height in [`STEPS`]. The price is [`PRICE`] times the photo's own fine
+//! goes first, and the price rises to its height in `STEPS`. The price is [`PRICE`] times the photo's own fine
 //! contrast: the many patches of a furry photo aren't worth more than the few of a clear one, and a soft photo keeps
 //! what little it has. A patch far from the others of its thread is dearer to sew, so it joins at a higher price
 //! ([`GAP`]). A speck under [`SPECK_MM2`] always joins.
@@ -38,7 +38,7 @@ const PRICES: [f64; 2] = [9.0, 100.0];
 /// The shares of the price patches join at, one after another.
 const STEPS: [f64; 4] = [0.1, 0.35, 1.0, 1.0];
 /// What each millimetre between a patch and the nearest other of its thread adds to its price, after the first
-/// [`NEAR_MM`] and up to [`FAR_MM`].
+/// `NEAR_MM` and up to `FAR_MM`.
 pub const GAP: f64 = 12.0;
 /// How far apart 2 patches of a thread lie with no jump thread to cut, in millimetres.
 const NEAR_MM: f64 = 5.0;

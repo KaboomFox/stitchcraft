@@ -4,10 +4,10 @@
 //! large enough to stay. A person sees one eye. This module only finds such places, in the photo alone. What is done
 //! about them is [`super::alike`]'s.
 //!
-//! **No eye is looked for.** A place is any that is closed ([`places`]): its colour differs from what lies round it on
+//! **No eye is looked for.** A place is any that is closed (`places`): its colour differs from what lies round it on
 //! every side, so that an edge or a stripe is none. 2 places are a pair ([`pairs`]) when the photo round one, mirrored or
-//! moved, turned a little and a little larger or smaller, is the photo round the other ([`Photo::fit`]), and no third
-//! place near is as much like either ([`ALONE`]). In fur, grass and brick every place has many like it, and none is one of a pair.
+//! moved, turned a little and a little larger or smaller, is the photo round the other (`Photo::fit`), and no third
+//! place near is as much like either (`ALONE`). In fur, grass and brick every place has many like it, and none is one of a pair.
 
 use std::collections::BTreeMap;
 

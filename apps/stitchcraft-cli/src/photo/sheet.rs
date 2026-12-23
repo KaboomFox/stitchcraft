@@ -84,13 +84,13 @@ impl Sheet {
         averaged(&self.colours, self.width, mm * self.per_mm, meter)
     }
 
-    /// The fine light and dark of each pixel: the mean lightness round it over `near` mm less that over [`WIDE_MM`].
+    /// The fine light and dark of each pixel: the mean lightness round it over `near` mm less that over `WIDE_MM`.
     pub fn fine(&self, near: f64, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
         let (near, wide) = (self.soft(near, meter)?, self.soft(WIDE_MM, meter)?);
         Ok(near.iter().zip(&wide).map(|([l, ..], [m, ..])| l - m).collect())
     }
 
-    /// The median over the photo of its fine light and dark's strength: the root of the mean square within [`ROUND_MM`].
+    /// The median over the photo of its fine light and dark's strength: the root of the mean square within `ROUND_MM`.
     /// It tells a photo of fur or grass from one of a clear sky.
     pub fn contrast(&self, meter: &mut Meter) -> Result<f64, Exhausted> {
         let fine = self.fine(STRENGTH_MM, meter)?;
@@ -102,8 +102,8 @@ impl Sheet {
         Ok(strengths.get(strengths.len() / 2).copied().unwrap_or_default())
     }
 
-    /// How far each pixel stands out from what is round it: its colour's mean over [`STRENGTH_MM`] against that over
-    /// [`FIELD_MM`].
+    /// How far each pixel stands out from what is round it: its colour's mean over `STRENGTH_MM` against that over
+    /// `FIELD_MM`.
     pub fn stands_out(&self, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
         let (near, field) = (self.soft(STRENGTH_MM, meter)?, self.soft(FIELD_MM, meter)?);
         Ok(near.iter().zip(&field).map(|(near, field)| apart(*near, *field)).collect())

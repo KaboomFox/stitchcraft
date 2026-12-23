@@ -4,7 +4,7 @@
 //! end in black and the other in dark brown, or one may join the fur while the other stays. A person sees that before
 //! anything else in the picture. No eye is looked for: any small parts that look alike are held to the same.
 //!
-//! **One thread for both** ([`same_thread`]). 2 small patches are look-alikes when the photo has nearly one colour in
+//! **One thread for both** (`same_thread`). 2 small patches are look-alikes when the photo has nearly one colour in
 //! them, they are about as large, and their outlines lie on each other, mirrored or moved. When each is the other's
 //! only look-alike and their threads differ, both take the thread that stands out more from what lies round both.
 //!
@@ -27,7 +27,7 @@ const SMALL_MM2: (f64, f64) = (0.3, 12.0);
 /// The least a patch covers for the engine to sew it as itself, in square millimetres: it merges smaller ones into
 /// their neighbours.
 const KEPT_MM2: f64 = 1.0;
-/// The least a patch brought back covers, in square millimetres: enough that its traced outline is over [`KEPT_MM2`].
+/// The least a patch brought back covers, in square millimetres: enough that its traced outline is over `KEPT_MM2`.
 pub const SEWN_MM2: f64 = 1.2;
 /// The standard deviation a patch's own colour is averaged over, in millimetres.
 const OWN_MM: f64 = 0.15;

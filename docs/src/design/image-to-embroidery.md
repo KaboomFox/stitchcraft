@@ -7161,7 +7161,7 @@ colour, size and outline, mirrored or moved. It looks for no eye and no face. It
 - Where one stands and its look-alike was lost, the lost one comes back, at least 1.2 mm² large. The engine
   sews nothing under 1 mm² as a patch of its own.
 
-Every other pixel stays as it was. On 140 photos the step changed 75 patches on 55 of them. Each was looked at beside the
+The step changes the pixels of those patches only. On 140 photos the step changed 75 patches on 55 of them. Each was looked at beside the
 photo: about half look better, the rest the same.
 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). A photo's thread changes are known only once it is planned.
