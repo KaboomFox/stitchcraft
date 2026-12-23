@@ -27,8 +27,8 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm};
 use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
 use super::params::{
-    FILL_OUTLINE, TOUR, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
-    MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH,
+    FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
+    MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH, TOUR,
 };
 use super::{AutoParams, micrometres, narrow};
 use crate::design::DesignSettings;
@@ -235,7 +235,14 @@ pub const PRESETS: [Preset; 2] = [
                lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills \
                (`REQ-AUTO-224`), and each thread's shapes put in order together, so that fewer threads are cut by hand \
                (`REQ-AUTO-240`).",
-        values: &[(PREFER, "balanced"), (FILL_UNEVEN, "true"), (IGNORE_BACKGROUND, "false"), (STITCH, "fill"), (FILL_OUTLINE, "false"), (TOUR, "true")],
+        values: &[
+            (PREFER, "balanced"),
+            (FILL_UNEVEN, "true"),
+            (IGNORE_BACKGROUND, "false"),
+            (STITCH, "fill"),
+            (FILL_OUTLINE, "false"),
+            (TOUR, "true"),
+        ],
     },
 ];
 

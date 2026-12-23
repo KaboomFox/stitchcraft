@@ -589,6 +589,7 @@ mod tests {
                 &[
                     DETAILS_LAST,
                     THREAD_ONCE,
+                    TOUR,
                     TOLERANCE,
                     "auto_smooth_mm",
                     COLUMN_OVERLAP,
@@ -605,7 +606,7 @@ mod tests {
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, and letters sewn onward,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, and letters sewn onward,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -617,6 +618,7 @@ mod tests {
                 &[
                     DETAILS_LAST,
                     THREAD_ONCE,
+                    TOUR,
                     TOLERANCE,
                     "auto_smooth_mm",
                     COLUMN_OVERLAP,

@@ -90,7 +90,13 @@ pub(crate) type Others<'o> = dyn FnMut(&Design) -> Sewing<'static> + 'o;
 /// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`),
 /// and planned there by `planner` when there is one: routed inside it (`REQ-FONT-050`), and a glyph of a text
 /// that the rules sew too thick digitized as any shape (`REQ-FONT-062`, [`least`]).
-pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, others): (Inner, &mut Others<'_>), planner: Option<&Planner<'_>>) -> Option<Sewing<'d>> {
+pub(crate) fn framed<'d>(
+    design: &'d Design,
+    budget: &Budget,
+    strict: bool,
+    (inner, others): (Inner, &mut Others<'_>),
+    planner: Option<&Planner<'_>>,
+) -> Option<Sewing<'d>> {
     let lettered = |element: &&Element| element.automatic && glyph(element);
     let elements = design.elements();
     if !elements.iter().any(|element| lettered(&element)) {

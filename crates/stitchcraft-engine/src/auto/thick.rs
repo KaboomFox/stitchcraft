@@ -472,7 +472,7 @@ mod tests {
             let leaning: BTreeSet<ElementId> = leaning.iter().map(|id| ElementId::new(*id).unwrap()).collect();
             let mut meter = Budget::DEFAULT.meter();
             let measured = Thickness::of(&plan, &mut meter);
-            let warned = told(&plan, measured, &limits, (&Names::default(), &leaning), &mut meter).unwrap();
+            let warned = told(&plan, measured, &limits, (&Names::default(), &leaning), &mut meter).0.unwrap();
             let Some(Fix::Hint(hint)) = warned.fix else { return String::new() };
             hint
         };

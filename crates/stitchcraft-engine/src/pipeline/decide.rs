@@ -198,6 +198,7 @@ mod tests {
             made: made.iter().map(|id| ElementId::new(*id).unwrap()).collect(),
             leaning: BTreeSet::new(),
             once: None,
+            whole: None,
             framed: Framed::default(),
             crowding: Default::default(),
         }
@@ -243,7 +244,8 @@ mod tests {
         let cap = 3.25;
         let Some(Lettered::Glyph(frame)) = &glyph.lettered else { panic!("a glyph") };
         let (middle, pen) = middle_and_pen(frame).unwrap();
-        let plan = from_sewing(&placed(&one, middle).unwrap(), sewing(own(), &[]), REFERENCE, &Budget::DEFAULT, &mut Again::default()).outcome.plan.unwrap();
+        let plan =
+            from_sewing(&placed(&one, middle).unwrap(), sewing(own(), &[]), REFERENCE, &Budget::DEFAULT, &mut Again::default()).outcome.plan.unwrap();
         let grids = kept::on_grids(&plan, cap, pen, &mut Budget::DEFAULT.meter()).unwrap().unwrap().0;
         let highest = grids.iter().map(|grid| grid.most).fold(0.0, f64::max);
         assert!(most > 1.0, "{most}");

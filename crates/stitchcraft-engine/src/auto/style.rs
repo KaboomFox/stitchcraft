@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix};
 
-use super::params::{AutoParams, FILL_UNEVEN, PREFER};
+use super::params::{ADVANCED, AutoParams, FILL_UNEVEN, PREFER};
 use super::rules::{Bounds, Fired, PRESETS, Preset, RuleId, choose, fills};
 use crate::design::Element;
 
@@ -218,8 +218,12 @@ fn notice(preset: &Preset, count: &Count) -> Diagnostic {
     }
     let message = format!("The {} style (`--style {}`) would sew this design otherwise: {}.", preset.name, preset.name, listed(&changes));
     let values: Vec<String> = preset.values.iter().map(|(key, value)| format!("`{key}` to `{value}`")).collect();
+    // The dialog has no row for an advanced setting.
+    let advanced = |key: &str| AutoParams::SPECS.iter().any(|spec| spec.key == key && spec.group == ADVANCED);
+    let rowless: Vec<String> = preset.values.iter().filter(|(key, _)| advanced(key)).map(|(key, _)| format!("`{key}`")).collect();
+    let but = if rowless.is_empty() { String::new() } else { format!(", which has no row for {}", listed(&rowless)) };
     let hint = format!(
-        "`--style {}` sets {} on every automatic shape. In VectorCraft, set them in the dialog of StitchCraft's Auto effect.",
+        "`--style {}` sets {} on every automatic shape. In VectorCraft, set them in the dialog of StitchCraft's Auto effect{but}.",
         preset.name,
         listed(&values)
     );

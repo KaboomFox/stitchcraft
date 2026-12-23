@@ -113,9 +113,9 @@ use guides::Guides;
 pub(crate) use holes::Open;
 use holes::clear;
 use marks::Marks;
+pub(crate) use neighbours::Again;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
-pub(crate) use neighbours::Again;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{

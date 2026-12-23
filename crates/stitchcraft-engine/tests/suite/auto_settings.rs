@@ -124,6 +124,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     let details = [
         ("auto_details_last", "false"),
         ("auto_thread_once", "true"),
+        // And each thread's turn ordered whole, for photos alone (`REQ-AUTO-240`, M13.108).
+        ("auto_tour", "false"),
         ("auto_thread_once_tolerance_fills", "0.25"),
         ("auto_smooth_mm", "0"),
         ("auto_column_overlap_mm", ""),

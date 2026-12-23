@@ -27,8 +27,7 @@ const STUB: f64 = 0.8;
 /// The work a cell costs to make: the default budget then allows a grid of 50 million cells.
 const CELL_WORK: u64 = 10;
 /// The steps from a cell to the 8 round it, by column and row, each with its length in tenths of a cell.
-const STEPS: [(isize, isize, u32); 8] =
-    [(1, 0, 10), (-1, 0, 10), (0, 1, 10), (0, -1, 10), (1, 1, 14), (-1, 1, 14), (1, -1, 14), (-1, -1, 14)];
+const STEPS: [(isize, isize, u32); 8] = [(1, 0, 10), (-1, 0, 10), (0, 1, 10), (0, -1, 10), (1, 1, 14), (-1, 1, 14), (1, -1, 14), (-1, -1, 14)];
 
 /// Which turn covers each cell last.
 pub(super) struct Cover {

@@ -5,6 +5,7 @@ use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, Thread};
 
+use super::again::Again;
 use super::planned;
 use crate::design::{Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 
@@ -39,7 +40,7 @@ fn area(id: &str, rings: &[[f64; 4]], color: Rgb) -> Element {
 /// Whether the plan of `elements` may be planned again with each line after its fills.
 fn guarded(elements: Vec<Element>) -> bool {
     let design = Design::new(elements, DesignSettings::default()).unwrap();
-    planned(&design, REFERENCE, &Budget::DEFAULT, false).1.is_some()
+    planned(&design, REFERENCE, &Budget::DEFAULT, false, &mut Again::default()).once.is_some()
 }
 
 #[test]

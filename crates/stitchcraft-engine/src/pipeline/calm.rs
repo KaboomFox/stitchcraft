@@ -70,18 +70,29 @@ pub(super) fn calmed(first: Generation, element: &Element, sewn: Sewn<'_>, neigh
     let (over, enough) = if asked { (ASKED, [ASKED, STUBBORN]) } else { (ALONE, [CALM, STUBBORN]) };
     let Some(own) = alone(&first, budget).filter(|&own| own > over) else { return first };
     let Some(lists) = ways(&first, element, settings, neighbours, budget) else { return first };
-    let (mut best, mut least) = (first, own);
+    let calmer = least(own, lists, enough, |[start, end]| {
+        let mut other = element.clone();
+        (other.hints.start, other.hints.end) = (start.or(element.hints.start), end.or(element.hints.end));
+        let mut meter = Budget { max_stitches: left, ..*budget }.meter();
+        let way = generate_with(&other, settings, profile, neighbours, budget, &mut meter).ok()?;
+        let lays = alone(&way, budget)?;
+        Some((way, lays))
+    });
+    calmer.unwrap_or(first)
+}
+
+/// What the way of `lists` that lays least makes, by `sew`, which gives what a way makes and how much it lays: each list
+/// is tried in turn while the least so far, `own` at first, is more than the list's `enough`. `None` when no way lays
+/// less than `own` by more than [`LESS`].
+fn least<T>(own: f64, lists: [Vec<Way>; 2], enough: [f64; 2], mut sew: impl FnMut(Way) -> Option<(T, f64)>) -> Option<T> {
+    let (mut best, mut least) = (None, own);
     for (ways, enough) in lists.into_iter().zip(enough) {
-        for [start, end] in ways {
+        for way in ways {
             if least <= enough {
                 break;
             }
-            let mut other = element.clone();
-            (other.hints.start, other.hints.end) = (start.or(element.hints.start), end.or(element.hints.end));
-            let mut meter = Budget { max_stitches: left, ..*budget }.meter();
-            let Ok(way) = generate_with(&other, settings, profile, neighbours, budget, &mut meter) else { continue };
-            if let Some(lays) = alone(&way, budget).filter(|lays| *lays < least - LESS) {
-                (best, least) = (way, lays);
+            if let Some((made, lays)) = sew(way).filter(|(_, lays)| *lays < least - LESS) {
+                (best, least) = (Some(made), lays);
             }
         }
     }
@@ -114,7 +125,8 @@ fn ways(first: &Generation, element: &Element, settings: &DesignSettings, neighb
     Some([near, anywhere])
 }
 
-/// Points of the outlines of `parts` at least half of [`APART`] from each other along each, its first among them.
+/// Points of the outlines of `parts`: the first of each, and then where each stretch starts that brings the way since the
+/// last to half of [`APART`] or more.
 fn edge(parts: &[Polygon]) -> Vec<Point> {
     let mut edge = Vec::new();
     for ring in parts.iter().flat_map(Polygon::rings) {
@@ -180,14 +192,7 @@ fn paired(starts: &[Place], ends: &[Place], most: usize) -> Vec<Way> {
 /// The most thread `generation` lays on a spot by itself, in fills; `None` when it sews nothing or can't be measured.
 fn alone(generation: &Generation, budget: &Budget) -> Option<f64> {
     let pairs = generation.generated.iter().flat_map(|sewn| &sewn.groups).flat_map(|group| group.windows(2));
-    let stitch = |(index, pair): (usize, &[Point])| SewnStitch {
-        block: 0,
-        index,
-        from: pair[0],
-        to: pair[1],
-        role: Role::Top,
-        from_role: Role::Top,
-    };
+    let stitch = |(index, pair): (usize, &[Point])| SewnStitch { block: 0, index, from: pair[0], to: pair[1], role: Role::Top, from_role: Role::Top };
     let stitches: Vec<SewnStitch> = pairs.enumerate().map(stitch).collect();
     Some(Thickness::of_stitches(&stitches, &mut budget.meter()).ok()??.most(Measure::Fills).value)
 }

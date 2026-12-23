@@ -131,7 +131,8 @@ impl Search {
         let [a, b, c] = cuts;
         let (one, other) = (row.get(a..b)?, row.get(b..c)?);
         let held = one.iter().any(|&x| other.iter().any(|&y| self.must(x, y)));
-        (!one.is_empty() && !other.is_empty() && !held).then(|| [row.get(..a).unwrap_or_default(), other, one, row.get(c..).unwrap_or_default()].concat())
+        (!one.is_empty() && !other.is_empty() && !held)
+            .then(|| [row.get(..a).unwrap_or_default(), other, one, row.get(c..).unwrap_or_default()].concat())
     }
 
     /// `row` changed until neither change makes it cheaper, with `meter`'s work.

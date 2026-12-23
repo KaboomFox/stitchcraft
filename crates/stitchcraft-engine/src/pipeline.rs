@@ -127,13 +127,7 @@ fn planned<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, st
 }
 
 /// [`planned`] from what automatic digitizing made of `design`, `sewn`, by what planning it before found, `again`.
-pub(crate) fn from_sewing(
-    design: &Design,
-    sewn: Sewing<'_>,
-    profile: &MachineProfile,
-    budget: &Budget,
-    again: &mut Again<'_>,
-) -> Planned {
+pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachineProfile, budget: &Budget, again: &mut Again<'_>) -> Planned {
     let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, .. } = sewn;
     let ordered = limits.as_ref().filter(|_| told.is_some()).map(|held| held.limits.warn_fills);
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
