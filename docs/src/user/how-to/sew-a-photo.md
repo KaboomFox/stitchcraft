@@ -12,7 +12,7 @@ stitch plan photo.jpg --style photo --size 90 -o photo.pes --preview photo-sewn.
 is laid flat in the 8 colours picked, which is what VectorCraft traces, and the swatches show the colours:
 
 <!-- shot: photo-own-colours -->
-![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to dark red, brown and red.](../../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is one flat red. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to red, a greyish green and brown. The greyish green shows only as a thin rim on the pear.](../../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 ## Read the list of threads
@@ -65,6 +65,7 @@ of the whole photo, so crop the photo close to the face, or give a larger size. 
 the same laid flat, with a face 10, 15 and 25 mm tall:
 
 <!-- shot: photo-face-sizes -->
+![A drawn portrait of a woman in brown hair and a blue top, and to its right the same laid flat in 8 colours or fewer with a face 10, 15 and 25 mm tall. At 10 mm the face is one bare patch of skin. At 15 mm it has its lips, a shadow down one side and one dark spot for an eye. At 25 mm both eyes are there with their whites, and both brows.](../../images/generated/photo-face-sizes.png)
 <!-- /shot -->
 
 The advice comes from 12 faces laid flat at 7 sizes and looked at on a screen. Skin in deep shadow can turn black, and a bright

@@ -7116,7 +7116,7 @@ doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat i
 trace that flat picture.
 
 <!-- shot: photo-own-colours -->
-![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to dark red, brown and red.](../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is one flat red. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to red, a greyish green and brown. The greyish green shows only as a thin rim on the pear.](../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 **A drawing or a photo.** A logo has its colours already, and it is traced as it is given. `stitch` tells the
@@ -7235,6 +7235,7 @@ at 8 to 30 mm from the forehead to the chin and looked at flat. Both eyes and th
 on 8 at 20 mm and on 10 at 25 mm, and hardly on any under 12 mm.
 
 <!-- shot: photo-face-sizes -->
+![A drawn portrait of a woman in brown hair and a blue top, and to its right the same laid flat in 8 colours or fewer with a face 10, 15 and 25 mm tall. At 10 mm the face is one bare patch of skin. At 15 mm it has its lips, a shadow down one side and one dark spot for an eye. At 25 mm both eyes are there with their whites, and both brows.](../images/generated/photo-face-sizes.png)
 <!-- /shot -->
 
 **Threads a person names.** With `--keep-colour` or `--drop-colour` the colours are picked from the machine's
