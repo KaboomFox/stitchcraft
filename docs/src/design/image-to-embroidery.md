@@ -1967,8 +1967,8 @@ their bends. With it, letters sewn as satin columns read 0.14 to 0.17 fills more
 
 **Over a fill.** The thread of a line and of the fill under it add up. On a tight bend the ends inside lie much closer than
 those outside, and with the outside closed the middle of the line lay above the cap. There the outside may open by 15 %,
-to 0.46 mm between stitches (`REQ-AUTO-236`, `stitchcraft_engine::auto::ground`). Thread 0.4 mm wide leaves no gap to
-see at that, and every stitch reaches both edges. A line lies over a fill where one of its 2 edges does along half of
+to 0.46 mm between stitches (`REQ-AUTO-236`, `stitchcraft_engine::auto::ground`). Thread 0.4 mm wide
+still covers what lies between them, and the stitches run from edge to edge. A line lies over a fill where one of its 2 edges does along half of
 its length: a patch's border lies on the patch with its inner edge alone.
 
 **Underlays.** The centre walk and the contours go round the corner and leave the divider out. Running out along it
