@@ -37,6 +37,14 @@ Notes, readings and pictures: notes/order-work. Target folder: targets/x-sew-ord
 Logos, patches, text: as many threads as main. Not kept: row angle per area; `SO_STANDS` (threads that stand out less: strong contrast 2 to 8 % fewer mm, threads 10 % longer, same number).
 Variables left for measuring: SO_ENDS=0, SO_RUNS=0, SO_CALM=0, SO_GUARD=n, SO_SHORT=n, SO_STANDS=1, SO_KICKS=n, SO_DEBUG=1.
 
+## Final numbers and what is open
+- `show.py main vc`, `thick.py main vc`, `shorts.py main vc`, `standout.py main vc`, `timing.py`; sheets in notes/order-work/sheets (pets, photos, real, designs, angles). stitch-t13 = this branch.
+- main's own tracing (P): pets 633 | 380, textured 742 | 448, others 574 | 356. `images` (31 older traced photos): 1612 | 1070, over 4 fills 4 | 0.
+- Planning time, 73 photos, processor seconds: 160 | 200 (x1.25), median x1.04, but over x1.5 on some (p20 x6.4: 4 plans; p16, b20, p4: many ways tried for one fill). To do in the proof:
+  plan again only from the order on, share what was generated, a limit to the ways tried.
+- Letters in 2 lines are still sewn to and fro on qp09, qp10, qt05 with as many threads: worse by eye. So: photos only (`--style photo`), logos, patches and text keep today's order.
+- Not started: requirements, cases, docs, budget cases. `again` in auto/thick.rs keeps state in thread_locals: arguments in the proof. The row angle (`angles.rs`) and SO_STANDS go out.
+
 ## Added brief (lead, 2026-12-23): C's newest release (audit/zigzag/v0.1.27, read only, method not code). Report each part alone and all together
 1. Tour alone (gaps between outlines, 2-opt under rule 1), against tour with starts and ends chosen: measure both.
 2. Travel out of sight known while ordering (C asks it of the 12 nearest: 1,936 -> 1,643 trims). Ours: `tour.rs` finds the runs under later turns for all pairs.
