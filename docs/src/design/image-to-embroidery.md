@@ -7116,7 +7116,7 @@ doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat i
 trace that flat picture.
 
 <!-- shot: photo-own-colours -->
-![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first: light grey, 4 greens, dark red, brown and red.](../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to dark red, brown and red.](../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 **A drawing or a photo.** A logo has its colours already, and it is traced as it is given. `stitch` tells the
@@ -7161,7 +7161,7 @@ colour, size and outline, mirrored or moved. It looks for no eye and no face. It
 - Where one stands and its look-alike was lost, the lost one comes back, at least 1.2 mm² large. The engine
   sews nothing under 1 mm² as a patch of its own.
 
-No other pixel changes. On 140 photos the step changed 75 patches on 55 of them. Each was looked at beside the
+Every other pixel stays as it was. On 140 photos the step changed 75 patches on 55 of them. Each was looked at beside the
 photo: about half look better, the rest the same.
 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). A photo's thread changes are known only once it is planned.
@@ -7193,6 +7193,7 @@ The rule was made on the 73, and the 27 were measured once when it was done.
 - **Detail is better** on 61 of the 73 photos and on 26 of the 27, and worse on none.
 - **The colours seen from half a metre are a little further off.** In the picked colours they are further on
   43 of the 73 and nearer on 3. Most of that is the price of more small patches.
+- **Stitches** rise by 12 % at the median of the 73.
 - **In real thread some photos lose more.** Each colour is rounded to a spool alone, so 2 can move apart. Of
   the 10 photos that lose most, 2 look worse than before: muted teal hills turned vivid, and a grey-green sea
   turned olive. Picked from the 425 threads in place of the photo's own colours, the 8 are nearer the photo

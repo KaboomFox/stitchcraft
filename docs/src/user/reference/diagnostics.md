@@ -198,6 +198,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-E1207`](#sc-e1207) | Error | Subject cut-out left out of this build |
 | [`SC-I1208`](#sc-i1208) | Info | Photo laid in a few colours of its own |
 | [`SC-W1209`](#sc-w1209) | Warning | Picture's colours not read |
+| [`SC-I1210`](#sc-i1210) | Info | Photo laid again for fewer thread changes |
 
 ## SC-E0004
 
@@ -2654,3 +2655,16 @@ more than 16,384 px on a side or 50 megapixels in all, or this `stitch` was buil
 feature, which decodes pictures and is on by default.
 
 Nothing to do for a flat drawing. For a photo, give a smaller picture.
+
+## SC-I1210
+
+**Info** — Photo laid again for fewer thread changes
+
+Planned as it was first laid flat, the photo took more than 9 thread changes. Each is a rethread by hand
+on a machine with one needle. So `stitch plan` laid the photo again with fewer small patches, had
+VectorCraft trace it and planned it again, and where that wasn't enough once more in one colour fewer.
+The plan is the last of them.
+
+The message gives the thread changes at first and now, which may still be more than 9. A photo is laid
+again only when `--colours` isn't given: give `--colours 8` to keep the first, or a smaller count for
+fewer changes.

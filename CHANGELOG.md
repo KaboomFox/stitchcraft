@@ -22,7 +22,7 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M13.109: photos keep their fine detail ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). A
   photo's 8 colours are picked together, with more weight on what stands out (`REQ-CLI-031`). It is laid at 8
-  pixels to the millimetre, and a small patch stays where the photo's own contrast makes it worth its thread
+  pixels to the millimetre, and a small patch joins a neighbour only below a price that follows the photo's contrast
   (`REQ-CLI-032`). 2 small parts that look alike, such as an animal's eyes, take one thread, and a lost one
   comes back (`REQ-CLI-033`). A photo planned with more than 9 thread changes is laid again more simply, and
   `SC-I1210` says so (`REQ-CLI-034`). On 73 photos sewn, fine detail is better on 61 and worse on none, with as many
