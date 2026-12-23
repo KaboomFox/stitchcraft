@@ -22,6 +22,8 @@ use std::collections::VecDeque;
 
 use stitchcraft_core::{Budget, Exhausted, Meter, Point, SplitMix64};
 
+use stitchcraft_plan::palette::color::{Lab, ciede2000};
+
 use super::{Facts, Kind, Order, Shapes, gap};
 use crate::auto::thick::again;
 use crate::design::Shape;
@@ -41,6 +43,10 @@ const ON: f64 = 1.0;
 const LOOSE: f64 = 4.5;
 /// What a loose thread costs beyond its length, in mm of travel.
 const HAND: f64 = 100.0;
+/// The colour difference (CIEDE2000) from which a thread stands out wholly from what it lies on, and what a mm of one
+/// that doesn't at all counts.
+const FAR: f64 = 40.0;
+const LEAST: f64 = 0.2;
 /// What a jump costs beyond its length: its 2 locks.
 const JUMP: f64 = 3.0;
 /// What a run costs, and each mm of it: thread more under the later shapes.
@@ -150,6 +156,8 @@ struct Cover {
     last: Vec<u32>,
     /// The least of `last` over a cell and the 8 round it: a run may lie there before that turn sews.
     inside: Vec<u32>,
+    /// The colour of each turn's thread, counted from 0.
+    colours: Vec<Option<Lab>>,
 }
 
 impl Cover {
@@ -162,7 +170,9 @@ impl Cover {
         let cells = |length: f64| if length.is_finite() { (length / CELL).ceil().clamp(0.0, 20_000.0) as usize } else { 0 };
         let (columns, rows) = (cells(high(|b| b.max_x) - min.0), cells(high(|b| b.max_y) - min.1));
         meter.charge(u64::try_from(columns * rows).unwrap_or(u64::MAX).saturating_mul(10))?;
-        let mut cover = Cover { min, columns, rows, last: vec![0; columns * rows], inside: vec![0; columns * rows] };
+        let colour = |turn: &Vec<usize>| turn.first().and_then(|&index| facts.get(index)?.first()).map(Lab::from_rgb);
+        let colours = turns.iter().map(colour).collect();
+        let mut cover = Cover { min, columns, rows, last: vec![0; columns * rows], inside: vec![0; columns * rows], colours };
         for (at, turn) in turns.iter().enumerate() {
             for &index in turn {
                 shapes.find(index);
@@ -226,6 +236,27 @@ impl Cover {
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
     fn column_from(&self, x: f64) -> usize {
         ((x - self.min.0) / CELL - 0.5).ceil().clamp(0.0, self.columns as f64) as usize
+    }
+
+    /// How much the straight way from `a` to `b`, a thread of `turn`, stands out from what it lies on, in mm: each mm
+    /// of it that no later turn covers by how far its colour is from the thread there, from [`LEAST`] to 1.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+    fn stands(&self, a: Point, b: Point, turn: u32) -> f64 {
+        let length = a.distance(b);
+        let steps = (length / (CELL / 2.0)).ceil().max(1.0) as usize;
+        let colour = |turn: u32| *self.colours.get((turn as usize).checked_sub(1)?)?;
+        let own = colour(turn);
+        let mut out = 0.0;
+        for k in 0..steps {
+            let at = a.lerp(b, (k as f64 + 0.5) / steps as f64);
+            let (column, row) = (((at.x() - self.min.0) / CELL) as usize, ((at.y() - self.min.1) / CELL) as usize);
+            let on = self.last.get(row.min(self.rows - 1) * self.columns + column.min(self.columns - 1)).copied().unwrap_or(0);
+            if on <= turn {
+                let far = if on == turn { Some(0.0) } else { own.zip(colour(on)).map(|(own, on)| ciede2000(own, on)) };
+                out += LEAST + (1.0 - LEAST) * (far.unwrap_or(FAR / 2.0) / FAR).min(1.0);
+            }
+        }
+        length * out / steps as f64
     }
 
     /// How much of the straight way from `a` to `b` no turn after `turn` covers.
@@ -356,6 +387,7 @@ impl Legs {
             all.push(doors(shapes, index, meter)?);
         }
         let mut legs = Legs { cost: vec![HAND * 10.0; n * n], gap: vec![0.0; n * n], run: vec![None; n * n], fill: all.iter().map(|d| d.fill).collect() };
+        let stands = std::env::var_os("SO_STANDS").is_some();
         for i in 0..n {
             for j in 0..n {
                 let both = all[i].fill && all[j].fill;
@@ -363,7 +395,10 @@ impl Legs {
                     continue;
                 }
                 let Some((length, [p, q])) = nearest(&all[i].out, &all[j].into, meter)? else { continue };
-                let cost = jump(length, if length < LOOSE { 0.0 } else { cover.seen(p, q, after) });
+                let mut cost = jump(length, if length < LOOSE { 0.0 } else { cover.seen(p, q, after) });
+                if cost > HAND && stands {
+                    cost = HAND + JUMP + cover.stands(p, q, after);
+                }
                 (legs.cost[i * n + j], legs.gap[i * n + j]) = (cost, length);
                 if both {
                     (legs.cost[j * n + i], legs.gap[j * n + i]) = (cost, length);
