@@ -15,6 +15,10 @@ Notes, readings and pictures: notes/order-work. Target folder: targets/x-sew-ord
   own thread on a spot is sewn again from other starts and ends near its neighbours, still over 3: from anywhere, and the least thick is kept. First 11: no spot over 4 but
   p20 (5.0 in main too, 5 shapes on one spot). Labels: c2 = tour + this rule (stitch-t7), chain3.sh.
 - Logos, patches, text: loose + stops 155 -> 140: no harm, little gain. `images` set and main's tracing (P): about -40 % as well.
+- Second guard built (`pipeline.rs` `plan`, env `SO_GUARD=4`, experiment state in `auto/thick.rs` `again`): a design that still sews over 4 fills is planned again with today's
+  order in the turns of the shapes on that spot, then in every turn; the least thick is kept. p10 4.1 -> 3.5 (19 loose, main 26), p20 5.0 -> 4.5. Label g1 = tour + calm + guard (stitch-t8).
+- p20 is a separate fault, also in main (5.0): strips about 1 mm high along the photo's top edge, 5 shapes each reaching 1 mm under the next, all rows level: look/p20.png.
+- The lead looked at sheets/pets (12 pets, main | c2) and approved the pictures.
 - `auto_area_angles` (row angle per area) is built, not yet measured. A drawn start or end point stands (tour.rs `doors`).
 - Runs: notes/order-work/chain1.sh (labels t3 = tour, gaps = SO_RUNS=0, angles, both); `why.py` says what each loose thread left is; `sheet.py` makes the pictures.
 - Scripts: notes/order-work/{common,quick,trace_main,build.sh}. `SO_DEBUG=1` prints each turn and leg, `SO_KICKS=n` the shakes (both go before a proof).

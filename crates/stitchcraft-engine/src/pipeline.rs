@@ -64,15 +64,49 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
+    use thick::again::{ALL, KEEP, MOVED, STACK};
+    MOVED.set(false);
+    let (mut best, most) = plan_once(design, profile, budget);
+    // A design whose turns were ordered whole that sews over the limit is planned again with today's order in the
+    // turns of the shapes on its thickest spot, then in every turn; the least thick is kept.
+    let limit: f64 = std::env::var("SO_GUARD").ok().and_then(|v| v.parse().ok()).unwrap_or(f64::INFINITY);
+    let mut least = most.unwrap_or(0.0);
+    for all in [false, true] {
+        if least <= limit || !MOVED.get() {
+            break;
+        }
+        KEEP.set(STACK.with_borrow(|stack| stack.iter().cloned().collect()));
+        ALL.set(all);
+        let (outcome, most) = plan_once(design, profile, budget);
+        MOVED.set(true);
+        if std::env::var_os("SO_DEBUG").is_some() {
+            eprintln!("GUARD {all} {least:.2} -> {most:.2?}");
+        }
+        if let Some(most) = most.filter(|most| *most < least - 0.1) {
+            (best, least) = (outcome, most);
+        }
+    }
+    KEEP.set(BTreeSet::new());
+    ALL.set(false);
+    best
+}
+
+/// [`plan`], with the turns as they are asked for; and the plan's thickest spot, in fills.
+fn plan_once(design: &Design, profile: &MachineProfile, budget: &Budget) -> (PlanOutcome, Option<f64>) {
     let (outcome, once, thickest) = planned(design, profile, budget, false);
     // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
     // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
     match once.zip(thickest) {
-        Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most), || {
-            let (outcome, _, thickest) = planned(design, profile, budget, true);
-            (outcome, thickest)
-        }),
-        None => outcome,
+        Some(((limit, tolerance), most)) => {
+            let mut again = None;
+            let outcome = thick::under(outcome, (limit, tolerance, most), || {
+                let (outcome, _, thickest) = planned(design, profile, budget, true);
+                again = thickest.filter(|most| *most <= limit);
+                (outcome, thickest)
+            });
+            (outcome, again.or(thickest))
+        }
+        None => (outcome, thickest),
     }
 }
 

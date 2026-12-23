@@ -60,6 +60,26 @@ pub(crate) fn limits(rules: &AutoParams) -> Limits {
     }
 }
 
+/// What a second plan of a design whose turns were ordered whole keeps of today's order (experiment M13.108): kept beside the plan while
+/// it is an experiment, passed as arguments in a proof.
+pub(crate) mod again {
+    use std::cell::{Cell, RefCell};
+    use std::collections::BTreeSet;
+
+    use stitchcraft_core::ElementId;
+
+    thread_local! {
+        /// The elements on the thickest spot of the last plan measured.
+        pub(crate) static STACK: RefCell<Vec<ElementId>> = const { RefCell::new(Vec::new()) };
+        /// The elements whose turns keep today's order.
+        pub(crate) static KEEP: RefCell<BTreeSet<ElementId>> = const { RefCell::new(BTreeSet::new()) };
+        /// Whether every turn does.
+        pub(crate) static ALL: Cell<bool> = const { Cell::new(false) };
+        /// Whether a turn was ordered another way than today's.
+        pub(crate) static MOVED: Cell<bool> = const { Cell::new(false) };
+    }
+}
+
 /// What a design digitized automatically is held to: the limits of its thickness, the overlap of its areas
 /// and the stops before its longest jumps, by its lowest automatic shape's settings. An expanded design keeps them as a design setting
 /// ([`DesignSettings::cap`](crate::design::DesignSettings::cap)), by the names of the Auto effect's settings
@@ -278,6 +298,10 @@ fn told(
     meter: &mut Meter,
 ) -> Option<Diagnostic> {
     let measured = measured.and_then(|thickness| thickness.map(|thickness| thickness.report(plan, limits, meter)).transpose());
+    if let Ok(Some(report)) = &measured {
+        let on = report.stack.iter().filter_map(|layer| layer.element.and_then(|element| plan.elements.get(element.index())).cloned());
+        again::STACK.set(on.collect());
+    }
     let (message, hint) = match measured {
         Ok(Some(report)) if report.warns() => {
             // A layer of the stack lays thread at the spot: the stack holds no layer without any.

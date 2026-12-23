@@ -23,6 +23,7 @@ use std::collections::VecDeque;
 use stitchcraft_core::{Budget, Exhausted, Meter, Point, SplitMix64};
 
 use super::{Facts, Kind, Order, Shapes, gap};
+use crate::auto::thick::again;
 use crate::design::Shape;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
@@ -66,7 +67,8 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
         let one = |index: &usize| order.facts.get(*index).is_some_and(|facts| facts.changes() == 0 && facts.reach.is_some());
         let thread = |index: usize| order.facts.get(index).and_then(Facts::first);
         let same = turn.iter().all(|&index| thread(index) == turn.first().and_then(|&first| thread(first)));
-        if turn.len() < 2 || !same || !turn.iter().all(one) {
+        let keep = again::ALL.get() || turn.iter().any(|&index| shapes.id(index).is_some_and(|id| again::KEEP.with_borrow(|keep| keep.contains(&id))));
+        if turn.len() < 2 || keep || !same || !turn.iter().all(one) {
             sewn.extend(turn);
             continue;
         }
@@ -91,6 +93,7 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
         let first: Vec<bool> = turn.iter().flat_map(|&a| turn.iter().map(move |&b| (a, b))).map(|(a, b)| held(a, b)).collect();
         let search = Search { n: turn.len(), cost: legs.cost.clone(), from, to, first };
         let best = search.best(meter)?;
+        again::MOVED.set(true);
         if std::env::var_os("SO_DEBUG").is_some() {
             let was: Vec<usize> = (0..turn.len()).collect();
             let kinds = |i: usize| if legs.fill[i] { 'a' } else if shapes.satin(turn[i]) { 'c' } else { 'l' };
