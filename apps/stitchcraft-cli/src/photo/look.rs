@@ -72,8 +72,24 @@ pub fn turned([[a, b], [c, d]]: Turn, [x, y]: [f64; 2]) -> [f64; 2] {
     [a * x + b * y, c * x + d * y]
 }
 
+/// `turn` turned by `angle` more, in radians, and made `size` as large.
+pub fn turned_by([[a, b], [c, d]]: Turn, angle: f64, size: f64) -> Turn {
+    let (sin, cos) = math::sin_cos(angle);
+    [[(cos * a - sin * c) * size, (cos * b - sin * d) * size], [(sin * a + cos * c) * size, (sin * b + cos * d) * size]]
+}
+
+/// The plane as it is.
+pub const SAME: Turn = [[1.0, 0.0], [0.0, 1.0]];
+
+/// The mirror in the line half way between 2 points apart from each other, for steps from them.
+pub fn mirror(from: [f64; 2], to: [f64; 2]) -> Turn {
+    let gap = far(from, to);
+    let [u, v] = [(to[0] - from[0]) / gap, (to[1] - from[1]) / gap];
+    [[1.0 - 2.0 * u * u, -2.0 * u * v], [-2.0 * u * v, 1.0 - 2.0 * v * v]]
+}
+
 /// How far apart 2 points are.
-fn far([x, y]: [f64; 2], [p, q]: [f64; 2]) -> f64 {
+pub fn far([x, y]: [f64; 2], [p, q]: [f64; 2]) -> f64 {
     ((x - p) * (x - p) + (y - q) * (y - q)).sqrt()
 }
 
@@ -92,33 +108,46 @@ pub fn pairs(sheet: &Sheet, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
         beside.entry(k).or_default().push((i, fit.apart));
         fits.insert((i, k), fit);
     }
-    // How much the place `of` is like the most like it but the one at `but`, or what lies there too.
-    let next = |of: usize, but: &Place, size: f64| {
-        let others = beside.get(&of).into_iter().flatten().filter(|(at, _)| places.get(*at).is_some_and(|place| far(place.at, but.at) > 1.5 * size));
-        others.map(|(_, apart)| *apart).fold(MOST_APART, f64::min)
-    };
+    let next = |of: usize, but: &Place, size: f64| next(beside.get(&of).map_or(&[], Vec::as_slice), &places, but.at, size);
     let mut found: Vec<(f64, Pair)> = Vec::new();
     for ((i, k), fit) in &fits {
         let Some((x, y)) = places.get(*i).zip(places.get(*k)) else { continue };
         let size = (x.size * y.size).sqrt();
-        let alone = fit.apart.max(LEAST_APART) <= ALONE * next(*i, y, size).min(next(*k, x, size)).max(LEAST_APART);
-        if fit.apart <= ALIKE && fit.contrast >= CONTRAST && alone {
-            let score = x.out.min(y.out) * size * (1.0 - fit.apart * 0.8 / 1.1);
-            found.push((score, Pair { from: x.at, to: fit.at, size, turn: fit.turn }));
+        if clear(fit, next(*i, y, size).min(next(*k, x, size))) {
+            found.push((score(x.out.min(y.out), size, fit.apart), Pair { from: x.at, to: fit.at, size, turn: fit.turn }));
         }
     }
     found.sort_by(|x, y| y.0.total_cmp(&x.0));
     let mut pairs: Vec<Pair> = Vec::new();
     for (_, pair) in found {
-        let touch = |other: &Pair| {
-            let ends = [(pair.from, other.from), (pair.from, other.to), (pair.to, other.from), (pair.to, other.to)];
-            ends.iter().any(|(x, y)| far(*x, *y) < pair.size.max(other.size))
-        };
-        if !pairs.iter().any(touch) {
+        if !pairs.iter().any(|other| touch(&pair, other)) {
             pairs.push(pair);
         }
     }
     Ok(pairs)
+}
+
+/// How much a place is apart from the most like it of the others `beside`, each among `places` with how far apart they
+/// are; but not the one at `but`, nor what lies there too, within 1.5 times `size`.
+fn next(beside: &[(usize, f64)], places: &[Place], but: [f64; 2], size: f64) -> f64 {
+    let others = beside.iter().filter(|(at, _)| places.get(*at).is_some_and(|place| far(place.at, but) > 1.5 * size));
+    others.map(|(_, apart)| *apart).fold(MOST_APART, f64::min)
+}
+
+/// Whether 2 places that lie on each other as `fit` says are a pair, where the third most like either is `next` apart.
+fn clear(fit: &Fit, next: f64) -> bool {
+    fit.apart <= ALIKE && fit.contrast >= CONTRAST && fit.apart.max(LEAST_APART) <= ALONE * next.max(LEAST_APART)
+}
+
+/// How clear a pair is: 2 places `out` from what is round them, `size` large and `apart` from each other.
+fn score(out: f64, size: f64, apart: f64) -> f64 {
+    out * size * (1.0 - apart * 0.8 / 1.1)
+}
+
+/// Whether an end of one pair lies on an end of the other.
+fn touch(x: &Pair, y: &Pair) -> bool {
+    let ends = [(x.from, y.from), (x.from, y.to), (x.to, y.from), (x.to, y.to)];
+    ends.iter().any(|(from, to)| far(*from, *to) < x.size.max(y.size))
 }
 
 /// The most a third place is taken to differ by, and the least any 2 are.
@@ -132,32 +161,11 @@ fn places(sheet: &Sheet, meter: &mut Meter) -> Result<Vec<Place>, Exhausted> {
         let size = mm * sheet.per_mm;
         let photo = Photo { colours: sheet.soft(PLACE * mm, meter)?, width: sheet.width, height: sheet.height };
         meter.charge(units(photo.colours.len() * ROUND.1))?;
-        let steps: Vec<[f64; 2]> = (0..ROUND.1)
-            .map(|at| math::sin_cos(std::f64::consts::TAU * number(at) / number(ROUND.1)))
-            .map(|(sin, cos)| [ROUND.0 * size * cos, ROUND.0 * size * sin])
-            .collect();
-        // How far each pixel is from what lies round it where that is nearest, or 0 when that isn't enough.
-        let out = photo.colours.iter().zip(sheet.opaque()).enumerate().map(|(at, (own, opaque))| {
-            let (x, y) = (number(at % sheet.width), number(at / sheet.width));
-            let mut least = if opaque { f64::INFINITY } else { 0.0 };
-            for [across, down] in &steps {
-                least = least.min(apart(*own, photo.at([x + across, y + down])));
-                if least <= CLOSED {
-                    return 0.0;
-                }
-            }
-            least
-        });
-        let out: Vec<f64> = out.collect();
-        let reach = window(1.2 * size) / 2;
-        let highest = |at: usize, own: f64| {
-            let (x, y) = (at % sheet.width, at / sheet.width);
-            let rows = out.chunks(sheet.width).skip(y.saturating_sub(reach)).take(y.min(reach) + reach + 1);
-            !rows.flat_map(|row| row.iter().skip(x.saturating_sub(reach)).take(x.min(reach) + reach + 1)).any(|other| *other > own)
-        };
-        let of_size = out.iter().enumerate().filter(|(at, own)| **own > CLOSED && highest(*at, **own));
-        let mut of_size: Vec<Place> =
-            of_size.map(|(at, own)| Place { at: [number(at % sheet.width), number(at / sheet.width)], size, out: *own }).collect();
+        let steps = ring(ROUND.0 * size);
+        let out: Vec<f64> = sheet.opaque().enumerate().map(|(at, opaque)| if opaque { photo.closed(at, &steps) } else { 0.0 }).collect();
+        // Only a closed place has a number over 0.
+        let of_size = out.iter().enumerate().filter(|(at, own)| **own > 0.0 && highest(&out, sheet.width, *at, reach(size)));
+        let mut of_size: Vec<Place> = of_size.map(|(at, own)| Place { at: photo.middle(at), size, out: *own }).collect();
         of_size.sort_by(|x, y| y.out.total_cmp(&x.out));
         of_size.truncate(KEPT);
         places.extend(of_size);
@@ -165,46 +173,76 @@ fn places(sheet: &Sheet, meter: &mut Meter) -> Result<Vec<Place>, Exhausted> {
     Ok(places)
 }
 
-/// How many pixels wide a window about `size` wide is that has a middle one.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // At most a few times the largest size.
-fn window(size: f64) -> usize {
-    size.max(0.0) as usize | 1
+/// The steps to [`ROUND`]'s points on the circle `far` out.
+fn ring(far: f64) -> Vec<[f64; 2]> {
+    let angles = (0..ROUND.1).map(|at| math::sin_cos(std::f64::consts::TAU * number(at) / number(ROUND.1)));
+    angles.map(|(sin, cos)| [far * cos, far * sin]).collect()
+}
+
+/// Whether none of `values`, in rows of `width`, is larger than the one at `at`, `reach` to each side.
+fn highest(values: &[f64], width: usize, at: usize, reach: usize) -> bool {
+    // The first place within reach of the one at `along`, and how many there are from there on.
+    let near = |along: usize| (along.saturating_sub(reach), along.min(reach) + reach + 1);
+    let ((left, wide), (top, high)) = (near(at % width), near(at / width));
+    let window = values.chunks(width).skip(top).take(high).flat_map(|row| row.iter().skip(left).take(wide));
+    values.get(at).is_some_and(|own| window.copied().fold(0.0, f64::max) <= *own)
+}
+
+/// How many pixels to each side a place `size` large is the highest of.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // At most the largest size.
+fn reach(size: f64) -> usize {
+    (0.6 * size) as usize
 }
 
 /// The [`COMPARED`] pairs of `places` near enough, as large and most like each other by their rings, each once.
 fn near(sheet: &Sheet, places: &[Place], meter: &mut Meter) -> Result<Vec<(usize, usize)>, Exhausted> {
-    let mut rings: Vec<[Colour; 4]> = Vec::with_capacity(places.len());
-    for mm in SIZES_MM {
-        let size = mm * sheet.per_mm;
-        let mut soft: Vec<Vec<Colour>> = Vec::with_capacity(RINGS.len());
-        for ring in RINGS {
-            soft.push(sheet.soft(ring * mm, meter)?);
-        }
-        for place in places.iter().filter(|place| place.size.total_cmp(&size).is_eq()) {
-            let pixel = window_at(place.at, sheet.width);
-            rings.push([0, 1, 2, 3].map(|ring| soft.get(ring).and_then(|soft| soft.get(pixel)).copied().unwrap_or_default()));
-        }
-    }
+    let rings = rings(sheet, places, meter)?;
     meter.charge(units(places.len() * places.len() / 2))?;
     let mut near: Vec<(f64, usize, usize)> = Vec::new();
     for (i, (x, rings_x)) in places.iter().zip(&rings).enumerate() {
-        for (k, (y, rings_y)) in places.iter().zip(&rings).enumerate().skip(i + 1) {
-            let (size, gap) = ((x.size * y.size).sqrt(), far(x.at, y.at));
-            if x.size.max(y.size) >= RATIO * x.size.min(y.size) || gap < APART.0 * size || gap > APART.1 * sheet.per_mm {
-                continue;
-            }
-            let ([p, q, r, s], [t, u, v, w]) = (*rings_x, *rings_y);
-            let less = |[a, b, c]: Colour, [d, e, f]: Colour| [a - d, b - e, c - f];
-            let differ = (apart(less(p, s), less(t, w)) + apart(less(q, s), less(u, w)) + apart(less(r, s), less(v, w))) / 3.0;
-            let out = x.out.min(y.out);
-            if apart(p, t) <= 22.0 && differ < (0.4 * out).clamp(5.0, 14.0) {
-                near.push((differ / out, i, k));
+        // The place itself is too near to be a pair with.
+        for (k, (y, rings_y)) in places.iter().zip(&rings).enumerate().skip(i) {
+            if beside(x, y, sheet.per_mm)
+                && let Some(apart) = unlike(rings_x, rings_y, x.out.min(y.out))
+            {
+                near.push((apart, i, k));
             }
         }
     }
     near.sort_by(|x, y| x.0.total_cmp(&y.0));
     near.truncate(COMPARED);
     Ok(near.into_iter().map(|(_, i, k)| (i, k)).collect())
+}
+
+/// What each of `places`, which come size by size, shows in its middle and in 3 rings round it.
+fn rings(sheet: &Sheet, places: &[Place], meter: &mut Meter) -> Result<Vec<[Colour; 4]>, Exhausted> {
+    let mut rings: Vec<[Colour; 4]> = Vec::with_capacity(places.len());
+    for mm in SIZES_MM {
+        let mut soft: Vec<Vec<Colour>> = Vec::with_capacity(RINGS.len());
+        for ring in RINGS {
+            soft.push(sheet.soft(ring * mm, meter)?);
+        }
+        let size = mm * sheet.per_mm;
+        for place in places.iter().filter(|place| place.size.total_cmp(&size).is_eq()) {
+            let pixel = window_at(place.at, sheet.width);
+            rings.push([0, 1, 2, 3].map(|ring| soft.get(ring).and_then(|soft| soft.get(pixel)).copied().unwrap_or_default()));
+        }
+    }
+    Ok(rings)
+}
+
+/// Whether 2 places are about as large, and neither on each other nor too far apart, on a sheet of `per_mm`.
+fn beside(x: &Place, y: &Place, per_mm: f64) -> bool {
+    let (size, gap) = ((x.size * y.size).sqrt(), far(x.at, y.at));
+    x.size.max(y.size) < RATIO * x.size.min(y.size) && gap >= APART.0 * size && gap <= APART.1 * per_mm
+}
+
+/// How unlike 2 places are by their rings, as a share of how far `out` they are from what is round them; nothing when that
+/// is too much for a pair.
+fn unlike([p, q, r, s]: &[Colour; 4], [t, u, v, w]: &[Colour; 4], out: f64) -> Option<f64> {
+    let less = |x: &Colour, y: &Colour| [x[0] - y[0], x[1] - y[1], x[2] - y[2]];
+    let differ = (apart(less(p, s), less(t, w)) + apart(less(q, s), less(u, w)) + apart(less(r, s), less(v, w))) / 3.0;
+    (apart(*p, *t) <= 22.0 && differ < (0.4 * out).clamp(5.0, 14.0)).then_some(differ / out)
 }
 
 /// The pixel at `at`, whole numbers, in rows of `width`.
@@ -274,13 +312,31 @@ const PASSES: [(f64, f64, f64); 3] = [(0.45, 0.3, 0.2), (0.15, 0.15, 0.1), (0.05
 /// How many steps it is moved in on either side.
 const STEPS: i32 = 2;
 /// How many ways a pass lays a place on another: 3 turns, 3 sizes and [`STEPS`] steps either way across and down.
-const PLACINGS: u64 = 9 * 25;
+const PLACINGS: u64 = 225;
 /// The sizes a fit may have.
 const LARGER: std::ops::RangeInclusive<f64> = 0.7..=1.4;
 /// How much of the difference between 2 places' mean colours is overlooked: one eye may be in the shade.
 const SHADE: f64 = 0.8;
 
 impl Photo {
+    /// Where the pixel `at` is, across and down.
+    fn middle(&self, at: usize) -> [f64; 2] {
+        [number(at % self.width), number(at / self.width)]
+    }
+
+    /// How far the pixel `at` is from what lies `steps` from it, where that is nearest; 0 when that isn't over [`CLOSED`].
+    fn closed(&self, at: usize, steps: &[[f64; 2]]) -> f64 {
+        let ([x, y], own) = (self.middle(at), self.colours.get(at).copied().unwrap_or_default());
+        let mut least = f64::INFINITY;
+        for [across, down] in steps {
+            least = least.min(apart(own, self.at([x + across, y + down])));
+            if least <= CLOSED {
+                return 0.0;
+            }
+        }
+        least
+    }
+
     /// The colour at `at`, on straight lines between the pixels round it, and past a side that at the side.
     fn at(&self, [x, y]: [f64; 2]) -> Colour {
         let (x, i, k) = split(x, self.width);
@@ -314,21 +370,18 @@ impl Photo {
     /// How the surroundings of `x` lie best on those of `y`, mirrored in the line half way between them, or as they are.
     fn fit(&self, grid: &Grid, x: &Place, y: &Place, meter: &mut Meter) -> Result<Fit, Exhausted> {
         let size = (x.size * y.size).sqrt();
-        let same = [[1.0, 0.0], [0.0, 1.0]];
-        let (own, few) = (self.seen(&grid.all, x.at, size, same), self.seen(&grid.few, x.at, size, same));
+        let (own, few) = (self.seen(&grid.all, x.at, size, SAME), self.seen(&grid.few, x.at, size, SAME));
         let contrast = own.contrast(&grid.all);
-        let gap = far(x.at, y.at).max(1e-6);
-        let [u, v] = [(y.at[0] - x.at[0]) / gap, (y.at[1] - x.at[1]) / gap];
-        let mirrored = [[1.0 - 2.0 * u * u, -2.0 * u * v], [-2.0 * u * v, 1.0 - 2.0 * v * v]];
+        let mirrored = mirror(x.at, y.at);
         let start = |turn: Turn| Way { apart: f64::INFINITY, at: y.at, turned: 0.0, size: 1.0, turn };
         let mut look = |way: Way, base: Turn, pass: (f64, f64, f64)| -> Result<Way, Exhausted> {
             meter.charge(units(grid.few.len()) * PLACINGS)?;
             Ok(self.nearer(&grid.few, &few, (way, base), pass, size))
         };
         let [first, second, third] = PASSES;
-        let ways = [(look(start(mirrored), mirrored, first)?, mirrored), (look(start(same), same, first)?, same)];
+        let ways = [(look(start(mirrored), mirrored, first)?, mirrored), (look(start(SAME), SAME, first)?, SAME)];
         let least = ways.iter().map(|(way, _)| way.apart).fold(f64::INFINITY, f64::min);
-        let mut best = Fit { apart: f64::INFINITY, contrast, at: y.at, turn: same };
+        let mut best = Fit { apart: f64::INFINITY, contrast, at: y.at, turn: SAME };
         for (mut way, base) in ways {
             if way.apart > 1.2 * least {
                 continue;
@@ -352,15 +405,13 @@ impl Photo {
         let (move_by, turn_by, size_by) = pass;
         let mut best = way;
         let mut seen = Seen { colours: Vec::with_capacity(grid.len()), mean: [0.0; 3] };
-        for turned_by in [-turn_by, 0.0, turn_by] {
+        for more in [-turn_by, 0.0, turn_by] {
             for larger in [1.0 - size_by, 1.0, 1.0 + size_by] {
-                let (angle, of) = (way.turned + turned_by, way.size * larger);
+                let (angle, of) = (way.turned + more, way.size * larger);
                 if !LARGER.contains(&of) {
                     continue;
                 }
-                let (sin, cos) = math::sin_cos(angle);
-                let [[a, b], [c, d]] = base;
-                let turn = [[(cos * a - sin * c) * of, (cos * b - sin * d) * of], [(sin * a + cos * c) * of, (sin * b + cos * d) * of]];
+                let turn = turned_by(base, angle, of);
                 let steps = steps(grid, size, turn);
                 for i in -STEPS..=STEPS {
                     for k in -STEPS..=STEPS {
@@ -419,3 +470,6 @@ fn split(x: f64, length: usize) -> (f64, usize, usize) {
     let at = x as usize;
     (x - number(at), at, (at + 1).min(last))
 }
+
+#[cfg(test)]
+mod tests;

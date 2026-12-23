@@ -410,6 +410,12 @@ fn traced(
     trace::picture(&name, bytes, profile, tracing, &scratch).map_err(|untraced| refuse(args, profile, cut, (&[untraced], None)))
 }
 
+/// The thread changes of a design laid again when they are fewer than the `now` of the one before, which stays otherwise:
+/// it is laid less simply. `next` is none for one that doesn't sew.
+fn fewer(next: Option<usize>, now: usize) -> Option<usize> {
+    next.filter(|next| *next < now)
+}
+
 /// A picture traced again, laid as said, and what was said of it, as [`traced`]; nothing for another design.
 type Again<'a> = dyn Fn(Laying) -> Option<Result<(Vec<u8>, Vec<Diagnostic>), Outcome>> + 'a;
 
@@ -439,7 +445,7 @@ fn planned(args: &PlanArgs, run: &Run, phase: &Cell<Phase>, (cut, traced): (Opti
                 // The one before stays, unless this one sews with fewer.
                 Some(Ok((design, said))) => {
                     let next = planned(&design);
-                    if let Some(fewer) = changes(&next).filter(|next| *next < now) {
+                    if let Some(fewer) = fewer(changes(&next), now) {
                         (sewn, document, traced, now) = (next, Cow::Owned(design), said, fewer);
                     }
                 }

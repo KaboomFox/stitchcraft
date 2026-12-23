@@ -64,6 +64,16 @@ const SEED: u64 = 2;
 /// How often the threads picked from a person's are each tried against the others, at the most.
 const SWAPS: usize = 10;
 
+/// What a pixel counts whose colour a `share` of the photo has, and that is `out` from what is round it.
+fn counts(share: f64, out: f64) -> f64 {
+    math::pow(share.max(LEAST_SHARE), RARE) * (1.0 + OUT * super::stands(out))
+}
+
+/// The lightness `l` with some of the `fine` light and dark there added once more.
+fn crisper(l: f64, fine: f64) -> f64 {
+    (l + FINER * fine).clamp(0.0, 100.0)
+}
+
 /// The cell of `side` that `colour` lies in.
 #[allow(clippy::cast_possible_truncation)] // A colour's numbers are in the hundreds.
 fn cell(colour: Colour, side: f64) -> [i64; 3] {
@@ -324,10 +334,7 @@ impl Crowd {
         let (smooth, fine) = (sheet.smooth(SMOOTH_MM, meter)?, sheet.fine(FINE_MM, meter)?);
         let shares = shares(&smooth.iter().filter_map(|colour| *colour).collect::<Vec<_>>(), meter)?;
         let opaque = smooth.iter().zip(&fine).zip(out).filter_map(|((colour, fine), out)| Some(((*colour)?, fine, out)));
-        let pixels = opaque.zip(shares).map(|(([l, a, b], fine, out), share)| {
-            let counts = math::pow(share.max(LEAST_SHARE), RARE) * (1.0 + OUT * super::stands(*out));
-            ([(l + FINER * fine).clamp(0.0, 100.0), a, b], counts)
-        });
+        let pixels = opaque.zip(shares).map(|(([l, a, b], fine, out), share)| ([crisper(l, *fine), a, b], counts(share, *out)));
         let pixels: Vec<(Colour, f64)> = pixels.collect();
         if pixels.is_empty() {
             return Ok(None);
@@ -338,21 +345,21 @@ impl Crowd {
     /// `count` colours of the photo's own, or fewer when it has fewer, each once.
     pub fn own(&self, count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
         let list: Vec<Colour> = self.few.0.iter().map(|(cell, _)| *cell).collect();
-        let mut best: Option<(Vec<Colour>, f64)> = None;
-        for set in self.sets(&list, count.min(list.len()), meter)?.iter().take(POLISHED) {
-            let set = polished(&self.fine.0, set.iter().filter_map(|at| list.get(*at)).copied().collect(), meter)?;
-            if best.as_ref().is_none_or(|best| set.1 < best.1) {
-                best = Some(set);
-            }
+        let mut sets = self.sets(&list, count.min(list.len()), meter)?;
+        sets.truncate(POLISHED);
+        let sets = sets.into_iter().map(|set| polished(&self.fine.0, set.iter().filter_map(|at| list.get(*at)).copied().collect(), meter));
+        // The first of equals.
+        let best = sets.collect::<Result<Vec<_>, _>>()?.into_iter().min_by(|x, y| x.1.total_cmp(&y.1));
+        Ok(once(&best.map(|(colours, _)| colours).unwrap_or_default()))
+    }
+
+    /// The thread that the start `start` begins from: none, then the cell that counts most, and then one drawn of `list`.
+    fn first(&self, start: usize, list: usize, draws: &mut SplitMix64) -> Option<usize> {
+        match start {
+            0 => None,
+            1 => self.few.most(),
+            _ => usize::try_from(draws.next_u64() % units(list).max(1)).ok(),
         }
-        let mut own: Vec<Rgb> = Vec::with_capacity(count);
-        for [l, a, b] in best.into_iter().flat_map(|(colours, _)| colours) {
-            let rgb = Lab { l, a, b }.to_rgb();
-            if !own.contains(&rgb) {
-                own.push(rgb);
-            }
-        }
-        Ok(own)
     }
 
     /// The sets of `count` of `list`, the colours of the few cells, that no swap makes better, the best first, each once.
@@ -361,11 +368,7 @@ impl Crowd {
         let mut draws = SplitMix64::new(SEED);
         let mut found: Vec<(Vec<usize>, f64)> = Vec::new();
         for start in 0..STARTS {
-            let first = match start {
-                0 => None,
-                1 => self.few.most(),
-                _ => usize::try_from(draws.next_u64() % units(list.len()).max(1)).ok(),
-            };
+            let first = self.first(start, list.len(), &mut draws);
             let set = costs.settled(costs.begun(first, count, &mut draws, meter)?, meter)?;
             if !found.iter().any(|(there, _)| *there == set.0) {
                 found.push(set);
@@ -417,6 +420,17 @@ impl Crowd {
         }
         Ok(kept.iter().chain(picked.iter().filter_map(|at| others.get(*at))).copied().collect())
     }
+}
+
+/// `colours` as a screen shows them, each once.
+fn once(colours: &[Colour]) -> Vec<Rgb> {
+    let mut own: Vec<Rgb> = Vec::with_capacity(colours.len());
+    for rgb in colours.iter().map(|[l, a, b]| Lab { l: *l, a: *a, b: *b }.to_rgb()) {
+        if !own.contains(&rgb) {
+            own.push(rgb);
+        }
+    }
+    own
 }
 
 /// The lesser of each 2 of `x` and `y`.
@@ -529,5 +543,143 @@ mod tests {
         let cells = [([0.0, 0.0, 0.0], 1.0), ([4.0, 0.0, 0.0], 1.0), ([80.0, 0.0, 0.0], 1.0)];
         let (colours, sum) = polished(&cells, vec![[4.0, 0.0, 0.0], [79.0, 0.0, 0.0]], &mut meter).unwrap();
         assert_eq!((colours, sum), (vec![[2.0, 0.0, 0.0], [80.0, 0.0, 0.0]], 8.0));
+    }
+
+    /// The work that `run` charges.
+    fn work<T>(run: impl FnOnce(&mut Meter) -> Result<T, Exhausted>) -> u64 {
+        let mut meter = Budget::DEFAULT.meter();
+        run(&mut meter).unwrap();
+        Budget::DEFAULT.max_work - meter.work_left()
+    }
+
+    #[test]
+    fn req_cli_031_a_pixel_counts_more_the_rarer_its_colour_and_the_more_it_stands_out() {
+        let close = |got: f64, want: f64| assert!((got - want).abs() < 1e-9, "{got} {want}");
+        // The fifth root of 32 is 2; and what stands out by 30 or more counts 3 times.
+        for (share, out, want) in [(1.0, 0.0, 1.0), (1.0 / 32.0, 0.0, 2.0), (1.0, 15.0, 2.0), (1.0, 60.0, 3.0), (1.0 / 32.0, 30.0, 6.0)] {
+            close(counts(share, out), want);
+        }
+        close(counts(0.0, 0.0), counts(0.002, 0.0));
+        // A tenth of the fine light and dark is added, up to white.
+        assert_eq!([crisper(50.0, 20.0), crisper(50.0, -20.0), crisper(99.0, 20.0), crisper(1.0, -20.0)], [52.0, 48.0, 100.0, 0.0]);
+        // 10 apart costs 100, times what a cell counts.
+        assert_eq!(cost([50.0, 0.0, 0.0], [60.0, 0.0, 0.0], 2.0), 200.0);
+    }
+
+    #[test]
+    fn req_cli_031_cells_grow_by_half_a_step_until_they_are_few_enough() {
+        let mut meter = Budget::DEFAULT.meter();
+        let pixels: Vec<(Colour, f64)> = [1.0, 6.2, 11.1, 16.7, 21.3, 26.9].map(|l| ([l, 0.0, 0.0], 1.0)).to_vec();
+        for most in 1..=6 {
+            let first = (0..).map(|step| Cells::of(&pixels, 5.0 + 0.5 * f64::from(step), &mut meter).unwrap()).find(|cells| cells.0.len() <= most);
+            assert_eq!(Cells::few(&pixels, most, &mut meter).unwrap().0, first.unwrap().0, "{most}");
+        }
+        let cells = |counts: [f64; 3]| Cells(counts.map(|counts| ([0.0; 3], counts)).to_vec());
+        assert_eq!([[1.0, 3.0, 2.0], [1.0, 3.0, 3.0], [2.0, 1.0, 1.0]].map(|counts| cells(counts).most()), [Some(1), Some(1), Some(0)]);
+    }
+
+    #[test]
+    fn req_cli_031_a_swap_must_lower_the_sum_by_a_hundred_thousandth() {
+        // 1 of 100,000 is no more than that; 2 are.
+        for (other, picked) in [(99_999.0, 0), (99_998.0, 1)] {
+            let settled = costs(&[&[100_000.0, other]]).settled(vec![0], &mut Budget::DEFAULT.meter()).unwrap();
+            assert_eq!(settled.0, [picked]);
+        }
+        // Just a quarter of the sum is past the first value, which is a quarter of it.
+        assert_eq!([0.2499, 0.25].map(|at| drawn(&[1.0, 3.0], at)), [0, 1]);
+    }
+
+    #[test]
+    fn req_cli_031_a_colour_tries_a_step_each_way_and_takes_the_first_of_equals() {
+        let from = [50.0, 0.0, 0.0];
+        let only = [f64::INFINITY; 2];
+        for way in [
+            [2.0, 0.0, 0.0],
+            [-2.0, 0.0, 0.0],
+            [0.0, 2.0, 0.0],
+            [0.0, -2.0, 0.0],
+            [0.0, 0.0, 2.0],
+            [0.0, 0.0, -2.0],
+            [0.0, 2.0, 2.0],
+            [0.0, -2.0, -2.0],
+            [0.0, 2.0, -2.0],
+            [0.0, -2.0, 2.0],
+        ] {
+            let there = [0, 1, 2].map(|at| from[at] + way[at]);
+            assert_eq!(moved(&[(there, 1.0)], &only, from, 2.0, 1.0), Some((there, 0.0)));
+        }
+        // Between 2 cells just as far on both sides, it moves to the first way there is: lighter, redder, yellower.
+        for part in 0..3 {
+            let beside = |by: f64| [0, 1, 2].map(|at| if at == part { from[at] + by } else { from[at] });
+            let cells = [(beside(9.0), 1.0), (beside(-9.0), 1.0)];
+            // What one costs there is kept for the other colours, so that moving to either pays alike.
+            let moved = moved(&cells, &[100.0, 100.0], from, 3.0, 1e3).unwrap().0;
+            assert_eq!(moved, beside(3.0), "{part}");
+        }
+        // Not when it costs as much, and never lighter than white.
+        assert_eq!(moved(&[(from, 1.0)], &[0.0], from, 2.0, 0.0), None);
+        assert_eq!(moved(&[([103.0, 0.0, 0.0], 1.0)], &only, [99.0, 0.0, 0.0], 2.0, 16.0), None);
+    }
+
+    #[test]
+    fn req_cli_031_every_step_of_the_pick_charges_for_what_it_goes_through() {
+        // 4 pixels in 3 cells, each held against each.
+        assert_eq!(work(|meter| shares(&[50.0, 50.0, 58.0, 90.0].map(|l| [l, 0.0, 0.0]), meter)), 4 + 9);
+        let greys = crowd(&[(20.0, 1.0), (50.0, 1.0), (80.0, 1.0)]);
+        let list = [[30.0, 0.0, 0.0], [60.0, 0.0, 0.0], [70.0, 0.0, 0.0], [90.0, 0.0, 0.0]];
+        assert_eq!(work(|meter| Costs::of(&greys.few, &list, meter)), 12);
+        let costs = Costs::of(&greys.few, &list, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!([work(|meter| costs.next(&[0], meter)), work(|meter| costs.swap(&[0, 1], meter))], [12, 12]);
+        assert_eq!(work(|meter| costs.missed(&[0, 1], &mut SplitMix64::new(1), meter)), 6);
+        // 3 cells in 1 colour, which stays through its 4 steps of 2 down to a quarter: each looks at it and at 10 ways.
+        let still = |meter: &mut Meter| polished(&[([50.0, 0.0, 0.0], 1.0); 3], vec![[50.0, 0.0, 0.0]], meter);
+        assert_eq!(work(still), 3 + 4 * 3 * 11);
+        // Of 3 threads 2, beside a kept one: all 4 are laid, and then each of 3 is held against those picked, none and one;
+        // and in a round of swaps, where none is better, against both twice.
+        let list = [grey(60), grey(120), grey(180)];
+        assert_eq!(work(|meter| greys.among(&[grey(90)], &list, 3, meter)), 3 * 4 + 3 * 3 + 3 * 4 + 2 * 3 * 5);
+    }
+
+    #[test]
+    fn req_cli_031_a_photo_of_few_colours_gives_each_of_them_once() {
+        let mut meter = Budget::DEFAULT.meter();
+        let greys = crowd(&[(colour(grey(60))[0], 1.0), (colour(grey(120))[0], 5.0), (colour(grey(180))[0], 1.0)]);
+        let list: Vec<Colour> = greys.few.0.iter().map(|(cell, _)| *cell).collect();
+        // Every start ends in one of the sets no swap makes better, each told once, the best first.
+        assert_eq!(greys.sets(&list, 3, &mut meter).unwrap(), [[0, 1, 2]]);
+        let sets = greys.sets(&list, 2, &mut meter).unwrap();
+        assert!(sets[0].contains(&1) && sets.iter().enumerate().all(|(at, set)| !sets[..at].contains(set)), "{sets:?}");
+        let mut own = greys.own(9, &mut meter).unwrap();
+        own.sort_unstable();
+        assert_eq!(own, [grey(60), grey(120), grey(180)]);
+        // 2 colours that a screen shows alike are one.
+        assert_eq!(once(&[colour(grey(60)), colour(grey(120)), colour(grey(60)).map(|part| part + 1e-6)]), [grey(60), grey(120)]);
+        // The search begins from none, from what counts most, and from any there is.
+        let mut draws = SplitMix64::new(1);
+        assert_eq!([0, 1].map(|start| greys.first(start, 3, &mut draws)), [None, Some(1)]);
+        let mut drawn: Vec<usize> = (2..40).filter_map(|start| greys.first(start, 3, &mut draws)).collect();
+        assert_eq!(drawn.len(), 38);
+        drawn.sort_unstable();
+        drawn.dedup();
+        assert_eq!(drawn, [0, 1, 2]);
+    }
+
+    #[test]
+    fn req_cli_031_the_pixels_of_a_photo_are_its_crowd_and_a_clear_picture_has_none() {
+        let mut meter = Budget::DEFAULT.meter();
+        // 4 pixels, too far apart to be smoothed into each other: 3 dark ones, and a transparent one.
+        let mut sheet = |alpha: u8| {
+            let rgba: Vec<u8> = (0..4).flat_map(|at| [60, 60, 60, if at < 3 { alpha } else { 0 }]).collect();
+            let picture = crate::photo::Pixels { width: 4, height: 1, rgba: &rgba };
+            Sheet::of(picture, stitchcraft_core::Mm::new(1.0).unwrap(), &mut meter).unwrap()
+        };
+        let (dark, clear) = (sheet(255), sheet(0));
+        let crowd = Crowd::of(&dark, &[0.0, 15.0, 60.0, 60.0], &mut meter).unwrap().unwrap();
+        let [(cell, counts)] = crowd.fine.0.as_slice() else { panic!("{crowd:?}") };
+        // All of it is about one colour, and they stand out by nothing, half and all: 1, 2 and 3.
+        assert!(apart(*cell, colour(grey(60))) < 1e-9 && (counts - 6.0).abs() < 1e-9, "{crowd:?}");
+        assert!(Crowd::of(&clear, &[0.0; 4], &mut meter).unwrap().is_none());
+        let named = Named { kept: vec![grey(60)], others: vec![grey(120)] };
+        assert_eq!(crowd.named(&named, 1, &mut meter).unwrap(), [grey(60)]);
     }
 }

@@ -18,7 +18,7 @@
 use stitchcraft_core::{Exhausted, Meter, math};
 
 use super::lay::{Cloth, FINER, Patches};
-use super::look::{Pair, Turn, pairs, turned};
+use super::look::{Pair, SAME, Turn, far, mirror, pairs, turned, turned_by};
 use super::sheet::Sheet;
 use super::{Colour, apart, number, units};
 
@@ -67,11 +67,8 @@ pub fn settle(cloth: &mut Cloth, sheet: &Sheet, meter: &mut Meter) -> Result<(),
     }
     let twins = parts.iter().enumerate().filter(|(at, part)| part.mm2 >= KEPT_MM2 && like.twin(*at).is_some());
     let twins: Vec<&Part> = twins.map(|(_, part)| part).collect();
-    for Pair { from, to, size, turn } in pairs(sheet, meter)? {
-        let [from, to] = [from, to].map(|at| at.map(|along| along * number(FINER) + 0.5));
-        let size = size * number(FINER);
-        for (here, there, turn) in [(from, to, Some(turn)), (to, from, back(turn))] {
-            let Some(turn) = turn else { continue };
+    for Pair { from, to, size, turn } in pairs(sheet, meter)?.into_iter().map(finer) {
+        for (here, there, turn) in [(from, to, turn), (to, from, back(turn))] {
             for part in &stand {
                 if !part.is_at(here, size, cloth) {
                     continue;
@@ -87,6 +84,12 @@ pub fn settle(cloth: &mut Cloth, sheet: &Sheet, meter: &mut Meter) -> Result<(),
     Ok(())
 }
 
+/// `pair`, found on a sheet, on the cloth laid from it: a pixel's middle lies between those it is laid in.
+fn finer(Pair { from, to, size, turn }: Pair) -> Pair {
+    let [from, to] = [from, to].map(|at| at.map(|along| along * number(FINER) + 0.5));
+    Pair { from, to, size: size * number(FINER), turn }
+}
+
 fn less([x, y]: [f64; 2], [p, q]: [f64; 2]) -> [f64; 2] {
     [x - p, y - q]
 }
@@ -95,10 +98,10 @@ fn added([x, y]: [f64; 2], [p, q]: [f64; 2]) -> [f64; 2] {
     [x + p, y + q]
 }
 
-/// The turn that takes back `turn`; nothing for one that takes all to a line.
-fn back([[a, b], [c, d]]: Turn) -> Option<Turn> {
+/// The turn that takes back `turn`, which takes no 2 points to one.
+fn back([[a, b], [c, d]]: Turn) -> Turn {
     let by = a * d - b * c;
-    (by.abs() > 1e-9).then(|| [[d / by, -b / by], [-c / by, a / by]])
+    [[d / by, -b / by], [-c / by, a / by]]
 }
 
 /// A small patch.
@@ -153,12 +156,6 @@ fn small(cloth: &Cloth, patches: &Patches, colours: &[Colour], meter: &mut Meter
         let near = outline.grown(false);
         let around = (0..7).fold(near.clone(), |around, _| around.grown(false));
         let round: Vec<usize> = around.pixels().filter(|at| !near.holds(*at) && cloth.at(*at).is_some()).collect();
-        let mut beside = vec![0; cloth.threads.len()];
-        for thread in near.grown(false).pixels().filter(|at| !outline.holds(*at)).filter_map(|at| cloth.at(at)) {
-            if let Some(count) = beside.get_mut(usize::from(thread)) {
-                *count += 1;
-            }
-        }
         let (Some(colour), Some(there)) = (mean(pixels.iter().map(|at| photo(*at))), mean(round.iter().map(|at| photo(*at)))) else { continue };
         let points: Vec<[f64; 2]> = outline.pixels().map(|at| cloth.middle(at)).collect();
         let count = number(points.len());
@@ -172,10 +169,21 @@ fn small(cloth: &Cloth, patches: &Patches, colours: &[Colour], meter: &mut Meter
             outline: points.iter().map(|point| less(*point, middle).map(|along| along / count.sqrt())).collect(),
             colour,
             stands: apart(colour, there),
-            round: beside,
+            round: threads_round(cloth, &near.grown(false), &outline),
         });
     }
     Ok(parts)
+}
+
+/// How many of the pixels in `area` and not in `own` are laid in each thread.
+fn threads_round(cloth: &Cloth, area: &Area, own: &Area) -> Vec<usize> {
+    let mut round = vec![0; cloth.threads.len()];
+    for thread in area.pixels().filter(|at| !own.holds(*at)).filter_map(|at| cloth.at(at)) {
+        if let Some(count) = round.get_mut(usize::from(thread)) {
+            *count += 1;
+        }
+    }
+    round
 }
 
 /// The mean of `colours`; nothing of none.
@@ -184,39 +192,56 @@ fn mean(colours: impl Iterator<Item = Colour>) -> Option<Colour> {
     (count > 0).then(|| [l, a, b].map(|sum| sum / number(count)))
 }
 
+/// Whether 2 small patches of a cloth of `per_mm`, `colour` apart, may be look-alikes: neither on each other nor too far
+/// apart, about as large, of nearly one colour, and both told from what lies round them.
+fn comparable(x: &Part, y: &Part, colour: f64, per_mm: f64) -> bool {
+    let (gap, larger, smaller) = (far(x.middle, y.middle) / per_mm, x.whole.max(y.whole), x.whole.min(y.whole));
+    let near = gap > APART.0 * larger.sqrt() && gap < APART.1;
+    near && larger / smaller <= LARGER && colour <= COLOUR && x.stands.min(y.stands) >= TOLD
+}
+
+/// How alike 2 patches are that have the share `shape` of their outlines in common, `colour` apart, one `larger` times as
+/// large; nothing when their outlines are too unlike.
+fn alike(shape: f64, colour: f64, larger: f64) -> Option<f64> {
+    (shape >= SHAPE).then(|| shape - colour / 50.0 - 0.15 * (larger - 1.0) / (LARGER - 1.0))
+}
+
 /// How alike each small patch is to each it is like at all.
+#[derive(Debug, Default, PartialEq)]
 struct Likeness {
     like: Vec<Vec<(usize, f64)>>,
+    /// Each 2 of them once, with how alike they are.
+    pairs: Vec<(usize, usize, f64)>,
 }
 
 impl Likeness {
     /// Of `parts`, patches of `cloth`.
     fn of(cloth: &Cloth, parts: &[Part], meter: &mut Meter) -> Result<Likeness, Exhausted> {
         meter.charge(units(parts.len() * parts.len()))?;
-        let mut like: Vec<Vec<(usize, f64)>> = vec![Vec::new(); parts.len()];
+        let mut like = Likeness { like: vec![Vec::new(); parts.len()], pairs: Vec::new() };
         for (i, x) in parts.iter().enumerate() {
-            for (k, y) in parts.iter().enumerate().skip(i + 1) {
-                let [across, down] = less(x.middle, y.middle);
-                let gap = (across * across + down * down).sqrt() / cloth.per_mm;
-                let (larger, colour) = (x.whole.max(y.whole) / x.whole.min(y.whole), apart(x.colour, y.colour));
-                let near = gap > APART.0 * x.whole.max(y.whole).sqrt() && gap < APART.1;
-                if !near || larger > LARGER || colour > COLOUR || x.stands.min(y.stands) < TOLD {
+            // The patch itself is too near to be like.
+            for (k, y) in parts.iter().enumerate().skip(i) {
+                let colour = apart(x.colour, y.colour);
+                if !comparable(x, y, colour, cloth.per_mm) {
                     continue;
                 }
                 meter.charge(units(TURNS.len() * x.outline.len()))?;
-                let shape = common(x, y);
-                if shape < SHAPE {
-                    continue;
-                }
-                let alike = shape - colour / 50.0 - 0.15 * (larger - 1.0) / (LARGER - 1.0);
-                for (of, other) in [(i, k), (k, i)] {
-                    if let Some(like) = like.get_mut(of) {
-                        like.push((other, alike));
-                    }
-                }
+                let Some(alike) = alike(common(x, y), colour, x.whole.max(y.whole) / x.whole.min(y.whole)) else { continue };
+                like.add(i, k, alike);
             }
         }
-        Ok(Likeness { like })
+        Ok(like)
+    }
+
+    /// Notes that the patches `i` and `k` are `alike`.
+    fn add(&mut self, i: usize, k: usize, alike: f64) {
+        for (of, other) in [(i, k), (k, i)] {
+            if let Some(like) = self.like.get_mut(of) {
+                like.push((other, alike));
+            }
+        }
+        self.pairs.push((i, k, alike));
     }
 
     /// The patches most like the patch `of` but `but`, and how much; 0 when it is like none.
@@ -234,14 +259,14 @@ impl Likeness {
 
 /// Gives each 2 patches of `parts` that are each other's only look-alikes one thread; the numbers of those it did.
 fn same_thread(cloth: &mut Cloth, parts: &[Part], like: &Likeness) -> Vec<usize> {
-    let pairs = like.like.iter().enumerate().flat_map(|(i, like)| like.iter().filter(move |(k, _)| i < *k).map(move |(k, alike)| (i, *k, *alike)));
-    let mut pairs: Vec<(usize, usize, f64)> = pairs.filter(|(_, _, alike)| *alike >= ALIKE.0).collect();
+    let mut pairs: Vec<(usize, usize, f64)> = like.pairs.iter().copied().filter(|(_, _, alike)| *alike >= ALIKE.0).collect();
     pairs.sort_by(|x, y| y.2.total_cmp(&x.2));
     let mut done: Vec<usize> = Vec::new();
     for (i, k, alike) in pairs {
         let Some((x, y)) = parts.get(i).zip(parts.get(k)) else { continue };
         let alone = alike - like.next(i, k).max(like.next(k, i)) >= ALIKE.1;
-        if x.thread == y.thread || x.mm2.min(y.mm2) < KEPT_MM2 || done.contains(&i) || done.contains(&k) || !alone {
+        // One of an earlier pair isn't alone: it is no less like the other of that.
+        if x.thread == y.thread || x.mm2.min(y.mm2) < KEPT_MM2 || !alone {
             continue;
         }
         // The thread that shows against what lies round both.
@@ -276,32 +301,27 @@ fn twin(
     let own = place.all(|at| cloth.at(at) == Some(thread));
     let sewn = own.holding(own.patches(true).into_iter().filter(|patch| number(patch.len()) >= KEPT_MM2 * mm2));
     let standing = place.pixels().filter(|at| sewn.holds(*at)).count();
-    if count < SMALL_MM2.0 * mm2 || number(standing) > 0.15 * count || moved(&place) {
+    if !missing(count, number(standing), mm2) || moved(&place) {
         return Ok(None);
     }
     // The pixels round there nearest the thread, their largest patch, without its threads and thin ends.
-    let near = (0..FINER * 2).fold(place.clone(), |near, _| near.grown(false));
+    let near = (0..REACH).fold(place.clone(), |near, _| near.grown(false));
     let wanted = near.only(|at| own.holds(at) || cloth.nearest(at) == Some(thread)).largest().filled();
     let core = wanted.shrunk().grown(false).largest().grown(false);
     let mut back = wanted.only(|at| core.holds(at));
     let touches = |area: &Area| area.grown(false).pixels().any(|at| !area.holds(at) && cloth.at(at) == Some(thread));
     let size = number(back.count());
     let covers = |part: &Part| number(part.pixels.iter().filter(|at| back.holds(**at)).count()) > 0.3 * number(part.pixels.len());
-    if size < (0.35 * count).max(0.5 * mm2) || size > 2.0 * count || touches(&back) || twins.iter().any(|part| covers(part)) {
+    if !as_large(size, count, mm2) || touches(&back) || twins.iter().any(|part| covers(part)) {
         return Ok(None);
     }
     let common = number(back.pixels().filter(|at| place.holds(*at)).count());
     // A patch too small would be sewn in the thread round it.
-    let mut round = vec![0usize; cloth.threads.len()];
-    for other in back.grown(false).pixels().filter(|at| !back.holds(*at)).filter_map(|at| cloth.at(at)) {
-        if let Some(count) = round.get_mut(usize::from(other)) {
-            *count += 1;
-        }
-    }
+    let round = threads_round(cloth, &back.grown(false), &back);
     let most = round.iter().enumerate().rev().max_by_key(|(_, count)| **count).and_then(|(thread, _)| u16::try_from(thread).ok());
     let shown = |at: usize| cloth.at(at).filter(|own| *own != thread).or(most);
     let nearer: f64 = back.pixels().filter_map(|at| Some(cloth.cost(at, shown(at)?) - cloth.cost(at, thread))).sum();
-    if common < 0.25 * (size + count - common) || nearer < NEARER * size {
+    if !lies_on(common, size, count) || nearer < NEARER * size {
         return Ok(None);
     }
     for square in [false, true, false, true] {
@@ -313,6 +333,25 @@ fn twin(
     Ok(sews.then(|| back.pixels().collect()))
 }
 
+/// How many pixels round a place a patch brought back may reach.
+const REACH: usize = 4;
+
+/// Whether a place of `count` pixels, `standing` of them laid in the thread, has lost its patch: `mm2` pixels are a square
+/// millimetre.
+fn missing(count: f64, standing: f64, mm2: f64) -> bool {
+    count >= SMALL_MM2.0 * mm2 && standing <= 0.15 * count
+}
+
+/// Whether a patch of `size` pixels is about as large as its place, of `count`.
+fn as_large(size: f64, count: f64, mm2: f64) -> bool {
+    size >= (0.35 * count).max(0.5 * mm2) && size <= 2.0 * count
+}
+
+/// Whether a patch of `size` pixels lies on its place, of `count`: `common` lie in both.
+fn lies_on(common: f64, size: f64, count: f64) -> bool {
+    common >= 0.25 * (size + count - common)
+}
+
 /// The angles 2 outlines are laid on each other at, in degrees.
 const TURNS: [f64; 5] = [-24.0, -12.0, 0.0, 12.0, 24.0];
 /// How many cells the picture an outline is compared in has along each side, and how many to the outline's own side.
@@ -321,15 +360,11 @@ const CELLS: (usize, f64) = (33, 10.0);
 /// The share of the outlines of `x` and `y` that both cover, drawn as large as each other, `x` mirrored in the line half way
 /// between them or as it is, and turned a little.
 fn common(x: &Part, y: &Part) -> f64 {
-    let [across, down] = less(y.middle, x.middle);
-    let gap = (across * across + down * down).sqrt().max(1e-6);
-    let (u, v) = (across / gap, down / gap);
     let own = drawn(y.outline.iter().copied());
     let mut most = 0.0;
-    for [[a, b], [c, d]] in [[[1.0 - 2.0 * u * u, -2.0 * u * v], [-2.0 * u * v, 1.0 - 2.0 * v * v]], [[1.0, 0.0], [0.0, 1.0]]] {
+    for base in [mirror(x.middle, y.middle), SAME] {
         for degrees in TURNS {
-            let (sin, cos) = math::sin_cos(math::to_radians(degrees));
-            let turn = [[cos * a - sin * c, cos * b - sin * d], [sin * a + cos * c, sin * b + cos * d]];
+            let turn = turned_by(base, math::to_radians(degrees), 1.0);
             let other = drawn(x.outline.iter().map(|point| turned(turn, *point)));
             let count = |both: fn(bool, bool) -> bool| number(own.iter().zip(&other).filter(|(x, y)| both(**x, **y)).count());
             most = f64::max(most, count(|x, y| x && y) / count(|x, y| x || y).max(1.0));
@@ -513,3 +548,6 @@ impl Area {
         self.holding(self.patches(true).into_iter().chain(self.patches(false).into_iter().filter(shut)))
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -122,10 +122,15 @@ fn place(thread: u16) -> usize {
     usize::from(thread)
 }
 
+/// What a patch costs in a photo whose fine light and dark is `contrast` strong, laid `dearer` times as dear.
+fn price(contrast: f64, dearer: f64) -> f64 {
+    dearer * (PRICE * contrast).clamp(PRICES[0], PRICES[1])
+}
+
 /// `sheet`, which stands out by `out`, laid in `colours`, at a price `dearer` times the photo's own.
 pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
     let mut cloth = Cloth::new(sheet, out, colours, dearer, meter)?;
-    let price = dearer * (PRICE * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
+    let price = price(sheet.contrast(meter)?, dearer);
     for step in STEPS {
         cloth.join(price, step, meter)?;
     }
@@ -277,7 +282,8 @@ impl Cloth {
         let mut beside = vec![0usize; self.threads.len()];
         for other in patch.iter().flat_map(|pixel| self.beside(*pixel)) {
             let Some((of, thread)) = patches.of.get(other).copied().flatten().zip(self.at(other)) else { continue };
-            if of == at || thread == own {
+            // Its own pixels are in its own thread.
+            if thread == own {
                 continue;
             }
             if let (Some(seen), Some(beside)) = (seen.get_mut(of).filter(|seen| **seen != Some(round)), beside.get_mut(place(thread))) {
@@ -346,6 +352,23 @@ impl Cloth {
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
         Laid { width: self.width, height: self.height, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
+    }
+}
+
+#[cfg(test)]
+impl Cloth {
+    /// A cloth `width` pixels wide, `per_mm` to the millimetre, in `threads`, whose `pixels` each aim at a colour and are laid
+    /// in a thread, or are transparent; a wrong colour counts alike everywhere.
+    pub fn drawn(width: usize, per_mm: f64, threads: &[Colour], pixels: &[Option<(Colour, u16)>]) -> Cloth {
+        let aim = |colour: Colour| Aim { colour, strength: strength(colour), counts: 1.0 };
+        Cloth {
+            width,
+            height: pixels.len() / width,
+            per_mm,
+            threads: threads.iter().map(|colour| Thread { colour: *colour, strength: strength(*colour) }).collect(),
+            aims: pixels.iter().map(|pixel| pixel.map(|(colour, _)| aim(colour))).collect(),
+            laid: pixels.iter().map(|pixel| pixel.map(|(_, thread)| thread)).collect(),
+        }
     }
 }
 
@@ -537,7 +560,189 @@ mod tests {
         let at = |x: usize, y: usize| between(&four, 2, x, y).map(|[l, ..]| l);
         assert_eq!((at(0, 0), at(1, 0), at(2, 0), at(0, 1)), (Some(0.0), Some(4.0), Some(12.0), Some(8.0)));
         assert_eq!((at(2, 2), at(3, 3)), (None, None));
+        // Past the end of a row lies none of the next.
+        assert_eq!(at(3, 0), Some(16.0));
+        // Each of a colour's 3 numbers by itself: in the transparent one's row 9 of 12 sixteenths are left.
+        let hues = [Some([10.0, 20.0, 40.0]), Some([50.0, 28.0, 32.0]), None, None];
+        assert_eq!(between(&hues, 2, 1, 1), Some([20.0, 22.0, 38.0]));
         // Three quarters of three quarters of 0, 3 sixteenths of 16 and of 32, of the 15 sixteenths there are.
         assert_eq!(at(1, 1), Some(9.0 / (15.0 / 16.0)));
+    }
+
+    #[test]
+    fn req_cli_032_a_speck_is_under_its_size_and_the_cheapest_way_is_told_for_each_patch() {
+        // At 10 pixels to the millimetre a speck is under 30 of them.
+        let patch = |count: usize| {
+            let own = |at: usize| at % 20 < 6 && at / 20 * 6 + at % 20 < count;
+            let pixels: Vec<_> = (0..400).map(|at| Some(if own(at) { ([72.0, 0.0, 0.0], 1) } else { ([50.0, 0.0, 0.0], 0) })).collect();
+            Cloth::drawn(20, 10.0, &[[50.0, 0.0, 0.0], [72.0, 0.0, 0.0]], &pixels)
+        };
+        let left = |count: usize| {
+            let mut cloth = patch(count);
+            assert_eq!(in_one(&cloth), count);
+            cloth.join(-1e3, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+            in_one(&cloth)
+        };
+        // At a price below nothing only a speck joins.
+        assert_eq!([left(29), left(30)], [0, 30]);
+    }
+
+    #[test]
+    fn req_cli_032_a_patch_looked_at_again_goes_by_what_lies_beside_it_by_then() {
+        // 3 patches in a row, a, b and c, 4 pixels each, in threads 1, 0 and 1, and nothing else. Joining b does away with
+        // 2 patches, so it costs half as much for each. Once it has joined them, nothing lies beside either.
+        let row = |x: usize| if (4..8).contains(&x) { ([50.0, 0.0, 0.0], 0) } else { ([72.0, 0.0, 0.0], 1) };
+        let pixels: Vec<_> = (0..12).map(|x| Some(row(x))).collect();
+        let mut cloth = Cloth::drawn(12, 1.0, &[[50.0, 0.0, 0.0], [72.0, 0.0, 0.0]], &pixels);
+        let patches = cloth.patches(&mut Budget::DEFAULT.meter()).unwrap();
+        let mut seen = vec![None; 3];
+        let cost = |at: usize, round: usize, seen: &mut [Option<usize>]| cloth.cheapest(&patches, at, round, false, seen);
+        assert_eq!([0, 1, 2].map(|at| cost(at, at, &mut seen)), [Some((88.0, 0)), Some((44.0, 1)), Some((88.0, 0))]);
+        cloth.join(50.0, 1.0, &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(in_one(&cloth), 12);
+    }
+
+    /// The cells of a cloth 7 × 5 pixels large: 4 across and 3 down.
+    const CELLS: Cells = Cells { across: 4, down: 3, width: 7 };
+
+    #[test]
+    fn req_cli_032_a_cell_has_the_ones_after_it_to_its_right_and_below() {
+        let after = |cell: usize| CELLS.after(cell).collect::<Vec<_>>();
+        assert_eq!([0, 2, 3, 5, 7, 8, 10, 11].map(after), [vec![1, 4], vec![3, 6], vec![7], vec![6, 9], vec![11], vec![9], vec![11], vec![]]);
+        // The pixel at (5, 3) is in the cell at (2, 1).
+        assert_eq!((CELLS.of(3 * 7 + 5), CELLS.of(0), CELLS.of(34)), (6, 0, 11));
+        // From (1, 0) to (5, 3) it is 4 across and 3 down.
+        assert_eq!((CELLS.square(1, 26), CELLS.square(26, 1), CELLS.square(1, 5)), (25.0, 25.0, 16.0));
+    }
+
+    #[test]
+    fn req_cli_032_each_cell_learns_the_nearest_pixel_whichever_side_that_lies_on() {
+        // One pixel alone, in each cell in turn: every cell learns it.
+        for cell in 0..12 {
+            let mut near = vec![None; 12];
+            near[cell] = Some(cell / 4 * 2 * 7 + cell % 4 * 2);
+            let only = near[cell];
+            CELLS.spread(&mut near);
+            assert_eq!(near, [only; 12], "{cell}");
+        }
+        // 2 pixels, each given by its cell and its place: every cell learns the nearer one, told from its first pixel. In the
+        // last 3 a cell learns it only when each row is gone through both ways, down and up again.
+        for two in [
+            [((0, 0), (0, 0)), ((3, 2), (6, 4))],
+            [((2, 0), (5, 1)), ((1, 1), (3, 2))],
+            [((1, 1), (3, 2)), ((3, 1), (6, 3))],
+            [((0, 1), (0, 2)), ((1, 2), (2, 5))],
+        ] {
+            let mut near = vec![None; 12];
+            for ((x, y), (across, down)) in two {
+                near[y * 4 + x] = Some(down * 7 + across);
+            }
+            CELLS.spread(&mut near);
+            for (cell, near) in near.iter().enumerate() {
+                let corner = cell / 4 * 2 * 7 + cell % 4 * 2;
+                let least = two.map(|(_, (across, down))| CELLS.square(down * 7 + across, corner)).into_iter().fold(f64::INFINITY, f64::min);
+                assert_eq!(near.map(|pixel| CELLS.square(pixel, corner)), Some(least), "{two:?} {cell}");
+            }
+        }
+    }
+
+    #[test]
+    fn req_cli_032_a_cell_learns_only_from_one_nearer_than_its_own() {
+        let learn = |near: &[Option<usize>; 12], x: usize, y: usize| {
+            let mut near = *near;
+            CELLS.learn(&mut near, x, y, [(-1, 0), (1, 0), (0, -1), (0, 1)]);
+            near[y * 4 + x]
+        };
+        // The cell at (1, 1) starts at the pixel (2, 2). Its own pixel, one across and one down from there, is near enough.
+        let mut near = [None; 12];
+        (near[5], near[4]) = (Some(3 * 7 + 3), Some(2 * 7 + 1));
+        assert_eq!(learn(&near, 1, 1), Some(24));
+        // One 2 across isn't, and of 2 as far the first stays.
+        near[5] = Some(2 * 7 + 4);
+        assert_eq!(learn(&near, 1, 1), Some(15));
+        near[4] = Some(2 * 7);
+        assert_eq!(learn(&near, 1, 1), Some(18));
+        // A cell at a side has none past it: the row's next pixel is no neighbour.
+        let mut near = [None; 12];
+        near[4] = Some(14);
+        assert_eq!(learn(&near, 3, 0), None);
+    }
+
+    #[test]
+    fn req_cli_032_a_cell_learns_past_a_corner_what_the_cells_beside_it_dont_have() {
+        // The cell at (1, 1) starts at the pixel (2, 2). In each case the pixel past one of its corners is the nearest, and
+        // the cells beside it have pixels of their own that are nearer them.
+        let at = |x: usize, y: usize| Some(y * 7 + x);
+        for (corner, others) in [
+            (at(1, 1), [(4, at(0, 3)), (1, at(3, 0)), (0, at(1, 1))]),
+            (at(4, 4), [(6, at(5, 3)), (9, at(3, 4 + 1)), (10, at(4, 4))]),
+            (at(4, 1), [(0, at(0, 0)), (6, at(5, 3)), (2, at(4, 1))]),
+            (at(1, 4), [(0, at(0, 0)), (9, at(3, 4 + 1)), (8, at(1, 4))]),
+        ] {
+            let mut near = vec![None; 12];
+            others.iter().for_each(|(cell, pixel)| near[*cell] = *pixel);
+            let cells = Cells { across: 4, down: 3, width: 7 };
+            cells.spread(&mut near);
+            assert_eq!(near[5], corner);
+        }
+    }
+
+    #[test]
+    fn req_cli_032_a_patch_costs_18_for_each_step_of_the_photo_s_contrast_within_limits() {
+        assert_eq!([(1.0, 1.0), (2.5, 1.0), (1.0, 2.0)].map(|(contrast, dearer)| price(contrast, dearer)), [18.0, 45.0, 36.0]);
+        assert_eq!([(0.1, 1.0), (0.1, 2.0), (10.0, 1.0), (10.0, 2.0)].map(|(contrast, dearer)| price(contrast, dearer)), [9.0, 18.0, 100.0, 200.0]);
+        assert_eq!(strength([50.0, 3.0, -4.0]), 5.0);
+    }
+
+    #[test]
+    fn req_cli_032_joining_charges_for_each_pixel_in_each_thread() {
+        let grey = |l: f64| [l, 0.0, 0.0];
+        let pixels = vec![Some((grey(50.0), 0)); 40];
+        let mut cloth = Cloth::drawn(8, 2.0, &[50.0, 60.0, 70.0, 80.0, 90.0].map(grey), &pixels);
+        let mut meter = Budget::DEFAULT.meter();
+        cloth.join(1.0, 1.0, &mut meter).unwrap();
+        // 40 to find the patches, 40 for each thread to find the gaps, and twice 40 for each of 4 threads at the most.
+        assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 40 + 200 + 320);
+    }
+
+    #[test]
+    fn req_cli_032_a_gap_is_told_between_patches_of_one_thread_alone() {
+        let grey = |l: f64| [l, 0.0, 0.0];
+        let gaps = |threads: [u16; 2]| {
+            let thread = |at: usize| match at {
+                17 | 18 => threads[0],
+                20 | 21 => threads[1],
+                _ => 0,
+            };
+            let pixels: Vec<_> = (0..40).map(|at| Some((grey(50.0), thread(at)))).collect();
+            let cloth = Cloth::drawn(8, 2.0, &[50.0, 60.0, 70.0].map(grey), &pixels);
+            cloth.gaps(&cloth.patches(&mut Budget::DEFAULT.meter()).unwrap(), &mut Budget::DEFAULT.meter()).unwrap()
+        };
+        // From the pixel at 2 across to the last in the other's cell, at 5. In 2 threads each is alone.
+        assert_eq!((gaps([1, 1]), gaps([1, 2])), (vec![60.0, 3.0, 3.0], vec![60.0; 3]));
+    }
+
+    #[test]
+    fn req_cli_032_joining_costs_what_the_patch_is_further_off_than_in_its_own_thread() {
+        let grey = |l: f64| [l, 0.0, 0.0];
+        // 2 pixels that aim at 65, laid in 72, 7 off, on a thread of 50, 15 off: 8 more for each.
+        let pixels = [(50.0, 0), (65.0, 1), (65.0, 1), (50.0, 0)].map(|(l, thread)| Some((grey(l), thread)));
+        let cloth = Cloth::drawn(4, 1.0, &[grey(50.0), grey(72.0)], &pixels);
+        let patches = cloth.patches(&mut Budget::DEFAULT.meter()).unwrap();
+        // In all for a small one, and for each of the 2 patches it does away with otherwise.
+        assert_eq!([true, false].map(|small| cloth.cheapest(&patches, 1, 1, small, &mut [None; 3])), [Some((16.0, 0)), Some((8.0, 0))]);
+    }
+
+    #[test]
+    fn req_cli_032_a_photo_as_laid_has_the_colours_left_in_it_the_largest_first() {
+        let pixels = [Some(1), Some(2), None, Some(2)].map(|thread| thread.map(|thread| ([0.0; 3], thread)));
+        let cloth = Cloth::drawn(2, 1.0, &[[0.0; 3]; 3], &pixels);
+        let colours = [Rgb::new(1, 2, 3), Rgb::new(4, 5, 6), Rgb::new(7, 8, 9)];
+        assert_eq!([0, 3].map(|at| cloth.on_sheet(at)), [0, 0]);
+        let laid = cloth.done(&colours);
+        assert_eq!((laid.width, laid.height, laid.colours), (2, 2, vec![colours[2], colours[1]]));
+        assert_eq!(laid.rgba, [4, 5, 6, 255, 7, 8, 9, 255, 0, 0, 0, 0, 7, 8, 9, 255]);
+        // 8 across and 5 down: the pixel at (5, 3) is in the sheet's at (2, 1), in rows of 4.
+        assert_eq!(super::tests::cloth(|_, _| 50.0).on_sheet(3 * 8 + 5), 6);
     }
 }

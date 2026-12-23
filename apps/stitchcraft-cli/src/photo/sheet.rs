@@ -259,4 +259,86 @@ mod tests {
         assert_eq!(size(20.0, 40.0, 1000.0), (2.0_f64.sqrt(), [707, 1414]));
         assert_eq!(size(4000.0, 1000.0, 2000.0), (1.0, [2000, 500]));
     }
+
+    #[test]
+    fn req_cli_031_an_average_weighs_a_row_by_its_bell_and_turns_it_into_a_column() {
+        // 3 across and 2 down, with a bell of a half to each side.
+        let sums: Vec<Sum> = [1.0, 2.0, 4.0, 10.0, 20.0, 40.0].map(|x| [x, 2.0 * x, 3.0 * x, 1.0]).to_vec();
+        let turned = along(&sums, 3, &[0.5, 1.0, 0.5]);
+        assert_eq!(turned.iter().map(|sum| sum[0]).collect::<Vec<_>>(), [2.0, 20.0, 4.5, 45.0, 5.0, 50.0]);
+        assert_eq!(turned[0], [2.0, 4.0, 6.0, 1.5]);
+    }
+
+    #[test]
+    fn req_cli_031_a_place_with_no_opaque_pixel_near_it_shows_black() {
+        // 40 transparent pixels in a row and a white one, 1 to the millimetre: an average over 1 mm reaches 4 of them.
+        let rgb: Vec<Option<Rgb>> = (0..41).map(|x| (x == 40).then_some(Rgb::new(255, 255, 255))).collect();
+        let soft = Sheet::new(41, 1.0, rgb).soft(1.0, &mut stitchcraft_core::Budget::DEFAULT.meter()).unwrap();
+        assert_eq!((soft[0], soft[35]), ([0.0; 3], [0.0; 3]));
+        assert!((soft[36][0] - 100.0).abs() < 0.1 && soft.iter().flatten().all(|part| part.is_finite()));
+    }
+
+    fn meter() -> Meter {
+        stitchcraft_core::Budget::DEFAULT.meter()
+    }
+
+    /// A row of greys, `per_mm` to the millimetre, or transparent pixels.
+    fn row(codes: &[Option<u8>], per_mm: f64) -> Sheet {
+        Sheet::new(codes.len(), per_mm, codes.iter().map(|code| code.map(|code| Rgb::new(code, code, code))).collect())
+    }
+
+    #[test]
+    fn req_cli_031_a_photo_is_smoothed_in_light_and_averaged_in_lightness() {
+        // Black beside white, half a millimetre apart, averaged over that: a pixel beside weighs exp(−1/2), 0.6065, of its own.
+        // So black has 0.3775 of white's light, code 164, and white keeps 0.6225, code 206.
+        let sheet = row(&[Some(0), Some(255)], 2.0);
+        let grey = |code: u8| Some(colour(Rgb::new(code, code, code)));
+        assert_eq!(sheet.smooth(0.5, &mut meter()).unwrap(), [grey(164), grey(206)]);
+        let soft = sheet.soft(0.5, &mut meter()).unwrap();
+        assert!((soft[0][0] - 37.754).abs() < 0.01 && (soft[1][0] - 62.246).abs() < 0.01, "{soft:?}");
+    }
+
+    #[test]
+    fn req_cli_032_a_place_s_fine_light_and_dark_and_how_far_it_stands_out_are_2_averages_apart() {
+        let sheet = row(&[Some(20), Some(200), Some(90)], 2.0);
+        let soft = |mm: f64| sheet.soft(mm, &mut meter()).unwrap();
+        let (narrow, wide) = (soft(0.3), soft(1.2));
+        let less: Vec<f64> = narrow.iter().zip(&wide).map(|(x, y)| x[0] - y[0]).collect();
+        assert!(less[0] < -1.0 && less[1] > 1.0);
+        assert_eq!(sheet.fine(0.3, &mut meter()).unwrap(), less);
+        let out: Vec<f64> = soft(0.4).iter().zip(&soft(3.0)).map(|(x, y)| apart(*x, *y)).collect();
+        assert_eq!(sheet.stands_out(&mut meter()).unwrap(), out);
+    }
+
+    #[test]
+    fn req_cli_032_a_photo_s_contrast_is_the_median_of_its_fine_light_and_dark_over_2_mm() {
+        let clear = row(&[Some(90); 5], 2.0);
+        assert!(clear.contrast(&mut meter()).unwrap() < 1e-9);
+        // 4 greys and a transparent pixel, which counts for nothing. 2 mm are 4 pixels.
+        let sheet = row(&[Some(20), Some(200), Some(90), Some(140), None], 2.0);
+        let fine = sheet.fine(0.4, &mut meter()).unwrap();
+        let bell = |x: usize, y: usize| math::exp(-0.5 * number(x.abs_diff(y) * x.abs_diff(y)) / 16.0);
+        let round = |x: usize| {
+            let all: f64 = (0..4).map(|y| bell(x, y)).sum();
+            ((0..4).map(|y| bell(x, y) * fine[y] * fine[y]).sum::<f64>() / all).sqrt()
+        };
+        let mut strengths = [0, 1, 2, 3].map(round);
+        strengths.sort_by(f64::total_cmp);
+        assert!(strengths[2] > strengths[1] + 0.01);
+        assert!((sheet.contrast(&mut meter()).unwrap() - strengths[2]).abs() < 1e-9);
+    }
+
+    #[test]
+    fn req_cli_031_a_transparent_pixel_s_colour_counts_by_its_alpha() {
+        let two = |alpha: u8| {
+            let rgba = [200, 100, 50, 255, 40, 20, 10, alpha];
+            resampled(Pixels { width: 2, height: 1, rgba: &rgba }, 1, 1, &mut meter()).unwrap()
+        };
+        // Three quarters of the light is the first's: 255 of 340.
+        assert_eq!(two(85), [Some(Rgb::new(160, 80, 40))]);
+        // Half of all the light is just enough for a pixel to be one.
+        assert!(two(0)[0].is_some());
+        let faint = resampled(Pixels { width: 1, height: 1, rgba: &[9, 9, 9, 127] }, 1, 1, &mut meter()).unwrap();
+        assert_eq!(faint, [None]);
+    }
 }
