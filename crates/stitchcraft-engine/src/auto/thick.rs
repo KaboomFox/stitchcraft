@@ -141,7 +141,7 @@ pub(crate) fn finished(
     profile: &MachineProfile,
     told_by: Told<'_>,
     budget: &Budget,
-) -> (Vec<Diagnostic>, Option<f64>) {
+) -> (Vec<Diagnostic>, Option<Thickest>) {
     let mut meter = budget.meter();
     let mut said = Vec::new();
     let measured = Thickness::of(plan, &mut meter).map(|thickness| {
@@ -197,9 +197,19 @@ pub(crate) fn finished(
     });
     // The thickest spot of what comes back, as measured: the thickness guard needs no measure of its own
     // (`REQ-AUTO-189`).
-    let thickest = measured.as_ref().ok().and_then(Option::as_ref).map(|thickness| thickness.most(Measure::Fills).value);
-    said.extend(told(plan, measured, &held.limits, told_by, &mut meter));
-    (said, thickest)
+    let fills = measured.as_ref().ok().and_then(Option::as_ref).map(|thickness| thickness.most(Measure::Fills).value);
+    let (warning, elements) = told(plan, measured, &held.limits, told_by, &mut meter);
+    said.extend(warning);
+    (said, fills.map(|fills| Thickest { fills, elements }))
+}
+
+/// The thickest spot of a plan, as the cap at the end of planning measured it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Thickest {
+    /// Its thread, in fills.
+    pub(crate) fills: f64,
+    /// The elements that lay thread there, when the plan warns of its thickness.
+    pub(crate) elements: Vec<ElementId>,
 }
 
 /// The elements the pass and the cap work with, by their ids: the base layer's pieces, the elements in the
@@ -217,7 +227,7 @@ pub(crate) type Pulls = BTreeMap<ElementId, Pullable>;
 pub(crate) fn measured(plan: &StitchPlan, held: &Held, told_by: Told<'_>, budget: &Budget) -> Vec<Diagnostic> {
     let mut meter = budget.meter();
     let measured = Thickness::of(plan, &mut meter);
-    told(plan, measured, &held.limits, told_by, &mut meter).into_iter().collect()
+    told(plan, measured, &held.limits, told_by, &mut meter).0.into_iter().collect()
 }
 
 /// What a design holds to when no automatic shape gives its limits: the default settings of the rules
@@ -265,34 +275,37 @@ fn note(thinned: &Thinned, capped: &Result<Option<Capped>, Exhausted>, cap: f64)
 pub(crate) fn said(plan: &StitchPlan, limits: &Limits, budget: &Budget) -> Option<Diagnostic> {
     let mut meter = budget.meter();
     let measured = Thickness::of(plan, &mut meter);
-    told(plan, measured, limits, (&Names::default(), &BTreeSet::new()), &mut meter)
+    told(plan, measured, limits, (&Names::default(), &BTreeSet::new()), &mut meter).0
 }
 
 /// What is said of `plan`, `measured`, against `limits`, the report made with `meter`'s work, its shapes
-/// named by `names`, and the logo style named where one of `leaning` lays thread at the thickest spot.
+/// named by `names`, and the logo style named where one of `leaning` lays thread at the thickest spot; and the
+/// elements that lay thread at that spot, when the warning is said.
 fn told(
     plan: &StitchPlan,
     measured: Result<Option<Thickness>, Exhausted>,
     limits: &Limits,
     (names, leaning): Told<'_>,
     meter: &mut Meter,
-) -> Option<Diagnostic> {
+) -> (Option<Diagnostic>, Vec<ElementId>) {
+    let mut on = Vec::new();
     let measured = measured.and_then(|thickness| thickness.map(|thickness| thickness.report(plan, limits, meter)).transpose());
     let (message, hint) = match measured {
         Ok(Some(report)) if report.warns() => {
             // A layer of the stack lays thread at the spot: the stack holds no layer without any.
             let leans = |layer: &Layer| layer.element.and_then(|element| plan.elements.get(element.index())).is_some_and(|id| leaning.contains(id));
+            on.extend(report.stack.iter().filter_map(|layer| plan.elements.get(layer.element?.index()).cloned()));
             let hint = if report.stack.iter().any(leans) { leaning_hint() } else { HINT.to_string() };
             (fitted(&|named| message(plan, &report, limits, names, named), &hint, WARNING_CHARS), hint)
         }
-        Ok(_) => return None,
+        Ok(_) => return (None, on),
         Err(_) => (
             "How thick the design sews was not measured: it is larger than 500 mm, or measuring it needs more work than the budget allows."
                 .to_string(),
             HINT.to_string(),
         ),
     };
-    Some(Diagnostic::new(Code::AutoThick, message).with_fix(Fix::Hint(hint)))
+    (Some(Diagnostic::new(Code::AutoThick, message).with_fix(Fix::Hint(hint))), on)
 }
 
 /// The warning's message that `make` makes naming as many stacked shapes as it is given, from [`NAMED`] down:

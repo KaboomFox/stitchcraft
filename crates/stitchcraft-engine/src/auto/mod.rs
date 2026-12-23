@@ -115,13 +115,14 @@ use holes::clear;
 use marks::Marks;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
+pub(crate) use neighbours::Again;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE,
     IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
     MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD,
-    SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -420,6 +421,9 @@ pub(crate) struct Sewing<'d> {
     /// `None` for an order they allow, which is itself a strict order with as few thread changes, so there is
     /// nothing to weigh.
     pub(crate) once: Option<f64>,
+    /// The fills that the order told where to start or end, when each thread's turn is ordered whole (`auto_tour`,
+    /// `REQ-AUTO-240`); `None` for any other design.
+    pub(crate) whole: Option<BTreeSet<ElementId>>,
     /// The elements that sew a font file's glyphs, each in its glyph's frame (`REQ-FONT-047`): planning
     /// generates them there and moves their stitches into the design.
     pub(crate) framed: Framed,
@@ -432,11 +436,29 @@ pub(crate) struct Sewing<'d> {
 /// Each glyph of a font file is planned alone by `planner`, when there is one: routed inside it (`REQ-FONT-050`),
 /// and digitized the least thick way (`REQ-FONT-062`).
 pub(crate) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
-    joins::sewing(design, budget, strict, planner) // A text's overlapping glyphs are one (`REQ-FONT-069`), then framed.
+    sewing_again(design, budget, strict, planner, &mut Again::default())
+}
+
+/// [`sewing`] of a design that may be planned again (`REQ-AUTO-243`): by what planning it before found, `again`, which
+/// keeps what this finds.
+pub(crate) fn sewing_again<'d>(
+    design: &'d Design,
+    budget: &Budget,
+    strict: bool,
+    planner: Option<&glyphs::Planner<'_>>,
+    again: &mut Again,
+) -> Sewing<'d> {
+    joins::sewing(design, budget, strict, planner, again) // A text's overlapping glyphs are one (`REQ-FONT-069`), then framed.
 }
 
 /// [`sewing`] of a design whose glyphs, if any, are digitized where they stand: a glyph alone in its frame.
 fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
+    digitized_again(design, budget, strict, None)
+}
+
+/// [`inner`], each thread's turn ordered whole by `again` where the lowest automatic shape asks for it (`auto_tour`,
+/// `REQ-AUTO-240`). A glyph alone gives none: a text sews in its reading order.
+fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, again: Option<&mut Again>) -> Sewing<'d> {
     let automatic = design.elements().iter().any(|element| element.automatic);
     if !design.sort_colours && !automatic {
         let diagnostics = marks::unused_all(&design.marks, &design.guides);
@@ -452,6 +474,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
             limits,
             leaning: BTreeSet::new(),
             once: None,
+            whole: None,
             framed: Framed::default(),
             crowding: Crowding::default(),
         };
@@ -564,7 +587,9 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
     let glyphs: BTreeSet<usize> = elements.iter().enumerate().filter(|(_, element)| glyph(element)).map(|(index, _)| index).collect();
     let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks, glyphs: &glyphs };
-    let mut beside = neighbours::beside(sewn, &design.settings, budget, how, base.map(|rules| (rules, &mut taken)));
+    let whole = again.filter(|_| lowest.is_some_and(|rules| rules.auto_tour));
+    let toured = whole.is_some();
+    let mut beside = neighbours::beside(sewn, &design.settings, budget, how, (base.map(|rules| (rules, &mut taken)), whole));
     diagnostics.extend(std::mem::take(&mut beside.said));
     diagnostics.extend(marks.said(automatic));
     for (id, lines) in std::mem::take(&mut beside.outlines) {
@@ -590,7 +615,8 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     diagnostics.extend(tally.said());
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once, framed: Framed::default(), crowding }
+    let whole = toured.then_some(beside.told);
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed: Framed::default(), crowding }
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour

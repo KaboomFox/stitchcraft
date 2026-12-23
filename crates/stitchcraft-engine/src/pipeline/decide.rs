@@ -23,6 +23,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point, Rect};
 use stitchcraft_plan::thickness::Thickness;
 use stitchcraft_plan::{MachineProfile, StitchPlan};
 
+use super::again::Again;
 use super::from_sewing;
 use crate::auto::glyphs::{guard, inside, kept, overhang};
 use crate::auto::{Sewing, rules, thick};
@@ -43,7 +44,7 @@ pub(super) fn decided(one: &Design, sewn: Sewing<'static>, profile: &MachineProf
     let Some(Lettered::Glyph(frame)) = &glyph.lettered else { return sewn };
     let Some((middle, pen)) = middle_and_pen(frame) else { return sewn };
     let Some(placed) = placed(one, middle) else { return sewn };
-    let Some(digitized) = from_sewing(&placed, sewn.clone(), profile, budget).0.plan else { return sewn };
+    let Some(digitized) = from_sewing(&placed, sewn.clone(), profile, budget, &mut Again::default()).outcome.plan else { return sewn };
     let jumped = kept::jumps(&digitized, &mut budget.meter()).unwrap_or(0);
     if jumped == 0 {
         return sewn;
@@ -55,13 +56,13 @@ pub(super) fn decided(one: &Design, sewn: Sewing<'static>, profile: &MachineProf
     // Each plan of the route is read only while it still jumps fewer times than the glyph as digitized: the
     // pieces the rules leave out add jumps.
     let fewer = |plan: &StitchPlan| jumps_fewer(plan, jumped, budget);
-    let Some(plan) = from_sewing(&placed, routed.clone(), profile, budget).0.plan.filter(fewer) else { return sewn };
+    let Some(plan) = from_sewing(&placed, routed.clone(), profile, budget, &mut Again::default()).outcome.plan.filter(fewer) else { return sewn };
     let Some((mut after, measures)) = measured(&plan, (cap, pen, &stretches), budget) else { return sewn };
     let Ok(overhang) = overhang::refused(&plan, &joins, &stretches, &mut budget.meter()) else { return sewn };
     let Ok(refused) = guard::refused(&plan, (measures, &digitized), &joins, (cap, overhang), &mut budget.meter()) else { return sewn };
     if !refused.is_empty() {
         routed.elements.to_mut().retain(|element| !refused.contains(&element.id));
-        let again = from_sewing(&placed, routed.clone(), profile, budget).0.plan.filter(fewer);
+        let again = from_sewing(&placed, routed.clone(), profile, budget, &mut Again::default()).outcome.plan.filter(fewer);
         let Some((read, _)) = again.and_then(|plan| measured(&plan, (cap, pen, &stretches), budget)) else {
             return with_kept_jumps(sewn, &glyph.id, refused.len());
         };
@@ -80,7 +81,7 @@ pub(super) fn thickest(one: &Design, sewn: &Sewing<'static>, profile: &MachinePr
     let (cap, limit) = (held.cap, held.limits.warn_fills);
     let frame = one.elements().first().and_then(|glyph| if let Some(Lettered::Glyph(frame)) = &glyph.lettered { Some(frame) } else { None })?;
     let (middle, pen) = middle_and_pen(frame)?;
-    let plan = from_sewing(&placed(one, middle)?, sewn.clone(), profile, budget).0.plan?;
+    let plan = from_sewing(&placed(one, middle)?, sewn.clone(), profile, budget, &mut Again::default()).outcome.plan?;
     let (grids, _) = kept::on_grids(&plan, cap, pen, &mut budget.meter()).ok()??;
     Some((grids.iter().map(|grid| grid.most).fold(0.0, f64::max), limit))
 }
@@ -242,7 +243,7 @@ mod tests {
         let cap = 3.25;
         let Some(Lettered::Glyph(frame)) = &glyph.lettered else { panic!("a glyph") };
         let (middle, pen) = middle_and_pen(frame).unwrap();
-        let plan = from_sewing(&placed(&one, middle).unwrap(), sewing(own(), &[]), REFERENCE, &Budget::DEFAULT).0.plan.unwrap();
+        let plan = from_sewing(&placed(&one, middle).unwrap(), sewing(own(), &[]), REFERENCE, &Budget::DEFAULT, &mut Again::default()).outcome.plan.unwrap();
         let grids = kept::on_grids(&plan, cap, pen, &mut Budget::DEFAULT.meter()).unwrap().unwrap().0;
         let highest = grids.iter().map(|grid| grid.most).fold(0.0, f64::max);
         assert!(most > 1.0, "{most}");

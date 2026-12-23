@@ -82,12 +82,15 @@ struct Kept {
     picture: Option<(Design, Sewing<'static>)>,
 }
 
+/// What digitizes the shapes of a design that has glyphs of a font file but for the glyphs.
+pub(crate) type Others<'o> = dyn FnMut(&Design) -> Sewing<'static> + 'o;
+
 /// [`Sewing`] of `design` when it has glyphs of a font file, `None` when it has none: its other shapes sewn
-/// by `inner` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
+/// by `others` as before, then each glyph in the order it was set in, digitized by `inner` alone in its frame
 /// the first time a glyph like it comes, each with `budget`'s work, strictly when `strict` (`REQ-AUTO-189`),
 /// and planned there by `planner` when there is one: routed inside it (`REQ-FONT-050`), and a glyph of a text
 /// that the rules sew too thick digitized as any shape (`REQ-FONT-062`, [`least`]).
-pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, planner): (Inner, Option<&Planner<'_>>)) -> Option<Sewing<'d>> {
+pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inner, others): (Inner, &mut Others<'_>), planner: Option<&Planner<'_>>) -> Option<Sewing<'d>> {
     let lettered = |element: &&Element| element.automatic && glyph(element);
     let elements = design.elements();
     if !elements.iter().any(|element| lettered(&element)) {
@@ -98,7 +101,7 @@ pub(crate) fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, (inn
     let mut sewing = match Design::new(rest, design.settings).ok().filter(|rest| !rest.elements().is_empty()) {
         Some(mut rest) => {
             (rest.sort_colours, rest.marks, rest.guides) = (design.sort_colours, design.marks.clone(), design.guides.clone());
-            owned(inner(&rest, budget, strict))
+            others(&rest)
         }
         None => nothing(),
     };
@@ -382,6 +385,7 @@ fn nothing() -> Sewing<'static> {
         limits: None,
         leaning: BTreeSet::new(),
         once: None,
+        whole: None,
         framed: Framed::default(),
         crowding: Crowding::default(),
     }
@@ -389,8 +393,8 @@ fn nothing() -> Sewing<'static> {
 
 /// `sewing` with its elements its own.
 fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
-    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed, crowding } = sewing;
-    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed, crowding }
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed, crowding } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, whole, framed, crowding }
 }
 
 mod grid;
