@@ -76,19 +76,19 @@ fn over(element: &Element, fills: &[(Envelope, Polygon)], meter: &mut Meter) -> 
 fn edges(element: &Element, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhausted> {
     let mut found = [Vec::new(), Vec::new()];
     let Shape::Stroke { path, width, .. } = &element.shape else { return Ok(found) };
-    let shape = recognize(path, meter)?.shape;
-    if let Ok(Recognized::Rails(satin)) = &shape {
-        for (rail, found) in satin.rails.iter().zip(&mut found) {
-            let rail = Along::new(rail, meter)?;
-            let mut at = 0.0;
-            while at <= rail.length() {
-                meter.charge(1)?;
-                found.push(rail.point(at));
-                at += STEP;
-            }
+    let Ok(shape) = recognize(path, meter)?.shape else { return Ok(found) };
+    let satin = match shape {
+        Recognized::CentreLine { line, .. } => return sides(&Along::new(&line, meter)?, width.get(), meter),
+        Recognized::Rails(satin) => satin,
+    };
+    for (rail, found) in satin.rails.iter().zip(&mut found) {
+        let rail = Along::new(rail, meter)?;
+        let mut at = 0.0;
+        while at <= rail.length() {
+            meter.charge(1)?;
+            found.push(rail.point(at));
+            at += STEP;
         }
-    } else if let Ok(Recognized::CentreLine { line, .. }) = &shape {
-        found = sides(&Along::new(line, meter)?, width.get(), meter)?;
     }
     Ok(found)
 }

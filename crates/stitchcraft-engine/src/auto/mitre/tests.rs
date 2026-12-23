@@ -374,6 +374,10 @@ fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
         let alike = |one: &[Point], other: &[Point]| one.len() == other.len() && one.iter().zip(other).all(|(a, b)| close(*a, *b));
         assert!(alike(&mirrored[0], &flipped(&rails[1])) && alike(&mirrored[1], &flipped(&rails[0])), "{mirrored:?}");
         assert!(alike(across.as_flattened(), turned(&rungs).as_flattened()), "{across:?}");
+        // With 0.2 mm of the inner rail before its corner the divider has no room.
+        let short = [p(-1.7, 1.5), p(-1.5, 1.5), p(-1.5, 20.0)];
+        let piece = Along::new(&points, &mut meter()).unwrap();
+        assert_eq!(why(&cornered(&([outer.clone(), short.to_vec()], own.clone()), &piece, at, &of, Try::Measured, &mut meter())), NO_ROOM);
         let back: Vec<Point> = outer.iter().rev().copied().collect();
         assert_eq!(why(&mitred(&back)), NO_ROOM, "{past}");
     }
