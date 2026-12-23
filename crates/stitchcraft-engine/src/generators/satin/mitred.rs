@@ -64,10 +64,7 @@ pub(crate) fn on(pair: &Pair, side: usize) -> Point {
 /// column is wide where one rail comes back near where it left. A column that only narrows has none.
 pub(crate) fn dividers(drawn: &[Pair]) -> Vec<Divider> {
     let long: Vec<f64> = drawn.iter().map(|[a, b]| a.distance(*b)).collect();
-    let mut sorted = long.clone();
-    sorted.sort_by(f64::total_cmp);
-    // The column's width: the pairs square to its sides are as long, and those of its corners shorter.
-    let width = sorted.get(sorted.len() * 9 / 10).copied().unwrap_or(0.0);
+    let width = width(&long);
     let mut found = Vec::new();
     let mut k = 0;
     while k < long.len() {
@@ -85,6 +82,25 @@ pub(crate) fn dividers(drawn: &[Pair]) -> Vec<Divider> {
         k += run + 1;
     }
     found
+}
+
+/// The width of a column whose pairs are `long`: those square to its sides are as long, and those of its corners shorter.
+/// Beside a corner between curved sides many can lean, and are longer. Where those are over a tenth of all, the most pairs
+/// of nearly one length tell the width.
+fn width(long: &[f64]) -> f64 {
+    let mut sorted = long.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let most = sorted.get(sorted.len() * 9 / 10).copied().unwrap_or(0.0);
+    let (mut from, mut alike, mut common) = (0, 0, most);
+    for (k, &longest) in sorted.iter().enumerate() {
+        while sorted.get(from).is_some_and(|&l| l < SHORT * longest) {
+            from += 1;
+        }
+        if k - from > alike {
+            (alike, common) = (k - from, longest);
+        }
+    }
+    if common < SHORT * most { common } else { most }
 }
 
 /// `placed`, the top stitches' pairs of the column along `sections` as they sew, with the tip of each sharp corner sewn as
@@ -270,6 +286,29 @@ mod tests {
         // Of a short column most pairs are the corner's, and the column is as wide all the same: it is found whole.
         let few = pairs.get(short[0] - 2..short[short.len() - 1] + 3).unwrap();
         assert_eq!(dividers(few), [Divider { pairs: 2..few.len() - 2, inner: 1 }]);
+    }
+
+    #[test]
+    fn req_sat_035_a_column_s_width_is_not_told_by_its_leaning_pairs() {
+        // 10 corners' pairs, 30 whole ones and 20 longer that lean: the whole ones tell it.
+        let lengths = |parts: &[(usize, f64)]| -> Vec<f64> { parts.iter().flat_map(|&(count, long)| vec![long; count]).collect() };
+        assert_eq!(width(&lengths(&[(20, 4.6), (10, 1.0), (30, 4.0)])), 4.0);
+        // As many of 2 lengths: the shorter. All apart: the longest but a tenth.
+        assert_eq!(width(&lengths(&[(3, 2.0), (3, 3.0), (1, 4.0)])), 2.0);
+        assert_eq!(width(&[5.0, 1.0, 3.0, 2.0, 4.0]), 5.0);
+        // Those within 3 % count as of one length, and no more: lengths that near the longest pairs' are theirs.
+        assert_eq!(width(&[0.96, 0.97, 1.0, 2.0]), 2.0);
+        assert_eq!(width(&[0.97, 0.99, 1.0, 2.0]), 1.0);
+        assert_eq!(width(&[0.95, 0.95, 0.97, 1.0]), 1.0);
+        // A few that lean among many whole ones, and no pair at all.
+        assert_eq!(width(&lengths(&[(19, 3.0), (1, 9.0)])), 3.0);
+        assert_eq!(width(&[]), 0.0);
+        // 2 corners with leaning pairs between them are 2, and not one with what lies between.
+        let (pairs, _) = corner();
+        let leaning: Vec<Pair> = (0..60).map(|k| [p(20.0, 20.0 + 0.3 * f64::from(k)), p(17.0, 21.5 + 0.3 * f64::from(k))]).collect();
+        let moved = |pair: &Pair| pair.map(|q| p(q.x() + 40.0, q.y()));
+        let both: Vec<Pair> = pairs.iter().copied().chain(leaning).chain(pairs.iter().map(moved)).collect();
+        assert_eq!(dividers(&both).len(), 2);
     }
 
     #[test]

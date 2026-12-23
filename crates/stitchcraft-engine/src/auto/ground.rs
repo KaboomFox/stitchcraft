@@ -11,12 +11,15 @@
 use std::collections::BTreeSet;
 
 use stitchcraft_core::units::at_least;
-use stitchcraft_core::{Budget, ElementId, Exhausted, Meter};
+use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Point};
 
+use super::ends::unit;
 use crate::design::{Element, Shape};
-use crate::generators::satin::{self, BEND_OPEN, CLOSED_BENDS};
+use crate::generators::satin::{BEND_OPEN, CLOSED_BENDS};
 use crate::normalize::along::Along;
+use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::{self, Polygon};
+use crate::normalize::satin::{Shape as Recognized, recognize};
 
 /// How much farther apart than the spacing the stitches of a line over a fill may lie outside a bend, in percent: 0.46 mm at
 /// the automatic columns' 0.4 mm, with thread 0.4 mm wide.
@@ -33,17 +36,19 @@ const STEP: f64 = 0.5;
 /// `base`, are no fill: they lie under everything. Each line has `budget`'s work, and so has each fill's area. A line
 /// that needs more keeps its bends closed.
 pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) {
-    let mut fills: Vec<Vec<Polygon>> = Vec::new();
-    for element in elements {
+    let asks = |element: &Element| {
+        made.contains(&element.id) && element.params.get(CLOSED_BENDS) == Some("true") && element.params.get(BEND_OPEN).is_none()
+    };
+    // The fills' areas are only made for such a line.
+    let Some(last) = elements.iter().rposition(asks) else { return };
+    let mut fills: Vec<(Envelope, Polygon)> = Vec::new();
+    for element in elements.iter_mut().take(last + 1) {
         if let Shape::Fill { path, rule, .. } = &element.shape {
             if !base.contains(&element.id) {
-                fills.extend(region::build_clipped(path, *rule, &element.clips, &mut budget.meter()).map(|built| built.region.parts));
+                let parts = region::build_clipped(path, *rule, &element.clips, &mut budget.meter()).map_or(Vec::new(), |built| built.region.parts);
+                fills.extend(parts.into_iter().map(|part| (Envelope::of(&part.outline), part)));
             }
-        } else if made.contains(&element.id)
-            && element.params.get(CLOSED_BENDS) == Some("true")
-            && element.params.get(BEND_OPEN).is_none()
-            && over(element, &fills, &mut budget.meter()).unwrap_or(false)
-        {
+        } else if asks(element) && over(element, &fills, &mut budget.meter()).unwrap_or(false) {
             element.params.set(BEND_OPEN, OPENED);
         }
     }
@@ -51,25 +56,56 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
 
 /// Whether one of the 2 edges of the line `element` lies on `fills` along [`COVERED`] of its length. A unit of work for
 /// each side of a fill's area that a place on an edge is compared with.
-fn over(element: &Element, fills: &[Vec<Polygon>], meter: &mut Meter) -> Result<bool, Exhausted> {
-    let Shape::Stroke { path, width, join, .. } = &element.shape else { return Ok(false) };
-    let Some(column) = satin::rails(path, *width, *join, &mut Vec::new(), meter)? else { return Ok(false) };
-    let parts: Vec<&Polygon> = fills.iter().flatten().collect();
-    let sides: usize = parts.iter().flat_map(|part| part.rings()).map(<[_]>::len).sum();
-    for rail in &column.rails {
-        let edge = Along::new(rail, meter)?;
-        let (mut at, mut places, mut covered) = (STEP / 2.0, 0.0, 0.0);
-        while at < edge.length() {
-            meter.charge(u64::try_from(sides).unwrap_or(u64::MAX).saturating_add(1))?;
+fn over(element: &Element, fills: &[(Envelope, Polygon)], meter: &mut Meter) -> Result<bool, Exhausted> {
+    for edge in edges(element, meter)? {
+        let (mut places, mut covered) = (0.0, 0.0);
+        for place in edge {
             places += 1.0;
-            if parts.iter().any(|part| part.covers(edge.point(at))) {
-                covered += 1.0;
+            for (_, part) in fills.iter().filter(|(bounds, _)| bounds.holds(place)) {
+                let sides: usize = part.rings().map(<[_]>::len).sum();
+                meter.charge(u64::try_from(sides).unwrap_or(u64::MAX))?;
+                if part.covers(place) {
+                    covered += 1.0;
+                    break;
+                }
             }
-            at += STEP;
         }
         if places > 0.0 && at_least(covered, COVERED * places) {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// Places [`STEP`] apart along each edge of the line `element`: its rails where its corners are mitred, and otherwise half
+/// its width to each side of it, for rails made from it again would cost as much as all the rest of its corners' work.
+fn edges(element: &Element, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhausted> {
+    let Shape::Stroke { path, width, .. } = &element.shape else { return Ok([Vec::new(), Vec::new()]) };
+    let shape = recognize(path, meter)?.shape;
+    let mut found = [Vec::new(), Vec::new()];
+    if let Ok(Recognized::Rails(satin)) = &shape {
+        for (rail, found) in satin.rails.iter().zip(&mut found) {
+            let rail = Along::new(rail, meter)?;
+            let mut at = STEP / 2.0;
+            while at < rail.length() {
+                meter.charge(1)?;
+                found.push(rail.point(at));
+                at += STEP;
+            }
+        }
+    } else if let Ok(Recognized::CentreLine { line, .. }) = &shape {
+        let line = Along::new(line, meter)?;
+        let mut at = STEP / 2.0;
+        while at < line.length() {
+            meter.charge(1)?;
+            let (on, ahead) = (line.point(at), line.point(at + STEP / 2.0));
+            at += STEP;
+            let Some((x, y)) = unit(on, ahead) else { continue };
+            for (side, found) in [0.5, -0.5].into_iter().zip(&mut found) {
+                let by = side * width.get();
+                found.extend(Point::new(on.x() - y * by, on.y() + x * by));
+            }
+        }
+    }
+    Ok(found)
 }

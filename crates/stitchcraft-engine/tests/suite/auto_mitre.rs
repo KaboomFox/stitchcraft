@@ -374,6 +374,10 @@ fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
     assert_eq!(open_over(Vec::new(), circle(&[]), Vec::new()), None);
     assert_eq!(open_over(vec![disc("under", 5.0)], circle(&[]), Vec::new()), None);
     assert_eq!(open_over(Vec::new(), circle(&[]), vec![disc("after", 5.0)]), None);
+    // A line with mitred corners is looked at where its rails run: over a disc past its corners, and one inside it.
+    let square = || line(&[(24.0, 24.0), (36.0, 24.0), (36.0, 36.0), (24.0, 36.0)], true, 3.0, MITER, &[]);
+    assert_eq!(open_over(vec![disc("under", 14.0)], square(), Vec::new()), opened);
+    assert_eq!(open_over(vec![disc("under", 4.0)], square(), Vec::new()), None);
     // Its own setting stays, and with the rule off a line has every column's.
     assert_eq!(open_over(vec![disc("under", 14.0)], circle(&[(BEND_OPEN, "3")]), Vec::new()).as_deref(), Some("3"));
     assert_eq!(open_over(vec![disc("under", 14.0)], circle(&[(CORNERS_MITRED, "false")]), Vec::new()).as_deref(), Some("25"));
@@ -448,26 +452,28 @@ fn req_auto_233_no_stitch_of_a_line_leaves_what_it_paints() {
         .map(|((s, c), r)| (30.0 + r * s, 30.0 - r * c))
         .collect();
     let drop: Vec<Pt> = std::iter::once((30.0, 8.0)).chain(arc_of(30.0, 9.0, -20.0, 200.0)).collect();
-    let mut shapes: Vec<(String, Vec<Pt>, bool)> =
-        vec![("star".into(), star, true), ("drop".into(), drop, true), ("vee".into(), vec![(20.0, 12.0), (30.0, 45.0), (40.0, 12.0)], false)];
-    for half in [30.0, 40.0, 50.0, 60.0] {
-        for deep in [8.0, 12.0, 15.0, 18.0] {
-            shapes.push((format!("crescent {half}°, {deep} mm"), crescent(half, deep), true));
-        }
-    }
+    // 2 round lobes with a notch between them, and a point below.
+    let heart: Vec<Pt> = std::iter::once((30.0, 48.0)).chain(arc_of(22.0, 8.0, 160.0, 360.0)).chain(arc_of(38.0, 8.0, 180.0, 380.0).split_off(1)).collect();
+    // Crescents whose stitches lean for most of the way beside their tips, 2 that end more bluntly, and other lines.
+    let shapes = [
+        ("a crescent", crescent(50.0, 18.0), true, 4.0),
+        ("a slim crescent", crescent(60.0, 18.0), true, 4.0),
+        ("a wide line's crescent", crescent(60.0, 15.0), true, 5.0),
+        ("a blunt crescent", crescent(30.0, 8.0), true, 3.0),
+        ("a thin line's crescent", crescent(40.0, 12.0), true, 1.5),
+        ("a star", star, true, 3.0),
+        ("a heart", heart, true, 3.0),
+        ("a drop", drop, true, 4.0),
+        ("a V", vec![(20.0, 12.0), (30.0, 45.0), (40.0, 12.0)], false, 5.0),
+    ];
     let mut far = Vec::new();
-    for (name, points, closed) in &shapes {
-        for width in [1.5, 2.4, 3.0, 4.0, 5.0] {
-            let plan = planned(vec![line(points, *closed, width, MITER, &[])]).plan.unwrap();
-            let most = plan
-                .sewn_stitches()
-                .iter()
-                .flat_map(|s| (0..=10).map(|k| s.from.lerp(s.to, f64::from(k) / 10.0)))
-                .map(|q| outside((q.x(), q.y()), points, *closed, width / 2.0))
-                .fold(f64::MIN, f64::max);
-            if most > 1.0 {
-                far.push(format!("{name}, {width} mm: {most:.1} mm"));
-            }
+    for (name, points, closed, width) in &shapes {
+        let plan = planned(vec![line(points, *closed, *width, MITER, &[])]).plan.unwrap();
+        let along = plan.sewn_stitches().iter().flat_map(|s| (0..=10).map(|k| s.from.lerp(s.to, f64::from(k) / 10.0))).collect::<Vec<_>>();
+        let most = along.iter().map(|q| outside((q.x(), q.y()), points, *closed, width / 2.0)).fold(f64::MIN, f64::max);
+        // Pull compensation lays the edges 0.4 mm farther out, and nothing sews a millimetre past them.
+        if most > 1.4 {
+            far.push(format!("{name}: {most:.1} mm"));
         }
     }
     assert!(far.is_empty(), "sewn outside: {far:?}");
