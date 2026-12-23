@@ -673,19 +673,24 @@ impl Ribbons {
     }
 
     /// Whether every place along `stitch`, each [`STEP`], lies under a stitch still sewn that `counts`, pulled
-    /// in or, when `as_sewn`, as sewn. A unit of work for each place, and for each stitch looked at.
+    /// in or, when `as_sewn`, as sewn. A unit of work for each place, and for each stitch of its cell where the one
+    /// over the place before doesn't lie over it too.
     fn covers(&self, stitch: &SewnStitch, counts: impl Fn(&Ribbon) -> bool, as_sewn: bool, meter: &mut Meter) -> Result<bool, Exhausted> {
         let steps = whole(stitch.length() / STEP).max(1);
         // The stitch over the place before mostly lies over the next too, so it is looked at first.
         let mut last: Option<&Ribbon> = None;
         for step in 0..=steps {
             let place = stitch.from.lerp(stitch.to, step as f64 / steps as f64);
-            let near = self.cells.get(&(cell(place.x()), cell(place.y()))).map_or(&[][..], Vec::as_slice);
-            meter.charge(units(near.len()).saturating_add(1))?;
+            meter.charge(1)?;
             let lies = |ribbon: &Ribbon| if as_sewn && !ribbon.firm { Some(ribbon.whole) } else { ribbon.pulled };
             let under =
                 |ribbon: &&Ribbon| ribbon.alive && counts(ribbon) && lies(ribbon).is_some_and(|(from, to)| to_side(place, from, to) <= RIBBON);
-            last = last.filter(&under).or_else(|| near.iter().filter_map(|index| self.ribbons.get(*index)).find(&under));
+            last = last.filter(under);
+            if last.is_none() {
+                let near = self.cells.get(&(cell(place.x()), cell(place.y()))).map_or(&[][..], Vec::as_slice);
+                meter.charge(units(near.len()))?;
+                last = near.iter().filter_map(|index| self.ribbons.get(*index)).find(under);
+            }
             if last.is_none() {
                 return Ok(false);
             }

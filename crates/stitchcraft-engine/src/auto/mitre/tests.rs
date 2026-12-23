@@ -336,9 +336,9 @@ fn req_auto_233_a_side_s_rungs_are_square_to_it_from_its_body_to_the_corner() {
 fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
     let points = held(&[(-20.0, 0.0), (0.0, 0.0), (0.0, 20.0)], false);
     let (inner, outer) = (vec![p(-20.0, 1.5), p(-1.5, 1.5), p(-1.5, 20.0)], vec![p(-20.0, -1.5), p(1.5, -1.5), p(1.5, 20.0)]);
-    // Of the line's own rungs one stays on each side of the corner. Those that reach too near the divider's foot on
-    // the inner rail go, 0.28 and 0.4 mm from it.
-    let near = [[p(-10.0, -1.5), p(-1.9, 1.5)], [p(1.5, 12.0), p(-1.5, 1.9)]];
+    // Of the line's own rungs one stays on each side of the corner. Those with a point across from less than 0.4 mm
+    // before the divider's foot on the inner rail go, and across from less than that after it.
+    let near = [[p(-1.9, -1.5), p(-10.0, 1.5)], [p(1.5, 1.9), p(-1.5, 12.0)]];
     let own = vec![[p(-15.0, -1.5), p(-15.0, 1.5)], near[0], near[1], [p(1.5, 12.0), p(-1.5, 12.0)]];
     for (past, limit) in [(false, 4.0), (true, 1.2)] {
         let of = line(&points, None, 3.0, Join::Miter { limit });

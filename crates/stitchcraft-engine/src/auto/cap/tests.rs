@@ -476,11 +476,19 @@ fn ribbons_index_the_cells_a_stitch_covers_and_charge_one_unit_each() {
     assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 3);
     assert_eq!(ribbons.cells.keys().copied().collect::<Vec<_>>(), [(2, 3), (3, 3), (4, 3)]);
     ribbons.add(ribbon((2.5, 3.6), (4.5, 3.6), (0, 2)), &mut meter).unwrap();
-    // A place under both: each place along a stitch of 0.1 mm, 3 of them, looks at the 2 stitches of its cell.
+    // A place under both: of the 3 places along a stitch of 0.1 mm the first looks at the 2 stitches of its cell, and
+    // the others lie under the stitch it finds.
     let along = SewnStitch { block: 0, index: 9, from: p(3.2, 3.5), to: p(3.3, 3.5), role: Role::Underlay, from_role: Role::Underlay };
     let mut meter = Budget::DEFAULT.meter();
     assert!(ribbons.covers(&along, |_| true, false, &mut meter).unwrap());
-    assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 9);
+    assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 5);
+    // Along both, one stitch after the other covers it, and with a gap between them none does.
+    let on = SewnStitch { from: p(2.6, 3.5), to: p(6.4, 3.5), ..along };
+    ribbons.add(ribbon((4.4, 3.5), (6.5, 3.5), (0, 3)), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(ribbons.covers(&on, |_| true, false, &mut Budget::DEFAULT.meter()).unwrap());
+    ribbons.kill((0, 3));
+    ribbons.add(ribbon((5.5, 3.5), (6.5, 3.5), (0, 4)), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(!ribbons.covers(&on, |_| true, false, &mut Budget::DEFAULT.meter()).unwrap());
     // Ended, a stitch covers nothing.
     ribbons.kill((0, 1));
     ribbons.kill((0, 2));
