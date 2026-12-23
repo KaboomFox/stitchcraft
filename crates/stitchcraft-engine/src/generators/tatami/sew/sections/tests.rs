@@ -267,13 +267,13 @@ fn req_fill_tat_025_the_next_section_is_the_nearest_whose_way_in_is_hidden() {
                     while sewn.len() < order.n {
                         let left: Vec<usize> = (0..4 * order.n).filter(|t| done >> (t / 4) & 1 == 0).collect();
                         let allowed: Vec<usize> = if end.is_none() {
-                            left.clone()
+                            left
                         } else if left.iter().any(|&t| !finals(t)) {
                             left.iter().copied().filter(|&t| !finals(t)).collect()
                         } else if left.len() == 4 {
                             left.iter().copied().filter(|&t| order.last_ok[t]).collect()
                         } else {
-                            left.clone()
+                            left
                         };
                         let key = |t: usize| {
                             let over = sewn.last().map_or(0, |&s| best(&order.between(s, t, &mut meter()).unwrap(), done).unwrap().0);
