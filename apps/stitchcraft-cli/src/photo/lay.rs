@@ -13,6 +13,9 @@
 //! contrast: the many patches of a furry photo aren't worth more than the few of a clear one, and a soft photo keeps
 //! what little it has. A patch far from the others of its thread is dearer to sew, so it joins at a higher price
 //! ([`GAP`]). A speck under [`SPECK_MM2`] always joins.
+//!
+//! **Laid again** at a dearer price, a photo has fewer patches and fewer thread changes. What stands out keeps its first
+//! price (`counts`), so that no eye is lost for it.
 
 use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::Rgb;
@@ -29,6 +32,8 @@ const SMOOTH_MM: f64 = 0.1;
 const STRONGER: f64 = 0.7;
 /// How much more than any other a place counts that stands out by [`super::STANDS_OUT`] or more.
 const OUT: f64 = 2.0;
+/// How much a place stands out, up to 1, for its patches to keep their first price when the photo is laid again.
+const HELD: f64 = 0.4;
 /// A patch smaller than this, in square millimetres, is a speck.
 pub const SPECK_MM2: f64 = 0.3;
 /// What a patch costs, in distance times square millimetres, for each step of the photo's fine contrast.
@@ -47,12 +52,21 @@ const FAR_MM: f64 = 30.0;
 /// The most patches one join does away with that count.
 const DONE_AWAY: usize = 3;
 
-/// A pixel to lay: the colour aimed at, how strong that is, and how much more than any other the pixel counts.
+/// A pixel to lay.
 #[derive(Clone, Copy, Debug)]
 struct Aim {
+    /// The colour aimed at, and how strong that is.
     colour: Colour,
     strength: f64,
+    /// How much a wrong colour counts there.
     counts: f64,
+}
+
+/// How much a wrong colour counts at a place that stands out by `stands`, up to 1, where patches are `dearer` times
+/// their price. What stands out by [`HELD`] or more counts as much more, so an eye joins no sooner than at the first
+/// price.
+fn counts(stands: f64, dearer: f64) -> f64 {
+    (1.0 + OUT * stands) * (1.0 + (dearer - 1.0) * (stands / HELD).min(1.0))
 }
 
 /// A thread to lay: its colour and how strong that is.
@@ -110,7 +124,7 @@ fn place(thread: u16) -> usize {
 
 /// `sheet`, which stands out by `out`, laid in `colours`, at a price `dearer` times the photo's own.
 pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
-    let mut cloth = Cloth::new(sheet, out, colours, meter)?;
+    let mut cloth = Cloth::new(sheet, out, colours, dearer, meter)?;
     let price = dearer * (PRICE * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
     for step in STEPS {
         cloth.join(price, step, meter)?;
@@ -119,17 +133,17 @@ pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut
 }
 
 impl Cloth {
-    /// `sheet` with each pixel in the nearest of `colours`.
-    fn new(sheet: &Sheet, out: &[f64], colours: &[Rgb], meter: &mut Meter) -> Result<Cloth, Exhausted> {
+    /// `sheet` with each pixel in the nearest of `colours`, its patches `dearer` times their price.
+    fn new(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
         let (smooth, fine) = (sheet.smooth(SMOOTH_MM, meter)?, sheet.fine(FINE_MM, meter)?);
         let stronger = |(colour, fine): (&Option<Colour>, &f64)| colour.map(|[l, a, b]| [(l + STRONGER * fine).clamp(0.0, 100.0), a, b]);
         let aimed: Vec<Option<Colour>> = smooth.iter().zip(&fine).map(stronger).collect();
         let (width, height) = (sheet.width * FINER, sheet.height * FINER);
         let aims = (0..width * height).map(|at| {
             let (x, y) = (at % width.max(1), at / width.max(1));
-            let counts = 1.0 + OUT * stands(out.get(y / FINER * sheet.width + x / FINER).copied()?);
+            let stands = stands(out.get(y / FINER * sheet.width + x / FINER).copied()?);
             let colour = between(&aimed, sheet.width, x, y)?;
-            Some(Aim { colour, strength: strength(colour), counts })
+            Some(Aim { colour, strength: strength(colour), counts: counts(stands, dearer) })
         });
         let threads = colours.iter().map(|rgb| colour(*rgb)).map(|colour| Thread { colour, strength: strength(colour) }).collect();
         let mut cloth = Cloth { width, height, per_mm: sheet.per_mm * number(FINER), threads, aims: aims.collect(), laid: Vec::new() };
@@ -453,6 +467,16 @@ mod tests {
 
     fn in_one(cloth: &Cloth) -> usize {
         cloth.laid.iter().filter(|thread| **thread == Some(1)).count()
+    }
+
+    #[test]
+    fn req_cli_034_what_stands_out_keeps_its_first_price_when_the_rest_is_dearer() {
+        // At the first price a wrong colour counts up to 3 times as much where the photo stands out.
+        assert_eq!([0.0, 0.5, 1.0].map(|stands| counts(stands, 1.0)), [1.0, 2.0, 3.0]);
+        // At twice the price, what stands out by HELD or more counts twice as much too, and nothing else does.
+        for (stands, times) in [(0.0, 1.0), (HELD / 2.0, 1.5), (HELD, 2.0), (1.0, 2.0)] {
+            assert!((counts(stands, 2.0) - times * counts(stands, 1.0)).abs() < 1e-9, "{stands}");
+        }
     }
 
     #[test]

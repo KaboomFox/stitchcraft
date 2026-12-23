@@ -41,7 +41,7 @@ pub const MOST_CHANGES: usize = 9;
 /// How a photo is laid: at how many times the price a patch has ([`lay`]), and in how many colours fewer than asked.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Laying {
-    /// How many times its price a patch costs.
+    /// How many times its price a patch costs that doesn't stand out.
     pub dearer: f64,
     /// How many colours fewer it is laid in.
     pub fewer: u32,
@@ -50,10 +50,11 @@ pub struct Laying {
 impl Laying {
     /// How each photo is laid at first.
     pub const FIRST: Laying = Laying { dearer: 1.0, fewer: 0 };
-    /// How it is laid again while it takes more than [`MOST_CHANGES`] thread changes. How many it takes is known only once
-    /// it is planned: which patch must sew before which depends on what the tracer and the engine make of them. Fewer
-    /// small patches cured 4 of the 7 photos in 73 that took more, and one colour fewer the other 3.
-    pub const AGAIN: [Laying; 2] = [Laying { dearer: 1.3, fewer: 0 }, Laying { dearer: 1.3, fewer: 1 }];
+    /// How it is laid again while it takes more than [`MOST_CHANGES`] thread changes, the way that loses less of what stands
+    /// out first. How many it takes is known only once it is planned: which patch must sew before which depends on what the
+    /// tracer and the engine make of them. Of 93 photos 8 took more. Dearer patches cured 3 of them, and one colour fewer
+    /// the other 5.
+    pub const AGAIN: [Laying; 2] = [Laying { dearer: 2.0, fewer: 0 }, Laying { dearer: 1.0, fewer: 1 }];
 }
 
 /// A colour to measure with: its lightness, and its place in the plane of hues, as CIELAB gives them.

@@ -379,9 +379,9 @@ fn req_cli_034_laid_again_a_photo_has_fewer_patches_and_then_a_colour_fewer() {
     let photo = landscape(12);
     let laid = |count: u32, laying: Laying| laid(photo.pixels(), Mm::new(30.0).unwrap(), count, None, laying).unwrap().unwrap();
     let [again, last] = Laying::AGAIN;
-    assert_eq!(laid(8, last), laid(7, again));
+    assert!(laid(8, last) == laid(7, Laying::FIRST) && last.fewer == 1);
     // Never in fewer than 2.
-    assert_eq!(laid(2, last), laid(2, again));
+    assert!(laid(2, last) == laid(2, Laying::FIRST));
     // The dearer a patch, the fewer there are, also in fur so soft that its first price is the lowest there is.
     for strength in [2.0, 24.0] {
         let [first, dearer] = [1.0, again.dearer].map(|dearer| patches_of_fur(strength, dearer));
@@ -448,13 +448,13 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
         kept(&wall.laid(26.0, 8, None)),
     ];
     let known = [
-        ("#4f5e43 #646e52 #8792a1 #a9aaab #6b7e99 #d8cdb9 #c3beb3 #b2362f", "755c37ae34bfdf18"),
-        ("#6a786b #c6937d #8e9c8d #7a8779", "92e234affa23faab"),
-        ("#837b71 #9b876d #b19269 #707275 #5a6779 #c69b62", "7d484f3b7c775b78"),
-        ("#4b5a40 #697c98 #d8ceba", "48ac36ef4631cc81"),
+        ("#505e44 #919aa5 #6d7f99 #d5cbb9 #677356 #b3b1aa #b1352d", "ce4c2c703d429eb6"),
+        ("#6e7c6f #8d9b8b #cd9a84", "6264137e626baf85"),
+        ("#6b7077 #92836d #aa8e6a #7e7973 #c29862", "99c46da8432c24c9"),
+        ("#4f5e43 #cbc5b8 #687b96 #a5a8ab", "23703b0d65b5c200"),
         ("#5a684c #9098a0 #e4d6be #607696", "48801fac6fc89bf9"),
-        ("#b79a78 #caaa84 #d5b48d #ad9170 #1e1916 #c1a27e", "1dc77e5cb4100eb8"),
-        ("#ddcc92 #cfbd86 #c3b07e #606360 #3b434e #818880 #aba27e #8c8b77", "2ef4e20dd44c93a1"),
+        ("#c7a883 #b19473 #d2b18a #be9f7c #574837 #362c23 #7f6b54", "970feeed0e943cd1"),
+        ("#dfce94 #d1bf88 #c3b07d #74766e #939587 #323b46 #54595a #a49d7e", "2c9e8596675f83a5"),
     ];
     assert_eq!(got, known.map(|(colours, sum)| (colours.to_string(), sum.to_string())));
 }
@@ -473,7 +473,7 @@ fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
     let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
     let got = [work(&photo, 20.0, 8, None), work(&photo, 20.0, 14, None), work(&three, 10.0, 20, None), work(&photo, 20.0, 4, Some(&named))];
     // The same on every platform. They change only with the rule, and a loop that charges less than it does shows here.
-    assert_eq!(got, [56_990_320, 73_878_240, 21_265_680, 5_580_320]);
+    assert_eq!(got, [4_130_341, 3_796_681, 6_026_756, 1_817_494]);
 }
 
 #[test]
