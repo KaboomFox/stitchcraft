@@ -32,7 +32,7 @@ By default no part of an area sews as satin columns or a running stitch. Where a
 | Style | For | Sets |
 |---|---|---|
 | `logo` | Flat art drawn in strokes, such as a logo, lettering or an ink drawing: more parts sew as satin columns, a part of several strokes keeps its columns though its width varies, and a thin line sews as a line. | [`auto_prefer`](params/auto.md#auto_prefer) to `satin`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `false` |
-| `photo` | A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: every shape filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills (`REQ-AUTO-224`). | [`auto_prefer`](params/auto.md#auto_prefer) to `balanced`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `true`, [`auto_ignore_background`](params/auto.md#auto_ignore_background) to `false`, [`auto_stitch`](params/auto.md#auto_stitch) to `fill`, [`auto_fill_outline`](params/auto.md#auto_fill_outline) to `false` |
+| `photo` | A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: every shape filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills (`REQ-AUTO-224`), and each thread's shapes put in order together, so that fewer threads are cut by hand (`REQ-AUTO-240`). | [`auto_prefer`](params/auto.md#auto_prefer) to `balanced`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `true`, [`auto_ignore_background`](params/auto.md#auto_ignore_background) to `false`, [`auto_stitch`](params/auto.md#auto_stitch) to `fill`, [`auto_fill_outline`](params/auto.md#auto_fill_outline) to `false`, [`auto_tour`](params/auto.md#auto_tour) to `true` |
 
 ## Where each setting is set
 
@@ -75,6 +75,7 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_short_stitches`](params/auto.md#auto_short_stitches) | knots | no: advanced |
 | [`auto_details_last`](params/auto.md#auto_details_last) | false | no: advanced |
 | [`auto_thread_once`](params/auto.md#auto_thread_once) | true | no: advanced |
+| [`auto_tour`](params/auto.md#auto_tour) | false | no: advanced |
 | [`auto_thread_once_tolerance_fills`](params/auto.md#auto_thread_once_tolerance_fills) | 0.25 | no: advanced |
 | [`auto_smooth_mm`](params/auto.md#auto_smooth_mm) | 0 mm | no: advanced |
 | [`auto_column_overlap_mm`](params/auto.md#auto_column_overlap_mm) |  mm | no: advanced |

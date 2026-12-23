@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Meter, Point};
 
-use super::{AutoParams, Sewing, glyph, glyphs, held, inner, letters, outline, parts_of, rows, split_after};
+use super::{Again, AutoParams, Sewing, digitized_again, glyph, glyphs, held, inner, letters, outline, parts_of, rows, split_after};
 use crate::design::{Design, Element, FillRule, Frame, Lettered, Shape};
 use crate::normalize::region::{Polygon, ops};
 
@@ -37,19 +37,24 @@ pub(crate) const OVERLAP_MM2: f64 = 0.01;
 
 /// What automatic digitizing sews of `design` (`super::sewing`): its glyphs that overlap joined, then each
 /// glyph of a font file digitized alone in its frame and placed (`REQ-FONT-047`).
-pub(super) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
+pub(super) fn sewing<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>, again: &mut Again) -> Sewing<'d> {
     let (joined, said) = joined(design, budget);
     let mut sewing = match &joined {
-        Some(joined) => owned(framed(joined, budget, strict, planner)),
-        None => framed(design, budget, strict, planner),
+        Some(joined) => owned(framed(joined, budget, strict, planner, again)),
+        None => framed(design, budget, strict, planner, again),
     };
     sewing.diagnostics.extend(said);
     sewing
 }
 
-/// Each glyph of a font file of `design` digitized alone in its frame and placed (`REQ-FONT-047`).
-fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>) -> Sewing<'d> {
-    glyphs::framed(design, budget, strict, (inner, planner)).unwrap_or_else(|| inner(design, budget, strict))
+/// Each glyph of a font file of `design` digitized alone in its frame and placed (`REQ-FONT-047`), its other shapes
+/// as planning it before found them, `again`.
+fn framed<'d>(design: &'d Design, budget: &Budget, strict: bool, planner: Option<&glyphs::Planner<'_>>, again: &mut Again) -> Sewing<'d> {
+    let mut others = |rest: &Design| owned(digitized_again(rest, budget, strict, Some(&mut *again)));
+    match glyphs::framed(design, budget, strict, (inner, &mut others), planner) {
+        Some(framed) => framed,
+        None => digitized_again(design, budget, strict, Some(again)),
+    }
 }
 
 /// Whether `element`, an automatic area none of whose parts the rules sew along its middle, and whose filled
@@ -61,8 +66,8 @@ pub(super) fn whole(element: &Element, filled: &[Polygon], rules: &AutoParams) -
 
 /// [`Sewing`] made of a design built here, owned.
 fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
-    let Sewing { elements, diagnostics, base, made, limits, leaning, once, framed, crowding } = sewing;
-    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, framed, crowding }
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed, crowding } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, whole, framed, crowding }
 }
 
 /// Why the glyphs of a text sew each alone.

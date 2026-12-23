@@ -636,3 +636,22 @@ fn req_auto_205_each_window_reaches_as_far_as_its_step_needs() {
     grown(beyond(&bounds), 4.0 * TOUCHING + 0.5);
     grown(within(&bounds, 0.7), 0.7 + 0.5);
 }
+
+#[test]
+fn req_auto_243_an_area_planned_again_is_as_it_was_and_found_again_only_where_what_lies_round_it_changed() {
+    let sewn = |far: f64| vec![area("a", (0.0, 0.0), (10.0, 10.0)), area("b", (10.0, 0.0), (20.0, 10.0)), area("c", (far, 0.0), (far + 10.0, 10.0))];
+    let mut known = Known::default();
+    let mut again = |sewn: Vec<Sewn>, work: u64| {
+        let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
+        let said = super::reached(&mut shapes, &Budget { max_work: work, ..Budget::DEFAULT }, Some(&mut known));
+        (shapes.into_elements(), said)
+    };
+    let first = reached(sewn(20.0), &Budget::DEFAULT);
+    assert_eq!(again(sewn(20.0), Budget::DEFAULT.max_work), first);
+    // Known, it needs no work but to look for what lies near: 3 units find nothing else.
+    assert_eq!(again(sewn(20.0), 3), first);
+    // `c` farther away changes `b`, which isn't known so, and through it nothing of `a`.
+    let moved = again(sewn(40.0), Budget::DEFAULT.max_work);
+    assert_eq!(moved, reached(sewn(40.0), &Budget::DEFAULT));
+    assert!(moved != first);
+}

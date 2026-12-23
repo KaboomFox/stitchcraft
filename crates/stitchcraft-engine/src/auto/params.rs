@@ -30,6 +30,8 @@ pub const PREFER: &str = "auto_prefer";
 pub const FILL_UNEVEN: &str = "auto_fill_uneven";
 /// The key of the switch that sews an outline round each fill.
 pub const FILL_OUTLINE: &str = "auto_fill_outline";
+/// The key of the switch that orders the shapes of each turn of a thread together (`REQ-AUTO-240`).
+pub const TOUR: &str = "auto_tour";
 /// The key of the switch that sews the narrow parts of an area as rows (`REQ-AUTO-226`).
 pub const NARROW_ROWS: &str = "auto_narrow_rows";
 /// The key of the switch that keeps the needle points of the rows of the pieces sewn as rows clear of their
@@ -414,6 +416,17 @@ params! {
         auto_thread_once: Toggle = "true", label "Thread each colour once",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether the shapes that a thread sews one after another are put in order together. The gaps between the
+        /// shapes themselves count, a run hidden under shapes sewn later is known, and each fill starts and ends
+        /// where it serves the shapes before and after it. That leaves about 4 in 10 fewer loose threads to cut
+        /// by hand on a traced photo. Off, the default, the shape whose box is nearest sews next, as on a logo or
+        /// a patch, where the few threads gained are not worth letters sewn to and fro between 2 lines. The photo
+        /// style turns it on. A fill that would then lay more than 3.25 fills of its own thread on a spot starts
+        /// and ends elsewhere, and a design over the warning's limit keeps the nearest next where that sews
+        /// thinner. The design goes by the setting of its lowest automatic shape.
+        auto_tour: Toggle = "false", label "Order each thread's shapes together",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded
         /// once may sew its thickest spot and stay threaded once. Further above, a design whose order with each
         /// line after its fills sews at the limit or under it sews in that order, with more threadings
@@ -588,6 +601,7 @@ mod tests {
                 &[
                     DETAILS_LAST,
                     THREAD_ONCE,
+                    TOUR,
                     TOLERANCE,
                     "auto_smooth_mm",
                     COLUMN_OVERLAP,
@@ -605,7 +619,7 @@ mod tests {
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, and the corners mitred,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, and the corners mitred,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -617,6 +631,7 @@ mod tests {
                 &[
                     DETAILS_LAST,
                     THREAD_ONCE,
+                    TOUR,
                     TOLERANCE,
                     "auto_smooth_mm",
                     COLUMN_OVERLAP,

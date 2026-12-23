@@ -31,7 +31,8 @@ use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
-use crate::auto::{Sewing, sewing, thick};
+use crate::auto::thick::Thickest;
+use crate::auto::{Sewing, sewing_again, thick};
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -44,6 +45,8 @@ use crate::generators::{Approach, Layer, Neighbours};
 use crate::moves::Routing;
 use crate::names::Names;
 use crate::stops;
+use again::Again;
+
 use crate::underlays_first::{Candidate, Step, alone, steps};
 
 /// What planning a design gives.
@@ -64,42 +67,77 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
-    let (outcome, once, thickest) = planned(design, profile, budget, false);
-    // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
-    // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
-    match once.zip(thickest) {
-        Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most), || {
-            let (outcome, _, thickest) = planned(design, profile, budget, true);
-            (outcome, thickest)
-        }),
-        None => outcome,
+    let mut again = Again::default();
+    let first = threaded(design, profile, budget, &mut again);
+    // Thickness comes before threads to cut too: a design whose turns are ordered whole that sews too thick is
+    // planned again with less of that order (`REQ-AUTO-243`).
+    match first.whole {
+        Some(limit) => again::thinner(first, limit, &mut again, |again| threaded(design, profile, budget, again)),
+        None => first.outcome,
     }
 }
 
-/// [`plan`] once, each line after the fills it borders when `strict` (`REQ-AUTO-189`); the warning's limit of
-/// thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic digitizing threaded each
-/// thread once in an order that the strict rules wouldn't allow; and the plan's thickest spot, in fills, as the
-/// cap at the end of planning measured it.
+/// A design planned.
+pub(crate) struct Planned {
+    /// What planning gives of it.
+    pub(crate) outcome: PlanOutcome,
+    /// The warning's limit of thickness and the tolerance above it (`REQ-AUTO-215`), in fills, when automatic
+    /// digitizing threaded each thread once in an order that the strict rules wouldn't allow.
+    once: Option<(f64, f64)>,
+    /// The warning's limit, when each thread's turn is ordered whole (`auto_tour`).
+    whole: Option<f64>,
+    /// The plan's thickest spot, as the cap at the end of planning measured it.
+    thickest: Option<Thickest>,
+}
+
+/// `design` planned with each thread threaded once where the shapes allow it and that sews thin enough, by what
+/// planning it before found, `again`.
+fn threaded<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, again: &mut Again<'d>) -> Planned {
+    let Planned { outcome, once, whole, thickest } = planned(design, profile, budget, false, again);
+    // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
+    // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
+    let mut strictly = None;
+    let outcome = match once.zip(thickest.as_ref()) {
+        Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most.fills), || {
+            let strict = planned(design, profile, budget, true, again);
+            let most = strict.thickest.as_ref().map(|most| most.fills);
+            strictly = strict.thickest;
+            (strict.outcome, most)
+        }),
+        None => outcome,
+    };
+    let thickest = kept(&outcome, thickest, strictly);
+    Planned { outcome, once, whole, thickest }
+}
+
+/// The thickest spot of the plan `outcome` keeps: `strictly`, the second plan's, where `SC-W0927` says that it is the
+/// one that sews, and else `first`.
+fn kept(outcome: &PlanOutcome, first: Option<Thickest>, strictly: Option<Thickest>) -> Option<Thickest> {
+    if outcome.diagnostics.iter().any(|said| said.code == Code::AutoThreadedForThickness) { strictly } else { first }
+}
+
+/// [`plan`] once, each line after the fills it borders when `strict` (`REQ-AUTO-189`), by what planning the design
+/// before found, `again`.
 /// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`), and
 /// a glyph of a text is digitized the least thick way, read alone (`decide::thickest`, `REQ-FONT-062`).
-fn planned(design: &Design, profile: &MachineProfile, budget: &Budget, strict: bool) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
+fn planned<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, strict: bool, again: &mut Again<'d>) -> Planned {
     // A glyph's trial plans count its jumps, and a stop before one would hide it: they are planned as for a machine
     // that cuts its jumps, which gets no stops (`REQ-AUTO-231`).
     let trial = MachineProfile { trims: TrimSupport::Command, ..profile.clone() };
     let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, &trial, budget);
     let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, &trial, budget);
-    let sewn = sewing(design, budget, strict, Some(&Planner { route: &route, read: &read }));
-    from_sewing(design, sewn, profile, budget)
+    let known = again.digitized.get_mut(usize::from(strict)).and_then(Option::take);
+    let sewn = known.unwrap_or_else(|| sewing_again(design, budget, strict, Some(&Planner { route: &route, read: &read }), &mut again.order));
+    if let Some(kept) = again.digitized.get_mut(usize::from(strict)).filter(|_| sewn.whole.is_some()) {
+        *kept = Some(sewn.clone());
+    }
+    from_sewing(design, sewn, profile, budget, again)
 }
 
-/// [`planned`] from what automatic digitizing made of `design`, `sewn`.
-pub(crate) fn from_sewing(
-    design: &Design,
-    sewn: Sewing<'_>,
-    profile: &MachineProfile,
-    budget: &Budget,
-) -> (PlanOutcome, Option<(f64, f64)>, Option<f64>) {
-    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, framed, .. } = sewn;
+/// [`planned`] from what automatic digitizing made of `design`, `sewn`, by what planning it before found, `again`.
+pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachineProfile, budget: &Budget, again: &mut Again<'_>) -> Planned {
+    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, .. } = sewn;
+    let ordered = limits.as_ref().filter(|_| told.is_some()).map(|held| held.limits.warn_fills);
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
     let (steps, lone) = steps(&candidates);
@@ -196,6 +234,16 @@ pub(crate) fn from_sewing(
             Layer::Whole if let (Some(sides), Some(cap)) = (&sides, cap) => {
                 rows_way::chosen(whole, (&design.settings, profile, budget), left, (sides, cap), &mut rows_planned)
             }
+            // In a design whose turns are ordered whole, a fill that lays too much of its own thread on a spot sews
+            // from elsewhere (`REQ-AUTO-242`), and what was generated before for the same place is taken again.
+            Layer::Whole if let Some(told) = &told => {
+                let asked = again.thin.contains(&whole.id);
+                again.made.once(whole, &neighbours, asked, || {
+                    let first = generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter)?;
+                    let free = made.contains(&whole.id) && calm::free(whole, told);
+                    Ok(if free { calm::calmed(first, whole, (&design.settings, profile, budget), &neighbours, (left, asked)) } else { first })
+                })
+            }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),
             Layer::Underlay => underlay(element, &design.settings, profile, &neighbours, budget, meter).map(|(generation, layered)| {
                 held.extend(layered.map(|layered| (step.element, layered)));
@@ -220,7 +268,7 @@ pub(crate) fn from_sewing(
             Err(said) => {
                 diagnostics.extend(said);
                 let names = named(design, (&elements, &base, &generated), profile, budget, &mut diagnostics);
-                return (PlanOutcome { plan: None, diagnostics, names }, None, None);
+                return Planned { outcome: PlanOutcome { plan: None, diagnostics, names }, once: None, whole: None, thickest: None };
             }
         };
         // A top whose work ran out skips its element: its underlay is left out too, and its stitches come back.
@@ -318,7 +366,7 @@ pub(crate) fn from_sewing(
         }
     };
     names.tell(&mut diagnostics);
-    (PlanOutcome { plan, diagnostics, names }, once, thickest)
+    Planned { outcome: PlanOutcome { plan, diagnostics, names }, once, whole: ordered, thickest }
 }
 
 /// `plan`, finalized, through the stages that come after finalize, `cap` (on an automatic design the
@@ -437,6 +485,8 @@ fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
     Element { params, ..element.clone() }
 }
 
+pub(crate) mod again;
+mod calm;
 mod decide;
 mod ends;
 mod rows_way;

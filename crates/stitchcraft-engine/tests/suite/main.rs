@@ -41,6 +41,7 @@ mod auto_one_shape;
 mod auto_order;
 mod auto_parts;
 mod auto_peaks;
+mod auto_photo_order;
 mod auto_pictures;
 mod auto_points;
 mod auto_pull_in;
