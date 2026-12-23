@@ -159,7 +159,7 @@ pub(super) struct Sewn {
 /// `base`, the settings the design's base layer goes by and the ids the design has given out, the base layer
 /// sews before the first element that automatic digitizing made (`base`, `REQ-AUTO-028`).
 pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget, how: How<'_>, base: Option<(&AutoParams, &mut Labels)>) -> Beside {
-    let How { sorted, outlined, last, once, marks, glyphs } = how;
+    let How { sorted, outlined, last, once, tour, marks, glyphs } = how;
     let moving: Vec<order::Moving> = sewn
         .iter()
         .map(|sewn| order::Moving {
@@ -179,7 +179,7 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     // the thread the order starts with, which is the largest area's where an order as good starts with it
     // (`REQ-AUTO-185`).
     let under = laid.pieces.first().map(|piece| piece.thread.color);
-    let ordered = order::ordered(&mut shapes, &moving, budget, under, order::Rules { last, once });
+    let ordered = order::ordered(&mut shapes, &moving, budget, under, order::Rules { last, once, tour });
     said.extend(ordered.said);
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
@@ -213,6 +213,8 @@ pub(super) struct How<'m> {
     /// Whether each thread is threaded once where the shapes allow it: a line sews after the fill it borders
     /// only where that costs no thread change (`order::ordered`, `REQ-AUTO-184`).
     pub(super) once: bool,
+    /// Whether each turn of a thread is ordered whole (`auto_tour`).
+    pub(super) tour: bool,
     /// The marks, whose specks don't merge (`REQ-AUTO-104`).
     pub(super) marks: &'m Marks,
     /// The places in the design of the glyphs of a font file, whose elements keep their order as elements

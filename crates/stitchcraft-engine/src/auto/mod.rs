@@ -563,7 +563,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     let limits = lowest.map(thick::held);
     // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
     let glyphs: BTreeSet<usize> = elements.iter().enumerate().filter(|(_, element)| glyph(element)).map(|(index, _)| index).collect();
-    let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks, glyphs: &glyphs };
+    let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, tour: lowest.is_some_and(|rules| rules.auto_tour), marks: &marks, glyphs: &glyphs };
     let mut beside = neighbours::beside(sewn, &design.settings, budget, how, base.map(|rules| (rules, &mut taken)));
     diagnostics.extend(std::mem::take(&mut beside.said));
     diagnostics.extend(marks.said(automatic));

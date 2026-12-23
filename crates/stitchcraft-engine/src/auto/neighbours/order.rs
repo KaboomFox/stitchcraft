@@ -89,6 +89,7 @@ const PLACE: &str = "it keeps its place in paint order: the elements drawn befor
 mod fewest;
 mod moves;
 mod once;
+mod tour;
 
 use moves::Moves;
 
@@ -121,6 +122,8 @@ pub(super) struct Rules {
     /// Whether a line sews after the fill it borders only where that costs no thread change (rule 2,
     /// `auto_thread_once`).
     pub(super) once: bool,
+    /// Whether each turn of a thread is ordered whole, by the gaps between its shapes (rule 6, `auto_tour`).
+    pub(super) tour: bool,
 }
 
 /// What ordering the elements gives besides their order.
@@ -143,7 +146,7 @@ pub(super) struct Ordered {
 /// (rule 5); without it, no area is looked at for details. With `rules.once`, a line sews after the fill it
 /// borders only where that costs no thread change (rule 2).
 pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, under: Option<Rgb>, rules: Rules) -> Ordered {
-    let Rules { last, once } = rules;
+    let Rules { last, once, tour } = rules;
     let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
         return Ordered { said: Vec::new(), under: None, strict: true };
@@ -189,6 +192,19 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
         said.extend(rest.first().and_then(|&index| shapes.id(index)).map(|id| unplaced(budget.max_work, id)));
     }
     sewing.order.extend(rest);
+    if tour && !spent {
+        match tour::toured(&order, &sewing.turns, shapes, budget) {
+            Ok((toured, ends)) => {
+                sewing.order = toured;
+                for (index, [start, end]) in ends {
+                    if let Some(element) = shapes.elements.get_mut(index) {
+                        (element.hints.start, element.hints.end) = (start, end);
+                    }
+                }
+            }
+            Err(_) => said.push(untoured(budget.max_work)),
+        }
+    }
     if sewing.order != live {
         said.push(summary(changes(&live, &facts), changes(&sewing.order, &facts)));
     }
@@ -592,6 +608,7 @@ impl Order<'_> {
             }
         }
         self.graph = graph;
+        sewing.turns.push(order.clone());
         for index in order {
             sewing.sew(index, self.facts);
         }
@@ -795,6 +812,8 @@ struct Sewing {
     thread: Option<Rgb>,
     /// The last placed.
     last: Option<usize>,
+    /// The elements of each batch or run placed, in the order they sew.
+    turns: Vec<Vec<usize>>,
 }
 
 impl Sewing {
@@ -889,6 +908,12 @@ fn summary(before: usize, after: usize) -> Diagnostic {
         changes(after),
         threaded(before)
     );
+    Diagnostic::new(Code::AutoOrder, message)
+}
+
+/// `SC-I0907` when ordering the turns whole needed more than the `work` the budget allows.
+fn untoured(work: u64) -> Diagnostic {
+    let message = format!("Ordering each thread's shapes together needed more than the work budget of {work} units, so the nearest sews next.");
     Diagnostic::new(Code::AutoOrder, message)
 }
 

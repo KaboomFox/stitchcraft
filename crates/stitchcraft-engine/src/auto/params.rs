@@ -412,6 +412,12 @@ params! {
         auto_thread_once: Toggle = "true", label "Thread each colour once",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether the shapes of each turn of a thread are put in order together, by the gaps between the shapes,
+        /// with each fill's start and end where they serve the shapes before and after it. Off, the shape whose
+        /// box is nearest sews next. The design goes by the setting of its lowest automatic shape. An experiment.
+        auto_tour: Toggle = "false", label "Order each thread's shapes together",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded
         /// once may sew its thickest spot and stay threaded once. Further above, a design whose order with each
         /// line after its fills sews at the limit or under it sews in that order, with more threadings
