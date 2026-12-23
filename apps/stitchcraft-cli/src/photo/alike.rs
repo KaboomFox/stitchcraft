@@ -260,7 +260,14 @@ fn same_thread(cloth: &mut Cloth, parts: &[Part], like: &Likeness) -> Vec<usize>
 
 /// The pixels to lay in `thread` for a look-alike of a patch to come back at `place`, where the patch would lie; nothing
 /// where one stands, where the photo shows none, or where something else was changed since `before`.
-fn twin(cloth: &Cloth, before: &[Option<u16>], thread: u16, place: &[usize], twins: &[&Part], meter: &mut Meter) -> Result<Option<Vec<usize>>, Exhausted> {
+fn twin(
+    cloth: &Cloth,
+    before: &[Option<u16>],
+    thread: u16,
+    place: &[usize],
+    twins: &[&Part],
+    meter: &mut Meter,
+) -> Result<Option<Vec<usize>>, Exhausted> {
     let place = Area::of(cloth, place, 14).grown(false).shrunk();
     meter.charge(units(place.held.len()))?;
     let (count, mm2) = (number(place.count()), cloth.pixels(1.0));
@@ -339,7 +346,8 @@ fn drawn(outline: impl Iterator<Item = [f64; 2]>) -> Vec<bool> {
     for point in outline {
         let [x, y] = point.map(|along| (along * fine).round() + number(side / 2));
         let inside = 0.0..number(side);
-        if inside.contains(&x) && inside.contains(&y)
+        if inside.contains(&x)
+            && inside.contains(&y)
             && let Some(count) = counts.get_mut(y as usize * side + x as usize)
         {
             *count += 1;

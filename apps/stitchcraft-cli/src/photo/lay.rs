@@ -111,7 +111,7 @@ fn place(thread: u16) -> usize {
 /// `sheet`, which stands out by `out`, laid in `colours`, at a price `dearer` times the photo's own.
 pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
     let mut cloth = Cloth::new(sheet, out, colours, meter)?;
-    let price = (PRICE * dearer * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
+    let price = dearer * (PRICE * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
     for step in STEPS {
         cloth.join(price, step, meter)?;
     }
@@ -346,7 +346,7 @@ fn between(colours: &[Option<Colour>], width: usize, x: usize, y: usize) -> Opti
     let own = |x: usize, y: usize| colours.get(y * width + x).copied().flatten();
     own(x / FINER, y / FINER)?;
     // A quarter of a pixel from its middle, on one side or the other.
-    let beside = |at: usize| if at % FINER == 0 { (at / FINER).checked_sub(1) } else { Some(at / FINER + 1) };
+    let beside = |at: usize| if at.is_multiple_of(FINER) { (at / FINER).checked_sub(1) } else { Some(at / FINER + 1) };
     let parts = |at: usize| [(Some(at / FINER), 0.75), (beside(at), 0.25)];
     let mut sum = [0.0; 4];
     for (y, down) in parts(y) {

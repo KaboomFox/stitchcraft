@@ -242,7 +242,15 @@ impl<'a> Tracing<'a> {
             return Err(format!("{DROP} leaves {} with fewer than 2 threads to trace in", palette.name));
         }
         let fitting = if args.fewer_points { Fitting::Fewest } else { Fitting::Defaults };
-        Ok(Tracing { program: args.vectorcraft_cli.as_deref(), size: args.size, colours: args.colours, fitting, kept, dropped, laying: Laying::FIRST })
+        Ok(Tracing {
+            program: args.vectorcraft_cli.as_deref(),
+            size: args.size,
+            colours: args.colours,
+            fitting,
+            kept,
+            dropped,
+            laying: Laying::FIRST,
+        })
     }
 
     /// The threads named with `--keep-colour` and `--drop-colour`, for a photo's colours to be picked from: the kept

@@ -383,7 +383,8 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let phase = Cell::new(Phase::Plan);
     // The picture traced again, laid as said.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
-    let again = |laying| tracing.as_ref().map(|tracing| traced(args, tracing_for, &trace::Tracing { laying, ..tracing.clone() }, placed, cut.as_ref()));
+    let again =
+        |laying| tracing.as_ref().map(|tracing| traced(args, tracing_for, &trace::Tracing { laying, ..tracing.clone() }, placed, cut.as_ref()));
     catch_unwind(AssertUnwindSafe(|| planned(args, &run, &phase, (cut.as_ref(), &traced_said), &again))).unwrap_or_else(|payload| {
         let message = bug_report::panic_message(payload.as_ref());
         let stopped =
@@ -421,22 +422,33 @@ type Again<'a> = dyn Fn(Laying) -> Option<Result<(Vec<u8>, Vec<Diagnostic>), Out
 /// `--colours` is given (`REQ-CLI-034`).
 fn planned(args: &PlanArgs, run: &Run, phase: &Cell<Phase>, (cut, traced): (Option<&Subject>, &[Diagnostic]), again: &Again<'_>) -> Outcome {
     let planned = |design: &[u8]| sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
-    let changes = |sewn: &Sewn| sewn.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
+    // Nothing of a design that doesn't sew.
+    let changes = |sewn: &Sewn| {
+        let sews = !sewn.diagnostics.iter().any(|said| said.severity() == Severity::Error);
+        sewn.plan.as_ref().filter(|_| sews).map(|plan| plan.stats().color_changes)
+    };
     let mut sewn = planned(run.design);
     let (first, mut document, mut traced) = (changes(&sewn), Cow::Borrowed(run.design), traced.to_vec());
-    let may = args.tracing.colours.is_none() && traced.iter().any(|said| said.code == Code::PhotoLaid);
-    for laying in Laying::AGAIN.into_iter().filter(|_| may) {
-        if changes(&sewn) <= MOST_CHANGES {
-            break;
-        }
-        match again(laying) {
-            Some(Ok((design, said))) => {
-                sewn = planned(&design);
-                (document, traced) = (Cow::Owned(design), said);
-                traced.push(trace::laid_again(first, changes(&sewn)));
+    if let Some(first) = first.filter(|_| args.tracing.colours.is_none() && traced.iter().any(|said| said.code == Code::PhotoLaid)) {
+        let mut now = first;
+        for laying in Laying::AGAIN {
+            if now <= MOST_CHANGES {
+                break;
             }
-            Some(Err(outcome)) => return outcome,
-            None => break,
+            match again(laying) {
+                // The one before stays, unless this one sews with fewer.
+                Some(Ok((design, said))) => {
+                    let next = planned(&design);
+                    if let Some(fewer) = changes(&next).filter(|next| *next < now) {
+                        (sewn, document, traced, now) = (next, Cow::Owned(design), said, fewer);
+                    }
+                }
+                Some(Err(outcome)) => return outcome,
+                None => break,
+            }
+        }
+        if first > MOST_CHANGES {
+            traced.push(trace::laid_again(first, now));
         }
     }
     let run = &Run { design: &document, says: run.says.clone(), ..*run };

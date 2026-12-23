@@ -220,7 +220,10 @@ fn req_cli_030_threads_a_person_names_are_the_only_ones_picked_and_the_kept_ones
         {
             let out = sheet.stands_out(&mut meter).unwrap();
             Crowd::of(&sheet, &out, &mut meter).unwrap()
-        }.unwrap().named(&named, count, &mut meter).unwrap()
+        }
+        .unwrap()
+        .named(&named, count, &mut meter)
+        .unwrap()
     };
     // The kept one first, then those that bring the photo nearest: pink, which nothing in it is near, comes last.
     assert_eq!(crowd(1), [blue]);
@@ -312,7 +315,7 @@ fn req_cli_033_2_eyes_in_2_threads_both_take_the_one_that_stands_out_more() {
 #[test]
 fn req_cli_033_an_eye_lost_beside_its_twin_comes_back_and_large_enough_to_sew() {
     let (sheet, cloth) = eyes([9.0, 8.0]);
-    let mut one_eyed = cloth.clone();
+    let mut one_eyed = cloth;
     dye(&mut one_eyed, EYES[1], FUR);
     let (after, moved) = settled(&sheet, &one_eyed);
     assert_eq!(EYES.map(|eye| thread(&after, eye)), [Some(BLACK); 2]);
@@ -348,7 +351,7 @@ fn req_cli_033_a_pair_alike_already_and_a_part_without_a_look_alike_stay_as_they
         assert_eq!(settled(&sheet, &cloth).1, Vec::<[f64; 2]>::new(), "{reach:?}");
     }
     // An eye laid in the thread that its look-alike has round it doesn't make that one vanish.
-    let mut ringed = cloth.clone();
+    let mut ringed = cloth;
     let ring: Vec<usize> = (0..ringed.laid.len()).filter(|at| ringed.at(*at) != Some(BLACK) && at_eye(ringed.middle(*at), EYES[0], 14.0)).collect();
     ringed.set(&ring, MID);
     dye(&mut ringed, EYES[1], MID);
@@ -360,7 +363,13 @@ fn req_cli_033_nothing_of_a_flat_drawing_changes_however_alike_its_parts() {
     // 2 eyes in 2 near darks on one colour, without grain: a drawing, which is traced as it is given.
     let drawing = Drawn::new(240, 180, |x, y| {
         let dark = |at: f64| (x as f64 - at).abs() < 9.0 && (y as f64 - 80.0).abs() < 9.0;
-        if dark(80.0) { [30, 25, 22, 255] } else if dark(160.0) { [54, 48, 44, 255] } else { [214, 180, 140, 255] }
+        if dark(80.0) {
+            [30, 25, 22, 255]
+        } else if dark(160.0) {
+            [54, 48, 44, 255]
+        } else {
+            [214, 180, 140, 255]
+        }
     });
     assert_eq!(laid(drawing.pixels(), Mm::new(FACE_MM).unwrap(), 8, None, Laying::FIRST), Ok(None));
 }
@@ -373,36 +382,32 @@ fn req_cli_034_laid_again_a_photo_has_fewer_patches_and_then_a_colour_fewer() {
     assert_eq!(laid(8, last), laid(7, again));
     // Never in fewer than 2.
     assert_eq!(laid(2, last), laid(2, again));
-    // Of fur, whose patches lie close to each other.
-    let fur = face(COLOURS[0], &[]);
-    let sheet = Sheet::of(fur.pixels(), Mm::new(FACE_MM).unwrap(), &mut Budget::DEFAULT.meter()).unwrap();
-    let [first, again] = [Laying::FIRST, again].map(|laying| {
-        let mut meter = Budget::DEFAULT.meter();
-        let threads = [0xd8_b6_8e, 0xc8_a6_80, 0xb8_96_72, 0xa8_86_64].map(Rgb::from_hex);
-        let cloth = lay::lay(&sheet, &sheet.stands_out(&mut meter).unwrap(), &threads, laying.dearer, &mut meter).unwrap();
-        cloth.patches(&mut meter).unwrap().count()
+    // The dearer a patch, the fewer there are, also in fur so soft that its first price is the lowest there is.
+    for strength in [2.0, 24.0] {
+        let [first, dearer] = [1.0, again.dearer].map(|dearer| patches_of_fur(strength, dearer));
+        assert!(dearer < first, "{strength}: {dearer} {first}");
+    }
+}
+
+/// How many patches fur of lights and darks `strength` strong is laid in, in 4 greys as far apart as those, each patch at
+/// `dearer` times its price.
+fn patches_of_fur(strength: f64, dearer: f64) -> usize {
+    let mut grain = grain(1.0);
+    let fur = Drawn::new(240, 180, |x, y| {
+        let stripe = math::sin(x as f64 / 5.0 + 2.0 * math::sin(y as f64 / 16.0)) + 0.5 * math::sin(y as f64 / 7.0);
+        mix([128.0; 3], [128.0; 3], 0.0, strength * (stripe + 0.3 * grain()))
     });
-    assert!(again < first, "{again} {first}");
+    let mut meter = Budget::DEFAULT.meter();
+    let sheet = Sheet::of(fur.pixels(), Mm::new(FACE_MM).unwrap(), &mut meter).unwrap();
+    let out = sheet.stands_out(&mut meter).unwrap();
+    let greys = [-1.2, -0.4, 0.4, 1.2].map(|at| mix([128.0 + strength * at; 3], [0.0; 3], 0.0, 0.0)).map(|[r, g, b, _]| Rgb::new(r, g, b));
+    lay::lay(&sheet, &out, &greys, dearer, &mut meter).unwrap().patches(&mut meter).unwrap().count()
 }
 
 #[test]
 fn req_cli_032_a_soft_photo_keeps_its_fur_as_a_crisp_one_does() {
-    // The same fur, 3 times as strong in one: the threads lie as much further apart, and so do its lights and darks.
-    let fur = |strength: f64| {
-        let mut grain = grain(1.0);
-        Drawn::new(240, 180, |x, y| {
-            let stripe = math::sin(x as f64 / 5.0 + 2.0 * math::sin(y as f64 / 16.0)) + 0.5 * math::sin(y as f64 / 7.0);
-            mix([128.0; 3], [128.0; 3], 0.0, strength * (stripe + 0.3 * grain()))
-        })
-    };
-    let mut meter = Budget::DEFAULT.meter();
-    let [soft, crisp] = [8.0, 24.0].map(|strength| {
-        let sheet = Sheet::of(fur(strength).pixels(), Mm::new(FACE_MM).unwrap(), &mut meter).unwrap();
-        let out = sheet.stands_out(&mut meter).unwrap();
-        let greys: Vec<Rgb> = [-1.2, -0.4, 0.4, 1.2].map(|at: f64| mix([128.0 + strength * at; 3], [0.0; 3], 0.0, 0.0)[0]).map(|grey| Rgb::new(grey, grey, grey)).to_vec();
-        let cloth = lay::lay(&sheet, &out, &greys, 1.0, &mut meter).unwrap();
-        cloth.patches(&mut meter).unwrap().count()
-    });
+    // The same fur, 3 times as strong in one.
+    let [soft, crisp] = [8.0, 24.0].map(|strength| patches_of_fur(strength, 1.0));
     assert!(soft > 10 && crisp > 10 && soft.abs_diff(crisp) * 5 < soft + crisp, "{soft} {crisp}");
 }
 
@@ -427,18 +432,30 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
     let wall = Drawn::new(200, 160, |x, y| {
         let window = (x % 40 / 11 == 1) && (y % 32 / 9 == 1);
         let (lit, t) = (shades[y / 32 * 5 + x / 40], x as f64 / 200.0);
-        if window { mix([30.0, 40.0, 60.0], [150.0, 160.0, 150.0], lit, grain()) } else { mix([226.0, 210.0, 150.0], [190.0, 170.0, 120.0], t, grain()) }
+        if window {
+            mix([30.0, 40.0, 60.0], [150.0, 160.0, 150.0], lit, grain())
+        } else {
+            mix([226.0, 210.0, 150.0], [190.0, 170.0, 120.0], t, grain())
+        }
     });
     let got = [
-        kept(&photo.laid(40.0, 8, None)),
-        kept(&portrait().laid(30.0, 5, None)),
-        kept(&small.laid(25.0, 6, None)),
-        kept(&large.laid(20.0, 30, None)),
-        kept(&photo.laid(35.0, 4, Some(&named))),
+        kept(&photo.laid(24.0, 8, None)),
+        kept(&portrait().laid(18.0, 5, None)),
+        kept(&small.laid(15.0, 6, None)),
+        kept(&large.laid(12.0, 14, None)),
+        kept(&photo.laid(20.0, 4, Some(&named))),
         kept(&face.laid(30.0, 8, None)),
-        kept(&wall.laid(40.0, 8, None)),
+        kept(&wall.laid(26.0, 8, None)),
     ];
-    let known = [("", ""); 7];
+    let known = [
+        ("#4f5e43 #646e52 #8792a1 #a9aaab #6b7e99 #d8cdb9 #c3beb3 #b2362f", "755c37ae34bfdf18"),
+        ("#6a786b #c6937d #8e9c8d #7a8779", "92e234affa23faab"),
+        ("#837b71 #9b876d #b19269 #707275 #5a6779 #c69b62", "7d484f3b7c775b78"),
+        ("#4b5a40 #697c98 #d8ceba", "48ac36ef4631cc81"),
+        ("#5a684c #9098a0 #e4d6be #607696", "48801fac6fc89bf9"),
+        ("#b79a78 #caaa84 #d5b48d #ad9170 #1e1916 #c1a27e", "1dc77e5cb4100eb8"),
+        ("#ddcc92 #cfbd86 #c3b07e #606360 #3b434e #818880 #aba27e #8c8b77", "2ef4e20dd44c93a1"),
+    ];
     assert_eq!(got, known.map(|(colours, sum)| (colours.to_string(), sum.to_string())));
 }
 
@@ -454,9 +471,9 @@ fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
     let three = Drawn::new(60, 40, |x, y| [[200, 40, 40, 255], [40, 160, 60, 255], [50, 60, 190, 255]][(x / 2 + y / 2) % 3]);
     let threads = [0x60_76_96, 0x5a_68_4c, 0xe4_d6_be, 0xc8_1e_23, 0xff_20_c0, 0x90_98_a0, 0x30_40_28].map(Rgb::from_hex);
     let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
-    let got = [work(&photo, 25.0, 8, None), work(&photo, 25.0, 20, None), work(&three, 15.0, 20, None), work(&photo, 25.0, 4, Some(&named))];
+    let got = [work(&photo, 20.0, 8, None), work(&photo, 20.0, 14, None), work(&three, 10.0, 20, None), work(&photo, 20.0, 4, Some(&named))];
     // The same on every platform. They change only with the rule, and a loop that charges less than it does shows here.
-    assert_eq!(got, [16_889_130, 112_712_806, 10_789_555, 2_165_583]);
+    assert_eq!(got, [56_990_320, 73_878_240, 21_265_680, 5_580_320]);
 }
 
 #[test]

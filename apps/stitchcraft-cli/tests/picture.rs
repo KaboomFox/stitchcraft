@@ -69,6 +69,17 @@ fn photo() -> Vec<u8> {
     }))
 }
 
+/// A photo of fur, whose stripes are laid in many small patches, as a PNG file.
+fn fur() -> Vec<u8> {
+    png(&image::RgbaImage::from_fn(240, 160, |x, y| {
+        let grain = (x * 7919 + y * 104_729 + x * y * 31) % 9;
+        // A stripe every 26 pixels, that bends every 50 and breaks every 38.
+        let wave = |at: u32, every: u32| (at % every).abs_diff(every / 2) * 100 / (every / 2);
+        let light = wave(x + wave(y, 50) / 6, 26) * 7 / 10 + wave(y + x / 3, 38) / 3 + grain;
+        image::Rgba([light + 88, light + 70, light + 52, 255].map(|level| u8::try_from(level).unwrap()))
+    }))
+}
+
 /// `image` as a PNG file.
 fn png(image: &image::RgbaImage) -> Vec<u8> {
     let mut png = Vec::new();
@@ -78,10 +89,7 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
-    (
-        "diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now",
-        diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now,
-    ),
+    ("diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now", diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now),
     (
         "req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most",
         req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most,
@@ -373,7 +381,9 @@ fn base64_decoded(text: &str) -> Vec<u8> {
 fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those() {
     let dir = TempDir::new("picture-photo");
     std::fs::write(dir.join("hills.jpg"), photo()).unwrap();
-    for (options, most, width) in [(&["--size", "30"][..], 8, 240), (&["--size", "30", "--colours", "3"], 3, 240), (&["--profile", "brother-pe800-4x4"], 8, 792)] {
+    for (options, most, width) in
+        [(&["--size", "30"][..], 8, 240), (&["--size", "30", "--colours", "3"], 3, 240), (&["--profile", "brother-pe800-4x4"], 8, 792)]
+    {
         let mut args = vec!["plan", "hills.jpg", "-o", "hills.pes", "--report", "hills.json"];
         args.extend(options);
         let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
@@ -434,27 +444,29 @@ fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {
         return;
     }
     let dir = TempDir::new("picture-photo-again");
-    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    std::fs::write(dir.join("fur.png"), fur()).unwrap();
     std::fs::write(dir.join("square.png"), drawing()).unwrap();
-    // How many colours the plans have, one after another, and what is asked; then how many are traced, and what is said.
-    let again = |now: &str| Some(format!("info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It {now}."));
-    for (picture, colours, options, calls, said) in [
-        ("hills.png", "10", &[][..], 1, None),
-        ("hills.png", "12 10", &[], 2, again("now takes 9")),
-        ("hills.png", "12 11 9 9", &[], 3, again("now takes 8")),
-        ("hills.png", "12 13 12 9", &[], 3, again("still takes 11")),
-        ("hills.png", "12 10", &["--colours", "8"], 1, None),
-        ("square.png", "12 10", &[], 1, None),
+    let again =
+        |now: &str| Some(format!("info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It {now}."));
+    // How many colours the plans have, one after another, and what is asked; then how many are traced, how many colours
+    // the one written has, and what is said. A plan in 13 is too wide for the hoop.
+    for (picture, colours, options, calls, written, said) in [
+        ("fur.png", "10", &[][..], 1, 10, None),
+        ("fur.png", "12 10", &[], 2, 10, again("now takes 9")),
+        ("fur.png", "12 11 9 9", &[], 3, 9, again("now takes 8")),
+        ("fur.png", "12 11 12 9", &[], 3, 11, again("still takes 10")),
+        ("fur.png", "12 13 10", &[], 3, 10, again("now takes 9")),
+        ("fur.png", "12 13 13 9", &[], 3, 12, again("still takes 11")),
+        ("fur.png", "12 10", &["--colours", "8"], 1, 12, None),
+        ("square.png", "12 10", &[], 1, 12, None),
     ] {
         let mut args = vec!["plan", picture, "-o", "out.pes", "--traced", "out.vectorcraft", "--size", "30"];
         args.extend(options);
         let (out, traced) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new(colours))]);
         assert_eq!((out.status.code(), traced.len()), (Some(0), calls), "{colours} {options:?}: {}", text(&out.stderr));
         assert_eq!(text(&out.stderr).lines().find(|line| line.contains("SC-I1210")).map(ToString::to_string), said, "{colours}");
-        // What is written is the last.
-        let last: usize = colours.split(' ').nth(calls - 1).unwrap().parse().unwrap();
         let shapes = std::fs::read_to_string(dir.join("out.vectorcraft")).unwrap().matches("\"anchors\"").count();
-        assert_eq!(shapes, last, "{colours}");
+        assert_eq!(shapes, written, "{colours}");
         if calls == 3 {
             // Each is laid in another way.
             let [first, second, third] = [0, 1, 2].map(|call| given(&traced[call]).1);

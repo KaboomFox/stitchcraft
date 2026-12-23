@@ -97,16 +97,16 @@ impl Crowd {
 
     /// `count` colours of the photo's own, or fewer when it has fewer, each once.
     pub fn own(&self, count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
-        self.from_list(&[], &self.own, count, meter)
+        self.among(&[], &self.own, count, meter)
     }
 
     /// `count` of the threads a person `named`: every kept one, and the best of the others.
     pub fn named(&self, named: &Named, count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
-        self.from_list(&named.kept, &named.others, count, meter)
+        self.among(&named.kept, &named.others, count, meter)
     }
 
     /// The threads `kept`, and with them the best of `others`, `count` in all.
-    fn from_list(&self, kept: &[Rgb], others: &[Rgb], count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
+    fn among(&self, kept: &[Rgb], others: &[Rgb], count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
         // What each pixel costs laid in a thread.
         let cost = |rgb: &Rgb| -> Vec<f64> {
             let thread = colour(*rgb);
@@ -234,13 +234,13 @@ mod tests {
         // Greys at 25 and 75. The one thread nearest both is between them, and picked first. With 2, each has its own.
         let greys = crowd(&[(colour(grey(60))[0], 1.0), (colour(grey(180))[0], 1.0)]);
         let list = [grey(120), grey(60), grey(180)];
-        let picked = |count: usize| greys.from_list(&[], &list, count, &mut Budget::DEFAULT.meter()).unwrap();
+        let picked = |count: usize| greys.among(&[], &list, count, &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!(picked(1), [grey(120)]);
         let mut two = picked(2);
         two.sort_unstable();
         assert_eq!(two, [grey(60), grey(180)]);
         // A kept one is always there, and the other is the best beside it.
-        assert_eq!(greys.from_list(&[grey(180)], &list, 2, &mut Budget::DEFAULT.meter()).unwrap(), [grey(180), grey(60)]);
+        assert_eq!(greys.among(&[grey(180)], &list, 2, &mut Budget::DEFAULT.meter()).unwrap(), [grey(180), grey(60)]);
         assert_eq!((picked(0).len(), picked(9).len()), (0, 3));
     }
 
@@ -254,6 +254,9 @@ mod tests {
         // No more than there are.
         assert_eq!(spread(&pixels, 9, &mut meter).unwrap().len(), 5);
         // 12 has 10, 11 and 12, whose middle is 11.
-        assert_eq!(of(settled(&pixels, vec![[12.0, 0.0, 0.0], [90.0, 0.0, 0.0], [50.0, 0.0, 0.0], [200.0, 0.0, 0.0]], 8, &mut meter).unwrap()), [11.0, 90.0, 50.0, 200.0]);
+        assert_eq!(
+            of(settled(&pixels, vec![[12.0, 0.0, 0.0], [90.0, 0.0, 0.0], [50.0, 0.0, 0.0], [200.0, 0.0, 0.0]], 8, &mut meter).unwrap()),
+            [11.0, 90.0, 50.0, 200.0]
+        );
     }
 }

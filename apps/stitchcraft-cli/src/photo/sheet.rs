@@ -96,7 +96,8 @@ impl Sheet {
         let fine = self.fine(STRENGTH_MM, meter)?;
         let square: Vec<Sum> = fine.iter().zip(&self.colours).map(|(fine, [.., one])| [fine * fine * one, 0.0, 0.0, *one]).collect();
         let round = averaged(&square, self.width, ROUND_MM * self.per_mm, meter)?;
-        let mut strengths: Vec<f64> = round.iter().zip(self.opaque()).filter(|(_, opaque)| *opaque).map(|([square, ..], _)| square.max(0.0).sqrt()).collect();
+        let mut strengths: Vec<f64> =
+            round.iter().zip(self.opaque()).filter(|(_, opaque)| *opaque).map(|([square, ..], _)| square.max(0.0).sqrt()).collect();
         strengths.sort_by(f64::total_cmp);
         Ok(strengths.get(strengths.len() / 2).copied().unwrap_or_default())
     }
