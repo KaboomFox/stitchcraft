@@ -113,7 +113,7 @@ in one stitch to the tip. Automatic digitizing sets it on the lines whose corner
 ### `closed_bends`
 
 **Closed bends.** Keep the outside of a bend closed and thin its inside. On, the needle points outside a bend lie the
-spacing apart where they sew, pull compensation included, and `bend_open_percent` opens nothing. Where the
+spacing apart where they sew, pull compensation included, or farther by `bend_open_percent` at the most. Where the
 points inside crowd, every other stitch stops short of the edge, every other of the rest less short, and
 every eighth reaches it, so that the inside lies no thicker than the outside. Off, the spacing is measured
 where the rails are drawn. Only the satin column method moves points in. Automatic digitizing turns it on
@@ -121,20 +121,6 @@ for the lines it sews as satin columns (`auto_mitred_corners`).
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `false`
-- **Applies to:** Satin column
-- **Ink/Stitch:** none; this is StitchCraft's own
-- **Experimental:** designs that use it may stitch differently in a later version
-
-### `bend_short_percent`
-
-**Short stitches in bends.** How far short of the inside of a tight closed bend (`closed_bends`) every other stitch stops, as a
-percentage of its width. A bend is tight where the points inside lie so close that every other one alone
-would lie at most a quarter farther apart than the points outside. At 0 stitches stop short only where
-the points inside crowd more than twice as close. Automatic digitizing sets 33 on the lines it sews over a
-fill, where the thread of both adds up and no cloth shows between the stitches.
-
-- **Accepts:** a percentage from 0 to 50
-- **Default:** `0`
 - **Applies to:** Satin column
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version

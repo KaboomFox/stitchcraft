@@ -111,7 +111,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### satin
 
-37 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+36 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-SATIN-1** Ink/Stitch's defaults for a satin column's density and pull compensation suit the reference machine until MC-3 measures them.
 
