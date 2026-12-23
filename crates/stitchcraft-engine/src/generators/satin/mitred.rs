@@ -193,8 +193,9 @@ fn fan(
         let mut edge = vec![corner];
         for eighth in 0..8 {
             let share = f64::from(eighth) / 8.0;
-            let (here, Some((x, y))) = (line.point(share * reach), line.way(share * reach)) else { continue };
-            let square = if y * (here.x() - foot.x()) - x * (here.y() - foot.y()) >= 0.0 { (y, -x) } else { (-y, x) };
+            let here = line.point(share * reach);
+            let (Some((x, y)), Some(away)) = (line.way(share * reach), way(foot, here)) else { continue };
+            let square = if y * away.0 - x * away.1 >= 0.0 { (y, -x) } else { (-y, x) };
             edge.push(moved(here, square, pull * (open + (1.0 - open) * share)));
         }
         edge.push(on(sewn, outer));
@@ -347,6 +348,10 @@ mod tests {
         // Neighbours end at different depths, and none is shorter than the shortest stitch.
         let depth = |pair: &Pair| pair[1].distance(p(20.0, 0.0));
         assert!(fan.windows(2).all(|two| (depth(&two[0]) - depth(&two[1])).abs() > 0.05), "{fan:?}");
+        // The first on each side goes in to 0.4 of the way from the divider's foot to a sharp tip, and to 0.6 to an open one.
+        let open = (std::f64::consts::FRAC_1_SQRT_2 - 0.4) / 0.4;
+        let first = p(18.8, 1.2).lerp(p(20.0, 0.0), 0.4 + 0.2 * open);
+        assert!([fan.len() / 2 - 1, fan.len() / 2 + 1].iter().all(|k| fan[*k][1].distance(first) < 1e-9), "{fan:?}");
         assert!(fan.iter().all(|[a, b]| a.distance(*b) >= 0.3));
         // The other rail outside: the same fan, each pair the other way round.
         let turned = [[sections[0][1].clone(), sections[0][0].clone()]];
@@ -469,6 +474,8 @@ mod tests {
                 break;
             }
         }
-        assert_eq!(made(Budget { max_stitches: 10, ..Budget::DEFAULT }), Err(Exhausted::Stitches));
+        for few in [10, 100] {
+            assert_eq!(made(Budget { max_stitches: few, ..Budget::DEFAULT }), Err(Exhausted::Stitches));
+        }
     }
 }

@@ -31,9 +31,8 @@ const STEP: f64 = 0.5;
 /// `base`, are no fill: they lie under everything. Each line has `budget`'s work, and so has each fill's area. A line
 /// that needs more keeps its bends closed.
 pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) {
-    let asks = |element: &Element| {
-        made.contains(&element.id) && element.params.get(CLOSED_BENDS) == Some("true") && element.params.get(BEND_OPEN).is_none()
-    };
+    let asks =
+        |element: &Element| made.contains(&element.id) && element.params.get(CLOSED_BENDS) == Some("true") && element.params.get(BEND_OPEN).is_none();
     // The fills' areas are only made for such a line.
     let Some(last) = elements.iter().rposition(asks) else { return };
     let mut fills: Vec<(Envelope, Polygon)> = Vec::new();
@@ -89,16 +88,41 @@ fn edges(element: &Element, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhaus
             }
         }
     } else if let Ok(Recognized::CentreLine { line, .. }) = &shape {
-        let line = Along::new(line, meter)?;
-        let mut at = 0.0;
-        while let Some((x, y)) = line.way(at) {
-            meter.charge(1)?;
-            let on = line.point(at);
-            for (by, found) in [width.get() / 2.0, -width.get() / 2.0].into_iter().zip(&mut found) {
-                found.extend(Point::new(on.x() - y * by, on.y() + x * by));
-            }
-            at += STEP;
-        }
+        found = sides(&Along::new(line, meter)?, width.get() / 2.0, meter)?;
     }
     Ok(found)
+}
+
+/// Places [`STEP`] apart along `line`, `half` to each side of it.
+fn sides(line: &Along, half: f64, meter: &mut Meter) -> Result<[Vec<Point>; 2], Exhausted> {
+    let mut found = [Vec::new(), Vec::new()];
+    let mut at = 0.0;
+    while let Some((x, y)) = line.way(at) {
+        meter.charge(1)?;
+        let on = line.point(at);
+        for (by, found) in [half, -half].into_iter().zip(&mut found) {
+            found.extend(Point::new(on.x() - y * by, on.y() + x * by));
+        }
+        at += STEP;
+    }
+    Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn req_auto_236_a_line_s_edges_lie_half_its_width_to_each_side() {
+        let p = |x: f64, y: f64| Point::new(x, y).unwrap();
+        let points = [p(1.0, 2.0), p(1.72, 2.96), p(1.0, 2.96)];
+        let mut meter = Budget::DEFAULT.meter();
+        let line = Along::new(&points, &mut meter).unwrap();
+        // Up a slope for 1.2 mm, and back along x for 0.72 mm.
+        let wanted = [[(-0.2, 2.9), (0.1, 3.3), (0.4, 3.7), (1.42, 1.46)], [(2.2, 1.1), (2.5, 1.5), (2.8, 1.9), (1.42, 4.46)]];
+        for (found, wanted) in sides(&line, 1.5, &mut meter).unwrap().iter().zip(wanted) {
+            assert_eq!(found.len(), 4, "{found:?}");
+            assert!(found.iter().zip(wanted).all(|(q, (x, y))| q.distance(p(x, y)) < 1e-9), "{found:?}, not {wanted:?}");
+        }
+    }
 }

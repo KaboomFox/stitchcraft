@@ -384,7 +384,9 @@ for an edge that is round or cut flat.
 
 **Finding them.** A corner is a run of pairs shorter than 0.97 of the column's width over which one rail comes back to
 within half of the way it goes. The width is what 9 pairs in 10 are no longer than. The median pair of a small closed
-shape is one of a corner's. A column that narrows and widens again has no corner, since both of its rails go on.
+shape is one of a corner's. Beside the tips of a crescent more than 1 pair in 10 can lean, and those are longer. Where
+the length most pairs have is below 0.97 of the 9th tenth's, that length is the width. Otherwise every whole pair would
+count as short, and the 2 tips and the arc between them as one corner. A column that narrows and widens again has no corner, since both of its rails go on.
 
 **Round them.** The centre walk, the contours and the line the needle follows to a start or an end leave the divider
 out. The outer rail's contour also leaves out the tip, where the pair is shorter than both insets and 0.4 mm.

@@ -469,7 +469,8 @@ fn req_auto_233_no_stitch_of_a_line_leaves_what_it_paints() {
         .collect();
     let drop: Vec<Pt> = std::iter::once((30.0, 8.0)).chain(arc_of(30.0, 9.0, -20.0, 200.0)).collect();
     // 2 round lobes with a notch between them, and a point below.
-    let heart: Vec<Pt> = std::iter::once((30.0, 48.0)).chain(arc_of(22.0, 8.0, 160.0, 360.0)).chain(arc_of(38.0, 8.0, 180.0, 380.0).split_off(1)).collect();
+    let heart: Vec<Pt> =
+        std::iter::once((30.0, 48.0)).chain(arc_of(22.0, 8.0, 160.0, 360.0)).chain(arc_of(38.0, 8.0, 180.0, 380.0).split_off(1)).collect();
     // Crescents whose stitches lean for most of the way beside their tips, 2 that end more bluntly, and other lines.
     let shapes = [
         ("a crescent", crescent(50.0, 18.0), true, 4.0),

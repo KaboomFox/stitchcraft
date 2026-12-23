@@ -336,7 +336,10 @@ fn req_auto_233_a_side_s_rungs_are_square_to_it_from_its_body_to_the_corner() {
 fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
     let points = held(&[(-20.0, 0.0), (0.0, 0.0), (0.0, 20.0)], false);
     let (inner, outer) = (vec![p(-20.0, 1.5), p(-1.5, 1.5), p(-1.5, 20.0)], vec![p(-20.0, -1.5), p(1.5, -1.5), p(1.5, 20.0)]);
-    let own = vec![[p(-15.0, -1.5), p(-15.0, 1.5)], [p(-1.7, -1.5), p(-1.7, 1.5)], [p(1.5, 12.0), p(-1.5, 12.0)]];
+    // Of the line's own rungs one stays on each side of the corner. Those that reach too near the divider's foot on
+    // the inner rail go, 0.28 and 0.4 mm from it.
+    let near = [[p(-10.0, -1.5), p(-1.9, 1.5)], [p(1.5, 12.0), p(-1.5, 1.9)]];
+    let own = vec![[p(-15.0, -1.5), p(-15.0, 1.5)], near[0], near[1], [p(1.5, 12.0), p(-1.5, 12.0)]];
     for (past, limit) in [(false, 4.0), (true, 1.2)] {
         let of = line(&points, None, 3.0, Join::Miter { limit });
         let at = Corner { along: 20.0, ..corner(20.0, 90.0, past) };
@@ -345,11 +348,34 @@ fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
             cornered(&([outer.to_vec(), inner.clone()], own.clone()), &piece, at, &of, Try::Measured, &mut meter())
         };
         let Ok((rails, rungs)) = mitred(&outer) else { panic!("made") };
-        // The line's own rungs before and after the corner's stay there, and the one within it goes.
-        assert!(rungs[0] == own[0] && rungs[rungs.len() - 1] == own[2] && !rungs.contains(&own[1]) && rungs.len() > 8, "{rungs:?}");
-        assert!(rails[1].iter().any(|q| q.x() > 1.0 && q.y() < -1.0), "the inner rail runs out along the divider: {rails:?}");
+        assert!(rungs[0] == own[0] && rungs[rungs.len() - 1] == own[3] && near.iter().all(|rung| !rungs.contains(rung)), "{rungs:?}");
+        // The inner rail runs out along the divider to 0.3 mm from the tip and back, as far to each side of it as the
+        // pull compensation reaches past it less 0.2 mm.
+        let half = std::f64::consts::FRAC_1_SQRT_2;
+        let gap = 0.4 * half - 0.2;
+        let end = 1.5 - 0.3 * half;
+        let (back, side) = (gap / half, gap * half);
+        let wanted = [(-20.0, 1.5), (-1.5 - back, 1.5), (end - side, -end - side), (end + side, -end + side), (-1.5, 1.5 + back), (-1.5, 20.0)];
+        assert!(rails[1].len() == 6 && rails[1].iter().zip(wanted).all(|(q, (x, y))| close(*q, p(x, y))), "{rails:?}, not {wanted:?}");
         let back: Vec<Point> = outer.iter().rev().copied().collect();
         assert_eq!(why(mitred(&back)), NO_ROOM, "{past}");
+    }
+}
+
+#[test]
+fn req_auto_233_a_corner_s_2_sides_are_made_alike() {
+    // In along x and out up a slope of 60°, 20 mm each.
+    let (s, c) = sin_cos(60.0_f64.to_radians());
+    let points = held(&[(-20.0, 0.0), (0.0, 0.0), (20.0 * c, 20.0 * s)], false);
+    let of = line(&points, None, 3.0, MITER);
+    let Ok((_, rungs)) = made(&of, ([0.0; 2], [40.0; 2], Some(found(&of)[0])), Try::Measured, &mut meter()) else { panic!("made") };
+    // Turned over its bisector the corner is itself turned round, and so are its rungs near it.
+    let (s, c) = sin_cos(-60.0_f64.to_radians());
+    let over = |q: Point| p(-(c * q.x() - s * q.y()), s * q.x() + c * q.y());
+    let near: Vec<&[Point; 2]> = rungs.iter().filter(|rung| rung[0].distance(Point::ORIGIN) < 5.0).collect();
+    assert!(near.len() >= 10, "{rungs:?}");
+    for (one, other) in near.iter().zip(near.iter().rev()) {
+        assert!(over(one[0]).distance(other[0]) < 1e-3 && over(one[1]).distance(other[1]) < 1e-3, "{one:?} {other:?}");
     }
 }
 

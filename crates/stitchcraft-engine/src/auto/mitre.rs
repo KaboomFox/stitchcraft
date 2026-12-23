@@ -639,7 +639,8 @@ fn side_rungs(
         } else if k >= steps {
             Some(end.lerp(foot, 0.02))
         } else {
-            hit(&spur, shifted(on, square, width / 2.0)?, (-square.0, -square.1), reach, meter)?
+            // From well outside the edge, in.
+            hit(&spur, shifted(on, square, width)?, (-square.0, -square.1), reach, meter)?
         };
         k += 1.0;
         let Some(inside) = inside else { continue };

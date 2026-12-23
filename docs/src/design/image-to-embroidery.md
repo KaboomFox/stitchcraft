@@ -1972,7 +1972,8 @@ still covers what lies between them, and the stitches run from edge to edge. A l
 its length: a patch's border lies on the patch with its inner edge alone.
 
 **Underlays.** The centre walk and the contours go round the corner and leave the divider out. Running out along it
-and back, they laid a second and a third thread there.
+and back, they laid a second and a third thread there. They stay under the line: a contour that took a crescent's 2 tips
+for one corner ran straight across its opening, 22 mm on bare cloth.
 
 **Pieces.** The line is cut into a piece for each corner, on the side between 2 corners, shared by how much of it each
 one's inner edge takes. Each piece's rails are made as a whole line's are, its corner is cut into them, and the
