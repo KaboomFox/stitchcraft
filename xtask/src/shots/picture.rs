@@ -15,6 +15,8 @@
 //! - **A photo in its own colours** (`picture`): [`own_colours`], the pear beside a small red berry, and the same
 //!   photo as `stitch plan` lays it flat before VectorCraft traces it, by `stitch`'s own code, with a swatch of
 //!   each colour picked.
+//! - **A face at 3 sizes** (`picture`): [`face`], a portrait drawn here too, and the same laid flat with a face of 10,
+//!   15 and 25 mm.
 //! - **A PNG file** (`fixture` ending in `.png`): its pixels on white ([`on_white`]), as a drawing program
 //!   shows a picture with a transparent background. The owner's dog, cut out of her photos, is such a file,
 //!   and the dogs VectorCraft traced keep the hash of the cut-out each was traced from, as the pear does.
@@ -38,6 +40,8 @@ use tiny_skia::{Color, Paint, PathBuilder, Pixmap, PremultipliedColorU8, Transfo
 use super::Shot;
 use crate::util;
 
+mod face;
+
 /// The kind of a picture xtask draws.
 pub(super) const KIND: &str = "picture";
 /// How many times larger a design's areas are filled before each block of pixels becomes one.
@@ -47,7 +51,7 @@ const MAX_SIDE: u32 = 1024;
 /// A picture drawn in code: its PNG file, or why it could not be made.
 type Draw = fn() -> Result<Vec<u8>, String>;
 /// The pictures drawn in code, by the names shots give them.
-const DRAWN: &[(&str, Draw)] = &[("pear", pear), ("own-colours", own_colours)];
+const DRAWN: &[(&str, Draw)] = &[("pear", pear), ("own-colours", own_colours), ("face-sizes", face::sizes)];
 
 /// What is wrong with the picture shot `shot`'s declaration: it draws a design, a PNG file or a picture drawn
 /// in code, and sets nothing of another kind.
@@ -273,25 +277,28 @@ fn own_colours() -> Result<Vec<u8>, String> {
     let (width, height) = (PEAR_SIDE + laid_side + 3 * SPACE, laid_side + SWATCH + 3 * SPACE);
     let mut sheet = Pixmap::new(width, height).ok_or("a picture with no pixels")?;
     sheet.fill(Color::WHITE);
-    let mut place = |rgba: &[u8], across: u32, (left, top): (u32, u32)| {
-        for (at, pixel) in (0u32..).zip(rgba.as_chunks::<4>().0) {
-            let (x, y) = (left + at % across, top + at / across);
-            let [r, g, b, a] = *pixel;
-            let to = sheet.pixels_mut().get_mut((y * width + x) as usize);
-            if let (Some(to), Some(colour)) = (to, PremultipliedColorU8::from_rgba(r, g, b, a)) {
-                *to = colour;
-            }
-        }
-    };
-    place(&taken, PEAR_SIDE, (SPACE, SPACE + (laid_side - PEAR_SIDE) / 2));
-    place(&laid.rgba, laid_side, (PEAR_SIDE + 2 * SPACE, SPACE));
+    paste(&mut sheet, &taken, PEAR_SIDE, (SPACE, SPACE + (laid_side - PEAR_SIDE) / 2));
+    paste(&mut sheet, &laid.rgba, laid_side, (PEAR_SIDE + 2 * SPACE, SPACE));
     let count = u32::try_from(laid.colours.len()).map_err(|e| e.to_string())?;
     let each = (width - SPACE) / count - SPACE;
     for (at, colour) in (0..count).zip(&laid.colours) {
         let swatch: Vec<u8> = (0..each * SWATCH).flat_map(|_| [colour.r, colour.g, colour.b, 255]).collect();
-        place(&swatch, each, (SPACE + at * (each + SPACE), laid_side + 2 * SPACE));
+        paste(&mut sheet, &swatch, each, (SPACE + at * (each + SPACE), laid_side + 2 * SPACE));
     }
     sheet.encode_png().map_err(|e| format!("the PNG encoder failed: {e}"))
+}
+
+/// Puts the pixels `rgba`, `across` in a row, on `sheet` with its top-left corner at `(left, top)`.
+fn paste(sheet: &mut Pixmap, rgba: &[u8], across: u32, (left, top): (u32, u32)) {
+    let width = sheet.width();
+    for (at, pixel) in (0u32..).zip(rgba.as_chunks::<4>().0) {
+        let (x, y) = (left + at % across, top + at / across);
+        let [r, g, b, a] = *pixel;
+        let to = sheet.pixels_mut().get_mut((y * width + x) as usize);
+        if let (Some(to), Some(colour)) = (to, PremultipliedColorU8::from_rgba(r, g, b, a)) {
+            *to = colour;
+        }
+    }
 }
 
 /// The pixels of a photo of `scene`, [`PEAR_SIDE`] square, as red, green, blue and alpha: each averages
@@ -460,7 +467,10 @@ mod tests {
     fn a_picture_shot_draws_a_design_or_a_picture_drawn_in_code() {
         assert_eq!(problems(&shot("fixture = \"docs/fixtures/emblem.svg\"\nscale = 2.0")), Vec::<String>::new());
         assert_eq!(problems(&shot("picture = \"pear\"")), Vec::<String>::new());
-        assert_eq!(problems(&shot("picture = \"apple\"")), ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`)"]);
+        assert_eq!(
+            problems(&shot("picture = \"apple\"")),
+            ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`)"]
+        );
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));
         assert_eq!(scaled, ["a picture drawn in code has pixels of its own: `scale` is for a design (`fixture`)"]);
         for neither_or_both in ["", "fixture = \"docs/fixtures/emblem.svg\"\npicture = \"pear\""] {

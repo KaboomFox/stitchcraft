@@ -7132,12 +7132,24 @@ flat colours, or with a gradient or a shadow, is taken for a photo.
 (`photo/sheet.rs`), in light, and to fewer where it would have over a million. A photo of 12 megapixels takes
 no more work after that than a small one.
 
-**The pick** (`photo/pick.rs`, `REQ-CLI-031`). The 8 colours are picked together from a list: 360 of the
-photo's own colours, or the threads a person names. They are those with the least sum of squared distances
-from the photo's colours to the nearest of them. The distance is the difference in lightness and, added to it,
-the step in CIELAB's plane of hues, where strength counts 1.5 times and hue twice. A colour counts by its
-share of the photo to the power 0.8, and up to 3 times as much where it stands out from what is round it. The
-square and that weight give a small red roof a thread, and hue counted twice keeps grey-green off skin.
+**The pick** (`photo/pick.rs`, `REQ-CLI-031`). The 8 colours are picked together: those with the least sum of
+squared distances from the photo's pixels to the nearest of them. The distance is the difference in lightness
+and, added to it, the step in CIELAB's plane of hues, where strength counts 1.5 times and hue twice. A pixel
+counts more the rarer its colour is, and up to 3 times as much where it stands out from what is round it. The
+square and those weights give a small red roof a thread, and hue counted twice keeps grey-green off skin.
+
+Every pixel counts. An earlier build picked from a sample of 5,000 pixels. Another draw of the sample then
+moved the 8 colours by 2 to 16 on average at nearly the same sum, and the look of a face with them. The pick
+now goes in 3 steps:
+
+1. The pixels are gathered in cells of colour, 3 units wide, each its pixels' mean and all they count. For the
+   search the cells are 5 units wide or more, so that there are 600 at the most.
+2. The search begins from 20 sets. In each, the one swap that lowers the sum most is made, again and again, until none
+   does.
+3. In the 10 best sets each colour moves off the cells by smaller and smaller steps while the sum falls. The best
+   set then is the photo's.
+
+With the threads a person names, the set is picked from those by the same sum.
 
 **The laying** (`photo/lay.rs`, `REQ-CLI-032`). Each pixel takes the nearest colour, with the photo's fine light and
 dark made 0.7 times stronger first. That leaves thousands of patches, and each is a start, an end and often a
@@ -7161,15 +7173,15 @@ colour, size and outline, mirrored or moved. It looks for no eye and no face. It
 - Where one stands and its look-alike was lost, the lost one comes back, at least 1.2 mm² large. The engine
   sews nothing under 1 mm² as a patch of its own.
 
-The step changes the pixels of those patches only. On 140 photos the step changed 75 patches on 55 of them. Each was looked at beside the
-photo: about half look better, the rest the same.
+The step changes the pixels of those patches only. On 140 photos it changed 75 patches on 55 of them. Each was
+looked at beside the photo: about half look better, the rest the same.
 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). A photo's thread changes are known only once it is planned.
-Over 9, `stitch plan` lays the photo again at 1.3 times each patch's price, and then in 7 colours at that price
-if the design still has more than 9. It keeps a new design only when that sews with fewer changes, and `SC-I1210`
-gives the count before and after. Of 100 photos 6 were laid twice and 6 three times, and none ended over 9. With
-`--colours` a photo is laid once. Laying takes 3 to 5 seconds on 2 cores, and each time more adds as much again
-with its trace and its plan.
+Over 9, `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
+dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
+first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
+after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
+Laying takes 3 to 5 seconds on 2 cores, and each time more adds as much again with its trace and its plan.
 
 **The count is 8.** The owner's rule is that a photo sews in fewer than 10 thread changes. `--colours` asks for
 more or fewer.
@@ -7184,21 +7196,46 @@ metre. In the rows of real thread each colour is the nearest of a chart of 425.
 | Photos | Laying | Detail | Distance, picked colours | Distance, real thread | Loose threads | Most thread changes |
 |---|---|---|---|---|---|---|
 | 73 | before | 0.80 | 5.8 | 9.6 | 30 | 10 |
-| 73 | by price | 0.85 | 6.4 | 9.8 | 29 | 9 |
-| 27 others, of pets | before | 0.82 | 6.1 | 9.2 | 28 | 10 |
-| 27 others, of pets | by price | 0.87 | 6.6 | 8.9 | 27 | 9 |
+| 73 | by price | 0.86 | 6.3 | 9.9 | 32 | 9 |
+| 20 others, of people | before | 0.82 | 7.9 | 11.6 | 33 | 9 |
+| 20 others, of people | by price | 0.86 | 8.3 | 11.5 | 31 | 9 |
+| 27 pets, unseen | before | 0.79 | 6.4 | 10.4 | 31 | 9 |
+| 27 pets, unseen | by price | 0.85 | 7.2 | 10.6 | 29 | 9 |
+| 40 held out | before | 0.81 | 6.2 | 9.8 | 32 | 10 |
+| 40 held out | by price | 0.84 | 6.9 | 10.4 | 33 | 9 |
 
-The rule was made on the 73, and the 27 were measured once when it was done.
+The rule was made on the first 93. The other 67 were chosen by a fixed seed when it was done, and scored once in
+numbers alone. The 27 were unopened before. The 40 were never looked at, and were scored once before in numbers for
+earlier rules.
 
-- **Detail is better** on 61 of the 73 photos and on 26 of the 27, and worse on none.
-- **The colours seen from half a metre are a little further off.** In the picked colours they are further on
-  43 of the 73 and nearer on 3. Most of that is the price of more small patches.
-- **Stitches** rise by 12 % at the median of the 73.
-- **In real thread some photos lose more.** Each colour is rounded to a spool alone, so 2 can move apart. Of
-  the 10 photos that lose most, 2 look worse than before: muted teal hills turned vivid, and a grey-green sea
-  turned olive. Picked from the 425 threads in place of the photo's own colours, the 8 are nearer the photo
-  than before on 47 of the 73. A list of a person's own threads is the next step, and the pick takes any
-  list already.
+- **Detail is better** on 61 of the 73, 18 of the 20, 24 of the 27 and 36 of the 40, and worse on none.
+- **The colours seen from half a metre are 0.5 to 0.7 further off** in the picked colours. On the 73 they are further on
+  30 and nearer on 6, and on the last 67 further on 31 and nearer on 5. Most of that is the price of more small patches. One blue sky turned grey, and another sky lost its
+  clouds.
+- **In real thread they are 0.3 further off** on the 73 and 0.6 on the 40. Each colour is rounded to a spool alone, so 2 can
+  move apart. Picked from the 425 threads in place of the photo's own colours, 8 colours came nearer the photo than
+  before on 47 of the 73. A list of a person's own threads is the next step, and the pick takes any list already.
+- **Stitches** rise by 11 % at the median of the 73.
+
+**Faces.** 30 faces of people and 31 of pets were looked at enlarged, as sewn, beside the photo. Of the people 19 look
+better than before, 8 the same and 3 worse. Of the pets it is 18, 11 and 2. Both eyes are there and alike on 15 of the 24
+pets that show 2, where they were on 12. The 5 worse ones have skin or fur in deep shadow that falls into black, or a
+patch of a foreign hue on the skin.
+
+2 ways to choose a better set for faces were tried, on one half of 93 photos, and dropped. Sets within 5 % of the
+least sum can differ much in a face, and the least sum isn't the best face more often than chance.
+
+- **The set that keeps what stands out nearest once laid**, of those within 5 %, changed 23 of the 45 photos of the
+  other half. There 2 faces of people were better and 2 worse, and so it was with the pets: a pink nose came back on
+  one cat, and a dog's pink tongue turned grey.
+- **Each part of the picture counted, not each pixel,** took detail from the faces of pets, 0.92 to 0.88.
+
+**How large a face must be.** A face needs room, since the engine sews no patch under 1 mm². 12 clear faces were laid
+at 8 to 30 mm from the forehead to the chin and looked at flat. Both eyes and the mouth could be read on 5 of them at 15 mm,
+on 8 at 20 mm and on 10 at 25 mm, and hardly on any under 12 mm.
+
+<!-- shot: photo-face-sizes -->
+<!-- /shot -->
 
 **Threads a person names.** With `--keep-colour` or `--drop-colour` the colours are picked from the machine's
 threads: the kept ones, and with them those that bring the photo nearest. The photo is traced once then.

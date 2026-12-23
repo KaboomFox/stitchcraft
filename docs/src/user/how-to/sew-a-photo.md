@@ -58,6 +58,18 @@ Each time takes some seconds more. `--colours 8` keeps the first plan, with ever
 2 small parts that look alike in the photo, such as the eyes of a dog, are sewn in one thread where that can be
 told. It can fail when one eye lies in shadow. Look at the eyes in the preview first.
 
+## A photo of a face
+
+Sew a face 25 mm tall or more, from the forehead to the chin. Under 15 mm it is hard to read. `--size` sets the longer side
+of the whole photo, so crop the photo close to the face, or give a larger size. The picture shows a drawn portrait and
+the same laid flat, with a face 10, 15 and 25 mm tall:
+
+<!-- shot: photo-face-sizes -->
+<!-- /shot -->
+
+The advice comes from 12 faces laid flat at 7 sizes and looked at on a screen. Skin in deep shadow can turn black, and a bright
+light on the skin can turn white. Look at the preview first.
+
 ## Limits
 
 Dark skin before a dark, muted background may share a thread with it. A small bright thing can still take the

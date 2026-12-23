@@ -21,13 +21,14 @@ What a user can do with this version, before its first release. The entries belo
 
 ### Added
 - M13.109: photos keep their fine detail ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). A
-  photo's 8 colours are picked together, with more weight on what stands out (`REQ-CLI-031`). It is laid at 8
-  pixels to the millimetre, and a small patch joins a neighbour only below a price that follows the photo's contrast
+  photo's 8 colours are picked together over every pixel, with more weight on what stands out (`REQ-CLI-031`). It is laid
+  at 8 pixels to the millimetre, and a small patch joins a neighbour only below a price that follows the photo's contrast
   (`REQ-CLI-032`). 2 small parts that look alike, such as an animal's eyes, take one thread, and a lost one
   comes back (`REQ-CLI-033`). A photo planned with more than 9 thread changes is laid again more simply, and
-  `SC-I1210` says so (`REQ-CLI-034`). On 73 photos sewn, fine detail is better on 61 and worse on none, with as many
-  loose threads. The colours seen from half a metre are 0.6 further off in the picked colours and 0.2 in the
-  nearest real threads.
+  `SC-I1210` says so (`REQ-CLI-034`). On 73 photos sewn, fine detail is better on 61 and worse on none,
+  and on 67 held out on 60 and on none. The colours seen from half a metre are 0.5 to 0.7 further off in the picked
+  colours, and up to 0.6 in the nearest real threads.
+  Of 61 faces 37 look better and 5 worse. The [how-to](docs/src/user/how-to/sew-a-photo.md) says how large a face must be.
 - M13.106: a photo in 8 threads of its own ([how](docs/src/user/how-to/sew-a-photo.md),
   [design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). `stitch plan photo.jpg` picks 8
   colours from the photo, lays it flat in them and has VectorCraft trace that picture in exactly those colours, in
