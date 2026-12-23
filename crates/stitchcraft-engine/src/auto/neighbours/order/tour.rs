@@ -257,7 +257,18 @@ pub(in crate::auto::neighbours) fn sampled(ring: &[Point], closed: bool, points:
     }
 }
 
+/// The points `index` starts and ends at when nothing tells it, and the one point where its drawing says so.
 fn doors(shapes: &mut Shapes, index: usize, meter: &mut Meter) -> Result<Doors, Exhausted> {
+    let mut doors = found(shapes, index, meter)?;
+    if let Some(hints) = shapes.elements.get(index).map(|element| &element.hints) {
+        doors.into = hints.start.map_or(doors.into, |start| vec![start]);
+        doors.out = hints.end.map_or(doors.out, |end| vec![end]);
+        doors.fill &= hints.start.is_none() && hints.end.is_none();
+    }
+    Ok(doors)
+}
+
+fn found(shapes: &mut Shapes, index: usize, meter: &mut Meter) -> Result<Doors, Exhausted> {
     let mut into = Vec::new();
     if shapes.kind(index) == Some(Kind::Area) {
         for ring in shapes.paint(index).into_iter().flat_map(|(_, parts)| parts.iter().flat_map(Polygon::rings)) {
