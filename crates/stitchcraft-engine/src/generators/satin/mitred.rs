@@ -21,6 +21,9 @@ use crate::normalize::along::Along;
 /// A pair of a corner is shorter than this share of the column's width.
 const SHORT: f64 = 0.97;
 
+/// Pairs are of one length when the shorter is no shorter than this share of the longer.
+const ALIKE: f64 = 0.995;
+
 /// How near the tip, in millimetres, the outer point of a pair that gives way to the fan lies.
 const NEAR_TIP: f64 = 1.0;
 
@@ -85,15 +88,15 @@ pub(crate) fn dividers(drawn: &[Pair]) -> Vec<Divider> {
 }
 
 /// The width of a column whose pairs are `long`: those square to its sides are as long, and those of its corners shorter.
-/// Beside a corner between curved sides many can lean, and are longer. Where those are over a tenth of all, the most pairs
-/// of nearly one length tell the width.
+/// Beside a corner between curved sides many can lean, and are longer. Where those are over a tenth of all, and so much
+/// longer that beside them the whole ones would count as short, the length most pairs have tells the width.
 fn width(long: &[f64]) -> f64 {
     let mut sorted = long.to_vec();
     sorted.sort_by(f64::total_cmp);
     let most = sorted.get(sorted.len() * 9 / 10).copied().unwrap_or(0.0);
     let (mut from, mut alike, mut common) = (0, 0, most);
     for (k, &longest) in sorted.iter().enumerate() {
-        while sorted.get(from).is_some_and(|&l| l < SHORT * longest) {
+        while sorted.get(from).is_some_and(|&l| l < ALIKE * longest) {
             from += 1;
         }
         if k - from > alike {
@@ -296,9 +299,12 @@ mod tests {
         // As many of 2 lengths: the shorter. All apart: the longest but a tenth.
         assert_eq!(width(&lengths(&[(3, 2.0), (3, 3.0), (1, 4.0)])), 2.0);
         assert_eq!(width(&[5.0, 1.0, 3.0, 2.0, 4.0]), 5.0);
-        // Those within 3 % count as of one length, and lengths that near the longest pairs' are theirs.
-        assert_eq!(width(&[0.97, 0.99, 1.0, 2.0]), 1.0);
-        assert_eq!(width(&[0.95, 0.95, 0.97, 1.0]), 1.0);
+        // Those within half a percent count as of one length.
+        assert_eq!(width(&[0.995, 0.998, 1.0, 2.0]), 1.0);
+        assert_eq!(width(&[0.99, 0.99, 0.994, 1.0, 2.0]), 0.994);
+        // Pairs that aren't short beside the longest leave the width to those.
+        assert_eq!(width(&[0.968, 0.97, 1.0]), 1.0);
+        assert_eq!(width(&[0.968, 0.969, 1.0]), 0.969);
         // A few that lean among many whole ones, and no pair at all.
         assert_eq!(width(&lengths(&[(19, 3.0), (1, 9.0)])), 3.0);
         assert_eq!(width(&[]), 0.0);

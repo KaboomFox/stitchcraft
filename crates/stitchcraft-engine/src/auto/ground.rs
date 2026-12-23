@@ -55,6 +55,7 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
 fn over(element: &Element, fills: &[(Envelope, Polygon)], meter: &mut Meter) -> Result<bool, Exhausted> {
     for edge in edges(element, meter)? {
         let mut covered = 0;
+        let half = edge.len().div_ceil(2).max(1);
         for &place in &edge {
             for (_, part) in fills.iter().filter(|(bounds, _)| bounds.holds(place)) {
                 meter.charge(u64::try_from(part.rings().map(<[_]>::len).sum::<usize>()).unwrap_or(u64::MAX))?;
@@ -63,9 +64,9 @@ fn over(element: &Element, fills: &[(Envelope, Polygon)], meter: &mut Meter) -> 
                     break;
                 }
             }
-        }
-        if covered * 2 >= edge.len().max(1) {
-            return Ok(true);
+            if covered >= half {
+                return Ok(true);
+            }
         }
     }
     Ok(false)

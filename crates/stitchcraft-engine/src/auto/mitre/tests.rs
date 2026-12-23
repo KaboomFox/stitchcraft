@@ -82,6 +82,9 @@ fn req_auto_233_a_corner_s_ways_are_taken_over_a_quarter_width() {
     let before = unit(p(0.0, 0.0), p(9.6, 0.3)).unwrap();
     let into = unit(p(9.6 - 0.5 * before.0, 0.3 - 0.5 * before.1), p(10.0, 0.0)).unwrap();
     assert!((one.ways[0].0 - into.0).abs() < 1e-9 && (one.ways[0].1 - into.1).abs() < 1e-9, "{:?}", one.ways);
+    // An open line that starts 0.5 mm before its corner has no more of a way there.
+    let short = held(&[(9.5, 0.0), (10.0, 0.0), (10.0, 10.0)], false);
+    assert_eq!(found(&line(&short, None, 4.0, MITER))[0].ways, [(1.0, 0.0), (0.0, 1.0)]);
     // A closed line that starts 0.5 mm before a corner: its way there is taken from before its start.
     let ring = held(&[(9.5, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, -2.0)], true);
     let all = found(&line(&ring, Some(0.0), 4.0, MITER));

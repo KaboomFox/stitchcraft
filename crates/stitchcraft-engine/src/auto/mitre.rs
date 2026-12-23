@@ -257,8 +257,9 @@ fn corners(line: &Line, meter: &mut Meter) -> Result<Vec<Corner>, Exhausted> {
         let half_cos = |into: Way, out: Way| hypot(into.0 + out.0, into.1 + out.1) / 2.0;
         let past = matches!(line.join, Join::Miter { limit } if half_cos(into, out) * limit < 1.0);
         let stretch = WAY_OVER * line.width;
-        // On a closed line's second time round there is always line before it.
-        let before = if closed { at + line.total } else { at } - stretch;
+        // A closed line goes on before its start.
+        let before = at - stretch;
+        let before = if closed && before.is_sign_negative() { before + line.total } else { before };
         let (into, out) = (unit(along.point(before), b).unwrap_or(into), unit(b, along.point(at + stretch)).unwrap_or(out));
         let (cos, outward) = (half_cos(into, out), unit(Point::ORIGIN, Point::new(into.0 - out.0, into.1 - out.1).unwrap_or(Point::ORIGIN)));
         if let Some(outward) = outward.filter(|_| turns(into, out)) {
