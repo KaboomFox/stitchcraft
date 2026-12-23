@@ -68,6 +68,8 @@ pub(crate) struct Processor<'r> {
     percent: [f64; 2],
     /// The column's points, each with the length over which its pull compensation tapers.
     points: Vec<(Point, f64)>,
+    /// Whether the pairs are measured apart where they sew, and not only where they are drawn (`REQ-SAT-037`).
+    pub(crate) as_sewn: bool,
 }
 
 impl<'r> Processor<'r> {
@@ -87,6 +89,7 @@ impl<'r> Processor<'r> {
             rng: Some(rng),
             percent: [pull_a, pull_b],
             points: Vec::new(),
+            as_sewn: params.closed_bends,
         }
     }
 
@@ -121,6 +124,7 @@ impl<'r> Processor<'r> {
             rng: None,
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         }
     }
 
@@ -146,6 +150,12 @@ impl<'r> Processor<'r> {
         let ([pull_a, pull_b], [percent_a, percent_b], [share_a, share_b]) = (self.pull, self.percent, shares);
         let lost = 1.0 - kept;
         offset(pair, [pull_a * kept, pull_b * kept], [share_a - percent_a * lost, share_b - percent_b * lost])
+    }
+
+    /// `pair` widened by pull compensation alone, nothing drawn: where its ends sew.
+    pub(crate) fn sewn(&self, pair: Pair) -> Pair {
+        let kept = self.kept(pair);
+        offset(pair, self.pull.map(|pull| pull * kept), self.percent.map(|percent| percent * kept))
     }
 
     /// The share of its pull compensation `pair` keeps: its middle's distance from the nearest point over
@@ -260,6 +270,7 @@ mod tests {
             rng: Some(&mut rng),
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         };
         let (mut steps, mut sides) = (Vec::new(), Vec::new());
         for _ in 0..1000 {
@@ -284,6 +295,7 @@ mod tests {
             rng: Some(&mut rng),
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         };
         let steps: Vec<f64> = (0..100).map(|_| wild.step()).collect();
         assert!(steps.iter().all(|step| *step >= SHORTEST_STEP) && steps.contains(&SHORTEST_STEP), "{steps:?}");
@@ -312,6 +324,7 @@ mod tests {
             rng: Some(&mut rng),
             percent: [0.0; 2],
             points: Vec::new(),
+            as_sewn: false,
         };
         assert_eq!(processor.step(), 1.0 + (step_roll - 0.5) * 2.0 * 0.25);
         let [a, b] = processor.widened([p(0.0, 0.0), p(0.0, 10.0)]);
@@ -389,5 +402,21 @@ mod tests {
         assert!(close(moved(&mut processor, 0.5), 0.2));
         assert!(close(moved(&mut processor, 8.5), 0.2));
         assert!(close(moved(&mut processor, 5.0), 0.4));
+    }
+
+    #[test]
+    fn req_sat_037_a_pair_sews_as_far_out_as_its_pull_compensation() {
+        let set: stitchcraft_params::ParamSet = [("pull_compensation_mm", "0.4 0.2"), ("pull_compensation_percent", "10")].into_iter().collect();
+        let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+        let mut rng = SplitMix64::new(0);
+        let mut processor = Processor::new(&params, &pull, &mut rng);
+        let pair = [Point::new(0.0, 0.0).unwrap(), Point::new(2.0, 0.0).unwrap()];
+        // 10 % of its 2 mm more on each side.
+        let [a, b] = processor.sewn(pair);
+        assert!((a.x() + 0.6).abs() < 1e-9 && (b.x() - 2.4).abs() < 1e-9 && a.y() == 0.0, "{a:?} {b:?}");
+        // Halfway to a point's full pull compensation, half of all that.
+        processor.points = vec![(Point::new(1.0, 1.0).unwrap(), 2.0)];
+        let [a, b] = processor.sewn(pair);
+        assert!((a.x() + 0.3).abs() < 1e-9 && (b.x() - 2.2).abs() < 1e-9, "{a:?} {b:?}");
     }
 }

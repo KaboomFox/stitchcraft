@@ -476,11 +476,19 @@ fn ribbons_index_the_cells_a_stitch_covers_and_charge_one_unit_each() {
     assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 3);
     assert_eq!(ribbons.cells.keys().copied().collect::<Vec<_>>(), [(2, 3), (3, 3), (4, 3)]);
     ribbons.add(ribbon((2.5, 3.6), (4.5, 3.6), (0, 2)), &mut meter).unwrap();
-    // A place under both: each place along a stitch of 0.1 mm, 3 of them, looks at the 2 stitches of its cell.
+    // A place under both: of the 3 places along a stitch of 0.1 mm the first looks at the 2 stitches of its cell, and
+    // the others lie under the stitch it finds.
     let along = SewnStitch { block: 0, index: 9, from: p(3.2, 3.5), to: p(3.3, 3.5), role: Role::Underlay, from_role: Role::Underlay };
     let mut meter = Budget::DEFAULT.meter();
     assert!(ribbons.covers(&along, |_| true, false, &mut meter).unwrap());
-    assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 9);
+    assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 5);
+    // Along both, one stitch after the other covers it, and with a gap between them none does.
+    let on = SewnStitch { from: p(2.6, 3.5), to: p(6.4, 3.5), ..along };
+    ribbons.add(ribbon((4.4, 3.5), (6.5, 3.5), (0, 3)), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(ribbons.covers(&on, |_| true, false, &mut Budget::DEFAULT.meter()).unwrap());
+    ribbons.kill((0, 3));
+    ribbons.add(ribbon((5.5, 3.5), (6.5, 3.5), (0, 4)), &mut Budget::DEFAULT.meter()).unwrap();
+    assert!(!ribbons.covers(&on, |_| true, false, &mut Budget::DEFAULT.meter()).unwrap());
     // Ended, a stitch covers nothing.
     ribbons.kill((0, 1));
     ribbons.kill((0, 2));
@@ -724,7 +732,7 @@ fn fan(crowd: f64) -> Vec<(f64, f64)> {
 fn fanned(crowd: f64) -> (StitchPlan, BTreeSet<ElementRef>, BTreeMap<ElementRef, Pullable>) {
     let sewn = plan(&[("fan", Role::Top, fan(crowd))]);
     let column: BTreeSet<ElementRef> = ElementRef::from_index(0).into_iter().collect();
-    let pulls = column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false })).collect();
+    let pulls = column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false, closed: false })).collect();
     (sewn, column, pulls)
 }
 
@@ -784,7 +792,7 @@ fn judged(crowd: f64, shares: &[f64], check: impl Fn(&mut Cap, Point, &mut Meter
 fn spaced(crowd: f64, shares: &[f64], spacing: f64, check: impl Fn(&mut Cap, Point, &mut Meter)) {
     let (mut sewn, column, _) = fanned(crowd);
     let pulls: BTreeMap<ElementRef, Pullable> =
-        column.iter().map(|element| (*element, Pullable { shares: shares.to_vec(), spacing, knots: false })).collect();
+        column.iter().map(|element| (*element, Pullable { shares: shares.to_vec(), spacing, knots: false, closed: false })).collect();
     let rules = Rules { cap: 3.0, limit: 4.0, columns: &column, pulls: &pulls, ..rules() };
     let mut thickness = Thickness::of(&sewn, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
     let spot = thickness.most(Measure::Fills).at;
@@ -875,7 +883,7 @@ fn req_auto_171_a_point_is_crowded_closer_than_its_column_s_spacing_to_its_rail_
 fn pulls_in(sewn: &mut StitchPlan, point: Entry, spot: (f64, f64), shortest: f64) -> bool {
     let column: BTreeSet<ElementRef> = ElementRef::from_index(0).into_iter().collect();
     let pulls: BTreeMap<ElementRef, Pullable> =
-        column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false })).collect();
+        column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false, closed: false })).collect();
     let rules = Rules { cap: 3.0, limit: 4.0, columns: &column, pulls: &pulls, shortest, ..rules() };
     let mut thickness = Thickness::of(sewn, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
     let cap = Cap {
@@ -935,7 +943,7 @@ fn req_auto_171_a_point_between_its_own_column_s_top_stitches_only_is_looked_at(
 /// limited to `limit`: the points it pulled in.
 fn pulled_in(sewn: &mut StitchPlan, column: &BTreeSet<ElementRef>, limit: f64) -> usize {
     let pulls: BTreeMap<ElementRef, Pullable> =
-        column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false })).collect();
+        column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false, closed: false })).collect();
     let rules = Rules { cap: 3.0, limit, columns: column, pulls: &pulls, ..rules() };
     let mut thickness = Thickness::of(sewn, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
     let points: Vec<Entry> = (0..sewn.blocks[0].stitches.len()).map(|index| (0, index)).collect();
@@ -981,7 +989,7 @@ fn req_auto_171_a_point_of_a_column_digitizing_did_not_make_stays() {
     let column: BTreeSet<ElementRef> = ElementRef::from_index(0).into_iter().collect();
     let made: BTreeSet<ElementRef> = ElementRef::from_index(1).into_iter().collect();
     let pulls: BTreeMap<ElementRef, Pullable> =
-        column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false })).collect();
+        column.iter().map(|element| (*element, Pullable { shares: vec![0.25, 0.5], spacing: 0.4, knots: false, closed: false })).collect();
     let rules = Rules { cap: 3.0, limit: 4.0, columns: &column, pulls: &pulls, ..rules() };
     let mut thickness = Thickness::of(&sewn, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
     let capped = capped(&mut sewn, &mut thickness, &rules, &made, &Budget::DEFAULT).unwrap();

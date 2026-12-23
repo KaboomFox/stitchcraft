@@ -346,10 +346,12 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // many are sewn down as before.
     // With a stop before the 3 longest jump threads (M13.105, `REQ-AUTO-231`) each digitized half leaves 3 fewer,
     // and TS-13E's 2. Of those stopped before, a later stitch sewed down 2 of TS-13B's and one of TS-13D's and TS-13E's.
+    // With a line's corners mitred and its bends closed (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`) TS-13C's face,
+    // drawn in lines, sews down 2 of its 9.
     let recorded = [
         ("TS-13A", [(8, 0), (15, 8)]),
         ("TS-13B", [(6, 0), (41, 20)]),
-        ("TS-13C", [(9, 4), (9, 1)]),
+        ("TS-13C", [(9, 4), (9, 2)]),
         ("TS-13D", [(1, 0), (9, 2)]),
         ("TS-13E", [(0, 0), (14, 0)]),
     ];

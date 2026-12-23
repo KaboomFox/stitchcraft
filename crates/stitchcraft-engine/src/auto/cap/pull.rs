@@ -35,6 +35,10 @@ use crate::normalize::near::to_side;
 /// rails' lengths differ by 2.5 times or more.
 const KNOT: f64 = 0.5;
 
+/// The same share for a column whose bends lie closed outside (`REQ-SAT-037`), 0.16 mm at 0.4 mm: its outside keeps to
+/// the spacing, so its inside lies this close at the same 2.5 times.
+const KNOT_CLOSED: f64 = 0.4;
+
 /// How much of a pulled point's way back, from its new end, a later shape must cover for the end not to show,
 /// in millimetres: 2 pixels of the bare-fabric measure (`REQ-AUTO-195`).
 const END: f64 = 2.0 * PIXEL;
@@ -51,6 +55,8 @@ pub(crate) struct Pullable {
     /// Whether the cap pulls its points in below the warning's limit too, at its tight turns and under later
     /// shapes (`auto_short_stitches` `knots`, `REQ-AUTO-195`).
     pub(crate) knots: bool,
+    /// Whether its bends lie closed outside (`closed_bends`): its knots start at [`KNOT_CLOSED`] of the spacing.
+    pub(crate) closed: bool,
 }
 
 /// A point the cap may move, as it would move: its 2 stitches as they are and as they would be, and where
@@ -64,7 +70,7 @@ pub(super) struct Move {
     pub(super) from: Point,
     pub(super) to: Point,
     /// Whether the point lies at a tight turn's knot: closer than [`KNOT`] of its column's spacing to its
-    /// rail's point before or after it.
+    /// rail's point before or after it, or as `Cap::turns` says for a column with `closed_bends`.
     pub(super) knot: bool,
     /// The point's element.
     pub(super) element: Option<ElementRef>,
@@ -120,9 +126,12 @@ impl Cap<'_, '_> {
                     continue;
                 }
                 let Some(pulled) = self.pulled(point, times, &self.moves, spot, meter)? else { continue };
+                // Most new ends show, which costs less to find than how much a point lowers the spot.
+                if below && !pulled.knot && self.shows(&pulled, meter)? {
+                    continue;
+                }
                 let lowered = self.lowers(&pulled, was, spot, meter)?;
-                // Whether its new end shows is asked only of a point that would be chosen: it costs the most.
-                if better(lowered, best.as_ref().map(|(most, _)| *most)) && !(below && !pulled.knot && self.shows(&pulled, meter)?) {
+                if better(lowered, best.as_ref().map(|(most, _)| *most)) {
                     best = Some((lowered, pulled));
                 }
             }
@@ -200,8 +209,30 @@ impl Cap<'_, '_> {
         if !pass.long_enough(&[(first, now, false, f64::INFINITY), (now, last, false, f64::INFINITY)]) {
             return Ok(None);
         }
-        let knot = !at_least(nearest, column.spacing * KNOT);
+        let knot = if column.closed { self.turns(point, [before, after], column.spacing, meter)? } else { !at_least(nearest, column.spacing * KNOT) };
         Ok(Some(Move { point, removed: [into, out], added, from: here, to: to_place, knot, element }))
+    }
+
+    /// Whether `point` of a column with `closed_bends`, its rail's points `beside` it before and after, lies at a tight
+    /// turn's knot: closer than [`KNOT_CLOSED`] of `spacing` to one of them, as the plan has them. The machine's grid
+    /// would move a gentle bend's points that close. Nor is one at the column's ends, less than 2 pairs from the first
+    /// or the last: the last pair lies where the column ends, however near the one before it.
+    pub(super) fn turns(&self, point: Entry, beside: [Option<usize>; 2], spacing: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
+        let pass = &self.pass;
+        let element = pass.stitch(point).and_then(|(_, _, element)| element);
+        let mut near = false;
+        for (at, later) in beside.into_iter().zip([false, true]) {
+            let Some(at) = at else { return Ok(false) };
+            let Some(across) = pass.beside((point.0, at), later, meter)? else { return Ok(false) };
+            let Some(next) = pass.beside((point.0, across), later, meter)? else { return Ok(false) };
+            let apart = |at: usize| pass.at(point).zip(pass.at((point.0, at))).map_or(f64::INFINITY, |(here, there)| here.distance(there));
+            // The needle comes to the first pair, and leaves the last one, from farther than its rail's points lie apart.
+            if pass.stitch((point.0, next)).is_none_or(|(_, role, other)| role != Role::Top || other != element) || apart(next) >= 3.0 * spacing {
+                return Ok(false);
+            }
+            near |= !at_least(apart(at), spacing * KNOT_CLOSED);
+        }
+        Ok(near)
     }
 
     /// Whether the new end of `pulled`'s point shows: no top stitch of a shape sewn after its column covers

@@ -35,6 +35,7 @@ use crate::generators::running::{along_line, raised};
 use crate::generators::satin::SatinParams;
 use crate::generators::satin::column::Section;
 use crate::generators::satin::compensation::{Processor, pushed};
+use crate::generators::satin::mitred::{Divider, dividers};
 use crate::generators::satin::pairs::{Pair, pairs};
 use crate::generators::satin::split::evenly;
 use crate::generators::{made, mm, passes};
@@ -147,10 +148,14 @@ pub(crate) fn walk_line(
     tolerance: f64,
     length: f64,
     min_stitch: f64,
+    mitred: bool,
     meter: &mut Meter,
 ) -> Result<Vec<Point>, Exhausted> {
     let placed = pairs(sections, tolerance, &mut Processor::inset([0.0; 2], [position, 1.0 - position]), meter)?;
-    let line: Vec<Point> = placed.iter().map(|[a, _]| *a).collect();
+    let mut line: Vec<Point> = placed.iter().map(|[a, _]| *a).collect();
+    if mitred {
+        line = round_corners(line, &drawn_pairs(sections, tolerance, meter)?, None);
+    }
     along_line(&line, length, tolerance, min_stitch, meter)
 }
 
@@ -177,7 +182,7 @@ fn centre_walk(
 ) -> Result<Layer, Exhausted> {
     let (position, tolerance) = (params.center_walk_underlay_position / 100.0, params.center_walk_underlay_stitch_tolerance_mm.get());
     let length = raised("center_walk_underlay_stitch_length_mm", params.center_walk_underlay_stitch_length_mm, min_stitch, warnings);
-    let way = walk_line(sections, position, tolerance, length, min_stitch, meter)?;
+    let way = walk_line(sections, position, tolerance, length, min_stitch, params.mitred(), meter)?;
     Ok(Layer::Walk { way, repeats: params.center_walk_underlay_repeats })
 }
 
@@ -196,14 +201,15 @@ fn contour(
     let tolerance = params.contour_underlay_stitch_tolerance_mm.get();
     let placed = pairs(sections, tolerance, &mut Processor::inset(inset, share), meter)?;
     let length = raised("contour_underlay_stitch_length_mm", params.contour_underlay_stitch_length_mm, min_stitch, warnings);
-    let mut side = |pick: fn(&Pair) -> Point, peaks: [Option<Point>; 2]| -> Result<(Vec<Point>, bool), Exhausted> {
-        let line: Vec<Point> = placed.iter().map(pick).collect();
+    let drawn = if params.mitred() { drawn_pairs(sections, tolerance, meter)? } else { Vec::new() };
+    let mut side = |rail: usize, pick: fn(&Pair) -> Point, peaks: [Option<Point>; 2]| -> Result<(Vec<Point>, bool), Exhausted> {
+        let line = round_corners(placed.iter().map(pick).collect(), &drawn, Some((rail, inset[0] + inset[1] + BETWEEN)));
         let run = stopped(along_line(&line, length, tolerance, min_stitch, meter)?, peaks, meter)?;
         pushed(&run, inset, meter)
     };
     let first_peaks = [None, peaks.map(|p| p.first_last)];
     let second_peaks = [peaks.map(|p| p.second_first), peaks.map(|p| p.second_last)];
-    let ((mut first, kept_first), (mut second, kept_second)) = (side(|[a, _]| *a, first_peaks)?, side(|[_, b]| *b, second_peaks)?);
+    let ((mut first, kept_first), (mut second, kept_second)) = (side(0, |[a, _]| *a, first_peaks)?, side(1, |[_, b]| *b, second_peaks)?);
     if kept_first || kept_second {
         warnings.push(too_short(inset));
     }
@@ -213,6 +219,28 @@ fn contour(
         second.reverse();
     }
     Ok([first, second])
+}
+
+/// The least room between a contour's 2 sides at a mitred corner, in millimetres: a thread's width.
+const BETWEEN: f64 = 0.4;
+
+/// The pairs `spacing` apart along `sections` as its rails are drawn, one for each pair an underlay places.
+fn drawn_pairs(sections: &[Section], spacing: f64, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+    pairs(sections, spacing, &mut Processor::inset([0.0; 2], [0.0; 2]), meter)
+}
+
+/// `line`, an underlay's with one point for each of `drawn`, the column's pairs as its rails are drawn, without
+/// what runs out along a mitred corner's divider and back ([`dividers`], `REQ-SAT-035`). A contour's line follows a rail, `side`, and needs
+/// the pairs to be so long at least to clear its other line: along the outer rail it goes on round the corner, but
+/// for the tip. Without `drawn` the line stays.
+fn round_corners(line: Vec<Point>, drawn: &[Pair], side: Option<(usize, f64)>) -> Vec<Point> {
+    let mut keep = vec![true; line.len()];
+    for Divider { pairs, inner } in dividers(drawn) {
+        for (keep, [a, b]) in keep.iter_mut().zip(drawn).skip(pairs.start).take(pairs.len()) {
+            *keep = side.is_some_and(|(rail, least)| rail != inner && a.distance(*b) >= least);
+        }
+    }
+    line.into_iter().zip(keep).filter_map(|(point, keep)| keep.then_some(point)).collect()
 }
 
 /// The side `run` cut where the points `[start, end]` meet it, at its points nearest them: first after the
@@ -305,5 +333,75 @@ mod tests {
         let want = [p(0.0, 0.0), p(1.0, 0.0), p(1.0, 5.0 / 3.0), p(1.0, 10.0 / 3.0), p(1.0, 5.0), p(1.0, 6.0)];
         assert!(joined.len() == want.len() && joined.iter().zip(want).all(|(a, b)| a.distance(b) < 1e-12), "{joined:?}");
         assert!(join(vec![], 2.0, meter).unwrap().is_empty());
+    }
+
+    /// The pairs of a column 3 mm wide along x to x = 20 and then along y, its corner mitred: its first rail outside
+    /// the corner at (20, 0), its second running out from (17, 3) along the divider to (19.5, 0.5), and back.
+    fn mitred_pairs() -> Vec<Pair> {
+        let into = (0..=17).map(|x| [p(f64::from(x), 0.0), p(f64::from(x), 3.0)]);
+        let out = [18.0, 19.0, 19.5].map(|x| [p(x, 0.0), p(x, 20.0 - x)]);
+        let back = [0.5, 1.0, 2.0].map(|y| [p(20.0, y), p(20.0 - y, y)]);
+        into.chain(out).chain(back).chain((3..=20).map(|y| [p(20.0, f64::from(y)), p(17.0, f64::from(y))])).collect()
+    }
+
+    #[test]
+    fn req_sat_035_an_underlay_goes_round_a_mitred_corner_and_not_along_its_divider() {
+        let pairs = mitred_pairs();
+        let line = |rail: usize| pairs.iter().map(|pair| pair[rail]).collect::<Vec<_>>();
+        // The inner rail's contour and the walk leave the 6 shortened pairs out and go straight on.
+        let inner = round_corners(line(1), &pairs, Some((1, 0.8)));
+        assert_eq!(inner.len(), pairs.len() - 6);
+        assert!(inner.iter().all(|q| q.x() <= 17.0 && q.y() >= 3.0), "{inner:?}");
+        let middle = round_corners(pairs.iter().map(|[a, b]| a.lerp(*b, 0.5)).collect(), &pairs, None);
+        assert_eq!(middle.len(), pairs.len() - 6);
+        // The outer rail's goes round but for the tip's 2 pairs, 0.5 mm long; pairs just as long as they need be stay.
+        let outer = round_corners(line(0), &pairs, Some((0, 0.8)));
+        assert_eq!(outer.len(), pairs.len() - 2);
+        assert_eq!(round_corners(line(0), &pairs, Some((0, 0.5))).len(), pairs.len());
+        // The same corner turned the other way, its first rail inside.
+        let turned: Vec<Pair> = pairs.iter().map(|&[a, b]| [b, a]).collect();
+        assert_eq!(round_corners(line(1), &turned, Some((0, 0.8))), inner);
+        assert_eq!(round_corners(line(0), &turned, Some((1, 0.8))), outer);
+    }
+
+    #[test]
+    fn req_sat_035_a_column_that_only_narrows_keeps_its_underlay() {
+        // Narrower for 6 mm, both rails going on: the short pairs bring no rail back.
+        let pairs: Vec<Pair> = (0..30).map(|x| [p(f64::from(x), 0.0), p(f64::from(x), if (10..16).contains(&x) { 2.0 } else { 3.0 })]).collect();
+        let line: Vec<Point> = pairs.iter().map(|pair| pair[1]).collect();
+        assert_eq!(round_corners(line.clone(), &pairs, Some((1, 0.8))), line);
+        assert_eq!(round_corners(line.clone(), &pairs, None), line);
+        // Without the setting no pairs are given, and a line without points stays so.
+        assert_eq!(round_corners(line.clone(), &[], Some((1, 0.8))), line);
+        assert!(round_corners(Vec::new(), &[], None).is_empty());
+    }
+
+    #[test]
+    fn req_sat_035_the_walk_and_the_contour_leave_a_divider_out() {
+        // The same corner's rails, cut at its divider's foot and tip.
+        let sections: Vec<Section> = vec![
+            [vec![p(0.0, 0.0), p(17.0, 0.0)], vec![p(0.0, 3.0), p(17.0, 3.0)]],
+            [vec![p(17.0, 0.0), p(19.7, 0.0)], vec![p(17.0, 3.0), p(19.7, 0.3)]],
+            [vec![p(19.7, 0.0), p(20.0, 0.0), p(20.0, 0.3)], vec![p(19.7, 0.3), p(19.7, 0.3)]],
+            [vec![p(20.0, 0.3), p(20.0, 3.0)], vec![p(19.7, 0.3), p(17.0, 3.0)]],
+            [vec![p(20.0, 3.0), p(20.0, 20.0)], vec![p(17.0, 3.0), p(17.0, 20.0)]],
+        ];
+        // How near the corner's tip each underlay comes, by the setting.
+        let nearest = |mitred: &str| {
+            let set = [("center_walk_underlay", "true"), ("contour_underlay", "true"), (crate::generators::satin::MITRED_CORNERS, mitred)];
+            let params = SatinParams::from_set(&set.into_iter().collect()).unwrap().params;
+            let layers = underlays(&sections, &params, 0.3, None, &mut Vec::new(), &mut Budget::DEFAULT.meter()).unwrap();
+            let near = |points: &[Point]| {
+                points.windows(2).map(|two| crate::normalize::stroke::distance_to_segment(p(20.0, 0.0), two[0], two[1])).fold(f64::MAX, f64::min)
+            };
+            let [Layer::Walk { way, .. }, Layer::Contour([outer, inner])] = &layers[..] else { panic!("{layers:?}") };
+            [near(way), near(outer), near(inner)]
+        };
+        let ([walk, outer, inner], [walked, _, inside]) = (nearest("sharp"), nearest("none"));
+        assert!(walked < 1.0 && inside < 1.0, "along the divider: {walked} and {inside}");
+        assert!(walk > 1.8 && inner > 3.5 && outer < 1.3, "round it: {walk}, {inner} and {outer}");
+        // The outer line keeps out of the tip, where a pair is no longer than both insets, 0.4 mm each, and 0.4 mm.
+        assert!(outer > 1.0, "{outer}");
+        assert_eq!(nearest("round"), [walk, outer, inner]);
     }
 }

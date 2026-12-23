@@ -87,11 +87,13 @@ mod expand;
 mod fills;
 mod flat;
 pub(crate) mod glyphs;
+mod ground;
 mod guides;
 mod holes;
 mod joins;
 pub(crate) mod letters;
 mod marks;
+mod mitre;
 mod narrow;
 mod neighbours;
 mod params;
@@ -118,10 +120,10 @@ pub(crate) use neighbours::default_base_layer;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
-    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE,
-    IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
-    MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD,
-    SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
+    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
+    GLYPH_ROUTE, IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS,
+    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, ROW_ENDS,
+    ROWS_ONWARD, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -584,6 +586,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
     }
     // The elements with settings that are set as digitizing's own sew as it made them too (`REQ-AUTO-143`).
     let mut base = beside.base;
+    ground::opened(&mut elements, &made, &base, budget);
     let elements = expand::marked(Cow::Owned(elements), &mut base, &mut made);
     let limits = expand::limits(limits, &made, &design.settings);
     let leaning = style::leaning(&tally, &elements, &made);
@@ -1004,12 +1007,17 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
             let line = Path { subpaths: vec![centre_line(subpath, directions, style)] };
             // The column's rails as the satin column makes them; what it would say of them it says itself.
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
-                // A line that turns sharply sews a column per leg, mitred (`REQ-AUTO-178`).
-                let legs = ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)?;
+                let mut params = column.clone();
+                satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
+                // Its sharp corners mitred in its one column, and its bends closed (`REQ-AUTO-233` to `REQ-AUTO-235`).
+                let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, (rules, &rest), &mut params, meter)?;
+                made.diagnostics.extend(said);
+                // Without that rule, or where a corner can't be made so, a line that turns sharply sews a column per
+                // leg (`REQ-AUTO-178`).
+                let legs =
+                    if mitred.is_some() { Vec::new() } else { ends::mitred(element, &id, &line, &found.rails, style, (&column, &rest), meter)? };
                 if legs.is_empty() {
-                    let mut params = column.clone();
-                    satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
-                    let shape = Shape::Stroke { path: line, width: style.width, join: style.join, cap: style.cap };
+                    let shape = Shape::Stroke { path: mitred.unwrap_or(line), width: style.width, join: style.join, cap: style.cap };
                     made.add_on(n, part(element, id, shape, params));
                 }
                 for leg in legs {

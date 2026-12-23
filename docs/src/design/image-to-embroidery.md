@@ -1448,7 +1448,7 @@ a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least.
 stroke's sides, and a narrow column pulls in less than a wide one.
 
 <!-- shot: auto-outlines -->
-![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
+![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
 <!-- /shot -->
 
 Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
@@ -1887,7 +1887,8 @@ expanded and drawn by hand ([Expand](#expand)).
   column's start took its finish's joined edge for its own fold or for a bend: a leg of a line 5 mm wide
   leaned 43.5° at its start, and the middle leg 10 mm long of a U-shaped line 5 mm wide leaned 41°. The
   running dog's end that leaned 53° in phase 1 now leans as on `main`.
-- **Mitred legs.** An open stroke drawn with straight segments and a miter join, whose rails pair its points one
+- **Mitred legs.** With `auto_mitred_corners` off, or where a corner can't be made in one column
+  ([a line's corners](#a-lines-corners)), an open stroke drawn with straight segments and a miter join, whose rails pair its points one
   for one, is cut at each corner turning more than 60°. Each leg is a column of its own, named after the
   subpath with `~leg1`, `~leg2` and so on from its start. A line that walks its middle once sews that walk as
   a running stitch under the subpath's own name, then its legs' tops from the far end back with no underlay.
@@ -1929,6 +1930,96 @@ stitches over 20° where it had 2, its most lean the same. The rules leave curve
 cusp sews 3.73 fills as on `main`. The sew-out at the next
 machine checkpoint sews the bands and lines as `main` plans them and with M13.60 ([machine
 testing](../plan/machine-testing.md)).
+
+### A line's corners
+
+A satin column that turns a sharp corner fans. Its outer edge is far longer than its inner one. The stitches lean
+along the line, lie open outside and crowd inside. An automatic stroke's column instead stays one column and sews
+its corners mitred (`REQ-AUTO-233`, M13.90, `stitchcraft_engine::auto::mitre`). `auto_mitred_corners` turns the rule
+off, and the strokes then sew as they did before it.
+
+<!-- shot: auto-line-corners -->
+| in a fan, as before | mitred, the default |
+|:-:|:-:|
+| ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., in a fan, as before](../images/generated/auto-line-corners-1.png) | ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., mitred, the default](../images/generated/auto-line-corners-2.png) |
+<!-- /shot -->
+
+**A corner.** A point of the flattened line where it turns by 29° or more, both at the point and over a quarter of
+the line's width to each side. A drawn curve can turn sharply in its last hair, and the second test leaves it alone.
+
+**The divider.** From the inner corner a line runs to the outside along the corner's bisector and ends 0.3 mm short of
+the outer edge. The inner rail runs out along one side of it and back along the other. Rungs every 0.5 mm, square
+to each side, pair the outer edge with the divider. The stitches so get shorter into the corner, with their pull
+compensation 0.2 mm past the divider. The last 0.3 mm turn round its end.
+
+**The outer rail.** The edge the stroke's join paints, sharp, round or cut flat. A miter past its limit was squared off
+4 half widths out, a spike on a heart's notch. It runs from its bevel to a point one stroke width past it.
+
+**The tip.** Near a sharp tip the stitches are too short to sew, and the edge showed a nick. The column's
+`mitred_corners` is `sharp` there, and its last millimetre sews as a fan centred on the divider
+([mitred corners](algorithms/satin.md#mitred-corners)). It is `round` for a round or a bevel join.
+
+**Bends.** Between its corners a line can bend, and a round join is a bend of its own. The column's stitches opened
+there by up to a quarter, and pull compensation opened them further. Each automatic stroke's column now has
+`closed_bends` on (`REQ-AUTO-235`), which keeps the outside closed and thins the inside
+([closed bends](algorithms/satin.md#closed-bends)). The columns of an area's parts and of letters keep
+their bends. With it, letters sewn as satin columns read 0.14 to 0.17 fills more at the median of their thickest spots.
+
+**Over a fill.** The thread of a line and of the fill under it add up. On a tight bend the ends inside lie much closer than
+those outside, and with the outside closed the middle of the line lay above the cap. There the outside may open by 15 %,
+to 0.46 mm between stitches (`REQ-AUTO-236`, `stitchcraft_engine::auto::ground`). Thread 0.4 mm wide
+still covers what lies between them, and the stitches run from edge to edge. A line lies over a fill where one of its 2 edges does along half of
+its length: a patch's border lies on the patch with its inner edge alone.
+
+**Underlays.** The centre walk and the contours go round the corner and leave the divider out. Running out along it
+and back, they laid a second and a third thread there. They stay under the line: a contour that took a crescent's 2 tips
+for one corner ran straight across its opening, 22 mm on bare cloth. Of 175 crescents drawn 1.5 to 5 mm wide, 6 sewed such
+a line. The slimmest 4, whose 2 arms lie on each other for most of their way, can't be mitred and fan as before.
+
+**Pieces.** The line is cut into a piece for each corner, on the side between 2 corners, shared by how much of it each
+one's inner edge takes. Each piece's rails are made as a whole line's are, its corner is cut into them, and the
+pieces are joined. A line one of whose corners can't be made is tried once more for short sides. Each rail is cut
+where its own corner needs it, the divider's 2 rails lie 0.05 mm to each side of it, and rungs that would cross are
+left out. When that fails too, or when the line turns back on itself, the line sews as with the setting off, and
+`SC-W0219` says why.
+
+**The end of a closed line.** A closed column sewed its last pair of needle points on its first. It now stops 0.3 mm
+short of its start (`REQ-AUTO-234`). At one spacing, 0.4 mm, the gap reached 0.5 mm on some borders, because a pair
+within 0.1 mm of the one before is left out, and it showed as a slit. A column made at the second try may start
+leaning, with its rails close to a divider. It still ends on its start, since a gap there would be a wedge.
+
+**The older rule.** It cuts an open line with sharp joins into a column for each leg
+([a column's ends](#a-columns-ends)). It adds starts, ties and moves, and it can't mitre a closed line or a round join.
+It stays for the setting off, whose stitches are those of before, and for a line whose corner can't be made in one
+column.
+
+**Measured** (2026-12-22, 453 corners of 98 drawings and 11 design pictures, 4 placements each). The first 3 rows are
+medians of each corner's thickest spot, in fills, with the most in brackets.
+
+| Measure | Main | The rule | C |
+|---|---|---|---|
+| 285 drawn corners, nothing under them | 2.63 (5.01) | 2.38 (3.74) | 6.27 (17.52) |
+| 138 drawn corners over a fill | 3.38 (4.11) | 3.47 (4.04) | 7.56 (13.24) |
+| 30 corners of design pictures | 1.63 (3.79) | 2.23 (3.40) | 3.52 (9.28) |
+| Corners of the 285, of the 138 and of the 30 above 3.25 fills | 61, 97, 6 | 13, 120, 3 | 226, 137, 16 |
+| Bare cloth at the 285, the 138 and the 30, median | 2.3, 0.8, 1.4 % | 0.1, 0.0, 0.1 % | 0.5, 0.2, 1.2 % |
+| Corners of the 423 drawn with a gap over 0.6 mm in their outer edge | 360 | 47 | 66 |
+| Needle points in 1 mm², most | 14 | 16 | 33 |
+| A closed line's start, median | 3.52 | 2.25 | 6.95 |
+| Jumps | 107 | 107 | 197 |
+| Stitches | 152,455 | 164,920 | 165,324 |
+
+Of the 76 design pictures, 11 change, the ones with a border sewn as a satin line. On every measure of the standard
+scoreboard each of the 11 reads as main does, within the measure's own wobble, or better.
+
+**What stays worse.** Main leaves cloth open where the rule lays thread, so some corners sew thicker:
+
+- A corner over a fill reads 3.47 fills at the median where main reads 3.38, and 120 of 138 are above the cap where 97
+  were. A design picture's corner reads 2.23 where main reads 1.63. The most is lower on both.
+- Up to 16 needle points lie in 1 mm² at a corner over a fill, against 12.
+- The middle of a small star drawn 4 mm wide, where 5 corners overlap, reads 3.74 fills. Main reads 4.18.
+- 47 corners keep a gap of 0.6 to 1 mm between needle points on the outer edge, most of them round ones up to 0.76 mm.
+- Cloth that pulls in by 0.3 mm would show 4.4 % bare at the notch of a heart 1.5 mm wide, where main shows 1.5 %.
 
 ### A column's point
 
@@ -4269,7 +4360,10 @@ through every spot of the measure for each spot passed by, and every point for e
 hand-set half sews far above 4 fills, 25 times its plan's work. Then come the pull-ins below the limit, on the
 columns sewn with `knots`, of points near a spot above the cap. A point is a knot when its rail's neighbour
 lies closer than half the column's zigzag spacing, compared as lengths are, so a neighbour exactly 0.2 mm
-away makes none. Its new end is covered when a top stitch of another shape sewn later covers the first 0.1 mm
+away makes none. In a column with `closed_bends` on ([a line's corners](#a-lines-corners)) a knot is closer than two fifths of it, 0.16 mm, since
+the outside keeps to 0.4 mm there and the rails' lengths then differ by the same 2.5 times. It is measured on the
+plan's own points, and none is within 2 pairs of the column's ends, where the last pair can lie near the one before.
+Without knots at all, corners above the cap with nothing under them rose from 13 to 25 of 285. Its new end is covered when a top stitch of another shape sewn later covers the first 0.1 mm
 of its way back. The cap's measure is held during these pulls: no spot that a moved stitch lays thread in
 ends thicker than the larger of what it was and the limit. The measure is kept up to date as above the limit,
 with no second measure of the plan: the test sheets' work has no room for one. A first build measured the

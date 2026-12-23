@@ -8,24 +8,25 @@
 //! describe the file), with Ink/Stitch's settings alone ([`Params::InkStitch`]): an element that sets one
 //! of StitchCraft's own that a stitch type reads, such as `underlays_first` (`REQ-ASM-009`), is refused, and
 //! the differential writes a sheet's file of the elements both programs sew alike, [`sewn_alike`]. It digitizes
-//! a sheet's automatic shapes with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0 and
-//! `auto_even_zigzag_below_mm` 0 ([`digitized`]):
+//! a sheet's automatic shapes with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0,
+//! `auto_even_zigzag_below_mm` 0 and `auto_mitred_corners` off ([`digitized`]):
 //! by default an automatic satin column opens its bends (`bend_open_percent`, `REQ-SAT-030`) and tapers its
 //! pull compensation into its points (`point_taper_mm`, `REQ-SAT-032`), both StitchCraft's own. With
 //! `crowded` it sets Ink/Stitch's short-stitch settings instead (`REQ-AUTO-173`), at 0 it tapers
-//! nothing (`REQ-AUTO-183`), and at 0 no narrow column sews an even zigzag (`even_zigzag`, `REQ-AUTO-219`). The tests
+//! nothing (`REQ-AUTO-183`), and at 0 no narrow column sews an even zigzag (`even_zigzag`, `REQ-AUTO-219`). Off, a line's
+//! corners aren't mitred nor its bends closed (`mitred_corners`, `closed_bends`, `REQ-AUTO-233`, `REQ-AUTO-235`). The tests
 //! read the file back with StitchCraft's SVG reader, which reads each element's shape, colour and parameters
 //! as they were written (`REQ-PRM-003`, `REQ-SVG-009`).
 
 use stitchcraft_core::{Budget, Diagnostic};
-use stitchcraft_engine::auto::{EVEN_BELOW, ROW_ENDS, SHORT_STITCHES, TAPER};
+use stitchcraft_engine::auto::{CORNERS_MITRED, EVEN_BELOW, ROW_ENDS, SHORT_STITCHES, TAPER};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::Cloned;
 use stitchcraft_svg::written::{self, Options, Params};
 pub use stitchcraft_svg::written::{MARGIN, data, sewn_alike};
 
 /// The ordinary elements `design` sews as, as `stitchcraft_engine::auto::digitized` makes them with `budget`,
-/// its automatic shapes digitized with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0 and `auto_even_zigzag_below_mm` 0, so that
+/// its automatic shapes digitized with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0, `auto_even_zigzag_below_mm` 0 and `auto_mitred_corners` off, so that
 /// Ink/Stitch sews their satin columns alike, and `auto_clear_row_ends` off, so that it sews their fills' rows alike, the settings themselves left out of them; with what digitizing said. A design that can't be made again is digitized as it is.
 pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let mut elements = design.elements().to_vec();
@@ -34,6 +35,7 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
         element.params.set(TAPER, "0");
         element.params.set(EVEN_BELOW, "0");
         element.params.set(ROW_ENDS, "false");
+        element.params.set(CORNERS_MITRED, "false");
     }
     let (made, said) = match Design::new(elements, design.settings) {
         Ok(crowded) => {
@@ -53,6 +55,7 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
             element.params.remove(TAPER);
             element.params.remove(EVEN_BELOW);
             element.params.remove(ROW_ENDS);
+            element.params.remove(CORNERS_MITRED);
             element
         })
         .collect();
