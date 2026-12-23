@@ -203,11 +203,12 @@ mod tests {
         // With a line's column's pull compensation by its width (M13.92, `REQ-AUTO-018`) TS-13C, whose face is drawn
         // in lines, sews 9,953 where main sews 9,955. With a move sewn only where its thread is hidden (M13.98,
         // `REQ-AUTO-053`) the digitized halves jump where they sewed across fabric or another colour, each jump
-        // with its locks: TS-13B sews 14,378, TS-13C 9,973, TS-13D 19,533 and TS-13E 5,918.
+        // with its locks: TS-13B sews 14,378, TS-13C 9,973, TS-13D 19,533 and TS-13E 5,918. With the bends and corners of a
+        // line's column closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`) TS-13C sews 10,052.
         let recorded = [
             ("TS-13A", [126.001, 167.98], 23_777),
             ("TS-13B", [110.511, 148.4], 14_378),
-            ("TS-13C", [111.397, 107.75], 9_973),
+            ("TS-13C", [111.397, 107.75], 10_052),
             ("TS-13D", [89.8, 100.4], 19_533),
             ("TS-13E", [23.998, 108.395], 5_918),
         ];

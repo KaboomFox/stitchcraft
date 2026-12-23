@@ -53,14 +53,26 @@ const END: f64 = 0.1;
 /// Their points must fit in `meter`'s stitches left, though none is spent: the column's stitches come of
 /// them, or the lines its underlays and its needle's travel walk.
 pub(crate) fn pairs(sections: &[Section], spacing: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
-    opened(sections, spacing, 1.0, processor, meter)
+    Ok(opened(sections, spacing, 1.0, processor, meter)?.0)
 }
 
 /// The pairs of needle points along `sections`, as [`pairs`] places them, but measured apart as [`gap`]
 /// measures them with the opening `open`: 1 keeps the spacing at the farther end, and more keeps it at the
-/// nearer end, the farther opening to `open` times the spacing at the most.
-pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &mut Processor, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
-    let gap = |pair: Pair, previous: Pair| gap(pair, previous, open);
+/// nearer end, the farther opening to `open` times the spacing at the most. And the same pairs as the rails are
+/// drawn, before `processor` widens them.
+pub(crate) fn opened(
+    sections: &[Section],
+    spacing: f64,
+    open: f64,
+    processor: &mut Processor,
+    meter: &mut Meter,
+) -> Result<(Vec<Pair>, Vec<Pair>), Exhausted> {
+    // Outside a bend the ends sew farther out than they are drawn, and so farther apart (`REQ-SAT-037`).
+    let gap = |pair: Pair, previous: Pair, processor: &Processor| {
+        let drawn = gap(pair, previous, open);
+        if processor.as_sewn { drawn.max(gap(processor.sewn(pair), processor.sewn(previous), open)) } else { drawn }
+    };
+    let mut drawn: Vec<Pair> = Vec::new();
     let mut pairs: Vec<Pair> = Vec::new();
     let mut last: Option<Pair> = None;
     for [first, second] in sections {
@@ -70,19 +82,20 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
         let mut previous = match last {
             Some(pair) => pair,
             None => {
+                drawn.push(start);
                 pairs.push(processor.widened(start));
                 start
             }
         };
         let step = spacing / a.length().max(b.length()).max(NO_LENGTH);
         let mut times = processor.step();
-        let mut ahead = (1.0 - (gap(start, previous) / spacing).min(1.0)) * step * times;
+        let mut ahead = (1.0 - (gap(start, previous, processor) / spacing).min(1.0)) * step * times;
         let (mut done, mut tries) = (0.0, 0);
         while done + ahead <= 1.0 {
             meter.charge(1)?;
             tries += 1;
             let pair = at(done + ahead);
-            let (apart, wanted) = (gap(pair, previous), spacing * times);
+            let (apart, wanted) = (gap(pair, previous, processor), spacing * times);
             if tries <= MOVES && apart > NO_LENGTH && ((wanted - apart) / wanted).abs() > OFF {
                 ahead *= wanted / apart;
                 if tries == 1 {
@@ -96,16 +109,18 @@ pub(crate) fn opened(sections: &[Section], spacing: f64, open: f64, processor: &
             tries = 0;
             previous = pair;
             meter.room(2 * (pairs.len() + 1))?;
+            drawn.push(pair);
             pairs.push(processor.widened(pair));
         }
         last = Some(previous);
     }
     if let (Some(previous), Some(end)) = (last, sections.last().map(end_of))
-        && gap(end, previous) > END
+        && gap(end, previous, processor) > END
     {
+        drawn.push(end);
         pairs.push(processor.widened(end));
     }
-    Ok(pairs)
+    Ok((pairs, drawn))
 }
 
 /// How many places per zigzag spacing the even zigzag measures its column at.
@@ -273,7 +288,10 @@ mod tests {
         assert!((gap([p(0.5, 0.0), p(0.3, 4.0)], previous, 2.0) - 0.3).abs() < 1e-12, "either end");
         // A straight column's pairs lie as far apart at both ends, whatever the opening.
         let section = [vec![p(0.0, 0.0), p(1.0, 0.0)], vec![p(0.0, 4.0), p(1.0, 4.0)]];
-        let laid = |open| opened(std::slice::from_ref(&section), 0.4, open, &mut Processor::inset([0.0; 2], [0.0; 2]), &mut Budget::DEFAULT.meter());
+        let laid = |open| {
+            let made = opened(std::slice::from_ref(&section), 0.4, open, &mut Processor::inset([0.0; 2], [0.0; 2]), &mut Budget::DEFAULT.meter());
+            made.map(|(pairs, _)| pairs)
+        };
         assert_eq!(laid(1.25), laid(1.0));
     }
 
@@ -414,5 +432,40 @@ mod tests {
         assert!(!ring(&[section(p(0.0, 0.0), p(NO_LENGTH, 2.0))]));
         assert!(ring(&[section(p(NO_LENGTH * 0.99, 0.0), p(NO_LENGTH * 0.99, 2.0))]));
         assert!(!ring(&[]));
+    }
+
+    /// The pairs round a quarter circle, its outside 5 mm and its inside 2 mm about (0, 0), the outside the first rail,
+    /// 0.4 mm apart with 0.4 mm of pull compensation, with `closed_bends` or without.
+    fn round_a_bend(closed: &str) -> (Vec<Pair>, Vec<Pair>) {
+        let set: ParamSet = [("pull_compensation_mm", "0.4"), ("closed_bends", closed)].into_iter().collect();
+        let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+        let arc =
+            |radius: f64| (0..=60).map(|k| stitchcraft_core::math::sin_cos(f64::from(k) * 0.025)).map(|(s, c)| p(radius * c, radius * s)).collect();
+        let mut rng = SplitMix64::new(0);
+        opened(&[[arc(5.0), arc(2.0)]], 0.4, 1.0, &mut Processor::new(&params, &pull, &mut rng), &mut Budget::DEFAULT.meter()).unwrap()
+    }
+
+    #[test]
+    fn req_sat_037_a_bend_s_outside_points_lie_the_spacing_apart_where_they_sew() {
+        let widest = |pairs: &[Pair]| pairs.windows(2).map(|two| two[0][0].distance(two[1][0])).fold(0.0, f64::max);
+        let ((plain, _), (closed, drawn)) = (round_a_bend("false"), round_a_bend("true"));
+        // As drawn 5 mm out and as sewn 5.4: 8 % farther apart.
+        assert!(widest(&plain) > 0.425 && widest(&closed) < 0.405, "{} and {}", widest(&plain), widest(&closed));
+        assert!(closed.len() > plain.len());
+        // The pairs as drawn are those the needle's were widened from.
+        assert_eq!(drawn.len(), closed.len());
+        assert!(drawn.iter().zip(&closed).all(|(d, s)| (d[0].distance(s[0]) - 0.4).abs() < 1e-9 && (d[0].distance(p(0.0, 0.0)) - 5.0).abs() < 0.01));
+    }
+
+    #[test]
+    fn req_sat_037_a_straight_column_sews_the_same_with_closed_bends_as_without() {
+        let sewn = |closed: &str| {
+            let set: ParamSet = [("pull_compensation_mm", "0.4"), ("closed_bends", closed)].into_iter().collect();
+            let (params, pull) = (SatinParams::from_set(&set).unwrap().params, PullParams::from_set(&set).unwrap().params);
+            let mut rng = SplitMix64::new(0);
+            let section = [vec![p(0.0, 0.0), p(20.0, 0.0)], vec![p(0.0, 3.0), p(20.0, 3.0)]];
+            pairs(&[section], 0.4, &mut Processor::new(&params, &pull, &mut rng), &mut Budget::DEFAULT.meter()).unwrap()
+        };
+        assert_eq!(sewn("true"), sewn("false"));
     }
 }

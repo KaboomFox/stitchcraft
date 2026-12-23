@@ -32,6 +32,7 @@ mod auto_letters;
 mod auto_likeness;
 mod auto_lines;
 mod auto_marks;
+mod auto_mitre;
 mod auto_narrow;
 mod auto_nearer_end;
 mod auto_neighbours;

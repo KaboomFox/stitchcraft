@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="66mm" height="34mm" viewBox="0 0 66 34">
+  <!-- Lines with no StitchCraft settings (M13.90, corners sewn mitred): a closed flag outline 3 mm wide with sharp
+       joins, and an open arrow line 3 mm wide with round joins. -->
+  <g fill="none" stroke-width="3">
+    <path id="flag" stroke="#1f3a6e" stroke-linejoin="miter" d="M4 5H33L25 17L33 29H4Z"/>
+    <path id="arrow" stroke="#c4312e" stroke-linejoin="round" d="M41 5L59 17L41 29"/>
+  </g>
+</svg>

@@ -549,6 +549,33 @@ Set [`auto_stops`](../reference/params/auto.md#auto_stops) to 0 for none, or hig
 [`auto_stop_jump_mm`](../reference/params/auto.md#auto_stop_jump_mm) for the shortest jump thread that gets
 one. On the command line: `--set auto_stops=0`.
 
+### Corners of a line
+
+A line sewn as a satin column has its corners mitred. The stitches lie square to each side of the corner and get
+shorter into it, as the 2 sides of a picture frame meet. The line is one column all the way round. A corner costs no jump
+and no tie.
+
+<!-- shot: auto-line-corners -->
+| in a fan, as before | mitred, the default |
+|:-:|:-:|
+| ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., in a fan, as before](../../images/generated/auto-line-corners-1.png) | ![The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it., mitred, the default](../../images/generated/auto-line-corners-2.png) |
+<!-- /shot -->
+
+A corner is a place where the line turns by 29° or more. Its outside is as the stroke draws it, sharp, round or cut
+flat. The tip of a sharp one sews as a small fan that closes its edge. A corner so sharp that the stroke's miter limit cuts it
+flat ends in a short point.
+
+Where the line bends, its outside is as closed as its straight parts. On the inside, where the stitches crowd, every
+second one stops short. Over a fill, where the thread of both adds up, the outside opens a little, to 0.46 mm between
+stitches.
+
+The column of a closed line, such as a patch's border, stops 0.3 mm short of where it started. Its last stitches
+then don't lie on its first.
+
+A line with sides too short for its width can't be mitred. Its corners sew in a fan, and `SC-W0219` says so. Draw it narrower
+to get the corners back. To sew every line in a fan, turn
+[`auto_mitred_corners`](../reference/params/auto.md#auto_mitred_corners) off: `--set auto_mitred_corners=false`.
+
 ### Settings by width
 
 Each satin column digitizing makes has the underlay of its width. A shape's column has 0.4 mm of pull
@@ -710,7 +737,7 @@ of the column and then half, and the report says how many (`SC-I1119`).
 column below 4 fills, down to the
 cap of 3.25. There the plan pulls in only the ends of a tight turn and ends that a shape sewn later
 covers, each by a quarter of the column. A tight turn is where the ends on the inside lie closer than half
-the column's spacing, 0.2 mm: a line 5 mm wide turning by 60° sews 3.1 fills there, where it sews 3.8
+the column's spacing, 0.2 mm, or 0.16 mm on a line: a column 5 mm wide turning by 60° sews 3.1 fills there, where it sews 3.8
 with `above_limit`, which pulls ends in only above 4 fills. On a gentle curve the plan moves no end in. Above 4
 fills `knots` also goes on past a spot it can't thin, such as one of shapes sewn by their own settings, and
 thins the others.

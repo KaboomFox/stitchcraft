@@ -27,6 +27,10 @@ fn bent_line(turn: f64, params: &[(&str, &str)]) -> Element {
     automatic(widened(along("line", polylines(&[&points]), &RED, params), 5.0))
 }
 
+/// The setting with which a line turns its corner in a fan, which these cases are about: mitred, it has no knot
+/// (`REQ-AUTO-233`).
+const FAN: (&str, &str) = (stitchcraft_engine::auto::CORNERS_MITRED, "false");
+
 /// The thickest spot of `outcome`'s plan, in fills, and how many points SC-I1119 says the cap pulled in.
 fn thickest_and_pulled(outcome: &stitchcraft_engine::PlanOutcome) -> (f64, usize) {
     let said = outcome.diagnostics.iter().filter(|d| d.code == Code::AutoThinned).map(|d| d.message.clone());
@@ -71,10 +75,10 @@ fn req_auto_194_a_spot_the_cap_cannot_lower_does_not_stop_it_lowering_the_others
 
 #[test]
 fn req_auto_195_a_column_sewn_round_a_sharp_turn_sews_no_knot() {
-    // A 5 mm line turning by 60° stays one column (REQ-AUTO-178) and fans into a knot on the inside of the
+    // A 5 mm line turning by 60°, its corner not mitred, stays one column (REQ-AUTO-178) and fans into a knot on the inside of the
     // turn: 3.83 fills on main, where the cap pulls in only above 4. Pulled in at the knot down to the cap, the
     // prototype sewed 3.09.
-    let (thickest, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[(SHORT_STITCHES, "knots")])]));
+    let (thickest, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "knots")])]));
     assert!(thickest <= 3.5 && pulled > 4, "{thickest:.3} fills, {pulled} points pulled in");
 }
 
@@ -119,9 +123,9 @@ fn req_auto_196_above_limit_keeps_the_columns_of_m13_58_and_knots_is_the_default
     // With `above_limit` the cap pulls points in only above the limit, as on main at `acdda98f`: the 60° corner
     // keeps its 3.83 fills, and the cap pulls in the 4 points it pulls there. With `knots` it pulls in more, and
     // since M13.73 the corner sews by default as with `knots`.
-    let (m13_58, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[(SHORT_STITCHES, "above_limit")])]));
+    let (m13_58, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "above_limit")])]));
     assert!((m13_58 - 3.826).abs() < 0.005 && pulled == 4, "{m13_58:.3} fills, {pulled} points pulled in");
-    let knots = thickest_and_pulled(&planned(vec![bent_line(60.0, &[(SHORT_STITCHES, "knots")])]));
+    let knots = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "knots")])]));
     assert!(knots.0 < m13_58 - 0.2 && knots.1 > pulled, "{knots:?}");
-    assert_eq!(thickest_and_pulled(&planned(vec![bent_line(60.0, &[])])), knots);
+    assert_eq!(thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN])])), knots);
 }

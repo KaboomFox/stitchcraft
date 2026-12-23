@@ -340,6 +340,8 @@ along the column as it was.
      the outside of a bend opens to 1.25 times the spacing before the inside closes up, so a gentle bend
      keeps the spacing on its inside. Automatic digitizing sets 25
      ([Smooth satin edges](../image-to-embroidery.md#smooth-satin-edges)).
+   - With `closed_bends`, a pair is measured as it sews, pull compensation included
+     ([closed bends](#closed-bends)).
 2. **Compensate width.** Each pair is widened by pull compensation as it is placed, with its random
    share (*Compensation*).
 3. **Short stitches on curves,** as in Ink/Stitch, where they are on by default. On the inside of a
@@ -372,6 +374,52 @@ along the column as it was.
    The stitch from A to B goes straight across, and the one from B to the next A slants. One zigzag cycle
    (A → B → A) spans `zigzag_spacing_mm`. The exit end is chosen by assembly (see *Start and end*).
    Random splits are drawn after the pairs are placed, in the order the stitches are sewn.
+
+### Mitred corners
+
+At a **mitred corner** one rail of a column runs out along the line between the corner's 2 sides, the **divider**, and
+back. The other rail goes round the outside. Automatic digitizing makes a line's corners this way ([a line's corners](../image-to-embroidery.md#a-lines-corners)). `mitred_corners`, StitchCraft's own and `none` by
+default (`REQ-SAT-035`), says that a column is drawn so and what lies outside its corners: `sharp` for a point, `round`
+for an edge that is round or cut flat.
+
+**Finding them.** A corner is a run of pairs shorter than 0.97 of the column's width over which one rail comes back to
+within half of the way it goes. The width is what 9 pairs in 10 are no longer than. The median pair of a small closed
+shape is one of a corner's. Beside the tips of a crescent more than 1 pair in 10 can lean, and those are longer. Where
+the length most pairs have is below 0.97 of the 9th tenth's, that length is the width. Otherwise every whole pair would
+count as short, and the 2 tips and the arc between them as one corner. A column that narrows and widens again has no corner, since both of its rails go on.
+
+**Round them.** The centre walk, the contours and the line the needle follows to a start or an end leave the divider
+out. The outer rail's contour also leaves out the tip, where the pair is shorter than both insets and 0.4 mm.
+
+**The tip's fan** (`REQ-SAT-036`). Near a sharp tip the stitches square to each side are too short to sew, and those
+left lean off to one side. With `sharp`, the last millimetre of each side gives way to stitches that start evenly
+along the edge and end on the divider, with one along the divider in the middle.
+
+- **Which pairs.** Those whose outer point lies within 1 mm of the tip, or that are no longer than 0.5 mm. The side
+  whose whole stitches start farther out gives back pairs until both start as far from the tip, to 0.2 mm. The fan is
+  then centred on the divider.
+- **The edge.** Where the needle goes, past the drawn edge by the pull compensation. At an open angle, 106° or
+  more, it carries on until the 2 sides meet. At a sharp tip, 47° or less, it tapers to nothing, and the tip stays
+  where it is drawn. Between them it does each by a share: a square's corner sews three quarters as far out.
+- **How many.** The stitches of a side lie as far apart as each other, at most 0.55 mm at a sharp tip and 0.5 mm at
+  an open one.
+- **How deep.** They end at 3 depths along the divider, one after another: 0.4, 0 and 0.4 of the way from its foot to a sharp
+  tip, and 0.6, 0.2 and 0.5 to an open one. Ending all at the foot, they would lay a knot there.
+
+### Closed bends
+
+On a bend the outer ends of the pairs lie farther apart than the inner ones. `closed_bends`, StitchCraft's own and off
+by default (`REQ-SAT-037`), keeps the outside as closed as the straight parts and thins the inside.
+
+- **Outside.** A pair is measured at its farther end as it sews. Pull compensation sews the outer ends farther out than
+  the rails are drawn, so measured as drawn they open. `bend_open_percent` still says how much farther apart than the
+  spacing they may lie there, 0 by default.
+- **Inside.** Where one rail's points lie less than half as far apart as the other's, measured over 2 pairs to each side,
+  every second one moves in along its stitch. It stops where the stitches on both sides of it lie as far apart as the other
+  rail's points do. Where they crowd more than fourfold every fourth moves in too, by less. Every eighth stays. A
+  stitch gives up half of its width at most and keeps 1 mm. The pairs of a mitred corner stay.
+
+These points move before step 3 looks for crowded ones.
 
 ### Even zigzag
 

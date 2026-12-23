@@ -520,6 +520,19 @@ panels = [
 ]
 
 [[shot]]
+id = "satin-column-closed-bends"
+kind = "stitch"
+fixture = "docs/fixtures/zigzag.svg"
+style = "realistic"
+scale = 12.0
+layout = "rows"
+alt = "A wave 36 mm long drawn 3 mm wide as one path, sewn as a satin column, the cloth showing between its stitches outside each bend or not"
+panels = [
+  { caption = "Bends opened by a quarter", params = { satin_column = "true", bend_open_percent = "25" } },
+  { caption = "Closed bends", params = { satin_column = "true", closed_bends = "true" } },
+]
+
+[[shot]]
 id = "satin-column-spacing"
 kind = "stitch"
 fixture = "docs/fixtures/s-stitch.svg"
@@ -1345,6 +1358,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-line-corners"
+kind = "stitch"
+fixture = "docs/fixtures/line-corners.svg"
+auto = true
+style = "realistic"
+scale = 9.0
+allow = ["SC-I0901", "SC-I0912", "SC-W0208", "SC-I1119"]
+alt = "The outline of a navy flag with sharp corners and a red arrow with a round one, lines 3 mm wide. In a fan the stitches lean along the sides, crowd inside each corner and lie open outside it. Mitred, the default, they lie square to each side up to the line that divides the corner, and get shorter into it."
+panels = [
+  { caption = "in a fan, as before", params = { auto_mitred_corners = "false" } },
+  { caption = "mitred, the default" },
+]
+
+[[shot]]
 id = "auto-row-ends"
 kind = "stitch"
 fixture = "docs/fixtures/row-ends.svg"
@@ -1675,7 +1702,7 @@ auto = true
 style = "realistic"
 scale = 8.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I1119", "SC-W0208"]
-alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. The star's points are sharp, and the square's stitches fan round its corners. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
+alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
 
 [[shot]]
 id = "auto-column-reach"
