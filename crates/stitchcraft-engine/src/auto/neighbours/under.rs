@@ -489,9 +489,11 @@ fn beside_once(
     split: &mut [Option<Split>],
     (budget, known): (&Budget, Option<&mut Known>),
 ) -> Result<Option<Found>, Failed> {
-    let (Some(known), Some(id)) = (known, shapes.id(index)) else { return beside(shapes, index, reach, split, &mut budget.meter()) };
     let area = shapes.region(index).map(<[Polygon]>::to_vec).unwrap_or_default();
-    let later = envelope(&area).map_or_else(|| Ok(Vec::new()), |bounds| near_later(shapes, index, &bounds, &mut budget.meter()))?;
+    let (Some(known), Some(id), Some(bounds)) = (known, shapes.id(index), envelope(&area)) else {
+        return beside(shapes, index, reach, split, &mut budget.meter());
+    };
+    let later = near_later(shapes, index, &bounds, &mut budget.meter())?;
     let paint = |later: usize| (shapes.id(later), shapes.paint(later).map(|(_, parts)| parts.to_vec()).unwrap_or_default());
     let round = (area, later.into_iter().map(paint).collect());
     if let Some((_, found)) = known.0.get(&id).filter(|(before, _)| *before == round) {

@@ -1,13 +1,14 @@
-//! Thickness before threading (`REQ-AUTO-189`): which plans the guard may plan again.
+//! Thickness before threading (`REQ-AUTO-189`): which plans the guard may plan again, and whose thickest spot counts.
 
-use stitchcraft_core::{Budget, ElementId, Point};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point};
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, Thread};
 
 use super::again::Again;
-use super::planned;
+use super::{PlanOutcome, Thickest, kept, planned};
 use crate::design::{Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
+use crate::names::Names;
 
 const NAVY: Rgb = Rgb::new(29, 53, 87);
 const CREAM: Rgb = Rgb::new(244, 232, 201);
@@ -56,4 +57,19 @@ fn req_auto_189_an_order_the_strict_rules_allow_is_planned_once() {
         area("light", &[[16.0, 12.0, 44.0, 32.0]], CREAM),
         area("gold", &[[62.0, 32.0, 70.0, 42.0]], GOLD),
     ]));
+}
+
+#[test]
+fn req_auto_243_the_thickest_spot_that_counts_is_that_of_the_plan_kept() {
+    // Planned a second time, a design keeps the second plan where `SC-W0927` says so, and is planned again by that
+    // plan's thickest spot; the warning of thickness alone says nothing of it.
+    let spot = |fills: f64| Some(Thickest { fills, elements: Vec::new() });
+    let outcome = |codes: &[Code]| PlanOutcome {
+        plan: None,
+        diagnostics: codes.iter().map(|&code| Diagnostic::new(code, "said")).collect(),
+        names: Names::default(),
+    };
+    assert_eq!(kept(&outcome(&[Code::AutoThick, Code::AutoThreadedForThickness]), spot(6.0), spot(3.5)), spot(3.5));
+    assert_eq!(kept(&outcome(&[Code::AutoThick]), spot(6.0), spot(4.5)), spot(6.0));
+    assert_eq!(kept(&outcome(&[]), spot(3.0), None), spot(3.0));
 }

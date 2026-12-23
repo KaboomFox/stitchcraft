@@ -100,12 +100,20 @@ fn threaded<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, a
     let outcome = match once.zip(thickest.as_ref()) {
         Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most.fills), || {
             let strict = planned(design, profile, budget, true, again);
-            strictly = strict.thickest.filter(|most| most.fills <= limit);
-            (strict.outcome, strictly.as_ref().map(|most| most.fills))
+            let most = strict.thickest.as_ref().map(|most| most.fills);
+            strictly = strict.thickest;
+            (strict.outcome, most)
         }),
         None => outcome,
     };
-    Planned { outcome, once, whole, thickest: strictly.or(thickest) }
+    let thickest = kept(&outcome, thickest, strictly);
+    Planned { outcome, once, whole, thickest }
+}
+
+/// The thickest spot of the plan `outcome` keeps: `strictly`, the second plan's, where `SC-W0927` says that it is the
+/// one that sews, and else `first`.
+fn kept(outcome: &PlanOutcome, first: Option<Thickest>, strictly: Option<Thickest>) -> Option<Thickest> {
+    if outcome.diagnostics.iter().any(|said| said.code == Code::AutoThreadedForThickness) { strictly } else { first }
 }
 
 /// [`plan`] once, each line after the fills it borders when `strict` (`REQ-AUTO-189`), by what planning the design
