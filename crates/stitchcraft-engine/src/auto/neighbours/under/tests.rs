@@ -110,6 +110,9 @@ fn req_auto_067_an_area_reaches_half_as_far_under_a_narrow_shape() {
     let narrow = Reach { along: 1.0, across: 0.4, column: 0.7, angle: 30.0 }.narrow();
     assert_eq!(narrow, Reach { along: 0.5, across: 0.4, column: 0.7, angle: 30.0 });
     assert_eq!(Reach { along: 0.6, across: 0.4, column: 0.6, angle: 0.0 }.narrow().across, 0.3);
+    // A quarter of a reach is a quarter under a part's column too.
+    let less = Reach { along: 1.0, across: 0.4, column: 0.8, angle: 30.0 }.less(0.25);
+    assert_eq!(less, Reach { along: 0.25, across: 0.25, column: 0.2, angle: 30.0 });
     // An area wider than 3 overlaps is reached under by the whole overlap, and a narrower one by half.
     let strip = |wide: f64| area("second", (10.0, 0.0), (10.0 + wide, 10.0));
     assert_eq!([under(strip(3.1)), under(strip(2.9)), under(strip(1.0))], [11.0, 10.5, 10.5]);

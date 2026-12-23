@@ -17,7 +17,7 @@ use super::{Failed, Found, Reach, Rim, Shapes, Split, attached, beside};
 use crate::auto::neighbours::{envelope, joined, near};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
-use crate::normalize::region::ops::{area_of, difference, intersection, union};
+use crate::normalize::region::ops::{difference, intersection, union};
 
 /// The spots a design sews too thick at, as it is drawn, and the share of its reach that an area keeps near them.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,14 +58,14 @@ fn round(parts: &[Polygon], spots: &[Point], by: f64, meter: &mut Meter) -> Resu
     let Some(bounds) = envelope(parts) else { return Ok(Vec::new()) };
     let squares: Vec<Polygon> =
         spots.iter().map(|spot| square(*spot, by)).filter(|square| near(&bounds, 0.0, &Envelope::of(&square.outline))).collect();
-    let round = joined(union([squares.as_slice()], meter))?;
-    Ok(if area_of(&round) > 0.0 { round } else { Vec::new() })
+    joined(union([squares.as_slice()], meter))
 }
 
 /// The square round `spot`, `by` to each side.
 fn square(spot: Point, by: f64) -> Polygon {
-    let corner = |x: f64, y: f64| Point::new(spot.x() + x, spot.y() + y).unwrap_or(spot);
-    Polygon { outline: vec![corner(-by, -by), corner(by, -by), corner(by, by), corner(-by, by)], holes: Vec::new() }
+    let (left, right, top, bottom) = (spot.x() - by, spot.x() + by, spot.y() - by, spot.y() + by);
+    let corner = |(x, y)| Point::new(x, y).unwrap_or(spot);
+    Polygon { outline: [(left, top), (right, top), (right, bottom), (left, bottom)].map(corner).to_vec(), holes: Vec::new() }
 }
 
 #[cfg(test)]

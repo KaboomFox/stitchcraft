@@ -8,6 +8,7 @@ use crate::auto::neighbours::tests::{area, area_with, square as drawn};
 use crate::auto::neighbours::under::reached;
 use crate::auto::neighbours::{Again, Sewn};
 use crate::design::DesignSettings;
+use crate::normalize::region::ops::area_of;
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()
@@ -63,6 +64,14 @@ fn req_auto_244_an_area_under_another_is_cut_away_nearer_its_edge_there() {
     let over = || vec![area("a", (0.0, 0.0), (15.0, 20.0)), area("b", (10.0, 0.0), (30.0, 20.0))];
     let (near, _) = beside_spots(over(), &[p(10.0, 5.0)], 0.5);
     assert!(ends_at(&near, 10.5, 5.0) && ends_at(&near, 11.0, 15.0));
+    // One that lies 0.7 mm under it, no further than its reach, is cut away there alone, and is said to be.
+    let little = || vec![area("a", (0.0, 0.0), (10.7, 20.0)), area("b", (10.0, 0.0), (30.0, 20.0))];
+    let cut = |spots: &[Point]| {
+        let mut shapes = Shapes::new(little(), &DesignSettings::default(), &Budget::DEFAULT);
+        let mut again = Again { thick: Some(Thick { spots: spots.to_vec(), share: 0.5 }), ..Again::default() };
+        reached(&mut shapes, &Budget::DEFAULT, Some(&mut again)).iter().any(|said| said.message.contains("cut away"))
+    };
+    assert_eq!((cut(&[]), cut(&[p(10.0, 5.0)])), (false, true));
 }
 
 #[test]
