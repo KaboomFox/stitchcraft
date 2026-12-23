@@ -458,7 +458,7 @@ fn req_cli_033_2_outlines_have_in_common_what_both_cover_laid_on_each_other() {
         let turn = turned_by(SAME, math::to_radians(degrees), 1.0);
         common(&at([0.0; 2], corner.clone()), &at([50.0, 0.0], corner.iter().map(|point| turned(turn, *point)).collect()))
     };
-    for degrees in TURNS {
+    for degrees in [-24.0, -12.0, 0.0, 12.0, 24.0] {
         assert!(askew(degrees) > 0.9, "{degrees}: {}", askew(degrees));
     }
     assert!(askew(48.0) < 0.85 && askew(-48.0) < 0.85, "{} {}", askew(48.0), askew(-48.0));

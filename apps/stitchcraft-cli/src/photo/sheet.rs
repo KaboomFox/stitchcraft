@@ -314,10 +314,10 @@ mod tests {
     fn req_cli_032_a_photo_s_contrast_is_the_median_of_its_fine_light_and_dark_over_2_mm() {
         let clear = row(&[Some(90); 5], 2.0);
         assert!(clear.contrast(&mut meter()).unwrap() < 1e-9);
-        // 4 greys and a transparent pixel, which counts for nothing. 2 mm are 4 pixels.
-        let sheet = row(&[Some(20), Some(200), Some(90), Some(140), None], 2.0);
+        // 4 greys and a transparent pixel, which counts for nothing. 2 mm are 6 pixels.
+        let sheet = row(&[Some(20), Some(200), Some(90), Some(140), None], 3.0);
         let fine = sheet.fine(0.4, &mut meter()).unwrap();
-        let bell = |x: usize, y: usize| math::exp(-0.5 * number(x.abs_diff(y) * x.abs_diff(y)) / 16.0);
+        let bell = |x: usize, y: usize| math::exp(-0.5 * number(x.abs_diff(y) * x.abs_diff(y)) / 36.0);
         let round = |x: usize| {
             let all: f64 = (0..4).map(|y| bell(x, y)).sum();
             ((0..4).map(|y| bell(x, y) * fine[y] * fine[y]).sum::<f64>() / all).sqrt()
@@ -326,6 +326,13 @@ mod tests {
         strengths.sort_by(f64::total_cmp);
         assert!(strengths[2] > strengths[1] + 0.01);
         assert!((sheet.contrast(&mut meter()).unwrap() - strengths[2]).abs() < 1e-9);
+    }
+
+    #[test]
+    fn req_cli_031_a_part_is_added_as_many_times_as_it_weighs() {
+        let mut sum = [1.0, 2.0, 3.0, 4.0];
+        add(&mut sum, [2.0, 4.0, 6.0, 8.0], 0.5);
+        assert_eq!(sum, [2.0, 4.0, 6.0, 8.0]);
     }
 
     #[test]

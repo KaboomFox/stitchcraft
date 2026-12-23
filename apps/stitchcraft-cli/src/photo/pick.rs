@@ -634,6 +634,9 @@ mod tests {
         // 3 cells in 1 colour, which stays through its 4 steps of 2 down to a quarter: each looks at it and at 10 ways.
         let still = |meter: &mut Meter| polished(&[([50.0, 0.0, 0.0], 1.0); 3], vec![[50.0, 0.0, 0.0]], meter);
         assert_eq!(work(still), 3 + 4 * 3 * 11);
+        // In 2 colours each of them is looked at beside the other.
+        let both = |meter: &mut Meter| polished(&[([50.0, 0.0, 0.0], 1.0); 3], vec![[50.0, 0.0, 0.0]; 2], meter);
+        assert_eq!(work(both), 6 + 4 * 2 * 3 * 12);
         // Of 3 threads 2, beside a kept one: all 4 are laid, and then each of 3 is held against those picked, none and one;
         // and in a round of swaps, where none is better, against both twice.
         let list = [grey(60), grey(120), grey(180)];
