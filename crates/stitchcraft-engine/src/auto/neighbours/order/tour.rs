@@ -46,6 +46,11 @@ const JUMP: f64 = 3.0;
 const RUN: [f64; 2] = [1.0, 0.2];
 /// What each mm between turns costs: the machine cuts there.
 const BETWEEN: f64 = 0.02;
+/// Whether the switch `key` of the experiment is off.
+fn off(key: &str) -> bool {
+    std::env::var(key).is_ok_and(|v| v == "0")
+}
+
 /// How often the best order is shaken and improved again.
 const KICKS: usize = 40;
 
@@ -113,6 +118,9 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
                     told[pair[1]][0] = Some(into);
                 }
             }
+        }
+        if off("SO_ENDS") {
+            told.clear();
         }
         ends.extend(told.into_iter().enumerate().filter(|(_, ends)| *ends != [None; 2]).map(|(place, ends)| (turn[place], ends)));
         sewn.extend(best.into_iter().map(|place| turn[place]));
@@ -240,7 +248,7 @@ struct Doors {
 }
 
 /// `ring` with points no further apart than [`STEP`].
-fn sampled(ring: &[Point], closed: bool, points: &mut Vec<Point>) {
+pub(in crate::auto::neighbours) fn sampled(ring: &[Point], closed: bool, points: &mut Vec<Point>) {
     let count = if closed { ring.len() } else { ring.len().saturating_sub(1) };
     for (&a, &b) in ring.iter().zip(ring.iter().cycle().skip(1)).take(count) {
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -279,7 +287,7 @@ fn doors(shapes: &mut Shapes, index: usize, meter: &mut Meter) -> Result<Doors, 
 }
 
 /// The nearest 2 points of `out` and `into`.
-fn nearest(out: &[Point], into: &[Point], meter: &mut Meter) -> Result<Option<(f64, [Point; 2])>, Exhausted> {
+pub(in crate::auto::neighbours) fn nearest(out: &[Point], into: &[Point], meter: &mut Meter) -> Result<Option<(f64, [Point; 2])>, Exhausted> {
     let (Some(&a), Some(_)) = (out.first(), into.first()) else { return Ok(None) };
     let close = |from: Point, to: &[Point]| to.iter().copied().map(|p| (square(from, p), p)).min_by(|a, b| a.0.total_cmp(&b.0));
     // A near pair first, found by going from one to the other, then only the points that can beat it.
@@ -349,6 +357,11 @@ impl Legs {
             }
         }
         // The cells beside each shape that a run may lie in, each with the nearest point of its edge.
+        if off("SO_RUNS") {
+            return Ok(legs);
+        }
+        let own = u32::from(std::env::var_os("SO_OWN").is_some());
+        let after = after - own;
         let beside: Vec<[Vec<(usize, u32, Point)>; 2]> = all.iter().map(|d| [cover.beside(&d.out, after), cover.beside(&d.into, after)]).collect();
         for i in 0..n {
             let ways = cover.ways(&beside[i][0], after, meter)?;

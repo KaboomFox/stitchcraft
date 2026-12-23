@@ -418,6 +418,11 @@ params! {
         auto_tour: Toggle = "false", label "Order each thread's shapes together",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether each traced area has a row angle of its own: of 6, turned from the areas it touches, the one that
+        /// cuts it into the fewest stretches of rows. The design goes by its lowest automatic shape. An experiment.
+        auto_area_angles: Toggle = "false", label "Row angle by area",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// How far above the warning's limit of thread (`auto_thick_warn_fills`), in fills, a design threaded
         /// once may sew its thickest spot and stay threaded once. Further above, a design whose order with each
         /// line after its fills sews at the limit or under it sews in that order, with more threadings

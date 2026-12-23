@@ -89,7 +89,7 @@ const PLACE: &str = "it keeps its place in paint order: the elements drawn befor
 mod fewest;
 mod moves;
 mod once;
-mod tour;
+pub(super) mod tour;
 
 use moves::Moves;
 
