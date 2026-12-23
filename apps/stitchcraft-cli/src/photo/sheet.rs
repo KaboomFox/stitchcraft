@@ -4,21 +4,29 @@
 //! a small one's are joined by straight lines. Colours are weighted by their alpha, so a transparent pixel's colour
 //! counts for nothing. One pass over the picture's rows adds each to the rows it lies in.
 //!
-//! **Smoothed** over [`SMOOTH_MM`], in light rather than in code values and among opaque pixels alone, which takes
+//! **Smoothed** ([`Sheet::smooth`]) in light rather than in code values and among opaque pixels alone, which takes
 //! out the grain and the blocks of a JPEG file that would trace as specks.
+//!
+//! **Averaged** ([`Sheet::soft`]) over wider and wider circles, a photo says what a place shows and what lies round
+//! it: a place's fine light and dark ([`Sheet::fine`]) is the lightness a narrow average keeps and a wide one loses.
 
 use stitchcraft_core::{Exhausted, Meter, Mm, math};
 use stitchcraft_plan::Rgb;
-use stitchcraft_plan::palette::color::Lab;
 
-use super::{Colour, Pixels, number, units};
+use super::{Colour, Pixels, apart, colour, number, units};
 
 /// How many pixels to the millimetre: a pixel is as wide as a row of thread, near enough.
 pub const PER_MM: f64 = 4.0;
-/// The most pixels: a picture sewn larger than about 35 cm across has fewer to the millimetre.
-pub const MOST: f64 = 2_000_000.0;
-/// The standard deviation of the smoothing, in millimetres.
-pub const SMOOTH_MM: f64 = 0.15;
+/// The most pixels: a picture sewn larger than about 25 cm across has fewer to the millimetre.
+pub const MOST: f64 = 1_000_000.0;
+/// The standard deviation a place's fine light and dark is judged against, in millimetres.
+const WIDE_MM: f64 = 1.2;
+/// The standard deviation of what a person sees as one place, in millimetres.
+const STRENGTH_MM: f64 = 0.4;
+/// The standard deviation of the circle the strength of the fine light and dark is taken over, in millimetres.
+const ROUND_MM: f64 = 2.0;
+/// The standard deviation of what counts as round a place, in millimetres.
+const FIELD_MM: f64 = 3.0;
 /// The exponent that turns a code value into light, near enough for an average.
 const LIGHT: f64 = 2.2;
 /// The least alpha Image Trace keeps a pixel at.
@@ -33,8 +41,10 @@ pub struct Sheet {
     pub height: usize,
     /// How many pixels to the millimetre it has.
     pub per_mm: f64,
-    /// The colour of each pixel, smoothed; nothing for a transparent one.
-    pub colours: Vec<Option<Colour>>,
+    /// Each pixel; nothing for a transparent one.
+    rgb: Vec<Option<Rgb>>,
+    /// Each pixel's colour, black for a transparent one, and 1, or 0 for a transparent one.
+    colours: Vec<Sum>,
 }
 
 impl Sheet {
@@ -42,10 +52,66 @@ impl Sheet {
     pub fn of(picture: Pixels<'_>, longer: Mm, meter: &mut Meter) -> Result<Sheet, Exhausted> {
         let (across, down) = (number(picture.width), number(picture.height));
         let (per_mm, [width, height]) = size(across, down, longer.get());
-        let resampled = resampled(picture, width, height, meter)?;
-        let colours = smoothed(&resampled, width, SMOOTH_MM * per_mm, meter)?;
-        Ok(Sheet { width, height, per_mm, colours })
+        let rgb = resampled(picture, width, height, meter)?;
+        Ok(Sheet::new(width, per_mm, rgb))
     }
+
+    /// The pixels `rgb`, in rows of `width`, `per_mm` to the millimetre.
+    fn new(width: usize, per_mm: f64, rgb: Vec<Option<Rgb>>) -> Sheet {
+        let height = rgb.len().checked_div(width).unwrap_or_default();
+        let colours = rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |rgb| with(colour(rgb), 1.0))).collect();
+        Sheet { width, height, per_mm, rgb, colours }
+    }
+
+    /// Whether each pixel is opaque.
+    pub fn opaque(&self) -> impl Iterator<Item = bool> + '_ {
+        self.rgb.iter().map(Option::is_some)
+    }
+
+    /// Each pixel's colour smoothed over `mm`, the standard deviation of a bell curve; nothing for a transparent one.
+    pub fn smooth(&self, mm: f64, meter: &mut Meter) -> Result<Vec<Option<Colour>>, Exhausted> {
+        let light: Vec<f64> = (0..=255u8).map(|code| math::pow(f64::from(code) / 255.0, LIGHT)).collect();
+        let lit = |code: u8| light.get(usize::from(code)).copied().unwrap_or_default();
+        let start: Vec<Sum> = self.rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |c| [lit(c.r), lit(c.g), lit(c.b), 1.0])).collect();
+        let dark = |light: f64| code(255.0 * math::pow(light, 1.0 / LIGHT));
+        let smooth = averaged(&start, self.width, mm * self.per_mm, meter)?;
+        let of = |(rgb, [r, g, b]): (&Option<Rgb>, Colour)| rgb.map(|_| colour(Rgb::new(dark(r), dark(g), dark(b))));
+        Ok(self.rgb.iter().zip(smooth).map(of).collect())
+    }
+
+    /// The mean colour round each pixel, transparent ones too, over `mm`, the standard deviation of a bell curve.
+    pub fn soft(&self, mm: f64, meter: &mut Meter) -> Result<Vec<Colour>, Exhausted> {
+        averaged(&self.colours, self.width, mm * self.per_mm, meter)
+    }
+
+    /// The fine light and dark of each pixel: the mean lightness round it over `near` mm less that over [`WIDE_MM`].
+    pub fn fine(&self, near: f64, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+        let (near, wide) = (self.soft(near, meter)?, self.soft(WIDE_MM, meter)?);
+        Ok(near.iter().zip(&wide).map(|([l, ..], [m, ..])| l - m).collect())
+    }
+
+    /// The median over the photo of its fine light and dark's strength: the root of the mean square within [`ROUND_MM`].
+    /// It tells a photo of fur or grass from one of a clear sky.
+    pub fn contrast(&self, meter: &mut Meter) -> Result<f64, Exhausted> {
+        let fine = self.fine(STRENGTH_MM, meter)?;
+        let square: Vec<Sum> = fine.iter().zip(&self.colours).map(|(fine, [.., one])| [fine * fine * one, 0.0, 0.0, *one]).collect();
+        let round = averaged(&square, self.width, ROUND_MM * self.per_mm, meter)?;
+        let mut strengths: Vec<f64> = round.iter().zip(self.opaque()).filter(|(_, opaque)| *opaque).map(|([square, ..], _)| square.max(0.0).sqrt()).collect();
+        strengths.sort_by(f64::total_cmp);
+        Ok(strengths.get(strengths.len() / 2).copied().unwrap_or_default())
+    }
+
+    /// How far each pixel stands out from what is round it: its colour's mean over [`STRENGTH_MM`] against that over
+    /// [`FIELD_MM`].
+    pub fn stands_out(&self, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+        let (near, field) = (self.soft(STRENGTH_MM, meter)?, self.soft(FIELD_MM, meter)?);
+        Ok(near.iter().zip(&field).map(|(near, field)| apart(*near, *field)).collect())
+    }
+}
+
+/// `colour` with `one` after it.
+fn with([l, a, b]: Colour, one: f64) -> Sum {
+    [l, a, b, one]
 }
 
 /// How many pixels to the millimetre a picture of `across` × `down` pixels has at the size it sews, `longer` mm along
@@ -131,44 +197,31 @@ fn code(x: f64) -> u8 {
     x.round().clamp(0.0, 255.0) as u8
 }
 
-/// The pixels `rgb`, in rows of `width`, each the average of the opaque ones round it, with the weights of a bell
-/// curve whose standard deviation is `deviation` pixels, 4 of them out.
-fn smoothed(rgb: &[Option<Rgb>], width: usize, deviation: f64, meter: &mut Meter) -> Result<Vec<Option<Colour>>, Exhausted> {
+/// Each of `sums`, in rows of `width`, averaged with those round it by the last number of each, with the weights of a
+/// bell curve whose standard deviation is `deviation` pixels, 4 of them out; 0 where none is in reach.
+fn averaged(sums: &[Sum], width: usize, deviation: f64, meter: &mut Meter) -> Result<Vec<Colour>, Exhausted> {
     let reach = whole(4.0 * deviation + 0.5);
-    let bell: Vec<f64> = (0..=reach).map(|i| math::exp(-0.5 * (number(i) / deviation) * (number(i) / deviation))).collect();
-    let light: Vec<f64> = (0..=255u8).map(|code| math::pow(f64::from(code) / 255.0, LIGHT)).collect();
-    let lit = |code: u8| light.get(usize::from(code)).copied().unwrap_or_default();
-    let start: Vec<Sum> = rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |c| [lit(c.r), lit(c.g), lit(c.b), 1.0])).collect();
-    meter.charge(units(rgb.len()).saturating_mul(units(bell.len())))?;
-    let across =
-        averaged(&start, &bell, |at, step| (at % width + step < width).then_some(at + step), |at, step| (at % width >= step).then(|| at - step));
-    let down = averaged(&across, &bell, |at, step| Some(at + step * width), |at, step| at.checked_sub(step * width));
-    let dark = |light: f64| code(255.0 * math::pow(light, 1.0 / LIGHT));
-    Ok(rgb
-        .iter()
-        .zip(down)
-        .map(|(rgb, [r, g, b, a])| {
-            rgb.map(|_| {
-                let Lab { l, a, b } = Lab::from_rgb(Rgb::new(dark(r / a), dark(g / a), dark(b / a)));
-                [l, a, b]
-            })
-        })
-        .collect())
+    let far = |at: usize| number(at.abs_diff(reach)) / deviation;
+    let bell: Vec<f64> = (0..=2 * reach).map(|at| math::exp(-0.5 * far(at) * far(at))).collect();
+    meter.charge(units(sums.len()).saturating_mul(units(reach + 1)))?;
+    let height = sums.len().checked_div(width).unwrap_or_default();
+    // Along the rows, and the rows turned into columns; and again, which turns them back.
+    let down = along(&along(sums, width, &bell), height, &bell);
+    Ok(down.into_iter().map(|[x, y, z, w]| if w > 0.0 { [x / w, y / w, z / w] } else { [0.0; 3] }).collect())
 }
 
-/// Each of `sums` with those `after` and `before` it by 1 to as many steps as `bell` has weights for, weighted.
-fn averaged(sums: &[Sum], bell: &[f64], after: impl Fn(usize, usize) -> Option<usize>, before: impl Fn(usize, usize) -> Option<usize>) -> Vec<Sum> {
-    let part = |at: Option<usize>| at.and_then(|at| sums.get(at)).copied().unwrap_or_default();
-    (0..sums.len())
-        .map(|at| {
-            let mut sum = part(Some(at));
-            for (step, &weight) in bell.iter().enumerate().skip(1) {
-                add(&mut sum, part(after(at, step)), weight);
-                add(&mut sum, part(before(at, step)), weight);
-            }
-            sum
-        })
-        .collect()
+/// Each of `sums`, in rows of `width`, with those beside it in its row weighted by `bell`, whose middle is its own
+/// weight; the rows of the result are the columns of `sums`.
+fn along(sums: &[Sum], width: usize, bell: &[f64]) -> Vec<Sum> {
+    let (reach, height) = (bell.len() / 2, sums.len().checked_div(width).unwrap_or_default());
+    let mut turned: Vec<Sum> = vec![[0.0; 4]; sums.len()];
+    for (y, row) in sums.chunks_exact(width.max(1)).enumerate() {
+        for (x, sum) in turned.iter_mut().skip(y).step_by(height.max(1)).enumerate() {
+            let beside = row.iter().skip(x.saturating_sub(reach)).zip(bell.iter().skip(reach.saturating_sub(x)));
+            *sum = beside.fold([0.0; 4], |[p, q, r, s], ([x, y, z, w], weight)| [p + x * weight, q + y * weight, r + z * weight, s + w * weight]);
+        }
+    }
+    turned
 }
 
 #[cfg(test)]

@@ -1,0 +1,402 @@
+//! Small places of a photo that look alike and lie near each other: the 2 eyes of a face, the windows of a house.
+//!
+//! **Why.** A place too small for its price joins what is round it, and its look-alike beside it may just have been
+//! large enough to stay. A person sees one eye. This module only finds such places, in the photo alone. What is done
+//! about them is [`super::alike`]'s.
+//!
+//! **No eye is looked for.** A place is any that is closed ([`places`]): its colour differs from what lies round it on
+//! every side, so that an edge or a stripe is none. 2 places are a pair ([`pairs`]) when the photo round one, mirrored or
+//! moved, turned a little and a little larger or smaller, is the photo round the other ([`Photo::fit`]), and no third
+//! place near is as much like either ([`ALONE`]). In fur, grass and brick every place has many like it, and none is one of a pair.
+
+use std::collections::BTreeMap;
+
+use stitchcraft_core::{Exhausted, Meter, math};
+
+use super::sheet::Sheet;
+use super::{Colour, apart, number, units};
+
+/// The sizes of places looked for: about how far from their middle they reach, in millimetres.
+const SIZES_MM: [f64; 6] = [0.7, 1.0, 1.4, 2.0, 2.8, 4.0];
+/// How far out, in sizes, a place's colour is compared with what is round it, and in how many directions.
+const ROUND: (f64, usize) = (1.8, 12);
+/// The standard deviation a place's colour is averaged over, in sizes.
+const PLACE: f64 = 0.45;
+/// How far a place's colour lies from what is round it at the least.
+const CLOSED: f64 = 5.0;
+/// How many places of each size are kept, those most different from what is round them.
+const KEPT: usize = 150;
+/// How far apart the middles of a pair lie: this many sizes at the least, and this many millimetres at the most.
+const APART: (f64, f64) = (2.5, 30.0);
+/// The most a pair's sizes differ, as a ratio.
+const RATIO: f64 = 1.5;
+/// The standard deviations of the averages that describe a place quickly, in sizes: its middle, and 3 rings round it.
+const RINGS: [f64; 4] = [0.2, 0.45, 0.8, 1.3];
+/// How many pairs are compared in full, those whose rings are most alike.
+const COMPARED: usize = 3_500;
+/// How much of the photo's own contrast 2 places of a pair differ by at the most.
+const ALIKE: f64 = 0.75;
+/// How much more a pair's places are alike than either is to a third, as a share of that.
+const ALONE: f64 = 0.7;
+/// The least contrast a place has.
+const CONTRAST: f64 = 4.0;
+/// The standard deviation the photo is averaged over to compare places, in millimetres.
+const COMPARED_MM: f64 = 0.25;
+
+/// A closed place: its middle in the sheet's pixels, its size, and how far it is from what is round it.
+#[derive(Clone, Copy, Debug)]
+struct Place {
+    at: [f64; 2],
+    size: f64,
+    out: f64,
+}
+
+/// 2 places that look alike, and how the first's surroundings lie on the second's.
+#[derive(Clone, Copy, Debug)]
+pub struct Pair {
+    /// The middle of the first, in the sheet's pixels.
+    pub from: [f64; 2],
+    /// The middle of the second.
+    pub to: [f64; 2],
+    /// How far from their middles they reach, in pixels.
+    pub size: f64,
+    /// Where a step from the first's middle goes from the second's: a turn, with the 2 rows of its matrix.
+    pub turn: Turn,
+}
+
+/// A turn of the plane, mirrored or not, times a size: the 2 rows of its matrix.
+pub type Turn = [[f64; 2]; 2];
+
+/// Where `turn` takes the step `[x, y]`.
+pub fn turned([[a, b], [c, d]]: Turn, [x, y]: [f64; 2]) -> [f64; 2] {
+    [a * x + b * y, c * x + d * y]
+}
+
+/// How far apart 2 points are.
+fn far([x, y]: [f64; 2], [p, q]: [f64; 2]) -> f64 {
+    ((x - p) * (x - p) + (y - q) * (y - q)).sqrt()
+}
+
+/// The pairs of `sheet`, the clearest and largest first, each place in one of them.
+pub fn pairs(sheet: &Sheet, meter: &mut Meter) -> Result<Vec<Pair>, Exhausted> {
+    let places = places(sheet, meter)?;
+    let near = near(sheet, &places, meter)?;
+    let photo = Photo { colours: sheet.soft(COMPARED_MM, meter)?, width: sheet.width, height: sheet.height };
+    let grid = Grid::new();
+    let mut fits: BTreeMap<(usize, usize), Fit> = BTreeMap::new();
+    let mut beside: BTreeMap<usize, Vec<(usize, f64)>> = BTreeMap::new();
+    for (i, k) in near {
+        let Some((x, y)) = places.get(i).zip(places.get(k)) else { continue };
+        let fit = photo.fit(&grid, x, y, meter)?;
+        beside.entry(i).or_default().push((k, fit.apart));
+        beside.entry(k).or_default().push((i, fit.apart));
+        fits.insert((i, k), fit);
+    }
+    // How much the place `of` is like the most like it but the one at `but`, or what lies there too.
+    let next = |of: usize, but: &Place, size: f64| {
+        let others = beside.get(&of).into_iter().flatten().filter(|(at, _)| places.get(*at).is_some_and(|place| far(place.at, but.at) > 1.5 * size));
+        others.map(|(_, apart)| *apart).fold(MOST_APART, f64::min)
+    };
+    let mut found: Vec<(f64, Pair)> = Vec::new();
+    for ((i, k), fit) in &fits {
+        let Some((x, y)) = places.get(*i).zip(places.get(*k)) else { continue };
+        let size = (x.size * y.size).sqrt();
+        let alone = fit.apart.max(LEAST_APART) <= ALONE * next(*i, y, size).min(next(*k, x, size)).max(LEAST_APART);
+        if fit.apart <= ALIKE && fit.contrast >= CONTRAST && alone {
+            let score = x.out.min(y.out) * size * (1.0 - fit.apart * 0.8 / 1.1);
+            found.push((score, Pair { from: x.at, to: fit.at, size, turn: fit.turn }));
+        }
+    }
+    found.sort_by(|x, y| y.0.total_cmp(&x.0));
+    let mut pairs: Vec<Pair> = Vec::new();
+    for (_, pair) in found {
+        let touch = |other: &Pair| {
+            let ends = [(pair.from, other.from), (pair.from, other.to), (pair.to, other.from), (pair.to, other.to)];
+            ends.iter().any(|(x, y)| far(*x, *y) < pair.size.max(other.size))
+        };
+        if !pairs.iter().any(touch) {
+            pairs.push(pair);
+        }
+    }
+    Ok(pairs)
+}
+
+/// The most a third place is taken to differ by, and the least any 2 are.
+const MOST_APART: f64 = 0.9;
+const LEAST_APART: f64 = 0.05;
+
+/// The closed places of `sheet`, size by size.
+fn places(sheet: &Sheet, meter: &mut Meter) -> Result<Vec<Place>, Exhausted> {
+    let mut places = Vec::new();
+    for mm in SIZES_MM {
+        let size = mm * sheet.per_mm;
+        let photo = Photo { colours: sheet.soft(PLACE * mm, meter)?, width: sheet.width, height: sheet.height };
+        meter.charge(units(photo.colours.len() * ROUND.1))?;
+        let steps: Vec<[f64; 2]> = (0..ROUND.1)
+            .map(|at| math::sin_cos(std::f64::consts::TAU * number(at) / number(ROUND.1)))
+            .map(|(sin, cos)| [ROUND.0 * size * cos, ROUND.0 * size * sin])
+            .collect();
+        // How far each pixel is from what lies round it where that is nearest, or 0 when that isn't enough.
+        let out = photo.colours.iter().zip(sheet.opaque()).enumerate().map(|(at, (own, opaque))| {
+            let (x, y) = (number(at % sheet.width), number(at / sheet.width));
+            let mut least = if opaque { f64::INFINITY } else { 0.0 };
+            for [across, down] in &steps {
+                least = least.min(apart(*own, photo.at([x + across, y + down])));
+                if least <= CLOSED {
+                    return 0.0;
+                }
+            }
+            least
+        });
+        let out: Vec<f64> = out.collect();
+        let reach = window(1.2 * size) / 2;
+        let highest = |at: usize, own: f64| {
+            let (x, y) = (at % sheet.width, at / sheet.width);
+            let rows = out.chunks(sheet.width).skip(y.saturating_sub(reach)).take(y.min(reach) + reach + 1);
+            !rows.flat_map(|row| row.iter().skip(x.saturating_sub(reach)).take(x.min(reach) + reach + 1)).any(|other| *other > own)
+        };
+        let of_size = out.iter().enumerate().filter(|(at, own)| **own > CLOSED && highest(*at, **own));
+        let mut of_size: Vec<Place> =
+            of_size.map(|(at, own)| Place { at: [number(at % sheet.width), number(at / sheet.width)], size, out: *own }).collect();
+        of_size.sort_by(|x, y| y.out.total_cmp(&x.out));
+        of_size.truncate(KEPT);
+        places.extend(of_size);
+    }
+    Ok(places)
+}
+
+/// How many pixels wide a window about `size` wide is that has a middle one.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // At most a few times the largest size.
+fn window(size: f64) -> usize {
+    size.max(0.0) as usize | 1
+}
+
+/// The [`COMPARED`] pairs of `places` near enough, as large and most like each other by their rings, each once.
+fn near(sheet: &Sheet, places: &[Place], meter: &mut Meter) -> Result<Vec<(usize, usize)>, Exhausted> {
+    let mut rings: Vec<[Colour; 4]> = Vec::with_capacity(places.len());
+    for mm in SIZES_MM {
+        let size = mm * sheet.per_mm;
+        let mut soft: Vec<Vec<Colour>> = Vec::with_capacity(RINGS.len());
+        for ring in RINGS {
+            soft.push(sheet.soft(ring * mm, meter)?);
+        }
+        for place in places.iter().filter(|place| place.size.total_cmp(&size).is_eq()) {
+            let pixel = window_at(place.at, sheet.width);
+            rings.push([0, 1, 2, 3].map(|ring| soft.get(ring).and_then(|soft| soft.get(pixel)).copied().unwrap_or_default()));
+        }
+    }
+    meter.charge(units(places.len() * places.len() / 2))?;
+    let mut near: Vec<(f64, usize, usize)> = Vec::new();
+    for (i, (x, rings_x)) in places.iter().zip(&rings).enumerate() {
+        for (k, (y, rings_y)) in places.iter().zip(&rings).enumerate().skip(i + 1) {
+            let (size, gap) = ((x.size * y.size).sqrt(), far(x.at, y.at));
+            if x.size.max(y.size) >= RATIO * x.size.min(y.size) || gap < APART.0 * size || gap > APART.1 * sheet.per_mm {
+                continue;
+            }
+            let ([p, q, r, s], [t, u, v, w]) = (*rings_x, *rings_y);
+            let less = |[a, b, c]: Colour, [d, e, f]: Colour| [a - d, b - e, c - f];
+            let differ = (apart(less(p, s), less(t, w)) + apart(less(q, s), less(u, w)) + apart(less(r, s), less(v, w))) / 3.0;
+            let out = x.out.min(y.out);
+            if apart(p, t) <= 22.0 && differ < (0.4 * out).clamp(5.0, 14.0) {
+                near.push((differ / out, i, k));
+            }
+        }
+    }
+    near.sort_by(|x, y| x.0.total_cmp(&y.0));
+    near.truncate(COMPARED);
+    Ok(near.into_iter().map(|(_, i, k)| (i, k)).collect())
+}
+
+/// The pixel at `at`, whole numbers, in rows of `width`.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A place's middle is a pixel of the sheet.
+fn window_at([x, y]: [f64; 2], width: usize) -> usize {
+    y as usize * width + x as usize
+}
+
+/// A photo's colours, to look at anywhere.
+struct Photo {
+    colours: Vec<Colour>,
+    width: usize,
+    height: usize,
+}
+
+/// How a place lies on another: how far their surroundings are apart as a share of their contrast, that contrast, and
+/// where the place's surroundings lie.
+#[derive(Clone, Copy, Debug)]
+struct Fit {
+    apart: f64,
+    contrast: f64,
+    at: [f64; 2],
+    turn: Turn,
+}
+
+/// The points round a place that are compared, in sizes, each with its share.
+struct Grid {
+    all: Vec<([f64; 2], f64)>,
+    few: Vec<([f64; 2], f64)>,
+}
+
+/// How many points the grid has along each side, how far out it reaches, in sizes, and what the square of a point's
+/// distance is divided by in its share.
+const GRID: (usize, f64, f64) = (13, 1.5, 0.7);
+
+impl Grid {
+    fn new() -> Grid {
+        let (side, reach, wide) = GRID;
+        let of = |apart: usize| {
+            let along = (0..side).step_by(apart).map(|at| reach * (2.0 * number(at) / number(side - 1) - 1.0));
+            let points: Vec<[f64; 2]> = along.clone().flat_map(|y| along.clone().map(move |x| [x, y])).collect();
+            let share = |[x, y]: &[f64; 2]| math::exp(-(x * x + y * y) / wide);
+            let sum: f64 = points.iter().map(share).sum();
+            points.into_iter().map(|point| (point, share(&point) / sum)).collect()
+        };
+        Grid { all: of(1), few: of(2) }
+    }
+}
+
+/// The colours at the points of a grid round a place, and their mean.
+struct Seen {
+    colours: Vec<Colour>,
+    mean: Colour,
+}
+
+/// The passes a fit is found in: how far the other's middle is moved, in sizes, how far it is turned, in radians, and how
+/// much larger or smaller it is made, at the most.
+const PASSES: [(f64, f64, f64); 3] = [(0.45, 0.3, 0.2), (0.15, 0.15, 0.1), (0.05, 0.07, 0.05)];
+/// How many steps it is moved in on either side.
+const STEPS: i32 = 2;
+/// The sizes a fit may have.
+const LARGER: std::ops::RangeInclusive<f64> = 0.7..=1.4;
+/// How much of the difference between 2 places' mean colours is overlooked: one eye may be in the shade.
+const SHADE: f64 = 0.8;
+
+impl Photo {
+    /// The colour at `at`, on straight lines between the pixels round it, and past a side that at the side.
+    fn at(&self, [x, y]: [f64; 2]) -> Colour {
+        let (x, i, k) = split(x, self.width);
+        let (y, j, l) = split(y, self.height);
+        let pixel = |x: usize, y: usize| self.colours.get(y * self.width + x).copied().unwrap_or_default();
+        let line = |[a, b, c]: Colour, [d, e, f]: Colour, t: f64| [a + (d - a) * t, b + (e - b) * t, c + (f - c) * t];
+        line(line(pixel(i, j), pixel(k, j), x), line(pixel(i, l), pixel(k, l), x), y)
+    }
+
+    /// The photo at the points `grid` round `at`, `size` as large and turned by `turn`.
+    fn seen(&self, grid: &[([f64; 2], f64)], [x, y]: [f64; 2], size: f64, turn: Turn) -> Seen {
+        let mut mean = [0.0; 3];
+        let mut colours = Vec::with_capacity(grid.len());
+        for (point, share) in grid {
+            let [across, down] = turned(turn, *point);
+            let colour = self.at([x + size * across, y + size * down]);
+            for (mean, part) in mean.iter_mut().zip(colour) {
+                *mean += part * share;
+            }
+            colours.push(colour);
+        }
+        Seen { colours, mean }
+    }
+
+    /// How the surroundings of `x` lie best on those of `y`, mirrored in the line half way between them, or as they are.
+    fn fit(&self, grid: &Grid, x: &Place, y: &Place, meter: &mut Meter) -> Result<Fit, Exhausted> {
+        let size = (x.size * y.size).sqrt();
+        let same = [[1.0, 0.0], [0.0, 1.0]];
+        let (own, few) = (self.seen(&grid.all, x.at, size, same), self.seen(&grid.few, x.at, size, same));
+        let contrast = own.contrast(&grid.all);
+        let gap = far(x.at, y.at).max(1e-6);
+        let [u, v] = [(y.at[0] - x.at[0]) / gap, (y.at[1] - x.at[1]) / gap];
+        let mirrored = [[1.0 - 2.0 * u * u, -2.0 * u * v], [-2.0 * u * v, 1.0 - 2.0 * v * v]];
+        let start = |turn: Turn| Way { apart: f64::INFINITY, at: y.at, turned: 0.0, size: 1.0, turn };
+        let mut look = |way: Way, base: Turn, pass: (f64, f64, f64)| -> Result<Way, Exhausted> {
+            meter.charge(units(grid.few.len()))?;
+            Ok(self.nearer(&grid.few, &few, (way, base), pass, size))
+        };
+        let [first, second, third] = PASSES;
+        let ways = [(look(start(mirrored), mirrored, first)?, mirrored), (look(start(same), same, first)?, same)];
+        let least = ways.iter().map(|(way, _)| way.apart).fold(f64::INFINITY, f64::min);
+        let mut best = Fit { apart: f64::INFINITY, contrast, at: y.at, turn: same };
+        for (mut way, base) in ways {
+            if way.apart > 1.2 * least {
+                continue;
+            }
+            if least < MOST_APART * contrast {
+                way = look(way, base, second)?;
+                way = look(way, base, third)?;
+            }
+            let there = self.seen(&grid.all, way.at, size, way.turn);
+            let contrast = contrast.min(there.contrast(&grid.all));
+            let apart = own.apart(&there, &grid.all, f64::INFINITY) / contrast.max(1e-6);
+            if apart < best.apart {
+                best = Fit { apart, contrast, at: way.at, turn: way.turn };
+            }
+        }
+        Ok(best)
+    }
+
+    /// `way`, or a better one near it: moved, turned and sized by up to `pass`, on both sides.
+    fn nearer(&self, grid: &[([f64; 2], f64)], own: &Seen, (way, base): (Way, Turn), pass: (f64, f64, f64), size: f64) -> Way {
+        let (move_by, turn_by, size_by) = pass;
+        let mut best = way;
+        for turned_by in [-turn_by, 0.0, turn_by] {
+            for larger in [1.0 - size_by, 1.0, 1.0 + size_by] {
+                let (angle, of) = (way.turned + turned_by, way.size * larger);
+                if !LARGER.contains(&of) {
+                    continue;
+                }
+                let (sin, cos) = math::sin_cos(angle);
+                let [[a, b], [c, d]] = base;
+                let turn = [[(cos * a - sin * c) * of, (cos * b - sin * d) * of], [(sin * a + cos * c) * of, (sin * b + cos * d) * of]];
+                for i in -STEPS..=STEPS {
+                    for k in -STEPS..=STEPS {
+                        let by = |step: i32| f64::from(step) / f64::from(STEPS) * move_by * size;
+                        let at = [way.at[0] + by(i), way.at[1] + by(k)];
+                        let apart = own.apart(&self.seen(grid, at, size, turn), grid, best.apart);
+                        if apart < best.apart {
+                            best = Way { apart, at, turned: angle, size: of, turn };
+                        }
+                    }
+                }
+            }
+        }
+        best
+    }
+}
+
+/// A way to lay a place's surroundings on another's.
+#[derive(Clone, Copy, Debug)]
+struct Way {
+    apart: f64,
+    at: [f64; 2],
+    turned: f64,
+    size: f64,
+    turn: Turn,
+}
+
+impl Seen {
+    /// How far the colours are from their mean.
+    fn contrast(&self, grid: &[([f64; 2], f64)]) -> f64 {
+        self.colours.iter().zip(grid).map(|(colour, (_, share))| apart(*colour, self.mean) * share).sum()
+    }
+
+    /// How far the colours are from those of `other`, most of the difference between their means overlooked; or a number
+    /// no less than `most`, when it is no less.
+    fn apart(&self, other: &Seen, grid: &[([f64; 2], f64)], most: f64) -> f64 {
+        let ([l, a, b], [m, c, d]) = (self.mean, other.mean);
+        let [p, q, r] = [SHADE * (m - l), SHADE * (c - a), SHADE * (d - b)];
+        let mut sum = (1.0 - SHADE) * apart(self.mean, other.mean) * 0.5;
+        for ((own, [x, y, z]), (_, share)) in self.colours.iter().zip(&other.colours).zip(grid) {
+            if sum >= most {
+                break;
+            }
+            sum += apart(*own, [x - p, y - q, z - r]) * share;
+        }
+        sum
+    }
+}
+
+/// `x` along a side of `length` pixels: how far it is past a pixel, that one, and the next.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to the side.
+fn split(x: f64, length: usize) -> (f64, usize, usize) {
+    let last = length.saturating_sub(1);
+    let x = x.clamp(0.0, number(last));
+    let at = x as usize;
+    (x - number(at), at, (at + 1).min(last))
+}

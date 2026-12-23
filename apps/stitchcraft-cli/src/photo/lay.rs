@@ -1,208 +1,327 @@
-//! A photo laid in the colours picked for it: each pixel in the nearest, and small patches joined to their
-//! neighbours unless they carry the picture.
+//! A photo laid in the colours picked for it: each pixel in the nearest, and patches joined to their neighbours where
+//! that costs the picture less than the patch costs to sew.
 //!
-//! **Why patches join.** Each patch is a start, an end and often a thread to cut. A speck under [`SPECK_MM2`] takes
-//! the colour beside it. A patch under each of [`SMALL_MM2`], the smallest first, joins the neighbour nearest the
-//! photo's colour there, one with more of its edge counting as nearer ([`EDGE`]).
+//! **What is aimed at.** The photo smoothed over [`SMOOTH_MM`], with its fine light and dark [`STRONGER`] stronger,
+//! since tracing and sewing soften it. It is laid at [`FINER`] times the sheet's pixels, so that the traced edges keep
+//! the shape of hairs and lids. Where the photo stands out from what is round it, a wrong colour counts up to
+//! [`OUT`] times more.
 //!
-//! **Which stay.** A patch of [`CARRIES_MM2`] or more whose colour in the photo stands out from what is round it by
-//! more than [`STANDS_OUT`] is an eye, a nose or a far red roof, and stays whatever its size.
-
-use std::collections::VecDeque;
+//! **Why patches join, and at what price.** Each patch is a start, an end and often a thread to cut. Joined to a
+//! neighbour, it is laid in a colour further from the photo's, and that times its area is what joining costs. A patch
+//! joins the neighbour that costs least when that is under the price, for each patch the join does away with. The cheapest join
+//! goes first, and the price rises to its height in [`STEPS`]. The price is [`PRICE`] times the photo's own fine
+//! contrast: the many patches of a furry photo aren't worth more than the few of a clear one, and a soft photo keeps
+//! what little it has. A patch far from the others of its thread is dearer to sew, so it joins at a higher price
+//! ([`GAP`]). A speck under [`SPECK_MM2`] always joins.
 
 use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::Rgb;
 
-use super::pick::{colour, hued, nearest};
+use super::pick::FINE_MM;
 use super::sheet::Sheet;
-use super::{Colour, Laid, apart, number, units};
+use super::{Colour, Laid, colour, number, stands, units};
 
+/// How many pixels are laid along each side of one of the sheet's.
+pub const FINER: usize = 2;
+/// The standard deviation of the smoothing, in millimetres.
+const SMOOTH_MM: f64 = 0.1;
+/// How much of the photo's fine light and dark is added to it once more.
+const STRONGER: f64 = 0.7;
+/// How much more than any other a place counts that stands out by [`super::STANDS_OUT`] or more.
+const OUT: f64 = 2.0;
 /// A patch smaller than this, in square millimetres, is a speck.
 pub const SPECK_MM2: f64 = 0.3;
-/// How often specks are looked for: a speck gone may leave another beside it.
-const SPECK_ROUNDS: usize = 4;
-/// The patches that join a neighbour, in square millimetres, the smallest first.
-pub const SMALL_MM2: [f64; 3] = [0.8, 1.5, 4.0];
-/// The least a patch that stays for its colour covers, in square millimetres.
-pub const CARRIES_MM2: f64 = 0.8;
-/// How far a patch's colour lies from what is round it for the patch to stay.
-pub const STANDS_OUT: f64 = 22.0;
-/// How far round a patch its colour is compared, in pixels.
-const ROUND: usize = 3;
-/// How much nearer a neighbour counts that has all of a patch's edge.
-pub const EDGE: f64 = 12.0;
+/// What a patch costs, in distance times square millimetres, for each step of the photo's fine contrast.
+pub const PRICE: f64 = 18.0;
+/// The least and the most a patch costs.
+const PRICES: [f64; 2] = [9.0, 100.0];
+/// The shares of the price patches join at, one after another.
+const STEPS: [f64; 4] = [0.1, 0.35, 1.0, 1.0];
+/// What each millimetre between a patch and the nearest other of its thread adds to its price, after the first
+/// [`NEAR_MM`] and up to [`FAR_MM`].
+pub const GAP: f64 = 12.0;
+/// How far apart 2 patches of a thread lie with no jump thread to cut, in millimetres.
+const NEAR_MM: f64 = 5.0;
+/// The furthest a gap counts, in millimetres.
+const FAR_MM: f64 = 30.0;
+/// The most patches one join does away with that count.
+const DONE_AWAY: usize = 3;
 
-/// `sheet` laid in `colours`.
-pub fn lay(sheet: &Sheet, colours: &[Rgb], meter: &mut Meter) -> Result<Laid, Exhausted> {
-    let threads: Vec<Colour> = colours.iter().map(|rgb| hued(colour(*rgb))).collect();
-    meter.charge(units(sheet.colours.len() * threads.len()))?;
-    let laid = sheet.colours.iter().map(|pixel| pixel.and_then(|pixel| nearest(&threads, hued(pixel))).map(|(at, _)| at)).collect();
-    let mut cloth = Cloth { sheet, threads, laid, mm2: sheet.per_mm * sheet.per_mm };
-    cloth.sweep(meter)?;
-    for small in SMALL_MM2 {
-        for thread in 0..colours.len() {
-            cloth.join(thread, small, meter)?;
-        }
-    }
-    Ok(cloth.done(colours))
+/// A pixel to lay: the colour aimed at, how strong that is, and how much more than any other the pixel counts.
+#[derive(Clone, Copy, Debug)]
+struct Aim {
+    colour: Colour,
+    strength: f64,
+    counts: f64,
+}
+
+/// A thread to lay: its colour and how strong that is.
+#[derive(Clone, Copy, Debug)]
+pub struct Thread {
+    /// Its colour.
+    pub colour: Colour,
+    strength: f64,
 }
 
 /// A photo being laid.
-struct Cloth<'a> {
-    sheet: &'a Sheet,
-    /// The threads' colours, as [`hued`] gives them.
-    threads: Vec<Colour>,
+#[derive(Clone, Debug)]
+pub struct Cloth {
+    /// Its width, in pixels.
+    pub width: usize,
+    /// Its height, in pixels.
+    pub height: usize,
+    /// How many pixels to the millimetre it has.
+    pub per_mm: f64,
+    /// The threads, in the order of the colours given.
+    pub threads: Vec<Thread>,
+    /// Each pixel; nothing for a transparent one.
+    aims: Vec<Option<Aim>>,
     /// The thread of each pixel, by its place among them; nothing for a transparent one.
-    laid: Vec<Option<usize>>,
-    /// How many pixels a square millimetre has.
-    mm2: f64,
+    pub laid: Vec<Option<u16>>,
 }
 
-impl Cloth<'_> {
+/// The patches of a cloth: the pixels of one thread that touch along their sides.
+pub struct Patches {
+    /// The patch of each pixel.
+    pub of: Vec<Option<usize>>,
+    /// The pixels, patch by patch.
+    pixels: Vec<usize>,
+    /// Where each patch's pixels start, and the end of the last's.
+    starts: Vec<usize>,
+}
+
+impl Patches {
+    /// How many there are.
+    pub fn count(&self) -> usize {
+        self.starts.len().saturating_sub(1)
+    }
+
+    /// The pixels of the patch `at`, the first by its row and place first.
+    pub fn patch(&self, at: usize) -> &[usize] {
+        let ends = self.starts.get(at).zip(self.starts.get(at + 1));
+        ends.and_then(|(from, to)| self.pixels.get(*from..*to)).unwrap_or_default()
+    }
+}
+
+/// `number` of a thread as a place among them.
+fn place(thread: u16) -> usize {
+    usize::from(thread)
+}
+
+/// `sheet`, which stands out by `out`, laid in `colours`.
+pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], meter: &mut Meter) -> Result<Cloth, Exhausted> {
+    let mut cloth = Cloth::new(sheet, out, colours, meter)?;
+    let price = (PRICE * sheet.contrast(meter)?).clamp(PRICES[0], PRICES[1]);
+    for step in STEPS {
+        cloth.join(price, step, meter)?;
+    }
+    Ok(cloth)
+}
+
+impl Cloth {
+    /// `sheet` with each pixel in the nearest of `colours`.
+    fn new(sheet: &Sheet, out: &[f64], colours: &[Rgb], meter: &mut Meter) -> Result<Cloth, Exhausted> {
+        let (smooth, fine) = (sheet.smooth(SMOOTH_MM, meter)?, sheet.fine(FINE_MM, meter)?);
+        let stronger = |(colour, fine): (&Option<Colour>, &f64)| colour.map(|[l, a, b]| [(l + STRONGER * fine).clamp(0.0, 100.0), a, b]);
+        let aimed: Vec<Option<Colour>> = smooth.iter().zip(&fine).map(stronger).collect();
+        let (width, height) = (sheet.width * FINER, sheet.height * FINER);
+        let aims = (0..width * height).map(|at| {
+            let (x, y) = (at % width.max(1), at / width.max(1));
+            let counts = 1.0 + OUT * stands(out.get(y / FINER * sheet.width + x / FINER).copied()?);
+            let colour = between(&aimed, sheet.width, x, y)?;
+            Some(Aim { colour, strength: strength(colour), counts })
+        });
+        let threads = colours.iter().map(|rgb| colour(*rgb)).map(|colour| Thread { colour, strength: strength(colour) }).collect();
+        let mut cloth = Cloth { width, height, per_mm: sheet.per_mm * number(FINER), threads, aims: aims.collect(), laid: Vec::new() };
+        meter.charge(units(cloth.aims.len() * cloth.threads.len()))?;
+        cloth.laid = (0..cloth.aims.len()).map(|at| cloth.nearest(at)).collect();
+        Ok(cloth)
+    }
+
+    /// How far the pixel `at` is from the thread `thread`, times how much it counts.
+    pub fn cost(&self, at: usize, thread: u16) -> f64 {
+        let Some((aim, thread)) = self.aims.get(at).copied().flatten().zip(self.threads.get(place(thread))) else { return 0.0 };
+        super::told_apart_by((aim.colour, aim.strength), (thread.colour, thread.strength), 1.0) * aim.counts
+    }
+
+    /// The thread nearest the pixel `at`, the first of equals; nothing for a transparent one.
+    pub fn nearest(&self, at: usize) -> Option<u16> {
+        self.aims.get(at).copied().flatten()?;
+        let threads = (0..self.threads.len()).filter_map(|thread| u16::try_from(thread).ok());
+        threads.map(|thread| (thread, self.cost(at, thread))).min_by(|x, y| x.1.total_cmp(&y.1)).map(|(thread, _)| thread)
+    }
+
+    /// `mm2` square millimetres in pixels.
+    pub fn pixels(&self, mm2: f64) -> f64 {
+        mm2 * self.per_mm * self.per_mm
+    }
+
     /// The pixels beside `at`: to its left and right, above and below.
-    fn beside(&self, at: usize) -> impl Iterator<Item = usize> + use<> {
-        let (width, x) = (self.sheet.width, at % self.sheet.width.max(1));
-        let below = Some(at + width).filter(|below| *below < self.laid.len());
+    pub fn beside(&self, at: usize) -> impl Iterator<Item = usize> + use<> {
+        let (width, x) = (self.width, at % self.width.max(1));
+        let below = Some(at + width).filter(|below| *below < self.aims.len());
         [(x > 0).then(|| at - 1), (x + 1 < width).then_some(at + 1), at.checked_sub(width), below].into_iter().flatten()
     }
 
-    /// The patches laid in `thread`, or in any: the pixels of one thread that touch along their sides, each patch in
-    /// the order its first pixel comes.
-    fn patches(&self, thread: Option<usize>, meter: &mut Meter) -> Result<Vec<Vec<usize>>, Exhausted> {
+    /// Where the pixel `at` is, in pixels across and down.
+    pub fn middle(&self, at: usize) -> [f64; 2] {
+        [number(at % self.width.max(1)), number(at / self.width.max(1))]
+    }
+
+    /// The pixel nearest `[x, y]`; nothing past a side.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to the sides.
+    pub fn pixel(&self, at: [f64; 2]) -> Option<usize> {
+        let [x, y] = at.map(f64::round);
+        let inside = (0.0..number(self.width)).contains(&x) && (0.0..number(self.height)).contains(&y);
+        inside.then(|| y as usize * self.width + x as usize)
+    }
+
+    /// The pixel of the sheet that the pixel `at` is part of.
+    pub fn on_sheet(&self, at: usize) -> usize {
+        let width = self.width.max(1);
+        at / width / FINER * (width / FINER) + at % width / FINER
+    }
+
+    /// The thread the pixel `at` is laid in.
+    pub fn at(&self, at: usize) -> Option<u16> {
+        self.laid.get(at).copied().flatten()
+    }
+
+    /// Lays the pixels `patch` in `thread`.
+    pub fn set(&mut self, patch: &[usize], thread: u16) {
+        for at in patch {
+            if let Some(laid) = self.laid.get_mut(*at) {
+                *laid = Some(thread);
+            }
+        }
+    }
+
+    /// The patches, in the order their first pixels come.
+    pub fn patches(&self, meter: &mut Meter) -> Result<Patches, Exhausted> {
         meter.charge(units(self.laid.len()))?;
-        let mut seen = vec![false; self.laid.len()];
-        let mut patches = Vec::new();
-        for (start, laid) in self.laid.iter().enumerate() {
-            let wanted = laid.is_some() && (thread.is_none() || *laid == thread);
-            if !wanted || seen.get(start).copied().unwrap_or(true) {
+        let mut patches = Patches { of: vec![None; self.laid.len()], pixels: Vec::with_capacity(self.laid.len()), starts: Vec::new() };
+        for start in 0..self.laid.len() {
+            let thread = self.at(start);
+            if thread.is_none() || patches.of.get(start).copied().flatten().is_some() {
                 continue;
             }
-            let mut patch = vec![start];
-            if let Some(seen) = seen.get_mut(start) {
-                *seen = true;
-            }
-            let mut next = 0;
-            while let Some(&at) = patch.get(next) {
+            let patch = patches.starts.len();
+            let mut next = patches.pixels.len();
+            patches.starts.push(next);
+            let mut take = |at: usize, pixels: &mut Vec<usize>| {
+                if let Some(of) = patches.of.get_mut(at).filter(|of| of.is_none()) {
+                    *of = Some(patch);
+                    pixels.push(at);
+                }
+            };
+            take(start, &mut patches.pixels);
+            while let Some(&at) = patches.pixels.get(next) {
                 next += 1;
-                for other in self.beside(at) {
-                    if self.laid.get(other) == Some(laid)
-                        && let Some(seen) = seen.get_mut(other).filter(|seen| !**seen)
-                    {
-                        *seen = true;
-                        patch.push(other);
-                    }
+                for other in self.beside(at).filter(|other| self.at(*other) == thread) {
+                    take(other, &mut patches.pixels);
                 }
             }
-            patches.push(patch);
         }
+        patches.starts.push(patches.pixels.len());
         Ok(patches)
     }
 
-    /// Gives each speck the thread of the pixel nearest it that is none.
-    fn sweep(&mut self, meter: &mut Meter) -> Result<(), Exhausted> {
-        for _ in 0..SPECK_ROUNDS {
-            let specks: Vec<usize> = self.patches(None, meter)?.into_iter().filter(|patch| self.area(patch) < SPECK_MM2).flatten().collect();
-            if specks.is_empty() {
-                break;
+    /// Joins the patches whose joining costs less than `step` of `price`, the cheapest first.
+    fn join(&mut self, price: f64, step: f64, meter: &mut Meter) -> Result<(), Exhausted> {
+        let patches = self.patches(meter)?;
+        let gaps = self.gaps(&patches, meter)?;
+        let speck = self.pixels(SPECK_MM2);
+        let mut seen: Vec<Option<usize>> = vec![None; patches.count()];
+        // What joining the patch `at` costs beyond what it may, and the thread it joins; nothing when it stays.
+        let mut worth = |cloth: &Cloth, at: usize, round: usize| {
+            let (patch, gap) = (patches.patch(at), gaps.get(at).copied().unwrap_or_default() / cloth.per_mm);
+            let small = number(patch.len()) < speck;
+            let (cost, to) = cloth.cheapest(&patches, at, round, small, &mut seen)?;
+            let most = cloth.pixels(step * (price + GAP * (gap - NEAR_MM).max(0.0)));
+            // A speck joins whatever it costs, the smallest first.
+            let order = if small { (0, number(patch.len())) } else { (1, cost) };
+            (small || cost < most).then_some((order, to))
+        };
+        let count = patches.count();
+        meter.charge(units(self.laid.len() * 2 * self.threads.len().min(DONE_AWAY + 1)))?;
+        let mut order: Vec<((i32, f64), usize)> = (0..count).filter_map(|at| Some((worth(self, at, at)?.0, at))).collect();
+        order.sort_by(|(x, i), (y, k)| x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)).then(i.cmp(k)));
+        for (_, at) in order {
+            // Looked at again, since its neighbours may have joined others.
+            if let Some((_, to)) = worth(self, at, count + at) {
+                self.set(patches.patch(at), to);
             }
-            let mut left = vec![false; self.laid.len()];
-            for at in &specks {
-                if let Some(left) = left.get_mut(*at) {
-                    *left = true;
+        }
+        Ok(())
+    }
+
+    /// The thread beside the patch `at` that it costs least to join, and what that costs for each patch done away with,
+    /// or in all for a `small` one; nothing when no other thread is beside it. `round` marks the patches in `seen`.
+    fn cheapest(&self, patches: &Patches, at: usize, round: usize, small: bool, seen: &mut [Option<usize>]) -> Option<(f64, u16)> {
+        let patch = patches.patch(at);
+        let own = self.at(*patch.first()?)?;
+        let mut beside = vec![0usize; self.threads.len()];
+        for other in patch.iter().flat_map(|pixel| self.beside(*pixel)) {
+            let Some((of, thread)) = patches.of.get(other).copied().flatten().zip(self.at(other)) else { continue };
+            if of == at || thread == own {
+                continue;
+            }
+            if let (Some(seen), Some(beside)) = (seen.get_mut(of).filter(|seen| **seen != Some(round)), beside.get_mut(place(thread))) {
+                *seen = Some(round);
+                *beside += 1;
+            }
+        }
+        let sum = |thread: u16| patch.iter().map(|pixel| self.cost(*pixel, thread)).sum::<f64>();
+        let here = sum(own);
+        let costs = beside.iter().enumerate().filter(|(_, count)| **count > 0).filter_map(|(thread, count)| {
+            let thread = u16::try_from(thread).ok()?;
+            Some(((sum(thread) - here) / if small { 1.0 } else { number((*count).min(DONE_AWAY)) }, thread))
+        });
+        costs.min_by(|x, y| x.0.total_cmp(&y.0))
+    }
+
+    /// How far each patch lies from the nearest other of its thread, in pixels, [`FAR_MM`] at the most. Told on every
+    /// second pixel along each side, so to a quarter of a millimetre: every such cell learns the pixel of the thread
+    /// nearest it from the cells beside it, and where the nearest pixels of 2 cells beside each other lie in 2 patches, those
+    /// are as far apart as the pixels.
+    fn gaps(&self, patches: &Patches, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+        let cells = Cells { across: self.width.div_ceil(2), down: self.height.div_ceil(2), width: self.width.max(1) };
+        meter.charge(units(self.laid.len() * self.threads.len()))?;
+        let far = FAR_MM * self.per_mm;
+        let mut gaps = vec![far; patches.count()];
+        for thread in 0..self.threads.len() {
+            let mut near: Vec<Option<usize>> = vec![None; cells.across * cells.down];
+            for (pixel, _) in self.laid.iter().enumerate().filter(|(_, laid)| laid.map(place) == Some(thread)) {
+                if let Some(cell) = near.get_mut(cells.of(pixel)) {
+                    *cell = Some(pixel);
                 }
             }
-            // From the pixels round the specks inwards, so that each takes the thread that reaches it first.
-            let is_left = |left: &[bool], at: usize| left.get(at).copied().unwrap_or_default();
-            let mut from: VecDeque<usize> = VecDeque::new();
-            for at in &specks {
-                from.extend(self.beside(*at).filter(|other| !is_left(&left, *other) && self.laid.get(*other).copied().flatten().is_some()));
-            }
-            while let Some(at) = from.pop_front() {
-                let thread = self.laid.get(at).copied().flatten();
-                for other in self.beside(at) {
-                    if is_left(&left, other)
-                        && let (Some(laid), Some(left)) = (self.laid.get_mut(other), left.get_mut(other))
-                    {
-                        (*laid, *left) = (thread, false);
-                        from.push_back(other);
+            cells.spread(&mut near);
+            for cell in 0..near.len() {
+                for other in cells.after(cell) {
+                    let Some((x, y)) = near.get(cell).copied().flatten().zip(near.get(other).copied().flatten()) else { continue };
+                    let (i, k) = (patches.of.get(x).copied().flatten(), patches.of.get(y).copied().flatten());
+                    if i == k {
+                        continue;
+                    }
+                    let gap = cells.square(x, y).sqrt();
+                    for patch in [i, k].into_iter().flatten() {
+                        if let Some(least) = gaps.get_mut(patch) {
+                            *least = least.min(gap);
+                        }
                     }
                 }
             }
         }
-        Ok(())
-    }
-
-    /// How large `patch` is, in square millimetres.
-    fn area(&self, patch: &[usize]) -> f64 {
-        number(patch.len()) / self.mm2
-    }
-
-    /// Joins each patch of `thread` smaller than `small` to a neighbour, but those that carry the picture.
-    fn join(&mut self, thread: usize, small: f64, meter: &mut Meter) -> Result<(), Exhausted> {
-        for patch in self.patches(Some(thread), meter)? {
-            if self.area(&patch) >= small {
-                continue;
-            }
-            let (edge, round) = self.round(&patch, meter)?;
-            let Some(here) = self.mean(&patch) else { continue };
-            let stands_out = self.mean(&round).is_some_and(|there| apart(here, there) > STANDS_OUT);
-            if self.area(&patch) >= CARRIES_MM2 && stands_out {
-                continue;
-            }
-            let mut shares = vec![0usize; self.threads.len()];
-            for at in &edge {
-                if let Some(share) = self.laid.get(*at).copied().flatten().and_then(|thread| shares.get_mut(thread)) {
-                    *share += 1;
-                }
-            }
-            let near = |(thread, share): (usize, &usize)| {
-                let far = apart(hued(here), *self.threads.get(thread)?) - EDGE * number(*share) / number(edge.len());
-                (*share > 0).then_some((thread, far))
-            };
-            let Some((to, _)) = shares.iter().enumerate().filter_map(near).min_by(|x, y| x.1.total_cmp(&y.1)) else { continue };
-            for at in patch {
-                if let Some(laid) = self.laid.get_mut(at) {
-                    *laid = Some(to);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// The opaque pixels beside `patch`, and those within [`ROUND`] steps of it.
-    fn round(&self, patch: &[usize], meter: &mut Meter) -> Result<(Vec<usize>, Vec<usize>), Exhausted> {
-        let mut seen: std::collections::BTreeSet<usize> = patch.iter().copied().collect();
-        let mut rim = patch.to_vec();
-        let (mut edge, mut round) = (Vec::new(), Vec::new());
-        for step in 0..ROUND {
-            meter.charge(units(rim.len()))?;
-            rim = rim.iter().flat_map(|at| self.beside(*at)).filter(|at| seen.insert(*at)).collect();
-            let opaque = rim.iter().copied().filter(|at| self.laid.get(*at).copied().flatten().is_some());
-            round.extend(opaque);
-            if step == 0 {
-                edge.clone_from(&round);
-            }
-        }
-        Ok((edge, round))
-    }
-
-    /// The mean colour of the photo at `pixels`; nothing for none.
-    fn mean(&self, pixels: &[usize]) -> Option<Colour> {
-        let mut sum = [0.0; 3];
-        for colour in pixels.iter().filter_map(|at| self.sheet.colours.get(*at).copied().flatten()) {
-            for (sum, part) in sum.iter_mut().zip(colour) {
-                *sum += part;
-            }
-        }
-        (!pixels.is_empty()).then(|| sum.map(|sum| sum / number(pixels.len())))
+        Ok(gaps)
     }
 
     /// The photo as laid, in those of `colours` that are left.
-    fn done(self, colours: &[Rgb]) -> Laid {
+    pub fn done(self, colours: &[Rgb]) -> Laid {
         let mut areas: Vec<(usize, Rgb)> = colours.iter().map(|rgb| (0, *rgb)).collect();
         let mut rgba = Vec::with_capacity(self.laid.len() * 4);
         for thread in &self.laid {
-            match thread.and_then(|thread| areas.get_mut(thread)) {
+            match thread.and_then(|thread| areas.get_mut(place(thread))) {
                 Some((area, rgb)) => {
                     *area += 1;
                     rgba.extend([rgb.r, rgb.g, rgb.b, 255]);
@@ -212,54 +331,102 @@ impl Cloth<'_> {
         }
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
-        Laid { width: self.sheet.width, height: self.sheet.height, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
+        Laid { width: self.width, height: self.height, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use stitchcraft_core::Budget;
+/// How strong `colour` is: how far from grey.
+fn strength([_, a, b]: Colour) -> f64 {
+    (a * a + b * b).sqrt()
+}
 
-    use super::*;
+/// The colour at the pixel `x`, `y` of a picture [`FINER`] times as fine as `colours`, in rows of `width`: on straight
+/// lines between the opaque pixels round it, by how near they are. Nothing where its own pixel is transparent.
+fn between(colours: &[Option<Colour>], width: usize, x: usize, y: usize) -> Option<Colour> {
+    let own = |x: usize, y: usize| colours.get(y * width + x).copied().flatten();
+    own(x / FINER, y / FINER)?;
+    // A quarter of a pixel from its middle, on one side or the other.
+    let beside = |at: usize| if at % FINER == 0 { (at / FINER).checked_sub(1) } else { Some(at / FINER + 1) };
+    let parts = |at: usize| [(Some(at / FINER), 0.75), (beside(at), 0.25)];
+    let mut sum = [0.0; 4];
+    for (y, down) in parts(y) {
+        for (x, across) in parts(x) {
+            let Some([l, a, b]) = x.filter(|x| *x < width).zip(y).and_then(|(x, y)| own(x, y)) else { continue };
+            for (sum, part) in sum.iter_mut().zip([l, a, b, 1.0]) {
+                *sum += part * across * down;
+            }
+        }
+    }
+    let [l, a, b, all] = sum;
+    Some([l / all, a / all, b / all])
+}
 
-    /// A sheet of 6 × 5 pixels, 10 to the square millimetre, of the greys `at` gives, each laid in thread 1 where that
-    /// is over 50 and in thread 0 elsewhere.
-    fn sheet(at: impl Fn(usize, usize) -> f64) -> Sheet {
-        let colours = (0..30).map(|i| Some([at(i % 6, i / 6), 0.0, 0.0])).collect();
-        Sheet { width: 6, height: 5, per_mm: 1.0, colours }
+/// The cells of a cloth `width` pixels wide, 2 × 2 of its pixels each.
+struct Cells {
+    across: usize,
+    down: usize,
+    width: usize,
+}
+
+impl Cells {
+    /// The cell of `pixel`.
+    fn of(&self, pixel: usize) -> usize {
+        pixel / self.width / 2 * self.across + pixel % self.width / 2
     }
 
-    fn cloth(sheet: &Sheet) -> Cloth<'_> {
-        let laid = sheet.colours.iter().map(|colour| colour.map(|[l, _, _]| usize::from(l > 50.0))).collect();
-        Cloth { sheet, threads: vec![[50.0, 0.0, 0.0], [72.0, 0.0, 0.0]], laid, mm2: 10.0 }
+    /// The cells after `cell` beside it: to its right and below.
+    fn after(&self, cell: usize) -> impl Iterator<Item = usize> + use<> {
+        let right = (cell % self.across.max(1) + 1 < self.across).then_some(cell + 1);
+        let below = Some(cell + self.across).filter(|below| *below < self.across * self.down);
+        [right, below].into_iter().flatten()
     }
 
-    #[test]
-    fn req_cli_031_the_pixels_beside_one_stop_at_the_sides_of_the_photo() {
-        let sheet = sheet(|_, _| 50.0);
-        let beside = |at: usize| cloth(&sheet).beside(at).collect::<Vec<_>>();
-        assert_eq!((beside(8), beside(0), beside(5)), (vec![7, 9, 2, 14], vec![1, 6], vec![4, 11]));
-        assert_eq!((beside(6), beside(29), beside(24)), (vec![7, 0, 12], vec![28, 23], vec![25, 18]));
+    /// The square of how far apart the pixels `x` and `y` are.
+    fn square(&self, x: usize, y: usize) -> f64 {
+        let (across, down) = ((x % self.width).abs_diff(y % self.width), (x / self.width).abs_diff(y / self.width));
+        number(across * across + down * down)
     }
 
-    #[test]
-    fn req_cli_031_a_patch_of_the_least_size_is_no_speck() {
-        for (across, left) in [(3, 3), (2, 0)] {
-            let sheet = sheet(|x, y| if y == 2 && (1..=across).contains(&x) { 72.0 } else { 50.0 });
-            let mut cloth = cloth(&sheet);
-            cloth.sweep(&mut Budget::DEFAULT.meter()).unwrap();
-            assert_eq!(cloth.laid.iter().filter(|thread| **thread == Some(1)).count(), left);
+    /// Gives each cell the pixel nearest it of those in `near`, near enough: from the cells before it, row by row,
+    /// and then from those after it.
+    fn spread(&self, near: &mut [Option<usize>]) {
+        for y in 0..self.down {
+            for x in 0..self.across {
+                self.learn(near, x, y, [(-1, 0), (0, -1), (-1, -1), (1, -1)]);
+            }
+            for x in (0..self.across).rev() {
+                self.learn(near, x, y, [(1, 0)]);
+            }
+        }
+        for y in (0..self.down).rev() {
+            for x in (0..self.across).rev() {
+                self.learn(near, x, y, [(1, 0), (0, 1), (-1, 1), (1, 1)]);
+            }
+            for x in 0..self.across {
+                self.learn(near, x, y, [(-1, 0)]);
+            }
         }
     }
 
-    #[test]
-    fn req_cli_031_a_patch_stays_for_a_colour_more_than_22_from_what_is_round_it() {
-        // 8 pixels, 0.8 mm²: 22 from the grey round it isn't enough, and more is.
-        for (l, left) in [(72.0, 0), (72.5, 8)] {
-            let sheet = sheet(|x, y| if (1..=2).contains(&y) && (1..=4).contains(&x) { l } else { 50.0 });
-            let mut cloth = cloth(&sheet);
-            cloth.join(1, 4.0, &mut Budget::DEFAULT.meter()).unwrap();
-            assert_eq!(cloth.laid.iter().filter(|thread| **thread == Some(1)).count(), left, "{l}");
+    /// Gives the cell `x`, `y` the nearest pixel of its own and those of the cells `beside` it.
+    fn learn<const N: usize>(&self, near: &mut [Option<usize>], x: usize, y: usize, beside: [(isize, isize); N]) {
+        let (cell, corner) = (y * self.across + x, 2 * y * self.width + 2 * x);
+        let far = |pixel: Option<usize>| pixel.map_or(f64::INFINITY, |pixel| self.square(pixel, corner));
+        let mut best = near.get(cell).copied().flatten();
+        let mut least = far(best);
+        // Its own pixel is within 2.
+        if least <= 2.0 {
+            return;
+        }
+        for (across, down) in beside {
+            let (Some(x), Some(y)) = (x.checked_add_signed(across).filter(|x| *x < self.across), y.checked_add_signed(down)) else { continue };
+            let pixel = near.get(y * self.across + x).copied().flatten();
+            if far(pixel) < least {
+                (best, least) = (pixel, far(pixel));
+            }
+        }
+        if let Some(own) = near.get_mut(cell) {
+            *own = best;
         }
     }
 }

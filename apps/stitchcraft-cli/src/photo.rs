@@ -1,11 +1,12 @@
 //! A photo laid flat in a few colours of its own before VectorCraft's command line traces it (`REQ-CLI-028` to
-//! `REQ-CLI-031`; `docs/src/design/image-to-embroidery.md` › A photo in its own colours).
+//! `REQ-CLI-033`; `docs/src/design/image-to-embroidery.md` › A photo in its own colours).
 //!
 //! **Why.** Image Trace, given a machine's 61 threads, traces a photo in those of them that cover most of it. They
 //! are few and vivid, so skin, fur and grass sew in colours the photo doesn't have, and a small bright colour gets
 //! no thread. Thread comes in hundreds of colours, and a person threads the spool they choose. So the colours are
-//! picked from the photo ([`pick`]), each part of it is laid in the nearest of them ([`lay`]), and VectorCraft
-//! traces that flat picture in exactly those colours. The machine's own list only gives each its name on the screen.
+//! picked from the photo ([`pick`]), each part of it is laid in the nearest of them ([`lay`]), 2 small parts that look
+//! alike, as the eyes of a face do, are laid alike ([`alike`]), and VectorCraft traces that flat picture in exactly
+//! those colours. The machine's own list only gives each its name on the screen.
 //!
 //! **A flat drawing isn't picked from** ([`drawing`]). A logo has its colours already, and the pick would add the
 //! blends along its soft edges to them, so it is traced as it was given.
@@ -18,13 +19,16 @@
 //! seed, and breaks ties by order, so that a photo gets the same colours on every platform. Every loop over its
 //! pixels charges the meter.
 
+pub mod alike;
 pub mod drawing;
 pub mod lay;
+pub mod look;
 pub mod pick;
 pub mod sheet;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Mm};
 use stitchcraft_plan::Rgb;
+use stitchcraft_plan::palette::color::Lab;
 
 /// How many colours a photo is laid in when `--colours` doesn't say: with 8 a photo sews in fewer than 10 thread
 /// changes, some of them back to a thread sewn before.
@@ -38,6 +42,38 @@ pub type Colour = [f64; 3];
 pub fn apart(x: Colour, y: Colour) -> f64 {
     let ([l, a, b], [m, c, d]) = (x, y);
     (l - m).abs() + ((a - c) * (a - c) + (b - d) * (b - d)).sqrt()
+}
+
+/// The colour of `rgb`.
+pub fn colour(rgb: Rgb) -> Colour {
+    let Lab { l, a, b } = Lab::from_rgb(rgb);
+    [l, a, b]
+}
+
+/// How much a difference in hue counts against one in lightness, in [`told_apart`].
+pub const HUE: f64 = 2.0;
+
+/// How far apart a person sees `x` and `y`: as [`apart`], with the step in hue counted [`HUE`] times and the step in the
+/// colour's strength `strength` times. Greys have no hue to miss.
+pub fn told_apart(x: Colour, y: Colour, strength: f64) -> f64 {
+    let strong = |[_, a, b]: Colour| (a * a + b * b).sqrt();
+    told_apart_by((x, strong(x)), (y, strong(y)), strength)
+}
+
+/// [`told_apart`], of 2 colours each with its distance from grey.
+fn told_apart_by((x, far): (Colour, f64), (y, near): (Colour, f64), strength: f64) -> f64 {
+    let ([l, a, b], [m, c, d]) = (x, y);
+    let stronger = (far - near) * (far - near);
+    let hue = ((a - c) * (a - c) + (b - d) * (b - d) - stronger).max(0.0);
+    (l - m).abs() + (strength * strength * stronger + HUE * HUE * hue).sqrt()
+}
+
+/// How far from what is round it a place's colour lies for it to stand out as much as any.
+pub const STANDS_OUT: f64 = 30.0;
+
+/// How much a place `out` from what is round it stands out, up to 1.
+fn stands(out: f64) -> f64 {
+    out.min(STANDS_OUT) / STANDS_OUT
 }
 
 /// `n` as a number to compute with.
@@ -97,13 +133,16 @@ fn laid_within(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named
         return Ok(None);
     }
     let sheet = sheet::Sheet::of(picture, longer, meter)?;
-    let Some(crowd) = pick::Crowd::of(&sheet, meter)? else { return Ok(None) };
+    let out = sheet.stands_out(meter)?;
+    let Some(crowd) = pick::Crowd::of(&sheet, &out, meter)? else { return Ok(None) };
     let count = usize::try_from(count).unwrap_or(usize::MAX);
     let colours = match named {
-        Some(named) => crowd.from_list(named, count, meter)?,
+        Some(named) => crowd.named(named, count, meter)?,
         None => crowd.own(count, meter)?,
     };
-    lay::lay(&sheet, &colours, meter).map(Some)
+    let mut cloth = lay::lay(&sheet, &out, &colours, meter)?;
+    alike::settle(&mut cloth, &sheet, meter)?;
+    Ok(Some(cloth.done(&colours)))
 }
 
 /// `SC-E0004`: the photo needs more work than the budget has.
