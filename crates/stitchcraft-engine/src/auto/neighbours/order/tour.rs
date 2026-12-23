@@ -98,7 +98,13 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
         let held = |a: usize, b: usize| order.graph.after.get(a).is_some_and(|after| after.contains(&b));
         let first: Vec<bool> = turn.iter().flat_map(|&a| turn.iter().map(move |&b| (a, b))).map(|(a, b)| held(a, b)).collect();
         let search = Search { n: turn.len(), cost: legs.cost.clone(), from, to, first };
-        let best = search.best(meter)?;
+        let mut best = search.best(meter)?;
+        // Every thread that shows is cut by hand, a short one too: an order that leaves no fewer of them is no better.
+        let given: Vec<usize> = (0..turn.len()).collect();
+        let shown = |order: &[usize]| order.windows(2).filter(|w| legs.cost[w[0] * turn.len() + w[1]] >= SHORT).count();
+        if shown(&best) >= shown(&given) {
+            best = given;
+        }
         again::MOVED.set(true);
         if std::env::var_os("SO_DEBUG").is_some() {
             let was: Vec<usize> = (0..turn.len()).collect();
@@ -137,12 +143,18 @@ pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shape
     Ok((sewn, ends))
 }
 
+/// What a thread shorter than a loose one costs where it shows: it is cut by hand too, and several of them in place of a
+/// loose one, to and fro between 2 lines of letters, look worse than that one.
+const SHORT: f64 = 30.0;
+
 /// What a jump `length` long costs, `seen` of it showing.
 fn jump(length: f64, seen: f64) -> f64 {
     if length <= ON {
         length
     } else if seen >= LOOSE {
         HAND + JUMP + length
+    } else if seen > ON {
+        SHORT + JUMP + length
     } else {
         JUMP + length
     }
@@ -395,7 +407,7 @@ impl Legs {
                     continue;
                 }
                 let Some((length, [p, q])) = nearest(&all[i].out, &all[j].into, meter)? else { continue };
-                let mut cost = jump(length, if length < LOOSE { 0.0 } else { cover.seen(p, q, after) });
+                let mut cost = jump(length, if length <= ON { 0.0 } else { cover.seen(p, q, after) });
                 if cost > HAND && stands {
                     cost = HAND + JUMP + cover.stands(p, q, after);
                 }

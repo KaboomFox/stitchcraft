@@ -16,8 +16,12 @@ use crate::design::{DesignSettings, Element};
 use crate::generate::{Generated, Generation, approach, generate_with};
 use crate::generators::{Approach, Neighbours};
 
-/// The most of its own thread a fill lays on a spot before it is sewn again, in fills.
+/// The most of its own thread a fill lays on a spot before it is sewn again, in fills: the cap of the whole design's.
+const ALONE: f64 = 3.25;
+/// What a fill sewn again may lay on a spot for the search to stop, in fills.
 const MOST: f64 = 2.0;
+/// Both, for a fill on a spot where the whole design sews over the limit.
+const ASKED: f64 = 1.2;
 /// How much less a way has to lay to be worth a longer move, in fills.
 const LESS: f64 = 0.1;
 /// The longest move a start or an end may be put at, in millimetres: a shorter one leaves no loose thread.
@@ -40,12 +44,13 @@ pub(super) fn calmed(
     neighbours: &Neighbours,
     left: u32,
 ) -> Generation {
-    let limit = std::env::var("SO_CALM").ok().and_then(|v| v.parse().ok()).unwrap_or(MOST);
+    let asked = crate::auto::thick::again::CALM.with_borrow(|calm| calm.contains(&element.id));
+    let (over, limit) = if asked { (ASKED, ASKED) } else { (std::env::var("SO_CALM").ok().and_then(|v| v.parse().ok()).unwrap_or(ALONE), MOST) };
     let Some(own) = first.generated.as_ref().and_then(|sewn| own(sewn, budget)) else { return first };
     if std::env::var_os("SO_DEBUG").is_some() {
         eprintln!("OWN {} {own:.2}", element.id.as_str());
     }
-    if own <= limit {
+    if own <= over {
         return first;
     }
     let mut free = element.clone();

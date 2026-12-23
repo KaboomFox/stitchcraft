@@ -73,6 +73,8 @@ pub(crate) mod again {
         pub(crate) static STACK: RefCell<Vec<ElementId>> = const { RefCell::new(Vec::new()) };
         /// The elements whose turns keep today's order.
         pub(crate) static KEEP: RefCell<BTreeSet<ElementId>> = const { RefCell::new(BTreeSet::new()) };
+        /// The fills on a spot over the limit, which are sewn the least thick way.
+        pub(crate) static CALM: RefCell<BTreeSet<ElementId>> = const { RefCell::new(BTreeSet::new()) };
         /// Whether every turn does.
         pub(crate) static ALL: Cell<bool> = const { Cell::new(false) };
         /// Whether a turn was ordered another way than today's.
