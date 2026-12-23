@@ -54,6 +54,8 @@
 //! sews otherwise for it, so there is no setting (`REQ-AUTO-206`). The areas are named in the order they are
 //! sewn.
 
+use std::collections::BTreeMap;
+
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
 use stitchcraft_params::{Family, StitchType};
 
@@ -68,8 +70,8 @@ use crate::normalize::region::ops::{area_of, buffered, buffered_near, difference
 /// The automatic areas of `shapes` reaching under the shapes sewn after them and cut away under the areas
 /// that cover them, and `SC-I0904` for each area cut away whole, for each that needed more work than the
 /// budget allows it and keeps the region it has, and for how many reach under others and how many are cut
-/// away.
-pub(super) fn reached(shapes: &mut Shapes, budget: &Budget) -> Vec<Diagnostic> {
+/// away. What `known` has of an area, from planning the design before, is not found again.
+pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, mut known: Option<&mut Known>) -> Vec<Diagnostic> {
     // The overlaps of the areas that reach under others, of those cut away, and of the columns that sew
     // past a rail.
     let (mut reaching, mut cut, mut columns) = (Vec::new(), Vec::new(), Vec::new());
@@ -99,7 +101,7 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget) -> Vec<Diagnostic> {
         let (Some(id), Some(rules)) = (shapes.id(index), shapes.rules(index)) else { continue };
         let reach = Reach::of(rules);
         let overlap = reach.along;
-        match beside(shapes, index, reach, &mut split, &mut budget.meter()) {
+        match beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())) {
             Ok(Some(found)) => {
                 reaching.extend(found.reaching.then_some(overlap));
                 cut.extend(found.cut.then_some(overlap));
@@ -469,7 +471,41 @@ fn uncovered(part: &[Polygon], covering: &[Polygon], meter: &mut Meter) -> Resul
     joined(difference(part, &covered, meter))
 }
 
+/// What became of each automatic area beside the shapes sewn after it, by its id, kept while a design is planned
+/// again in another order (`REQ-AUTO-243`): finding it is most of a photo's planning, and most areas have the
+/// same shapes round them in every order.
+#[derive(Default)]
+pub(crate) struct Known(BTreeMap<ElementId, (Round, Option<Found>)>);
+
+/// What an area's place beside the shapes sewn after it goes by: its region, and what each of those that come near
+/// it paints, in the order they are sewn. Their kinds and settings are those of the design.
+type Round = (Vec<Polygon>, Vec<(Option<ElementId>, Vec<Polygon>)>);
+
+/// [`beside`] with `budget`'s work, as `known` has it when nothing round the area changed since.
+fn beside_once(
+    shapes: &mut Shapes,
+    index: usize,
+    reach: Reach,
+    split: &mut [Option<Split>],
+    (budget, known): (&Budget, Option<&mut Known>),
+) -> Result<Option<Found>, Failed> {
+    let area = shapes.region(index).map(<[Polygon]>::to_vec).unwrap_or_default();
+    let (Some(known), Some(id), Some(bounds)) = (known, shapes.id(index), envelope(&area)) else {
+        return beside(shapes, index, reach, split, &mut budget.meter());
+    };
+    let later = near_later(shapes, index, &bounds, &mut budget.meter())?;
+    let paint = |later: usize| (shapes.id(later), shapes.paint(later).map(|(_, parts)| parts.to_vec()).unwrap_or_default());
+    let round = (area, later.into_iter().map(paint).collect());
+    if let Some((_, found)) = known.0.get(&id).filter(|(before, _)| *before == round) {
+        return Ok(found.clone());
+    }
+    let found = beside(shapes, index, reach, split, &mut budget.meter())?;
+    known.0.insert(id, (round, found.clone()));
+    Ok(found)
+}
+
 /// What became of an automatic area beside the shapes sewn after it.
+#[derive(Clone)]
 struct Found {
     /// Its region.
     parts: Vec<Polygon>,

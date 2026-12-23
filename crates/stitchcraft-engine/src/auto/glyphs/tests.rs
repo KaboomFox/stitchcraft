@@ -421,7 +421,7 @@ fn jumps(plan: &StitchPlan) -> usize {
 fn unrouted(glyphs: Vec<Element>) -> StitchPlan {
     let design = design(glyphs);
     let sewn = sewing(&design, &Budget::DEFAULT, false, None);
-    crate::pipeline::from_sewing(&design, sewn, REFERENCE, &Budget::DEFAULT).0.plan.unwrap()
+    crate::pipeline::from_sewing(&design, sewn, REFERENCE, &Budget::DEFAULT, &mut crate::pipeline::again::Again::default()).outcome.plan.unwrap()
 }
 
 #[test]

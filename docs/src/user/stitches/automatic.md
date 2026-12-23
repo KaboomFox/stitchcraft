@@ -530,6 +530,21 @@ a few more jump threads to cut: a traced photo about 12 more. A stitch that does
 becomes a run if a way is covered. The runs are always on. `SC-I0914` says when a design needs more work than the budget
 allows to look for them, and then sews with its jumps.
 
+**Fewer on a photo.** The `photo` style orders the shapes of each thread together, so that the needle goes round
+them with less thread between. On 73 traced photos that left 4 in 10 fewer loose threads to cut. Runs
+under later shapes are found while the order is chosen. `--set auto_tour=false` sews the nearest shape next, as
+the other styles do ([why](../../design/image-to-embroidery.md#a-photos-turns-ordered-whole)).
+
+<!-- shot: auto-photo-order -->
+**the nearest shape next, as before**
+
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both., the nearest shape next, as before](../../images/generated/auto-photo-order-1.png)
+
+**each thread's shapes ordered together, the photo style**
+
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both., each thread's shapes ordered together, the photo style](../../images/generated/auto-photo-order-2.png)
+<!-- /shot -->
+
 **A stop before the longest.** Many entry-level machines cut the thread when it changes, but at no jump. For
 such a machine StitchCraft puts a stop in the same thread before the longest jump threads left: up to 3, each
 before a jump that would leave 10 mm of thread or more on top of the design. The machine cuts the thread there

@@ -77,7 +77,7 @@ pub(super) fn least_work(step: impl Fn(&Budget) -> Vec<Diagnostic>) -> u64 {
 pub(super) fn reached(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    let said = under::reached(&mut shapes, budget);
+    let said = under::reached(&mut shapes, budget, None);
     (shapes.into_elements(), said)
 }
 
@@ -230,7 +230,7 @@ fn a_column_whose_area_needs_more_work_than_its_budget_allows_is_said_and_reache
             Sewn { element: column(), area: None, automatic: false, reach: None, shape: 0, line: 0, part: None, rows: false },
         ];
         let mut shapes = Shapes::new(sewn, &settings, &Budget { max_work: work, ..Budget::DEFAULT });
-        let _ = under::reached(&mut shapes, &Budget::DEFAULT);
+        let _ = under::reached(&mut shapes, &Budget::DEFAULT, None);
         let said = std::mem::take(&mut shapes.said);
         (shapes.into_elements().remove(0).shape, said)
     };
@@ -490,7 +490,7 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
         };
         let settings = DesignSettings::default();
         let mut shapes = Shapes::new(vec![column, area("square", (0.0, 13.0), (10.0, 23.0))], &settings, &Budget::DEFAULT);
-        let said = under::reached(&mut shapes, &Budget { max_work: work, ..Budget::DEFAULT });
+        let said = under::reached(&mut shapes, &Budget { max_work: work, ..Budget::DEFAULT }, None);
         (shapes.into_elements().remove(0).params.get("pull_compensation_mm").map(str::to_string), said)
     };
     // With the default budget it sews 1 mm past the rail the square runs along, and 0.4 mm past the other.

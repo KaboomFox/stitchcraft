@@ -67,6 +67,7 @@ pub(super) use background::{Background, background, left_out};
 pub(super) use layers::flattened;
 pub use lines::is_part;
 pub(super) use lines::merged as lines_merged;
+pub(crate) use order::Kept;
 pub(super) use outline::ending_near;
 
 use std::collections::BTreeSet;
@@ -157,8 +158,15 @@ pub(super) struct Sewn {
 /// `sewn`, its specks merged into their neighbours but those the marks keep, put in the order it sews in,
 /// and its areas reaching under the shapes sewn after them, as `how` asks; and what is said of them. With
 /// `base`, the settings the design's base layer goes by and the ids the design has given out, the base layer
-/// sews before the first element that automatic digitizing made (`base`, `REQ-AUTO-028`).
-pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget, how: How<'_>, base: Option<(&AutoParams, &mut Labels)>) -> Beside {
+/// sews before the first element that automatic digitizing made (`base`, `REQ-AUTO-028`). A design whose turns are
+/// ordered whole is, by what planning it before found, `whole`.
+pub(super) fn beside(
+    sewn: Vec<Sewn>,
+    settings: &DesignSettings,
+    budget: &Budget,
+    how: How<'_>,
+    (base, whole): (Option<(&AutoParams, &mut Labels)>, Option<&mut Again>),
+) -> Beside {
     let How { sorted, outlined, last, once, marks, glyphs } = how;
     let moving: Vec<order::Moving> = sewn
         .iter()
@@ -179,7 +187,7 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     // the thread the order starts with, which is the largest area's where an order as good starts with it
     // (`REQ-AUTO-185`).
     let under = laid.pieces.first().map(|piece| piece.thread.color);
-    let ordered = order::ordered(&mut shapes, &moving, budget, under, order::Rules { last, once });
+    let ordered = order::ordered(&mut shapes, &moving, budget, under, order::Rules { last, once, whole: whole.as_deref().map(|again| &again.kept) });
     said.extend(ordered.said);
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
@@ -188,7 +196,7 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     // area reaches under another.
     let (outlines, unfound) = if outlined { outline::outlines(&mut shapes, budget) } else { Default::default() };
     said.extend(unfound);
-    said.extend(under::reached(&mut shapes, budget));
+    said.extend(under::reached(&mut shapes, budget, whole.map(|again| &mut again.known)));
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
     said.extend(laid.said);
@@ -198,7 +206,16 @@ pub(super) fn beside(sewn: Vec<Sewn>, settings: &DesignSettings, budget: &Budget
     // The order leaves the base layer before the first element that automatic digitizing made.
     let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
     elements.splice(first..first, laid.pieces);
-    Beside { elements, said, sewing, base, outlines, strict: ordered.strict }
+    Beside { elements, said, sewing, base, outlines, strict: ordered.strict, told: ordered.told }
+}
+
+/// What planning a design again, whose turns are ordered whole, goes by (`REQ-AUTO-243`).
+#[derive(Default)]
+pub(crate) struct Again {
+    /// The shapes whose turns keep the nearest next.
+    pub(crate) kept: Kept,
+    /// What became of each area when the design was planned before.
+    known: under::Known,
 }
 
 /// How the neighbours are sewn ([`beside`]).
@@ -236,6 +253,8 @@ pub(super) struct Beside {
     /// Whether the order is one the strict rules, those of `auto_thread_once` off, allow too
     /// (`REQ-AUTO-189`).
     pub(super) strict: bool,
+    /// The fills that the order told where to start or end (`REQ-AUTO-241`).
+    pub(super) told: BTreeSet<ElementId>,
 }
 
 /// What a shape paints, to the order and to an automatic area sewn before it.
@@ -506,6 +525,13 @@ impl Shapes {
         if let Some(removed) = self.removed.get_mut(index) {
             *removed = true;
         }
+    }
+
+    /// Tells the fill `index` where to start and to end, where `ends` says, as a drawn start or end does; gives its id.
+    fn tell(&mut self, index: usize, [start, end]: [Option<Point>; 2]) -> Option<ElementId> {
+        let element = self.elements.get_mut(index)?;
+        (element.hints.start, element.hints.end) = (start, end);
+        Some(element.id.clone())
     }
 
     /// Gives the automatic area `index` the region `parts`: none leaves it out, and some bring it back.

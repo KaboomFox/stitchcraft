@@ -302,8 +302,11 @@ engine records where each column is refused: at a stroke's end, along a bend or 
 
 A style is a named set of values of these settings, and no rule of its own: `stitch plan --style logo` for
 flat art drawn in strokes, and `--style photo` for a traced photo. The photo style is the defaults but for
-2 values: it sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)), and it fills every shape
-(`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)).
+4 values. It sews the lowest shape (`REQ-AUTO-221`, [Neighbours](#neighbours)). It fills every shape
+(`REQ-AUTO-222`, [The photo style fills every shape](#the-photo-style-fills-every-shape)), with no outline
+(`REQ-AUTO-224`), and orders each thread's shapes together
+(`REQ-AUTO-240`, [a photo's turns ordered whole](#a-photos-turns-ordered-whole)). The Auto effect's dialog has no
+row for the last, `auto_tour`.
 
 ### The photo style fills every shape
 
@@ -4664,7 +4667,8 @@ rules.
    the box of the element sewn last. On a tie it is the one whose box's centre lies nearest, and then the
    one drawn first. Each element then starts and ends at its points nearest its neighbours
    (`REQ-GEN-003`). The lines of a stroke of several subpaths are elements of their own here, and their
-   tour is weighed against the order they were drawn in ([a shape's lines](#a-shapes-lines)).
+   tour is weighed against the order they were drawn in ([a shape's lines](#a-shapes-lines)). The photo style
+   orders the whole batch together ([a photo's turns ordered whole](#a-photos-turns-ordered-whole)).
 
 **The search** (`stitchcraft_engine::auto::neighbours::order::fewest`). Finding the fewest thread changes
 under rules of what sews before what is hard in general, and a design has few threads. The search keeps
@@ -4816,6 +4820,75 @@ too long to digitize and measure in the tests' debug build, so CI's `perf` job r
 release build ([conformance](conformance.md#cases-in-the-release-build)). The pieces of the dogs that
 showed fabric before the rules above, the paw of the dog on turf and the running dog's ear, are cases of
 `tests/auto_fabric.rs` too.
+
+### A photo's turns ordered whole
+
+The nearest next is a guess made one shape at a time. The last shapes of a thread's turn are then those left
+over, far apart, and each leaves a thread to cut by hand. A traced photo has 50 shapes in a turn. With
+`auto_tour`, which the photo style turns on, rule 6 orders each turn whole (`REQ-AUTO-240`, M13.108,
+`stitchcraft_engine::auto::neighbours::order::tour`). A turn is a batch of rule 3. Its shapes stay in it, and
+rules 1 to 5 hold as before.
+
+<!-- shot: auto-photo-order -->
+**the nearest shape next, as before**
+
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both., the nearest shape next, as before](../images/generated/auto-photo-order-1.png)
+
+**each thread's shapes ordered together, the photo style**
+
+![46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both., each thread's shapes ordered together, the photo style](../images/generated/auto-photo-order-2.png)
+<!-- /shot -->
+
+**What a move costs.** Between every 2 fills of the turn the gap is measured from outline to outline. The
+nearest next goes by boxes, and the box of a crescent holds shapes far from it. A thread that shows for 4.5 mm
+or more costs 100 mm on top of its length, so the fewest of those come first. One that shows for more than
+1 mm costs 15 mm, and one that a later turn covers only its length and its locks.
+
+**Runs under later shapes** (`REQ-AUTO-241`). Planning sews a run in place of a jump where later stitches
+cover the way ([runs in place of jumps](#runs-in-place-of-jumps)). The order now knows those ways before any
+stitch is made. It paints the shapes of every turn on a grid of 0.4 mm, and finds the shortest hidden way from
+each fill to each other. A fill ends at its point nearest the next shape, which may be another than the one
+the run leaves from. So the fill is told to end there, and the next to start where the run comes out. A start
+or an end that a person drew stands.
+
+**The search.** It starts from the nearest next and from up to 8 greedy orders. It moves up to 3 shapes at a
+time and turns stretches round while that is cheaper, and shakes the best order 40 times. On 480 small turns
+drawn at random it finds the best of all orders each time (`order/tour/search/tests.rs`).
+
+**Turns that stay.** A turn keeps the nearest next when the new order would leave more threads that show, and
+when it holds a line, a column or a shape with settings. When the search needs more work than the budget
+allows, every turn does, and `SC-I0907` says so.
+
+**A neck crossed too often** (`REQ-AUTO-242`, `stitchcraft_engine::pipeline`'s `calm`). Where 2 parts of an
+area meet in a neck, the needle goes through it each time it changes sides. How often depends on where the fill
+starts and ends, and the cap can't take such a way without cutting the thread. So a fill that alone lays more
+than 3.25 fills on a spot is sewn again from other starts to other ends. At most 20 ways are tried, and the least
+thick is kept.
+
+**Planned again** (`REQ-AUTO-243`, `stitchcraft_engine::pipeline`'s `again`). A design that still sews above
+the warning's limit is planned again up to 3 times. The fills on its thickest spot are first sewn the least
+thick way. Then the turns that sew them keep the nearest next, and then every turn. The least thick plan is
+kept. The areas and fills that nothing changed for are taken from the plan before. An expanded design has the
+order first chosen, and none of what planning does about its thickness.
+
+**Photos only.** On 76 logos, patches, texts and older photos the order gained few threads on the flat
+designs. On 3 of them it sewed the letters of 2 lines to and fro between the lines with as many threads, which
+looked worse. The logo style and a design without a style keep the nearest next.
+
+**Measured** (2026-12-23, 73 traced photos in the photo style, `auto_tour` off and on). A loose thread is a
+jump of 5 mm or more, stops and thread changes apart.
+
+| Photos | Loose threads | Their length, m | Above 4 fills |
+|---|---|---|---|
+| 28 of pets | 567 → 340 | 8.8 → 4.0 | 3 → 1 |
+| 25 with much texture | 686 → 424 | 10.5 → 4.9 | 0 → 0 |
+| 20 others | 476 → 295 | 7.2 → 3.4 | 2 → 0 |
+| all 73 | 1,729 → 1,059 | 26.5 → 12.3 | 5 → 1 |
+
+71 photos have fewer loose threads and none has more, with the same 583 thread changes. The one photo above 4
+fills falls from 5.0 to 4.5. Its trace lays 5 strips about 1 mm high along the top edge, and each reaches 1 mm
+under the next. No order thins that, and it is a step of its own (M13.109). Planning takes 1.12 times the
+processor time over the 73, 1.08 at the median, and more than 1.5 times on 2 of those planned again.
 
 ### Each thread threaded once
 
@@ -7110,7 +7183,7 @@ sew it unlike the tutorial's flow.
 
 ## A photo in its own colours
 
-M13.106 and M13.109 (`REQ-CLI-028` to `REQ-CLI-034`). Thread is sold in hundreds of colours, and the reference machine
+M13.106 and M13.110 (`REQ-CLI-028` to `REQ-CLI-034`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
@@ -7189,7 +7262,7 @@ more or fewer.
 **Measured** on public sets of photos, kept out of the repository, 90 mm across. In 8 colours of its own in
 place of the machine's 61, the mean distance to the photo (HyAB) fell from 19.9 to 10.0 on 100 photos and from
 19.4 to 9.9 on 250 others (M13.106). Each of the 350 came nearer. The table is of the laying by price
-(M13.109), sewn, medians. "Before" is M13.106's laying, which joined every patch under 4 mm². Detail is how much of
+(M13.110), sewn, medians. "Before" is M13.106's laying, which joined every patch under 4 mm². Detail is how much of
 the photo's fine light and dark the sewn picture shows, where 1 is all of it. The distance is seen from half a
 metre. In the rows of real thread each colour is the nearest of a chart of 425.
 

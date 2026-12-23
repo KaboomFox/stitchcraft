@@ -20,7 +20,7 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M13.109: photos keep their fine detail ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). A
+- M13.110: photos keep their fine detail ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). A
   photo's 8 colours are picked together over every pixel, with more weight on what stands out (`REQ-CLI-031`). It is laid
   at 8 pixels to the millimetre, and a small patch joins a neighbour only below a price that follows the photo's contrast
   (`REQ-CLI-032`). 2 small parts that look alike, such as an animal's eyes, take one thread, and a lost one
@@ -29,6 +29,13 @@ What a user can do with this version, before its first release. The entries belo
   and on 67 held out on 60 and on none. The colours seen from half a metre are 0.5 to 0.7 further off in the picked
   colours, and up to 0.6 in the nearest real threads.
   Of 61 faces 37 look better and 5 worse. The [how-to](docs/src/user/how-to/sew-a-photo.md) says how large a face must be.
+- M13.108: a photo's turns ordered whole ([design](docs/src/design/image-to-embroidery.md#a-photos-turns-ordered-whole)).
+  In the `photo` style the shapes that a thread sews one after another are put in order together, by the gaps
+  between their outlines, with the runs hidden under later shapes known (`REQ-AUTO-240`, `REQ-AUTO-241`). On 73
+  traced photos 39 % fewer loose threads are left to cut. A fill that crosses its own narrow neck too often sews from
+  another start to another end (`REQ-AUTO-242`), and a photo above the thickness limit is planned again with less of
+  the new order (`REQ-AUTO-243`). The new setting `auto_tour` turns it off. Designs in the `logo` style or without a
+  style sew as before.
 - M13.106: a photo in 8 threads of its own ([how](docs/src/user/how-to/sew-a-photo.md),
   [design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). `stitch plan photo.jpg` picks 8
   colours from the photo, lays it flat in them and has VectorCraft trace that picture in exactly those colours, in

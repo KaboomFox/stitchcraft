@@ -1358,6 +1358,21 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-photo-order"
+kind = "stitch"
+fixture = "docs/fixtures/photo-order.svg"
+auto = true
+style = "realistic"
+scale = 8.0
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0904", "SC-I0931", "SC-I0907", "SC-I0911", "SC-I0914", "SC-I0923", "SC-I0908", "SC-I1119"]
+alt = "46 navy pebbles scattered on sand, with 3 rust-red leaves over some of the ways between them, as they sew. Navy threads join the pebbles. With the nearest shape next, long threads cross the picture from the pebbles left for last, and 2 run over others. Ordered together, the threads go round from each pebble to one beside it, and the long ones are gone. 2 red threads between the leaves are the same in both."
+layout = "rows"
+panels = [
+  { caption = "the nearest shape next, as before", auto_style = "photo", params = { auto_tour = "false", auto_stops = "0" } },
+  { caption = "each thread's shapes ordered together, the photo style", auto_style = "photo", params = { auto_stops = "0" } },
+]
+
+[[shot]]
 id = "auto-line-corners"
 kind = "stitch"
 fixture = "docs/fixtures/line-corners.svg"

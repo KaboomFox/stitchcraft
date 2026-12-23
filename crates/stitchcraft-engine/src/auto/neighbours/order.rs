@@ -47,7 +47,8 @@
 //!    the cap on thickness at the end of planning holds that spot. Off, no area is looked at for details.
 //! 6. **The nearest next.** Of the free elements of a batch, the next is the one whose box lies nearest
 //!    the box of the one sewn last, then the one whose box's centre does, then the one drawn first. Each
-//!    element then starts and ends at its points nearest its neighbours (`REQ-GEN-003`).
+//!    element then starts and ends at its points nearest its neighbours (`REQ-GEN-003`). With `auto_tour`, which
+//!    the photo style turns on, each batch is then ordered whole ([`tour`], `REQ-AUTO-240`).
 //!
 //! The elements with settings keep their order among themselves, and the automatic ones move round them,
 //! unless the design asks for every element ordered (`--sort-colours`, `Design::sort_colours`). The parts
@@ -89,8 +90,10 @@ const PLACE: &str = "it keeps its place in paint order: the elements drawn befor
 mod fewest;
 mod moves;
 mod once;
+mod tour;
 
 use moves::Moves;
+pub(crate) use tour::Kept;
 
 /// The share of the strip round an automatic area that the other shapes must cover for them to close in
 /// on it, so that it is a detail of the larger ones it meets ([`Order::closed_in`]): an eye or a mark on a
@@ -115,12 +118,15 @@ pub(super) struct Moving {
 
 /// The rules that a design turns on or off.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Rules {
+pub(super) struct Rules<'k> {
     /// Whether the details sew last where that costs no thread change (rule 5, `auto_details_last`).
     pub(super) last: bool,
     /// Whether a line sews after the fill it borders only where that costs no thread change (rule 2,
     /// `auto_thread_once`).
     pub(super) once: bool,
+    /// The shapes whose turns keep the nearest next when each turn of a thread is ordered whole (rule 6,
+    /// `auto_tour`); `None` when none is.
+    pub(super) whole: Option<&'k Kept>,
 }
 
 /// What ordering the elements gives besides their order.
@@ -133,6 +139,8 @@ pub(super) struct Ordered {
     /// before a fill it borders, the base layer keeps the thread it was given, and no column is held after a
     /// part's running line (`REQ-AUTO-189`). Without `auto_thread_once` it always is.
     pub(super) strict: bool,
+    /// The fills that the order told where to start or end.
+    pub(super) told: BTreeSet<ElementId>,
 }
 
 /// `shapes` put in the order they sew in, each element moving round the others as `moving` says, and what
@@ -141,12 +149,13 @@ pub(super) struct Ordered {
 /// digitizing made, and is sewing when that element's run starts, unless the order starts better in another
 /// thread, which it gives back. With `rules.last`, the details sew last where that costs no thread change
 /// (rule 5); without it, no area is looked at for details. With `rules.once`, a line sews after the fill it
-/// borders only where that costs no thread change (rule 2).
-pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, under: Option<Rgb>, rules: Rules) -> Ordered {
-    let Rules { last, once } = rules;
+/// borders only where that costs no thread change (rule 2). With `rules.whole`, each turn of a thread is ordered whole
+/// (rule 6), and a fill is told where to start or end where a run leads to it or from it.
+pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, under: Option<Rgb>, rules: Rules<'_>) -> Ordered {
+    let Rules { last, once, whole } = rules;
     let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
-        return Ordered { said: Vec::new(), under: None, strict: true };
+        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new() };
     }
     let reaches: Vec<Option<Envelope>> = (0..shapes.len()).map(|index| reach(shapes, index)).collect();
     let jump = |index: usize| shapes.jumps.get(index).copied().unwrap_or_default();
@@ -189,6 +198,16 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
         said.extend(rest.first().and_then(|&index| shapes.id(index)).map(|id| unplaced(budget.max_work, id)));
     }
     sewing.order.extend(rest);
+    let mut told = BTreeSet::new();
+    if let Some(kept) = whole.filter(|_| !spent) {
+        match tour::toured(&order, &sewing.turns, kept, shapes, &mut budget.meter()) {
+            Ok(toured) => {
+                sewing.order = toured.order;
+                told = toured.told.into_iter().filter_map(|(index, ends)| shapes.tell(index, ends)).collect();
+            }
+            Err(_) => said.push(untoured(budget.max_work)),
+        }
+    }
     if sewing.order != live {
         said.push(summary(changes(&live, &facts), changes(&sewing.order, &facts)));
     }
@@ -202,7 +221,7 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
     // The elements left out go last, where they are left out.
     sewing.order.extend((0..shapes.len()).filter(|&index| shapes.left_out(index)));
     shapes.reorder(&sewing.order);
-    Ordered { said, under: order.chosen, strict }
+    Ordered { said, under: order.chosen, strict, told }
 }
 
 /// What the order needs to know of an element.
@@ -592,6 +611,7 @@ impl Order<'_> {
             }
         }
         self.graph = graph;
+        sewing.turns.push(order.clone());
         for index in order {
             sewing.sew(index, self.facts);
         }
@@ -795,6 +815,8 @@ struct Sewing {
     thread: Option<Rgb>,
     /// The last placed.
     last: Option<usize>,
+    /// The elements placed, in the same order, a turn of a thread each: a batch, or what is left of a run.
+    turns: Vec<Vec<usize>>,
 }
 
 impl Sewing {
@@ -889,6 +911,12 @@ fn summary(before: usize, after: usize) -> Diagnostic {
         changes(after),
         threaded(before)
     );
+    Diagnostic::new(Code::AutoOrder, message)
+}
+
+/// `SC-I0907` when ordering each turn whole needed more than the `work` the budget allows.
+fn untoured(work: u64) -> Diagnostic {
+    let message = format!("Ordering each thread's shapes together needed more than the work budget of {work} units, so the nearest shape sews next.");
     Diagnostic::new(Code::AutoOrder, message)
 }
 

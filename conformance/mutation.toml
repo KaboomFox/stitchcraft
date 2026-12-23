@@ -1484,3 +1484,21 @@ file = "crates/stitchcraft-engine/src/generators/tatami/sew/sections/grid.rs"
 mutant = "replace > with < in Grid::cheapest"
 line = "if cost.get(c).is_none_or(|&least| here > least) {"
 why = "a cell comes off the heap at its least cost or at more, never less, so then no cell is passed over: one reached more cheaply since is looked at again, and lowers no cost round it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/order/tour/search.rs"
+mutant = "replace > with >= in Search::elsewhere"
+line = "let place = if to > at { to - long } else { to };"
+why = "the places a stretch may move to are those past the shape after it and those before the shape before it: none is where the stretch starts"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/order/tour/cover.rs"
+mutant = "replace < with <= in Cover::covering"
+line = "let cell = |at: f64, min: f64, count: usize| (at >= min).then(|| whole(((at - min) / CELL).floor())).filter(|&cell| cell < count);"
+why = "a point one column past the grid reads the first cell of the next row, and one a row past it no cell: the grid is 2 cells wider than the design on every side, so nothing covers that cell either"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/order/tour/cover.rs"
+mutant = "replace + with - in Cover::round"
+line = "STEPS.into_iter().filter_map(move |(x, y, far)| Some((cell.checked_add_signed(y * columns + x)?, far)))"
+why = "the 8 steps hold each step with its opposite, as long as it is, so the same 8 cells are reached with the same lengths"

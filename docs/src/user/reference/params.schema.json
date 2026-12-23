@@ -702,6 +702,18 @@
         "stability": "experimental"
       }
     },
+    "auto_tour": {
+      "default": false,
+      "description": "Whether the shapes that a thread sews one after another are put in order together. The gaps between the shapes themselves count, a run hidden under shapes sewn later is known, and each fill starts and ends where it serves the shapes before and after it. That leaves about 4 in 10 fewer loose threads to cut by hand on a traced photo. Off, the default, the shape whose box is nearest sews next, as on a logo or a patch, where the few threads gained are not worth letters sewn to and fro between 2 lines. The photo style turns it on. A fill that would then lay more than 3.25 fills of its own thread on a spot starts and ends elsewhere, and a design over the warning's limit keeps the nearest next where that sews thinner. The design goes by the setting of its lowest automatic shape.",
+      "title": "Order each thread's shapes together",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "avoid_self_crossing": {
       "default": false,
       "description": "With inner to outer, the rings run the other way at every other level, so that the steps from one ring to the next don't cross. Off, only the middles run the other way.",
@@ -3880,6 +3892,7 @@
           "auto_short_stitches",
           "auto_details_last",
           "auto_thread_once",
+          "auto_tour",
           "auto_thread_once_tolerance_fills",
           "auto_smooth_mm",
           "auto_column_overlap_mm",
