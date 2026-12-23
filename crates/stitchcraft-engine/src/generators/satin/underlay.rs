@@ -391,13 +391,17 @@ mod tests {
             let set = [("center_walk_underlay", "true"), ("contour_underlay", "true"), (crate::generators::satin::MITRED_CORNERS, mitred)];
             let params = SatinParams::from_set(&set.into_iter().collect()).unwrap().params;
             let layers = underlays(&sections, &params, 0.3, None, &mut Vec::new(), &mut Budget::DEFAULT.meter()).unwrap();
-            let near = |points: &[Point]| points.iter().map(|q| q.distance(p(20.0, 0.0))).fold(f64::MAX, f64::min);
+            let near = |points: &[Point]| {
+                points.windows(2).map(|two| crate::normalize::stroke::distance_to_segment(p(20.0, 0.0), two[0], two[1])).fold(f64::MAX, f64::min)
+            };
             let [Layer::Walk { way, .. }, Layer::Contour([outer, inner])] = &layers[..] else { panic!("{layers:?}") };
             [near(way), near(outer), near(inner)]
         };
         let ([walk, outer, inner], [walked, _, inside]) = (nearest("sharp"), nearest("none"));
         assert!(walked < 1.0 && inside < 1.0, "along the divider: {walked} and {inside}");
         assert!(walk > 1.8 && inner > 3.5 && outer < 1.3, "round it: {walk}, {inner} and {outer}");
+        // The outer line keeps out of the tip, where a pair is no longer than both insets, 0.4 mm each, and 0.4 mm.
+        assert!(outer > 1.0, "{outer}");
         assert_eq!(nearest("round"), [walk, outer, inner]);
     }
 }

@@ -214,7 +214,7 @@ impl Cap<'_, '_> {
     /// turn's knot: closer than [`KNOT_CLOSED`] of `spacing` to one of them, as the plan has them. The machine's grid
     /// would move a gentle bend's points that close. Nor is one at the column's ends, less than 2 pairs from the first
     /// or the last: the last pair lies where the column ends, however near the one before it.
-    fn turns(&self, point: Entry, beside: [Option<usize>; 2], spacing: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
+    pub(super) fn turns(&self, point: Entry, beside: [Option<usize>; 2], spacing: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
         let pass = &self.pass;
         let element = pass.stitch(point).and_then(|(_, _, element)| element);
         let mut near = false;
