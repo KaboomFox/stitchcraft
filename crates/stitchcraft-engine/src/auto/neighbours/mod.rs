@@ -61,6 +61,7 @@ mod lines;
 mod order;
 mod outline;
 mod specks;
+mod stopped;
 mod under;
 
 pub(super) use background::{Background, background, left_out};
@@ -69,6 +70,7 @@ pub use lines::is_part;
 pub(super) use lines::merged as lines_merged;
 pub(crate) use order::Kept;
 pub(super) use outline::ending_near;
+pub use stopped::{Stopped, StoppedArea};
 pub(crate) use under::Thick;
 
 use std::collections::BTreeSet;
@@ -196,9 +198,9 @@ pub(super) fn beside(
     }
     // A design in too many threads to go on with is only counted.
     let sews = shapes.elements.iter().enumerate().filter(|(index, _)| !shapes.left_out(*index)).map(|(_, element)| element);
-    let changes = changes(laid.pieces.iter().chain(sews));
-    let stopped = whole.as_deref_mut().filter(|again| again.most.is_some_and(|most| changes > most));
-    let stops = stopped.map(|again| again.stopped = Some(changes)).is_some();
+    let turns = stopped::turns(laid.pieces.iter().chain(sews));
+    let stopped = whole.as_deref_mut().filter(|again| again.most.is_some_and(|most| turns.len().saturating_sub(1) > most));
+    let stops = stopped.map(|again| again.stopped = Some(Stopped { turns, areas: stopped::areas(&shapes, &ordered.overlaps) })).is_some();
     // An area's edge shows where no shape sewn after it covers it: found in the order they sew, before any
     // area reaches under another.
     let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
@@ -218,13 +220,6 @@ pub(super) fn beside(
     Beside { elements, said, sewing, base, outlines, strict: ordered.strict, told: ordered.told }
 }
 
-/// How many times the thread changes as `elements` are sewn one after the other.
-fn changes<'e>(elements: impl Iterator<Item = &'e Element>) -> usize {
-    let mut colours: Vec<_> = elements.flat_map(crate::generate::colours).collect();
-    colours.dedup();
-    colours.len().saturating_sub(1)
-}
-
 /// What planning a design again, whose turns are ordered whole, goes by (`REQ-AUTO-243`).
 #[derive(Default)]
 pub(crate) struct Again {
@@ -234,8 +229,8 @@ pub(crate) struct Again {
     pub(crate) thick: Option<Thick>,
     /// The most thread changes that planning goes on with: one ordered in more stops there (`REQ-CLI-035`).
     pub(crate) most: Option<usize>,
-    /// How many thread changes the design is ordered in, when they are more than `most`: it isn't digitized further.
-    pub(crate) stopped: Option<usize>,
+    /// The order the design is in, when it takes more thread changes than `most`: it isn't digitized further.
+    pub(crate) stopped: Option<Stopped>,
     /// The layers flattened, which no order changes.
     pub(super) layers: Option<layers::Flattened<'static>>,
     /// How the shapes lie beside each other, which none changes either.

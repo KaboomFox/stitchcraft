@@ -54,7 +54,11 @@ spot above the warning's limit that `SC-W0913` is said of, the design is planned
 setting's order. That plan comes back when its thickest spot is at the limit or under it, with `SC-W0927`
 ([each thread threaded once](image-to-embroidery.md#each-thread-threaded-once)). A spot above the limit by
 `auto_thread_once_tolerance_fills` or less pays for no second plan: the first comes back with `SC-W0928`
-(`REQ-AUTO-215`).
+(`REQ-AUTO-215`). A photo's second plan is left out when it takes more than 9 thread changes and the first doesn't
+(`REQ-AUTO-246`): other plans of it sew thinner without a change more.
+
+A caller can also set the most thread changes. `plan_within` then stops at the order of a photo that takes more, and gives
+that order back: the thread of each turn, and which area lies over which (`REQ-CLI-035`, `REQ-CLI-036`).
 
 ## 1. Normalize
 

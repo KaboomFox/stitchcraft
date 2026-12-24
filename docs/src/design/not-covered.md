@@ -53,13 +53,13 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### cli
 
-35 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+36 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-CLI-1** The command line behaves alike on Linux, macOS and Windows, the systems CI runs its tests on. Other systems are not tested.
 
 ### vectorcraft
 
-38 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+39 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.
@@ -104,7 +104,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### auto
 
-173 active requirement(s), 2 of them checked only by the nightly comparison with Ink/Stitch (L3), and 8 planned, without a case.
+174 active requirement(s), 2 of them checked only by the nightly comparison with Ink/Stitch (L3), and 8 planned, without a case.
 
 - **A-AUTO-1** Thickness counted in fills on a 0.5 mm grid stands for how stiff a spot sews. The limit of 4 fills waits for sew-outs. Cited by REQ-AUTO-189.
 - **A-AUTO-2** The test set of pictures stands for the pictures users digitize. A rule is measured on that set, never on every picture.

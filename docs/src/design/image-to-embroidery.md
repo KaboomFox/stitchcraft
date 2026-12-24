@@ -7224,7 +7224,7 @@ sew it unlike the tutorial's flow.
 
 ## A photo in its own colours
 
-M13.106 and M13.110 (`REQ-CLI-028` to `REQ-CLI-035`). Thread is sold in hundreds of colours, and the reference machine
+M13.106, M13.110 and M13.112 (`REQ-CLI-028` to `REQ-CLI-036`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
@@ -7299,14 +7299,71 @@ colour, size and outline, mirrored or moved. It looks for no eye and no face. It
 The step changes the pixels of those patches only. On 140 photos it changed 75 patches on 55 of them. Each was
 looked at beside the photo: about half look better, the rest the same.
 
-**Laid again over 9 thread changes** (`REQ-CLI-034`). A photo's thread changes are known only once it is planned.
-Over 9, `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
+**Fewer changes, all the colours** (`photo/turns.rs`, `REQ-CLI-036`). A photo's thread changes are known only once
+its shapes are ordered. A thread often comes back for a few tiny areas, each a detail on a detail. In the picture the
+small red spot on the cherry's shade can't sew before the shade, and the shade can't sew before the cherry. So red is
+threaded twice. In the shade's thread the spot costs a few square millimetres and saves a rethread by hand:
+
+<!-- shot: photo-shared-thread -->
+![A red cherry on grey, drawn twice, with a dark red shade along its lower right side. On the left a small red spot lies on the shade, ringed. Under it 4 spools stand for the threads in the order they sew: grey, red, dark red and red again, the last one ringed. On the right the ring on the shade is empty, as the spot sews in the dark red round it. Under it are 3 spools: grey, red and dark red.](../images/generated/photo-shared-thread.png)
+<!-- /shot -->
+
+With `--style photo`, a photo that takes more than 9 thread changes as it was first laid is brought to 9 that way, and
+all its colours stay:
+
+- **An area may take the thread of an area it overlaps,** above or below it. It takes no other.
+- **It costs** what it covers in mm² times how much further from the photo it then lies, up to 3 times as much the more it
+  stands out from what is round it. The photo is compared with what shows of it between the areas on it, by the
+  pixels whose middles lie in it. In an eye 1 mm² large most of the pixels it touches are the fur's.
+- **What a person looks at stays.** Where more than 30 % of an area lies in the tenth of the photo that stands out most,
+  it changes only when the other thread is at most 10 further off. Here the pixels it touches count too, where they
+  say more.
+- **A pair stays a pair.** 2 parts that the look-alikes' step laid alike, or of which it brought one back, never change.
+- **For each row of threads tried the cheapest areas are found exactly** (`photo/turns/cut.rs`). Each area is a chain of
+  links from a source to a sink, one link for each turn, as wide as its price in that turn's thread. A cut through the
+  chains gives each area a turn. The links between the chains keep it from cutting an area before the one under it. The
+  cheapest cut costs what the most water costs that flows through.
+- **The row is looked for.** Of the photo's own row each way to leave turns out is tried. From each of the 20 cheapest the
+  search goes to the cheapest row that swaps 2 turns or changes one, again and again until none is cheaper. A row of more
+  than 14 turns isn't looked at.
+
+The new threads are written into the traced document (`stitchcraft_vectorcraft::recoloured`), which is planned again.
+It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. A design that sews too thick can
+be planned with a thread change more (`REQ-AUTO-189`). Where each thread's turn is ordered whole, such an order isn't
+taken when it goes over 9, and the other ways to sew it thinner follow (`REQ-AUTO-246`). Which area lies over which comes
+from the engine: `stitchcraft_engine::plan_within` stops at the order of a design in too many changes and gives it back.
+
+Measured on 2026-12-24 on 109 plans of 85 photos, 73 of them 90 mm across, 12 as large as the hoop holds and 12 at both
+sizes. The 92 that took 9 changes or fewer sew as before, byte for byte. Of the other 17:
+
+- All sew in 9 changes and 8 colours. Laid again, 14 of them had 7 colours.
+- 1 to 7 areas changed on 16 of them, and 18 on one. They cover 1 to 173 mm².
+- The thickest spot is 4.0 fills, where one was 4.2.
+- Detail is level: 0.863 and 0.868 at the median, and none differs by more than 0.02. In details half as large it is
+  0.725 and 0.724, and worse on 2, by 0.02 and 0.04.
+- 6 of them take 1 or 2 thread changes more than laid again: 9, where they took 7 or 8.
+- The median time is 16 seconds, for 18 before. The slowest takes 48, for 49, and 4 take longer. Both programs were timed one
+  after the other on a busy machine.
+- Bare cloth, with each row end pulled in 0.3 mm, stays within 0.01 % of the picture on 12. On 5 it rises by up to
+  0.04 %, along the picture's outer edge, where the rows end ragged before and after. 1 mm in from the edge none rises
+  by more than 0.009 %.
+
+48 more photos, never looked at, were planned in both sizes and scored in numbers. 22 of the 96 plans change, and 72 are the
+same bytes. The other 2 are of 1 photo that takes over 15 minutes with this rule and without it (M13.113). All 22 have 9 changes
+and 8 colours, where 18 had 7. Detail is 0.877 before and 0.882 after on average, and 0.741 and 0.745 in details half as
+large. One photo above the limit of 4 fills goes from 4.5 to 4.7 on its thickest spot. Of its cloth 9.0 mm² was
+above 4 fills before, and none to a tenth of a mm² is now.
+
+A second bar was tried and dropped: that no area changes that touches a small patch standing out, such as the rim of an
+eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came to 9.
+
+**Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
+`stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
 first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
-after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
+after. Before M13.112 a photo over 9 was always laid again: of 93 photos 3 twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
-The thread changes are known once the shapes are ordered. So a laying over 9 is planned no further
-(`stitchcraft_engine::plan_within`), but for the one that sews in the end. The colours and the look-alikes come from
+A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
 the photo alone. The next laying takes them from the one before.
 
 **How long it takes** (2026-12-24, 2 cores, 12 photos, medians). The hoop's size is what a photo takes with no

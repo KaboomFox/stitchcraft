@@ -145,4 +145,5 @@ pub fn stitchcraft_vectorcraft::read_effect(stitchcraft_params::stitch_type::Fam
 pub fn stitchcraft_vectorcraft::read_in(&[u8], &stitchcraft_core::budget::Budget, stitchcraft_engine::design::Reading, &mut dyn stitchcraft_vectorcraft::lettering::Fonts) -> core::result::Result<stitchcraft_vectorcraft::VectorCraft, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_vectorcraft::read_part(&[u8]) -> &[u8]
 pub fn stitchcraft_vectorcraft::read_with(&[u8], &stitchcraft_core::budget::Budget, stitchcraft_engine::design::Reading) -> core::result::Result<stitchcraft_vectorcraft::VectorCraft, stitchcraft_core::diag::Diagnostic>
+pub fn stitchcraft_vectorcraft::recoloured(&[u8], &alloc::collections::btree::map::BTreeMap<u64, stitchcraft_plan::thread::Rgb>, &stitchcraft_core::budget::Budget) -> core::result::Result<alloc::vec::Vec<u8>, stitchcraft_core::diag::Diagnostic>
 pub fn stitchcraft_vectorcraft::route_marker(&str) -> core::option::Option<stitchcraft_vectorcraft::RouteMarker>

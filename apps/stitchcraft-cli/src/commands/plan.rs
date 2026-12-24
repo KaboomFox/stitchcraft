@@ -42,9 +42,9 @@ use std::path::Path;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
-use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, Reading};
 use stitchcraft_engine::names::Names;
+use stitchcraft_engine::{PlanOutcome, Stopped as Ordered};
 use stitchcraft_formats::{Encoded, read_back};
 use stitchcraft_plan::profiles;
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, TrimSupport};
@@ -58,6 +58,7 @@ use super::{
 use crate::cli::{PlanArgs, SubjectArgs};
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
+use crate::photo::turns::{self, Taken};
 use crate::photo::{Before, Laying, MOST_CHANGES};
 use crate::subject::{self, Provider, Stopped, Subject};
 use crate::trace;
@@ -410,7 +411,15 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         let tracing = trace::Tracing { laying, ..tracing.clone()? };
         Some(traced(args, tracing_for, (&tracing, &mut before.borrow_mut()), placed, cut.as_ref()))
     };
-    catch_unwind(AssertUnwindSafe(|| planned(args, &run, &phase, (cut.as_ref(), &traced_said), &again))).unwrap_or_else(|payload| {
+    // The areas of the photo that take a neighbour's thread, and its document with them. A search that runs out of work
+    // finds none, and the photo is laid again, which is said.
+    let share = |ordered: &Ordered, document: &[u8]| {
+        let (before, middle) = (before.borrow(), trace::middle(tracing.as_ref()?.size, tracing_for));
+        let taken = turns::taken(ordered, before.seen.as_ref()?, middle, &mut Budget::DEFAULT.meter()).ok()??;
+        let threads = taken.iter().map(|taken| (taken.shape, taken.thread)).collect();
+        Some(stitchcraft_vectorcraft::recoloured(document, &threads, &Budget::DEFAULT).map(|document| (document, taken)))
+    };
+    catch_unwind(AssertUnwindSafe(|| planned(args, &run, &phase, (cut.as_ref(), &traced_said), (&share, &again)))).unwrap_or_else(|payload| {
         let message = bug_report::panic_message(payload.as_ref());
         let stopped =
             Outcome { stdout: String::new(), stderr: format!("stitch: StitchCraft stopped on a bug in itself: {message}\n"), status: Status::Bug };
@@ -447,6 +456,10 @@ fn most(left: usize, now: usize) -> usize {
     if left == 0 { now.saturating_sub(1) } else { MOST_CHANGES }
 }
 
+/// The document of a photo ordered as said, a few areas of which take a neighbour's thread for it to sew in
+/// [`MOST_CHANGES`] thread changes, and those areas; nothing when none do, or for another design.
+type Share<'a> = dyn Fn(&Ordered, &[u8]) -> Option<Result<(Vec<u8>, Vec<Taken>), Diagnostic>> + 'a;
+
 /// A picture traced again, laid as said, and what was said of it, as [`traced`]; nothing for another design.
 type Again<'a> = dyn Fn(Laying) -> Option<Result<(Vec<u8>, Vec<Diagnostic>), Outcome>> + 'a;
 
@@ -455,27 +468,48 @@ type Again<'a> = dyn Fn(Laying) -> Option<Result<(Vec<u8>, Vec<Diagnostic>), Out
 /// what was said of the threads a picture keeps, which is said first.
 /// A picture's traced document is written, and bundled, with the names its shapes were planned with
 /// (`REQ-VC-033`): planned again, it gives them the same names and sews the same stitches.
-/// A photo that takes more than [`MOST_CHANGES`] thread changes is traced `again`, laid more simply, unless
-/// `--colours` is given (`REQ-CLI-034`). A laying that sews in more changes than it may is planned no further than its
+/// A photo that takes more than [`MOST_CHANGES`] thread changes gives a few areas a neighbour's thread, `share`
+/// (`REQ-CLI-036`), and where that doesn't do is traced `again`, laid more simply (`REQ-CLI-034`), unless `--colours` is
+/// given. A laying that sews in more changes than it may is planned no further than its
 /// order, which says how many it takes (`REQ-CLI-035`).
-fn planned(args: &PlanArgs, run: &Run, phase: &Cell<Phase>, (cut, traced): (Option<&Subject>, &[Diagnostic]), again: &Again<'_>) -> Outcome {
+fn planned(
+    args: &PlanArgs,
+    run: &Run,
+    phase: &Cell<Phase>,
+    (cut, traced): (Option<&Subject>, &[Diagnostic]),
+    (share, again): (&Share<'_>, &Again<'_>),
+) -> Outcome {
     let sewn = |design: &[u8]| sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
-    // The error is how many thread changes a design takes that takes more than `most`.
+    // The error is the order of a design that takes more than `most` thread changes.
     let within = |design: &[u8], most: usize| {
         let planned = |design: &Design| stitchcraft_engine::plan_within(design, &run.profile.writing(run.format), &Budget::DEFAULT, most);
         sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name), planned)
     };
     // Nothing of a design that doesn't sew.
-    let changes = |sewn: &Result<Sewn, usize>| match sewn {
+    let changes = |sewn: &Result<Sewn, Ordered>| match sewn {
         Ok(sewn) => {
             let sews = !sewn.diagnostics.iter().any(|said| said.severity() == Severity::Error);
             sewn.plan.as_ref().filter(|_| sews).map(|plan| plan.stats().color_changes)
         }
-        Err(changes) => Some(*changes),
+        Err(ordered) => Some(ordered.changes()),
     };
     let lays = args.tracing.colours.is_none() && traced.iter().any(|said| said.code == Code::PhotoLaid);
     let mut kept = if lays { within(run.design, MOST_CHANGES) } else { Ok(sewn(run.design)) };
     let (mut document, mut traced) = (Cow::Borrowed(run.design), traced.to_vec());
+    if let Err(ordered) = &kept
+        && let Some(shared) = share(ordered, run.design)
+    {
+        match shared {
+            Ok((design, taken)) => {
+                let next = within(&design, MOST_CHANGES);
+                if let Some(now) = changes(&next).filter(|now| *now <= MOST_CHANGES) {
+                    traced.push(trace::threads_shared(ordered.changes(), now, &taken));
+                    (kept, document) = (next, Cow::Owned(design));
+                }
+            }
+            Err(said) => traced.push(said),
+        }
+    }
     let first = changes(&kept).filter(|first| lays && *first > MOST_CHANGES);
     let mut now = first.unwrap_or_default();
     for (left, laying) in (0..Laying::AGAIN.len()).rev().zip(Laying::AGAIN) {

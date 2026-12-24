@@ -135,6 +135,17 @@ pub stitchcraft_engine::auto::Refused::cause: stitchcraft_engine::auto::Cause
 pub stitchcraft_engine::auto::Refused::cut: bool
 pub stitchcraft_engine::auto::Refused::hole: bool
 pub stitchcraft_engine::auto::Refused::piece: bool
+pub struct stitchcraft_engine::auto::Stopped
+pub stitchcraft_engine::auto::Stopped::areas: alloc::vec::Vec<stitchcraft_engine::StoppedArea>
+pub stitchcraft_engine::auto::Stopped::turns: alloc::vec::Vec<stitchcraft_plan::thread::Rgb>
+impl stitchcraft_engine::Stopped
+pub fn stitchcraft_engine::Stopped::changes(&self) -> usize
+pub struct stitchcraft_engine::auto::StoppedArea
+pub stitchcraft_engine::auto::StoppedArea::element: stitchcraft_core::element::ElementId
+pub stitchcraft_engine::auto::StoppedArea::mm2: f64
+pub stitchcraft_engine::auto::StoppedArea::over: alloc::vec::Vec<usize>
+pub stitchcraft_engine::auto::StoppedArea::parts: alloc::vec::Vec<stitchcraft_engine::normalize::region::Polygon>
+pub stitchcraft_engine::auto::StoppedArea::thread: stitchcraft_plan::thread::Rgb
 pub const stitchcraft_engine::auto::ADVANCED: &str
 pub const stitchcraft_engine::auto::BEND_OPENED: f64
 pub const stitchcraft_engine::auto::COLUMN_OVERLAP: &str
@@ -1236,5 +1247,17 @@ pub struct stitchcraft_engine::PlanOutcome
 pub stitchcraft_engine::PlanOutcome::diagnostics: alloc::vec::Vec<stitchcraft_core::diag::Diagnostic>
 pub stitchcraft_engine::PlanOutcome::names: stitchcraft_engine::names::Names
 pub stitchcraft_engine::PlanOutcome::plan: core::option::Option<stitchcraft_plan::plan::StitchPlan>
+pub struct stitchcraft_engine::Stopped
+pub stitchcraft_engine::Stopped::areas: alloc::vec::Vec<stitchcraft_engine::StoppedArea>
+pub stitchcraft_engine::Stopped::turns: alloc::vec::Vec<stitchcraft_plan::thread::Rgb>
+impl stitchcraft_engine::Stopped
+pub fn stitchcraft_engine::Stopped::changes(&self) -> usize
+pub struct stitchcraft_engine::StoppedArea
+pub stitchcraft_engine::StoppedArea::element: stitchcraft_core::element::ElementId
+pub stitchcraft_engine::StoppedArea::mm2: f64
+pub stitchcraft_engine::StoppedArea::over: alloc::vec::Vec<usize>
+pub stitchcraft_engine::StoppedArea::parts: alloc::vec::Vec<stitchcraft_engine::normalize::region::Polygon>
+pub stitchcraft_engine::StoppedArea::thread: stitchcraft_plan::thread::Rgb
+pub const stitchcraft_engine::MOST_CHANGES: usize
 pub fn stitchcraft_engine::plan(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::PlanOutcome
-pub fn stitchcraft_engine::plan_within(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, usize) -> core::result::Result<stitchcraft_engine::PlanOutcome, usize>
+pub fn stitchcraft_engine::plan_within(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, usize) -> core::result::Result<stitchcraft_engine::PlanOutcome, stitchcraft_engine::Stopped>

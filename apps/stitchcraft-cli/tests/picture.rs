@@ -41,7 +41,7 @@ const FAILS: &str = "STITCHCRAFT_TEST_VECTORCRAFT_FAILS";
 /// Set, the stand-in ends well without saving a document.
 const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
 /// Set, the stand-in saves a document in as many colours as each of its numbers says, one call after another, and the
-/// [`TRACED`] one after the last.
+/// [`TRACED`] one after the last. For `stacks` it saves [`stacks`].
 const COLOURFUL: &str = "STITCHCRAFT_TEST_VECTORCRAFT_COLOURFUL";
 /// The document the stand-in saves: a badge VectorCraft traced.
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
@@ -89,6 +89,14 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
+    (
+        "req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread",
+        req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread,
+    ),
+    (
+        "diag_sc_i1212_a_photo_whose_areas_took_a_neighbour_s_thread_says_how_many",
+        diag_sc_i1212_a_photo_whose_areas_took_a_neighbour_s_thread_says_how_many,
+    ),
     ("diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now", diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now),
     (
         "req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most",
@@ -234,6 +242,7 @@ fn stand_in(keeps: &Path) -> ExitCode {
         let counts = std::env::var(COLOURFUL).unwrap_or_default();
         match counts.split(' ').nth(calls - 1).and_then(|count| count.parse().ok()) {
             Some(count) => std::fs::write(saved, colourful(count)).unwrap(),
+            None if counts.split(' ').nth(calls - 1) == Some("stacks") => std::fs::write(saved, stacks()).unwrap(),
             None => drop(std::fs::copy(TRACED, saved).unwrap()),
         }
     }
@@ -242,10 +251,28 @@ fn stand_in(keeps: &Path) -> ExitCode {
 
 /// The [`TRACED`] document with `count` squares in its place, side by side and each in a colour of its own.
 fn colourful(count: usize) -> Vec<u8> {
+    squares((0..count).map(|at| ([30.0 * at as f64, 0.0], 28.0, at as f64 / count as f64)))
+}
+
+/// The [`TRACED`] document with 3 stacks of squares and 2 squares beside them in its place, in 8 colours, all inside a photo
+/// 3 wide and 2 high that sews 30 mm large. A stack has a square of one colour, a smaller one of another on it, and on that
+/// one of the first again, 2, 2.4 and 2.8 mm large, so that 3 threads are threaded twice.
+fn stacks() -> Vec<u8> {
+    const MM: f64 = 72.0 / 25.4;
+    let stack = |at: usize| {
+        let (left, colour, small) = (1.0 + 10.0 * at as f64, 2.0 * at as f64, 2.0 + 0.4 * at as f64);
+        [([left, 6.0], 8.0, colour), ([left + 1.5, 7.5], 5.0, colour + 1.0), ([left + 2.5, 8.5], small, colour)]
+    };
+    let beside = [([1.0, 16.0], 4.0, 6.0), ([11.0, 16.0], 4.0, 7.0)];
+    squares((0..3).flat_map(stack).chain(beside).map(|([left, top], side, colour)| ([left * MM, top * MM], side * MM, colour / 8.0)))
+}
+
+/// The [`TRACED`] document with `squares` in its place, each its corner, its side, in points, and how red it is.
+fn squares(squares: impl Iterator<Item = ([f64; 2], f64, f64)>) -> Vec<u8> {
     let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
-    let squares = (0..count).map(|at| {
-        let (left, red) = (30.0 * at as f64, at as f64 / count as f64);
-        let anchors = [[left, 0.0], [left + 28.0, 0.0], [left + 28.0, 28.0], [left, 28.0]].map(|point| json!({"p": point}));
+    let squares = squares.enumerate().map(|(at, ([left, top], side, red))| {
+        let (right, bottom) = (left + side, top + side);
+        let anchors = [[left, top], [right, top], [right, bottom], [left, bottom]].map(|point| json!({"p": point}));
         let fill = json!({"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": red, "g": 0.4, "b": 1.0 - red}}});
         json!({
             "id": 100 + at,
@@ -477,6 +504,68 @@ fn diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now() {
     let first = "info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It now takes 7.";
     assert_eq!(lines.next(), Some(first), "{said}");
     assert_eq!(lines.next(), Some("  hint: Ask for fewer thread changes with --colours 6, or keep every small patch by giving --colours 8."));
+}
+
+/// The arguments that plan the photo `fur.png` 30 mm large in the photo style.
+const PHOTO: [&str; 10] = ["plan", "fur.png", "-o", "fur.pes", "--traced", "fur.vectorcraft", "--size", "30", "--style", "photo"];
+
+fn diag_sc_i1212_a_photo_whose_areas_took_a_neighbour_s_thread_says_how_many() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-shared-said");
+    std::fs::write(dir.join("fur.png"), fur()).unwrap();
+    let said = text(&stitch_calls(dir.path(), &PHOTO, None, &[(COLOURFUL, Path::new("stacks"))]).0.stderr);
+    let mut lines = said.lines().skip_while(|line| !line.contains("SC-I1212"));
+    let first = "info SC-I1212: The photo took 10 thread changes, more than 9, so 1 area took the thread of a neighbour, 4.0 mm² in all. \
+                 It now takes 9, with every colour kept.";
+    assert_eq!(lines.next(), Some(first), "{said}");
+    assert_eq!(lines.next(), Some("  hint: Nothing to do. To keep every area's own thread, and the thread changes, give --colours 8."));
+}
+
+fn req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-shared");
+    std::fs::write(dir.join("fur.png"), fur()).unwrap();
+    let plan = |colours: &str, options: &[&str]| {
+        let args = [&PHOTO[..], options].concat();
+        let (out, traced) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new(colours))]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        let mut document: Value = serde_json::from_slice(&std::fs::read(dir.join("fur.vectorcraft")).unwrap()).unwrap();
+        let shapes = document.pointer_mut("/document/layers/0/kind/children").unwrap().as_array_mut().unwrap();
+        let fill = |shape: &Value| shape.pointer("/appearance/items/0/paint/color/r").unwrap().as_f64().unwrap() * 8.0;
+        let fills: Vec<f64> = shapes.iter().map(fill).collect();
+        (fills, traced.len(), ["SC-I1210", "SC-I1212"].map(|code| text(&out.stderr).contains(code)))
+    };
+    let drawn = [0.0, 1.0, 0.0, 2.0, 3.0, 2.0, 4.0, 5.0, 4.0, 6.0, 7.0];
+    // One thread too many: the smallest square that sews in a second turn takes the thread it lies on. The photo is traced
+    // once.
+    let (fills, traced, said) = plan("stacks", &[]);
+    let changed: Vec<(usize, f64)> =
+        fills.iter().zip(drawn).enumerate().filter(|(_, (now, was))| (*now - was).abs() > 0.1).map(|(at, (now, _))| (at, now.round())).collect();
+    assert_eq!((changed, traced, said), (vec![(2, 1.0)], 1, [false, true]));
+    // The document it writes sews the same.
+    let again = Command::new(env!("CARGO_BIN_EXE_stitch"))
+        .args(["plan", "fur.vectorcraft", "--auto", "--style", "photo", "-o", "again/fur.pes"])
+        .current_dir({
+            std::fs::create_dir_all(dir.join("again")).unwrap();
+            dir.path()
+        })
+        .output()
+        .unwrap();
+    assert_eq!(again.status.code(), Some(0), "{}", text(&again.stderr));
+    assert!(std::fs::read(dir.join("fur.pes")).unwrap() == std::fs::read(dir.join("again/fur.pes")).unwrap());
+    // With --colours no area changes.
+    let (fills, traced, said) = plan("stacks", &["--colours", "8"]);
+    assert!(fills.iter().zip(drawn).all(|(now, was)| (now - was).abs() < 0.1), "{fills:?}");
+    assert_eq!((traced, said), (1, [false, false]));
+    // 12 threads can't sew in 10 turns, and those of 10 needn't change.
+    let (fills, traced, said) = plan("12 10", &[]);
+    assert_eq!((fills.len(), traced, said), (10, 2, [true, false]));
+    let (fills, traced, said) = plan("10", &[]);
+    assert_eq!((fills.len(), traced, said), (10, 1, [false, false]));
 }
 
 fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {

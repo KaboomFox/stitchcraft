@@ -65,7 +65,8 @@ exporter's file, and the picture `stitch plan` gives VectorCraft's command line 
 From M13.24 and M13.39 the reader takes the paths named `stitch:guide` out of the design as its guides, which
 automatic areas follow (`REQ-VC-032`), and the objects named `stitch:keep` as marks of the parts to keep
 (`REQ-VC-031`), none of them sewn. From M13.25 `src/named.rs` writes each traced shape's name into the
-document VectorCraft traced, which `stitch plan picture.png --traced` writes (`REQ-VC-033`), and
+document VectorCraft traced, which `stitch plan picture.png --traced` writes (`REQ-VC-033`),
+`src/recoloured.rs` writes other colours into some of its shapes (`REQ-VC-039`), and
 `src/document/replaced.rs` names a path whose own Auto effect inside an automatic group replaces the
 group's settings (`SC-W0920`, `REQ-VC-034`). From M13.26 `src/expanded.rs` writes an expanded design into
 the document it came from, its parts as paths with their effects and the automatic shapes hidden and

@@ -25,6 +25,7 @@ pub mod lay;
 pub mod look;
 pub mod pick;
 pub mod sheet;
+pub mod turns;
 
 use std::collections::BTreeMap;
 
@@ -37,9 +38,8 @@ use stitchcraft_plan::palette::color::Lab;
 /// changes, some of them back to a thread sewn before.
 pub const COLOURS: u32 = 8;
 
-/// The most thread changes a photo is planned with, when laying it again can help: each is a rethread by hand on a
-/// machine with one needle.
-pub const MOST_CHANGES: usize = 9;
+/// The most thread changes a photo is planned with, when laying it again can help.
+pub use stitchcraft_engine::MOST_CHANGES;
 
 /// How a photo is laid: at how many times the price a patch has ([`lay`]), and in how many colours fewer than asked.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -156,6 +156,8 @@ pub struct Before {
     colours: BTreeMap<usize, Vec<Rgb>>,
     /// The places in it that look alike ([`look::pairs`]).
     pairs: Option<Vec<look::Pair>>,
+    /// The photo as its areas are weighed by it, for a few of them to take another thread.
+    pub seen: Option<turns::Seen>,
 }
 
 /// How many pixels a photo is laid in along each millimetre, unless it sews larger than [`sheet::MOST`] of its sheet's
@@ -201,7 +203,8 @@ fn laid_within(
         },
     };
     let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, to_lay)?;
-    alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
+    let alike = alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
+    before.seen = Some(turns::Seen::new(sheet, out, alike));
     Ok(Some(cloth.done(&colours)))
 }
 

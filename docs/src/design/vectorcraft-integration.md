@@ -1041,6 +1041,9 @@ JSON ends at the first one, and nothing after the marker is read. The top level 
 alike: points as `{"x", "y"}` or `[x, y]` in any of them. A newer format is read as far as it goes, with
 `SC-W0803`, where VectorCraft's own readers refuse it.
 
+2 functions write a traced document again, `named` its shapes' names (`REQ-VC-033`) and `recoloured` the fills of a few
+(`REQ-VC-039`). Each leaves the other bytes, the data after the JSON and the compression as they were.
+
 **Limits.** At most 64 MiB of JSON, unpacked, as for an SVG file, and the command line reads at most 64
 MiB of any file (`REQ-CLI-005`), images included. A gzip stream is unpacked only up to the marker, and no
 further than the limit. Nesting deeper than the JSON reader allows (128 levels, about 40 levels of

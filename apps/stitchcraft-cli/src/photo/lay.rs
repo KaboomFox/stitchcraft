@@ -31,7 +31,7 @@ const SMOOTH_MM: f64 = 0.1;
 /// How much of the photo's fine light and dark is added to it once more.
 const STRONGER: f64 = 0.7;
 /// How much more than any other a place counts that stands out by [`super::STANDS_OUT`] or more.
-const OUT: f64 = 2.0;
+pub(super) const OUT: f64 = 2.0;
 /// How much a place stands out, up to 1, for its patches to keep their first price when the photo is laid again.
 const HELD: f64 = 0.4;
 /// A patch smaller than this, in square millimetres, is a speck.

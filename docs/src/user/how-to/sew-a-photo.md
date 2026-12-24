@@ -44,8 +44,22 @@ The preview shows each thread in its own colour, and the report (`--report photo
 
 ## Thread changes
 
-Nearly every photo takes 9 thread changes at the most. When the first plan of one without `--colours` has
-more, `stitch plan` lays the photo again with fewer small patches, and then in 7 colours. `SC-I1210` says so:
+Nearly every photo takes 9 thread changes at the most. Often a thread is needed a second time for a few tiny areas alone.
+When the first plan of a photo without `--colours` has more than 9, those areas take the thread of a neighbour, and the
+photo keeps its 8 colours. Below, the small red spot on the cherry's shade would need red a second time. `SC-I1212` says
+how many areas changed:
+
+<!-- shot: photo-shared-thread -->
+![A red cherry on grey, drawn twice, with a dark red shade along its lower right side. On the left a small red spot lies on the shade, ringed. Under it 4 spools stand for the threads in the order they sew: grey, red, dark red and red again, the last one ringed. On the right the ring on the shade is empty, as the spot sews in the dark red round it. Under it are 3 spools: grey, red and dark red.](../../images/generated/photo-shared-thread.png)
+<!-- /shot -->
+
+```text
+info SC-I1212: The photo took 11 thread changes, more than 9, so 4 areas took the thread of a neighbour, 12.6 mm² in all. It now takes 9, with every colour kept.
+```
+
+Look at those areas in the preview. An area that stands out in the photo changes only to a thread that is about as near.
+Some photos still have more than 9. `stitch plan` lays those again with fewer small patches, and then in 7 colours.
+`SC-I1210` says so:
 
 ```text
 info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It now takes 8.

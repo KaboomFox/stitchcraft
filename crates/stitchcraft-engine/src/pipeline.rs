@@ -32,7 +32,7 @@ use crate::auto::cap::{Pull, Pullable};
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::thick::Thickest;
-use crate::auto::{self, Sewing, sewing_again, thick};
+use crate::auto::{self, Sewing, Stopped, sewing_again, thick};
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -70,15 +70,15 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
     planned_again(design, profile, budget, Again::default())
 }
 
-/// [`plan`], unless the design is ordered in more than `most` thread changes: the error is how many, and nothing of it is
+/// [`plan`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
-/// caller that lays such a design otherwise (`REQ-CLI-035`).
-pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, usize> {
+/// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
+pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, Stopped> {
     let mut again = Again::default();
     again.order.most = Some(most);
     let sewn = digitized(design, profile, budget, false, &mut again.order);
-    if let Some(changes) = again.order.stopped {
-        return Err(changes);
+    if let Some(stopped) = again.order.stopped {
+        return Err(stopped);
     }
     again.order.most = None;
     again.digitized = [Some(sewn), None];
@@ -88,7 +88,8 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
 /// [`plan`] by what is known of the design, `again`.
 fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, mut again: Again<'d>) -> PlanOutcome {
     let first = planned(design, profile, budget, false, &mut again);
-    let first = threaded(first, |again| Some(planned(design, profile, budget, true, again)), &mut again);
+    let most = most_strictly(first.outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes));
+    let first = threaded(first, |again| strictly(design, profile, budget, most, again), &mut again);
     // Thickness comes before threads to cut too: a design whose turns are ordered whole that sews too thick is
     // planned again with less of that order (`REQ-AUTO-243`). Those plans aren't weighed against strict ones too: the
     // strict order of the first was no thinner, or it would be kept.
@@ -99,6 +100,29 @@ fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budg
         }),
         None => first.outcome,
     }
+}
+
+/// The most thread changes a photo is planned with where another way to sew it takes fewer: each is a rethread by hand on a
+/// machine with one needle.
+pub const MOST_CHANGES: usize = 9;
+
+/// The most thread changes that a design may take with each line after the fills it borders, when it takes `changes`
+/// without: any number when those are more than [`MOST_CHANGES`] already.
+fn most_strictly(changes: usize) -> Option<usize> {
+    (changes <= MOST_CHANGES).then_some(MOST_CHANGES)
+}
+
+/// [`planned`] with each line after the fills it borders, by what planning the design before found, `again`; nothing when
+/// each thread's turn is ordered whole and that order takes more than `most` thread changes (`REQ-AUTO-246`).
+fn strictly<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, most: Option<usize>, again: &mut Again<'d>) -> Option<Planned> {
+    again.order.most = most;
+    let sewn = digitized(design, profile, budget, true, &mut again.order);
+    again.order.most = None;
+    if again.order.stopped.take().is_some() {
+        return None;
+    }
+    again.digitized = [again.digitized[0].take(), Some(sewn)];
+    Some(planned(design, profile, budget, true, again))
 }
 
 /// A design planned.

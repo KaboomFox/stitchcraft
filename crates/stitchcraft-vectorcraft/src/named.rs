@@ -51,13 +51,7 @@ enum Frame {
 /// byte stays as it was. A document that is not JSON as VectorCraft writes it, or work that runs out, is
 /// an error, `SC-E0009` or `SC-E0004`.
 pub fn named(document: &[u8], names: &BTreeMap<u64, String>, budget: &Budget) -> Result<Vec<u8>, Diagnostic> {
-    let (whole, compressed) = container::whole(document, &mut budget.meter())?;
-    // The JSON ends before the marker of the data after it, which stays as it is.
-    let end = whole.iter().position(|&b| b == 0).map_or(whole.len(), |nul| nul.saturating_sub(1));
-    let (json, after) = whole.split_at_checked(end).unwrap_or((&whole, &[]));
-    let mut out = json_named(json, names, budget)?;
-    out.extend_from_slice(after);
-    Ok(if compressed { container::packed(&out) } else { out })
+    container::rewritten(document, budget, |json| json_named(json, names, budget))
 }
 
 /// The JSON text `document` with names written, as [`named`] writes them.

@@ -6,7 +6,7 @@ use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, Thread};
 
 use super::again::Again;
-use super::{PlanOutcome, Thickest, kept, planned};
+use super::{PlanOutcome, Thickest, kept, most_strictly, planned, strictly};
 use crate::design::{Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use crate::names::Names;
 
@@ -51,12 +51,42 @@ fn req_auto_189_an_order_the_strict_rules_allow_is_planned_once() {
     assert!(!guarded(vec![area("navy", &[[0.0, 0.0, 20.0, 20.0]], NAVY), area("gold", &[[40.0, 0.0, 60.0, 20.0]], GOLD)]));
     // The sew-out piece: its navy line sews with the navy fill, before the cream fill it borders, which the
     // strict rules don't allow, so the design, above its limit, may be planned again.
-    assert!(guarded(vec![
+    assert!(guarded(piece()));
+}
+
+/// The sew-out piece.
+fn piece() -> Vec<Element> {
+    vec![
         area("dark", &[[2.0, 2.0, 58.0, 42.0]], NAVY),
         area("line", &[[15.2, 11.2, 44.8, 32.8], [16.0, 12.0, 44.0, 32.0]], NAVY),
         area("light", &[[16.0, 12.0, 44.0, 32.0]], CREAM),
         area("gold", &[[62.0, 32.0, 70.0, 42.0]], GOLD),
-    ]));
+    ]
+}
+
+#[test]
+fn req_auto_246_a_strict_order_of_more_changes_than_a_design_may_take_is_no_way_out_of_its_thickness() {
+    // Threaded once, the piece's 3 threads change twice. Strictly its navy line sews after the cream fill.
+    let piece = |tour: &str| {
+        let mut elements = piece();
+        for element in &mut elements {
+            element.params.set("auto_tour", tour);
+        }
+        Design::new(elements, DesignSettings::default()).unwrap()
+    };
+    let changes = |design: &Design, most: Option<usize>| {
+        let mut again = Again::default();
+        let strict = strictly(design, REFERENCE, &Budget::DEFAULT, most, &mut again);
+        // What is planned next may take any number.
+        assert!(again.order.most.is_none() && again.order.stopped.is_none());
+        strict.map(|strict| strict.outcome.plan.unwrap().stats().color_changes)
+    };
+    let whole = piece("true");
+    assert_eq!([changes(&whole, None), changes(&whole, Some(3)), changes(&whole, Some(2))], [Some(3), Some(3), None]);
+    // Only a design whose turns are ordered whole has other ways to sew thinner.
+    assert_eq!(changes(&piece("false"), Some(2)), Some(3));
+    // Up to 9 it stays there, and one that takes more anyway may take more still.
+    assert_eq!([0, 9, 10].map(most_strictly), [Some(9), Some(9), None]);
 }
 
 #[test]
