@@ -543,13 +543,8 @@ fn req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_
     // One thread too many: the smallest square that sews in a second turn takes the thread it lies on. The photo is traced
     // once.
     let (fills, traced, said) = plan("stacks", &[]);
-    let changed: Vec<(usize, f64)> = fills
-        .iter()
-        .zip(drawn)
-        .enumerate()
-        .filter(|(_, (now, was))| (*now - was).abs() > 0.1)
-        .map(|(at, (now, _))| (at, now.round()))
-        .collect();
+    let changed: Vec<(usize, f64)> =
+        fills.iter().zip(drawn).enumerate().filter(|(_, (now, was))| (*now - was).abs() > 0.1).map(|(at, (now, _))| (at, now.round())).collect();
     assert_eq!((changed, traced, said), (vec![(2, 1.0)], 1, [false, true]));
     // The document it writes sews the same.
     let again = Command::new(env!("CARGO_BIN_EXE_stitch"))
