@@ -52,6 +52,11 @@ fn req_auto_244_an_area_reaches_a_share_as_far_near_a_spot_and_its_whole_reach_e
 }
 
 #[test]
+fn req_auto_244_near_is_as_far_to_each_side_of_a_spot() {
+    assert_eq!(square(p(7.0, 3.0), 2.0).outline, [p(5.0, 1.0), p(9.0, 1.0), p(9.0, 5.0), p(5.0, 5.0)]);
+}
+
+#[test]
 fn req_auto_244_an_area_away_from_every_spot_is_as_it_was() {
     let whole = beside_spots(pair(&[]), &[], 0.5);
     assert!(ends_at(&whole.0, 11.0, 5.0));
