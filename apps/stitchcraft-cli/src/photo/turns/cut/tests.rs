@@ -36,6 +36,13 @@ fn req_cli_036_of_2_areas_that_overlap_the_cheaper_takes_the_other_s_thread() {
 }
 
 #[test]
+fn req_cli_036_an_area_alone_sews_in_the_first_turn_of_its_thread() {
+    let own = |thread: usize| (0..2).map(|other| (other == thread).then_some(0)).collect::<Vec<Option<u64>>>();
+    assert_eq!(cheapest(&[(&own(0), &[])], &[1, 0], 1), Some((0, vec![1])));
+    assert_eq!(cheapest(&[(&own(1), &[])], &[1, 0, 1], 1), Some((0, vec![0])));
+}
+
+#[test]
 fn req_cli_036_many_cheap_areas_change_together_or_the_one_they_lie_on_does() {
     // A face, a cheek on it in another thread, and highlights on the cheek in the face's.
     let sewn = |highlight: u64, count: usize| {

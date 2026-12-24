@@ -77,6 +77,15 @@ fn req_cli_036_an_area_is_looked_at_where_it_lies_on_the_photo() {
 }
 
 #[test]
+fn req_cli_036_an_area_over_no_pixel_s_middle_has_the_one_nearest_its_own() {
+    // Rows of 10: 5 pixels across and 4 down that share a corner, whose middle is at 1.25, 0.75; and the same turned.
+    let of = |pixels: &[usize]| middlemost(&pixels.iter().copied().collect(), 10);
+    assert_eq!(of(&[0, 1, 2, 3, 4, 10, 20, 30]), Some(1));
+    assert_eq!(of(&[0, 1, 2, 3, 10, 20, 30, 40]), Some(10));
+    assert_eq!(of(&[]), None);
+}
+
+#[test]
 fn req_cli_036_an_area_shows_as_much_as_its_pixels_stand_out() {
     // 20 pixels in a row, the last transparent. The 2 that stand out most of the 19 are the third and the fourth.
     let out = |i: usize| [0.0, 12.0, 45.0, 30.0][i.min(3) * usize::from(i < 4)];

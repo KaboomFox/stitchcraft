@@ -508,6 +508,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn req_cli_036_a_picture_s_middle_is_sewn_in_the_middle_of_its_square_or_the_hoop() {
+        assert_eq!(middle(Some(Mm::new(90.0).unwrap()), REFERENCE), [45.0, 45.0]);
+        assert_eq!(middle(None, REFERENCE), [65.0, 90.0]);
+    }
+
+    #[test]
     fn req_auto_161_dropping_every_thread_but_one_or_keeping_a_dropped_one_is_a_usage_error() {
         let thread = |name: &str| crate::colours::Colour::Thread(name.to_string());
         // By colour: 2 threads are named Flesh Pink, and a name is the first of them.
