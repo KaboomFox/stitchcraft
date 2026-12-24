@@ -7,7 +7,8 @@
 //!
 //! **What an area costs** ([`Look::price`]). What it covers, times how much further from the photo it then lies, and more
 //! the more the photo stands out there. Where most of what a person looks at is, in an eye or a sign, an area doesn't
-//! change at all unless the 2 threads are about as near the photo.
+//! change at all unless the 2 threads are about as near the photo. How near is read on the area's own pixels ([`Under`]).
+//! A part laid like its look-alike ([`super::alike`]), as 2 eyes are, doesn't change either.
 //!
 //! **Which areas** ([`cut`]). For a given row of threads the cheapest are found exactly. Which row is the best isn't known,
 //! so rows are looked for ([`Search`]): the photo's own with turns left out, and then rows near the cheapest of those.
@@ -36,6 +37,8 @@ const TOP: usize = 10;
 const SHOWS: f64 = 0.3;
 /// How much further from the photo an area that shows more may come to lie.
 const FAR: f64 = 10.0;
+/// The most of an area that lies in parts laid like their look-alikes, for it to change at all: an eye keeps its thread.
+const PAIRED: f64 = 0.5;
 /// How much further an area counts as coming to lie at the least, so that none changes for nothing.
 const LEAST: f64 = 1.0;
 /// How many prices make up one square millimetre a step further off: prices are whole numbers, so that sums are exact.
@@ -144,69 +147,105 @@ pub struct Seen {
     out: Vec<f64>,
     /// How far those of the [`TOP`] stand out at the least.
     top: f64,
+    /// The pixels in parts laid like their look-alikes ([`super::alike`]), by their places.
+    alike: BTreeSet<usize>,
 }
 
 impl Seen {
-    /// The photo `sheet`, which stands out by `out`.
-    pub fn new(sheet: Sheet, out: Vec<f64>) -> Seen {
+    /// The photo `sheet`, which stands out by `out`, and whose pixels `alike` lie in parts laid like their look-alikes.
+    pub fn new(sheet: Sheet, out: Vec<f64>, alike: BTreeSet<usize>) -> Seen {
         let mut all: Vec<f64> = out.iter().zip(sheet.opaque()).filter(|(_, opaque)| *opaque).map(|(out, _)| *out).collect();
         all.sort_by(f64::total_cmp);
         let top = all.get(all.len() - all.len().div_ceil(TOP)).copied().unwrap_or_default();
-        Seen { sheet, out, top }
+        Seen { sheet, out, top, alike }
     }
 
     /// What the photo shows where `area` shows between the areas `on` it, when the photo's middle is at `middle`; nothing
     /// where no pixel of it does.
     fn look(&self, area: &StoppedArea, on: &[&StoppedArea], middle: [f64; 2], meter: &mut Meter) -> Result<Option<Look>, Exhausted> {
-        let mut pixels = self.under(&area.parts, middle, meter)?;
+        let Under { mut own, mut touched } = self.under(&area.parts, middle, meter)?;
         for upper in on {
-            for pixel in self.under(&upper.parts, middle, meter)? {
-                pixels.remove(&pixel);
-            }
+            let upper = self.under(&upper.parts, middle, meter)?;
+            own.retain(|pixel| !upper.own.contains(pixel));
+            touched.retain(|pixel| !upper.touched.contains(pixel));
         }
-        let (mut colours, mut out, mut shows) = (Vec::new(), 0.0, 0);
-        for pixel in pixels {
-            let (Some(colour), Some(&far)) = (self.sheet.at(pixel), self.out.get(pixel)) else { continue };
-            colours.push(colour);
-            out += stands(far);
-            shows += usize::from(far >= self.top);
-        }
-        let count = number(colours.len());
-        Ok((!colours.is_empty()).then(|| Look { colours, out: out / count, shows: number(shows) / count }))
+        let of = |pixels: &BTreeSet<usize>| [self.out(pixels), self.shows(pixels)];
+        let ([out, shows], [more, most]) = (of(&own), of(&touched));
+        let alike = number(own.intersection(&self.alike).count()) / number(own.len().max(1));
+        let colours: Vec<Colour> = own.into_iter().filter_map(|pixel| self.sheet.at(pixel)).collect();
+        Ok((!colours.is_empty()).then(|| Look { colours, out: out.max(more), shows: shows.max(most), alike }))
     }
 
-    /// The pixels that `parts` touch, by their places: those whose middles lie inside, and those an outline goes through,
-    /// since its thread lies half its width past it. A unit of `meter`'s work for each, and for each row that a line of an
-    /// outline goes through.
-    fn under(&self, parts: &[Polygon], [across, down]: [f64; 2], meter: &mut Meter) -> Result<BTreeSet<usize>, Exhausted> {
+    /// How much `pixels` stand out from what is round them, up to 1.
+    fn out(&self, pixels: &BTreeSet<usize>) -> f64 {
+        self.mean(pixels, stands)
+    }
+
+    /// The share of `pixels` that lies in the photo's [`TOP`].
+    fn shows(&self, pixels: &BTreeSet<usize>) -> f64 {
+        self.mean(pixels, |out| f64::from(u8::from(out >= self.top)))
+    }
+
+    /// The mean of what `each` gives for how far one of `pixels` stands out, over the opaque ones; 0 of none.
+    fn mean(&self, pixels: &BTreeSet<usize>, each: impl Fn(f64) -> f64) -> f64 {
+        let out = pixels.iter().filter(|pixel| self.sheet.at(**pixel).is_some()).filter_map(|pixel| self.out.get(*pixel));
+        let (sum, count) = out.fold((0.0, 0), |(sum, count), out| (sum + each(*out), count + 1));
+        sum / number(count.max(1))
+    }
+
+    /// The pixels under `parts`: a unit of `meter`'s work for each, and for each row that a line of an outline goes through.
+    fn under(&self, parts: &[Polygon], [across, down]: [f64; 2], meter: &mut Meter) -> Result<Under, Exhausted> {
         let Sheet { width, height, per_mm, .. } = self.sheet;
         let place = |at: &Point| [(at.x() - across) * per_mm + number(width) / 2.0, (at.y() - down) * per_mm + number(height) / 2.0];
-        let mut pixels = BTreeSet::new();
+        let (mut own, mut touched) = (BTreeSet::new(), BTreeSet::new());
         let mut rows: BTreeMap<usize, Vec<f64>> = BTreeMap::new();
         for ring in parts.iter().flat_map(|part| std::iter::once(&part.outline).chain(&part.holes)) {
             let corners: Vec<[f64; 2]> = ring.iter().map(place).collect();
             for (&from, &to) in corners.iter().zip(corners.iter().cycle().skip(1)) {
                 let line = Line::between(from, to);
-                let (crossed, touched) = (middles(line.top, line.bottom, height), touched(line.top, line.bottom, height));
-                meter.charge(units(crossed.len() + touched.len()))?;
+                let (crossed, through) = (middles(line.top, line.bottom, height), through(line.top, line.bottom, height));
+                meter.charge(units(crossed.len() + through.len()))?;
                 for y in crossed {
                     rows.entry(y).or_default().push(line.at(number(y) + 0.5));
                 }
-                for y in touched {
+                for y in through {
                     let [from, to] = line.within(number(y));
-                    pixels.extend(self::touched(from, to, width).map(|x| y * width + x));
+                    touched.extend(self::through(from, to, width).map(|x| y * width + x));
                 }
             }
         }
         for (y, mut crossings) in rows {
             crossings.sort_by(f64::total_cmp);
             for &[from, to] in crossings.as_chunks::<2>().0 {
-                pixels.extend(middles(from, to, width).map(|x| y * width + x));
+                own.extend(middles(from, to, width).map(|x| y * width + x));
             }
         }
-        meter.charge(units(pixels.len()))?;
-        Ok(pixels)
+        touched.extend(own.iter().copied());
+        if own.is_empty() {
+            own.extend(middlemost(&touched, width));
+        }
+        meter.charge(units(touched.len()))?;
+        Ok(Under { own, touched })
     }
+}
+
+/// The pixels under an area, by their places.
+#[derive(Clone, Debug, PartialEq)]
+struct Under {
+    /// Those whose middles lie in it, or else the one nearest its middle. Their colour is its own: along its outline a pixel has its neighbour's too, and in an
+    /// eye 1 mm² large most of the pixels touched are such.
+    own: BTreeSet<usize>,
+    /// Those and the ones its outline goes through.
+    touched: BTreeSet<usize>,
+}
+
+/// The one of `pixels`, in rows of `width`, that lies nearest their middle, the first of 2 as near.
+fn middlemost(pixels: &BTreeSet<usize>, width: usize) -> Option<usize> {
+    let width = width.max(1);
+    let place = |pixel: usize| [number(pixel % width), number(pixel / width)];
+    let middle = [0, 1].map(|side| pixels.iter().filter_map(|&pixel| place(pixel).get(side).copied()).sum::<f64>() / number(pixels.len()));
+    let off = |pixel: usize| place(pixel).iter().zip(&middle).map(|(at, middle)| (at - middle) * (at - middle)).sum::<f64>();
+    pixels.iter().copied().min_by(|&one, &other| off(one).total_cmp(&off(other)))
 }
 
 /// A line of an outline, in pixels.
@@ -247,7 +286,7 @@ fn middles(from: f64, to: f64, count: usize) -> Range<usize> {
 }
 
 /// The pixels of a row of `count` that a line from `from` to `to` goes through, and not along their edge.
-fn touched(from: f64, to: f64, count: usize) -> Range<usize> {
+fn through(from: f64, to: f64, count: usize) -> Range<usize> {
     let end = whole(to.ceil()).min(count);
     whole(from).min(end)..end
 }
@@ -255,19 +294,21 @@ fn touched(from: f64, to: f64, count: usize) -> Range<usize> {
 /// What a photo shows where an area lies.
 #[derive(Clone, Debug, PartialEq)]
 struct Look {
-    /// The colours of its pixels there.
+    /// The colours of its own pixels there.
     colours: Vec<Colour>,
-    /// How much they stand out from what is round them, up to 1.
+    /// How much they stand out from what is round them, up to 1, or those it touches where they do more.
     out: f64,
-    /// The share of them that lies in the photo's [`TOP`].
+    /// The share of them that lies in the photo's [`TOP`], or of those it touches where that is more.
     shows: f64,
+    /// The share of its own pixels in parts laid like their look-alikes.
+    alike: f64,
 }
 
 impl Look {
     /// What an area `mm2` large costs in the thread `other` in place of its own, `own`; nothing when it can't take it.
     fn price(&self, mm2: f64, own: Rgb, other: Rgb) -> Option<u64> {
         let further = self.off(other) - self.off(own);
-        let may = self.shows <= SHOWS || further <= FAR;
+        let may = self.alike <= PAIRED && (self.shows <= SHOWS || further <= FAR);
         may.then(|| price(mm2 * further.max(LEAST) * (1.0 + OUT * self.out)))
     }
 

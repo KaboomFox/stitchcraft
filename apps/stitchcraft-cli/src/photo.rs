@@ -203,8 +203,8 @@ fn laid_within(
         },
     };
     let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, to_lay)?;
-    alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
-    before.seen = Some(turns::Seen::new(sheet, out));
+    let alike = alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
+    before.seen = Some(turns::Seen::new(sheet, out, alike));
     Ok(Some(cloth.done(&colours)))
 }
 

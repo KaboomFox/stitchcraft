@@ -35,23 +35,36 @@ fn seen(width: usize, height: usize, at: impl Fn(usize, usize) -> Option<Rgb>, o
     let longer = Mm::new(number(width.max(height)) / 4.0).unwrap();
     let sheet = Sheet::of(Pixels { width, height, rgba: &rgba }, longer, 1_000_000, &mut meter()).unwrap();
     assert_eq!((sheet.width, sheet.height), (width, height));
-    Seen::new(sheet, (0..width * height).map(out).collect())
+    Seen::new(sheet, (0..width * height).map(out).collect(), BTreeSet::new())
 }
 
 #[test]
 fn req_cli_036_an_area_is_looked_at_where_it_lies_on_the_photo() {
     // 12 × 8 pixels, 3 × 2 mm, whose middle is sewn at 10, 20: its corner is at 8.5, 19.
     let photo = seen(12, 8, |_, _| Some(GREY), |_| 0.0);
-    let under = |parts: &[Polygon]| photo.under(parts, [10.0, 20.0], &mut meter()).unwrap().into_iter().collect::<Vec<_>>();
+    let both = |parts: &[Polygon]| {
+        let Under { own, touched } = photo.under(parts, [10.0, 20.0], &mut meter()).unwrap();
+        [own, touched].map(|pixels| pixels.into_iter().collect::<Vec<_>>())
+    };
+    let own = |parts: &[Polygon]| both(parts)[0].clone();
+    let under = |parts: &[Polygon]| both(parts)[1].clone();
     // From pixel 2 to 6 across and 1 to 4 down, less a hole a pixel large.
     let whole = rect([9.0, 19.25], [10.0, 20.0], &[]);
     assert_eq!(under(&[whole]), [14, 15, 16, 17, 26, 27, 28, 29, 38, 39, 40, 41]);
     let holed = rect([9.0, 19.25], [10.0, 20.0], &[[[9.25, 19.5], [9.5, 19.75]]]);
     assert_eq!(under(&[holed]), [14, 15, 16, 17, 26, 28, 29, 38, 39, 40, 41]);
-    // A pixel counts that the outline goes through, and what lies past the photo's edge doesn't.
+    assert_eq!(both(&[rect([9.0, 19.25], [10.0, 20.0], &[])]).map(|pixels| pixels.len()), [12, 12]);
+    // A pixel is touched that the outline goes through, and what lies past the photo's edge doesn't.
     assert_eq!(under(&[rect([8.0, 18.0], [8.9, 19.3], &[])]), [0, 1, 12, 13]);
     assert_eq!(under(&[rect([11.2, 20.7], [14.0, 23.0], &[])]), [82, 83, 94, 95]);
     assert_eq!(under(&[rect([1.0, 1.0], [2.0, 2.0], &[])]), [0_usize; 0]);
+    // Its own are those whose middles lie inside.
+    assert_eq!(own(&[rect([8.0, 18.0], [8.9, 19.3], &[])]), [0, 1]);
+    assert_eq!(own(&[rect([11.2, 20.7], [14.0, 23.0], &[])]), [95]);
+    assert_eq!(own(&[rect([1.0, 1.0], [2.0, 2.0], &[])]), [0_usize; 0]);
+    // A strip through 3 pixels of a row and over no middle has the one in the middle.
+    let strip = [rect([9.05, 19.26], [9.7, 19.3], &[])];
+    assert_eq!(both(&strip), [vec![15], vec![14, 15, 16]]);
     // Slanted sides: a triangle a pixel less wide at each row down, its corner at the photo's and 4 pixels off, either way
     // up; and a sliver that goes through 4 pixels of one row and 3 of the next.
     let ring = |corners: [[f64; 2]; 3]| Polygon { outline: corners.map(point).to_vec(), holes: Vec::new() };
@@ -69,20 +82,30 @@ fn req_cli_036_an_area_shows_as_much_as_its_pixels_stand_out() {
     let out = |i: usize| [0.0, 12.0, 45.0, 30.0][i.min(3) * usize::from(i < 4)];
     let photo = seen(20, 1, |x, _| (x < 19).then_some(if x < 2 { GREY } else { RED }), out);
     assert_eq!(photo.top, 30.0);
-    let from_to = |from: usize, to: usize| {
-        let ends = [from, to].map(|x| number(x) / 4.0 - 2.5);
+    let between = |from: f64, to: f64| {
+        let ends = [from, to].map(|x| x / 4.0 - 2.5);
         area("vc:1:fill", GREY, &[], 1.0, rect([ends[0], -0.2], [ends[1], 0.2], &[]))
     };
+    let from_to = |from: usize, to: usize| between(number(from), number(to));
     let look = |from: usize, to: usize| photo.look(&from_to(from, to), &[], [0.0, 0.0], &mut meter()).unwrap();
     let (grey, red) = (colour(GREY), colour(RED));
     // How much each stands out counts up to 30: 0, 0.4, 1 and 1.
-    assert_eq!(look(0, 4), Some(Look { colours: vec![grey, grey, red, red], out: 0.6, shows: 0.5 }));
-    assert_eq!(look(18, 20), Some(Look { colours: vec![red], out: 0.0, shows: 0.0 }));
+    assert_eq!(look(0, 4), Some(Look { colours: vec![grey, grey, red, red], out: 0.6, shows: 0.5, alike: 0.0 }));
+    assert_eq!(look(18, 20), Some(Look { colours: vec![red], out: 0.0, shows: 0.0, alike: 0.0 }));
     assert_eq!(look(19, 20), None);
     // Only what shows of it counts: the third is under one area and the first under another.
     let on = photo.look(&from_to(0, 4), &[&from_to(2, 3), &from_to(0, 1)], [0.0, 0.0], &mut meter()).unwrap();
-    assert_eq!(on, Some(Look { colours: vec![grey, red], out: 0.7, shows: 0.5 }));
+    assert_eq!(on, Some(Look { colours: vec![grey, red], out: 0.7, shows: 0.5, alike: 0.0 }));
     assert_eq!(photo.look(&from_to(0, 4), &[&from_to(0, 9)], [0.0, 0.0], &mut meter()).unwrap(), None);
+    // Its colour is that of its own pixels. How much it stands out goes by those or by all it touches, whichever do more.
+    let look = |photo: &Seen, from: f64, to: f64| photo.look(&between(from, to), &[], [0.0, 0.0], &mut meter()).unwrap().unwrap();
+    let Look { colours, out, shows, .. } = look(&photo, 0.6, 2.4);
+    assert_eq!((colours, (out * 30.0).round(), (shows * 30.0).round()), (vec![grey], 14.0, 10.0));
+    assert_eq!(look(&photo, 1.6, 3.4), Look { colours: vec![red], out: 1.0, shows: 1.0, alike: 0.0 });
+    assert_eq!(look(&photo, 3.6, 5.4), Look { colours: vec![red], out: 1.0 / 3.0, shows: 1.0 / 3.0, alike: 0.0 });
+    // 1 of its 4 pixels lies in a part laid like its look-alike.
+    let paired = Seen { alike: BTreeSet::from([3, 4]), ..photo.clone() };
+    assert_eq!(look(&paired, 0.0, 4.0).alike, 0.25);
     // A photo with nothing in it.
     assert_eq!(seen(3, 1, |_, _| None, |_| 7.0).top, 0.0);
 }
@@ -90,7 +113,7 @@ fn req_cli_036_an_area_shows_as_much_as_its_pixels_stand_out() {
 #[test]
 fn req_cli_036_an_area_costs_its_size_times_how_much_further_off_it_lies_and_more_where_it_stands_out() {
     let apart = |x: Rgb, y: Rgb| apart(colour(x), colour(y));
-    let look = |colours: &[Rgb], out: f64, shows: f64| Look { colours: colours.iter().map(|&rgb| colour(rgb)).collect(), out, shows };
+    let look = |colours: &[Rgb], out: f64, shows: f64| Look { colours: colours.iter().map(|&rgb| colour(rgb)).collect(), out, shows, alike: 0.0 };
     let near = |price: Option<u64>, want: f64| assert!(price.is_some_and(|price| (price as f64 - want * 1000.0).abs() <= 1.0), "{price:?} {want}");
     let further = apart(GREY, DARK);
     assert!(further > 20.0);
@@ -105,6 +128,10 @@ fn req_cli_036_an_area_costs_its_size_times_how_much_further_off_it_lies_and_mor
     assert_eq!(look(&[GREY], 0.25, 0.31).price(2.0, GREY, DARK), None);
     let close = Rgb::new(125, 125, 125);
     near(look(&[GREY], 0.0, 1.0).price(2.0, GREY, close), 2.0 * apart(GREY, close));
+    // A part laid like its look-alike keeps it however near the other is.
+    let paired = |alike: f64| Look { alike, ..look(&[GREY], 0.0, 0.0) }.price(2.0, GREY, close);
+    near(paired(0.5), 2.0 * apart(GREY, close));
+    assert_eq!(paired(0.51), None);
 }
 
 #[test]
@@ -124,7 +151,7 @@ fn req_cli_036_an_area_takes_the_thread_of_one_it_overlaps_and_no_other() {
     let mut looked = Vec::new();
     let found = prices(&areas, &threads, |area, on| {
         looked.push((area.element.as_str().to_string(), on.iter().map(|on| on.element.as_str().to_string()).collect::<Vec<_>>().join(" ")));
-        Ok((area.element.as_str() != "vc:3:fill").then(|| Look { colours: vec![colour(area.thread)], out: 0.0, shows: 0.0 }))
+        Ok((area.element.as_str() != "vc:3:fill").then(|| Look { colours: vec![colour(area.thread)], out: 0.0, shows: 0.0, alike: 0.0 }))
     });
     let price = |own: Rgb, other: Rgb| Some(price(9.0 * apart(colour(own), colour(other))));
     // The first lies under the red one, the dark ones and the star, and the second between the first and the third,
@@ -217,4 +244,45 @@ fn req_cli_036_the_cheapest_area_takes_its_neighbour_s_thread_when_there_are_too
     let turned = |turns: usize| Stopped { turns: [GREY, DARK].into_iter().cycle().take(turns).collect(), ..stopped(2, 1.0) };
     assert_eq!(taken(&turned(14)), Some(Vec::new()));
     assert_eq!(taken(&turned(15)), None);
+}
+
+#[test]
+fn req_cli_036_2_eyes_keep_their_thread_though_they_are_the_cheapest_and_a_larger_area_pays() {
+    // 10 × 5 mm of light fur, over a dark strip that shows 0.5 mm high along its foot. On the fur lie 2 dark eyes 0.9 mm
+    // wide, off the grid: each touches 25 pixels, and only 9 are its own.
+    const FUR: Rgb = Rgb::new(225, 215, 200);
+    let eyes = [[2.15, 2.15], [6.15, 2.15]].map(|[x, y]| ([x, y], [x + 0.9, y + 0.9]));
+    let in_eye = |x: usize, y: usize| {
+        let at = [x, y].map(|side| (number(side) + 0.5) / 4.0);
+        eyes.iter().any(|(from, to)| at[0] > from[0] && at[0] < to[0] && at[1] > from[1] && at[1] < to[1])
+    };
+    let at = |x: usize, y: usize| Some(if in_eye(x, y) || y >= 18 { DARK } else { FUR });
+    let others: Vec<Rgb> = (2..10).map(|at| Rgb::new(200, 100, at)).collect();
+    let mut areas = vec![
+        area("vc:1:fill", DARK, &[], 5.0, rect([0.0, 4.0], [10.0, 5.0], &[])),
+        area("vc:2:fill", FUR, &[0], 45.0, rect([0.0, 0.0], [10.0, 4.5], &[])),
+    ];
+    areas.extend(eyes.iter().zip(3..).map(|(&(from, to), id)| area(&format!("vc:{id}:fill"), DARK, &[1], 0.81, rect(from, to, &[]))));
+    areas.extend(others.iter().zip(5..).map(|(&thread, id)| area(&format!("vc:{id}:fill"), thread, &[], 9.0, rect([9.0, 0.0], [10.0, 1.0], &[]))));
+    let stopped = Stopped { turns: [DARK, FUR, DARK].into_iter().chain(others).collect(), areas };
+    let taken = |photo: &Seen| {
+        let taken = taken(&stopped, photo, [5.0, 2.5], &mut meter()).unwrap().unwrap();
+        taken.into_iter().map(|taken| (taken.shape, taken.thread)).collect::<Vec<_>>()
+    };
+    // The eyes are in the tenth that stands out most, with a strip at the photo's side.
+    let out = |i: usize| {
+        if in_eye(i % 40, i / 40) {
+            45.0
+        } else if i % 40 >= 37 && i / 40 < 18 {
+            20.0
+        } else {
+            0.0
+        }
+    };
+    assert_eq!(taken(&seen(40, 20, at, out)), [(1, FUR)]);
+    // In a photo where they stand out no more than anything else, they pay, unless they are laid as a pair.
+    let plain = seen(40, 20, at, |i| number(i % 40));
+    assert_eq!(taken(&plain), [(3, FUR), (4, FUR)]);
+    let alike = (0..800).filter(|i| in_eye(i % 40, i / 40)).collect();
+    assert_eq!(taken(&Seen { alike, ..plain }), [(1, FUR)]);
 }

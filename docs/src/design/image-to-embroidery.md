@@ -7339,7 +7339,11 @@ sizes. The 92 that took 9 changes or fewer sew as before, byte for byte. Of the 
 - Detail is level: 0.837 and 0.823 at the median, better on 3 and worse on none by more than 0.02. In details half as
   large it is better on 1 and worse on 2.
 - 6 of them take 1 or 2 thread changes more than laid again: 9, where they took 7 or 8.
-- They take 13 seconds at the median, where they took 12, and the slowest 37, where it took 36.
+- They take 11.5 seconds at the median, where they took 12.2, and the slowest 32, where it took 36. Those at the hoop's
+  size take 16, where they took 24.
+- Bare cloth, with each row end pulled in 0.3 mm, stays within 0.01 % of the picture on 12. On 5 it rises by up to
+  0.04 %, along the picture's outer edge, where the rows end ragged before and after. 1 mm in from the edge none rises
+  by more than 0.009 %.
 
 A second bar was tried and dropped: that no area changes that touches a small patch standing out, such as the rim of an
 eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came to 9.

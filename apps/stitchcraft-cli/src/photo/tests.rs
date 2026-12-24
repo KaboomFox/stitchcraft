@@ -299,6 +299,38 @@ fn at_eye([x, y]: [f64; 2], [across, down]: [f64; 2], reach: f64) -> bool {
     (x - across).abs() < reach && (y - down).abs() < reach
 }
 
+/// Which of [`EYES`] lie in the parts laid alike of `cloth`, once settled, and whether anything else does.
+fn paired(sheet: &Sheet, cloth: &Cloth) -> ([bool; 2], bool) {
+    let alike = alike::settle(&mut cloth.clone(), sheet, (sheet, &mut None), &mut Budget::DEFAULT.meter()).unwrap();
+    let eye = |eye: [f64; 2]| (0..cloth.laid.len()).filter(move |at| at_eye(cloth.middle(*at), eye, 14.0)).map(|at| cloth.on_sheet(at));
+    let round: std::collections::BTreeSet<usize> = EYES.into_iter().flat_map(eye).collect();
+    (EYES.map(|eye| cloth.pixel(eye).is_some_and(|at| alike.contains(&cloth.on_sheet(at)))), !alike.is_subset(&round))
+}
+
+#[test]
+fn req_cli_036_the_parts_laid_like_their_look_alikes_are_told() {
+    let (sheet, cloth) = eyes([9.0, 9.0]);
+    let dyed = |eye: usize, thread: u16| {
+        let mut dyed = cloth.clone();
+        dye(&mut dyed, EYES[eye], thread);
+        dyed
+    };
+    // Laid alike already, laid in 2 threads, and one lost, which comes back.
+    for cloth in [&cloth, &dyed(0, DARK), &dyed(1, DARK), &dyed(1, FUR), &dyed(0, FUR)] {
+        assert_eq!(paired(&sheet, cloth), ([true, true], false));
+    }
+    // An eye alone, and one whose look-alike is too small to sew.
+    for reach in [[9.0, 0.0], [3.0, 3.0]] {
+        let (sheet, cloth) = eyes(reach);
+        assert_eq!(paired(&sheet, &cloth), ([false, false], false), "{reach:?}");
+    }
+    // One laid in a thread that its look-alike can't take isn't laid alike.
+    let mut ringed = dyed(0, DARK);
+    let ring: Vec<usize> = (0..ringed.laid.len()).filter(|at| ringed.at(*at) != Some(DARK) && at_eye(ringed.middle(*at), EYES[0], 14.0)).collect();
+    ringed.set(&ring, BLACK);
+    assert_eq!(paired(&sheet, &ringed), ([false, false], false));
+}
+
 #[test]
 fn req_cli_033_2_eyes_in_2_threads_both_take_the_one_that_stands_out_more() {
     let (sheet, cloth) = eyes([9.0, 9.0]);
