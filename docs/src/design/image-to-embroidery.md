@@ -7313,9 +7313,12 @@ all its colours stay:
 
 - **An area may take the thread of an area it overlaps,** above or below it. It takes no other.
 - **It costs** what it covers in mm² times how much further from the photo it then lies, up to 3 times as much the more it
-  stands out from what is round it. Only what shows of it between the areas on it is held against the photo.
+  stands out from what is round it. Only what shows of it between the areas on it is held against the photo, by the
+  pixels whose middles lie in it. In an eye 1 mm² large most of the pixels it touches are the fur's.
 - **What a person looks at stays.** Where more than 30 % of an area lies in the tenth of the photo that stands out most,
-  it changes only when the other thread is at most 10 further off.
+  it changes only when the other thread is at most 10 further off. Here the pixels it touches count too, where they
+  say more.
+- **A pair stays a pair.** 2 parts that the look-alikes' step laid alike, or of which it brought one back, never change.
 - **For a given row of threads the cheapest areas are found exactly** (`photo/turns/cut.rs`). Each area is a chain of
   links from a source to a sink, one link for each turn, as wide as its price in that turn's thread. A cut through the
   chains gives each area a turn. The links between the chains keep it from cutting an area before the one under it. The
