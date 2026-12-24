@@ -73,6 +73,7 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
 /// [`plan`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
 /// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
+/// An order of more changes is no way out for a design that sews too thick either ([`strictly`]).
 pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, Stopped> {
     let mut again = Again::default();
     again.order.most = Some(most);
@@ -80,7 +81,6 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
     if let Some(stopped) = again.order.stopped {
         return Err(stopped);
     }
-    again.order.most = None;
     again.digitized = [Some(sewn), None];
     Ok(planned_again(design, profile, budget, again))
 }
@@ -88,7 +88,8 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
 /// [`plan`] by what is known of the design, `again`.
 fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, mut again: Again<'d>) -> PlanOutcome {
     let first = planned(design, profile, budget, false, &mut again);
-    let first = threaded(first, |again| Some(planned(design, profile, budget, true, again)), &mut again);
+    let first = threaded(first, |again| strictly(design, profile, budget, again), &mut again);
+    again.order.most = None;
     // Thickness comes before threads to cut too: a design whose turns are ordered whole that sews too thick is
     // planned again with less of that order (`REQ-AUTO-243`). Those plans aren't weighed against strict ones too: the
     // strict order of the first was no thinner, or it would be kept.
@@ -99,6 +100,17 @@ fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budg
         }),
         None => first.outcome,
     }
+}
+
+/// [`planned`] with each line after the fills it borders, by what planning the design before found, `again`; nothing when
+/// that order takes more thread changes than the design may (`REQ-CLI-036`).
+fn strictly<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, again: &mut Again<'d>) -> Option<Planned> {
+    let sewn = digitized(design, profile, budget, true, &mut again.order);
+    if again.order.stopped.is_some() {
+        return None;
+    }
+    again.digitized = [again.digitized[0].take(), Some(sewn)];
+    Some(planned(design, profile, budget, true, again))
 }
 
 /// A design planned.

@@ -7325,7 +7325,9 @@ all its colours stay:
   than 14 turns isn't looked at.
 
 The new threads are written into the traced document (`stitchcraft_vectorcraft::recoloured`), which is planned again.
-It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. Which area lies over which comes
+It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. A design that sews too thick is
+elsewhere planned with a thread change more (`REQ-AUTO-189`). Here that order is left out when it takes more than 9, and
+the other ways to sew it thinner follow. Which area lies over which comes
 from the engine: `stitchcraft_engine::plan_within` stops at the order of a design in too many changes and gives it back.
 
 **Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
