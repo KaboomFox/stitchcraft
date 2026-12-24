@@ -5,13 +5,13 @@
 //! face. Laid again more simply, the photo loses a whole colour for it. Given the thread of what it lies on, the highlight
 //! costs a few square millimetres.
 //!
-//! **What an area costs** ([`Look::price`]). What it covers, times how much further from the photo it then lies, and more
+//! **What an area costs** (`Look::price`). What it covers, times how much further from the photo it then lies, and more
 //! the more the photo stands out there. Where most of what a person looks at is, in an eye or a sign, an area doesn't
-//! change at all unless the 2 threads are about as near the photo. How near is read on the area's own pixels ([`Under`]).
+//! change at all unless the 2 threads are about as near the photo. How near is read on the area's own pixels (`Under`).
 //! A part laid like its look-alike ([`super::alike`]), as 2 eyes are, doesn't change either.
 //!
 //! **Which areas** ([`cut`]). For a given row of threads the cheapest are found exactly. Which row is the best isn't known,
-//! so rows are looked for ([`Search`]): the photo's own with turns left out, and then rows near the cheapest of those.
+//! so rows are looked for (`Search`): the photo's own with turns left out, and then rows near the cheapest of those.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;

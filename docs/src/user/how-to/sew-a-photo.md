@@ -57,8 +57,8 @@ how many areas changed:
 info SC-I1212: The photo took 11 thread changes, more than 9, so 4 areas took the thread of a neighbour, 12.6 mm² in all. It now takes 9, with every colour kept.
 ```
 
-Look at those areas in the preview. No area changes that stands out in the photo, unless its neighbour's thread is about as
-near. Where that doesn't bring the photo to 9, `stitch plan` lays it again with fewer small patches, and then in 7 colours.
+Look at those areas in the preview. An area that stands out in the photo changes only to a thread that is about as near.
+Some photos still have more than 9. `stitch plan` lays those again with fewer small patches, and then in 7 colours.
 `SC-I1210` says so:
 
 ```text

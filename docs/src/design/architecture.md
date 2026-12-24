@@ -211,7 +211,7 @@ VectorCraft reports the plug-in as failed.
 | Setting text in a font, along a path or not, with the order and route its letters sew in | `stitchcraft_svg::lettering`, and `stitch lettering` in `apps/stitchcraft-cli/src/commands/lettering.rs` | the [lettering](fonts.md#lettering) section, and a setting's entry in `lettering::SETTINGS`, which the command's help is written from |
 | Lettering of a text object under automatic digitizing | `stitchcraft_svg::lettering::objects`, called by the VectorCraft reader and by `apps/stitchcraft-cli/src/text.rs` for an SVG file's `<text>`, which `src/document/typed.rs` reads | the [text objects in automatic digitizing](fonts.md#text-objects-in-automatic-digitizing) section |
 | Lettering in the place of a picture's traced text | `stitchcraft_svg::lettering::pictures`, called by the VectorCraft reader and by `apps/stitchcraft-cli/src/text.rs` | the [text in pictures](image-to-embroidery.md#text-in-pictures) section |
-| A photo's colours and patches, before VectorCraft traces it | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
+| A photo's colours and patches before VectorCraft traces it, and the areas that share a neighbour's thread after | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
 | A CLI subcommand | `apps/stitchcraft-cli/src/commands/` | an example in `docs/examples.toml`, whose output `cargo xtask docs` writes |
 | A repo check | `xtask/src/` | `cargo xtask ci` step list and the [guardrails](guardrails.md) page |

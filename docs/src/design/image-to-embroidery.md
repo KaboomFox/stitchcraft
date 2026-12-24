@@ -7313,13 +7313,13 @@ all its colours stay:
 
 - **An area may take the thread of an area it overlaps,** above or below it. It takes no other.
 - **It costs** what it covers in mm² times how much further from the photo it then lies, up to 3 times as much the more it
-  stands out from what is round it. Only what shows of it between the areas on it is held against the photo, by the
+  stands out from what is round it. The photo is compared with what shows of it between the areas on it, by the
   pixels whose middles lie in it. In an eye 1 mm² large most of the pixels it touches are the fur's.
 - **What a person looks at stays.** Where more than 30 % of an area lies in the tenth of the photo that stands out most,
   it changes only when the other thread is at most 10 further off. Here the pixels it touches count too, where they
   say more.
 - **A pair stays a pair.** 2 parts that the look-alikes' step laid alike, or of which it brought one back, never change.
-- **For a given row of threads the cheapest areas are found exactly** (`photo/turns/cut.rs`). Each area is a chain of
+- **For each row of threads tried the cheapest areas are found exactly** (`photo/turns/cut.rs`). Each area is a chain of
   links from a source to a sink, one link for each turn, as wide as its price in that turn's thread. A cut through the
   chains gives each area a turn. The links between the chains keep it from cutting an area before the one under it. The
   cheapest cut costs what the most water costs that flows through.
@@ -7342,8 +7342,8 @@ sizes. The 92 that took 9 changes or fewer sew as before, byte for byte. Of the 
 - Detail is level: 0.863 and 0.868 at the median, and none differs by more than 0.02. In details half as large it is
   0.725 and 0.724, and worse on 2, by 0.02 and 0.04.
 - 6 of them take 1 or 2 thread changes more than laid again: 9, where they took 7 or 8.
-- They take 16 seconds at the median, where they took 18, and the slowest 48, where it took 49. 4 take longer. Both
-  were timed one after the other on a busy machine.
+- The median time is 16 seconds, for 18 before. The slowest takes 48, for 49, and 4 take longer. Both programs were timed one
+  after the other on a busy machine.
 - Bare cloth, with each row end pulled in 0.3 mm, stays within 0.01 % of the picture on 12. On 5 it rises by up to
   0.04 %, along the picture's outer edge, where the rows end ragged before and after. 1 mm in from the edge none rises
   by more than 0.009 %.
