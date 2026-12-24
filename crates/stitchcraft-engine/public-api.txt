@@ -1258,5 +1258,6 @@ pub stitchcraft_engine::StoppedArea::mm2: f64
 pub stitchcraft_engine::StoppedArea::over: alloc::vec::Vec<usize>
 pub stitchcraft_engine::StoppedArea::parts: alloc::vec::Vec<stitchcraft_engine::normalize::region::Polygon>
 pub stitchcraft_engine::StoppedArea::thread: stitchcraft_plan::thread::Rgb
+pub const stitchcraft_engine::MOST_CHANGES: usize
 pub fn stitchcraft_engine::plan(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::PlanOutcome
 pub fn stitchcraft_engine::plan_within(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, usize) -> core::result::Result<stitchcraft_engine::PlanOutcome, stitchcraft_engine::Stopped>
