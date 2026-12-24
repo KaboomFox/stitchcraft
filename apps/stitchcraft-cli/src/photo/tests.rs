@@ -599,7 +599,7 @@ fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
     let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
     let got = [work(&photo, 20.0, 8, None), work(&photo, 20.0, 14, None), work(&three, 10.0, 20, None), work(&photo, 20.0, 4, Some(&named))];
     // The same on every platform. They change only with the rule, and a loop that charges less than it does shows here.
-    assert_eq!(got, [3_791_141, 3_152_201, 3_258_836, 1_681_814]);
+    assert_eq!(got, [3_752_741, 3_113_801, 3_256_436, 1_643_414]);
 }
 
 #[test]

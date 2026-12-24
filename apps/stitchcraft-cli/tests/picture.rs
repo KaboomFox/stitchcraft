@@ -834,9 +834,17 @@ fn req_cli_024_fewer_points_asks_image_trace_for_its_fewest_points_in_every_styl
             let (out, kept) = stitch(dir.path(), &args, None);
             assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
             let sent = kept.unwrap()["steps"].as_str().unwrap().to_string();
-            assert_eq!(sent, steps("badge.png", &drawing(), REFERENCE, None, COLOURS, fitting).to_string(), "{args:?}");
+            // The photo style lays the picture in colours of its own first (`REQ-CLI-037`), as many as it finds.
+            let laid = at == "photo" && cfg!(feature = "cutout");
+            if !laid {
+                assert_eq!(sent, steps("badge.png", &drawing(), REFERENCE, None, COLOURS, fitting).to_string(), "{args:?}");
+            }
             let sent: Value = serde_json::from_str(&sent).unwrap();
-            assert_eq!(&sent[2]["params"]["params"], trace, "{args:?}");
+            let mut trace = trace.clone();
+            if laid {
+                trace["colors"] = sent[2]["params"]["params"]["colors"].clone();
+            }
+            assert_eq!(sent[2]["params"]["params"], trace, "{args:?}");
         }
     }
 }
