@@ -29,12 +29,15 @@ pub const STANDIN: &str = "STITCHCRAFT_PROSE_STANDIN";
 /// The tests that compare the engine's and the plug-in's output with numbers and lists recorded in the
 /// repository: the test sheets' sizes and stitch counts, the Auto effect's sheets and explanations, and the
 /// plug-in's manifests. A change to what sews moves them, and they are what a round's tests most often
-/// fail on. Each is a package and the arguments `cargo test` gets after it.
+/// fail on. And the cases that plan a drawing and a photo at several sizes: the other cases have one size each. Each is a
+/// package and the arguments `cargo test` gets after it.
 pub const RECORDED: &[(&str, &[&str])] = &[
     ("stitchcraft-engine", &["--lib", "testsheets::"]),
     ("stitchcraft-engine", &["--lib", "auto::tests::"]),
     ("stitchcraft-engine", &["--test", "auto_sheets"]),
     ("stitchcraft-vc-plugin", &["--lib", "manifest::"]),
+    ("stitchcraft-cli", &["--test", "suite", "sizes::"]),
+    ("stitchcraft-cli", &["--test", "picture", "req_cli_035"]),
 ];
 
 /// The folders, besides the packages' own, whose files the recorded tests read.

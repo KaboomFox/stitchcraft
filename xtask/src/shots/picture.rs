@@ -270,8 +270,14 @@ fn own_colours() -> Result<Vec<u8>, String> {
     let taken = taken(|x, y| berry(x, y).unwrap_or_else(|| scene(x, y, &light)));
     let side = PEAR_SIDE as usize;
     let longer = stitchcraft_core::Mm::new(SEWN_MM).map_err(|e| e.to_string())?;
-    let laid = photo::laid(photo::Pixels { width: side, height: side, rgba: &taken }, longer, photo::COLOURS, None, photo::Laying::FIRST)
-        .map_err(|d| d.to_string())?;
+    let laid = photo::laid(
+        photo::Pixels { width: side, height: side, rgba: &taken },
+        longer,
+        photo::COLOURS,
+        None,
+        (photo::Laying::FIRST, &mut photo::Before::default()),
+    )
+    .map_err(|d| d.to_string())?;
     let laid = laid.ok_or("the pear's photo was taken for a flat drawing")?;
     let laid_side = u32::try_from(laid.width).map_err(|e| e.to_string())?;
     let (width, height) = (PEAR_SIDE + laid_side + 3 * SPACE, laid_side + SWATCH + 3 * SPACE);

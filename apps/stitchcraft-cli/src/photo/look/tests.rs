@@ -105,7 +105,7 @@ fn discs(width: usize, height: usize, discs: &[([f64; 2], f64)]) -> Sheet {
     };
     let rgba: Vec<u8> = (0..width * height).flat_map(shade).collect();
     let longer = Mm::new(number(width) / 4.0).unwrap();
-    Sheet::of(Pixels { width, height, rgba: &rgba }, longer, &mut Budget::DEFAULT.meter()).unwrap()
+    Sheet::of(Pixels { width, height, rgba: &rgba }, longer, super::super::sheet::FEW, &mut Budget::DEFAULT.meter()).unwrap()
 }
 
 #[test]

@@ -53,6 +53,12 @@ info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid aga
 
 Each time takes some seconds more. `--colours 8` keeps the first plan, with every small patch.
 
+## Size and time
+
+Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 16 seconds on 2 cores, and up to 47
+for a photo of many small shapes. At 60 mm it takes about 4. A photo that sews larger than 250 cm² is laid a little
+coarser, and `SC-I1211` says so.
+
 ## Eyes and other pairs
 
 2 small parts that look alike in the photo, such as the eyes of a dog, are sewn in one thread where that can be

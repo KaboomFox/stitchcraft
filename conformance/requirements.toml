@@ -3651,6 +3651,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-035"
+area = "cli"
+level = "L1"
+statement = "`stitch plan` plans a photo at every size a machine's hoop holds, with no `--size` given, which sews it as large as the hoop holds, as with one. The work of each step, picking the colours, laying the photo in them and looking for parts that look alike, doesn't grow with the size once the photo covers 250 cm²: the colours are picked and the look-alikes looked for in at most 130,000 averaged pixels, and it is laid from at most 400,000. A photo that sews larger is laid at fewer than 8 pixels to the millimetre, and SC-I1211 says at how many. The colours picked at 90 mm and at 300 mm are nearly the same. A laying that is laid again (REQ-CLI-034) is planned no further than its order, which gives its thread changes, and what it found of the photo itself, the colours and the look-alikes, is taken for the next."
+rationale = "The rules for photos were made and measured at 90 mm. At 150 mm and over the pick alone needed more than the budget, so a photo planned with no size given ended with SC-E0004. A photo's colours and its look-alikes hardly depend on the size it sews at. Averaged pixels keep every pixel's part, where a sample made the colours change with the draw."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"
@@ -4454,6 +4463,15 @@ area = "auto"
 level = "L2"
 statement = "A design that still sews a spot above the warning's limit (auto_thick_warn_fills) after the plans again of REQ-AUTO-243 is planned up to 3 times more, from its first order again, until one plan sews at the limit or under it. Near every spot above the limit each automatic area reaches half as far under the shapes sewn after it, and is cut away half as far inside the edge of those that cover it. Near is a square round the spot's middle that goes half the millimetre a spot is read in and the area's own reach to each side, 1.5 mm at the default overlap. Elsewhere, and where an area comes near no such spot, it is as it was, and every shape that sewed still does. The fills on the thickest spot sew the least thick way of REQ-AUTO-242. Then areas reach a quarter as far, near the spots that the plan before left too, and then the turns of the shapes on the thickest spot keep the nearest next as well. The least thick of all the plans is kept, as in REQ-AUTO-243, and one of these 3 also where it brings the design to the limit by less than 0.1 fills. SC-I0904 says so with both thickest spots. A design whose turns aren't ordered whole (REQ-AUTO-240) is planned as before."
 rationale = "Shapes about as thin as the overlap, side by side, each lie whole under the next, and no order thins that. On 160 traced photos in 8 threads 7 sewed above 4 fills for it. The overlap is there for what the thread pulls in at an edge, so it is given up last, and only where it does harm."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-245"
+area = "auto"
+level = "L2"
+statement = "A design of more than 40,000 stitches is planned again (REQ-AUTO-243, REQ-AUTO-244) up to 3 times, not 6: with each fill on its thickest spot sewn the least thick way, then with the areas near its thick spots reaching half as far, then a quarter. It gives up no order of a turn. When the plan kept still sews a spot above the warning's limit, SC-I0907 says that the design was planned again fewer times, and how thick it sews."
+rationale = "A plan again costs as much as the design has stitches, and a photo sewn as large as a hoop holds has twice as many as one of 90 mm. Of 160 photos traced at 90 mm the largest has 33,475 stitches, so none of that size sews otherwise for it. On the 12 of them that are planned again, the 3 plans bring 11 to the limit, as the 6 do. The last sews 4.53 fills with 3 and 4.09 with 6. One photo of 59,873 stitches comes out the same with both, and its planning took 19 seconds in place of 33."
 milestone = "M13"
 status = "active"
 

@@ -103,7 +103,7 @@ pub(super) fn ordered_by(
         .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: sewn.line })
         .collect();
     let mut shapes = Shapes::new(sewn, &settings, painting);
-    let ordered = super::ordered(&mut shapes, &moving, budget, under, rules);
+    let ordered = super::ordered(&mut shapes, &moving, budget, (under, None), rules);
     let mut said = ordered.said;
     said.append(&mut shapes.said);
     (shapes.elements.iter().map(|element| element.id.as_str().to_string()).collect(), said, ordered.under)
@@ -120,7 +120,7 @@ pub(super) fn strict_by(sewn: Vec<Sewn>, under: Option<Rgb>) -> bool {
         .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: sewn.line })
         .collect();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    super::ordered(&mut shapes, &moving, &Budget::DEFAULT, under, Rules { last: true, once: true, whole: None }).strict
+    super::ordered(&mut shapes, &moving, &Budget::DEFAULT, (under, None), Rules { last: true, once: true, whole: None }).strict
 }
 
 /// What `said` says, as a user reads it, each followed by the element it names, if any, in brackets.

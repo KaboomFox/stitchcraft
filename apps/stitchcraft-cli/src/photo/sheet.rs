@@ -17,8 +17,11 @@ use super::{Colour, Pixels, apart, colour, number, units};
 
 /// How many pixels to the millimetre: a pixel is as wide as a row of thread, near enough.
 pub const PER_MM: f64 = 4.0;
-/// The most pixels: a picture sewn larger than about 25 cm across has fewer to the millimetre.
-pub const MOST: f64 = 1_000_000.0;
+/// The most pixels a photo is laid from: 250 cm² at [`PER_MM`]. One sewn larger has fewer to the millimetre.
+pub const MOST: usize = 400_000;
+/// The most pixels a photo's colours are picked from and its look-alikes looked for in: 90 × 90 mm at [`PER_MM`]. Both go
+/// over the photo many times, and neither sees more in a finer picture.
+pub const FEW: usize = 130_000;
 /// The standard deviation a place's fine light and dark is judged against, in millimetres.
 const WIDE_MM: f64 = 1.2;
 /// The standard deviation of what a person sees as one place, in millimetres.
@@ -48,10 +51,10 @@ pub struct Sheet {
 }
 
 impl Sheet {
-    /// `picture` as it sews with its longer side `longer`.
-    pub fn of(picture: Pixels<'_>, longer: Mm, meter: &mut Meter) -> Result<Sheet, Exhausted> {
+    /// `picture` as it sews with its longer side `longer`, in about `most` pixels or fewer.
+    pub fn of(picture: Pixels<'_>, longer: Mm, most: usize, meter: &mut Meter) -> Result<Sheet, Exhausted> {
         let (across, down) = (number(picture.width), number(picture.height));
-        let (per_mm, [width, height]) = size(across, down, longer.get());
+        let (per_mm, [width, height]) = size([across, down], longer.get(), number(most));
         let rgb = resampled(picture, width, height, meter)?;
         Ok(Sheet::new(width, per_mm, rgb))
     }
@@ -61,6 +64,11 @@ impl Sheet {
         let height = rgb.len().checked_div(width).unwrap_or_default();
         let colours = rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |rgb| with(colour(rgb), 1.0))).collect();
         Sheet { width, height, per_mm, rgb, colours }
+    }
+
+    /// The same pixels, sewn so small that [`PER_MM`] of them are a millimetre.
+    pub fn smaller(self) -> Sheet {
+        Sheet { per_mm: PER_MM, ..self }
     }
 
     /// Whether each pixel is opaque.
@@ -116,19 +124,19 @@ fn with([l, a, b]: Colour, one: f64) -> Sum {
 }
 
 /// How many pixels to the millimetre a picture of `across` × `down` pixels has at the size it sews, `longer` mm along
-/// its longer side, [`PER_MM`] or fewer so that it has [`MOST`] pixels, and how many pixels across and down it has then.
-fn size(across: f64, down: f64, longer: f64) -> (f64, [usize; 2]) {
+/// its longer side, [`PER_MM`] or fewer so that it has `most` pixels, and how many pixels across and down it has then.
+fn size([across, down]: [f64; 2], longer: f64, most: f64) -> (f64, [usize; 2]) {
     let mm = longer / across.max(down).max(1.0);
     let sides = [across, down].map(|side| side * mm);
     let area: f64 = sides.iter().product();
-    let per_mm = PER_MM.min((MOST / area).sqrt());
+    let per_mm = PER_MM.min((most / area).sqrt());
     (per_mm, sides.map(|side| pixels(side * per_mm)))
 }
 
 /// `length` as whole pixels, 1 at the least.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Between 1 and MOST.
 fn pixels(length: f64) -> usize {
-    length.round().clamp(1.0, MOST) as usize
+    length.round().clamp(1.0, number(MOST)) as usize
 }
 
 /// A pixel's colour with its share of light left through: red, green, blue, each times alpha, and alpha.
@@ -254,10 +262,11 @@ mod tests {
     }
 
     #[test]
-    fn req_cli_032_a_picture_has_4_pixels_to_the_millimetre_and_fewer_past_a_million() {
-        assert_eq!(size(300.0, 200.0, 90.0), (4.0, [360, 240]));
-        assert_eq!(size(20.0, 40.0, 1000.0), (2.0_f64.sqrt(), [707, 1414]));
-        assert_eq!(size(4000.0, 1000.0, 2000.0), (1.0, [2000, 500]));
+    fn req_cli_032_a_picture_has_4_pixels_to_the_millimetre_and_fewer_past_the_most() {
+        let size = |sides: [f64; 2], longer: f64| size(sides, longer, 1e6);
+        assert_eq!(size([300.0, 200.0], 90.0), (4.0, [360, 240]));
+        assert_eq!(size([20.0, 40.0], 1000.0), (2.0_f64.sqrt(), [707, 1414]));
+        assert_eq!(size([4000.0, 1000.0], 2000.0), (1.0, [2000, 500]));
     }
 
     #[test]

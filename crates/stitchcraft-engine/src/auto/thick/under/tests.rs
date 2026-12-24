@@ -39,8 +39,11 @@ fn outcome(plan: StitchPlan) -> PlanOutcome {
 /// The strict plan `made` gives back, or a panic when it is planned again without one. Every case plans
 /// through this one closure type, so the guard has one build in the unit tests and coverage counts its lines
 /// together.
-fn again(made: Option<(PlanOutcome, Option<f64>)>) -> impl FnOnce() -> (PlanOutcome, Option<f64>) {
-    move || made.expect("planned again")
+fn again(made: Option<(PlanOutcome, Option<f64>)>) -> impl FnOnce() -> Option<(PlanOutcome, f64)> {
+    move || {
+        let (outcome, most) = made.expect("planned again");
+        most.map(|most| (outcome, most))
+    }
 }
 
 fn codes(outcome: &PlanOutcome) -> Vec<Code> {

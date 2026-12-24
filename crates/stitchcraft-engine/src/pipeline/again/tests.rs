@@ -4,7 +4,7 @@
 use std::cell::Cell;
 
 use stitchcraft_core::Point;
-use stitchcraft_plan::{PlanBuilder, Rgb, Thread};
+use stitchcraft_plan::{PlanBuilder, Provenance, Rgb, Role, Thread};
 
 use super::*;
 use crate::auto::thick::Thickest;
@@ -165,6 +165,40 @@ fn req_auto_244_the_least_thick_of_all_the_plans_is_kept_or_the_first_at_the_lim
     assert_eq!((from(4.0625, 4.0), from(4.0625, 4.015625)), ("half".to_string(), "all".to_string()));
 }
 
+/// The plans that a design of so many `stitches` is given again, by the share of their reach that its areas keep, with
+/// the fills that each sews in turn after the first's 5, and what is said of the one kept.
+fn large(stitches: usize, next: &[f64]) -> (Vec<Option<f64>>, Vec<String>) {
+    let mut builder = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+    let element = builder.element(id("a")).unwrap();
+    for _ in 0..stitches {
+        builder.stitch(spot(0.0), Provenance::new(element, Role::Top));
+    }
+    let mut first = planned("first", 5.0, &["a"]);
+    first.outcome.plan = Some(builder.finish());
+    let mut asked = Vec::new();
+    let outcome = thinner(first, 4.0, &mut Again::default(), |again| {
+        asked.push(again.order.thick.as_ref().map(|thick| thick.share));
+        planned(NAMES[asked.len() - 1], next[asked.len() - 1], &["a"])
+    });
+    (asked, outcome.diagnostics.into_iter().map(|said| said.message).collect())
+}
+
+#[test]
+fn req_auto_245_a_large_design_is_planned_again_three_times_and_gives_up_no_order() {
+    let every = [4.8; 6];
+    assert_eq!(large(40_000, &every).0, [None, None, None, Some(0.5), Some(0.25), Some(0.25)]);
+    let (asked, said) = large(40_001, &every);
+    assert_eq!(asked, [None, Some(0.5), Some(0.25)]);
+    let left = "The design has 40001 stitches, more than 40000, so it was planned again 3 times to sew its thickest spot thinner, and not 6 times: \
+                4.80 fills at the most.";
+    assert_eq!(said, ["fills", left]);
+    // Nothing is said of a smaller design, nor of one that comes to the limit.
+    assert_eq!(large(40_000, &every).1, ["fills"]);
+    let (asked, said) = large(40_001, &[4.8, 4.0]);
+    assert_eq!((asked.len(), said.len(), said[0].as_str()), (2, 2, "turns"));
+    assert!(said[1].starts_with("Where shapes reach under each other"), "{said:?}");
+}
+
 #[test]
 fn req_auto_244_a_spot_is_found_where_the_design_is_drawn() {
     // The pen starts at (10, 20) as drawn, and at (-3, 4) on the hoop, the design turned right by a quarter: a spot 1 mm
@@ -213,7 +247,10 @@ fn req_auto_243_an_element_is_generated_again_only_when_what_it_goes_by_changed(
     assert_eq!(once(&plain, &next, false), "3");
     assert_eq!(once(&element(&[("trim_after", "true")]), &next, false), "4");
     assert_eq!(once(&element(&[("trim_after", "true")]), &next, true), "5");
+    // Each is kept: a plan that comes back to one of them generates nothing.
+    assert_eq!((once(&plain, &alone, false), once(&plain, &needle, false), once(&plain, &next, false)), ("1".into(), "2".into(), "3".into()));
     // What fails is not kept.
-    let failed = made.once(&plain, &alone, false, || Err(7));
-    assert_eq!(failed, Err(7));
+    for _ in 0..2 {
+        assert_eq!(made.once(&plain, &alone, true, || Err(7)), Err(7));
+    }
 }

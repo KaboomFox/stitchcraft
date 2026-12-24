@@ -46,4 +46,4 @@ pub mod testsheets;
 mod thin;
 mod underlays_first;
 
-pub use pipeline::{PlanOutcome, plan};
+pub use pipeline::{PlanOutcome, plan, plan_within};

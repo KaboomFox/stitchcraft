@@ -36,8 +36,13 @@ fn meter() -> Meter {
 
 #[test]
 fn req_cli_033_a_pair_found_on_the_sheet_lies_between_the_pixels_it_is_laid_in_and_a_turn_is_taken_back() {
-    let pair = finer(Pair { from: [3.0, 5.0], to: [7.0, 1.0], size: 2.5, turn: SAME });
-    assert_eq!((pair.from, pair.to, pair.size), ([6.5, 10.5], [14.5, 2.5], 5.0));
+    let pair = |sides: [(usize, usize); 2], times: f64| {
+        let pair = finer(Pair { from: [3.0, 5.0], to: [7.0, 1.0], size: 2.5, turn: SAME }, sides, times);
+        (pair.from, pair.to, pair.size)
+    };
+    assert_eq!(pair([(20, 10), (24, 12)], 2.0), ([6.5, 10.5], [14.5, 2.5], 5.0));
+    // 5 times as fine across and 4 down, as sides rounded to whole pixels may be: the third pixel's middle is 17.
+    assert_eq!(pair([(50, 10), (48, 12)], 4.5), ([17.0, 21.5], [37.0, 5.5], 11.25));
     assert_eq!(back([[4.0, 3.0], [2.0, 4.0]]), [[0.4, -0.3], [-0.2, 0.4]]);
     assert_eq!((less([5.0, 7.0], [2.0, 3.0]), added([5.0, 7.0], [2.0, 3.0])), ([3.0, 4.0], [7.0, 10.0]));
 }

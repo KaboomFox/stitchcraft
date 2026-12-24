@@ -100,6 +100,11 @@ const TESTS: &[(&str, fn())] = &[
         req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those,
     ),
     (
+        "diag_sc_i1211_a_photo_larger_than_the_hoops_here_is_laid_coarser_and_said_to_be",
+        diag_sc_i1211_a_photo_larger_than_the_hoops_here_is_laid_coarser_and_said_to_be,
+    ),
+    ("req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size", req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size),
+    (
         "req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine",
         req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine,
     ),
@@ -423,6 +428,41 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         let report: Value = serde_json::from_slice(&std::fs::read(dir.join("hills.json")).unwrap()).unwrap();
         assert_eq!(report["diagnostics"][0]["code"], "SC-I1208");
     }
+}
+
+fn req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-sizes");
+    // Taller than wide, as the reference machine's hoop is, so that with no size it sews 119 × 179 mm.
+    let tall = image::load_from_memory(&fur()).unwrap().rotate90().into_rgba8();
+    std::fs::write(dir.join("fur.png"), png(&tall)).unwrap();
+    for (options, longer) in [(&[][..], 179.0), (&["--size", "25"], 25.0), (&["--size", "60"], 60.0)] {
+        let mut args = vec!["plan", "fur.png", "-o", "fur.pes"];
+        args.extend(options);
+        let (out, call) = stitch(dir.path(), &args, None);
+        assert_eq!(out.status.code(), Some(0), "{options:?}: {}", text(&out.stderr));
+        let flat = image::load_from_memory(&given(&call.unwrap()).1).unwrap();
+        assert!((f64::from(flat.height()) - 8.0 * longer).abs() < 8.0, "{options:?}: {} × {}", flat.width(), flat.height());
+        assert!(!text(&out.stderr).contains("SC-I1211"), "{}", text(&out.stderr));
+    }
+}
+
+fn diag_sc_i1211_a_photo_larger_than_the_hoops_here_is_laid_coarser_and_said_to_be() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-large");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    // The stand-in saves a badge whatever is asked, so only the picture laid is as large.
+    let (out, call) = stitch(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "300"], None);
+    let said = text(&out.stderr);
+    let first = "info SC-I1211: The photo sews so large that it was laid at 5.2 pixels to the millimetre, not 8: the edges of its patches \
+                 follow it less closely.";
+    assert!(said.lines().any(|line| line == first), "{said}");
+    let flat = image::load_from_memory(&given(&call.unwrap()).1).unwrap();
+    assert!(flat.width().abs_diff(1549) < 8, "{}", flat.width());
 }
 
 fn diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now() {

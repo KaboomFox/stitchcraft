@@ -32,7 +32,7 @@ use crate::PlanOutcome;
 pub(crate) fn under(
     outcome: PlanOutcome,
     (limit, tolerance, once): (f64, f64, f64),
-    strict: impl FnOnce() -> (PlanOutcome, Option<f64>),
+    strict: impl FnOnce() -> Option<(PlanOutcome, f64)>,
 ) -> PlanOutcome {
     // Only a plan the thickness warning is said of: a spot above the limit too small to warn of is no reason.
     let warned = outcome.diagnostics.iter().any(|said| said.code == Code::AutoThick);
@@ -44,8 +44,8 @@ pub(crate) fn under(
         kept.diagnostics.push(Diagnostic::new(Code::AutoThreadedOnceAbove, within(once, limit, tolerance)));
         return kept;
     }
-    let (mut again, most) = strict();
-    let (Some(plan), Some(most)) = (again.plan.as_ref(), most) else { return outcome };
+    let Some((mut again, most)) = strict() else { return outcome };
+    let Some(plan) = again.plan.as_ref() else { return outcome };
     if most > limit {
         return outcome;
     }

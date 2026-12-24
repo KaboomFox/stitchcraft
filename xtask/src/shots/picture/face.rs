@@ -25,7 +25,8 @@ pub(super) fn sizes() -> Result<Vec<u8>, String> {
     for (at, tall) in (1..).zip(SEWN_MM) {
         let longer = Mm::new(tall / TALL * f64::from(PEAR_SIDE)).map_err(|e| e.to_string())?;
         let picture = photo::Pixels { width: side, height: side, rgba: &taken };
-        let laid = photo::laid(picture, longer, photo::COLOURS, None, photo::Laying::FIRST).map_err(|d| d.to_string())?;
+        let laid =
+            photo::laid(picture, longer, photo::COLOURS, None, (photo::Laying::FIRST, &mut photo::Before::default())).map_err(|d| d.to_string())?;
         let laid = laid.ok_or("the portrait was taken for a flat drawing")?;
         paste(&mut sheet, &stretched(&laid.rgba, laid.width, side), PEAR_SIDE, (at * (PEAR_SIDE + SPACE) + SPACE, SPACE));
     }

@@ -13,6 +13,12 @@
 //! The overlap is there for what the thread pulls in, so it is the last thing given up, and only there
 //! (`auto::neighbours`' `under::near`). `SC-I0904` says so.
 //!
+//! **A large design** (`REQ-AUTO-245`). A plan again costs as much as its stitches, and a photo sewn as large as a hoop
+//! holds has twice those of one 90 mm large. So a design of more than [`LARGE`] stitches is planned again 3 times at the
+//! most ([`STEPS_LARGE`]): what is left out is giving up the order, which costs threads to cut and seldom thins what
+//! reaching less doesn't. Of the 12 photos of 160 that are planned again at 90 mm, those 3 plans bring 11 to the limit, as
+//! all 6 do. `SC-I0907` says so where a spot stays above it.
+//!
 //! **What isn't done twice.** Most of a photo's planning goes into where its areas meet and into generating them,
 //! and a plan again changes few of them. What became of each area is kept (`auto::Again`), and so is each element
 //! as it was generated ([`Made`]), for the next plan to take where nothing it goes by has changed. A step that only
@@ -45,10 +51,10 @@ pub(crate) struct Again<'d> {
     pub(super) made: Made,
 }
 
-/// Each element of the plans before as it was generated, by its id: with what it was generated from, and whether it
-/// was asked to sew the least thick way.
+/// Each element of the plans before as it was generated, by its id, each time with what it was generated from, and
+/// whether it was asked to sew the least thick way.
 #[derive(Default)]
-pub(super) struct Made(BTreeMap<ElementId, (Element, Neighbours, bool, Generation)>);
+pub(super) struct Made(BTreeMap<ElementId, Vec<(Element, Neighbours, bool, Generation)>>);
 
 impl Made {
     /// `element` between `neighbours` as it was generated before, or as `generate` does now, kept for the next time.
@@ -59,13 +65,12 @@ impl Made {
         asked: bool,
         generate: impl FnOnce() -> Result<Generation, E>,
     ) -> Result<Generation, E> {
-        if let Some((of, beside, thin, made)) = self.0.get(&element.id)
-            && (of, beside, *thin) == (element, neighbours, asked)
-        {
+        let before = self.0.entry(element.id.clone()).or_default();
+        if let Some((.., made)) = before.iter().find(|(of, beside, thin, _)| (of, beside, *thin) == (element, neighbours, asked)) {
             return Ok(made.clone());
         }
         let made = generate()?;
-        self.0.insert(element.id.clone(), (element.clone(), neighbours.clone(), asked, made.clone()));
+        before.push((element.clone(), neighbours.clone(), asked, made.clone()));
         Ok(made)
     }
 }
@@ -91,6 +96,18 @@ const HALF: f64 = 0.5;
 /// What is given up in turn, until one plan sews at the limit or under it.
 const STEPS: [Step; 6] = [Step::Fills, Step::Turns, Step::All, Step::Less(HALF), Step::Less(HALF / 2.0), Step::TurnsLess];
 
+/// How many stitches a design sews at the most to be given up all of [`STEPS`] for. The largest of 160 photos sewn 90 mm
+/// large has 33,475.
+const LARGE: usize = 40_000;
+
+/// What a larger design gives up in turn.
+const STEPS_LARGE: [Step; 3] = [Step::Fills, Step::Less(HALF), Step::Less(HALF / 2.0)];
+
+/// What a design of so many `stitches` gives up in turn.
+fn steps(stitches: usize) -> &'static [Step] {
+    if stitches > LARGE { &STEPS_LARGE } else { &STEPS }
+}
+
 impl Step {
     /// Whether the areas near a thick spot reach less far in this step.
     fn reaches_less(self) -> bool {
@@ -107,8 +124,10 @@ pub(super) fn thinner<'d>(first: Planned, limit: f64, again: &mut Again<'d>, mut
     let mut on = there.as_ref().map(|spot| spot.elements.clone()).unwrap_or_default();
     let (mut over, mut ordered) = (Vec::new(), true);
     let thick = most(&first);
+    let stitches = first.outcome.plan.as_ref().map_or(0, |plan| plan.stats().stitches);
+    let steps = steps(stitches);
     let (mut best, mut gave) = (first, None);
-    for step in STEPS {
+    for &step in steps {
         if most(&best) <= limit {
             break;
         }
@@ -143,6 +162,7 @@ pub(super) fn thinner<'d>(first: Planned, limit: f64, again: &mut Again<'d>, mut
     let thin = most(&best);
     let mut outcome = best.outcome;
     outcome.diagnostics.extend(gave.and_then(|step| said(step, thick, thin)));
+    outcome.diagnostics.extend((thin > limit && steps.len() < STEPS.len()).then(|| said_large(stitches, thin)));
     outcome
 }
 
@@ -170,6 +190,17 @@ fn said(step: Step, thick: f64, thin: f64) -> Option<Diagnostic> {
         Step::Less(_) => Some(shapes("a quarter as far")),
         Step::TurnsLess => Some(shapes("a quarter as far, and the threads that sew the shapes there sewed the nearest shape next")),
     }
+}
+
+/// `SC-I0907` for a design of so many `stitches` that it wasn't planned again in every way, and still sews `thin` fills on
+/// a spot.
+fn said_large(stitches: usize, thin: f64) -> Diagnostic {
+    let message = format!(
+        "The design has {stitches} stitches, more than {LARGE}, so it was planned again {} times to sew its thickest spot thinner, and not {} times: {thin:.2} fills at the most.",
+        STEPS_LARGE.len(),
+        STEPS.len()
+    );
+    Diagnostic::new(Code::AutoOrder, message)
 }
 
 /// Moves `spots` from where the plan has them, on the hoop, to where the design is drawn: the pen's first point is

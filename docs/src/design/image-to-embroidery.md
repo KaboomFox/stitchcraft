@@ -4868,7 +4868,8 @@ thick is kept.
 **Planned again** (`REQ-AUTO-243`, `stitchcraft_engine::pipeline`'s `again`). A design that still sews above
 the warning's limit is planned again up to 3 times. The fills on its thickest spot are first sewn the least
 thick way. Then the turns that sew them keep the nearest next, and then every turn. The least thick plan is
-kept. The areas and fills that nothing changed for are taken from the plan before. An expanded design has the
+kept. The areas and fills that nothing changed for are taken from the plans before, and so are the layers and how the
+shapes lie beside each other, which no order changes. An expanded design has the
 order first chosen, and none of what planning does about its thickness.
 
 **Reaching less near a thick spot** (`REQ-AUTO-244`, `under::near`). Shapes about as thin as the overlap, side by
@@ -4876,6 +4877,12 @@ side, each lie whole under the next. Every order stacks them. So a design that i
 from its first order again, up to 3 times more. Near each spot above the limit the areas lie half as far
 under the others, then a quarter, and then the turns there keep the nearest next too. The least thick of all the
 plans is kept, and `SC-I0904` says so.
+
+**A large design** (`REQ-AUTO-245`). A plan again costs as much as the design has stitches. So one of more than 40,000
+is planned again 3 times at the most: the least thick fills, then half the reach, then a quarter. The order stays. The
+largest of 160 photos has 33,475 stitches at 90 mm, so none of that size changes. On the 12 of them that
+are planned again, those 3 plans bring 11 to the limit, as all 6 do, and the last sews 4.53 fills where 6 plans give
+4.09. `SC-I0907` says so where a spot stays above the limit.
 
 A spot is read in a square of 1 mm, and thread in it comes from edges up to an overlap outside it. So near is 1.5 mm
 to each side of the spot's middle. Everywhere else an area reaches as far as ever.
@@ -7217,7 +7224,7 @@ sew it unlike the tutorial's flow.
 
 ## A photo in its own colours
 
-M13.106 and M13.110 (`REQ-CLI-028` to `REQ-CLI-034`). Thread is sold in hundreds of colours, and the reference machine
+M13.106 and M13.110 (`REQ-CLI-028` to `REQ-CLI-035`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
@@ -7236,8 +7243,17 @@ drawing is a dark shape before a plain sky, and it traces in the machine's threa
 flat colours, or with a gradient or a shadow, is taken for a photo.
 
 **The size.** The photo is resampled to 8 pixels to the millimetre of the size it sews at
-(`photo/sheet.rs`), in light, and to fewer where it would have over a million. A photo of 12 megapixels takes
-no more work after that than a small one.
+(`photo/sheet.rs`), in light. A photo of 12 megapixels takes no more work after that than a small one.
+
+**Large sizes** (`REQ-CLI-035`). With no `--size` a photo sews as large as the hoop holds. Each step's work is
+bounded all the same:
+
+- The colours are picked from at most 130,000 averaged pixels, which a photo of 90 mm has. They hardly change with the
+  size. On 2 photos those at 90 and 300 mm lay within 1 step of 255 of each other.
+- The parts that look alike are looked for in those pixels too.
+- The photo is laid at 8 pixels to the millimetre up to 250 cm², more than any built-in hoop holds. Sewn
+  larger, it is laid at fewer, and `SC-I1211` says at how many.
+- Each of the 3 steps has the work budget to itself.
 
 **The pick** (`photo/pick.rs`, `REQ-CLI-031`). The 8 colours are picked together: those with the least sum of
 squared distances from the photo's pixels to the nearest of them. The distance is the difference in lightness
@@ -7288,9 +7304,20 @@ Over 9, `stitch plan` lays the photo again at twice each patch's price. What sta
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
 first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
 after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
-Laying takes 3 to 5 seconds on 2 cores. Of the 73 photos planned with
-[the order of a photo's turns](#a-photos-turns-ordered-whole) too, one laid once takes 7 seconds at the median. The 7 laid
-again took 12 to 24.
+
+The thread changes are known once the shapes are ordered. So a laying over 9 is planned no further
+(`stitchcraft_engine::plan_within`), and only the one kept is planned whole. The colours and the look-alikes come from
+the photo alone, so the next laying takes them from the one before.
+
+**How long it takes** (2026-12-24, 2 cores, 12 photos, medians). The hoop's size is what a photo takes with no
+`--size`, 129 to 179 mm. "Before" is main before M13.110.
+
+| Size | Seconds before | Seconds now | Slowest before | Slowest now | Detail before | Detail now | Thickest before | Thickest now |
+|---|---|---|---|---|---|---|---|---|
+| 60 mm | 1.1 | 3.9 | 5.8 | 7.2 | 0.62 | 0.71 | 4.6 | 3.9 |
+| the hoop's | 4.7 | 16.3 | 23.9 | 46.6 | 0.82 | 0.87 | 4.2 | 4.2 |
+
+At the hoop's size 8 of the 12 show more fine detail than before and none less.
 
 **The count is 8.** The owner's rule is that a photo sews in fewer than 10 thread changes. `--colours` asks for
 more or fewer.

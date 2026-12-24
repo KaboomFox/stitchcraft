@@ -81,7 +81,7 @@ use crate::cli::TracingArgs;
 use crate::colours::{self, Unchosen};
 use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
-use crate::photo::{Laying, MOST_CHANGES, Named};
+use crate::photo::{Before, FULL_PER_MM, Laying, MOST_CHANGES, Named};
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -266,16 +266,20 @@ impl<'a> Tracing<'a> {
 /// The document VectorCraft's command line traces the picture `bytes`, named `name`, into for `profile`, as
 /// `tracing` asks, into the folder `scratch`, with what was said of it: a photo's colours (`SC-I1208`), a picture
 /// that couldn't be read for them (`SC-W1209`), and the threads kept that it lacks (`SC-W0822`); or why it
-/// wasn't traced, as [`traced`] says. A flat drawing with kept threads is traced twice ([the module](self)).
+/// wasn't traced, as [`traced`] says. What laying the same photo `before` found is taken from there. A flat drawing with kept threads is traced twice ([the module](self)).
 pub fn picture(
     name: &str,
     bytes: &[u8],
     profile: &MachineProfile,
-    tracing: &Tracing<'_>,
+    (tracing, before): (&Tracing<'_>, &mut Before),
     scratch: &Scratch,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
-    let mut said = match photo(bytes, profile, tracing)? {
-        Photo::Laid { png, colours } => return photo_traced(name, (&png, &colours), profile, tracing, scratch),
+    let mut said = match photo(bytes, profile, tracing, before)? {
+        Photo::Laid { png, colours, per_mm } => {
+            let (document, mut said) = photo_traced(name, (&png, &colours), profile, tracing, scratch)?;
+            said.extend(laid_coarser(per_mm));
+            return Ok((document, said));
+        }
         Photo::Drawing => Vec::new(),
         Photo::NotRead(why) => vec![why],
     };
@@ -287,8 +291,8 @@ pub fn picture(
 /// What a picture is, to trace it.
 #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 enum Photo {
-    /// A photo, laid flat in colours picked from it: a PNG file, and its colours.
-    Laid { png: Vec<u8>, colours: Vec<Rgb> },
+    /// A photo, laid flat in colours picked from it: a PNG file, its colours, and how many of its pixels are a millimetre.
+    Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64 },
     /// A flat drawing, traced as it is.
     Drawing,
     /// It couldn't be read, so it is traced as it is, and why (`SC-W1209`).
@@ -297,7 +301,7 @@ enum Photo {
 
 /// The picture `bytes`, laid flat for `profile` when it is a photo ([`crate::photo`]).
 #[cfg(feature = "cutout")]
-fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>) -> Result<Photo, Diagnostic> {
+fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: &mut Before) -> Result<Photo, Diagnostic> {
     use crate::photo;
     use stitchcraft_cutout::{Picture, Work};
 
@@ -309,15 +313,16 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>) -> Resul
     let pixels = |side: u32| usize::try_from(side).unwrap_or(usize::MAX);
     let decoded = photo::Pixels { width: pixels(width), height: pixels(height), rgba: picture.rgba() };
     let colours = tracing.colours.unwrap_or(photo::COLOURS);
-    let laid = photo::laid(decoded, longer_side(tracing.size, profile, [width, height]), colours, tracing.named(profile).as_ref(), tracing.laying)?;
-    let Some(photo::Laid { width, height, rgba, colours }) = laid else { return Ok(Photo::Drawing) };
+    let longer = longer_side(tracing.size, profile, [width, height]);
+    let laid = photo::laid(decoded, longer, colours, tracing.named(profile).as_ref(), (tracing.laying, before))?;
+    let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
-    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours })
+    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm })
 }
 
 /// A build without the `cutout` feature decodes no picture, so it can't tell a photo.
 #[cfg(not(feature = "cutout"))]
-fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>) -> Result<Photo, Diagnostic> {
+fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>, _: &mut Before) -> Result<Photo, Diagnostic> {
     Ok(Photo::NotRead(not_read("this stitch was built without its `cutout` feature, which decodes pictures.")))
 }
 
@@ -363,6 +368,15 @@ fn photo_laid(colours: &[Rgb]) -> Diagnostic {
     .with_fix(Fix::Hint(
         "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.".to_string(),
     ))
+}
+
+/// `SC-I1211` when the photo was laid at fewer than [`FULL_PER_MM`] pixels to the millimetre, at `per_mm`.
+fn laid_coarser(per_mm: f64) -> Option<Diagnostic> {
+    let message = format!(
+        "The photo sews so large that it was laid at {per_mm:.1} pixels to the millimetre, not {FULL_PER_MM}: the edges of its patches follow it less closely."
+    );
+    let hint = Fix::Hint("Nothing to do. Sewn at 250 cm² or less, 130 by 180 mm for one, a photo is laid as finely as any.".to_string());
+    (per_mm < FULL_PER_MM).then(|| Diagnostic::new(Code::PhotoLaidCoarser, message).with_fix(hint))
 }
 
 /// `SC-I1210`: the photo took `first` thread changes, so it was laid again, and takes `now`.

@@ -10,10 +10,10 @@
 //! their reach outside it. So near is a square round the spot's middle, half the window and the area's own reach to
 //! each side: 1.5 mm with the overlap at its default.
 
-use stitchcraft_core::{Meter, Point};
+use stitchcraft_core::{Budget, Meter, Point};
 use stitchcraft_plan::thickness::WINDOW;
 
-use super::{Failed, Found, Reach, Rim, Shapes, Split, attached, beside};
+use super::{Failed, Found, KnownAreas, Reach, Rim, Shapes, Splits, attached, beside_once};
 use crate::auto::neighbours::{envelope, joined, near};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
@@ -29,21 +29,23 @@ pub(crate) struct Thick {
 }
 
 /// `whole`, what became of the area `index` of `shapes` with its whole `reach`, with a share of that reach near the
-/// spots of `thick`, with `meter`'s work: a unit for each spot. `split` is as [`beside`] has it.
+/// spots of `thick`, with `budget`'s work: a unit for each spot. `split` and `known` are as [`beside_once`] has them, for
+/// the area taken with that share, which has the work to itself.
 pub(super) fn nearer(
     shapes: &mut Shapes,
     index: usize,
     (reach, whole, thick): (Reach, Found, &Thick),
-    split: &mut [Option<Split>],
-    meter: &mut Meter,
+    split: &mut Splits,
+    (budget, known): (&Budget, Option<&mut KnownAreas>),
 ) -> Result<Found, Failed> {
     // An area beside no shape sewn after it reaches under none.
     let Some(shown) = whole.rim.as_ref().map(|rim| rim.shown.clone()) else { return Ok(whole) };
+    let meter = &mut budget.meter();
     let round = round(&whole.parts, &thick.spots, WINDOW / 2.0 + reach.along, meter)?;
     if round.is_empty() {
         return Ok(whole);
     }
-    let Some(less) = beside(shapes, index, reach.less(thick.share), split, meter)? else { return Ok(whole) };
+    let Some(less) = beside_once(shapes, index, reach.less(thick.share), split, (budget, known))? else { return Ok(whole) };
     let far = joined(difference(&whole.parts, &round, meter))?;
     let there = joined(intersection(&less.parts, &round, meter))?;
     // A piece of the reach that the square cuts off from what shows of the area is left out, as ever.

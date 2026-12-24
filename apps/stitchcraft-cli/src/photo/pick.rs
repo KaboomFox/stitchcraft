@@ -53,8 +53,9 @@ const FEW_SIDE: (f64, f64) = (5.0, 0.5);
 const MOST_CELLS: usize = 600;
 /// How many sets are started from.
 pub const STARTS: usize = 20;
-/// How many of the sets found are polished.
-const POLISHED: usize = 10;
+/// How many of the sets found are polished, up to how many colours. In more there are fewer, and one at the least: a set
+/// takes as much longer as it has more colours, and each of them as much longer again.
+const POLISHED: (usize, usize) = (10, 8);
 /// The step a colour is polished by at first, and at last.
 const STEP: (f64, f64) = (2.0, 0.25);
 /// The least share of the sum that a swap, and a step, lower it by.
@@ -292,6 +293,13 @@ fn moved(cells: &[(Colour, f64)], others: &[f64], [l, a, b]: Colour, step: f64, 
     sums.min_by(|x, y| x.1.total_cmp(&y.1)).filter(|(_, there)| *there < sum * (1.0 - SMALL.1))
 }
 
+/// How many sets of `count` colours are polished.
+fn polished_of(count: usize) -> usize {
+    let (sets, colours) = POLISHED;
+    let work = |count: usize| count * (count + WAYS.len());
+    (sets * work(colours) / work(count.max(colours))).max(1)
+}
+
 /// `colours`, each moved by smaller and smaller steps while what `cells` cost falls; and what they cost.
 fn polished(cells: &[(Colour, f64)], mut colours: Vec<Colour>, meter: &mut Meter) -> Result<(Vec<Colour>, f64), Exhausted> {
     meter.charge(units(cells.len() * colours.len()))?;
@@ -346,7 +354,7 @@ impl Crowd {
     pub fn own(&self, count: usize, meter: &mut Meter) -> Result<Vec<Rgb>, Exhausted> {
         let list: Vec<Colour> = self.few.0.iter().map(|(cell, _)| *cell).collect();
         let mut sets = self.sets(&list, count.min(list.len()), meter)?;
-        sets.truncate(POLISHED);
+        sets.truncate(polished_of(count));
         let sets = sets.into_iter().map(|set| polished(&self.fine.0, set.iter().filter_map(|at| list.get(*at)).copied().collect(), meter));
         // The first of equals.
         let best = sets.collect::<Result<Vec<_>, _>>()?.into_iter().min_by(|x, y| x.1.total_cmp(&y.1));
@@ -644,6 +652,12 @@ mod tests {
     }
 
     #[test]
+    fn req_cli_031_fewer_sets_are_polished_of_more_colours() {
+        // 8 colours and 10 ways for each are 144, 12 are 264, 14 are 336 and 30 are 1,200.
+        assert_eq!([2, 8, 12, 14, 30, 61].map(polished_of), [10, 10, 5, 4, 1, 1]);
+    }
+
+    #[test]
     fn req_cli_031_a_photo_of_few_colours_gives_each_of_them_once() {
         let mut meter = Budget::DEFAULT.meter();
         let greys = crowd(&[(colour(grey(60))[0], 1.0), (colour(grey(120))[0], 5.0), (colour(grey(180))[0], 1.0)]);
@@ -674,7 +688,7 @@ mod tests {
         let mut sheet = |alpha: u8| {
             let rgba: Vec<u8> = (0..4).flat_map(|at| [60, 60, 60, if at < 3 { alpha } else { 0 }]).collect();
             let picture = crate::photo::Pixels { width: 4, height: 1, rgba: &rgba };
-            Sheet::of(picture, stitchcraft_core::Mm::new(1.0).unwrap(), &mut meter).unwrap()
+            Sheet::of(picture, stitchcraft_core::Mm::new(1.0).unwrap(), super::super::sheet::FEW, &mut meter).unwrap()
         };
         let (dark, clear) = (sheet(255), sheet(0));
         let crowd = Crowd::of(&dark, &[0.0, 15.0, 60.0, 60.0], &mut meter).unwrap().unwrap();

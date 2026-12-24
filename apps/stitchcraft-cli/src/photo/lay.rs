@@ -306,12 +306,18 @@ impl Cloth {
     /// are as far apart as the pixels.
     fn gaps(&self, patches: &Patches, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
         let cells = Cells { across: self.width.div_ceil(2), down: self.height.div_ceil(2), width: self.width.max(1) };
-        meter.charge(units(self.laid.len() * self.threads.len()))?;
+        meter.charge(units(self.laid.len() + self.threads.len() * cells.across * cells.down))?;
         let far = FAR_MM * self.per_mm;
         let mut gaps = vec![far; patches.count()];
-        for thread in 0..self.threads.len() {
+        let mut threads: Vec<Vec<usize>> = vec![Vec::new(); self.threads.len()];
+        for (pixel, thread) in self.laid.iter().enumerate() {
+            if let Some(pixels) = thread.and_then(|thread| threads.get_mut(place(thread))) {
+                pixels.push(pixel);
+            }
+        }
+        for pixels in threads {
             let mut near: Vec<Option<usize>> = vec![None; cells.across * cells.down];
-            for (pixel, _) in self.laid.iter().enumerate().filter(|(_, laid)| laid.map(place) == Some(thread)) {
+            for pixel in pixels {
                 if let Some(cell) = near.get_mut(cells.of(pixel)) {
                     *cell = Some(pixel);
                 }
@@ -351,7 +357,7 @@ impl Cloth {
         }
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
-        Laid { width: self.width, height: self.height, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
+        Laid { width: self.width, height: self.height, per_mm: self.per_mm, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
     }
 }
 
@@ -701,8 +707,9 @@ mod tests {
         let mut cloth = Cloth::drawn(8, 2.0, &[50.0, 60.0, 70.0, 80.0, 90.0].map(grey), &pixels);
         let mut meter = Budget::DEFAULT.meter();
         cloth.join(1.0, 1.0, &mut meter).unwrap();
-        // 40 to find the patches, 40 for each thread to find the gaps, and twice 40 for each of 4 threads at the most.
-        assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 40 + 200 + 320);
+        // 40 to find the patches, 40 and the 4 × 3 cells for each thread to find the gaps, and twice 40 for each of 4 threads
+        // at the most.
+        assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), 40 + (40 + 5 * 12) + 320);
     }
 
     #[test]

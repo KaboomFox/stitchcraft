@@ -17,7 +17,7 @@
 
 use stitchcraft_core::{Exhausted, Meter, math};
 
-use super::lay::{Cloth, FINER, Patches};
+use super::lay::{Cloth, Patches};
 use super::look::{Pair, SAME, Turn, far, mirror, pairs, turned, turned_by};
 use super::sheet::Sheet;
 use super::{Colour, apart, number, units};
@@ -52,8 +52,9 @@ const DEAR: f64 = 10.0;
 /// How much nearer to the photo a patch brought back brings its place, in distance.
 const NEARER: f64 = 12.0;
 
-/// `cloth`, laid from `sheet`, with its look-alikes laid alike.
-pub fn settle(cloth: &mut Cloth, sheet: &Sheet, meter: &mut Meter) -> Result<(), Exhausted> {
+/// `cloth`, laid from `sheet`, with its look-alikes laid alike. They are looked for in `few`, the same photo in no more
+/// pixels, or are `known` from laying it before.
+pub fn settle(cloth: &mut Cloth, sheet: &Sheet, (few, known): (&Sheet, &mut Option<Vec<Pair>>), meter: &mut Meter) -> Result<(), Exhausted> {
     let colours = sheet.soft(OWN_MM, meter)?;
     let patches = cloth.patches(meter)?;
     let parts = small(cloth, &patches, &colours, meter)?;
@@ -67,7 +68,13 @@ pub fn settle(cloth: &mut Cloth, sheet: &Sheet, meter: &mut Meter) -> Result<(),
     }
     let twins = parts.iter().enumerate().filter(|(at, part)| part.mm2 >= KEPT_MM2 && like.twin(*at).is_some());
     let twins: Vec<&Part> = twins.map(|(_, part)| part).collect();
-    for Pair { from, to, size, turn } in pairs(sheet, meter)?.into_iter().map(finer) {
+    let finer = |pair: Pair| finer(pair, [(cloth.width, few.width), (cloth.height, few.height)], cloth.per_mm / few.per_mm);
+    let found = match known.take() {
+        Some(found) => found,
+        None => pairs(few, meter)?,
+    };
+    let pairs: Vec<Pair> = known.insert(found).iter().copied().map(finer).collect();
+    for Pair { from, to, size, turn } in pairs {
         for (here, there, turn) in [(from, to, turn), (to, from, back(turn))] {
             for part in &stand {
                 if !part.is_at(here, size, cloth) {
@@ -84,10 +91,12 @@ pub fn settle(cloth: &mut Cloth, sheet: &Sheet, meter: &mut Meter) -> Result<(),
     Ok(())
 }
 
-/// `pair`, found on a sheet, on the cloth laid from it: a pixel's middle lies between those it is laid in.
-fn finer(Pair { from, to, size, turn }: Pair) -> Pair {
-    let [from, to] = [from, to].map(|at| at.map(|along| along * number(FINER) + 0.5));
-    Pair { from, to, size: size * number(FINER), turn }
+/// `pair`, found on a sheet, on a cloth, `times` as fine: `sides` are how many pixels each has across, and down. A pixel's
+/// middle lies between those it is laid in.
+fn finer(Pair { from, to, size, turn }: Pair, sides: [(usize, usize); 2], times: f64) -> Pair {
+    let [across, down] = sides.map(|(cloth, sheet)| number(cloth) / number(sheet));
+    let on = |[x, y]: [f64; 2]| [x * across + 0.5 * (across - 1.0), y * down + 0.5 * (down - 1.0)];
+    Pair { from: on(from), to: on(to), size: size * times, turn }
 }
 
 fn less([x, y]: [f64; 2], [p, q]: [f64; 2]) -> [f64; 2] {

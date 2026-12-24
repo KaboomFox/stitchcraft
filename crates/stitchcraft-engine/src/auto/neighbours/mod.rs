@@ -166,7 +166,7 @@ pub(super) fn beside(
     settings: &DesignSettings,
     budget: &Budget,
     how: How<'_>,
-    (base, whole): (Option<(&AutoParams, &mut Labels)>, Option<&mut Again>),
+    (base, mut whole): (Option<(&AutoParams, &mut Labels)>, Option<&mut Again>),
 ) -> Beside {
     let How { sorted, outlined, last, once, marks, glyphs } = how;
     let moving: Vec<order::Moving> = sewn
@@ -188,16 +188,24 @@ pub(super) fn beside(
     // the thread the order starts with, which is the largest area's where an order as good starts with it
     // (`REQ-AUTO-185`).
     let under = laid.pieces.first().map(|piece| piece.thread.color);
-    let ordered = order::ordered(&mut shapes, &moving, budget, under, order::Rules { last, once, whole: whole.as_deref().map(|again| &again.kept) });
+    let (kept, sides) = whole.as_deref_mut().map(|again| (&again.kept, &mut again.sides)).unzip();
+    let ordered = order::ordered(&mut shapes, &moving, budget, (under, sides), order::Rules { last, once, whole: kept });
     said.extend(ordered.said);
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
     }
+    // A design in too many threads to go on with is only counted.
+    let sews = shapes.elements.iter().enumerate().filter(|(index, _)| !shapes.left_out(*index)).map(|(_, element)| element);
+    let changes = changes(laid.pieces.iter().chain(sews));
+    let stopped = whole.as_deref_mut().filter(|again| again.most.is_some_and(|most| changes > most));
+    let stops = stopped.map(|again| again.stopped = Some(changes)).is_some();
     // An area's edge shows where no shape sewn after it covers it: found in the order they sew, before any
     // area reaches under another.
-    let (outlines, unfound) = if outlined { outline::outlines(&mut shapes, budget) } else { Default::default() };
+    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
     said.extend(unfound);
-    said.extend(under::reached(&mut shapes, budget, whole));
+    if !stops {
+        said.extend(under::reached(&mut shapes, budget, whole));
+    }
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
     said.extend(laid.said);
@@ -210,6 +218,13 @@ pub(super) fn beside(
     Beside { elements, said, sewing, base, outlines, strict: ordered.strict, told: ordered.told }
 }
 
+/// How many times the thread changes as `elements` are sewn one after the other.
+fn changes<'e>(elements: impl Iterator<Item = &'e Element>) -> usize {
+    let mut colours: Vec<_> = elements.flat_map(crate::generate::colours).collect();
+    colours.dedup();
+    colours.len().saturating_sub(1)
+}
+
 /// What planning a design again, whose turns are ordered whole, goes by (`REQ-AUTO-243`).
 #[derive(Default)]
 pub(crate) struct Again {
@@ -217,6 +232,14 @@ pub(crate) struct Again {
     pub(crate) kept: Kept,
     /// The spots near which areas reach less far under the shapes sewn after them (`REQ-AUTO-244`).
     pub(crate) thick: Option<Thick>,
+    /// The most thread changes that planning goes on with: one ordered in more stops there (`REQ-CLI-035`).
+    pub(crate) most: Option<usize>,
+    /// How many thread changes the design is ordered in, when they are more than `most`: it isn't digitized further.
+    pub(crate) stopped: Option<usize>,
+    /// The layers flattened, which no order changes.
+    pub(super) layers: Option<layers::Flattened<'static>>,
+    /// How the shapes lie beside each other, which none changes either.
+    sides: order::Sides,
     /// What became of each area when the design was planned before.
     known: under::Known,
 }

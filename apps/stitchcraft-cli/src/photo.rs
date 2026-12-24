@@ -26,6 +26,9 @@ pub mod look;
 pub mod pick;
 pub mod sheet;
 
+use std::collections::BTreeMap;
+
+use sheet::Sheet;
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Mm};
 use stitchcraft_plan::Rgb;
 use stitchcraft_plan::palette::color::Lab;
@@ -131,7 +134,7 @@ pub struct Named {
 }
 
 /// A photo laid flat.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Laid {
     /// Its width, in pixels.
     pub width: usize,
@@ -141,43 +144,101 @@ pub struct Laid {
     pub rgba: Vec<u8>,
     /// Its colours, the one that covers most first.
     pub colours: Vec<Rgb>,
+    /// How many of its pixels are a millimetre: [`FULL_PER_MM`], or fewer in one sewn large.
+    pub per_mm: f64,
 }
+
+/// What laying a photo found that laying it again needs too: neither goes by how it is laid ([`Laying`]). It is of one photo,
+/// sewn at one size in the threads named, if any.
+#[derive(Debug, Default)]
+pub struct Before {
+    /// Its colours, by how many were asked for.
+    colours: BTreeMap<usize, Vec<Rgb>>,
+    /// The places in it that look alike ([`look::pairs`]).
+    pairs: Option<Vec<look::Pair>>,
+}
+
+/// How many pixels a photo is laid in along each millimetre, unless it sews larger than [`sheet::MOST`] of its sheet's
+/// pixels hold.
+pub const FULL_PER_MM: f64 = 8.0;
 
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or
 /// from the threads `named`, as `laying` says; nothing of a flat drawing, or of a picture without
-/// an opaque pixel. `SC-E0004` when it needs more work than the budget has.
-pub fn laid(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named>, laying: Laying) -> Result<Option<Laid>, Diagnostic> {
-    laid_within(picture, longer, count, named, laying, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
-}
-
-/// [`laid`], charging `meter`.
-fn laid_within(
+/// an opaque pixel. What laying it `before` found is taken from there. `SC-E0004` when it needs more work than the budget has.
+pub fn laid(
     picture: Pixels<'_>,
     longer: Mm,
     count: u32,
     named: Option<&Named>,
-    laying: Laying,
-    meter: &mut Meter,
+    (laying, before): (Laying, &mut Before),
+) -> Result<Option<Laid>, Diagnostic> {
+    let steps = &mut [(); 3].map(|()| Budget::DEFAULT.meter());
+    laid_within(picture, (longer, [sheet::MOST, sheet::FEW]), count, named, (laying, before), steps).map_err(|_| too_much())
+}
+
+/// [`laid`] from a sheet of the first of `most` pixels or so, and with its colours picked from one of the second. Each step
+/// has a meter of its own: the colours picked, the photo laid in them, and its look-alikes laid alike. What each may cost is
+/// held by the sheets' sizes, however large the photo sews.
+fn laid_within(
+    picture: Pixels<'_>,
+    (longer, most): (Mm, [usize; 2]),
+    count: u32,
+    named: Option<&Named>,
+    (laying, before): (Laying, &mut Before),
+    [to_pick, to_lay, to_settle]: &mut [Meter; 3],
 ) -> Result<Option<Laid>, Exhausted> {
-    if drawing::is_drawing(picture, meter)? {
+    if drawing::is_drawing(picture, to_pick)? {
         return Ok(None);
     }
-    let sheet = sheet::Sheet::of(picture, longer, meter)?;
-    let out = sheet.stands_out(meter)?;
-    let Some(crowd) = pick::Crowd::of(&sheet, &out, meter)? else { return Ok(None) };
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
-    let colours = match named {
-        Some(named) => crowd.named(named, count, meter)?,
-        None => crowd.own(count, meter)?,
+    let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+    let out = sheet.stands_out(to_pick)?;
+    let colours = match before.colours.get(&count) {
+        Some(known) => known.clone(),
+        None => match colours(&sheet, few.as_ref(), &out, (count, named), to_pick)? {
+            Some(colours) => before.colours.entry(count).or_insert(colours).clone(),
+            None => return Ok(None),
+        },
     };
-    let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, meter)?;
-    alike::settle(&mut cloth, &sheet, meter)?;
+    let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, to_lay)?;
+    alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
     Ok(Some(cloth.done(&colours)))
+}
+
+/// `picture`, sewn `longer`, in `most` pixels or so to lay it from; and in `few` when that has more, for the steps that go
+/// over it again and again.
+fn sheets(picture: Pixels<'_>, longer: Mm, [most, few]: [usize; 2], meter: &mut Meter) -> Result<(Sheet, Option<Sheet>), Exhausted> {
+    let sheet = Sheet::of(picture, longer, most, meter)?;
+    let more = sheet.width * sheet.height > few;
+    let fewer = if more { Some(Sheet::of(picture, longer, few, meter)?) } else { None };
+    Ok((sheet, fewer))
+}
+
+/// The `count` colours picked from `sheet`, which stands out by `out`, or from the threads `named`; nothing when it has no
+/// opaque pixel. When there is one in fewer pixels, `few`, they are picked from that, as from the photo sewn as small as those
+/// make it: what stands out in a photo, and which colours it has, hardly depend on the size it sews at.
+fn colours(
+    sheet: &Sheet,
+    few: Option<&Sheet>,
+    out: &[f64],
+    (count, named): (usize, Option<&Named>),
+    meter: &mut Meter,
+) -> Result<Option<Vec<Rgb>>, Exhausted> {
+    let crowd = match few.cloned().map(Sheet::smaller) {
+        Some(few) => pick::Crowd::of(&few, &few.stands_out(meter)?, meter)?,
+        None => pick::Crowd::of(sheet, out, meter)?,
+    };
+    let Some(crowd) = crowd else { return Ok(None) };
+    match named {
+        Some(named) => crowd.named(named, count, meter),
+        None => crowd.own(count, meter),
+    }
+    .map(Some)
 }
 
 /// `SC-E0004`: the photo needs more work than the budget has.
 fn too_much() -> Diagnostic {
-    let message = format!("Picking the photo's colours needed more than the work budget of {} units.", Budget::DEFAULT.max_work);
+    let message = format!("Laying the photo flat in its own colours needed more than the work budget of {} units.", Budget::DEFAULT.max_work);
     Diagnostic::new(Code::BudgetExhausted, message).with_fix(Fix::Hint("Give a smaller picture, or fewer --colours.".to_string()))
 }
 

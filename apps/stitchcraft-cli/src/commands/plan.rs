@@ -32,8 +32,9 @@
 //! whether the panic came while planning or while drawing the picture, which a replay then draws too.
 
 use std::borrow::Cow;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
+use std::convert::Infallible;
 use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
@@ -41,6 +42,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
+use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, Reading};
 use stitchcraft_engine::names::Names;
 use stitchcraft_formats::{Encoded, read_back};
@@ -56,7 +58,7 @@ use super::{
 use crate::cli::{PlanArgs, SubjectArgs};
 use crate::files::{self, Scratch, Unwritten};
 use crate::fonts::FolderFonts;
-use crate::photo::{Laying, MOST_CHANGES};
+use crate::photo::{Before, Laying, MOST_CHANGES};
 use crate::subject::{self, Provider, Stopped, Subject};
 use crate::trace;
 
@@ -197,13 +199,28 @@ pub fn sew(
     format: FormatId,
     name: &str,
 ) -> Sewn {
+    let profile = profile.writing(format);
+    let planned = |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan(design, &profile, &Budget::DEFAULT));
+    let Ok(sewn) = sew_by(source, design, (reading, rules), (format, name), planned);
+    sewn
+}
+
+/// [`sew`], planned by `planned`, whose error is that it stopped.
+fn sew_by<E>(
+    source: Source,
+    design: &[u8],
+    (reading, rules): (Reading, &[(String, String)]),
+    (format, name): (FormatId, &str),
+    planned: impl FnOnce(&Design) -> Result<PlanOutcome, E>,
+) -> Result<Sewn, E> {
     let (design, warnings, counted) = match read_counted(source, design, (reading, rules)) {
         Ok(read) => read,
         Err(unreadable) => {
-            return Sewn { diagnostics: vec![unreadable], plan: None, file: None, back: None, names: Names::default(), counted: Counted::default() };
+            let names = Names::default();
+            return Ok(Sewn { diagnostics: vec![unreadable], plan: None, file: None, back: None, names, counted: Counted::default() });
         }
     };
-    Sewn { counted, ..sew_design(&design, warnings, profile, format, name) }
+    Ok(Sewn { counted, ..written_as(planned(&design)?, warnings, format, name) })
 }
 
 /// The design file `design`, of the kind `source`, read as `reading` asks, with the marks, guides and texts
@@ -243,7 +260,11 @@ fn read_counted(
 /// `stitch lettering` with a text set.
 pub fn sew_design(design: &Design, warnings: Vec<Diagnostic>, profile: &MachineProfile, format: FormatId, name: &str) -> Sewn {
     // Planned for the format it is written in, whose limits the file then keeps.
-    let outcome = stitchcraft_engine::plan(design, &profile.writing(format), &Budget::DEFAULT);
+    written_as(stitchcraft_engine::plan(design, &profile.writing(format), &Budget::DEFAULT), warnings, format, name)
+}
+
+/// What planning a design gave, `outcome`, written in `format` as [`sew_design`] does.
+fn written_as(outcome: PlanOutcome, warnings: Vec<Diagnostic>, format: FormatId, name: &str) -> Sewn {
     let names = outcome.names;
     // The reader's warnings name the shapes they are about too (`REQ-AUTO-127`).
     let mut diagnostics = warnings;
@@ -353,10 +374,12 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     } else {
         None
     };
+    // What laying a photo finds that laying it again needs too.
+    let before = RefCell::new(Before::default());
     // A picture is the document VectorCraft traces it into, every shape of it digitized automatically.
     let (source, design, reading, traced_said) = if let Some(tracing) = &tracing {
         let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
-        match traced(args, tracing_for, tracing, placed, cut.as_ref()) {
+        match traced(args, tracing_for, (tracing, &mut before.borrow_mut()), placed, cut.as_ref()) {
             Ok((document, said)) => (Source::VectorCraft, Cow::Owned(document), Reading { auto: true, ..reading }, said),
             Err(outcome) => return outcome,
         }
@@ -383,8 +406,10 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let phase = Cell::new(Phase::Plan);
     // The picture traced again, laid as said.
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
-    let again =
-        |laying| tracing.as_ref().map(|tracing| traced(args, tracing_for, &trace::Tracing { laying, ..tracing.clone() }, placed, cut.as_ref()));
+    let again = |laying| {
+        let tracing = trace::Tracing { laying, ..tracing.clone()? };
+        Some(traced(args, tracing_for, (&tracing, &mut before.borrow_mut()), placed, cut.as_ref()))
+    };
     catch_unwind(AssertUnwindSafe(|| planned(args, &run, &phase, (cut.as_ref(), &traced_said), &again))).unwrap_or_else(|payload| {
         let message = bug_report::panic_message(payload.as_ref());
         let stopped =
@@ -396,11 +421,11 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
 /// The document VectorCraft's command line traces the picture `bytes` into, for `profile`, as `tracing`
 /// asks ([`trace::picture`]), with what was said of its kept threads; or what `stitch plan` ends with when
 /// it doesn't: `SC-E0815` or `SC-E0816` and the report, or the folder VectorCraft saves into that can't be
-/// made beside the machine file. `cut` is the subject the picture was cut out to, if it was.
+/// made beside the machine file. What laying the same photo before found comes with `tracing`. `cut` is the subject the picture was cut out to, if it was.
 fn traced(
     args: &PlanArgs,
     profile: &MachineProfile,
-    tracing: &trace::Tracing<'_>,
+    tracing: (&trace::Tracing<'_>, &mut Before),
     bytes: &[u8],
     cut: Option<&Subject>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Outcome> {
@@ -425,37 +450,47 @@ type Again<'a> = dyn Fn(Laying) -> Option<Result<(Vec<u8>, Vec<Diagnostic>), Out
 /// A picture's traced document is written, and bundled, with the names its shapes were planned with
 /// (`REQ-VC-033`): planned again, it gives them the same names and sews the same stitches.
 /// A photo that takes more than [`MOST_CHANGES`] thread changes is traced `again`, laid more simply, unless
-/// `--colours` is given (`REQ-CLI-034`).
+/// `--colours` is given (`REQ-CLI-034`). A laying that sews in more changes than it may is planned no further than its
+/// order, which says how many it takes (`REQ-CLI-035`).
 fn planned(args: &PlanArgs, run: &Run, phase: &Cell<Phase>, (cut, traced): (Option<&Subject>, &[Diagnostic]), again: &Again<'_>) -> Outcome {
-    let planned = |design: &[u8]| sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
-    // Nothing of a design that doesn't sew.
-    let changes = |sewn: &Sewn| {
-        let sews = !sewn.diagnostics.iter().any(|said| said.severity() == Severity::Error);
-        sewn.plan.as_ref().filter(|_| sews).map(|plan| plan.stats().color_changes)
+    let sewn = |design: &[u8]| sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
+    // The error is how many thread changes a design takes that takes more than `most`.
+    let within = |design: &[u8], most: usize| {
+        let planned = |design: &Design| stitchcraft_engine::plan_within(design, &run.profile.writing(run.format), &Budget::DEFAULT, most);
+        sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name), planned)
     };
-    let mut sewn = planned(run.design);
-    let (first, mut document, mut traced) = (changes(&sewn), Cow::Borrowed(run.design), traced.to_vec());
-    if let Some(first) = first.filter(|_| args.tracing.colours.is_none() && traced.iter().any(|said| said.code == Code::PhotoLaid)) {
-        let mut now = first;
-        for laying in Laying::AGAIN {
-            if now <= MOST_CHANGES {
-                break;
-            }
-            match again(laying) {
-                // The one before stays, unless this one sews with fewer.
-                Some(Ok((design, said))) => {
-                    let next = planned(&design);
-                    if let Some(fewer) = fewer(changes(&next), now) {
-                        (sewn, document, traced, now) = (next, Cow::Owned(design), said, fewer);
-                    }
+    // Nothing of a design that doesn't sew.
+    let changes = |sewn: &Result<Sewn, usize>| match sewn {
+        Ok(sewn) => {
+            let sews = !sewn.diagnostics.iter().any(|said| said.severity() == Severity::Error);
+            sewn.plan.as_ref().filter(|_| sews).map(|plan| plan.stats().color_changes)
+        }
+        Err(changes) => Some(*changes),
+    };
+    let lays = args.tracing.colours.is_none() && traced.iter().any(|said| said.code == Code::PhotoLaid);
+    let mut kept = if lays { within(run.design, MOST_CHANGES) } else { Ok(sewn(run.design)) };
+    let (mut document, mut traced) = (Cow::Borrowed(run.design), traced.to_vec());
+    let first = changes(&kept).filter(|first| lays && *first > MOST_CHANGES);
+    let mut now = first.unwrap_or_default();
+    for (left, laying) in (0..Laying::AGAIN.len()).rev().zip(Laying::AGAIN) {
+        if now <= MOST_CHANGES {
+            break;
+        }
+        match again(laying) {
+            // The one before stays, unless this one sews with fewer.
+            Some(Ok((design, said))) => {
+                let next = within(&design, if left > 0 { MOST_CHANGES } else { now - 1 });
+                if let Some(fewer) = fewer(changes(&next), now) {
+                    (kept, document, traced, now) = (next, Cow::Owned(design), said, fewer);
                 }
-                Some(Err(outcome)) => return outcome,
-                None => break,
             }
+            Some(Err(outcome)) => return outcome,
+            None => break,
         }
-        if first > MOST_CHANGES {
-            traced.push(trace::laid_again(first, now));
-        }
+    }
+    let mut sewn = kept.unwrap_or_else(|_| sewn(&document));
+    if let Some(first) = first {
+        traced.push(trace::laid_again(first, sewn.plan.as_ref().map_or(now, |plan| plan.stats().color_changes)));
     }
     let run = &Run { design: &document, says: run.says.clone(), ..*run };
     sewn.diagnostics.splice(0..0, traced);

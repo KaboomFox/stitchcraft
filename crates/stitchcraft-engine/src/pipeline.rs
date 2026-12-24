@@ -32,7 +32,7 @@ use crate::auto::cap::{Pull, Pullable};
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::thick::Thickest;
-use crate::auto::{Sewing, sewing_again, thick};
+use crate::auto::{self, Sewing, sewing_again, thick};
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -67,12 +67,36 @@ pub struct PlanOutcome {
 /// work to itself, and the stitches the elements before it left; assembling and finalizing have the work
 /// once more, and the design `budget`'s stitches.
 pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
+    planned_again(design, profile, budget, Again::default())
+}
+
+/// [`plan`], unless the design is ordered in more than `most` thread changes: the error is how many, and nothing of it is
+/// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
+/// caller that lays such a design otherwise (`REQ-CLI-035`).
+pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, usize> {
     let mut again = Again::default();
-    let first = threaded(design, profile, budget, &mut again);
+    again.order.most = Some(most);
+    let sewn = digitized(design, profile, budget, false, &mut again.order);
+    if let Some(changes) = again.order.stopped {
+        return Err(changes);
+    }
+    again.order.most = None;
+    again.digitized = [Some(sewn), None];
+    Ok(planned_again(design, profile, budget, again))
+}
+
+/// [`plan`] by what is known of the design, `again`.
+fn planned_again<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, mut again: Again<'d>) -> PlanOutcome {
+    let first = planned(design, profile, budget, false, &mut again);
+    let first = threaded(first, |again| Some(planned(design, profile, budget, true, again)), &mut again);
     // Thickness comes before threads to cut too: a design whose turns are ordered whole that sews too thick is
-    // planned again with less of that order (`REQ-AUTO-243`).
+    // planned again with less of that order (`REQ-AUTO-243`). Those plans aren't weighed against strict ones too: the
+    // strict order of the first was no thinner, or it would be kept.
     match first.whole {
-        Some(limit) => again::thinner(first, limit, &mut again, |again| threaded(design, profile, budget, again)),
+        Some(limit) => again::thinner(first, limit, &mut again, |again| {
+            let next = planned(design, profile, budget, false, again);
+            threaded(next, |_| None, again)
+        }),
         None => first.outcome,
     }
 }
@@ -90,23 +114,23 @@ pub(crate) struct Planned {
     thickest: Option<Thickest>,
 }
 
-/// `design` planned with each thread threaded once where the shapes allow it and that sews thin enough, by what
-/// planning it before found, `again`.
-fn threaded<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, again: &mut Again<'d>) -> Planned {
-    let Planned { outcome, once, whole, thickest } = planned(design, profile, budget, false, again);
+/// `first`, a design planned with each thread threaded once where the shapes allow it, where that sews thin enough, and
+/// else what `strictly` plans of it by what planning it before found, `again`; `first` all the same when that gives none.
+fn threaded<'d>(first: Planned, strictly: impl FnOnce(&mut Again<'d>) -> Option<Planned>, again: &mut Again<'d>) -> Planned {
+    let Planned { outcome, once, whole, thickest } = first;
     // Thickness comes before threading: a design threaded once that sews too thick is planned again with each
     // line after the fills it borders (`REQ-AUTO-189`), unless it sews within its tolerance (`REQ-AUTO-215`).
-    let mut strictly = None;
+    let mut thinner = None;
     let outcome = match once.zip(thickest.as_ref()) {
         Some(((limit, tolerance), most)) => thick::under(outcome, (limit, tolerance, most.fills), || {
-            let strict = planned(design, profile, budget, true, again);
-            let most = strict.thickest.as_ref().map(|most| most.fills);
-            strictly = strict.thickest;
-            (strict.outcome, most)
+            let strict = strictly(again)?;
+            let most = strict.thickest.as_ref()?.fills;
+            thinner = strict.thickest;
+            Some((strict.outcome, most))
         }),
         None => outcome,
     };
-    let thickest = kept(&outcome, thickest, strictly);
+    let thickest = kept(&outcome, thickest, thinner);
     Planned { outcome, once, whole, thickest }
 }
 
@@ -118,20 +142,26 @@ fn kept(outcome: &PlanOutcome, first: Option<Thickest>, strictly: Option<Thickes
 
 /// [`plan`] once, each line after the fills it borders when `strict` (`REQ-AUTO-189`), by what planning the design
 /// before found, `again`.
+fn planned<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, strict: bool, again: &mut Again<'d>) -> Planned {
+    let known = again.digitized.get_mut(usize::from(strict)).and_then(Option::take);
+    let sewn = known.unwrap_or_else(|| digitized(design, profile, budget, strict, &mut again.order));
+    if let Some(kept) = again.digitized.get_mut(usize::from(strict)).filter(|_| sewn.whole.is_some()) {
+        *kept = Some(sewn.clone());
+    }
+    from_sewing(design, sewn, profile, budget, again)
+}
+
+/// What automatic digitizing makes of `design`, each line after the fills it borders when `strict`, by what planning the
+/// design before found, `again`.
 /// Each glyph of a font file is routed inside it, alone, where its own setting asks (`decide`, `REQ-FONT-050`), and
 /// a glyph of a text is digitized the least thick way, read alone (`decide::thickest`, `REQ-FONT-062`).
-fn planned<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, strict: bool, again: &mut Again<'d>) -> Planned {
+fn digitized<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, strict: bool, again: &mut auto::Again) -> Sewing<'d> {
     // A glyph's trial plans count its jumps, and a stop before one would hide it: they are planned as for a machine
     // that cuts its jumps, which gets no stops (`REQ-AUTO-231`).
     let trial = MachineProfile { trims: TrimSupport::Command, ..profile.clone() };
     let route = |one: &Design, sewn: Sewing<'static>| decide::decided(one, sewn, &trial, budget);
     let read = |one: &Design, sewn: &Sewing<'static>| decide::thickest(one, sewn, &trial, budget);
-    let known = again.digitized.get_mut(usize::from(strict)).and_then(Option::take);
-    let sewn = known.unwrap_or_else(|| sewing_again(design, budget, strict, Some(&Planner { route: &route, read: &read }), &mut again.order));
-    if let Some(kept) = again.digitized.get_mut(usize::from(strict)).filter(|_| sewn.whole.is_some()) {
-        *kept = Some(sewn.clone());
-    }
-    from_sewing(design, sewn, profile, budget, again)
+    sewing_again(design, budget, strict, Some(&Planner { route: &route, read: &read }), again)
 }
 
 /// [`planned`] from what automatic digitizing made of `design`, `sewn`, by what planning it before found, `again`.

@@ -110,7 +110,7 @@ fn req_auto_244_an_area_that_needs_more_work_near_a_spot_keeps_its_region_and_is
     assert_eq!(short[0], [drawn((0.0, 0.0), (10.0, 20.0))]);
     assert!(said > 0);
     // Each spot costs a unit, near or not.
-    let many: Vec<Point> = std::iter::once(spots[0]).chain((0..100).map(|k| p(100.0 + f64::from(k), 0.0))).collect();
-    assert_ne!(with_work(pair(&[]), &many, 0.5, high), full);
-    assert_eq!(with_work(pair(&[]), &many, 0.5, high + 100), full);
+    let many: Vec<Point> = (0..100).map(|k| p(100.0 + f64::from(k), 0.0)).collect();
+    let far = |work: u64| round(&short[0], &many, 1.5, &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).ok();
+    assert_eq!((far(100), far(99)), (Some(Vec::new()), None));
 }
