@@ -140,6 +140,11 @@ macro_rules! auto_codes {
         /// background; one whose holes can't be found keeps them open; one that can't be moved keeps its place;
         /// and one whose region can't be given is sewn as it is drawn. To sew a shape as it is drawn, give it
         /// settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
+        ///
+        /// All the areas of a design together have 4 times that work. A photo traced in the machine's threads makes
+        /// thousands of shapes and needs more. The message then says how many steps were left out, and the areas
+        /// they are of sew as they are drawn, or keep their holes and their places. Plan a photo with `--style photo`,
+        /// which lays it flat in a few colours first.
         AutoLayers = "SC-I0908", Info, "Layers flattened";
 
         /// `--auto` sews one base layer under the whole design before anything else, so that fabric of any

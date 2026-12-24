@@ -117,10 +117,16 @@ fn moving_an_area_back_costs_2_units_for_each_element_to_find_where_it_and_its_d
     assert_eq!(cost(10), cost(0) + 2 * 10);
 }
 
-/// `design` flattened with `budget`, each automatic area with the default settings of the rules.
+/// `design` flattened with `budget` for each area, and no bound for all of them together, each automatic area with the
+/// default settings of the rules.
 fn flattened_with<'d>(design: &'d Design, budget: &Budget) -> Flattened<'d> {
+    alone(design, false, budget)
+}
+
+/// [`flattened_with`], the lowest shape left out as the picture's background when it is one.
+fn alone<'d>(design: &'d Design, background: bool, budget: &Budget) -> Flattened<'d> {
     let rules: Vec<Option<AutoParams>> = design.elements().iter().map(|_| Some(AutoParams::defaults())).collect();
-    flattened(design, &rules, false, budget)
+    flattened_within(design, &rules, background, (budget, u64::MAX))
 }
 
 #[test]
@@ -173,12 +179,11 @@ fn an_area_whose_part_that_shows_needs_more_work_than_its_budget_allows_is_sewn_
         automatic(&format!("far-{k}"), &[square((x, 0.0), (x + 5.0, 5.0))])
     }));
     let design = Design::new(elements, DesignSettings::default()).unwrap();
-    let rules: Vec<Option<AutoParams>> = design.elements().iter().map(|_| Some(AutoParams::defaults())).collect();
     for (background, consequence, first) in
         [(false, "it is sewn as it is drawn, in its place", 0), (true, "it is left out whole as the picture's background", 1)]
     {
-        let least = least_work(|budget| flattened(&design, &rules, background, budget).said);
-        let flat = flattened(&design, &rules, background, &Budget { max_work: least - 1, ..Budget::DEFAULT });
+        let least = least_work(|budget| alone(&design, background, budget).said);
+        let flat = alone(&design, background, &Budget { max_work: least - 1, ..Budget::DEFAULT });
         let [said] = flat.said.as_slice() else { panic!("{:?}", flat.said) };
         assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoLayers, Some("square")));
         assert_eq!(
@@ -234,6 +239,43 @@ fn an_area_with_no_hole_closed_has_no_move_to_make_and_costs_no_work() {
     let elements: Vec<Element> = parts.iter().enumerate().map(|(k, part)| automatic(&format!("square-{k}"), std::slice::from_ref(part))).collect();
     let mut layers: Vec<Option<Layer>> = parts.iter().map(|part| Some(layer_of(vec![part.clone()]))).collect();
     let (mut order, mut said) = (vec![0, 1], Vec::new());
-    moved(&elements, &mut layers, &mut order, &Budget { max_work: 0, ..Budget::DEFAULT }, &mut said);
+    let budget = Budget { max_work: 0, ..Budget::DEFAULT };
+    moved(&elements, &mut layers, &mut order, &mut Work { each: &budget, left: 0, without: 0 }, &mut said);
     assert_eq!((order, said), (vec![0, 1], Vec::new()));
+}
+
+/// 12 squares side by side, each with a hole that a smaller square drawn after it fills.
+fn many() -> Design {
+    let elements = (0..12_u32).flat_map(|k| {
+        let left = 50.0 * f64::from(k);
+        let hole = [(left + 18.0, 18.0), (left + 22.0, 18.0), (left + 22.0, 22.0), (left + 18.0, 22.0)];
+        let around = part(&[(left, 0.0), (left + 40.0, 0.0), (left + 40.0, 40.0), (left, 40.0)], &[&hole]);
+        [automatic(&format!("around-{k}"), &[around]), automatic(&format!("in-{k}"), &[square((left + 18.0, 18.0), (left + 22.0, 22.0))])]
+    });
+    Design::new(elements.collect(), DesignSettings::default()).unwrap()
+}
+
+#[test]
+fn req_auto_247_the_areas_of_a_design_together_have_the_work_of_a_few_budgets() {
+    let design = many();
+    let rules: Vec<Option<AutoParams>> = design.elements().iter().map(|_| Some(AutoParams::defaults())).collect();
+    let flattened_with = |budget: &Budget| flattened(&design, &rules, false, budget);
+    let whole = flattened_with(&Budget::DEFAULT);
+    let summary = "12 areas are digitized whole under the areas that fill their holes, which sew after them.";
+    assert_eq!(whole.said.iter().map(|said| said.message.as_str()).collect::<Vec<_>>(), [summary]);
+    // With a unit less than all its steps cost, the last step of the last area goes without, though each area alone has
+    // work to spare. That is said once, of the design, and every shape still sews.
+    let least = least_work(|budget| flattened_with(budget).said);
+    let flat = flattened_with(&Budget { max_work: least - 1, ..Budget::DEFAULT });
+    let first = format!(
+        "Finding what the design's 24 shapes sew under each other needed more than 4 times the work budget of {} units, so 1 step of it was \
+         left out: the areas it is of sew as they are drawn, or keep their holes and their places.",
+        least - 1
+    );
+    assert_eq!((flat.said[0].code, &flat.said[0].message, &flat.said[0].element), (Code::AutoLayers, &first, &None));
+    assert_eq!((flat.said.len(), flat.elements.len()), (2, 24), "{:?}", flat.said);
+    // With a tenth of that work the areas left go without every step, which is said once too, and all sew.
+    let tenth = flattened_with(&Budget { max_work: least / 10, ..Budget::DEFAULT });
+    let of_design = |said: &&Diagnostic| said.element.is_none() && said.message.contains("steps of it were left out");
+    assert_eq!((tenth.said.iter().filter(of_design).count(), tenth.elements.len()), (1, 24), "{:?}", tenth.said);
 }

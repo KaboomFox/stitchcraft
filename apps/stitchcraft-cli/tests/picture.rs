@@ -90,6 +90,10 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
     (
+        "req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say",
+        req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say,
+    ),
+    (
         "req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread",
         req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread,
     ),
@@ -454,6 +458,45 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         }
         let report: Value = serde_json::from_slice(&std::fs::read(dir.join("hills.json")).unwrap()).unwrap();
         assert_eq!(report["diagnostics"][0]["code"], "SC-I1208");
+    }
+}
+
+/// A photo of a dark tree before a white sky, as a PNG file: half its pixels are the one white, and the tree is grain.
+fn tree() -> Vec<u8> {
+    png(&image::RgbaImage::from_fn(240, 160, |x, y| {
+        let grain = u8::try_from((x * 7919 + y * 104_729 + x * y * 31) % 61).unwrap();
+        let leaves = x.abs_diff(120).pow(2) + y.abs_diff(90).pow(2) < 70 * 70;
+        image::Rgba(if leaves { [20 + grain, 28 + grain, 14 + grain / 2, 255] } else { [255; 4] })
+    }))
+}
+
+fn req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-style");
+    std::fs::write(dir.join("tree.png"), tree()).unwrap();
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let photo_style = &["--style", "photo"][..];
+    let drawn = "The picture has the flat colours of a drawing, and the photo style was asked for, so it was laid flat in ";
+    let unless = "If it is a logo, leave out --style photo.";
+    // What is planned, in which style, whether it is laid flat, and whether its pixels are said to be a drawing's.
+    for (command, output) in [("plan", "out.pes"), ("expand", "out.svg")] {
+        for (picture, options, laid, told) in [
+            ("tree.png", &[][..], false, false),
+            ("tree.png", &["--style", "logo"], false, false),
+            ("tree.png", photo_style, true, true),
+            ("hills.png", photo_style, true, false),
+        ] {
+            let mut args = vec![command, picture, "-o", output, "--size", "30"];
+            args.extend(options);
+            let (out, call) = stitch(dir.path(), &args, None);
+            let said = text(&out.stderr);
+            assert_eq!(out.status.code(), Some(0), "{args:?}: {said}");
+            let (_, placed, _) = given(&call.unwrap());
+            assert_eq!(placed != std::fs::read(dir.join(picture)).unwrap(), laid, "{args:?}");
+            assert_eq!([said.contains("SC-I1208"), said.contains(drawn), said.contains(unless)], [laid, told, told], "{args:?}: {said}");
+        }
     }
 }
 
