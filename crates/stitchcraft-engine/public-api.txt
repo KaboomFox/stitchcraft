@@ -1237,3 +1237,4 @@ pub stitchcraft_engine::PlanOutcome::diagnostics: alloc::vec::Vec<stitchcraft_co
 pub stitchcraft_engine::PlanOutcome::names: stitchcraft_engine::names::Names
 pub stitchcraft_engine::PlanOutcome::plan: core::option::Option<stitchcraft_plan::plan::StitchPlan>
 pub fn stitchcraft_engine::plan(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget) -> stitchcraft_engine::PlanOutcome
+pub fn stitchcraft_engine::plan_within(&stitchcraft_engine::design::Design, &stitchcraft_plan::profile::MachineProfile, &stitchcraft_core::budget::Budget, usize) -> core::result::Result<stitchcraft_engine::PlanOutcome, usize>

@@ -4879,10 +4879,10 @@ under the others, then a quarter, and then the turns there keep the nearest next
 plans is kept, and `SC-I0904` says so.
 
 **A large design** (`REQ-AUTO-245`). A plan again costs as much as the design has stitches. So one of more than 40,000
-is planned again 3 times at the most: the least thick fills, then half the reach, then a quarter. The order stays. The
-largest of 160 photos has 33,475 stitches at 90 mm, so none of that size changes. On the 12 of them that
-are planned again, those 3 plans bring 11 to the limit, as all 6 do, and the last sews 4.53 fills where 6 plans give
-4.09. `SC-I0907` says so where a spot stays above the limit.
+is planned again 3 times at the most. First the fills on its thickest spot sew the least thick way. In the other 2 plans
+areas lie half as far and a quarter as far under each other near the spots. The order stays. The largest of 160 photos has
+33,475 stitches at 90 mm, so none of that size changes. 12 of them are planned again. Those 3 plans bring 11 to the
+limit, the same 11 as 6 plans do. The other sews 4.53 fills, where 6 plans give 4.09. `SC-I0907` says so where a spot stays above the limit.
 
 A spot is read in a square of 1 mm, and thread in it comes from edges up to an overlap outside it. So near is 1.5 mm
 to each side of the spot's middle. Everywhere else an area reaches as far as ever.
@@ -7306,8 +7306,8 @@ first price. A new design is kept only when it sews with fewer changes, and `SC-
 after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
 The thread changes are known once the shapes are ordered. So a laying over 9 is planned no further
-(`stitchcraft_engine::plan_within`), and only the one kept is planned whole. The colours and the look-alikes come from
-the photo alone, so the next laying takes them from the one before.
+(`stitchcraft_engine::plan_within`), but for the one that sews in the end. The colours and the look-alikes come from
+the photo alone. The next laying takes them from the one before.
 
 **How long it takes** (2026-12-24, 2 cores, 12 photos, medians). The hoop's size is what a photo takes with no
 `--size`, 129 to 179 mm. "Before" is main before M13.110.
