@@ -244,9 +244,14 @@ mod tests {
         let found = package_folders(&util::metadata().unwrap(), &root);
         for (package, args) in RECORDED {
             let folder = &found.iter().find(|(name, _)| name == package).unwrap_or_else(|| panic!("no package {package}")).1;
-            let [kind, name] = args else { panic!("{args:?}: a kind of target and a name") };
+            let [kind, name, filter @ ..] = args else { panic!("{args:?}: a kind of target and a name") };
+            assert!(filter.is_empty() || (*kind == "--test" && filter.len() == 1), "{args:?}: one filter, of a test target");
             let there = match *kind {
-                "--test" => root.join(folder).join(format!("tests/{name}.rs")).is_file(),
+                // The target's own file names what its filter does: a module of it, or its tests.
+                "--test" => [format!("tests/{name}.rs"), format!("tests/{name}/main.rs")]
+                    .iter()
+                    .find_map(|file| std::fs::read_to_string(root.join(folder).join(file)).ok())
+                    .is_some_and(|text| filter.iter().all(|filter| text.contains(filter.trim_end_matches("::")))),
                 // A filter on the library's tests starts with a module of the library.
                 "--lib" => {
                     let module = name.split("::").next().unwrap();
