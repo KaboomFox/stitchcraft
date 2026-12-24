@@ -7224,7 +7224,7 @@ sew it unlike the tutorial's flow.
 
 ## A photo in its own colours
 
-M13.106 and M13.110 (`REQ-CLI-028` to `REQ-CLI-035`). Thread is sold in hundreds of colours, and the reference machine
+M13.106, M13.110 and M13.112 (`REQ-CLI-028` to `REQ-CLI-036`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
@@ -7299,14 +7299,40 @@ colour, size and outline, mirrored or moved. It looks for no eye and no face. It
 The step changes the pixels of those patches only. On 140 photos it changed 75 patches on 55 of them. Each was
 looked at beside the photo: about half look better, the rest the same.
 
-**Laid again over 9 thread changes** (`REQ-CLI-034`). A photo's thread changes are known only once it is planned.
-Over 9, `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
+**Fewer changes, all the colours** (`photo/turns.rs`, `REQ-CLI-036`). A photo's thread changes are known only once
+its shapes are ordered. A thread often comes back for a few tiny areas, each a detail on a detail. In the picture the
+small red spot on the cherry's shade can't sew before the shade, and the shade can't sew before the cherry. So red is
+threaded twice. In the shade's thread the spot costs a few square millimetres and saves a rethread by hand:
+
+<!-- shot: photo-shared-thread -->
+<!-- /shot -->
+
+With `--style photo`, a photo that takes more than 9 thread changes as it was first laid is brought to 9 that way, and
+all its colours stay:
+
+- **An area may take the thread of an area it overlaps,** above or below it. It takes no other.
+- **It costs** what it covers in mm² times how much further from the photo it then lies, up to 3 times as much the more it
+  stands out from what is round it.
+- **What a person looks at stays.** Where more than 30 % of an area lies in the tenth of the photo that stands out most,
+  it changes only when the other thread is at most 10 further off.
+- **For a given row of threads the cheapest areas are found exactly** (`photo/turns/cut.rs`). Each area is a chain of
+  links from a source to a sink, one link for each turn, as wide as its price in that turn's thread. A cut through the
+  chains gives each area a turn. The links between the chains keep it from cutting an area before the one under it. The
+  cheapest cut costs what the most water costs that flows through.
+- **The row is looked for.** Of the photo's own row each way to leave turns out is tried, and from the 3 cheapest the rows
+  that swap 2 turns or change one, up to 400. A row of more than 14 turns isn't looked at.
+
+The new threads are written into the traced document (`stitchcraft_vectorcraft::recoloured`), which is planned again.
+It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. Which area lies over which comes
+from the engine: `stitchcraft_engine::plan_within` stops at the order of a design in too many changes and gives it back.
+
+**Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
+`stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
 first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
 after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
-The thread changes are known once the shapes are ordered. So a laying over 9 is planned no further
-(`stitchcraft_engine::plan_within`), but for the one that sews in the end. The colours and the look-alikes come from
+A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
 the photo alone. The next laying takes them from the one before.
 
 **How long it takes** (2026-12-24, 2 cores, 12 photos, medians). The hoop's size is what a photo takes with no
