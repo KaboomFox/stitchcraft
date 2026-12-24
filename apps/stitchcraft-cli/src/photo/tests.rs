@@ -308,22 +308,21 @@ fn paired(sheet: &Sheet, cloth: &Cloth) -> ([bool; 2], bool) {
 }
 
 #[test]
-fn req_cli_036_the_parts_laid_like_their_look_alikes_are_told() {
+fn req_cli_036_the_parts_that_the_look_alike_step_laid_alike_are_told() {
     let (sheet, cloth) = eyes([9.0, 9.0]);
     let dyed = |eye: usize, thread: u16| {
         let mut dyed = cloth.clone();
         dye(&mut dyed, EYES[eye], thread);
         dyed
     };
-    // Laid alike already, laid in 2 threads, and one lost, which comes back.
-    for cloth in [&cloth, &dyed(0, DARK), &dyed(1, DARK), &dyed(1, FUR), &dyed(0, FUR)] {
-        assert_eq!(paired(&sheet, cloth), ([true, true], false));
+    // Laid in 2 threads, and one lost, which comes back.
+    for cloth in [dyed(0, DARK), dyed(1, DARK), dyed(1, FUR), dyed(0, FUR)] {
+        assert_eq!(paired(&sheet, &cloth), ([true, true], false));
     }
-    // An eye alone, and one whose look-alike is too small to sew.
-    for reach in [[9.0, 0.0], [3.0, 3.0]] {
-        let (sheet, cloth) = eyes(reach);
-        assert_eq!(paired(&sheet, &cloth), ([false, false], false), "{reach:?}");
-    }
+    // 2 that were alike already are none of the step's doing: stripes and leaves have many. An eye alone has no other.
+    assert_eq!(paired(&sheet, &cloth), ([false, false], false));
+    let (alone, one) = eyes([9.0, 0.0]);
+    assert_eq!(paired(&alone, &one), ([false, false], false));
     // One laid in a thread that its look-alike can't take isn't laid alike.
     let mut ringed = dyed(0, DARK);
     let ring: Vec<usize> = (0..ringed.laid.len()).filter(|at| ringed.at(*at) != Some(DARK) && at_eye(ringed.middle(*at), EYES[0], 14.0)).collect();

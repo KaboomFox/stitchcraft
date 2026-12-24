@@ -273,7 +273,7 @@ fn req_cli_036_2_eyes_keep_their_thread_though_they_are_the_cheapest_and_a_large
     let out = |i: usize| {
         if in_eye(i % 40, i / 40) {
             45.0
-        } else if i % 40 >= 37 && i / 40 < 18 {
+        } else if i % 40 >= 36 && i / 40 < 18 {
             20.0
         } else {
             0.0

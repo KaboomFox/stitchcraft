@@ -55,8 +55,8 @@ const DEAR: f64 = 10.0;
 const NEARER: f64 = 12.0;
 
 /// `cloth`, laid from `sheet`, with its look-alikes laid alike. They are looked for in `few`, the same photo in no more
-/// pixels, or are `known` from laying it before. Gives the sheet's pixels, by their places, in each patch laid like its
-/// look-alike, by this step or before it.
+/// pixels, or are `known` from laying it before. Gives the sheet's pixels, by their places, in each 2 patches that this
+/// step laid alike or of which it brought one back.
 pub fn settle(
     cloth: &mut Cloth,
     sheet: &Sheet,
@@ -69,7 +69,8 @@ pub fn settle(
     let like = Likeness::of(cloth, &parts, meter)?;
     let before = cloth.laid.clone();
     let paired = same_thread(cloth, &parts, &like);
-    let mut alike: BTreeSet<usize> = laid_alike(cloth, &parts, &like).flat_map(|part| part.pixels.iter()).map(|at| cloth.on_sheet(*at)).collect();
+    let given = paired.iter().filter_map(|at| parts.get(*at)).flat_map(|part| &part.pixels);
+    let mut alike: BTreeSet<usize> = given.map(|at| cloth.on_sheet(*at)).collect();
     let stand = parts.iter().enumerate().filter(|(at, part)| !paired.contains(at) && part.stands >= CLEAR && part.mm2 >= KEPT_MM2);
     let stand: Vec<&Part> = stand.map(|(_, part)| part).collect();
     if stand.is_empty() {
@@ -99,13 +100,6 @@ pub fn settle(
         }
     }
     Ok(alike)
-}
-
-/// The patches of `parts` that the engine sews and that are laid in the thread of their look-alike.
-fn laid_alike<'p>(cloth: &Cloth, parts: &'p [Part], like: &Likeness) -> impl Iterator<Item = &'p Part> {
-    let sewn = |at: usize| parts.get(at).filter(|part| part.mm2 >= KEPT_MM2);
-    let thread = |part: &Part| part.pixels.first().and_then(|at| cloth.at(*at));
-    (0..parts.len()).filter_map(move |at| sewn(at).filter(|part| like.twin(at).and_then(sewn).is_some_and(|twin| thread(twin) == thread(part))))
 }
 
 /// `pair`, found on a sheet, on a cloth, `times` as fine: `sides` are how many pixels each has across, and down. A pixel's
