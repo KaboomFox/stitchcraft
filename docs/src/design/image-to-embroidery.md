@@ -7348,6 +7348,12 @@ sizes. The 92 that took 9 changes or fewer sew as before, byte for byte. Of the 
   0.04 %, along the picture's outer edge, where the rows end ragged before and after. 1 mm in from the edge none rises
   by more than 0.009 %.
 
+48 more photos, never looked at, were planned in both sizes and scored in numbers. 22 of the 96 plans change, and 72 are the
+same bytes. The other 2 are of 1 photo that takes over 15 minutes with this rule and without it (M13.113). All 22 have 9 changes
+and 8 colours, where 18 had 7. Detail is 0.877 before and 0.882 after on average, and 0.741 and 0.745 in details half as
+large. One photo above the limit of 4 fills goes from 4.5 to 4.7 on its thickest spot. Of its cloth 9.0 mm² was
+above 4 fills before, and none to a tenth of a mm² is now.
+
 A second bar was tried and dropped: that no area changes that touches a small patch standing out, such as the rim of an
 eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came to 9.
 
