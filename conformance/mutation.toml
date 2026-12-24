@@ -1504,6 +1504,18 @@ line = "STEPS.into_iter().filter_map(move |(x, y, far)| Some((cell.checked_add_s
 why = "the 8 steps hold each step with its opposite, as long as it is, so the same 8 cells are reached with the same lengths"
 
 [[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/turns.rs"
+mutant = "replace > with >= in Line::within"
+line = "let from = if row > self.top { self.at(row) } else { self.from };"
+why = "at its top a line lies where it starts: Line::at adds 0 to that"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/turns.rs"
+mutant = "replace + with * in near"
+line = "for other in at + 1..row.len() {"
+why = "it only also swaps each turn with itself, which gives the row again, and near leaves that row out"
+
+[[equivalent]]
 file = "apps/stitchcraft-cli/src/photo/lay.rs"
 mutant = "replace += with -= in between"
 line = "*sum += part * across * down;"

@@ -76,6 +76,18 @@ fn req_cli_036_an_area_is_looked_at_where_it_lies_on_the_photo() {
     assert!(work(24).is_ok() && work(23) == Err(Exhausted::Work));
 }
 
+/// A slanted line that starts away from the picture's corner goes in each row from where it enters to where it leaves it.
+#[test]
+fn req_cli_036_a_slanted_side_goes_through_the_pixels_it_crosses() {
+    for line in [Line::between([2.0, 3.0], [8.0, 6.0]), Line::between([8.0, 6.0], [2.0, 3.0])] {
+        assert_eq!([3.0, 4.0, 5.0].map(|row| line.within(row)), [[2.0, 4.0], [4.0, 6.0], [6.0, 8.0]]);
+    }
+    let left = Line::between([8.0, 3.5], [2.0, 6.5]);
+    assert_eq!([3.0, 4.0, 6.0].map(|row| left.within(row)), [[7.0, 8.0], [5.0, 7.0], [2.0, 3.0]]);
+    // In its last row it ends where it ends, not a rounding past it, where the next pixel starts.
+    assert_eq!(Line::between([0.2, 0.0], [1.0, 3.0]).within(2.0)[1], 1.0);
+}
+
 #[test]
 fn req_cli_036_an_area_over_no_pixel_s_middle_has_the_one_nearest_its_own() {
     // Rows of 10: 5 pixels across and 4 down that share a corner, whose middle is at 1.25, 0.75; and the same turned.
@@ -105,6 +117,9 @@ fn req_cli_036_an_area_shows_as_much_as_its_pixels_stand_out() {
     // Only what shows of it counts: the third is under one area and the first under another.
     let on = photo.look(&from_to(0, 4), &[&from_to(2, 3), &from_to(0, 1)], [0.0, 0.0], &mut meter()).unwrap();
     assert_eq!(on, Some(Look { colours: vec![grey, red], out: 0.7, shows: 0.5, alike: 0.0 }));
+    // The third, which stands out most, is under another area.
+    let on = photo.look(&from_to(0, 3), &[&from_to(2, 3)], [0.0, 0.0], &mut meter()).unwrap();
+    assert_eq!(on, Some(Look { colours: vec![grey, grey], out: 0.2, shows: 0.0, alike: 0.0 }));
     assert_eq!(photo.look(&from_to(0, 4), &[&from_to(0, 9)], [0.0, 0.0], &mut meter()).unwrap(), None);
     // Its colour is that of its own pixels. How much it stands out goes by those or by all it touches, whichever do more.
     let look = |photo: &Seen, from: f64, to: f64| photo.look(&between(from, to), &[], [0.0, 0.0], &mut meter()).unwrap().unwrap();
