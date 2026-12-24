@@ -10,6 +10,8 @@ use stitchcraft_core::ElementId;
 use stitchcraft_plan::Rgb;
 
 use super::Shapes;
+use crate::design::Element;
+use crate::generate::colours;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::ops::area_of;
 
@@ -42,6 +44,13 @@ pub struct StoppedArea {
     pub mm2: f64,
     /// The areas that lie under it, by their places in the order: each sews before it.
     pub over: Vec<usize>,
+}
+
+/// The thread of each turn of `elements`, sewn one after the other.
+pub(super) fn turns<'e>(elements: impl Iterator<Item = &'e Element>) -> Vec<Rgb> {
+    let mut turns: Vec<_> = elements.flat_map(colours).collect();
+    turns.dedup();
+    turns
 }
 
 /// The areas of `shapes` that are sewn, each over the areas that `overlaps` pairs it with, the lower first.

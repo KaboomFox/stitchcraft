@@ -20,6 +20,11 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.112: a photo over 9 thread changes keeps its 8 colours
+  ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). In the `photo` style the cheapest areas
+  take the thread of a neighbour they overlap until the photo sews in 9 changes, and `SC-I1212` says how many
+  (`REQ-CLI-036`). What stands out in the photo keeps its thread. Before, such a photo was laid again more simply, and 14
+  of 17 lost a colour, as the pink of a pet's ears. It is still laid again where no small areas bring it to 9.
 - M13.110: photos keep their fine detail ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). A
   photo's 8 colours are picked together over every pixel, with more weight on what stands out (`REQ-CLI-031`). It is laid
   at 8 pixels to the millimetre, and a small patch joins a neighbour only below a price that follows the photo's contrast

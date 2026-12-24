@@ -77,7 +77,6 @@ use std::collections::BTreeSet;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Meter, Point};
 use stitchcraft_params::{Family, StitchType, Validated};
-use stitchcraft_plan::Rgb;
 
 use super::marks::Marks;
 use super::{AutoParams, Style, outline, painted};
@@ -199,7 +198,7 @@ pub(super) fn beside(
     }
     // A design in too many threads to go on with is only counted.
     let sews = shapes.elements.iter().enumerate().filter(|(index, _)| !shapes.left_out(*index)).map(|(_, element)| element);
-    let turns = turns(laid.pieces.iter().chain(sews));
+    let turns = stopped::turns(laid.pieces.iter().chain(sews));
     let stopped = whole.as_deref_mut().filter(|again| again.most.is_some_and(|most| turns.len().saturating_sub(1) > most));
     let stops = stopped.map(|again| again.stopped = Some(Stopped { turns, areas: stopped::areas(&shapes, &ordered.overlaps) })).is_some();
     // An area's edge shows where no shape sewn after it covers it: found in the order they sew, before any
@@ -219,13 +218,6 @@ pub(super) fn beside(
     let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
     elements.splice(first..first, laid.pieces);
     Beside { elements, said, sewing, base, outlines, strict: ordered.strict, told: ordered.told }
-}
-
-/// The thread of each turn of `elements`, sewn one after the other.
-fn turns<'e>(elements: impl Iterator<Item = &'e Element>) -> Vec<Rgb> {
-    let mut colours: Vec<_> = elements.flat_map(crate::generate::colours).collect();
-    colours.dedup();
-    colours
 }
 
 /// What planning a design again, whose turns are ordered whole, goes by (`REQ-AUTO-243`).

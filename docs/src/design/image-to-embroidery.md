@@ -7330,11 +7330,25 @@ elsewhere planned with a thread change more (`REQ-AUTO-189`). Here that order is
 the other ways to sew it thinner follow. Which area lies over which comes
 from the engine: `stitchcraft_engine::plan_within` stops at the order of a design in too many changes and gives it back.
 
+Measured on 2026-12-24 on 109 plans of 85 photos, 73 of them 90 mm across, 12 as large as the hoop holds and 12 at both
+sizes. The 92 that took 9 changes or fewer sew as before, byte for byte. Of the other 17:
+
+- All sew in 9 changes and 8 colours. Laid again, 14 of them had 7 colours.
+- 1 to 7 areas changed on 16 of them, and 18 on one. They cover 1 to 173 mm².
+- The thickest spot is 4.0 fills, where one was 4.2.
+- Detail is level: 0.837 and 0.823 at the median, better on 3 and worse on none by more than 0.02. In details half as
+  large it is better on 1 and worse on 2.
+- 6 of them take 1 or 2 thread changes more than laid again: 9, where they took 7 or 8.
+- They take 13 seconds at the median, where they took 12, and the slowest 37, where it took 36.
+
+A second bar was tried and dropped: that no area changes that touches a small patch standing out, such as the rim of an
+eye. It held back 20 to 50 % of a photo's areas, and 2 of the 17 no longer came to 9.
+
 **Laid again over 9 thread changes** (`REQ-CLI-034`). Where no small areas bring a photo to 9 thread changes,
 `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
 dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
 first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
-after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
+after. Before M13.112 a photo over 9 was always laid again: of 93 photos 3 twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
 
 A laying over 9 is planned no further than its order, but for the one that sews in the end. The colours and the look-alikes come from
 the photo alone. The next laying takes them from the one before.
