@@ -200,6 +200,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1209`](#sc-w1209) | Warning | Picture's colours not read |
 | [`SC-I1210`](#sc-i1210) | Info | Photo laid again for fewer thread changes |
 | [`SC-I1211`](#sc-i1211) | Info | Photo laid coarser for its size |
+| [`SC-I1212`](#sc-i1212) | Info | Small areas in a neighbour's thread for fewer thread changes |
 
 ## SC-E0004
 
@@ -2686,3 +2687,17 @@ that only the finer picture would show them join what is round them.
 
 The message gives how many pixels to the millimetre it was laid at. Nothing to do: on a photo that large the
 eyes of a face are far larger than a pixel.
+
+## SC-I1212
+
+**Info** — Small areas in a neighbour's thread for fewer thread changes
+
+Planned as it was first laid flat, the photo took more than 9 thread changes. Each is a rethread by hand
+on a machine with one needle. A thread is often threaded a second time for a few small areas alone, a
+highlight on a cheek or a mark on a wall. So the cheapest of those took the thread of an area they overlap,
+and the photo keeps all its colours. An area costs more the larger it is, the further from the photo the
+other thread is, and the more the photo stands out there.
+
+The message gives the thread changes at first and now, how many areas changed and how much they cover.
+`--traced` writes the document with their new threads. Where no such areas bring the photo to 9, it is laid
+again more simply (SC-I1210). Give `--colours 8` to keep every area's own thread.

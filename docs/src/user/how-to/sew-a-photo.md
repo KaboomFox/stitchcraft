@@ -50,6 +50,7 @@ photo keeps its 8 colours. Below, the small red spot on the cherry's shade would
 how many areas changed:
 
 <!-- shot: photo-shared-thread -->
+![A red cherry on grey, drawn twice, with a dark red shade along its lower right side. On the left a small red spot lies on the shade, ringed. Under it 4 spools stand for the threads in the order they sew: grey, red, dark red and red again, the last one ringed. On the right the ring on the shade is empty, as the spot sews in the dark red round it. Under it are 3 spools: grey, red and dark red.](../../images/generated/photo-shared-thread.png)
 <!-- /shot -->
 
 ```text

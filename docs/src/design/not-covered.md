@@ -53,13 +53,13 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### cli
 
-35 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+36 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-CLI-1** The command line behaves alike on Linux, macOS and Windows, the systems CI runs its tests on. Other systems are not tested.
 
 ### vectorcraft
 
-38 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+39 active requirement(s), 0 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-VECTORCRAFT-1** VectorCraft keeps ABI v1 and its `.vectorcraft` format as documented, also in the versions between 2 that the compatibility gate tests.
 - **A-VECTORCRAFT-2** A picture traced by VectorCraft's command line is VectorCraft's work. Cases check the stitches made from a trace, not the trace.

@@ -7305,6 +7305,7 @@ small red spot on the cherry's shade can't sew before the shade, and the shade c
 threaded twice. In the shade's thread the spot costs a few square millimetres and saves a rethread by hand:
 
 <!-- shot: photo-shared-thread -->
+![A red cherry on grey, drawn twice, with a dark red shade along its lower right side. On the left a small red spot lies on the shade, ringed. Under it 4 spools stand for the threads in the order they sew: grey, red, dark red and red again, the last one ringed. On the right the ring on the shade is empty, as the spot sews in the dark red round it. Under it are 3 spools: grey, red and dark red.](../images/generated/photo-shared-thread.png)
 <!-- /shot -->
 
 With `--style photo`, a photo that takes more than 9 thread changes as it was first laid is brought to 9 that way, and

@@ -9,18 +9,18 @@
     <circle fill="#c8322d" cx="24" cy="22" r="14"/>
     <path fill="#6d1620" d="M24 36 A14 14 0 0 0 37 17 C33 27 26 31 14 32 A14 14 0 0 0 24 36 Z"/>
     <ellipse fill="#c8322d" cx="29.5" cy="30.4" rx="1.9" ry="1.2" transform="rotate(-32 29.5 30.4)"/>
-    <circle fill="none" stroke="#1d1d1d" stroke-width="0.5" cx="29.5" cy="30.4" r="4"/>
+    <path fill="#1d1d1d" fill-rule="evenodd" d="M25.25 30.4 A4.25 4.25 0 1 0 33.75 30.4 A4.25 4.25 0 1 0 25.25 30.4 Z M25.75 30.4 A3.75 3.75 0 1 0 33.25 30.4 A3.75 3.75 0 1 0 25.75 30.4 Z"/>
     <circle fill="#c9ccc4" cx="9" cy="49" r="4"/>
     <circle fill="#c8322d" cx="19" cy="49" r="4"/>
     <circle fill="#6d1620" cx="29" cy="49" r="4"/>
     <circle fill="#c8322d" cx="39" cy="49" r="4"/>
-    <circle fill="none" stroke="#1d1d1d" stroke-width="0.5" cx="39" cy="49" r="5"/>
+    <path fill="#1d1d1d" fill-rule="evenodd" d="M33.75 49 A5.25 5.25 0 1 0 44.25 49 A5.25 5.25 0 1 0 33.75 49 Z M34.25 49 A4.75 4.75 0 1 0 43.75 49 A4.75 4.75 0 1 0 34.25 49 Z"/>
   </g>
   <g id="after">
     <rect fill="#c9ccc4" x="52" y="4" width="40" height="36"/>
     <circle fill="#c8322d" cx="72" cy="22" r="14"/>
     <path fill="#6d1620" d="M72 36 A14 14 0 0 0 85 17 C81 27 74 31 62 32 A14 14 0 0 0 72 36 Z"/>
-    <circle fill="none" stroke="#1d1d1d" stroke-width="0.5" cx="77.5" cy="30.4" r="4"/>
+    <path fill="#1d1d1d" fill-rule="evenodd" d="M73.25 30.4 A4.25 4.25 0 1 0 81.75 30.4 A4.25 4.25 0 1 0 73.25 30.4 Z M73.75 30.4 A3.75 3.75 0 1 0 81.25 30.4 A3.75 3.75 0 1 0 73.75 30.4 Z"/>
     <circle fill="#c9ccc4" cx="57" cy="49" r="4"/>
     <circle fill="#c8322d" cx="67" cy="49" r="4"/>
     <circle fill="#6d1620" cx="77" cy="49" r="4"/>
