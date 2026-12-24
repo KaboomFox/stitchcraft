@@ -12,7 +12,7 @@ stitch plan photo.jpg --style photo --size 90 -o photo.pes --preview photo-sewn.
 is laid flat in the 8 colours picked, which is what VectorCraft traces, and the swatches show the colours:
 
 <!-- shot: photo-own-colours -->
-![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first: light grey, 4 greens, red, brown and a greyish green. The greyish green shows only as a thin rim on the pear.](../../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is one flat red. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to red, a greyish green and brown. The greyish green shows only as a thin rim on the pear.](../../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 ## Read the list of threads
@@ -35,18 +35,54 @@ The preview shows each thread in its own colour, and the report (`--report photo
 
 ## Change the colours
 
-- `--colours 6` picks 6. Fewer colours are fewer thread changes, and small colours go first. With 8 a
-  photo takes 7 to 9 thread changes, and each colour more adds one or 2.
+- `--colours 6` picks 6. Fewer colours are fewer thread changes, and small colours go first. Each colour
+  more adds one or 2 changes.
 - `--keep-colour` and `--drop-colour` name threads of the machine to use or to leave out. The colours are then
   picked from the machine's threads alone.
 - `--subject` cuts the subject out first, and the colours are picked from it alone
   ([how](cut-out-a-photos-subject.md)).
 
+## Thread changes
+
+Nearly every photo takes 9 thread changes at the most. When the first plan of one without `--colours` has
+more, `stitch plan` lays the photo again with fewer small patches, and then in 7 colours. `SC-I1210` says so:
+
+```text
+info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It now takes 8.
+```
+
+Each time takes some seconds more. `--colours 8` keeps the first plan, with every small patch.
+
+## Size and time
+
+Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 16 seconds on 2 cores, and up to 47
+for a photo of many small shapes. At 60 mm it takes about 4. A photo that sews larger than 250 cm² is laid a little
+coarser, and `SC-I1211` says so.
+
+## Eyes and other pairs
+
+2 small parts that look alike in the photo, such as the eyes of a dog, are sewn in one thread where that can be
+told. It can fail when one eye lies in shadow. Look at the eyes in the preview first.
+
+## A photo of a face
+
+Sew a face 25 mm tall or more, from the forehead to the chin. Under 15 mm it is hard to read. `--size` sets the longer side
+of the whole photo, so crop the photo close to the face, or give a larger size. The picture shows a drawn portrait and
+the same laid flat, with a face 10, 15 and 25 mm tall:
+
+<!-- shot: photo-face-sizes -->
+![A drawn portrait of a woman in brown hair and a blue top, and to its right the same laid flat in 8 colours or fewer with a face 10, 15 and 25 mm tall. At 10 mm the face is one bare patch of skin. At 15 mm it has its lips, a shadow down one side and one dark spot for an eye. At 25 mm both eyes are there with their whites, and both brows.](../../images/generated/photo-face-sizes.png)
+<!-- /shot -->
+
+The advice comes from 12 faces laid flat at 7 sizes and looked at on a screen. Skin in deep shadow can turn black, and a bright
+light on the skin can turn white. Look at the preview first.
+
 ## Limits
 
-A soft pattern, such as a leopard's spots, fades into the fur around it. Dark skin before a dark, muted
-background may share a thread with it. With 8 colours, small bright things can take the thread of
-something near in colour: of a row of 5 bright hats, the pink one sewed in the red one's thread. Look at the
-preview before you sew. These are results on a screen, and no photo sewn this way has been judged on fabric yet.
+Dark skin before a dark, muted background may share a thread with it. A small bright thing can still take the
+thread of something near it in colour. Spools change the picture more than anything here: 2 colours that lie
+close in the list can end on spools that lie far apart. Lay the spools beside each other in the order of the list
+before you sew, and swap one that jumps out. These are results on a screen, and no photo sewn this way has
+been judged on fabric yet.
 
 A logo or a drawing in a few flat colours is traced as it is given, in at most 6 of the machine's threads.

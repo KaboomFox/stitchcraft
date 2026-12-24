@@ -11,6 +11,8 @@ extend-exclude = [
 ]
 
 [default.extend-words]
+# "Look-alikes", 2 parts of a photo that look alike (M13.110).
+alikes = "alikes"
 # Embroidery and format vocabulary.
 PEC = "PEC"
 JEF = "JEF"

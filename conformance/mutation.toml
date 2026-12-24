@@ -1502,3 +1502,9 @@ file = "crates/stitchcraft-engine/src/auto/neighbours/order/tour/cover.rs"
 mutant = "replace + with - in Cover::round"
 line = "STEPS.into_iter().filter_map(move |(x, y, far)| Some((cell.checked_add_signed(y * columns + x)?, far)))"
 why = "the 8 steps hold each step with its opposite, as long as it is, so the same 8 cells are reached with the same lengths"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/lay.rs"
+mutant = "replace += with -= in between"
+line = "*sum += part * across * down;"
+why = "each of the 4 sums starts at 0 and only changes its sign, the shares' sum too, and a colour is the quotient of 2 of them"

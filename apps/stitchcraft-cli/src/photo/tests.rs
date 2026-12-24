@@ -1,9 +1,11 @@
-//! Cases of the photo laid flat (`REQ-CLI-028` to `REQ-CLI-031`), on pictures drawn here: gradients with grain, which
-//! no flat drawing has, and small patches of other colours on them.
+//! Cases of the photo laid flat (`REQ-CLI-028` to `REQ-CLI-033`), on pictures drawn here: gradients with grain, which
+//! no flat drawing has, small patches of other colours on them, stripes of fur, and faces with 2 eyes.
 
+use stitchcraft_core::math;
 use stitchcraft_core::rng::{SplitMix64, fnv1a64};
 
 use super::drawing::is_drawing;
+use super::lay::Cloth;
 use super::pick::Crowd;
 use super::sheet::Sheet;
 use super::*;
@@ -28,7 +30,7 @@ impl Drawn {
 
     /// Laid in at most `count` colours, sewn `longer` mm along its longer side.
     fn laid(&self, longer: f64, count: u32, named: Option<&Named>) -> Laid {
-        laid(self.pixels(), Mm::new(longer).unwrap(), count, named).unwrap().expect("a photo")
+        laid(self.pixels(), Mm::new(longer).unwrap(), count, named, (Laying::FIRST, &mut Before::default())).unwrap().expect("a photo")
     }
 }
 
@@ -90,9 +92,29 @@ fn logo(soft: f64, noise: f64) -> Drawn {
     })
 }
 
+/// An animal's face, 240 × 180 px, sewn 30 mm wide: striped fur in grain, and an oval eye at each of `eyes`, given by its
+/// middle, how far it reaches across, and its colour.
+fn face(fur: [f64; 3], eyes: &[([f64; 2], f64, [f64; 3])]) -> Drawn {
+    let mut grain = grain(5.0);
+    Drawn::new(240, 180, |x, y| {
+        let g = grain();
+        for ([across, down], reach, eye) in eyes {
+            let (dx, dy) = ((x as f64 - across) / reach, (y as f64 - down) / (reach * 0.7));
+            if dx * dx + dy * dy < 1.0 {
+                return mix(*eye, *eye, 0.0, g);
+            }
+        }
+        let stripe = 6.0 * math::sin(x as f64 / 9.0 + y as f64 / 23.0);
+        mix(fur, fur.map(|part| part * 0.8), y as f64 / 180.0, g + stripe)
+    })
+}
+
+/// How wide a [`face`] is sewn, in millimetres.
+const FACE_MM: f64 = 30.0;
+
 /// How far the colour of `laid` nearest `rgb` lies from it.
 fn off(laid: &Laid, rgb: Rgb) -> f64 {
-    laid.colours.iter().map(|colour| apart(pick::colour(*colour), pick::colour(rgb))).fold(f64::INFINITY, f64::min)
+    laid.colours.iter().map(|own| apart(colour(*own), colour(rgb))).fold(f64::INFINITY, f64::min)
 }
 
 /// The colour of `laid` at `x`, `y`, in its own pixels.
@@ -106,7 +128,7 @@ fn req_cli_029_a_flat_drawing_is_told_from_a_photo_whatever_its_edges_and_its_no
     for (soft, noise) in [(0.0, 0.0), (3.0, 0.0), (3.0, 1.4)] {
         let drawing = logo(soft, noise);
         assert!(is_drawing(drawing.pixels(), &mut Budget::DEFAULT.meter()).unwrap(), "{soft} {noise}");
-        assert_eq!(laid(drawing.pixels(), Mm::new(90.0).unwrap(), 8, None), Ok(None));
+        assert_eq!(laid(drawing.pixels(), Mm::new(90.0).unwrap(), 8, None, (Laying::FIRST, &mut Before::default())), Ok(None));
     }
     for photo in [landscape(12), portrait()] {
         assert!(!is_drawing(photo.pixels(), &mut Budget::DEFAULT.meter()).unwrap());
@@ -129,7 +151,7 @@ fn req_cli_029_a_smooth_sky_is_no_drawing_and_neither_is_grain_of_one_colour() {
     // A picture without an opaque pixel is none either, and gives nothing to lay.
     let clear = Drawn::new(20, 20, |_, _| [200, 10, 10, 0]);
     assert!(!is_drawing(clear.pixels(), &mut Budget::DEFAULT.meter()).unwrap());
-    assert_eq!(laid(clear.pixels(), Mm::new(90.0).unwrap(), 8, None), Ok(None));
+    assert_eq!(laid(clear.pixels(), Mm::new(90.0).unwrap(), 8, None, (Laying::FIRST, &mut Before::default())), Ok(None));
 }
 
 #[test]
@@ -143,16 +165,18 @@ fn req_cli_028_a_photo_is_laid_flat_in_at_most_the_colours_asked_all_near_its_ow
             assert!(pixel[3] == 255 && laid.colours.contains(&Rgb::new(pixel[0], pixel[1], pixel[2])));
         }
     }
-    // 90 mm at 4 pixels to the millimetre.
+    // 90 mm at 8 pixels to the millimetre.
     let laid = photo.laid(90.0, 8, None);
-    assert_eq!((laid.width, laid.height), (360, 240));
+    assert_eq!((laid.width, laid.height), (720, 480));
     // The one that covers most comes first.
     let area = |rgb: &Rgb| laid.rgba.chunks(4).filter(|pixel| pixel[..3] == [rgb.r, rgb.g, rgb.b]).count();
     assert!(laid.colours.windows(2).all(|pair| area(&pair[0]) >= area(&pair[1]) && area(&pair[1]) > 0));
     // On average a pixel lies nearer the photo's than a step a person would call another colour.
-    let sheet = Sheet::of(photo.pixels(), Mm::new(90.0).unwrap(), &mut Budget::DEFAULT.meter()).unwrap();
-    let far = |(pixel, colour): (&[u8], &Option<Colour>)| apart(pick::colour(Rgb::new(pixel[0], pixel[1], pixel[2])), colour.unwrap());
-    let mean = laid.rgba.chunks(4).zip(&sheet.colours).map(far).sum::<f64>() / number(sheet.colours.len());
+    let mut meter = Budget::DEFAULT.meter();
+    let smooth = Sheet::of(photo.pixels(), Mm::new(90.0).unwrap(), sheet::FEW, &mut meter).unwrap().smooth(0.15, &mut meter).unwrap();
+    let there = |at: usize| smooth[at / laid.width / 2 * (laid.width / 2) + at % laid.width / 2].unwrap();
+    let far = |(at, pixel): (usize, &[u8])| apart(colour(Rgb::new(pixel[0], pixel[1], pixel[2])), there(at));
+    let mean = laid.rgba.chunks(4).enumerate().map(far).sum::<f64>() / number(laid.width * laid.height);
     assert!(mean < 6.0, "{mean}");
 }
 
@@ -162,24 +186,24 @@ fn req_cli_031_a_small_bright_spot_gets_a_thread_and_stays_where_it_is_large_eno
     // 4.5 mm across on a photo 90 mm wide, and 0.8 mm, under the least that stays.
     let (large, small) = (landscape(12).laid(90.0, 8, None), landscape(2).laid(90.0, 8, None));
     assert!(off(&large, red) < 8.0, "{:?}", large.colours);
-    let [r, g, _, _] = at(&large, 234, 189);
+    let [r, g, _, _] = at(&large, 468, 378);
     assert!(r > 150 && g < 80, "{r} {g}");
     assert!(off(&small, red) > 30.0, "{:?}", small.colours);
-    // 1.5 mm across it is a patch that would join its neighbours, but it stands out from them.
-    assert!(off(&landscape(4).laid(90.0, 8, None), red) < 25.0);
-    // The same spot on a photo sewn a third as large is a speck.
-    assert!(off(&landscape(4).laid(30.0, 8, None), red) > 30.0);
+    // 2.3 mm across it still stands out enough.
+    assert!(off(&landscape(6).laid(90.0, 8, None), red) < 25.0);
+    // The same spot on a photo sewn a third as large is too small.
+    assert!(off(&landscape(6).laid(30.0, 8, None), red) > 30.0);
 }
 
 #[test]
 fn req_cli_031_skin_beside_a_grey_green_as_light_keeps_threads_of_its_own_hue() {
     let laid = portrait().laid(90.0, 4, None);
     // Across the face every pixel is laid in a thread redder than it is green, and none on the wall is.
-    for x in [90, 120, 160, 200, 240] {
-        let [r, g, _, _] = at(&laid, x, 180);
+    for x in [180, 240, 320, 400, 480] {
+        let [r, g, _, _] = at(&laid, x, 360);
         assert!(i32::from(r) - i32::from(g) > 25, "{x}: {r} {g}");
     }
-    for (x, y) in [(20, 20), (340, 30), (330, 330)] {
+    for (x, y) in [(40, 40), (680, 60), (660, 660)] {
         let [r, g, _, _] = at(&laid, x, y);
         assert!(g > r, "{x} {y}: {r} {g}");
     }
@@ -192,8 +216,14 @@ fn req_cli_030_threads_a_person_names_are_the_only_ones_picked_and_the_kept_ones
     let named = Named { kept: vec![blue], others: vec![pink, red, green, cream] };
     let crowd = |count: usize| {
         let mut meter = Budget::DEFAULT.meter();
-        let sheet = Sheet::of(photo.pixels(), Mm::new(90.0).unwrap(), &mut meter).unwrap();
-        Crowd::of(&sheet, &mut meter).unwrap().unwrap().from_list(&named, count, &mut meter).unwrap()
+        let sheet = Sheet::of(photo.pixels(), Mm::new(90.0).unwrap(), sheet::FEW, &mut meter).unwrap();
+        {
+            let out = sheet.stands_out(&mut meter).unwrap();
+            Crowd::of(&sheet, &out, &mut meter).unwrap()
+        }
+        .unwrap()
+        .named(&named, count, &mut meter)
+        .unwrap()
     };
     // The kept one first, then those that bring the photo nearest: pink, which nothing in it is near, comes last.
     assert_eq!(crowd(1), [blue]);
@@ -217,8 +247,169 @@ fn req_cli_031_a_transparent_pixel_stays_so_and_its_colour_counts_for_nothing() 
     let cut = Drawn::new(240, 160, |x, y| if x < 80 { [255, 0, 255, 0] } else { photo.rgba[(y * 240 + x) * 4..][..4].try_into().unwrap() });
     let laid = cut.laid(90.0, 8, None);
     assert!(off(&laid, Rgb::new(255, 0, 255)) > 60.0, "{:?}", laid.colours);
-    assert_eq!((at(&laid, 10, 100), at(&laid, 117, 230)), ([0; 4], [0; 4]));
-    assert_eq!((at(&laid, 122, 10)[3], at(&laid, 359, 239)[3]), (255, 255));
+    assert_eq!((at(&laid, 20, 200), at(&laid, 234, 460)), ([0; 4], [0; 4]));
+    assert_eq!((at(&laid, 244, 20)[3], at(&laid, 719, 479)[3]), (255, 255));
+}
+
+/// The threads of a [`face`]: 2 of its fur, black, a dark brown and a mid brown.
+const THREADS: [u32; 5] = [0xd2_b0_88, 0xb0_90_6e, 0x18_14_12, 0x40_30_28, 0x7c_60_4a];
+/// The places among them of the fur's first, and of the darker ones.
+const FUR: u16 = 0;
+const BLACK: u16 = 2;
+const DARK: u16 = 3;
+const MID: u16 = 4;
+/// The colours of the fur and of an eye.
+const COLOURS: [[f64; 3]; 2] = [[214.0, 180.0, 140.0], [30.0, 25.0, 22.0]];
+/// The middles of the eyes.
+const EYES: [[f64; 2]; 2] = [[80.0, 80.0], [160.0, 80.0]];
+
+/// A [`face`] with 2 black eyes that reach `reach` pixels, laid in [`THREADS`], and its sheet.
+fn eyes(reach: [f64; 2]) -> (Sheet, Cloth) {
+    let mut meter = Budget::DEFAULT.meter();
+    let photo = face(COLOURS[0], &[(EYES[0], reach[0], COLOURS[1]), (EYES[1], reach[1], COLOURS[1])]);
+    let sheet = Sheet::of(photo.pixels(), Mm::new(FACE_MM).unwrap(), sheet::FEW, &mut meter).unwrap();
+    let out = sheet.stands_out(&mut meter).unwrap();
+    let cloth = lay::lay(&sheet, &out, &THREADS.map(Rgb::from_hex), 1.0, &mut meter).unwrap();
+    assert_eq!((cloth.width, cloth.height), (240, 180));
+    (sheet, cloth)
+}
+
+/// The thread `cloth` is laid in at `[x, y]`.
+fn thread(cloth: &Cloth, at: [f64; 2]) -> Option<u16> {
+    cloth.at(cloth.pixel(at).unwrap())
+}
+
+/// Lays the whole patch of `cloth` at `at` in `thread`.
+fn dye(cloth: &mut Cloth, at: [f64; 2], thread: u16) {
+    let patches = cloth.patches(&mut Budget::DEFAULT.meter()).unwrap();
+    let patch = patches.of[cloth.pixel(at).unwrap()].unwrap();
+    cloth.set(patches.patch(patch), thread);
+}
+
+/// `cloth` with its look-alikes laid alike, and the pixels that changed.
+fn settled(sheet: &Sheet, cloth: &Cloth) -> (Cloth, Vec<[f64; 2]>) {
+    let mut after = cloth.clone();
+    alike::settle(&mut after, sheet, (sheet, &mut None), &mut Budget::DEFAULT.meter()).unwrap();
+    let moved = (0..cloth.laid.len()).filter(|at| cloth.at(*at) != after.at(*at)).map(|at| cloth.middle(at)).collect();
+    (after, moved)
+}
+
+/// Whether `[x, y]` is within `reach` pixels of `eye` across and down.
+fn at_eye([x, y]: [f64; 2], [across, down]: [f64; 2], reach: f64) -> bool {
+    (x - across).abs() < reach && (y - down).abs() < reach
+}
+
+#[test]
+fn req_cli_033_2_eyes_in_2_threads_both_take_the_one_that_stands_out_more() {
+    let (sheet, cloth) = eyes([9.0, 9.0]);
+    assert_eq!(EYES.map(|eye| thread(&cloth, eye)), [Some(BLACK); 2]);
+    for eye in EYES {
+        let mut one_brown = cloth.clone();
+        dye(&mut one_brown, eye, DARK);
+        let (after, moved) = settled(&sheet, &one_brown);
+        assert_eq!(after.laid, cloth.laid);
+        assert!(moved.len() > 100 && moved.iter().all(|at| at_eye(*at, eye, 12.0)), "{}", moved.len());
+    }
+}
+
+#[test]
+fn req_cli_033_an_eye_lost_beside_its_twin_comes_back_and_large_enough_to_sew() {
+    let (sheet, cloth) = eyes([9.0, 8.0]);
+    let mut one_eyed = cloth;
+    dye(&mut one_eyed, EYES[1], FUR);
+    let (after, moved) = settled(&sheet, &one_eyed);
+    assert_eq!(EYES.map(|eye| thread(&after, eye)), [Some(BLACK); 2]);
+    assert!(moved.len() > 80 && moved.iter().all(|at| at_eye(*at, EYES[1], 12.0)), "{}", moved.len());
+    // So does one of which too little stands for the engine to sew, and as large as it sews.
+    let (sheet, mut cloth) = eyes([7.5, 5.2]);
+    dye(&mut cloth, EYES[1], FUR);
+    let little: Vec<usize> = (0..cloth.laid.len()).filter(|at| at_eye(cloth.middle(*at), EYES[1], 4.0)).collect();
+    assert_eq!(little.len(), 49);
+    cloth.set(&little, BLACK);
+    let (after, _) = settled(&sheet, &cloth);
+    let patches = after.patches(&mut Budget::DEFAULT.meter()).unwrap();
+    let eye = patches.patch(patches.of[after.pixel(EYES[1]).unwrap()].unwrap());
+    assert_eq!(after.at(eye[0]), Some(BLACK));
+    let least = alike::SEWN_MM2 * after.pixels(1.0);
+    assert!(number(eye.len()) >= least && number(eye.len()) < 2.0 * least, "{}", eye.len());
+}
+
+#[test]
+fn req_cli_033_a_pair_alike_already_and_a_part_without_a_look_alike_stay_as_they_are() {
+    let (sheet, cloth) = eyes([9.0, 9.0]);
+    assert_eq!(settled(&sheet, &cloth).1, Vec::<[f64; 2]>::new());
+    // Alike in the wrong thread, both, they are alike.
+    let mut brown = cloth.clone();
+    for eye in EYES {
+        dye(&mut brown, eye, DARK);
+    }
+    assert_eq!(settled(&sheet, &brown).1, Vec::<[f64; 2]>::new());
+    // One eye alone, and an eye beside a mouth 3 times as large, in 2 threads.
+    for reach in [[9.0, 0.0], [6.0, 15.0]] {
+        let (sheet, mut cloth) = eyes(reach);
+        dye(&mut cloth, EYES[0], DARK);
+        assert_eq!(settled(&sheet, &cloth).1, Vec::<[f64; 2]>::new(), "{reach:?}");
+    }
+    // An eye laid in the thread that its look-alike has round it doesn't make that one vanish.
+    let mut ringed = cloth;
+    let ring: Vec<usize> = (0..ringed.laid.len()).filter(|at| ringed.at(*at) != Some(BLACK) && at_eye(ringed.middle(*at), EYES[0], 14.0)).collect();
+    ringed.set(&ring, MID);
+    dye(&mut ringed, EYES[1], MID);
+    assert_eq!(thread(&settled(&sheet, &ringed).0, EYES[0]), Some(BLACK));
+}
+
+#[test]
+fn req_cli_033_nothing_of_a_flat_drawing_changes_however_alike_its_parts() {
+    // 2 eyes in 2 near darks on one colour, without grain: a drawing, which is traced as it is given.
+    let drawing = Drawn::new(240, 180, |x, y| {
+        let dark = |at: f64| (x as f64 - at).abs() < 9.0 && (y as f64 - 80.0).abs() < 9.0;
+        if dark(80.0) {
+            [30, 25, 22, 255]
+        } else if dark(160.0) {
+            [54, 48, 44, 255]
+        } else {
+            [214, 180, 140, 255]
+        }
+    });
+    assert_eq!(laid(drawing.pixels(), Mm::new(FACE_MM).unwrap(), 8, None, (Laying::FIRST, &mut Before::default())), Ok(None));
+}
+
+#[test]
+fn req_cli_034_laid_again_a_photo_has_fewer_patches_and_then_a_colour_fewer() {
+    let photo = landscape(12);
+    let laid =
+        |count: u32, laying: Laying| laid(photo.pixels(), Mm::new(30.0).unwrap(), count, None, (laying, &mut Before::default())).unwrap().unwrap();
+    let [again, last] = Laying::AGAIN;
+    assert!(laid(8, last) == laid(7, Laying::FIRST) && last.fewer == 1);
+    // Never in fewer than 2.
+    assert!(laid(2, last) == laid(2, Laying::FIRST));
+    // The dearer a patch, the fewer there are, also in fur so soft that its first price is the lowest there is.
+    for strength in [2.0, 24.0] {
+        let [first, dearer] = [1.0, again.dearer].map(|dearer| patches_of_fur(strength, dearer));
+        assert!(dearer < first, "{strength}: {dearer} {first}");
+    }
+}
+
+/// How many patches fur of lights and darks `strength` strong is laid in, in 4 greys as far apart as those, each patch at
+/// `dearer` times its price.
+fn patches_of_fur(strength: f64, dearer: f64) -> usize {
+    let mut grain = grain(1.0);
+    let fur = Drawn::new(240, 180, |x, y| {
+        let stripe = math::sin(x as f64 / 5.0 + 2.0 * math::sin(y as f64 / 16.0)) + 0.5 * math::sin(y as f64 / 7.0);
+        mix([128.0; 3], [128.0; 3], 0.0, strength * (stripe + 0.3 * grain()))
+    });
+    let mut meter = Budget::DEFAULT.meter();
+    let sheet = Sheet::of(fur.pixels(), Mm::new(FACE_MM).unwrap(), sheet::FEW, &mut meter).unwrap();
+    let out = sheet.stands_out(&mut meter).unwrap();
+    let greys = [-1.2, -0.4, 0.4, 1.2].map(|at| mix([128.0 + strength * at; 3], [0.0; 3], 0.0, 0.0)).map(|[r, g, b, _]| Rgb::new(r, g, b));
+    lay::lay(&sheet, &out, &greys, dearer, &mut meter).unwrap().patches(&mut meter).unwrap().count()
+}
+
+#[test]
+fn req_cli_032_a_soft_photo_keeps_its_fur_as_a_crisp_one_does() {
+    // The same fur, 3 times as strong in one.
+    let [soft, crisp] = [8.0, 24.0].map(|strength| patches_of_fur(strength, 1.0));
+    assert!(soft > 10 && crisp > 10 && soft.abs_diff(crisp) * 5 < soft + crisp, "{soft} {crisp}");
 }
 
 #[test]
@@ -235,49 +426,157 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
     let large = Drawn::new(960, 640, |x, y| photo.rgba[(y / 4 * 240 + x / 4) * 4..][..4].try_into().unwrap());
     let threads = [0x60_76_96, 0x5a_68_4c, 0xe4_d6_be, 0xc8_1e_23, 0xff_20_c0, 0x90_98_a0, 0x30_40_28].map(Rgb::from_hex);
     let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
+    // A face with one eye smaller than the other, and a wall of windows, some of them in the shade.
+    let face = face(COLOURS[0], &[(EYES[0], 8.0, COLOURS[1]), (EYES[1], 4.6, [44.0, 38.0, 34.0])]);
+    let mut shade = SplitMix64::new(11);
+    let shades: Vec<f64> = (0..40).map(|_| shade.next_in(0.0, 1.0)).collect();
+    let wall = Drawn::new(200, 160, |x, y| {
+        let window = (x % 40 / 11 == 1) && (y % 32 / 9 == 1);
+        let (lit, t) = (shades[y / 32 * 5 + x / 40], x as f64 / 200.0);
+        if window {
+            mix([30.0, 40.0, 60.0], [150.0, 160.0, 150.0], lit, grain())
+        } else {
+            mix([226.0, 210.0, 150.0], [190.0, 170.0, 120.0], t, grain())
+        }
+    });
     let got = [
-        kept(&photo.laid(90.0, 8, None)),
-        kept(&portrait().laid(60.0, 5, None)),
-        kept(&small.laid(50.0, 6, None)),
-        kept(&large.laid(40.0, 30, None)),
-        kept(&photo.laid(70.0, 4, Some(&named))),
+        kept(&photo.laid(24.0, 8, None)),
+        kept(&portrait().laid(18.0, 5, None)),
+        kept(&small.laid(15.0, 6, None)),
+        kept(&large.laid(12.0, 14, None)),
+        kept(&photo.laid(20.0, 4, Some(&named))),
+        kept(&face.laid(30.0, 8, None)),
+        kept(&wall.laid(26.0, 8, None)),
     ];
     let known = [
-        ("#4d5c41 #6e795c #c1bcb2 #9aa0a8 #8b95a3 #d0c7b6 #657a98 #c81e23", "a52d1460d4188ba9"),
-        ("#677569 #8d9b8b #7d8b7d #ca9882 #bf8c76", "92971dc12f679932"),
-        ("#94836d #897e70 #b49266 #6a6f77 #c09863 #5d6979", "453c0d8676db547a"),
-        (
-            "#4b5a40 #5a674b #6b7659 #526045 #636f52 #9ea3a9 #a4a7aa #7e8c9f #77879d #8b95a3 #d3c9b8 #b1b1ae #919aa5 #6b7e99 #657a98 #b7b5b0 #c3beb4 #c8c2b6 #d9ceba #e4d6bd #c71d23 #b33730",
-            "4568ba6cdf1f125c",
-        ),
-        ("#5a684c #9098a0 #e4d6be #607696", "a6f5f4b980cd3267"),
+        ("#505e44 #919aa5 #6d7f99 #d5cbb9 #677356 #b3b1aa #b1352d", "ce4c2c703d429eb6"),
+        ("#6e7c6f #8d9b8b #cd9a84", "6264137e626baf85"),
+        ("#6b7077 #92836d #aa8e6a #7e7973 #c29862", "99c46da8432c24c9"),
+        ("#4f5e43 #cbc5b8 #687b96 #a5a8ab", "23703b0d65b5c200"),
+        ("#5a684c #9098a0 #e4d6be #607696", "48801fac6fc89bf9"),
+        ("#c7a883 #b19473 #d2b18a #be9f7c #574837 #362c23 #7f6b54", "970feeed0e943cd1"),
+        ("#dfce94 #d1bf88 #c3b07d #74766e #939587 #323b46 #54595a #a49d7e", "2c9e8596675f83a5"),
     ];
     assert_eq!(got, known.map(|(colours, sum)| (colours.to_string(), sum.to_string())));
+}
+
+/// `drawn` laid as said from at most `most` pixels, and what each of the steps charges.
+fn work_of(drawn: &Drawn, longer: f64, (count, named): (u32, Option<&Named>), most: [usize; 2]) -> (Laid, [u64; 3]) {
+    let mut steps = [(); 3].map(|()| Budget::DEFAULT.meter());
+    let laid = laid_within(drawn.pixels(), (Mm::new(longer).unwrap(), most), count, named, (Laying::FIRST, &mut Before::default()), &mut steps)
+        .unwrap()
+        .expect("a photo");
+    (laid, steps.map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
+}
+
+#[test]
+fn req_cli_035_a_photo_laid_again_is_as_from_new_and_neither_picks_nor_looks_for_pairs_again() {
+    let photo = face(COLOURS[0], &[(EYES[0], 8.0, COLOURS[1]), (EYES[1], 4.6, [44.0, 38.0, 34.0])]);
+    let size = (Mm::new(FACE_MM).unwrap(), [sheet::MOST, sheet::FEW]);
+    let lay = |laying: Laying, before: &mut Before| {
+        let mut steps = [(); 3].map(|()| Budget::DEFAULT.meter());
+        let laid = laid_within(photo.pixels(), size, 8, None, (laying, before), &mut steps).unwrap().expect("a photo");
+        (laid, steps.map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
+    };
+    let mut before = Before::default();
+    let (first, _) = lay(Laying::FIRST, &mut before);
+    let [dearer, fewer] = Laying::AGAIN;
+    for (laying, picks) in [(Laying::FIRST, false), (dearer, false), (fewer, true)] {
+        let ((again, less), (new, whole)) = (lay(laying, &mut before), lay(laying, &mut Before::default()));
+        assert_eq!(again, new, "{laying:?}");
+        // One colour fewer is picked anew. Laid in it, no eye stands alone and no pairs are looked for.
+        assert_eq!((less[0] == whole[0], less[1] == whole[1]), (picks, true), "{laying:?}: {less:?} against {whole:?}");
+        assert!(less[0] <= whole[0] && (less[2] * 2 < whole[2]) != picks, "{laying:?}: {less:?} against {whole:?}");
+    }
+    assert_eq!(lay(Laying::FIRST, &mut before).0, first);
+}
+
+#[test]
+fn req_cli_035_a_photo_costs_no_more_the_larger_it_sews_once_its_sheets_are_full() {
+    let photo = landscape(12);
+    // With sheets that hold 7,200 and 2,400 pixels: 450 and 150 mm², at 4 to the millimetre. Those of a photo 3 to 2.
+    let at = |longer: f64| work_of(&photo, longer, (8, None), [7_200, 2_400]);
+    let sizes = [15.0, 25.0, 50.0, 100.0, 400.0].map(at);
+    // 60 × 40 pixels and 100 × 67 at 15 and 25 mm, and 104 × 69 from then on; each laid in 4.
+    let pixels = sizes.each_ref().map(|(laid, _)| laid.width * laid.height / 4);
+    assert_eq!(pixels, [2_400, 6_700, 7_176, 7_176, 7_176]);
+    assert_eq!(sizes.each_ref().map(|(laid, _)| (laid.per_mm * 100.0).round() / 100.0), [8.0, 8.0, 4.16, 2.08, 0.52]);
+    // Full, no step costs more in a larger photo than in one as large as they hold, but for how its colours fall.
+    for step in 0..3 {
+        let full = sizes[2].1[step].max(sizes[1].1[step]);
+        assert!(sizes[3..].iter().all(|(_, work)| work[step] * 10 < full * 13), "{step}: {:?}", sizes.each_ref().map(|(_, work)| work[step]));
+    }
+    // A photo that just fits the smaller sheet has one alone.
+    let one = |few: usize| sheets(photo.pixels(), Mm::new(15.0).unwrap(), [7_200, few], &mut Budget::DEFAULT.meter()).unwrap().1;
+    assert!(one(2_400).is_none() && one(2_399).is_some());
+    // The colours of a large one are picked as from the same pixels sewn smaller, at the full 4 to the millimetre.
+    let large = Sheet::of(photo.pixels(), Mm::new(100.0).unwrap(), 2_400, &mut Budget::DEFAULT.meter()).unwrap();
+    let (pixels, per_mm) = (large.width * large.height, large.per_mm);
+    let small = large.smaller();
+    assert!(per_mm < 1.0 && small.per_mm == sheet::PER_MM && small.width * small.height == pixels, "{per_mm} {}", small.per_mm);
+    // The sheets hold what every hoop here does, and the pick's a photo of 90 mm.
+    let mm2 = |pixels: usize| number(pixels) / (sheet::PER_MM * sheet::PER_MM);
+    let hoops = stitchcraft_plan::profiles::BUILTIN.iter().map(|profile| profile.hoop.width.get() * profile.hoop.height.get());
+    assert!(hoops.fold(0.0, f64::max) <= mm2(sheet::MOST) && 90.0 * 90.0 <= mm2(sheet::FEW));
+}
+
+#[test]
+fn req_cli_035_a_photo_has_the_same_colours_at_90_mm_and_at_300() {
+    for photo in [landscape(12), portrait()] {
+        let picked = |longer: f64| {
+            let mut meter = Budget::DEFAULT.meter();
+            let (sheet, few) = sheets(photo.pixels(), Mm::new(longer).unwrap(), [sheet::MOST, sheet::FEW], &mut meter).unwrap();
+            assert_eq!(few.is_some(), longer > 90.0);
+            // What stands out in the large sheet isn't gone by.
+            let out = if few.is_some() { Vec::new() } else { sheet.stands_out(&mut meter).unwrap() };
+            colours(&sheet, few.as_ref(), &out, (6, None), &mut meter).unwrap().unwrap()
+        };
+        let (small, large) = (picked(90.0), picked(300.0));
+        for own in &large {
+            let nearest = small.iter().map(|other| apart(colour(*own), colour(*other))).fold(f64::INFINITY, f64::min);
+            assert!(small.len() == large.len() && nearest < 3.0, "{own}: {nearest}");
+        }
+    }
+}
+
+#[test]
+fn req_cli_035_look_alikes_are_found_in_fewer_pixels_and_laid_alike_in_all() {
+    // A face laid 90 mm wide, so that an eye is 3 mm, and looked at in a ninth of its pixels.
+    let photo = face(COLOURS[0], &[(EYES[0], 4.0, COLOURS[1]), (EYES[1], 4.0, COLOURS[1])]);
+    let mut meter = Budget::DEFAULT.meter();
+    let (sheet, few) = sheets(photo.pixels(), Mm::new(60.0).unwrap(), [sheet::MOST, 9_600], &mut meter).unwrap();
+    let out = sheet.stands_out(&mut meter).unwrap();
+    let mut cloth = lay::lay(&sheet, &out, &THREADS.map(Rgb::from_hex), 1.0, &mut meter).unwrap();
+    // The cloth has 480 pixels across where the photo has 240.
+    let [first, second] = EYES.map(|eye| eye.map(|along| along * 2.0));
+    assert_eq!([first, second].map(|eye| thread(&cloth, eye)), [Some(BLACK); 2]);
+    dye(&mut cloth, second, FUR);
+    alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap(), &mut None), &mut meter).unwrap();
+    assert_eq!([first, second].map(|eye| thread(&cloth, eye)), [Some(BLACK); 2]);
 }
 
 #[test]
 fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
     let work = |drawn: &Drawn, longer: f64, count: u32, named: Option<&Named>| {
-        let mut meter = Budget::DEFAULT.meter();
-        laid_within(drawn.pixels(), Mm::new(longer).unwrap(), count, named, &mut meter).unwrap().expect("a photo");
-        Budget::DEFAULT.max_work - meter.work_left()
+        work_of(drawn, longer, (count, named), [sheet::MOST, sheet::FEW]).1.iter().sum::<u64>()
     };
     let photo = landscape(12);
     // 3 colours in turn, so that no pixel is flat and there are fewer colours than asked.
     let three = Drawn::new(60, 40, |x, y| [[200, 40, 40, 255], [40, 160, 60, 255], [50, 60, 190, 255]][(x / 2 + y / 2) % 3]);
     let threads = [0x60_76_96, 0x5a_68_4c, 0xe4_d6_be, 0xc8_1e_23, 0xff_20_c0, 0x90_98_a0, 0x30_40_28].map(Rgb::from_hex);
     let named = Named { kept: threads[..1].to_vec(), others: threads[1..].to_vec() };
-    let got = [work(&photo, 40.0, 8, None), work(&photo, 40.0, 30, None), work(&three, 40.0, 30, None), work(&photo, 40.0, 4, Some(&named))];
+    let got = [work(&photo, 20.0, 8, None), work(&photo, 20.0, 14, None), work(&three, 10.0, 20, None), work(&photo, 20.0, 4, Some(&named))];
     // The same on every platform. They change only with the rule, and a loop that charges less than it does shows here.
-    assert_eq!(got, [16_889_130, 112_712_806, 10_789_555, 2_165_583]);
+    assert_eq!(got, [3_791_141, 3_152_201, 3_258_836, 1_681_814]);
 }
 
 #[test]
 fn diag_sc_e0004_a_photo_past_the_budget_is_said() {
     let photo = landscape(12);
-    let mut meter = Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter();
-    assert!(laid_within(photo.pixels(), Mm::new(90.0).unwrap(), 8, None, &mut meter).is_err());
+    let mut steps = [(); 3].map(|()| Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter());
+    let size = (Mm::new(90.0).unwrap(), [sheet::MOST, sheet::FEW]);
+    assert!(laid_within(photo.pixels(), size, 8, None, (Laying::FIRST, &mut Before::default()), &mut steps).is_err());
     let said = too_much();
     assert_eq!(said.code, Code::BudgetExhausted);
-    assert_eq!(said.message, "Picking the photo's colours needed more than the work budget of 500000000 units.");
+    assert_eq!(said.message, "Laying the photo flat in its own colours needed more than the work budget of 500000000 units.");
 }

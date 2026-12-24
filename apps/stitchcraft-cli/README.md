@@ -34,8 +34,9 @@ Coming with their milestones: `conformance run`, and after 1.0 `import-inkstitch
 - `files.rs` — files are written under a temporary name and renamed into place, so a machine never sees
   half a file, and reads stop past a cap. A file another program writes for `stitch` goes into a folder of
   its own beside the output, removed once read.
-- `photo.rs` tells a photo from a flat drawing, picks a few colours from it and lays it flat in them, before
-  `trace.rs` has it traced.
+- `photo.rs` tells a photo from a flat drawing, picks a few colours from it and lays it flat in them, small
+  parts that look alike in one thread, before `trace.rs` has it traced. `commands/plan.rs` has it laid again when
+  it takes too many thread changes.
 - `trace.rs` has VectorCraft's command line trace a picture, with the steps it runs and the
   program it runs.
 - `tests/picture.rs` runs `stitch plan picture.png` with the test program itself in place of VectorCraft's

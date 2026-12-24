@@ -1,5 +1,6 @@
 //! A photo's sewing order, planned whole (`REQ-AUTO-240` to `REQ-AUTO-243`, M13.108): each thread's turn ordered as one,
-//! with the runs hidden under later shapes known and each fill's start and end chosen for the shapes beside it.
+//! with the runs hidden under later shapes known and each fill's start and end chosen for the shapes beside it. And
+//! what becomes of a design that sews too thick in every order (`REQ-AUTO-244`, M13.110).
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › A photo's turns ordered whole. Every design here is drawn in code.
 //! `src/auto/neighbours/order/tour/` and `src/pipeline/{calm,again}/` have the cases of each step alone.
@@ -7,16 +8,16 @@
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-use stitchcraft_core::{Budget, Code};
+use stitchcraft_core::{Budget, Code, Point};
 use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::auto::{TOUR, digitized};
 use stitchcraft_engine::common::STOP_AFTER;
-use stitchcraft_engine::design::{Design, DesignSettings, Element};
-use stitchcraft_engine::{PlanOutcome, plan};
+use stitchcraft_engine::design::{Design, DesignSettings, Element, Turn};
+use stitchcraft_engine::{PlanOutcome, plan, plan_within};
 use stitchcraft_plan::invariants;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::thickness::{Measure, Thickness};
-use stitchcraft_plan::{SewnStitch, StitchKind, StitchPlan, Thread};
+use stitchcraft_plan::{Rgb, SewnStitch, StitchKind, StitchPlan, Thread};
 use stitchcraft_testkit::designs::{BLUE, GREEN, RED, automatic, fill, letter, p};
 
 type Pt = (f64, f64);
@@ -274,4 +275,110 @@ fn req_auto_243_a_design_that_still_sews_too_thick_is_planned_again_and_the_leas
     assert_eq!(sewn_blades(&[("auto_thick_warn_fills", "2")]), lower);
     // Without the photo's order nothing is planned again.
     assert_eq!(again(&sewn_blades(&[("auto_thick_warn_fills", "2"), (TOUR, "false")])), Vec::<String>::new());
+}
+
+/// 6 strips about 1 mm high one above the other, drawn over each other as a tracer draws them, on a block; and 2 green
+/// and brown squares side by side far below, whose overlap is no concern of the strips'.
+fn strips() -> Vec<Element> {
+    let shapes = [
+        ("s1", (1.8, 5.4), 0x33_41_5c),
+        ("s2", (0.0, 1.8), 0xd9_a4_41),
+        ("s3", (1.8, 3.6), 0x7a_2f_2a),
+        ("block", (5.4, 13.4), 0x24_1b_18),
+        ("s4", (2.7, 4.5), 0xc0_56_2f),
+        ("s5", (0.9, 1.8), 0xe8_d9_b0),
+        ("s6", (4.5, 5.4), 0x5a_7d_4a),
+    ];
+    let thread = |rgb: u32| {
+        let [_, r, g, b] = rgb.to_be_bytes();
+        Thread::new(Rgb::new(r, g, b))
+    };
+    let strip = |(id, (top, bottom), rgb): (&str, Pt, u32)| rect(id, (0.0, top), (36.0, bottom - top), &thread(rgb));
+    let mut drawn: Vec<Element> = shapes.into_iter().map(strip).collect();
+    drawn.extend([rect("left", (0.0, 40.0), (12.0, 12.0), &GREEN), rect("right", (12.0, 40.0), (12.0, 12.0), &RED)]);
+    drawn
+}
+
+/// The settings of the strips: over a base layer, with no thread taken by the cap at the end of planning.
+const STACKED: [(&str, &str); 2] = [("auto_base_layer", "true"), ("auto_thick_cap_fills", "50")];
+
+/// The strips in `style` with `params`.
+fn sewn_strips(style: &str, params: &[(&str, &str)]) -> PlanOutcome {
+    sewn(&styled(strips(), style, &[&STACKED, params].concat()))
+}
+
+/// The most thread that `plan` lays on a spot, in fills.
+fn thickest(plan: &StitchPlan) -> f64 {
+    Thickness::of(plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap().most(Measure::Fills).value
+}
+
+/// What `SC-I0904` says of areas that reach less near a spot that sewed too thick.
+fn reaching_less(outcome: &PlanOutcome) -> Vec<String> {
+    let said = outcome.diagnostics.iter().filter(|said| said.code == Code::AutoUnder && said.message.starts_with("Where shapes reach"));
+    said.map(|said| said.message.clone()).collect()
+}
+
+/// The needle points of the element `id` of `plan`.
+fn points(plan: &StitchPlan, id: &str) -> Vec<Point> {
+    let is = |stitch: &&stitchcraft_plan::Stitch| {
+        stitch.origin.element.and_then(|element| plan.elements.get(element.index())).is_some_and(|element| element.as_str().starts_with(id))
+    };
+    plan.stitches().filter(is).map(|stitch| stitch.at).collect()
+}
+
+#[test]
+fn req_cli_035_a_design_in_more_thread_changes_than_it_may_is_told_by_its_order_alone() {
+    let within = |design: &Design, most: usize| plan_within(design, REFERENCE, &Budget::DEFAULT, most);
+    // With and without a base layer, whose thread counts too, planned once or again for its thickness.
+    for params in [&STACKED[..], &[], &[("auto_thick_warn_fills", "20")]] {
+        let design = styled(strips(), "photo", params);
+        let whole = sewn(&design);
+        let changes = whole.plan.as_ref().unwrap().stats().color_changes;
+        assert!(changes > 3, "{changes}");
+        assert_eq!((within(&design, changes - 1), within(&design, 0)), (Err(changes), Err(changes)), "{params:?}");
+        // One that may take as many sews as it does without a limit.
+        assert!(within(&design, changes) == Ok(whole), "{params:?}");
+    }
+    // Only a design whose turns are ordered whole stops there.
+    assert!(within(&nearest(strips()), 0) == Ok(sewn(&nearest(strips()))));
+}
+
+#[test]
+fn req_auto_244_shapes_that_stack_in_every_order_reach_less_where_they_stack() {
+    let (thick, thin) = (sewn_strips("photo", &[("auto_thick_warn_fills", "20")]), sewn_strips("photo", &[]));
+    let (before, after) = (thick.plan.as_ref().unwrap(), thin.plan.as_ref().unwrap());
+    assert!(thickest(before) > 4.0 && thickest(after) <= 4.0, "{} {}", thickest(before), thickest(after));
+    assert_eq!(reaching_less(&thick), Vec::<String>::new());
+    let said = reaching_less(&thin);
+    assert!(said.len() == 1 && said[0].contains("so near such spots they reach only half as far"), "{said:?}");
+    assert_eq!(invariants::check(after, REFERENCE), Vec::new());
+    // Every shape that sewed still does, and the squares far from the strips sew just as they did.
+    for id in ["block", "s1", "s2", "s3", "s4", "s5", "s6", "left", "right"] {
+        assert_eq!(points(before, id).is_empty(), points(after, id).is_empty(), "{id}");
+    }
+    assert!(!points(after, "left").is_empty());
+    assert_eq!(points(before, "left"), points(after, "left"));
+    // Planned again, it sews the same.
+    assert_eq!(sewn_strips("photo", &[]), thin);
+}
+
+#[test]
+fn req_auto_244_the_spots_are_found_wherever_the_design_lies_in_the_hoop() {
+    // Centred on its stitches, or turned as it is written: the strips reach less all the same.
+    let design = styled(strips(), "photo", &STACKED);
+    for (origin, rotate_on_export) in [(None, Turn::NONE), (Some(p(3.0, 20.0)), Turn::RIGHT), (Some(p(3.0, 20.0)), Turn::LEFT)] {
+        let settings = DesignSettings { origin, rotate_on_export, ..DesignSettings::default() };
+        let outcome = sewn(&Design::new(design.elements().to_vec(), settings).unwrap());
+        assert_eq!(reaching_less(&outcome).len(), 1, "{rotate_on_export:?}");
+        assert!(thickest(outcome.plan.as_ref().unwrap()) <= 4.0, "{rotate_on_export:?}");
+    }
+}
+
+#[test]
+fn req_auto_244_only_a_design_whose_turns_are_ordered_whole_has_areas_reach_less() {
+    // In the logo style, and in the photo style with the order off, a design above the limit sews as it did.
+    let low = ("auto_thick_warn_fills", "1.5");
+    for (style, params) in [("logo", vec![low]), ("photo", vec![low, (TOUR, "false")])] {
+        assert_eq!(reaching_less(&sewn_strips(style, &params)), Vec::<String>::new(), "{style}");
+    }
 }

@@ -61,6 +61,7 @@ use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
 
 /// The design's elements as the layers are flattened ([`flattened`]).
+#[derive(Clone)]
 pub(in crate::auto) struct Flattened<'d> {
     /// The elements that sew, in the order they are digitized, each with its place in the design: an area
     /// moved back under its details, and given what it sews when that isn't its region as drawn.
@@ -75,6 +76,15 @@ pub(in crate::auto) struct Flattened<'d> {
     /// What shows of each area digitized whole under its details, by its place in the design: a guide
     /// steers such an area only where it shows (`REQ-AUTO-109`).
     pub(in crate::auto) shown: BTreeMap<usize, Vec<Polygon>>,
+}
+
+impl Flattened<'_> {
+    /// These, with elements of their own, to keep while the design is planned again.
+    pub(in crate::auto) fn owned(&self) -> Flattened<'static> {
+        let Flattened { elements, kept, said, shown } = self.clone();
+        let elements = elements.into_iter().map(|(index, element)| (index, Cow::Owned(element.into_owned()))).collect();
+        Flattened { elements, kept, said, shown }
+    }
 }
 
 /// An automatic area as the layers are flattened.

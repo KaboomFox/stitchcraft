@@ -151,7 +151,14 @@ pub(super) struct Ordered {
 /// (rule 5); without it, no area is looked at for details. With `rules.once`, a line sews after the fill it
 /// borders only where that costs no thread change (rule 2). With `rules.whole`, each turn of a thread is ordered whole
 /// (rule 6), and a fill is told where to start or end where a run leads to it or from it.
-pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, under: Option<Rgb>, rules: Rules<'_>) -> Ordered {
+/// A design planned again finds how its shapes lie beside each other among `sides`.
+pub(super) fn ordered(
+    shapes: &mut Shapes,
+    moving: &[Moving],
+    budget: &Budget,
+    (under, mut sides): (Option<Rgb>, Option<&mut Sides>),
+    rules: Rules<'_>,
+) -> Ordered {
     let Rules { last, once, whole } = rules;
     let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
@@ -185,7 +192,7 @@ pub(super) fn ordered(shapes: &mut Shapes, moving: &[Moving], budget: &Budget, u
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
     for run in runs(&live, stop) {
-        order.relate(shapes, &run, budget, &mut said);
+        order.relate(shapes, &run, (budget, sides.as_deref_mut()), &mut said);
     }
     // Nothing moves across an element whose neighbours needed more work than the budget allows either.
     let runs = runs(&live, |index| stop(index) || order.kept.contains(&index));
@@ -349,9 +356,14 @@ struct Order<'o> {
     lines: Vec<(usize, usize)>,
 }
 
+/// How the shapes drawn after each of a design's lie beside it, by its place and by whether each thread is threaded once
+/// (`Rules::once`), kept while the design is planned again: neither the shapes nor their places change before they are
+/// ordered.
+pub(super) type Sides = BTreeMap<(usize, bool), Vec<Beside>>;
+
 /// How a shape lies beside one drawn before it.
-#[derive(Debug, PartialEq)]
-enum Beside {
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Beside {
     /// It overlaps that shape, or what one of them paints can't be found: it sews after it.
     After(usize),
     /// A line borders a fill: the fill, then the line. The fill sews first unless what overlaps holds the
@@ -405,7 +417,7 @@ impl Order<'_> {
     /// theirs, a part with a trim or a stop after it after the shape's other parts ([`Self::ended`]), and
     /// of 2 that overlap the one drawn first. An element whose neighbours need more work is [`Order::kept`]
     /// in its place, which is said in `said`.
-    fn relate(&mut self, shapes: &mut Shapes, run: &[usize], budget: &Budget, said: &mut Vec<Diagnostic>) {
+    fn relate(&mut self, shapes: &mut Shapes, run: &[usize], (budget, mut sides): (&Budget, Option<&mut Sides>), said: &mut Vec<Diagnostic>) {
         let pairs = |items: &[usize]| items.iter().copied().zip(items.iter().copied().skip(1)).collect::<Vec<_>>();
         let fixed: Vec<usize> = run.iter().copied().filter(|&index| !self.movable(index)).collect();
         let parts: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.parts(a, b)).collect();
@@ -417,7 +429,11 @@ impl Order<'_> {
         for (at, &index) in run.iter().enumerate() {
             let later = run.get(at + 1..).unwrap_or_default();
             let mut meter = budget.meter();
-            let found = self.beside(shapes, index, later, &mut meter);
+            let known = sides.as_ref().and_then(|sides| sides.get(&(index, self.once)).cloned());
+            let found = known.map_or_else(|| self.beside(shapes, index, later, &mut meter), Ok);
+            if let (Some(sides), Ok(found)) = (sides.as_mut(), &found) {
+                sides.entry((index, self.once)).or_insert_with(|| found.clone());
+            }
             match found.and_then(|found| self.settle(shapes, index, found, &mut meter)) {
                 Ok(()) => {}
                 Err(failed) => {

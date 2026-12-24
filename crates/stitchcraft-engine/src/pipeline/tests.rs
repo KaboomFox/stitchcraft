@@ -63,7 +63,7 @@ fn req_auto_189_an_order_the_strict_rules_allow_is_planned_once() {
 fn req_auto_243_the_thickest_spot_that_counts_is_that_of_the_plan_kept() {
     // Planned a second time, a design keeps the second plan where `SC-W0927` says so, and is planned again by that
     // plan's thickest spot; the warning of thickness alone says nothing of it.
-    let spot = |fills: f64| Some(Thickest { fills, elements: Vec::new() });
+    let spot = |fills: f64| Some(Thickest { fills, elements: Vec::new(), over: Vec::new() });
     let outcome = |codes: &[Code]| PlanOutcome {
         plan: None,
         diagnostics: codes.iter().map(|&code| Diagnostic::new(code, "said")).collect(),

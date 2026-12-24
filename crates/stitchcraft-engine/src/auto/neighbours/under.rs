@@ -59,7 +59,7 @@ use std::collections::BTreeMap;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
 use stitchcraft_params::{Family, StitchType};
 
-use super::{Failed, Kind, Past, Shapes, TOUCHING, envelope, joined, near, no_area};
+use super::{Again, Failed, Kind, Past, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::auto::AutoParams;
 use crate::generators::mm;
 use crate::generators::tatami::rows::axes;
@@ -70,8 +70,11 @@ use crate::normalize::region::ops::{area_of, buffered, buffered_near, difference
 /// The automatic areas of `shapes` reaching under the shapes sewn after them and cut away under the areas
 /// that cover them, and `SC-I0904` for each area cut away whole, for each that needed more work than the
 /// budget allows it and keeps the region it has, and for how many reach under others and how many are cut
-/// away. What `known` has of an area, from planning the design before, is not found again.
-pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, mut known: Option<&mut Known>) -> Vec<Diagnostic> {
+/// away. In a design planned `again`, what is known of an area from planning it before is not found again, and an
+/// area reaches less far near the spots that sewed too thick ([`near`]).
+pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut Again>) -> Vec<Diagnostic> {
+    let (thick, known) = again.map(|again| (again.thick.as_ref(), &mut again.known)).unzip();
+    let (mut known, kept) = known.map(|known| (&mut known.areas, &mut known.splits)).unzip();
     // The overlaps of the areas that reach under others, of those cut away, and of the columns that sew
     // past a rail.
     let (mut reaching, mut cut, mut columns) = (Vec::new(), Vec::new(), Vec::new());
@@ -79,7 +82,7 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, mut known: Option<&m
     // What each area shows and what it sews under the shapes sewn after it, once it has been taken, and the
     // shapes sewn after an area split in their wide and their narrow parts, once found.
     let mut rims: Vec<Option<Rim>> = vec![None; shapes.len()];
-    let mut split: Vec<Option<Split>> = vec![None; shapes.len()];
+    let mut split = Splits { here: vec![Vec::new(); shapes.len()], kept };
     for index in (0..shapes.len()).rev() {
         if shapes.kind(index) == Some(Kind::Part) {
             said.extend(hidden(shapes, index, budget));
@@ -101,7 +104,11 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, mut known: Option<&m
         let (Some(id), Some(rules)) = (shapes.id(index), shapes.rules(index)) else { continue };
         let reach = Reach::of(rules);
         let overlap = reach.along;
-        match beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())) {
+        let found = beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())).and_then(|found| match (found, thick.flatten()) {
+            (Some(whole), Some(thick)) => nearer(shapes, index, (reach, whole, thick), &mut split, (budget, known.as_deref_mut())).map(Some),
+            (found, _) => Ok(found),
+        });
+        match found {
             Ok(Some(found)) => {
                 reaching.extend(found.reaching.then_some(overlap));
                 cut.extend(found.cut.then_some(overlap));
@@ -253,14 +260,48 @@ struct Split {
     lines: Vec<Polygon>,
 }
 
+/// The shapes sewn after an area split in their wide and their narrow parts, each once found and for each width: near a
+/// thick spot an area asks for another than elsewhere ([`near`]).
+struct Splits<'k> {
+    /// Those of the plan being made, by the shapes' places in it.
+    here: Vec<Vec<Split>>,
+    /// Those of the plans before of a design planned again.
+    kept: Option<&'k mut KeptSplits>,
+}
+
+/// Each shape's splits by its id, each with what the shape painted when it was split.
+type KeptSplits = BTreeMap<ElementId, Vec<(Vec<Polygon>, Split)>>;
+
+impl Splits<'_> {
+    /// The shape `later` of `shapes` split by `width`, as it was found before when it painted the same.
+    fn found(&self, shapes: &Shapes, later: usize, width: f64) -> Option<Split> {
+        if let Some(known) = self.here.get(later).and_then(|found| found.iter().find(|known| known.width == width)) {
+            return Some(known.clone());
+        }
+        let (_, parts) = shapes.paint(later)?;
+        let before = self.kept.as_ref()?.get(&shapes.id(later)?)?;
+        before.iter().find(|(of, known)| known.width == width && of == parts).map(|(_, known)| known.clone())
+    }
+
+    /// Keeps `split` of the shape `later` of `shapes`.
+    fn keep(&mut self, shapes: &Shapes, later: usize, split: &Split) {
+        if let Some(here) = self.here.get_mut(later) {
+            here.push(split.clone());
+        }
+        if let (Some(kept), Some(id), Some((_, parts))) = (self.kept.as_mut(), shapes.id(later), shapes.paint(later)) {
+            kept.entry(id).or_default().push((parts.to_vec(), split.clone()));
+        }
+    }
+}
+
 /// The shape `later` of `shapes` grown by [`TOUCHING`], split in its parts at least `width` wide and its
 /// narrower ones, as `found` has it or with `meter`'s work. A satin column and a part's line or column are
 /// open whole. Of an area, the wide parts are those a disc `width` across fits on: the area shrunk by half
 /// the width and grown again by as much. A shape that paints nothing has no parts, though [`near_later`]
 /// finds none such: it goes by what a shape paints, which nothing changes while an area is taken.
-fn split_of(shapes: &mut Shapes, later: usize, width: f64, found: &mut [Option<Split>], meter: &mut Meter) -> Result<Split, Failed> {
-    if let Some(Some(known)) = found.get(later).filter(|known| known.as_ref().is_some_and(|known| known.width == width)) {
-        return Ok(known.clone());
+fn split_of(shapes: &mut Shapes, later: usize, width: f64, found: &mut Splits, meter: &mut Meter) -> Result<Split, Failed> {
+    if let Some(known) = found.found(shapes, later, width) {
+        return Ok(known);
     }
     let grown = shapes.grown(later, meter)?.unwrap_or_default();
     // The width is what a split found once is found again by: without it the split is made again, the same.
@@ -276,9 +317,7 @@ fn split_of(shapes: &mut Shapes, later: usize, width: f64, found: &mut [Option<S
             split.narrow = joined(difference(&grown, &split.wide, meter))?;
         }
     }
-    if let Some(slot) = found.get_mut(later) {
-        *slot = Some(split.clone());
-    }
+    found.keep(shapes, later, &split);
     Ok(split)
 }
 
@@ -319,8 +358,13 @@ impl Reach {
 
     /// The reach under a narrow shape: [`UNDER_NARROW`] of it along the rows, and no more across them.
     fn narrow(self) -> Reach {
-        let along = self.along * UNDER_NARROW;
-        Reach { along, across: self.across.min(along), ..self }
+        Reach { column: self.column, ..self.less(UNDER_NARROW) }
+    }
+
+    /// `share` of the reach along the rows and under a part's column, and across the rows no more than that.
+    fn less(self, share: f64) -> Reach {
+        let along = self.along * share;
+        Reach { along, across: self.across.min(along), column: self.column * share, ..self }
     }
 
     /// `parts` grown by the reach, with `meter`'s work: every point within the ellipse round a point of
@@ -473,9 +517,18 @@ fn uncovered(part: &[Polygon], covering: &[Polygon], meter: &mut Meter) -> Resul
 
 /// What became of each automatic area beside the shapes sewn after it, by its id, kept while a design is planned
 /// again in another order (`REQ-AUTO-243`): finding it is most of a photo's planning, and most areas have the
-/// same shapes round them in every order.
+/// same shapes round them in every order. Every way an area was found is kept: each plan has 2 orders, a line after the
+/// fills it borders or not (`REQ-AUTO-189`), and a plan again comes back to those of the plans before.
 #[derive(Default)]
-pub(crate) struct Known(BTreeMap<ElementId, (Round, Option<Found>)>);
+pub(crate) struct Known {
+    /// What became of each area.
+    areas: KnownAreas,
+    /// The shapes sewn after them, split.
+    splits: KeptSplits,
+}
+
+/// What became of each area, each time with its reach and what lay round it.
+type KnownAreas = BTreeMap<ElementId, Vec<(Reach, Round, Option<Found>)>>;
 
 /// What an area's place beside the shapes sewn after it goes by: its region, and what each of those that come near
 /// it paints, in the order they are sewn. Their kinds and settings are those of the design.
@@ -486,8 +539,8 @@ fn beside_once(
     shapes: &mut Shapes,
     index: usize,
     reach: Reach,
-    split: &mut [Option<Split>],
-    (budget, known): (&Budget, Option<&mut Known>),
+    split: &mut Splits,
+    (budget, known): (&Budget, Option<&mut KnownAreas>),
 ) -> Result<Option<Found>, Failed> {
     let area = shapes.region(index).map(<[Polygon]>::to_vec).unwrap_or_default();
     let (Some(known), Some(id), Some(bounds)) = (known, shapes.id(index), envelope(&area)) else {
@@ -496,11 +549,12 @@ fn beside_once(
     let later = near_later(shapes, index, &bounds, &mut budget.meter())?;
     let paint = |later: usize| (shapes.id(later), shapes.paint(later).map(|(_, parts)| parts.to_vec()).unwrap_or_default());
     let round = (area, later.into_iter().map(paint).collect());
-    if let Some((_, found)) = known.0.get(&id).filter(|(before, _)| *before == round) {
+    let before = known.entry(id).or_default();
+    if let Some((.., found)) = before.iter().find(|(by, before, _)| *by == reach && *before == round) {
         return Ok(found.clone());
     }
     let found = beside(shapes, index, reach, split, &mut budget.meter())?;
-    known.0.insert(id, (round, found.clone()));
+    before.push((reach, round, found.clone()));
     Ok(found)
 }
 
@@ -527,7 +581,7 @@ impl Found {
 /// The region of the automatic area `index` of `shapes` beside the shapes sewn after it, with its `reach`
 /// and `meter`'s work; `None` when the areas sewn after it cover it whole. `split` keeps each shape sewn
 /// after it split in its wide and its narrow parts, for the areas sewn before it.
-fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut [Option<Split>], meter: &mut Meter) -> Result<Option<Found>, Failed> {
+fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, meter: &mut Meter) -> Result<Option<Found>, Failed> {
     let area = shapes.region(index).map(<[Polygon]>::to_vec).unwrap_or_default();
     let Some(bounds) = envelope(&area) else { return Ok(Some(Found::apart(area))) };
     // The areas and the parts' lines and columns sewn after it that come near it, and every area, column and
@@ -716,6 +770,11 @@ fn spread(overlaps: &[f64]) -> String {
     let (least, most) = (mm(least), mm(most));
     if least == most { least } else { format!("{least} to {most}") }
 }
+
+mod near;
+
+pub(crate) use near::Thick;
+use near::nearer;
 
 #[cfg(test)]
 mod tests;

@@ -40,6 +40,9 @@ const STAND_IN: &str = "STITCHCRAFT_TEST_VECTORCRAFT_KEEPS";
 const FAILS: &str = "STITCHCRAFT_TEST_VECTORCRAFT_FAILS";
 /// Set, the stand-in ends well without saving a document.
 const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
+/// Set, the stand-in saves a document in as many colours as each of its numbers says, one call after another, and the
+/// [`TRACED`] one after the last.
+const COLOURFUL: &str = "STITCHCRAFT_TEST_VECTORCRAFT_COLOURFUL";
 /// The document the stand-in saves: a badge VectorCraft traced.
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
 /// What the stand-in says when it fails: VectorCraft's own words, and a colour code a terminal would act on.
@@ -66,6 +69,17 @@ fn photo() -> Vec<u8> {
     }))
 }
 
+/// A photo of fur, whose stripes are laid in many small patches, as a PNG file.
+fn fur() -> Vec<u8> {
+    png(&image::RgbaImage::from_fn(240, 160, |x, y| {
+        let grain = (x * 7919 + y * 104_729 + x * y * 31) % 9;
+        // A stripe every 26 pixels, that bends every 50 and breaks every 38.
+        let wave = |at: u32, every: u32| (at % every).abs_diff(every / 2) * 100 / (every / 2);
+        let light = wave(x + wave(y, 50) / 6, 26) * 7 / 10 + wave(y + x / 3, 38) / 3 + grain;
+        image::Rgba([light + 88, light + 70, light + 52, 255].map(|level| u8::try_from(level).unwrap()))
+    }))
+}
+
 /// `image` as a PNG file.
 fn png(image: &image::RgbaImage) -> Vec<u8> {
     let mut png = Vec::new();
@@ -75,11 +89,21 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
+    ("diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now", diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now),
+    (
+        "req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most",
+        req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most,
+    ),
     ("diag_sc_i1208_a_photo_says_each_colour_picked_for_it", diag_sc_i1208_a_photo_says_each_colour_picked_for_it),
     (
         "req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those",
         req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those,
     ),
+    (
+        "diag_sc_i1211_a_photo_larger_than_the_hoops_here_is_laid_coarser_and_said_to_be",
+        diag_sc_i1211_a_photo_larger_than_the_hoops_here_is_laid_coarser_and_said_to_be,
+    ),
+    ("req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size", req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size),
     (
         "req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine",
         req_cli_030_a_photo_with_named_threads_is_traced_once_in_threads_of_the_machine,
@@ -206,9 +230,31 @@ fn stand_in(keeps: &Path) -> ExitCode {
     }
     if std::env::var_os(SAVES_NOTHING).is_none() {
         let saved = args.iter().skip_while(|arg| *arg != "--export").nth(1).unwrap();
-        std::fs::copy(TRACED, saved).unwrap();
+        let calls = std::fs::read_to_string(keeps).unwrap().lines().count();
+        let counts = std::env::var(COLOURFUL).unwrap_or_default();
+        match counts.split(' ').nth(calls - 1).and_then(|count| count.parse().ok()) {
+            Some(count) => std::fs::write(saved, colourful(count)).unwrap(),
+            None => drop(std::fs::copy(TRACED, saved).unwrap()),
+        }
     }
     ExitCode::SUCCESS
+}
+
+/// The [`TRACED`] document with `count` squares in its place, side by side and each in a colour of its own.
+fn colourful(count: usize) -> Vec<u8> {
+    let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
+    let squares = (0..count).map(|at| {
+        let (left, red) = (30.0 * at as f64, at as f64 / count as f64);
+        let anchors = [[left, 0.0], [left + 28.0, 0.0], [left + 28.0, 28.0], [left, 28.0]].map(|point| json!({"p": point}));
+        let fill = json!({"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": red, "g": 0.4, "b": 1.0 - red}}});
+        json!({
+            "id": 100 + at,
+            "appearance": {"items": [fill]},
+            "kind": {"type": "path", "path": {"subpaths": [{"anchors": anchors, "closed": true}]}},
+        })
+    });
+    document["document"]["layers"][0]["kind"]["children"] = squares.collect();
+    serde_json::to_vec(&document).unwrap()
 }
 
 /// `stitch` run in `dir` with `args`, this program standing in for VectorCraft's command line with
@@ -340,7 +386,9 @@ fn base64_decoded(text: &str) -> Vec<u8> {
 fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactly_those() {
     let dir = TempDir::new("picture-photo");
     std::fs::write(dir.join("hills.jpg"), photo()).unwrap();
-    for (options, most, width) in [(&["--size", "60"][..], 8, 240), (&["--size", "60", "--colours", "3"], 3, 240), (&[], 8, 477)] {
+    for (options, most, width) in
+        [(&["--size", "30"][..], 8, 240), (&["--size", "30", "--colours", "3"], 3, 240), (&["--profile", "brother-pe800-4x4"], 8, 792)]
+    {
         let mut args = vec!["plan", "hills.jpg", "-o", "hills.pes", "--report", "hills.json"];
         args.extend(options);
         let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
@@ -367,7 +415,7 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         let expected =
             json!({"mode": "color", "palette": "documentLibrary", "library": "loaded/threads.gpl", "colors": listed.len(), "method": "abutting"});
         assert_eq!(trace, expected);
-        // At 4 pixels to the millimetre of the size it sews at: the one asked, or the hoop's 129 × 179 mm less a pixel's share.
+        // At 8 pixels to the millimetre of the size it sews at: the one asked, or the hoop's 99 mm.
         assert!(flat.width().abs_diff(width) < 40 && flat.width() * 2 == flat.height() * 3, "{} × {}", flat.width(), flat.height());
         // What was picked is said first, each in plain words and as a colour.
         let said = text(&out.stderr);
@@ -379,6 +427,91 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         }
         let report: Value = serde_json::from_slice(&std::fs::read(dir.join("hills.json")).unwrap()).unwrap();
         assert_eq!(report["diagnostics"][0]["code"], "SC-I1208");
+    }
+}
+
+fn req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-sizes");
+    // Taller than wide, as the reference machine's hoop is, so that with no size it sews 119 × 179 mm.
+    let tall = image::load_from_memory(&fur()).unwrap().rotate90().into_rgba8();
+    std::fs::write(dir.join("fur.png"), png(&tall)).unwrap();
+    for (options, longer) in [(&[][..], 179.0), (&["--size", "25"], 25.0), (&["--size", "60"], 60.0)] {
+        let mut args = vec!["plan", "fur.png", "-o", "fur.pes"];
+        args.extend(options);
+        let (out, call) = stitch(dir.path(), &args, None);
+        assert_eq!(out.status.code(), Some(0), "{options:?}: {}", text(&out.stderr));
+        let flat = image::load_from_memory(&given(&call.unwrap()).1).unwrap();
+        assert!((f64::from(flat.height()) - 8.0 * longer).abs() < 8.0, "{options:?}: {} × {}", flat.width(), flat.height());
+        assert!(!text(&out.stderr).contains("SC-I1211"), "{}", text(&out.stderr));
+    }
+}
+
+fn diag_sc_i1211_a_photo_larger_than_the_hoops_here_is_laid_coarser_and_said_to_be() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-large");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    // The stand-in saves a badge whatever is asked, so only the picture laid is as large.
+    let (out, call) = stitch(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "300"], None);
+    let said = text(&out.stderr);
+    let first = "info SC-I1211: The photo sews so large that it was laid at 5.2 pixels to the millimetre, not 8: the edges of its patches \
+                 follow it less closely.";
+    assert!(said.lines().any(|line| line == first), "{said}");
+    let flat = image::load_from_memory(&given(&call.unwrap()).1).unwrap();
+    assert!(flat.width().abs_diff(1549) < 8, "{}", flat.width());
+}
+
+fn diag_sc_i1210_a_photo_laid_again_says_its_thread_changes_then_and_now() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-said-again");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let args = ["plan", "hills.png", "-o", "hills.pes", "--size", "30"];
+    let said = text(&stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("12 8"))]).0.stderr);
+    let mut lines = said.lines().skip_while(|line| !line.contains("SC-I1210"));
+    let first = "info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It now takes 7.";
+    assert_eq!(lines.next(), Some(first), "{said}");
+    assert_eq!(lines.next(), Some("  hint: Ask for fewer thread changes with --colours 6, or keep every small patch by giving --colours 8."));
+}
+
+fn req_cli_034_a_photo_over_9_thread_changes_is_laid_again_twice_at_the_most() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-photo-again");
+    std::fs::write(dir.join("fur.png"), fur()).unwrap();
+    std::fs::write(dir.join("square.png"), drawing()).unwrap();
+    let again =
+        |now: &str| Some(format!("info SC-I1210: The photo took 11 thread changes, more than 9, so it was laid again more simply. It {now}."));
+    // How many colours the plans have, one after another, and what is asked; then how many are traced, how many colours
+    // the one written has, and what is said. A plan in 13 is too wide for the hoop.
+    for (picture, colours, options, calls, written, said) in [
+        ("fur.png", "10", &[][..], 1, 10, None),
+        ("fur.png", "12 10", &[], 2, 10, again("now takes 9")),
+        ("fur.png", "12 11 9 9", &[], 3, 9, again("now takes 8")),
+        ("fur.png", "12 11 12 9", &[], 3, 11, again("still takes 10")),
+        ("fur.png", "12 13 10", &[], 3, 10, again("now takes 9")),
+        ("fur.png", "12 13 13 9", &[], 3, 12, again("still takes 11")),
+        ("fur.png", "12 10", &["--colours", "8"], 1, 12, None),
+        ("square.png", "12 10", &[], 1, 12, None),
+    ] {
+        let mut args = vec!["plan", picture, "-o", "out.pes", "--traced", "out.vectorcraft", "--size", "30"];
+        args.extend(options);
+        let (out, traced) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new(colours))]);
+        assert_eq!((out.status.code(), traced.len()), (Some(0), calls), "{colours} {options:?}: {}", text(&out.stderr));
+        assert_eq!(text(&out.stderr).lines().find(|line| line.contains("SC-I1210")).map(ToString::to_string), said, "{colours}");
+        let shapes = std::fs::read_to_string(dir.join("out.vectorcraft")).unwrap().matches("\"anchors\"").count();
+        assert_eq!(shapes, written, "{colours}");
+        if calls == 3 {
+            // Each is laid in another way.
+            let [first, second, third] = [0, 1, 2].map(|call| given(&traced[call]).1);
+            assert!(first != second && second != third && third != first);
+        }
     }
 }
 
@@ -409,7 +542,7 @@ fn diag_sc_i1208_a_photo_says_each_colour_picked_for_it() {
     }
     let dir = TempDir::new("picture-photo-said");
     std::fs::write(dir.join("hills.png"), photo()).unwrap();
-    let (out, _) = stitch_calls(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "60", "--colours", "2"], None, &[]);
+    let (out, _) = stitch_calls(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "30", "--colours", "2"], None, &[]);
     let said = text(&out.stderr);
     let first = said.lines().next().unwrap();
     assert!(

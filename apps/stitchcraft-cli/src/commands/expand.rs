@@ -28,6 +28,7 @@ use super::plan::{self, Source};
 use super::{Outcome, Status, asked_profile, distinct, render_diagnostics, write_files};
 use crate::cli::ExpandArgs;
 use crate::files::{self, Scratch, Unwritten};
+use crate::photo::Before;
 use crate::trace;
 
 /// What `stitch expand` writes, by the output's extension.
@@ -155,5 +156,5 @@ fn traced(
     let name = args.design.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
     let scratch = Scratch::beside(&args.output)
         .map_err(|error| Outcome::unwritten("", &Unwritten { path: args.output.clone(), error, written: Vec::new() }))?;
-    trace::picture(&name, bytes, profile, tracing, &scratch).map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
+    trace::picture(&name, bytes, profile, (tracing, &mut Before::default()), &scratch).map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
 }

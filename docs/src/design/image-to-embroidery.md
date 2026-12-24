@@ -4868,8 +4868,49 @@ thick is kept.
 **Planned again** (`REQ-AUTO-243`, `stitchcraft_engine::pipeline`'s `again`). A design that still sews above
 the warning's limit is planned again up to 3 times. The fills on its thickest spot are first sewn the least
 thick way. Then the turns that sew them keep the nearest next, and then every turn. The least thick plan is
-kept. The areas and fills that nothing changed for are taken from the plan before. An expanded design has the
+kept. The areas and fills that nothing changed for are taken from the plans before, and so are the layers and how the
+shapes lie beside each other, which no order changes. An expanded design has the
 order first chosen, and none of what planning does about its thickness.
+
+**Reaching less near a thick spot** (`REQ-AUTO-244`, `under::near`). Shapes about as thin as the overlap, side by
+side, each lie whole under the next. Every order stacks them. So a design that is still above the limit is planned
+from its first order again, up to 3 times more. Near each spot above the limit the areas lie half as far
+under the others, then a quarter, and then the turns there keep the nearest next too. The least thick of all the
+plans is kept, and `SC-I0904` says so.
+
+**A large design** (`REQ-AUTO-245`). A plan again costs as much as the design has stitches. So one of more than 40,000
+is planned again 3 times at the most. First the fills on its thickest spot sew the least thick way. In the other 2 plans
+areas lie half as far and a quarter as far under each other near the spots. The order stays. The largest of 160 photos has
+33,475 stitches at 90 mm, so none of that size changes. 12 of them are planned again. Those 3 plans bring 11 to the
+limit, the same 11 as 6 plans do. The other sews 4.53 fills, where 6 plans give 4.09. `SC-I0907` says so where a spot stays above the limit.
+
+A spot is read in a square of 1 mm, and thread in it comes from edges up to an overlap outside it. So near is 1.5 mm
+to each side of the spot's middle. Everywhere else an area reaches as far as ever.
+
+<!-- shot: auto-thin-strips -->
+**each strip reaching its whole overlap**
+
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., each strip reaching its whole overlap](../images/generated/auto-thin-strips-1.png)
+
+**reaching less near the spots above 4 fills, as the photo style plans it**
+
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., reaching less near the spots above 4 fills, as the photo style plans it](../images/generated/auto-thin-strips-2.png)
+<!-- /shot -->
+
+**Measured** (2026-12-23, 160 photos traced in 8 threads, the photo style). 7 sewed above 4 fills after every plan
+again, up to 5.3. With this one does, at 4.1. The other 153 sew stitch for stitch as before.
+
+The overlap covers what the thread pulls in at an edge, so giving it up could show cloth. 2 measures disagreed on
+that. Each shape of 5 of the photos was drawn in by 0.3 mm on every side, and gaps up to 0.6 mm wide opened.
+Drawn in along the rows alone, 1 photo still opened 2 gaps, 0.47 mm wide. So by the shapes the rule failed. But
+shapes don't show the thread that lies there already. So the stitches themselves were drawn, as thread 0.4 mm wide
+with each row's end pulled in by 0.3 mm. On the 7 photos the cloth that shows grew by 0.009 % of the picture at the
+most. On 6 of them no new patch is wider than 0.23 mm. The seventh has one 0.34 mm wide, narrower than a thread. It
+comes from the order. The first plan has the same order, and against it nothing opens wider than 0.10 mm. A
+[sew-out](../plan/machine-testing.md) decides.
+
+Letting the shapes on the thickest spot reach less along their whole edge cured as many photos. It opened gaps on up to 2.4 %
+of the picture by the first measure, 0.2 % for this rule, so it isn't done.
 
 **Photos only.** On 76 logos, patches, texts and older photos the order gained few threads on the flat
 designs. On 3 of them it sewed the letters of 2 lines to and fro between the lines with as many threads, which
@@ -7183,13 +7224,13 @@ sew it unlike the tutorial's flow.
 
 ## A photo in its own colours
 
-M13.106 (`REQ-CLI-028` to `REQ-CLI-031`). Thread is sold in hundreds of colours, and the reference machine
+M13.106 and M13.110 (`REQ-CLI-028` to `REQ-CLI-035`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
 
 <!-- shot: photo-own-colours -->
-![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is red with a dark side. Below is a swatch of each colour, the one that covers most first: light grey, 4 greens, red, brown and a greyish green. The greyish green shows only as a thin rim on the pear.](../images/generated/photo-own-colours.png)
+![On the left, a photo of a yellow-green pear with a brown stem on a light grey backdrop. A small red berry lies at its lower right. On the right, the same photo laid flat in 8 colours. The pear is in 4 flat greens from pale to dark olive, with ragged edges between them. Its stem is brown. The berry is one flat red. Below is a swatch of each colour, the one that covers most first. They run from light grey through 4 greens to red, a greyish green and brown. The greyish green shows only as a thin rim on the pear.](../images/generated/photo-own-colours.png)
 <!-- /shot -->
 
 **A drawing or a photo.** A logo has its colours already, and it is traced as it is given. `stitch` tells the
@@ -7201,40 +7242,140 @@ pictures, looked at once, all 610 of drawings were told right and 247 of 250 pho
 drawing is a dark shape before a plain sky, and it traces in the machine's threads. A drawing in more than 8
 flat colours, or with a gradient or a shadow, is taken for a photo.
 
-**The size.** The photo is resampled to 4 pixels to the millimetre of the size it sews at
-(`photo/sheet.rs`), and its colours are averaged over 0.15 mm, in light. A photo of 12 megapixels
-takes no more work after that than a small one.
+**The size.** The photo is resampled to 8 pixels to the millimetre of the size it sews at
+(`photo/sheet.rs`), in light. A photo of 12 megapixels takes no more work after that than a small one.
 
-**The pick** (`photo/pick.rs`). The colours are those with the least sum of squared distances from a sample of
-8,000 pixels to the nearest colour. The distance is HyAB, the difference in lightness and the distance in
-CIELAB's plane of hues added, with hue counted 1.5 times. A pixel counts by its colour's share of the photo to
-the power -0.4. The square and that weight give a small red roof a thread, and hue counted more keeps grey
-off skin.
+**Large sizes** (`REQ-CLI-035`). With no `--size` a photo sews as large as the hoop holds. Each step's work is
+bounded all the same:
 
-**The laying** (`photo/lay.rs`). Each pixel takes the nearest colour. A patch under 4 mm² then joins the
-neighbour nearest the photo's colour there. A patch of 0.8 mm² or more stays when the photo there lies more
-than 22 from what is round it, as an eye or a nose does.
+- The colours are picked from at most 130,000 averaged pixels, which a photo of 90 mm has. They hardly change with the
+  size. On 2 photos those at 90 and 300 mm lay within 1 step of 255 of each other.
+- The parts that look alike are looked for in those pixels too.
+- The photo is laid at 8 pixels to the millimetre up to 250 cm², more than any built-in hoop holds. Sewn
+  larger, it is laid at fewer, and `SC-I1211` says at how many.
+- Each of the 3 steps has the work budget to itself.
 
-**The count is 8.** The owner's rule is that a photo sews in fewer than 10 thread changes. With 8 colours the
-20 photos sewn took 7 to 9. `--colours` asks for more or fewer. A rule that took fewer when the photo looked
-the same lost something on 3 of the 23 photos it changed.
+**The pick** (`photo/pick.rs`, `REQ-CLI-031`). The 8 colours are picked together: those with the least sum of
+squared distances from the photo's pixels to the nearest of them. The distance is the difference in lightness
+and, added to it, the step in CIELAB's plane of hues, where strength counts 1.5 times and hue twice. A pixel
+counts more the rarer its colour is, and up to 3 times as much where it stands out from what is round it. The
+square and those weights give a small red roof a thread, and hue counted twice keeps grey-green off skin.
 
-**Measured** on a public set of natural photos, kept out of the repository, 90 mm across. The distance is
-the mean HyAB from the traced picture to the photo. The next column is the same with both seen from half a
-metre. An area is a
-region of the photo of 4 mm² or more, and it is far off when it ends more than 25 away. The rule was made on
-the first 100 photos, and the other 250 were measured once.
+Every pixel counts. An earlier build picked from a sample of 5,000 pixels. Another draw of the sample then
+moved the 8 colours by 2 to 16 on average at nearly the same sum, and the look of a face with them. The pick
+now goes in 3 steps:
 
-| Photos | Colours | Distance | Seen from half a metre | Areas far off | Patches |
-|---|---|---|---|---|---|
-| 100 | 8 of the machine's 61 | 19.9 | 15.3 | 8.8 % | 284 |
-| 100 | 8 of the photo's own | 10.0 | 6.2 | 0.4 % | 179 |
-| 250 others | 8 of the machine's 61 | 19.4 | 15.1 | 10.6 % | 256 |
-| 250 others | 8 of the photo's own | 9.9 | 6.3 | 0.6 % | 161 |
+1. The pixels are gathered in cells of colour, 3 units wide, each its pixels' mean and all they count. For the
+   search the cells are 5 units wide or more, so that there are 600 at the most.
+2. The search begins from 20 sets. In each, the one swap that lowers the sum most is made, again and again, until none
+   does.
+3. In the 10 best sets each colour moves off the cells by smaller and smaller steps while the sum falls. The best
+   set then is the photo's.
 
-Each of the 350 photos came nearer. Given the photo itself in place of the flat picture, with the same 8
-colours, Image Trace left 51 loose threads on the 20 photos sewn, and 32 given the flat picture, at the same
-distance.
+With the threads a person names, the set is picked from those by the same sum.
+
+**The laying** (`photo/lay.rs`, `REQ-CLI-032`). Each pixel takes the nearest colour, with the photo's fine light and
+dark made 0.7 times stronger first. That leaves thousands of patches, and each is a start, an end and often a
+thread to cut. So a patch joins the neighbour that costs least when the cost is under the patch's price. The
+cost is the area it covers times how much further from the photo it comes to lie. The price has 3 parts:
+
+- It is 18 times the photo's median fine contrast, from 9 to 100. A soft photo then keeps as many patches
+  as a crisp one.
+- Each millimetre past 5 to the nearest other patch of its thread adds 12, up to 30 mm. A patch alone in its
+  corner costs a long jump.
+- What stands out costs up to 3 times as much to join, as an eye or a nose does.
+
+A patch under 0.3 mm² always joins.
+
+**Look-alikes** (`photo/alike.rs`, `REQ-CLI-033`). A person sees the eyes of a face before anything else, and one eye
+in black beside one in brown looks wrong. The last step finds small parts that look alike in the photo, by
+colour, size and outline, mirrored or moved. It looks for no eye and no face. It does 2 things:
+
+- 2 patches that are each other's only look-alikes, laid in 2 threads, both take the thread that stands out
+  more.
+- Where one stands and its look-alike was lost, the lost one comes back, at least 1.2 mm² large. The engine
+  sews nothing under 1 mm² as a patch of its own.
+
+The step changes the pixels of those patches only. On 140 photos it changed 75 patches on 55 of them. Each was
+looked at beside the photo: about half look better, the rest the same.
+
+**Laid again over 9 thread changes** (`REQ-CLI-034`). A photo's thread changes are known only once it is planned.
+Over 9, `stitch plan` lays the photo again at twice each patch's price. What stands out keeps its first price, since
+dearer for all alike the photo lost an eye. If the design still has more than 9, the photo is laid in 7 colours at the
+first price. A new design is kept only when it sews with fewer changes, and `SC-I1210` gives the count before and
+after. Of 93 photos 3 were laid twice and 5 three times, and none ended over 9. With `--colours` a photo is laid once.
+
+The thread changes are known once the shapes are ordered. So a laying over 9 is planned no further
+(`stitchcraft_engine::plan_within`), but for the one that sews in the end. The colours and the look-alikes come from
+the photo alone. The next laying takes them from the one before.
+
+**How long it takes** (2026-12-24, 2 cores, 12 photos, medians). The hoop's size is what a photo takes with no
+`--size`, 129 to 179 mm. "Before" is main before M13.110.
+
+| Size | Seconds before | Seconds now | Slowest before | Slowest now | Detail before | Detail now | Thickest before | Thickest now |
+|---|---|---|---|---|---|---|---|---|
+| 60 mm | 1.1 | 3.9 | 5.8 | 7.2 | 0.62 | 0.71 | 4.6 | 3.9 |
+| the hoop's | 4.7 | 16.3 | 23.9 | 46.6 | 0.82 | 0.87 | 4.2 | 4.2 |
+
+At the hoop's size 8 of the 12 show more fine detail than before and none less.
+
+**The count is 8.** The owner's rule is that a photo sews in fewer than 10 thread changes. `--colours` asks for
+more or fewer.
+
+**Measured** on public sets of photos, kept out of the repository, 90 mm across. In 8 colours of its own in
+place of the machine's 61, the mean distance to the photo (HyAB) fell from 19.9 to 10.0 on 100 photos and from
+19.4 to 9.9 on 250 others (M13.106). Each of the 350 came nearer. The table is of the laying by price
+(M13.110), sewn, medians. "Before" is M13.106's laying, which joined every patch under 4 mm². Detail is how much of
+the photo's fine light and dark the sewn picture shows, where 1 is all of it. The distance is seen from half a
+metre. In the rows of real thread each colour is the nearest of a chart of 425.
+
+| Photos | Laying | Detail | Distance, picked colours | Distance, real thread | Loose threads | Most thread changes |
+|---|---|---|---|---|---|---|
+| 73 | before | 0.80 | 5.8 | 9.6 | 30 | 10 |
+| 73 | by price | 0.86 | 6.3 | 9.9 | 32 | 9 |
+| 20 others, of people | before | 0.82 | 7.9 | 11.6 | 33 | 9 |
+| 20 others, of people | by price | 0.86 | 8.3 | 11.5 | 31 | 9 |
+| 27 pets, unseen | before | 0.79 | 6.4 | 10.4 | 31 | 9 |
+| 27 pets, unseen | by price | 0.85 | 7.2 | 10.6 | 29 | 9 |
+| 40 held out | before | 0.81 | 6.2 | 9.8 | 32 | 10 |
+| 40 held out | by price | 0.84 | 6.9 | 10.4 | 33 | 9 |
+
+The rule was made on the first 93. The other 67 were chosen by a fixed seed when it was done, and scored once in
+numbers alone. The 27 were unopened before. The 40 were never looked at, and were scored once before in numbers for
+earlier rules.
+
+- **Detail is better** on 61 of the 73, 18 of the 20, 24 of the 27 and 36 of the 40, and worse on none.
+- **The colours seen from half a metre are 0.5 to 0.7 further off** in the picked colours. On the 73 they are further on
+  30 and nearer on 6, and on the last 67 further on 31 and nearer on 5. Most of that is the price of more small patches. One blue sky turned grey, and another sky lost its
+  clouds.
+- **In real thread they are 0.3 further off** on the 73 and 0.6 on the 40. Each colour is rounded to a spool alone, so 2 can
+  move apart. Picked from the 425 threads in place of the photo's own colours, 8 colours came nearer the photo than
+  before on 47 of the 73. A list of a person's own threads is the next step, and the pick takes any list already.
+- **Stitches** rise by 11 % at the median of the 73.
+- **Loose threads and thickness** are of plans before the turns were ordered whole. With that order 25 threads are left
+  loose at the median, for 24 before this laying. 3 of the 73 sew over 4 fills on a spot, 5.3 at the most, where none did
+  before. The finer picture lays more strips on each other there.
+
+**Faces.** 30 faces of people and 31 of pets were looked at enlarged, as sewn, beside the photo. Of the people 19 look
+better than before, 8 the same and 3 worse. Of the pets it is 18, 11 and 2. Both eyes are there and alike on 15 of the 24
+pets that show 2, where they were on 12. The 5 worse ones have skin or fur in deep shadow that falls into black, or a
+patch of a foreign hue on the skin.
+
+2 ways to choose a better set for faces were tried, on one half of 93 photos, and dropped. Sets within 5 % of the
+least sum can differ much in a face, and the least sum isn't the best face more often than chance.
+
+- **The set that keeps what stands out nearest once laid**, of those within 5 %, changed 23 of the 45 photos of the
+  other half. There 2 faces of people were better and 2 worse, and so it was with the pets: a pink nose came back on
+  one cat, and a dog's pink tongue turned grey.
+- **Each part of the picture counted, not each pixel,** took detail from the faces of pets, 0.92 to 0.88.
+
+**How large a face must be.** A face needs room, since the engine sews no patch under 1 mm². 12 clear faces were laid
+at 8 to 30 mm from the forehead to the chin and looked at flat. Both eyes and the mouth could be read on 5 of them at 15 mm,
+on 8 at 20 mm and on 10 at 25 mm, and hardly on any under 12 mm.
+
+<!-- shot: photo-face-sizes -->
+![A drawn portrait of a woman in brown hair and a blue top, and to its right the same laid flat in 8 colours or fewer with a face 10, 15 and 25 mm tall. At 10 mm the face is one bare patch of skin. At 15 mm it has its lips, a shadow down one side and one dark spot for an eye. At 25 mm both eyes are there with their whites, and both brows.](../images/generated/photo-face-sizes.png)
+<!-- /shot -->
 
 **Threads a person names.** With `--keep-colour` or `--drop-colour` the colours are picked from the machine's
 threads: the kept ones, and with them those that bring the photo nearest. The photo is traced once then.
@@ -7247,9 +7388,10 @@ alone names a grey by a vivid entry of its lightness. On 12 photos the area name
 11.9 % to 0.5 %. The list gives each thread's own colour in plain words and as `#rrggbb`, and the screen's name
 beside it (`REQ-THREAD-004`).
 
-**What it doesn't do.** Patterns of low contrast fade, such as a leopard's spots, since a quiet patch joins its
-neighbours. Dark skin before a dark, muted background can share a thread with it. 2 colours can have one
-nearest spool on a chart. Nothing of this has been sewn on fabric yet.
+**What it doesn't do.** A small colour that nothing near it shares can still lose its thread: of 2,802 on the 73
+photos about 1 in 8 did, and a ninth thread didn't cure it. On 9 of 24 photos of animals the 2 eyes still
+differ, mostly where one lies in shadow. Dark skin before a dark, muted background can share a thread with
+it. Nothing of this has been sewn on fabric yet.
 
 **When the picture can't be read** by `stitch`, it is traced as it is, in the machine's threads, and
 `SC-W1209` says why. So it is with a `stitch` built without its `cutout` feature, which decodes pictures and

@@ -29,12 +29,15 @@ pub const STANDIN: &str = "STITCHCRAFT_PROSE_STANDIN";
 /// The tests that compare the engine's and the plug-in's output with numbers and lists recorded in the
 /// repository: the test sheets' sizes and stitch counts, the Auto effect's sheets and explanations, and the
 /// plug-in's manifests. A change to what sews moves them, and they are what a round's tests most often
-/// fail on. Each is a package and the arguments `cargo test` gets after it.
+/// fail on. And the cases that plan a drawing and a photo at several sizes: the other cases have one size each. Each is a
+/// package and the arguments `cargo test` gets after it.
 pub const RECORDED: &[(&str, &[&str])] = &[
     ("stitchcraft-engine", &["--lib", "testsheets::"]),
     ("stitchcraft-engine", &["--lib", "auto::tests::"]),
     ("stitchcraft-engine", &["--test", "auto_sheets"]),
     ("stitchcraft-vc-plugin", &["--lib", "manifest::"]),
+    ("stitchcraft-cli", &["--test", "suite", "sizes::"]),
+    ("stitchcraft-cli", &["--test", "picture", "req_cli_035"]),
 ];
 
 /// The folders, besides the packages' own, whose files the recorded tests read.
@@ -241,9 +244,14 @@ mod tests {
         let found = package_folders(&util::metadata().unwrap(), &root);
         for (package, args) in RECORDED {
             let folder = &found.iter().find(|(name, _)| name == package).unwrap_or_else(|| panic!("no package {package}")).1;
-            let [kind, name] = args else { panic!("{args:?}: a kind of target and a name") };
+            let [kind, name, filter @ ..] = args else { panic!("{args:?}: a kind of target and a name") };
+            assert!(filter.is_empty() || (*kind == "--test" && filter.len() == 1), "{args:?}: one filter, of a test target");
             let there = match *kind {
-                "--test" => root.join(folder).join(format!("tests/{name}.rs")).is_file(),
+                // The target's own file names what its filter does: a module of it, or its tests.
+                "--test" => [format!("tests/{name}.rs"), format!("tests/{name}/main.rs")]
+                    .iter()
+                    .find_map(|file| std::fs::read_to_string(root.join(folder).join(file)).ok())
+                    .is_some_and(|text| filter.iter().all(|filter| text.contains(filter.trim_end_matches("::")))),
                 // A filter on the library's tests starts with a module of the library.
                 "--lib" => {
                     let module = name.split("::").next().unwrap();

@@ -115,9 +115,9 @@ use guides::Guides;
 pub(crate) use holes::Open;
 use holes::clear;
 use marks::Marks;
-pub(crate) use neighbours::Again;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
+pub(crate) use neighbours::{Again, Thick};
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{TOUCHING, is_part};
 pub use params::{
@@ -460,7 +460,7 @@ fn inner<'d>(design: &'d Design, budget: &Budget, strict: bool) -> Sewing<'d> {
 
 /// [`inner`], each thread's turn ordered whole by `again` where the lowest automatic shape asks for it (`auto_tour`,
 /// `REQ-AUTO-240`). A glyph alone gives none: a text sews in its reading order.
-fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, again: Option<&mut Again>) -> Sewing<'d> {
+fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut again: Option<&mut Again>) -> Sewing<'d> {
     let automatic = design.elements().iter().any(|element| element.automatic);
     if !design.sort_colours && !automatic {
         let diagnostics = marks::unused_all(&design.marks, &design.guides);
@@ -507,7 +507,15 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, again:
     // The picture's background is left out before anything is digitized, unless the lowest shape sews it, and
     // the layers are flattened: what shows of the background inside the picture is sewn.
     let background = neighbours::background(design, rules.first().and_then(Option::as_ref), budget);
-    let layers = neighbours::flattened(design, &rules, matches!(background, Some(Background::Found)), budget);
+    // They are the same each time a design is planned.
+    let tours = rules.iter().flatten().next().is_some_and(|rules| rules.auto_tour);
+    let layers = again.as_ref().and_then(|again| again.layers.clone()).unwrap_or_else(|| {
+        let layers = neighbours::flattened(design, &rules, matches!(background, Some(Background::Found)), budget);
+        if let Some(again) = again.as_mut().filter(|_| tours) {
+            again.layers = Some(layers.owned());
+        }
+        layers
+    });
     // Thin lines, such as the strands of fur a photo traces into, merge into the areas beside them.
     let (layers, merges, would) = neighbours::lines_merged(layers, (&rules, &others), design.settings.min_satin_stroke_width, &marks, budget);
     let mut tally = style::Tally::default();
@@ -589,7 +597,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, again:
     // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
     let glyphs: BTreeSet<usize> = elements.iter().enumerate().filter(|(_, element)| glyph(element)).map(|(index, _)| index).collect();
     let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks, glyphs: &glyphs };
-    let whole = again.filter(|_| lowest.is_some_and(|rules| rules.auto_tour));
+    let whole = again.filter(|_| tours);
     let toured = whole.is_some();
     let mut beside = neighbours::beside(sewn, &design.settings, budget, how, (base.map(|rules| (rules, &mut taken)), whole));
     diagnostics.extend(std::mem::take(&mut beside.said));

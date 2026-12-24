@@ -1,11 +1,12 @@
 //! A photo laid flat in a few colours of its own before VectorCraft's command line traces it (`REQ-CLI-028` to
-//! `REQ-CLI-031`; `docs/src/design/image-to-embroidery.md` › A photo in its own colours).
+//! `REQ-CLI-033`; `docs/src/design/image-to-embroidery.md` › A photo in its own colours).
 //!
 //! **Why.** Image Trace, given a machine's 61 threads, traces a photo in those of them that cover most of it. They
 //! are few and vivid, so skin, fur and grass sew in colours the photo doesn't have, and a small bright colour gets
 //! no thread. Thread comes in hundreds of colours, and a person threads the spool they choose. So the colours are
-//! picked from the photo ([`pick`]), each part of it is laid in the nearest of them ([`lay`]), and VectorCraft
-//! traces that flat picture in exactly those colours. The machine's own list only gives each its name on the screen.
+//! picked from the photo ([`pick`]), each part of it is laid in the nearest of them ([`lay`]), 2 small parts that look
+//! alike, as the eyes of a face do, are laid alike ([`alike`]), and VectorCraft traces that flat picture in exactly
+//! those colours. The machine's own list only gives each its name on the screen.
 //!
 //! **A flat drawing isn't picked from** ([`drawing`]). A logo has its colours already, and the pick would add the
 //! blends along its soft edges to them, so it is traced as it was given.
@@ -18,17 +19,46 @@
 //! seed, and breaks ties by order, so that a photo gets the same colours on every platform. Every loop over its
 //! pixels charges the meter.
 
+pub mod alike;
 pub mod drawing;
 pub mod lay;
+pub mod look;
 pub mod pick;
 pub mod sheet;
 
+use std::collections::BTreeMap;
+
+use sheet::Sheet;
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Mm};
 use stitchcraft_plan::Rgb;
+use stitchcraft_plan::palette::color::Lab;
 
 /// How many colours a photo is laid in when `--colours` doesn't say: with 8 a photo sews in fewer than 10 thread
 /// changes, some of them back to a thread sewn before.
 pub const COLOURS: u32 = 8;
+
+/// The most thread changes a photo is planned with, when laying it again can help: each is a rethread by hand on a
+/// machine with one needle.
+pub const MOST_CHANGES: usize = 9;
+
+/// How a photo is laid: at how many times the price a patch has ([`lay`]), and in how many colours fewer than asked.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Laying {
+    /// How many times its price a patch costs that doesn't stand out.
+    pub dearer: f64,
+    /// How many colours fewer it is laid in.
+    pub fewer: u32,
+}
+
+impl Laying {
+    /// How each photo is laid at first.
+    pub const FIRST: Laying = Laying { dearer: 1.0, fewer: 0 };
+    /// How it is laid again while it takes more than [`MOST_CHANGES`] thread changes, the way that loses less of what stands
+    /// out first. How many it takes is known only once it is planned: which patch must sew before which depends on what the
+    /// tracer and the engine make of them. Of 93 photos 8 took more. Dearer patches cured 3 of them, and one colour fewer
+    /// the other 5.
+    pub const AGAIN: [Laying; 2] = [Laying { dearer: 2.0, fewer: 0 }, Laying { dearer: 1.0, fewer: 1 }];
+}
 
 /// A colour to measure with: its lightness, and its place in the plane of hues, as CIELAB gives them.
 pub type Colour = [f64; 3];
@@ -38,6 +68,38 @@ pub type Colour = [f64; 3];
 pub fn apart(x: Colour, y: Colour) -> f64 {
     let ([l, a, b], [m, c, d]) = (x, y);
     (l - m).abs() + ((a - c) * (a - c) + (b - d) * (b - d)).sqrt()
+}
+
+/// The colour of `rgb`.
+pub fn colour(rgb: Rgb) -> Colour {
+    let Lab { l, a, b } = Lab::from_rgb(rgb);
+    [l, a, b]
+}
+
+/// How much a difference in hue counts against one in lightness, in [`told_apart`].
+pub const HUE: f64 = 2.0;
+
+/// How far apart a person sees `x` and `y`: as [`apart`], with the step in hue counted [`HUE`] times and the step in the
+/// colour's strength `strength` times. Greys have no hue to miss.
+pub fn told_apart(x: Colour, y: Colour, strength: f64) -> f64 {
+    let strong = |[_, a, b]: Colour| (a * a + b * b).sqrt();
+    told_apart_by((x, strong(x)), (y, strong(y)), strength)
+}
+
+/// [`told_apart`], of 2 colours each with its distance from grey.
+fn told_apart_by((x, far): (Colour, f64), (y, near): (Colour, f64), strength: f64) -> f64 {
+    let ([l, a, b], [m, c, d]) = (x, y);
+    let stronger = (far - near) * (far - near);
+    let hue = ((a - c) * (a - c) + (b - d) * (b - d) - stronger).max(0.0);
+    (l - m).abs() + (strength * strength * stronger + HUE * HUE * hue).sqrt()
+}
+
+/// How far from what is round it a place's colour lies for it to stand out as much as any.
+pub const STANDS_OUT: f64 = 30.0;
+
+/// How much a place `out` from what is round it stands out, up to 1.
+fn stands(out: f64) -> f64 {
+    out.min(STANDS_OUT) / STANDS_OUT
 }
 
 /// `n` as a number to compute with.
@@ -72,7 +134,7 @@ pub struct Named {
 }
 
 /// A photo laid flat.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Laid {
     /// Its width, in pixels.
     pub width: usize,
@@ -82,33 +144,101 @@ pub struct Laid {
     pub rgba: Vec<u8>,
     /// Its colours, the one that covers most first.
     pub colours: Vec<Rgb>,
+    /// How many of its pixels are a millimetre: [`FULL_PER_MM`], or fewer in one sewn large.
+    pub per_mm: f64,
 }
+
+/// What laying a photo found that laying it again needs too: neither goes by how it is laid ([`Laying`]). It is of one photo,
+/// sewn at one size in the threads named, if any.
+#[derive(Debug, Default)]
+pub struct Before {
+    /// Its colours, by how many were asked for.
+    colours: BTreeMap<usize, Vec<Rgb>>,
+    /// The places in it that look alike ([`look::pairs`]).
+    pairs: Option<Vec<look::Pair>>,
+}
+
+/// How many pixels a photo is laid in along each millimetre, unless it sews larger than [`sheet::MOST`] of its sheet's
+/// pixels hold.
+pub const FULL_PER_MM: f64 = 8.0;
 
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or
-/// from the threads `named`; nothing of a flat drawing, or of a picture without an opaque pixel. `SC-E0004` when it
-/// needs more work than the budget has.
-pub fn laid(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named>) -> Result<Option<Laid>, Diagnostic> {
-    laid_within(picture, longer, count, named, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+/// from the threads `named`, as `laying` says; nothing of a flat drawing, or of a picture without
+/// an opaque pixel. What laying it `before` found is taken from there. `SC-E0004` when it needs more work than the budget has.
+pub fn laid(
+    picture: Pixels<'_>,
+    longer: Mm,
+    count: u32,
+    named: Option<&Named>,
+    (laying, before): (Laying, &mut Before),
+) -> Result<Option<Laid>, Diagnostic> {
+    let steps = &mut [(); 3].map(|()| Budget::DEFAULT.meter());
+    laid_within(picture, (longer, [sheet::MOST, sheet::FEW]), count, named, (laying, before), steps).map_err(|_| too_much())
 }
 
-/// [`laid`], charging `meter`.
-fn laid_within(picture: Pixels<'_>, longer: Mm, count: u32, named: Option<&Named>, meter: &mut Meter) -> Result<Option<Laid>, Exhausted> {
-    if drawing::is_drawing(picture, meter)? {
+/// [`laid`] from a sheet of the first of `most` pixels or so, and with its colours picked from one of the second. Each step
+/// has a meter of its own: the colours picked, the photo laid in them, and its look-alikes laid alike. What each may cost is
+/// held by the sheets' sizes, however large the photo sews.
+fn laid_within(
+    picture: Pixels<'_>,
+    (longer, most): (Mm, [usize; 2]),
+    count: u32,
+    named: Option<&Named>,
+    (laying, before): (Laying, &mut Before),
+    [to_pick, to_lay, to_settle]: &mut [Meter; 3],
+) -> Result<Option<Laid>, Exhausted> {
+    if drawing::is_drawing(picture, to_pick)? {
         return Ok(None);
     }
-    let sheet = sheet::Sheet::of(picture, longer, meter)?;
-    let Some(crowd) = pick::Crowd::of(&sheet, meter)? else { return Ok(None) };
-    let count = usize::try_from(count).unwrap_or(usize::MAX);
-    let colours = match named {
-        Some(named) => crowd.from_list(named, count, meter)?,
-        None => crowd.own(count, meter)?,
+    let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
+    let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+    let out = sheet.stands_out(to_pick)?;
+    let colours = match before.colours.get(&count) {
+        Some(known) => known.clone(),
+        None => match colours(&sheet, few.as_ref(), &out, (count, named), to_pick)? {
+            Some(colours) => before.colours.entry(count).or_insert(colours).clone(),
+            None => return Ok(None),
+        },
     };
-    lay::lay(&sheet, &colours, meter).map(Some)
+    let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, to_lay)?;
+    alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
+    Ok(Some(cloth.done(&colours)))
+}
+
+/// `picture`, sewn `longer`, in `most` pixels or so to lay it from; and in `few` when that has more, for the steps that go
+/// over it again and again.
+fn sheets(picture: Pixels<'_>, longer: Mm, [most, few]: [usize; 2], meter: &mut Meter) -> Result<(Sheet, Option<Sheet>), Exhausted> {
+    let sheet = Sheet::of(picture, longer, most, meter)?;
+    let more = sheet.width * sheet.height > few;
+    let fewer = if more { Some(Sheet::of(picture, longer, few, meter)?) } else { None };
+    Ok((sheet, fewer))
+}
+
+/// The `count` colours picked from `sheet`, which stands out by `out`, or from the threads `named`; nothing when it has no
+/// opaque pixel. When there is one in fewer pixels, `few`, they are picked from that, as from the photo sewn as small as those
+/// make it: what stands out in a photo, and which colours it has, hardly depend on the size it sews at.
+fn colours(
+    sheet: &Sheet,
+    few: Option<&Sheet>,
+    out: &[f64],
+    (count, named): (usize, Option<&Named>),
+    meter: &mut Meter,
+) -> Result<Option<Vec<Rgb>>, Exhausted> {
+    let crowd = match few.cloned().map(Sheet::smaller) {
+        Some(few) => pick::Crowd::of(&few, &few.stands_out(meter)?, meter)?,
+        None => pick::Crowd::of(sheet, out, meter)?,
+    };
+    let Some(crowd) = crowd else { return Ok(None) };
+    match named {
+        Some(named) => crowd.named(named, count, meter),
+        None => crowd.own(count, meter),
+    }
+    .map(Some)
 }
 
 /// `SC-E0004`: the photo needs more work than the budget has.
 fn too_much() -> Diagnostic {
-    let message = format!("Picking the photo's colours needed more than the work budget of {} units.", Budget::DEFAULT.max_work);
+    let message = format!("Laying the photo flat in its own colours needed more than the work budget of {} units.", Budget::DEFAULT.max_work);
     Diagnostic::new(Code::BudgetExhausted, message).with_fix(Fix::Hint("Give a smaller picture, or fewer --colours.".to_string()))
 }
 

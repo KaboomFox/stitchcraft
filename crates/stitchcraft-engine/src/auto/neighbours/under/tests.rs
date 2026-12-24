@@ -110,6 +110,9 @@ fn req_auto_067_an_area_reaches_half_as_far_under_a_narrow_shape() {
     let narrow = Reach { along: 1.0, across: 0.4, column: 0.7, angle: 30.0 }.narrow();
     assert_eq!(narrow, Reach { along: 0.5, across: 0.4, column: 0.7, angle: 30.0 });
     assert_eq!(Reach { along: 0.6, across: 0.4, column: 0.6, angle: 0.0 }.narrow().across, 0.3);
+    // A quarter of a reach is a quarter under a part's column too.
+    let less = Reach { along: 1.0, across: 0.4, column: 0.8, angle: 30.0 }.less(0.25);
+    assert_eq!(less, Reach { along: 0.25, across: 0.25, column: 0.2, angle: 30.0 });
     // An area wider than 3 overlaps is reached under by the whole overlap, and a narrower one by half.
     let strip = |wide: f64| area("second", (10.0, 0.0), (10.0 + wide, 10.0));
     assert_eq!([under(strip(3.1)), under(strip(2.9)), under(strip(1.0))], [11.0, 10.5, 10.5]);
@@ -294,7 +297,7 @@ fn req_auto_067_an_area_whose_overlap_needs_more_work_to_part_sews_it_whole_and_
     // its region, which is said.
     let parted = |work: u64| {
         let mut shapes = Shapes::new(corner(), &DesignSettings::default(), &Budget::DEFAULT);
-        let (mut rims, mut split) = (vec![None; 3], vec![None; 3]);
+        let (mut rims, mut split) = (vec![None; 3], none_split(3));
         for index in (0..3).rev() {
             let reach = Reach::of(shapes.rules(index).unwrap());
             let found = beside(&mut shapes, index, reach, &mut split, &mut Budget::DEFAULT.meter()).map_err(|_| ()).unwrap().unwrap();
@@ -360,6 +363,11 @@ fn req_auto_067_an_area_that_needs_more_work_for_its_reach_keeps_its_region_at_e
     }
 }
 
+/// No split found yet, of `count` shapes planned for the first time.
+fn none_split(count: usize) -> Splits<'static> {
+    Splits { here: vec![Vec::new(); count], kept: None }
+}
+
 #[test]
 fn req_auto_067_a_shape_is_split_once_for_the_areas_sewn_before_it_that_share_a_width() {
     // 2 squares on the left of a broad area with a narrow arm, far from each other: the one taken second
@@ -385,32 +393,59 @@ fn req_auto_067_a_shape_is_split_once_for_the_areas_sewn_before_it_that_share_a_
             })
             .collect()
     };
-    let work = |sewn: Vec<Sewn>, index: usize, split: &mut Vec<Option<Split>>| {
-        let run = |split: &mut Vec<Option<Split>>, meter: &mut Meter| {
+    let work = |sewn: Vec<Sewn>, index: usize, split: &mut Vec<Vec<Split>>| {
+        let run = |here: &mut Vec<Vec<Split>>, meter: &mut Meter| {
+            let mut split = Splits { here: here.clone(), kept: None };
             let mut shapes = Shapes::new(pair_of(&sewn), &DesignSettings::default(), &Budget::DEFAULT);
             let reach = Reach::of(shapes.rules(index).unwrap());
-            beside(&mut shapes, index, reach, split, meter).ok().flatten().map(|found| far(&found.parts).0)
+            let found = beside(&mut shapes, index, reach, &mut split, meter).ok().flatten();
+            *here = split.here;
+            found.map(|found| far(&found.parts).0)
         };
         let cost = least(|meter| run(&mut split.clone(), meter).is_some());
         (cost, run(split, &mut Budget::DEFAULT.meter()).unwrap())
     };
     let pair =
         |params: &[(&str, &str)]| vec![area_with("upper", (0.0, 0.0), (10.0, 4.0), params), area("lower", (0.0, 30.0), (10.0, 34.0)), second()];
-    let mut split = vec![None; 3];
+    let mut split = vec![Vec::new(); 3];
     let lower = work(pair(&[]), 1, &mut split);
-    assert!(split[2].as_ref().is_some_and(|split| split.width == 3.0
+    assert!(matches!(split[2].as_slice(), [split] if split.width == 3.0
         && !split.wide.is_empty()
         && !split.narrow.is_empty()
         && split.open.is_empty()
         && split.lines.is_empty()));
     let (found, again) = (split.clone(), work(pair(&[]), 0, &mut split));
-    let alone = work(pair(&[]), 0, &mut vec![None; 3]);
+    let alone = work(pair(&[]), 0, &mut vec![Vec::new(); 3]);
     assert!(again.0 < alone.0 && again.1 == alone.1 && split == found, "{again:?} {alone:?}");
     assert_eq!((lower.1, alone.1), (11.0, 10.5), "under the body, and under the arm");
     // An area with another overlap splits it by its own width: 2 mm wide, the arm is wide to an overlap of
     // 0.6 mm, which reaches whole under it.
     let other = work(pair(&[("auto_overlap_mm", "0.6")]), 0, &mut split);
-    assert_eq!((other.1, split[2].as_ref().map(|split| split.width)), (10.6, Some(0.6 * WIDE)));
+    assert_eq!(other.1, 10.6);
+    // Both are kept: an area of the first overlap finds its own again.
+    assert_eq!(split[2].iter().map(|split| split.width).collect::<Vec<_>>(), [3.0, 0.6 * WIDE]);
+    let both = split.clone();
+    assert_eq!((work(pair(&[]), 0, &mut split), split), (again, both));
+}
+
+#[test]
+fn req_auto_244_a_shape_split_in_a_plan_before_is_split_so_again_while_it_paints_the_same() {
+    let shapes = |far: f64| Shapes::new(vec![area("a", (0.0, 0.0), (far, 10.0))], &DesignSettings::default(), &Budget::DEFAULT);
+    let mut kept = KeptSplits::new();
+    let mut split = |far: f64, width: f64, work: u64| {
+        let mut found = Splits { here: vec![Vec::new()], kept: Some(&mut kept) };
+        split_of(&mut shapes(far), 0, width, &mut found, &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).ok()
+    };
+    let work = Budget::DEFAULT.max_work;
+    // Nothing is known at first, and then all but another shape's or another width's split.
+    assert_eq!(split(10.0, 3.0, 0), None);
+    let first = split(10.0, 3.0, work);
+    assert!(first.as_ref().is_some_and(|split| split.width == 3.0 && !split.wide.is_empty()));
+    assert_eq!((split(12.0, 3.0, 0), split(10.0, 2.0, 0)), (None, None));
+    let others = (split(12.0, 3.0, work), split(10.0, 2.0, work));
+    assert!(others.0.is_some() && others.0 != first && others.1.is_some() && others.1 != first);
+    assert_eq!(split(10.0, 3.0, 0), first);
+    assert_eq!((split(12.0, 3.0, 0), split(10.0, 2.0, 0)), others);
 }
 
 /// A part's satin column of the shape `shape`, its part the box from `from` to `to`, its rails along the
@@ -611,7 +646,7 @@ fn req_auto_205_a_neighbour_s_part_beyond_the_window_costs_the_overlaps_no_geome
             let settings = DesignSettings::default();
             let mut shapes = Shapes::new(sewn(), &settings, &Budget::DEFAULT);
             let reach = Reach::of(shapes.rules(0).unwrap());
-            let mut split = vec![None; shapes.len()];
+            let mut split = none_split(shapes.len());
             split_of(&mut shapes, 1, WIDE * reach.along, &mut split, &mut Budget::DEFAULT.meter()).unwrap();
             beside(&mut shapes, 0, reach, &mut split, meter).is_ok()
         })
@@ -640,7 +675,7 @@ fn req_auto_205_each_window_reaches_as_far_as_its_step_needs() {
 #[test]
 fn req_auto_243_an_area_planned_again_is_as_it_was_and_found_again_only_where_what_lies_round_it_changed() {
     let sewn = |far: f64| vec![area("a", (0.0, 0.0), (10.0, 10.0)), area("b", (10.0, 0.0), (20.0, 10.0)), area("c", (far, 0.0), (far + 10.0, 10.0))];
-    let mut known = Known::default();
+    let mut known = Again::default();
     let mut again = |sewn: Vec<Sewn>, work: u64| {
         let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
         let said = super::reached(&mut shapes, &Budget { max_work: work, ..Budget::DEFAULT }, Some(&mut known));
@@ -654,4 +689,7 @@ fn req_auto_243_an_area_planned_again_is_as_it_was_and_found_again_only_where_wh
     let moved = again(sewn(40.0), Budget::DEFAULT.max_work);
     assert_eq!(moved, reached(sewn(40.0), &Budget::DEFAULT));
     assert!(moved != first);
+    // Both ways each was found are known now, whichever comes next.
+    assert_eq!(again(sewn(20.0), 3), first);
+    assert_eq!(again(sewn(40.0), 3), moved);
 }

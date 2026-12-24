@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::diag::called;
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
 use stitchcraft_plan::thickness::{Layer, Limits, Measure, Over, Report, Spot, Thickness};
 use stitchcraft_plan::{ElementRef, MachineProfile, StitchPlan};
 
@@ -198,9 +198,19 @@ pub(crate) fn finished(
     // The thickest spot of what comes back, as measured: the thickness guard needs no measure of its own
     // (`REQ-AUTO-189`).
     let fills = measured.as_ref().ok().and_then(Option::as_ref).map(|thickness| thickness.most(Measure::Fills).value);
+    let over = measured.as_ref().ok().and_then(Option::as_ref).map(|thickness| over(thickness, held.limits.warn_fills)).unwrap_or_default();
     let (warning, elements) = told(plan, measured, &held.limits, told_by, &mut meter);
     said.extend(warning);
-    (said, fills.map(|fills| Thickest { fills, elements }))
+    (said, fills.map(|fills| Thickest { fills, elements, over }))
+}
+
+/// The middles of the spots of `thickness` above `limit` fills. Few plans have any, and none but those is gone through.
+fn over(thickness: &Thickness, limit: f64) -> Vec<Point> {
+    if thickness.most(Measure::Fills).value <= limit {
+        return Vec::new();
+    }
+    let spots = (0..thickness.values(Measure::Fills).len()).filter_map(|at| thickness.at_spot(Measure::Fills, at));
+    spots.filter(|spot| spot.value > limit).map(|spot| spot.at).collect()
 }
 
 /// The thickest spot of a plan, as the cap at the end of planning measured it.
@@ -210,6 +220,8 @@ pub(crate) struct Thickest {
     pub(crate) fills: f64,
     /// The elements that lay thread there, when the plan warns of its thickness.
     pub(crate) elements: Vec<ElementId>,
+    /// The middles of the spots above the warning's limit.
+    pub(crate) over: Vec<Point>,
 }
 
 /// The elements the pass and the cap work with, by their ids: the base layer's pieces, the elements in the
@@ -416,6 +428,23 @@ mod tests {
             [("auto_thick_warn_fills", "2.5"), ("auto_thick_fail_fills", "4"), ("auto_thick_warn_points", "7"), ("auto_thick_fail_points", "9")];
         let rules = AutoParams::from_set(&set.into_iter().collect()).unwrap().params;
         assert_eq!(limits(&rules), Limits { warn_fills: 2.5, fail_fills: 4.0, warn_points: 7.0, fail_points: 9.0 });
+    }
+
+    #[test]
+    fn req_auto_244_the_spots_over_a_limit_are_those_that_sew_more_than_it() {
+        let thickness = Thickness::of(&plan(3, 0), &mut Budget::DEFAULT.meter()).unwrap().unwrap();
+        let values = thickness.values(Measure::Fills);
+        let most = thickness.most(Measure::Fills);
+        // Of the values there are, one in the middle as the limit: the spots of just that value are not over it.
+        let mut limits: Vec<f64> = values.to_vec();
+        limits.sort_by(f64::total_cmp);
+        let limit = limits[limits.len() / 2];
+        let spots = over(&thickness, limit);
+        let more = values.iter().filter(|value| **value > limit).count();
+        assert!(more > 0 && values.iter().any(|value| *value < limit));
+        assert_eq!(spots.len(), more);
+        assert!(spots.iter().all(|spot| thickness.at(Measure::Fills, *spot) > limit) && spots.contains(&most.at));
+        assert_eq!(over(&thickness, most.value), []);
     }
 
     /// The default of the automatic setting `key`, as the settings' reference states it.

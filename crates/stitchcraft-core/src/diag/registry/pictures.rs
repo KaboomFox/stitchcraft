@@ -83,6 +83,25 @@ macro_rules! picture_codes {
         ///
         /// Nothing to do for a flat drawing. For a photo, give a smaller picture.
         PhotoNotRead = "SC-W1209", Warning, "Picture's colours not read";
+
+        /// Planned as it was first laid flat, the photo took more than 9 thread changes. Each is a rethread by hand
+        /// on a machine with one needle. So `stitch plan` laid the photo again with fewer small patches, had
+        /// VectorCraft trace it and planned it again, and where that wasn't enough once more in one colour fewer.
+        /// The plan is the last of them.
+        ///
+        /// The message gives the thread changes at first and now, which may still be more than 9. A photo is laid
+        /// again only when `--colours` isn't given: give `--colours 8` to keep the first, or a smaller count for
+        /// fewer changes.
+        PhotoLaidAgain = "SC-I1210", Info, "Photo laid again for fewer thread changes";
+
+        /// A photo is laid flat at 8 pixels to the millimetre before VectorCraft traces it. This one sews larger than
+        /// 250 cm², more than 130 by 180 mm, and at that many pixels laying it would take more work than the budget
+        /// allows. So it was laid at fewer, and the edges of its patches follow the photo less closely. Patches so small
+        /// that only the finer picture would show them join what is round them.
+        ///
+        /// The message gives how many pixels to the millimetre it was laid at. Nothing to do: on a photo that large the
+        /// eyes of a face are far larger than a pixel.
+        PhotoLaidCoarser = "SC-I1211", Info, "Photo laid coarser for its size";
         }
     };
 }

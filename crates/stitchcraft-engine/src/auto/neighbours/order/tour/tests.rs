@@ -17,7 +17,7 @@ fn toured(sewn: Vec<Sewn>, kept: Option<&Kept>, budget: &Budget) -> (Vec<String>
     let moving: Vec<Moving> =
         sewn.iter().enumerate().map(|(shape, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape, line: 0 }).collect();
     let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-    let ordered = ordered(&mut shapes, &moving, budget, None, Rules { last: false, once: true, whole: kept });
+    let ordered = ordered(&mut shapes, &moving, budget, (None, None), Rules { last: false, once: true, whole: kept });
     let ids = shapes.elements.iter().map(|element| element.id.to_string()).collect();
     let told = shapes.elements.iter().filter(|element| ordered.told.contains(&element.id));
     let told = told.map(|element| (element.id.to_string(), [element.hints.start, element.hints.end])).collect();
@@ -133,7 +133,7 @@ fn req_auto_241_a_drawn_start_or_end_stands() {
         Moving { free: true, made: true, shape: 1, line: 0 },
         Moving { free: true, made: true, shape: 2, line: 0 },
     ];
-    let ordered = ordered(&mut shapes, &moving, &Budget::DEFAULT, None, Rules { last: false, once: true, whole: Some(&Kept::new()) });
+    let ordered = ordered(&mut shapes, &moving, &Budget::DEFAULT, (None, None), Rules { last: false, once: true, whole: Some(&Kept::new()) });
     // The start of `a` stays, and its end isn't told; `b`, with none drawn, still is.
     assert_eq!((shapes.elements[0].hints.start, shapes.elements[0].hints.end), (Some(p(0.0, 1.0)), None));
     assert_eq!(ordered.told.iter().map(ToString::to_string).collect::<Vec<_>>(), ["b"]);
