@@ -506,6 +506,9 @@ fn req_cli_035_a_photo_costs_no_more_the_larger_it_sews_once_its_sheets_are_full
         let full = sizes[2].1[step].max(sizes[1].1[step]);
         assert!(sizes[3..].iter().all(|(_, work)| work[step] * 10 < full * 13), "{step}: {:?}", sizes.each_ref().map(|(_, work)| work[step]));
     }
+    // A photo that just fits the smaller sheet has one alone.
+    let one = |few: usize| sheets(photo.pixels(), Mm::new(15.0).unwrap(), [7_200, few], &mut Budget::DEFAULT.meter()).unwrap().1;
+    assert!(one(2_400).is_none() && one(2_399).is_some());
     // The sheets hold what every hoop here does, and the pick's a photo of 90 mm.
     let mm2 = |pixels: usize| number(pixels) / (sheet::PER_MM * sheet::PER_MM);
     let hoops = stitchcraft_plan::profiles::BUILTIN.iter().map(|profile| profile.hoop.width.get() * profile.hoop.height.get());

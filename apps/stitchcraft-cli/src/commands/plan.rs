@@ -441,6 +441,12 @@ fn fewer(next: Option<usize>, now: usize) -> Option<usize> {
     next.filter(|next| *next < now)
 }
 
+/// The most thread changes that a design laid again is planned whole with, when the one before takes `now` and it can be laid
+/// `left` more times: no more than a photo may take while there is another way to lay it, and then fewer than before.
+fn most(left: usize, now: usize) -> usize {
+    if left == 0 { now.saturating_sub(1) } else { MOST_CHANGES }
+}
+
 /// A picture traced again, laid as said, and what was said of it, as [`traced`]; nothing for another design.
 type Again<'a> = dyn Fn(Laying) -> Option<Result<(Vec<u8>, Vec<Diagnostic>), Outcome>> + 'a;
 
@@ -479,7 +485,7 @@ fn planned(args: &PlanArgs, run: &Run, phase: &Cell<Phase>, (cut, traced): (Opti
         match again(laying) {
             // The one before stays, unless this one sews with fewer.
             Some(Ok((design, said))) => {
-                let next = within(&design, if left > 0 { MOST_CHANGES } else { now - 1 });
+                let next = within(&design, most(left, now));
                 if let Some(fewer) = fewer(changes(&next), now) {
                     (kept, document, traced, now) = (next, Cow::Owned(design), said, fewer);
                 }

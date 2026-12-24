@@ -691,3 +691,8 @@ fn req_auto_163_only_a_vectorcraft_document_without_a_switch_is_digitized_by_def
 fn req_cli_034_a_photo_laid_again_takes_the_place_of_the_one_before_only_with_fewer_changes() {
     assert_eq!([Some(9), Some(10), Some(11), None].map(|next| fewer(next, 10)), [Some(9), None, None, None]);
 }
+
+#[test]
+fn req_cli_035_the_last_laying_is_planned_whole_only_with_fewer_changes_than_the_one_before() {
+    assert_eq!([(1, 12), (2, 10), (0, 12), (0, 10)].map(|(left, now)| most(left, now)), [9, 9, 11, 9]);
+}
