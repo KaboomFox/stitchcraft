@@ -158,7 +158,7 @@ impl Seen {
     /// What the photo shows where `area` shows between the areas `on` it, when the photo's middle is at `middle`; nothing
     /// where no pixel of it does.
     fn look(&self, area: &StoppedArea, on: &[&StoppedArea], middle: [f64; 2], meter: &mut Meter) -> Result<Option<Look>, Exhausted> {
-        let mut pixels: BTreeSet<usize> = self.under(&area.parts, middle, meter)?.into_iter().collect();
+        let mut pixels = self.under(&area.parts, middle, meter)?;
         for upper in on {
             for pixel in self.under(&upper.parts, middle, meter)? {
                 pixels.remove(&pixel);
@@ -175,32 +175,68 @@ impl Seen {
         Ok((!colours.is_empty()).then(|| Look { colours, out: out / count, shows: number(shows) / count }))
     }
 
-    /// The pixels whose middles lie in `parts`, by their places: a unit of `meter`'s work for each, and for each row that
-    /// a line of an outline crosses.
-    fn under(&self, parts: &[Polygon], [across, down]: [f64; 2], meter: &mut Meter) -> Result<Vec<usize>, Exhausted> {
+    /// The pixels that `parts` touch, by their places: those whose middles lie inside, and those an outline goes through,
+    /// since its thread lies half its width past it. A unit of `meter`'s work for each, and for each row that a line of an
+    /// outline goes through.
+    fn under(&self, parts: &[Polygon], [across, down]: [f64; 2], meter: &mut Meter) -> Result<BTreeSet<usize>, Exhausted> {
         let Sheet { width, height, per_mm, .. } = self.sheet;
         let place = |at: &Point| [(at.x() - across) * per_mm + number(width) / 2.0, (at.y() - down) * per_mm + number(height) / 2.0];
+        let mut pixels = BTreeSet::new();
         let mut rows: BTreeMap<usize, Vec<f64>> = BTreeMap::new();
         for ring in parts.iter().flat_map(|part| std::iter::once(&part.outline).chain(&part.holes)) {
             let corners: Vec<[f64; 2]> = ring.iter().map(place).collect();
-            for (&[a, b], &[c, d]) in corners.iter().zip(corners.iter().cycle().skip(1)) {
-                let crossed = middles(b.min(d), b.max(d), height);
-                meter.charge(units(crossed.len()))?;
+            for (&from, &to) in corners.iter().zip(corners.iter().cycle().skip(1)) {
+                let line = Line::between(from, to);
+                let (crossed, touched) = (middles(line.top, line.bottom, height), touched(line.top, line.bottom, height));
+                meter.charge(units(crossed.len() + touched.len()))?;
                 for y in crossed {
-                    rows.entry(y).or_default().push(a + (number(y) + 0.5 - b) * (c - a) / (d - b));
+                    rows.entry(y).or_default().push(line.at(number(y) + 0.5));
+                }
+                for y in touched {
+                    let [from, to] = line.within(number(y));
+                    pixels.extend(self::touched(from, to, width).map(|x| y * width + x));
                 }
             }
         }
-        let mut pixels = Vec::new();
         for (y, mut crossings) in rows {
             crossings.sort_by(f64::total_cmp);
             for &[from, to] in crossings.as_chunks::<2>().0 {
-                let inside = middles(from, to, width);
-                meter.charge(units(inside.len()))?;
-                pixels.extend(inside.map(|x| y * width + x));
+                pixels.extend(middles(from, to, width).map(|x| y * width + x));
             }
         }
+        meter.charge(units(pixels.len()))?;
         Ok(pixels)
+    }
+}
+
+/// A line of an outline, in pixels.
+#[derive(Clone, Copy, Debug)]
+struct Line {
+    /// How far across it starts at its top.
+    from: f64,
+    /// How far across it ends at its bottom.
+    to: f64,
+    /// Its top and its bottom.
+    top: f64,
+    bottom: f64,
+}
+
+impl Line {
+    /// The line between 2 points, each how far across and down it lies.
+    fn between([a, b]: [f64; 2], [c, d]: [f64; 2]) -> Line {
+        if b <= d { Line { from: a, to: c, top: b, bottom: d } } else { Line { from: c, to: a, top: d, bottom: b } }
+    }
+
+    /// How far across it is at `down`, on a line that isn't level.
+    fn at(self, down: f64) -> f64 {
+        self.from + (down - self.top) * (self.to - self.from) / (self.bottom - self.top)
+    }
+
+    /// From where to where it goes across in the row of pixels whose top is `row`.
+    fn within(self, row: f64) -> [f64; 2] {
+        let from = if row > self.top { self.at(row) } else { self.from };
+        let to = if row + 1.0 < self.bottom { self.at(row + 1.0) } else { self.to };
+        [from.min(to), from.max(to)]
     }
 }
 
@@ -208,6 +244,12 @@ impl Seen {
 fn middles(from: f64, to: f64, count: usize) -> Range<usize> {
     let [from, to] = [from, to].map(|end| whole((end - 0.5).ceil()).min(count));
     from..to
+}
+
+/// The pixels of a row of `count` that a line from `from` to `to` goes through, and not along their edge.
+fn touched(from: f64, to: f64, count: usize) -> Range<usize> {
+    let end = whole(to.ceil()).min(count);
+    whole(from).min(end)..end
 }
 
 /// What a photo shows where an area lies.

@@ -42,22 +42,25 @@ fn seen(width: usize, height: usize, at: impl Fn(usize, usize) -> Option<Rgb>, o
 fn req_cli_036_an_area_is_looked_at_where_it_lies_on_the_photo() {
     // 12 × 8 pixels, 3 × 2 mm, whose middle is sewn at 10, 20: its corner is at 8.5, 19.
     let photo = seen(12, 8, |_, _| Some(GREY), |_| 0.0);
-    let under = |parts: &[Polygon]| photo.under(parts, [10.0, 20.0], &mut meter()).unwrap();
+    let under = |parts: &[Polygon]| photo.under(parts, [10.0, 20.0], &mut meter()).unwrap().into_iter().collect::<Vec<_>>();
     // From pixel 2 to 6 across and 1 to 4 down, less a hole a pixel large.
     let whole = rect([9.0, 19.25], [10.0, 20.0], &[]);
     assert_eq!(under(&[whole]), [14, 15, 16, 17, 26, 27, 28, 29, 38, 39, 40, 41]);
     let holed = rect([9.0, 19.25], [10.0, 20.0], &[[[9.25, 19.5], [9.5, 19.75]]]);
     assert_eq!(under(&[holed]), [14, 15, 16, 17, 26, 28, 29, 38, 39, 40, 41]);
-    // A pixel counts where its middle lies inside, and what lies past the photo's edge not at all.
-    assert_eq!(under(&[rect([8.0, 18.0], [8.9, 19.3], &[])]), [0, 1]);
-    assert_eq!(under(&[rect([11.2, 20.7], [14.0, 23.0], &[])]), [95]);
+    // A pixel counts that the outline goes through, and what lies past the photo's edge doesn't.
+    assert_eq!(under(&[rect([8.0, 18.0], [8.9, 19.3], &[])]), [0, 1, 12, 13]);
+    assert_eq!(under(&[rect([11.2, 20.7], [14.0, 23.0], &[])]), [82, 83, 94, 95]);
     assert_eq!(under(&[rect([1.0, 1.0], [2.0, 2.0], &[])]), [0_usize; 0]);
-    // A slanted side: a triangle half as wide at each row down.
-    let slanted = Polygon { outline: [[8.5, 19.0], [9.5, 19.0], [8.5, 20.0]].map(point).to_vec(), holes: Vec::new() };
-    assert_eq!(under(&[slanted]), [0, 1, 2, 12, 13, 24]);
+    // Slanted sides: a triangle a pixel less wide at each row down, its corner at the photo's and 4 pixels off, either way
+    // up; and a sliver that goes through 4 pixels of one row and 3 of the next.
+    let ring = |corners: [[f64; 2]; 3]| Polygon { outline: corners.map(point).to_vec(), holes: Vec::new() };
+    assert_eq!(under(&[ring([[8.5, 19.0], [9.5, 19.0], [8.5, 20.0]])]), [0, 1, 2, 3, 12, 13, 14, 24, 25, 36]);
+    assert_eq!(under(&[ring([[8.5, 20.0], [9.5, 20.0], [8.5, 19.0]])]), [0, 12, 13, 24, 25, 26, 36, 37, 38, 39]);
+    assert_eq!(under(&[ring([[8.55, 19.0], [9.95, 19.5], [9.95, 19.49]])]), [0, 1, 2, 3, 15, 16, 17]);
     let work = |max_work| photo.under(&[rect([9.0, 19.25], [10.0, 20.0], &[])], [10.0, 20.0], &mut Budget { max_work, ..Budget::DEFAULT }.meter());
-    // 3 rows crossed by 2 sides, and 12 pixels.
-    assert!(work(18).is_ok() && work(17) == Err(Exhausted::Work));
+    // 3 rows crossed by 2 sides, which go along them, and 12 pixels.
+    assert!(work(24).is_ok() && work(23) == Err(Exhausted::Work));
 }
 
 #[test]
