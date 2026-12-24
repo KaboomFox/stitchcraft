@@ -68,7 +68,9 @@ fn piece() -> Vec<Element> {
 fn req_cli_036_a_strict_order_of_more_changes_than_a_design_may_take_is_no_way_out_of_its_thickness() {
     // Threaded once, the piece's 3 threads change twice. Strictly its navy line sews after the cream fill.
     let mut elements = piece();
-    elements.iter_mut().for_each(|element| element.params.set("auto_tour", "true"));
+    for element in &mut elements {
+        element.params.set("auto_tour", "true");
+    }
     let design = Design::new(elements, DesignSettings::default()).unwrap();
     let changes = |most: Option<usize>| {
         let mut again = Again::default();
