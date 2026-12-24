@@ -38,9 +38,8 @@ use stitchcraft_plan::palette::color::Lab;
 /// changes, some of them back to a thread sewn before.
 pub const COLOURS: u32 = 8;
 
-/// The most thread changes a photo is planned with, when laying it again can help: each is a rethread by hand on a
-/// machine with one needle.
-pub const MOST_CHANGES: usize = 9;
+/// The most thread changes a photo is planned with, when laying it again can help.
+pub use stitchcraft_engine::MOST_CHANGES;
 
 /// How a photo is laid: at how many times the price a patch has ([`lay`]), and in how many colours fewer than asked.
 #[derive(Clone, Copy, Debug, PartialEq)]
