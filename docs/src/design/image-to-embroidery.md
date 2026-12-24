@@ -7312,15 +7312,16 @@ all its colours stay:
 
 - **An area may take the thread of an area it overlaps,** above or below it. It takes no other.
 - **It costs** what it covers in mm² times how much further from the photo it then lies, up to 3 times as much the more it
-  stands out from what is round it.
+  stands out from what is round it. Only what shows of it between the areas on it is held against the photo.
 - **What a person looks at stays.** Where more than 30 % of an area lies in the tenth of the photo that stands out most,
   it changes only when the other thread is at most 10 further off.
 - **For a given row of threads the cheapest areas are found exactly** (`photo/turns/cut.rs`). Each area is a chain of
   links from a source to a sink, one link for each turn, as wide as its price in that turn's thread. A cut through the
   chains gives each area a turn. The links between the chains keep it from cutting an area before the one under it. The
   cheapest cut costs what the most water costs that flows through.
-- **The row is looked for.** Of the photo's own row each way to leave turns out is tried, and from the 3 cheapest the rows
-  that swap 2 turns or change one, up to 400. A row of more than 14 turns isn't looked at.
+- **The row is looked for.** Of the photo's own row each way to leave turns out is tried. From each of the 20 cheapest the
+  search goes to the cheapest row that swaps 2 turns or changes one, again and again until none is cheaper. A row of more
+  than 14 turns isn't looked at.
 
 The new threads are written into the traced document (`stitchcraft_vectorcraft::recoloured`), which is planned again.
 It is kept when it sews in 9 changes or fewer, and `SC-I1212` says how many areas changed. Which area lies over which comes

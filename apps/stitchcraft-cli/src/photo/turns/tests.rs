@@ -66,15 +66,20 @@ fn req_cli_036_an_area_shows_as_much_as_its_pixels_stand_out() {
     let out = |i: usize| [0.0, 12.0, 45.0, 30.0][i.min(3) * usize::from(i < 4)];
     let photo = seen(20, 1, |x, _| (x < 19).then_some(if x < 2 { GREY } else { RED }), out);
     assert_eq!(photo.top, 30.0);
-    let look = |from: usize, to: usize| {
+    let from_to = |from: usize, to: usize| {
         let ends = [from, to].map(|x| number(x) / 4.0 - 2.5);
-        photo.look(&[rect([ends[0], -0.2], [ends[1], 0.2], &[])], [0.0, 0.0], &mut meter()).unwrap()
+        area("vc:1:fill", GREY, &[], 1.0, rect([ends[0], -0.2], [ends[1], 0.2], &[]))
     };
+    let look = |from: usize, to: usize| photo.look(&from_to(from, to), &[], [0.0, 0.0], &mut meter()).unwrap();
     let (grey, red) = (colour(GREY), colour(RED));
     // How much each stands out counts up to 30: 0, 0.4, 1 and 1.
     assert_eq!(look(0, 4), Some(Look { colours: vec![grey, grey, red, red], out: 0.6, shows: 0.5 }));
     assert_eq!(look(18, 20), Some(Look { colours: vec![red], out: 0.0, shows: 0.0 }));
     assert_eq!(look(19, 20), None);
+    // Only what shows of it counts: the third is under one area and the first under another.
+    let on = photo.look(&from_to(0, 4), &[&from_to(2, 3), &from_to(0, 1)], [0.0, 0.0], &mut meter()).unwrap();
+    assert_eq!(on, Some(Look { colours: vec![grey, red], out: 0.7, shows: 0.5 }));
+    assert_eq!(photo.look(&from_to(0, 4), &[&from_to(0, 9)], [0.0, 0.0], &mut meter()).unwrap(), None);
     // A photo with nothing in it.
     assert_eq!(seen(3, 1, |_, _| None, |_| 7.0).top, 0.0);
 }
@@ -114,8 +119,8 @@ fn req_cli_036_an_area_takes_the_thread_of_one_it_overlaps_and_no_other() {
     ];
     let threads = [DARK, GREY, RED];
     let mut looked = Vec::new();
-    let found = prices(&areas, &threads, |area| {
-        looked.push(area.element.as_str().to_string());
+    let found = prices(&areas, &threads, |area, on| {
+        looked.push((area.element.as_str().to_string(), on.iter().map(|on| on.element.as_str().to_string()).collect::<Vec<_>>().join(" ")));
         Ok((area.element.as_str() != "vc:3:fill").then(|| Look { colours: vec![colour(area.thread)], out: 0.0, shows: 0.0 }))
     });
     let price = |own: Rgb, other: Rgb| Some(price(9.0 * apart(colour(own), colour(other))));
@@ -131,7 +136,8 @@ fn req_cli_036_an_area_takes_the_thread_of_one_it_overlaps_and_no_other() {
         vec![Some(0), None, None],
     ];
     assert_eq!(found, Ok(want.to_vec()));
-    assert_eq!(looked, ["vc:1:fill", "vc:2:fill", "vc:3:fill"]);
+    let want = [("vc:1:fill", "vc:2:fill vc:5:fill vc:5:fill:2 star"), ("vc:2:fill", "vc:3:fill"), ("vc:3:fill", "")];
+    assert_eq!(looked, want.map(|(area, on)| (area.to_string(), on.to_string())));
     assert_eq!(["vc:12:fill", "vc:7", "vc:x", "12", "sc:3"].map(|id| shape(&ElementId::new(id).unwrap())), [Some(12), Some(7), None, None, None]);
 }
 
@@ -149,7 +155,7 @@ fn req_cli_036_the_rows_looked_at_have_every_thread_and_none_twice_in_a_row() {
 /// The search among `prices`, `over` for a row of `most` turns, from `row`.
 fn best(prices: &[&[Option<u64>]], over: &[&[usize]], row: &[usize], most: usize) -> Option<(u64, Vec<usize>, Vec<usize>)> {
     let areas = Areas { prices: prices.iter().map(|prices| prices.to_vec()).collect(), over: over.iter().map(|over| over.to_vec()).collect() };
-    let search = Search { areas: &areas, threads: prices[0].len(), tried: BTreeSet::new() };
+    let search = Search { areas: &areas, threads: prices[0].len() };
     search.best(row, most, &mut meter()).unwrap().map(|Found { cost, row, turns }| (cost, row, turns))
 }
 

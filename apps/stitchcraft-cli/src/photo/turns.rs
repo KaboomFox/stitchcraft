@@ -40,10 +40,9 @@ const FAR: f64 = 10.0;
 const LEAST: f64 = 1.0;
 /// How many prices make up one square millimetre a step further off: prices are whole numbers, so that sums are exact.
 const FINE: f64 = 1000.0;
-/// How many of the cheapest rows with turns left out are bettered.
-const FROM: usize = 3;
-/// How many rows near them are tried in all.
-const TRIED: usize = 400;
+/// How many of the cheapest rows with turns left out are bettered: where one ends in a row that no other near it betters,
+/// another seldom does.
+const FROM: usize = 20;
 
 /// An area that takes another thread.
 #[derive(Clone, Debug, PartialEq)]
@@ -65,10 +64,10 @@ pub fn taken(stopped: &Stopped, seen: &Seen, middle: [f64; 2], meter: &mut Meter
     let threads: Vec<Rgb> = stopped.turns.iter().copied().collect::<BTreeSet<Rgb>>().into_iter().collect();
     let row: Vec<usize> = stopped.turns.iter().filter_map(|turn| threads.binary_search(turn).ok()).collect();
     let areas = Areas {
-        prices: prices(&stopped.areas, &threads, |area| seen.look(&area.parts, middle, meter))?,
+        prices: prices(&stopped.areas, &threads, |area, above| seen.look(area, above, middle, meter))?,
         over: stopped.areas.iter().map(|area| area.over.clone()).collect(),
     };
-    let found = Search { areas: &areas, threads: threads.len(), tried: BTreeSet::new() }.best(&row, MOST_CHANGES + 1, meter)?;
+    let found = Search { areas: &areas, threads: threads.len() }.best(&row, MOST_CHANGES + 1, meter)?;
     let taken = |found: Found| {
         let sewn = found.turns.iter().filter_map(|&turn| threads.get(*found.row.get(turn)?));
         let changed = stopped.areas.iter().zip(sewn).filter(|(area, thread)| area.thread != **thread);
@@ -82,24 +81,26 @@ fn shape(element: &ElementId) -> Option<u64> {
     element.as_str().strip_prefix("vc:")?.split(':').next()?.parse().ok()
 }
 
-/// What each of `areas` costs in each of `threads`: nothing in its own, and what `look` sees of it in the thread of an area
-/// it overlaps. It takes no other. A shape that sews as several areas keeps its thread, since it has one fill.
+/// What each of `areas` costs in each of `threads`: nothing in its own, and in the thread of an area it overlaps the price
+/// of what `look` sees of it under the areas that lie on it. It takes no other. A shape that sews as several areas keeps its
+/// thread, since it has one fill.
 fn prices(
     areas: &[StoppedArea],
     threads: &[Rgb],
-    mut look: impl FnMut(&StoppedArea) -> Result<Option<Look>, Exhausted>,
+    mut look: impl FnMut(&StoppedArea, &[&StoppedArea]) -> Result<Option<Look>, Exhausted>,
 ) -> Result<Vec<Vec<Option<u64>>>, Exhausted> {
-    let beside = beside(areas);
+    let on = on(areas);
     let mut shapes: BTreeMap<Option<u64>, usize> = BTreeMap::new();
     for area in areas {
         *shapes.entry(shape(&area.element)).or_default() += 1;
     }
     let mut prices = Vec::with_capacity(areas.len());
-    for (area, beside) in areas.iter().zip(beside) {
+    for (area, on) in areas.iter().zip(on) {
+        let beside: BTreeSet<Rgb> = area.over.iter().filter_map(|&under| areas.get(under)).chain(on.iter().copied()).map(|area| area.thread).collect();
         let mut price: Vec<Option<u64>> = threads.iter().map(|&thread| (thread == area.thread).then_some(0)).collect();
         let shape = shape(&area.element);
         let alone = shape.is_some() && shapes.get(&shape) == Some(&1);
-        if let Some(look) = if alone && !beside.is_empty() { look(area)? } else { None } {
+        if let Some(look) = if alone && !beside.is_empty() { look(area, &on)? } else { None } {
             for (price, &thread) in price.iter_mut().zip(threads).filter(|(_, thread)| **thread != area.thread && beside.contains(thread)) {
                 *price = look.price(area.mm2, area.thread, thread);
             }
@@ -109,20 +110,17 @@ fn prices(
     Ok(prices)
 }
 
-/// For each of `areas`, the threads of those it overlaps.
-fn beside(areas: &[StoppedArea]) -> Vec<BTreeSet<Rgb>> {
-    let mut beside = vec![BTreeSet::new(); areas.len()];
-    for (at, upper) in areas.iter().enumerate() {
+/// For each of `areas`, those that lie on it.
+fn on(areas: &[StoppedArea]) -> Vec<Vec<&StoppedArea>> {
+    let mut on = vec![Vec::new(); areas.len()];
+    for upper in areas {
         for &under in &upper.over {
-            let Some(lower) = areas.get(under) else { continue };
-            for (at, thread) in [(at, lower.thread), (under, upper.thread)] {
-                if let Some(threads) = beside.get_mut(at) {
-                    threads.insert(thread);
-                }
+            if let Some(on) = on.get_mut(under) {
+                on.push(upper);
             }
         }
     }
-    beside
+    on
 }
 
 /// A photo as its areas are weighed by it.
@@ -145,10 +143,17 @@ impl Seen {
         Seen { sheet, out, top }
     }
 
-    /// What the photo shows where `parts` lie, when its middle is at `middle`; nothing where no pixel of it does.
-    fn look(&self, parts: &[Polygon], middle: [f64; 2], meter: &mut Meter) -> Result<Option<Look>, Exhausted> {
+    /// What the photo shows where `area` shows between the areas `on` it, when the photo's middle is at `middle`; nothing
+    /// where no pixel of it does.
+    fn look(&self, area: &StoppedArea, on: &[&StoppedArea], middle: [f64; 2], meter: &mut Meter) -> Result<Option<Look>, Exhausted> {
+        let mut pixels: BTreeSet<usize> = self.under(&area.parts, middle, meter)?.into_iter().collect();
+        for upper in on {
+            for pixel in self.under(&upper.parts, middle, meter)? {
+                pixels.remove(&pixel);
+            }
+        }
         let (mut colours, mut out, mut shows) = (Vec::new(), 0.0, 0);
-        for pixel in self.under(parts, middle, meter)? {
+        for pixel in pixels {
             let (Some(colour), Some(&far)) = (self.sheet.at(pixel), self.out.get(pixel)) else { continue };
             colours.push(colour);
             out += stands(far);
@@ -242,27 +247,29 @@ struct Search<'a> {
     areas: &'a Areas,
     /// How many threads there are. Each row has all of them.
     threads: usize,
-    /// The rows tried near others.
-    tried: BTreeSet<Vec<usize>>,
 }
 
 impl Search<'_> {
-    /// The cheapest found of the rows of `most` turns: of those that leave turns out of `row`, and of those near the
+    /// The cheapest found of the rows of `most` turns: of those that leave turns out of `row`, and of those reached from the
     /// [`FROM`] cheapest of them.
-    fn best(mut self, row: &[usize], most: usize, meter: &mut Meter) -> Result<Option<Found>, Exhausted> {
-        let mut from: Vec<Found> = Vec::new();
+    fn best(&self, row: &[usize], most: usize, meter: &mut Meter) -> Result<Option<Found>, Exhausted> {
+        let mut from = Vec::new();
         for shorter in shorter(row, most, self.threads) {
-            // One that costs as much as the last of those kept isn't looked into further.
-            let under = if let [_, _, last] = from.as_slice() { last.cost } else { u64::MAX };
-            from.extend(self.found(shorter, under, meter)?);
-            from.sort();
-            from.truncate(FROM);
+            from.extend(self.found(shorter, u64::MAX, meter)?);
         }
-        let mut best = Vec::new();
-        for found in from {
-            best.push(self.bettered(found, meter)?);
+        from.sort();
+        from.truncate(FROM);
+        let mut best = None;
+        let mut passed = BTreeSet::new();
+        for mut found in from {
+            // Each time to the cheapest row near it, until none is cheaper, or one is that another passed.
+            while passed.insert(found.row.clone()) {
+                let Some(cheaper) = self.cheaper(&found, meter)? else { break };
+                found = cheaper;
+            }
+            best = best.into_iter().chain([found]).min();
         }
-        Ok(best.into_iter().min())
+        Ok(best)
     }
 
     /// `row` with the cheapest way to sew the areas in it, when it costs less than `under`.
@@ -271,27 +278,14 @@ impl Search<'_> {
         Ok(cheapest.map(|Cheapest { cost, turns }| Found { cost, row, turns }))
     }
 
-    /// `found`, or the row reached from it by taking a cheaper one near it again and again.
-    fn bettered(&mut self, mut found: Found, meter: &mut Meter) -> Result<Found, Exhausted> {
-        while let Some(cheaper) = self.cheaper(&found, meter)? {
-            found = cheaper;
-        }
-        Ok(found)
-    }
-
-    /// The first row near `found` that is cheaper and wasn't tried before.
-    fn cheaper(&mut self, found: &Found, meter: &mut Meter) -> Result<Option<Found>, Exhausted> {
+    /// The cheapest row near `found`, when it is cheaper.
+    fn cheaper(&self, found: &Found, meter: &mut Meter) -> Result<Option<Found>, Exhausted> {
+        let mut best: Option<Found> = None;
         for row in near(&found.row, self.threads) {
-            if self.tried.len() >= TRIED {
-                break;
-            }
-            if self.tried.insert(row.clone())
-                && let Some(cheaper) = self.found(row, found.cost, meter)?
-            {
-                return Ok(Some(cheaper));
-            }
+            let under = best.as_ref().unwrap_or(found).cost;
+            best = self.found(row, under, meter)?.or(best);
         }
-        Ok(None)
+        Ok(best)
     }
 }
 
