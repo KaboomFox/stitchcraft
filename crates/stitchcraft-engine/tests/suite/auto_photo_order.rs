@@ -13,7 +13,7 @@ use stitchcraft_engine::auto::rules::PRESETS;
 use stitchcraft_engine::auto::{TOUR, digitized};
 use stitchcraft_engine::common::STOP_AFTER;
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Turn};
-use stitchcraft_engine::{PlanOutcome, plan};
+use stitchcraft_engine::{PlanOutcome, plan, plan_within};
 use stitchcraft_plan::invariants;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::thickness::{Measure, Thickness};
@@ -324,6 +324,23 @@ fn points(plan: &StitchPlan, id: &str) -> Vec<Point> {
         stitch.origin.element.and_then(|element| plan.elements.get(element.index())).is_some_and(|element| element.as_str().starts_with(id))
     };
     plan.stitches().filter(is).map(|stitch| stitch.at).collect()
+}
+
+#[test]
+fn req_cli_035_a_design_in_more_thread_changes_than_it_may_is_told_by_its_order_alone() {
+    let within = |design: &Design, most: usize| plan_within(design, REFERENCE, &Budget::DEFAULT, most);
+    // With and without a base layer, whose thread counts too, planned once or again for its thickness.
+    for params in [&STACKED[..], &[], &[("auto_thick_warn_fills", "20")]] {
+        let design = styled(strips(), "photo", params);
+        let whole = sewn(&design);
+        let changes = whole.plan.as_ref().unwrap().stats().color_changes;
+        assert!(changes > 3, "{changes}");
+        assert_eq!((within(&design, changes - 1), within(&design, 0)), (Err(changes), Err(changes)), "{params:?}");
+        // One that may take as many sews as it does without a limit.
+        assert!(within(&design, changes) == Ok(whole), "{params:?}");
+    }
+    // Only a design whose turns are ordered whole stops there.
+    assert!(within(&nearest(strips()), 0) == Ok(sewn(&nearest(strips()))));
 }
 
 #[test]
