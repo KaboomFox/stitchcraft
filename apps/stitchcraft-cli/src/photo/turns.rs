@@ -63,14 +63,15 @@ pub fn taken(stopped: &Stopped, seen: &Seen, middle: [f64; 2], meter: &mut Meter
     }
     let threads: Vec<Rgb> = stopped.turns.iter().copied().collect::<BTreeSet<Rgb>>().into_iter().collect();
     let row: Vec<usize> = stopped.turns.iter().filter_map(|turn| threads.binary_search(turn).ok()).collect();
+    let held = held(&stopped.areas);
     let areas = Areas {
-        prices: prices(&stopped.areas, &threads, |area, above| seen.look(area, above, middle, meter))?,
-        over: stopped.areas.iter().map(|area| area.over.clone()).collect(),
+        prices: prices(&held, &threads, |area, above| seen.look(area, above, middle, meter))?,
+        over: held.iter().map(|area| area.over.clone()).collect(),
     };
     let found = Search { areas: &areas, threads: threads.len() }.best(&row, MOST_CHANGES + 1, meter)?;
     let taken = |found: Found| {
         let sewn = found.turns.iter().filter_map(|&turn| threads.get(*found.row.get(turn)?));
-        let changed = stopped.areas.iter().zip(sewn).filter(|(area, thread)| area.thread != **thread);
+        let changed = held.iter().zip(sewn).filter(|(area, thread)| area.thread != **thread);
         changed.filter_map(|(area, &thread)| Some(Taken { shape: shape(&area.element)?, thread, mm2: area.mm2 })).collect()
     };
     Ok(found.map(taken))
@@ -96,7 +97,8 @@ fn prices(
     }
     let mut prices = Vec::with_capacity(areas.len());
     for (area, on) in areas.iter().zip(on) {
-        let beside: BTreeSet<Rgb> = area.over.iter().filter_map(|&under| areas.get(under)).chain(on.iter().copied()).map(|area| area.thread).collect();
+        let beside: BTreeSet<Rgb> =
+            area.over.iter().filter_map(|&under| areas.get(under)).chain(on.iter().copied()).map(|area| area.thread).collect();
         let mut price: Vec<Option<u64>> = threads.iter().map(|&thread| (thread == area.thread).then_some(0)).collect();
         let shape = shape(&area.element);
         let alone = shape.is_some() && shapes.get(&shape) == Some(&1);
@@ -108,6 +110,16 @@ fn prices(
         prices.push(price);
     }
     Ok(prices)
+}
+
+/// Those of `areas` that overlap another, each over the same ones as before. The others sew in any turn of their thread, and
+/// every row has one.
+fn held(areas: &[StoppedArea]) -> Vec<StoppedArea> {
+    let held: BTreeSet<usize> =
+        areas.iter().enumerate().filter(|(_, area)| !area.over.is_empty()).flat_map(|(at, area)| area.over.iter().copied().chain([at])).collect();
+    let place = |at: &usize| held.range(..at).count();
+    let moved = |area: &StoppedArea| StoppedArea { over: area.over.iter().map(place).collect(), ..area.clone() };
+    held.iter().filter_map(|&at| areas.get(at)).map(moved).collect()
 }
 
 /// For each of `areas`, those that lie on it.

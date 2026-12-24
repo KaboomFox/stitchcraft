@@ -91,11 +91,7 @@ fn whole_within<'a>(bytes: &'a [u8], most: usize, meter: &mut Meter) -> Result<(
 
 /// The `.vectorcraft` file `bytes` with its JSON as `rewrite` gives it, in its own form: a compressed file is unpacked and
 /// compressed again, and the data after the JSON stays as it is. With `budget`'s work: what [`whole`] costs.
-pub(crate) fn rewritten(
-    bytes: &[u8],
-    budget: &Budget,
-    rewrite: impl FnOnce(&[u8]) -> Result<Vec<u8>, Diagnostic>,
-) -> Result<Vec<u8>, Diagnostic> {
+pub(crate) fn rewritten(bytes: &[u8], budget: &Budget, rewrite: impl FnOnce(&[u8]) -> Result<Vec<u8>, Diagnostic>) -> Result<Vec<u8>, Diagnostic> {
     let (whole, compressed) = whole(bytes, &mut budget.meter())?;
     // The JSON ends before the marker of the data after it.
     let end = whole.iter().position(|&b| b == 0).map_or(whole.len(), |nul| nul.saturating_sub(1));

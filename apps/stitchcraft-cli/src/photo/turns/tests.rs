@@ -142,6 +142,17 @@ fn req_cli_036_an_area_takes_the_thread_of_one_it_overlaps_and_no_other() {
 }
 
 #[test]
+fn req_cli_036_only_areas_that_overlap_another_are_held_to_an_order() {
+    let areas: Vec<StoppedArea> = [&[][..], &[], &[1], &[], &[1, 2]]
+        .iter()
+        .enumerate()
+        .map(|(at, over)| area(&format!("vc:{at}:fill"), GREY, over, 1.0, rect([0.0, 0.0], [1.0, 1.0], &[])))
+        .collect();
+    let held: Vec<(Option<u64>, Vec<usize>)> = held(&areas).into_iter().map(|area| (shape(&area.element), area.over)).collect();
+    assert_eq!(held, [(Some(1), vec![]), (Some(2), vec![0]), (Some(4), vec![0, 1])]);
+}
+
+#[test]
 fn req_cli_036_the_rows_looked_at_have_every_thread_and_none_twice_in_a_row() {
     let rows = |rows: &[&[usize]]| rows.iter().map(|row| row.to_vec()).collect::<Vec<_>>();
     // Of the 5 ways to leave one out, one has no thread 2.
@@ -166,8 +177,7 @@ fn req_cli_036_a_row_near_one_with_turns_left_out_is_found_when_it_is_cheaper() 
     assert_eq!(best(&stack, &[&[], &[0], &[1]], &[0, 1, 0], 2), Some((6, vec![0, 1], vec![0, 1, 1])));
     // 2 stacks, 1 under 0 and 2 under 1: only the row 2, 1, 0 sews both for nothing. A turn left out of 1, 2, 0, 1 gives
     // 1, 2, 0 or 2, 0, 1, which cost 5 each.
-    let stacks: [&[Option<u64>]; 4] =
-        [&[Some(5), Some(0), None], &[Some(0), Some(5), None], &[None, Some(5), Some(0)], &[None, Some(0), Some(5)]];
+    let stacks: [&[Option<u64>]; 4] = [&[Some(5), Some(0), None], &[Some(0), Some(5), None], &[None, Some(5), Some(0)], &[None, Some(0), Some(5)]];
     assert_eq!(best(&stacks, &[&[], &[0], &[], &[2]], &[1, 2, 0, 1], 3), Some((0, vec![2, 1, 0], vec![1, 2, 0, 1])));
     // No row of 2 turns has 3 threads.
     assert_eq!(best(&stacks, &[&[], &[0], &[], &[2]], &[1, 2, 0, 1], 2), None);
