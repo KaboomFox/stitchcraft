@@ -16,7 +16,7 @@ use std::borrow::Cow;
 use std::io::Read;
 
 use flate2::read::GzDecoder;
-use stitchcraft_core::{Code, Diagnostic, Meter};
+use stitchcraft_core::{Budget, Code, Diagnostic, Meter};
 
 /// The most JSON a `.vectorcraft` file may hold, unpacked: 64 MiB, as much as an SVG file may be.
 pub const MAX_BYTES: usize = 64 << 20;
@@ -87,6 +87,22 @@ fn whole_within<'a>(bytes: &'a [u8], most: usize, meter: &mut Meter) -> Result<(
     }
     charge(meter, unpacked.len())?;
     Ok((Cow::Owned(unpacked), true))
+}
+
+/// The `.vectorcraft` file `bytes` with its JSON as `rewrite` gives it, in its own form: a compressed file is unpacked and
+/// compressed again, and the data after the JSON stays as it is. With `budget`'s work: what [`whole`] costs.
+pub(crate) fn rewritten(
+    bytes: &[u8],
+    budget: &Budget,
+    rewrite: impl FnOnce(&[u8]) -> Result<Vec<u8>, Diagnostic>,
+) -> Result<Vec<u8>, Diagnostic> {
+    let (whole, compressed) = whole(bytes, &mut budget.meter())?;
+    // The JSON ends before the marker of the data after it.
+    let end = whole.iter().position(|&b| b == 0).map_or(whole.len(), |nul| nul.saturating_sub(1));
+    let (json, after) = whole.split_at_checked(end).unwrap_or((&whole, &[]));
+    let mut out = rewrite(json)?;
+    out.extend_from_slice(after);
+    Ok(if compressed { packed(&out) } else { out })
 }
 
 /// `bytes` compressed as VectorCraft compresses a file.

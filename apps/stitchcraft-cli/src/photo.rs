@@ -25,6 +25,7 @@ pub mod lay;
 pub mod look;
 pub mod pick;
 pub mod sheet;
+pub mod turns;
 
 use std::collections::BTreeMap;
 
@@ -156,6 +157,8 @@ pub struct Before {
     colours: BTreeMap<usize, Vec<Rgb>>,
     /// The places in it that look alike ([`look::pairs`]).
     pairs: Option<Vec<look::Pair>>,
+    /// The photo as its areas are weighed by it, for a few of them to take another thread.
+    pub seen: Option<turns::Seen>,
 }
 
 /// How many pixels a photo is laid in along each millimetre, unless it sews larger than [`sheet::MOST`] of its sheet's
@@ -202,6 +205,7 @@ fn laid_within(
     };
     let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, to_lay)?;
     alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
+    before.seen = Some(turns::Seen::new(sheet, out));
     Ok(Some(cloth.done(&colours)))
 }
 

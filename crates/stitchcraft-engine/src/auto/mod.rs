@@ -119,7 +119,7 @@ use marks::Marks;
 pub(crate) use neighbours::default_base_layer;
 pub(crate) use neighbours::{Again, Thick};
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
-pub use neighbours::{TOUCHING, is_part};
+pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
     GLYPH_ROUTE, IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS,

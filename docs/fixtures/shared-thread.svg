@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96mm" height="58mm" viewBox="0 0 96 58">
+  <!-- A cherry drawn twice as a traced photo's shapes lie on each other, and under each the row of threads it sews in:
+       grey ground, red cherry, dark shade on the cherry, and a small red spot on the shade. On the left the spot sews in
+       its own red, so red is threaded twice: 4 turns. On the right the spot takes the dark thread it lies on: 3 turns.
+       A drawing for the docs, not sewn. -->
+  <rect fill="#ffffff" width="96" height="58"/>
+  <g id="before">
+    <rect fill="#c9ccc4" x="4" y="4" width="40" height="36"/>
+    <circle fill="#c8322d" cx="24" cy="22" r="14"/>
+    <path fill="#6d1620" d="M24 36 A14 14 0 0 0 37 17 C33 27 26 31 14 32 A14 14 0 0 0 24 36 Z"/>
+    <ellipse fill="#c8322d" cx="29.5" cy="30.4" rx="1.9" ry="1.2" transform="rotate(-32 29.5 30.4)"/>
+    <circle fill="none" stroke="#1d1d1d" stroke-width="0.5" cx="29.5" cy="30.4" r="4"/>
+    <circle fill="#c9ccc4" cx="9" cy="49" r="4"/>
+    <circle fill="#c8322d" cx="19" cy="49" r="4"/>
+    <circle fill="#6d1620" cx="29" cy="49" r="4"/>
+    <circle fill="#c8322d" cx="39" cy="49" r="4"/>
+    <circle fill="none" stroke="#1d1d1d" stroke-width="0.5" cx="39" cy="49" r="5"/>
+  </g>
+  <g id="after">
+    <rect fill="#c9ccc4" x="52" y="4" width="40" height="36"/>
+    <circle fill="#c8322d" cx="72" cy="22" r="14"/>
+    <path fill="#6d1620" d="M72 36 A14 14 0 0 0 85 17 C81 27 74 31 62 32 A14 14 0 0 0 72 36 Z"/>
+    <circle fill="none" stroke="#1d1d1d" stroke-width="0.5" cx="77.5" cy="30.4" r="4"/>
+    <circle fill="#c9ccc4" cx="57" cy="49" r="4"/>
+    <circle fill="#c8322d" cx="67" cy="49" r="4"/>
+    <circle fill="#6d1620" cx="77" cy="49" r="4"/>
+  </g>
+</svg>

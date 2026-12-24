@@ -32,7 +32,7 @@ use crate::auto::cap::{Pull, Pullable};
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::thick::Thickest;
-use crate::auto::{self, Sewing, sewing_again, thick};
+use crate::auto::{self, Sewing, Stopped, sewing_again, thick};
 use crate::check;
 use crate::design::{Design, Element, Frame, Lettered};
 use crate::finalize::{Finalized, fitted};
@@ -70,15 +70,15 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
     planned_again(design, profile, budget, Again::default())
 }
 
-/// [`plan`], unless the design is ordered in more than `most` thread changes: the error is how many, and nothing of it is
+/// [`plan`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
-/// caller that lays such a design otherwise (`REQ-CLI-035`).
-pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, usize> {
+/// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
+pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, Stopped> {
     let mut again = Again::default();
     again.order.most = Some(most);
     let sewn = digitized(design, profile, budget, false, &mut again.order);
-    if let Some(changes) = again.order.stopped {
-        return Err(changes);
+    if let Some(stopped) = again.order.stopped {
+        return Err(stopped);
     }
     again.order.most = None;
     again.digitized = [Some(sewn), None];

@@ -335,12 +335,41 @@ fn req_cli_035_a_design_in_more_thread_changes_than_it_may_is_told_by_its_order_
         let whole = sewn(&design);
         let changes = whole.plan.as_ref().unwrap().stats().color_changes;
         assert!(changes > 3, "{changes}");
-        assert_eq!((within(&design, changes - 1), within(&design, 0)), (Err(changes), Err(changes)), "{params:?}");
+        let stopped = |most: usize| within(&design, most).unwrap_err();
+        assert_eq!((stopped(changes - 1).changes(), stopped(0).changes()), (changes, changes), "{params:?}");
         // One that may take as many sews as it does without a limit.
         assert!(within(&design, changes) == Ok(whole), "{params:?}");
     }
     // Only a design whose turns are ordered whole stops there.
     assert!(within(&nearest(strips()), 0) == Ok(sewn(&nearest(strips()))));
+}
+
+#[test]
+fn req_cli_036_a_design_told_by_its_order_gives_each_turn_and_which_area_lies_over_which() {
+    // A blue square on a red one on a large blue one, a green one beside them, and a red speck that joins it.
+    let squares = [
+        ("beside", (30.0, 0.0), 8.0, &GREEN),
+        ("speck", (30.0, 8.0), 0.5, &RED),
+        ("low", (0.0, 0.0), 20.0, &BLUE),
+        ("middle", (5.0, 5.0), 10.0, &RED),
+        ("top", (8.0, 8.0), 4.0, &BLUE),
+    ];
+    let design = photo(squares.map(|(id, at, side, thread)| rect(id, at, (side, side), thread)).to_vec());
+    let stopped = plan_within(&design, REFERENCE, &Budget::DEFAULT, 0).unwrap_err();
+    let place = |id: &str| stopped.areas.iter().position(|area| area.element.as_str().starts_with(id));
+    let [beside, low, middle, top] = ["beside", "low", "middle", "top"].map(|id| place(id).unwrap());
+    let mut turns = vec![BLUE.color, RED.color, BLUE.color];
+    turns.insert(if beside == 0 { 0 } else { 3 }, GREEN.color);
+    assert_eq!((&stopped.turns, stopped.changes()), (&turns, 3));
+    assert_eq!((stopped.areas.len(), place("speck")), (4, None));
+    let of = |at: usize| {
+        let area = &stopped.areas[at];
+        (area.thread, area.mm2.round(), area.over.clone())
+    };
+    assert_eq!([of(beside), of(low)], [(GREEN.color, 64.0, vec![]), (BLUE.color, 400.0, vec![])]);
+    assert_eq!([of(middle), of(top)], [(RED.color, 100.0, vec![low]), (BLUE.color, 16.0, vec![low, middle])]);
+    let [corner] = &stopped.areas[top].parts[..] else { panic!("{:?}", stopped.areas[top].parts) };
+    assert!(corner.outline.contains(&p(8.0, 8.0)) && corner.outline.contains(&p(12.0, 12.0)), "{:?}", corner.outline);
 }
 
 #[test]

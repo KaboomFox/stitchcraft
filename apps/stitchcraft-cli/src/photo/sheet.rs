@@ -71,6 +71,11 @@ impl Sheet {
         Sheet { per_mm: PER_MM, ..self }
     }
 
+    /// The colour of the pixel at `place`, counted row by row; nothing for a transparent one.
+    pub fn at(&self, place: usize) -> Option<Colour> {
+        self.rgb.get(place).copied().flatten().map(colour)
+    }
+
     /// Whether each pixel is opaque.
     pub fn opaque(&self) -> impl Iterator<Item = bool> + '_ {
         self.rgb.iter().map(Option::is_some)
@@ -196,7 +201,7 @@ fn tents(from: usize, to: usize) -> Vec<Vec<(usize, f64)>> {
 
 /// The whole number at or under `x`, 0 for one under it.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A place in a row of at most 50,000,000 pixels.
-fn whole(x: f64) -> usize {
+pub(super) fn whole(x: f64) -> usize {
     x.max(0.0) as usize
 }
 

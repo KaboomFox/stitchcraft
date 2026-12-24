@@ -141,6 +141,8 @@ pub(super) struct Ordered {
     pub(super) strict: bool,
     /// The fills that the order told where to start or end.
     pub(super) told: BTreeSet<ElementId>,
+    /// Each pair of elements whose paint overlaps, the lower and the upper, by their places in the order.
+    pub(super) overlaps: Vec<(usize, usize)>,
 }
 
 /// `shapes` put in the order they sew in, each element moving round the others as `moving` says, and what
@@ -162,7 +164,7 @@ pub(super) fn ordered(
     let Rules { last, once, whole } = rules;
     let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
-        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new() };
+        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new() };
     }
     let reaches: Vec<Option<Envelope>> = (0..shapes.len()).map(|index| reach(shapes, index)).collect();
     let jump = |index: usize| shapes.jumps.get(index).copied().unwrap_or_default();
@@ -228,7 +230,10 @@ pub(super) fn ordered(
     // The elements left out go last, where they are left out.
     sewing.order.extend((0..shapes.len()).filter(|&index| shapes.left_out(index)));
     shapes.reorder(&sewing.order);
-    Ordered { said, under: order.chosen, strict, told }
+    let places: BTreeMap<usize, usize> = sewing.order.iter().enumerate().map(|(place, &index)| (index, place)).collect();
+    let place = |index: usize| places.get(&index).copied();
+    let overlaps = order.overlaps.iter().filter_map(|&(lower, upper)| place(lower).zip(place(upper))).collect();
+    Ordered { said, under: order.chosen, strict, told, overlaps }
 }
 
 /// What the order needs to know of an element.

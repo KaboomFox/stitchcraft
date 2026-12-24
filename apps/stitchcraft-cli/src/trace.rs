@@ -81,6 +81,7 @@ use crate::cli::TracingArgs;
 use crate::colours::{self, Unchosen};
 use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
+use crate::photo::turns::Taken;
 use crate::photo::{Before, FULL_PER_MM, Laying, MOST_CHANGES, Named};
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
@@ -326,6 +327,12 @@ fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>, _: &mut Before) -> Resul
     Ok(Photo::NotRead(not_read("this stitch was built without its `cutout` feature, which decodes pictures.")))
 }
 
+/// Where the middle of a picture is sewn, in millimetres across and down: in the middle of the square `size` across that
+/// [`steps`] places it in, or else of `profile`'s hoop.
+pub fn middle(size: Option<Mm>, profile: &MachineProfile) -> [f64; 2] {
+    size.map_or([profile.hoop.width, profile.hoop.height], |size| [size; 2]).map(|side| side.get() / 2.0)
+}
+
 /// How long the longer side of a picture of `pixels` across and down sews: `size`, or else as long as `profile`'s
 /// hoop holds [`HOOP_MARGIN`] in from each side.
 #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
@@ -385,6 +392,17 @@ pub fn laid_again(first: usize, now: usize) -> Diagnostic {
     let message = format!("The photo took {first} thread changes, more than {MOST_CHANGES}, so it was laid again more simply. It {still} {now}.");
     Diagnostic::new(Code::PhotoLaidAgain, message)
         .with_fix(Fix::Hint("Ask for fewer thread changes with --colours 6, or keep every small patch by giving --colours 8.".to_string()))
+}
+
+/// `SC-I1212`: the photo took `first` thread changes, so the areas `taken` took a neighbour's thread, and it takes `now`.
+pub fn threads_shared(first: usize, now: usize, taken: &[Taken]) -> Diagnostic {
+    let areas = if taken.len() == 1 { "1 area".to_string() } else { format!("{} areas", taken.len()) };
+    let mm2: f64 = taken.iter().map(|area| area.mm2).sum();
+    let message = format!(
+        "The photo took {first} thread changes, more than {MOST_CHANGES}, so {areas} took the thread of a neighbour, {mm2:.1} mm² in all. It now takes {now}, with every colour kept."
+    );
+    Diagnostic::new(Code::PhotoThreadsShared, message)
+        .with_fix(Fix::Hint("Nothing to do. To keep every area's own thread, and the thread changes, give --colours 8.".to_string()))
 }
 
 /// `SC-W1209`: the picture couldn't be read to tell a photo and pick its colours, and `why`, a sentence.

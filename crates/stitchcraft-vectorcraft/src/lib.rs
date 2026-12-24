@@ -52,6 +52,7 @@ mod geometry;
 mod gradient;
 pub mod lettering;
 mod named;
+mod recoloured;
 pub mod settings;
 mod values;
 mod wire;
@@ -65,6 +66,7 @@ pub use effect::{
     read_auto_effect, read_effect,
 };
 pub use named::named;
+pub use recoloured::recoloured;
 pub use values::text as param_text;
 
 /// The namespace of StitchCraft's VectorCraft plug-ins. A live effect's id is `plugin.`, this, a dot and
