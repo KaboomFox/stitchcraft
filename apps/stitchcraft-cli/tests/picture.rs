@@ -97,13 +97,13 @@ const TESTS: &[(&str, fn())] = &[
         req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say,
     ),
     #[cfg(feature = "cutout")]
-    ("diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so", favoured::diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so),
+    ("diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so", diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so),
     #[cfg(feature = "cutout")]
-    ("diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews", favoured::diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews),
+    ("diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews", diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews),
     #[cfg(feature = "cutout")]
     (
         "req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once",
-        favoured::req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once,
+        req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once,
     ),
     (
         "req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread",
@@ -546,7 +546,8 @@ mod favoured {
 
     use clap::Parser as _;
     use stitchcraft_cli::cli::{Cli, Command};
-    use stitchcraft_cli::commands::{Outcome, Status, expand, plan};
+    pub use stitchcraft_cli::commands::Status;
+    use stitchcraft_cli::commands::{Outcome, expand, plan};
     use stitchcraft_cli::subject::Provided;
     use stitchcraft_core::Diagnostic;
     use stitchcraft_cutout::{Embedding, LowRes, Models, Prompt, Work};
@@ -581,7 +582,7 @@ mod favoured {
 
     /// `stitch` with `args` in `dir`, on the running dog's photo, `dog.jpg`, sewn 40 mm large; its models find the dog when
     /// `finds`. What it ends with, how often it asked for the models, and the pictures VectorCraft was given.
-    fn stitched(dir: &TempDir, args: &[&str], finds: bool) -> (Outcome, usize, Vec<Vec<u8>>) {
+    pub fn stitched(dir: &TempDir, args: &[&str], finds: bool) -> (Outcome, usize, Vec<Vec<u8>>) {
         std::fs::copy(cutout_fixture("dog-running.jpg"), dir.join("dog.jpg")).unwrap();
         let _ = std::fs::remove_file(dir.join("kept.json"));
         let [command, options @ ..] = args else { panic!("no command") };
@@ -603,57 +604,62 @@ mod favoured {
         let kept = std::fs::read_to_string(dir.join("kept.json")).unwrap();
         (out, asked.get(), kept.lines().map(|line| super::given(&serde_json::from_str(line).unwrap()).1).collect())
     }
+}
 
-    const PHOTO_STYLE: [&str; 3] = ["plan", "--style", "photo"];
+/// The photo style, as [`favoured::stitched`] takes it.
+#[cfg(feature = "cutout")]
+const PHOTO_STYLE: [&str; 3] = ["plan", "--style", "photo"];
 
-    pub fn diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so() {
-        let dir = TempDir::new("picture-favoured");
-        let (out, _, _) = stitched(&dir, &PHOTO_STYLE, true);
-        assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        let mut lines = out.stderr.lines().skip_while(|line| !line.contains("SC-I1214"));
-        let first = "info SC-I1214: 2 pictures of the photo were laid, and the second sews: its subject got a larger share of the threads than \
-                     its background, and the small spots of the subject, as eyes are, show better.";
-        assert_eq!(lines.next(), Some(first), "{}", out.stderr);
-        assert_eq!(lines.next(), Some("  hint: Compare the preview with the photo. To choose the threads yourself, name them with --keep-colour."));
-        assert!(!out.stderr.contains("SC-I1215"), "{}", out.stderr);
-    }
+#[cfg(feature = "cutout")]
+fn diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so() {
+    let dir = TempDir::new("picture-favoured");
+    let (out, _, _) = favoured::stitched(&dir, &PHOTO_STYLE, true);
+    assert_eq!(out.status, favoured::Status::Done, "{}", out.stderr);
+    let mut lines = out.stderr.lines().skip_while(|line| !line.contains("SC-I1214"));
+    let first = "info SC-I1214: 2 pictures of the photo were laid, and the second sews: its subject got a larger share of the threads than \
+                 its background, and the small spots of the subject, as eyes are, show better.";
+    assert_eq!(lines.next(), Some(first), "{}", out.stderr);
+    assert_eq!(lines.next(), Some("  hint: Compare the preview with the photo. To choose the threads yourself, name them with --keep-colour."));
+    assert!(!out.stderr.contains("SC-I1215"), "{}", out.stderr);
+}
 
-    pub fn diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews() {
-        let dir = TempDir::new("picture-unfavoured");
-        let (out, _, _) = stitched(&dir, &PHOTO_STYLE, false);
-        assert_eq!(out.status, Status::Done, "{}", out.stderr);
-        let mut lines = out.stderr.lines().skip_while(|line| !line.contains("SC-I1215"));
-        let first = "info SC-I1215: No subject was found to give a larger share of the threads, so every part of the photo counts alike: U²-Net-p \
-                     found no subject in the picture, 1200 × 1786 px: no part of its map reaches a half.";
-        assert_eq!(lines.next(), Some(first), "{}", out.stderr);
-        assert_eq!(lines.next(), Some("  hint: Nothing to do for a photo of a place. If it has a subject, crop the photo closer to it."));
-        assert!(!out.stderr.contains("SC-I1214"), "{}", out.stderr);
-    }
+#[cfg(feature = "cutout")]
+fn diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews() {
+    let dir = TempDir::new("picture-unfavoured");
+    let (out, _, _) = favoured::stitched(&dir, &PHOTO_STYLE, false);
+    assert_eq!(out.status, favoured::Status::Done, "{}", out.stderr);
+    let mut lines = out.stderr.lines().skip_while(|line| !line.contains("SC-I1215"));
+    let first = "info SC-I1215: No subject was found to give a larger share of the threads, so every part of the photo counts alike: U²-Net-p \
+                 found no subject in the picture, 1200 × 1786 px: no part of its map reaches a half.";
+    assert_eq!(lines.next(), Some(first), "{}", out.stderr);
+    assert_eq!(lines.next(), Some("  hint: Nothing to do for a photo of a place. If it has a subject, crop the photo closer to it."));
+    assert!(!out.stderr.contains("SC-I1214"), "{}", out.stderr);
+}
 
-    pub fn req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once() {
-        let dir = TempDir::new("picture-favoured-when");
-        let laid = |args: &[&str], finds: bool| {
-            let (out, asked, mut pictures) = stitched(&dir, args, finds);
-            assert_eq!((out.status, pictures.len()), (Status::Done, 1), "{args:?}: {}", out.stderr);
-            (pictures.remove(0), asked, ["SC-I1214", "SC-I1215"].map(|code| out.stderr.contains(code)))
-        };
-        let (once, asked, said) = laid(&PHOTO_STYLE, false);
-        assert_eq!((asked, said), (1, [false, true]));
-        let (second, asked, said) = laid(&PHOTO_STYLE, true);
-        assert_eq!((asked, said), (1, [true, false]));
-        assert!(second != once);
-        // `stitch expand` lays it the same.
-        let expanded = laid(&["expand", "--style", "photo"], true);
-        assert!(expanded.0 == second && expanded.1 == 1 && expanded.2 == [true, false]);
-        // Without the style it is the first picture, and nobody asks for a subject; nor in threads a person names.
-        let plain = laid(&["plan"], true);
-        assert!(plain.0 == once && plain.1 == 0 && plain.2 == [false; 2]);
-        let (_, asked, said) = laid(&["plan", "--style", "photo", "--keep-colour", "Black"], true);
-        assert_eq!((asked, said), (0, [false; 2]));
-        // Cut out, the dog is all there is, and it was looked for to cut it out.
-        let (_, asked, said) = laid(&["plan", "--style", "photo", "--subject"], true);
-        assert_eq!((asked, said), (1, [false; 2]));
-    }
+#[cfg(feature = "cutout")]
+fn req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once() {
+    let dir = TempDir::new("picture-favoured-when");
+    let laid = |args: &[&str], finds: bool| {
+        let (out, asked, mut pictures) = favoured::stitched(&dir, args, finds);
+        assert_eq!((out.status, pictures.len()), (favoured::Status::Done, 1), "{args:?}: {}", out.stderr);
+        (pictures.remove(0), asked, ["SC-I1214", "SC-I1215"].map(|code| out.stderr.contains(code)))
+    };
+    let (once, asked, said) = laid(&PHOTO_STYLE, false);
+    assert_eq!((asked, said), (1, [false, true]));
+    let (second, asked, said) = laid(&PHOTO_STYLE, true);
+    assert_eq!((asked, said), (1, [true, false]));
+    assert!(second != once);
+    // `stitch expand` lays it the same.
+    let expanded = laid(&["expand", "--style", "photo"], true);
+    assert!(expanded.0 == second && expanded.1 == 1 && expanded.2 == [true, false]);
+    // Without the style it is the first picture, and nobody asks for a subject; nor in threads a person names.
+    let plain = laid(&["plan"], true);
+    assert!(plain.0 == once && plain.1 == 0 && plain.2 == [false; 2]);
+    let (_, asked, said) = laid(&["plan", "--style", "photo", "--keep-colour", "Black"], true);
+    assert_eq!((asked, said), (0, [false; 2]));
+    // Cut out, the dog is all there is, and it was looked for to cut it out.
+    let (_, asked, said) = laid(&["plan", "--style", "photo", "--subject"], true);
+    assert_eq!((asked, said), (1, [false; 2]));
 }
 
 /// A photo of a dark tree before a white sky, as a PNG file: half its pixels are the one white, and the tree is grain.

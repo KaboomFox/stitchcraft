@@ -7439,7 +7439,7 @@ cost is the area it covers times how much further from the photo it comes to lie
 A patch under 0.3 mm² always joins.
 
 **The subject's share** (`photo/second.rs`, `REQ-CLI-043`, `REQ-CLI-044`, M13.118). The pick shares the 8 threads out over
-the whole photo, so a lawn or a shelf can take those that a dark face needs. With `--style photo` the photo is therefore
+the whole photo, so a lawn or a shelf can take those that a dark face needs. With `--style photo` the photo is
 laid a second time in favour of its subject, and that picture sews where it is clearly better. `SC-I1214` says so. Below, a
 drawn dog on a lawn gets a grey for its muzzle and the light in each eye. The pink and the red of the flowers become one
 thread:
@@ -7450,7 +7450,7 @@ thread:
 
 1. **The first picture** is picked and laid as above, and its look-alikes are laid alike, as below.
 2. **The subject** is what the [subject cut-out](#subject-cut-out)'s models find without marks: a number m from 0 to 1 for
-   each pixel. It is read at the 1,024 pixels MobileSAM sees, so a large photo takes no more memory for it.
+   each pixel. It is read at the 1,024 pixels MobileSAM sees. The map of a large photo is no larger for that.
 3. **The second pick** counts each pixel 0.25 + 0.75 m times as much.
 4. **The clear spots** are places that differ from what lies round them on every side, as an eye does. An edge or a hair is
    like something along itself. For each radius r of 0.7, 1, 1.5, 2.2 and 3.2 mm, the photo is averaged over 0.4 r, and each
@@ -7503,7 +7503,7 @@ Where a photo has 2 animals, the cut-out may find one of them.
 
 **When there is one picture.** Without `--style photo`, with `--subject` and with threads a person names the photo is laid once.
 So it is when no subject is found or the search for it fails, and `SC-I1215` says why. The plan never stops for it. A `stitch` built
-without its `cutout` feature reads no photo at all, and `SC-W1209` says so. The models' results may differ in their last bits
+without its `cutout` feature can't read a photo at all, and `SC-W1209` says so. The models' results may differ in their last bits
 from one processor to another ([ADR-0019](adr/0019-subject-cut-out-before-tracing.md), decision 7), so a photo close to one of
 the tests can sew in the other picture on another computer. The document `--traced` writes sews the same everywhere.
 

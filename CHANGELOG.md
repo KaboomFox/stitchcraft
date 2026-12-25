@@ -22,8 +22,8 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M13.118: in a photo the subject gets its share of the threads
   ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours), `REQ-CLI-043`, `REQ-CLI-044`). With
-  `--style photo` a photo is laid a second time, its subject counted 4 times as much as its background and its small clear
-  spots, as eyes are, held on to. That picture sews where no part gets a far worse colour and the subject's spots show better,
+  `--style photo` a photo is laid a second time in favour of its subject, which counts 4 times as much as the background. In that
+  picture small clear spots, such as eyes, are dearer to lose. It sews where no part gets a far worse colour and the subject's spots show better,
   and `SC-I1214` says so. Otherwise the photo sews as before, byte for byte. On 40 photos of pets that nobody had
   looked at, 28 change: blind, 15 are better, 2 worse and 11 alike, and none has fewer eyes. It costs about 10 % more thread
   cuts and @@TIME@@. `SC-I1215` says when no subject was found. A light animal on a ground of nearly its
