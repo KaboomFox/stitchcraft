@@ -1,5 +1,5 @@
 """Exports MobileSAM's image encoder, and its prompt encoder and mask decoder, to the 2 ONNX files the subject
-cut-out runs (ADR-0019, decision 5; apps/stitchcraft-cutout/README.md › The models).
+cut-out runs (ADR-0019, decision 5; apps/stitchcraft-cutout-models/README.md).
 
 Usage, in a virtual environment that holds requirements.txt, with MobileSAM's repository checked out at the
 commit models.toml names:
@@ -15,9 +15,12 @@ OUT_DIR/mobilesam-decoder.onnx with PyTorch's TorchScript exporter, opset 17:
 - The decoder is MobileSAM's own `SamOnnxModel`, as its scripts/export_onnx_model.py exports it with
   `--return-single-mask`: its inputs, outputs and number of points as that script names them.
 
-Each file is then run with onnxruntime on fixed inputs and compared with PyTorch's own result, and its size
-and SHA-256 are printed. U²-Net-p isn't exported: its file is rembg's conversion of its author's checkpoint,
-released as it is (models.toml).
+Each file, and the committed one beside this script, is then run with onnxruntime on fixed inputs and compared
+with PyTorch's own result: either stops the script when it differs by more than BOUNDS. So the committed files
+compute what their authors' checkpoint computes. The decoder's export has the same bytes everywhere, and must
+have the committed file's. The encoder's has one of 2 sums by the machine (EXPORT.md, The checks), and another
+sum is said. U²-Net-p isn't exported: its file is rembg's conversion of its author's checkpoint, kept as it is
+(models.toml).
 """
 
 import hashlib
@@ -28,6 +31,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OPSET = 17
+# How far a file's outputs may be from PyTorch's: the encoder's embedding, and the decoder's logits and fit.
+BOUNDS = {"mobilesam-encoder.onnx": 1e-4, "mobilesam-decoder.onnx": 1e-3}
 
 
 def sha256(path: Path) -> str:
@@ -121,13 +126,24 @@ def main() -> None:
     options = onnxruntime.SessionOptions()
     options.intra_op_num_threads = 1
     run = lambda path, feed: onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"]).run(None, feed)  # noqa: E731
-    got = run(encoder, {"input_image": image.numpy()})[0]
-    print(f"encoder: largest difference from PyTorch {np.abs(got - embeddings.numpy()).max():.2e}")
-    got = run(decoder, {name: value.numpy() for name, value in inputs.items()})
-    for name, value, reference in zip(["masks", "iou_predictions", "low_res_masks"], got, expected):
-        print(f"decoder {name}: shape {list(value.shape)}, largest difference from PyTorch {np.abs(value - reference.numpy()).max():.2e}")
-    for path in (encoder, decoder):
-        print(f"{path.name}: {path.stat().st_size} bytes, SHA-256 {sha256(path)}")
+    checks = [
+        (encoder, {"input_image": image.numpy()}, [embeddings]),
+        (decoder, {name: value.numpy() for name, value in inputs.items()}, expected),
+    ]
+    wrong = []
+    for path, feed, references in checks:
+        committed = HERE / path.name
+        for which, file in (("exported here", path), ("committed", committed)):
+            differences = [float(np.abs(got - reference.numpy()).max()) for got, reference in zip(run(file, feed), references, strict=True)]
+            print(f"{path.name}, {which}: {file.stat().st_size} bytes, SHA-256 {sha256(file)}, largest differences from PyTorch {differences}")
+            if not max(differences) <= BOUNDS[path.name]:
+                wrong.append(f"{path.name}, {which}, differs from PyTorch by {max(differences):.2e}, and {BOUNDS[path.name]} is the bound")
+    if decoder.read_bytes() != (HERE / decoder.name).read_bytes():
+        wrong.append(f"{decoder.name} exported here isn't the committed file")
+    if encoder.read_bytes() != (HERE / encoder.name).read_bytes():
+        print(f"{encoder.name} exported here has other bytes than the committed file, as on some machines, and computes the same within the bound")
+    if wrong:
+        sys.exit("; ".join(wrong))
 
 
 if __name__ == "__main__":

@@ -20,6 +20,14 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.119: the models of the subject cut-out come with StitchCraft
+  ([ADR-0019](docs/src/design/adr/0019-subject-cut-out-before-tracing.md), `REQ-CLI-016`). `stitch plan --subject` and
+  `stitch cutout` work offline from the first use, and there is nothing to download. The 3 files are committed in
+  a package of their own, `stitchcraft-cutout-models`, and built into `stitch`. A clone downloads 42 MB more and is 49 MB
+  bigger on disk, and `stitch` grows from 41.8 to 90.6 MB. Commands that cut nothing out start as fast as before. A build without the cut-out, the browser demo and the plug-ins don't have them.
+  `STITCHCRAFT_MODELS` and the folder `stitchcraft/models` in the cache folder are no longer read, and can be
+  deleted. `SC-E1201` is retired. The workflow `models.yml` no longer publishes a release, and compares the committed
+  files with their authors' own.
 - M13.107: a logo or another flat drawing given as a PNG or JPEG file sews in the colours it is drawn in
   ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-038` to `REQ-CLI-040`).
   Traced in the machine's 61 threads, a dark brown turned pink and a navy near black. On 326 pictures of 109

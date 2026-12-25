@@ -2,11 +2,10 @@
 //! cases of `REQ-CLI-019` and the marks', which a job of its own runs (ADR-0019, decision 8;
 //! `docs/src/design/conformance.md` › Cases with the models).
 //!
-//! **Models only.** The models are 49 MB, fetched from StitchCraft's release, so these cases are ignored in
-//! the normal run with a reason of a fixed form, "models only: …", and the models' job runs this file with
-//! `--ignored`. It fetches the models into the folder `STITCHCRAFT_MODELS` names, as `stitch` does, which
-//! checks each file against its pin. The steps after the models have cases of their own, from the models'
-//! outputs saved as fixtures, that run everywhere (`tests/photos.rs`).
+//! **Models only.** These cases run the 3 models many times, which takes long, so they are ignored in the
+//! normal run with a reason of a fixed form, "models only: …", and the models' job runs this file with
+//! `--ignored`. The steps after the models have cases of their own, from the models' outputs saved as fixtures,
+//! that run everywhere (`tests/photos.rs`).
 //!
 //! **What they check.** Each cut-out from U²-Net-p's box keeps the dog with an IoU of 0.97 or more against
 //! its mask checked by hand, with at most 2 % of the dog's area kept wrongly and 3 % lost, and so does the
@@ -22,26 +21,13 @@ use common::{
     DISC, SQUARE, Score, disc_marks, drawn, mask, photo, save_logits, save_map, saved_logits, saved_map, score, square_marks, tyre_marks,
     within_bounds, work,
 };
-use stitchcraft_cutout::pins::{Pins, folder, ready};
-use stitchcraft_cutout::run::Tract;
+use stitchcraft_cutout::run::{Files, Tract};
 use stitchcraft_cutout::segment::{self, Frame};
 use stitchcraft_cutout::{CutOut, Marks, Models, Picture, Prompt, cut_out, salient};
 
-/// The variable in which the models' job gives the SHA-256 of a build's encoder that isn't the pinned one. The
-/// encoder's export has one of 2 sums by the machine that runs it (`models/release/EXPORT.md`, The checks).
-const ENCODER_SUM: &str = "STITCHCRAFT_CUTOUT_ENCODER_SHA256";
-
-/// The models, fetched into the folder `STITCHCRAFT_MODELS` names when they aren't there, and checked. An
-/// encoder of the sum [`ENCODER_SUM`] gives is checked against that sum, and its size against the pin. These
-/// cases then say whether it behaves as the pinned one. `stitch` itself runs the pinned file alone.
+/// The models built into the program.
 fn tract() -> Tract {
-    let mut pins = Pins::pinned().unwrap();
-    if let Some(sum) = std::env::var(ENCODER_SUM).ok().filter(|sum| !sum.is_empty()) {
-        println!("the encoder is checked against {sum}, not its pin {}", pins.encoder.sha256);
-        pins.encoder.sha256 = sum;
-    }
-    let ready = ready(&pins, folder().as_deref()).unwrap();
-    Tract::load(&ready, &mut work()).unwrap()
+    Tract::load(&Files::built_in(), &mut work()).unwrap()
 }
 
 /// Whether to write the models' outputs as fixtures instead of comparing them.

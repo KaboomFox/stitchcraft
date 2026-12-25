@@ -39,7 +39,7 @@ L1  stitchcraft-plan ◀──────────────────�
       │
 L0  stitchcraft-core ◀── stitchcraft-params
 
-apps:  stitchcraft-cli (bin `stitch`) ◀── stitchcraft-cutout (its subject cut-out)
+apps:  stitchcraft-cli (bin `stitch`) ◀── stitchcraft-cutout (its subject cut-out) ◀── stitchcraft-cutout-models
        stitchcraft-vc-plugin (wasm32 cdylib)
 test:  stitchcraft-testkit (dev-dependency only)
 tools: stitchcraft-xtask (`xtask/`, run as `cargo xtask`)
@@ -58,7 +58,8 @@ tools: stitchcraft-xtask (`xtask/`, run as `cargo xtask`)
 | `stitchcraft-vectorcraft` | L3 | `.vectorcraft` → `Design` (commands in names included), effect records ↔ `ParamSet`, plug-in JSON objects | contain stitch logic |
 | `stitchcraft-testkit` | test | fixtures, `proptest` strategies, invariant assertions | be a normal dependency |
 | `stitchcraft-cli` | app | the `stitch` command; all filesystem access, and the one program StitchCraft starts, VectorCraft's command line, which traces a picture ([ADR-0015](adr/0015-pictures-traced-by-vectorcraft.md)) | contain engine logic |
-| `stitchcraft-cutout` | app library | the subject cut-out that `stitch` runs before a photo is traced. It reads the photo and runs the pinned models with tract ([ADR-0019](adr/0019-subject-cut-out-before-tracing.md)). `image` and `tract-onnx` are allowed here alone | be a dependency of anything but `stitchcraft-cli`; run a model with a random operator |
+| `stitchcraft-cutout` | app library | the subject cut-out that `stitch` runs before a photo is traced. It reads the photo and runs its models with tract ([ADR-0019](adr/0019-subject-cut-out-before-tracing.md)). `image` and `tract-onnx` are allowed here alone | be a dependency of anything but `stitchcraft-cli`; run a model with a random operator |
+| `stitchcraft-cutout-models` | app library | the bytes of the cut-out's 3 models, built into `stitch`, with their pins and licences | be a dependency of anything but `stitchcraft-cutout`; contain code |
 | `stitchcraft-vc-plugin` | app | VectorCraft ABI v1 shim + plug-in manifests | contain engine logic; `unsafe` outside `abi.rs` |
 | `stitchcraft-xtask` | tools | gates (`ci`, `layers`, `docs`, `cleanroom`, …), generators, compatibility runs; works from its own folder, on StitchCraft's packages only ([ADR-0011](adr/0011-movable-into-vectorcraft.md)) | ship to users |
 
@@ -66,7 +67,7 @@ Intra-layer edges are allowed only where listed: `stitchcraft-params → stitchc
 `stitchcraft-vectorcraft → stitchcraft-svg` for the lettering of a document's text
 ([lettering](vectorcraft-integration.md#lettering)). The table
 lives in `xtask/src/layers.rs` and is append-only, like VectorCraft's. An app library (`Class::AppLibrary`
-there) is a library of the apps' layer that only the app it names may depend on.
+there) is a library of the apps' layer that only the app or app library it names may depend on.
 
 ### Why this split
 
@@ -95,11 +96,11 @@ GPL/AGPL/LGPL.
 | `.vectorcraft` documents: JSON, its coordinates read exactly, unpacked from gzip by a Rust backend | `serde`, `serde_json`, `flate2` 1 | MIT/Apache | vectorcraft |
 | Rasterizing previews, and reading VectorCraft's pictures to compare them | `tiny-skia` 0.12 | BSD-3-Clause | render, xtask |
 | JSON reports, and the plug-in's JSON | `serde_json` | MIT/Apache | cli, vc-plugin |
-| Content hashes of bug-report bundles, and of the cut-out's models against their pins | `sha2` 0.11 | MIT/Apache | cli, cutout |
+| Content hashes of bug-report bundles, and of the models a cut-out ran | `sha2` 0.11 | MIT/Apache | cli, cutout |
 | A photo read for the subject cut-out and resized for its models, and the cut-out written | `image` 0.25 (jpeg, png) | MIT/Apache | cutout |
 | The cut-out's models run from their ONNX files | `tract-onnx` 0.23, without its default features | MIT/Apache | cutout |
 | CLI parsing | `clap` 4 | MIT/Apache | cli, xtask |
-| Tooling's TOML and JSON, and the pins of the cut-out's models | `toml`, `toml_edit`, `serde_json` | MIT/Apache | xtask, and cutout for `toml` alone |
+| Tooling's TOML and JSON | `toml`, `toml_edit`, `serde_json` | MIT/Apache | xtask |
 | Tests | `proptest` | MIT/Apache | dev only |
 
 The engine's geometry is its own, with no crate for curves, regions, offsets, nearest points or graphs:

@@ -28,6 +28,7 @@ stitchcraft-outlines = { path = "crates/stitchcraft-outlines" }
 stitchcraft-testkit = { path = "crates/stitchcraft-testkit" }
 # Its `models` feature, the cut-out itself, is `stitchcraft-cli`'s `cutout` feature to turn on.
 stitchcraft-cutout = { path = "apps/stitchcraft-cutout", default-features = false }
+stitchcraft-cutout-models = { path = "apps/stitchcraft-cutout-models" }
 
 # foundation
 # Pure-Rust transcendental functions: identical results on every platform, including wasm32

@@ -1,5 +1,5 @@
 //! `stitch plan picture.png` end to end, with this test program standing in for VectorCraft's command line
-//! (`REQ-CLI-012`, `REQ-CLI-013`, `SC-E0816`), with `--subject` (`REQ-CLI-014`, `REQ-CLI-016`), of a photo
+//! (`REQ-CLI-012`, `REQ-CLI-013`, `SC-E0816`), with `--subject` (`REQ-CLI-014`), of a photo
 //! (`REQ-CLI-028`, `REQ-CLI-030`), and with kept colours (`REQ-AUTO-160`, `SC-W0822`).
 //!
 //! **Why a stand-in.** VectorCraft isn't installed where these tests run. The compatibility gate's `picture`
@@ -17,8 +17,8 @@
 //! line the standard harness prints (`test NAME ... ok`), which `cargo xtask conformance` reads. Like it, it
 //! runs the tests whose names hold one of its arguments, and lists them with `--list`.
 //!
-//! **Models only.** The cases of [`MODELS`] cut a photo's subject out with the cut-out's models, which only
-//! the models' job fetches (`docs/src/design/conformance.md` › Cases with the models). As the standard
+//! **Models only.** The cases of [`MODELS`] cut a photo's subject out with the cut-out's models, which
+//! only the models' job runs (`docs/src/design/conformance.md` › Cases with the models). As the standard
 //! harness does for an ignored test, `main` says each is ignored, with the reason "models only: …", unless
 //! `--ignored` asks for them alone or `--include-ignored` for every test.
 // Test code may unwrap and print. It runs `stitch` on files in folders of its own, and reads its environment.
@@ -160,10 +160,8 @@ const TESTS: &[(&str, fn())] = &[
     ),
     ("req_auto_160_a_kept_colour_traces_the_picture_twice", req_auto_160_a_kept_colour_traces_the_picture_twice),
     ("diag_sc_w0822_a_kept_thread_the_trace_leaves_out_is_named", diag_sc_w0822_a_kept_thread_the_trace_leaves_out_is_named),
-    (
-        "req_cli_016_models_that_aren_t_ready_are_said_with_each_file_and_the_folder_and_only_the_report_is_written",
-        req_cli_016_models_that_aren_t_ready_are_said_with_each_file_and_the_folder_and_only_the_report_is_written,
-    ),
+    #[cfg(not(feature = "cutout"))]
+    ("a_stitch_built_without_the_cut_out_says_so_and_writes_only_the_report", a_stitch_built_without_the_cut_out_says_so_and_writes_only_the_report),
 ];
 
 /// The tests that need the cut-out's models, by name: models only.
@@ -1006,40 +1004,20 @@ fn cutout_fixture(name: &str) -> PathBuf {
     PathBuf::from(format!("{}/../../conformance/fixtures/cutout/{name}", env!("CARGO_MANIFEST_DIR")))
 }
 
-fn req_cli_016_models_that_aren_t_ready_are_said_with_each_file_and_the_folder_and_only_the_report_is_written() {
-    let dir = TempDir::new("picture-models-not-ready");
+/// The conformance run builds `stitch` whole and expects every `req_` name of the source to run there, so this case of
+/// REQ-CLI-014 has none: the workflow models.yml runs it, in the build without the cut-out.
+#[cfg(not(feature = "cutout"))]
+fn a_stitch_built_without_the_cut_out_says_so_and_writes_only_the_report() {
+    let dir = TempDir::new("picture-left-out");
     std::fs::copy(cutout_fixture("dog-running.jpg"), dir.join("dog.jpg")).unwrap();
-    // The folder STITCHCRAFT_MODELS names is a file, so it can't be made, and nothing is fetched.
-    let models = dir.join("models");
-    std::fs::write(&models, b"not a folder").unwrap();
-    let args = ["plan", "dog.jpg", "-o", "dog.pes", "--subject", "--report", "dog.json"];
-    let (out, kept) = stitch_with(dir.path(), &args, None, &[(stitchcraft_cutout::pins::VARIABLE, &models)]);
+    let (out, kept) = stitch(dir.path(), &["plan", "dog.jpg", "-o", "dog.pes", "--subject", "--report", "dog.json"], None);
     assert!(kept.is_none(), "VectorCraft's command line wasn't run");
     assert_eq!(out.status.code(), Some(1));
-    let said = text(&out.stderr);
-    assert_eq!(left(dir.path()), ["dog.jpg", "dog.json", "models"]);
-    // A `stitch` built without the cut-out says so first, and fetches nothing (SC-E1207).
-    if cfg!(not(feature = "cutout")) {
-        assert!(said.starts_with("error SC-E1207: This stitch was built without the subject cut-out"), "{said}");
-        return;
-    }
-    let start = format!("error SC-E1201: The subject cut-out's models are not ready in {}: the folder could not be made (", models.display());
-    assert!(said.starts_with(&start), "{said}");
-    // One reason for the 3 files, said once.
-    assert_eq!(said.matches("the folder could not be made").count(), 1, "{said}");
-    for pin in stitchcraft_cutout::pins::Pins::pinned().unwrap().all() {
-        assert!(
-            said.contains(&format!("{}, ", pin.file)) && said.contains(&format!(" bytes, SHA-256 {}, from {}", pin.sha256, pin.address)),
-            "{said}"
-        );
-    }
-    assert!(said.ends_with("  more: stitch explain SC-E1201\nnothing was written\n"), "{said}");
-    let report: Value = serde_json::from_slice(&std::fs::read(dir.join("dog.json")).unwrap()).unwrap();
-    assert_eq!((report["diagnostics"][0]["code"].as_str(), report.get("subject")), (Some("SC-E1201"), None));
+    assert!(text(&out.stderr).starts_with("error SC-E1207: This stitch was built without the subject cut-out"), "{}", text(&out.stderr));
+    assert_eq!(left(dir.path()), ["dog.jpg", "dog.json"]);
 }
 
 fn req_cli_014_stitch_plan_subject_gives_vectorcraft_the_photos_cut_out_and_writes_it_with_the_rest() {
-    // The models come from the folder STITCHCRAFT_MODELS names, which `stitch` inherits: the models job's.
     let dir = TempDir::new("picture-subject");
     std::fs::copy(cutout_fixture("dog-running.jpg"), dir.join("dog.jpg")).unwrap();
     let args = ["plan", "dog.jpg", "-o", "dog.pes", "--subject", "--not-subject", "640,720", "--cutout", "cut.png", "--report", "dog.json"];
@@ -1065,10 +1043,10 @@ fn req_cli_014_stitch_plan_subject_gives_vectorcraft_the_photos_cut_out_and_writ
     let said = text(&out.stderr);
     assert!(said.starts_with("info SC-I1206: The subject was cut out of the box 161.25,223.25,742.5,1289.26875, which U²-Net-p found: "), "{said}");
     assert!(text(&out.stdout).contains("  cutout    cut.png (500 × 1064 pixels)\n"), "{}", text(&out.stdout));
-    // The report records it: the models by the sums they are pinned with, the box and the point.
+    // The report records it: the models by their sums, which are the pinned ones, the box and the point.
     let report: Value = serde_json::from_slice(&std::fs::read(dir.join("dog.json")).unwrap()).unwrap();
-    let pins = stitchcraft_cutout::pins::Pins::pinned().unwrap();
+    let pins: toml::Table = toml::from_str(include_str!("../../stitchcraft-cutout-models/models/models.toml")).unwrap();
     let sums: Vec<&str> = report["subject"]["models"].as_array().unwrap().iter().map(|model| model["sha256"].as_str().unwrap()).collect();
-    assert_eq!(sums, pins.all().map(|pin| pin.sha256.as_str()));
+    assert_eq!(sums, ["u2netp", "encoder", "decoder"].map(|model| pins["model"][model]["sha256"].as_str().unwrap()));
     assert_eq!((&report["subject"]["box_from"], &report["subject"]["not_subject"]), (&json!("u2netp"), &json!([[640.0, 720.0]])));
 }

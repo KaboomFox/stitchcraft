@@ -10,14 +10,15 @@ use crate::picture::Picture;
 use crate::segment::Frame;
 use crate::{BoxFrom, cut_out};
 
-/// A fixture of the cut-out's, by name (`conformance/fixtures/cutout/`).
-fn fixture(name: &str) -> Vec<u8> {
-    std::fs::read(format!("{}/../../conformance/fixtures/cutout/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+/// A fixture of the cut-out's, by name (`conformance/fixtures/cutout/`), kept until the tests end, as the
+/// built-in files are.
+fn fixture(name: &str) -> &'static [u8] {
+    std::fs::read(format!("{}/../../conformance/fixtures/cutout/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap().leak()
 }
 
 /// The stand-ins for the 3 models (`make_stand_ins.py`).
-fn stand_ins() -> Ready {
-    Ready { u2netp: fixture("stand-in-u2netp.onnx"), encoder: fixture("stand-in-encoder.onnx"), decoder: fixture("stand-in-decoder.onnx") }
+fn stand_ins() -> Files<'static> {
+    Files { u2netp: fixture("stand-in-u2netp.onnx"), encoder: fixture("stand-in-encoder.onnx"), decoder: fixture("stand-in-decoder.onnx") }
 }
 
 fn work() -> Work {
@@ -56,6 +57,23 @@ fn req_cli_014_tract_runs_each_model_with_its_inputs_shaped_and_only_the_outputs
 }
 
 #[test]
+fn req_cli_016_tract_loads_the_models_built_in() {
+    Tract::load(&Files::built_in(), &mut work()).unwrap();
+}
+
+#[test]
+fn req_cli_018_each_models_file_is_named_with_the_sha256_of_its_bytes() {
+    // The sums of NIST's examples: "abc", no bytes, and the 2-block message.
+    let files = Files { u2netp: b"abc", encoder: b"", decoder: b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq" };
+    let sums = [
+        ("u2netp.onnx", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+        ("mobilesam-encoder.onnx", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+        ("mobilesam-decoder.onnx", "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"),
+    ];
+    assert_eq!(files.sums(), sums.map(|(file, sum)| (file.to_string(), sum.to_string())));
+}
+
+#[test]
 fn req_cli_014_the_cut_out_takes_the_box_u2netp_finds_and_the_decoders_map() {
     // 320 × 320 px, white on the left and black on the right: U²-Net-p's stand-in maps the left half.
     let rgba: Vec<u8> = (0..320 * 320).flat_map(|at| if at % 320 < 160 { [255, 255, 255, 255] } else { [0, 0, 0, 255] }).collect();
@@ -79,7 +97,7 @@ fn req_cli_014_the_cut_out_takes_the_box_u2netp_finds_and_the_decoders_map() {
 
 #[test]
 fn diag_sc_e1205_a_model_with_a_random_operator_is_refused_before_it_runs() {
-    let said = read("random-operator.onnx", &fixture("random-operator.onnx"), &mut work()).unwrap_err();
+    let said = read("random-operator.onnx", fixture("random-operator.onnx"), &mut work()).unwrap_err();
     assert_eq!(
         said.to_string(),
         "error SC-E1205: The subject cut-out's model random-operator.onnx has a random operator, RandomUniform, which would cut a picture out \
@@ -90,8 +108,8 @@ fn diag_sc_e1205_a_model_with_a_random_operator_is_refused_before_it_runs() {
         Some("The pinned models have none: please report it at https://github.com/KaboomFox/stitchcraft/issues with this message.")
     );
     // Given as the decoder, it stops the models' loading.
-    let ready = Ready { decoder: fixture("random-operator.onnx"), ..stand_ins() };
-    assert_eq!(Tract::load(&ready, &mut work()).unwrap_err().code, Code::CutoutModelRandom);
+    let files = Files { decoder: fixture("random-operator.onnx"), ..stand_ins() };
+    assert_eq!(Tract::load(&files, &mut work()).unwrap_err().code, Code::CutoutModelRandom);
 }
 
 /// A node of the operator `op_type`.
@@ -132,7 +150,7 @@ fn every_random_operator_is_found_in_the_graph_its_nested_graphs_and_its_functio
 
 #[test]
 fn diag_sc_e1204_a_model_tract_can_not_read_or_run_says_what_tract_said() {
-    let said = Tract::load(&Ready { u2netp: b"not a model".to_vec(), ..stand_ins() }, &mut work()).unwrap_err();
+    let said = Tract::load(&Files { u2netp: b"not a model", ..stand_ins() }, &mut work()).unwrap_err();
     assert_eq!(said.code, Code::CutoutModelUnrunnable);
     assert!(said.to_string().starts_with("error SC-E1204: tract could not run the subject cut-out's model u2netp.onnx: "), "{said}");
     assert_eq!(
@@ -142,7 +160,7 @@ fn diag_sc_e1204_a_model_tract_can_not_read_or_run_says_what_tract_said() {
         )
     );
     // A decoder without MobileSAM's decoder's inputs, U²-Net-p's stand-in in its place.
-    let mut tract = Tract::load(&Ready { decoder: fixture("stand-in-u2netp.onnx"), ..stand_ins() }, &mut work()).unwrap();
+    let mut tract = Tract::load(&Files { decoder: fixture("stand-in-u2netp.onnx"), ..stand_ins() }, &mut work()).unwrap();
     let embedding = Embedding::new(vec![0.0; crate::segment::EMBEDDING]).unwrap();
     let said = tract.decode(&embedding, &Prompt { coords: vec![[0.0, 0.0]; 2], labels: vec![2.0, 3.0] }, 10, 10).unwrap_err();
     assert_eq!(said.message, "tract could not run the subject cut-out's model mobilesam-decoder.onnx: its inputs are not MobileSAM's decoder's.");

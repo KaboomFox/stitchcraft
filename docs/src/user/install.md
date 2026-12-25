@@ -3,9 +3,8 @@
 StitchCraft has no packaged releases yet. Build the `stitch` command from its source on Linux, macOS or
 Windows. To try StitchCraft first, open the [browser demo](../browser-demo.md): there is nothing to install.
 
-You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins),
-[VectorCraft's command line](#vectorcrafts-command-line) and the [cut-out's
-models](#the-subject-cut-outs-models) are for some of them, and each page says so.
+You need the `stitch` command for every tutorial. The [plug-ins](#the-vectorcraft-plug-ins) and
+[VectorCraft's command line](#vectorcrafts-command-line) are for some of them, and each page says so.
 
 ## Build it
 
@@ -111,17 +110,14 @@ and `stitch expand` use it, to trace a picture.
 
 ## The subject cut-out's models
 
-`stitch plan --subject` and `stitch cutout` run 3 models, 49 MB together, which aren't part of the program
-([cut a photo's subject out](how-to/cut-out-a-photos-subject.md)). `stitch` fetches them on first use with
-`curl`, which Windows, macOS and most Linux systems have, from StitchCraft's release
-[`cutout-models-1`](https://github.com/KaboomFox/stitchcraft/releases/tag/cutout-models-1). GitHub builds
-that release from the models' authors' own files, and its notice names the authors and their licences.
-`stitch` checks each file's SHA-256 before each use.
+The 3 models that `stitch plan --subject` and `stitch cutout` run
+([cut a photo's subject out](how-to/cut-out-a-photos-subject.md)) come with the source and are built into
+`stitch`. They take 49 MB of the download and of the program. Their authors and licences are in the
+[notice](https://github.com/KaboomFox/stitchcraft/blob/main/apps/stitchcraft-cutout-models/models/NOTICE.txt) beside them.
 
-The models are kept in the folder the environment variable `STITCHCRAFT_MODELS` names. Without it, they go
-to `stitchcraft/models` in your cache folder: `$XDG_CACHE_HOME` or `~/.cache`, or `%LOCALAPPDATA%` on
-Windows. On a computer without a network, copy the 3 files there from another one. When a model isn't
-ready, `SC-E1201` names each file's address, size and SHA-256, and the folder.
+Up to December 2026 `stitch` downloaded the models on first use. It no longer reads the environment variable
+`STITCHCRAFT_MODELS` or the folder `stitchcraft/models` in your cache folder (`$XDG_CACHE_HOME`, `~/.cache`, or
+`%LOCALAPPDATA%` on Windows), and you can delete both.
 
 ## Next
 
