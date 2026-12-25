@@ -156,5 +156,5 @@ fn traced(
     let name = args.design.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
     let scratch = Scratch::beside(&args.output)
         .map_err(|error| Outcome::unwritten("", &Unwritten { path: args.output.clone(), error, written: Vec::new() }))?;
-    trace::picture(&name, bytes, profile, (tracing, &mut Before::default()), &scratch).map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
+    trace::picture(&name, bytes, profile, (tracing, &mut Before::default(), Some(&crate::subject::built_in)), &scratch).map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
 }

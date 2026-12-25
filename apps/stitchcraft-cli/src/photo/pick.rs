@@ -42,7 +42,7 @@ const FINER: f64 = 0.1;
 /// The standard deviation of the average the fine light and dark is taken from, in millimetres.
 pub const FINE_MM: f64 = 0.3;
 /// The standard deviation of the smoothing, in millimetres.
-const SMOOTH_MM: f64 = 0.15;
+pub const SMOOTH_MM: f64 = 0.15;
 /// The side of the cells that the shares are counted in.
 const SHARE_SIDE: f64 = 4.0;
 /// The side of the cells that the sum is told by.
@@ -337,12 +337,14 @@ pub struct Crowd {
 }
 
 impl Crowd {
-    /// The colours of `sheet`, whose pixels stand out by `out`; nothing when it has no opaque pixel.
-    pub fn of(sheet: &Sheet, out: &[f64], meter: &mut Meter) -> Result<Option<Crowd>, Exhausted> {
+    /// The colours of `sheet`, whose pixels stand out by `out` and count as many times as `times` says, 1 where it says
+    /// nothing; nothing when it has no opaque pixel.
+    pub fn of(sheet: &Sheet, (out, times): (&[f64], &[f64]), meter: &mut Meter) -> Result<Option<Crowd>, Exhausted> {
         let (smooth, fine) = (sheet.smooth(SMOOTH_MM, meter)?, sheet.fine(FINE_MM, meter)?);
         let shares = shares(&smooth.iter().filter_map(|colour| *colour).collect::<Vec<_>>(), meter)?;
-        let opaque = smooth.iter().zip(&fine).zip(out).filter_map(|((colour, fine), out)| Some(((*colour)?, fine, out)));
-        let pixels = opaque.zip(shares).map(|(([l, a, b], fine, out), share)| ([crisper(l, *fine), a, b], counts(share, *out)));
+        let times = times.iter().copied().chain(std::iter::repeat(1.0));
+        let opaque = smooth.iter().zip(&fine).zip(out).zip(times).filter_map(|(((colour, fine), out), times)| Some(((*colour)?, fine, out, times)));
+        let pixels = opaque.zip(shares).map(|(([l, a, b], fine, out, times), share)| ([crisper(l, *fine), a, b], counts(share, *out) * times));
         let pixels: Vec<(Colour, f64)> = pixels.collect();
         if pixels.is_empty() {
             return Ok(None);

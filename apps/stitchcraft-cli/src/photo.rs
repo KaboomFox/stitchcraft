@@ -6,7 +6,8 @@
 //! no thread. Thread comes in hundreds of colours, and a person threads the spool they choose. So the colours are
 //! picked from the photo ([`pick`]), each part of it is laid in the nearest of them ([`lay`]), 2 small parts that look
 //! alike, as the eyes of a face do, are laid alike ([`alike`]), and VectorCraft traces that flat picture in exactly
-//! those colours. The machine's own list only gives each its name on the screen.
+//! those colours. A second picture that favours the photo's subject is laid beside it, and sews where it is clearly better
+//! ([`second`]). The machine's own list only gives each its name on the screen.
 //!
 //! **A flat drawing isn't picked from** ([`drawing`]). A logo has its colours already, and the pick would add the
 //! blends along its soft edges to them, so it is traced as it was given.
@@ -25,11 +26,13 @@ pub mod lay;
 pub mod look;
 pub mod own;
 pub mod pick;
+pub mod second;
 pub mod sheet;
 pub mod turns;
 
 use std::collections::BTreeMap;
 
+use second::{Favour, Mask, Picture};
 use sheet::Sheet;
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Mm};
 use stitchcraft_plan::Rgb;
@@ -125,6 +128,14 @@ pub struct Pixels<'a> {
     pub rgba: &'a [u8],
 }
 
+impl Pixels<'_> {
+    /// Whether every pixel is opaque enough to sew. One that isn't is a picture's background, which a person or a program took
+    /// away, so what is left is the subject.
+    pub fn is_opaque(&self) -> bool {
+        self.rgba.as_chunks::<4>().0.iter().all(|[.., alpha]| f64::from(*alpha) >= sheet::KEPT)
+    }
+}
+
 /// The threads a person names for a photo with `--keep-colour` and `--drop-colour`, which the pick obeys.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Named {
@@ -159,6 +170,25 @@ pub struct Before {
     pairs: Option<Vec<look::Pair>>,
     /// The photo as its areas are weighed by it, for a few of them to take another thread.
     pub seen: Option<turns::Seen>,
+    /// Where its subject is, for a second picture that favours it to be made beside the first ([`second`]). It is taken when
+    /// that is made, so the choice between them falls once, and the photo laid again is the picture chosen.
+    pub mask: Option<Mask>,
+    /// Why no second picture was made of a photo that would get one, in whole sentences.
+    pub unfavoured: Option<String>,
+    /// What the second picture is made by, when it is the one that sews.
+    favour: Option<Favour>,
+}
+
+impl Before {
+    /// Whether nothing was laid yet.
+    pub fn is_new(&self) -> bool {
+        self.seen.is_none()
+    }
+
+    /// Whether the photo sews in its second picture, which favours its subject.
+    pub fn second_sews(&self) -> bool {
+        self.favour.is_some()
+    }
 }
 
 /// How many pixels a photo is laid in along each millimetre, unless it sews larger than [`sheet::MOST`] of its sheet's
@@ -186,32 +216,47 @@ pub fn laid(
     named: Option<&Named>,
     (laying, before): (Laying, &mut Before),
 ) -> Result<Option<Laid>, Diagnostic> {
-    let steps = &mut [(); 3].map(|()| Budget::DEFAULT.meter());
+    let steps = &mut [(); 4].map(|()| Budget::DEFAULT.meter());
     laid_within(picture, (longer, [sheet::MOST, sheet::FEW]), count, named, (laying, before), steps).map_err(|_| too_much())
 }
 
 /// [`laid`] from a sheet of the first of `most` pixels or so, and with its colours picked from one of the second. Each step
-/// has a meter of its own: the colours picked, the photo laid in them, and its look-alikes laid alike. What each may cost is
-/// held by the sheets' sizes, however large the photo sews.
+/// has a meter of its own: the colours picked, the photo laid in them, its look-alikes laid alike, and its second picture
+/// made. What each may cost is held by the sheets' sizes, however large the photo sews. Where the second picture needs more
+/// than its meter has, the first sews.
 fn laid_within(
     picture: Pixels<'_>,
     (longer, most): (Mm, [usize; 2]),
     count: u32,
     named: Option<&Named>,
     (laying, before): (Laying, &mut Before),
-    [to_pick, to_lay, to_settle]: &mut [Meter; 3],
+    [to_pick, to_lay, to_settle, to_favour]: &mut [Meter; 4],
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
     let (sheet, few) = sheets(picture, longer, most, to_pick)?;
     let out = sheet.stands_out(to_pick)?;
+    let (counts, spots) = before.favour.as_ref().map_or((&[][..], &[][..]), |favour| (&favour.counts, &favour.spots));
     let colours = match before.colours.get(&count) {
         Some(known) => known.clone(),
-        None => match colours(&sheet, few.as_ref(), &out, (count, named), to_pick)? {
+        None => match colours((&sheet, few.as_ref()), (&out, counts), (count, named), to_pick)? {
             Some(colours) => before.colours.entry(count).or_insert(colours).clone(),
             None => return Ok(None),
         },
     };
-    let mut cloth = lay::lay(&sheet, &out, &colours, laying.dearer, to_lay)?;
+    let cloth = lay::lay(&sheet, (&out, spots), &colours, laying.dearer, to_lay)?;
+    let mut laid = Picture { colours, cloth };
+    if let Some(mask) = before.mask.take() {
+        match second::better((&sheet, few.as_ref(), &out), &mask, (&laid, count), to_favour) {
+            Ok(Some((favour, second))) => {
+                before.colours = BTreeMap::from([(count, second.colours.clone())]);
+                before.favour = Some(favour);
+                laid = second;
+            }
+            Ok(None) => {}
+            Err(_) => before.unfavoured = Some(too_much().message),
+        }
+    }
+    let Picture { colours, mut cloth } = laid;
     let alike = alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
     before.seen = Some(turns::Seen::new(sheet, out, alike));
     Ok(Some(cloth.done(&colours)))
@@ -227,18 +272,17 @@ fn sheets(picture: Pixels<'_>, longer: Mm, [most, few]: [usize; 2], meter: &mut 
 }
 
 /// The `count` colours picked from `sheet`, which stands out by `out`, or from the threads `named`; nothing when it has no
-/// opaque pixel. When there is one in fewer pixels, `few`, they are picked from that, as from the photo sewn as small as those
+/// opaque pixel. A pixel of the one they are picked from counts as many times as `times` says ([`pick::Crowd::of`]). When there is one in fewer pixels, `few`, they are picked from that, as from the photo sewn as small as those
 /// make it: what stands out in a photo, and which colours it has, hardly depend on the size it sews at.
 fn colours(
-    sheet: &Sheet,
-    few: Option<&Sheet>,
-    out: &[f64],
+    (sheet, few): (&Sheet, Option<&Sheet>),
+    (out, times): (&[f64], &[f64]),
     (count, named): (usize, Option<&Named>),
     meter: &mut Meter,
 ) -> Result<Option<Vec<Rgb>>, Exhausted> {
     let crowd = match few.cloned().map(Sheet::smaller) {
-        Some(few) => pick::Crowd::of(&few, &few.stands_out(meter)?, meter)?,
-        None => pick::Crowd::of(sheet, out, meter)?,
+        Some(few) => pick::Crowd::of(&few, (&few.stands_out(meter)?, times), meter)?,
+        None => pick::Crowd::of(sheet, (out, times), meter)?,
     };
     let Some(crowd) = crowd else { return Ok(None) };
     match named {

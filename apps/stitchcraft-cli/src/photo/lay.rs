@@ -21,7 +21,8 @@ use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::Rgb;
 
 use super::pick::FINE_MM;
-use super::sheet::Sheet;
+use super::second::WEIGHT;
+use super::sheet::{Sheet, code};
 use super::{Colour, Laid, colour, number, stands, units};
 
 /// How many pixels are laid along each side of one of the sheet's.
@@ -34,6 +35,8 @@ const STRONGER: f64 = 0.7;
 pub(super) const OUT: f64 = 2.0;
 /// How much a place stands out, up to 1, for its patches to keep their first price when the photo is laid again.
 const HELD: f64 = 0.4;
+/// How much a place is one of the clearest spots, up to 1, for the same.
+const HELD_SPOT: f64 = 0.5;
 /// A patch smaller than this, in square millimetres, is a speck.
 pub const SPECK_MM2: f64 = 0.3;
 /// What a patch costs, in distance times square millimetres, for each step of the photo's fine contrast.
@@ -62,11 +65,11 @@ struct Aim {
     counts: f64,
 }
 
-/// How much a wrong colour counts at a place that stands out by `stands`, up to 1, where patches are `dearer` times
-/// their price. What stands out by [`HELD`] or more counts as much more, so an eye joins no sooner than at the first
-/// price.
-fn counts(stands: f64, dearer: f64) -> f64 {
-    (1.0 + OUT * stands) * (1.0 + (dearer - 1.0) * (stands / HELD).min(1.0))
+/// How much a wrong colour counts at a place that stands out by `stands` and is one of the clearest spots by `spot`, each up
+/// to 1, where patches are `dearer` times their price. What stands out by [`HELD`] or more, or is a spot by [`HELD_SPOT`],
+/// counts as much more, so an eye joins no sooner than at the first price.
+fn counts(stands: f64, spot: f64, dearer: f64) -> f64 {
+    (1.0 + OUT * stands + WEIGHT * spot) * (1.0 + (dearer - 1.0) * (stands / HELD).max(spot / HELD_SPOT).min(1.0))
 }
 
 /// A thread to lay: its colour and how strong that is.
@@ -127,9 +130,10 @@ fn price(contrast: f64, dearer: f64) -> f64 {
     dearer * (PRICE * contrast).clamp(PRICES[0], PRICES[1])
 }
 
-/// `sheet`, which stands out by `out`, laid in `colours`, at a price `dearer` times the photo's own.
-pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
-    let mut cloth = Cloth::new(sheet, out, colours, dearer, meter)?;
+/// `sheet`, which stands out by `out` and whose clearest spots are `spots`, laid in `colours`, at a price `dearer` times the
+/// photo's own. Without `spots` none counts more: so is every photo's first picture laid ([`super::second`]).
+pub fn lay(sheet: &Sheet, (out, spots): (&[f64], &[f64]), colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
+    let mut cloth = Cloth::new(sheet, (out, spots), colours, dearer, meter)?;
     let price = price(sheet.contrast(meter)?, dearer);
     for step in STEPS {
         cloth.join(price, step, meter)?;
@@ -139,16 +143,17 @@ pub fn lay(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut
 
 impl Cloth {
     /// `sheet` with each pixel in the nearest of `colours`, its patches `dearer` times their price.
-    fn new(sheet: &Sheet, out: &[f64], colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
+    fn new(sheet: &Sheet, (out, spots): (&[f64], &[f64]), colours: &[Rgb], dearer: f64, meter: &mut Meter) -> Result<Cloth, Exhausted> {
         let (smooth, fine) = (sheet.smooth(SMOOTH_MM, meter)?, sheet.fine(FINE_MM, meter)?);
         let stronger = |(colour, fine): (&Option<Colour>, &f64)| colour.map(|[l, a, b]| [(l + STRONGER * fine).clamp(0.0, 100.0), a, b]);
         let aimed: Vec<Option<Colour>> = smooth.iter().zip(&fine).map(stronger).collect();
         let (width, height) = (sheet.width * FINER, sheet.height * FINER);
         let aims = (0..width * height).map(|at| {
             let (x, y) = (at % width.max(1), at / width.max(1));
-            let stands = stands(out.get(y / FINER * sheet.width + x / FINER).copied()?);
+            let own = y / FINER * sheet.width + x / FINER;
+            let (stands, spot) = (stands(out.get(own).copied()?), spots.get(own).copied().unwrap_or_default());
             let colour = between(&aimed, sheet.width, x, y)?;
-            Some(Aim { colour, strength: strength(colour), counts: counts(stands, dearer) })
+            Some(Aim { colour, strength: strength(colour), counts: counts(stands, spot, dearer) })
         });
         let threads = colours.iter().map(|rgb| colour(*rgb)).map(|colour| Thread { colour, strength: strength(colour) }).collect();
         let mut cloth = Cloth { width, height, per_mm: sheet.per_mm * number(FINER), threads, aims: aims.collect(), laid: Vec::new() };
@@ -340,6 +345,22 @@ impl Cloth {
             }
         }
         Ok(gaps)
+    }
+
+    /// The photo as laid in `colours`, on the pixels of `sheet`, the one it was laid from: each the mean of those it is laid
+    /// in.
+    pub fn shown(&self, colours: &[Rgb], sheet: &Sheet) -> Sheet {
+        let mut sums = vec![([0.0; 3], 0.0); sheet.width * sheet.height];
+        for (at, rgb) in self.laid.iter().enumerate().filter_map(|(at, thread)| Some((at, colours.get(place((*thread)?))?))) {
+            if let Some((sum, count)) = sums.get_mut(self.on_sheet(at)) {
+                for (sum, part) in sum.iter_mut().zip([rgb.r, rgb.g, rgb.b]) {
+                    *sum += f64::from(part);
+                }
+                *count += 1.0;
+            }
+        }
+        let mean = |([r, g, b], count): ([f64; 3], f64)| (count > 0.0).then(|| Rgb::new(code(r / count), code(g / count), code(b / count)));
+        Sheet::new(sheet.width, sheet.per_mm, sums.into_iter().map(mean).collect())
     }
 
     /// The photo as laid, in those of `colours` that are left.

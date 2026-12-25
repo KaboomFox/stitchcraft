@@ -33,7 +33,7 @@ const FIELD_MM: f64 = 3.0;
 /// The exponent that turns a code value into light, near enough for an average.
 const LIGHT: f64 = 2.2;
 /// The least alpha Image Trace keeps a pixel at.
-const KEPT: f64 = 128.0;
+pub const KEPT: f64 = 128.0;
 
 /// A picture at the size it sews.
 #[derive(Clone, Debug)]
@@ -60,7 +60,7 @@ impl Sheet {
     }
 
     /// The pixels `rgb`, in rows of `width`, `per_mm` to the millimetre.
-    fn new(width: usize, per_mm: f64, rgb: Vec<Option<Rgb>>) -> Sheet {
+    pub(super) fn new(width: usize, per_mm: f64, rgb: Vec<Option<Rgb>>) -> Sheet {
         let height = rgb.len().checked_div(width).unwrap_or_default();
         let colours = rgb.iter().map(|rgb| rgb.map_or([0.0; 4], |rgb| with(colour(rgb), 1.0))).collect();
         Sheet { width, height, per_mm, rgb, colours }
@@ -74,6 +74,14 @@ impl Sheet {
     /// The colour of the pixel at `place`, counted row by row; nothing for a transparent one.
     pub fn at(&self, place: usize) -> Option<Colour> {
         self.rgb.get(place).copied().flatten().map(colour)
+    }
+
+    /// The grey picture `levels`, `across` × `down` pixels of the photo this sheet is of, on the sheet's own pixels, from 0 for
+    /// black to 1.
+    pub fn greys(&self, levels: &[u8], [across, down]: [usize; 2], meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+        let rgba: Vec<u8> = levels.iter().flat_map(|level| [*level, *level, *level, u8::MAX]).collect();
+        let greys = resampled(Pixels { width: across, height: down, rgba: &rgba }, self.width, self.height, meter)?;
+        Ok(greys.into_iter().map(|grey| grey.map_or(0.0, |grey| f64::from(grey.r) / 255.0)).collect())
     }
 
     /// Whether each pixel is opaque.
@@ -207,7 +215,7 @@ pub(super) fn whole(x: f64) -> usize {
 
 /// `x` as a code value.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to 0 to 255.
-fn code(x: f64) -> u8 {
+pub(super) fn code(x: f64) -> u8 {
     x.round().clamp(0.0, 255.0) as u8
 }
 

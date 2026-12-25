@@ -377,10 +377,12 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     };
     // What laying a photo finds that laying it again needs too.
     let before = RefCell::new(Before::default());
+    // The models that find a photo's subject. Cut out, it is all there is of the picture.
+    let finders = Some(models).filter(|_| cut.is_none());
     // A picture is the document VectorCraft traces it into, every shape of it digitized automatically.
     let (source, design, reading, traced_said) = if let Some(tracing) = &tracing {
         let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
-        match traced(args, tracing_for, (tracing, &mut before.borrow_mut()), placed, cut.as_ref()) {
+        match traced(args, tracing_for, (tracing, &mut before.borrow_mut(), finders), placed, cut.as_ref()) {
             Ok((document, said)) => (Source::VectorCraft, Cow::Owned(document), Reading { auto: true, ..reading }, said),
             Err(outcome) => return outcome,
         }
@@ -409,7 +411,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
     let again = |laying| {
         let tracing = trace::Tracing { laying, ..tracing.clone()? };
-        Some(traced(args, tracing_for, (&tracing, &mut before.borrow_mut()), placed, cut.as_ref()))
+        Some(traced(args, tracing_for, (&tracing, &mut before.borrow_mut(), finders), placed, cut.as_ref()))
     };
     // The areas of the photo that take a neighbour's thread, and its document with them. A search that runs out of work
     // finds none, and the photo is laid again, which is said.
@@ -430,11 +432,12 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
 /// The document VectorCraft's command line traces the picture `bytes` into, for `profile`, as `tracing`
 /// asks ([`trace::picture`]), with what was said of its kept threads; or what `stitch plan` ends with when
 /// it doesn't: `SC-E0815` or `SC-E0816` and the report, or the folder VectorCraft saves into that can't be
-/// made beside the machine file. What laying the same photo before found comes with `tracing`. `cut` is the subject the picture was cut out to, if it was.
+/// made beside the machine file. What laying the same photo before found comes with `tracing`, and the models that find
+/// its subject. `cut` is the subject the picture was cut out to, if it was.
 fn traced(
     args: &PlanArgs,
     profile: &MachineProfile,
-    tracing: (&trace::Tracing<'_>, &mut Before),
+    tracing: (&trace::Tracing<'_>, &mut Before, Option<&Provider>),
     bytes: &[u8],
     cut: Option<&Subject>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Outcome> {
