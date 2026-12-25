@@ -138,6 +138,11 @@ pub fn better(
     Ok(spots_hold(more).then_some((favour, second)))
 }
 
+/// Whether a colour that lies so much `further` off is far worse.
+fn is_far(further: f64) -> bool {
+    further > FAR
+}
+
 /// Whether the colour test holds when these shares of the subject and of the background are served far worse.
 fn colours_hold(worse: [f64; 2]) -> bool {
     worse.iter().zip(WORSE).all(|(share, most)| *share <= most)
@@ -157,7 +162,7 @@ fn far_worse(sheet: &Sheet, subject: &[f64], [first, second]: [&[Rgb]; 2], meter
     let off = |here: Colour, colours: &[Colour]| colours.iter().map(|there| told_apart(here, *there, STRENGTH)).fold(f64::INFINITY, f64::min);
     let (mut all, mut worse) = ([0.0; 2], [0.0; 2]);
     for (here, subject) in smooth.iter().zip(subject).filter_map(|(here, subject)| Some(((*here)?, subject))) {
-        let far = off(here, &second) - off(here, &first) > FAR;
+        let far = is_far(off(here, &second) - off(here, &first));
         for ((all, worse), share) in all.iter_mut().zip(&mut worse).zip([*subject, 1.0 - subject]) {
             *all += share;
             *worse += if far { share } else { 0.0 };

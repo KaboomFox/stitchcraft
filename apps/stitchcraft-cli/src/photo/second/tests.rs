@@ -143,6 +143,7 @@ fn req_cli_043_a_spot_within_the_larger_radius_of_a_clearer_one_is_none() {
 fn req_cli_043_both_tests_hold_up_to_their_bounds() {
     assert_eq!([[0.01, 0.1], [0.0101, 0.0], [0.0, 0.101], [0.5, 0.5]].map(colours_hold), [true, false, false, false]);
     assert_eq!([0.5, 0.499, -3.0, 9.0].map(spots_hold), [true, false, false, true]);
+    assert_eq!([12.0, 12.1, -20.0].map(is_far), [false, true, false]);
 }
 
 /// 2 spots, the first of radius 1 mm at `[20, 20]` and the second of 0.7 mm at `[23, 20]`, on 40 × 30 pixels.
@@ -185,6 +186,9 @@ fn req_cli_043_a_picture_shows_the_part_of_a_step_that_goes_the_photo_s_way() {
     for (got, want) in shown.into_iter().zip([1.0, 0.5, 0.0, -0.5, 1.0, 0.0]) {
         close(got, want);
     }
+    // Each part of a colour counts, and a step next to nothing counts for next to nothing.
+    close(dot([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]), 32.0);
+    close(part_shown([1e-5, 0.0, 0.0], [1e-5, 0.0, 0.0]), 1.0 / 11.0);
     // A step the photo doesn't have is shown by no picture.
     assert_eq!(part_shown([0.0; 3], [5.0; 3]), 0.0);
 }

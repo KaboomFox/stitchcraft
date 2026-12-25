@@ -665,6 +665,13 @@ fn animal_laid(drawn: &Drawn, laying: Laying, before: &mut Before) -> Laid {
     laid(drawn.pixels(), Mm::new(45.0).unwrap(), 8, None, (laying, before)).unwrap().expect("a photo")
 }
 
+/// What is known of a photo before it is laid: where its subject is, or why that isn't known.
+fn told(mask: Result<Mask, String>) -> Before {
+    let mut before = Before::default();
+    before.told_subject(mask);
+    before
+}
+
 /// How light the light in each eye of an [`animal`] is laid, and the pupil round it, 360 pixels across.
 fn eyes_of(laid: &Laid) -> [[u8; 2]; 2] {
     assert_eq!(laid.width, 360);
@@ -680,7 +687,7 @@ fn both_see(laid: &Laid) -> bool {
 fn req_cli_043_the_picture_that_favours_the_subject_sews_where_its_spots_show_better() {
     let (drawn, mask) = animal(&LAND[..5], false);
     let first = animal_laid(&drawn, Laying::FIRST, &mut Before::default());
-    let mut before = Before { mask: Some(mask), ..Before::default() };
+    let mut before = told(Ok(mask));
     assert!(before.is_new() && !before.second_sews());
     let second = animal_laid(&drawn, Laying::FIRST, &mut before);
     assert!(before.second_sews() && !before.is_new() && before.unfavoured.is_none() && before.mask.is_none());
@@ -699,9 +706,13 @@ fn req_cli_043_the_picture_that_favours_the_subject_sews_where_its_spots_show_be
 #[test]
 fn req_cli_043_the_first_picture_sews_when_a_test_doesn_t_hold() {
     // Before 8 bands of colour the second picture has too few threads for them. An animal without a spot shows none better.
+    let (unknown, first) = (animal(&LAND[..5], false).0, Laying::FIRST);
+    let mut before = told(Err("No map.".to_string()));
+    assert!(animal_laid(&unknown, first, &mut before) == animal_laid(&unknown, first, &mut Before::default()));
+    assert!(!before.second_sews() && before.unfavoured.as_deref() == Some("No map."));
     for (bands, blind) in [(&LAND[..], false), (&LAND[..], true)] {
         let (drawn, mask) = animal(bands, blind);
-        let mut before = Before { mask: Some(mask), ..Before::default() };
+        let mut before = told(Ok(mask));
         let laid = animal_laid(&drawn, Laying::FIRST, &mut before);
         assert!(!before.second_sews() && before.unfavoured.is_none() && before.mask.is_none(), "{blind}");
         assert!(laid == animal_laid(&drawn, Laying::FIRST, &mut Before::default()), "{blind}");
@@ -712,7 +723,7 @@ fn req_cli_043_the_first_picture_sews_when_a_test_doesn_t_hold() {
 /// of those charged.
 fn animal_within(most: [usize; 2], works: [u64; 4]) -> (Laid, Before, [u64; 4]) {
     let (drawn, mask) = animal(&LAND[..5], false);
-    let mut before = Before { mask: Some(mask), ..Before::default() };
+    let mut before = told(Ok(mask));
     let mut first = [(); 3].map(|()| Budget::DEFAULT.meter());
     let mut second = works.map(|max_work| Budget { max_work, ..Budget::DEFAULT }.meter());
     let size = (Mm::new(45.0).unwrap(), most);
