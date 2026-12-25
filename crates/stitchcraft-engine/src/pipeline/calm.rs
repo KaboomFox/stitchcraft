@@ -64,20 +64,47 @@ pub(super) fn free(element: &Element, told: &BTreeSet<ElementId>) -> bool {
 
 /// `first`, the fill `element` as it sews between `neighbours`, or the same fill from another start to another end
 /// where that lays less on its thickest spot, each with `left` stitches at the most. `asked` when a spot it lies on
-/// sews too thick.
-pub(super) fn calmed(first: Generation, element: &Element, sewn: Sewn<'_>, neighbours: &Neighbours, (left, asked): (u32, bool)) -> Generation {
+/// sews too thick. `before` is what it was sewn as when the design was planned before and it was asked the same: where the
+/// way it went then still does as well, no other is looked for ([`as_before`]).
+pub(super) fn calmed(
+    first: Generation,
+    element: &Element,
+    sewn: Sewn<'_>,
+    neighbours: &Neighbours,
+    (left, asked, before): (u32, bool, Option<&Generation>),
+) -> Generation {
     let (settings, profile, budget) = sewn;
     let Some((own, enough)) = alone(&first, budget).and_then(|own| Some((own, tried_to(own, asked)?))) else { return first };
-    let Some(lists) = ways(&first, element, settings, neighbours, budget) else { return first };
-    let calmer = least(own, lists, enough, |[start, end]| {
+    let mut sew = |[start, end]: Way| {
         let mut other = element.clone();
         (other.hints.start, other.hints.end) = (start.or(element.hints.start), end.or(element.hints.end));
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let way = generate_with(&other, settings, profile, neighbours, budget, &mut meter).ok()?;
         let lays = alone(&way, budget)?;
         Some((way, lays))
-    });
-    calmer.unwrap_or(first)
+    };
+    if let Some(as_then) = before.and_then(|before| as_before(own, (ends(before)?, alone(before, budget)?), &mut sew)) {
+        return as_then.unwrap_or(first);
+    }
+    let Some(lists) = ways(&first, element, settings, neighbours, budget) else { return first };
+    least(own, lists, enough, sew).unwrap_or(first)
+}
+
+/// What a fill that lays `own` fills by itself sews as from the start to the end that it had before, when it laid `then`,
+/// by `sew`: `Some(None)` where by itself it lays no more than then, and `None` where neither does as well, within
+/// [`LESS`]. A fill that has only changed near a thick spot is mostly as well off the way it went.
+fn as_before<T>(own: f64, ([start, end], then): ([Point; 2], f64), sew: &mut impl FnMut(Way) -> Option<(T, f64)>) -> Option<Option<T>> {
+    let enough = then + LESS;
+    if own <= enough {
+        return Some(None);
+    }
+    sew([Some(start), Some(end)]).filter(|(_, lays)| *lays <= enough).map(|(made, _)| Some(made))
+}
+
+/// The needle points that `generation` starts and ends at; `None` when it sews nothing.
+fn ends(generation: &Generation) -> Option<[Point; 2]> {
+    let points = || generation.generated.iter().flat_map(|sewn| &sewn.groups).flatten().copied();
+    Some([points().next()?, points().last()?])
 }
 
 /// What a way of each list may lay for no more of it to be tried, for a fill that lays `own` fills by itself and is or
@@ -113,8 +140,7 @@ fn least<T>(own: f64, lists: [Vec<Way>; 2], enough: [f64; 2], mut sew: impl FnMu
 /// The 2 lists of ways to sew `element`, a fill that sews as `first` does: near its `neighbours`, and anywhere round
 /// its edge. `None` when it sews nothing, or its area can't be read.
 fn ways(first: &Generation, element: &Element, settings: &DesignSettings, neighbours: &Neighbours, budget: &Budget) -> Option<[Vec<Way>; 2]> {
-    let points = || first.generated.iter().flat_map(|sewn| &sewn.groups).flatten().copied();
-    let (start, end) = (points().next()?, points().last()?);
+    let [start, end] = ends(first)?;
     let mut free = element.clone();
     (free.hints.start, free.hints.end) = (None, None);
     let Some(Approach::Area(parts)) = approach(&free, settings, budget) else { return None };

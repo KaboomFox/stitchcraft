@@ -60,13 +60,14 @@ pub(super) struct Made {
 }
 
 impl Made {
-    /// `element` between `neighbours` as it was generated before, or as `generate` does now, kept for the next time.
+    /// `element` between `neighbours` as it was generated before, or as `generate` does now, kept for the next time. In a plan
+    /// again `generate` is told what the element was last generated as when it was `asked` the same.
     pub(super) fn once<E>(
         &mut self,
         element: &Element,
         neighbours: &Neighbours,
         asked: bool,
-        generate: impl FnOnce() -> Result<Generation, E>,
+        generate: impl FnOnce(Option<&Generation>) -> Result<Generation, E>,
     ) -> Result<Generation, E> {
         let same = |(of, thin, _): &&(Element, bool, Generation)| of == element && *thin == asked;
         let made = if let Some((.., made)) = self.from.get(&element.id).filter(same) {
@@ -76,7 +77,8 @@ impl Made {
             if let Some((.., made)) = before.iter().find(|(of, beside, thin, _)| (of, beside, *thin) == (element, neighbours, asked)) {
                 made.clone()
             } else {
-                let made = generate()?;
+                let told = before.iter().rev().find(|(.., thin, _)| !self.from.is_empty() && *thin == asked);
+                let made = generate(told.map(|(.., made)| made))?;
                 before.push((element.clone(), neighbours.clone(), asked, made.clone()));
                 made
             }

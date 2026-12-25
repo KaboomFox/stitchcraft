@@ -162,8 +162,9 @@ fn req_auto_243_digitizing_is_done_again_only_when_areas_reach_less() {
 /// What `made` gives of `element` when the needle is at `x`, or else a generation named `name`.
 fn generated(made: &mut Made, element: &Element, (x, asked): (f64, bool), name: &str) -> String {
     let neighbours = Neighbours { needle: Some(Point::new(x, 0.0).unwrap()), next: None };
-    let generation = made
-        .once(element, &neighbours, asked, || Ok::<_, ()>(Generation { generated: None, diagnostics: vec![Diagnostic::new(Code::AutoOrder, name)] }));
+    let generation = made.once(element, &neighbours, asked, |_| {
+        Ok::<_, ()>(Generation { generated: None, diagnostics: vec![Diagnostic::new(Code::AutoOrder, name)] })
+    });
     generation.unwrap().diagnostics[0].message.clone()
 }
 
@@ -224,7 +225,7 @@ fn element(params: &[(&str, &str)]) -> Element {
 fn req_auto_243_an_element_is_generated_again_only_when_what_it_goes_by_changed() {
     let (mut made, count) = (Made::default(), Cell::new(0));
     let mut once = |element: &Element, neighbours: &Neighbours, asked: bool| {
-        let generation = made.once(element, neighbours, asked, || {
+        let generation = made.once(element, neighbours, asked, |_| {
             count.set(count.get() + 1);
             Ok::<_, ()>(Generation { generated: None, diagnostics: vec![Diagnostic::new(Code::AutoOrder, count.get().to_string())] })
         });
@@ -244,6 +245,30 @@ fn req_auto_243_an_element_is_generated_again_only_when_what_it_goes_by_changed(
     assert_eq!((once(&plain, &alone, false), once(&plain, &needle, false), once(&plain, &next, false)), ("1".into(), "2".into(), "3".into()));
     // What fails is not kept.
     for _ in 0..2 {
-        assert_eq!(made.once(&plain, &alone, true, || Err(7)), Err(7));
+        assert_eq!(made.once(&plain, &alone, true, |_| Err(7)), Err(7));
     }
+}
+
+#[test]
+fn req_auto_243_a_changed_element_is_told_what_it_was_when_it_was_asked_the_same() {
+    let (plain, other) = (element(&[]), element(&[("trim_after", "true")]));
+    let mut made = Made::default();
+    // Generated with the needle at `x`: the name of what it is told it was.
+    let told = |made: &mut Made, element: &Element, (x, asked): (f64, bool), name: &str| {
+        let mut was = None;
+        let neighbours = Neighbours { needle: Some(Point::new(x, 0.0).unwrap()), next: None };
+        let _ = made.once(element, &neighbours, asked, |before| {
+            was = before.map(|before| before.diagnostics[0].message.clone());
+            Ok::<_, ()>(Generation { generated: None, diagnostics: vec![Diagnostic::new(Code::AutoOrder, name)] })
+        });
+        was
+    };
+    // The first plan is told nothing, however often it is made.
+    assert_eq!((told(&mut made, &plain, (0.0, false), "one"), told(&mut made, &plain, (1.0, false), "two")), (None, None));
+    made.go_on();
+    // Changed in a plan again, it is told the last there was, but only of those asked the same.
+    assert_eq!(told(&mut made, &other, (2.0, false), "three"), Some("two".to_string()));
+    assert_eq!(told(&mut made, &other, (2.0, true), "four"), None);
+    assert_eq!(told(&mut made, &plain, (3.0, true), "five"), Some("four".to_string()));
+    assert_eq!(told(&mut made, &other, (4.0, false), "six"), Some("three".to_string()));
 }
