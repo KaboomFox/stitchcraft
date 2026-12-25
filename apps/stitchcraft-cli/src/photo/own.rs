@@ -43,6 +43,8 @@ const DRIFT: u8 = 17;
 /// How far from anything else a noisy picture's colour must reach, in pixels, when it is near another: past a JPEG
 /// file's block.
 const BLOCK: usize = 8;
+/// How far apart (HyAB) 2 colours of a noisy picture must lie at the least: whole blocks of a JPEG file drift by less.
+const TOLD: f64 = 4.5;
 /// The fewest pixels in one piece that make a colour of a noisy picture.
 const PIECE: usize = 12;
 /// The fewest flat pixels that make a colour.
@@ -178,6 +180,11 @@ fn step(one: [u8; 3], other: [u8; 3]) -> u8 {
     one.iter().zip(&other).map(|(one, other)| one.abs_diff(*other)).max().unwrap_or(0)
 }
 
+/// `rgb` to tell how far apart 2 colours look ([`apart`]).
+fn lab([r, g, b]: [u8; 3]) -> super::Colour {
+    colour(Rgb { r, g, b })
+}
+
 /// `rgb` to compute with.
 fn channels(rgb: [u8; 3]) -> Channels {
     rgb.map(f64::from)
@@ -213,7 +220,9 @@ fn flats(small: &Small, flat: &[bool], meter: &mut Meter) -> Result<(Vec<Found>,
         let pieces = pieces(small, &label, modes.len(), meter)?;
         for (mode, piece) in modes.iter().zip(pieces) {
             let near = kept.iter().any(|other| step(other.at, mode.at) <= DRIFT);
-            if piece >= PIECE && (!near || deep(small, mode, &modes, meter)?) {
+            let is = lab(mode.at);
+            let alike = kept.iter().any(|other| apart(lab(other.at), is) < TOLD);
+            if piece >= PIECE && !alike && (!near || deep(small, mode, &modes, meter)?) {
                 kept.push(mode);
             }
         }

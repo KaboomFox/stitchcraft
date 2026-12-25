@@ -8,8 +8,8 @@ use super::*;
 const WHITE: [u8; 3] = [255; 3];
 const BROWN: [u8; 3] = [59, 34, 24];
 const TEAL: [u8; 3] = [20, 79, 75];
-/// 8 levels a channel from brown at the most.
-const NEAR_BROWN: [u8; 3] = [67, 40, 30];
+/// 11 levels a channel from brown at the most, 6 apart (HyAB).
+const NEAR_BROWN: [u8; 3] = [70, 44, 33];
 
 /// A picture `side` pixels square, each pixel the mean of 4 × 4 places that `at` colours, so that its edges are soft.
 fn drawn(side: usize, at: impl Fn(f64, f64) -> [u8; 3]) -> Vec<u8> {
@@ -70,6 +70,17 @@ fn req_cli_039_two_close_colours_stay_2_and_a_jpeg_file_s_drift_is_none() {
 }
 
 #[test]
+fn req_cli_039_in_a_noisy_picture_2_colours_hard_to_tell_apart_are_1() {
+    // Below 80 every other pixel is 3 levels off, as noise. Above are 2 greys side by side.
+    let greys = |light: u8| {
+        let level = |x: usize, y: usize| if y >= 80 { 160 + 3 * u8::from(x % 2 == 0) } else if x < 70 { 60 } else { light };
+        let rgba: Vec<u8> = (0..14_400).flat_map(|at| [[level(at % 120, at / 120); 3].as_slice(), &[255]].concat()).collect();
+        found(120, &rgba).len()
+    };
+    assert_eq!((greys(66), greys(76)), (2, 3));
+}
+
+#[test]
 fn req_cli_039_a_thin_line_has_its_colour_and_one_in_a_known_colour_adds_none() {
     // 1.6 pixels wide, sloping, so that no pixel of it is flat.
     let line = |x: f64, y: f64, from: f64| (y - from - 0.3 * x).abs() < 0.8;
@@ -111,11 +122,11 @@ fn req_cli_040_fewer_colours_join_the_nearest_and_a_kept_one_stays() {
     let one = |[r, g, b]: [u8; 3], pixels: f64| Found { rgb: Rgb { r, g, b }, pixels };
     let all = vec![one(WHITE, 900.0), one(BROWN, 400.0), one(NEAR_BROWN, 50.0), one(TEAL, 60.0)];
     let left = |found: Vec<Found>| found.into_iter().map(|one| (one.rgb.r, one.pixels)).collect::<Vec<_>>();
-    assert_eq!(left(fewer(all.clone(), 4, &[])), [(255, 900.0), (59, 400.0), (67, 50.0), (20, 60.0)]);
+    assert_eq!(left(fewer(all.clone(), 4, &[])), [(255, 900.0), (59, 400.0), (70, 50.0), (20, 60.0)]);
     assert_eq!(left(fewer(all.clone(), 3, &[])), [(255, 900.0), (59, 450.0), (20, 60.0)]);
     let kept = [BROWN, NEAR_BROWN].map(|[r, g, b]| Rgb { r, g, b });
     let two = left(fewer(all.clone(), 3, &kept));
-    assert_eq!(two.iter().map(|(red, _)| *red).collect::<Vec<_>>(), [255, 59, 67]);
+    assert_eq!(two.iter().map(|(red, _)| *red).collect::<Vec<_>>(), [255, 59, 70]);
     // More kept than asked for all stay.
     assert_eq!(fewer(all, 1, &kept).len(), 2);
 }
