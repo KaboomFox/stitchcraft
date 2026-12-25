@@ -7441,11 +7441,11 @@ A patch under 0.3 mm² always joins.
 **The subject's share** (`photo/second.rs`, `REQ-CLI-043`, `REQ-CLI-044`, M13.118). The pick shares the 8 threads out over
 the whole photo, so a lawn or a shelf can take those that a dark face needs. With `--style photo` the photo is therefore
 laid a second time in favour of its subject, and that picture sews where it is clearly better. `SC-I1214` says so. Below, a
-drawn dog on a lawn gets a grey for its muzzle and the lights in its eyes, and the pink and the red of the flowers become
-one thread:
+drawn dog on a lawn gets a grey for its muzzle and the light in each eye. The pink and the red of the flowers become one
+thread:
 
 <!-- shot: photo-subject-threads -->
-![ALT](../images/generated/photo-subject-threads.png)
+![A drawn photo of a black dog with brown eyes, a grey muzzle and a pink tongue on a lawn with yellow, white, pink and red flowers, before a house with a red roof. Beside it is the photo laid flat in 8 colours, twice. In the first the muzzle is black with 4 brown streaks, and the eyes are dull brown rings without a light. In the second the muzzle is one dark grey, the eyes are a clearer brown with a light in each, and the roof, the red and the pink flowers and the tongue share one red.](../images/generated/photo-subject-threads.png)
 <!-- /shot -->
 
 1. **The first picture** is picked and laid as above, and its look-alikes are laid alike, as below.
@@ -7495,7 +7495,7 @@ photo has fewer eyes than before, and 5 have more. All keep 8 colours, 9 thread 
 
 - @@COST@@
 - 10 % more thread cuts on the 40, 1,802 before and 1,989 now.
-- The background can lose a colour, as the lawn's flowers above do.
+- The background can lose a colour, as the pink of the flowers above.
 
 **What it doesn't do.** The eyes of very dark dogs stay lost: of 11 dark dogs 5 had none before and none now, since brown, black
 and the light in an eye are 3 colours in 2 to 4 mm². A light animal on a ground of nearly its own colour can lose its outline.

@@ -3745,7 +3745,7 @@ id = "REQ-CLI-044"
 area = "cli"
 level = "L2"
 statement = "A photo is laid once, as REQ-CLI-031 and REQ-CLI-032 say, without `--style photo`, with `--subject`, and in threads a person names with `--keep-colour` or `--drop-colour`. So it is, and SC-I1215 says why, when the models find no subject, when they can't run, and when the second picture needs more work than its budget. None of these stops the plan. A `stitch` built without its `cutout` feature reads no photo and says SC-W1209, as before. A photo laid again for fewer thread changes (REQ-CLI-034) is laid as the picture that was chosen: its colours picked and its patches weighed the same way, and a place that belongs by a half or more to one of the 60 spots keeps its first price."
-rationale = "Finding the subject helps where there is one, and a photo of a landscape has none. With `--subject` the background is gone, so all the threads are the subject's already. Threads a person names are their choice. Chosen anew for each laying, a photo laid again could change its picture for reasons that have nothing to do with its thread changes."
+rationale = "Not every photo has a subject that can be found, and a photo is planned all the same. With `--subject` the background is gone, so all the threads are the subject's already. Threads a person names are their choice. Chosen anew for each laying, a photo laid again could change its picture for reasons that have nothing to do with its thread changes."
 milestone = "M13"
 status = "active"
 

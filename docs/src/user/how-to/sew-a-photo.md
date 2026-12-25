@@ -50,21 +50,21 @@ what is behind it. `stitch plan` finds the subject by itself, lays the photo bot
 left is a drawn photo, in the middle the same with every part counted alike, and on the right as it sews:
 
 <!-- shot: photo-subject-threads -->
-![ALT](../../images/generated/photo-subject-threads.png)
+![A drawn photo of a black dog with brown eyes, a grey muzzle and a pink tongue on a lawn with yellow, white, pink and red flowers, before a house with a red roof. Beside it is the photo laid flat in 8 colours, twice. In the first the muzzle is black with 4 brown streaks, and the eyes are dull brown rings without a light. In the second the muzzle is one dark grey, the eyes are a clearer brown with a light in each, and the roof, the red and the pink flowers and the tongue share one red.](../../images/generated/photo-subject-threads.png)
 <!-- /shot -->
 
 `SC-I1214` says when the subject was favoured:
 
 ```text
-@@I1214@@
+info SC-I1214: 2 pictures of the photo were laid, and the second sews: its subject got a larger share of the threads than its background, and the small spots of the subject, as eyes are, show better.
 ```
 
-- **Look at the background in the preview.** It may have lost a colour, as the red flowers here did.
+- **Look at the background in the preview.** It may have lost a colour, as the pink flowers here did.
 - **Look at the outline of a light animal** on a ground of nearly its own colour. It can get lost. `--keep-colour` with a thread of
   the machine brings a colour back. The photo is then laid once, in threads of the machine.
 - **The eyes of a very dark dog** often stay lost at 90 mm.
 
-`SC-I1215` says when no subject was found, as in a landscape. Every part of the photo then counts alike.
+`SC-I1215` says when no subject was found. Every part of the photo then counts alike.
 
 ## Thread changes
 
