@@ -21,9 +21,9 @@ pub enum Class {
     Testkit,
     /// A shipped binary or plug-in: may depend on any library, never on another app.
     App,
-    /// A library of the apps' layer, which only the app it names may depend on: it may depend on any library,
-    /// and isn't built for the web. The subject cut-out runs models and reads pictures, which no library of
-    /// the layers may (ADR-0019).
+    /// A library of the apps' layer, which only the app or app library it names may depend on: it may depend
+    /// on any library, and isn't built for the web. The subject cut-out runs models and reads pictures, which no
+    /// library of the layers may, and its 49 MB of models belong in no program that doesn't run them (ADR-0019).
     AppLibrary(&'static str),
     /// Repository tooling: exempt.
     Tool,
@@ -45,6 +45,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("stitchcraft-vc-plugin", Class::App),
     ("stitchcraft-xtask", Class::Tool),
     ("stitchcraft-cutout", Class::AppLibrary("stitchcraft-cli")),
+    ("stitchcraft-cutout-models", Class::AppLibrary("stitchcraft-cutout")),
 ];
 
 /// Allowed edges inside one layer: (from, to).
@@ -123,7 +124,7 @@ fn edge_problem(from_name: &str, from: Class, to_name: &str, to: Class, kind: Ki
     match (from, to, kind) {
         (Class::Tool, _, _) => None,
         (_, Class::App, _) => Some(format!("{edge}: nothing may depend on an app")),
-        (Class::App, Class::AppLibrary(owner), _) if owner == from_name => None,
+        (Class::App | Class::AppLibrary(_), Class::AppLibrary(owner), _) if owner == from_name => None,
         (_, Class::AppLibrary(owner), _) => Some(format!("{edge}: only `{owner}` may depend on `{to_name}`")),
         (_, Class::Tool, _) => Some(format!("{edge}: nothing may depend on xtask")),
         (Class::Testkit, Class::Layer(_), _) => None,
@@ -268,7 +269,16 @@ mod tests {
     fn an_apps_library_has_its_app_alone_as_a_dependent_and_may_use_the_libraries() {
         let ws = [
             pkg("stitchcraft-cli", &[("stitchcraft-cutout", Kind::Normal)]),
-            pkg("stitchcraft-cutout", &[("stitchcraft-core", Kind::Normal), ("tract-onnx", Kind::Normal), ("stitchcraft-testkit", Kind::Dev)]),
+            pkg(
+                "stitchcraft-cutout",
+                &[
+                    ("stitchcraft-core", Kind::Normal),
+                    ("tract-onnx", Kind::Normal),
+                    ("stitchcraft-testkit", Kind::Dev),
+                    ("stitchcraft-cutout-models", Kind::Normal),
+                ],
+            ),
+            pkg("stitchcraft-cutout-models", &[]),
             pkg("stitchcraft-core", &[]),
             pkg("stitchcraft-testkit", &[]),
         ];
@@ -284,6 +294,18 @@ mod tests {
         let errors = check(&ws);
         assert_eq!(errors.iter().filter(|e| e.contains("only `stitchcraft-cli` may depend on `stitchcraft-cutout`")).count(), 3, "{errors:?}");
         assert!(errors.iter().any(|e| e.contains("`stitchcraft-cutout` → `stitchcraft-cli`: nothing may depend on an app")), "{errors:?}");
+        // The cut-out's models come in through the cut-out alone, so no other program has their bytes.
+        let ws = [
+            pkg("stitchcraft-cli", &[("stitchcraft-cutout-models", Kind::Normal)]),
+            pkg("stitchcraft-vc-plugin", &[("stitchcraft-cutout-models", Kind::Normal)]),
+            pkg("stitchcraft-cutout-models", &[]),
+        ];
+        let errors = check(&ws);
+        assert_eq!(
+            errors.iter().filter(|e| e.contains("only `stitchcraft-cutout` may depend on `stitchcraft-cutout-models`")).count(),
+            2,
+            "{errors:?}"
+        );
         // Only it runs models and decodes photos.
         let errors = check(&[pkg("stitchcraft-cli", &[("image", Kind::Normal), ("tract-onnx", Kind::Normal)])]);
         assert_eq!(errors.len(), 2, "{errors:?}");

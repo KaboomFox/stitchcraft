@@ -175,6 +175,7 @@ The workspace is split into layered crates; a crate may depend only on lower lay
 | test | `stitchcraft-testkit` | Fixtures, property-test strategies, invariant checkers |
 | app | `stitchcraft-cli` (`stitch`) | Command-line tool |
 | app library | `stitchcraft-cutout` | The subject cut-out of a photo, run by `stitch` before tracing |
+| app library | `stitchcraft-cutout-models` | The cut-out's 3 models, built into `stitch` |
 | app | `stitchcraft-vc-plugin` | VectorCraft WebAssembly plug-ins |
 
 Details, dependency rules and the reasoning are in [architecture](architecture.md).

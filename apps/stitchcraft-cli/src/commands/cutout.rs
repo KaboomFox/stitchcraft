@@ -7,8 +7,7 @@
 //! (`SC-I1206`), so a cut-out corrected here is the one `stitch plan` makes with the same marks.
 //!
 //! **What fails.** A mark that doesn't fit the picture is a usage error. A picture that can't be read,
-//! models that aren't ready or can't run, and no subject found are their coded diagnostics, and nothing is
-//! written.
+//! models that can't run, and no subject found are their coded diagnostics, and nothing is written.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -18,9 +17,9 @@ use crate::cli::CutoutArgs;
 use crate::files;
 use crate::subject::{self, Provider, Stopped, Subject};
 
-/// Runs `stitch cutout` with the pinned models.
+/// Runs `stitch cutout` with the models built into it.
 pub fn run(args: &CutoutArgs) -> Outcome {
-    run_with(args, &subject::fetched)
+    run_with(args, &subject::built_in)
 }
 
 /// Runs `stitch cutout`, its models given by `models`.

@@ -9,14 +9,11 @@ macro_rules! picture_codes {
         $registry! {
         $($before)*
 
-        /// `--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
-        /// curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
-        /// cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing
-        /// was written but the report.
-        ///
-        /// The message says why, and names each file's address, size and SHA-256 and the folder. Offline, fetch
-        /// the files elsewhere and put them in the folder. Without `--subject`, the picture plans as before.
-        CutoutModelsNotReady = "SC-E1201", Error, "Subject cut-out's models not ready";
+        /// Retired in M13.119, which builds the subject cut-out's 3 models into `stitch`: StitchCraft no longer
+        /// gives this code. Before that, `stitch` fetched them on first use into the folder `STITCHCRAFT_MODELS`
+        /// named, or else `stitchcraft/models` in your cache folder, and this said that one couldn't be fetched or
+        /// wasn't the file expected. Neither is read any more, and you can delete the folder.
+        CutoutModelsNotReady = "SC-E1201", Error, "Subject cut-out's models not ready (retired)";
 
         /// `--subject` cuts a picture's subject out of a box: the one `--subject-box` gives, or else the one
         /// U²-Net-p finds round the main subject. U²-Net-p found none, as no part of its map reaches a half, or
@@ -34,19 +31,18 @@ macro_rules! picture_codes {
         /// `--subject`.
         CutoutPictureUnreadable = "SC-E1203", Error, "Picture could not be read for the cut-out";
 
-        /// The cut-out's models are checked against their pins before each use, so a model `stitch` can't run
-        /// is no file changed in the folder: tract, which runs the models, refused it on this computer. Nothing
-        /// was written but the report.
+        /// The cut-out's models are built into `stitch`, and tract, which runs them, refused one on this computer.
+        /// Nothing was written but the report.
         ///
         /// The message ends with what tract said. Please report it at StitchCraft's issues with the message.
         /// Without `--subject`, the picture plans as before.
         CutoutModelUnrunnable = "SC-E1204", Error, "Cut-out model could not be run";
 
         /// tract seeds a model's random operator from the computer's own randomness when the model gives no
-        /// seed, so a model with one would cut a picture out otherwise on each run. The pinned models have none,
+        /// seed, so a model with one would cut a picture out otherwise on each run. StitchCraft's models have none,
         /// and `stitch` refuses any model that has one, before it runs. Nothing was written but the report.
         ///
-        /// The message names the model and the operator. It can't come from the pinned files: please report it.
+        /// The message names the model and the operator. Please report it.
         CutoutModelRandom = "SC-E1205", Error, "Cut-out model has a random operator";
 
         /// `--subject` cut the picture's subject out before VectorCraft traced it, or `stitch cutout` cut it out:

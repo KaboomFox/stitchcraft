@@ -1,0 +1,17 @@
+[package]
+name = "stitchcraft-cutout-models"
+description = "The 3 models of StitchCraft's subject cut-out, U²-Net-p and MobileSAM's encoder and decoder, as bytes"
+version.workspace = true
+edition.workspace = true
+# The models' own licences (models/NOTICE.txt): U²-Net's and MobileSAM's is the Apache License 2.0, and rembg,
+# which converted U²-Net-p to ONNX, is under the MIT License.
+license = "Apache-2.0 AND MIT"
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+sha2 = { workspace = true }
+toml = { workspace = true }

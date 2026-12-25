@@ -35,10 +35,9 @@ Entries are added here when a data table is derived from a third-party source.
 
 Third-party models
 ------------------
-The subject cut-out (`stitch plan --subject`, `stitch cutout`; apps/stitchcraft-cutout) runs 2 models that
-it fetches on first use from StitchCraft's release cutout-models-1, which publishes them with their licences,
-a notice of their own and their export record. The repository holds only their pins
-(apps/stitchcraft-cutout/models/models.toml), and no part of either model.
+The subject cut-out (`stitch plan --subject`, `stitch cutout`; apps/stitchcraft-cutout) runs 2 models, whose 3
+files are in this repository, in apps/stitchcraft-cutout-models/models, and are built into `stitch`. Their
+licences, a notice of their own and the record of how they were made are in the same folder.
 
 - U²-Net-p, the small model of U²-Net, by Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar
   Zaiane and Martin Jagersand (https://github.com/xuebinqin/U-2-Net), under the Apache License 2.0, which its
@@ -48,7 +47,7 @@ a notice of their own and their export record. The repository holds only their p
 - MobileSAM, by Chaoning Zhang, Dongshen Han, Yu Qiao, Jung Uk Kim, Sung-Ho Bae, Seungkyu Lee and Choong Seon
   Hong (https://github.com/ChaoningZhang/MobileSAM), distilled from Meta AI's Segment Anything, under the
   Apache License 2.0, which covers its weights. StitchCraft exported its encoder and its decoder to ONNX
-  from the checkpoint in its repository, with apps/stitchcraft-cutout/models/export.py.
+  from the checkpoint in its repository, with apps/stitchcraft-cutout-models/models/export.py.
 
 Third-party files
 -----------------

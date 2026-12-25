@@ -1,6 +1,6 @@
 # Image to embroidery
 
-<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
+<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
@@ -8301,39 +8301,34 @@ of the apps' layer that only `stitch` depends on:
 | `mobilesam-encoder.onnx` | [MobileSAM](https://github.com/ChaoningZhang/MobileSAM)'s encoder, 5.7 million parameters | Apache-2.0 | 28.0 MB | exported from its authors' checkpoint |
 | `mobilesam-decoder.onnx` | MobileSAM's decoder, 4.1 million parameters | Apache-2.0 | 16.5 MB | exported from its authors' checkpoint |
 
-The repository pins each file's address, size and SHA-256 in `apps/stitchcraft-cutout/models/models.toml`,
-and none of the files is committed. StitchCraft's release `cutout-models-1` publishes them, with their
-licences, a notice and the record of how they were made. GitHub Actions builds that release from the
-authors' own files, in the workflow `models.yml`. Its build job exports MobileSAM's 2 files with the script
-beside the pins, `export.py`, from the checkpoint in MobileSAM's repository at a pinned commit, with
-MobileSAM's own code and PyTorch's exporter, in the packages `requirements.txt` pins by hash. It exports
-twice, and the 2 exports must agree. It fetches U²-Net-p's file from rembg's release, and stops unless each
-file has its pinned size and SHA-256. The encoder's sum is the one exception, since its export has one of 2
-sums by the machine: ADR-0019's decision 5 says what the build and the publish do then. The owner publishes the release by starting the workflow by hand on
-`main` and typing the release's tag, and no other run publishes. A release published is never replaced, so a
-new set of models takes a new tag. (Amended 2026-11-09, M13.14.) U²-Net-p's author publishes its checkpoint on
-Google Drive and Baidu alone, so its file is rembg's conversion of it, as rembg's own release publishes it,
-the file M13.13 measured: rembg is under the MIT licence, and the weights under the Apache-2.0 licence, as
-the author wrote in issue 208. (Amended 2026-11-08, M13.14.)
+The files are committed, in a package of their own, `stitchcraft-cutout-models`, and built into the program, so
+nobody has to download one (M13.119, [ADR-0019](adr/0019-subject-cut-out-before-tracing.md)'s decision 5).
+`models/models.toml` there pins each file's size and SHA-256, and a test compares them. The authors' licences, a
+notice and the record of how the files were made are beside them. `export.py` made MobileSAM's 2 files from the
+checkpoint in MobileSAM's repository at a pinned commit, with MobileSAM's own code and PyTorch's exporter, in the
+packages `requirements.txt` pins by hash. U²-Net-p's author publishes its checkpoint on Google Drive and Baidu
+alone, so its file is rembg's conversion of it, as rembg's own release publishes it, the file M13.13 measured:
+rembg is under the MIT licence, and the weights under the Apache-2.0 licence, as the author wrote in issue 208.
 
-`stitch` fetches the files with curl on first use into the folder `STITCHCRAFT_MODELS` names, or else
-`stitchcraft/models` in the user's cache folder, which `cargo xtask corpus` uses for the fonts too. It reads
-each whole and checks its size and SHA-256 before tract reads the same bytes. A file missing or different is
-fetched again into a temporary file beside it and renamed into place only once it matches. When a file can't
-be fetched or still differs, `SC-E1201` names each file's address, size and SHA-256 and the folder it belongs
-in, and `stitch` writes the report alone. tract would seed a random operator from the computer's own
-randomness, so a model that has one is refused before it runs (`SC-E1205`). A model tract can't run is
-`SC-E1204`. NOTICE names the models and their licences.
+The `rebuild` job of the workflow `models.yml` checks where the committed files come from. It exports MobileSAM's
+2 files again, and stops unless the committed files give what PyTorch gives from the authors' checkpoint, within
+0.0001 for the encoder's embedding and 0.001 for the decoder's outputs. The decoder's export must have the committed
+file's bytes. The encoder's has one of 2 sums by the machine, so its bytes may differ. U²-Net-p's file must be the one rembg
+publishes.
+
+tract would seed a random operator from the computer's own randomness, so a model that has one is refused before
+it runs (`SC-E1205`). A model tract can't run is `SC-E1204`. NOTICE names the models and their licences.
 
 **Built in, or left out.** The cut-out is `stitch`'s `cutout` feature, on by default, which brings tract and
 the `image` crate in. A build without it has the same options, and `--subject` and `stitch cutout` stop there
-with `SC-E1207`, which says the build leaves the cut-out out. The WASI build that makes the golden files
+with `SC-E1207`, which says the build leaves the cut-out out. That build doesn't have a byte of the
+models. The WASI build that makes the golden files
 (`cargo xtask wasm --goldens`) is one. tract's own CI only checks that tract-onnx builds for `wasm32-wasip1`,
 and with `getrandom`'s JavaScript backend chosen (`ci/cross.sh`). It runs tract-core's and tract-linalg's
 tests there, and no model. The golden files never cut a subject out, and without the feature that build
 doesn't depend on tract building for WASI or on `getrandom` there. In the release build for Linux x86_64, `stitch` is
-33.3 MB with the cut-out and 6.8 MB without it, or 28.5 MB and 6.0 MB once stripped (2026-11-15). The owner
-accepted the larger program.
+90.6 MB with the cut-out, or 84.8 MB once stripped (2026-12-25). 49 MB of it are the models, whose pages are read
+only when a subject is cut out. The owner accepted the larger program.
 
 **Replays.** The models run in `stitch` alone, and their results may differ in their last bits from one
 processor to another. A bug-report bundle of a picture already contains the document VectorCraft traced.
@@ -8360,10 +8355,10 @@ run on those fixtures without the models, and so does `REQ-CLI-019`'s case of th
 models, tiny ONNX files with their inputs and outputs, run through the same tract runner in the cases of
 `stitch plan --subject` and `stitch cutout`. One picture drawn in code, a red disc
 on grey stripes that touches a blue square, has exact masks. With the models, 2 points on the disc must keep
-the disc alone, and a box round the square the square alone (`REQ-CLI-015`). `REQ-CLI-016`'s case runs
-`stitch plan --subject` end to end where no model can be had, and expects `SC-E1201` and the report alone.
+the disc alone, and a box round the square the square alone (`REQ-CLI-015`). `REQ-CLI-016`'s cases
+compare the committed files with their pins, look for them in the built `stitch`, and have tract load them.
 A job of its own, `models`, runs the cases that need the models, which every other job leaves out, and
-[conformance](conformance.md#cases-with-the-models) says where it takes them from. It compares tract's maps with the fixtures, and
+[conformance](conformance.md#cases-with-the-models) says why. It compares tract's maps with the fixtures, and
 each cut-out with its mask, which it must match at an IoU of 0.97 or more, with at most 2 % of the subject's
 area kept wrongly and 3 % lost.
 
