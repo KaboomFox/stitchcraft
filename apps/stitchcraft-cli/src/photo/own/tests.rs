@@ -5,6 +5,11 @@ use stitchcraft_core::Budget;
 
 use super::*;
 
+/// `number` as a level.
+fn level(number: impl TryInto<u8>) -> u8 {
+    number.try_into().ok().unwrap()
+}
+
 const WHITE: [u8; 3] = [255; 3];
 const BROWN: [u8; 3] = [59, 34, 24];
 const TEAL: [u8; 3] = [20, 79, 75];
@@ -242,7 +247,7 @@ fn req_cli_039_a_colour_is_a_part_of_a_commoner_one_when_those_between_are_half_
     };
     assert_eq!((apart(60), apart(61)), (1, 2));
     // No more than 400 are looked at.
-    let many: Vec<([u8; 3], usize)> = (0..420).map(|at| ([4 * (at / 21) as u8, 4 * (at % 21) as u8, 0], 4)).collect();
+    let many: Vec<([u8; 3], usize)> = (0..420).map(|at| ([level(4 * (at / 21)), level(4 * (at % 21)), 0], 4)).collect();
     assert_eq!(modes_of(&many).0.len(), 400);
 }
 
@@ -387,16 +392,17 @@ fn req_cli_039_a_pixel_that_is_not_flat_knows_the_colours_beside_it() {
                 31 => Some([12; 3]),
                 33 => Some([0, 0, 200]),
                 38 => None,
-                _ => Some([100 + at as u8; 3]),
+                _ => Some([100 + level(at); 3]),
             })
             .collect(),
     };
     let known = known(&[[255, 0, 0], [10, 10, 10], [0, 0, 200]]);
     let flat: Vec<bool> = (0..65).map(flat).collect();
     let edges = edges(&small, &flat, &known, &mut Budget::DEFAULT.meter()).unwrap();
-    let row = |row: usize| {
-        let of = |edge: &&Edge| (edge.is.rgb[0] as usize - 100) / 13 == row;
-        edges.iter().filter(of).map(|edge| ((edge.is.rgb[0] as usize - 100) % 13, edge.beside, edge.asks)).collect::<Vec<_>>()
+    let row = |row: u8| {
+        let place = |edge: &Edge| rounded(edge.is.rgb).r - 100;
+        let of = |edge: &&Edge| place(edge) / 13 == row;
+        edges.iter().filter(of).map(|edge| (place(edge) % 13, edge.beside, edge.asks)).collect::<Vec<_>>()
     };
     // None at a side, nor within 2 of the transparent one at 12. Where 3 meet none asks.
     let across = [(1, 3, true), (2, 3, true), (4, 7, false), (6, 7, false), (8, 6, true), (9, 6, true)];
@@ -478,7 +484,7 @@ fn req_cli_039_a_thin_line_s_colour_covers_enough_and_explains_what_swings_past_
 fn req_cli_039_of_many_colours_wider_cells_are_tried() {
     let work = |more: usize| {
         let pixels: Vec<([u8; 3], u32)> =
-            (0..400 + more).map(|at| ([12 * (at % 20) as u8, 12 * (at / 20 % 20) as u8, 250 * u8::from(at == 400)], 1)).collect();
+            (0..400 + more).map(|at| ([level(12 * (at % 20)), level(12 * (at / 20 % 20)), 250 * u8::from(at == 400)], 1)).collect();
         let (edges, flats) = asking(&pixels);
         let mut meter = Budget::DEFAULT.meter();
         let before = meter.work_left();
