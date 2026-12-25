@@ -6,10 +6,11 @@
 //! of a JPEG file's edges, a few pixels wide, sew as lines, since a drawing's thin parts sew as they are drawn
 //! (`REQ-CLI-041`).
 //!
-//! **What a rim is.** A run of pixels nearest one colour, too thin to hold [`DISK`], and all of this: it lies between 2
-//! other colours, its colour is what a blend of those 2 looks nearest to, and hardly a pixel of it is of that colour. A
-//! letter has the same ground on both sides. A line drawn between 2 areas has pixels of its own colour, so it stays:
-//! told by its sides and its colour alone, drawn rings were lost with the rims, in clean pictures too.
+//! **What a rim is.** A run of pixels nearest one colour, too thin to hold a disc 5 pixels wide, and all of this: it
+//! lies between 2 other colours, its colour is what a blend of those 2 looks nearest to, and no more than a fifth of its
+//! pixels are of that colour. A letter has the same ground on both sides. A line drawn between 2 areas has pixels of its
+//! own colour, so it stays: told by its sides and its colour alone, drawn rings were lost with the rims, in clean
+//! pictures too.
 //!
 //! Each pixel of a rim is painted in the nearer of the 2 colours beside it. A colour that a person keeps has no rims:
 //! `--keep-colour X,Y` is how they name a thin line whose colour is a blend.
