@@ -2718,3 +2718,6 @@ The message lists the colours, and beside each the machine's thread nearest it, 
 how far off that is (CIEDE2000: under 3 is hard to see). Choose the spool nearest the colour. `--colours`
 asks for fewer. The colour of a thin line that lies between those of what is round it can be missed: name one
 of its pixels with `--keep-colour X,Y`.
+
+Its thin parts, such as small letters, sew as they are drawn, where a photo's merge into what lies round them.
+`--set auto_fill_uneven=true` merges a drawing's too.

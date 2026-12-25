@@ -131,6 +131,9 @@ Give `--keep-colour` or `--drop-colour` once for each colour. `SC-I1213` lists t
 colours a flat drawing was traced in, and `SC-W0822` says when no part of the picture is nearest a kept colour. To trace by hand as
 `--fewer-points` does, set **Paths** and **Corners** to 0 under **Advanced** in the Image Trace panel.
 
+Small letters and thin lines of a flat drawing sew as they are drawn. The document that `--traced` keeps doesn't hold
+that choice, so digitize it again with `--style logo` or `--set auto_fill_uneven=false`.
+
 ## 4. Sew it
 
 Load `traced-badge.pes` and sew it as in [your first sew-out](first-sew-out.md#3-load-it-on-the-machine).

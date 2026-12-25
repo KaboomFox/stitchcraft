@@ -29,6 +29,11 @@ What a user can do with this version, before its first release. The entries belo
   cuts and @@TIME@@. `SC-I1215` says when no subject was found. A light animal on a ground of nearly its
   own colour can lose its outline, and the eyes of very dark dogs stay lost. The subject is found by the models built into
   `stitch`, so nothing is downloaded.
+- M13.116: the small letters of a logo given as a PNG or JPEG file sew, each of them
+  ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-041`, `REQ-CLI-042`). They went
+  missing one by one, merged into their ground as a photo's shading is. Of 4,935 letters in 326 pictures 408 were lost,
+  and 22 are now. A flat drawing's thin parts sew as they are drawn, unless a style or `--set auto_fill_uneven=true` asks otherwise. The
+  thin rims that a soft edge draws in a third colour are painted over before the trace.
 - M13.119: the models of the subject cut-out come with StitchCraft
   ([ADR-0019](docs/src/design/adr/0019-subject-cut-out-before-tracing.md), `REQ-CLI-016`). `stitch plan --subject` and
   `stitch cutout` work offline from the first use, and there is nothing to download. The 3 files are committed in
