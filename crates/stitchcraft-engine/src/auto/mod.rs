@@ -119,6 +119,7 @@ use marks::Marks;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
 pub(crate) use neighbours::{Again, Thick};
+pub(crate) use openings::led;
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
 pub use params::{

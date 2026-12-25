@@ -14,8 +14,8 @@
 //! - sews its rows upright, in sections (`generators::tatami::sew::sections`): the route over upright rows crosses rows
 //!   already sewn, which made a turned letter thicker than a level one;
 //! - leaves [`LEFT`] of cloth in the openings its rows still end on (`open_gaps_mm`, `REQ-FILL-TAT-026`);
-//! - goes on to the next letter at the foot of both, or at their head ([`join`]): a thread that crosses at half their
-//!   height looks like a line struck through the word.
+//! - goes on to the next letter at the foot of both, or at their head ([`join`]), sewn on as [`led`] says: a thread that
+//!   crosses at half their height looks like a line struck through the word.
 //!
 //! Any other word sews as before. What lies round a letter is known only once the shapes are in their order and cut to
 //! what they sew, so this comes last. A font file's glyphs are left alone: each is digitized by itself, and the letters
@@ -31,7 +31,6 @@ use super::{AutoParams, rows};
 use crate::design::{Element, Shape};
 use crate::generators::tatami::rows::{Grid, axes, rows as laid};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, OPEN_GAPS, ROWS_ORDER};
-use crate::moves::SEWN_ANYWHERE;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::{self, Polygon, SAME};
 
@@ -71,9 +70,14 @@ const ALONE: f64 = 0.97;
 /// How far apart a letter's edge is looked at, and how far beside it, for what it lies on, in millimetres.
 const EDGE: (f64, f64) = (0.5, 0.15);
 
-/// The longest thread led to the foot of 2 letters, in millimetres: a little under the longest move that is always sewn,
-/// so that the needle points it ends on stay within that.
-const JOINED: f64 = SEWN_ANYWHERE - 0.05;
+/// The longest thread led from one letter to the next, in millimetres. A longer one is a jump, with a knot at each end.
+/// Letters set wide stand a millimetre and a bit apart, and jumps that short are cut by nobody: sewn at the foot they
+/// show less than lying at half the letters' height.
+const JOINED: f64 = 1.5;
+
+/// The farthest a letter's place to leave or enter by may lie from where its rows end or start, in millimetres: the
+/// thread between them lies on the letter's own rows.
+const OVER: f64 = 2.0;
 
 /// How far apart the places on 2 letters' outlines that a join may take lie, in millimetres.
 const PLACES: f64 = 0.1;
@@ -306,6 +310,18 @@ fn join(a: &[&Part], b: &[&Part], meter: &mut Meter) -> Result<Option<[Point; 2]
         }
     }
     Ok(best.map(|(_, ends)| ends))
+}
+
+/// The needle points between `ends`, where the thread leaves one of `elements` and enters the next, when both are letters
+/// that turned and were told where: on over the rows just sewn to the one's place, across to the other's, and on to its
+/// first row. Sections end at a row's end, up to a few millimetres from the place told, and a straight move from there
+/// would cross at any height, mostly as a jump. `None` for any other move, and where a place lies farther than [`OVER`]
+/// from its end.
+pub(crate) fn led([before, after]: [&Element; 2], ends: [Point; 2]) -> Option<[Point; 2]> {
+    let turned = |element: &Element| element.params.get(ROWS_ORDER) == Some(IN_SECTIONS) && element.params.get(OPEN_GAPS).is_some();
+    let places = [before.hints.end?, after.hints.start?];
+    let near = ends.iter().zip(&places).all(|(end, place)| end.distance(*place) <= OVER) && places[0].distance(places[1]) <= JOINED;
+    (turned(before) && turned(after) && near).then_some(places)
 }
 
 /// Places [`PLACES`] apart on the outlines of `letter` that lie within [`JOINED`] of the bounds of `other`.

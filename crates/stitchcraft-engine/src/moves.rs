@@ -44,7 +44,7 @@ use stitchcraft_params::Family;
 use stitchcraft_plan::Rgb;
 
 use crate::assemble::threaded;
-use crate::auto::OUTLINE_WIDTH as THREAD;
+use crate::auto::{OUTLINE_WIDTH as THREAD, led};
 use crate::design::Element;
 use crate::generate::Generated;
 use crate::generators::Layer;
@@ -444,6 +444,10 @@ impl<'m> Routing<'m> {
     pub(crate) fn run(&mut self, place: usize, elements: [&Element; 2], ends: [Point; 2], colour: Rgb, sews_on: bool) -> Option<Vec<Point>> {
         if self.out_at.is_some() || !elements.iter().all(|element| self.made.contains(&element.id)) || ends[0] == ends[1] {
             return None;
+        }
+        // The letters of a small word are joined where digitizing says (`REQ-AUTO-249`).
+        if let Some(places) = led(elements, ends) {
+            return Some(places.to_vec());
         }
         let moved = Move::new(&self.cover, ends, place, colour);
         if sews_on && moved.showing() < SHOWS {
