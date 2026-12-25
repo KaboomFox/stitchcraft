@@ -201,6 +201,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1210`](#sc-i1210) | Info | Photo laid again for fewer thread changes |
 | [`SC-I1211`](#sc-i1211) | Info | Photo laid coarser for its size |
 | [`SC-I1212`](#sc-i1212) | Info | Small areas in a neighbour's thread for fewer thread changes |
+| [`SC-I1213`](#sc-i1213) | Info | Drawing traced in its own colours |
 
 ## SC-E0004
 
@@ -2709,3 +2710,16 @@ other thread is, and the more the photo stands out there.
 The message gives the thread changes at first and now, how many areas changed and how much they cover.
 `--traced` writes the document with their new threads. Where no such areas bring the photo to 9, it is laid
 again more simply (SC-I1210). Give `--colours 8` to keep every area's own thread.
+
+## SC-I1213
+
+**Info** — Drawing traced in its own colours
+
+The picture is a flat drawing, such as a logo, and VectorCraft traced it in the colours it is drawn in, not in
+the machine's threads, which are few and vivid. The blends along its soft edges and the noise of a JPEG file
+are no colours of it.
+
+The message lists the colours, and beside each the machine's thread nearest it, which its screen may show, and
+how far off that is (CIEDE2000: under 3 is hard to see). Choose the spool nearest the colour. `--colours`
+asks for fewer. The colour of a thin line that lies between those of what is round it can be missed: name one
+of its pixels with `--keep-colour X,Y`.
