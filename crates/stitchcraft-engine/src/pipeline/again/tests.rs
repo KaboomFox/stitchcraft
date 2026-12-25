@@ -250,7 +250,7 @@ fn req_auto_243_an_element_is_generated_again_only_when_what_it_goes_by_changed(
 }
 
 #[test]
-fn req_auto_243_a_changed_element_is_told_what_it_was_when_it_was_asked_the_same() {
+fn req_auto_243_a_changed_element_is_told_what_it_was_unless_it_is_asked_to_sew_thin() {
     let (plain, other) = (element(&[]), element(&[("trim_after", "true")]));
     let mut made = Made::default();
     // Generated with the needle at `x`: the name of what it is told it was.
@@ -266,9 +266,9 @@ fn req_auto_243_a_changed_element_is_told_what_it_was_when_it_was_asked_the_same
     // The first plan is told nothing, however often it is made.
     assert_eq!((told(&mut made, &plain, (0.0, false), "one"), told(&mut made, &plain, (1.0, false), "two")), (None, None));
     made.go_on();
-    // Changed in a plan again, it is told the last there was, but only of those asked the same.
+    // Changed in a plan again, it is told the last there was that wasn't asked, and nothing when it is.
     assert_eq!(told(&mut made, &other, (2.0, false), "three"), Some("two".to_string()));
     assert_eq!(told(&mut made, &other, (2.0, true), "four"), None);
-    assert_eq!(told(&mut made, &plain, (3.0, true), "five"), Some("four".to_string()));
+    assert_eq!(told(&mut made, &plain, (3.0, true), "five"), None);
     assert_eq!(told(&mut made, &other, (4.0, false), "six"), Some("three".to_string()));
 }

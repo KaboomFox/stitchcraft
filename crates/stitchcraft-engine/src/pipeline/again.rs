@@ -61,7 +61,8 @@ pub(super) struct Made {
 
 impl Made {
     /// `element` between `neighbours` as it was generated before, or as `generate` does now, kept for the next time. In a plan
-    /// again `generate` is told what the element was last generated as when it was `asked` the same.
+    /// again `generate` is told what the element was last generated as, unless it is `asked` to sew the least thick way: one
+    /// on a thick spot has to look for another.
     pub(super) fn once<E>(
         &mut self,
         element: &Element,
@@ -77,7 +78,7 @@ impl Made {
             if let Some((.., made)) = before.iter().find(|(of, beside, thin, _)| (of, beside, *thin) == (element, neighbours, asked)) {
                 made.clone()
             } else {
-                let told = before.iter().rev().find(|(.., thin, _)| !self.from.is_empty() && *thin == asked);
+                let told = before.iter().rev().find(|(.., thin, _)| !self.from.is_empty() && !*thin && !asked);
                 let made = generate(told.map(|(.., made)| made))?;
                 before.push((element.clone(), neighbours.clone(), asked, made.clone()));
                 made

@@ -64,8 +64,8 @@ pub(super) fn free(element: &Element, told: &BTreeSet<ElementId>) -> bool {
 
 /// `first`, the fill `element` as it sews between `neighbours`, or the same fill from another start to another end
 /// where that lays less on its thickest spot, each with `left` stitches at the most. `asked` when a spot it lies on
-/// sews too thick. `before` is what it was sewn as when the design was planned before and it was asked the same: where the
-/// way it went then still does as well, no other is looked for ([`as_before`]).
+/// sews too thick. `before` is what it was sewn as when the design was planned before, for one that isn't asked:
+/// where the way it went then still does as well, no other is looked for ([`as_before`]).
 pub(super) fn calmed(
     first: Generation,
     element: &Element,

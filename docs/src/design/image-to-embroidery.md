@@ -4894,13 +4894,17 @@ A spot is read in a square of 1 mm, and thread in it comes from edges up to an o
 to each side of the spot's middle. Everywhere else an area reaches as far as ever.
 
 <!-- shot: auto-thin-strips -->
-**each strip reaching its whole overlap**
+**each strip lying its whole overlap under the next**
 
-![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., each strip reaching its whole overlap](../images/generated/auto-thin-strips-1.png)
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip lying its whole overlap under the next, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Lying half as far near them, the middle is yellow alone, and there are small orange spots at both ends, the right one new. Where the strips only meet near all of those, no spot is orange, and the middle of the stack is mostly grey., each strip lying its whole overlap under the next](../images/generated/auto-thin-strips-1.png)
 
-**reaching less near the spots above 4 fills, as the photo style plans it**
+**half as far near the thick spots, which leaves others**
 
-![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., reaching less near the spots above 4 fills, as the photo style plans it](../images/generated/auto-thin-strips-2.png)
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip lying its whole overlap under the next, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Lying half as far near them, the middle is yellow alone, and there are small orange spots at both ends, the right one new. Where the strips only meet near all of those, no spot is orange, and the middle of the stack is mostly grey., half as far near the thick spots, which leaves others](../images/generated/auto-thin-strips-2.png)
+
+**only meeting near all of them, as the photo style plans it**
+
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip lying its whole overlap under the next, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Lying half as far near them, the middle is yellow alone, and there are small orange spots at both ends, the right one new. Where the strips only meet near all of those, no spot is orange, and the middle of the stack is mostly grey., only meeting near all of them, as the photo style plans it](../images/generated/auto-thin-strips-3.png)
 <!-- /shot -->
 
 **Measured** (2026-12-25, 121 photos at 3 sizes each, 363 plans in 8 threads, the photo style). Above 4 fills sewed 6 at

@@ -389,7 +389,7 @@ fn req_cli_036_a_design_told_by_its_order_gives_each_turn_and_which_area_lies_ov
 fn req_auto_244_shapes_that_stack_in_every_order_reach_less_where_they_stack() {
     let (thick, thin) = (sewn_strips("photo", &[("auto_thick_warn_fills", "20")]), sewn_strips("photo", &[]));
     let (before, after) = (thick.plan.as_ref().unwrap(), thin.plan.as_ref().unwrap());
-    assert!(thickest(before) > 4.0 && thickest(after) <= 4.0, "{} {}", thickest(before), thickest(after));
+    assert!(thickest(before) > 4.0 && thickest(after) <= 3.75, "{} {}", thickest(before), thickest(after));
     assert_eq!(reaching_less(&thick), Vec::<String>::new());
     let said = reaching_less(&thin);
     assert!(said.len() == 1 && said[0].contains("so near such spots they reach only half as far"), "{said:?}");
