@@ -41,10 +41,12 @@ const FAILS: &str = "STITCHCRAFT_TEST_VECTORCRAFT_FAILS";
 /// Set, the stand-in ends well without saving a document.
 const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
 /// Set, the stand-in saves a document in as many colours as each of its numbers says, one call after another, and the
-/// [`TRACED`] one after the last. For `stacks` it saves [`stacks`].
+/// [`TRACED`] one after the last. For `stacks` it saves [`stacks`], and for `letters` [`letters`].
 const COLOURFUL: &str = "STITCHCRAFT_TEST_VECTORCRAFT_COLOURFUL";
 /// The document the stand-in saves: a badge VectorCraft traced.
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
+/// A small word drawn, whose picture the design page shows.
+const WORD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/fixtures/small-word.svg");
 /// What the stand-in says when it fails: VectorCraft's own words, and a colour code a terminal would act on.
 const SAID: &str = "vectorcraft-cli: step 1 (file.place): not an image VectorCraft reads (see document.formats)\x1b[0m";
 /// A file named as a picture that is none, which the stand-in doesn't mind: it reads none.
@@ -153,6 +155,11 @@ const TESTS: &[(&str, fn())] = &[
         "diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it",
         diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it,
     ),
+    (
+        "req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge",
+        req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge,
+    ),
+    ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     ("req_cli_013_a_document_vectorcraft_doesn_t_save_is_said", req_cli_013_a_document_vectorcraft_doesn_t_save_is_said),
     (
         "req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else",
@@ -254,11 +261,13 @@ fn stand_in(keeps: &Path) -> ExitCode {
         let saved = args.iter().skip_while(|arg| *arg != "--export").nth(1).unwrap();
         let calls = std::fs::read_to_string(keeps).unwrap().lines().count();
         let counts = std::env::var(COLOURFUL).unwrap_or_default();
-        match counts.split(' ').nth(calls - 1).and_then(|count| count.parse().ok()) {
-            Some(count) => std::fs::write(saved, colourful(count)).unwrap(),
-            None if counts.split(' ').nth(calls - 1) == Some("stacks") => std::fs::write(saved, stacks()).unwrap(),
-            None => drop(std::fs::copy(TRACED, saved).unwrap()),
-        }
+        let document = match counts.split(' ').nth(calls - 1) {
+            Some("stacks") => stacks(),
+            Some("letters") => letters(),
+            Some(count) if !count.is_empty() => colourful(count.parse().unwrap()),
+            _ => std::fs::read(TRACED).unwrap(),
+        };
+        std::fs::write(saved, document).unwrap();
     }
     ExitCode::SUCCESS
 }
@@ -283,18 +292,47 @@ fn stacks() -> Vec<u8> {
 
 /// The [`TRACED`] document with `squares` in its place, each its corner, its side, in points, and how red it is.
 fn squares(squares: impl Iterator<Item = ([f64; 2], f64, f64)>) -> Vec<u8> {
-    let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
-    let squares = squares.enumerate().map(|(at, ([left, top], side, red))| {
+    shapes(squares.map(|([left, top], side, red)| {
         let (right, bottom) = (left + side, top + side);
-        let anchors = [[left, top], [right, top], [right, bottom], [left, bottom]].map(|point| json!({"p": point}));
+        (vec![vec![[left, top], [right, top], [right, bottom], [left, bottom]]], red)
+    }))
+}
+
+/// The [`TRACED`] document with the word of [`WORD`] on its ground in its place: 9 letters 4 mm high, each a line of uneven
+/// width under 1 mm wide, as the small letters of a logo are traced.
+fn letters() -> Vec<u8> {
+    const MM: f64 = 72.0 / 25.4;
+    let word = std::fs::read_to_string(WORD).unwrap();
+    let ground = vec![vec![[0.0, 0.0], [41.0, 0.0], [41.0, 12.0], [0.0, 12.0]]];
+    // Each letter's path is polygons, `M x,y L x,y ... Z`.
+    let polygon = |path: &str| -> Vec<[f64; 2]> {
+        let point = |point: &str| point.split_once(',').map(|(x, y)| [x, y].map(|at| at.parse().unwrap())).unwrap();
+        path.trim().trim_start_matches('M').split(" L").map(|at| point(at.trim())).collect()
+    };
+    let paths = word.split(r##"fill="#f2e6c8" fill-rule="evenodd" d=""##).skip(1).map(|rest| rest.split('"').next().unwrap());
+    let letters = paths.map(|path| path.split('Z').filter(|part| !part.trim().is_empty()).map(polygon).collect());
+    let points = |rings: Vec<Vec<[f64; 2]>>| rings.into_iter().map(|ring| ring.into_iter().map(|at| at.map(|at| at * MM)).collect()).collect();
+    shapes(std::iter::once((ground, 0.0)).chain(letters.map(|letter| (letter, 1.0))).map(|(rings, red)| (points(rings), red)))
+}
+
+/// The [`TRACED`] document with `shapes` in its place, each the corners of its outline and its holes, in points, and how red
+/// it is.
+fn shapes(shapes: impl Iterator<Item = (Vec<Vec<[f64; 2]>>, f64)>) -> Vec<u8> {
+    let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
+    let shapes = shapes.enumerate().map(|(at, (rings, red))| {
+        let ring = |corners: Vec<[f64; 2]>| {
+            let anchors: Vec<Value> = corners.into_iter().map(|point| json!({"p": point})).collect();
+            json!({"anchors": anchors, "closed": true})
+        };
+        let subpaths: Vec<Value> = rings.into_iter().map(ring).collect();
         let fill = json!({"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": red, "g": 0.4, "b": 1.0 - red}}});
         json!({
             "id": 100 + at,
             "appearance": {"items": [fill]},
-            "kind": {"type": "path", "path": {"subpaths": [{"anchors": anchors, "closed": true}]}},
+            "kind": {"type": "path", "path": {"subpaths": subpaths}},
         })
     });
-    document["document"]["layers"][0]["kind"]["children"] = squares.collect();
+    document["document"]["layers"][0]["kind"]["children"] = shapes.collect();
     serde_json::to_vec(&document).unwrap()
 }
 
@@ -841,6 +879,59 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
     let out: Vec<&str> = ["#ffffff", "#3b2218", "#43281e", "#144f4b", "#2563eb"].into_iter().flat_map(|colour| ["--drop-colour", colour]).collect();
     let (_, calls) = stitch_calls(dir.path(), &[&["plan", "stripes.png", "-o", "a.pes"][..], &out].concat(), None, &[]);
     assert!(traced_in(&calls[0]).0.len() > 50);
+}
+
+fn req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = folder("letters", "word.png");
+    std::fs::write(dir.join("photo.png"), photo()).unwrap();
+    let counts = [(COLOURFUL, Path::new("letters"))];
+    // How many of the letters are said to be thin lines, which merge or are kept for their colour's likeness.
+    let lines = |command: &str, picture: &str, options: &[&str]| {
+        let output = if command == "plan" { "a.pes" } else { "a.svg" };
+        let args = [&[command, picture, "-o", output, "--size", "60", "--set", "auto_ignore_background=false"], options].concat();
+        let (out, _) = stitch_calls(dir.path(), &args, None, &counts);
+        assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
+        text(&out.stderr).matches("info SC-I0915 ").count()
+    };
+    for command in ["plan", "expand"] {
+        assert_eq!(lines(command, "word.png", &[]), 0, "{command}");
+        // A setting given goes first, and so does a style's. In a photo such a line is shading.
+        for (picture, options) in [("word.png", &["--set", "auto_fill_uneven=true"][..]), ("photo.png", &[])] {
+            assert_eq!(lines(command, picture, options), 9, "{command} {picture}");
+        }
+    }
+}
+
+fn req_cli_042_a_drawing_is_traced_with_its_rims_painted_over() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    // Brown and white halves with a teal bar on the white, and a row of blends between the halves that is nearest teal.
+    let halves = |edge: [u8; 3]| {
+        png(&image::RgbaImage::from_fn(80, 80, |x, y| {
+            let [r, g, b] = match (x, y) {
+                (_, 0..40) => [59, 34, 24],
+                (_, 40) => edge,
+                (20..60, 55..70) => [20, 79, 75],
+                _ => [255; 3],
+            };
+            image::Rgba([r, g, b, 255])
+        }))
+    };
+    let dir = TempDir::new("picture-rims");
+    std::fs::write(dir.join("halves.png"), halves([90, 90, 90])).unwrap();
+    let placed = |options: &[&str]| {
+        let (out, calls) = stitch_calls(dir.path(), &[&["plan", "halves.png", "-o", "a.pes"][..], options].concat(), None, &[]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        image::load_from_memory(&given(&calls[0]).1).unwrap().into_rgba8()
+    };
+    let read = |file: &[u8]| image::load_from_memory(file).unwrap().into_rgba8();
+    assert!(placed(&[]) == read(&halves([59, 34, 24])));
+    // Teal kept, the row stays as it is drawn.
+    assert!(placed(&["--keep-colour", "#144f4b"]) == read(&halves([90, 90, 90])));
 }
 
 fn diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it() {

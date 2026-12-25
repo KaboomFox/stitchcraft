@@ -2293,8 +2293,8 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    edge with, which may be the rest of its own area, the edge measured as a speck's is (step 4). Every area
    gives up its thin lines first. A line then goes into what its neighbours keep. On a tie it goes into the
    area that sews first. A thin line that doesn't touch an automatic area sews as a line. The thin lines of a
-   shape that turns `auto_fill_uneven` off sew as lines, as with the `logo` style, and so do those of a shape
-   that names its stitch. An area
+   shape that turns `auto_fill_uneven` off sew as lines, as with the `logo` style and in a picture told to be a
+   [flat drawing](#a-drawing-in-its-own-colours). So do the thin lines of a shape that names its stitch. An area
    whose every part merges sews nothing. `SC-I0915` names each line merged, by its area, and where it went
    (`auto::neighbours::lines`). The bound of 0.05 is StitchCraft's own. The dogs' 80 thin lines vary by 0.09
    to 0.46 of their width, and TS-13B's window lines, drawn with an even pen 0.3 and 0.6 mm wide, by 0.01.
@@ -7236,7 +7236,7 @@ sew it unlike the tutorial's flow.
 
 ## A drawing in its own colours
 
-M13.107 (`REQ-CLI-038` to `REQ-CLI-040`). A logo has few colours, and each is meant. The reference machine names 61
+M13.107 and M13.116 (`REQ-CLI-038` to `REQ-CLI-042`). A logo has few colours, and each is meant. The reference machine names 61
 threads, most of them vivid. Traced in those, dark brown turned pink on some logos, navy near black and a pale blue
 white. So `stitch` finds the colours a drawing is drawn in and has VectorCraft trace it in exactly those:
 
@@ -7247,8 +7247,8 @@ white. So `stitch` finds the colours a drawing is drawn in and has VectorCraft t
 The left one is the logo, and it now sews in those colours. The right one shows the threads the same picture was
 traced in before.
 
-**The drawing is placed as it is given.** Only the swatch library and the count of colours change. A photo is laid
-flat first. A drawing isn't, since its soft edges say where an outline runs between 2 pixels.
+**The drawing is placed as it is given,** but for the rims of its soft edges, below. The swatch library and the count of
+colours change too. A photo is laid flat first. A drawing isn't, since its soft edges say where an outline runs between 2 pixels.
 
 **Flat pixels first** (`photo/own.rs`). A pixel is flat when the 4 beside it lie within 3 levels of it in each channel
 ([above a photo](#a-photo-in-its-own-colours)). A soft edge has none. In 277 PNG files of the measured set, clean or
@@ -7266,6 +7266,43 @@ colour of a pixel are blended apart, so each is compared alone. The pixels that 
 colour that explains most of them, blended with what each lies on, is a colour of the drawing too. It is looked for again until
 too few are left. One within 15 (HyAB) of a known colour isn't taken, since a thin line gives its colour only
 to within 5 to 10.
+
+**A drawing's thin parts sew as they are drawn** (M13.116, `REQ-CLI-041`). A photo's trace has soft shading and
+strands of fur, and thin lines of it merge into the patch they lie in ([neighbours](#neighbours)). A small letter
+of a logo is such a line too, a few letters at a time went into the ground, and words read "CASTE" for "CASTLE". A
+flat drawing has no shading, so what is thin in it is a letter or a line. `stitch plan` and `stitch expand` set `auto_fill_uneven`
+to false on a picture told to be a drawing, unless a style or the setting itself is given:
+
+<!-- shot: logo-small-word -->
+**thin lines merged, as a photo's are and a logo's were**
+
+![The words TIN CASTLE in cream letters 4 mm high on a dark blue ground, sewn twice. Above, the I and the L are gone, and the ground covers their places. Below, all 9 letters are sewn., thin lines merged, as a photo's are and a logo's were](../images/generated/logo-small-word-1.png)
+
+**thin parts sewn as they are drawn, as a flat drawing's are**
+
+![The words TIN CASTLE in cream letters 4 mm high on a dark blue ground, sewn twice. Above, the I and the L are gone, and the ground covers their places. Below, all 9 letters are sewn., thin parts sewn as they are drawn, as a flat drawing's are](../images/generated/logo-small-word-2.png)
+<!-- /shot -->
+
+The document that `--traced` writes doesn't hold the setting. Digitized again by itself it needs `--set auto_fill_uneven=false`, or
+the logo style, which sets it too.
+
+**The rims of soft edges are painted over first** (`photo/own/rims.rs`, `REQ-CLI-042`). A soft edge from a dark
+ground to a pale letter passes the colours between them. Where a third colour of the drawing lies there, the trace
+draws a thin rim of it along the edge. Merged lines had taken the rims with them. Kept, they sewed, most of all in JPEG
+files, whose edges are a few pixels wide. So each pixel is taken as the nearest of the drawing's colours, and a
+run of them is a rim when all of this holds:
+
+1. No disc 5 pixels wide of its colour covers it.
+2. 2 other colours lie beside it, each along a fifth of its edge or more. A letter has one ground all round.
+3. Its colour is the nearest to some blend of those 2. In a JPEG file the colour of an edge runs ahead of its lightness or
+   behind it, by up to a quarter of the way.
+4. No more than a fifth of its pixels are of its colour, within 10 (HyAB). A line drawn there has its own pixels. With a tenth
+   as the bound no more drawn rings were kept, and JPEG files had 6.0 mm² of foreign thread a picture in place of 3.6.
+
+Each pixel of a rim is painted in the nearer of the 2 colours. The fourth point came from drawn rings. 60 patches
+were drawn by a program with a thin ring between a border and a patch. In clean pictures the first 3 points alone, looked for in the traced shapes, lost
+19 of the 45 rings under 1 mm wide. With the fourth none is lost. A colour named with
+`--keep-colour` has no rims: with it a person names a thin line whose colour is a blend.
 
 **What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
 drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft
@@ -7293,7 +7330,32 @@ thread that covers most of it lies more than 20 from it.
 
 Each of the 326 came nearer. 23 of them sewed over 4 fills on a spot before, and 6 do now. What is left of the distance is mostly thin letters
 and lines that the plan leaves out ([neighbours](#neighbours)), and the edges of stitches. Of 4,935 small and large letters 408
-are left out so, and 458 were before (M13.116).
+were left out so, and 458 before.
+
+**Measured with the thin parts kept and the rims painted over** on the same 326 pictures. A letter is lost when less than half of it shows
+another colour than what lies round it. Thread is foreign when the drawing has no such colour within 0.6 mm:
+
+| Files | Letters lost before, and now | Foreign thread before, with the lines kept, and now | Thread changes | Loose threads |
+|---|---|---|---|---|
+| clean PNG | 91 and 2 of 1,650 | 0.9, 1.1 and 1.2 mm² | 2.9 and 2.7 | 7.1 and 7.1 |
+| small PNG | 142 and 7 of 1,650 | 0.5, 1.7 and 1.8 mm² | 3.9 and 3.7 | 9.4 and 9.4 |
+| JPEG | 175 and 13 of 1,635 | 3.2, 12.8 and 3.6 mm² | 3.8 and 3.5 | 10.1 and 10.0 |
+
+75 more logos and patches, never looked at while the rules were made, were measured once in the same 3 kinds of file. That was before the
+fourth point's bound went from a tenth to a fifth. Of 3,957 letters 660
+were lost before and 71 are now. Foreign thread fell in each kind, in JPEG files from 2.0 to 0.7 mm² a picture, and loose threads from
+8.0 to 7.6. One of the 225 pictures sews over 4 fills on a spot, 4.2, where 2 did, up to 4.6.
+
+No logo of the measured set sews over 4 fills on a spot, as before. The 78 pictures of photos laid flat sew in 6.3 thread changes for
+6.7 and 40 loose threads for 38. Of 2,005 holes in letters and other openings under 1.3 mm wide the thread closes 180. Before it was 364.
+Of 37 rules, rings and hairlines drawn in each kind of file 1, 8 and 19 are lost, and 3, 10 and 22 were.
+
+**What is left.** The I and the L above have room. Small bold letters close up, since the rows a letter sews in
+reach 0.2 mm past its edges and the thread is 0.4 mm wide. So does an opening in a narrow part: a leaf drawn round a white
+vein 0.7 mm wide sews as rows, where it was a fill before, and the thread closes its vein. In JPEG files a small word whose colour isn't found takes the nearest 2 of the
+drawing's, a letter in one and a letter in the other. A letter on a ground close to it in colour frays. The ringing of a JPEG file can leave near-white specks beside a small letter. The gap between them and the letter
+is then a blend of 2 colours and is painted as one of them, so in one patch a letter of a small word has a white speck over it. A thin line whose colour lies between
+those beside it is taken for a rim, more often than before in small pictures: 5 of 20 rings for 4.
 
 78 more pictures were 31 photos laid flat in 4 to 9 colours, which `stitch` takes for drawings. In all their colours they came nearer on 69 of the 78,
 from 23.0 to 7.4, with 6.7 thread changes for 4.9 and 38 loose threads for 30. One JPEG file went from 3.9 fills to 5.7

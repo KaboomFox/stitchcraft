@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use stitchcraft_core::Mm;
-use stitchcraft_engine::auto::AutoParams;
+use stitchcraft_core::{Code, Diagnostic, Mm};
 use stitchcraft_engine::auto::rules::{PRESETS, Preset};
+use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
@@ -508,6 +508,19 @@ impl ReadingArgs {
         // So do the marks of `--keep`, and the guides of `--guide`.
         rules.extend(self.keep.iter().cloned());
         rules.extend(self.guide.iter().cloned());
+        rules
+    }
+
+    /// The rules' settings for a design that a picture was traced into with `traced` said of it, none of any other
+    /// design: [`Self::rules`], and for a picture told a flat drawing its thin parts sew as they are drawn
+    /// (`REQ-CLI-041`), unless the settings given or a style, each of which says so itself, ask otherwise. A flat drawing has no
+    /// soft shading, so what is thin in it is a letter or a line, and no strand of a photo.
+    pub fn rules_of(&self, traced: &[Diagnostic]) -> Vec<(String, String)> {
+        let mut rules = self.rules();
+        let drawing = traced.iter().any(|said| said.code == Code::DrawingColours);
+        if drawing && rules.iter().all(|(key, _)| key != FILL_UNEVEN) {
+            rules.insert(0, (FILL_UNEVEN.to_string(), "false".to_string()));
+        }
         rules
     }
 

@@ -388,7 +388,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         (Source::of(&args.design), Cow::Borrowed(bytes.as_slice()), reading, Vec::new())
     };
     let profile = machine_for(asked, source, &design);
-    let rules = args.reading.rules();
+    let rules = args.reading.rules_of(&traced_said);
     let subject = cut.as_ref().map(|cut| &cut.record);
     let run = Run {
         design_path: &args.design,
