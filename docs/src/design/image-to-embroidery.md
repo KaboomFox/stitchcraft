@@ -7284,7 +7284,8 @@ thread that covers most of it lies more than 20 from it.
 | JPEG | 108 | 26.1 | 6.4 | 177 of 378 | 15 | 4.5 and 3.8 | 14.1 and 10.1 |
 
 Each of the 326 came nearer. 23 of them sewed over 4 fills on a spot before, and 6 do now. What is left of the distance is mostly thin letters
-and lines that the plan leaves out ([thin lines](#neighbours)), and the edges of stitches.
+and lines that the plan leaves out ([neighbours](#neighbours)), and the edges of stitches. Of 4,935 small and large letters 408
+are left out so, and 458 were before (M13.116).
 
 78 more pictures were 31 photos laid flat in 4 to 9 colours, which `stitch` takes for drawings. In all their colours they came nearer on 69 of the 78,
 from 23.0 to 7.4, with 6.7 thread changes for 4.9 and 38 loose threads for 30. One JPEG file went from 3.9 fills to 5.7
