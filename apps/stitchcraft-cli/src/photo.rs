@@ -23,6 +23,7 @@ pub mod alike;
 pub mod drawing;
 pub mod lay;
 pub mod look;
+pub mod own;
 pub mod pick;
 pub mod sheet;
 pub mod turns;
@@ -168,6 +169,12 @@ pub const FULL_PER_MM: f64 = 8.0;
 /// has.
 pub fn is_drawing(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
     drawing::is_drawing(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+}
+
+/// The colours the flat drawing `picture` is drawn in ([`own`]). `SC-E0004` when finding them needs more work than the budget
+/// has.
+pub fn own_colours(picture: Pixels<'_>) -> Result<Vec<own::Found>, Diagnostic> {
+    own::own(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
 }
 
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or

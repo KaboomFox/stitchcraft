@@ -400,7 +400,7 @@ pub struct TracingArgs {
     #[arg(long, value_name = "MM", value_parser = positive_mm)]
     pub size: Option<Mm>,
     /// How many colours a picture sews in at the most, its background included, 2 to 256: a flat drawing in the
-    /// machine's threads, by default 6, and a photo in colours picked from it, by default 8.
+    /// colours it is drawn in, by default all of them up to 10, and a photo in colours picked from it, by default 8.
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(2..=256))]
     pub colours: Option<u32>,
     /// Trace a picture with fewer points: Image Trace's Paths and Corners at their lowest, which draw its

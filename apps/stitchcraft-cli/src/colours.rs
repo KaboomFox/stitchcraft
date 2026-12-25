@@ -85,24 +85,49 @@ pub enum Unchosen {
 /// The colour of the picture's pixel at `x`, `y`; or why it has none.
 pub type Pixels<'a> = dyn FnMut(u32, u32) -> Result<Rgb, Unchosen> + 'a;
 
-/// The entries of `palette` that `colours`, given with `option`, name, each once, in the order first named:
-/// a pixel's colour from `pixel`. A name that is no thread of the palette is a usage error that gives the
-/// nearest names.
-pub fn chosen(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<&'static PaletteEntry>, Unchosen> {
-    let mut entries: Vec<&'static PaletteEntry> = Vec::new();
-    for colour in colours {
-        let entry = match colour {
+/// A colour as a person gave it: its own colour, and the machine's thread that names it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Given {
+    /// The thread named, or the one nearest the colour.
+    pub entry: &'static PaletteEntry,
+    /// The colour given, or the named thread's.
+    pub rgb: Rgb,
+    /// Whether a thread's name was given.
+    pub by_name: bool,
+}
+
+/// The `colours`, given with `option`, each with the entry of `palette` it names: a pixel's colour from `pixel`. A name
+/// that is no thread of the palette is a usage error that gives the nearest names.
+pub fn given(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<Given>, Unchosen> {
+    let mut read = |colour: &Colour| {
+        let rgb = match colour {
             Colour::Thread(name) => {
-                threads(palette).find(|entry| entry.name.eq_ignore_ascii_case(name)).ok_or_else(|| unknown(option, name, palette))
+                let entry = threads(palette).find(|entry| entry.name.eq_ignore_ascii_case(name)).ok_or_else(|| unknown(option, name, palette))?;
+                return Ok(Given { entry, rgb: entry.color, by_name: true });
             }
-            Colour::Rgb(rgb) => nearest(option, colour, *rgb, palette),
-            Colour::Pixel { x, y } => nearest(option, colour, pixel(*x, *y)?, palette),
-        }?;
+            Colour::Rgb(rgb) => *rgb,
+            Colour::Pixel { x, y } => pixel(*x, *y)?,
+        };
+        Ok(Given { entry: nearest(option, colour, rgb, palette)?, rgb, by_name: false })
+    };
+    colours.iter().map(&mut read).collect()
+}
+
+/// The entries that `given` name, each once, in the order first named.
+pub fn each_once(given: &[Given]) -> Vec<&'static PaletteEntry> {
+    let mut entries: Vec<&'static PaletteEntry> = Vec::new();
+    for Given { entry, .. } in given {
         if !entries.iter().any(|kept| kept.index == entry.index) {
             entries.push(entry);
         }
     }
-    Ok(entries)
+    entries
+}
+
+/// The entries of `palette` that `colours`, given with `option`, name, each once, in the order first named ([`given`]).
+#[cfg(test)]
+pub fn chosen(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<&'static PaletteEntry>, Unchosen> {
+    given(colours, option, palette, pixel).map(|given| each_once(&given))
 }
 
 /// The palette's threads: the entries colour matching may choose, which `stitch palette` writes.

@@ -74,15 +74,17 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Mm};
+use stitchcraft_plan::palette::color::{Lab, ciede2000};
 use stitchcraft_plan::palette::{PaletteEntry, words};
 use stitchcraft_plan::{MachineProfile, Rgb};
 
 use crate::cli::TracingArgs;
-use crate::colours::{self, Unchosen};
+use crate::colours::{self, Given, Unchosen};
 use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
+use crate::photo::own::{self, Found};
 use crate::photo::turns::Taken;
-use crate::photo::{Before, FULL_PER_MM, Laying, MOST_CHANGES, Named};
+use crate::photo::{apart, colour, Before, FULL_PER_MM, Laying, MOST_CHANGES, Named};
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -215,6 +217,8 @@ pub struct Tracing<'a> {
     pub kept: Vec<&'static PaletteEntry>,
     /// The machine's threads the picture is traced without, each once, in the order named.
     pub dropped: Vec<&'static PaletteEntry>,
+    /// The colours kept and the colours left out as a person gave them, for a flat drawing's own colours.
+    pub given: [Vec<Given>; 2],
     /// How it is laid flat first, when it is a photo.
     pub laying: Laying,
     /// Whether it is a photo because the photo style was asked for, whatever its pixels say (`REQ-CLI-037`).
@@ -231,10 +235,10 @@ impl<'a> Tracing<'a> {
         let palette = profile.palette.palette();
         let colours = args.colours.unwrap_or(COLOURS);
         let read = |given: &[colours::Colour], option: &str| {
-            colours::chosen(given, option, palette, &mut colours::pixels(bytes, option)).map_err(|Unchosen::Usage(why)| why)
+            colours::given(given, option, palette, &mut colours::pixels(bytes, option)).map_err(|Unchosen::Usage(why)| why)
         };
-        let kept = read(&args.keep_colour, KEEP)?;
-        let dropped = read(&args.drop_colour, DROP)?;
+        let given = [read(&args.keep_colour, KEEP)?, read(&args.drop_colour, DROP)?];
+        let [kept, dropped] = [0, 1].map(|at| colours::each_once(given.get(at).map_or(&[], Vec::as_slice)));
         if let Some(both) = kept.iter().find(|entry| held(&dropped, entry)) {
             return Err(format!("{KEEP} and {DROP} both name the thread {}: keep it or leave it out", both.name));
         }
@@ -252,6 +256,7 @@ impl<'a> Tracing<'a> {
             fitting,
             kept,
             dropped,
+            given,
             laying: Laying::FIRST,
             photo,
         })
@@ -284,7 +289,10 @@ pub fn picture(
             said.extend(laid_coarser(per_mm));
             return Ok((document, said));
         }
-        Photo::Drawing => Vec::new(),
+        Photo::Drawing(own) => match drawn_traced(name, bytes, own, profile, tracing, scratch)? {
+            Some(traced) => return Ok(traced),
+            None => Vec::new(),
+        },
         Photo::NotRead(why) => vec![why],
     };
     let (document, untraced) = drawing_traced(name, bytes, profile, tracing, scratch)?;
@@ -298,8 +306,8 @@ enum Photo {
     /// A photo, laid flat in colours picked from it: a PNG file, its colours, how many of its pixels are a millimetre, and
     /// whether its pixels are a flat drawing's, which the photo style lays as a photo.
     Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64, drawing: bool },
-    /// A flat drawing, traced as it is.
-    Drawing,
+    /// A flat drawing, traced as it is, and the colours it is drawn in ([`own`]).
+    Drawing(Vec<Found>),
     /// It couldn't be read, so it is traced as it is, and why (`SC-W1209`).
     NotRead(Diagnostic),
 }
@@ -321,10 +329,10 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: 
     let longer = longer_side(tracing.size, profile, [width, height]);
     let drawing = photo::is_drawing(decoded)?;
     if drawing && !tracing.photo {
-        return Ok(Photo::Drawing);
+        return Ok(photo::own_colours(decoded).map_or_else(|why| Photo::NotRead(not_read(&why.message)), Photo::Drawing));
     }
     let laid = photo::laid(decoded, longer, colours, tracing.named(profile).as_ref(), (tracing.laying, before))?;
-    let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing) };
+    let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing(Vec::new())) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
     Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, drawing })
 }
@@ -420,6 +428,90 @@ fn not_read(why: &str) -> Diagnostic {
     let message = format!("The picture's colours could not be read, so it was traced in the machine's threads, as a flat drawing is: {why}");
     Diagnostic::new(Code::PhotoNotRead, message)
         .with_fix(Fix::Hint("Nothing to do for a flat drawing. For a photo, give a PNG or JPEG file of at most 50 megapixels.".to_string()))
+}
+
+/// The flat drawing `bytes`, whose colours are `own`, traced as it is in exactly those, with `SC-I1213` and what was said of
+/// the colours kept; nothing when no colour is left to trace it in, and it is traced in the machine's threads.
+///
+/// There are at most `--colours` of them, or else [`own::MOST`]. A colour kept is the drawn one it names, or else a colour
+/// of its own, and stays whatever the count. A colour left out is a drawn one, and its pixels take the nearest of the others.
+fn drawn_traced(
+    name: &str,
+    bytes: &[u8],
+    own: Vec<Found>,
+    profile: &MachineProfile,
+    tracing: &Tracing<'_>,
+    scratch: &Scratch,
+) -> Result<Option<(Vec<u8>, Vec<Diagnostic>)>, Diagnostic> {
+    let Some((colours, kept)) = drawn_in(own, profile, tracing) else { return Ok(None) };
+    let count = u32::try_from(colours.len()).unwrap_or(u32::MAX).max(2);
+    let steps = steps_in(&palette::gpl_colours(&colours), name, bytes, profile, tracing.size, count, tracing.fitting);
+    let document = traced(tracing.program, name, &steps, scratch)?;
+    let read = stitchcraft_vectorcraft::read(&document, &Budget::DEFAULT)?;
+    let has = |rgb: &Rgb| read.design.elements().iter().any(|element| element.thread.color == *rgb);
+    let lacks = kept.iter().filter(|(_, colours)| !colours.iter().any(has)).map(|(given, _)| untraced(given.entry));
+    let said = std::iter::once(drawn(&colours, profile)).chain(lacks).collect();
+    Ok(Some((document, said)))
+}
+
+/// A colour a person keeps, and the colours of the trace that are it.
+type Kept = (Given, Vec<Rgb>);
+
+/// The colours a drawing whose colours are `own` is traced in, as `tracing` asks, and which of them each colour kept is; or
+/// nothing when none is left.
+fn drawn_in(mut own: Vec<Found>, profile: &MachineProfile, tracing: &Tracing<'_>) -> Option<(Vec<Rgb>, Vec<Kept>)> {
+    let [keep, drop] = &tracing.given;
+    let palette = profile.palette.palette();
+    // The drawn colours a person means: by a thread's name each that the thread is nearest to, or else the one like theirs.
+    let meant = |own: &[Found], given: &Given| -> Vec<Rgb> {
+        if given.by_name {
+            let named = |rgb: Rgb| palette.nearest(rgb).is_some_and(|entry| entry.index == given.entry.index);
+            return own.iter().map(|one| one.rgb).filter(|rgb| named(*rgb)).collect();
+        }
+        let far = |rgb: Rgb| apart(colour(rgb), colour(given.rgb));
+        own.iter().map(|one| one.rgb).filter(|rgb| far(*rgb) < own::LIKE).min_by(|a, b| far(*a).total_cmp(&far(*b))).into_iter().collect()
+    };
+    for given in drop {
+        let gone = meant(&own, given);
+        own.retain(|one| !gone.contains(&one.rgb));
+    }
+    let mut more: Vec<Rgb> = Vec::new();
+    let mut kept: Vec<Kept> = Vec::new();
+    for given in keep {
+        let mut is = meant(&own, given);
+        if is.is_empty() {
+            is.push(given.rgb);
+            more.push(given.rgb);
+        }
+        kept.push((*given, is));
+    }
+    let most = tracing.colours.map_or(own::MOST, |most| usize::try_from(most).unwrap_or(usize::MAX));
+    let stay: Vec<Rgb> = kept.iter().flat_map(|(_, is)| is.iter().copied()).collect();
+    let own = own::fewer(own, most.saturating_sub(more.len()), &stay);
+    let colours: Vec<Rgb> = own.iter().map(|one| one.rgb).chain(more).collect();
+    (!own.is_empty()).then_some((colours, kept))
+}
+
+/// `SC-I1213`: the picture is a flat drawing in `colours`, with the machine's thread nearest each and how far off that is.
+fn drawn(colours: &[Rgb], profile: &MachineProfile) -> Diagnostic {
+    let palette = profile.palette.palette();
+    let list: Vec<String> = colours
+        .iter()
+        .map(|rgb| {
+            let name = palette.nearest(*rgb).map(|entry| format!(" ({}, {:.0} off)", entry.name, ciede2000(Lab::from_rgb(*rgb), Lab::from_rgb(entry.color))));
+            format!("{} {rgb}{}", words(*rgb), name.unwrap_or_default())
+        })
+        .collect();
+    let (count, them) = if colours.len() == 1 { ("colour", "it") } else { ("colours", "them") };
+    Diagnostic::new(
+        Code::DrawingColours,
+        format!("The picture is a flat drawing in {} {count}, its background included, so it was traced in {them}: {}.", colours.len(), list.join(", ")),
+    )
+    .with_fix(Fix::Hint(
+        "Choose the spool nearest each colour, not the name on the machine's screen, which stands in brackets with how far off it is. Ask for fewer with --colours. \
+         If the colour of a thin line is missing, name one of its pixels with --keep-colour X,Y."
+            .to_string(),
+    ))
 }
 
 /// The picture `bytes` traced as it is, in the machine's threads, with what was said of the threads kept.
