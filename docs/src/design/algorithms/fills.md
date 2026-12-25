@@ -220,6 +220,13 @@ switch. A first or last stitch that is then longer than the longest stitch is sp
 no longer than it. The grid, its stagger, the underlay and the travel are as without the switch. Automatic digitizing turns the switch on for its pieces sewn as rows
 ([a row's needle points keep clear of its ends](../image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
 
+With `open_gaps_mm`, StitchCraft's own setting, 0 by default, the rows leave cloth open in a gap they end on, a hole
+or a slot (`REQ-FILL-TAT-026`). Where 2 segments of one row end across a gap from each other, each reaches past the
+outline by at most half of the gap less a thread's width and the setting, and never by less than 0. The gap is the
+distance between the 2 segments, so the rows as laid say how wide it is. Every other end reaches as far as the pull
+compensation takes it. Automatic digitizing sets 0.2 mm on
+[the letters of small words](../image-to-embroidery.md#small-letters-stay-open).
+
 With `rows_order` `sections`, StitchCraft's own, the rows are sewn in sections in place of the route
 (`REQ-FILL-TAT-025`, `generators::tatami::sew::sections`), as C, the other open digitizer, sews a fill. Taken
 in order across, a row's segment continues a section when it overlaps exactly one segment of the row before,
@@ -580,6 +587,7 @@ is judged from an exact count.
 | `REQ-FILL-TAT-014` | With `turn_stitches`, a turn between 2 rows closer together than the shortest stitch stays a stitch that long, and every row of a rectangle has a needle point on both sides |
 | `REQ-FILL-TAT-024` | With `clear_row_ends`, every needle point between a row's first and last lies a quarter of the longest stitch or 0.5 mm from both, the row's first and last point are where they are without it, and every end stitch is at most the longest stitch |
 | `REQ-FILL-TAT-025` | With `rows_order` `sections`, every row is sewn once in one run, in sections, and no needle point lies farther outside the fill than the route's by more than 0.1 mm |
+| `REQ-FILL-TAT-026` | With `open_gaps_mm`, 2 ends of a row across a gap from each other leave that much cloth between their threads where the gap has it, lie on the outline where it hasn't, and every other end is where it is without the setting |
 | `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work |
 | `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in |
 | `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was |
