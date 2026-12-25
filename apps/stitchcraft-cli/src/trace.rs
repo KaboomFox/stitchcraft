@@ -13,8 +13,13 @@
 //! Abutting method, so that the shapes share their edges; and Expand, which keeps the paths. The picture is
 //! fitted, its aspect kept, inside a square `--size` millimetres across, or else inside the machine's hoop
 //! [`HOOP_MARGIN`] in from each side, so that any picture sews without a size given. Image Trace keeps at
-//! most `--colours` of the library's colours, [`COLOURS`] unless it says otherwise: Image Trace's own
-//! default.
+//! most `--colours` of the library's colours, [`COLOURS`] of the machine's threads unless it says otherwise: Image
+//! Trace's own default.
+//!
+//! **A flat drawing's own colours** (`REQ-CLI-038` to `REQ-CLI-040`). A logo is traced so, as it is given, in a library of
+//! exactly the colours it is drawn in ([`own`]). The colours kept and left out are its own too, so it is traced once. A
+//! picture that can't be read for its colours is traced in the machine's threads, and the 2 paragraphs on a kept and a
+//! dropped colour below are of that.
 //!
 //! **The fitting** ([`Fitting`]). Image Trace's fitting options, left at their defaults, draw a traced
 //! outline with more points than thread can show: a staircase of pixels keeps its steps as corners, and
@@ -502,13 +507,10 @@ fn drawn(colours: &[Rgb], profile: &MachineProfile) -> Diagnostic {
             format!("{} {rgb}{}", words(*rgb), name.unwrap_or_default())
         })
         .collect();
-    let (count, them) = if colours.len() == 1 { ("colour", "it") } else { ("colours", "them") };
-    Diagnostic::new(
-        Code::DrawingColours,
-        format!("The picture is a flat drawing in {} {count}, its background included, so it was traced in {them}: {}.", colours.len(), list.join(", ")),
-    )
+    let count = if colours.len() == 1 { "1 colour of its own".to_string() } else { format!("{} colours of its own, its background among them", colours.len()) };
+    Diagnostic::new(Code::DrawingColours, format!("The picture is a flat drawing, so it was traced in {count}: {}.", list.join(", ")))
     .with_fix(Fix::Hint(
-        "Choose the spool nearest each colour, not the name on the machine's screen, which stands in brackets with how far off it is. Ask for fewer with --colours. \
+        "Choose the spool nearest each colour. In brackets is the name the machine's screen may show, and how far off it is. Ask for fewer with --colours. \
          If the colour of a thin line is missing, name one of its pixels with --keep-colour X,Y."
             .to_string(),
     ))

@@ -1,4 +1,5 @@
-//! The colours a flat drawing is drawn in, for Image Trace to trace it in exactly those (M13.107).
+//! The colours a flat drawing is drawn in, for Image Trace to trace it in exactly those
+//! (`REQ-CLI-038`, `REQ-CLI-039`; `docs/src/design/image-to-embroidery.md` › A drawing in its own colours).
 //!
 //! **Why.** A machine names 61 threads, most of them vivid. Traced in those, a logo's dark brown turns pink and its
 //! navy near black. A logo has few colours, and a person threads the spool they choose, so it is traced in its own.
@@ -568,57 +569,4 @@ fn best(edges: &[Edge], asks: &[Ask], off: f64, meter: &mut Meter) -> Result<Opt
 }
 
 #[cfg(test)]
-mod tests {
-    use stitchcraft_core::Budget;
-
-    use super::*;
-
-    const WHITE: [u8; 3] = [255; 3];
-    const BROWN: [u8; 3] = [59, 34, 24];
-    const TEAL: [u8; 3] = [20, 79, 75];
-
-    /// The colours found in a picture 120 pixels square, each pixel the mean of 4 × 4 places that `at` colours, so that
-    /// its edges are soft.
-    fn found(at: impl Fn(f64, f64) -> [u8; 3]) -> Vec<[u8; 3]> {
-        let mean = |x: usize, y: usize| {
-            let places = (0..16).map(|place| channels(at(number(x) + number(place % 4) / 4.0, number(y) + number(place / 4) / 4.0)));
-            let sum = places.fold([0.0; 3], |sum: Channels, place| [sum[0] + place[0], sum[1] + place[1], sum[2] + place[2]]);
-            let Rgb { r, g, b } = rounded(sum.map(|sum| sum / 16.0));
-            [r, g, b, 255]
-        };
-        let rgba: Vec<u8> = (0..120 * 120).flat_map(|at| mean(at % 120, at / 120)).collect();
-        let picture = Pixels { width: 120, height: 120, rgba: &rgba };
-        own(picture, &mut Budget::DEFAULT.meter()).unwrap().into_iter().map(|one| [one.rgb.r, one.rgb.g, one.rgb.b]).collect()
-    }
-
-    #[test]
-    fn a_drawing_has_its_colours_and_no_blend_of_its_soft_edges() {
-        let disc = |x: f64, y: f64, radius: f64| (x - 60.0).hypot(y - 60.0) < radius;
-        assert_eq!(found(|x, y| if disc(x, y, 20.0) { TEAL } else if disc(x, y, 48.0) { BROWN } else { WHITE }), [WHITE, BROWN, TEAL]);
-    }
-
-    #[test]
-    fn two_close_colours_stay_2() {
-        let close = [66, 40, 30];
-        assert_eq!(found(|x, y| if y < 40.0 { WHITE } else if x < 50.0 { close } else { BROWN }), [BROWN, WHITE, close]);
-    }
-
-    #[test]
-    fn a_thin_line_has_its_colour_and_one_in_a_known_colour_adds_none() {
-        // 1.6 pixels wide, sloping, so that no pixel of it is flat.
-        let line = |x: f64, y: f64, from: f64| (y - from - 0.3 * x).abs() < 0.8;
-        let two = found(|x, y| if line(x, y, 20.0) { [190, 40, 60] } else if line(x, y, 40.0) || y > 100.0 { TEAL } else { WHITE });
-        let [white, teal, red] = two.as_slice() else { panic!("{two:?}") };
-        assert_eq!((*white, *teal), (WHITE, TEAL));
-        assert!(step(*red, [190, 40, 60]) < 30, "{red:?}");
-    }
-
-    #[test]
-    fn fewer_colours_join_the_nearest_and_a_kept_one_stays() {
-        let one = |[r, g, b]: [u8; 3], pixels: f64| Found { rgb: Rgb { r, g, b }, pixels };
-        let all = vec![one(WHITE, 900.0), one(BROWN, 400.0), one([66, 40, 30], 50.0), one(TEAL, 60.0)];
-        let left = |found: Vec<Found>| found.into_iter().map(|one| (one.rgb.r, one.pixels)).collect::<Vec<_>>();
-        assert_eq!(left(fewer(all.clone(), 3, &[])), [(255, 900.0), (59, 450.0), (20, 60.0)]);
-        assert_eq!(left(fewer(all, 3, &[Rgb { r: 66, g: 40, b: 30 }, Rgb { r: 59, g: 34, b: 24 }])), [(255, 900.0), (59, 460.0), (66, 50.0)]);
-    }
-}
+mod tests;

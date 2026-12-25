@@ -52,9 +52,9 @@ pub fn gpl_of(profile: &MachineProfile, kept: &[&PaletteEntry]) -> String {
 }
 
 /// `colours` as a GIMP palette, each named in plain words: the swatch library a photo laid in them is traced in
-/// (`REQ-CLI-028`).
+/// (`REQ-CLI-028`), and a drawing drawn in them (`REQ-CLI-038`).
 pub fn gpl_colours(colours: &[Rgb]) -> String {
-    let mut out = "GIMP Palette\nName: Picked colours\nColumns: 8\n# Picked from a photo by StitchCraft's stitch plan.\n".to_string();
+    let mut out = "GIMP Palette\nName: Picked colours\nColumns: 8\n# Picked from a picture by StitchCraft's stitch plan.\n".to_string();
     for colour in colours {
         let _ = writeln!(out, "{:3} {:3} {:3}\t{}", colour.r, colour.g, colour.b, words(*colour));
     }
