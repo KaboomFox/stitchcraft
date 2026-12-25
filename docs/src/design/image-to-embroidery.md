@@ -7324,7 +7324,24 @@ Each of the 326 came nearer. 23 of them sewed over 4 fills on a spot before, and
 and lines that the plan leaves out ([neighbours](#neighbours)), and the edges of stitches. Of 4,935 small and large letters 408
 were left out so, and 458 before.
 
-@@MEASURED116@@
+**Measured with the thin parts kept and the rims painted over** on the same 326 pictures. A letter is lost when less than half of it shows
+another colour than what lies round it. Thread is foreign when the drawing has no such colour within 0.6 mm:
+
+| Files | Letters lost before, and now | Foreign thread before, with the lines kept, and now | Thread changes | Loose threads |
+|---|---|---|---|---|
+| clean PNG | 91 and 2 of 1,650 | 0.9, 1.1 and 1.2 mm² | 2.9 and 2.7 | 7.1 and 7.1 |
+| small PNG | 142 and 7 of 1,650 | 0.5, 1.7 and 1.8 mm² | 3.9 and 3.7 | 9.4 and 9.4 |
+| JPEG | 175 and 13 of 1,635 | 3.2, 12.8 and 6.0 mm² | 3.8 and 3.5 | 10.1 and 10.2 |
+
+No logo sews over 4 fills on a spot, as before. The 78 pictures of photos laid flat sew in 6.3 thread changes for
+6.7 and 40 loose threads for 38. Of 2,005 holes in letters and other openings under 1.3 mm wide 1,825 stay open, and 1,641 did.
+Of 37 rules, rings and hairlines drawn in each kind of file 1, 8 and 19 are lost, and 3, 10 and 22 were.
+
+**What is left.** The I and the L above have room. Small bold letters close up, since the rows a letter sews in
+reach 0.2 mm past its edges and the thread is 0.4 mm wide. So does an opening in a narrow part: a leaf drawn round a white
+vein 0.7 mm wide was a fill before, sews as rows now, and its vein closes. In JPEG files a small word whose colour isn't found takes the nearest 2 of the
+drawing's, a letter in one and a letter in the other. A letter on a ground close to it in colour frays. A thin line whose colour lies between
+those beside it is taken for a rim, more often than before in small pictures: 5 of 20 rings for 4.
 
 78 more pictures were 31 photos laid flat in 4 to 9 colours, which `stitch` takes for drawings. In all their colours they came nearer on 69 of the 78,
 from 23.0 to 7.4, with 6.7 thread changes for 4.9 and 38 loose threads for 30. One JPEG file went from 3.9 fills to 5.7

@@ -20,6 +20,11 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.116: the small letters of a logo given as a PNG or JPEG file sew, each of them
+  ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-041`, `REQ-CLI-042`). They went
+  missing one by one, merged into their ground as a photo's shading is. Of 4,935 letters in 326 pictures 408 were lost,
+  and 22 are now. A flat drawing's thin parts sew as they are drawn, unless a style or `--set auto_fill_uneven=true` asks otherwise. The
+  thin rims that a soft edge draws in a third colour are painted over before the trace.
 - M13.107: a logo or another flat drawing given as a PNG or JPEG file sews in the colours it is drawn in
   ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-038` to `REQ-CLI-040`).
   Traced in the machine's 61 threads, a dark brown turned pink and a navy near black. On 326 pictures of 109
