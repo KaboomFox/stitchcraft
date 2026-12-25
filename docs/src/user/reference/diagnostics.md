@@ -1726,6 +1726,11 @@ background; one whose holes can't be found keeps them open; one that can't be mo
 and one whose region can't be given is sewn as it is drawn. To sew a shape as it is drawn, give it
 settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
 
+All the areas of a design together have 4 times that work. A photo traced in the machine's threads makes
+thousands of shapes and needs more. The message then says how many steps were left out, and the areas
+they are of sew as they are drawn, or keep their holes and their places. Plan a photo with `--style photo`,
+which lays it flat in a few colours first.
+
 ## SC-I0909
 
 **Info** — Base layer sewn under the design
@@ -2650,6 +2655,9 @@ screen names each by the nearest colour of its own list, which the list of threa
 The message gives each colour, the one that covers most first. Ask for another count with
 `--colours`, though each colour more is a thread change more, or name threads of the machine with
 `--keep-colour` and `--drop-colour`: the colours are then picked from the machine's threads.
+
+With `--style photo` every picture is laid so. The message then says when its pixels are those of a flat
+drawing. A logo keeps its own colours and its small lettering without the style.
 
 ## SC-W1209
 
