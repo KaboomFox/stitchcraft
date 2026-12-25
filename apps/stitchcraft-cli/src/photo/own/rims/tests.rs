@@ -61,17 +61,17 @@ fn req_cli_042_a_soft_edge_s_rim_is_painted_in_the_nearer_of_the_colours_beside_
 }
 
 #[test]
-fn req_cli_042_a_line_with_more_than_a_tenth_of_its_pixels_in_its_own_colour_is_drawn() {
-    // 2 of 24 pixels are grey, or 12 off the most: 0.08 and 0.13 of them.
-    for (grey, rim) in [(2, true), (3, false), (24, false)] {
+fn req_cli_042_a_line_with_more_than_a_fifth_of_its_pixels_in_its_own_colour_is_drawn() {
+    // Of 24 pixels these are grey, and the others are 12 off it: 4 are 0.17 of them, and 5 are 0.21.
+    for (grey, rim) in [(4, true), (5, false), (24, false)] {
         let line = between(1, |y| if y < grey { GREY } else { DARK });
         assert_eq!(painted_in(&line, &DRAWN_IN, &[]).is_some(), rim, "{grey}");
     }
-    // Exactly a tenth: 2 of 20.
+    // Exactly a fifth: 4 of 20.
     let line = drawn(|x, y| {
         if x != 10 || y >= 20 {
             between_sides(x)
-        } else if y < 2 {
+        } else if y < 4 {
             GREY
         } else {
             DARK
