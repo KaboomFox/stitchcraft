@@ -214,7 +214,7 @@ another.
 | `SC-I0905` | Info | Speck merged into a neighbour (an automatic area or a part of one smaller than its smallest area, 1 mm² unless it sets another, merged into the area it shares the longest edge with, sewn as drawn when it is a letter's piece, or left out) | M13 |
 | `SC-W0906` | Warning | Background left out (the lowest shape, an automatic area that covers the whole design under the other shapes, unless it switches `auto_ignore_background` off; what shows of it inside the picture is sewn) | M13 |
 | `SC-I0907` | Info | Elements sewn in an order of their own (automatic elements, and with `--sort-colours` every element, sewn in the order StitchCraft chooses, with the thread changes of each order; an element or an order that needs more work than the budget allows keeps paint order; in the photo style, turns not ordered whole for their work or their thickness are said too) | M13 |
-| `SC-I0908` | Info | Layers flattened (each automatic area sews what shows of it under the automatic areas drawn over it, and an area wider than a satin column somewhere is digitized whole under the areas that fill its holes, which sew after it) | M13 |
+| `SC-I0908` | Info | Layers flattened (each automatic area sews what shows of it under the automatic areas drawn over it, and an area wider than a satin column somewhere is digitized whole under the areas that fill its holes, which sew after it, and how many steps were left out once the design's areas spent the work they have together) | M13 |
 | `SC-I0909` | Info | Base layer sewn under the design (one underlay under the outer shape of the automatic shapes, with its area, pieces and thread, and how many pieces under lines alone it left out) | M13 |
 | `SC-W0910` | Warning | Base layer left out (its shape needs more work than the budget allows, and every fill sews the underlay of its settings) | M13 |
 | `SC-I0911` | Info | Base layer turned off (the design's lowest automatic shape turns `auto_base_layer` off, so nothing lies under a place the top thread leaves bare, and fabric may show there) | M13 |
@@ -284,7 +284,7 @@ another.
 | `SC-E1205` | Error | Cut-out model has a random operator (refused before it runs, as tract would seed it from the computer) | M13 |
 | `SC-I1206` | Info | Subject cut out (the box it came from, the share of the picture kept and the cut-out's size) | M13 |
 | `SC-E1207` | Error | Subject cut-out left out of this build (a `stitch` built without its `cutout` feature) | M13 |
-| `SC-I1208` | Info | Photo laid in a few colours of its own (each colour, in words and as `#rrggbb`) | M13 |
+| `SC-I1208` | Info | Photo laid in a few colours of its own (each colour, in words and as `#rrggbb`, and whether the photo style laid a flat drawing so) | M13 |
 | `SC-W1209` | Warning | Picture's colours not read (the picture is traced as it is, in the machine's threads) | M13 |
 | `SC-I1210` | Info | Photo laid again for fewer thread changes (how many it took at first, and takes now) | M13 |
 | `SC-I1211` | Info | Photo laid coarser for its size (a photo that sews larger than 250 cm² is laid at fewer than 8 pixels to the millimetre, and at how many) | M13 |

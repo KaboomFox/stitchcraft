@@ -20,6 +20,11 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.113: with `--style photo` a picture is always laid as a photo
+  ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours), `REQ-CLI-037`). Of 48 large photos 6 were
+  taken for flat drawings and traced in up to 28,633 shapes, and 3 weren't planned after 400 seconds. `SC-I1208` says
+  when the picture's pixels are a drawing's. Flattening the layers of a design has a bound for all its areas together,
+  and `SC-I0908` says when it was reached (`REQ-AUTO-247`).
 - M13.112: a photo over 9 thread changes keeps its 8 colours
   ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours)). In the `photo` style the cheapest areas
   take the thread of a neighbour they overlap until the photo sews in 9 changes, and `SC-I1212` says how many

@@ -73,6 +73,9 @@ macro_rules! picture_codes {
         /// The message gives each colour, the one that covers most first. Ask for another count with
         /// `--colours`, though each colour more is a thread change more, or name threads of the machine with
         /// `--keep-colour` and `--drop-colour`: the colours are then picked from the machine's threads.
+        ///
+        /// With `--style photo` every picture is laid so. The message then says when its pixels are those of a flat
+        /// drawing. A logo keeps its own colours and its small lettering without the style.
         PhotoLaid = "SC-I1208", Info, "Photo laid in a few colours of its own";
 
         /// `stitch` couldn't read the picture's pixels, so it couldn't tell whether it is a photo and pick

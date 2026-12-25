@@ -2268,6 +2268,10 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    `SC-I0908` names each. `SC-E0009` names an area whose region the region code fails to join, a bug,
    which is treated the same way.
 
+   All the areas of a design together have the work of 4 budgets (`REQ-AUTO-247`). Once it is spent the areas left do
+   without, and one `SC-I0908` says of how many steps. The largest of 157 plans of photos took 0.73 of a budget. A
+   photo traced in the machine's 61 threads, 6,212 shapes, took over 40.
+
    The test pictures ([Testing](#testing)) sew alike traced either way. An emblem 60 mm wide, a navy
    square with a white disc, a red star on the disc and 3 gold bars, on white, sews the same shapes with
    each thread. The navy square is one tatami fill of 1,848.5 mm², sewn first. The white disc is one fill
@@ -7224,7 +7228,7 @@ sew it unlike the tutorial's flow.
 
 ## A photo in its own colours
 
-M13.106, M13.110 and M13.112 (`REQ-CLI-028` to `REQ-CLI-036`). Thread is sold in hundreds of colours, and the reference machine
+M13.106, M13.110, M13.112 and M13.113 (`REQ-CLI-028` to `REQ-CLI-037`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
@@ -7241,6 +7245,11 @@ sizes with soft edges, as PNG files and as JPEG files at quality 90 and 70, and 
 pictures, looked at once, all 610 of drawings were told right and 247 of 250 photos. A photo taken for a
 drawing is a dark shape before a plain sky, and it traces in the machine's threads. A drawing in more than 8
 flat colours, or with a gradient or a shadow, is taken for a photo.
+
+**The photo style decides** (`REQ-CLI-037`). With `--style photo` the picture is laid as a photo whatever its pixels
+say. Large photos need it: of 48 of 5 to 42 megapixels 6 have the flat pixels of a drawing. Traced as they are, 5 of
+them became 3,522 to 28,633 shapes. `SC-I1208` says when the pixels are a drawing's. A logo planned in the photo
+style takes colours of its soft edges, so it is planned without.
 
 **The size.** The photo is resampled to 8 pixels to the millimetre of the size it sews at
 (`photo/sheet.rs`), in light. A photo of 12 megapixels takes no more work after that than a small one.

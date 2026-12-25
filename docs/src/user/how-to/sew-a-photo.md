@@ -8,7 +8,8 @@ stitch plan photo.jpg --style photo --size 90 -o photo.pes --preview photo-sewn.
 ```
 
 `--style photo` sews the whole picture, its background too
-([styles](../stitches/automatic.md#a-photo-traced-in-layers)). Below on the left is a photo. On the right it
+([styles](../stitches/automatic.md#a-photo-traced-in-layers)). It also lays every picture as a photo. Without it, a photo
+of a dark shape before a white sky can be taken for a logo and traced in thousands of shapes. Below on the left is a photo. On the right it
 is laid flat in the 8 colours picked, which is what VectorCraft traces, and the swatches show the colours:
 
 <!-- shot: photo-own-colours -->

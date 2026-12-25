@@ -509,6 +509,11 @@ impl ReadingArgs {
         rules.extend(self.guide.iter().cloned());
         rules
     }
+
+    /// Whether the photo style is asked for: a picture is then laid as a photo, whatever its pixels say (`REQ-CLI-037`).
+    pub fn photo(&self) -> bool {
+        self.style.is_some_and(|preset| preset.name == "photo")
+    }
 }
 
 /// The style called `name`, as `--style` takes it.

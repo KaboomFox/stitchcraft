@@ -40,11 +40,16 @@
 //! shows can't be found is sewn as it is drawn, in its place, or left out whole when it is the background;
 //! one whose holes can't be found keeps them open; one that can't be moved keeps its place; and one whose
 //! region can't be given is sewn as it is drawn.
+//!
+//! **The whole design.** A picture traced in thousands of shapes has thousands of areas, and each may look past every
+//! other. So all of them together have the work of [`WHOLE`] budgets ([`Work`]), which no design of the size people sew
+//! comes near. Once that is spent the areas left do without the step they are at and those after it, each as one that
+//! needs more than its own budget does, and one `SC-I0908` says of how many.
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Meter, Mm};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Meter, Mm};
 
 use super::background::{BACKGROUND_MARGIN, inside};
 use super::order::{drawn, overlap};
@@ -59,6 +64,55 @@ use crate::generate::{stops_after, trim_or_stop_left_out};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
+
+/// How many budgets of work all the areas of a design have together ([`Work`]).
+const WHOLE: u64 = 4;
+
+/// The work that flattening a design's layers may take: each step of an area has the `each` budget to itself, and all of
+/// them together have what is `left`.
+struct Work<'b> {
+    each: &'b Budget,
+    left: u64,
+    /// How many steps went without for the design's sake.
+    without: usize,
+}
+
+/// Why a step of an area gave nothing.
+enum Left {
+    /// The step itself failed.
+    Step(Failed),
+    /// The areas before it spent what the design has, which is said once for all.
+    Design,
+}
+
+impl Work<'_> {
+    /// `step` with the work it may take: the budget's, or what the design has left when that is less.
+    fn step<T>(&mut self, step: impl FnOnce(&mut Meter) -> Result<T, Failed>) -> Result<T, Left> {
+        let most = self.each.max_work.min(self.left);
+        let mut meter = Budget { max_work: most, ..*self.each }.meter();
+        let done = step(&mut meter);
+        self.left -= most - meter.work_left();
+        done.map_err(|failed| match failed {
+            Failed::Work if most < self.each.max_work => {
+                self.without += 1;
+                Left::Design
+            }
+            failed => Left::Step(failed),
+        })
+    }
+
+    /// `SC-I0908` when the areas of a design of so many `shapes` spent all that it has.
+    fn said(&self, shapes: usize) -> Option<Diagnostic> {
+        let steps = if self.without == 1 { "1 step of it was".to_string() } else { format!("{} steps of it were", self.without) };
+        let message = format!(
+            "Finding what the design's {shapes} shapes sew under each other needed more than {WHOLE} times the work budget of {} units, so {steps} left out: the areas {} of sew as they are drawn, or keep their holes and their places.",
+            self.each.max_work,
+            if self.without == 1 { "it is" } else { "they are" },
+        );
+        let hint = Fix::Hint("If it is a photo, plan the picture with --style photo. Else trace it in fewer colours, or smaller.".to_string());
+        (self.without > 0).then(|| Diagnostic::new(Code::AutoLayers, message).with_fix(hint))
+    }
+}
 
 /// The design's elements as the layers are flattened ([`flattened`]).
 #[derive(Clone)]
@@ -115,14 +169,20 @@ struct Hole {
 
 /// The elements of `design`, each automatic area's settings of the rules in `rules`, as the layers are
 /// flattened ([the module](self)), its lowest shape left out as the picture's `background` but for what of
-/// it shows inside the picture. Each area has `budget`'s work to itself.
+/// it shows inside the picture. Each area has `budget`'s work to itself, and all of them that of [`WHOLE`].
 pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoParams>], background: bool, budget: &Budget) -> Flattened<'d> {
+    flattened_within(design, rules, background, (budget, budget.max_work.saturating_mul(WHOLE)))
+}
+
+/// [`flattened`], with `left` units of work for all the areas together.
+fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], background: bool, (budget, left): (&Budget, u64)) -> Flattened<'d> {
     let elements = design.elements();
     let mut layers: Vec<Option<Layer>> =
         elements.iter().enumerate().map(|(index, element)| layer(element, rules.get(index).and_then(Option::as_ref), budget)).collect();
     let mut said = Vec::new();
+    let mut work = Work { each: budget, left, without: 0 };
     // What shows of each area, found from the areas as drawn.
-    let found: Vec<Result<Option<Vec<Polygon>>, Failed>> = (0..layers.len()).map(|index| shown(&layers, index, &mut budget.meter())).collect();
+    let found: Vec<Result<Option<Vec<Polygon>>, Left>> = (0..layers.len()).map(|index| work.step(|meter| shown(&layers, index, meter))).collect();
     for ((index, layer), found) in layers.iter_mut().enumerate().zip(found) {
         let Some(layer) = layer else { continue };
         match found {
@@ -132,7 +192,7 @@ pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoPar
                 let left_out = background && index == 0;
                 let consequence =
                     if left_out { "it is left out whole as the picture's background" } else { "it is sewn as it is drawn, in its place" };
-                said.extend(id(elements, index).map(|id| failed.said(Code::AutoLayers, "what of this area shows", consequence, budget.max_work, id)));
+                said.extend(failed.said("what of this area shows", consequence, budget, id(elements, index)));
                 layer.unfound = true;
             }
         }
@@ -140,12 +200,13 @@ pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoPar
     let kept = if background { inner(design, &mut layers) } else { 0 };
     // Each area's holes that its details fill, found from what shows of the areas.
     let boxes = boxes(&layers);
-    let holes: Vec<Result<Vec<Hole>, Failed>> =
-        (0..layers.len()).map(|index| details(&layers, &boxes, index, design.settings.min_satin_stroke_width, &mut budget.meter())).collect();
+    let narrowest = design.settings.min_satin_stroke_width;
+    let holes: Vec<Result<Vec<Hole>, Left>> =
+        (0..layers.len()).map(|index| work.step(|meter| details(&layers, &boxes, index, narrowest, meter))).collect();
     for ((index, layer), holes) in layers.iter_mut().enumerate().zip(holes) {
         let Some(layer) = layer.as_mut().filter(|layer| !layer.unfound) else { continue };
         layer.closed = holes.unwrap_or_else(|failed| {
-            said.extend(id(elements, index).map(|id| failed.said(Code::AutoLayers, "the holes of this area", "it keeps them", budget.max_work, id)));
+            said.extend(failed.said("the holes of this area", "it keeps them", budget, id(elements, index)));
             Vec::new()
         });
     }
@@ -165,7 +226,7 @@ pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoPar
             _ => {}
         }
     }
-    moved(elements, &mut layers, &mut order, budget, &mut said);
+    moved(elements, &mut layers, &mut order, &mut work, &mut said);
     let (mut flattened, mut whole) = (0_usize, 0_usize);
     let mut sewing = Vec::with_capacity(order.len());
     let mut shown = BTreeMap::new();
@@ -176,7 +237,7 @@ pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoPar
             sewing.push((index, Cow::Borrowed(element)));
             continue;
         };
-        let given = given(layer, &mut budget.meter());
+        let given = work.step(|meter| given(layer, meter));
         // An area whose holes are closed is digitized whole under its details, drawn whole or not; one that
         // can't be given what it sews is sewn as it is drawn.
         whole += usize::from(given.is_ok() && !layer.closed.is_empty());
@@ -186,7 +247,7 @@ pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoPar
             shown.insert(index, layer.shown.clone());
         }
         let given = given.unwrap_or_else(|failed| {
-            said.push(failed.said(Code::AutoLayers, "what this area sews", "it is sewn as it is drawn", budget.max_work, element.id.clone()));
+            said.extend(failed.said("what this area sews", "it is sewn as it is drawn", budget, Some(element.id.clone())));
             Given::Drawn
         });
         match given {
@@ -198,8 +259,20 @@ pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoPar
             }
         }
     }
+    said.extend(work.said(elements.len()));
     said.extend(summary(flattened, whole));
     Flattened { elements: sewing, kept, said, shown }
+}
+
+impl Left {
+    /// What is said of the element `id`, for whom finding `finding` gave nothing, so that `consequence`; nothing when the
+    /// design's work was spent, which [`Work::said`] says once.
+    fn said(&self, finding: &str, consequence: &str, budget: &Budget, id: Option<ElementId>) -> Option<Diagnostic> {
+        match self {
+            Left::Step(failed) => id.map(|id| failed.said(Code::AutoLayers, finding, consequence, budget.max_work, id)),
+            Left::Design => None,
+        }
+    }
 }
 
 /// The id of element `index` of `elements`.
@@ -352,23 +425,21 @@ fn detail(hole: &[Polygon], parts: &[Polygon], smallest: f64, meter: &mut Meter)
 
 /// Moves each area of `layers` with holes closed back in `order`, the places of the `elements` that sew,
 /// before its details, the largest first ([the module](self)), then opens again each area's holes whose
-/// details don't all sew after it. Each area has `budget`'s work to itself; one that needs more keeps its
+/// details don't all sew after it. Each area has its share of `work`; one that needs more keeps its
 /// place, which is said in `said`.
-fn moved(elements: &[Element], layers: &mut [Option<Layer>], order: &mut Vec<usize>, budget: &Budget, said: &mut Vec<Diagnostic>) {
+fn moved(elements: &[Element], layers: &mut [Option<Layer>], order: &mut Vec<usize>, work: &mut Work<'_>, said: &mut Vec<Diagnostic>) {
     // The areas to move, the largest first, as their holes closed make them.
     let mut moving: Vec<(f64, usize)> = Vec::new();
     for (index, layer) in layers.iter().enumerate() {
         let Some(layer) = layer.as_ref().filter(|layer| !layer.closed.is_empty() && !layer.unfound) else { continue };
-        if let Ok(region) = closed(layer, &mut budget.meter()) {
+        if let Ok(region) = work.step(|meter| closed(layer, meter)) {
             moving.push((area_of(&region), index));
         }
     }
     moving.sort_by(|(a, i), (b, j)| b.total_cmp(a).then(i.cmp(j)));
     for (_, index) in moving {
-        if let Err(failed) = move_back(elements, layers, order, index, &mut budget.meter()) {
-            said.extend(
-                id(elements, index).map(|id| failed.said(Code::AutoLayers, "where this area sews", "it keeps its place", budget.max_work, id)),
-            );
+        if let Err(failed) = work.step(|meter| move_back(elements, layers, order, index, meter)) {
+            said.extend(failed.said("where this area sews", "it keeps its place", work.each, id(elements, index)));
         }
     }
     // Once all have moved: an area that moved back past another may have taken a detail of that one along.

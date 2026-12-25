@@ -86,7 +86,7 @@ pub fn run(args: &ExpandArgs) -> Outcome {
     };
     let tracing_for = asked.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
     let (source, document, traced_said) = if picture {
-        let tracing = match trace::Tracing::asked(&args.tracing, &bytes, tracing_for) {
+        let tracing = match trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.photo()) {
             Ok(tracing) => tracing,
             Err(why) => return Outcome::usage(why),
         };

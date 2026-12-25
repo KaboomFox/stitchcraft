@@ -164,9 +164,14 @@ pub struct Before {
 /// pixels hold.
 pub const FULL_PER_MM: f64 = 8.0;
 
+/// Whether `picture` is a flat drawing by its pixels ([`drawing`]). `SC-E0004` when telling needs more work than the budget
+/// has.
+pub fn is_drawing(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
+    drawing::is_drawing(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+}
+
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or
-/// from the threads `named`, as `laying` says; nothing of a flat drawing, or of a picture without
-/// an opaque pixel. What laying it `before` found is taken from there. `SC-E0004` when it needs more work than the budget has.
+/// from the threads `named`, as `laying` says; nothing of a picture without an opaque pixel. What laying it `before` found is taken from there. `SC-E0004` when it needs more work than the budget has.
 pub fn laid(
     picture: Pixels<'_>,
     longer: Mm,
@@ -189,9 +194,6 @@ fn laid_within(
     (laying, before): (Laying, &mut Before),
     [to_pick, to_lay, to_settle]: &mut [Meter; 3],
 ) -> Result<Option<Laid>, Exhausted> {
-    if drawing::is_drawing(picture, to_pick)? {
-        return Ok(None);
-    }
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
     let (sheet, few) = sheets(picture, longer, most, to_pick)?;
     let out = sheet.stands_out(to_pick)?;

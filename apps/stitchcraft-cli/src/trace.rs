@@ -217,13 +217,15 @@ pub struct Tracing<'a> {
     pub dropped: Vec<&'static PaletteEntry>,
     /// How it is laid flat first, when it is a photo.
     pub laying: Laying,
+    /// Whether it is a photo because the photo style was asked for, whatever its pixels say (`REQ-CLI-037`).
+    pub photo: bool,
 }
 
 impl<'a> Tracing<'a> {
     /// The tracing `args` ask for the picture `bytes`, traced for `profile`; or the usage error that says
     /// why it can't be, before VectorCraft runs: a kept colour that is no thread, or more kept threads than
-    /// colours.
-    pub fn asked(args: &'a TracingArgs, bytes: &[u8], profile: &MachineProfile) -> Result<Tracing<'a>, String> {
+    /// colours. `photo` says that the photo style is asked for.
+    pub fn asked(args: &'a TracingArgs, bytes: &[u8], profile: &MachineProfile, photo: bool) -> Result<Tracing<'a>, String> {
         const KEEP: &str = "--keep-colour";
         const DROP: &str = "--drop-colour";
         let palette = profile.palette.palette();
@@ -251,6 +253,7 @@ impl<'a> Tracing<'a> {
             kept,
             dropped,
             laying: Laying::FIRST,
+            photo,
         })
     }
 
@@ -276,8 +279,8 @@ pub fn picture(
     scratch: &Scratch,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
     let mut said = match photo(bytes, profile, tracing, before)? {
-        Photo::Laid { png, colours, per_mm } => {
-            let (document, mut said) = photo_traced(name, (&png, &colours), profile, tracing, scratch)?;
+        Photo::Laid { png, colours, per_mm, drawing } => {
+            let (document, mut said) = photo_traced(name, (&png, &colours, drawing), profile, tracing, scratch)?;
             said.extend(laid_coarser(per_mm));
             return Ok((document, said));
         }
@@ -292,8 +295,9 @@ pub fn picture(
 /// What a picture is, to trace it.
 #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 enum Photo {
-    /// A photo, laid flat in colours picked from it: a PNG file, its colours, and how many of its pixels are a millimetre.
-    Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64 },
+    /// A photo, laid flat in colours picked from it: a PNG file, its colours, how many of its pixels are a millimetre, and
+    /// whether its pixels are a flat drawing's, which the photo style lays as a photo.
+    Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64, drawing: bool },
     /// A flat drawing, traced as it is.
     Drawing,
     /// It couldn't be read, so it is traced as it is, and why (`SC-W1209`).
@@ -315,10 +319,14 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: 
     let decoded = photo::Pixels { width: pixels(width), height: pixels(height), rgba: picture.rgba() };
     let colours = tracing.colours.unwrap_or(photo::COLOURS);
     let longer = longer_side(tracing.size, profile, [width, height]);
+    let drawing = photo::is_drawing(decoded)?;
+    if drawing && !tracing.photo {
+        return Ok(Photo::Drawing);
+    }
     let laid = photo::laid(decoded, longer, colours, tracing.named(profile).as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
-    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm })
+    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, drawing })
 }
 
 /// A build without the `cutout` feature decodes no picture, so it can't tell a photo.
@@ -345,11 +353,11 @@ fn longer_side(size: Option<Mm>, profile: &MachineProfile, pixels: [u32; 2]) -> 
     })
 }
 
-/// The photo `laid`, a PNG file and its colours, traced in exactly those, with `SC-I1208` and what was said of the
-/// threads kept.
+/// The photo laid flat, a PNG file and its colours, traced in exactly those, with `SC-I1208`, which says whether it looks
+/// like a flat `drawing`, and what was said of the threads kept.
 fn photo_traced(
     name: &str,
-    (png, colours): (&[u8], &[Rgb]),
+    (png, colours, drawing): (&[u8], &[Rgb], bool),
     profile: &MachineProfile,
     tracing: &Tracing<'_>,
     scratch: &Scratch,
@@ -360,21 +368,23 @@ fn photo_traced(
     let document = traced(tracing.program, name, &steps, scratch)?;
     let traced_in = used(&document, &tracing.kept)?;
     let untraced = tracing.kept.iter().filter(|entry| !held(&traced_in, entry)).map(|entry| untraced(entry));
-    let said = std::iter::once(photo_laid(colours)).chain(untraced).collect();
+    let said = std::iter::once(photo_laid(colours, drawing)).chain(untraced).collect();
     Ok((document, said))
 }
 
-/// `SC-I1208`: the picture is a photo, laid in `colours`.
-fn photo_laid(colours: &[Rgb]) -> Diagnostic {
+/// `SC-I1208`: the picture is a photo, laid in `colours`, or a flat `drawing` that the photo style lays as one.
+fn photo_laid(colours: &[Rgb], drawing: bool) -> Diagnostic {
     let (count, them) = if colours.len() == 1 { ("1 colour".to_string(), "it") } else { (format!("{} colours", colours.len()), "them") };
     let list: Vec<String> = colours.iter().map(|colour| format!("{} {colour}", words(*colour))).collect();
-    Diagnostic::new(
-        Code::PhotoLaid,
-        format!("The picture is a photo, so it was laid flat in {count} picked for it, and traced in {them}: {}.", list.join(", ")),
-    )
-    .with_fix(Fix::Hint(
-        "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.".to_string(),
-    ))
+    let (what, unless) = if drawing {
+        ("The picture has the flat colours of a drawing, and the photo style was asked for", " If it is a logo, leave out --style photo.")
+    } else {
+        ("The picture is a photo", "")
+    };
+    Diagnostic::new(Code::PhotoLaid, format!("{what}, so it was laid flat in {count} picked for it, and traced in {them}: {}.", list.join(", ")))
+        .with_fix(Fix::Hint(format!(
+            "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.{unless}"
+        )))
 }
 
 /// `SC-I1211` when the photo was laid at fewer than [`FULL_PER_MM`] pixels to the millimetre, at `per_mm`.
@@ -521,16 +531,19 @@ mod tests {
             crate::colours::threads(REFERENCE.palette.palette()).map(|entry| crate::colours::Colour::Rgb(entry.color)).collect();
         let (one, two) = (all.get(1..).unwrap().to_vec(), all.get(2..).unwrap().to_vec());
         let args = TracingArgs { drop_colour: one, ..TracingArgs::default() };
-        assert_eq!(Tracing::asked(&args, b"", REFERENCE).unwrap_err(), "--drop-colour leaves Brother PEC with fewer than 2 threads to trace in");
+        assert_eq!(
+            Tracing::asked(&args, b"", REFERENCE, false).unwrap_err(),
+            "--drop-colour leaves Brother PEC with fewer than 2 threads to trace in"
+        );
         let args = TracingArgs { drop_colour: two, ..TracingArgs::default() };
-        assert_eq!(Tracing::asked(&args, b"", REFERENCE).unwrap().dropped.len(), all.len() - 2);
+        assert_eq!(Tracing::asked(&args, b"", REFERENCE, false).unwrap().dropped.len(), all.len() - 2);
         let args = TracingArgs { keep_colour: vec![thread("white")], drop_colour: vec![thread("Red"), thread("White")], ..TracingArgs::default() };
         assert_eq!(
-            Tracing::asked(&args, b"", REFERENCE).unwrap_err(),
+            Tracing::asked(&args, b"", REFERENCE, false).unwrap_err(),
             "--keep-colour and --drop-colour both name the thread White: keep it or leave it out"
         );
         let args = TracingArgs { colours: Some(2), keep_colour: vec![thread("Red"), thread("Blue")], ..TracingArgs::default() };
-        assert_eq!(Tracing::asked(&args, b"", REFERENCE).unwrap().kept.len(), 2);
+        assert_eq!(Tracing::asked(&args, b"", REFERENCE, false).unwrap().kept.len(), 2);
     }
 
     #[test]
@@ -539,7 +552,7 @@ mod tests {
         let white = || vec![crate::colours::Colour::Thread("White".to_string())];
         let named = |keep_colour, drop_colour| {
             let args = TracingArgs { keep_colour, drop_colour, ..TracingArgs::default() };
-            Tracing::asked(&args, b"", REFERENCE).unwrap().named(REFERENCE)
+            Tracing::asked(&args, b"", REFERENCE, false).unwrap().named(REFERENCE)
         };
         let all = crate::colours::threads(REFERENCE.palette.palette()).count();
         let [red_rgb, white_rgb] = [0xED_17_1F, 0xF0_F0_F0].map(Rgb::from_hex);
