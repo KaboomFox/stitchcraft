@@ -2294,7 +2294,7 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    gives up its thin lines first. A line then goes into what its neighbours keep. On a tie it goes into the
    area that sews first. A thin line that doesn't touch an automatic area sews as a line. The thin lines of a
    shape that turns `auto_fill_uneven` off sew as lines, as with the `logo` style and in a picture told to be a
-   [flat drawing](#a-drawing-in-its-own-colours), and so do those of a shape that names its stitch. An area
+   [flat drawing](#a-drawing-in-its-own-colours). So do the thin lines of a shape that names its stitch. An area
    whose every part merges sews nothing. `SC-I0915` names each line merged, by its area, and where it went
    (`auto::neighbours::lines`). The bound of 0.05 is StitchCraft's own. The dogs' 80 thin lines vary by 0.09
    to 0.46 of their width, and TS-13B's window lines, drawn with an even pen 0.3 and 0.6 mm wide, by 0.01.
@@ -7274,6 +7274,13 @@ flat drawing has no shading, so what is thin in it is a letter or a line. `stitc
 to false on a picture told to be a drawing, unless a style or the setting itself is given:
 
 <!-- shot: logo-small-word -->
+**thin lines merged, as a photo's are and a logo's were**
+
+![The words TIN CASTLE in cream letters 4 mm high on a dark blue ground, sewn twice. Above, the I and the L are gone, and the ground covers their places. Below, all 9 letters are sewn., thin lines merged, as a photo's are and a logo's were](../images/generated/logo-small-word-1.png)
+
+**thin parts sewn as they are drawn, as a flat drawing's are**
+
+![The words TIN CASTLE in cream letters 4 mm high on a dark blue ground, sewn twice. Above, the I and the L are gone, and the ground covers their places. Below, all 9 letters are sewn., thin parts sewn as they are drawn, as a flat drawing's are](../images/generated/logo-small-word-2.png)
 <!-- /shot -->
 
 The document that `--traced` writes doesn't hold the setting. Digitized again by itself it needs `--set auto_fill_uneven=false`, or
@@ -7294,7 +7301,7 @@ run of them is a rim when all of this holds:
 Each pixel of a rim is painted in the nearer of the 2 colours. The fourth point came from drawn rings. 60 patches
 were drawn by a program with a thin ring between a border and a patch. In clean pictures the first 3 points alone, looked for in the traced shapes, lost
 19 of the 45 rings under 1 mm wide. With the fourth none is lost. A colour named with
-`--keep-colour` has no rims, since that is how a person names a thin line whose colour is a blend.
+`--keep-colour` has no rims: with it a person names a thin line whose colour is a blend.
 
 **What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
 drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft
@@ -7334,12 +7341,12 @@ another colour than what lies round it. Thread is foreign when the drawing has n
 | JPEG | 175 and 13 of 1,635 | 3.2, 12.8 and 6.0 mm² | 3.8 and 3.5 | 10.1 and 10.2 |
 
 No logo sews over 4 fills on a spot, as before. The 78 pictures of photos laid flat sew in 6.3 thread changes for
-6.7 and 40 loose threads for 38. Of 2,005 holes in letters and other openings under 1.3 mm wide 1,825 stay open, and 1,641 did.
+6.7 and 40 loose threads for 38. Of 2,005 holes in letters and other openings under 1.3 mm wide the thread closes 180. Before it was 364.
 Of 37 rules, rings and hairlines drawn in each kind of file 1, 8 and 19 are lost, and 3, 10 and 22 were.
 
 **What is left.** The I and the L above have room. Small bold letters close up, since the rows a letter sews in
 reach 0.2 mm past its edges and the thread is 0.4 mm wide. So does an opening in a narrow part: a leaf drawn round a white
-vein 0.7 mm wide was a fill before, sews as rows now, and its vein closes. In JPEG files a small word whose colour isn't found takes the nearest 2 of the
+vein 0.7 mm wide sews as rows, where it was a fill before, and the thread closes its vein. In JPEG files a small word whose colour isn't found takes the nearest 2 of the
 drawing's, a letter in one and a letter in the other. A letter on a ground close to it in colour frays. A thin line whose colour lies between
 those beside it is taken for a rim, more often than before in small pictures: 5 of 20 rings for 4.
 

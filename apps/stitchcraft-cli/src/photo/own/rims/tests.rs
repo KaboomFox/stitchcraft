@@ -118,18 +118,24 @@ fn req_cli_042_a_part_that_holds_a_disc_5_pixels_wide_is_no_rim_and_nor_is_one_o
     for (wide, rim) in [(4, true), (5, false)] {
         assert_eq!(painted_in(&between(wide, |_| DARK), &DRAWN_IN, &[]).is_some(), rim, "{wide}");
     }
-    // The disc covers all of a part it fits in, but for its corners: a cross of 5 rows and 5 columns.
-    let disc = drawn(|x, y| {
-        let far = (x.abs_diff(10), y.abs_diff(10));
-        if matches!(far, (0..=2, 0..=1) | (0, 2)) {
-            DARK
-        } else if x < 10 {
-            BLACK
-        } else {
-            WHITE
-        }
-    });
-    assert_eq!(painted_in(&disc, &DRAWN_IN, &[]), None);
+    // The disc covers all of a part of its own shape, and none of one that lacks a place of it.
+    let of_disc = |step: (isize, isize)| matches!(step, (-2..=2, -1..=1) | (0, -2 | 2));
+    let less_one = |gone: Option<(isize, isize)>| {
+        drawn(move |x, y| {
+            let step = (x.cast_signed() - 10, y.cast_signed() - 10);
+            if Some(step) != gone && of_disc(step) {
+                DARK
+            } else if x < 10 {
+                BLACK
+            } else {
+                WHITE
+            }
+        })
+    };
+    assert_eq!(painted_in(&less_one(None), &DRAWN_IN, &[]), None);
+    for gone in (0..25).map(|at| (at % 5 - 2, at / 5 - 2)).filter(|step| of_disc(*step)) {
+        assert!(painted_in(&less_one(Some(gone)), &DRAWN_IN, &[]).is_some(), "{gone:?}");
+    }
     for (long, rim) in [(3, false), (4, true)] {
         // Aslant, so that its pixels touch at their corners alone.
         let short = drawn(|x, y| {
@@ -143,6 +149,14 @@ fn req_cli_042_a_part_that_holds_a_disc_5_pixels_wide_is_no_rim_and_nor_is_one_o
         });
         assert_eq!(painted_in(&short, &DRAWN_IN, &[]).is_some(), rim, "{long}");
     }
+}
+
+#[test]
+fn req_cli_042_a_pixel_has_the_8_round_it_and_fewer_at_a_side() {
+    let area = Area { width: 4, height: 3 };
+    let round = |at: usize| area.near(at, &ROUND).collect::<Vec<usize>>();
+    assert_eq!(round(5), [0, 1, 2, 4, 6, 8, 9, 10]);
+    assert_eq!([round(0), round(7), round(11)], [vec![1, 4, 5], vec![2, 3, 6, 10, 11], vec![6, 7, 10]]);
 }
 
 #[test]
