@@ -22,7 +22,7 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M13.114: a photo sews thinner ([design](docs/src/design/image-to-embroidery.md#a-photos-turns-ordered-whole)). A photo
   with a spot above 3.75 fills is planned again, up to 6 times, where 4 was the limit (`REQ-AUTO-248`). Near its thick spots
-  areas reach half as far under each other, then a quarter, then not at all, and spots that turn up on the way are cured
+  areas lie half as far under each other, then a quarter, then not at all, and spots that turn up on the way are cured
   too (`REQ-AUTO-244`). The order of its threads stays. On 363 plans of photos 6 sewed above 4 fills, and none does. A plan
   again takes a third to a half of the time it took. One of more than 60,000 stitches that sews 4 fills or less is planned
   again twice at the most (`REQ-AUTO-245`). Traced photos whose thickest spot sewed 3.75 fills or less sew as before.
