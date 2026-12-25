@@ -70,6 +70,8 @@ fn req_auto_249_a_word_turns_where_level_rows_end_on_more_narrow_openings() {
     // The same letters 1.1 mm apart, and with every measure 3 times as large: no opening is narrow.
     assert!(!turns(word("HTH", 5.0, 1.1, &[])));
     assert!(!turns(word("HTH", 15.0, 2.1, &[])));
+    // 2 letters alone are no word.
+    assert!(!turns(word("HT", 5.0, 0.7, &[])));
     // The slots of an E lie: level rows run along them, and upright ones would end on them.
     assert!(!turns(word("EEE", 3.0, 0.7, &[])));
 }
