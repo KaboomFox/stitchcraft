@@ -494,11 +494,11 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
 
 /// `drawn` laid as said from at most `most` pixels, and what each of the steps charges.
 fn work_of(drawn: &Drawn, longer: f64, (count, named): (u32, Option<&Named>), most: [usize; 2]) -> (Laid, [u64; 3]) {
-    let mut steps = [[(); 3]; 2].map(|steps| steps.map(|()| Budget::DEFAULT.meter()));
-    let laid = laid_within(drawn.pixels(), (Mm::new(longer).unwrap(), most), count, named, (Laying::FIRST, &mut Before::default()), &mut steps)
+    let mut steps = ([(); 3].map(|()| Budget::DEFAULT.meter()), [(); 4].map(|()| Budget::DEFAULT.meter()));
+    let laid = laid_within(drawn.pixels(), (Mm::new(longer).unwrap(), most), count, named, (Laying::FIRST, &mut Before::default()), (&mut steps.0, &mut steps.1))
         .unwrap()
         .expect("a photo");
-    (laid, steps[0].each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
+    (laid, steps.0.each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
 }
 
 #[test]
@@ -506,9 +506,9 @@ fn req_cli_035_a_photo_laid_again_is_as_from_new_and_neither_picks_nor_looks_for
     let photo = face(COLOURS[0], &[(EYES[0], 8.0, COLOURS[1]), (EYES[1], 4.6, [44.0, 38.0, 34.0])]);
     let size = (Mm::new(FACE_MM).unwrap(), [sheet::MOST, sheet::FEW]);
     let lay = |laying: Laying, before: &mut Before| {
-        let mut steps = [[(); 3]; 2].map(|steps| steps.map(|()| Budget::DEFAULT.meter()));
-        let laid = laid_within(photo.pixels(), size, 8, None, (laying, before), &mut steps).unwrap().expect("a photo");
-        (laid, steps[0].each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
+        let mut steps = ([(); 3].map(|()| Budget::DEFAULT.meter()), [(); 4].map(|()| Budget::DEFAULT.meter()));
+        let laid = laid_within(photo.pixels(), size, 8, None, (laying, before), (&mut steps.0, &mut steps.1)).unwrap().expect("a photo");
+        (laid, steps.0.each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
     };
     let mut before = Before::default();
     let (first, _) = lay(Laying::FIRST, &mut before);
@@ -605,9 +605,9 @@ fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
 #[test]
 fn diag_sc_e0004_a_photo_past_the_budget_is_said() {
     let photo = landscape(12);
-    let mut steps = [[(); 3]; 2].map(|steps| steps.map(|()| Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter()));
+    let mut steps = ([(); 3].map(|()| Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter()), [(); 4].map(|()| Budget::DEFAULT.meter()));
     let size = (Mm::new(90.0).unwrap(), [sheet::MOST, sheet::FEW]);
-    assert!(laid_within(photo.pixels(), size, 8, None, (Laying::FIRST, &mut Before::default()), &mut steps).is_err());
+    assert!(laid_within(photo.pixels(), size, 8, None, (Laying::FIRST, &mut Before::default()), (&mut steps.0, &mut steps.1)).is_err());
     let said = too_much();
     assert_eq!(said.code, Code::BudgetExhausted);
     assert_eq!(said.message, "Laying the photo flat in its own colours needed more than the work budget of 500000000 units.");

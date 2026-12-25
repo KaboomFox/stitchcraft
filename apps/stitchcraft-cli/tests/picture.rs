@@ -508,9 +508,9 @@ mod favoured {
     use clap::Parser as _;
     use stitchcraft_cli::cli::{Cli, Command};
     use stitchcraft_cli::commands::{Outcome, Status, expand, plan};
-    use stitchcraft_cli::subject::Provider;
+    use stitchcraft_cli::subject::Provided;
     use stitchcraft_core::Diagnostic;
-    use stitchcraft_cutout::{Embedding, LowRes, Models, Prompt};
+    use stitchcraft_cutout::{Embedding, LowRes, Models, Prompt, Work};
 
     use super::*;
 
@@ -551,13 +551,13 @@ mod favoured {
         let program = std::env::current_exe().unwrap().into_os_string().into_string().unwrap();
         let given = [*command, &photo, "-o", &output, "--size", "40", "--vectorcraft-cli", &program];
         let asked = Cell::new(0);
-        let models: &Provider = &|_| {
+        let models = |_: &mut Work| -> Result<Provided, Diagnostic> {
             asked.set(asked.get() + 1);
             Ok((Box::new(Saved { finds }), Vec::new()))
         };
         let out = match Cli::try_parse_from(["stitch"].into_iter().chain(given).chain(options.iter().copied())).unwrap().command {
-            Command::Plan(args) => plan::run_with(&args, models),
-            Command::Expand(args) => expand::run_with(&args, models),
+            Command::Plan(args) => plan::run_with(&args, &models),
+            Command::Expand(args) => expand::run_with(&args, &models),
             _ => panic!("neither a plan nor expanded"),
         };
         let kept = std::fs::read_to_string(dir.join("kept.json")).unwrap();

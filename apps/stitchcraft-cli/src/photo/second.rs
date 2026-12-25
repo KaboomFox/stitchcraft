@@ -13,18 +13,22 @@
 //!
 //! **It sews when 2 tests hold** ([`better`]). Few places may be served by a colour far worse than the first picture's
 //! (`far_worse`), and the subject's clear spots must show more in it, as laid (`Spots::shown`). Else the first sews as if no
-//! second had been made. The colour test needs no laying, so it comes first.
+//! second had been made. The colour test needs no laying, so it comes first. Each picture is compared with its look-alikes
+//! laid alike, as it would go on, since that step can bring back an eye.
 //!
-//! **After the choice** the photo goes on as any other: its look-alikes are laid alike, and it is laid again when it takes
-//! too many thread changes, by the same [`Favour`].
+//! **After the choice** the photo goes on as any other. When it takes too many thread changes, it is laid again by the same
+//! [`Favour`].
+
+use std::collections::BTreeSet;
 
 use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::Rgb;
 
 use super::lay::{self, Cloth};
+use super::look::Pair;
 use super::pick::{self, STRENGTH};
 use super::sheet::{Sheet, whole};
-use super::{Colour, apart, colour, number, told_apart, units};
+use super::{Colour, alike, apart, colour, number, told_apart, units};
 
 /// What a pixel of the background counts in the second pick, where one of the subject counts 1. The background still gets
 /// threads. Set before any picture was seen, and not searched.
@@ -92,23 +96,26 @@ pub struct Favour {
     pub spots: Vec<f64>,
 }
 
-/// A photo laid.
+/// A photo laid, its look-alikes laid alike.
 #[derive(Clone, Debug)]
 pub struct Picture {
     /// Its colours.
     pub colours: Vec<Rgb>,
     /// The photo in them.
     pub cloth: Cloth,
+    /// The pixels of its sheet in parts laid like their look-alikes ([`alike::settle`]).
+    pub alike: BTreeSet<usize>,
 }
 
 /// The second picture of a photo and what it was made by, when it is better than the `first`, by the 2 tests; nothing when
 /// the first is to sew. The photo is `sheet`, which stands out by `out`, and in fewer pixels `few`, when it has more than its
-/// colours are picked from. `mask` says where its subject is.
+/// colours are picked from. `mask` says where its subject is, and `pairs` which places in it look alike, once they are known.
+/// Each step has a meter: the colours picked, the photo laid in them, its look-alikes laid alike, and the 2 compared.
 pub fn better(
     (sheet, few, out): (&Sheet, Option<&Sheet>, &[f64]),
-    mask: &Mask,
+    (mask, pairs): (&Mask, &mut Option<Vec<Pair>>),
     (first, count): (&Picture, usize),
-    [to_pick, to_lay, to_compare]: &mut [Meter; 3],
+    [to_pick, to_lay, to_settle, to_compare]: &mut [Meter; 4],
 ) -> Result<Option<(Favour, Picture)>, Exhausted> {
     let subject = mask.on(sheet, to_pick)?;
     let counts = |subject: &[f64]| subject.iter().map(|share| BACKGROUND + (1.0 - BACKGROUND) * share).collect::<Vec<f64>>();
@@ -123,8 +130,9 @@ pub fn better(
     }
     let spots = Spots::of(sheet, to_compare)?;
     let favour = Favour { counts, spots: spots.weights(sheet, to_compare)? };
-    let cloth = lay::lay(sheet, (out, &favour.spots), &colours, 1.0, to_lay)?;
-    let second = Picture { colours, cloth };
+    let mut cloth = lay::lay(sheet, (out, &favour.spots), &colours, 1.0, to_lay)?;
+    let alike = alike::settle(&mut cloth, sheet, (few.unwrap_or(sheet), pairs), to_settle)?;
+    let second = Picture { colours, cloth, alike };
     let mut shown = |picture: &Picture| spots.shown(&picture.cloth.shown(&picture.colours, sheet), &subject, to_compare);
     let more = shown(&second)? - shown(first)?;
     Ok((more >= MORE).then_some((favour, second)))

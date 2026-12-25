@@ -208,13 +208,13 @@ pub fn laid(
     named: Option<&Named>,
     (laying, before): (Laying, &mut Before),
 ) -> Result<Option<Laid>, Diagnostic> {
-    let steps = &mut [[(); 3]; 2].map(|steps| steps.map(|()| Budget::DEFAULT.meter()));
+    let steps = (&mut [(); 3].map(|()| Budget::DEFAULT.meter()), &mut [(); 4].map(|()| Budget::DEFAULT.meter()));
     laid_within(picture, (longer, [sheet::MOST, sheet::FEW]), count, named, (laying, before), steps).map_err(|_| too_much())
 }
 
 /// [`laid`] from a sheet of the first of `most` pixels or so, and with its colours picked from one of the second. Each step
-/// has a meter of its own: the colours picked, the photo laid in them, and its look-alikes laid alike; and of the second picture
-/// its colours picked, the photo laid in them, and the 2 pictures compared. What each may cost is held by the sheets' sizes,
+/// has a meter of its own: the colours picked, the photo laid in them, and its look-alikes laid alike; and the steps of the
+/// second picture, if one is made ([`second::better`]). What each may cost is held by the sheets' sizes,
 /// however large the photo sews. Where a step of the second picture needs more than its meter has, the first sews.
 fn laid_within(
     picture: Pixels<'_>,
@@ -222,7 +222,7 @@ fn laid_within(
     count: u32,
     named: Option<&Named>,
     (laying, before): (Laying, &mut Before),
-    [[to_pick, to_lay, to_settle], to_favour]: &mut [[Meter; 3]; 2],
+    ([to_pick, to_lay, to_settle], to_favour): (&mut [Meter; 3], &mut [Meter; 4]),
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
     let (sheet, few) = sheets(picture, longer, most, to_pick)?;
@@ -235,10 +235,11 @@ fn laid_within(
             None => return Ok(None),
         },
     };
-    let cloth = lay::lay(&sheet, (&out, spots), &colours, laying.dearer, to_lay)?;
-    let mut laid = Picture { colours, cloth };
+    let mut cloth = lay::lay(&sheet, (&out, spots), &colours, laying.dearer, to_lay)?;
+    let alike = alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
+    let mut laid = Picture { colours, cloth, alike };
     if let Some(mask) = before.mask.take() {
-        match second::better((&sheet, few.as_ref(), &out), &mask, (&laid, count), to_favour) {
+        match second::better((&sheet, few.as_ref(), &out), (&mask, &mut before.pairs), (&laid, count), to_favour) {
             Ok(Some((favour, second))) => {
                 before.colours = BTreeMap::from([(count, second.colours.clone())]);
                 before.favour = Some(favour);
@@ -248,10 +249,8 @@ fn laid_within(
             Err(_) => before.unfavoured = Some(too_much().message),
         }
     }
-    let Picture { colours, mut cloth } = laid;
-    let alike = alike::settle(&mut cloth, &sheet, (few.as_ref().unwrap_or(&sheet), &mut before.pairs), to_settle)?;
-    before.seen = Some(turns::Seen::new(sheet, out, alike));
-    Ok(Some(cloth.done(&colours)))
+    before.seen = Some(turns::Seen::new(sheet, out, laid.alike));
+    Ok(Some(laid.cloth.done(&laid.colours)))
 }
 
 /// `picture`, sewn `longer`, in `most` pixels or so to lay it from; and in `few` when that has more, for the steps that go
