@@ -214,10 +214,12 @@ fn req_vc_021_the_fill_dialog_holds_a_tartan_s_sett_as_text_after_its_method() {
     // 0.12 and 0.13 take, which refuse the fill effect for its text anyway. From 0.14 a manifest holds 256, at
     // most 64 outside groups, and every one of these is in a group. From M13.26 it holds M13.16's
     // `turn_stitches`, which automatic digitizing sets on its own fills, and `digitized_as` (`REQ-VC-035`), and
-    // from M13.102 `clear_row_ends`, which it sets on its pieces sewn as rows, and from M13.104 `rows_order`.
-    assert_eq!(keys.len(), limits::MAX_PARAMS_BEFORE_0_14 + 5);
+    // from M13.102 `clear_row_ends`, which it sets on its pieces sewn as rows, from M13.104 `rows_order`, and from
+    // M13.117 `open_gaps_mm`, which it sets on the letters of small words.
+    assert_eq!(keys.len(), limits::MAX_PARAMS_BEFORE_0_14 + 6);
     assert!(fill.params.iter().all(|(_, param)| param.ui.group.is_some()));
     assert!(keys.contains(&"turn_stitches") && keys.contains(&"digitized_as") && keys.contains(&"clear_row_ends") && keys.contains(&"rows_order"));
+    assert!(keys.contains(&"open_gaps_mm"));
     validate(&serde_json::to_vec(&fill).unwrap()).unwrap();
     // The other families' effects install in 0.12 and 0.13 too, and stay within their 64.
     for each in [Family::Stroke, Family::Satin] {

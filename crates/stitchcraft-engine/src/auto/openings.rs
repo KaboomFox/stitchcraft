@@ -148,13 +148,13 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
     }
 }
 
-/// Whether `element` may be a letter that turns: a tatami fill whose shape sews its narrow parts as rows, at the angle
-/// every fill has by default. A person who sets another angle wants that one.
+/// Whether `element` may be a letter that turns: a tatami fill whose shape sews its narrow parts as rows and has
+/// `auto_open_letters` on, at the angle every fill has by default. A person who sets another angle wants that one.
 fn asks(element: &Element) -> bool {
     matches!(element.shape, Shape::Fill { .. })
         && element.params.get(ANGLE).is_none()
         && element.params.get(Family::Fill.method_param()).is_none_or(|method| method == StitchType::TatamiFill.id())
-        && AutoParams::from_set(&element.params).is_ok_and(|read| rows::on(&read.params))
+        && AutoParams::from_set(&element.params).is_ok_and(|read| read.params.auto_open_letters && rows::on(&read.params))
 }
 
 /// Whether `element` with the parts `own` is a letter: a piece sewn as rows, or one whose every part is no wider on
@@ -209,12 +209,7 @@ fn turns(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exha
     if level - upright <= MORE * all {
         return Ok(false);
     }
-    for part in word {
-        if !alone(part, parts, meter)? {
-            return Ok(false);
-        }
-    }
-    Ok(true)
+    alone(word, parts, meter)
 }
 
 /// How many ends of the rows at `angle` across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
@@ -235,15 +230,15 @@ fn narrow_ends(word: &[&Part], angle: f64, meter: &mut Meter) -> Result<[f64; 2]
     Ok([count(found.windows(2).filter(|pair| narrow(pair)).count()), count(found.len())])
 }
 
-/// Whether `letter` lies on one colour, or on bare cloth, along [`ALONE`] of the edge that no shape in its own thread
-/// meets: at places [`EDGE`] apart, what lies on top just outside it among `parts`. A unit of `meter` for each side that
-/// a place is compared with.
-fn alone(letter: &Part, parts: &[Part], meter: &mut Meter) -> Result<bool, Exhausted> {
+/// Whether the letters of `word` lie on one colour, or on bare cloth, along [`ALONE`] of the edges that no shape in
+/// their own thread meets: at places [`EDGE`] apart, what lies on top just outside a letter among `parts`. A unit of
+/// `meter` for each side that a place is compared with.
+fn alone(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exhausted> {
     let (step, out) = EDGE;
-    let round: Vec<&Part> = parts.iter().filter(|part| part.at != letter.at && near(&part.bounds, &letter.bounds, out)).collect();
     let mut on: BTreeMap<Option<Rgb>, u32> = BTreeMap::new();
-    for ring in letter.area.rings() {
-        for side in ring.windows(2) {
+    for letter in word {
+        let round: Vec<&Part> = parts.iter().filter(|part| part.at != letter.at && near(&part.bounds, &letter.bounds, out)).collect();
+        for side in letter.area.rings().flat_map(|ring| ring.windows(2)) {
             let [a, b] = side else { continue };
             let length = a.distance(*b);
             for middle in places(length, step) {

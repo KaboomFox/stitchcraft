@@ -102,6 +102,8 @@ fn req_auto_249_the_letters_of_a_word_turn_together_and_each_word_by_itself() {
 
 #[test]
 fn req_auto_249_what_a_person_set_stays() {
+    // The setting off.
+    assert!(!turns(word("HTH", 5.0, 0.7, &[("auto_open_letters", "false")])));
     // An angle of one's own, narrow parts as columns, and a stitch of one's own.
     assert!(!turns(word("HTH", 5.0, 0.7, &[("auto_fill_angle", "45")])));
     let columns = made(word("HTH", 5.0, 0.7, &[("auto_narrow_rows", "false")]));
