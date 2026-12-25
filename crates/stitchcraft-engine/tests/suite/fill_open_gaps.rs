@@ -36,6 +36,7 @@ fn req_fill_tat_026_ends_on_a_gap_leave_the_cloth_asked_for() {
         // Off, and at 0, every end reaches 0.2 mm past the edge.
         near(past(0.9, order, &[pull]), [0.2; 4]);
         near(past(0.9, order, &[pull, ("open_gaps_mm", "0")]), [0.2; 4]);
+        near(past(0.7, order, &[pull, ("open_gaps_mm", "0")]), [0.2; 4]);
         // 0.9 mm less a thread, 0.4, and 0.2 of cloth leaves 0.15 to each end. The outer ends reach as before.
         near(past(0.9, order, &[pull, open]), [0.2, 0.15, 0.15, 0.2]);
         // More cloth asked for, less reach.

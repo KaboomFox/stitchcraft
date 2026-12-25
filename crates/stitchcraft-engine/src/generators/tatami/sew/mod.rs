@@ -677,8 +677,8 @@ impl Reach {
     fn lengthened(&self, (start, end): (Point, Point), forward: bool) -> [Point; 2] {
         let Pull { mm: [mm_start, mm_end], share: [share_start, share_end], .. } = self.pull;
         let at = |p: Point, mm: f64, share: f64| match self.most.get(&key(p)) {
-            Some(&most) if mm + share * start.distance(end) > most => (most, 0.0),
-            _ => (mm, share),
+            Some(&most) => ((mm + share * start.distance(end)).min(most), 0.0),
+            None => (mm, share),
         };
         let ((mm_start, share_start), (mm_end, share_end)) = (at(start, mm_start, share_start), at(end, mm_end, share_end));
         let [start, end] = offset([start, end], [mm_start, mm_end], [share_start, share_end]);

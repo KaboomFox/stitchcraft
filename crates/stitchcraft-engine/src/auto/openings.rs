@@ -303,18 +303,13 @@ fn join(a: &[&Part], b: &[&Part], meter: &mut Meter) -> Result<Option<[Point; 2]
     let ((head_a, foot_a), (head_b, foot_b)) = (ends(a), ends(b));
     let (head, foot) = (head_a.max(head_b), foot_a.min(foot_b));
     let (from, to) = (outside(a, b, meter)?, outside(b, a, meter)?);
-    let mut best: Option<(f64, [Point; 2])> = None;
-    for &p in &from {
-        meter.charge(u64::try_from(to.len()).unwrap_or(u64::MAX))?;
-        for &q in to.iter().filter(|q| p.distance(**q) <= JOINED) {
-            let off = |level: f64| (p.y() - level).abs() + (q.y() - level).abs();
-            let cost = LENGTH * p.distance(q) + off(foot).min(off(head) + HEAD);
-            if best.is_none_or(|(least, _)| cost < least) {
-                best = Some((cost, [p, q]));
-            }
-        }
-    }
-    Ok(best.map(|(_, ends)| ends))
+    meter.charge(u64::try_from(from.len().saturating_mul(to.len())).unwrap_or(u64::MAX))?;
+    let pairs = from.iter().flat_map(|&p| to.iter().map(move |&q| [p, q])).filter(|[p, q]| p.distance(*q) <= JOINED);
+    let cost = |[p, q]: [Point; 2]| {
+        let off = |level: f64| (p.y() - level).abs() + (q.y() - level).abs();
+        LENGTH * p.distance(q) + off(foot).min(off(head) + HEAD)
+    };
+    Ok(pairs.map(|pair| (cost(pair), pair)).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, pair)| pair))
 }
 
 /// The needle points between `ends`, where the thread leaves one of `elements` and enters the next, when both are letters
@@ -344,3 +339,6 @@ fn outside(letter: &[&Part], other: &[&Part], meter: &mut Meter) -> Result<Vec<P
     }
     Ok(found)
 }
+
+#[cfg(test)]
+mod tests;
