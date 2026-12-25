@@ -552,7 +552,7 @@ params! {
         /// together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on
         /// to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the
         /// letters of a font file. Off, every word sews level rows.
-        auto_open_letters: Toggle = "true", label "Small letters stay open",
+        auto_open_letters: Toggle = "true", label "Open small letters",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }

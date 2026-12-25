@@ -498,7 +498,7 @@ The letter A sewn as rows, its needle points drawn, with the row ends off and on
 | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends off, as before](../images/generated/auto-row-ends-1.png) | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends clear, the default](../images/generated/auto-row-ends-2.png) |
 <!-- /shot -->
 
-### Small letters stay open
+### The openings of small letters
 
 Since M13.117 the letters of a small word sew upright rows where level ones would close more of their openings
 (`REQ-AUTO-249`, `auto_open_letters`, on by default). The code is `stitchcraft_engine::auto::openings`.
@@ -549,6 +549,13 @@ the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either wa
 2 words of letters 4 mm high, in strokes 0.7 mm wide, with the setting off and on:
 
 <!-- shot: auto-open-letters -->
+**level rows, as before**
+
+![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright, cloth shows between the letters and in the holes, and the thread goes on from letter to letter at their foot or their head., level rows, as before](../images/generated/auto-open-letters-1.png)
+
+**small letters open, the default**
+
+![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright, cloth shows between the letters and in the holes, and the thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
 <!-- /shot -->
 
 ### Choosing a style

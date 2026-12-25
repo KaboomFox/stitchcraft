@@ -21,12 +21,7 @@ fn past(gap: f64, order: &str, params: &[(&str, &str)]) -> [f64; 4] {
     let xs: Vec<f64> = top.map(|stitch| stitch.at).filter(|at| (1.0..3.0).contains(&at.y())).map(|at| at.x()).collect();
     let middle = left + gap / 2.0;
     let most = |of: &dyn Fn(f64) -> Option<f64>| xs.iter().filter_map(|&x| of(x)).fold(f64::NEG_INFINITY, f64::max);
-    [
-        most(&|x| Some(-x)),
-        most(&|x| (x < middle).then_some(x - left)),
-        most(&|x| (x > middle).then_some(right - x)),
-        most(&|x| Some(x - wide)),
-    ]
+    [most(&|x| Some(-x)), most(&|x| (x < middle).then_some(x - left)), most(&|x| (x > middle).then_some(right - x)), most(&|x| Some(x - wide))]
 }
 
 /// Checks that each of `found` is the one of `wanted` in its place.

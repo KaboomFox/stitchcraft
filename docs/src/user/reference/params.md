@@ -62,14 +62,14 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Satin parameters](params/satin.md) | 40 | Satin column, E-stitch, S-stitch, Zigzag satin |
 | [Pull parameters](params/pull.md) | 2 | Satin column, E-stitch, S-stitch, Zigzag satin, Tatami fill |
 | [Fill parameters](params/fill.md) | 2 | Tatami fill, Circular fill, Contour fill, Cross stitch, Guided fill, Linear gradient fill, Meander fill, Tartan fill, Legacy fill |
-| [Tatami parameters](params/tatami.md) | 18 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
+| [Tatami parameters](params/tatami.md) | 19 | Tatami fill, Contour fill, Meander fill, Circular fill, Guided fill, Linear gradient fill, Tartan fill |
 | [Contour parameters](params/contour.md) | 4 | Contour fill |
 | [Meander parameters](params/meander.md) | 6 | Meander fill |
 | [Cross parameters](params/cross.md) | 8 | Cross stitch |
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 49 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 50 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -107,6 +107,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_min_triple_run_width_mm`](params/auto.md#auto_min_triple_run_width_mm) | Narrowest triple run | Auto parameters |
 | [`auto_mitred_corners`](params/auto.md#auto_mitred_corners) | Mitred corners | Auto parameters |
 | [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | Narrow parts as rows | Auto parameters |
+| [`auto_open_letters`](params/auto.md#auto_open_letters) | Small letters stay open | Auto parameters |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | Overlap | Auto parameters |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
 | [`auto_prefer`](params/auto.md#auto_prefer) | Satin or fill | Auto parameters |
@@ -196,6 +197,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`min_random_split_length_mm`](params/satin.md#min_random_split_length_mm) | Shortest split stitch | Satin parameters |
 | [`min_stitch_length_mm`](params/common.md#min_stitch_length_mm) | Shortest stitch | Common parameters |
 | [`mitred_corners`](params/satin.md#mitred_corners) | Mitred corners | Satin parameters |
+| [`open_gaps_mm`](params/tatami.md#open_gaps_mm) | Keep gaps open | Tatami parameters |
 | [`pattern_size_mm`](params/cross.md#pattern_size_mm) | Cell size | Cross parameters |
 | [`point_taper_mm`](params/satin.md#point_taper_mm) | Point taper | Satin parameters |
 | [`pull_compensation_mm`](params/pull.md#pull_compensation_mm) | Pull compensation | Pull parameters |

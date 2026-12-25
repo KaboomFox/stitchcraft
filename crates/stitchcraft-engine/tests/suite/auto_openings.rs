@@ -91,9 +91,9 @@ fn req_auto_249_the_letters_of_a_word_turn_together_and_each_word_by_itself() {
     let ids = |elements: Vec<Element>| turned(&made(elements)).into_iter().filter(|(_, turned)| *turned).map(|(id, _)| id).collect::<Vec<_>>();
     assert_eq!(ids(word("HTHEH", 5.0, 0.7, &[])).len(), 5);
     // Another word 20 mm on, wide apart, keeps its rows.
-    let far = "HTH".char_indices().map(|(at, name)| {
-        shape(&format!("far{at}"), &moved(letter(name, 5.0, 5.0 / 6.0), (40.0 + 4.1 * at as f64, 0.0)), &BLUE, &[])
-    });
+    let far = "HTH"
+        .char_indices()
+        .map(|(at, name)| shape(&format!("far{at}"), &moved(letter(name, 5.0, 5.0 / 6.0), (40.0 + 4.1 * at as f64, 0.0)), &BLUE, &[]));
     let both: Vec<Element> = word("HTH", 5.0, 0.7, &[]).into_iter().chain(far).collect();
     assert_eq!(ids(both), ["H0", "H2", "T1"]);
     // A word in another thread right under it is another word.

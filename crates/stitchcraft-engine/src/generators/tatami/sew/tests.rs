@@ -117,7 +117,8 @@ fn a_needle_that_finds_no_way_jumps_and_says_so_as_a_bug() {
     // after the jump at the next row's lengthened start.
     let (rows, how) = ((segments.to_vec(), vec![0, 1]), stitching(false));
     let pull = Pull { mm: [0.5, 0.5], share: [0.0, 0.0], open: 0.0 };
-    let runs = Sewing { reach: reaching(pull), ..plain(&route, &rings, &rows, &how, meter) }.sew(&mut SplitMix64::new(1), meter, &mut warnings).unwrap();
+    let runs =
+        Sewing { reach: reaching(pull), ..plain(&route, &rings, &rows, &how, meter) }.sew(&mut SplitMix64::new(1), meter, &mut warnings).unwrap();
     assert_eq!((runs[0].first(), runs[1].first()), (Some(&p(0.0, 0.5)), Some(&p(6.5, 2.0))));
 }
 

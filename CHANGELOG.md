@@ -21,7 +21,7 @@ What a user can do with this version, before its first release. The entries belo
 
 ### Added
 - M13.117: small words read as words
-  ([design](docs/src/design/image-to-embroidery.md#small-letters-stay-open), `REQ-AUTO-249`, `REQ-FILL-TAT-026`). Level
+  ([design](docs/src/design/image-to-embroidery.md#the-openings-of-small-letters), `REQ-AUTO-249`, `REQ-FILL-TAT-026`). Level
   rows closed the gaps between small letters and the holes in them. Where upright rows keep more of the openings under
   1 mm, the letters of a word sew upright rows, all together, leave 0.2 mm of cloth in the gaps they end on, and are
   joined at their foot. A program that recognizes text reads 86 % of 680 small words, 76 before. A new

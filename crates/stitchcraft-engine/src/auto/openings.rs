@@ -1,4 +1,4 @@
-//! The openings of small letters (`REQ-AUTO-249`, `docs/src/design/image-to-embroidery.md` › Small letters stay open):
+//! The openings of small letters (`REQ-AUTO-249`, `docs/src/design/image-to-embroidery.md` › The openings of small letters):
 //! the letters of a word sewn as rows turn their rows upright where that keeps more of their openings.
 //!
 //! **Why.** A row's thread lies half its width past the needle point at its end, and the pull compensation takes the
@@ -133,7 +133,7 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
             turned.extend(word.iter().map(|part| (part.at, number)));
         }
     }
-    for (&at, _) in &turned {
+    for &at in turned.keys() {
         if let Some(element) = elements.get_mut(at) {
             element.params.set(ANGLE, UPRIGHT);
             element.params.set(ROWS_ORDER, IN_SECTIONS);

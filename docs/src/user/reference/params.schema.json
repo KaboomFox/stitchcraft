@@ -453,6 +453,18 @@
         "stability": "experimental"
       }
     },
+    "auto_open_letters": {
+      "default": true,
+      "description": "Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the letters of a font file. Off, every word sews level rows.",
+      "title": "Small letters stay open",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_overlap_mm": {
       "default": 1.0,
       "description": "How far an area reaches under each shape sewn after it that it touches, and how far inside the edge of an area, or of a part sewn as a line or a column, that is sewn after it and covers it the area is cut away. The thread pulls stitches in from the edges of their shape, and without the overlap fabric shows between shapes that only meet. A satin column reaches as far past a rail that a shape sewn after it runs along.",
@@ -2224,6 +2236,23 @@
         "stability": "experimental"
       }
     },
+    "open_gaps_mm": {
+      "default": 0.0,
+      "description": "The cloth to leave open in a gap that rows end on from both sides, such as a letter's hole or a slot. The pull compensation takes each end past the edge, and the thread is half its width wider still, so a gap of under a millimetre closes. The ends on such a gap reach out only as far as leaves this much of it open, and not at all where it is too narrow for that. 0 lets every row reach as far as its pull compensation takes it. Automatic digitizing sets it on the letters of small words.",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Keep gaps open",
+      "type": "number",
+      "x-stitchcraft": {
+        "applies_to": [
+          "tatami_fill"
+        ],
+        "group": "Stitches",
+        "origin": "stitchcraft",
+        "stability": "experimental",
+        "unit": "mm"
+      }
+    },
     "pattern_size_mm": {
       "default": [
         3.0
@@ -3777,6 +3806,7 @@
           "skip_last",
           "turn_stitches",
           "clear_row_ends",
+          "open_gaps_mm",
           "underpath",
           "rows_order",
           "fill_underlay",
@@ -3905,7 +3935,8 @@
           "auto_stop_jump_mm",
           "auto_stops",
           "auto_rows_onward",
-          "auto_mitred_corners"
+          "auto_mitred_corners",
+          "auto_open_letters"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

@@ -223,9 +223,8 @@ no longer than it. The grid, its stagger, the underlay and the travel are as wit
 With `open_gaps_mm`, StitchCraft's own setting, 0 by default, the rows leave cloth open in a gap they end on, a hole
 or a slot (`REQ-FILL-TAT-026`). Where 2 segments of one row end across a gap from each other, each reaches past the
 outline by at most half of the gap less a thread's width and the setting, and never by less than 0. The gap is the
-distance between the 2 segments, so the rows as laid say how wide it is. Every other end reaches as far as the pull
-compensation takes it. Automatic digitizing sets 0.2 mm on
-[the letters of small words](../image-to-embroidery.md#small-letters-stay-open).
+distance between the 2 segments. An end with no segment beyond it reaches as far as the pull compensation takes it. Automatic digitizing sets 0.2 mm on
+[the letters of small words](../image-to-embroidery.md#the-openings-of-small-letters).
 
 With `rows_order` `sections`, StitchCraft's own, the rows are sewn in sections in place of the route
 (`REQ-FILL-TAT-025`, `generators::tatami::sew::sections`), as C, the other open digitizer, sews a fill. Taken

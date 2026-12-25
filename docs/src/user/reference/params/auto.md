@@ -672,3 +672,16 @@ and turn by more than 60° then sews a column to each side of the corner.
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_open_letters`
+
+**Small letters stay open.** Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more
+of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn
+together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on
+to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the
+letters of a font file. Off, every word sews level rows.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
