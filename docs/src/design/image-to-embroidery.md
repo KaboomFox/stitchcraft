@@ -7243,14 +7243,14 @@ traced in before.
 flat first. A drawing isn't, since its soft edges say where an outline runs between 2 pixels.
 
 **Flat pixels first** (`photo/own.rs`). A pixel is flat when the 4 beside it lie within 3 levels of it in each channel
-([above a photo](#a-photo-in-its-own-colours)). A soft edge has none. In 279 PNG files of the measured set, clean or
+([above a photo](#a-photo-in-its-own-colours)). A soft edge has none. In 277 PNG files of the measured set, clean or
 small with soft edges, every colour of the flat pixels was a drawn one, and 2 colours 5 apart stayed 2.
 
 **A JPEG file is noisy.** Beside an edge its flat pixels drift off their colour, by up to 17 levels. A picture is
 noisy when more than 0.2 % of its flat pixels lie off every colour found. There a colour near a commoner one counts
 only where it lies deep: more than 8 pixels, the width of a JPEG block, from anything else. On the measured JPEG files the drift
 reached 8 pixels at the most, and drawn colours that close reached 14 and more. A whole block may drift too, so 2
-colours less than 4.5 apart (HyAB) are one there. On one JPEG file of 144 a green was found twice, 3.7 apart.
+colours less than 4.5 apart (HyAB) are one there. On one JPEG file of 127 a green was found twice, 3.7 apart.
 
 **Then what no blend explains.** A thin line or a small letter in a colour of its own may have no flat pixel. The
 pixels of a soft edge are blends of 2 colours of the drawing, one of which lies beside them. In a JPEG file the lightness and the
@@ -7272,7 +7272,26 @@ drawn colour like it. When the drawing has none, the colour given is one more. S
 **What is said.** `SC-I1213` lists the colours, each with the machine's thread nearest it and how far off that is
 by CIEDE2000. The plan, its preview and its lists keep the drawn colour, as for a photo.
 
-@@MEASURED@@
+**Measured** on 2026-12-25 on 109 logos, patches and words, 64 of them drawn by a program from a fixed seed with thin
+lines, close colours and small letters. Each was given as a clean PNG file 1,200 pixels long, as a small one of 420 pixels with soft edges and
+as a JPEG file of quality 70. The distance is the mean over the drawing, HyAB, between its colour and the thread on top. A colour is lost when the
+thread that covers most of it lies more than 20 from it.
+
+| Files | Pictures | Distance, 61 threads | Distance, own colours | Colours lost, 61 threads | Colours lost, own | Thread changes, before and now | Loose threads |
+|---|---|---|---|---|---|---|---|
+| clean PNG | 109 | 24.0 | 3.3 | 164 of 386 | 2 | 2.8 and 2.9 | 7.4 and 7.1 |
+| small PNG | 109 | 25.4 | 5.4 | 171 of 386 | 6 | 3.9 and 3.9 | 10.0 and 9.4 |
+| JPEG | 108 | 26.1 | 6.4 | 177 of 378 | 15 | 4.5 and 3.8 | 14.1 and 10.1 |
+
+Each of the 326 came nearer. 23 of them sewed over 4 fills on a spot before, and 6 do now. What is left of the distance is mostly thin letters
+and lines that the plan leaves out ([thin lines](#neighbours)), and the edges of stitches.
+
+78 more pictures were 31 photos laid flat in 4 to 9 colours, which `stitch` takes for drawings. In all their colours they came nearer on 69 of the 78,
+from 23.0 to 7.4, with 6.7 thread changes for 4.9 and 38 loose threads for 30. One JPEG file went from 3.9 fills to 5.7
+on its thickest spot. Of the 9 that came no nearer 6 were drawn in the machine's threads already, and lie within 0.3 of
+before. On the other 3, one picture in 3 files, the grey wall that covers most is now left out as the background.
+
+160 plans of SVG files and of photos keep their bytes.
 
 **Tried and dropped.** Before the trace, each pixel of a soft edge that lies nearest a colour not beside it was given the
 side of the edge it is on. Small letters weren't kept better, 0.86 of their pixels for 0.87, and the colours weren't

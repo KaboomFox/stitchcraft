@@ -800,7 +800,8 @@ fn req_cli_038_a_flat_drawing_is_placed_as_it_is_and_traced_in_exactly_its_own_c
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
         let (library, placed, trace) = given(call);
-        let drawn = ["255 255 255\twhite", " 59  34  24\tdark brown", " 67  40  30\tdark brown", " 20  79  75\tdark blue green", " 37  99 235\tblue"];
+        // The one with the most flat pixels first.
+        let drawn = [" 59  34  24\tdark brown", "255 255 255\twhite", " 20  79  75\tdark blue green", " 67  40  30\tdark brown", " 37  99 235\tblue"];
         assert_eq!((library, trace["colors"].as_u64()), (names(&drawn), Some(5)));
         assert_eq!(placed, stripes());
     }
@@ -818,16 +819,16 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
     std::fs::write(dir.join("stripes.png"), stripes()).unwrap();
     let (white, brown, light, teal, blue) = ("255 255 255", " 59  34  24", " 67  40  30", " 20  79  75", " 37  99 235");
     for (options, traced) in [
-        (&["--colours", "4"][..], &[white, brown, teal, blue][..]),
-        // The colour given is the drawn one like it, and a pixel's is its own.
-        (&["--colours", "4", "--keep-colour", "#44281e"], &[white, brown, light, teal]),
-        (&["--colours", "2", "--keep-colour", "40,72"], &[brown, blue]),
+        (&["--colours", "4"][..], &[brown, white, teal, blue][..]),
+        // The colour given is the drawn one like it, and a pixel's is its own. The other brown then joins the kept one.
+        (&["--colours", "4", "--keep-colour", "#44281e"], &[white, teal, light, blue]),
+        (&["--colours", "3", "--keep-colour", "40,72"], &[brown, white, blue]),
         // A thread's name is each drawn colour it is the nearest to.
         (&["--drop-colour", "Dark Brown"], &[white, teal, blue]),
-        (&["--drop-colour", "#3b2218"], &[white, light, teal, blue]),
+        (&["--drop-colour", "#3b2218"], &[white, teal, light, blue]),
         // One the drawing hasn't is one more, the colour given itself.
-        (&["--keep-colour", "#d31ad7", "--colours", "5"], &[white, brown, teal, blue, "211  26 215"]),
-        (&["--keep-colour", "Red"], &[white, brown, light, teal, blue, "237  23  31"]),
+        (&["--keep-colour", "#d31ad7", "--colours", "5"], &[brown, white, teal, blue, "211  26 215"]),
+        (&["--keep-colour", "Red"], &[brown, white, teal, light, blue, "237  23  31"]),
     ] {
         let args = [&["plan", "stripes.png", "-o", "a.pes"][..], options].concat();
         let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);

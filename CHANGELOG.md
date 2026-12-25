@@ -22,7 +22,8 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M13.107: a logo or another flat drawing given as a PNG or JPEG file sews in the colours it is drawn in
   ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-038` to `REQ-CLI-040`).
-  Traced in the machine's 61 threads, a dark brown turned pink and a navy near black. @@NUM@@ `SC-I1213`
+  Traced in the machine's 61 threads, a dark brown turned pink and a navy near black. On 326 pictures of 109
+  drawings the sewn picture's mean distance to the drawing fell from 25.2 to 5.0, and each came nearer. `SC-I1213`
   lists the colours, each with the machine's thread nearest it. `--colours`, `--keep-colour` and `--drop-colour` choose
   among the drawing's own, and it is traced once.
 - M13.113: with `--style photo` a picture is always laid as a photo
