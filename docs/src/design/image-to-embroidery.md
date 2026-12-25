@@ -551,11 +551,11 @@ the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either wa
 <!-- shot: auto-open-letters -->
 **level rows, as before**
 
-![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright, cloth shows between the letters and in the holes, and the thread goes on from letter to letter at their foot or their head., level rows, as before](../images/generated/auto-open-letters-1.png)
+![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., level rows, as before](../images/generated/auto-open-letters-1.png)
 
 **small letters open, the default**
 
-![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright, cloth shows between the letters and in the holes, and the thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
+![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
 <!-- /shot -->
 
 ### Choosing a style
