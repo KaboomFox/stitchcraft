@@ -334,7 +334,9 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: 
     let longer = longer_side(tracing.size, profile, [width, height]);
     let drawing = photo::is_drawing(decoded)?;
     if drawing && !tracing.photo {
-        return Ok(photo::own_colours(decoded).map_or_else(|why| Photo::NotRead(not_read(&why.message)), Photo::Drawing));
+        return Ok(
+            photo::own_colours(decoded).map_or_else(|| Photo::NotRead(not_read("finding them needs more work than the budget has.")), Photo::Drawing)
+        );
     }
     let laid = photo::laid(decoded, longer, colours, tracing.named(profile).as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing(Vec::new())) };

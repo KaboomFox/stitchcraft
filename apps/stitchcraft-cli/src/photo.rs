@@ -171,10 +171,10 @@ pub fn is_drawing(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
     drawing::is_drawing(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
 }
 
-/// The colours the flat drawing `picture` is drawn in ([`own`]). `SC-E0004` when finding them needs more work than the budget
+/// The colours the flat drawing `picture` is drawn in ([`own`]); nothing when finding them needs more work than the budget
 /// has.
-pub fn own_colours(picture: Pixels<'_>) -> Result<Vec<own::Found>, Diagnostic> {
-    own::own(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+pub fn own_colours(picture: Pixels<'_>) -> Option<Vec<own::Found>> {
+    own::own(picture, &mut Budget::DEFAULT.meter()).ok()
 }
 
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or

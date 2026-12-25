@@ -859,6 +859,10 @@ fn diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it() 
     let hint = "  hint: Choose the spool nearest each colour. In brackets is the name the machine's screen may show, and how far off it is. Ask for \
                 fewer with --colours. If the colour of a thin line is missing, name one of its pixels with --keep-colour X,Y.";
     assert_eq!(lines.next(), Some(hint));
+    std::fs::write(dir.join("plain.png"), png(&image::RgbaImage::from_pixel(40, 40, image::Rgba([237, 23, 31, 255])))).unwrap();
+    let (out, _) = stitch_calls(dir.path(), &["plan", "plain.png", "-o", "plain.pes"], None, &[]);
+    let one = "info SC-I1213: The picture is a flat drawing, so it was traced in 1 colour of its own: red #ed171f (Red, 0 off).\n";
+    assert!(text(&out.stderr).starts_with(one), "{}", text(&out.stderr));
 }
 
 fn diag_sc_w0822_a_kept_thread_the_trace_leaves_out_is_named() {
@@ -878,6 +882,9 @@ fn diag_sc_w0822_a_kept_thread_the_trace_leaves_out_is_named() {
         assert_eq!(calls.len(), times);
         assert!(text(&out.stderr).contains(warning), "{command}: {}", text(&out.stderr));
     }
+    // The badge has red, which the drawing has too.
+    let (out, _) = stitch_calls(dir.path(), &["plan", "badge.png", "-o", "badge.pes", "--keep-colour", "red"], None, &[]);
+    assert!(out.status.success() && !text(&out.stderr).contains("SC-W0822"), "{}", text(&out.stderr));
 }
 
 fn req_cli_025_stitch_expand_traces_a_picture_first() {

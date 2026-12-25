@@ -45,6 +45,8 @@ const DRIFT: u8 = 17;
 const BLOCK: usize = 8;
 /// How far apart (HyAB) 2 colours of a noisy picture must lie at the least: whole blocks of a JPEG file drift by less.
 const TOLD: f64 = 4.5;
+/// The fewest flat pixels of a colour that lies as deep: half of a square that reaches [`BLOCK`] each way.
+const DEEP: usize = 144;
 /// The fewest pixels in one piece that make a colour of a noisy picture.
 const PIECE: usize = 12;
 /// The fewest flat pixels that make a colour.
@@ -281,7 +283,7 @@ fn modes(counts: &Counts, meter: &mut Meter) -> Result<(Vec<Mode>, Counts), Exha
         let joins = nearest.filter(|(far, _)| *far <= NEAR).and_then(|(far, index)| {
             let to = modes.get(index)?.at;
             let between = (1..far).map(|part| round(part_way(at, to, f64::from(part) / f64::from(far)))).min().unwrap_or(0);
-            (far <= NOISE || here <= 2 * between).then_some(index)
+            (here <= 2 * between).then_some(index)
         });
         let index = joins.unwrap_or(modes.len());
         if joins.is_none() {
@@ -337,11 +339,11 @@ fn pieces(small: &Small, label: &impl Fn(usize) -> Option<usize>, count: usize, 
 /// Whether some pixel of `small` lies further than [`BLOCK`] from every one that isn't `mode`'s: whether a square of
 /// that many each way is all nearer it than to any other of the `modes` near it.
 fn deep(small: &Small, mode: &Mode, modes: &[Mode], meter: &mut Meter) -> Result<bool, Exhausted> {
-    let square = 2 * BLOCK + 1;
-    if mode.pixels < square * square / 2 {
+    if mode.pixels < DEEP {
         return Ok(false);
     }
-    let near = |other: &&Mode| other.at != mode.at && step(other.at, mode.at) <= 2 * NEAR;
+    // One further off can't be nearer a pixel that is within [`NEAR`] of this one.
+    let near = |other: &&Mode| step(other.at, mode.at) <= 2 * NEAR;
     let others: Vec<[u8; 3]> = modes.iter().filter(near).map(|other| other.at).collect();
     meter.charge(units(small.rgb.len()).saturating_mul(units(2 + others.len() / 4)))?;
     let is = |rgb: [u8; 3]| {
@@ -354,7 +356,7 @@ fn deep(small: &Small, mode: &Mode, modes: &[Mode], meter: &mut Meter) -> Result
         let (mut left, mut aslant) = (0, 0);
         for (rgb, above) in row.iter().zip(&mut above) {
             let wide = if rgb.is_some_and(is) { 1 + left.min(aslant).min(*above) } else { 0 };
-            if wide >= square {
+            if wide > 2 * BLOCK {
                 return Ok(true);
             }
             aslant = *above;
@@ -430,7 +432,7 @@ fn thin(small: &Small, flat: &[bool], found: &[Found], noisy: bool, meter: &mut 
             edge.asks = rest(edge.is.split, edge.beside | lined, &known, far) > off;
         }
         let asks = asks(&edges, known.get(..flats).unwrap_or_default());
-        if number(asks.len()) < least || known.len() >= MOST_KNOWN {
+        if known.len() >= MOST_KNOWN {
             break;
         }
         let Some((rgb, covered, explained)) = best(&edges, &asks, off, meter)? else { break };
@@ -465,19 +467,7 @@ fn edges(small: &Small, flat: &[bool], known: &[Known], meter: &mut Meter) -> Re
         let far = |known: &Known| known.rgb.iter().zip(rgb).map(|(known, level)| (known - f64::from(level)).abs()).fold(0.0, f64::max);
         known.iter().enumerate().min_by(|a, b| far(a.1).total_cmp(&far(b.1))).map_or(0, |(bit, _)| 1u32 << bit)
     };
-    let mut bits: Vec<u32> = Vec::with_capacity(size);
-    let mut last = ([0u8; 3], nearest([0; 3]));
-    for (rgb, flat) in small.rgb.iter().zip(flat) {
-        bits.push(match rgb {
-            Some(rgb) if *flat => {
-                if last.0 != *rgb {
-                    last = (*rgb, nearest(*rgb));
-                }
-                last.1
-            }
-            _ => 0,
-        });
-    }
+    let bits: Vec<u32> = small.rgb.iter().zip(flat).map(|(rgb, flat)| rgb.filter(|_| *flat).map_or(0, nearest)).collect();
     let bits = spread(&bits, small.width, BESIDE);
     let clear: Vec<u32> = small.rgb.iter().map(|rgb| u32::from(rgb.is_none())).collect();
     let clear = spread(&clear, small.width, BESIDE / 2);
