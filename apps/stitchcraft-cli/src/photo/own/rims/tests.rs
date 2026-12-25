@@ -154,10 +154,7 @@ fn req_cli_042_a_colour_that_no_blend_of_its_sides_looks_nearest_to_stays() {
     // as blue. Half as blue is a colour of the drawing too, nearer the plain blend.
     const BLUE: Pixel = [0, 60, 220, 255];
     let part = |light: f64, tint: f64| -> Pixel {
-        let ([from, from_blue, from_red], [to, to_blue, to_red]) = (split([255.0; 3]), split([0.0, 60.0, 220.0]));
-        let (y, b, r) = (from + (to - from) * light, from_blue + (to_blue - from_blue) * tint, from_red + (to_red - from_red) * tint);
-        let (red, blue) = (y + 1.402 * r, y + 1.772 * b);
-        let Rgb { r, g, b } = rounded([red, (y - 0.299 * red - 0.114 * blue) / 0.587, blue]);
+        let Rgb { r, g, b } = rounded(mixed([255.0; 3], [0.0, 60.0, 220.0], light, tint));
         [r, g, b, 255]
     };
     let plain = part(0.5, 0.5);
@@ -177,6 +174,18 @@ fn req_cli_042_a_colour_that_no_blend_of_its_sides_looks_nearest_to_stays() {
         });
         assert!(painted_in(&edge, &[WHITE, BLUE, plain, own], &[]).is_some(), "{tint} {own:?} {off:?}");
     }
+}
+
+#[test]
+fn req_cli_042_a_blend_goes_part_of_the_way_in_lightness_and_part_in_colour() {
+    let near = |one: Channels, other: Channels| one.iter().zip(other).all(|(one, other)| (one - other).abs() < 1e-9);
+    let (from, to) = ([200.0, 40.0, 80.0], [20.0, 100.0, 220.0]);
+    // As far in both it is the plain blend, a channel at a time.
+    assert!(near(mixed(from, to, 0.25, 0.25), [155.0, 55.0, 115.0]));
+    // Further in one, the other stays: the lightness, then the 2 steps from grey.
+    let ([dark, blue, red], [light, to_blue, to_red]) = (split(from), split(to));
+    let is = split(mixed(from, to, 0.25, 0.75));
+    assert!(near(is, [dark + (light - dark) * 0.25, blue + (to_blue - blue) * 0.75, red + (to_red - red) * 0.75]), "{is:?}");
 }
 
 #[test]

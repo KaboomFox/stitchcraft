@@ -20,7 +20,7 @@ use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::Rgb;
 
 use super::super::{Colour, Pixels, apart, colour, number, units};
-use super::{SWING, channels, lab, rounded, split};
+use super::{Channels, SWING, channels, lab, less, rounded, split};
 
 /// Steps across and down to the places of a disc 5 pixels wide.
 const DISK: [(isize, isize); 17] = [
@@ -173,19 +173,23 @@ fn blend(own: usize, sides: [Option<usize>; 2], colours: &[Rgb], known: &[Colour
     let white = Rgb { r: u8::MAX, g: u8::MAX, b: u8::MAX };
     let [from, to] = sides.map(|side| {
         let Rgb { r, g, b } = side.and_then(|side| colours.get(side)).copied().unwrap_or(white);
-        split(channels([r, g, b]))
+        channels([r, g, b])
     });
-    let ([from, from_blue, from_red], [to, to_blue, to_red]) = (from, to);
     let looks = |way: f64, tint: f64| {
-        let tint = tint.clamp(0.0, 1.0);
-        let light = from + (to - from) * way;
-        let (blue, red) = (from_blue + (to_blue - from_blue) * tint, from_red + (to_red - from_red) * tint);
-        let (r, b) = (light + 1.402 * red, light + 1.772 * blue);
-        let is = colour(rounded([r, (light - 0.299 * r - 0.114 * b) / 0.587, b]));
+        let is = colour(rounded(mixed(from, to, way, tint.clamp(0.0, 1.0))));
         known.iter().map(|known| apart(is, *known)).enumerate().min_by(|a, b| a.1.total_cmp(&b.1)).map(|(at, _)| at)
     };
     let mut ways = (0..STEPS).map(|step| FROM + STEP * number(step));
     ways.any(|way| [way - SWING, way, way + SWING].into_iter().any(|tint| looks(way, tint) == Some(own)))
+}
+
+/// The colour whose lightness lies `way` from `from` to `to`, and its colour `tint` of the way.
+fn mixed(from: Channels, to: Channels, way: f64, tint: f64) -> Channels {
+    let step = less(to, from);
+    let [light, _, _] = split(step);
+    let [r, g, b] = step.map(|step| light * way + (step - light) * tint);
+    let [red, green, blue] = from;
+    [red + r, green + g, blue + b]
 }
 
 #[cfg(test)]
