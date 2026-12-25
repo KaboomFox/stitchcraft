@@ -26,7 +26,7 @@ What a user can do with this version, before its first release. The entries belo
   1 mm, the letters of a word sew upright rows, all together, leave 0.2 mm of cloth in the gaps they end on, and are
   joined at their foot. A program that recognizes text reads 86 % of 680 small words, 76 before. A new
   setting of automatic digitizing, `auto_open_letters`, on by default; off sews as before, byte for byte. A tatami
-  fill has the setting `open_gaps_mm`, 0 by default. No golden file changes.
+  fill has the setting `open_gaps_mm`, 0 by default. The golden files stay as they are.
 - M13.116: the small letters of a logo given as a PNG or JPEG file sew, each of them
   ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-041`, `REQ-CLI-042`). They went
   missing one by one, merged into their ground as a photo's shading is. Of 4,935 letters in 326 pictures 408 were lost,

@@ -149,7 +149,7 @@ fn req_auto_249_the_thread_goes_on_at_the_letters_foot_or_their_head() {
         assert!((from.distance(to) - 0.7).abs() < 0.1 && from.y() > 4.8 && to.y() > 4.8, "{from:?} {to:?}");
     }
     // A T comes near an H only at its bar, at the head.
-    for join in joins("THT", 0.7) {
+    for join in joins("HTH", 0.7) {
         let [from, to] = join.unwrap();
         assert!(from.distance(to) < 0.8 && from.y() < 0.9 && to.y() < 0.9, "{from:?} {to:?}");
     }
