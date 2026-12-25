@@ -359,7 +359,8 @@ fn own_steps(name: &str, profile: &stitchcraft_plan::MachineProfile, size: Optio
 }
 
 /// The swatch library of the [`drawing`]'s own colours.
-const OWN: &str = "GIMP Palette\nName: Picked colours\nColumns: 8\n# Picked from a picture by StitchCraft's stitch plan.\n255 255 255\twhite\n237  23  31\tred\n";
+const OWN: &str =
+    "GIMP Palette\nName: Picked colours\nColumns: 8\n# Picked from a picture by StitchCraft's stitch plan.\n255 255 255\twhite\n237  23  31\tred\n";
 
 /// The names of the files and folders in `dir`, but `kept.json`, in order.
 fn left(dir: &Path) -> Vec<String> {
@@ -839,8 +840,7 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
         assert_eq!((&library[..], trace["colors"].as_u64()), (traced, u64::try_from(traced.len()).ok()), "{options:?}");
     }
     // With every colour left out, it is traced in the machine's threads without those.
-    let out: Vec<&str> =
-        ["#ffffff", "#3b2218", "#43281e", "#144f4b", "#2563eb"].into_iter().flat_map(|colour| ["--drop-colour", colour]).collect();
+    let out: Vec<&str> = ["#ffffff", "#3b2218", "#43281e", "#144f4b", "#2563eb"].into_iter().flat_map(|colour| ["--drop-colour", colour]).collect();
     let (_, calls) = stitch_calls(dir.path(), &[&["plan", "stripes.png", "-o", "a.pes"][..], &out].concat(), None, &[]);
     assert!(traced_in(&calls[0]).0.len() > 50);
 }
@@ -938,10 +938,7 @@ fn req_cli_012_the_picture_is_traced_for_the_machine_at_the_size_and_in_the_colo
     let args = ["plan", "photo.JPG", "-o", "photo.pes", "--profile", BROTHER_PE800_4X4.id, "--size", "80", "--colours", "4"];
     let (out, kept) = stitch(dir.path(), &args, None);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    assert_eq!(
-        kept.unwrap()["steps"],
-        own_steps("photo.JPG", &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults)
-    );
+    assert_eq!(kept.unwrap()["steps"], own_steps("photo.JPG", &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults));
     assert!(text(&out.stdout).contains(&format!("  profile   {} (", BROTHER_PE800_4X4.id)), "{}", text(&out.stdout));
 }
 

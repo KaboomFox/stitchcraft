@@ -89,7 +89,7 @@ use crate::commands::{palette, printable};
 use crate::files::{self, Scratch};
 use crate::photo::own::{self, Found};
 use crate::photo::turns::Taken;
-use crate::photo::{apart, colour, Before, FULL_PER_MM, Laying, MOST_CHANGES, Named};
+use crate::photo::{Before, FULL_PER_MM, Laying, MOST_CHANGES, Named, apart, colour};
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -447,7 +447,7 @@ fn drawn_traced(
     profile: &MachineProfile,
     tracing: &Tracing<'_>,
     scratch: &Scratch,
-) -> Result<Option<(Vec<u8>, Vec<Diagnostic>)>, Diagnostic> {
+) -> Result<Option<Traced>, Diagnostic> {
     let Some((colours, kept)) = drawn_in(own, profile, tracing) else { return Ok(None) };
     let count = u32::try_from(colours.len()).unwrap_or(u32::MAX).max(2);
     let steps = steps_in(&palette::gpl_colours(&colours), name, bytes, profile, tracing.size, count, tracing.fitting);
@@ -458,6 +458,9 @@ fn drawn_traced(
     let said = std::iter::once(drawn(&colours, profile)).chain(lacks).collect();
     Ok(Some((document, said)))
 }
+
+/// A document VectorCraft traced, and what was said of it.
+type Traced = (Vec<u8>, Vec<Diagnostic>);
 
 /// A colour a person keeps, and the colours of the trace that are it.
 type Kept = (Given, Vec<Rgb>);
@@ -503,11 +506,17 @@ fn drawn(colours: &[Rgb], profile: &MachineProfile) -> Diagnostic {
     let list: Vec<String> = colours
         .iter()
         .map(|rgb| {
-            let name = palette.nearest(*rgb).map(|entry| format!(" ({}, {:.0} off)", entry.name, ciede2000(Lab::from_rgb(*rgb), Lab::from_rgb(entry.color))));
+            let name = palette
+                .nearest(*rgb)
+                .map(|entry| format!(" ({}, {:.0} off)", entry.name, ciede2000(Lab::from_rgb(*rgb), Lab::from_rgb(entry.color))));
             format!("{} {rgb}{}", words(*rgb), name.unwrap_or_default())
         })
         .collect();
-    let count = if colours.len() == 1 { "1 colour of its own".to_string() } else { format!("{} colours of its own, its background among them", colours.len()) };
+    let count = if colours.len() == 1 {
+        "1 colour of its own".to_string()
+    } else {
+        format!("{} colours of its own, its background among them", colours.len())
+    };
     Diagnostic::new(Code::DrawingColours, format!("The picture is a flat drawing, so it was traced in {count}: {}.", list.join(", ")))
     .with_fix(Fix::Hint(
         "Choose the spool nearest each colour. In brackets is the name the machine's screen may show, and how far off it is. Ask for fewer with --colours. \

@@ -4,13 +4,13 @@
 //! **Why.** A machine names 61 threads, most of them vivid. Traced in those, a logo's dark brown turns pink and its
 //! navy near black. A logo has few colours, and a person threads the spool they choose, so it is traced in its own.
 //!
-//! **From flat pixels first** ([`flats`]). A pixel is flat when the 4 beside it are its colour, but for noise, as
+//! **From flat pixels first** (`flats`). A pixel is flat when the 4 beside it are its colour, but for noise, as
 //! [`super::drawing`] counts them. A soft edge's blends aren't flat, so they give no colour, and in a PNG file every
 //! colour of the flat pixels is a drawn one, however close 2 of them lie. A JPEG file is noisy: beside each edge the
-//! flat pixels drift off their colour. So in a picture whose flat pixels scatter ([`NOISY`]) a colour near another one
-//! counts only where it lies further than a JPEG file's block, 8 pixels, from anything else ([`BLOCK`]).
+//! flat pixels drift off their colour. So in a picture whose flat pixels scatter (`NOISY`) a colour near another one
+//! counts only where it lies further than a JPEG file's block, 8 pixels, from anything else (`BLOCK`).
 //!
-//! **Then what no blend explains** ([`thin`]). A thin line or a small letter in a colour of its own may have no flat
+//! **Then what no blend explains** (`thin`). A thin line or a small letter in a colour of its own may have no flat
 //! pixel. A pixel of a soft edge is a blend of 2 colours of the drawing, one of which lies beside it. The pixels that
 //! are no such blend are asked which one colour, blended with what lies round each, explains most of them. A colour
 //! too like one found already isn't taken ([`LIKE`]).
@@ -197,6 +197,9 @@ fn rounded(channels: Channels) -> Rgb {
     Rgb { r, g, b }
 }
 
+/// A number for each colour: how many pixels have it, or the place of its [`Mode`].
+type Counts = BTreeMap<[u8; 3], usize>;
+
 /// A colour many flat pixels have, with those near it that no other claimed.
 struct Mode {
     at: [u8; 3],
@@ -206,7 +209,7 @@ struct Mode {
 
 /// The colours of the `flat` pixels of `small`, the commonest first, and whether the picture is noisy.
 fn flats(small: &Small, flat: &[bool], meter: &mut Meter) -> Result<(Vec<Found>, bool), Exhausted> {
-    let mut counts: BTreeMap<[u8; 3], usize> = BTreeMap::new();
+    let mut counts: Counts = BTreeMap::new();
     for rgb in small.rgb.iter().zip(flat).filter_map(|(rgb, flat)| rgb.filter(|_| *flat)) {
         *counts.entry(rgb).or_default() += 1;
     }
@@ -239,17 +242,23 @@ fn flats(small: &Small, flat: &[bool], meter: &mut Meter) -> Result<(Vec<Found>,
 
 /// The commonest colours of `counts`, and which of them each colour is of. A colour is taken with those within
 /// [`NOISE`] of it. Within [`NEAR`] of one taken before it is that one's, unless the colours between them are rarer.
-fn modes(counts: &BTreeMap<[u8; 3], usize>, meter: &mut Meter) -> Result<(Vec<Mode>, BTreeMap<[u8; 3], usize>), Exhausted> {
+fn modes(counts: &Counts, meter: &mut Meter) -> Result<(Vec<Mode>, Counts), Exhausted> {
     // A colour with those 1 level beside it: a JPEG file spreads one over a few.
     let round = |[r, g, b]: [u8; 3]| -> usize {
         let beside = |level: u8| level.saturating_sub(1)..=level.saturating_add(1);
-        beside(r).map(|r| beside(g).map(|g| counts.range([r, g, b.saturating_sub(1)]..=[r, g, b.saturating_add(1)]).map(|(_, count)| *count).sum::<usize>()).sum::<usize>()).sum()
+        beside(r)
+            .map(|r| {
+                beside(g)
+                    .map(|g| counts.range([r, g, b.saturating_sub(1)]..=[r, g, b.saturating_add(1)]).map(|(_, count)| *count).sum::<usize>())
+                    .sum::<usize>()
+            })
+            .sum()
     };
     meter.charge(units(counts.len()).saturating_mul(27))?;
     let mut order: Vec<(usize, [u8; 3])> = counts.keys().map(|rgb| (round(*rgb), *rgb)).collect();
     order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     let mut modes: Vec<Mode> = Vec::new();
-    let mut of: BTreeMap<[u8; 3], usize> = BTreeMap::new();
+    let mut of: Counts = BTreeMap::new();
     let mut tried = 0;
     for (here, at) in order {
         if of.contains_key(&at) || tried >= MODES {
@@ -259,8 +268,11 @@ fn modes(counts: &BTreeMap<[u8; 3], usize>, meter: &mut Meter) -> Result<(Vec<Mo
         meter.charge(units(counts.len()))?;
         let low = at.map(|level| level.saturating_sub(NOISE));
         let high = at.map(|level| level.saturating_add(NOISE));
-        let mine: Vec<([u8; 3], usize)> =
-            counts.range(low..=high).filter(|(rgb, _)| step(**rgb, at) <= NOISE && !of.contains_key(*rgb)).map(|(rgb, count)| (*rgb, *count)).collect();
+        let mine: Vec<([u8; 3], usize)> = counts
+            .range(low..=high)
+            .filter(|(rgb, _)| step(**rgb, at) <= NOISE && !of.contains_key(*rgb))
+            .map(|(rgb, count)| (*rgb, *count))
+            .collect();
         let pixels: usize = mine.iter().map(|(_, count)| *count).sum();
         if pixels < LEAST {
             continue;
@@ -484,7 +496,12 @@ fn edges(small: &Small, flat: &[bool], known: &[Known], meter: &mut Meter) -> Re
 fn spread(bits: &[u32], width: usize, reach: usize) -> Vec<u32> {
     let row = |at: usize| at.checked_div(width);
     let across: Vec<u32> = (0..bits.len())
-        .map(|at| (at.saturating_sub(reach)..=at + reach).filter(|other| row(*other) == row(at)).filter_map(|other| bits.get(other)).fold(0, |all, bits| all | bits))
+        .map(|at| {
+            (at.saturating_sub(reach)..=at + reach)
+                .filter(|other| row(*other) == row(at))
+                .filter_map(|other| bits.get(other))
+                .fold(0, |all, bits| all | bits)
+        })
         .collect();
     let down = |at: usize| {
         let rows = (0..=2 * reach).filter_map(|step| (at + step * width).checked_sub(reach * width));

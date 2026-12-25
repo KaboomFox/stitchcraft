@@ -7246,9 +7246,9 @@ flat first. A drawing isn't, since its soft edges say where an outline runs betw
 ([above a photo](#a-photo-in-its-own-colours)). A soft edge has none. In 277 PNG files of the measured set, clean or
 small with soft edges, every colour of the flat pixels was a drawn one, and 2 colours 5 apart stayed 2.
 
-**A JPEG file is noisy.** Beside an edge its flat pixels drift off their colour, by up to 17 levels. A picture is
-noisy when more than 0.2 % of its flat pixels lie off every colour found. There a colour near a commoner one counts
-only where it lies deep: more than 8 pixels, the width of a JPEG block, from anything else. On the measured JPEG files the drift
+**A JPEG file has noise.** Beside an edge its flat pixels drift off their colour, by up to 17 levels. A picture
+counts as noisy when more than 0.2 % of its flat pixels lie off every colour found. There a colour near a commoner one counts
+only where it lies more than 8 pixels from anything else, which is the width of a JPEG block. On the measured JPEG files the drift
 reached 8 pixels at the most, and drawn colours that close reached 14 and more. A whole block may drift too, so 2
 colours less than 4.5 apart (HyAB) are one there. On one JPEG file of 127 a green was found twice, 3.7 apart.
 

@@ -10,7 +10,7 @@
 //! Flesh Pink, and the other is named by its colour); a colour as `#rrggbb`, which is the machine's thread nearest it by the
 //! palette's own matching ([`Palette::nearest`]); or a pixel of the picture as `X,Y`, from its left and top
 //! edges, which is the thread nearest that pixel's colour, its alpha left aside. Each is read to one entry of
-//! the machine's palette ([`chosen`]), before VectorCraft runs, so that a mistake is a usage error that
+//! the machine's palette ([`given`]), before VectorCraft runs, so that a mistake is a usage error that
 //! costs no trace. A colour given twice, or 2 colours with one nearest thread, keep that thread once.
 //!
 //! **A pixel needs the picture decoded.** `stitch` decodes pictures only with its `cutout` feature, which
@@ -124,12 +124,6 @@ pub fn each_once(given: &[Given]) -> Vec<&'static PaletteEntry> {
     entries
 }
 
-/// The entries of `palette` that `colours`, given with `option`, name, each once, in the order first named ([`given`]).
-#[cfg(test)]
-pub fn chosen(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<&'static PaletteEntry>, Unchosen> {
-    given(colours, option, palette, pixel).map(|given| each_once(&given))
-}
-
 /// The palette's threads: the entries colour matching may choose, which `stitch palette` writes.
 pub fn threads(palette: &Palette) -> impl Iterator<Item = &'static PaletteEntry> {
     palette.entries.iter().filter(|entry| entry.matchable)
@@ -224,6 +218,11 @@ mod tests {
     use stitchcraft_plan::palette::BROTHER_PEC;
 
     use super::*;
+
+    /// The entries of `palette` that `colours`, given with `option`, name, each once, in the order first named ([`given`]).
+    fn chosen(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<&'static PaletteEntry>, Unchosen> {
+        given(colours, option, palette, pixel).map(|given| each_once(&given))
+    }
 
     fn names(colours: &[&str], pixel: &mut Pixels<'_>) -> Result<Vec<&'static str>, Unchosen> {
         let colours: Vec<Colour> = colours.iter().map(|text| colour(text).unwrap()).collect();

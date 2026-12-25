@@ -48,7 +48,15 @@ fn disc(x: f64, y: f64, radius: f64) -> bool {
 
 #[test]
 fn req_cli_039_a_drawing_has_its_colours_and_no_blend_of_its_soft_edges() {
-    let badge = |x: f64, y: f64| if disc(x, y, 20.0) { TEAL } else if disc(x, y, 48.0) { BROWN } else { WHITE };
+    let badge = |x: f64, y: f64| {
+        if disc(x, y, 20.0) {
+            TEAL
+        } else if disc(x, y, 48.0) {
+            BROWN
+        } else {
+            WHITE
+        }
+    };
     assert_eq!(found(120, &drawn(120, badge)), [WHITE, BROWN, TEAL]);
     // Nothing of a picture without a flat pixel, and a transparent pixel is no colour.
     assert!(found(2, &[9; 16]).is_empty());
@@ -59,12 +67,28 @@ fn req_cli_039_a_drawing_has_its_colours_and_no_blend_of_its_soft_edges() {
 
 #[test]
 fn req_cli_039_two_close_colours_stay_2_and_a_jpeg_file_s_drift_is_none() {
-    let close = |x: f64, y: f64| if y < 40.0 { WHITE } else if x < 50.0 { NEAR_BROWN } else { BROWN };
+    let close = |x: f64, y: f64| {
+        if y < 40.0 {
+            WHITE
+        } else if x < 50.0 {
+            NEAR_BROWN
+        } else {
+            BROWN
+        }
+    };
     assert_eq!(found(120, &drawn(120, close)), [BROWN, WHITE, NEAR_BROWN]);
     let jpeg = found(120, &as_jpeg(120, &drawn(120, close), 70));
     assert!(are(&jpeg, &[BROWN, WHITE, NEAR_BROWN], 4), "{jpeg:?}");
     // Many edges, and each colour once.
-    let stripes = |x: f64, y: f64| if y > 90.0 { WHITE } else if (x / 15.0) % 2.0 < 1.0 { [202, 60, 40] } else { TEAL };
+    let stripes = |x: f64, y: f64| {
+        if y > 90.0 {
+            WHITE
+        } else if (x / 15.0) % 2.0 < 1.0 {
+            [202, 60, 40]
+        } else {
+            TEAL
+        }
+    };
     let jpeg = found(120, &as_jpeg(120, &drawn(120, stripes), 70));
     assert_eq!(jpeg.len(), 3, "{jpeg:?}");
 }
@@ -73,7 +97,15 @@ fn req_cli_039_two_close_colours_stay_2_and_a_jpeg_file_s_drift_is_none() {
 fn req_cli_039_in_a_noisy_picture_2_colours_hard_to_tell_apart_are_1() {
     // Below 80 every other pixel is 3 levels off, as noise. Above are 2 greys side by side.
     let greys = |light: u8| {
-        let level = |x: usize, y: usize| if y >= 80 { 160 + 3 * u8::from(x % 2 == 0) } else if x < 70 { 60 } else { light };
+        let level = |x: usize, y: usize| {
+            if y >= 80 {
+                160 + 3 * u8::from(x.is_multiple_of(2))
+            } else if x < 70 {
+                60
+            } else {
+                light
+            }
+        };
         let rgba: Vec<u8> = (0..14_400).flat_map(|at| [[level(at % 120, at / 120); 3].as_slice(), &[255]].concat()).collect();
         found(120, &rgba).len()
     };
@@ -100,7 +132,15 @@ fn req_cli_039_a_thin_line_has_its_colour_and_one_in_a_known_colour_adds_none() 
         assert!(step(*white, WHITE) <= 2 && step(*teal, TEAL) <= 4 && step(*line, red) <= off, "{two:?}");
     }
     // One too like a known colour is that colour.
-    let alike = |x: f64, y: f64| if line(x, y, 20.0) { [24, 96, 88] } else if y > 100.0 { TEAL } else { WHITE };
+    let alike = |x: f64, y: f64| {
+        if line(x, y, 20.0) {
+            [24, 96, 88]
+        } else if y > 100.0 {
+            TEAL
+        } else {
+            WHITE
+        }
+    };
     assert_eq!(found(120, &drawn(120, alike)), [WHITE, TEAL]);
 }
 
