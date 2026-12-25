@@ -41,7 +41,7 @@ const NEAR: u8 = 10;
 const DRIFT: u8 = 17;
 /// How far from anything else a noisy picture's colour must reach, in pixels, when it is near another: past a JPEG
 /// file's block.
-const BLOCK: u8 = 8;
+const BLOCK: usize = 8;
 /// The fewest pixels in one piece that make a colour of a noisy picture.
 const PIECE: usize = 12;
 /// The fewest flat pixels that make a colour.
@@ -134,7 +134,8 @@ impl Small {
             let (Some(x), Some(y)) = (at.checked_rem(width), at.checked_div(width)) else { break };
             let Some([r, g, b, opaque, all]) = sums.get_mut(y / by * across + x / by) else { continue };
             *all += 1;
-            if let [red, green, blue, 128..] = *pixel {
+            let [red, green, blue, alpha] = *pixel;
+            if alpha >= 128 {
                 *opaque += 1;
                 *r += u32::from(red);
                 *g += u32::from(green);
@@ -206,20 +207,19 @@ fn flats(small: &Small, flat: &[bool], meter: &mut Meter) -> Result<(Vec<Found>,
     let label = |at: usize| small.at(at).filter(|_| flat.get(at).copied().unwrap_or(false)).and_then(|rgb| of.get(&rgb).copied());
     let off: usize = counts.iter().filter(|(rgb, _)| !modes.iter().any(|mode| step(mode.at, **rgb) <= 1)).map(|(_, count)| *count).sum();
     let noisy = number(off) > NOISY * number(all);
-    let mut kept: Vec<(usize, &Mode)> = Vec::new();
+    let mut kept: Vec<&Mode> = Vec::new();
     if noisy {
-        let (pieces, depths) = shapes(small, &label, modes.len(), meter)?;
-        for (index, mode) in modes.iter().enumerate() {
-            let near = kept.iter().any(|(_, other)| step(other.at, mode.at) <= DRIFT);
-            let deep = depths.get(index).is_some_and(|depth| *depth > BLOCK);
-            if (deep || !near) && pieces.get(index).is_some_and(|piece| *piece >= PIECE) {
-                kept.push((index, mode));
+        let pieces = pieces(small, &label, modes.len(), meter)?;
+        for (mode, piece) in modes.iter().zip(pieces) {
+            let near = kept.iter().any(|other| step(other.at, mode.at) <= DRIFT);
+            if piece >= PIECE && (!near || deep(small, mode, &modes, meter)?) {
+                kept.push(mode);
             }
         }
     } else {
-        kept = modes.iter().enumerate().collect();
+        kept = modes.iter().collect();
     }
-    let found = kept.into_iter().map(|(_, mode)| {
+    let found = kept.into_iter().map(|mode| {
         let [r, g, b] = mode.at;
         let rgb = if noisy { rounded(mode.sum.map(|sum| sum / number(mode.pixels))) } else { Rgb { r, g, b } };
         Found { rgb, pixels: number(mode.pixels) }
@@ -287,55 +287,60 @@ fn part_way(from: [u8; 3], to: [u8; 3], share: f64) -> [u8; 3] {
     way
 }
 
-/// Of each of `count` labels, how many pixels its largest piece has, and how deep it lies: how many pixels its deepest
-/// pixel is from the nearest that is another's, up or down, across or aslant.
-fn shapes(small: &Small, label: &impl Fn(usize) -> Option<usize>, count: usize, meter: &mut Meter) -> Result<(Vec<usize>, Vec<u8>), Exhausted> {
+/// Of each of `count` labels, how many pixels its largest piece has.
+fn pieces(small: &Small, label: &impl Fn(usize) -> Option<usize>, count: usize, meter: &mut Meter) -> Result<Vec<usize>, Exhausted> {
     let size = small.rgb.len();
-    meter.charge(units(size).saturating_mul(4))?;
-    let labels: Vec<Option<usize>> = (0..size).map(label).collect();
-    let of = |at: usize| labels.get(at).copied().flatten();
-    let (mut pieces, mut depths) = (vec![0usize; count], vec![0u8; count]);
-    let mut seen = vec![false; size];
+    meter.charge(units(size).saturating_mul(2))?;
+    let mut labels: Vec<Option<usize>> = (0..size).map(label).collect();
+    let mut pieces = vec![0usize; count];
     let mut open: Vec<usize> = Vec::new();
     for start in 0..size {
-        let Some(index) = of(start).filter(|_| !seen.get(start).copied().unwrap_or(true)) else { continue };
+        let Some(index) = labels.get(start).copied().flatten() else { continue };
         let mut piece = 0;
         open.push(start);
         while let Some(at) = open.pop() {
-            let Some(seen) = seen.get_mut(at).filter(|seen| !**seen) else { continue };
-            *seen = true;
+            // Each pixel is counted once: its label goes with it.
+            let Some(label) = labels.get_mut(at).filter(|label| **label == Some(index)) else { continue };
+            *label = None;
             piece += 1;
-            open.extend(small.beside(at).into_iter().flatten().filter(|other| of(*other) == Some(index)));
+            open.extend(small.beside(at).into_iter().flatten());
         }
         if let Some(largest) = pieces.get_mut(index) {
             *largest = piece.max(*largest);
         }
     }
-    // Deep by chessboard steps: once down the rows and once up them.
-    let width = small.width;
-    let mut deep = vec![0u8; size];
-    let least = |deep: &[u8], at: usize, others: [Option<usize>; 4]| {
-        let same = |other: usize| if of(other) == of(at) { deep.get(other).copied().unwrap_or(0) } else { 0 };
-        others.into_iter().map(|other| other.map_or(0, same)).min().unwrap_or(0).saturating_add(1)
+    Ok(pieces)
+}
+
+/// Whether some pixel of `small` lies further than [`BLOCK`] from every one that isn't `mode`'s: whether a square of
+/// that many each way is all nearer it than to any other of the `modes` near it.
+fn deep(small: &Small, mode: &Mode, modes: &[Mode], meter: &mut Meter) -> Result<bool, Exhausted> {
+    let square = 2 * BLOCK + 1;
+    if mode.pixels < square * square / 2 {
+        return Ok(false);
+    }
+    let near = |other: &&Mode| other.at != mode.at && step(other.at, mode.at) <= 2 * NEAR;
+    let others: Vec<[u8; 3]> = modes.iter().filter(near).map(|other| other.at).collect();
+    meter.charge(units(small.rgb.len()).saturating_mul(units(2 + others.len() / 4)))?;
+    let is = |rgb: [u8; 3]| {
+        let far = step(rgb, mode.at);
+        far <= NEAR && others.iter().all(|other| step(rgb, *other) >= far)
     };
-    let inside = |at: usize| small.beside(at).is_some() && of(at).is_some();
-    for at in (0..size).filter(|at| inside(*at)) {
-        let depth = least(&deep, at, [at.checked_sub(1), at.checked_sub(width + 1), at.checked_sub(width), at.checked_sub(width - 1)]);
-        if let Some(deep) = deep.get_mut(at) {
-            *deep = depth;
+    // Of each pixel of a row, how wide the largest such square is whose lower right corner it is.
+    let mut above = vec![0usize; small.width];
+    for row in small.rgb.chunks(small.width.max(1)) {
+        let (mut left, mut aslant) = (0, 0);
+        for (rgb, above) in row.iter().zip(&mut above) {
+            let wide = if rgb.is_some_and(is) { 1 + left.min(aslant).min(*above) } else { 0 };
+            if wide >= square {
+                return Ok(true);
+            }
+            aslant = *above;
+            *above = wide;
+            left = wide;
         }
     }
-    for at in (0..size).rev().filter(|at| inside(*at)) {
-        let depth = least(&deep, at, [Some(at + 1), Some(at + width + 1), Some(at + width), Some(at + width - 1)]);
-        if let Some(deep) = deep.get_mut(at) {
-            *deep = depth.min(*deep);
-        }
-        let depth = deep.get(at).copied().unwrap_or(0);
-        if let Some(deepest) = of(at).and_then(|index| depths.get_mut(index)) {
-            *deepest = depth.max(*deepest);
-        }
-    }
-    Ok((pieces, depths))
+    Ok(false)
 }
 
 /// Lightness and the 2 steps from grey of `rgb`, as a JPEG file keeps them: it blends an edge's lightness finer than
