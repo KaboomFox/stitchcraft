@@ -88,32 +88,27 @@ fn req_cli_043_a_spot_as_strong_in_the_dark_counts_more() {
     for (light, want) in [(0.0, 20.0), (50.0, 10.0 / 1.5), (100.0, 4.0)] {
         close(strong(light), want);
     }
-    // The least of the 8 steps counts, whichever way it lies: 4.48 pixels away, or 3.17 each on a slant.
+    // The least of the 8 steps counts, whichever way it lies: 4.48 pixels away, or 3.17 across and down on a slant.
     let one = sheet([31, 31], |_, _| Some(0));
-    let ways = [[4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -3], [0, -4], [3, -3]];
-    for [across, down] in ways {
-        let there = [15_isize + across, 15 + down].map(|at| usize::try_from(at).unwrap());
-        let soft: Vec<Colour> = (0..31 * 31)
-            .map(|here| {
-                let here = [here % 31, here / 31];
-                [if here == [15, 15] { 10.0 } else { 0.0 }, if within(here, there, 1.0) { 0.0 } else { 6.0 }, 0.0]
-            })
-            .collect();
-        // Everywhere but there 6 across from the middle's 6 in hue... the middle has 6 too, so only that way differs more.
-        let least = strength(&one, (&soft, &vec![[50.0, 0.0, 0.0]; 31 * 31]), 0, 15 * 31 + 15);
-        close(least, 10.0 / 1.5);
-        let steps = Spot { middle: [15, 15], radius: 0, strong: 0.0 }.steps(&one, &soft);
-        assert_eq!(steps.iter().filter(|step| step[1] > 5.0).count(), 1, "{across} {down}");
+    for [across, down] in [[4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -3], [0, -4], [3, -3]] {
+        let there = [across, down].map(|away: isize| 15_usize.checked_add_signed(away).unwrap());
+        // 10 lighter than all round it, and 6 lighter than what lies that way.
+        let light = |here: [usize; 2]| if here == [15, 15] { 10.0 } else { f64::from(u8::from(within(here, there, 1.0))) * 4.0 };
+        let soft: Vec<Colour> = (0..31 * 31).map(|here| [light([here % 31, here / 31]), 0.0, 0.0]).collect();
+        close(strength(&one, (&soft, &vec![[50.0, 0.0, 0.0]; 31 * 31]), 0, 15 * 31 + 15), 6.0 / 1.5);
     }
 }
 
 #[test]
 fn req_cli_043_a_spot_is_the_strongest_place_near_it() {
     let strong = [1.0, 5.0, 2.0, 5.0, 1.0, 1.0, 1.0, 6.0];
-    let is = |at: usize, near: usize| strongest(&strong, 4, [at % 4, at / 4], near, &mut meter()).unwrap();
+    let is = |at: usize, near: usize| is_peak(&strong, 4, [at % 4, at / 4], near, &mut meter()).unwrap();
     // 4 across and 2 down. Of 2 as strong both are, and a stronger one hides those within its reach alone, on a slant too.
     assert_eq!([is(1, 1), is(3, 1), is(1, 2), is(7, 9), is(0, 1), is(2, 1)], [true, false, false, true, false, false]);
-    assert_eq!(work(|meter| strongest(&strong, 4, [0, 0], 2, meter)), 25);
+    assert!(is_peak(&[5.0, 1.0, 5.0], 3, [0, 0], 2, &mut meter()).unwrap() && is_peak(&[5.0, 1.0, 5.0], 3, [2, 0], 2, &mut meter()).unwrap());
+    // One of 4 is none, and costs nothing to pass over.
+    assert!(!is_peak(&[4.0], 1, [0, 0], 1, &mut meter()).unwrap() && is_peak(&[4.1], 1, [0, 0], 1, &mut meter()).unwrap());
+    assert_eq!((work(|meter| is_peak(&strong, 4, [1, 0], 2, meter)), work(|meter| is_peak(&strong, 4, [0, 0], 2, meter))), (25, 0));
 }
 
 #[test]
@@ -132,6 +127,24 @@ fn req_cli_043_the_60_clearest_spots_count_none_on_another() {
     assert_eq!(places, (20..80).collect::<Vec<_>>());
 }
 
+#[test]
+fn req_cli_043_a_spot_within_the_larger_radius_of_a_clearer_one_is_none() {
+    // At 4 pixels to the millimetre: a radius of 1 mm is 4 pixels, and one of 1.5 mm is 6.
+    let spot = |x: usize, y: usize, radius: usize, strong: f64| (Spot { middle: [x, y], radius, strong }, [[0.0; 3]; 8]);
+    let left = |found: Vec<(Spot, [Colour; 8])>| -> Vec<f64> {
+        Spots::clearest(found, 4.0, &mut meter()).unwrap().0.iter().map(|(spot, _)| spot.strong).collect()
+    };
+    assert_eq!(left(vec![spot(14, 10, 1, 5.0), spot(10, 10, 1, 6.0), spot(10, 15, 1, 7.0)]), [7.0, 6.0]);
+    assert_eq!(left(vec![spot(10, 10, 2, 6.0), spot(15, 10, 0, 5.0), spot(17, 10, 0, 4.5)]), [6.0, 4.5]);
+    assert_eq!(left(vec![spot(10, 10, 0, 6.0), spot(15, 10, 2, 5.0), spot(13, 13, 1, 4.5)]), [6.0, 4.5]);
+}
+
+#[test]
+fn req_cli_043_both_tests_hold_up_to_their_bounds() {
+    assert_eq!([[0.01, 0.1], [0.0101, 0.0], [0.0, 0.101], [0.5, 0.5]].map(colours_hold), [true, false, false, false]);
+    assert_eq!([0.5, 0.499, -3.0, 9.0].map(spots_hold), [true, false, false, true]);
+}
+
 /// 2 spots, the first of radius 1 mm at `[20, 20]` and the second of 0.7 mm at `[23, 20]`, on 40 × 30 pixels.
 fn pair() -> (Spots, Sheet) {
     let spot = |middle, radius| (Spot { middle, radius, strong: 9.0 }, [[10.0, 0.0, 0.0]; 8]);
@@ -146,7 +159,9 @@ fn req_cli_043_a_spot_weighs_whole_to_its_radius_and_no_more_past_1_8_of_it() {
     let at = |weights: &[f64], x: usize, y: usize| weights[y * 40 + x];
     let alone = weights(&one);
     // 4 pixels are its radius: whole to 4, a quarter less at 4.8 and none from 7.2 on.
-    for (x, y, want) in [(20, 20, 1.0), (24, 20, 1.0), (20, 16, 1.0), (25, 20, 0.6875), (20, 26, 0.375), (13, 20, 0.0625), (12, 20, 0.0), (20, 28, 0.0)] {
+    for (x, y, want) in
+        [(20, 20, 1.0), (24, 20, 1.0), (20, 16, 1.0), (25, 20, 0.6875), (20, 26, 0.375), (13, 20, 0.0625), (12, 20, 0.0), (20, 28, 0.0)]
+    {
         close(at(&alone, x, y), want);
     }
     close(at(&alone, 23, 24), 0.6875);
@@ -165,7 +180,8 @@ fn req_cli_043_a_spot_weighs_whole_to_its_radius_and_no_more_past_1_8_of_it() {
 #[test]
 fn req_cli_043_a_picture_shows_the_part_of_a_step_that_goes_the_photo_s_way() {
     let own = [10.0, 0.0, -5.0];
-    let shown = [[10.0, 0.0, -5.0], [5.0, 0.0, -2.5], [0.0, 7.0, 0.0], [-10.0, 0.0, 5.0], [90.0, 0.0, -9.0], [0.0; 3]].map(|step| part_shown(own, step));
+    let shown =
+        [[10.0, 0.0, -5.0], [5.0, 0.0, -2.5], [0.0, 7.0, 0.0], [-10.0, 0.0, 5.0], [90.0, 0.0, -9.0], [0.0; 3]].map(|step| part_shown(own, step));
     for (got, want) in shown.into_iter().zip([1.0, 0.5, 0.0, -0.5, 1.0, 0.0]) {
         close(got, want);
     }
@@ -191,7 +207,7 @@ fn req_cli_043_the_spots_shown_count_by_how_much_they_are_the_subject() {
 #[test]
 fn req_cli_043_few_places_may_be_served_by_a_colour_far_worse_than_before() {
     // 10 pixels in a row, 8 light and 2 dark, far apart; the 5 to the left are the subject, one of them by half.
-    let photo = Sheet::new(10, 100.0, (0..10).map(|x| Some(grey(if x == 4 || x == 9 { 0 } else { 200 }))).collect());
+    let photo = Sheet::new(10, 1.0, (0..10).map(|x| Some(grey(if x == 4 || x == 9 { 0 } else { 200 }))).collect());
     let subject = [1.0, 1.0, 1.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0];
     let worse = |first: &[Rgb], second: &[Rgb]| far_worse(&photo, &subject, [first, second], &mut meter()).unwrap();
     let both = [grey(0), grey(200)];
@@ -206,6 +222,7 @@ fn req_cli_043_few_places_may_be_served_by_a_colour_far_worse_than_before() {
     assert_eq!(worse(&both, &[grey(29), grey(200)]), [0.0; 2]);
     assert!(worse(&both, &[grey(33), grey(200)])[0] > 0.1);
     // Of less than a pixel no more than that is worse, and a transparent pixel counts for nothing.
-    let part = |subject: f64| far_worse(&Sheet::new(2, 4.0, vec![Some(grey(0)), None]), &[subject, 1.0], [&both, &[grey(200)]], &mut meter()).unwrap();
+    let part =
+        |subject: f64| far_worse(&Sheet::new(2, 4.0, vec![Some(grey(0)), None]), &[subject, 1.0], [&both, &[grey(200)]], &mut meter()).unwrap();
     assert_eq!((part(0.25), part(1.0)), ([0.25, 0.75], [1.0, 0.0]));
 }

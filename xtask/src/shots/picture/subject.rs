@@ -27,7 +27,8 @@ pub(super) fn threads() -> Result<Vec<u8>, String> {
     };
     let (once, _) = laid(photo::Before::default())?;
     let alpha = (0..PEAR_SIDE * PEAR_SIDE).map(|at| u8::from(scene(f64::from(at % PEAR_SIDE) + 0.5, f64::from(at / PEAR_SIDE) + 0.5).1) * u8::MAX);
-    let (favoured, second) = laid(photo::Before { mask: Some(Mask { width: side, height: side, alpha: alpha.collect() }), ..photo::Before::default() })?;
+    let (favoured, second) =
+        laid(photo::Before { mask: Some(Mask { width: side, height: side, alpha: alpha.collect() }), ..photo::Before::default() })?;
     if !second {
         return Err("the dog's first picture sews, so there is no second to show".to_string());
     }

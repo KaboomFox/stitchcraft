@@ -125,7 +125,7 @@ pub fn better(
     };
     let Some(colours) = super::colours((sheet, few), (out, &counts), (count, None), to_pick)? else { return Ok(None) };
     let worse = far_worse(sheet, &subject, [&first.colours, &colours], to_compare)?;
-    if worse.iter().zip(WORSE).any(|(share, most)| *share > most) {
+    if !colours_hold(worse) {
         return Ok(None);
     }
     let spots = Spots::of(sheet, to_compare)?;
@@ -135,7 +135,17 @@ pub fn better(
     let second = Picture { colours, cloth, alike };
     let mut shown = |picture: &Picture| spots.shown(&picture.cloth.shown(&picture.colours, sheet), &subject, to_compare);
     let more = shown(&second)? - shown(first)?;
-    Ok((more >= MORE).then_some((favour, second)))
+    Ok(spots_hold(more).then_some((favour, second)))
+}
+
+/// Whether the colour test holds when these shares of the subject and of the background are served far worse.
+fn colours_hold(worse: [f64; 2]) -> bool {
+    worse.iter().zip(WORSE).all(|(share, most)| *share <= most)
+}
+
+/// Whether the spot test holds when the second picture shows so much `more` of the subject's spots.
+fn spots_hold(more: f64) -> bool {
+    more >= MORE
 }
 
 /// The shares of the subject and of the background that the second of 2 sets of colours serves far worse than the first: whose
@@ -221,16 +231,23 @@ impl Spots {
         for (radius, mm) in RADII.iter().enumerate() {
             let (soft, field) = (sheet.soft(NEAR * mm, meter)?, sheet.soft(ROUND * mm, meter)?);
             meter.charge(units(soft.len() * WAYS.len()))?;
-            let strong: Vec<f64> = sheet.opaque().enumerate().map(|(at, opaque)| if opaque { strength(sheet, (&soft, &field), radius, at) } else { 0.0 }).collect();
+            let strong: Vec<f64> =
+                sheet.opaque().enumerate().map(|(at, opaque)| if opaque { strength(sheet, (&soft, &field), radius, at) } else { 0.0 }).collect();
             let near = whole((PEAK * mm * sheet.per_mm).round()).max(1);
-            for (at, own) in strong.iter().enumerate().filter(|(_, own)| **own > LEAST) {
+            for (at, own) in strong.iter().enumerate() {
                 let middle = [at % sheet.width, at / sheet.width];
-                if strongest(&strong, sheet.width, middle, near, meter)? {
+                if is_peak(&strong, sheet.width, middle, near, meter)? {
                     let spot = Spot { middle, radius, strong: *own };
                     found.push((spot, spot.steps(sheet, &soft)));
                 }
             }
         }
+        Spots::clearest(found, sheet.per_mm, meter)
+    }
+
+    /// The [`MOST`] strongest of the spots `found` on a sheet of `per_mm` pixels to the millimetre, but for one within the larger
+    /// radius of a stronger one.
+    fn clearest(mut found: Vec<(Spot, [Colour; 8])>, per_mm: f64, meter: &mut Meter) -> Result<Spots, Exhausted> {
         found.sort_by(|(x, _), (y, _)| y.strong.total_cmp(&x.strong));
         let mut spots: Vec<(Spot, [Colour; 8])> = Vec::new();
         for (spot, steps) in found {
@@ -238,7 +255,7 @@ impl Spots {
                 break;
             }
             meter.charge(units(spots.len()))?;
-            if spots.iter().all(|(other, _)| apart_by(&spot, other) > spot.mm().max(other.mm()) * sheet.per_mm) {
+            if spots.iter().all(|(other, _)| apart_by(&spot, other) > spot.mm().max(other.mm()) * per_mm) {
                 spots.push((spot, steps));
             }
         }
@@ -299,10 +316,14 @@ fn strength(sheet: &Sheet, (soft, field): (&[Colour], &[Colour]), radius: usize,
     least / (light.max(0.0) / DARK.0 + DARK.1)
 }
 
-/// Whether no pixel within `near` across and down of `middle` is stronger than it, of those of `strong`, in rows of `width`.
-fn strongest(strong: &[f64], width: usize, [x, y]: [usize; 2], near: usize, meter: &mut Meter) -> Result<bool, Exhausted> {
-    meter.charge(units((2 * near + 1) * (2 * near + 1)))?;
+/// Whether the pixel `middle` is stronger than [`LEAST`] and none within `near` across and down of it is stronger, of those of
+/// `strong`, in rows of `width`.
+fn is_peak(strong: &[f64], width: usize, [x, y]: [usize; 2], near: usize, meter: &mut Meter) -> Result<bool, Exhausted> {
     let own = strong.get(y * width + x).copied().unwrap_or_default();
+    if own <= LEAST {
+        return Ok(false);
+    }
+    meter.charge(units((2 * near + 1) * (2 * near + 1)))?;
     let rows = strong.chunks_exact(width.max(1)).skip(y.saturating_sub(near)).take(y.min(near) + near + 1);
     Ok(rows.flat_map(|row| row.iter().skip(x.saturating_sub(near)).take(x.min(near) + near + 1)).all(|other| *other <= own))
 }

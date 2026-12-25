@@ -158,7 +158,8 @@ fn req_cli_043_the_map_of_the_subject_is_the_cut_outs_alpha_at_the_scale_the_mod
 #[test]
 fn req_cli_044_a_picture_without_a_subject_has_no_map_of_it() {
     let picture = photo("dog-running");
-    let mut map = |salient: Vec<f32>, logit: f32| subject_map(&picture, &mut Saved::new(salient, vec![(vec![2.0, 3.0], vec![logit; 256 * 256])]), &mut work());
+    let mut map =
+        |salient: Vec<f32>, logit: f32| subject_map(&picture, &mut Saved::new(salient, vec![(vec![2.0, 3.0], vec![logit; 256 * 256])]), &mut work());
     // U²-Net-p finds nothing, or MobileSAM keeps none of what it found: not a place of an alpha of 128.
     let said = map(vec![0.5; 320 * 320], 9.0).unwrap_err();
     assert!(said.code == Code::CutoutNoSubject && said.message.starts_with("U²-Net-p found no subject"), "{said}");

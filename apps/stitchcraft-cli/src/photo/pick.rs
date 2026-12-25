@@ -697,6 +697,9 @@ mod tests {
         let [(cell, counts)] = crowd.fine.0.as_slice() else { panic!("{crowd:?}") };
         // All of it is about one colour, and they stand out by nothing, half and all: 1, 2 and 3.
         assert!(apart(*cell, colour(grey(60))) < 1e-9 && (counts - 6.0).abs() < 1e-9, "{crowd:?}");
+        // Told to count a quarter, once and 3 times as much, they come to 0.25, 2 and 9.
+        let crowd_told = Crowd::of(&dark, (&[0.0, 15.0, 60.0, 60.0], &[0.25, 1.0, 3.0, 9.0]), &mut meter).unwrap().unwrap();
+        assert!((crowd_told.fine.0[0].1 - 11.25).abs() < 1e-9, "{crowd_told:?}");
         assert!(Crowd::of(&clear, (&[0.0; 4], &[]), &mut meter).unwrap().is_none());
         let named = Named { kept: vec![grey(60)], others: vec![grey(120)] };
         assert_eq!(crowd.named(&named, 1, &mut meter).unwrap(), [grey(60)]);

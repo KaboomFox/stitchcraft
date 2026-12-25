@@ -495,9 +495,16 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
 /// `drawn` laid as said from at most `most` pixels, and what each of the steps charges.
 fn work_of(drawn: &Drawn, longer: f64, (count, named): (u32, Option<&Named>), most: [usize; 2]) -> (Laid, [u64; 3]) {
     let mut steps = ([(); 3].map(|()| Budget::DEFAULT.meter()), [(); 4].map(|()| Budget::DEFAULT.meter()));
-    let laid = laid_within(drawn.pixels(), (Mm::new(longer).unwrap(), most), count, named, (Laying::FIRST, &mut Before::default()), (&mut steps.0, &mut steps.1))
-        .unwrap()
-        .expect("a photo");
+    let laid = laid_within(
+        drawn.pixels(),
+        (Mm::new(longer).unwrap(), most),
+        count,
+        named,
+        (Laying::FIRST, &mut Before::default()),
+        (&mut steps.0, &mut steps.1),
+    )
+    .unwrap()
+    .expect("a photo");
     (laid, steps.0.each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
 }
 
@@ -613,24 +620,24 @@ fn diag_sc_e0004_a_photo_past_the_budget_is_said() {
     assert_eq!(said.message, "Laying the photo flat in its own colours needed more than the work budget of 500000000 units.");
 }
 
-/// A dark animal on a lawn, 240 × 180 px, before bands of `bands` colours: a round head with a grey muzzle and 2 brown eyes, each
-/// with a light in it; and the map of it.
-fn animal(bands: &[[f64; 3]]) -> (Drawn, Mask) {
+/// A dark animal before bands of `bands` colours, 240 × 180 px: a round head with a grey muzzle and 2 brown eyes, each with a
+/// pupil and a light in it, or with none of these when `blind`; and the map of it.
+fn animal(bands: &[[f64; 3]], blind: bool) -> (Drawn, Mask) {
     let mut grain = grain(5.0);
     let oval = |x: f64, y: f64, wide: f64, tall: f64| x * x / (wide * wide) + y * y / (tall * tall) < 1.0;
     let head = move |x: usize, y: usize| oval(x as f64 - 120.0, y as f64 - 95.0, 62.0, 66.0);
     let drawn = Drawn::new(240, 180, |x, y| {
-        let (across, down, g) = (x as f64 - 120.0, y as f64 - 95.0, grain());
-        let eye = |wide: f64, tall: f64, aside: f64, up: f64| oval(across.abs() - 26.0 + aside, down + 12.0 + up, wide, tall);
+        let (across, down, g) = ((x as f64 - 120.0).abs(), y as f64 - 95.0, grain());
+        let eye = |reach: f64, middle: [f64; 2]| !blind && oval(across - middle[0], down - middle[1], reach, reach);
         let colour = if !head(x, y) {
             bands[y * bands.len() / 180].map(|part| part * (0.92 + 0.16 * x as f64 / 240.0))
-        } else if eye(2.4, 2.4, 1.0, 2.5) {
+        } else if eye(2.4, [25.0, -14.5]) {
             [226.0, 224.0, 218.0]
-        } else if eye(4.5, 4.5, 0.0, 0.0) {
+        } else if eye(4.5, [26.0, -12.0]) {
             [14.0, 11.0, 11.0]
-        } else if eye(9.0, 8.0, 0.0, 0.0) {
+        } else if eye(8.5, [26.0, -12.0]) {
             [96.0, 60.0, 30.0]
-        } else if oval(across, down - 34.0, 30.0, 24.0) {
+        } else if !blind && oval(across, down - 34.0, 30.0, 24.0) {
             [66.0, 58.0, 55.0]
         } else {
             [30.0, 26.0, 25.0]
@@ -641,7 +648,7 @@ fn animal(bands: &[[f64; 3]]) -> (Drawn, Mask) {
     (drawn, Mask { width: 240, height: 180, alpha })
 }
 
-/// 8 colours of a landscape, from its sky to its lawn.
+/// The colours of a landscape, from its sky to its lawn.
 const LAND: [[f64; 3]; 8] = [
     [150.0, 186.0, 226.0],
     [196.0, 208.0, 220.0],
@@ -653,25 +660,107 @@ const LAND: [[f64; 3]; 8] = [
     [84.0, 104.0, 48.0],
 ];
 
-/// `drawn` laid 45 mm large as `laying` says after what was found `before`.
-fn laid_after(drawn: &Drawn, count: u32, laying: Laying, before: &mut Before) -> Laid {
-    laid(drawn.pixels(), Mm::new(45.0).unwrap(), count, None, (laying, before)).unwrap().expect("a photo")
+/// An [`animal`] laid 45 mm large in 8 colours as `laying` says, after what was found `before`.
+fn animal_laid(drawn: &Drawn, laying: Laying, before: &mut Before) -> Laid {
+    laid(drawn.pixels(), Mm::new(45.0).unwrap(), 8, None, (laying, before)).unwrap().expect("a photo")
+}
+
+/// How light the light in each eye of an [`animal`] is laid, and the pupil round it, 360 pixels across.
+fn eyes_of(laid: &Laid) -> [[u8; 2]; 2] {
+    assert_eq!(laid.width, 360);
+    [[142, 139], [217, 220]].map(|[light, pupil]| [at(laid, light, 121)[0], at(laid, pupil, 129)[0]])
+}
+
+/// Whether both eyes have a light in a dark pupil.
+fn both_see(laid: &Laid) -> bool {
+    eyes_of(laid).iter().all(|[light, pupil]| *light > 150 && *pupil < 50)
 }
 
 #[test]
 fn req_cli_043_the_picture_that_favours_the_subject_sews_where_its_spots_show_better() {
-    let (drawn, mask) = animal(&LAND);
-    let first = laid_after(&drawn, 8, Laying::FIRST, &mut Before::default());
+    let (drawn, mask) = animal(&LAND[..5], false);
+    let first = animal_laid(&drawn, Laying::FIRST, &mut Before::default());
     let mut before = Before { mask: Some(mask), ..Before::default() };
-    let second = laid_after(&drawn, 8, Laying::FIRST, &mut before);
-    assert!(before.second_sews() && before.unfavoured.is_none() && before.mask.is_none());
-    assert!(second != first && second.colours.len() <= 8);
-    // The dog has more threads than before, and its eyes the light in them, which they lost.
-    let on_head = |laid: &Laid| {
-        let mut own: Vec<[u8; 4]> = (100..380).flat_map(|x| (130..260).map(move |y| (x, y))).filter(|(x, y)| (x - 180_usize).pow(2) + (y - 180_usize).pow(2) < 6400).map(|(x, y)| at(laid, x, y)).collect();
-        own.sort_unstable();
-        own.dedup();
-        own.len()
-    };
-    println!("{:?} {:?} {} {}", first.colours, second.colours, on_head(&first), on_head(&second));
+    assert!(before.is_new() && !before.second_sews());
+    let second = animal_laid(&drawn, Laying::FIRST, &mut before);
+    assert!(before.second_sews() && !before.is_new() && before.unfavoured.is_none() && before.mask.is_none());
+    // The eyes were 2 brown patches, and have their pupils and lights now.
+    assert!(!both_see(&first) && both_see(&second), "{:?} {:?}", eyes_of(&first), eyes_of(&second));
+    assert!(second.colours.len() <= 8 && (second.width, second.height) == (first.width, first.height));
+    // `REQ-CLI-044`: laid again it is the picture chosen, dearer and in a colour fewer, and its eyes stay.
+    assert!(animal_laid(&drawn, Laying::FIRST, &mut before) == second);
+    for laying in Laying::AGAIN {
+        let again = animal_laid(&drawn, laying, &mut before);
+        assert!(both_see(&again) && again != second && again.colours.len() <= 8 - laying.fewer as usize, "{laying:?}: {:?}", eyes_of(&again));
+        assert!(before.second_sews() && again != animal_laid(&drawn, laying, &mut Before::default()));
+    }
+}
+
+#[test]
+fn req_cli_043_the_first_picture_sews_when_a_test_doesn_t_hold() {
+    // Before 8 bands of colour the second picture has too few threads for them. An animal without a spot shows none better.
+    for (bands, blind) in [(&LAND[..], false), (&LAND[..], true)] {
+        let (drawn, mask) = animal(bands, blind);
+        let mut before = Before { mask: Some(mask), ..Before::default() };
+        let laid = animal_laid(&drawn, Laying::FIRST, &mut before);
+        assert!(!before.second_sews() && before.unfavoured.is_none() && before.mask.is_none(), "{blind}");
+        assert!(laid == animal_laid(&drawn, Laying::FIRST, &mut Before::default()), "{blind}");
+    }
+}
+
+/// An [`animal`] laid as said from sheets of `most` pixels, each step of its second picture given `works` units; and what each
+/// of those charged.
+fn animal_within(most: [usize; 2], works: [u64; 4]) -> (Laid, Before, [u64; 4]) {
+    let (drawn, mask) = animal(&LAND[..5], false);
+    let mut before = Before { mask: Some(mask), ..Before::default() };
+    let mut first = [(); 3].map(|()| Budget::DEFAULT.meter());
+    let mut second = works.map(|max_work| Budget { max_work, ..Budget::DEFAULT }.meter());
+    let size = (Mm::new(45.0).unwrap(), most);
+    let laid = laid_within(drawn.pixels(), size, 8, None, (Laying::FIRST, &mut before), (&mut first, &mut second)).unwrap().expect("a photo");
+    let mut left = works;
+    for (left, meter) in left.iter_mut().zip(second) {
+        *left -= meter.work_left();
+    }
+    (laid, before, left)
+}
+
+#[test]
+fn req_cli_044_a_second_picture_past_its_budget_leaves_the_first_and_says_so() {
+    let whole = [sheet::MOST, sheet::FEW];
+    let plenty = [Budget::DEFAULT.max_work; 4];
+    let (_, before, spent) = animal_within(whole, plenty);
+    assert!(before.second_sews());
+    let first = animal_laid(&animal(&LAND[..5], false).0, Laying::FIRST, &mut Before::default());
+    for step in 0..4 {
+        let mut works = plenty;
+        works[step] = spent[step] - 1;
+        let (laid, before, _) = animal_within(whole, works);
+        assert!(!before.second_sews() && laid == first, "{step}");
+        assert_eq!(
+            before.unfavoured.as_deref(),
+            Some("Laying the photo flat in its own colours needed more than the work budget of 500000000 units.")
+        );
+    }
+    // They change only with the rule, and a loop that charges less than it does shows here.
+    assert_eq!(spent, [5_499_925, 7_605_900, 195_597, 13_021_821]);
+}
+
+#[test]
+fn req_cli_043_in_a_large_photo_the_subject_is_told_on_the_pixels_its_colours_are_picked_from() {
+    let (laid, before, _) = animal_within([sheet::MOST, 8_000], [Budget::DEFAULT.max_work; 4]);
+    assert!(before.second_sews() && both_see(&laid));
+    let counts = &before.favour.as_ref().unwrap().counts;
+    assert!(counts.len() <= 8_100 && before.favour.as_ref().unwrap().spots.len() == 180 * 135, "{}", counts.len());
+    assert!(counts.iter().all(|times| (0.25..=1.0).contains(times)) && counts[0] == 0.25 && counts.contains(&1.0));
+}
+
+#[test]
+fn req_cli_043_a_photo_s_second_picture_is_the_same_on_every_platform() {
+    let (laid, before, _) = animal_within([sheet::MOST, sheet::FEW], [Budget::DEFAULT.max_work; 4]);
+    let colours = laid.colours.iter().map(ToString::to_string).collect::<Vec<_>>().join(" ");
+    assert!(before.second_sews());
+    assert_eq!(
+        (colours.as_str(), format!("{:016x}", fnv1a64(&laid.rgba)).as_str()),
+        ("#1e1a19 #98bbe3 #9a4c3a #c4d0dc #cac0ad #738791 #3f3b3a #543723", "07b8ddd867fc385e")
+    );
 }

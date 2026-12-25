@@ -504,6 +504,7 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
 #[cfg(feature = "cutout")]
 mod favoured {
     use std::cell::Cell;
+    use std::rc::Rc;
 
     use clap::Parser as _;
     use stitchcraft_cli::cli::{Cli, Command};
@@ -550,9 +551,10 @@ mod favoured {
         let [photo, output] = ["dog.jpg", output].map(|name| dir.join(name).into_os_string().into_string().unwrap());
         let program = std::env::current_exe().unwrap().into_os_string().into_string().unwrap();
         let given = [*command, &photo, "-o", &output, "--size", "40", "--vectorcraft-cli", &program];
-        let asked = Cell::new(0);
-        let models = |_: &mut Work| -> Result<Provided, Diagnostic> {
-            asked.set(asked.get() + 1);
+        let asked = Rc::new(Cell::new(0));
+        let count = Rc::clone(&asked);
+        let models = move |_: &mut Work| -> Result<Provided, Diagnostic> {
+            count.set(count.get() + 1);
             Ok((Box::new(Saved { finds }), Vec::new()))
         };
         let out = match Cli::try_parse_from(["stitch"].into_iter().chain(given).chain(options.iter().copied())).unwrap().command {
