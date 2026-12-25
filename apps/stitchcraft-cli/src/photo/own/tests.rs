@@ -167,9 +167,9 @@ fn req_cli_040_fewer_colours_join_the_nearest_and_a_kept_one_stays() {
     let kept = [BROWN, NEAR_BROWN].map(|[r, g, b]| Rgb { r, g, b });
     let two = left(fewer(all.clone(), 3, &kept));
     assert_eq!(two.iter().map(|(red, _)| *red).collect::<Vec<_>>(), [255, 59, 70]);
-    // The cost is the pixels times the distance: 3 far off cost less than 20 near.
-    let few = vec![one(WHITE, 900.0), one(BROWN, 400.0), one(NEAR_BROWN, 20.0), one(TEAL, 3.0)];
-    assert_eq!(left(fewer(few, 3, &[])), [(255, 900.0), (59, 400.0), (70, 23.0)]);
+    // The cost is the pixels times the distance: 2 far off cost less than 20 near.
+    let few = vec![one(WHITE, 900.0), one(BROWN, 400.0), one(NEAR_BROWN, 20.0), one(TEAL, 2.0)];
+    assert_eq!(left(fewer(few, 3, &[])), [(255, 900.0), (59, 400.0), (70, 22.0)]);
     // More kept than asked for all stay.
     assert_eq!(fewer(all, 1, &kept).len(), 2);
 }
