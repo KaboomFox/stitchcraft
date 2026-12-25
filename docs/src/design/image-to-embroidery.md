@@ -7184,7 +7184,8 @@ vectorcraft-cli run --commands - --export FOLDER/traced.vectorcraft
 It gives it 4 steps on standard input, where a picture of any size fits. They are the compatibility gate's
 `trace` case's:
 
-1. `swatch.library.load` loads the threads `stitch palette` writes for the machine as a swatch library.
+1. `swatch.library.load` loads the colours to trace in as a swatch library: a flat drawing's own
+   ([below](#a-drawing-in-its-own-colours)), or else the threads `stitch palette` writes for the machine.
 2. `file.place` places the picture's bytes, fitted inside a square `--size` millimetres across, or else
    inside the machine's hoop 0.5 mm in from each side, its aspect kept.
 3. `imageTrace.make` traces it in colour with the library's colours as they are, at most `--colours` of
@@ -7212,10 +7213,9 @@ would sew past the hoop, which `SC-E0701` refuses.
 **A photo** is laid flat in 8 colours of its own first, and steps 1 to 3 take those colours and that picture
 ([below](#a-photo-in-its-own-colours)). What follows is of a flat drawing.
 
-**How many colours.** Image Trace keeps at most `--colours` of the library's colours, 6 unless it says
-otherwise, as in its own panel. The count takes in the background's colour. A picture with smooth edges, or a
-JPEG file, has colours between its shapes' colours, which may trace as threads of their own. A `--colours`
-equal to the number of colours the picture has keeps them out. A badge in 3 colours on white traces in 4.
+**How many colours.** A flat drawing is traced in all of its own, up to 10. `--colours` asks for fewer, and the
+count takes in the background's colour. A badge in 3 colours on white traces in 4. A picture whose colours `stitch`
+can't read is traced in at most 6 of the machine's threads, Image Trace's own default.
 
 **When VectorCraft can't trace.** A command line that can't be started, missing from the `PATH` or from
 the path named, is `SC-E0815`, which says how to install it, or to trace the picture in VectorCraft. One
@@ -7225,6 +7225,57 @@ the report.
 StitchCraft traces nothing itself. A tracer of its own would repeat VectorCraft's, which a harness
 measures. It would also trace a picture otherwise than VectorCraft does, and the command line would then
 sew it unlike the tutorial's flow.
+
+## A drawing in its own colours
+
+M13.107 (`REQ-CLI-038` to `REQ-CLI-040`). A logo has few colours, and each is meant. The reference machine names 61
+threads, most of them vivid. Traced in those, dark brown turned pink on some logos, navy near black and a pale blue
+white. So `stitch` finds the colours a drawing is drawn in and has VectorCraft trace it in exactly those:
+
+<!-- shot: logo-own-colours -->
+![A round logo, drawn twice. On the left a dark brown ring goes round a pale blue sky with a dark red sun, dark teal mountains and a navy lake with a pale blue wave on it. On the right the ring is nearly black, the sky and the wave are a greyish white, the sun is pink and the lake is dark grey. The mountains are the same dark teal.](../images/generated/logo-own-colours.png)
+<!-- /shot -->
+
+The left one is the logo, and it now sews in those colours. The right one shows the threads the same picture was
+traced in before.
+
+**The drawing is placed as it is given.** Only the swatch library and the count of colours change. A photo is laid
+flat first. A drawing isn't, since its soft edges say where an outline runs between 2 pixels.
+
+**Flat pixels first** (`photo/own.rs`). A pixel is flat when the 4 beside it lie within 3 levels of it in each channel
+([above a photo](#a-photo-in-its-own-colours)). A soft edge has none. In 279 PNG files of the measured set, clean or
+small with soft edges, every colour of the flat pixels was a drawn one, and 2 colours 5 apart stayed 2.
+
+**A JPEG file is noisy.** Beside an edge its flat pixels drift off their colour, by up to 17 levels. A picture is
+noisy when more than 0.2 % of its flat pixels lie off every colour found. There a colour near a commoner one counts
+only where it lies deep: more than 8 pixels, the width of a JPEG block, from anything else. On the measured JPEG files the drift
+reached 8 pixels at the most, and drawn colours that close reached 14 and more.
+
+**Then what no blend explains.** A thin line or a small letter in a colour of its own may have no flat pixel. The
+pixels of a soft edge are blends of 2 colours of the drawing, one of which lies beside them. In a JPEG file the lightness and the
+colour of a pixel are blended apart, so each is compared alone. The pixels that are no such blend are left. The one
+colour that explains most of them, blended with what each lies on, is a colour of the drawing too. It is looked for again until
+too few are left. One within 15 (HyAB) of a known colour isn't taken, since a thin line gives its colour only
+to within 5 to 10.
+
+**What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
+drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft
+edge between the 2. It takes the nearest colour of the drawing. A pixel of it named with `--keep-colour X,Y` brings it back. In a large clean
+file such a line has flat pixels, and none was missed.
+
+**`--colours`, `--keep-colour`, `--drop-colour`.** Asked for fewer colours than the drawing has, the one whose loss shows
+least joins the one nearest it: its pixels times the distance. A colour named to keep never joins another. A
+thread's name means each drawn colour it is the machine's nearest to. A colour as `#rrggbb` or a pixel means the
+drawn colour like it. When the drawing has none, the colour given is one more. So VectorCraft traces a drawing once.
+
+**What is said.** `SC-I1213` lists the colours, each with the machine's thread nearest it and how far off that is
+by CIEDE2000. The plan, its preview and its lists keep the drawn colour, as for a photo.
+
+@@MEASURED@@
+
+**Tried and dropped.** Before the trace, each pixel of a soft edge that lies nearest a colour not beside it was given the
+side of the edge it is on. Small letters weren't kept better, 0.86 of their pixels for 0.87, and the colours weren't
+nearer, 5.4 for 5.3.
 
 ## A photo in its own colours
 
@@ -7562,7 +7613,8 @@ is a thread of the machine by its name, in any case, a colour as `#rrggbb`, whic
 it by the palette's own matching, or a pixel of the picture as X,Y, from its left and top edges, which
 keeps the thread nearest that pixel's colour, its alpha left aside. A name is the first thread of that
 name. Brother's palette has 2 named Flesh Pink, and the other is named by its colour. VectorCraft then
-traces a flat drawing twice. A photo is traced once ([above](#a-photo-in-its-own-colours)).
+traces a picture whose colours can't be read twice. A photo is traced once ([above](#a-photo-in-its-own-colours)),
+and so is a flat drawing, in its own colours ([above](#a-drawing-in-its-own-colours)).
 
 1. It traces the picture in at most `--colours` less the kept threads, chosen from the machine's threads
    without the kept ones. These are the threads the tracer itself would choose for the rest. Image Trace

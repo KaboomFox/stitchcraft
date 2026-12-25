@@ -100,4 +100,5 @@ close in the list can end on spools that lie far apart. Lay the spools beside ea
 before you sew, and swap one that jumps out. These are results on a screen, and no photo sewn this way has
 been judged on fabric yet.
 
-A logo or a drawing in a few flat colours is traced as it is given, in at most 6 of the machine's threads.
+A logo or a drawing in a few flat colours is traced as it is given, in the colours it is drawn in. `SC-I1213` lists them.
+Choose the spool nearest each.

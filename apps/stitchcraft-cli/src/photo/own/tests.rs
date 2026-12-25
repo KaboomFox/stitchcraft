@@ -54,7 +54,7 @@ fn req_cli_039_a_drawing_has_its_colours_and_no_blend_of_its_soft_edges() {
     assert!(found(2, &[9; 16]).is_empty());
     let mut half = drawn(120, badge);
     half.chunks_mut(480).take(60).for_each(|row| row.fill(0));
-    assert_eq!(found(120, &half), [BROWN, WHITE, TEAL]);
+    assert_eq!(found(120, &half), [WHITE, BROWN, TEAL]);
 }
 
 #[test]

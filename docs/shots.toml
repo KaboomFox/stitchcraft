@@ -1524,6 +1524,13 @@ picture = "pear"
 alt = "A photo of a yellow-green pear with a brown stem on a light grey backdrop, lit from the top left. Its skin shades smoothly from a pale highlight to a dark olive side, with a little grain."
 
 [[shot]]
+id = "logo-own-colours"
+kind = "picture"
+fixture = "docs/fixtures/logo-colours.svg"
+scale = 9.0
+alt = "A round logo, drawn twice. On the left a dark brown ring goes round a pale blue sky with a dark red sun, dark teal mountains and a navy lake with a pale blue wave on it. On the right the ring is nearly black, the sky and the wave are a greyish white, the sun is pink and the lake is dark grey. The mountains are the same dark teal."
+
+[[shot]]
 id = "photo-own-colours"
 kind = "picture"
 picture = "own-colours"

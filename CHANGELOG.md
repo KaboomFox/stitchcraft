@@ -12,7 +12,7 @@ What a user can do with this version, before its first release. The entries belo
   the stitch types of Ink/Stitch, with their lock stitches.
 - `stitch plan` chooses the stitches of a VectorCraft document's shapes without settings, such as a
   picture traced in VectorCraft, and `--auto` does so for an SVG file, and `stitch plan picture.png` traces the picture with VectorCraft's command line first,
-  a photo in 8 colours picked from it.
+  a photo in 8 colours picked from it and a flat drawing in its own.
   `stitch expand` makes such a design the ordinary shapes it sews as, to edit one by one.
 - `stitch lettering` sets text in Ink/Stitch's embroidery fonts, and in TrueType and OpenType font files.
 - `stitch inspect`, `stitch preview` and `stitch convert` read, draw and convert machine files, and
@@ -20,6 +20,11 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.107: a logo or another flat drawing given as a PNG or JPEG file sews in the colours it is drawn in
+  ([design](docs/src/design/image-to-embroidery.md#a-drawing-in-its-own-colours), `REQ-CLI-038` to `REQ-CLI-040`).
+  Traced in the machine's 61 threads, a dark brown turned pink and a navy near black. @@NUM@@ `SC-I1213`
+  lists the colours, each with the machine's thread nearest it. `--colours`, `--keep-colour` and `--drop-colour` choose
+  among the drawing's own, and it is traced once.
 - M13.113: with `--style photo` a picture is always laid as a photo
   ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours), `REQ-CLI-037`). Of 48 large photos 6 were
   taken for flat drawings and traced in up to 28,633 shapes, and 3 weren't planned after 400 seconds. `SC-I1208` says

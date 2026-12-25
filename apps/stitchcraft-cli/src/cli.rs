@@ -409,14 +409,15 @@ pub struct TracingArgs {
     #[arg(long)]
     pub fewer_points: bool,
     /// Give a colour of a picture a thread at any --colours: a thread of the machine by its name, in any
-    /// case; a colour as #rrggbb, for the thread nearest it; or a pixel of the picture as X,Y, from its left
-    /// and top edges, for the thread nearest its colour. May be given several times. A photo's other
-    /// colours are then picked from the machine's threads too. A flat drawing is traced twice, the second time in
-    /// the threads the first chose and the kept ones.
+    /// case; a colour as #rrggbb; or a pixel of the picture as X,Y, from its left and top edges. May be given
+    /// several times. A flat drawing keeps the colour it has like it, or else the colour given, such as a thin
+    /// line's that was missed. A photo keeps the thread nearest it, and its other colours are then picked from
+    /// the machine's threads too.
     #[arg(long, value_name = "COLOUR", value_parser = crate::colours::colour)]
     pub keep_colour: Vec<crate::colours::Colour>,
-    /// Trace a picture without a thread of the machine, so that its colours take the nearest of the others:
-    /// a colour read as --keep-colour reads it. May be given several times.
+    /// Trace a picture without a colour, so that its parts take the nearest of the others: one of a flat
+    /// drawing's own colours, or a thread of the machine for a photo. Read as --keep-colour reads it. May be
+    /// given several times.
     #[arg(long, value_name = "COLOUR", value_parser = crate::colours::colour)]
     pub drop_colour: Vec<crate::colours::Colour>,
     /// Also write the document VectorCraft traced a picture into (.vectorcraft), to correct the trace in
