@@ -106,7 +106,7 @@ fn a_needle_that_finds_no_way_jumps_and_says_so_as_a_bug() {
     // With 0.5 mm of pull compensation at each end, the needle still starts on the route's first node, and
     // after the jump at the next row's lengthened start.
     let (rows, how) = ((segments.to_vec(), vec![0, 1]), stitching(false));
-    let pull = Pull { mm: [0.5, 0.5], share: [0.0, 0.0] };
+    let pull = Pull { mm: [0.5, 0.5], share: [0.0, 0.0], open: 0.0 };
     let runs = Sewing { pull, ..plain(&route, &rings, &rows, &how, meter) }.sew(&mut SplitMix64::new(1), meter, &mut warnings).unwrap();
     assert_eq!((runs[0].first(), runs[1].first()), (Some(&p(0.0, 0.5)), Some(&p(6.5, 2.0))));
 }
@@ -313,7 +313,7 @@ fn req_fill_tat_007_past_the_part_s_end_there_are_no_gap_rows_and_the_needle_sew
 fn req_fill_tat_006_rows_and_gap_rows_reach_past_their_ends_and_travel_joins_the_ends() {
     // 0.5 mm past each row's left end and 0.25 mm plus a tenth of its 10 mm past its right end: rows
     // from x = -0.5 to 11.25, gap rows too, each handing over straight to the next.
-    let pull = Pull { mm: [0.5, 0.25], share: [0.0, 0.1] };
+    let pull = Pull { mm: [0.5, 0.25], share: [0.0, 0.1], open: 0.0 };
     let run = two_stretches(5, 2, pull).concat();
     let ends = [(11.25, 5.0), (11.25, 6.0), (-0.5, 6.0), (-0.5, 7.0), (11.25, 7.0), (11.25, 5.0), (11.25, 8.0), (-0.5, 8.0)];
     assert!(passes(&run, &ends), "{run:?}");
@@ -324,7 +324,7 @@ fn req_fill_tat_006_rows_and_gap_rows_reach_past_their_ends_and_travel_joins_the
     }
     // 12 mm past each row's left end, more than the row's own 10 mm: each row is still sewn from the end the
     // route enters it by, row 1 rightwards and row 2 back.
-    let far = two_stretches(5, 0, Pull { mm: [12.0, 0.0], share: [0.0, 0.0] }).concat();
+    let far = two_stretches(5, 0, Pull { mm: [12.0, 0.0], share: [0.0, 0.0], open: 0.0 }).concat();
     assert!(passes(&far, &[(-12.0, 1.0), (10.0, 1.0), (10.0, 2.0), (-12.0, 2.0)]), "{far:?}");
 }
 

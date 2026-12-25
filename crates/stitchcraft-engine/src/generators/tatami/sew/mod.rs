@@ -76,18 +76,19 @@ mod ends;
 pub(crate) mod lines;
 mod sections;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::units::{MM_PER_SVG_PX, at_least};
 use stitchcraft_core::{Code, Diagnostic, Exhausted, Meter, Point};
+use stitchcraft_plan::thickness::THREAD;
 
 use super::clamp::clamp;
 use super::gaps::gap_rows;
 use super::graph::NodeId;
 use super::rings::Rings;
 use super::route::{Route, Rows, Step, route};
-use super::rows::{Segment, rows};
+use super::rows::{Row, Segment, rows};
 use super::stitches::{Stitching, row_points};
 use super::travel::{Network, between};
 use super::underpath::Underpath;
@@ -130,6 +131,9 @@ pub struct Pull {
     pub mm: [f64; 2],
     /// Shares of the segment's length past the start and past the end.
     pub share: [f64; 2],
+    /// The cloth, in millimetres, that 2 rows' ends on a gap between them leave open, where they would reach
+    /// farther (`open_gaps_mm`); 0 lets them.
+    pub open: f64,
 }
 
 /// One layer of a tatami fill: its top rows, or a layer of its underlay.
@@ -572,14 +576,15 @@ impl Part<'_> {
         {
             return Ok((runs, false, rows));
         }
-        let (segments, rows) = segments(part, stitching, meter)?;
-        let joints = joints(&segments, meter)?;
+        let found = rows(part, &stitching.grid, meter)?;
+        let reach = Reach::of(&found, *pull, meter)?;
+        let (segments, rows) = segments(part, found);
         let across = Rows::Straight(&segments);
         let Some(route) = route(rings, across, start, end, meter)? else {
             return Ok((vec![along_line(&part.outline, travel.length, travel.tolerance, travel.min_stitch, meter)?], true, Vec::new()));
         };
         let ways = Ways::new(part, rings, &route, across, stitching.grid.angle, *travel, start, meter)?;
-        let mut sewing = Sewing { ways, stitching, segments: &segments, rows: &rows, pull: *pull, joints, gap_rows: *gap_rows, sewn: Vec::new() };
+        let mut sewing = Sewing { ways, stitching, segments: &segments, rows: &rows, reach, gap_rows: *gap_rows, sewn: Vec::new() };
         let runs = sewing.sew(rng, meter, warnings)?;
         Ok((runs, false, sewing.sewn))
     }
@@ -621,36 +626,64 @@ fn leftmost(part: &Polygon) -> (f64, f64) {
 /// A part's row segments, each from its start to its end, and the row of each, counted across.
 type RowSegments = (Vec<(Point, Point)>, Vec<usize>);
 
-/// The part's row segments, row by row across the rows and in each row by how far their start lies from
+/// The segments of `found`, the rows across `part`, row by row across the rows and in each row by how far their start lies from
 /// the corner of the part's bounding box where x and y are least, each from its start to its end; and the
 /// row of each, counted across.
-fn segments(part: &Polygon, stitching: &Stitching, meter: &mut Meter) -> Result<RowSegments, Exhausted> {
+fn segments(part: &Polygon, found: Vec<Row>) -> RowSegments {
     let corner = part.outline.iter().fold((f64::INFINITY, f64::INFINITY), |(x, y), q| (x.min(q.x()), y.min(q.y())));
     let corner = Point::new(corner.0, corner.1).unwrap_or(Point::ORIGIN);
     let (mut segments, mut in_row) = (Vec::new(), Vec::new());
-    for (i, row) in rows(part, &stitching.grid, meter)?.into_iter().enumerate() {
+    for (i, row) in found.into_iter().enumerate() {
         let mut pieces = row.segments;
         pieces.sort_by(|a, b| a.start.distance(corner).total_cmp(&b.start.distance(corner)));
         in_row.extend(std::iter::repeat_n(i, pieces.len()));
         segments.extend(pieces.into_iter().map(|piece| (piece.start, piece.end)));
     }
-    Ok((segments, in_row))
+    (segments, in_row)
 }
 
-/// The points where 2 of the row `segments` meet end to end, as keys: where a row meets the outline without
-/// leaving the part, touching it from inside or running along it, it is split there (`REQ-FILL-TAT-010`) and
-/// goes on. One unit of `meter` for each segment.
-fn joints(segments: &[(Point, Point)], meter: &mut Meter) -> Result<BTreeSet<(u64, u64)>, Exhausted> {
-    let (mut ends, mut joints) = (BTreeSet::new(), BTreeSet::new());
-    for &(start, end) in segments {
-        meter.charge(1)?;
-        for p in [start, end] {
-            if !ends.insert(key(p)) {
-                joints.insert(key(p));
+/// How far the rows of a part reach past their segments' ends.
+pub(super) struct Reach {
+    pull: Pull,
+    /// The most that an end may reach, in millimetres, by its point as a key; an end without one reaches as far as
+    /// `pull` takes it.
+    most: BTreeMap<(u64, u64), f64>,
+}
+
+impl Reach {
+    /// The reach of the rows `found` across a part, by `pull`. Where 2 segments of a row meet end to end, neither
+    /// reaches: where a row meets the outline without leaving the part, touching it from inside or running along it,
+    /// it is split there (`REQ-FILL-TAT-010`) and goes on. Where they end on a gap, each reaches as far as leaves
+    /// `pull.open` of it between 2 threads, whose edges lie half a thread past the ends (`REQ-FILL-TAT-026`). One unit
+    /// of `meter` for each segment.
+    fn of(found: &[Row], pull: Pull, meter: &mut Meter) -> Result<Reach, Exhausted> {
+        let mut most = BTreeMap::new();
+        for row in found {
+            meter.charge(row.segments.len() as u64)?;
+            for pair in row.segments.windows(2) {
+                let [before, after] = pair else { continue };
+                let gap = before.end.distance(after.start);
+                if key(before.end) == key(after.start) || pull.open > 0.0 {
+                    let reach = ((gap - THREAD - pull.open) / 2.0).max(0.0);
+                    most.extend([(key(before.end), reach), (key(after.start), reach)]);
+                }
             }
         }
+        Ok(Reach { pull, most })
     }
-    Ok(joints)
+
+    /// The segment from `start` to `end` lengthened at both ends, from its start where `forward` and from its end
+    /// otherwise.
+    fn lengthened(&self, (start, end): (Point, Point), forward: bool) -> [Point; 2] {
+        let Pull { mm: [mm_start, mm_end], share: [share_start, share_end], .. } = self.pull;
+        let at = |p: Point, mm: f64, share: f64| match self.most.get(&key(p)) {
+            Some(&most) if mm + share * start.distance(end) > most => (most, 0.0),
+            _ => (mm, share),
+        };
+        let ((mm_start, share_start), (mm_end, share_end)) = (at(start, mm_start, share_start), at(end, mm_end, share_end));
+        let [start, end] = offset([start, end], [mm_start, mm_end], [share_start, share_end]);
+        if forward { [start, end] } else { [end, start] }
+    }
 }
 
 /// Each row the route sews, in the order sewn: its number, and the node it is sewn from and the node it is
@@ -748,9 +781,7 @@ struct Sewing<'a> {
     segments: &'a [(Point, Point)],
     rows: &'a [usize],
     /// How far the rows reach past their ends.
-    pull: Pull,
-    /// The points where 2 segments of a row meet ([`joints`]), as keys.
-    joints: BTreeSet<(u64, u64)>,
+    reach: Reach,
     /// How many rows to sew again where the route leaves a stretch of rows.
     gap_rows: usize,
     /// Where each row lies in the runs, when the rows keep their ends clear.
@@ -879,18 +910,7 @@ impl Sewing<'_> {
     fn row(&self, step: &Step) -> Option<[Point; 2]> {
         let Step::Row { segment, from, .. } = *step else { return None };
         let (&segment, entry) = (self.segments.get(segment)?, self.ways.route.nodes.get(from)?.point);
-        Some(self.lengthened(segment, forward(entry, segment)))
-    }
-
-    /// `segment` lengthened by the pull compensation at its ends, from its start where `forward` and from its
-    /// end otherwise. An end where 2 segments of the row meet, the row going on in the part, is not
-    /// lengthened, so the row is sewn once there.
-    fn lengthened(&self, (start, end): (Point, Point), forward: bool) -> [Point; 2] {
-        let Pull { mm: [mm_start, mm_end], share: [share_start, share_end] } = self.pull;
-        let at = |p: Point, mm: f64, share: f64| if self.joints.contains(&key(p)) { (0.0, 0.0) } else { (mm, share) };
-        let ((mm_start, share_start), (mm_end, share_end)) = (at(start, mm_start, share_start), at(end, mm_end, share_end));
-        let [start, end] = offset([start, end], [mm_start, mm_end], [share_start, share_end]);
-        if forward { [start, end] } else { [end, start] }
+        Some(self.reach.lengthened(segment, forward(entry, segment)))
     }
 
     /// Sews onto `run` the rows that fill the gap after the row of segment `last`, which the route sewed
@@ -913,7 +933,7 @@ impl Sewing<'_> {
         let mut at = ended;
         for (k, (start, end)) in extra.into_iter().enumerate() {
             let ahead = (k % 2 == 1) == forward;
-            let [from, to] = self.lengthened((start, end), ahead);
+            let [from, to] = self.reach.lengthened((start, end), ahead);
             let (enters, leaves) = if ahead { (start, end) } else { (end, start) };
             self.hop(run, [at, enters], from, meter)?;
             let points = row_points(from, to, self.stitching, rng, meter)?;

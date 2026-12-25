@@ -96,6 +96,7 @@ mod marks;
 mod mitre;
 mod narrow;
 mod neighbours;
+mod openings;
 mod params;
 mod rows;
 pub mod rules;
@@ -620,6 +621,9 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // The elements with settings that are set as digitizing's own sew as it made them too (`REQ-AUTO-143`).
     let mut base = beside.base;
     ground::opened(&mut elements, &made, &base, budget);
+    if glyphs.is_empty() {
+        openings::opened(&mut elements, &made, &base, budget);
+    }
     let elements = expand::marked(Cow::Owned(elements), &mut base, &mut made);
     let limits = expand::limits(limits, &made, &design.settings);
     let leaning = style::leaning(&tally, &elements, &made);
