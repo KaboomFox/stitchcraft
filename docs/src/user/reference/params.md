@@ -107,7 +107,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_min_triple_run_width_mm`](params/auto.md#auto_min_triple_run_width_mm) | Narrowest triple run | Auto parameters |
 | [`auto_mitred_corners`](params/auto.md#auto_mitred_corners) | Mitred corners | Auto parameters |
 | [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | Narrow parts as rows | Auto parameters |
-| [`auto_open_letters`](params/auto.md#auto_open_letters) | Small letters stay open | Auto parameters |
+| [`auto_open_letters`](params/auto.md#auto_open_letters) | Open small letters | Auto parameters |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | Overlap | Auto parameters |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
 | [`auto_prefer`](params/auto.md#auto_prefer) | Satin or fill | Auto parameters |

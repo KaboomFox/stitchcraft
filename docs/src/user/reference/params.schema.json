@@ -456,7 +456,7 @@
     "auto_open_letters": {
       "default": true,
       "description": "Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the letters of a font file. Off, every word sews level rows.",
-      "title": "Small letters stay open",
+      "title": "Open small letters",
       "type": "boolean",
       "x-stitchcraft": {
         "automatic": true,
