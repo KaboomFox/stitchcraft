@@ -318,8 +318,8 @@ pub struct RustCase {
     pub planned: Option<String>,
 }
 
-/// How the reason a case ignored in every build gives starts when it needs the subject cut-out's models,
-/// which the models' job fetches and runs it with: `ignore = "models only: the models job runs
+/// How the reason a case ignored in every build gives starts when it runs the subject cut-out's models on
+/// whole pictures, which takes long and which the models' job does: `ignore = "models only: the models job runs
 /// tests/models.rs"` (`docs/src/design/conformance.md` › Cases with the models).
 pub const MODELS_ONLY: &str = "models only: ";
 

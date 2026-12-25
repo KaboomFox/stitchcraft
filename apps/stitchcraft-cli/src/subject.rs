@@ -3,8 +3,8 @@
 //! Subject cut-out).
 //!
 //! **The command line's part.** `stitchcraft-cutout` cuts the subject out. Here the picture's bytes are
-//! decoded, the marks checked against its size, which are usage errors when they don't fit it, the models
-//! fetched and checked against their pins, and the cut-out made. What the cut-out kept is said with the rest
+//! decoded, the marks checked against its size, which are usage errors when they don't fit it, and the
+//! cut-out made by the models built into `stitch`. What the cut-out kept is said with the rest
 //! (`SC-I1206`), and a failure stops the command with its coded diagnostic, with nothing written but the
 //! report.
 //!
@@ -13,8 +13,8 @@
 //! same models run, though the plan is reproducible from the document VectorCraft traced alone, which the
 //! bundle holds (`REQ-CLI-018`).
 //!
-//! **The models come from a [`Provider`].** `stitch` fetches the pinned ones ([`fetched`]), and the tests give
-//! stand-ins, tiny models with the real ones' inputs and outputs, so that every step here runs without them.
+//! **The models come from a [`Provider`].** `stitch` gives the ones built into it ([`built_in`]), and the tests
+//! give stand-ins, tiny models with the real ones' inputs and outputs, so that every step here runs without them.
 //!
 //! **A build may leave the cut-out out**, without `stitch`'s `cutout` feature, as the WASI build that makes
 //! the golden files does. Its grammar is the same, and `--subject` and `stitch cutout` stop at once with
@@ -23,9 +23,7 @@
 use serde::{Deserialize, Serialize};
 use stitchcraft_core::{Code, Diagnostic, Fix};
 #[cfg(feature = "cutout")]
-use stitchcraft_cutout::pins::{self, Pins};
-#[cfg(feature = "cutout")]
-use stitchcraft_cutout::run::Tract;
+use stitchcraft_cutout::run::{Files, Tract};
 use stitchcraft_cutout::{Marks, Work};
 
 /// What a [`Provider`] gives: the models a cut-out runs, and their SHA-256 sums, by file.
@@ -34,22 +32,19 @@ pub type Provided = (Box<dyn stitchcraft_cutout::Models>, Vec<(String, String)>)
 /// What a [`Provider`] gives: a build without the cut-out has no models to give.
 #[cfg(not(feature = "cutout"))]
 pub type Provided = std::convert::Infallible;
-/// Where the models a cut-out runs come from: [`fetched`], or a test's stand-ins.
+/// Where the models a cut-out runs come from: [`built_in`], or a test's stand-ins.
 pub type Provider = dyn Fn(&mut Work) -> Result<Provided, Diagnostic>;
 
-/// The pinned models, fetched into their folder when they aren't there, and checked: `SC-E1201` when they
-/// can't be, `SC-E1204` and `SC-E1205` when tract refuses one.
+/// The models built into `stitch` (`REQ-CLI-016`): `SC-E1204` and `SC-E1205` when tract refuses one.
 #[cfg(feature = "cutout")]
-pub fn fetched(work: &mut Work) -> Result<Provided, Diagnostic> {
-    let pins = Pins::pinned()?;
-    let ready = pins::ready(&pins, pins::folder().as_deref())?;
-    let sums = pins.all().iter().map(|pin| (pin.file.clone(), pin.sha256.clone())).collect();
-    Ok((Box::new(Tract::load(&ready, work)?), sums))
+pub fn built_in(work: &mut Work) -> Result<Provided, Diagnostic> {
+    let files = Files::built_in();
+    Ok((Box::new(Tract::load(&files, work)?), files.sums()))
 }
 
-/// The pinned models, which a build without the cut-out doesn't run: `SC-E1207`.
+/// The models, which a build without the cut-out doesn't have: `SC-E1207`.
 #[cfg(not(feature = "cutout"))]
-pub fn fetched(_: &mut Work) -> Result<Provided, Diagnostic> {
+pub fn built_in(_: &mut Work) -> Result<Provided, Diagnostic> {
     Err(left_out())
 }
 
@@ -67,8 +62,7 @@ pub fn left_out() -> Diagnostic {
 pub enum Stopped {
     /// A mark doesn't fit the picture: a usage error, which says why.
     Usage(String),
-    /// A coded diagnostic: the picture can't be read, the models aren't ready or can't run, or no subject was
-    /// found.
+    /// A coded diagnostic: the picture can't be read, the models can't run, or no subject was found.
     Said(Diagnostic),
 }
 
@@ -183,8 +177,8 @@ mod left_out {
         // Built without it, `stitch` cuts nothing out, and says so at once.
         #[cfg(not(feature = "cutout"))]
         {
-            assert!(matches!(cut(b"", &Marks::default(), &fetched), Err(Stopped::Said(said)) if said == left_out()));
-            assert_eq!(fetched(&mut Work::new(stitchcraft_core::Budget::DEFAULT)).err(), Some(left_out()));
+            assert!(matches!(cut(b"", &Marks::default(), &built_in), Err(Stopped::Said(said)) if said == left_out()));
+            assert_eq!(built_in(&mut Work::new(stitchcraft_core::Budget::DEFAULT)).err(), Some(left_out()));
         }
     }
 }

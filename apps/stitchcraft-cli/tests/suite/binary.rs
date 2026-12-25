@@ -434,3 +434,16 @@ fn req_auto_069_stitch_plan_sews_a_drawn_designs_text_as_lettering() {
     assert!(text(&unlettered.stderr).contains(why), "{}", text(&unlettered.stderr));
     assert_eq!(line("unlettered.pes", "stitches"), line("blank.pes", "stitches"));
 }
+
+/// The models are in `stitch` when it can cut a subject out, and no byte of them is there when it can't. A
+/// piece from the middle of each file, among its weights, stands for the file.
+#[test]
+fn req_cli_016_the_models_are_in_a_stitch_with_the_cut_out_and_in_no_other() {
+    let program = std::fs::read(env!("CARGO_BIN_EXE_stitch")).unwrap();
+    for file in ["u2netp.onnx", "mobilesam-encoder.onnx", "mobilesam-decoder.onnx"] {
+        let model = std::fs::read(format!("{}/../stitchcraft-cutout-models/models/{file}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let piece = &model[model.len() / 2..][..64];
+        let held = program.windows(piece.len()).any(|window| window == piece);
+        assert_eq!(held, cfg!(feature = "cutout"), "{file}");
+    }
+}

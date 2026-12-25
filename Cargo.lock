@@ -1262,12 +1262,19 @@ name = "stitchcraft-cutout"
 version = "0.0.1"
 dependencies = [
  "image",
- "serde",
  "sha2",
  "stitchcraft-core",
+ "stitchcraft-cutout-models",
  "stitchcraft-testkit",
- "toml",
  "tract-onnx",
+]
+
+[[package]]
+name = "stitchcraft-cutout-models"
+version = "0.0.1"
+dependencies = [
+ "sha2",
+ "toml",
 ]
 
 [[package]]
