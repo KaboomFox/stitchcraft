@@ -10,7 +10,7 @@ use super::{allowed, told};
 use crate::auto::neighbours::Shapes;
 use crate::design::DesignSettings;
 
-const ONCE: Rules<'static> = Rules { last: true, once: true, whole: None };
+const ONCE: Rules = Rules { last: true, once: true, whole: false };
 
 #[test]
 fn req_auto_185_the_base_layer_sews_in_the_thread_the_best_order_starts_with() {
@@ -32,7 +32,7 @@ fn req_auto_186_with_auto_thread_once_off_the_base_layer_keeps_the_largest_area_
     // The blue square under the larger red one: with the setting off the base layer sews in red, the thread it
     // is given, as before M13.63, and the order changes thread twice from it.
     let head = || vec![square("b", (0.0, 0.0), 10.0, &BLUE), square("r", (5.0, -5.0), 20.0, &RED)];
-    let off = Rules { last: true, once: false, whole: None };
+    let off = Rules { last: true, once: false, whole: false };
     let (ids, _, chosen) = ordered_by(head(), &Budget::DEFAULT, &Budget::DEFAULT, Some(RED.color), off);
     assert_eq!((ids, chosen), (vec!["b".to_string(), "r".to_string()], None));
 }
@@ -78,7 +78,7 @@ fn req_auto_187_a_shade_drawn_under_and_over_another_is_named_once() {
              each other, so no order threads each thread once. The threads are threaded #0000c8 2 times, #c80000 2 times. [chimney]"]
     );
     // With `auto_thread_once` off nothing is said of it.
-    let (_, said, _) = ordered_by(house(), &Budget::DEFAULT, &Budget::DEFAULT, None, Rules { last: true, once: false, whole: None });
+    let (_, said, _) = ordered_by(house(), &Budget::DEFAULT, &Budget::DEFAULT, None, Rules { last: true, once: false, whole: false });
     assert!(messages(&said).iter().all(|message| !message.contains("SC-W0925")));
 }
 

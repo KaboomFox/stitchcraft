@@ -259,22 +259,35 @@ fn req_auto_242_a_fill_drawn_with_settings_sews_as_it_is_set() {
 
 #[test]
 fn req_auto_243_a_design_that_still_sews_too_thick_is_planned_again_and_the_least_thick_plan_is_kept() {
-    let again = |outcome: &PlanOutcome| {
-        let said = outcome.diagnostics.iter().filter(|said| said.code == Code::AutoOrder && said.message.starts_with("With each thread's"));
-        said.map(|said| said.message.clone()).collect::<Vec<_>>()
-    };
-    // Under a limit of 2 fills the blades' second way, 2.7 fills alone, is too thick: they are asked to sew the least
-    // thick way they can, and every turn to give up its order.
-    let (first, lower) = (sewn_blades(&[]), sewn_blades(&[("auto_thick_warn_fills", "2")]));
-    let (before, after) = (alone(first.plan.as_ref().unwrap()), alone(lower.plan.as_ref().unwrap()));
-    assert!(after < before - 0.4, "{before} {after}");
-    assert_eq!(again(&first), Vec::<String>::new());
-    let said = again(&lower);
-    assert!(said.len() == 1 && said[0].contains("so every thread sewed the nearest shape next"), "{said:?}");
+    // Under a limit of 2 fills the strips are too thick wherever they lie on each other, and sew thinner planned again.
+    let (first, lower) = (sewn_strips("photo", &[("auto_thick_warn_fills", "20")]), sewn_strips("photo", &[("auto_thick_warn_fills", "2")]));
+    let (before, after) = (first.plan.as_ref().unwrap(), lower.plan.as_ref().unwrap());
+    assert!(thickest(after) < thickest(before) - 1.0, "{} {}", thickest(before), thickest(after));
+    // The threads sew in the order they had.
+    let threads = |plan: &StitchPlan| plan.blocks.iter().map(|block| block.thread.color).collect::<Vec<_>>();
+    assert_eq!(threads(before), threads(after));
+    // The blades cross their own neck, which no plan again thins: the first is kept.
+    let blades = |params: &[(&str, &str)]| sewn_blades(params).plan.unwrap();
+    assert_eq!(points(&blades(&[("auto_thick_warn_fills", "2")]), "blades"), points(&blades(&[]), "blades"));
     // Planned again, it sews the same.
-    assert_eq!(sewn_blades(&[("auto_thick_warn_fills", "2")]), lower);
+    assert_eq!(sewn_strips("photo", &[("auto_thick_warn_fills", "2")]), lower);
     // Without the photo's order nothing is planned again.
-    assert_eq!(again(&sewn_blades(&[("auto_thick_warn_fills", "2"), (TOUR, "false")])), Vec::<String>::new());
+    let nearest = |limit: &str| sewn_strips("photo", &[("auto_thick_warn_fills", limit), (TOUR, "false")]).plan.unwrap();
+    assert_eq!(points(&nearest("20"), "s"), points(&nearest("2"), "s"));
+}
+
+#[test]
+fn req_auto_248_a_design_just_under_the_limit_is_planned_again_near_its_spots_and_one_well_under_it_is_not() {
+    let plan = |limit: f64| sewn_strips("photo", &[("auto_thick_warn_fills", &limit.to_string())]);
+    let whole = plan(20.0);
+    let most = thickest(whole.plan.as_ref().unwrap());
+    // The aim lies a quarter of a fill under the limit: at a limit 0.26 above its thickest spot a design is planned once.
+    let well = plan(most + 0.26);
+    assert_eq!((points(well.plan.as_ref().unwrap(), "s"), reaching_less(&well).len()), (points(whole.plan.as_ref().unwrap(), "s"), 0));
+    // At 0.2 above it no spot is over the limit, and its areas reach less all the same.
+    let just = plan(most + 0.2);
+    assert_eq!(reaching_less(&just).len(), 1);
+    assert!(thickest(just.plan.as_ref().unwrap()) <= most - 0.05, "{most} {}", thickest(just.plan.as_ref().unwrap()));
 }
 
 /// 6 strips about 1 mm high one above the other, drawn over each other as a tracer draws them, on a block; and 2 green

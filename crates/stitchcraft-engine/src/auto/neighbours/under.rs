@@ -74,7 +74,10 @@ use crate::normalize::region::ops::{area_of, buffered, buffered_near, difference
 /// area reaches less far near the spots that sewed too thick ([`near`]).
 pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut Again>) -> Vec<Diagnostic> {
     let (thick, known) = again.map(|again| (again.thick.as_ref(), &mut again.known)).unzip();
-    let (mut known, kept) = known.map(|known| (&mut known.areas, &mut known.splits)).unzip();
+    let (mut known, mut first, kept) = match known {
+        Some(Known { areas, first, splits }) => (Some(areas), Some(first), Some(splits)),
+        None => (None, None, None),
+    };
     // The overlaps of the areas that reach under others, of those cut away, and of the columns that sew
     // past a rail.
     let (mut reaching, mut cut, mut columns) = (Vec::new(), Vec::new(), Vec::new());
@@ -104,9 +107,16 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
         let (Some(id), Some(rules)) = (shapes.id(index), shapes.rules(index)) else { continue };
         let reach = Reach::of(rules);
         let overlap = reach.along;
-        let found = beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())).and_then(|found| match (found, thick.flatten()) {
+        // Near a thick spot an area goes on from what the first plan of the design made of it: away from the spots
+        // nothing beside it has changed.
+        let before = thick.flatten().and_then(|_| first.as_deref()?.get(&id).cloned());
+        let whole = before.map_or_else(|| beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())), Ok);
+        if let (Some(first), None, Ok(whole)) = (first.as_deref_mut(), thick.flatten(), &whole) {
+            first.entry(id.clone()).or_insert_with(|| whole.clone());
+        }
+        let found = whole.and_then(|whole| match (whole, thick.flatten()) {
             (Some(whole), Some(thick)) => nearer(shapes, index, (reach, whole, thick), &mut split, (budget, known.as_deref_mut())).map(Some),
-            (found, _) => Ok(found),
+            (whole, _) => Ok(whole),
         });
         match found {
             Ok(Some(found)) => {
@@ -523,6 +533,8 @@ fn uncovered(part: &[Polygon], covering: &[Polygon], meter: &mut Meter) -> Resul
 pub(crate) struct Known {
     /// What became of each area.
     areas: KnownAreas,
+    /// What became of each area with its whole reach in the first plan.
+    first: BTreeMap<ElementId, Option<Found>>,
     /// The shapes sewn after them, split.
     splits: KeptSplits,
 }

@@ -15,14 +15,11 @@
 //! start or end would tell it. One drawn stands. What the order's other rules hold stays held: a turn keeps its
 //! shapes, and none sews before one it must sew after.
 //!
-//! **What keeps the order it has.** A turn with anything but automatic fills of one thread, one whose shapes
-//! are to be kept ([`Kept`]: the design sewed too thick), and one where the cheapest order would leave more
-//! threads that show than it had. Several short threads can cost less than a loose one, but the letters of 2 rows would
+//! **What keeps the order it has.** A turn with anything but automatic fills of one thread, and one where the
+//! cheapest order would leave more threads that show than it had. Several short threads can cost less than a loose one, but the letters of 2 rows would
 //! then sew to and fro between them, which looks worse. When the work runs out every turn keeps its order.
 
-use std::collections::BTreeSet;
-
-use stitchcraft_core::{ElementId, Exhausted, Meter, Point};
+use stitchcraft_core::{Exhausted, Meter, Point};
 
 use super::{Facts, Kind, Order, Shapes, gap};
 
@@ -34,9 +31,6 @@ use cover::Cover;
 use legs::{Doors, Legs};
 use search::Search;
 
-/// The shapes whose turns keep the order they have.
-pub(crate) type Kept = BTreeSet<ElementId>;
-
 /// What each mm between 2 turns costs, in mm of a turn's own moves: the machine cuts the thread there.
 const BETWEEN: f64 = 0.02;
 
@@ -44,7 +38,7 @@ const BETWEEN: f64 = 0.02;
 type Ends = [Option<Point>; 2];
 
 /// What ordering the turns whole gives.
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Toured {
     /// The elements in the order they sew.
     pub(super) order: Vec<usize>,
@@ -52,13 +46,12 @@ pub(super) struct Toured {
     pub(super) told: Vec<(usize, Ends)>,
 }
 
-/// The `turns` of `order`, each in the cheapest order found, but those of the shapes `kept`, with `meter`'s work.
-pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], kept: &Kept, shapes: &mut Shapes, meter: &mut Meter) -> Result<Toured, Exhausted> {
+/// The `turns` of `order`, each in the cheapest order found, with `meter`'s work.
+pub(super) fn toured(order: &Order<'_>, turns: &[Vec<usize>], shapes: &mut Shapes, meter: &mut Meter) -> Result<Toured, Exhausted> {
     let cover = covered(order.facts, turns, shapes, meter)?;
     let mut toured = Toured::default();
     for (at, turn) in turns.iter().enumerate() {
-        let stays = turn.iter().any(|&index| shapes.id(index).is_some_and(|id| kept.contains(&id)));
-        if stays || !fills(order.facts, turn, shapes) {
+        if !fills(order.facts, turn, shapes) {
             toured.order.extend(turn);
             continue;
         }

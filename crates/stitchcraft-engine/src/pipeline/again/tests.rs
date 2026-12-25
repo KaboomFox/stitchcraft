@@ -35,36 +35,36 @@ fn planned(name: &'static str, fills: f64, on: &[&str]) -> Planned {
     Planned {
         outcome,
         once: None,
-        whole: Some(4.0),
+        whole: Some(LIMIT),
         thickest: Some(Thickest { fills, elements: on.iter().map(|on| id(on)).collect(), over: vec![spot(fills)] }),
     }
 }
 
-/// The names of the plans again, in turn.
-const NAMES: [&str; 6] = ["fills", "turns", "all", "half", "quarter", "turns less"];
+/// The warning's limit under which plans again aim at 4 fills.
+const LIMIT: f64 = 4.25;
 
-/// What a plan again was asked: the fills to sew thin and the shapes whose turns keep the nearest next, and the spots
-/// near which areas reach less, with the share.
-type Asked = ([BTreeSet<ElementId>; 2], Option<Thick>);
+/// The names of the plans again, in turn.
+const NAMES: [&str; 6] = ["fills", "half", "quarter", "none", "none again", "none at last"];
+
+/// What a plan again was asked: the fills to sew thin, and the spots near which areas reach less, with the share.
+type Asked = (BTreeSet<ElementId>, Option<Thick>);
 
 /// What [`thinner`] keeps of the plan `first` sews and those after it, in turn, as fills and the elements on the
-/// spot: the name of the plan and what is said of it, and what each plan again was asked but for the spots.
-fn kept(first: (f64, &[&str]), next: &[(f64, &[&str])]) -> (Vec<String>, Vec<[BTreeSet<ElementId>; 2]>) {
-    let (said, asked) = kept_near(first, next);
-    (said, asked.into_iter().map(|(asked, _)| asked).collect())
-}
-
-/// [`kept`], with the spots.
-fn kept_near(first: (f64, &[&str]), next: &[(f64, &[&str])]) -> (Vec<String>, Vec<Asked>) {
+/// spot: the name of the plan and what is said of it, and what each plan again was asked.
+fn kept(first: (f64, &[&str]), next: &[(f64, &[&str])]) -> (Vec<String>, Vec<Asked>) {
     let mut asked: Vec<Asked> = Vec::new();
-    let mut again = Again::default();
-    let outcome = thinner(planned("first", first.0, first.1), 4.0, &mut again, |again| {
+    let outcome = thinner(planned("first", first.0, first.1), LIMIT, &mut Again::default(), |again| {
         let (fills, on) = next[asked.len()];
         let name = NAMES[asked.len()];
-        asked.push(([again.thin.clone(), again.order.kept.clone()], again.order.thick.clone()));
+        asked.push((again.thin.clone(), again.order.thick.clone()));
         planned(name, fills, on)
     });
     (outcome.diagnostics.into_iter().map(|said| said.message).collect(), asked)
+}
+
+/// The spots of plans of so many `fills`, near which areas keep `share` of their reach.
+fn near(fills: &[f64], share: f64) -> Option<Thick> {
+    Some(Thick { spots: fills.iter().map(|fills| spot(*fills)).collect(), share })
 }
 
 #[test]
@@ -72,131 +72,124 @@ fn req_auto_243_a_design_at_the_limit_or_under_it_is_planned_once() {
     assert_eq!(kept((4.0, &["a"]), &[]), (vec!["first".to_string()], vec![]));
     // So is one whose thickness wasn't measured.
     let first = Planned { thickest: None, ..planned("first", 9.0, &[]) };
-    let outcome = thinner(first, 4.0, &mut Again::default(), |_| panic!("planned again"));
+    let outcome = thinner(first, LIMIT, &mut Again::default(), |_| panic!("planned again"));
     assert_eq!(outcome.diagnostics.len(), 1);
 }
 
 #[test]
-fn req_auto_243_each_plan_again_gives_up_more_until_one_sews_at_the_limit() {
-    // The fills on the spot are sewn thin, and that is enough.
-    let (said, asked) = kept((4.5, &["a", "b"]), &[(4.0, &[])]);
-    assert_eq!((said, asked), (vec!["fills".to_string()], vec![[ids(&["a", "b"]), ids(&[])]]));
-    // It isn't: the turns of the shapes on the spot that is left keep the nearest next too.
-    let (said, asked) = kept((5.0, &["a", "b"]), &[(4.5, &["b"]), (3.9, &[])]);
-    assert_eq!(asked, [[ids(&["a", "b"]), ids(&[])], [ids(&["a", "b"]), ids(&["b"])]]);
-    let turns = "With each thread's shapes ordered together a spot of the design sews 5.00 fills, so the threads that sew the shapes there sewed the \
-                 nearest shape next: 3.90 fills at the most, with more threads to cut.";
-    assert_eq!(said, ["turns", turns]);
-    // Then every turn does.
-    let (said, asked) = kept((5.0, &["a"]), &[(4.5, &["b"]), (4.4, &["c"]), (3.0, &[])]);
-    assert_eq!(asked[2], [ids(&["a"]), ids(&["a", "b", "c"])]);
-    assert!(said[0] == "all" && said[1].contains("so every thread sewed the nearest shape next: 3.00 fills"), "{said:?}");
+fn req_auto_243_the_fills_on_the_spot_are_sewn_thin_first_and_that_may_be_enough() {
+    assert_eq!(kept((4.5, &["a", "b"]), &[(4.0, &[])]), (vec!["fills".to_string()], vec![(ids(&["a", "b"]), None)]));
+}
+
+#[test]
+fn req_auto_244_then_areas_reach_less_near_the_first_plan_s_spots_and_those_found_since() {
+    // Half as far, from what the first plan went by: what the plan between them found is no part of it.
+    let (said, asked) = kept((5.0, &["a"]), &[(4.8, &["b"]), (3.9, &[])]);
+    assert_eq!(asked[1], (ids(&["a"]), near(&[5.0], 0.5)));
+    let half = "Where shapes reach under each other a spot of the design sews 5.00 fills, so near such spots they reach only half as far: 3.90 \
+                fills at the most.";
+    assert_eq!(said, ["half", half]);
+    // Then a quarter as far, also near the spots that the plan before left, and with the fills on its thickest sewn thin.
+    let (said, asked) = kept((5.0, &["a"]), &[(4.8, &["b"]), (4.5, &["c"]), (3.9, &[])]);
+    assert_eq!(asked[2], (ids(&["a", "c"]), near(&[5.0, 4.5], 0.25)));
+    assert!(said[0] == "quarter" && said[1].contains("so near such spots they reach only a quarter as far: 3.90 fills"), "{said:?}");
+    // And then not at all, as long as there is another spot, 3 times at the most.
+    let (said, asked) = kept((5.0, &["a"]), &[(4.8, &["b"]), (4.5, &["c"]), (4.4, &["b"]), (4.3, &[]), (3.9, &[])]);
+    assert_eq!(asked[3], (ids(&["a", "b", "c"]), near(&[5.0, 4.5, 4.4], 0.0)));
+    assert_eq!(asked[4], (ids(&["a", "b", "c"]), near(&[5.0, 4.5, 4.4, 4.3], 0.0)));
+    assert!(said[0] == "none again" && said[1].contains("so near such spots they only meet: 3.90 fills"), "{said:?}");
+    assert_eq!(kept((5.0, &["a"]), &[(5.0, &["a"][..]); 6]).1.len(), 6);
 }
 
 #[test]
 fn req_auto_243_the_least_thick_plan_is_kept_and_one_as_thick_is_not() {
-    // A plan thicker than the one before, or thinner by 0.1 fills or less, isn't kept, but the next goes by its spot.
-    let (said, asked) = kept((5.0, &["a"]), &[(6.0, &["b"]), (4.95, &["c"]), (4.91, &["c"]), (5.0, &[]), (5.0, &[]), (5.0, &[])]);
-    assert_eq!((said, asked[1].clone()), (vec!["first".to_string()], [ids(&["a"]), ids(&["b"])]));
-    assert_eq!(kept((5.0, &["a"]), &[(4.875, &["b"]), (4.75, &["c"]), (4.75, &["c"]), (5.0, &[]), (5.0, &[]), (5.0, &[])]).0[0], "turns");
-    let (said, _) = kept((5.0, &["a"]), &[(4.5, &["b"]), (4.75, &["c"]), (4.5, &["c"]), (4.5, &[]), (4.45, &[]), (4.41, &[])]);
-    assert_eq!(said, ["fills"]);
-    assert_eq!(kept((5.0, &["a"]), &[(5.0 - LESS, &["b"]), (5.0, &["c"]), (5.0, &["c"]), (5.0, &[]), (5.0 - LESS, &[]), (5.0, &[])]).0, ["first"]);
+    let least = |next: [f64; 6]| kept((5.0, &["a"]), &next.map(|fills| (fills, &["a"][..]))).0[0].clone();
+    // A plan thicker than the one before, or thinner by 0.1 fills or less, isn't kept.
+    assert_eq!(least([6.0, 5.0, 4.95, 4.91, 5.0, 5.0]), "first");
+    assert_eq!(least([5.0 - LESS, 5.0, 5.0, 5.0 - LESS, 5.0, 5.0]), "first");
+    assert_eq!(least([4.875, 4.75, 4.75, 5.0, 5.0, 5.0]), "half");
+    assert_eq!(least([4.5, 4.75, 4.5, 4.45, 4.41, 4.6]), "fills");
+    // One whose areas reach less is kept too where it brings the design to the limit, and one that sews fills thin isn't.
+    assert_eq!((least([4.0625, 4.0, 9.0, 9.0, 9.0, 9.0]), least([4.0625, 4.015625, 4.5, 4.5, 4.5, 4.5])), ("half".into(), "fills".into()));
+    assert_eq!(kept((4.0625, &["a"]), &[(4.0, &[]), (4.0, &[])]).0[0], "half");
     // One that can't be planned or measured is passed over.
-    let outcome = thinner(planned("first", 5.0, &["a"]), 4.0, &mut Again::default(), |_| Planned { thickest: None, ..planned("none", 0.0, &[]) });
+    let outcome = thinner(planned("first", 5.0, &["a"]), LIMIT, &mut Again::default(), |_| Planned { thickest: None, ..planned("none", 0.0, &[]) });
     assert_eq!(outcome.diagnostics[0].message, "first");
 }
 
-#[test]
-fn req_auto_243_two_plans_that_come_out_the_same_keep_the_first() {
-    let (said, asked) = kept((5.0, &["a"]), &[(5.0, &["a"][..]); 6]);
-    assert_eq!((said, asked.len()), (vec!["first".to_string()], 6));
+/// How many times a design of so many `stitches` is planned again, whose first plan sews `first` fills and the others
+/// `next`, and which plan is kept.
+fn times(stitches: usize, first: f64, next: [f64; 6]) -> (usize, String) {
+    let mut builder = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
+    let element = builder.element(id("a")).unwrap();
+    for _ in 0..stitches {
+        builder.stitch(spot(0.0), Provenance::new(element, Role::Top));
+    }
+    let mut plan = planned("first", first, &["a"]);
+    plan.outcome.plan = Some(builder.finish());
+    let mut made = 0;
+    let outcome = thinner(plan, LIMIT, &mut Again::default(), |_| {
+        made += 1;
+        planned(NAMES[made - 1], next[made - 1], &["a"])
+    });
+    (made, outcome.diagnostics[0].message.clone())
 }
 
 #[test]
-fn req_auto_243_digitizing_is_done_again_only_when_an_order_is_given_up() {
+fn req_auto_245_a_large_design_at_the_limit_is_planned_again_twice_at_the_most() {
+    let there = [4.2; 6];
+    assert_eq!((times(60_000, 4.2, there).0, times(60_001, 4.2, there).0), (6, 2));
+    // Brought to the limit by the third plan again, it stops there, and above it, it goes on.
+    let (at, above) = ([4.5, 4.5, 4.25, 4.2, 4.2, 4.2], [4.5, 4.5, 4.3125, 4.3125, 4.3125, 4.3125]);
+    assert_eq!((times(60_001, 5.0, at), times(60_001, 5.0, above)), ((3, "quarter".into()), (6, "quarter".into())));
+    assert_eq!(times(60_000, 5.0, at).0, 6);
+}
+
+#[test]
+fn req_auto_243_digitizing_is_done_again_only_when_areas_reach_less() {
     let sewn = || crate::auto::sewing(&DESIGN, &stitchcraft_core::Budget::DEFAULT, false, None);
     static DESIGN: std::sync::LazyLock<crate::design::Design> =
         std::sync::LazyLock::new(|| crate::design::Design::new(Vec::new(), crate::design::DesignSettings::default()).unwrap());
     let mut again = Again { digitized: [Some(sewn()), None], ..Again::default() };
     let mut there = Vec::new();
-    let _ = thinner(planned("first", 5.0, &["a"]), 4.0, &mut again, |again| {
+    let _ = thinner(planned("first", 5.0, &["a"]), LIMIT, &mut again, |again| {
         there.push(again.digitized[0].is_some());
         planned("next", 5.0, &["a"])
     });
     assert_eq!(there, [true, false, false, false, false, false]);
 }
 
-/// 3 plans again that give up the order and stay above the limit, with `less` after them.
-fn after_three<'a>(less: &[(f64, &'a [&'a str])]) -> Vec<(f64, &'a [&'a str])> {
-    [&[(4.8, &["b"][..]), (4.7, &["c"][..]), (4.6, &["c"][..])], less].concat()
+/// What `made` gives of `element` when the needle is at `x`, or else a generation named `name`.
+fn generated(made: &mut Made, element: &Element, (x, asked): (f64, bool), name: &str) -> String {
+    let neighbours = Neighbours { needle: Some(Point::new(x, 0.0).unwrap()), next: None };
+    let generation = made
+        .once(element, &neighbours, asked, || Ok::<_, ()>(Generation { generated: None, diagnostics: vec![Diagnostic::new(Code::AutoOrder, name)] }));
+    generation.unwrap().diagnostics[0].message.clone()
 }
 
 #[test]
-fn req_auto_244_areas_reach_less_only_once_giving_up_the_order_did_not_do_and_in_the_first_order() {
-    // The third plan again sews at the limit: no area reaches less.
-    let (said, asked) = kept_near((5.0, &["a"]), &[(4.8, &["b"]), (4.7, &["c"]), (4.0, &["c"])]);
-    assert_eq!((said[0].as_str(), asked.len()), ("all", 3));
-    assert!(asked.iter().all(|(_, near)| near.is_none()));
-    // It doesn't: the next starts from what the first plan went by, its spot's fills asked to sew thin and its spots
-    // the ones near which areas reach half as far.
-    let (said, asked) = kept_near((5.0, &["a"]), &after_three(&[(3.9, &[])]));
-    assert_eq!(asked[3], ([ids(&["a"]), ids(&[])], Some(Thick { spots: vec![spot(5.0)], share: 0.5 })));
-    let half = "Where shapes reach under each other a spot of the design sews 5.00 fills, so near such spots they reach only half as far: 3.90 \
-                fills at the most.";
-    assert_eq!(said, ["half", half]);
-    // Then a quarter as far, near the spots that the plan before left too.
-    let (said, asked) = kept_near((5.0, &["a"]), &after_three(&[(4.5, &["b"]), (3.9, &[])]));
-    assert_eq!(asked[4], ([ids(&["a", "b"]), ids(&[])], Some(Thick { spots: vec![spot(5.0), spot(4.5)], share: 0.25 })));
-    assert!(said[0] == "quarter" && said[1].contains("so near such spots they reach only a quarter as far: 3.90 fills"), "{said:?}");
-    // And then the turns of the shapes on the spot keep the nearest next as well.
-    let (said, asked) = kept_near((5.0, &["a"]), &after_three(&[(4.5, &["b"]), (4.3, &["c"]), (3.9, &[])]));
-    assert_eq!(asked[5], ([ids(&["a", "b"]), ids(&["c"])], asked[4].1.clone()));
-    assert!(said[0] == "turns less" && said[1].contains("a quarter as far, and the threads that sew the shapes there"), "{said:?}");
-}
-
-#[test]
-fn req_auto_244_the_least_thick_of_all_the_plans_is_kept_or_the_first_at_the_limit() {
-    // None of the plans whose areas reach less is as thin as the one that gave up every order.
-    let (said, _) = kept((5.0, &["a"]), &after_three(&[(4.9, &[]), (4.65, &[]), (4.55, &[])]));
-    assert!(said[0] == "all" && said[1].contains("every thread"), "{said:?}");
-    // One that is thinner by 0.1 fills or less is kept only where it brings the design to the limit.
-    let from = |all: f64, half: f64| kept((5.0, &["a"]), &[(4.8, &[]), (4.6, &[]), (all, &[]), (half, &[]), (4.5, &[]), (4.5, &[])]).0[0].clone();
-    assert_eq!((from(4.0625, 4.0), from(4.0625, 4.015625)), ("half".to_string(), "all".to_string()));
-}
-
-/// The plans that a design of so many `stitches` is given again, by the share of their reach that its areas keep, with
-/// the fills that each sews in turn after the first's 5, and what is said of the one kept.
-fn large(stitches: usize, next: &[f64]) -> (Vec<Option<f64>>, Vec<String>) {
-    let mut builder = PlanBuilder::new(Thread::new(Rgb::new(0, 0, 0)));
-    let element = builder.element(id("a")).unwrap();
-    for _ in 0..stitches {
-        builder.stitch(spot(0.0), Provenance::new(element, Role::Top));
-    }
-    let mut first = planned("first", 5.0, &["a"]);
-    first.outcome.plan = Some(builder.finish());
-    let mut asked = Vec::new();
-    let outcome = thinner(first, 4.0, &mut Again::default(), |again| {
-        asked.push(again.order.thick.as_ref().map(|thick| thick.share));
-        planned(NAMES[asked.len() - 1], next[asked.len() - 1], &["a"])
-    });
-    (asked, outcome.diagnostics.into_iter().map(|said| said.message).collect())
-}
-
-#[test]
-fn req_auto_245_a_large_design_is_planned_again_three_times_and_gives_up_no_order() {
-    let every = [4.8; 6];
-    assert_eq!(large(40_000, &every).0, [None, None, None, Some(0.5), Some(0.25), Some(0.25)]);
-    let (asked, said) = large(40_001, &every);
-    assert_eq!(asked, [None, Some(0.5), Some(0.25)]);
-    let left = "The design has 40001 stitches, more than 40000, so it was planned again 3 times to sew its thickest spot thinner, and not 6 times: \
-                4.80 fills at the most.";
-    assert_eq!(said, ["fills", left]);
-    // Nothing is said of a smaller design, nor of one that comes to the limit.
-    assert_eq!(large(40_000, &every).1, ["fills"]);
-    let (asked, said) = large(40_001, &[4.8, 4.0]);
-    assert_eq!((asked.len(), said.len(), said[0].as_str()), (2, 2, "turns"));
-    assert!(said[1].starts_with("Where shapes reach under each other"), "{said:?}");
+fn req_auto_243_an_element_that_is_as_it_was_keeps_its_stitches_wherever_the_needle_is() {
+    let (plain, other) = (element(&[]), element(&[("trim_after", "true")]));
+    // The first plan, and then 4 again: each time the needle comes from elsewhere. What each generates is named after it.
+    let sewn = |elements: [&Element; 4], asked: [bool; 4]| {
+        let mut again = Again::default();
+        generated(&mut again.made, &plain, (0.0, false), "first");
+        let mut got = Vec::new();
+        let _ = thinner(planned("first", 5.0, &["b"]), LIMIT, &mut again, |again| {
+            let at = got.len();
+            if at < 4 {
+                got.push(generated(&mut again.made, elements[at], (at as f64 + 1.0, asked[at]), NAMES[at]));
+            }
+            planned("next", 5.0, &["b"])
+        });
+        got
+    };
+    assert_eq!(sewn([&plain; 4], [false; 4]), ["first"; 4]);
+    // Changed, or asked to sew thin, it is generated anew. The first 2 plans go on from the first, and the others each
+    // from the one before.
+    assert_eq!(sewn([&other, &other, &other, &plain], [false; 4]), ["fills", "half", "half", "none"]);
+    assert_eq!(sewn([&plain; 4], [true, true, true, false]), ["fills", "half", "half", "none"]);
+    assert_eq!(sewn([&other, &plain, &other, &other], [false; 4]), ["fills", "first", "quarter", "quarter"]);
 }
 
 #[test]
