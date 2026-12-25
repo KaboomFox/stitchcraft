@@ -93,7 +93,7 @@ mod once;
 mod tour;
 
 use moves::Moves;
-pub(crate) use tour::Kept;
+use tour::Toured;
 
 /// The share of the strip round an automatic area that the other shapes must cover for them to close in
 /// on it, so that it is a detail of the larger ones it meets ([`Order::closed_in`]): an eye or a mark on a
@@ -118,15 +118,14 @@ pub(super) struct Moving {
 
 /// The rules that a design turns on or off.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Rules<'k> {
+pub(super) struct Rules {
     /// Whether the details sew last where that costs no thread change (rule 5, `auto_details_last`).
     pub(super) last: bool,
     /// Whether a line sews after the fill it borders only where that costs no thread change (rule 2,
     /// `auto_thread_once`).
     pub(super) once: bool,
-    /// The shapes whose turns keep the nearest next when each turn of a thread is ordered whole (rule 6,
-    /// `auto_tour`); `None` when none is.
-    pub(super) whole: Option<&'k Kept>,
+    /// Whether each turn of a thread is ordered whole (rule 6, `auto_tour`).
+    pub(super) whole: bool,
 }
 
 /// What ordering the elements gives besides their order.
@@ -153,13 +152,13 @@ pub(super) struct Ordered {
 /// (rule 5); without it, no area is looked at for details. With `rules.once`, a line sews after the fill it
 /// borders only where that costs no thread change (rule 2). With `rules.whole`, each turn of a thread is ordered whole
 /// (rule 6), and a fill is told where to start or end where a run leads to it or from it.
-/// A design planned again finds how its shapes lie beside each other among `sides`.
+/// A design planned again finds among what is known from `before` how its shapes lie beside each other, and its turns.
 pub(super) fn ordered(
     shapes: &mut Shapes,
     moving: &[Moving],
     budget: &Budget,
-    (under, mut sides): (Option<Rgb>, Option<&mut Sides>),
-    rules: Rules<'_>,
+    (under, mut before): (Option<Rgb>, Option<&mut Before>),
+    rules: Rules,
 ) -> Ordered {
     let Rules { last, once, whole } = rules;
     let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
@@ -194,7 +193,7 @@ pub(super) fn ordered(
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
     for run in runs(&live, stop) {
-        order.relate(shapes, &run, (budget, sides.as_deref_mut()), &mut said);
+        order.relate(shapes, &run, (budget, before.as_deref_mut()), &mut said);
     }
     // Nothing moves across an element whose neighbours needed more work than the budget allows either.
     let runs = runs(&live, |index| stop(index) || order.kept.contains(&index));
@@ -208,8 +207,13 @@ pub(super) fn ordered(
     }
     sewing.order.extend(rest);
     let mut told = BTreeSet::new();
-    if let Some(kept) = whole.filter(|_| !spent) {
-        match tour::toured(&order, &sewing.turns, kept, shapes, &mut budget.meter()) {
+    if whole && !spent {
+        let mut find = || tour::toured(&order, &sewing.turns, shapes, &mut budget.meter());
+        let toured = match before {
+            Some(before) => before.tour(&sewing.turns, find),
+            None => find(),
+        };
+        match toured {
             Ok(toured) => {
                 sewing.order = toured.order;
                 told = toured.told.into_iter().filter_map(|(index, ends)| shapes.tell(index, ends)).collect();
@@ -361,10 +365,28 @@ struct Order<'o> {
     lines: Vec<(usize, usize)>,
 }
 
-/// How the shapes drawn after each of a design's lie beside it, by its place and by whether each thread is threaded once
-/// (`Rules::once`), kept while the design is planned again: neither the shapes nor their places change before they are
-/// ordered.
-pub(super) type Sides = BTreeMap<(usize, bool), Vec<Beside>>;
+/// What ordering a design found, kept while it is planned again: neither the shapes nor their places change before they
+/// are ordered.
+#[derive(Default)]
+pub(super) struct Before {
+    /// How the shapes drawn after each shape lie beside it, by its place and by whether each thread is threaded once
+    /// (`Rules::once`).
+    sides: BTreeMap<(usize, bool), Vec<Beside>>,
+    /// Turns, as the rules before made them, and each of them ordered whole.
+    tours: Vec<(Vec<Vec<usize>>, Toured)>,
+}
+
+impl Before {
+    /// `turns` ordered whole, as they were before when these are known, or as `find` does it now.
+    fn tour<E>(&mut self, turns: &[Vec<usize>], find: impl FnOnce() -> Result<Toured, E>) -> Result<Toured, E> {
+        if let Some((_, known)) = self.tours.iter().find(|(of, _)| of == turns) {
+            return Ok(known.clone());
+        }
+        let found = find()?;
+        self.tours.push((turns.to_vec(), found.clone()));
+        Ok(found)
+    }
+}
 
 /// How a shape lies beside one drawn before it.
 #[derive(Clone, Debug, PartialEq)]
@@ -422,7 +444,7 @@ impl Order<'_> {
     /// theirs, a part with a trim or a stop after it after the shape's other parts ([`Self::ended`]), and
     /// of 2 that overlap the one drawn first. An element whose neighbours need more work is [`Order::kept`]
     /// in its place, which is said in `said`.
-    fn relate(&mut self, shapes: &mut Shapes, run: &[usize], (budget, mut sides): (&Budget, Option<&mut Sides>), said: &mut Vec<Diagnostic>) {
+    fn relate(&mut self, shapes: &mut Shapes, run: &[usize], (budget, mut before): (&Budget, Option<&mut Before>), said: &mut Vec<Diagnostic>) {
         let pairs = |items: &[usize]| items.iter().copied().zip(items.iter().copied().skip(1)).collect::<Vec<_>>();
         let fixed: Vec<usize> = run.iter().copied().filter(|&index| !self.movable(index)).collect();
         let parts: Vec<(usize, usize)> = pairs(run).into_iter().filter(|&(a, b)| self.parts(a, b)).collect();
@@ -434,10 +456,10 @@ impl Order<'_> {
         for (at, &index) in run.iter().enumerate() {
             let later = run.get(at + 1..).unwrap_or_default();
             let mut meter = budget.meter();
-            let known = sides.as_ref().and_then(|sides| sides.get(&(index, self.once)).cloned());
+            let known = before.as_ref().and_then(|before| before.sides.get(&(index, self.once)).cloned());
             let found = known.map_or_else(|| self.beside(shapes, index, later, &mut meter), Ok);
-            if let (Some(sides), Ok(found)) = (sides.as_mut(), &found) {
-                sides.entry((index, self.once)).or_insert_with(|| found.clone());
+            if let (Some(before), Ok(found)) = (before.as_mut(), &found) {
+                before.sides.entry((index, self.once)).or_insert_with(|| found.clone());
             }
             match found.and_then(|found| self.settle(shapes, index, found, &mut meter)) {
                 Ok(()) => {}

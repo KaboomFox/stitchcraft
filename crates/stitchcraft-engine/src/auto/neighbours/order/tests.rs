@@ -83,7 +83,7 @@ pub(super) fn ordered_with(sewn: Vec<Sewn>, painting: &Budget, budget: &Budget) 
 
 /// [`ordered_with`], the thread `under` sewing when the elements start.
 pub(super) fn ordered_under(sewn: Vec<Sewn>, painting: &Budget, budget: &Budget, under: Option<Rgb>) -> (Vec<String>, Vec<Diagnostic>) {
-    let (ids, said, _) = ordered_by(sewn, painting, budget, under, Rules { last: true, once: true, whole: None });
+    let (ids, said, _) = ordered_by(sewn, painting, budget, under, Rules { last: true, once: true, whole: false });
     (ids, said)
 }
 
@@ -120,7 +120,7 @@ pub(super) fn strict_by(sewn: Vec<Sewn>, under: Option<Rgb>) -> bool {
         .map(|(index, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape: shape(index, sewn), line: sewn.line })
         .collect();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    super::ordered(&mut shapes, &moving, &Budget::DEFAULT, (under, None), Rules { last: true, once: true, whole: None }).strict
+    super::ordered(&mut shapes, &moving, &Budget::DEFAULT, (under, None), Rules { last: true, once: true, whole: false }).strict
 }
 
 /// What `said` says, as a user reads it, each followed by the element it names, if any, in brackets.
@@ -576,7 +576,7 @@ fn req_auto_037_a_satin_column_sews_after_the_fill_it_borders_where_that_costs_n
     let (ids, said) = ordered_with(lines(), &Budget::DEFAULT, &Budget::DEFAULT);
     assert_eq!(ids, ["rs", "rl", "bs", "bl"]);
     assert_eq!(said.iter().map(|said| said.code.to_string()).collect::<Vec<_>>(), ["SC-I0907", "SC-I0926"]);
-    let (ids, said, _) = ordered_by(lines(), &Budget::DEFAULT, &Budget::DEFAULT, None, Rules { last: true, once: false, whole: None });
+    let (ids, said, _) = ordered_by(lines(), &Budget::DEFAULT, &Budget::DEFAULT, None, Rules { last: true, once: false, whole: false });
     assert_eq!((ids, said.len()), (["rs", "bl", "bs", "rl"].map(String::from).to_vec(), 0));
 }
 
@@ -611,7 +611,7 @@ fn req_auto_186_with_auto_thread_once_off_a_column_wishes_nothing_of_a_part_s_li
     let part = Some(Polygon { outline: band.iter().map(|&(x, y)| p(x, y)).collect(), holes: Vec::new() });
     let line = Sewn { part, shape: 1, ..running("rl", &[(9.5, 0.0), (9.5, 10.0)], 1.0, &RED) };
     let col = Sewn { shape: 2, ..column("bc", &[(10.0, 0.0), (10.0, 10.0), (12.0, 10.0), (12.0, 0.0), (10.0, 0.0)], &BLUE) };
-    let off = Rules { last: true, once: false, whole: None };
+    let off = Rules { last: true, once: false, whole: false };
     let (ids, _, _) = ordered_by(vec![square("bs", (50.0, 0.0), 10.0, &BLUE), line, col], &Budget::DEFAULT, &Budget::DEFAULT, None, off);
     assert_eq!(ids, ["bs", "bc", "rl"]);
 }
