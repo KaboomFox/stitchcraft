@@ -5,7 +5,7 @@ use stitchcraft_core::Budget;
 
 use super::*;
 use crate::auto::AutoParams;
-use crate::auto::neighbours::tests::{area, area_with, square as drawn};
+use crate::auto::neighbours::tests::{area, area_with, filled, square as drawn};
 use crate::auto::neighbours::under::reached;
 use crate::auto::neighbours::{Again, Sewn};
 use crate::design::DesignSettings;
@@ -63,6 +63,19 @@ fn req_auto_244_an_area_away_from_every_spot_is_as_it_was() {
     assert!(ends_at(&whole.0, 11.0, 5.0));
     assert_eq!(beside_spots(pair(&[]), &[p(40.0, 5.0), p(-3.0, -3.0)], 0.5), whole);
     assert_eq!(whole.0[1], [drawn((10.0, 0.0), (20.0, 20.0))]);
+}
+
+#[test]
+fn req_auto_244_an_area_of_2_parts_far_apart_is_as_it_was_with_a_spot_between_them() {
+    let apart = || {
+        let mut sewn = pair(&[]);
+        sewn[0].element = filled("a", &[drawn((0.0, 0.0), (10.0, 20.0)), drawn((60.0, 0.0), (70.0, 20.0))]);
+        sewn
+    };
+    let whole = beside_spots(apart(), &[], 0.5);
+    assert!(ends_at(&whole.0, 11.0, 5.0) && whole.0[0].len() == 2);
+    // Nor is it said to be cut away.
+    assert_eq!(beside_spots(apart(), &[p(40.0, 10.0)], 0.5), whole);
 }
 
 #[test]
