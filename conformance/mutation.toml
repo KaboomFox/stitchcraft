@@ -1550,3 +1550,9 @@ file = "apps/stitchcraft-cli/src/trace.rs"
 mutant = "replace < with <= in drawn_in"
 line = "own.iter().map(|one| one.rgb).filter(|rgb| far(*rgb) < own::LIKE).min_by(|a, b| far(*a).total_cmp(&far(*b))).into_iter().collect()"
 why = "no 2 colours of 8 bits a channel lie exactly 15 apart: a distance is a sum of cube roots and a square root"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings.rs"
+mutant = "replace < with <= in places"
+line = "std::iter::successors(Some(0.5), |k| Some(k + 1.0)).take_while(move |k| *k < pieces).map(move |k| k / pieces)"
+why = "a middle is a whole number and a half, and there is a whole number of pieces, so they are never equal"

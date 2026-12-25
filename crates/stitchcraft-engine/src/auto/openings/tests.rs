@@ -64,6 +64,17 @@ fn req_auto_249_a_side_is_looked_at_in_equal_pieces() {
 }
 
 #[test]
+fn req_auto_249_an_edge_is_looked_at_square_to_it() {
+    // A side 5 mm long, 3 across and 4 down: a quarter of the way along, 1 mm out is 0.8 across and 0.6 up.
+    let near = |found: Option<Point>, x: f64, y: f64| assert!(found.unwrap().distance(p(x, y)) < 1e-12, "{found:?}");
+    let [one, other] = beside(p(1.0, 2.0), p(4.0, 6.0), 0.25, 1.0);
+    near(one, 1.75 + 0.8, 3.0 - 0.6);
+    near(other, 1.75 - 0.8, 3.0 + 0.6);
+    let [one, _] = beside(p(1.0, 2.0), p(4.0, 6.0), 0.5, 0.5);
+    near(one, 2.5 + 0.4, 4.0 - 0.3);
+}
+
+#[test]
 fn req_auto_249_pieces_stand_together_up_to_the_larger_one_s_size() {
     let of = |x: f64, y: f64, w: f64, h: f64| rect(0, BLUE, (x, y), (w, h)).bounds;
     let a = of(10.0, 20.0, 4.0, 5.0);
@@ -110,14 +121,14 @@ fn req_auto_249_rows_ends_on_a_narrow_opening_are_counted() {
     // 2 blocks 1 mm wide and 2 mm high, `gap` apart: 8 level rows end on it twice each, of 4 ends a row.
     let level = |gap: f64| {
         let (a, b) = (rect(0, BLUE, (3.0, 5.0), (1.0, 2.0)), rect(1, BLUE, (4.0 + gap, 5.0), (1.0, 2.0)));
-        [narrow_ends(&[&a, &b], 0.0, &mut meter()).unwrap(), narrow_ends(&[&b, &a], 90.0, &mut meter()).unwrap()]
+        [narrow_ends(&[&a, &b], false, &mut meter()).unwrap(), narrow_ends(&[&b, &a], true, &mut meter()).unwrap()]
     };
     assert_eq!(level(0.5), [[16.0, 32.0], [0.0, 16.0]]);
     assert_eq!(level(1.0), [[0.0, 32.0], [0.0, 16.0]]);
     // One over the other: the upright rows' ends.
     let (a, b) = (rect(0, BLUE, (3.0, 5.0), (1.0, 2.0)), rect(1, BLUE, (3.0, 7.5), (1.0, 2.0)));
-    assert_eq!(narrow_ends(&[&a, &b], 90.0, &mut meter()).unwrap(), [8.0, 16.0]);
-    assert_eq!(narrow_ends(&[&a, &b], 0.0, &mut meter()).unwrap(), [0.0, 32.0]);
+    assert_eq!(narrow_ends(&[&a, &b], true, &mut meter()).unwrap(), [8.0, 16.0]);
+    assert_eq!(narrow_ends(&[&a, &b], false, &mut meter()).unwrap(), [0.0, 32.0]);
 }
 
 #[test]
@@ -241,6 +252,17 @@ fn req_auto_249_only_what_digitizing_made_turns_and_nothing_of_the_base_layer() 
     assert_eq!(opened_of(&mut steered, all, &[], &Budget::DEFAULT), [false; 3]);
     // A word that needs more work than there is keeps its rows.
     assert_eq!(opened_of(&mut word(), all, &[], &Budget { max_work: 40, ..Budget::DEFAULT }), [false; 3]);
+}
+
+#[test]
+fn req_auto_249_2_words_side_by_side_are_not_joined() {
+    // A red word goes on half a millimetre after a blue one, and each is joined in itself.
+    let mut elements: Vec<Element> =
+        (0..6).map(|k| element(&rect(k, if k < 3 { BLUE } else { RED }, (1.5 * k as f64, 0.0), (1.0, 2.0)), true)).collect();
+    assert_eq!(opened_of(&mut elements, &[0, 1, 2, 3, 4, 5], &[], &Budget::DEFAULT), [true; 6]);
+    let ends: Vec<bool> = elements.iter().map(|element| element.hints.end.is_some()).collect();
+    let starts: Vec<bool> = elements.iter().map(|element| element.hints.start.is_some()).collect();
+    assert_eq!((ends, starts), (vec![true, true, false, true, true, false], vec![false, true, true, false, true, true]));
 }
 
 #[test]

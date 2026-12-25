@@ -29,7 +29,7 @@ use stitchcraft_plan::Rgb;
 
 use super::{AutoParams, rows};
 use crate::design::{Element, Shape};
-use crate::generators::tatami::rows::{Grid, axes, rows as laid};
+use crate::generators::tatami::rows::{Grid, rows as laid};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, OPEN_GAPS, ROWS_ORDER};
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::{self, Polygon, SAME};
@@ -215,18 +215,18 @@ fn turns(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exha
     if word.len() < LETTERS {
         return Ok(false);
     }
-    let ([level, all], [upright, _]) = (narrow_ends(word, 0.0, meter)?, narrow_ends(word, 90.0, meter)?);
+    let ([level, all], [upright, _]) = (narrow_ends(word, false, meter)?, narrow_ends(word, true, meter)?);
     if level - upright <= MORE * all {
         return Ok(false);
     }
     alone(word, parts, meter)
 }
 
-/// How many ends of the rows at `angle` across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
+/// How many ends of the level rows, or of the `upright` ones, across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
 /// letter or between 2, and how many ends there are.
-fn narrow_ends(word: &[&Part], angle: f64, meter: &mut Meter) -> Result<[f64; 2], Exhausted> {
-    let ((x, y), _) = axes(angle);
-    let along = |p: Point| p.x() * x + p.y() * y;
+fn narrow_ends(word: &[&Part], upright: bool, meter: &mut Meter) -> Result<[f64; 2], Exhausted> {
+    // Upright rows run up, against y.
+    let (angle, along): (f64, fn(Point) -> f64) = if upright { (90.0, |p| -p.y()) } else { (0.0, |p| p.x()) };
     let mut found: Vec<(f64, f64, f64)> = Vec::new();
     for part in word {
         for row in laid(&part.area, &Grid { angle, spacing: LOOKED, end_spacing: None }, meter)? {
@@ -247,15 +247,11 @@ fn alone(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exha
     let (step, out) = EDGE;
     let mut on: BTreeMap<Option<Rgb>, u32> = BTreeMap::new();
     for letter in word {
-        let round: Vec<&Part> = parts.iter().filter(|part| part.at != letter.at && near(&part.bounds, &letter.bounds, out)).collect();
+        let round: Vec<&Part> = parts.iter().filter(|part| near(&part.bounds, &letter.bounds, out)).collect();
         for side in letter.area.rings().flat_map(|ring| ring.windows(2)) {
             let [a, b] = side else { continue };
-            let length = a.distance(*b);
-            for middle in places(length, step) {
-                let at = a.lerp(*b, middle);
-                let (x, y) = ((b.y() - a.y()) / length * out, (a.x() - b.x()) / length * out);
-                for (x, y) in [(x, y), (-x, -y)] {
-                    let Ok(beside) = Point::new(at.x() + x, at.y() + y) else { continue };
+            for middle in places(a.distance(*b), step) {
+                for beside in beside(*a, *b, middle, out).into_iter().flatten() {
                     if covers(letter, beside, meter)? {
                         continue;
                     }
@@ -275,6 +271,13 @@ fn alone(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exha
     }
     let (most, all) = (on.values().max().copied().unwrap_or(0), on.values().sum::<u32>());
     Ok(f64::from(most) >= ALONE * f64::from(all))
+}
+
+/// The 2 places `out` to each side of the side from `a` to `b`, at the share `middle` of its length.
+fn beside(a: Point, b: Point, middle: f64, out: f64) -> [Option<Point>; 2] {
+    let (at, by) = (a.lerp(b, middle), out / a.distance(b));
+    let (x, y) = ((b.y() - a.y()) * by, (a.x() - b.x()) * by);
+    [Point::new(at.x() + x, at.y() + y).ok(), Point::new(at.x() - x, at.y() - y).ok()]
 }
 
 /// Whether `part` covers `p`, at a unit of `meter` for each of its sides when `p` lies in its bounds.
