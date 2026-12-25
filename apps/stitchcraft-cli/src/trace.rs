@@ -348,7 +348,7 @@ fn photo(
         );
     }
     let named = tracing.named(profile);
-    if let Some(models) = models.filter(|_| tracing.photo && named.is_none() && before.is_new() && decoded.is_opaque()) {
+    if let Some(models) = models.filter(|_| tracing.photo && named.is_none() && before.is_new()) {
         match crate::subject::mask(&picture, models) {
             Ok(mask) => before.mask = Some(mask),
             Err(said) => before.unfavoured = Some(said.message),

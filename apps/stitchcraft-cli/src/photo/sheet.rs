@@ -33,7 +33,7 @@ const FIELD_MM: f64 = 3.0;
 /// The exponent that turns a code value into light, near enough for an average.
 const LIGHT: f64 = 2.2;
 /// The least alpha Image Trace keeps a pixel at.
-pub const KEPT: f64 = 128.0;
+const KEPT: f64 = 128.0;
 
 /// A picture at the size it sews.
 #[derive(Clone, Debug)]

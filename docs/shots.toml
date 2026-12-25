@@ -1551,6 +1551,12 @@ picture = "face-sizes"
 alt = "A drawn portrait of a woman in brown hair and a blue top, and to its right the same laid flat in 8 colours or fewer with a face 10, 15 and 25 mm tall. At 10 mm the face is one bare patch of skin. At 15 mm it has its lips, a shadow down one side and one dark spot for an eye. At 25 mm both eyes are there with their whites, and both brows."
 
 [[shot]]
+id = "photo-subject-threads"
+kind = "picture"
+picture = "subject-threads"
+alt = "ALT"
+
+[[shot]]
 id = "auto-pear-traced"
 kind = "picture"
 fixture = "docs/fixtures/traced-pear.vectorcraft"

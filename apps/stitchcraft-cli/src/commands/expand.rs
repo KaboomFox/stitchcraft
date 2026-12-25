@@ -29,6 +29,7 @@ use super::{Outcome, Status, asked_profile, distinct, render_diagnostics, write_
 use crate::cli::ExpandArgs;
 use crate::files::{self, Scratch, Unwritten};
 use crate::photo::Before;
+use crate::subject::{self, Provider};
 use crate::trace;
 
 /// What `stitch expand` writes, by the output's extension.
@@ -52,8 +53,13 @@ fn output_of(output: &Path) -> Result<Output, Outcome> {
     }
 }
 
-/// Runs `stitch expand`.
+/// Runs `stitch expand`, a photo's subject found by the models built in.
 pub fn run(args: &ExpandArgs) -> Outcome {
+    run_with(args, &subject::built_in)
+}
+
+/// Runs `stitch expand`, a photo's subject found by the models `models` gives.
+pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
     let asked = match asked_profile(args.profile.as_deref()) {
         Ok(asked) => asked,
         Err(outcome) => return outcome,
@@ -90,7 +96,7 @@ pub fn run(args: &ExpandArgs) -> Outcome {
             Ok(tracing) => tracing,
             Err(why) => return Outcome::usage(why),
         };
-        match traced(args, tracing_for, &tracing, &bytes) {
+        match traced(args, tracing_for, (&tracing, models), &bytes) {
             Ok((document, said)) => (Source::VectorCraft, document, said),
             Err(outcome) => return outcome,
         }
@@ -150,11 +156,11 @@ pub fn run(args: &ExpandArgs) -> Outcome {
 fn traced(
     args: &ExpandArgs,
     profile: &stitchcraft_plan::MachineProfile,
-    tracing: &trace::Tracing<'_>,
+    (tracing, models): (&trace::Tracing<'_>, &Provider),
     bytes: &[u8],
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Outcome> {
     let name = args.design.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
     let scratch = Scratch::beside(&args.output)
         .map_err(|error| Outcome::unwritten("", &Unwritten { path: args.output.clone(), error, written: Vec::new() }))?;
-    trace::picture(&name, bytes, profile, (tracing, &mut Before::default(), Some(&crate::subject::built_in)), &scratch).map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
+    trace::picture(&name, bytes, profile, (tracing, &mut Before::default(), Some(models)), &scratch).map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
 }

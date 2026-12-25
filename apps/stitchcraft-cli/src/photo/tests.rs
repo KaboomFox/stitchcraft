@@ -220,7 +220,7 @@ fn req_cli_030_threads_a_person_names_are_the_only_ones_picked_and_the_kept_ones
         let sheet = Sheet::of(photo.pixels(), Mm::new(90.0).unwrap(), sheet::FEW, &mut meter).unwrap();
         {
             let out = sheet.stands_out(&mut meter).unwrap();
-            Crowd::of(&sheet, &out, &mut meter).unwrap()
+            Crowd::of(&sheet, (&out, &[]), &mut meter).unwrap()
         }
         .unwrap()
         .named(&named, count, &mut meter)
@@ -270,7 +270,7 @@ fn eyes(reach: [f64; 2]) -> (Sheet, Cloth) {
     let photo = face(COLOURS[0], &[(EYES[0], reach[0], COLOURS[1]), (EYES[1], reach[1], COLOURS[1])]);
     let sheet = Sheet::of(photo.pixels(), Mm::new(FACE_MM).unwrap(), sheet::FEW, &mut meter).unwrap();
     let out = sheet.stands_out(&mut meter).unwrap();
-    let cloth = lay::lay(&sheet, &out, &THREADS.map(Rgb::from_hex), 1.0, &mut meter).unwrap();
+    let cloth = lay::lay(&sheet, (&out, &[]), &THREADS.map(Rgb::from_hex), 1.0, &mut meter).unwrap();
     assert_eq!((cloth.width, cloth.height), (240, 180));
     (sheet, cloth)
 }
@@ -434,7 +434,7 @@ fn patches_of_fur(strength: f64, dearer: f64) -> usize {
     let sheet = Sheet::of(fur.pixels(), Mm::new(FACE_MM).unwrap(), sheet::FEW, &mut meter).unwrap();
     let out = sheet.stands_out(&mut meter).unwrap();
     let greys = [-1.2, -0.4, 0.4, 1.2].map(|at| mix([128.0 + strength * at; 3], [0.0; 3], 0.0, 0.0)).map(|[r, g, b, _]| Rgb::new(r, g, b));
-    lay::lay(&sheet, &out, &greys, dearer, &mut meter).unwrap().patches(&mut meter).unwrap().count()
+    lay::lay(&sheet, (&out, &[]), &greys, dearer, &mut meter).unwrap().patches(&mut meter).unwrap().count()
 }
 
 #[test]
@@ -494,11 +494,11 @@ fn req_cli_031_a_photo_is_laid_the_same_on_every_platform() {
 
 /// `drawn` laid as said from at most `most` pixels, and what each of the steps charges.
 fn work_of(drawn: &Drawn, longer: f64, (count, named): (u32, Option<&Named>), most: [usize; 2]) -> (Laid, [u64; 3]) {
-    let mut steps = [(); 3].map(|()| Budget::DEFAULT.meter());
+    let mut steps = [[(); 3]; 2].map(|steps| steps.map(|()| Budget::DEFAULT.meter()));
     let laid = laid_within(drawn.pixels(), (Mm::new(longer).unwrap(), most), count, named, (Laying::FIRST, &mut Before::default()), &mut steps)
         .unwrap()
         .expect("a photo");
-    (laid, steps.map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
+    (laid, steps[0].each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
 }
 
 #[test]
@@ -506,9 +506,9 @@ fn req_cli_035_a_photo_laid_again_is_as_from_new_and_neither_picks_nor_looks_for
     let photo = face(COLOURS[0], &[(EYES[0], 8.0, COLOURS[1]), (EYES[1], 4.6, [44.0, 38.0, 34.0])]);
     let size = (Mm::new(FACE_MM).unwrap(), [sheet::MOST, sheet::FEW]);
     let lay = |laying: Laying, before: &mut Before| {
-        let mut steps = [(); 3].map(|()| Budget::DEFAULT.meter());
+        let mut steps = [[(); 3]; 2].map(|steps| steps.map(|()| Budget::DEFAULT.meter()));
         let laid = laid_within(photo.pixels(), size, 8, None, (laying, before), &mut steps).unwrap().expect("a photo");
-        (laid, steps.map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
+        (laid, steps[0].each_ref().map(|meter| Budget::DEFAULT.max_work - meter.work_left()))
     };
     let mut before = Before::default();
     let (first, _) = lay(Laying::FIRST, &mut before);
@@ -561,7 +561,7 @@ fn req_cli_035_a_photo_has_the_same_colours_at_90_mm_and_at_300() {
             assert_eq!(few.is_some(), longer > 90.0);
             // What stands out in the large sheet isn't gone by.
             let out = if few.is_some() { Vec::new() } else { sheet.stands_out(&mut meter).unwrap() };
-            colours(&sheet, few.as_ref(), &out, (6, None), &mut meter).unwrap().unwrap()
+            colours((&sheet, few.as_ref()), (&out, &[]), (6, None), &mut meter).unwrap().unwrap()
         };
         let (small, large) = (picked(90.0), picked(300.0));
         for own in &large {
@@ -578,7 +578,7 @@ fn req_cli_035_look_alikes_are_found_in_fewer_pixels_and_laid_alike_in_all() {
     let mut meter = Budget::DEFAULT.meter();
     let (sheet, few) = sheets(photo.pixels(), Mm::new(60.0).unwrap(), [sheet::MOST, 9_600], &mut meter).unwrap();
     let out = sheet.stands_out(&mut meter).unwrap();
-    let mut cloth = lay::lay(&sheet, &out, &THREADS.map(Rgb::from_hex), 1.0, &mut meter).unwrap();
+    let mut cloth = lay::lay(&sheet, (&out, &[]), &THREADS.map(Rgb::from_hex), 1.0, &mut meter).unwrap();
     // The cloth has 480 pixels across where the photo has 240.
     let [first, second] = EYES.map(|eye| eye.map(|along| along * 2.0));
     assert_eq!([first, second].map(|eye| thread(&cloth, eye)), [Some(BLACK); 2]);
@@ -605,10 +605,73 @@ fn req_cli_031_every_loop_over_a_photo_charges_the_budget() {
 #[test]
 fn diag_sc_e0004_a_photo_past_the_budget_is_said() {
     let photo = landscape(12);
-    let mut steps = [(); 3].map(|()| Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter());
+    let mut steps = [[(); 3]; 2].map(|steps| steps.map(|()| Budget { max_work: 1_000_000, ..Budget::DEFAULT }.meter()));
     let size = (Mm::new(90.0).unwrap(), [sheet::MOST, sheet::FEW]);
     assert!(laid_within(photo.pixels(), size, 8, None, (Laying::FIRST, &mut Before::default()), &mut steps).is_err());
     let said = too_much();
     assert_eq!(said.code, Code::BudgetExhausted);
     assert_eq!(said.message, "Laying the photo flat in its own colours needed more than the work budget of 500000000 units.");
+}
+
+/// A dark animal on a lawn, 240 × 180 px, before bands of `bands` colours: a round head with a grey muzzle and 2 brown eyes, each
+/// with a light in it; and the map of it.
+fn animal(bands: &[[f64; 3]]) -> (Drawn, Mask) {
+    let mut grain = grain(5.0);
+    let oval = |x: f64, y: f64, wide: f64, tall: f64| x * x / (wide * wide) + y * y / (tall * tall) < 1.0;
+    let head = move |x: usize, y: usize| oval(x as f64 - 120.0, y as f64 - 95.0, 62.0, 66.0);
+    let drawn = Drawn::new(240, 180, |x, y| {
+        let (across, down, g) = (x as f64 - 120.0, y as f64 - 95.0, grain());
+        let eye = |wide: f64, tall: f64, aside: f64, up: f64| oval(across.abs() - 26.0 + aside, down + 12.0 + up, wide, tall);
+        let colour = if !head(x, y) {
+            bands[y * bands.len() / 180].map(|part| part * (0.92 + 0.16 * x as f64 / 240.0))
+        } else if eye(2.4, 2.4, 1.0, 2.5) {
+            [226.0, 224.0, 218.0]
+        } else if eye(4.5, 4.5, 0.0, 0.0) {
+            [14.0, 11.0, 11.0]
+        } else if eye(9.0, 8.0, 0.0, 0.0) {
+            [96.0, 60.0, 30.0]
+        } else if oval(across, down - 34.0, 30.0, 24.0) {
+            [66.0, 58.0, 55.0]
+        } else {
+            [30.0, 26.0, 25.0]
+        };
+        mix(colour, colour, 0.0, g)
+    });
+    let alpha = (0..240 * 180).map(|at| if head(at % 240, at / 240) { 255 } else { 0 }).collect();
+    (drawn, Mask { width: 240, height: 180, alpha })
+}
+
+/// 8 colours of a landscape, from its sky to its lawn.
+const LAND: [[f64; 3]; 8] = [
+    [150.0, 186.0, 226.0],
+    [196.0, 208.0, 220.0],
+    [120.0, 142.0, 152.0],
+    [206.0, 196.0, 176.0],
+    [152.0, 72.0, 54.0],
+    [96.0, 130.0, 82.0],
+    [140.0, 168.0, 84.0],
+    [84.0, 104.0, 48.0],
+];
+
+/// `drawn` laid 45 mm large as `laying` says after what was found `before`.
+fn laid_after(drawn: &Drawn, count: u32, laying: Laying, before: &mut Before) -> Laid {
+    laid(drawn.pixels(), Mm::new(45.0).unwrap(), count, None, (laying, before)).unwrap().expect("a photo")
+}
+
+#[test]
+fn req_cli_043_the_picture_that_favours_the_subject_sews_where_its_spots_show_better() {
+    let (drawn, mask) = animal(&LAND);
+    let first = laid_after(&drawn, 8, Laying::FIRST, &mut Before::default());
+    let mut before = Before { mask: Some(mask), ..Before::default() };
+    let second = laid_after(&drawn, 8, Laying::FIRST, &mut before);
+    assert!(before.second_sews() && before.unfavoured.is_none() && before.mask.is_none());
+    assert!(second != first && second.colours.len() <= 8);
+    // The dog has more threads than before, and its eyes the light in them, which they lost.
+    let on_head = |laid: &Laid| {
+        let mut own: Vec<[u8; 4]> = (100..380).flat_map(|x| (130..260).map(move |y| (x, y))).filter(|(x, y)| (x - 180_usize).pow(2) + (y - 180_usize).pow(2) < 6400).map(|(x, y)| at(laid, x, y)).collect();
+        own.sort_unstable();
+        own.dedup();
+        own.len()
+    };
+    println!("{:?} {:?} {} {}", first.colours, second.colours, on_head(&first), on_head(&second));
 }

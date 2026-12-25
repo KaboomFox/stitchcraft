@@ -128,14 +128,6 @@ pub struct Pixels<'a> {
     pub rgba: &'a [u8],
 }
 
-impl Pixels<'_> {
-    /// Whether every pixel is opaque enough to sew. One that isn't is a picture's background, which a person or a program took
-    /// away, so what is left is the subject.
-    pub fn is_opaque(&self) -> bool {
-        self.rgba.as_chunks::<4>().0.iter().all(|[.., alpha]| f64::from(*alpha) >= sheet::KEPT)
-    }
-}
-
 /// The threads a person names for a photo with `--keep-colour` and `--drop-colour`, which the pick obeys.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Named {
@@ -216,21 +208,21 @@ pub fn laid(
     named: Option<&Named>,
     (laying, before): (Laying, &mut Before),
 ) -> Result<Option<Laid>, Diagnostic> {
-    let steps = &mut [(); 4].map(|()| Budget::DEFAULT.meter());
+    let steps = &mut [[(); 3]; 2].map(|steps| steps.map(|()| Budget::DEFAULT.meter()));
     laid_within(picture, (longer, [sheet::MOST, sheet::FEW]), count, named, (laying, before), steps).map_err(|_| too_much())
 }
 
 /// [`laid`] from a sheet of the first of `most` pixels or so, and with its colours picked from one of the second. Each step
-/// has a meter of its own: the colours picked, the photo laid in them, its look-alikes laid alike, and its second picture
-/// made. What each may cost is held by the sheets' sizes, however large the photo sews. Where the second picture needs more
-/// than its meter has, the first sews.
+/// has a meter of its own: the colours picked, the photo laid in them, and its look-alikes laid alike; and of the second picture
+/// its colours picked, the photo laid in them, and the 2 pictures compared. What each may cost is held by the sheets' sizes,
+/// however large the photo sews. Where a step of the second picture needs more than its meter has, the first sews.
 fn laid_within(
     picture: Pixels<'_>,
     (longer, most): (Mm, [usize; 2]),
     count: u32,
     named: Option<&Named>,
     (laying, before): (Laying, &mut Before),
-    [to_pick, to_lay, to_settle, to_favour]: &mut [Meter; 4],
+    [[to_pick, to_lay, to_settle], to_favour]: &mut [[Meter; 3]; 2],
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
     let (sheet, few) = sheets(picture, longer, most, to_pick)?;

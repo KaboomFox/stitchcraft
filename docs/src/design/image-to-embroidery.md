@@ -7308,7 +7308,7 @@ nearer, 5.4 for 5.3.
 
 ## A photo in its own colours
 
-M13.106, M13.110, M13.112 and M13.113 (`REQ-CLI-028` to `REQ-CLI-037`). Thread is sold in hundreds of colours, and the reference machine
+M13.106, M13.110, M13.112, M13.113 and M13.118 (`REQ-CLI-028` to `REQ-CLI-037`, `REQ-CLI-043`, `REQ-CLI-044`). Thread is sold in hundreds of colours, and the reference machine
 names 61, most of them vivid. Traced in those 61, a photo's skin, fur and grass take colours the photo
 doesn't have. So `stitch` picks a photo's colours from the photo, lays it flat in them and has VectorCraft
 trace that flat picture.
@@ -7375,6 +7375,74 @@ cost is the area it covers times how much further from the photo it comes to lie
 - What stands out costs up to 3 times as much to join, as an eye or a nose does.
 
 A patch under 0.3 mm² always joins.
+
+**The subject's share** (`photo/second.rs`, `REQ-CLI-043`, `REQ-CLI-044`, M13.118). The pick shares the 8 threads out over
+the whole photo, so a lawn or a shelf can take those that a dark face needs. With `--style photo` the photo is therefore
+laid a second time in favour of its subject, and that picture sews where it is clearly better. `SC-I1214` says so. Below, a
+drawn dog on a lawn gets a grey for its muzzle and the lights in its eyes, and the pink and the red of the flowers become
+one thread:
+
+<!-- shot: photo-subject-threads -->
+![ALT](../images/generated/photo-subject-threads.png)
+<!-- /shot -->
+
+1. **The first picture** is picked and laid as above.
+2. **The subject** is what the [subject cut-out](#subject-cut-out)'s models find without marks: a number m from 0 to 1 for
+   each pixel. It is read at the 1,024 pixels MobileSAM sees, so a large photo takes no more memory for it.
+3. **The second pick** counts each pixel 0.25 + 0.75 m times as much.
+4. **The clear spots** are places that differ from what lies round them on every side, as an eye does. An edge or a hair is
+   like something along itself. For each radius r of 0.7, 1, 1.5, 2.2 and 3.2 mm, the photo is averaged over 0.4 r, and each
+   place compared with the 8 places 1.6 r away. A spot is as strong as the least of the 8 distances, over L / 50 + 0.5, where
+   L is the lightness round it. The strongest places stronger than 4 are kept, 60 at the most, none within the larger radius of
+   one kept before.
+5. **The second laying** adds 8 w to what a wrong colour counts at a pixel. w is 1 less a 60th for each spot stronger than this
+   one, out to r from its middle, and falls to 0 at 1.8 r.
+6. **The colour test.** By the pick's own distance, at most 1 % of the subject and 10 % of the background may have their
+   nearest colour more than 12 further off than in the first pick. It is made before the second laying, which is left out when
+   it fails.
+7. **The spot test.** For each clear spot the 8 steps from its middle outwards are read in the photo and in both laid pictures,
+   at 4 pixels to the millimetre. A picture shows the share of the photo's step that goes the same way, held to between -0.5
+   and 1. The sum over the spots of m times what the second shows more must be 0.5 or above.
+
+The better picture then goes on to the look-alikes, the tracer and the plan as any photo does. When it takes too many thread
+changes and is laid again, its colours are picked and its patches weighed the same way. A place that belongs to a clear spot by a
+half or more keeps its first price then.
+
+| Number | Why |
+|---|---|
+| 0.25 | The background still gets threads. Set before any result was seen |
+| 0.7 to 3.2 mm | The eyes marked by hand on photos of 90 mm are 1.3 to 4 mm wide |
+| 0.4 r and 1.6 r | The middle without its edge, and a place safely outside the spot |
+| L / 50 + 0.5 | 1.5 at a middle lightness and a third of that at black, since a step shows more in the dark |
+| 60 spots | 29 of 42 marked eyes were among the clearest hundredth of their photo, and 60 cover about that much |
+| 8 | The eyes lost fell from 11 to 7 of 42. 16 was no better |
+| 12, 1 % and 10 % | They part the photos that gained from those that lost by their colours. Set on the 79 photos looked at first |
+| 0.5 | Half a spot, so that a tie leaves the first picture. Set on the same photos |
+
+**Why 2 pictures.** The second alone was looked at blind, as sewn, on 47 dark faces: 19 were better and 6 worse. Where it lost,
+the 8 threads had mostly shifted a little, and a face fell to the other side of a border. Bounds on how far a colour may move
+saved some of those faces and cost as many others, and so did swapping one thread at a time. The 2 tests hold back the bad
+pictures: on 73 faces 19 are better and 3 worse.
+
+**Measured** on 40 photos of pets, 20 dark and 20 others, chosen by a hash and looked at by nobody before. They were planned
+90 mm across and compared blind, once, with every number fixed. 28 change. Of those 15 are better, 2 worse and 11 alike. No
+photo has fewer eyes than before, and 5 have more. All keep 8 colours, 9 thread changes and 3.7 fills at the most.
+
+**What it costs.**
+
+- @@COST@@
+- 10 % more thread cuts on the 40, 1,802 before and 1,989 now.
+- The background can lose a colour, as the lawn's flowers above do.
+
+**What it doesn't do.** The eyes of very dark dogs stay lost: of 11 dark dogs 5 had none before and none now, since brown, black
+and the light in an eye are 3 colours in 2 to 4 mm². A light animal on a ground of nearly its own colour can lose its outline.
+Where a photo has 2 animals, the cut-out may find one of them.
+
+**When there is one picture.** Without `--style photo`, with `--subject` and with threads a person names the photo is laid once.
+So it is when no subject is found or the search for it fails, and `SC-I1215` says why. The plan never stops for it. A `stitch` built
+without its `cutout` feature reads no photo at all, and `SC-W1209` says so. The models' results may differ in their last bits
+from one processor to another ([ADR-0019](adr/0019-subject-cut-out-before-tracing.md), decision 7), so a photo close to one of
+the tests can sew in the other picture on another computer. The document `--traced` writes sews the same everywhere.
 
 **Look-alikes** (`photo/alike.rs`, `REQ-CLI-033`). A person sees the eyes of a face before anything else, and one eye
 in black beside one in brown looks wrong. The last step finds small parts that look alike in the photo, by
@@ -8122,7 +8190,9 @@ A photo's background traces into shapes of its own, such as turf, a fence or tyr
 background rule leaves out one shape, the lowest, when it lies behind everything ([Neighbours](#neighbours)).
 So `--subject` cuts a picture's subject out before VectorCraft traces it, as spike M13.13 decided
 ([ADR-0019](adr/0019-subject-cut-out-before-tracing.md)) and M13.14 built (`REQ-CLI-014` to `REQ-CLI-019`).
-It is off by default, and a picture given without it is traced as [above](#pictures-from-the-command-line).
+It is off by default, and a picture given without it is traced as [above](#pictures-from-the-command-line). Its models also
+tell the photo style where the subject is, which then sews with its background ([a photo in its own
+colours](#a-photo-in-its-own-colours)).
 
 **The steps.** With `--subject`, `stitch` changes the picture before the 4 steps VectorCraft takes, in
 `stitchcraft-cutout`:

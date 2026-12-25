@@ -9,7 +9,8 @@
 //! the text it read with its arguments in the file the variable names, a line for each time it runs, since a
 //! picture with kept colours is traced twice (`REQ-AUTO-160`), and saves to `FILE` a document
 //! VectorCraft traced: the fixture `traced-badge.vectorcraft`, which VectorCraft 0.18.0 traced when the
-//! `picture` case ran. With [`FAILS`] it fails as VectorCraft does, saying why, and with [`SAVES_NOTHING`] it
+//! `picture` case ran. A case that runs the command in this program, to give it the cut-out's models, can set no variable:
+//! then the stand-in keeps what it is given in `kept.json` beside the machine file. With [`FAILS`] it fails as VectorCraft does, saying why, and with [`SAVES_NOTHING`] it
 //! ends without saving.
 //!
 //! **Why a harness of its own.** A program that stands in for another must start as that one does, and the
@@ -93,6 +94,15 @@ const TESTS: &[(&str, fn())] = &[
         "req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say",
         req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say,
     ),
+    #[cfg(feature = "cutout")]
+    ("diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so", favoured::diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so),
+    #[cfg(feature = "cutout")]
+    ("diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews", favoured::diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews),
+    #[cfg(feature = "cutout")]
+    (
+        "req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once",
+        favoured::req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once,
+    ),
     (
         "req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread",
         req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread,
@@ -173,10 +183,10 @@ const MODELS: &[(&str, fn())] = &[(
 const MODELS_ONLY: &str = "models only: the models job runs tests/picture.rs";
 
 fn main() -> ExitCode {
-    if let Some(keeps) = std::env::var_os(STAND_IN) {
-        return stand_in(Path::new(&keeps));
-    }
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.starts_with(&["run".to_string(), "--commands".to_string()]) {
+        return stand_in(&args);
+    }
     if args.iter().any(|arg| arg == "--list") {
         for (name, _) in TESTS.iter().chain(MODELS) {
             println!("{name}: test");
@@ -236,9 +246,12 @@ fn chosen(name: &str, args: &[String]) -> bool {
     (filters.is_empty() || filters.iter().any(|filter| matches(filter))) && !skips.iter().any(|skip| matches(skip))
 }
 
-/// What VectorCraft's command line does as far as `stitch` can tell, keeping what it was given in `keeps`.
-fn stand_in(keeps: &Path) -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+/// What VectorCraft's command line does as far as `stitch` can tell, given `args`, keeping what it was given.
+fn stand_in(args: &[String]) -> ExitCode {
+    let saved = Path::new(args.iter().skip_while(|arg| *arg != "--export").nth(1).unwrap());
+    // `stitch` has it save into a folder of its own beside the machine file.
+    let beside = || saved.parent().and_then(Path::parent).unwrap().join("kept.json");
+    let keeps = &std::env::var_os(STAND_IN).map_or_else(beside, PathBuf::from);
     let mut steps = String::new();
     std::io::stdin().read_to_string(&mut steps).unwrap();
     let no_prefs = std::env::var("VECTORCRAFT_NO_PREFS").ok();
@@ -251,7 +264,6 @@ fn stand_in(keeps: &Path) -> ExitCode {
         return ExitCode::from(1);
     }
     if std::env::var_os(SAVES_NOTHING).is_none() {
-        let saved = args.iter().skip_while(|arg| *arg != "--export").nth(1).unwrap();
         let calls = std::fs::read_to_string(keeps).unwrap().lines().count();
         let counts = std::env::var(COLOURFUL).unwrap_or_default();
         match counts.split(' ').nth(calls - 1).and_then(|count| count.parse().ok()) {
@@ -484,6 +496,123 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
         }
         let report: Value = serde_json::from_slice(&std::fs::read(dir.join("hills.json")).unwrap()).unwrap();
         assert_eq!(report["diagnostics"][0]["code"], "SC-I1208");
+    }
+}
+
+/// The second picture of a photo, which favours its subject (`REQ-CLI-043`, `REQ-CLI-044`): the command run in this program, with
+/// what the cut-out's models gave for the running dog, saved as fixtures, in the models' place.
+#[cfg(feature = "cutout")]
+mod favoured {
+    use std::cell::Cell;
+
+    use clap::Parser as _;
+    use stitchcraft_cli::cli::{Cli, Command};
+    use stitchcraft_cli::commands::{Outcome, Status, expand, plan};
+    use stitchcraft_cli::subject::Provider;
+    use stitchcraft_core::Diagnostic;
+    use stitchcraft_cutout::{Embedding, LowRes, Models, Prompt};
+
+    use super::*;
+
+    /// The models' outputs saved for the running dog, and U²-Net-p's as it is or the same everywhere, which finds nothing.
+    struct Saved {
+        finds: bool,
+    }
+
+    /// The values of the 16-bit greyscale fixture `name`, each less `offset` and over `scale`.
+    fn values(name: &str, scale: f32, offset: f32) -> Vec<f32> {
+        let map = image::open(cutout_fixture(name)).unwrap().into_luma16();
+        map.as_raw().iter().map(|value| (f32::from(*value) - offset) / scale).collect()
+    }
+
+    impl Models for Saved {
+        fn salient(&mut self, _: &[f32]) -> Result<Vec<f32>, Diagnostic> {
+            let map = values("dog-running-u2netp.png", 65_535.0, 0.0);
+            Ok(if self.finds { map } else { vec![0.5; map.len()] })
+        }
+
+        fn embed(&mut self, _: &[f32]) -> Result<Embedding, Diagnostic> {
+            Embedding::new(vec![0.0; stitchcraft_cutout::segment::EMBEDDING])
+        }
+
+        fn decode(&mut self, _: &Embedding, _: &Prompt, _: u32, _: u32) -> Result<LowRes, Diagnostic> {
+            LowRes::new(values("dog-running-auto-logits.png", 256.0, 32_768.0), 0.9)
+        }
+    }
+
+    /// `stitch` with `args` in `dir`, on the running dog's photo, `dog.jpg`, sewn 40 mm large; its models find the dog when
+    /// `finds`. What it ends with, how often it asked for the models, and the pictures VectorCraft was given.
+    fn stitched(dir: &TempDir, args: &[&str], finds: bool) -> (Outcome, usize, Vec<Vec<u8>>) {
+        std::fs::copy(cutout_fixture("dog-running.jpg"), dir.join("dog.jpg")).unwrap();
+        let _ = std::fs::remove_file(dir.join("kept.json"));
+        let [command, options @ ..] = args else { panic!("no command") };
+        let output = if *command == "expand" { "dog.svg" } else { "dog.pes" };
+        let [photo, output] = ["dog.jpg", output].map(|name| dir.join(name).into_os_string().into_string().unwrap());
+        let program = std::env::current_exe().unwrap().into_os_string().into_string().unwrap();
+        let given = [*command, &photo, "-o", &output, "--size", "40", "--vectorcraft-cli", &program];
+        let asked = Cell::new(0);
+        let models: &Provider = &|_| {
+            asked.set(asked.get() + 1);
+            Ok((Box::new(Saved { finds }), Vec::new()))
+        };
+        let out = match Cli::try_parse_from(["stitch"].into_iter().chain(given).chain(options.iter().copied())).unwrap().command {
+            Command::Plan(args) => plan::run_with(&args, models),
+            Command::Expand(args) => expand::run_with(&args, models),
+            _ => panic!("neither a plan nor expanded"),
+        };
+        let kept = std::fs::read_to_string(dir.join("kept.json")).unwrap();
+        (out, asked.get(), kept.lines().map(|line| super::given(&serde_json::from_str(line).unwrap()).1).collect())
+    }
+
+    const PHOTO_STYLE: [&str; 3] = ["plan", "--style", "photo"];
+
+    pub fn diag_sc_i1214_a_photo_whose_subject_was_favoured_says_so() {
+        let dir = TempDir::new("picture-favoured");
+        let (out, _, _) = stitched(&dir, &PHOTO_STYLE, true);
+        assert_eq!(out.status, Status::Done, "{}", out.stderr);
+        let mut lines = out.stderr.lines().skip_while(|line| !line.contains("SC-I1214"));
+        let first = "info SC-I1214: 2 pictures of the photo were laid, and the second sews: its subject got a larger share of the threads than \
+                     its background, and the small spots of the subject, as eyes are, show better.";
+        assert_eq!(lines.next(), Some(first), "{}", out.stderr);
+        assert_eq!(lines.next(), Some("  hint: Compare the preview with the photo. To choose the threads yourself, name them with --keep-colour."));
+        assert!(!out.stderr.contains("SC-I1215"), "{}", out.stderr);
+    }
+
+    pub fn diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews() {
+        let dir = TempDir::new("picture-unfavoured");
+        let (out, _, _) = stitched(&dir, &PHOTO_STYLE, false);
+        assert_eq!(out.status, Status::Done, "{}", out.stderr);
+        let mut lines = out.stderr.lines().skip_while(|line| !line.contains("SC-I1215"));
+        let first = "info SC-I1215: No subject was found to give a larger share of the threads, so every part of the photo counts alike: U²-Net-p \
+                     found no subject in the picture, 1200 × 1786 px: no part of its map reaches a half.";
+        assert_eq!(lines.next(), Some(first), "{}", out.stderr);
+        assert_eq!(lines.next(), Some("  hint: Nothing to do for a photo of a place. If it has a subject, crop the photo closer to it."));
+        assert!(!out.stderr.contains("SC-I1214"), "{}", out.stderr);
+    }
+
+    pub fn req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once() {
+        let dir = TempDir::new("picture-favoured-when");
+        let laid = |args: &[&str], finds: bool| {
+            let (out, asked, mut pictures) = stitched(&dir, args, finds);
+            assert_eq!((out.status, pictures.len()), (Status::Done, 1), "{args:?}: {}", out.stderr);
+            (pictures.remove(0), asked, ["SC-I1214", "SC-I1215"].map(|code| out.stderr.contains(code)))
+        };
+        let (once, asked, said) = laid(&PHOTO_STYLE, false);
+        assert_eq!((asked, said), (1, [false, true]));
+        let (second, asked, said) = laid(&PHOTO_STYLE, true);
+        assert_eq!((asked, said), (1, [true, false]));
+        assert!(second != once);
+        // `stitch expand` lays it the same.
+        let expanded = laid(&["expand", "--style", "photo"], true);
+        assert!(expanded.0 == second && expanded.1 == 1 && expanded.2 == [true, false]);
+        // Without the style it is the first picture, and nobody asks for a subject; nor in threads a person names.
+        let plain = laid(&["plan"], true);
+        assert!(plain.0 == once && plain.1 == 0 && plain.2 == [false; 2]);
+        let (_, asked, said) = laid(&["plan", "--style", "photo", "--keep-colour", "Black"], true);
+        assert_eq!((asked, said), (0, [false; 2]));
+        // Cut out, the dog is all there is, and it was looked for to cut it out.
+        let (_, asked, said) = laid(&["plan", "--style", "photo", "--subject"], true);
+        assert_eq!((asked, said), (1, [false; 2]));
     }
 }
 

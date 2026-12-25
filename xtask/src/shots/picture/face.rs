@@ -82,12 +82,12 @@ fn scene(x: f64, y: f64) -> [f64; 3] {
 
 /// How far inside an oval round the origin, `wide` and `tall` to each side, `(x, y)` lies: 1 at its middle, 0 on its
 /// outline and less outside.
-fn oval((x, y): (f64, f64), wide: f64, tall: f64) -> f64 {
+pub(super) fn oval((x, y): (f64, f64), wide: f64, tall: f64) -> f64 {
     1.0 - ((x / wide).powi(2) + (y / tall).powi(2)).sqrt()
 }
 
 /// `under` with `colour` on it where `inside` is over 0, its edge soft over one step to either side.
-fn over(under: [f64; 3], colour: [f64; 3], inside: f64) -> [f64; 3] {
+pub(super) fn over(under: [f64; 3], colour: [f64; 3], inside: f64) -> [f64; 3] {
     blend(under, colour, (inside + 0.5).clamp(0.0, 1.0))
 }
 

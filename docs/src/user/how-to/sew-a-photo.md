@@ -43,6 +43,29 @@ The preview shows each thread in its own colour, and the report (`--report photo
 - `--subject` cuts the subject out first, and the colours are picked from it alone
   ([how](cut-out-a-photos-subject.md)).
 
+## The animal or person in the photo
+
+With `--style photo` the subject of the photo, such as a dog on a lawn, can get a larger share of the 8 threads than
+what is behind it. `stitch plan` finds the subject by itself, lays the photo both ways and sews the better one. Below on the
+left is a drawn photo, in the middle the same with every part counted alike, and on the right as it sews:
+
+<!-- shot: photo-subject-threads -->
+![ALT](../../images/generated/photo-subject-threads.png)
+<!-- /shot -->
+
+`SC-I1214` says when the subject was favoured:
+
+```text
+@@I1214@@
+```
+
+- **Look at the background in the preview.** It may have lost a colour, as the red flowers here did.
+- **Look at the outline of a light animal** on a ground of nearly its own colour. It can get lost. `--keep-colour` with a thread of
+  the machine brings a colour back. The photo is then laid once, in threads of the machine.
+- **The eyes of a very dark dog** often stay lost at 90 mm.
+
+`SC-I1215` says when no subject was found, as in a landscape. Every part of the photo then counts alike.
+
 ## Thread changes
 
 Nearly every photo takes 9 thread changes at the most. Often a thread is needed a second time for a few tiny areas alone.

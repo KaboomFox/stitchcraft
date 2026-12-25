@@ -522,11 +522,34 @@ mod tests {
     #[test]
     fn req_cli_034_what_stands_out_keeps_its_first_price_when_the_rest_is_dearer() {
         // At the first price a wrong colour counts up to 3 times as much where the photo stands out.
-        assert_eq!([0.0, 0.5, 1.0].map(|stands| counts(stands, 1.0)), [1.0, 2.0, 3.0]);
+        assert_eq!([0.0, 0.5, 1.0].map(|stands| counts(stands, 0.0, 1.0)), [1.0, 2.0, 3.0]);
         // At twice the price, what stands out by HELD or more counts twice as much too, and nothing else does.
         for (stands, times) in [(0.0, 1.0), (HELD / 2.0, 1.5), (HELD, 2.0), (1.0, 2.0)] {
-            assert!((counts(stands, 2.0) - times * counts(stands, 1.0)).abs() < 1e-9, "{stands}");
+            assert!((counts(stands, 0.0, 2.0) - times * counts(stands, 0.0, 1.0)).abs() < 1e-9, "{stands}");
         }
+    }
+
+    #[test]
+    fn req_cli_043_a_clear_spot_counts_up_to_8_more_and_by_a_half_keeps_its_first_price() {
+        assert_eq!([0.0, 0.25, 1.0].map(|spot| counts(0.5, spot, 1.0)), [2.0, 4.0, 10.0]);
+        for (spot, times) in [(0.0, 1.0), (0.25, 1.5), (0.5, 2.0), (1.0, 2.0)] {
+            assert!((counts(0.0, spot, 2.0) - times * counts(0.0, spot, 1.0)).abs() < 1e-9, "{spot}");
+        }
+        // Where a place also stands out, the more of the 2 holds its price.
+        assert!((counts(0.2, 0.4, 2.0) - 1.8 * counts(0.2, 0.4, 1.0)).abs() < 1e-9);
+        assert!((counts(0.3, 0.1, 2.0) - 1.75 * counts(0.3, 0.1, 1.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn req_cli_043_a_laid_picture_is_shown_on_its_photo_s_pixels_each_the_mean_of_those_laid() {
+        let mut meter = Budget::DEFAULT.meter();
+        let grey = |code: u8| Rgb::new(code, code, code);
+        let sheet = Sheet::new(2, 4.0, vec![Some(grey(10)), None]);
+        let mut cloth = Cloth::new(&sheet, (&[0.0; 2], &[]), &[grey(10), grey(21)], 1.0, &mut meter).unwrap();
+        cloth.set(&[1, 4], 1);
+        let shown = cloth.shown(&[grey(10), grey(21)], &sheet);
+        // 2 pixels of 10 and 2 of 21: 15.5, code 16.
+        assert_eq!((shown.width, shown.height, shown.per_mm, shown.at(0), shown.at(1)), (2, 1, 4.0, Some(colour(grey(16))), None));
     }
 
     #[test]

@@ -20,6 +20,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.118: in a photo the subject gets its share of the threads
+  ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours), `REQ-CLI-043`, `REQ-CLI-044`). With
+  `--style photo` a photo is laid a second time, its subject counted 4 times as much as its background and its small clear
+  spots, as eyes are, held on to. That picture sews where no part gets a far worse colour and the subject's spots show better,
+  and `SC-I1214` says so. Otherwise the photo sews as before, byte for byte. On 40 photos of pets that nobody had
+  looked at, 28 change: blind, 15 are better, 2 worse and 11 alike, and none has fewer eyes. It costs about 10 % more thread
+  cuts and @@TIME@@. `SC-I1215` says when no subject was found. A light animal on a ground of nearly its
+  own colour can lose its outline, and the eyes of very dark dogs stay lost. The subject is found by the models built into
+  `stitch`, so nothing is downloaded.
 - M13.119: the models of the subject cut-out come with StitchCraft
   ([ADR-0019](docs/src/design/adr/0019-subject-cut-out-before-tracing.md), `REQ-CLI-016`). `stitch plan --subject` and
   `stitch cutout` work offline from the first use, and there is nothing to download. The 3 files are committed in

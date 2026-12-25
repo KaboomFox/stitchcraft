@@ -41,8 +41,8 @@ const WAYS: [[f64; 2]; 8] = {
     const SLANT: f64 = std::f64::consts::FRAC_1_SQRT_2;
     [[1.0, 0.0], [SLANT, SLANT], [0.0, 1.0], [-SLANT, SLANT], [-1.0, 0.0], [-SLANT, -SLANT], [0.0, -1.0], [SLANT, -SLANT]]
 };
-/// A step counts for its size over a share of the lightness round it, and this: as it is at a middle lightness, 50, and twice
-/// as much at black. A person sees the same step more in the dark.
+/// A step counts for its size over the lightness round it by the first of these and the second: 3 times as much at black as at a
+/// middle lightness, 50. A person sees the same step more in the dark.
 const DARK: (f64, f64) = (50.0, 0.5);
 /// How strong a spot is at the least.
 const LEAST: f64 = 4.0;
@@ -108,25 +108,25 @@ pub fn better(
     (sheet, few, out): (&Sheet, Option<&Sheet>, &[f64]),
     mask: &Mask,
     (first, count): (&Picture, usize),
-    meter: &mut Meter,
+    [to_pick, to_lay, to_compare]: &mut [Meter; 3],
 ) -> Result<Option<(Favour, Picture)>, Exhausted> {
-    let subject = mask.on(sheet, meter)?;
+    let subject = mask.on(sheet, to_pick)?;
     let counts = |subject: &[f64]| subject.iter().map(|share| BACKGROUND + (1.0 - BACKGROUND) * share).collect::<Vec<f64>>();
     let counts = match few {
-        Some(few) => counts(&mask.on(few, meter)?),
+        Some(few) => counts(&mask.on(few, to_pick)?),
         None => counts(&subject),
     };
-    let Some(colours) = super::colours((sheet, few), (out, &counts), (count, None), meter)? else { return Ok(None) };
-    let worse = far_worse(sheet, &subject, [&first.colours, &colours], meter)?;
+    let Some(colours) = super::colours((sheet, few), (out, &counts), (count, None), to_pick)? else { return Ok(None) };
+    let worse = far_worse(sheet, &subject, [&first.colours, &colours], to_compare)?;
     if worse.iter().zip(WORSE).any(|(share, most)| *share > most) {
         return Ok(None);
     }
-    let spots = Spots::of(sheet, meter)?;
-    let favour = Favour { counts, spots: spots.weights(sheet, meter)? };
-    let cloth = lay::lay(sheet, (out, &favour.spots), &colours, 1.0, meter)?;
+    let spots = Spots::of(sheet, to_compare)?;
+    let favour = Favour { counts, spots: spots.weights(sheet, to_compare)? };
+    let cloth = lay::lay(sheet, (out, &favour.spots), &colours, 1.0, to_lay)?;
     let second = Picture { colours, cloth };
-    let shown = |picture: &Picture, meter: &mut Meter| spots.shown(&picture.cloth.shown(&picture.colours, sheet), &subject, meter);
-    let more = shown(&second, meter)? - shown(first, meter)?;
+    let mut shown = |picture: &Picture| spots.shown(&picture.cloth.shown(&picture.colours, sheet), &subject, to_compare);
+    let more = shown(&second)? - shown(first)?;
     Ok((more >= MORE).then_some((favour, second)))
 }
 
@@ -298,3 +298,6 @@ fn strongest(strong: &[f64], width: usize, [x, y]: [usize; 2], near: usize, mete
     let rows = strong.chunks_exact(width.max(1)).skip(y.saturating_sub(near)).take(y.min(near) + near + 1);
     Ok(rows.flat_map(|row| row.iter().skip(x.saturating_sub(near)).take(x.min(near) + near + 1)).all(|other| *other <= own))
 }
+
+#[cfg(test)]
+mod tests;
