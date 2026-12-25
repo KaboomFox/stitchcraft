@@ -45,6 +45,8 @@ const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
 const COLOURFUL: &str = "STITCHCRAFT_TEST_VECTORCRAFT_COLOURFUL";
 /// The document the stand-in saves: a badge VectorCraft traced.
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
+/// A small word drawn, whose picture the design page shows.
+const WORD: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/fixtures/small-word.svg");
 /// What the stand-in says when it fails: VectorCraft's own words, and a colour code a terminal would act on.
 const SAID: &str = "vectorcraft-cli: step 1 (file.place): not an image VectorCraft reads (see document.formats)\x1b[0m";
 /// A file named as a picture that is none, which the stand-in doesn't mind: it reads none.
@@ -294,33 +296,42 @@ fn stacks() -> Vec<u8> {
 fn squares(squares: impl Iterator<Item = ([f64; 2], f64, f64)>) -> Vec<u8> {
     shapes(squares.map(|([left, top], side, red)| {
         let (right, bottom) = (left + side, top + side);
-        (vec![[left, top], [right, top], [right, bottom], [left, bottom]], red)
+        (vec![vec![[left, top], [right, top], [right, bottom], [left, bottom]]], red)
     }))
 }
 
-/// The [`TRACED`] document with a word of 8 small letters on a ground in its place: each an L 4 mm high, its stem 0.5 mm
-/// wide and its foot 0.7 mm, as a small letter of a logo is traced.
+/// The [`TRACED`] document with the word of [`WORD`] on its ground in its place: 9 letters 4 mm high, each a line of uneven
+/// width under 1 mm wide, as the small letters of a logo are traced.
 fn letters() -> Vec<u8> {
     const MM: f64 = 72.0 / 25.4;
-    let ground = vec![[0.0, 0.0], [40.0, 0.0], [40.0, 20.0], [0.0, 20.0]];
-    let letter = |at: usize| {
-        let (left, top) = (4.0 + 4.0 * at as f64, 8.0);
-        [[0.0, 0.0], [0.5, 0.0], [0.5, 3.3], [2.2, 3.3], [2.2, 4.0], [0.0, 4.0]].map(|[x, y]| [left + x, top + y]).to_vec()
+    let word = std::fs::read_to_string(WORD).unwrap();
+    let ground = vec![vec![[0.0, 0.0], [41.0, 0.0], [41.0, 12.0], [0.0, 12.0]]];
+    // Each letter's path is polygons, `M x,y L x,y ... Z`.
+    let polygon = |path: &str| -> Vec<[f64; 2]> {
+        let point = |point: &str| point.split_once(',').map(|(x, y)| [x, y].map(|at| at.parse().unwrap())).unwrap();
+        path.trim().trim_start_matches('M').split(" L").map(|at| point(at.trim())).collect()
     };
-    let drawn = std::iter::once((ground, 0.0)).chain((0..8).map(|at| (letter(at), 1.0)));
-    shapes(drawn.map(|(points, red)| (points.into_iter().map(|point| point.map(|at| at * MM)).collect(), red)))
+    let paths = word.split(r##"fill="#f2e6c8" fill-rule="evenodd" d=""##).skip(1).map(|rest| rest.split('"').next().unwrap());
+    let letters = paths.map(|path| path.split('Z').filter(|part| !part.trim().is_empty()).map(polygon).collect());
+    let points = |rings: Vec<Vec<[f64; 2]>>| rings.into_iter().map(|ring| ring.into_iter().map(|at| at.map(|at| at * MM)).collect()).collect();
+    shapes(std::iter::once((ground, 0.0)).chain(letters.map(|letter| (letter, 1.0))).map(|(rings, red)| (points(rings), red)))
 }
 
-/// The [`TRACED`] document with `shapes` in its place, each its corners, in points, and how red it is.
-fn shapes(shapes: impl Iterator<Item = (Vec<[f64; 2]>, f64)>) -> Vec<u8> {
+/// The [`TRACED`] document with `shapes` in its place, each the corners of its outline and its holes, in points, and how red
+/// it is.
+fn shapes(shapes: impl Iterator<Item = (Vec<Vec<[f64; 2]>>, f64)>) -> Vec<u8> {
     let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
-    let shapes = shapes.enumerate().map(|(at, (corners, red))| {
-        let anchors: Vec<Value> = corners.into_iter().map(|point| json!({"p": point})).collect();
+    let shapes = shapes.enumerate().map(|(at, (rings, red))| {
+        let ring = |corners: Vec<[f64; 2]>| {
+            let anchors: Vec<Value> = corners.into_iter().map(|point| json!({"p": point})).collect();
+            json!({"anchors": anchors, "closed": true})
+        };
+        let subpaths: Vec<Value> = rings.into_iter().map(ring).collect();
         let fill = json!({"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": red, "g": 0.4, "b": 1.0 - red}}});
         json!({
             "id": 100 + at,
             "appearance": {"items": [fill]},
-            "kind": {"type": "path", "path": {"subpaths": [{"anchors": anchors, "closed": true}]}},
+            "kind": {"type": "path", "path": {"subpaths": subpaths}},
         })
     });
     document["document"]["layers"][0]["kind"]["children"] = shapes.collect();
@@ -879,16 +890,20 @@ fn req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge
     let dir = folder("letters", "word.png");
     std::fs::write(dir.join("photo.png"), photo()).unwrap();
     let counts = [(COLOURFUL, Path::new("letters"))];
-    let merged = |args: &[&str]| {
-        let (out, _) = stitch_calls(dir.path(), args, None, &counts);
+    // How many of the letters are said to be thin lines, which merge or are kept for their colour's likeness.
+    let lines = |command: &str, picture: &str, options: &[&str]| {
+        let output = if command == "plan" { "a.pes" } else { "a.svg" };
+        let args = [&[command, picture, "-o", output, "--size", "60", "--set", "auto_ignore_background=false"], options].concat();
+        let (out, _) = stitch_calls(dir.path(), &args, None, &counts);
         assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
         text(&out.stderr).matches("info SC-I0915 ").count()
     };
-    for (command, output) in [("plan", "a.pes"), ("expand", "a.svg")] {
-        assert_eq!(merged(&[command, "word.png", "-o", output, "--size", "60"]), 0, "{command}");
-        // The switch given goes first, and so does a style. In a photo such a line is shading.
-        assert!(merged(&[command, "word.png", "-o", output, "--size", "60", "--set", "auto_fill_uneven=true"]) > 0, "{command}");
-        assert!(merged(&[command, "photo.png", "-o", output, "--size", "60"]) > 0, "{command}");
+    for command in ["plan", "expand"] {
+        assert_eq!(lines(command, "word.png", &[]), 0, "{command}");
+        // A setting given goes first, and so does a style's. In a photo such a line is shading.
+        for (picture, options) in [("word.png", &["--set", "auto_fill_uneven=true"][..]), ("photo.png", &[])] {
+            assert_eq!(lines(command, picture, options), 9, "{command} {picture}");
+        }
     }
 }
 

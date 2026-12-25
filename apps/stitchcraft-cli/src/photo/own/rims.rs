@@ -51,7 +51,7 @@ const SIDE: f64 = 0.2;
 /// How near its colour (HyAB) a pixel is of that colour, and no blend.
 const OF: f64 = 10.0;
 /// The largest share of a rim's pixels that are of its colour.
-const DRAWN: f64 = 0.1;
+const DRAWN: f64 = 0.2;
 /// The blends of 2 colours looked at: from this share of the way between them, in as many steps of [`STEP`].
 const FROM: f64 = 0.15;
 const STEP: f64 = 0.05;

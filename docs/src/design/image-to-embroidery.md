@@ -7296,7 +7296,8 @@ run of them is a rim when all of this holds:
 2. 2 other colours lie beside it, each along a fifth of its edge or more. A letter has one ground all round.
 3. Its colour is the nearest to some blend of those 2. In a JPEG file the colour of an edge runs ahead of its lightness or
    behind it, by up to a quarter of the way.
-4. No more than a tenth of its pixels are of its colour, within 10 (HyAB). A line drawn there has its own pixels.
+4. No more than a fifth of its pixels are of its colour, within 10 (HyAB). A line drawn there has its own pixels. With a tenth
+   as the bound no more drawn rings were kept, and JPEG files had 6.0 mm² of foreign thread a picture in place of 3.6.
 
 Each pixel of a rim is painted in the nearer of the 2 colours. The fourth point came from drawn rings. 60 patches
 were drawn by a program with a thin ring between a border and a patch. In clean pictures the first 3 points alone, looked for in the traced shapes, lost
@@ -7338,16 +7339,22 @@ another colour than what lies round it. Thread is foreign when the drawing has n
 |---|---|---|---|---|
 | clean PNG | 91 and 2 of 1,650 | 0.9, 1.1 and 1.2 mm² | 2.9 and 2.7 | 7.1 and 7.1 |
 | small PNG | 142 and 7 of 1,650 | 0.5, 1.7 and 1.8 mm² | 3.9 and 3.7 | 9.4 and 9.4 |
-| JPEG | 175 and 13 of 1,635 | 3.2, 12.8 and 6.0 mm² | 3.8 and 3.5 | 10.1 and 10.2 |
+| JPEG | 175 and 13 of 1,635 | 3.2, 12.8 and 3.6 mm² | 3.8 and 3.5 | 10.1 and 10.0 |
 
-No logo sews over 4 fills on a spot, as before. The 78 pictures of photos laid flat sew in 6.3 thread changes for
+75 more logos and patches, never looked at while the rules were made, were measured once in the same 3 kinds of file. That was before the
+fourth point's bound went from a tenth to a fifth. Of 3,957 letters 660
+were lost before and 71 are now. Foreign thread fell in each kind, in JPEG files from 2.0 to 0.7 mm² a picture, and loose threads from
+8.0 to 7.6. One of the 225 pictures sews over 4 fills on a spot, 4.2, where 2 did, up to 4.6.
+
+No logo of the measured set sews over 4 fills on a spot, as before. The 78 pictures of photos laid flat sew in 6.3 thread changes for
 6.7 and 40 loose threads for 38. Of 2,005 holes in letters and other openings under 1.3 mm wide the thread closes 180. Before it was 364.
 Of 37 rules, rings and hairlines drawn in each kind of file 1, 8 and 19 are lost, and 3, 10 and 22 were.
 
 **What is left.** The I and the L above have room. Small bold letters close up, since the rows a letter sews in
 reach 0.2 mm past its edges and the thread is 0.4 mm wide. So does an opening in a narrow part: a leaf drawn round a white
 vein 0.7 mm wide sews as rows, where it was a fill before, and the thread closes its vein. In JPEG files a small word whose colour isn't found takes the nearest 2 of the
-drawing's, a letter in one and a letter in the other. A letter on a ground close to it in colour frays. A thin line whose colour lies between
+drawing's, a letter in one and a letter in the other. A letter on a ground close to it in colour frays. The ringing of a JPEG file can leave near-white specks beside a small letter. The gap between them and the letter
+is then a blend of 2 colours and is painted as one of them, so in one patch a letter of a small word has a white speck over it. A thin line whose colour lies between
 those beside it is taken for a rim, more often than before in small pictures: 5 of 20 rings for 4.
 
 78 more pictures were 31 photos laid flat in 4 to 9 colours, which `stitch` takes for drawings. In all their colours they came nearer on 69 of the 78,

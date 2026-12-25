@@ -191,6 +191,21 @@ fn req_cli_042_a_colour_that_no_blend_of_its_sides_looks_nearest_to_stays() {
 }
 
 #[test]
+fn req_cli_042_a_colour_a_quarter_of_the_way_ahead_of_its_lightness_or_behind_is_a_blend_and_no_further() {
+    let (white, blue) = (Rgb { r: 255, g: 255, b: 255 }, Rgb { r: 0, g: 60, b: 220 });
+    let part = |light: f64, tint: f64| rounded(mixed([255.0; 3], [0.0, 60.0, 220.0], light, tint));
+    // Every tenth of the plain blend is a colour of the drawing too, so that none but one as far off is nearest the last.
+    let is_blend = |light: f64, tint: f64| {
+        let plain = (1..10).map(|tenth| part(f64::from(tenth) / 10.0, f64::from(tenth) / 10.0));
+        let colours: Vec<Rgb> = [white, blue].into_iter().chain(plain).chain([part(light, tint)]).collect();
+        let known: Vec<Colour> = colours.iter().map(|rgb| colour(*rgb)).collect();
+        blend(colours.len() - 1, [Some(0), Some(1)], &colours, &known)
+    };
+    assert_eq!([0.25, 0.75].map(|tint| is_blend(0.5, tint)), [true, true]);
+    assert_eq!([is_blend(0.5, 0.0), is_blend(0.3, 1.0)], [false, false]);
+}
+
+#[test]
 fn req_cli_042_a_blend_goes_part_of_the_way_in_lightness_and_part_in_colour() {
     let near = |one: Channels, other: Channels| one.iter().zip(other).all(|(one, other)| (one - other).abs() < 1e-9);
     let (from, to) = ([200.0, 40.0, 80.0], [20.0, 100.0, 220.0]);
