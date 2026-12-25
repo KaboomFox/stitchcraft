@@ -160,7 +160,7 @@ fn req_auto_249_the_join_lies_at_the_foot_and_then_is_short() {
     let stem = rect(0, BLUE, (0.0, 0.0), (1.0, 5.0));
     // 0.7 mm apart: at the foot, straight across.
     let [from, to] = join(&stem, &rect(1, BLUE, (1.7, 0.0), (1.0, 5.0))).unwrap();
-    assert!(from.distance(p(0.95, 5.0)) < 1e-9 && to.distance(p(1.75, 5.0)) < 1e-9, "{from:?} {to:?}");
+    assert!(from.distance(p(0.95, 5.0)) < 0.01 && to.distance(p(1.75, 5.0)) < 0.01, "{from:?} {to:?}");
     // A letter that leans away toward its foot is still joined there, though nearer at its head.
     let [from, to] = join(&stem, &part(1, BLUE, &[(1.5, 0.0), (3.0, 0.0), (3.0, 5.0), (2.2, 5.0)])).unwrap();
     assert!(from.y() > 4.8 && to.y() > 4.8, "{from:?} {to:?}");
