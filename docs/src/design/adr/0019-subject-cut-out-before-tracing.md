@@ -166,27 +166,25 @@ as well as the code:
    alone, as no model of the cut-out has a random operator. `stitchcraft-cutout` refuses a model that has
    one, so that no cut-out calls them, and StitchCraft asks tract to put its random operators behind a
    feature.
-5. **Getting the models.** The 3 files, U²-Net-p, MobileSAM's encoder and its decoder, are never committed.
-   The repository pins each one's address, size and SHA-256. A script kept beside the pins exports
-   MobileSAM's 2 files once from its authors' checkpoint, and a StitchCraft release, `cutout-models-1`,
-   publishes the 3 as assets with their licences. GitHub Actions builds the release from the authors' own
-   files, in a workflow that stops unless each file matches its pin, and the owner publishes it by starting
-   that workflow by hand. (Amended 2026-11-09, M13.14.) The encoder's export has the same size on every machine and
-   one of 2 sums, and what decides between them isn't known. The pin is the sum the test fixtures were saved
-   from. A build doesn't stop for the encoder's sum. It warns, and the models' job compares that
-   export's outputs with the fixtures. The build still stops for the sums of the other 2 files and for any size. Only pinned
-   files are released. When the publishing run's own encoder has the other sum, the owner names a finished
-   run whose encoder has the pinned one. The workflow takes that file once it matches the pin.
-   Without such a run the publish is refused and nothing is published. The export record lists the sums and
-   the steps. A published file is fixed, and its sum is the pin from then on. (Amended 2026-11-15, M13.14.) U²-Net-p's author publishes its checkpoint on Google Drive
-   and Baidu alone, so its file is rembg's conversion of that checkpoint to ONNX, as rembg's own release
-   publishes it, the file M13.13 measured. rembg is under the MIT licence, and the weights are under the
-   Apache-2.0 licence, as the author wrote in issue 208. (Amended 2026-11-08, M13.14.) On
-   first use `stitch` fetches them with curl, as `cargo xtask corpus` fetches the fonts, into the folder
-   `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in the user's cache folder. It checks each file's
-   SHA-256 before each use. A file it can't fetch, or whose sum differs, is a coded error. The error names
-   each file's address, size and SHA-256 and the folder to put it in, and says that the picture plans as
-   before without `--subject`. `stitch` then writes the report alone.
+5. **The models come with StitchCraft.** The 3 files, U²-Net-p, MobileSAM's encoder and its decoder, are
+   committed in a package of their own, `stitchcraft-cutout-models`, and built into `stitch`. Nobody has to
+   download one, and the cut-out works offline from the first use. Only `stitchcraft-cutout` may depend on the
+   package, under its `models` feature, so the WASI build, the browser demo and the VectorCraft plug-ins don't
+   have a byte of them. The size and SHA-256 of each file are pinned beside it, and a test compares them. The licences,
+   a notice and the script that exported MobileSAM's 2 files are there too. The workflow `models.yml` exports
+   those 2 again from the authors' checkpoint and compares what they compute with the committed files. The
+   encoder's export has one of 2 sums by the machine, so its bytes may differ. U²-Net-p's author
+   publishes its checkpoint on Google Drive and Baidu alone, so its file is rembg's conversion of that checkpoint
+   to ONNX, as rembg's own release publishes it, the file M13.13 measured. rembg is under the MIT licence, and
+   the weights are under the Apache-2.0 licence, as the author wrote in issue 208. (Amended 2026-12-25, M13.119.)
+
+   Until then the files were never committed. `stitch` fetched them with curl on first use from StitchCraft's
+   release `cutout-models-1` into a folder of the user's, and checked each against its pin before each use. The
+   owner decided that nobody should have to download anything to use a part of StitchCraft. People install it by building
+   it from its source, so the source has to hold the models. The price is that every clone is 49 MB bigger from now on, and
+   every later version of a model adds its size again. The owner accepted that. The code that fetched is gone,
+   with its folder, the variable `STITCHCRAFT_MODELS` and `SC-E1201`. The files are the release's own, and the release stays
+   for the versions of `stitch` that fetch from it.
 6. **Correcting a cut-out.** `--subject-box X0,Y0,X1,Y1` gives the box instead of U²-Net-p.
    `--subject-point X,Y` marks a point of the subject and `--not-subject X,Y` a point that isn't, as often
    as needed. Each is in the picture's pixels, as its file stores them. Points go to the decoder with the
@@ -208,13 +206,13 @@ as well as the code:
 - Off by default, the option changes nothing for a design that doesn't ask for it, and no golden file
   changes.
 - `stitch` gains tract's and the `image` crate's dependencies, 131 crates, each under a licence of
-  `deny.toml`'s allow-list, and `cargo-deny` checks them as it checks every crate. The models are no crate,
-  and the pins and NOTICE record their licences.
+  `deny.toml`'s allow-list, and `cargo-deny` checks them as it checks every crate. The models'
+  package names its licences too, and NOTICE records them.
 - ADR-0015 noted that StitchCraft's crates don't read PNG or JPEG files. `stitchcraft-cutout` reads them
   now. StitchCraft still doesn't trace, and VectorCraft traces the cut-out.
 - With the box found by U²-Net-p, a cut-out takes 5.1 to 5.4 s of CPU time on the 2.1 GHz Xeon with
   tract, and 343 MB at most. The models alone take 3.8 to 4.0 s there with tract and 2.2 s with
-  onnxruntime. Its first use downloads 49.1 MB.
+  onnxruntime.
 - `deny.toml` admits `rand` under proptest alone, and `getrandom` under the crates that wrap it. It gains
   `tract-onnx-opl` as a wrapper of both, which the owner accepts with this ADR. The wrapper goes once
   tract's random operators sit behind a feature.
@@ -227,9 +225,11 @@ as well as the code:
   and runs tract-core's and tract-linalg's tests there in wasmtime. M13.14 keeps the build of `stitch`
   working. The cut-out is a feature of `stitch`, on by default, which the WASI build leaves out, and there
   `--subject` says so with a coded error. (Amended 2026-11-08, M13.14.)
-- An owner action publishes the release with the models. She starts the workflow that builds it on `main`
-  and types its tag. M13.14's cases fetch the models from the release, and run on the files that workflow
-  builds until it exists. (Amended 2026-11-09, M13.14.)
+- `stitch` is 90.6 MB in the release build for Linux x86_64, where it was 41.8 MB before the models were in it. A
+  command that doesn't cut a subject out starts as fast as before, `stitch --version` in 2 ms, and in as much memory,
+  13.6 MiB. The cut-out of a photo is the same file, and takes 421 MiB at most where it took 345, as the pages of the
+  models count for the program (2026-12-25, M13.119).
+- A packaged `stitch` has to be given out with the models' licences and notice.
 - Revisit this if VectorCraft gives plug-ins images and a budget the models fit, or if it cuts a subject
   out itself. Revisit the models when a smaller promptable model under a licence of the list cuts the
   photos out better, such as EfficientSAM or SAM 2.1's smallest. Revisit the runtime if tract can't run
@@ -266,11 +266,8 @@ as well as the code:
   format, and the 2 copies of each model kept in step. tract runs the ONNX files as they are.
 - **burn,** which writes Rust code from an ONNX file. The code would be generated for each model and kept
   in the repository, and whether it covers these models' operators wasn't checked.
-- **The models committed to the repository.** They are 49.1 MB, more than every other file of the
-  repository together, and binary files in a repository are a cost to every clone.
-- **Fetching the models in Rust.** `stitch` would gain an HTTPS client and a TLS library for 3 downloads.
-  curl is part of macOS, of Windows from Windows 10 and of most Linux systems, and `cargo xtask corpus`
-  fetches with it already.
+- **The models fetched on first use,** which this ADR chose at first. It kept 49 MB out of every clone, and it
+  asked for a network, curl and a folder of the user's before the first cut-out (decision 5).
 
 ## References
 

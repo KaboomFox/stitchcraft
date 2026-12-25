@@ -17,6 +17,7 @@
 
 use std::sync::Arc;
 
+use sha2::{Digest, Sha256};
 use stitchcraft_core::{Code, Diagnostic, Fix};
 use tract_onnx::pb::{ModelProto, NodeProto};
 use tract_onnx::prelude::{
@@ -24,7 +25,6 @@ use tract_onnx::prelude::{
 };
 
 use crate::Models;
-use crate::pins::Ready;
 use crate::salient::SIZE;
 use crate::segment::{EMBEDDING_SHAPE, Embedding, LOW, LowRes, Prompt, SIDE};
 use crate::work::Work;
@@ -43,6 +43,32 @@ pub const DECODER: &str = "mobilesam-decoder.onnx";
 /// The decoder's outputs the cut-out reads.
 const DECODED: [&str; 2] = ["low_res_masks", "iou_predictions"];
 
+/// The 3 models' ONNX files.
+#[derive(Clone, Copy)]
+pub struct Files<'a> {
+    /// U²-Net-p's.
+    pub u2netp: &'a [u8],
+    /// MobileSAM's encoder's.
+    pub encoder: &'a [u8],
+    /// MobileSAM's decoder's.
+    pub decoder: &'a [u8],
+}
+
+impl Files<'static> {
+    /// The files built into the program (`REQ-CLI-016`).
+    pub fn built_in() -> Files<'static> {
+        Files { u2netp: stitchcraft_cutout_models::U2NETP, encoder: stitchcraft_cutout_models::ENCODER, decoder: stitchcraft_cutout_models::DECODER }
+    }
+}
+
+impl Files<'_> {
+    /// Each file's name and the SHA-256 of its bytes, in lower-case hexadecimal, in the order the models run.
+    pub fn sums(&self) -> Vec<(String, String)> {
+        let sum = |bytes: &[u8]| Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect();
+        [(U2NETP, self.u2netp), (ENCODER, self.encoder), (DECODER, self.decoder)].map(|(file, bytes)| (file.to_string(), sum(bytes))).into()
+    }
+}
+
 /// The 3 models, read and optimized by tract.
 #[derive(Debug)]
 pub struct Tract {
@@ -52,14 +78,14 @@ pub struct Tract {
 }
 
 impl Tract {
-    /// The models in `ready`, read, U²-Net-p and the encoder optimized for their inputs, charging `work` for
+    /// The models in `files`, read, U²-Net-p and the encoder optimized for their inputs, charging `work` for
     /// each node searched for a random operator: `SC-E1204` when tract can't read or optimize one, and
     /// `SC-E1205` when one has a random operator.
-    pub fn load(ready: &Ready, work: &mut Work) -> Result<Tract, Diagnostic> {
+    pub fn load(files: &Files<'_>, work: &mut Work) -> Result<Tract, Diagnostic> {
         let (side, square) = (size(SIZE), size(SIDE));
-        let salient = optimized(U2NETP, read(U2NETP, &ready.u2netp, work)?, &[vec![1, 3, side, side]], Keep::First)?;
-        let encoder = optimized(ENCODER, read(ENCODER, &ready.encoder, work)?, &[vec![1, 3, square, square]], Keep::All)?;
-        let decoder = read(DECODER, &ready.decoder, work)?;
+        let salient = optimized(U2NETP, read(U2NETP, files.u2netp, work)?, &[vec![1, 3, side, side]], Keep::First)?;
+        let encoder = optimized(ENCODER, read(ENCODER, files.encoder, work)?, &[vec![1, 3, square, square]], Keep::All)?;
+        let decoder = read(DECODER, files.decoder, work)?;
         Ok(Tract { salient, encoder, decoder })
     }
 }

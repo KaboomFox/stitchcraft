@@ -10,7 +10,8 @@
 //! **How.** MobileSAM cuts the subject out of a box. Its encoder takes the picture once, and its decoder takes
 //! the box and any points the user marks ([`Marks`]). U²-Net-p finds the box when the user gives none, round
 //! the piece of its map above a half with the most of the map in it ([`salient`]). tract runs the 3 models
-//! from their ONNX files on one thread ([`run`]), which [`pins`] fetches and checks.
+//! from their ONNX files on one thread ([`run`]). The files are in a package of their own,
+//! `stitchcraft-cutout-models`, and built into the program.
 //!
 //! **The steps apart from the runs.** [`cut_out`] does every step but running the models, which it asks of
 //! a [`Models`]: [`run::Tract`] runs them, and tests give it the outputs the models gave for the test photos,
@@ -23,13 +24,13 @@
 //! from the photo (ADR-0019, decision 7).
 //!
 //! **Never crashing.** Every loop over the picture charges the budget, and every failure is a coded
-//! diagnostic: a picture the cut-out can't read (`SC-E1203`), models it can't fetch or that aren't the
-//! ones pinned (`SC-E1201`), a model tract can't run (`SC-E1204`) or that has a random operator
-//! (`SC-E1205`), and no subject found (`SC-E1202`). A cut-out made says what it kept (`SC-I1206`).
+//! diagnostic: a picture the cut-out can't read (`SC-E1203`), a model tract can't run (`SC-E1204`) or that
+//! has a random operator (`SC-E1205`), and no subject found (`SC-E1202`). A cut-out made says what it kept
+//! (`SC-I1206`).
 //!
-//! **The `models` feature**, on by default, holds the cut-out itself: `image` and tract, and the steps that
-//! use them. Without it the crate holds the marks, the pins and the budget alone, which the command line's
-//! grammar and its bundles read, so that `stitch` can be built without the cut-out (its `cutout` feature).
+//! **The `models` feature**, on by default, holds the cut-out itself: `image`, tract and the models, and the
+//! steps that use them. Without it the crate holds the marks and the budget alone, which the command line's
+//! grammar reads, so that `stitch` can be built without the cut-out (its `cutout` feature).
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "models")]
@@ -37,7 +38,6 @@ pub mod cut;
 pub mod marks;
 #[cfg(feature = "models")]
 pub mod picture;
-pub mod pins;
 #[cfg(feature = "models")]
 pub mod run;
 #[cfg(feature = "models")]

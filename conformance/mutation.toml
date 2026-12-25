@@ -1421,9 +1421,9 @@ why = "this photo is compiled only without the cutout feature, which the mutants
 
 [[equivalent]]
 file = "apps/stitchcraft-cli/src/subject.rs"
-mutant = "replace fetched -> Result<Provided, Diagnostic> with Ok(Default::default())"
+mutant = "replace built_in -> Result<Provided, Diagnostic> with Ok(Default::default())"
 line = "Err(left_out())"
-why = "this fetched is compiled only without the cutout feature, which the mutants' build has on: the models workflow tests stitch without default features, and expects its SC-E1207"
+why = "this built_in is compiled only without the cutout feature, which the mutants' build has on: the models workflow tests stitch without default features, and expects its SC-E1207"
 
 [[equivalent]]
 file = "apps/stitchcraft-cli/src/subject.rs"

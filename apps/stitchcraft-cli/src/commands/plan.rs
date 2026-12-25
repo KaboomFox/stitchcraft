@@ -305,9 +305,9 @@ pub fn machine_for(asked: Option<&'static MachineProfile>, source: Source, desig
     asked.or_else(|| source.machine(design)).unwrap_or(profiles::REFERENCE)
 }
 
-/// Runs `stitch plan`, a picture's subject cut out by the pinned models when `--subject` asks.
+/// Runs `stitch plan`, a picture's subject cut out by the models built in when `--subject` asks.
 pub fn run(args: &PlanArgs) -> Outcome {
-    run_with(args, &subject::fetched)
+    run_with(args, &subject::built_in)
 }
 
 /// Why the cut-out's options don't fit the design `stitch plan` is given: they are for a picture, and the

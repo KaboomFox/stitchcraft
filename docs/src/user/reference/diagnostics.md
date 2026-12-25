@@ -189,7 +189,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W1133`](#sc-w1133) | Warning | Text too thin for satin columns |
 | [`SC-W1134`](#sc-w1134) | Warning | Strokes of a letter drawn too near |
 | [`SC-W1135`](#sc-w1135) | Warning | Letters sewn another way for their thread |
-| [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready |
+| [`SC-E1201`](#sc-e1201) | Error | Subject cut-out's models not ready (retired) |
 | [`SC-E1202`](#sc-e1202) | Error | No subject found to cut out |
 | [`SC-E1203`](#sc-e1203) | Error | Picture could not be read for the cut-out |
 | [`SC-E1204`](#sc-e1204) | Error | Cut-out model could not be run |
@@ -2568,15 +2568,12 @@ Said once for a text. Set the text taller, or choose a more open or lighter font
 
 ## SC-E1201
 
-**Error** — Subject cut-out's models not ready
+**Error** — Subject cut-out's models not ready (retired)
 
-`--subject` and `stitch cutout` cut a picture's subject out with 3 models, which `stitch` fetches with
-curl on first use into the folder `STITCHCRAFT_MODELS` names, or else `stitchcraft/models` in your
-cache folder, and checks before each use. A file couldn't be fetched, or isn't the one pinned. Nothing
-was written but the report.
-
-The message says why, and names each file's address, size and SHA-256 and the folder. Offline, fetch
-the files elsewhere and put them in the folder. Without `--subject`, the picture plans as before.
+Retired in M13.119, which builds the subject cut-out's 3 models into `stitch`: StitchCraft no longer
+gives this code. Before that, `stitch` fetched them on first use into the folder `STITCHCRAFT_MODELS`
+named, or else `stitchcraft/models` in your cache folder, and this said that one couldn't be fetched or
+wasn't the file expected. Neither is read any more, and you can delete the folder.
 
 ## SC-E1202
 
@@ -2604,9 +2601,8 @@ The message says why. Give a PNG or JPEG file within those sizes, or plan the pi
 
 **Error** — Cut-out model could not be run
 
-The cut-out's models are checked against their pins before each use, so a model `stitch` can't run
-is no file changed in the folder: tract, which runs the models, refused it on this computer. Nothing
-was written but the report.
+The cut-out's models are built into `stitch`, and tract, which runs them, refused one on this computer.
+Nothing was written but the report.
 
 The message ends with what tract said. Please report it at StitchCraft's issues with the message.
 Without `--subject`, the picture plans as before.
@@ -2616,10 +2612,10 @@ Without `--subject`, the picture plans as before.
 **Error** — Cut-out model has a random operator
 
 tract seeds a model's random operator from the computer's own randomness when the model gives no
-seed, so a model with one would cut a picture out otherwise on each run. The pinned models have none,
+seed, so a model with one would cut a picture out otherwise on each run. StitchCraft's models have none,
 and `stitch` refuses any model that has one, before it runs. Nothing was written but the report.
 
-The message names the model and the operator. It can't come from the pinned files: please report it.
+The message names the model and the operator. Please report it.
 
 ## SC-I1206
 

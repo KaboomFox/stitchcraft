@@ -8,8 +8,7 @@ use std::path::Path;
 
 use serde_json::Value;
 use stitchcraft_core::Code;
-use stitchcraft_cutout::pins::{Ready, sha256};
-use stitchcraft_cutout::run::Tract;
+use stitchcraft_cutout::run::{Files, Tract};
 use stitchcraft_testkit::temp::TempDir;
 
 use super::*;
@@ -23,12 +22,9 @@ fn stand_in(name: &str) -> Vec<u8> {
 
 /// The stand-ins for the 3 models, and their sums under the real ones' names.
 fn stand_ins(work: &mut Work) -> Result<Provided, Diagnostic> {
-    let ready =
-        Ready { u2netp: stand_in("stand-in-u2netp.onnx"), encoder: stand_in("stand-in-encoder.onnx"), decoder: stand_in("stand-in-decoder.onnx") };
-    let sums = [("u2netp.onnx", &ready.u2netp), ("mobilesam-encoder.onnx", &ready.encoder), ("mobilesam-decoder.onnx", &ready.decoder)]
-        .map(|(file, bytes)| (file.to_string(), sha256(bytes)))
-        .into();
-    Ok((Box::new(Tract::load(&ready, work)?), sums))
+    let [u2netp, encoder, decoder] = ["stand-in-u2netp.onnx", "stand-in-encoder.onnx", "stand-in-decoder.onnx"].map(stand_in);
+    let files = Files { u2netp: &u2netp, encoder: &encoder, decoder: &decoder };
+    Ok((Box::new(Tract::load(&files, work)?), files.sums()))
 }
 
 /// A PNG file of 320 × 320 px, white on its left half and black on its right.
@@ -122,6 +118,8 @@ fn req_cli_015_marks_that_dont_fit_the_picture_and_a_picture_that_doesnt_read_ar
     let out = cutout::run_with(&cutout_args(&dir, subject_point()), &never);
     assert_eq!(out.status, Status::DesignErrors);
     assert!(out.stderr.starts_with("error SC-E1203: The picture could not be read for the subject cut-out: "), "{}", out.stderr);
+    // `stitch cutout` itself, with the models built in, says it alike.
+    assert_eq!(cutout::run(&cutout_args(&dir, subject_point())).stderr, out.stderr);
     // The cut-out and the picture are 2 files.
     let same = CutoutArgs { output: dir.join("picture.png"), ..cutout_args(&dir, MarkArgs::default()) };
     assert_eq!(cutout::run_with(&same, &stand_ins).status, Status::Usage);
@@ -164,7 +162,8 @@ fn req_cli_014_stitch_plan_subject_cuts_the_picture_out_before_vectorcraft_trace
         record.models.iter().map(|m| m.file.as_str()).collect::<Vec<_>>(),
         ["u2netp.onnx", "mobilesam-encoder.onnx", "mobilesam-decoder.onnx"]
     );
-    assert_eq!(record.models[2].sha256, sha256(&stand_in("stand-in-decoder.onnx")));
+    let decoder = stand_in("stand-in-decoder.onnx");
+    assert_eq!(record.models[2].sha256, Files { u2netp: b"", encoder: b"", decoder: &decoder }.sums()[2].1);
     assert_eq!((record.subject_box, record.box_from.as_str(), record.crop), ([0.0, 0.0, 160.0, 320.0], "u2netp", [0, 0, 320, 320]));
     assert_eq!((record.subject_points, record.not_subject), (vec![[80.0, 160.0]], vec![]));
 }

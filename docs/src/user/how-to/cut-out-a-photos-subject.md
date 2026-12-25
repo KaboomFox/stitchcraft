@@ -22,11 +22,10 @@ a cut-out of a dog, its trace and its stitches.
 ![The owner's photo of her dog running towards the camera, cut out of its background: a tricolour dog, black, white and tan, its mouth open and its ears flying, on white.](../../images/generated/auto-dog-photo.png)
 <!-- /shot -->
 
-## The models, fetched once
+## The models
 
-The cut-out runs 3 models on your computer, 49 MB together. `stitch` fetches them the first time you use
-`--subject`, and [install](../install.md#the-subject-cut-outs-models) says where it keeps them. Your picture
-never leaves your computer. A cut-out takes some 5 seconds for a photo.
+The cut-out runs 3 models on your computer. They are part of `stitch`, so you download nothing more and need no
+network. Your picture never leaves your computer. A cut-out takes some 5 seconds for a photo.
 
 ## Correcting a cut-out
 
@@ -60,7 +59,6 @@ transparent traces as its subject already, without a cut-out.
 
 | Code | What happened | What to do |
 |---|---|---|
-| `SC-E1201` | A model couldn't be fetched, or isn't the file expected | The message names each file's address, size and SHA-256, and the folder to put it in |
 | `SC-E1202` | No subject was found | Give `--subject-box` |
 | `SC-E1203` | The picture isn't a PNG or JPEG file the cut-out reads, or is larger than 16,384 px on a side or 50 megapixels | Save it as PNG or JPEG, or make it smaller |
 | `SC-E1207` | This `stitch` was built without the cut-out | Use a `stitch` built with its default features |
