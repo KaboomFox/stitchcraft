@@ -7489,12 +7489,19 @@ pictures: on 73 faces 19 are better and 3 worse.
 
 **Measured** on 40 photos of pets, 20 dark and 20 others, chosen by a hash and looked at by nobody before. They were planned
 90 mm across and compared blind, once, with every number fixed. 28 change. Of those 15 are better, 2 worse and 11 alike. No
-photo has fewer eyes than before, and 5 have more. All keep 8 colours, 9 thread changes and 3.7 fills at the most.
+photo has fewer eyes than before, and 5 have more. That was the experiment's program. The build chooses the same picture
+on 145 of its 151 photos. Of the other 6, 4 lie within 0.2 of the spot test's bound, and on the 2 others the 8 colours or the
+60th spot differ. Its second pictures have the same colour as the experiment's on 98.6 % of the pixels at the median. Of the 40
+pets 30 change with the build. Looked at beside the first picture, none has lost an eye. The 10 others sew the same bytes as
+before. In 87 plans of 47 photos, 10 of them at 5 sizes from 60 mm to the hoop's, each has at most 8 colours, 9 thread
+changes and 3.9 fills.
 
 **What it costs.**
 
-- @@COST@@
-- 10 % more thread cuts on the 40, 1,802 before and 1,989 now.
+- Processor time. At 90 mm a plan takes 13.2 seconds at the median of 10 photos, where it took 7.6, and as large as the hoop
+  holds 20.4, where it took 17.5. The slowest took 40. Finding the subject takes 5 of them.
+- Memory. The models need 411 MB, where a plan of a photo took 66 MB at 90 mm.
+- 11 % more thread cuts on the 40 photos, 1,802 before and 2,000 now, and 2 % more stitches.
 - The background can lose a colour, as the pink of the flowers above.
 
 **What it doesn't do.** The eyes of very dark dogs stay lost: of 11 dark dogs 5 had none before and none now, since brown, black

@@ -93,8 +93,8 @@ Each time takes some seconds more. `--colours 8` keeps the first plan, with ever
 
 ## Size and time
 
-Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 16 seconds on 2 cores, and up to 47
-for a photo of many small shapes. At 60 mm it takes about 4. A photo that sews larger than 250 cm² is laid a little
+Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 20 seconds with `--style photo`, and up
+to 50 for a photo of many small shapes. At 90 mm it takes about 13. Finding the subject takes 5 of them and 411 MB of memory. A photo that sews larger than 250 cm² is laid a little
 coarser, and `SC-I1211` says so.
 
 ## Eyes and other pairs

@@ -25,8 +25,8 @@ What a user can do with this version, before its first release. The entries belo
   `--style photo` a photo is laid a second time in favour of its subject, which counts 4 times as much as the background. In that
   picture small clear spots, such as eyes, are dearer to lose. It sews where no part gets a far worse colour and the subject's spots show better,
   and `SC-I1214` says so. Otherwise the photo sews as before, byte for byte. On 40 photos of pets that nobody had
-  looked at, 28 change: blind, 15 are better, 2 worse and 11 alike, and none has fewer eyes. It costs about 10 % more thread
-  cuts and @@TIME@@. `SC-I1215` says when no subject was found. A light animal on a ground of nearly its
+  looked at, 28 change: blind, 15 are better, 2 worse and 11 alike, and none has fewer eyes. It costs 11 % more
+  thread cuts, 411 MB of memory for the models, and at 90 mm 13 seconds of processor time where a plan took 8. `SC-I1215` says when no subject was found. A light animal on a ground of nearly its
   own colour can lose its outline, and the eyes of very dark dogs stay lost. The subject is found by the models built into
   `stitch`, so nothing is downloaded.
 - M13.116: the small letters of a logo given as a PNG or JPEG file sew, each of them
