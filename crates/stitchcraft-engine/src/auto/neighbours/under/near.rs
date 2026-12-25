@@ -41,18 +41,30 @@ pub(super) fn nearer(
     // An area beside no shape sewn after it reaches under none.
     let Some(shown) = whole.rim.as_ref().map(|rim| rim.shown.clone()) else { return Ok(whole) };
     let meter = &mut budget.meter();
-    let round = round(&whole.parts, &thick.spots, WINDOW / 2.0 + reach.along, meter)?;
-    if round.is_empty() {
+    let by = WINDOW / 2.0 + reach.along;
+    let round_them = round(&whole.parts, &thick.spots, by, meter)?;
+    let Some(region) = shapes.region(index).map(<[Polygon]>::to_vec).filter(|_| !round_them.is_empty()) else { return Ok(whole) };
+    // Only the part of the area round the spots is taken again: a large area beside hundreds of others costs seconds.
+    let clipped = joined(intersection(&region, &round(&whole.parts, &thick.spots, by + MARGIN, meter)?, meter))?;
+    if clipped.is_empty() {
         return Ok(whole);
     }
-    let Some(less) = beside_once(shapes, index, reach.less(thick.share), split, (budget, known))? else { return Ok(whole) };
-    let far = joined(difference(&whole.parts, &round, meter))?;
-    let there = joined(intersection(&less.parts, &round, meter))?;
+    shapes.set_region(index, clipped);
+    let less = beside_once(shapes, index, reach.less(thick.share), split, (budget, known));
+    shapes.set_region(index, region);
+    // None of it is left where other areas cover all of it.
+    let (near, cut) = less?.map_or((Vec::new(), true), |less| (less.parts, less.cut));
+    let far = joined(difference(&whole.parts, &round_them, meter))?;
+    let there = joined(intersection(&near, &round_them, meter))?;
     // A piece of the reach that the square cuts off from what shows of the area is left out, as ever.
     let parts = attached(joined(union([far.as_slice(), there.as_slice()], meter))?, &shown, meter)?;
     let under = joined(difference(&parts, &shown, meter))?;
-    Ok(Found { parts, reaching: whole.reaching, cut: whole.cut || less.cut, rim: Some(Rim { shown, under }) })
+    Ok(Found { parts, reaching: whole.reaching, cut: whole.cut || cut, rim: Some(Rim { shown, under }) })
 }
+
+/// How much further than near a spot an area is taken again, in millimetres: more than it reaches, so that the edge it is
+/// clipped at changes nothing near the spot.
+const MARGIN: f64 = 2.0;
 
 /// The squares round those of `spots` that come near `parts`, `by` to each side, as one region.
 fn round(parts: &[Polygon], spots: &[Point], by: f64, meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {

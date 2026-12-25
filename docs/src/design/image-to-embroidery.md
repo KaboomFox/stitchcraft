@@ -4869,40 +4869,48 @@ starts and ends, and the cap can't take such a way without cutting the thread. S
 than 3.25 fills on a spot is sewn again from other starts to other ends. At most 20 ways are tried, and the least
 thick is kept.
 
-**Planned again** (`REQ-AUTO-243`, `stitchcraft_engine::pipeline`'s `again`). A design that still sews above
-the warning's limit is planned again up to 3 times. The fills on its thickest spot are first sewn the least
-thick way. Then the turns that sew them keep the nearest next, and then every turn. The least thick plan is
-kept. The areas and fills that nothing changed for are taken from the plans before, and so are the layers and how the
-shapes lie beside each other, which no order changes. An expanded design has the
+**Planned again** (`REQ-AUTO-243`, `stitchcraft_engine::pipeline`'s `again`). A design that sews a spot above 3.75 fills
+is planned again up to 6 times. The fills on its thickest spot are first sewn the least thick way. Then areas reach less
+near its thick spots. The least thick plan is kept. The order of the threads and the shapes stays as it is, and is found
+once. A fill that nothing changed for keeps its stitches, wherever the needle now comes from. An expanded design has the
 order first chosen, and none of what planning does about its thickness.
 
-**Reaching less near a thick spot** (`REQ-AUTO-244`, `under::near`). Shapes about as thin as the overlap, side by
-side, each lie whole under the next. Every order stacks them. So a design that is still above the limit is planned
-from its first order again, up to 3 times more. Near each spot above the limit the areas lie half as far
-under the others, then a quarter, and then the turns there keep the nearest next too. The least thick of all the
-plans is kept, and `SC-I0904` says so.
+**The aim** (`REQ-AUTO-248`). The warning comes at 4 fills, and a plan again aims a quarter of a fill lower. The measure
+reads a square millimetre at places half a millimetre apart, and between 2 of them a spot sews more than either says.
+Read at places 0.1 mm apart, 363 plans of photos sew 0.22 fills more in the median, and 0.65 at the most.
 
-**A large design** (`REQ-AUTO-245`). A plan again costs as much as the design has stitches. So one of more than 40,000
-is planned again 3 times at the most. First the fills on its thickest spot sew the least thick way. In the other 2 plans
-areas lie half as far and a quarter as far under each other near the spots. The order stays. The largest of 160 photos has
-33,475 stitches at 90 mm, so none of that size changes. 12 of them are planned again. Those 3 plans bring 11 to the
-limit, the same 11 as 6 plans do. The other sews 4.53 fills, where 6 plans give 4.09. `SC-I0907` says so where a spot stays above the limit.
+**Reaching less near a thick spot** (`REQ-AUTO-244`, `under::near`). Shapes about as thin as the overlap, side by
+side, each lie whole under the next. Every order stacks them. So near each thick spot the areas lie half as far under the
+others, then a quarter, and at last they only meet. Away from the spots each stays as the first plan had it.
+
+**Asked again.** A large fill crosses itself wherever its parts meet, and a change near one spot moves those places. So a
+plan again leaves new thick spots. They are near ones too from then on, and up to 3 plans go on with no reach near all of
+them. `SC-I0904` says how far the areas of the plan kept still reach there.
+
+**A large design** (`REQ-AUTO-245`). A plan again costs as much as the design has stitches. One of more than 60,000 that
+sews 4 fills or less is planned again no more than twice.
 
 A spot is read in a square of 1 mm, and thread in it comes from edges up to an overlap outside it. So near is 1.5 mm
 to each side of the spot's middle. Everywhere else an area reaches as far as ever.
 
 <!-- shot: auto-thin-strips -->
-**each strip reaching its whole overlap**
+**each strip lying its whole overlap under the next**
 
-![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., each strip reaching its whole overlap](../images/generated/auto-thin-strips-1.png)
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip lying its whole overlap under the next, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Lying half as far near them, the middle is yellow alone, and there are small orange spots at both ends, the right one new. Where the strips only meet near all of those, no spot is orange, and the middle of the stack is mostly grey., each strip lying its whole overlap under the next](../images/generated/auto-thin-strips-1.png)
 
-**reaching less near the spots above 4 fills, as the photo style plans it**
+**half as far near the thick spots, which leaves others**
 
-![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip reaching its whole overlap, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Reaching less near those spots, it is yellow alone., reaching less near the spots above 4 fills, as the photo style plans it](../images/generated/auto-thin-strips-2.png)
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip lying its whole overlap under the next, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Lying half as far near them, the middle is yellow alone, and there are small orange spots at both ends, the right one new. Where the strips only meet near all of those, no spot is orange, and the middle of the stack is mostly grey., half as far near the thick spots, which leaves others](../images/generated/auto-thin-strips-2.png)
+
+**only meeting near all of them, as the photo style plans it**
+
+![How thick a curved stack of thin strips sews, like the lid of an eye in a traced photo, as heat maps on white. Grey is under 2 fills of thread, yellow 2 or more and orange 4 or more. With every strip lying its whole overlap under the next, the stack is yellow with 2 orange spots, one at its left end and one near its middle. Lying half as far near them, the middle is yellow alone, and there are small orange spots at both ends, the right one new. Where the strips only meet near all of those, no spot is orange, and the middle of the stack is mostly grey., only meeting near all of them, as the photo style plans it](../images/generated/auto-thin-strips-3.png)
 <!-- /shot -->
 
-**Measured** (2026-12-23, 160 photos traced in 8 threads, the photo style). 7 sewed above 4 fills after every plan
-again, up to 5.3. With this one does, at 4.1. The other 153 sew stitch for stitch as before.
+**Measured** (2026-12-25, 121 photos at 3 sizes each, 363 plans in 8 threads, the photo style). Above 4 fills sewed 6 at
+the limit, up to 4.5, with the order given up first and 3 plans again above 40,000 stitches. None does now, and the most
+is 3.9. The cloth above 4 fills, read finely, went from 36.3 to 3.5 mm² in all. Threads to cut and thread changes stay,
+and the faces and eyes looked at are as they were. 188 plans start under 3.75 fills and sew stitch for stitch as before.
 
 The overlap covers what the thread pulls in at an edge, so giving it up could show cloth. 2 measures disagreed on
 that. Each shape of 5 of the photos was drawn in by 0.3 mm on every side, and gaps up to 0.6 mm wide opened.

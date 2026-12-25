@@ -4,7 +4,8 @@
 use stitchcraft_core::Budget;
 
 use super::*;
-use crate::auto::neighbours::tests::{area, area_with, square as drawn};
+use crate::auto::AutoParams;
+use crate::auto::neighbours::tests::{area, area_with, filled, square as drawn};
 use crate::auto::neighbours::under::reached;
 use crate::auto::neighbours::{Again, Sewn};
 use crate::design::DesignSettings;
@@ -65,6 +66,19 @@ fn req_auto_244_an_area_away_from_every_spot_is_as_it_was() {
 }
 
 #[test]
+fn req_auto_244_an_area_of_2_parts_far_apart_is_as_it_was_with_a_spot_between_them() {
+    let apart = || {
+        let mut sewn = pair(&[]);
+        sewn[0].element = filled("a", &[drawn((0.0, 0.0), (10.0, 20.0)), drawn((60.0, 0.0), (70.0, 20.0))]);
+        sewn
+    };
+    let whole = beside_spots(apart(), &[], 0.5);
+    assert!(ends_at(&whole.0, 11.0, 5.0) && whole.0[0].len() == 2);
+    // Nor is it said to be cut away.
+    assert_eq!(beside_spots(apart(), &[p(40.0, 10.0)], 0.5), whole);
+}
+
+#[test]
 fn req_auto_244_an_area_under_another_is_cut_away_nearer_its_edge_there() {
     let over = || vec![area("a", (0.0, 0.0), (15.0, 20.0)), area("b", (10.0, 0.0), (30.0, 20.0))];
     let (near, _) = beside_spots(over(), &[p(10.0, 5.0)], 0.5);
@@ -92,6 +106,66 @@ fn req_auto_244_every_shape_still_sews_and_shows_what_it_showed() {
         // All but the last lie less far under the next.
         assert_eq!(area_of(less) < area_of(whole) - 1.0, k < 4, "strip {k}: {} {}", area_of(less), area_of(whole));
     }
+}
+
+/// What `sewn` gives planned again and again, near each of `near` in turn: `None` for its whole reach. What was found of
+/// each area is kept from one to the next, each with `max_work`.
+fn one_after_another(sewn: impl Fn() -> Vec<Sewn>, near: &[Option<(&[Point], f64)>], max_work: impl Fn(usize) -> u64) -> Vec<Vec<Vec<Polygon>>> {
+    let mut again = Again::default();
+    let turn = |(at, near): (usize, &Option<(&[Point], f64)>)| {
+        again.thick = near.map(|(spots, share)| Thick { spots: spots.to_vec(), share });
+        let mut shapes = Shapes::new(sewn(), &DesignSettings::default(), &Budget::DEFAULT);
+        reached(&mut shapes, &Budget { max_work: max_work(at), ..Budget::DEFAULT }, Some(&mut again));
+        (0..shapes.len()).map(|index| shapes.region(index).unwrap().to_vec()).collect()
+    };
+    near.iter().enumerate().map(turn).collect()
+}
+
+#[test]
+fn req_auto_244_an_area_planned_again_goes_on_from_its_whole_reach_and_not_from_the_plan_before() {
+    // Near one spot and then near another: the first plan's reach is back where the first spot was.
+    let [first, second] = [[p(10.0, 5.0)], [p(10.0, 15.0)]];
+    let plans = one_after_another(|| pair(&[]), &[None, Some((&first[..], 0.5)), Some((&second[..], 0.25))], |_| Budget::DEFAULT.max_work);
+    assert!(ends_at(&plans[0], 11.0, 5.0) && ends_at(&plans[1], 10.5, 5.0) && ends_at(&plans[1], 11.0, 15.0));
+    assert!(ends_at(&plans[2], 11.0, 5.0) && ends_at(&plans[2], 10.25, 15.0));
+    assert_eq!((&plans[1], &plans[2]), (&beside_spots(pair(&[]), &first, 0.5).0, &beside_spots(pair(&[]), &second, 0.25).0));
+    // With no reach at all the areas only meet near the spot.
+    let none = beside_spots(pair(&[]), &first, 0.0).0;
+    assert!(ends_at(&none, 10.0, 5.0) && ends_at(&none, 11.0, 15.0));
+}
+
+#[test]
+fn req_auto_244_an_area_is_taken_again_only_round_the_spots() {
+    // A long area over a row of others. Near a spot at its first one it costs the same however many lie farther on.
+    let row = |count: u32| {
+        move || {
+            let mut sewn = vec![area("a", (0.0, 0.0), (10.0 * f64::from(count), 10.0))];
+            sewn.extend((0..count).map(|k| area(&format!("b{k}"), (10.0 * f64::from(k), 10.0), (10.0 * f64::from(k) + 9.0, 20.0))));
+            sewn
+        }
+    };
+    let least = |count: u32| {
+        let near = [None, Some((&[p(5.0, 10.0)][..], 0.0))];
+        let full = one_after_another(row(count), &near, |_| Budget::DEFAULT.max_work).pop();
+        let enough = |work: u64| one_after_another(row(count), &near, |at| if at == 0 { Budget::DEFAULT.max_work } else { work }).pop() == full;
+        let (mut low, mut high) = (0, 1 << 22);
+        assert!(enough(high) && !enough(low));
+        while high - low > 1 {
+            let middle = (low + high) / 2;
+            if enough(middle) { high = middle } else { low = middle }
+        }
+        high
+    };
+    let (few, many) = (least(4), least(24));
+    assert!(many < 3 * few, "{few} {many}");
+    // Away from the spot its region is the first plan's to the last point, and near it no edge of the part taken shows.
+    let plans = one_after_another(row(4), &[None, Some((&[p(5.0, 10.0)][..], 0.0))], |_| Budget::DEFAULT.max_work);
+    let apart = |a: &[Polygon], b: &[Polygon]| area_of(&difference(a, b, &mut Budget::DEFAULT.meter()).unwrap().unwrap());
+    let (whole, near) = (&plans[0][0], &plans[1][0]);
+    assert!(apart(near, whole) < 1e-6, "{}", apart(near, whole));
+    // Across its rows it reaches its pull compensation, and gives that up along 3 mm of its edge.
+    let across = AutoParams::defaults().auto_pull_compensation_mm.get();
+    assert!((apart(whole, near) - 3.0 * across).abs() < 0.1, "{} {across}", apart(whole, near));
 }
 
 #[test]

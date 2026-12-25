@@ -74,7 +74,10 @@ use crate::normalize::region::ops::{area_of, buffered, buffered_near, difference
 /// area reaches less far near the spots that sewed too thick ([`near`]).
 pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut Again>) -> Vec<Diagnostic> {
     let (thick, known) = again.map(|again| (again.thick.as_ref(), &mut again.known)).unzip();
-    let (mut known, kept) = known.map(|known| (&mut known.areas, &mut known.splits)).unzip();
+    let (mut known, mut first, kept, partings) = match known {
+        Some(Known { areas, first, splits, partings }) => (Some(areas), Some(first), Some(splits), Some(partings)),
+        None => (None, None, None, None),
+    };
     // The overlaps of the areas that reach under others, of those cut away, and of the columns that sew
     // past a rail.
     let (mut reaching, mut cut, mut columns) = (Vec::new(), Vec::new(), Vec::new());
@@ -104,9 +107,16 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
         let (Some(id), Some(rules)) = (shapes.id(index), shapes.rules(index)) else { continue };
         let reach = Reach::of(rules);
         let overlap = reach.along;
-        let found = beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())).and_then(|found| match (found, thick.flatten()) {
+        // Near a thick spot an area goes on from what the first plan of the design made of it: away from the spots
+        // nothing beside it has changed.
+        let before = thick.flatten().and_then(|_| first.as_deref()?.get(&id).cloned());
+        let whole = before.map_or_else(|| beside_once(shapes, index, reach, &mut split, (budget, known.as_deref_mut())), Ok);
+        if let (Some(first), None, Ok(whole)) = (first.as_deref_mut(), thick.flatten(), &whole) {
+            first.entry(id.clone()).or_insert_with(|| whole.clone());
+        }
+        let found = whole.and_then(|whole| match (whole, thick.flatten()) {
             (Some(whole), Some(thick)) => nearer(shapes, index, (reach, whole, thick), &mut split, (budget, known.as_deref_mut())).map(Some),
-            (found, _) => Ok(found),
+            (whole, _) => Ok(whole),
         });
         match found {
             Ok(Some(found)) => {
@@ -132,20 +142,22 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
     }
     // Taken from the last to the first, they are named in the order they are sewn.
     said.reverse();
-    said.extend(firsts(shapes, &mut rims, budget));
+    said.extend(firsts(shapes, &mut rims, (budget, partings)));
     said.extend(counted(&reaching, &cut, &columns));
     said
 }
 
 /// From the first sewn to the last, takes from what each area of `shapes` sews under the shapes sewn after
 /// it, `rims`, what an area sewn before it already sews there ([`parted`]), each with `budget`'s work to
-/// itself; and `SC-I0904` for each area that needed more, which sews its whole overlap.
-fn firsts(shapes: &mut Shapes, rims: &mut [Option<Rim>], budget: &Budget) -> Vec<Diagnostic> {
+/// itself, unless it is known from planning the design before; and `SC-I0904` for each area that needed more, which sews
+/// its whole overlap.
+fn firsts(shapes: &mut Shapes, rims: &mut [Option<Rim>], (budget, mut known): (&Budget, Option<&mut Partings>)) -> Vec<Diagnostic> {
     let mut said = Vec::new();
     for index in 0..shapes.len() {
         let Some((before, rest)) = rims.split_at_mut_checked(index) else { continue };
         let (Some(id), Some(Some(rim))) = (shapes.id(index), rest.first_mut()) else { continue };
-        match parted(rim, before, &mut budget.meter()) {
+        let known = known.as_mut().map(|known| known.entry(id.clone()).or_default());
+        match parted(rim, before, known, &mut budget.meter()) {
             Ok(Some(parts)) => shapes.set_region(index, parts),
             Ok(None) => {}
             Err(failed) => {
@@ -411,8 +423,8 @@ struct Rim {
 /// area sewn first keeps its overlap whole: its rows then cross every edge it has with the shape, and an
 /// edge that only the later area's overlap covered would open where the thread pulls both away from it. A
 /// piece of the overlap that this cuts off from what shows of the area is left out. Returns the area's
-/// region when it changes.
-fn parted(rim: &mut Rim, before: &[Option<Rim>], meter: &mut Meter) -> Result<Option<Vec<Polygon>>, Failed> {
+/// region when it changes. What it did for the same area among the same others is taken from `known`, and kept there.
+fn parted(rim: &mut Rim, before: &[Option<Rim>], known: Option<&mut Vec<Parting>>, meter: &mut Meter) -> Result<Option<Vec<Polygon>>, Failed> {
     let Some(bounds) = envelope(&rim.under) else { return Ok(None) };
     let mut theirs: Vec<&[Polygon]> = Vec::new();
     for other in before.iter().flatten() {
@@ -424,6 +436,27 @@ fn parted(rim: &mut Rim, before: &[Option<Rim>], meter: &mut Meter) -> Result<Op
     if theirs.is_empty() {
         return Ok(None);
     }
+    let Some(known) = known else { return less_theirs(rim, theirs, meter) };
+    if let Some((.., after, parts)) = known.iter().find(|(of, among, ..)| of == rim && *among == theirs) {
+        rim.clone_from(after);
+        return Ok(parts.clone());
+    }
+    let (of, among) = (rim.clone(), theirs.iter().map(|other| other.to_vec()).collect());
+    let parts = less_theirs(rim, theirs, meter)?;
+    known.push((of, among, rim.clone(), parts.clone()));
+    Ok(parts)
+}
+
+/// What [`parted`] made of an area: what it showed and sewed under others, what those before it near there sewed there, and
+/// what it shows and sews since, with its region when that changed.
+type Parting = (Rim, Vec<Vec<Polygon>>, Rim, Option<Vec<Polygon>>);
+
+/// What was made of each area so, by its id.
+type Partings = BTreeMap<ElementId, Vec<Parting>>;
+
+/// Takes from `rim` what the areas before it sew near it under others, `theirs`, as [`parted`] does.
+fn less_theirs(rim: &mut Rim, theirs: Vec<&[Polygon]>, meter: &mut Meter) -> Result<Option<Vec<Polygon>>, Failed> {
+    let Some(bounds) = envelope(&rim.under) else { return Ok(None) };
     // Only what lies on its own overlap is taken from it, so the others are taken within its window.
     let (window, mut near) = (around(&bounds, SLACK), Vec::new());
     for other in theirs {
@@ -523,8 +556,12 @@ fn uncovered(part: &[Polygon], covering: &[Polygon], meter: &mut Meter) -> Resul
 pub(crate) struct Known {
     /// What became of each area.
     areas: KnownAreas,
+    /// What became of each area with its whole reach in the first plan.
+    first: BTreeMap<ElementId, Option<Found>>,
     /// The shapes sewn after them, split.
     splits: KeptSplits,
+    /// What each area lost of what it sews under others to those sewn before it.
+    partings: Partings,
 }
 
 /// What became of each area, each time with its reach and what lay round it.
