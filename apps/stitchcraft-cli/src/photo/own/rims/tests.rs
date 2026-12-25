@@ -1,0 +1,228 @@
+//! Cases of a drawing's rims painted over (`REQ-CLI-042`), on small pictures drawn a pixel at a time.
+
+use stitchcraft_core::Budget;
+
+use super::*;
+
+/// A pixel, its last number how opaque it is.
+type Pixel = [u8; 4];
+
+const SIDE_OF_IT: usize = 24;
+const BLACK: Pixel = [0, 0, 0, 255];
+const WHITE: Pixel = [255; 4];
+const GREY: Pixel = [128, 128, 128, 255];
+/// Nearest to grey, 12 off it (HyAB), and then to black.
+const DARK: Pixel = [100, 100, 100, 255];
+/// Nearest to grey, 16 off it, and then to white.
+const PALE: Pixel = [170, 170, 170, 255];
+const CLEAR: Pixel = [255, 255, 255, 0];
+
+fn rgb([r, g, b, _]: Pixel) -> Rgb {
+    Rgb { r, g, b }
+}
+
+/// A picture `SIDE_OF_IT` pixels square, each pixel as `at` says.
+fn drawn(at: impl Fn(usize, usize) -> Pixel) -> Vec<u8> {
+    (0..SIDE_OF_IT * SIDE_OF_IT).flat_map(|place| at(place % SIDE_OF_IT, place / SIDE_OF_IT)).collect()
+}
+
+/// `rgba` with its rims painted over, drawn in `colours`, of which `kept` stay.
+fn painted_in(rgba: &[u8], colours: &[Pixel], kept: &[Pixel]) -> Option<Vec<u8>> {
+    let [colours, kept] = [colours, kept].map(|all| all.iter().map(|one| rgb(*one)).collect::<Vec<_>>());
+    painted(Pixels { width: SIDE_OF_IT, height: SIDE_OF_IT, rgba }, &colours, &kept, &mut Budget::DEFAULT.meter()).unwrap()
+}
+
+/// A picture black on the left and white on the right, with `line` between them, `wide` pixels wide from the 10th column.
+fn between(wide: usize, line: impl Fn(usize) -> Pixel) -> Vec<u8> {
+    drawn(|x, y| {
+        if x < 10 {
+            BLACK
+        } else if x < 10 + wide {
+            line(y)
+        } else {
+            WHITE
+        }
+    })
+}
+
+const DRAWN_IN: [Pixel; 3] = [WHITE, BLACK, GREY];
+
+#[test]
+fn req_cli_042_a_soft_edge_s_rim_is_painted_in_the_nearer_of_the_colours_beside_it() {
+    let edge = between(1, |y| if y < 12 { DARK } else { PALE });
+    let mended = between(1, |y| if y < 12 { BLACK } else { WHITE });
+    assert_eq!(painted_in(&edge, &DRAWN_IN, &[]), Some(mended));
+    // A picture without a rim comes back as it is, and one whose edge lies nearest a colour beside it has none.
+    assert_eq!(painted_in(&between(0, |_| BLACK), &DRAWN_IN, &[]), None);
+    assert_eq!(painted_in(&between(1, |_| [40, 40, 40, 255]), &DRAWN_IN, &[]), None);
+    // A colour a person keeps has no rim, whatever else is kept.
+    assert_eq!(painted_in(&edge, &DRAWN_IN, &[GREY]), None);
+    assert!(painted_in(&edge, &DRAWN_IN, &[BLACK]).is_some());
+}
+
+#[test]
+fn req_cli_042_a_line_with_more_than_a_tenth_of_its_pixels_in_its_own_colour_is_drawn() {
+    // 2 of 24 pixels are grey, or 12 off the most: 0.08 and 0.13 of them.
+    for (grey, rim) in [(2, true), (3, false), (24, false)] {
+        let line = between(1, |y| if y < grey { GREY } else { DARK });
+        assert_eq!(painted_in(&line, &DRAWN_IN, &[]).is_some(), rim, "{grey}");
+    }
+    // Exactly a tenth: 2 of 20.
+    let line = drawn(|x, y| {
+        if x != 10 || y >= 20 {
+            between_sides(x)
+        } else if y < 2 {
+            GREY
+        } else {
+            DARK
+        }
+    });
+    assert!(painted_in(&line, &DRAWN_IN, &[]).is_some());
+}
+
+/// Black up to the 10th column, and white after it.
+fn between_sides(x: usize) -> Pixel {
+    if x < 11 { BLACK } else { WHITE }
+}
+
+#[test]
+fn req_cli_042_a_letter_with_one_colour_round_it_stays() {
+    let letter = drawn(|x, _| if x == 10 { DARK } else { BLACK });
+    assert_eq!(painted_in(&letter, &DRAWN_IN, &[]), None);
+    // Nor has one at the right or the lower side of the picture another colour beyond it.
+    let right = drawn(|x, _| match x {
+        0..3 => WHITE,
+        23 => DARK,
+        _ => BLACK,
+    });
+    let below = drawn(|_, y| if y == 23 { DARK } else { BLACK });
+    assert_eq!([right, below].map(|line| painted_in(&line, &DRAWN_IN, &[])), [None, None]);
+    // In a corner, 4 pixels have 5 round them in a square and 6 in a line. White is 1 of 5, a fifth, or 1 of 6.
+    let in_a_corner = |dark: [(usize, usize); 4]| {
+        drawn(move |x, y| {
+            if dark.contains(&(x, y)) {
+                DARK
+            } else if (x, y) == (2, 0) || (x, y) == (1, 4) {
+                WHITE
+            } else {
+                BLACK
+            }
+        })
+    };
+    assert!(painted_in(&in_a_corner([(0, 0), (1, 0), (0, 1), (1, 1)]), &DRAWN_IN, &[]).is_some());
+    assert_eq!(painted_in(&in_a_corner([(0, 0), (0, 1), (0, 2), (0, 3)]), &DRAWN_IN, &[]), None);
+}
+
+#[test]
+fn req_cli_042_a_part_that_holds_a_disc_5_pixels_wide_is_no_rim_and_nor_is_one_of_3_pixels() {
+    for (wide, rim) in [(4, true), (5, false)] {
+        assert_eq!(painted_in(&between(wide, |_| DARK), &DRAWN_IN, &[]).is_some(), rim, "{wide}");
+    }
+    // The disc covers all of a part it fits in, but for its corners: a cross of 5 rows and 5 columns.
+    let disc = drawn(|x, y| {
+        let far = (x.abs_diff(10), y.abs_diff(10));
+        if matches!(far, (0..=2, 0..=1) | (0, 2)) {
+            DARK
+        } else if x < 10 {
+            BLACK
+        } else {
+            WHITE
+        }
+    });
+    assert_eq!(painted_in(&disc, &DRAWN_IN, &[]), None);
+    for (long, rim) in [(3, false), (4, true)] {
+        // Aslant, so that its pixels touch at their corners alone.
+        let short = drawn(|x, y| {
+            if x == y && (8..8 + long).contains(&x) {
+                DARK
+            } else if x < y {
+                BLACK
+            } else {
+                WHITE
+            }
+        });
+        assert_eq!(painted_in(&short, &DRAWN_IN, &[]).is_some(), rim, "{long}");
+    }
+}
+
+#[test]
+fn req_cli_042_a_colour_that_no_blend_of_its_sides_looks_nearest_to_stays() {
+    const RED: Pixel = [200, 30, 40, 255];
+    const DULL: Pixel = [160, 50, 60, 255];
+    assert_eq!(painted_in(&between(1, |_| DULL), &[WHITE, BLACK, RED], &[]), None);
+    // A JPEG file's edge blends colour less far than lightness, or further: half as light and three quarters or a quarter
+    // as blue. Half as blue is a colour of the drawing too, nearer the plain blend.
+    const BLUE: Pixel = [0, 60, 220, 255];
+    let part = |light: f64, tint: f64| -> Pixel {
+        let ([from, from_blue, from_red], [to, to_blue, to_red]) = (split([255.0; 3]), split([0.0, 60.0, 220.0]));
+        let (y, b, r) = (from + (to - from) * light, from_blue + (to_blue - from_blue) * tint, from_red + (to_red - from_red) * tint);
+        let (red, blue) = (y + 1.402 * r, y + 1.772 * b);
+        let Rgb { r, g, b } = rounded([red, (y - 0.299 * red - 0.114 * blue) / 0.587, blue]);
+        [r, g, b, 255]
+    };
+    let plain = part(0.5, 0.5);
+    for tint in [0.75, 0.25] {
+        let own = part(0.5, tint);
+        // 9 darker than its colour: of it no more, and nearest it still.
+        let off = own.map(|level| level.saturating_sub(28));
+        let off = [off[0], off[1], off[2], 255];
+        let edge = drawn(|x, _| {
+            if x < 10 {
+                WHITE
+            } else if x == 10 {
+                off
+            } else {
+                BLUE
+            }
+        });
+        assert!(painted_in(&edge, &[WHITE, BLUE, plain, own], &[]).is_some(), "{tint} {own:?} {off:?}");
+    }
+}
+
+#[test]
+fn req_cli_042_a_rim_beside_the_transparent_ground_takes_the_colour_beside_it() {
+    let half = |[r, g, b, _]: Pixel| [r, g, b, 128];
+    // As where a drawing without a ground was saved over white: the clear side blends as white.
+    let edge = drawn(|x, _| {
+        if x < 10 {
+            BLACK
+        } else if x == 10 {
+            half(PALE)
+        } else {
+            CLEAR
+        }
+    });
+    let mended = drawn(|x, _| if x < 11 { BLACK } else { CLEAR });
+    assert_eq!(painted_in(&edge, &DRAWN_IN, &[]), Some(mended));
+    // Less than half opaque, a pixel is transparent and is left as it is.
+    let fainter = drawn(|x, _| {
+        if x < 10 {
+            BLACK
+        } else if x == 10 {
+            [170, 170, 170, 127]
+        } else {
+            CLEAR
+        }
+    });
+    assert_eq!(painted_in(&fainter, &DRAWN_IN, &[]), None);
+}
+
+#[test]
+fn req_cli_042_two_rims_are_painted_apart_and_more_work_than_the_budget_has_is_said() {
+    // Black, white, black: a rim on either side of the white.
+    let bar = |edge: [Pixel; 2]| {
+        drawn(move |x, _| match x {
+            8 => edge[0],
+            9..16 => WHITE,
+            16 => edge[1],
+            _ => BLACK,
+        })
+    };
+    assert_eq!(painted_in(&bar([DARK, PALE]), &DRAWN_IN, &[]), Some(bar([BLACK, WHITE])));
+    let picture = Pixels { width: SIDE_OF_IT, height: SIDE_OF_IT, rgba: &bar([DARK, PALE]) };
+    let within = |max_work: u64| painted(picture, &DRAWN_IN.map(rgb), &[], &mut Budget { max_work, ..Budget::DEFAULT }.meter());
+    // 4 units a pixel, and 3 for each of its 4 different colours.
+    let needs = 4 * 24 * 24 + 3 * 4;
+    assert!(within(needs).is_ok_and(|painted| painted.is_some()));
+    assert!(within(needs - 1).is_err());
+}

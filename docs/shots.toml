@@ -1532,6 +1532,21 @@ scale = 9.0
 alt = "A round logo, drawn twice. On the left a dark brown ring goes round a pale blue sky with a dark red sun, dark teal mountains and a navy lake with a pale blue wave on it. On the right the ring is nearly black, the sky and the wave are a greyish white, the sun is pink and the lake is dark grey. The mountains are the same dark teal."
 
 [[shot]]
+id = "logo-small-word"
+kind = "stitch"
+fixture = "docs/fixtures/small-word.svg"
+auto = true
+scale = 8.0
+style = "realistic"
+layout = "rows"
+alt = "The words TIN CASTLE in cream letters 4 mm high on a dark blue ground, sewn twice. Above, the I and the L are gone, and the ground covers their places. Below, all 9 letters are sewn."
+panels = [
+  { caption = "thin lines merged, as a photo's are and a logo's were", params = { auto_ignore_background = "false" } },
+  { caption = "thin parts sewn as they are drawn, as a flat drawing's are", params = { auto_ignore_background = "false", auto_fill_uneven = "false" } },
+]
+allow = ["SC-I0504", "SC-I0901", "SC-I0902", "SC-I0904", "SC-I0905", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-I0915", "SC-I0923", "SC-I0931", "SC-I1119"]
+
+[[shot]]
 id = "photo-own-colours"
 kind = "picture"
 picture = "own-colours"

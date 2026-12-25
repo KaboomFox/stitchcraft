@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use stitchcraft_core::{Code, Diagnostic, Mm};
-use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN};
 use stitchcraft_engine::auto::rules::{PRESETS, Preset};
+use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};

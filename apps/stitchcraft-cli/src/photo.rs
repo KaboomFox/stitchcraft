@@ -177,6 +177,12 @@ pub fn own_colours(picture: Pixels<'_>) -> Option<Vec<own::Found>> {
     own::own(picture, &mut Budget::DEFAULT.meter()).ok()
 }
 
+/// The flat drawing `picture`, traced in `colours`, with the false lines of its soft edges painted over ([`own::rims`]), but
+/// those in a colour that is `kept`; nothing when it has none. `SC-E0004` when finding them needs more work than the budget has.
+pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb]) -> Result<Option<Vec<u8>>, Diagnostic> {
+    own::rims::painted(picture, colours, kept, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+}
+
 /// The photo `picture`, sewn `longer` along its longer side, laid flat in at most `count` colours picked from it, or
 /// from the threads `named`, as `laying` says; nothing of a picture without an opaque pixel. What laying it `before` found is taken from there. `SC-E0004` when it needs more work than the budget has.
 pub fn laid(

@@ -2293,8 +2293,8 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    edge with, which may be the rest of its own area, the edge measured as a speck's is (step 4). Every area
    gives up its thin lines first. A line then goes into what its neighbours keep. On a tie it goes into the
    area that sews first. A thin line that doesn't touch an automatic area sews as a line. The thin lines of a
-   shape that turns `auto_fill_uneven` off sew as lines, as with the `logo` style, and so do those of a shape
-   that names its stitch. An area
+   shape that turns `auto_fill_uneven` off sew as lines, as with the `logo` style and in a picture told to be a
+   [flat drawing](#a-drawing-in-its-own-colours), and so do those of a shape that names its stitch. An area
    whose every part merges sews nothing. `SC-I0915` names each line merged, by its area, and where it went
    (`auto::neighbours::lines`). The bound of 0.05 is StitchCraft's own. The dogs' 80 thin lines vary by 0.09
    to 0.46 of their width, and TS-13B's window lines, drawn with an even pen 0.3 and 0.6 mm wide, by 0.01.
@@ -7236,7 +7236,7 @@ sew it unlike the tutorial's flow.
 
 ## A drawing in its own colours
 
-M13.107 (`REQ-CLI-038` to `REQ-CLI-040`). A logo has few colours, and each is meant. The reference machine names 61
+M13.107 and M13.116 (`REQ-CLI-038` to `REQ-CLI-042`). A logo has few colours, and each is meant. The reference machine names 61
 threads, most of them vivid. Traced in those, dark brown turned pink on some logos, navy near black and a pale blue
 white. So `stitch` finds the colours a drawing is drawn in and has VectorCraft trace it in exactly those:
 
@@ -7247,8 +7247,8 @@ white. So `stitch` finds the colours a drawing is drawn in and has VectorCraft t
 The left one is the logo, and it now sews in those colours. The right one shows the threads the same picture was
 traced in before.
 
-**The drawing is placed as it is given.** Only the swatch library and the count of colours change. A photo is laid
-flat first. A drawing isn't, since its soft edges say where an outline runs between 2 pixels.
+**The drawing is placed as it is given,** but for the rims of its soft edges, below. The swatch library and the count of
+colours change too. A photo is laid flat first. A drawing isn't, since its soft edges say where an outline runs between 2 pixels.
 
 **Flat pixels first** (`photo/own.rs`). A pixel is flat when the 4 beside it lie within 3 levels of it in each channel
 ([above a photo](#a-photo-in-its-own-colours)). A soft edge has none. In 277 PNG files of the measured set, clean or
@@ -7266,6 +7266,35 @@ colour of a pixel are blended apart, so each is compared alone. The pixels that 
 colour that explains most of them, blended with what each lies on, is a colour of the drawing too. It is looked for again until
 too few are left. One within 15 (HyAB) of a known colour isn't taken, since a thin line gives its colour only
 to within 5 to 10.
+
+**A drawing's thin parts sew as they are drawn** (M13.116, `REQ-CLI-041`). A photo's trace has soft shading and
+strands of fur, and thin lines of it merge into the patch they lie in ([neighbours](#neighbours)). A small letter
+of a logo is such a line too, a few letters at a time went into the ground, and words read "CASTE" for "CASTLE". A
+flat drawing has no shading, so what is thin in it is a letter or a line. `stitch plan` and `stitch expand` set `auto_fill_uneven`
+to false on a picture told to be a drawing, unless a style or the setting itself is given:
+
+<!-- shot: logo-small-word -->
+<!-- /shot -->
+
+The document that `--traced` writes doesn't hold the setting. Digitized again by itself it needs `--set auto_fill_uneven=false`, or
+the logo style, which sets it too.
+
+**The rims of soft edges are painted over first** (`photo/own/rims.rs`, `REQ-CLI-042`). A soft edge from a dark
+ground to a pale letter passes the colours between them. Where a third colour of the drawing lies there, the trace
+draws a thin rim of it along the edge. Merged lines had taken the rims with them. Kept, they sewed, most of all in JPEG
+files, whose edges are a few pixels wide. So each pixel is taken as the nearest of the drawing's colours, and a
+run of them is a rim when all of this holds:
+
+1. No disc 5 pixels wide of its colour covers it.
+2. 2 other colours lie beside it, each along a fifth of its edge or more. A letter has one ground all round.
+3. Its colour is the nearest to some blend of those 2. In a JPEG file the colour of an edge runs ahead of its lightness or
+   behind it, by up to a quarter of the way.
+4. No more than a tenth of its pixels are of its colour, within 10 (HyAB). A line drawn there has its own pixels.
+
+Each pixel of a rim is painted in the nearer of the 2 colours. The fourth point came from drawn rings. 60 patches
+were drawn by a program with a thin ring between a border and a patch. In clean pictures the first 3 points alone, looked for in the traced shapes, lost
+19 of the 45 rings under 1 mm wide. With the fourth none is lost. A colour named with
+`--keep-colour` has no rims, since that is how a person names a thin line whose colour is a blend.
 
 **What isn't found.** A thin line whose colour lies between those of its ground and of another part of the
 drawing, such as a grey line on dark green in a drawing with white in it. Its pixels are the same as those of a soft
@@ -7293,7 +7322,9 @@ thread that covers most of it lies more than 20 from it.
 
 Each of the 326 came nearer. 23 of them sewed over 4 fills on a spot before, and 6 do now. What is left of the distance is mostly thin letters
 and lines that the plan leaves out ([neighbours](#neighbours)), and the edges of stitches. Of 4,935 small and large letters 408
-are left out so, and 458 were before (M13.116).
+were left out so, and 458 before.
+
+@@MEASURED116@@
 
 78 more pictures were 31 photos laid flat in 4 to 9 colours, which `stitch` takes for drawings. In all their colours they came nearer on 69 of the 78,
 from 23.0 to 7.4, with 6.7 thread changes for 4.9 and 38 loose threads for 30. One JPEG file went from 3.9 fills to 5.7
