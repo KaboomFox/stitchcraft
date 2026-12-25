@@ -68,7 +68,6 @@ pub(super) use background::{Background, background, left_out};
 pub(super) use layers::flattened;
 pub use lines::is_part;
 pub(super) use lines::merged as lines_merged;
-pub(crate) use order::Kept;
 pub(super) use outline::ending_near;
 pub use stopped::{Stopped, StoppedArea};
 pub(crate) use under::Thick;
@@ -190,8 +189,9 @@ pub(super) fn beside(
     // the thread the order starts with, which is the largest area's where an order as good starts with it
     // (`REQ-AUTO-185`).
     let under = laid.pieces.first().map(|piece| piece.thread.color);
-    let (kept, sides) = whole.as_deref_mut().map(|again| (&again.kept, &mut again.sides)).unzip();
-    let ordered = order::ordered(&mut shapes, &moving, budget, (under, sides), order::Rules { last, once, whole: kept });
+    let rules = order::Rules { last, once, whole: whole.is_some() };
+    let before = whole.as_deref_mut().map(|again| &mut again.before);
+    let ordered = order::ordered(&mut shapes, &moving, budget, (under, before), rules);
     said.extend(ordered.said);
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
@@ -223,18 +223,16 @@ pub(super) fn beside(
 /// What planning a design again, whose turns are ordered whole, goes by (`REQ-AUTO-243`).
 #[derive(Default)]
 pub(crate) struct Again {
-    /// The shapes whose turns keep the nearest next.
-    pub(crate) kept: Kept,
     /// The spots near which areas reach less far under the shapes sewn after them (`REQ-AUTO-244`).
     pub(crate) thick: Option<Thick>,
     /// The most thread changes that planning goes on with: one ordered in more stops there (`REQ-CLI-035`).
     pub(crate) most: Option<usize>,
     /// The order the design is in, when it takes more thread changes than `most`: it isn't digitized further.
     pub(crate) stopped: Option<Stopped>,
-    /// The layers flattened, which no order changes.
+    /// The layers flattened, which none changes either.
     pub(super) layers: Option<layers::Flattened<'static>>,
-    /// How the shapes lie beside each other, which none changes either.
-    sides: order::Sides,
+    /// How the shapes lie beside each other and how the turns are ordered, which no plan again changes.
+    before: order::Before,
     /// What became of each area when the design was planned before.
     known: under::Known,
 }

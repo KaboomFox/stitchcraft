@@ -535,9 +535,9 @@ jump threads that no later stitch covers, with the budget's work once more (`REQ
 [a stop before the longest jump threads](image-to-embroidery.md#a-stop-before-the-longest-jump-threads)). The
 check then reads the plan with its stops.
 
-A photo whose thickest spot is still above the warning's limit is planned again, up to 3 times (`pipeline::again`,
+A photo with a spot above 3.75 fills, a quarter under the warning's limit, is planned again, up to 6 times (`pipeline::again`,
 [a photo's turns ordered whole](image-to-embroidery.md#a-photos-turns-ordered-whole)). Each element is generated
-again only where its settings or its neighbours changed.
+again only where it changed itself.
 
 ## 7. Incremental and parallel planning
 

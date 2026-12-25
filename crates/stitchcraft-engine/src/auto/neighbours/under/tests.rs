@@ -271,23 +271,23 @@ fn req_auto_067_an_area_gives_up_what_an_area_sewn_before_it_sews_under_a_later_
     // Nothing is given up by an area that sews under no shape, beside no area sewn before it, or beside
     // one that sews elsewhere, even next to it.
     let mut alone = rim(&whole);
-    assert_eq!(parted(&mut rim(&[]), &[other(&whole)], &mut meter()).map_err(|_| ()), Ok(None));
-    assert_eq!(parted(&mut alone, &[None], &mut meter()).map_err(|_| ()), Ok(None));
-    assert_eq!(parted(&mut alone, &[other(&[square((30.0, 0.0), (31.0, 10.0))])], &mut meter()).map_err(|_| ()), Ok(None));
-    assert_eq!(parted(&mut alone, &[other(&[square((11.0, 0.0), (12.0, 10.0))])], &mut meter()).map_err(|_| ()), Ok(None));
+    assert_eq!(parted(&mut rim(&[]), &[other(&whole)], None, &mut meter()).map_err(|_| ()), Ok(None));
+    assert_eq!(parted(&mut alone, &[None], None, &mut meter()).map_err(|_| ()), Ok(None));
+    assert_eq!(parted(&mut alone, &[other(&[square((30.0, 0.0), (31.0, 10.0))])], None, &mut meter()).map_err(|_| ()), Ok(None));
+    assert_eq!(parted(&mut alone, &[other(&[square((11.0, 0.0), (12.0, 10.0))])], None, &mut meter()).map_err(|_| ()), Ok(None));
     assert_eq!(alone, rim(&whole));
     // What the other sews is taken from it: the middle of its rim, and the 2 ends stay with it.
     let mut cut = rim(&whole);
-    let parts = parted(&mut cut, &[None, other(&[square((10.0, 4.0), (12.0, 6.0))])], &mut meter()).map_err(|_| ()).unwrap().unwrap();
+    let parts = parted(&mut cut, &[None, other(&[square((10.0, 4.0), (12.0, 6.0))])], None, &mut meter()).map_err(|_| ()).unwrap().unwrap();
     assert!((area_of(&parts) - 108.0).abs() < 1e-9 && (area_of(&cut.under) - 8.0).abs() < 1e-9 && parts.len() == 1, "{parts:?}");
     assert_eq!(cut.shown, rim(&[]).shown);
     // A piece that this cuts off from what shows of the area is left out.
     let mut off = rim(&[square((10.0, 0.0), (12.0, 10.0))]);
-    let parts = parted(&mut off, &[other(&whole)], &mut meter()).map_err(|_| ()).unwrap().unwrap();
+    let parts = parted(&mut off, &[other(&whole)], None, &mut meter()).map_err(|_| ()).unwrap().unwrap();
     assert!((area_of(&parts) - 100.0).abs() < 1e-9 && no_area(area_of(&off.under)) && parts.len() == 1, "{parts:?}");
     // Each area sewn before it costs a unit, and those near their work.
     let far_off = other(&[square((30.0, 0.0), (31.0, 10.0))]);
-    let cost = |before: &[Option<Rim>]| least(|meter| parted(&mut rim(&whole), before, meter).is_ok());
+    let cost = |before: &[Option<Rim>]| least(|meter| parted(&mut rim(&whole), before, None, meter).is_ok());
     assert_eq!((cost(&[]), cost(std::slice::from_ref(&far_off)), cost(&[far_off.clone(), None, far_off])), (0, 1, 2));
 }
 
@@ -304,7 +304,7 @@ fn req_auto_067_an_area_whose_overlap_needs_more_work_to_part_sews_it_whole_and_
             shapes.set_region(index, found.parts);
             rims[index] = found.rim;
         }
-        let said = firsts(&mut shapes, &mut rims, &Budget { max_work: work, ..Budget::DEFAULT });
+        let said = firsts(&mut shapes, &mut rims, (&Budget { max_work: work, ..Budget::DEFAULT }, None));
         (region(&shapes.into_elements(), "b"), said)
     };
     let (whole, least) = (parted(0).0, least_work(|budget| parted(budget.max_work).1));
@@ -692,4 +692,24 @@ fn req_auto_243_an_area_planned_again_is_as_it_was_and_found_again_only_where_wh
     // Both ways each was found are known now, whichever comes next.
     assert_eq!(again(sewn(20.0), 3), first);
     assert_eq!(again(sewn(40.0), 3), moved);
+}
+
+#[test]
+fn req_auto_243_what_an_area_loses_to_those_before_it_is_found_once_among_the_same_others() {
+    let square = |from: (f64, f64), to: (f64, f64)| vec![square(from, to)];
+    let rim = || Rim { shown: square((0.0, 0.0), (10.0, 10.0)), under: square((10.0, 0.0), (11.0, 10.0)) };
+    let other = |top: f64| vec![Some(Rim { shown: Vec::new(), under: square((10.0, top), (12.0, top + 2.0)) })];
+    let mut known = Vec::new();
+    let mut parted = |mut rim: Rim, others: &[Option<Rim>], work: u64| {
+        let parts = parted(&mut rim, others, Some(&mut known), &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).ok()?;
+        Some((rim, parts))
+    };
+    let work = Budget::DEFAULT.max_work;
+    let (first, second) = (parted(rim(), &other(4.0), work), parted(rim(), &other(6.0), work));
+    assert!(first.as_ref().is_some_and(|(after, parts)| *after != rim() && parts.is_some()) && first != second);
+    // Known, it takes a unit to look for the others and no more, and one among others is found anew.
+    assert_eq!((parted(rim(), &other(4.0), 1), parted(rim(), &other(6.0), 1)), (first, second));
+    assert_eq!(parted(rim(), &other(5.0), 1), None);
+    let wider = Rim { under: square((10.0, 0.0), (11.5, 10.0)), ..rim() };
+    assert_eq!(parted(wider, &other(4.0), 1), None);
 }

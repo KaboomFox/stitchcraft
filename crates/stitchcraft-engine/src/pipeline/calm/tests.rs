@@ -50,12 +50,6 @@ fn generated(element: &Element, neighbours: &Neighbours) -> Generation {
     generate_with(element, &DesignSettings::default(), REFERENCE, neighbours, &budget, &mut budget.meter()).unwrap()
 }
 
-/// The start and the end of `generation`.
-fn ends(generation: &Generation) -> [Point; 2] {
-    let points: Vec<Point> = generation.generated.iter().flat_map(|sewn| &sewn.groups).flatten().copied().collect();
-    [points[0], points[points.len() - 1]]
-}
-
 /// Neighbours at the points `needle` and `next`.
 fn between(needle: (f64, f64), next: (f64, f64)) -> Neighbours {
     Neighbours { needle: Some(p(needle.0, needle.1)), next: Some(Approach::Point(p(next.0, next.1))) }
@@ -77,17 +71,17 @@ fn req_auto_242_a_fill_that_piles_up_its_own_thread_sews_from_elsewhere() {
     for neighbours in ROUND.iter().flat_map(|&needle| ROUND.map(|next| between(needle, next))) {
         let first = generated(&element, &neighbours);
         let own = lays(&first);
-        let calm = calmed(first.clone(), &element, sewn, &neighbours, (99_999, false));
+        let calm = calmed(first.clone(), &element, sewn, &neighbours, (99_999, false, None));
         if own > ALONE {
             // Among all the ways one lays no more than 3 fills.
             thick += 1;
             assert!(lays(&calm) <= STUBBORN, "{neighbours:?}: {own} {}", lays(&calm));
             // With too few stitches left it can't be sewn again, and stays.
-            assert_eq!(calmed(first.clone(), &element, sewn, &neighbours, (3, false)), first);
+            assert_eq!(calmed(first.clone(), &element, sewn, &neighbours, (3, false, None)), first);
         } else {
             assert_eq!(calm, first);
             // Asked to, one that is thin enough by itself is sewn thinner still where it can be.
-            let asked = lays(&calmed(first, &element, sewn, &neighbours, (99_999, true)));
+            let asked = lays(&calmed(first, &element, sewn, &neighbours, (99_999, true, None)));
             assert!(asked <= own, "{neighbours:?}: {own} {asked}");
             asked_thinner += usize::from(asked < own - LESS);
         }
@@ -101,6 +95,37 @@ fn req_auto_242_a_fill_is_sewn_again_from_more_than_its_limit_on() {
     assert_eq!([tried_to(1.2, true), tried_to(1.3, true)], [None, Some([1.2, 3.0])]);
     // 3 mm from the point told is as far as 4.4 mm from a neighbour.
     assert!((from_told(p(1.0, 0.0), p(4.0, 0.0)) - 4.4).abs() < 1e-9);
+}
+
+#[test]
+fn req_auto_243_a_fill_planned_again_sews_the_way_it_went_where_that_does_as_well() {
+    let (from, to) = (p(1.0, 2.0), p(3.0, 4.0));
+    // What is kept when a fill that lays `own` by itself laid 2 before, and that way now lays `now`; and the ways tried.
+    let kept = |own: f64, now: Option<f64>| {
+        let mut tried = Vec::new();
+        let kept = as_before(own, ([from, to], 2.0), &mut |way| {
+            tried.push(way);
+            now.map(|lays| ("as before", lays))
+        });
+        (kept, tried)
+    };
+    let way = vec![[Some(from), Some(to)]];
+    // By itself it lays as little: nothing is tried.
+    assert_eq!((kept(2.0 + LESS, None), kept(1.0, None)), ((Some(None), vec![]), (Some(None), vec![])));
+    assert_eq!(kept(3.0, Some(2.0 + LESS)), (Some(Some("as before")), way.clone()));
+    // Neither does as well: another way is looked for.
+    assert_eq!((kept(3.0, Some(2.2)), kept(3.0, None)), ((None, way.clone()), (None, way)));
+    // The blades, asked to sew thin with what they sewed as before: from a needle elsewhere they go the way they went.
+    let (element, settings) = (blades(), DesignSettings::default());
+    let sewn = (&settings, REFERENCE, &Budget::DEFAULT);
+    let calm = |needle: (f64, f64), before: Option<&Generation>| {
+        let neighbours = between(needle, ROUND[3]);
+        calmed(generated(&element, &neighbours), &element, sewn, &neighbours, (99_999, true, before))
+    };
+    let then = calm(ROUND[0], None);
+    for needle in ROUND {
+        assert!(lays(&calm(needle, Some(&then))) <= lays(&then) + LESS + 1e-9, "{needle:?}");
+    }
 }
 
 #[test]
@@ -208,7 +233,7 @@ fn req_auto_242_the_ways_start_near_the_needle_or_the_point_told_and_end_near_th
         let neighbours = between(needle, next);
         let [near, anywhere] = lists(&element, &neighbours);
         assert!((1..=TRIES[0]).contains(&near.len()) && anywhere.len() == TRIES[1], "{} {}", near.len(), anywhere.len());
-        let first = ends(&generated(&element, &neighbours));
+        let first = ends(&generated(&element, &neighbours)).unwrap();
         let (needle, next) = (p(needle.0, needle.1), p(next.0, next.1));
         for [start, end] in &near {
             starts += usize::from(start.is_some());

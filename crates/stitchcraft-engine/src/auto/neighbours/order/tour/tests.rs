@@ -5,19 +5,18 @@ use stitchcraft_core::{Budget, Code};
 use stitchcraft_plan::Thread;
 
 use super::super::tests::{BLUE, RED, p, running, square};
-use super::super::{Moving, Rules, Shapes, ordered};
+use super::super::{Before, Moving, Rules, Shapes, ordered};
 use super::*;
 use crate::auto::neighbours::Sewn;
 use crate::design::DesignSettings;
 
-/// What `sewn` sews in with each turn ordered whole but those of the shapes `kept`, or by the nearest next with
-/// `None`, `budget` for the order: the ids in the order they sew, those told where to start or end, with where, and
+/// What `sewn` sews in with each turn ordered `whole`, or by the nearest next, `budget` for the order: the ids in the order they sew, those told where to start or end, with where, and
 /// what is said.
-fn toured(sewn: Vec<Sewn>, kept: Option<&Kept>, budget: &Budget) -> (Vec<String>, Vec<(String, Ends)>, Vec<String>) {
+fn toured(sewn: Vec<Sewn>, whole: bool, budget: &Budget) -> (Vec<String>, Vec<(String, Ends)>, Vec<String>) {
     let moving: Vec<Moving> =
         sewn.iter().enumerate().map(|(shape, sewn)| Moving { free: sewn.automatic, made: sewn.automatic, shape, line: 0 }).collect();
     let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-    let ordered = ordered(&mut shapes, &moving, budget, (None, None), Rules { last: false, once: true, whole: kept });
+    let ordered = ordered(&mut shapes, &moving, budget, (None, None), Rules { last: false, once: true, whole });
     let ids = shapes.elements.iter().map(|element| element.id.to_string()).collect();
     let told = shapes.elements.iter().filter(|element| ordered.told.contains(&element.id));
     let told = told.map(|element| (element.id.to_string(), [element.hints.start, element.hints.end])).collect();
@@ -26,12 +25,12 @@ fn toured(sewn: Vec<Sewn>, kept: Option<&Kept>, budget: &Budget) -> (Vec<String>
 
 /// The ids in the order that the turns ordered whole sew them in.
 fn whole(sewn: Vec<Sewn>) -> Vec<String> {
-    toured(sewn, Some(&Kept::new()), &Budget::DEFAULT).0
+    toured(sewn, true, &Budget::DEFAULT).0
 }
 
 /// The ids in the order that the nearest next sews them in.
 fn nearest(sewn: Vec<Sewn>) -> Vec<String> {
-    toured(sewn, None, &Budget::DEFAULT).0
+    toured(sewn, false, &Budget::DEFAULT).0
 }
 
 /// Squares of `thread`, 2 mm wide, each with its id and its corner.
@@ -114,13 +113,13 @@ fn hidden() -> Vec<Sewn> {
 
 #[test]
 fn req_auto_241_a_fill_is_told_to_end_where_a_run_under_a_later_turn_leaves_it_and_the_next_to_start_where_it_ends() {
-    let (order, told, _) = toured(hidden(), Some(&Kept::new()), &Budget::DEFAULT);
+    let (order, told, _) = toured(hidden(), true, &Budget::DEFAULT);
     assert_eq!(order, ["a", "b", "over"]);
     let [(a, [None, Some(out)]), (b, [Some(into), None])] = told.as_slice() else { panic!("{told:?}") };
     assert_eq!((a.as_str(), b.as_str(), out.x(), into.x()), ("a", "b", 2.0, 12.0));
     // Without the shape over them nothing is told, nor with the nearest next.
-    assert_eq!(toured(squares(&[("a", (0.0, 0.0)), ("b", (12.0, 0.0))], &RED), Some(&Kept::new()), &Budget::DEFAULT).1, []);
-    assert_eq!(toured(hidden(), None, &Budget::DEFAULT).1, []);
+    assert_eq!(toured(squares(&[("a", (0.0, 0.0)), ("b", (12.0, 0.0))], &RED), true, &Budget::DEFAULT).1, []);
+    assert_eq!(toured(hidden(), false, &Budget::DEFAULT).1, []);
 }
 
 #[test]
@@ -133,7 +132,7 @@ fn req_auto_241_a_drawn_start_or_end_stands() {
         Moving { free: true, made: true, shape: 1, line: 0 },
         Moving { free: true, made: true, shape: 2, line: 0 },
     ];
-    let ordered = ordered(&mut shapes, &moving, &Budget::DEFAULT, (None, None), Rules { last: false, once: true, whole: Some(&Kept::new()) });
+    let ordered = ordered(&mut shapes, &moving, &Budget::DEFAULT, (None, None), Rules { last: false, once: true, whole: true });
     // The start of `a` stays, and its end isn't told; `b`, with none drawn, still is.
     assert_eq!((shapes.elements[0].hints.start, shapes.elements[0].hints.end), (Some(p(0.0, 1.0)), None));
     assert_eq!(ordered.told.iter().map(ToString::to_string).collect::<Vec<_>>(), ["b"]);
@@ -156,14 +155,6 @@ fn req_auto_240_a_turn_with_anything_but_automatic_fills_keeps_its_order() {
     };
     assert_eq!(whole(both())[..6], nearest(both())[..6]);
     assert!(whole(both())[6..] != nearest(both())[6..]);
-}
-
-#[test]
-fn req_auto_243_the_turn_of_a_shape_that_is_kept_keeps_its_order() {
-    let kept = Kept::from([ElementId::new("d").unwrap()]);
-    assert_eq!(toured(row(&RED), Some(&kept), &Budget::DEFAULT).0, nearest(row(&RED)));
-    let other = Kept::from([ElementId::new("z").unwrap()]);
-    assert_eq!(toured(row(&RED), Some(&other), &Budget::DEFAULT).0, whole(row(&RED)));
 }
 
 #[test]
@@ -190,16 +181,29 @@ fn req_auto_240_a_turn_never_leaves_more_threads_that_show_than_it_had() {
 
 #[test]
 fn diag_sc_i0907_an_order_that_needs_more_work_than_the_budget_allows_is_the_nearest_next_and_says_so() {
-    let all = toured(row(&RED), Some(&Kept::new()), &Budget::DEFAULT).0;
-    let enough = |work: u64| toured(row(&RED), Some(&Kept::new()), &Budget { max_work: work, ..Budget::DEFAULT }).0 == all;
+    let all = toured(row(&RED), true, &Budget::DEFAULT).0;
+    let enough = |work: u64| toured(row(&RED), true, &Budget { max_work: work, ..Budget::DEFAULT }).0 == all;
     let (mut low, mut high) = (0, 1 << 24);
     while high - low > 1 {
         let middle = (low + high) / 2;
         if enough(middle) { high = middle } else { low = middle }
     }
     // With one unit less than the order needs.
-    let (order, told, said) = toured(row(&RED), Some(&Kept::new()), &Budget { max_work: low, ..Budget::DEFAULT });
+    let (order, told, said) = toured(row(&RED), true, &Budget { max_work: low, ..Budget::DEFAULT });
     assert_eq!((order, told), (nearest(row(&RED)), Vec::new()));
     let expected = format!("Ordering each thread's shapes together needed more than the work budget of {low} units, so the nearest shape sews next.");
     assert!(said.contains(&expected), "{said:?}");
+}
+
+#[test]
+fn req_auto_243_the_turns_of_a_design_planned_again_are_as_they_were_and_ordered_once() {
+    let mut before = Before::default();
+    let toured = |order: &[usize]| Toured { order: order.to_vec(), told: vec![(1, [None, Point::new(1.0, 2.0).ok()])] };
+    let (one, other) = (vec![vec![0, 1], vec![2]], vec![vec![0], vec![1, 2]]);
+    assert_eq!(before.tour(&one, || Err("no work")), Err("no work"));
+    assert_eq!(before.tour(&one, || Ok::<_, &str>(toured(&[1, 0, 2]))), Ok(toured(&[1, 0, 2])));
+    // Known, they aren't ordered again. Others are, and then both are known.
+    assert_eq!(before.tour(&one, || Err("again")), Ok(toured(&[1, 0, 2])));
+    assert_eq!(before.tour(&other, || Ok::<_, &str>(toured(&[0, 2, 1]))), Ok(toured(&[0, 2, 1])));
+    assert_eq!((before.tour(&one, || Err("again")), before.tour(&other, || Err("again"))), (Ok(toured(&[1, 0, 2])), Ok(toured(&[0, 2, 1]))));
 }

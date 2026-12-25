@@ -292,10 +292,10 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
             // from elsewhere (`REQ-AUTO-242`), and what was generated before for the same place is taken again.
             Layer::Whole if let Some(told) = &told => {
                 let asked = again.thin.contains(&whole.id);
-                again.made.once(whole, &neighbours, asked, || {
+                again.made.once(whole, &neighbours, asked, |before| {
                     let first = generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter)?;
                     let free = made.contains(&whole.id) && calm::free(whole, told);
-                    Ok(if free { calm::calmed(first, whole, (&design.settings, profile, budget), &neighbours, (left, asked)) } else { first })
+                    Ok(if free { calm::calmed(first, whole, (&design.settings, profile, budget), &neighbours, (left, asked, before)) } else { first })
                 })
             }
             Layer::Whole | Layer::Base => generate_with(whole, &design.settings, profile, &neighbours, budget, &mut meter),

@@ -73,8 +73,8 @@ macro_rules! auto_codes {
         /// reach under, and which keeps its place in paint order beside the shapes near it. To sew a shape as it
         /// is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
         ///
-        /// In the photo style it also says when areas reach less far, half or a quarter, near the spots where the
-        /// design sewed too thick in every order, with the thickest spot before and after.
+        /// In the photo style it also says when areas reach less far, half, a quarter or not at all, near the spots
+        /// where the design sewed too thick, with the thickest spot before and after.
         AutoUnder = "SC-I0904", Info, "Areas reach under the shapes sewn after them";
 
         /// `--auto` takes an automatic area smaller than its smallest area, 1 mm² unless it sets another
@@ -118,8 +118,7 @@ macro_rules! auto_codes {
         /// keeps its place beside the shapes near it. SC-I0904 names a satin column whose paint can't be found.
         /// And it names the elements left in paint order when choosing the order needs more work than the budget
         /// allows. In the photo style, which orders the shapes of each thread together, it says when that needs
-        /// more work than the budget allows, and when some or all threads sewed the nearest shape next because the
-        /// design sewed too thick otherwise. To keep shapes in their paint order among themselves, give them settings and leave
+        /// more work than the budget allows. To keep shapes in their paint order among themselves, give them settings and leave
         /// `--sort-colours` off: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to each.
         AutoOrder = "SC-I0907", Info, "Elements sewn in an order of their own";
 
