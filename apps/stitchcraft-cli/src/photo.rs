@@ -164,7 +164,7 @@ pub struct Before {
     pub seen: Option<turns::Seen>,
     /// Where its subject is, for a second picture that favours it to be made beside the first ([`second`]). It is taken when
     /// that is made, so the choice between them falls once, and the photo laid again is the picture chosen.
-    pub mask: Option<Mask>,
+    mask: Option<Mask>,
     /// Why no second picture was made of a photo that would get one, in whole sentences.
     pub unfavoured: Option<String>,
     /// What the second picture is made by, when it is the one that sews.
@@ -172,6 +172,14 @@ pub struct Before {
 }
 
 impl Before {
+    /// Notes where the photo's subject is, by `mask`, before it is laid; or `Err`, why that isn't known.
+    pub fn told_subject(&mut self, mask: Result<Mask, String>) {
+        match mask {
+            Ok(mask) => self.mask = Some(mask),
+            Err(why) => self.unfavoured = Some(why),
+        }
+    }
+
     /// Whether nothing was laid yet.
     pub fn is_new(&self) -> bool {
         self.seen.is_none()

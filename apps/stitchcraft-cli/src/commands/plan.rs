@@ -378,7 +378,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     // What laying a photo finds that laying it again needs too.
     let before = RefCell::new(Before::default());
     // The models that find a photo's subject. Cut out, it is all there is of the picture.
-    let finders = Some(models).filter(|_| cut.is_none());
+    let finders = cut.is_none().then_some(models);
     // A picture is the document VectorCraft traces it into, every shape of it digitized automatically.
     let (source, design, reading, traced_said) = if let Some(tracing) = &tracing {
         let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());

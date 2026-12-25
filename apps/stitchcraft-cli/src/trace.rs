@@ -363,10 +363,7 @@ fn photo(
     }
     let named = tracing.named(profile);
     if let Some(models) = models.filter(|_| tracing.photo && named.is_none() && before.is_new()) {
-        match crate::subject::mask(&picture, models) {
-            Ok(mask) => before.mask = Some(mask),
-            Err(said) => before.unfavoured = Some(said.message),
-        }
+        before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
     }
     let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing(None)) };

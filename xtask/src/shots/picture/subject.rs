@@ -21,14 +21,17 @@ pub(super) fn threads() -> Result<Vec<u8>, String> {
     let side = PEAR_SIDE as usize;
     let picture = photo::Pixels { width: side, height: side, rgba: &taken };
     let longer = Mm::new(SEWN_MM).map_err(|e| e.to_string())?;
-    let mut laid = |mut before: photo::Before| {
+    let laid = |mask: Option<Mask>| {
+        let mut before = photo::Before::default();
+        if let Some(mask) = mask {
+            before.told_subject(Ok(mask));
+        }
         let laid = photo::laid(picture, longer, photo::COLOURS, None, (photo::Laying::FIRST, &mut before)).map_err(|d| d.to_string())?;
         Ok::<_, String>((laid.ok_or("the dog's photo has no pixel")?, before.second_sews()))
     };
-    let (once, _) = laid(photo::Before::default())?;
+    let (once, _) = laid(None)?;
     let alpha = (0..PEAR_SIDE * PEAR_SIDE).map(|at| u8::from(scene(f64::from(at % PEAR_SIDE) + 0.5, f64::from(at / PEAR_SIDE) + 0.5).1) * u8::MAX);
-    let (favoured, second) =
-        laid(photo::Before { mask: Some(Mask { width: side, height: side, alpha: alpha.collect() }), ..photo::Before::default() })?;
+    let (favoured, second) = laid(Some(Mask { width: side, height: side, alpha: alpha.collect() }))?;
     if !second {
         return Err("the dog's first picture sews, so there is no second to show".to_string());
     }
