@@ -1526,3 +1526,27 @@ file = "apps/stitchcraft-cli/src/photo/lay.rs"
 mutant = "replace += with -= in between"
 line = "*sum += part * across * down;"
 why = "each of the 4 sums starts at 0 and only changes its sign, the shares' sum too, and a colour is the quotient of 2 of them"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/own.rs"
+mutant = "replace < with <= in flats"
+line = "let alike = kept.iter().any(|other| apart(lab(other.at), is) < TOLD);"
+why = "no 2 colours of 8 bits a channel lie exactly 4.5 apart: a distance is a sum of cube roots and a square root"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/own.rs"
+mutant = "replace | with ^ in thin"
+line = "edge.asks = rest(edge.is.split, edge.beside | lined, &known, far) > off;"
+why = "the colours beside a pixel are of flat pixels and the lined ones of thin lines, so no bit is in both"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/photo/own.rs"
+mutant = "replace > with >= in thin"
+line = "edge.asks = rest(edge.is.split, edge.beside | lined, &known, far) > off;"
+why = "only a grey can lie exactly 14 or 22 levels off a blend, as the split of any other colour is no whole number, and a grey that near a known one is like it, so it gives no colour"
+
+[[equivalent]]
+file = "apps/stitchcraft-cli/src/trace.rs"
+mutant = "replace < with <= in drawn_in"
+line = "own.iter().map(|one| one.rgb).filter(|rgb| far(*rgb) < own::LIKE).min_by(|a, b| far(*a).total_cmp(&far(*b))).into_iter().collect()"
+why = "no 2 colours of 8 bits a channel lie exactly 15 apart: a distance is a sum of cube roots and a square root"

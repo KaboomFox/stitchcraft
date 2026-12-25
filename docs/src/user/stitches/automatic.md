@@ -39,8 +39,9 @@ To digitize such art:
   [`stitch plan`](../reference/cli.md#stitch-plan) and `stitch export` digitize a VectorCraft document so
   without a switch, and `--no-auto` sews its shapes as drawn. Add `--auto` for an SVG file, as in
   `stitch plan emblem.svg --auto -o emblem.pes`.
-- A picture of the art, a PNG or JPEG file, is traced into shapes first, in the machine's threads.
-  `stitch plan emblem.png -o emblem.pes` traces it with VectorCraft's command line, then digitizes the shapes.
+- A picture of the art, a PNG or JPEG file, is traced into shapes first.
+  `stitch plan emblem.png -o emblem.pes` traces it with VectorCraft's command line, in the colours it is drawn in, then
+  digitizes the shapes.
   In VectorCraft, Image Trace traces it
   ([from a picture to a machine file](../tutorials/picture-to-machine-file.md)).
 

@@ -141,6 +141,18 @@ const TESTS: &[(&str, fn())] = &[
         "diag_sc_e0816_what_vectorcraft_s_command_line_said_when_it_failed_ends_the_message",
         diag_sc_e0816_what_vectorcraft_s_command_line_said_when_it_failed_ends_the_message,
     ),
+    (
+        "req_cli_038_a_flat_drawing_is_placed_as_it_is_and_traced_in_exactly_its_own_colours",
+        req_cli_038_a_flat_drawing_is_placed_as_it_is_and_traced_in_exactly_its_own_colours,
+    ),
+    (
+        "req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_or_go",
+        req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_or_go,
+    ),
+    (
+        "diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it",
+        diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it,
+    ),
     ("req_cli_013_a_document_vectorcraft_doesn_t_save_is_said", req_cli_013_a_document_vectorcraft_doesn_t_save_is_said),
     (
         "req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else",
@@ -326,13 +338,29 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// What `stderr` says but for `SC-W1209` and its hint, which a `stitch` built without its `cutout` feature says first
-/// of every picture.
-fn but_not_read(stderr: &[u8]) -> String {
+/// What `stderr` says but for what `stitch` says first of the [`drawing`], with its hint: its colours (`SC-I1213`), or that
+/// it can't read them, built without its `cutout` feature (`SC-W1209`).
+fn but_not_first(stderr: &[u8]) -> String {
     let said = text(stderr);
-    let first = if said.starts_with("warning SC-W1209: ") && cfg!(not(feature = "cutout")) { 2 } else { 0 };
-    said.split_inclusive('\n').skip(first).collect()
+    let first = if cfg!(feature = "cutout") { "info SC-I1213: " } else { "warning SC-W1209: " };
+    assert!(said.starts_with(first), "{said}");
+    said.split_inclusive('\n').skip(2).collect()
 }
+
+/// The steps the [`drawing`], named `name`, is traced with in its own 2 colours, white and red (`REQ-CLI-038`), as text;
+/// or in at most `colours` of the machine's threads, by a `stitch` that can't read its colours.
+fn own_steps(name: &str, profile: &stitchcraft_plan::MachineProfile, size: Option<Mm>, colours: u32, fitting: Fitting) -> String {
+    let mut steps = steps(name, &drawing(), profile, size, colours, fitting);
+    if cfg!(feature = "cutout") {
+        steps[0]["params"]["data"] = json!(OWN);
+        steps[2]["params"]["params"]["colors"] = json!(2);
+    }
+    steps.to_string()
+}
+
+/// The swatch library of the [`drawing`]'s own colours.
+const OWN: &str =
+    "GIMP Palette\nName: Picked colours\nColumns: 8\n# Picked from a picture by StitchCraft's stitch plan.\n255 255 255\twhite\n237  23  31\tred\n";
 
 /// The names of the files and folders in `dir`, but `kept.json`, in order.
 fn left(dir: &Path) -> Vec<String> {
@@ -350,7 +378,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
     // VectorCraft runs the steps from standard input, without the user's preferences, and saves the document
     // into a folder of the command's own beside the machine file, which is gone.
     let kept = kept.unwrap();
-    assert_eq!(kept["steps"], steps("badge.png", &drawing(), REFERENCE, None, COLOURS, Fitting::Defaults).to_string());
+    assert_eq!(kept["steps"], own_steps("badge.png", REFERENCE, None, COLOURS, Fitting::Defaults));
     assert_eq!(kept["no_prefs"], "1");
     let given: Vec<&str> = kept["args"].as_array().unwrap().iter().map(|arg| arg.as_str().unwrap()).collect();
     assert_eq!(given[..4], ["run", "--commands", "-", "--export"]);
@@ -373,7 +401,7 @@ fn req_cli_012_stitch_plan_traces_a_picture_with_vectorcraft_s_command_line_and_
         .unwrap();
     assert_eq!(planned.status.code(), Some(0), "{}", text(&planned.stderr));
     assert_eq!(std::fs::read(dir.join("badge.pes")).unwrap(), std::fs::read(again.join("badge.pes")).unwrap());
-    assert_eq!(but_not_read(&out.stderr), text(&planned.stderr));
+    assert_eq!(but_not_first(&out.stderr), text(&planned.stderr));
     assert!(text(&out.stderr).contains("warning SC-W0906 ("), "the white round the badge is left out: {}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.starts_with("badge.png\n") && stdout.ends_with("  report    badge.json\n  traced    traced.vectorcraft\n"), "{stdout}");
@@ -705,7 +733,9 @@ fn diag_sc_w1209_a_picture_that_can_t_be_read_for_its_colours_is_traced_as_it_is
 
 fn req_auto_160_a_kept_colour_traces_the_picture_twice() {
     let threads = stitchcraft_cli::colours::threads(REFERENCE.palette.palette()).count();
+    // A picture whose colours can't be read is traced in the machine's threads.
     let dir = folder("keep", "badge.png");
+    std::fs::write(dir.join("badge.png"), UNREAD).unwrap();
     // First in the threads but the kept one, in one colour fewer; then in the threads the badge was traced
     // in, red, blue, gold and white, and the kept one, in the colours asked.
     let (out, calls) = stitch_calls(dir.path(), &["plan", "badge.png", "-o", "badge.pes", "--keep-colour", "red"], None, &[]);
@@ -743,18 +773,118 @@ fn req_auto_160_a_kept_colour_traces_the_picture_twice() {
     assert!(calls.is_empty());
 }
 
+/// A flat drawing in 5 colours as a PNG file: on white a dark brown stripe and one 8 levels lighter, a teal one and a small
+/// blue one.
+fn stripes() -> Vec<u8> {
+    let stripe = |y: u32| match y {
+        10..30 => [59, 34, 24],
+        30..45 => [67, 40, 30],
+        50..65 => [20, 79, 75],
+        70..75 => [37, 99, 235],
+        _ => [255; 3],
+    };
+    png(&image::RgbaImage::from_fn(80, 80, |_, y| {
+        let [r, g, b] = stripe(y);
+        image::Rgba([r, g, b, 255])
+    }))
+}
+
+fn req_cli_038_a_flat_drawing_is_placed_as_it_is_and_traced_in_exactly_its_own_colours() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-own");
+    std::fs::write(dir.join("stripes.png"), stripes()).unwrap();
+    std::fs::write(dir.join("plain.png"), png(&image::RgbaImage::from_pixel(40, 40, image::Rgba([20, 79, 75, 255])))).unwrap();
+    for (command, output) in [("plan", "a.pes"), ("expand", "a.svg")] {
+        let (out, calls) = stitch_calls(dir.path(), &[command, "stripes.png", "-o", output], None, &[]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
+        let (library, placed, trace) = given(call);
+        // The one with the most flat pixels first.
+        let drawn = [" 59  34  24\tdark brown", "255 255 255\twhite", " 20  79  75\tdark blue green", " 67  40  30\tdark brown", " 37  99 235\tblue"];
+        assert_eq!((library, trace["colors"].as_u64()), (names(&drawn), Some(5)));
+        assert_eq!(placed, stripes());
+    }
+    // Image Trace takes 2 colours at the least.
+    let (_, calls) = stitch_calls(dir.path(), &["plan", "plain.png", "-o", "b.pes"], None, &[]);
+    let (library, _, trace) = given(&calls[0]);
+    assert_eq!((library, trace["colors"].as_u64()), (names(&[" 20  79  75\tdark blue green"]), Some(2)));
+}
+
+fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_or_go() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-own-named");
+    std::fs::write(dir.join("stripes.png"), stripes()).unwrap();
+    let (white, brown, light, teal, blue) = ("255 255 255", " 59  34  24", " 67  40  30", " 20  79  75", " 37  99 235");
+    for (options, traced) in [
+        (&["--colours", "4"][..], &[brown, white, teal, blue][..]),
+        // The colour given is the drawn one like it, and a pixel's is its own. The other brown then joins the kept one.
+        (&["--colours", "4", "--keep-colour", "#44281e"], &[white, teal, light, blue]),
+        (&["--colours", "3", "--keep-colour", "40,72"], &[brown, white, blue]),
+        // A thread's name is each drawn colour it is the nearest to.
+        (&["--drop-colour", "Dark Brown"], &[white, teal, blue]),
+        (&["--drop-colour", "#3b2218"], &[white, teal, light, blue]),
+        // One the drawing hasn't is one more, the colour given itself.
+        (&["--keep-colour", "#d31ad7", "--colours", "5"], &[brown, white, teal, blue, "211  26 215"]),
+        (&["--keep-colour", "Red"], &[brown, white, teal, light, blue, "237  23  31"]),
+    ] {
+        let args = [&["plan", "stripes.png", "-o", "a.pes"][..], options].concat();
+        let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
+        assert_eq!(out.status.code(), Some(0), "{options:?}: {}", text(&out.stderr));
+        let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
+        let (library, _, trace) = given(call);
+        let library: Vec<&str> = library.iter().map(|line| line.split('\t').next().unwrap()).collect();
+        assert_eq!((&library[..], trace["colors"].as_u64()), (traced, u64::try_from(traced.len()).ok()), "{options:?}");
+    }
+    // With every colour left out, it is traced in the machine's threads without those.
+    let out: Vec<&str> = ["#ffffff", "#3b2218", "#43281e", "#144f4b", "#2563eb"].into_iter().flat_map(|colour| ["--drop-colour", colour]).collect();
+    let (_, calls) = stitch_calls(dir.path(), &[&["plan", "stripes.png", "-o", "a.pes"][..], &out].concat(), None, &[]);
+    assert!(traced_in(&calls[0]).0.len() > 50);
+}
+
+fn diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = folder("own-said", "badge.png");
+    let (out, _) = stitch_calls(dir.path(), &["plan", "badge.png", "-o", "badge.pes"], None, &[]);
+    let said = text(&out.stderr);
+    let mut lines = said.lines();
+    let first = "info SC-I1213: The picture is a flat drawing, so it was traced in 2 colours of its own, its background among them: white #ffffff \
+                 (White, 3 off), red #ed171f (Red, 0 off).";
+    assert_eq!(lines.next(), Some(first));
+    let hint = "  hint: Choose the spool nearest each colour. In brackets is the name the machine's screen may show, and how far off it is. Ask for \
+                fewer with --colours. If the colour of a thin line is missing, name one of its pixels with --keep-colour X,Y.";
+    assert_eq!(lines.next(), Some(hint));
+    std::fs::write(dir.join("plain.png"), png(&image::RgbaImage::from_pixel(40, 40, image::Rgba([237, 23, 31, 255])))).unwrap();
+    let (out, _) = stitch_calls(dir.path(), &["plan", "plain.png", "-o", "plain.pes"], None, &[]);
+    let one = "info SC-I1213: The picture is a flat drawing, so it was traced in 1 colour of its own: red #ed171f (Red, 0 off).\n";
+    assert!(text(&out.stderr).starts_with(one), "{}", text(&out.stderr));
+}
+
 fn diag_sc_w0822_a_kept_thread_the_trace_leaves_out_is_named() {
     // The stand-in's badge has no fuchsia, as a picture without a pixel nearer it than the other threads.
     let warning = "warning SC-W0822: The thread Dark Fuchsia (#c70156), kept with --keep-colour, isn't in the picture's trace: no part of the \
                    picture is nearer its colour than the other threads'.\n  hint: Keep a colour the picture has, such as one of its pixels as \
                    X,Y, or trace it in more --colours.\n";
     let dir = folder("keep-untraced", "badge.png");
-    for (command, output) in [("plan", "badge.pes"), ("expand", "badge.svg")] {
-        let (out, calls) = stitch_calls(dir.path(), &[command, "badge.png", "-o", output, "--keep-colour", "Dark Fuchsia"], None, &[]);
+    std::fs::write(dir.join("unread.png"), UNREAD).unwrap();
+    // A flat drawing is traced once, in its own colours and the kept one.
+    let once = if cfg!(feature = "cutout") { 1 } else { 2 };
+    for (command, picture, output, times) in
+        [("plan", "unread.png", "badge.pes", 2), ("expand", "unread.png", "badge.svg", 2), ("plan", "badge.png", "badge.pes", once)]
+    {
+        let (out, calls) = stitch_calls(dir.path(), &[command, picture, "-o", output, "--keep-colour", "Dark Fuchsia"], None, &[]);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-        assert_eq!(calls.len(), 2);
+        assert_eq!(calls.len(), times);
         assert!(text(&out.stderr).contains(warning), "{command}: {}", text(&out.stderr));
     }
+    // The badge has red, which the drawing has too.
+    let (out, _) = stitch_calls(dir.path(), &["plan", "badge.png", "-o", "badge.pes", "--keep-colour", "red"], None, &[]);
+    assert!(out.status.success() && !text(&out.stderr).contains("SC-W0822"), "{}", text(&out.stderr));
 }
 
 fn req_cli_025_stitch_expand_traces_a_picture_first() {
@@ -806,7 +936,7 @@ fn req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else() {
         .unwrap();
     assert_eq!(planned.status.code(), Some(0), "{}", text(&planned.stderr));
     assert_eq!(std::fs::read(dir.join("badge.pes")).unwrap(), std::fs::read(again.join("badge.pes")).unwrap());
-    assert_eq!(but_not_read(&out.stderr), text(&planned.stderr));
+    assert_eq!(but_not_first(&out.stderr), text(&planned.stderr));
     assert!(text(&out.stderr).contains(r#"info SC-I0912 ("Fill 1, Red", vc:6:fill): "#), "{}", text(&out.stderr));
 }
 
@@ -815,10 +945,7 @@ fn req_cli_012_the_picture_is_traced_for_the_machine_at_the_size_and_in_the_colo
     let args = ["plan", "photo.JPG", "-o", "photo.pes", "--profile", BROTHER_PE800_4X4.id, "--size", "80", "--colours", "4"];
     let (out, kept) = stitch(dir.path(), &args, None);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    assert_eq!(
-        kept.unwrap()["steps"],
-        steps("photo.JPG", &drawing(), &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults).to_string()
-    );
+    assert_eq!(kept.unwrap()["steps"], own_steps("photo.JPG", &BROTHER_PE800_4X4, Some(Mm::new(80.0).unwrap()), 4, Fitting::Defaults));
     assert!(text(&out.stdout).contains(&format!("  profile   {} (", BROTHER_PE800_4X4.id)), "{}", text(&out.stdout));
 }
 
@@ -837,11 +964,11 @@ fn req_cli_024_fewer_points_asks_image_trace_for_its_fewest_points_in_every_styl
             // The photo style lays the picture in colours of its own first (`REQ-CLI-037`), as many as it finds.
             let laid = at == "photo" && cfg!(feature = "cutout");
             if !laid {
-                assert_eq!(sent, steps("badge.png", &drawing(), REFERENCE, None, COLOURS, fitting).to_string(), "{args:?}");
+                assert_eq!(sent, own_steps("badge.png", REFERENCE, None, COLOURS, fitting), "{args:?}");
             }
             let sent: Value = serde_json::from_str(&sent).unwrap();
             let mut trace = trace.clone();
-            if laid {
+            if cfg!(feature = "cutout") {
                 trace["colors"] = sent[2]["params"]["params"]["colors"].clone();
             }
             assert_eq!(sent[2]["params"]["params"], trace, "{args:?}");

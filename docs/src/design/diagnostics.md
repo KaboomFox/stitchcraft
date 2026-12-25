@@ -289,3 +289,4 @@ another.
 | `SC-I1210` | Info | Photo laid again for fewer thread changes (how many it took at first, and takes now) | M13 |
 | `SC-I1211` | Info | Photo laid coarser for its size (a photo that sews larger than 250 cm² is laid at fewer than 8 pixels to the millimetre, and at how many) | M13 |
 | `SC-I1212` | Info | Small areas in a neighbour's thread for fewer thread changes (how many a photo took at first, and takes now, and how many areas changed and their size) | M13 |
+| `SC-I1213` | Info | Drawing traced in its own colours (each colour, in words and as `#rrggbb`, the machine's thread nearest it and how far off that is) | M13 |

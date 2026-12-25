@@ -61,6 +61,8 @@ What was checked, on 2026-10-31:
   picture, and lays a photo flat in colours of its own before VectorCraft traces it, with the same 4 commands
   ([a photo in its own colours](../image-to-embroidery.md#a-photo-in-its-own-colours)).)
 - A flat drawing given to `stitch` sews as the same picture traced in VectorCraft does, in the tutorial's flow.
+  (Amended by M13.107 on 2026-12-25: `stitch` traces it in the colours it is drawn in, not in the machine's threads,
+  with the same 4 commands ([a drawing in its own colours](../image-to-embroidery.md#a-drawing-in-its-own-colours)).)
   A fix to VectorCraft's tracer helps both, and the user can open the saved document in VectorCraft to
   correct the trace.
 - `stitch plan picture.png` needs VectorCraft installed. Without it, the user traces the picture in

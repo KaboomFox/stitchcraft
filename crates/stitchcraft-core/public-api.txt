@@ -69,6 +69,7 @@ pub stitchcraft_core::diag::Code::CutoutModelUnrunnable
 pub stitchcraft_core::diag::Code::CutoutModelsNotReady
 pub stitchcraft_core::diag::Code::CutoutNoSubject
 pub stitchcraft_core::diag::Code::CutoutPictureUnreadable
+pub stitchcraft_core::diag::Code::DrawingColours
 pub stitchcraft_core::diag::Code::FillCircularTooSmall
 pub stitchcraft_core::diag::Code::FillContourRingsLeftOut
 pub stitchcraft_core::diag::Code::FillContourSpiralTooShort
@@ -401,6 +402,7 @@ pub stitchcraft_core::Code::CutoutModelUnrunnable
 pub stitchcraft_core::Code::CutoutModelsNotReady
 pub stitchcraft_core::Code::CutoutNoSubject
 pub stitchcraft_core::Code::CutoutPictureUnreadable
+pub stitchcraft_core::Code::DrawingColours
 pub stitchcraft_core::Code::FillCircularTooSmall
 pub stitchcraft_core::Code::FillContourRingsLeftOut
 pub stitchcraft_core::Code::FillContourSpiralTooShort

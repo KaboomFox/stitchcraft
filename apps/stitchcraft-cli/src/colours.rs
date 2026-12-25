@@ -10,7 +10,7 @@
 //! Flesh Pink, and the other is named by its colour); a colour as `#rrggbb`, which is the machine's thread nearest it by the
 //! palette's own matching ([`Palette::nearest`]); or a pixel of the picture as `X,Y`, from its left and top
 //! edges, which is the thread nearest that pixel's colour, its alpha left aside. Each is read to one entry of
-//! the machine's palette ([`chosen`]), before VectorCraft runs, so that a mistake is a usage error that
+//! the machine's palette ([`given`]), before VectorCraft runs, so that a mistake is a usage error that
 //! costs no trace. A colour given twice, or 2 colours with one nearest thread, keep that thread once.
 //!
 //! **A pixel needs the picture decoded.** `stitch` decodes pictures only with its `cutout` feature, which
@@ -85,24 +85,43 @@ pub enum Unchosen {
 /// The colour of the picture's pixel at `x`, `y`; or why it has none.
 pub type Pixels<'a> = dyn FnMut(u32, u32) -> Result<Rgb, Unchosen> + 'a;
 
-/// The entries of `palette` that `colours`, given with `option`, name, each once, in the order first named:
-/// a pixel's colour from `pixel`. A name that is no thread of the palette is a usage error that gives the
-/// nearest names.
-pub fn chosen(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<&'static PaletteEntry>, Unchosen> {
-    let mut entries: Vec<&'static PaletteEntry> = Vec::new();
-    for colour in colours {
-        let entry = match colour {
+/// A colour as a person gave it: its own colour, and the machine's thread that names it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Given {
+    /// The thread named, or the one nearest the colour.
+    pub entry: &'static PaletteEntry,
+    /// The colour given, or the named thread's.
+    pub rgb: Rgb,
+    /// Whether a thread's name was given.
+    pub by_name: bool,
+}
+
+/// The `colours`, given with `option`, each with the entry of `palette` it names: a pixel's colour from `pixel`. A name
+/// that is no thread of the palette is a usage error that gives the nearest names.
+pub fn given(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<Given>, Unchosen> {
+    let mut read = |colour: &Colour| {
+        let rgb = match colour {
             Colour::Thread(name) => {
-                threads(palette).find(|entry| entry.name.eq_ignore_ascii_case(name)).ok_or_else(|| unknown(option, name, palette))
+                let entry = threads(palette).find(|entry| entry.name.eq_ignore_ascii_case(name)).ok_or_else(|| unknown(option, name, palette))?;
+                return Ok(Given { entry, rgb: entry.color, by_name: true });
             }
-            Colour::Rgb(rgb) => nearest(option, colour, *rgb, palette),
-            Colour::Pixel { x, y } => nearest(option, colour, pixel(*x, *y)?, palette),
-        }?;
+            Colour::Rgb(rgb) => *rgb,
+            Colour::Pixel { x, y } => pixel(*x, *y)?,
+        };
+        Ok(Given { entry: nearest(option, colour, rgb, palette)?, rgb, by_name: false })
+    };
+    colours.iter().map(&mut read).collect()
+}
+
+/// The entries that `given` name, each once, in the order first named.
+pub fn each_once(given: &[Given]) -> Vec<&'static PaletteEntry> {
+    let mut entries: Vec<&'static PaletteEntry> = Vec::new();
+    for Given { entry, .. } in given {
         if !entries.iter().any(|kept| kept.index == entry.index) {
             entries.push(entry);
         }
     }
-    Ok(entries)
+    entries
 }
 
 /// The palette's threads: the entries colour matching may choose, which `stitch palette` writes.
@@ -199,6 +218,11 @@ mod tests {
     use stitchcraft_plan::palette::BROTHER_PEC;
 
     use super::*;
+
+    /// The entries of `palette` that `colours`, given with `option`, name, each once, in the order first named ([`given`]).
+    fn chosen(colours: &[Colour], option: &str, palette: &Palette, pixel: &mut Pixels<'_>) -> Result<Vec<&'static PaletteEntry>, Unchosen> {
+        given(colours, option, palette, pixel).map(|given| each_once(&given))
+    }
 
     fn names(colours: &[&str], pixel: &mut Pixels<'_>) -> Result<Vec<&'static str>, Unchosen> {
         let colours: Vec<Colour> = colours.iter().map(|text| colour(text).unwrap()).collect();
