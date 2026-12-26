@@ -35,9 +35,9 @@ fn req_cli_045_a_piece_is_4_pixels_of_one_colour_joined_at_their_sides() {
     // Joined at a corner alone they are 2.
     let corner = |x: usize, y: usize| if (x < 2) == (y < 2) { INK } else { PAPER };
     assert_eq!(pieces((4, 4), corner, &two), 4);
-    // A piece that runs back the way it came is one: up, left, right and down.
+    // A piece that turns back is one, whichever way it is reached: the ink here, and the paper in it.
     let hook = |x: usize, y: usize| if y == 0 || y == 4 || (y < 5 && (x == 0 || (x == 4 && y != 1))) || (y == 2 && x > 1) { INK } else { PAPER };
-    assert_eq!(pieces((6, 5), hook, &two), 3);
+    assert_eq!(pieces((6, 5), hook, &two), 2);
 }
 
 #[test]

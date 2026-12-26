@@ -57,7 +57,13 @@ const MAX_SIDE: u32 = 1024;
 /// A picture drawn in code: its PNG file, or why it could not be made.
 type Draw = fn() -> Result<Vec<u8>, String>;
 /// The pictures drawn in code, by the names shots give them.
-const DRAWN: &[(&str, Draw)] = &[("pear", pear), ("own-colours", own_colours), ("face-sizes", face::sizes), ("subject-threads", subject::threads), ("photo-or-drawing", tree::told)];
+const DRAWN: &[(&str, Draw)] = &[
+    ("pear", pear),
+    ("own-colours", own_colours),
+    ("face-sizes", face::sizes),
+    ("subject-threads", subject::threads),
+    ("photo-or-drawing", tree::told),
+];
 
 /// What is wrong with the picture shot `shot`'s declaration: it draws a design, a PNG file or a picture drawn
 /// in code, and sets nothing of another kind.

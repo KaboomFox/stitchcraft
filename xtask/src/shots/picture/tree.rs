@@ -32,7 +32,8 @@ pub(super) fn told() -> Result<Vec<u8>, String> {
     }
     let own = own::fewer(own, own::MOST, &[]);
     let longer = Mm::new(SEWN_MM).map_err(|e| e.to_string())?;
-    let laid = photo::laid(picture, longer, photo::COLOURS, None, (photo::Laying::FIRST, &mut photo::Before::default())).map_err(|d| d.to_string())?;
+    let laid =
+        photo::laid(picture, longer, photo::COLOURS, None, (photo::Laying::FIRST, &mut photo::Before::default())).map_err(|d| d.to_string())?;
     let laid = laid.ok_or("the tree has no opaque pixel")?;
     let shown = u32::try_from(SHOWN).map_err(|e| e.to_string())?;
     let mut sheet = Pixmap::new(3 * (shown + SPACE) + SPACE, shown + 2 * SPACE).ok_or("a picture with no pixels")?;
@@ -64,7 +65,8 @@ fn smaller(rgba: &[u8]) -> Vec<u8> {
     let by = SIDE / SHOWN;
     let mean = |place: usize, channel: usize| {
         let (x, y) = (place % SHOWN * by, place / SHOWN * by);
-        let sum: usize = (0..by * by).filter_map(|at| rgba.get(((y + at / by) * SIDE + x + at % by) * 4 + channel)).map(|level| usize::from(*level)).sum();
+        let sum: usize =
+            (0..by * by).filter_map(|at| rgba.get(((y + at / by) * SIDE + x + at % by) * 4 + channel)).map(|level| usize::from(*level)).sum();
         u8::try_from(sum / (by * by)).unwrap_or(u8::MAX)
     };
     (0..SHOWN * SHOWN).flat_map(|place| [0, 1, 2, 3].map(|channel| mean(place, channel))).collect()

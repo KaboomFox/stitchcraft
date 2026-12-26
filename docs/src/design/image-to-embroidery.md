@@ -7776,12 +7776,15 @@ parts them. One of the 6 photos has 918 shapes in its own colours, and another h
 
 **What changes.** @@CHANGES@@
 
-**Photos under the bound.** Made smaller, a photo has fewer pieces. @@UNDER@@
+**Photos under the bound.** Made smaller, a photo has fewer pieces. The 6 and 3 others of the 48 pass for a drawing at 300 to 3,000 pixels
+in 33 pictures. 10 of those fall into more than 9,000 pieces, all 1,200 pixels wide or more. The other 23, and one of 250 small photos,
+are traced as drawings, in 1 to 32 seconds of processor time and 4 to 848 shapes. Most look truer laid as a photo, which `--style photo` does.
 
 **Photos laid flat already**, by a posterizing program, stay drawings. They hold few colours on purpose, and their
 patches trace as they are.
 
-**`--style logo`** says that the picture is a drawing, and the pieces aren't counted. @@LOGO@@
+**`--style logo`** says that the picture is a drawing, and the pieces aren't counted. Such a photo is then traced as before M13.115, which can take minutes and
+several gigabytes of memory. `SC-I1213` says that the picture was taken for a drawing.
 
 ## A picture in 6 threads
 
