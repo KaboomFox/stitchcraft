@@ -34,7 +34,7 @@ use super::{Axis, Geometry, Kind, MAX_HOPS, Reader};
 use crate::inkstitch;
 use crate::path;
 use crate::style::{self, Declared, Style, names_something};
-use crate::transform::{self, Affine};
+use crate::transform::Affine;
 
 /// A link of the chain of clips round an element: a clip, and the link of the clips round the element that
 /// has it, if any.
@@ -60,10 +60,15 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
     ) -> Result<Option<usize>, Diagnostic> {
         let mut chain = up;
         for clip in self.clips(label, declared, map, None)? {
-            self.links.push(Link { clip, up: chain });
-            chain = Some(self.links.len() - 1);
+            chain = Some(self.link(clip, chain));
         }
         Ok(chain)
+    }
+
+    /// The chain `up` with `clip` added.
+    pub(super) fn link(&mut self, clip: Clip, up: Option<usize>) -> usize {
+        self.links.push(Link { clip, up });
+        self.links.len() - 1
     }
 
     /// Every clip along the chain from `link`, nearest first: what an element drawn in it is cut to. One unit
@@ -128,9 +133,9 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
             };
             base = base.after(Affine::translate(x, y)).after(Affine::scale(width, height));
         }
-        let Some(base) = self.transformed(clip_path, id, label, base)? else { return Ok(None) };
-        // The `display` of a clip path doesn't apply to it; the properties its children inherit do.
         let declared = self.declared(clip_path)?;
+        let Some(base) = self.transformed(clip_path, &declared, (id, label), base)? else { return Ok(None) };
+        // The `display` of a clip path doesn't apply to it; the properties its children inherit do.
         let style = Style::default().child(&declared).unwrap_or_default();
         let mut shapes = Vec::new();
         self.shapes_in(clip_path, (id, label), base, &style, &mut shapes, 0)?;
@@ -138,13 +143,18 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
     }
 
     /// `map` after the transform of `node`, a clip path or one of its children, `id` in clip path, cutting
-    /// `label`; `None`, with `SC-W0802`, when the transform doesn't read.
-    fn transformed(&mut self, node: Node<'a, 'input>, id: &str, label: &str, map: Affine) -> Result<Option<Affine>, Diagnostic> {
-        let Some(text) = node.attribute("transform") else { return Ok(Some(map)) };
-        self.charge_text(text)?;
-        match transform::parse(text) {
-            Ok(own) => Ok(Some(map.after(own))),
-            Err(reason) => {
+    /// `label`, which declares `declared`; `None`, with `SC-W0802`, when the transform doesn't read.
+    fn transformed(
+        &mut self,
+        node: Node<'a, 'input>,
+        declared: &Declared<'a, 'input>,
+        (id, label): (&str, &str),
+        map: Affine,
+    ) -> Result<Option<Affine>, Diagnostic> {
+        match self.own_transform(node, label, declared)? {
+            None => Ok(Some(map)),
+            Some(Ok(own)) => Ok(Some(map.after(own))),
+            Some(Err(reason)) => {
                 let message = format!("The transform of `{id}` in the clip path of `{label}` cannot be used ({reason}); it is left out of it.");
                 self.note(Some(label), message, None);
                 Ok(None)
@@ -173,7 +183,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
             let declared = self.declared(child)?;
             let Some(style) = inherited.child(&declared) else { continue };
             let tag = child.tag_name().name();
-            let Some(map) = self.transformed(child, id, label, map)? else { continue };
+            let Some(map) = self.transformed(child, &declared, (id, label), map)? else { continue };
             match (tag, Kind::of(tag)) {
                 ("g" | "a", _) if depth < MAX_HOPS => self.shapes_in(child, (id, label), map, &style, shapes, depth + 1)?,
                 ("g" | "a", _) => {
@@ -218,7 +228,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         let map = map.after(Affine::translate(at(self, "x", Axis::X), at(self, "y", Axis::Y)));
         let declared = self.declared(target)?;
         let Some(style) = inherited.child(&declared) else { return Ok(()) };
-        let Some(map) = self.transformed(target, id, label, map)? else { return Ok(()) };
+        let Some(map) = self.transformed(target, &declared, (id, label), map)? else { return Ok(()) };
         self.clip_shape(target, geometry, (id, label), map, &style, &declared, shapes)
     }
 

@@ -20,6 +20,16 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M8.15: an SVG file's dashes, see-through paints, gradients and markers sew as a browser shows them
+  ([what sews](docs/src/user/reference/svg-features.md), [design](docs/src/design/svg-input.md#paints-and-lines-of-an-automatic-element),
+  `REQ-SVG-018` to `REQ-SVG-026`). With `--auto` a dashed line sews its dashes, where it sewed solid without a word. A
+  see-through shape sews in the colour it shows over what is beneath it, where it sewed in its full colour. A gradient sews in
+  the colour it shows on average, where a fade from white to green sewed white. Arrowheads sew, and a stroke of no width doesn't.
+  Colours worked out a shade apart share a thread. This gets worse: a sun drawn as the bright middle of a gradient
+  disappears in the average colour of its glow.
+  A shape with Ink/Stitch's settings, and any shape without `--auto`, sews as before, and `SC-W0802` now says what the drawing
+  shows otherwise. For every shape, a nested `<svg>`, a `transform` in a style and `transform-origin` place what they hold.
+  A `<switch>` draws the child that a browser set to English shows. Blend modes are named. Of 342 sample drawings 75 change. The golden files stay as they were.
 - M13.125: 2 borders of a patch that touch sew thinner at their corners
   ([design](docs/src/design/image-to-embroidery.md#the-ground-under-frames-that-touch), `REQ-AUTO-254`). Both borders and
   the ground lay on each other there. The ground now reaches 0.4 mm under such a border, its pull compensation, and not

@@ -108,6 +108,14 @@ they were written.
 From M13.39 and M13.24 the reader takes the elements named `stitch:keep` out of the design as marks, and
 those named `stitch:guide` as guides, never sewn (`src/document/mod.rs`, `REQ-AUTO-104`, `REQ-AUTO-111`).
 
+From M8.15 an automatic element sews what a viewer shows of it (`REQ-SVG-018` to `REQ-SVG-020`, `REQ-SVG-024`,
+`REQ-SVG-025`): its dashes (`src/document/dash.rs`), the colour its gradient shows on average
+(`src/document/gradient.rs`), the colour it shows over what is beneath it (`src/document/shown.rs`, which also gives colours worked out
+a shade apart one thread, `REQ-SVG-026`) and its markers
+(`src/document/marker.rs`). For every shape, nested `<svg>` elements, CSS transforms and `transform-origin`
+(`src/document/nested.rs`) and the conditions of `<switch>` are read as a viewer set to English reads them
+(`REQ-SVG-021` to `REQ-SVG-023`).
+
 Style sheets set properties as in a viewer (`src/sheet.rs`, `REQ-SVG-006`). Their rules with element,
 class and id selectors, the ones Illustrator and CorelDRAW write, are read, in the order of CSS's cascade.
 One `SC-W0802` names the other selectors and the at-rules.
@@ -132,7 +140,9 @@ Design: `docs/src/design/data-model.md` (the `Design`), `docs/src/design/archite
   that reads it, and the search for Ink/Stitch's file version a unit per node it looks at and per step up
   from an element of its name. Style sheets cost a unit per 8 bytes, and each element a unit per class,
   per rule tested against it and per declaration it takes. A clone costs what it shows each time it shows
-  it, and a unit per node it looks at to find out whether it shows itself. Clones nest at most 16 deep.
+  it, and a unit per node it looks at to find out whether it shows itself. Clones nest at most 16 deep, and
+  markers with them. Looking for what lies beneath see-through shapes has half of the budget to itself, and
+  a drawing that needs more keeps the colours its shapes have over white (`SC-W0802`).
 - Parameters round-tripping unchanged through any SVG file is planned (`REQ-PRM-003`, in no step yet). The
   elements `src/written.rs` writes read back with their parameters.
 

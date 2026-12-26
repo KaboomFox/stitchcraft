@@ -1,0 +1,27 @@
+<!-- What StitchCraft reads of an SVG file's drawing, a feature in each place. Drawn for StitchCraft's docs. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 62" width="100mm" height="62mm">
+  <defs>
+    <linearGradient id="fade"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#0a7a3c"/></linearGradient>
+    <marker id="head" viewBox="0 0 4 4" refX="1" refY="2" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M 0 0 L 4 2 L 0 4 Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+  <!-- Dashes, and dashes of no length with round caps -->
+  <path d="M 4 5 H 28" fill="none" stroke="#1d4e89" stroke-width="2.4" stroke-dasharray="5 3"/>
+  <path d="M 5 13 H 27" fill="none" stroke="#1d4e89" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0 5"/>
+  <circle cx="16" cy="23" r="6" fill="none" stroke="#1d4e89" stroke-width="0.4" stroke-dasharray="3 1.7"/>
+  <!-- A see-through disc over a square -->
+  <rect x="38" y="4" width="17" height="17" fill="#f2c230"/>
+  <circle cx="51" cy="18" r="9" fill="#c8102e" opacity="0.5"/>
+  <!-- A gradient -->
+  <rect x="70" y="4" width="25" height="22" fill="url(#fade)"/>
+  <!-- An arrow with a marker -->
+  <path d="M 5 54 Q 7 38 23 39" fill="none" stroke="#333333" stroke-width="1.6" marker-end="url(#head)"/>
+  <!-- A nested svg element with a viewBox of its own, which cuts the disc -->
+  <svg x="38" y="36" width="22" height="22" viewBox="0 0 10 10"><circle cx="5" cy="8" r="5" fill="#7a3fa0"/></svg>
+  <!-- A transform in a style, and a switch -->
+  <switch>
+    <text systemLanguage="de" x="75" y="50">Quadrat</text>
+    <rect x="-7" y="-7" width="14" height="14" fill="#e07a1f" style="transform: translate(82px, 47px) rotate(45deg)"/>
+  </switch>
+</svg>

@@ -56,6 +56,7 @@
     - [Command line](user/reference/cli.md)
     - [Machine profiles](user/reference/profiles.md)
     - [File formats](user/reference/formats.md)
+    - [SVG features](user/reference/svg-features.md)
     - [Test sheets](user/reference/test-sheets.md)
     - [Diagnostic codes](user/reference/diagnostics.md)
     - [Automatic digitizing's rules](user/reference/auto-rules.md)

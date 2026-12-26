@@ -2109,6 +2109,16 @@ steps = [
 ]
 alt = "The patch in VectorCraft's canvas, as the plug-ins' previews show it. The blue disc is solid, with hairlines at 45 degrees along its rows, and a white star of running stitch lies on it, inside a gold satin border."
 
+[[shot]]
+id = "svg-features"
+kind = "stitch"
+fixture = "docs/fixtures/svg-features.svg"
+auto = true
+style = "realistic"
+scale = 6.0
+allow = ["SC-W0802", "SC-I0901", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0504", "SC-I0912", "SC-I0931", "SC-I1119"]
+alt = "A drawing in 6 parts, sewn. At the top left, 3 blue dashes, 5 blue dots in a row and a thin blue ring in dashes. Beside them, an orange disc on a yellow square, half see-through in the drawing. Next, a light green rectangle, a fade from white to green in the drawing. At the bottom left, a dark arrow with its head. Beside it, a purple disc cut off flat at its foot. Last, an orange square that stands on a corner."
+
 # ── The Ink/Stitch differential (conformance, L3) ───────────────────────────────────────────────────
 
 [[shot]]

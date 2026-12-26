@@ -25,6 +25,7 @@ traced: `traced-pear.vectorcraft` ([below](#the-traced-pear)) and the owner's do
 | `traced-dog-on-turf-9.vectorcraft` | The dog on turf, traced 100 mm tall in 9 threads, a front leg tan | the same cases |
 | `traced-dog-running-6.vectorcraft` | The running dog, traced 100 mm tall in 6 threads, its legs tan | the same cases, and 4 shapes of its ear alone (`dog_shapes`) |
 | `traced-dog-running-9.vectorcraft` | The running dog, traced 100 mm tall in 9 threads, its mouth dark brown | the `auto-dog-traced` and `auto-dog` shots, and the same cases |
+| `svg-features.svg` | A drawing in 6 parts, each a feature of SVG. The first has dashes and dots. A see-through disc lies on a square, and beside it is a gradient. Below are an arrow with a marker and a nested `<svg>` that cuts a disc. The last is a square in a `<switch>`, turned by a transform in its style | the SVG features page: the `svg-features` shot |
 | `wave.svg` | A smooth wave | running stitch length |
 | `zigzag.svg` | The same wave, drawn 3 mm wide | the zigzag stroke's spacing and angle, and a satin column drawn as one path |
 | `ripple.svg` | An arch, half a circle 30 mm across, open at the bottom | the ripple stitch's lines and joins |

@@ -47,7 +47,7 @@ Counted when this page was written: 1 requirement(s) of level L4, checked by a s
 
 ### svg
 
-17 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
+26 active requirement(s), 1 of them checked only by the nightly comparison with Ink/Stitch (L3), and 0 planned, without a case.
 
 - **A-SVG-1** An SVG file means what the SVG specification and Ink/Stitch's attributes say. Parts of SVG that Ink/Stitch's files don't use are read with fewer cases.
 

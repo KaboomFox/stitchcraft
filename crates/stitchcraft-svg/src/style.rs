@@ -15,15 +15,17 @@
 //!
 //! Colours are read as editors write them: keywords in any case (`currentcolor`), and an ICC colour
 //! after the sRGB one (`#cd853f icc-color(…)`, from Inkscape's colour-managed picker) is left for the
-//! sRGB one, as viewers without colour management do.
+//! sRGB one, as viewers without colour management do. A colour's alpha is kept beside it: thread has none, and
+//! the reader finds the colour a see-through paint shows (`crate::document::shown`).
 //!
 //! The stroke's width and join matter to a satin column drawn as one path, its centre line: they give
 //! the column its width and its corners ([`Style::join`]). Its cap matters to a stroke StitchCraft digitizes
 //! automatically, whose stitches cover the line as it is drawn, caps included (`REQ-AUTO-003`).
 //!
 //! Read here: `fill`, `stroke`, `color` (for `currentColor`), `fill-rule`, `opacity`, `fill-opacity`,
-//! `stroke-opacity`, `stroke-width`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-linecap`, `visibility`, `display`,
-//! `paint-order` and the marker properties, each of the three markers on its own.
+//! `stroke-opacity`, `stroke-width`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-linecap`,
+//! `stroke-dasharray`, `stroke-dashoffset`, `visibility`, `display`, `paint-order` and the marker properties,
+//! each of the three markers on its own.
 
 use std::str::FromStr;
 
@@ -121,10 +123,28 @@ impl<'a, 'input> Declared<'a, 'input> {
         self.value("stroke-miterlimit", |v| Number::from_str(v).ok().map(|n| n.0).filter(|n| *n >= 1.0 && n.is_finite()))
     }
 
+    /// What the element declares for `stroke-dasharray`: `none`, or a list of lengths of 0 or more, as written
+    /// ([`dashes`]).
+    pub fn dash_array(&self) -> Declaration<'a, Option<&'a str>> {
+        self.value("stroke-dasharray", |v| if v.eq_ignore_ascii_case("none") { Some(None) } else { dashes(v).map(|_| Some(v)) })
+    }
+
+    /// What the element declares for `stroke-dashoffset`: a length.
+    pub fn dash_offset(&self) -> Declaration<'a, Length> {
+        self.value("stroke-dashoffset", |v| Length::from_str(v).ok().filter(|l| l.number.is_finite()))
+    }
+
+    /// Whether the `stroke-width` that wins is 0 or less, which strokes nothing.
+    fn unstroked(&self) -> Declaration<'a, bool> {
+        self.value("stroke-width", |v| Length::from_str(v).ok().map(|l| l.number <= 0.0))
+    }
+
     /// The stroke's shape as the element declares it where it does not read: each property, the value that
     /// would win, and what a value must be.
     pub fn unreadable_stroke(&self) -> impl Iterator<Item = (&'static str, &'a str, &'static str)> {
         let declared = [
+            ("stroke-dasharray", self.dash_array().unreadable(), "a list of lengths of 0 or more"),
+            ("stroke-dashoffset", self.dash_offset().unreadable(), "a length"),
             ("stroke-width", self.stroke_width().unreadable(), "a length of 0 or more"),
             ("stroke-linejoin", self.line_join().unreadable(), "a join SVG names"),
             ("stroke-miterlimit", self.miter_limit().unreadable(), "a number of 1 or more"),
@@ -148,6 +168,12 @@ impl<'a, 'input> Declared<'a, 'input> {
             }
         }
         unread.map_or(Declaration::Inherited, Declaration::Unreadable)
+    }
+
+    /// The values the `style` attribute and the style sheets' rules give `property`, the one that wins first,
+    /// without the presentation attribute, which reads otherwise for some, such as `transform`.
+    pub fn in_css<'s>(&'s self, property: &'s str) -> impl Iterator<Item = &'a str> + 's {
+        self.declared(property)
     }
 
     /// Every value the `style` attribute itself gives `property`, in order; style sheets and presentation
@@ -218,6 +244,15 @@ impl LineJoin {
         ];
         names.into_iter().find(|(name, _)| value.eq_ignore_ascii_case(name)).map(|(_, join)| join)
     }
+}
+
+/// The lengths of a `stroke-dasharray`, separated by commas and white space: `None` when one doesn't read or is
+/// below 0, which makes the whole list invalid.
+pub fn dashes(value: &str) -> Option<Vec<Length>> {
+    let parts = value.split(|c: char| c == ',' || c.is_ascii_whitespace()).filter(|part| !part.is_empty());
+    let read = |part: &str| Length::from_str(part).ok().filter(|l| l.number >= 0.0 && l.number.is_finite());
+    let lengths = parts.map(read).collect::<Option<Vec<Length>>>()?;
+    (!lengths.is_empty()).then_some(lengths)
 }
 
 /// The marker properties, one per place on a path.
@@ -353,6 +388,8 @@ pub enum Plain {
     None,
     /// A colour.
     Color(Rgb),
+    /// A colour a viewer sees through, and its alpha, from 1 to 254.
+    Sheer(Rgb, u8),
     /// The element's `color` property.
     CurrentColor,
     /// `context-fill`, or `context-stroke` when `true`: the fill or the stroke of the clone that shows the
@@ -367,8 +404,27 @@ impl Plain {
     pub const fn colour(self, current: Option<Rgb>) -> Option<Rgb> {
         match self {
             Plain::None | Plain::Context(_) => None,
-            Plain::Color(color) => Some(color),
+            Plain::Color(color) | Plain::Sheer(color, _) => Some(color),
             Plain::CurrentColor => current,
+        }
+    }
+
+    /// How much of what is beneath it the paint covers, from 0 to 1, on an element whose `color` has the alpha
+    /// `current`.
+    pub fn alpha(self, current: u8) -> f64 {
+        f64::from(match self {
+            Plain::Sheer(_, alpha) => alpha,
+            Plain::CurrentColor => current,
+            Plain::None | Plain::Context(_) | Plain::Color(_) => u8::MAX,
+        }) / f64::from(u8::MAX)
+    }
+
+    /// The paint of `color`, whose alpha is `alpha`: nothing at 0.
+    const fn of(color: Rgb, alpha: u8) -> Plain {
+        match alpha {
+            0 => Plain::None,
+            u8::MAX => Plain::Color(color),
+            alpha => Plain::Sheer(color, alpha),
         }
     }
 }
@@ -427,7 +483,7 @@ pub fn without_icc(value: &str) -> &str {
 
 /// A parsed colour as a paint: a fully transparent one paints nothing.
 fn colour(color: Color) -> Plain {
-    painted(color).map_or(Plain::None, Plain::Color)
+    Plain::of(rgb(color), color.alpha)
 }
 
 /// The thread colour a parsed colour paints with: `None` when it is fully transparent, as `transparent` is,
@@ -455,10 +511,18 @@ pub struct Style<'a> {
     /// The `color` property, which `currentColor` means: `None` when it is fully transparent, and
     /// `currentColor` then paints nothing.
     pub color: Option<Rgb>,
-    /// `fill-opacity` is zero: the fill is invisible.
-    pub fill_clear: bool,
-    /// `stroke-opacity` is zero: the stroke is invisible.
-    pub stroke_clear: bool,
+    /// The alpha of the `color` property.
+    pub color_alpha: u8,
+    /// The `fill-opacity` property, from 0 to 1: at 0 the fill is invisible.
+    pub fill_opacity: f64,
+    /// The `stroke-opacity` property, from 0 to 1: at 0 the stroke is invisible.
+    pub stroke_opacity: f64,
+    /// The element's own `opacity`, from 0 to 1, which doesn't inherit: it fades the element with all that is in
+    /// it, as one picture.
+    pub opacity: f64,
+    /// The innermost of the opacities below 1 round the element, its own included, by its place in the reader's
+    /// list (`crate::document::shown`).
+    pub veil: Option<usize>,
     /// The `visibility` property is `visible`.
     pub visible: bool,
     /// This element or an ancestor has `opacity: 0`, which no descendant can undo.
@@ -466,11 +530,17 @@ pub struct Style<'a> {
     /// `paint-order` puts the stroke before the fill, which a viewer shows and the reader notes: it sews
     /// the fill first.
     pub stroke_first: bool,
-    /// Which of `marker-start`, `marker-mid` and `marker-end` name a marker: arrowheads and the like,
-    /// drawn on top of the outline. Each inherits on its own.
-    pub markers: [bool; 3],
+    /// What `marker-start`, `marker-mid` and `marker-end` name, those that name something: arrowheads and the
+    /// like, drawn on top of the outline. Each inherits on its own.
+    pub markers: [Option<&'a str>; 3],
     /// The `stroke-width` property, applied in the user units of the shape it strokes.
     pub stroke_width: Length,
+    /// The `stroke-width` property is 0 or less, and strokes nothing.
+    pub unstroked: bool,
+    /// The `stroke-dasharray` property as written, a list that reads ([`dashes`]); `None` for a solid line.
+    pub dash_array: Option<&'a str>,
+    /// The `stroke-dashoffset` property: how far into the pattern of dashes the line starts.
+    pub dash_offset: Length,
     /// The `stroke-linejoin` property, when anything sets it.
     pub line_join: Option<LineJoin>,
     /// The `stroke-miterlimit` property.
@@ -491,13 +561,19 @@ impl Default for Style<'_> {
             fill_rule: FillRule::NonZero,
             clip_rule: FillRule::NonZero,
             color: Some(Rgb::new(0, 0, 0)),
-            fill_clear: false,
-            stroke_clear: false,
+            color_alpha: u8::MAX,
+            fill_opacity: 1.0,
+            stroke_opacity: 1.0,
+            opacity: 1.0,
+            veil: None,
             visible: true,
             transparent: false,
             stroke_first: false,
-            markers: [false; 3],
+            markers: [None; 3],
             stroke_width: Length::new_number(1.0),
+            unstroked: false,
+            dash_array: None,
+            dash_offset: Length::new_number(0.0),
             line_join: None,
             miter_limit: 4.0,
             line_cap: Cap::Butt,
@@ -512,7 +588,7 @@ impl<'a> Style<'a> {
     /// SVG 2 has a `<use>` element give them, and Chrome and Firefox draw them.
     pub fn context(&self) -> Style<'a> {
         let own = |paint: Paint<'a>| match paint {
-            Paint::Plain(Plain::CurrentColor) => Paint::Plain(self.color.map_or(Plain::None, Plain::Color)),
+            Paint::Plain(Plain::CurrentColor) => Paint::Plain(self.color.map_or(Plain::None, |color| Plain::of(color, self.color_alpha))),
             _ => paint,
         };
         Style { context: [own(self.fill), own(self.stroke)], ..*self }
@@ -549,6 +625,7 @@ impl<'a> Style<'a> {
         }
         if let Declaration::Set(color) = declared.value("color", |v| Color::from_str(without_icc(v)).ok()) {
             style.color = painted(color);
+            style.color_alpha = color.alpha;
         }
         for (property, rule) in [("fill-rule", &mut style.fill_rule), ("clip-rule", &mut style.clip_rule)] {
             match get(property) {
@@ -557,13 +634,14 @@ impl<'a> Style<'a> {
                 _ => {}
             }
         }
-        if let Some(clear) = get("fill-opacity").and_then(zero) {
-            style.fill_clear = clear;
+        if let Some(opacity) = get("fill-opacity").and_then(share) {
+            style.fill_opacity = opacity;
         }
-        if let Some(clear) = get("stroke-opacity").and_then(zero) {
-            style.stroke_clear = clear;
+        if let Some(opacity) = get("stroke-opacity").and_then(share) {
+            style.stroke_opacity = opacity;
         }
-        style.transparent |= get("opacity").and_then(zero).unwrap_or(false);
+        style.opacity = get("opacity").and_then(share).unwrap_or(1.0);
+        style.transparent |= style.opacity == 0.0;
         match get("visibility") {
             Some(v) if v.eq_ignore_ascii_case("visible") => style.visible = true,
             Some(v) if v.eq_ignore_ascii_case("hidden") || v.eq_ignore_ascii_case("collapse") => style.visible = false,
@@ -577,6 +655,15 @@ impl<'a> Style<'a> {
         if let Declaration::Set(width) = declared.stroke_width() {
             style.stroke_width = width;
         }
+        if let Declaration::Set(unstroked) = declared.unstroked() {
+            style.unstroked = unstroked;
+        }
+        if let Declaration::Set(dashes) = declared.dash_array() {
+            style.dash_array = dashes;
+        }
+        if let Declaration::Set(offset) = declared.dash_offset() {
+            style.dash_offset = offset;
+        }
         if let Declaration::Set(join) = declared.line_join() {
             style.line_join = Some(join);
         }
@@ -588,7 +675,7 @@ impl<'a> Style<'a> {
         }
         for (marked, value) in style.markers.iter_mut().zip(declared.markers()) {
             if let Some(value) = value.filter(|v| !v.eq_ignore_ascii_case("inherit")) {
-                *marked = names_something(value);
+                *marked = Some(value).filter(|value| names_something(value));
             }
         }
         style
@@ -601,7 +688,7 @@ impl<'a> Style<'a> {
 
     /// Whether any marker property names a marker.
     pub fn has_markers(&self) -> bool {
-        self.markers.contains(&true)
+        self.markers.iter().any(Option::is_some)
     }
 
     /// The join at the stroke's corners, as Ink/Stitch reads it: round and bevel as they say, a miter
@@ -629,10 +716,16 @@ impl<'a> Style<'a> {
     }
 }
 
-/// Whether an opacity (a number, or a percentage) is zero or less; `None` when it does not parse.
-pub fn zero(value: &str) -> Option<bool> {
-    let length = Length::from_str(value).ok()?;
-    matches!(length.unit, LengthUnit::None | LengthUnit::Percent).then_some(length.number <= 0.0)
+/// An opacity or a gradient stop's offset: a number or a percentage, kept from 0 to 1; `None` when it doesn't
+/// read.
+pub fn share(value: &str) -> Option<f64> {
+    let length = Length::from_str(value.trim()).ok()?;
+    let value = match length.unit {
+        LengthUnit::None => length.number,
+        LengthUnit::Percent => length.number / 100.0,
+        _ => return None,
+    };
+    value.is_finite().then(|| value.clamp(0.0, 1.0))
 }
 
 #[cfg(test)]
@@ -815,12 +908,10 @@ mod tests {
         });
         with_style(r#"<svg><path id="p" fill="transparent" stroke="rgba(0,0,0,0)" fill-opacity="0%" stroke-opacity="0.5"/></svg>"#, "p", |s| {
             let s = s.unwrap();
-            assert_eq!((s.fill, s.stroke, s.fill_clear, s.stroke_clear), (NONE, NONE, true, false));
+            assert_eq!((s.fill, s.stroke, s.fill_opacity, s.stroke_opacity), (NONE, NONE, 0.0, 0.5));
             assert!(s.shown());
         });
-        assert_eq!(zero("-1"), Some(true));
-        assert_eq!(zero("2mm"), None);
-        assert_eq!(zero("x"), None);
+        assert_eq!(["-1", "0.25", " 40% ", "7", "2mm", "x"].map(share), [Some(0.0), Some(0.25), Some(0.4), Some(1.0), None, None]);
     }
 
     #[test]
@@ -831,7 +922,7 @@ mod tests {
             assert_eq!(s.fill, Paint::Server { id: "g", fallback: Some(Plain::Color(Rgb::new(0, 128, 0))) });
             assert_eq!(s.stroke, Paint::Server { id: "h", fallback: None });
             assert!(s.stroke_first && s.has_markers());
-            assert_eq!(s.markers, [false, false, true]);
+            assert_eq!(s.markers.map(|m| m.is_some()), [false, false, true]);
         });
         with_style(r#"<svg paint-order="markers"><g marker-end="url(#m)"><path id="p" marker-end="none"/></g></svg>"#, "p", |s| {
             let s = s.unwrap();
@@ -841,7 +932,7 @@ mod tests {
         // attributes fill in what the style attribute leaves.
         let svg = r#"<svg><g marker-start="url(#a)"><path id="p" style="marker-end:url(#b);marker:none;marker-mid:url(#c)" marker-end="url(#d)"/>
             <path id="q" marker-start="inherit" marker="url(#e)"/></g></svg>"#;
-        with_style(svg, "p", |s| assert_eq!(s.unwrap().markers, [false, true, false]));
-        with_style(svg, "q", |s| assert_eq!(s.unwrap().markers, [true, true, true]));
+        with_style(svg, "p", |s| assert_eq!(s.unwrap().markers.map(|m| m.is_some()), [false, true, false]));
+        with_style(svg, "q", |s| assert_eq!(s.unwrap().markers, [Some("url(#a)"), Some("url(#e)"), Some("url(#e)")]));
     }
 }

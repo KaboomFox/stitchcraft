@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use stitchcraft_core::{Budget, Point};
-use stitchcraft_engine::design::Element;
+use stitchcraft_engine::design::{Element, Reading};
 use stitchcraft_plan::{Role, Stitch, StitchKind, profiles};
 use stitchcraft_svg::{Svg, read};
 
@@ -68,4 +68,24 @@ pub fn usual_stitch(svg: &Svg) -> String {
         *counts.entry(format!("{:.3}", w[0].at.distance(w[1].at))).or_insert(0) += 1;
     }
     counts.into_iter().max_by_key(|(_, n)| *n).map(|(length, _)| length).unwrap()
+}
+
+/// A file of `body`, 100 mm square and drawn 1 user unit to the millimetre.
+pub fn millimetres(body: &str) -> String {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace" width="100mm" height="100mm" viewBox="0 0 100 100">{body}</svg>"#
+    )
+}
+
+/// `body`, drawn as [`millimetres`] draws it, read with `--auto`.
+pub fn automatic(body: &str) -> Svg {
+    stitchcraft_svg::read_with(millimetres(body).as_bytes(), &Budget::DEFAULT, Reading { auto: true, ..Reading::default() }).unwrap()
+}
+
+/// The element `id` of `svg`'s design.
+#[track_caller]
+pub fn element<'s>(svg: &'s Svg, id: &str) -> &'s Element {
+    let found = svg.design.elements().iter().find(|e| e.id.as_str() == id);
+    assert!(found.is_some(), "no {id} in {:?}", ids(svg));
+    found.unwrap()
 }
