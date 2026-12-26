@@ -12,6 +12,7 @@ use super::*;
 use crate::generators::tatami::fixture::{p, rectangle};
 use crate::generators::tatami::rows::Grid as RowGrid;
 use crate::generators::tatami::sew::{Pull, Travel};
+use crate::normalize::near::key;
 
 fn meter() -> Meter {
     Budget::DEFAULT.meter()

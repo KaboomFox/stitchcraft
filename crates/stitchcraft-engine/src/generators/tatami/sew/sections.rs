@@ -54,11 +54,9 @@ use super::super::rings::Rings;
 use super::super::rows::{Row as RowOf, axes, rows};
 use super::super::stitches::{Stitching, row_points};
 use super::ends::Row;
-use super::{Layer, away, extend, joints};
-use crate::generators::pull::offset;
+use super::{Layer, Reach, away, extend};
 use crate::generators::running::along_line;
 use crate::moves::SEWN_ANYWHERE;
-use crate::normalize::near::key;
 use crate::normalize::near::nearest_to_point;
 use crate::normalize::region::Polygon;
 
@@ -141,14 +139,8 @@ pub(super) fn sewn(
     let (along, across) = axes(stitching.grid.angle);
     let frame = Frame { along, across };
     let found = rows(part, &stitching.grid, meter)?;
-    let ends: Vec<(Point, Point)> = found.iter().flat_map(|row| row.segments.iter().map(|s| (s.start, s.end))).collect();
-    let joints = joints(&ends, meter)?;
-    let lengthened = |span: &Span, forward: bool| -> [Point; 2] {
-        let at = |p: Point, mm: f64, share: f64| if joints.contains(&key(p)) { (0.0, 0.0) } else { (mm, share) };
-        let ((ms, ss), (me, se)) = (at(span.start, pull.mm[0], pull.share[0]), at(span.end, pull.mm[1], pull.share[1]));
-        let [s, e] = offset([span.start, span.end], [ms, me], [ss, se]);
-        if forward { [s, e] } else { [e, s] }
-    };
+    let reach = Reach::of(&found, *pull, meter)?;
+    let lengthened = |span: &Span, forward: bool| reach.lengthened((span.start, span.end), forward);
     let mut sections = sections_of(&found, stitching, frame, meter)?;
     if let Some(e) = end {
         split_toward(&mut sections, e, frame, meter)?;

@@ -1417,6 +1417,21 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-open-letters"
+kind = "stitch"
+fixture = "docs/fixtures/small-letters-open.svg"
+auto = true
+scale = 14.0
+style = "realistic"
+layout = "rows"
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0905"]
+alt = "The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head."
+panels = [
+  { caption = "level rows, as before", params = { auto_open_letters = "false" } },
+  { caption = "small letters open, the default" },
+]
+
+[[shot]]
 id = "auto-moves-main"
 kind = "stitch"
 file = "docs/fixtures/moves-main-933775f1.pes"

@@ -498,6 +498,66 @@ The letter A sewn as rows, its needle points drawn, with the row ends off and on
 | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends off, as before](../images/generated/auto-row-ends-1.png) | ![The letter A, 10 mm tall in strokes 1.6 mm wide, drawn as a picture's shape and sewn as rows, its needle points drawn as dots. On the left, with the row ends off, as before M13.102: along both slanted legs some rows have a needle point a few hundredths of a millimetre inside their end, so dots crowd along the edges. On the right, the default: no needle point lies nearer a row's end than 0.5 mm, every row ends at the edge, and a first or last stitch that would be longer than 4 mm is split in 2., row ends clear, the default](../images/generated/auto-row-ends-2.png) |
 <!-- /shot -->
 
+### The openings of small letters
+
+Since M13.117 the letters of a small word sew upright rows where level ones would close more of their openings
+(`REQ-AUTO-249`, `auto_open_letters`, on by default). The code is `stitchcraft_engine::auto::openings`.
+
+A row's thread lies half its width past the needle point at its end, and a piece sewn as rows reaches 0.2 mm past
+its edge. So 2 rows that end across an opening from each other close it when it is under 0.8 mm wide, and leave less
+than half a thread of cloth to see under 1 mm. Beside an opening that runs along the rows the thread lies as drawn. Most
+strokes of letters stand upright, so level rows end on the gaps between the letters and on their holes, and a small
+word sewed as a blob.
+
+**Which words turn.** For each word the ends of its rows are counted, level and upright, that lie on an opening
+narrower than 1 mm, inside a letter or between 2. The word turns when the level rows have more of them, by more than
+5 % of all their ends. All its letters turn together. A word is 3 pieces or more in one thread, near each other and
+alike in size. There is no limit on their height: a word whose openings are all wide keeps its rows, and sews the
+same stitches as with the setting off.
+
+**What a turned letter sews.** Its rows stand upright and sew [in sections](algorithms/fills.md#2-needle-points-along-a-row).
+They leave 0.2 mm of cloth in the gaps they still end on, such as the slots of an E (`open_gaps_mm`). The thread goes
+on to the next letter at the foot of both, or at their head where they come nearer there, up to 1.5 mm, sewn in
+place of a jump. A thread that crosses at half the letters' height looks like a line struck through the word, and a
+jump lays the same thread with a knot at each end.
+
+**What keeps its level rows.** A line under a word, more than 4 times as wide as it is high, lies along them. A word that
+doesn't lie on one colour or on bare cloth along 80 % of its edge keeps them: the pieces of a flat photo lie between
+several shapes. A shape with an angle of its own keeps that. The letters of a font file are digitized one by one, so
+they keep their rows too, until a rule looks at a whole text.
+
+Measured on 2026-12-25 on 85 pages, 8 words in each of 17 faces at capitals 3 to 8 mm high, read by a program that
+recognizes text. Every move under 3 mm is drawn as the thread it leaves on the cloth:
+
+| Measure | before | the rule | C |
+|---|---:|---:|---:|
+| letters read | 91.9 % | 96.6 % | 91.6 % |
+| words read | 76 % | 86 % | 82 % |
+| words of 3 mm read | 41 % | 67 % | 49 % |
+| holes 0.6 to 0.8 mm wide that show cloth | 14 to 17 % | 67 to 89 % | 21 to 33 % |
+| stitches | 522,385 | 436,329 | 477,387 |
+| moves between needle points | 2,368 | 2,109 | 5,064 |
+
+Judged blind, on 28 of the words the rows before the rule were the worst 21 times and never the best. On 39 logos the
+rule was better 31 times and worse on none.
+
+What gets worse: a turned letter's sides are stepped where they lean, as its feet and its head were before. Where
+letters stand 0.6 to 1.5 mm apart a thread shows at their foot. Over all the pages 63 % more thread lies on the cloth
+between letters, and 37 % less of it at half their height. 2 of the 85 pages sew more than 0.1 fills thicker, to 3.7 at
+the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either way.
+
+2 words of letters 4 mm high, in strokes 0.7 mm wide, with the setting off and on:
+
+<!-- shot: auto-open-letters -->
+**level rows, as before**
+
+![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., level rows, as before](../images/generated/auto-open-letters-1.png)
+
+**small letters open, the default**
+
+![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
+<!-- /shot -->
+
 ### Choosing a style
 
 The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style would choose `logo` or `photo`

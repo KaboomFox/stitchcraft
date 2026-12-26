@@ -2358,6 +2358,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-FILL-TAT-026"
+area = "fill/tatami"
+level = "L2"
+statement = "With `open_gaps_mm` above 0, StitchCraft's own setting, 0 by default, 2 segments of one top row of a tatami fill that end across a gap from each other reach out into it no farther than leaves that much cloth open: each by at most half of what is left of the gap, along the row, less a thread's width of 0.4 mm and the setting, and never by less than 0. Both the pull compensation in millimetres and its share of the row's length count towards that reach. An end with no other segment of its row beyond it reaches as far as the pull compensation takes it, and so does every end where the gap has room for it. It holds for rows sewn by the route and in sections (REQ-FILL-TAT-025) alike, and for the gap-filling rows that repeat a row. No row is drawn back from the outline. At 0 every fill sews as before."
+rationale = "A row's thread lies half its width past the needle point at its end, and the pull compensation of a piece sewn as rows takes the end 0.2 mm past the edge (REQ-AUTO-226). So a gap closes when it is narrower than 0.8 mm, and shows as less than half a thread when narrower than 1 mm. Measured 2026-12-25 (M13.117) on 85 pages of small words turned upright: with every row reaching 0.2 mm, 27 % of the letters' holes 0.6 to 0.7 mm wide and 43 % of those 0.7 to 0.8 mm wide showed cloth, and with 0.2 mm left open 67 % and 89 %. Rows drawn back from the edge by 0.1 mm, and gaps looked for at a slant to the row, changed no reading by more than a letter in 200, so neither is built."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-FILL-TAT-009"
 area = "fill/tatami"
 level = "L2"
@@ -4562,6 +4571,15 @@ area = "auto"
 level = "L2"
 statement = "A plan again (REQ-AUTO-243) aims at 0.25 fills under the warning's limit (auto_thick_warn_fills): 3.75 at its default of 4. A design whose thickest spot sews that or less isn't planned again, and the thick spots near which areas reach less (REQ-AUTO-244) are all those above it. The warning (SC-W0913) goes by the limit as before."
 rationale = "The measure reads a square millimetre at places half a millimetre apart, so between 2 of them a spot sews more than either says. Read at places 0.1 mm apart, 363 plans of photos sewed 0.22 fills more in the median and 0.65 at the most. 109 of them sewed above 4 fills on some spot, 36.3 mm² in all. Aimed at 3.75 fills 40 or fewer do, 3.5 mm² in all, with no more threads to cut. An aim of 3.6 took twice the plans again and left 90 more threads to cut on 84 plans."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-249"
+area = "auto"
+level = "L2"
+statement = "With the shape's `auto_open_letters` on, its default, digitizing turns the rows of a small word upright where that keeps more of its openings. A letter is a tatami fill that digitizing made, of a shape that sews its narrow parts as rows (REQ-AUTO-226): a piece sewn as rows, or a shape filled whole whose every part is no wider than 3 mm on average, and no part more than 4 times as wide as it is high. The letters of one thread, at most 2.5 times as large as each other and no farther apart than the larger is large, are a word, a line or several lines of it. A word of 3 parts or more turns, all of its letters together, when more ends of its level rows than of its upright ones, by more than 5 % of all the level ones, lie on an opening narrower than 1 mm along the row, inside a letter or between 2, on rows 0.25 mm apart, and when what lies just outside its letters is one colour, or bare cloth, along 80 % of their edge or more. A turned letter gets `angle` 90, `rows_order` `sections` (REQ-FILL-TAT-025) and `open_gaps_mm` 0.2 (REQ-FILL-TAT-026). Where 2 turned letters of a word follow each other and come within 1.5 mm, the one is told to end and the other to start at places no farther apart, as near the foot of both as such places lie, or their head where that is nearer by 0.5 mm, a millimetre of distance between them counting a quarter. The thread is sewn from the last row over the letter to its place, across, and over the next letter to its first row, in place of a jump, where neither place lies more than 2 mm from where the rows end or start. A fill whose shape sets an angle keeps it, a letter already told where to start or end keeps that, and no glyph of a font file turns. A word that needs more work than the budget allows keeps its rows. An expanded design keeps all of it (REQ-AUTO-142). With the setting off, and for every other fill, the design plans the same machine file as before the rule, byte for byte."
+rationale = "Level rows end on the upright strokes that most letters are made of, so they closed the gaps between letters and the holes inside them, and small words sewed as blobs. Measured 2026-12-25 (M13.117) on 85 pages, 8 words in 17 faces at capitals of 3 to 8 mm, read by a program that recognizes text, with each move under 3 mm drawn as the thread it leaves: 96.6 % of the letters and 86 % of the words are read, 91.9 and 76 before, and 91.6 and 82 with C, the other open digitizer. The words sew in 16 % fewer stitches. Judged blind, on 28 of the words the rows before the rule were worst 21 times and never best, and on 39 logos the rule was better 31 times, level 8 and worse on none. 57 of 68 pages of words of 10 to 20 mm have no narrow opening to keep and sew the same stitches. The experiment's turned rows, sewn by the route, laid more than 0.1 fills extra on 9 of 85 pages, 19 of 109 logos and 18 of their JPEG files. In sections they do on 2, 6 and 11, and lay less by as much on 59, 35 and 26. The joins: without them 1,471 moves of 1 to 2 mm lay between the letters, 904 before the rule, and with them 530. The share of one ground tells a word from the pieces of a flat photo: of the words of 4 parts or more, 71 of 80 on photos have one ground along less than half of their edge, and none of 270 on logos."
 milestone = "M13"
 status = "active"
 

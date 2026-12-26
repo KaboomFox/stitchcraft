@@ -975,7 +975,7 @@ fn fill_pull(pull: &PullParams, diagnostics: &mut Vec<Diagnostic>) -> Pull {
         keys => Some(format!("{} are below 0, and a fill reads them as 0, as Ink/Stitch does.", keys.join(" and "))),
     };
     diagnostics.extend(message.map(|message| Diagnostic::new(Code::FillPullCompensationNegative, message)));
-    Pull { mm: mm.map(|value| value.max(0.0)), share: percent.map(|value| value.max(0.0) / 100.0) }
+    Pull { mm: mm.map(|value| value.max(0.0)), share: percent.map(|value| value.max(0.0) / 100.0), ..Pull::default() }
 }
 
 /// A satin column's stitches as `sewing` says, between its `neighbours`, varied at random by its `rng`, or

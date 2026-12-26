@@ -358,8 +358,11 @@ fn req_auto_027_digitized_dogs_show_no_fabric_and_leave_the_slivers_recorded() {
 /// 124.75 mm² together where they were 125: the dog on turf in 9 threads has 4 mm² more beside pieces sewn as rows,
 /// where the cap now takes less of their thread (more on the grid there, up to 0.6 fills), and with the cap off the
 /// dogs on turf read 111.75 and 117.75 where they read 109.5 and 117.25 (the cap's choices, M13.103).
+/// With the openings of small letters kept open (M13.117, `REQ-AUTO-249`), 27.75, 32.5, 23.75 and 42.75: on the 2 dogs in
+/// 6 threads scraps of black pass for a word and sew upright rows, and 1 mm² more on each reads 3 fills. Their thickest
+/// spots stay the same.
 const THICK: [(&str, f64, f64); 4] =
-    [("dog-on-turf-6", 2675.0, 0.0), ("dog-on-turf-9", 3250.0, 0.0), ("dog-running-6", 2275.0, 0.0), ("dog-running-9", 4275.0, 0.0)];
+    [("dog-on-turf-6", 2775.0, 0.0), ("dog-on-turf-9", 3250.0, 0.0), ("dog-running-6", 2375.0, 0.0), ("dog-running-9", 4275.0, 0.0)];
 
 #[test]
 #[cfg_attr(debug_assertions, ignore = "release only: CI's perf job runs tests/auto_photos.rs")]

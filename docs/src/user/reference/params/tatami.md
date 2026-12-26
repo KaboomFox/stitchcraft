@@ -138,6 +138,20 @@ crowd along the fill's edge. Automatic digitizing turns it on for its fills
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `open_gaps_mm`
+
+**Keep gaps open.** The cloth to leave open in a gap that rows end on from both sides, such as a letter's hole or a slot. The
+pull compensation takes each end past the edge, and the thread is half its width wider still, so a gap of
+under a millimetre closes. The ends on such a gap reach out only as far as leaves this much of it open, and
+not at all where it is too narrow for that. 0 lets every row reach as far as its pull compensation takes
+it. Automatic digitizing sets it on the letters of small words.
+
+- **Accepts:** a length from 0 to 10 mm
+- **Default:** `0`
+- **Applies to:** Tatami fill
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ## Travel
 
 ### `underpath`
