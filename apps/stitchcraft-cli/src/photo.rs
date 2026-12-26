@@ -9,7 +9,8 @@
 //! those colours. The machine's own list only gives each its name on the screen.
 //!
 //! **A flat drawing isn't picked from** ([`drawing`]). A logo has its colours already, and the pick would add the
-//! blends along its soft edges to them, so it is traced as it was given.
+//! blends along its soft edges to them, so it is traced as it was given. A photo may have a drawing's flat pixels, and is
+//! told by the thousands of pieces the rest of it falls into ([`own::pieces`]).
 //!
 //! **In millimetres.** What a patch is worth depends on the size it sews at, so the photo is resampled to
 //! [`sheet::PER_MM`] pixels to the millimetre first ([`sheet`]), which also makes a large photo take no longer
@@ -175,6 +176,12 @@ pub fn is_drawing(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
 /// has.
 pub fn own_colours(picture: Pixels<'_>) -> Option<Vec<own::Found>> {
     own::own(picture, &mut Budget::DEFAULT.meter()).ok()
+}
+
+/// Whether `picture`, whose flat pixels are a drawing's and whose colours are `own`, is a photo all the same: it falls into
+/// more pieces of them than any drawing ([`own::pieces`]). `SC-E0004` when counting them needs more work than the budget has.
+pub fn is_in_pieces(picture: Pixels<'_>, own: &[own::Found]) -> Result<bool, Diagnostic> {
+    own::pieces::more_than(own::pieces::MOST, picture, own, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
 }
 
 /// The flat drawing `picture`, traced in `colours`, with the false lines of its soft edges painted over ([`own::rims`]), but

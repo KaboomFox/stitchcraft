@@ -17,6 +17,8 @@
 //!   each colour picked.
 //! - **A face at 3 sizes** (`picture`): [`face`], a portrait drawn here too, and the same laid flat with a face of 10,
 //!   15 and 25 mm.
+//! - **A photo that passes for a drawing** (`picture`): [`tree`], a tree before a white sky, and a part of it as a drawing would
+//!   be traced and laid flat as a photo.
 //! - **A PNG file** (`fixture` ending in `.png`): its pixels on white ([`on_white`]), as a drawing program
 //!   shows a picture with a transparent background. The owner's dog, cut out of her photos, is such a file,
 //!   and the dogs VectorCraft traced keep the hash of the cut-out each was traced from, as the pear does.
@@ -41,6 +43,7 @@ use super::Shot;
 use crate::util;
 
 mod face;
+mod tree;
 
 /// The kind of a picture xtask draws.
 pub(super) const KIND: &str = "picture";
@@ -51,7 +54,7 @@ const MAX_SIDE: u32 = 1024;
 /// A picture drawn in code: its PNG file, or why it could not be made.
 type Draw = fn() -> Result<Vec<u8>, String>;
 /// The pictures drawn in code, by the names shots give them.
-const DRAWN: &[(&str, Draw)] = &[("pear", pear), ("own-colours", own_colours), ("face-sizes", face::sizes)];
+const DRAWN: &[(&str, Draw)] = &[("pear", pear), ("own-colours", own_colours), ("face-sizes", face::sizes), ("photo-or-drawing", tree::told)];
 
 /// What is wrong with the picture shot `shot`'s declaration: it draws a design, a PNG file or a picture drawn
 /// in code, and sets nothing of another kind.
@@ -475,7 +478,7 @@ mod tests {
         assert_eq!(problems(&shot("picture = \"pear\"")), Vec::<String>::new());
         assert_eq!(
             problems(&shot("picture = \"apple\"")),
-            ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`)"]
+            ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `photo-or-drawing`)"]
         );
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));
         assert_eq!(scaled, ["a picture drawn in code has pixels of its own: `scale` is for a design (`fixture`)"]);

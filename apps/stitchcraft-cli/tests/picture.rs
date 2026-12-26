@@ -92,6 +92,10 @@ fn png(image: &image::RgbaImage) -> Vec<u8> {
 /// The tests, by name.
 const TESTS: &[(&str, fn())] = &[
     (
+        "req_cli_045_a_picture_in_more_pieces_than_any_drawing_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo",
+        req_cli_045_a_picture_in_more_pieces_than_any_drawing_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo,
+    ),
+    (
         "req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say",
         req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixels_say,
     ),
@@ -562,6 +566,52 @@ fn req_cli_037_in_the_photo_style_a_picture_is_laid_as_a_photo_whatever_its_pixe
             assert_eq!([said.contains("SC-I1208"), said.contains(drawn), said.contains(unless)], [laid, told, told], "{args:?}: {said}");
         }
     }
+}
+
+/// Leaves before a white sky, as a PNG file: a dark trunk, and under it `rows` rows of 120 specks 2 pixels wide. Its flat
+/// pixels are all of 2 colours, as a drawing's are.
+fn leaves(rows: u32) -> Vec<u8> {
+    png(&image::RgbaImage::from_fn(480, 480, |x, y| {
+        let trunk = y < 120 && x.abs_diff(240) < 40;
+        let speck = (120..120 + 4 * rows).contains(&y) && x % 4 > 1 && y % 4 > 1;
+        image::Rgba(if trunk || speck { [28, 36, 20, 255] } else { [255; 4] })
+    }))
+}
+
+fn req_cli_045_a_picture_in_more_pieces_than_any_drawing_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-pieces");
+    // 8,882 pieces with the trunk and the sky, and 9,122.
+    std::fs::write(dir.join("few.png"), leaves(74)).unwrap();
+    std::fs::write(dir.join("many.png"), leaves(76)).unwrap();
+    let why = "info SC-I1208: The picture has the flat colours of a drawing, but falls into more than 9000 pieces of them, as only a photo does, \
+               so it was laid flat in ";
+    let unless = "If it is a logo, give --style logo.";
+    for (command, output) in [("plan", "out.pes"), ("expand", "out.svg")] {
+        for (picture, options, laid) in [
+            ("few.png", &[][..], false),
+            ("many.png", &[], true),
+            // What a picture is doesn't hang on the colours asked for.
+            ("many.png", &["--colours", "2"], true),
+            ("many.png", &["--style", "logo"], false),
+        ] {
+            let mut args = vec![command, picture, "-o", output, "--size", "30"];
+            args.extend(options);
+            let (out, call) = stitch(dir.path(), &args, None);
+            let said = text(&out.stderr);
+            assert_eq!(out.status.code(), Some(0), "{args:?}: {said}");
+            let (_, placed, _) = given(&call.unwrap());
+            assert_eq!(placed != std::fs::read(dir.join(picture)).unwrap(), laid, "{args:?}");
+            let told = [said.contains(why), said.contains(unless), said.contains("SC-I1213")];
+            assert_eq!(told, [laid, laid, !laid], "{args:?}: {said}");
+        }
+    }
+    // The photo style asked for says so itself, and nothing of the pieces.
+    let (out, _) = stitch(dir.path(), &["plan", "many.png", "-o", "out.pes", "--size", "30", "--style", "photo"], None);
+    let said = text(&out.stderr);
+    assert_eq!([said.contains("and the photo style was asked for"), said.contains("pieces of them")], [true, false], "{said}");
 }
 
 fn req_cli_035_a_photo_is_planned_with_no_size_given_and_at_every_size() {

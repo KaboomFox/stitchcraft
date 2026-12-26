@@ -20,7 +20,10 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M13.117: small words read as words
+- M13.115: a photo given without a style is laid as a photo when it only passes for a flat drawing
+  ([design](docs/src/design/image-to-embroidery.md#a-photo-that-passes-for-a-drawing), `REQ-CLI-045`). A dark tree before a white sky has a
+  drawing's flat pixels, and was traced leaf by leaf. Now a picture that falls into more than 9,000 pieces is no
+  drawing, and `SC-I1208` says so and how to say otherwise with `--style logo`. @@CHLOG@@: small words read as words
   ([design](docs/src/design/image-to-embroidery.md#the-openings-of-small-letters), `REQ-AUTO-249`, `REQ-FILL-TAT-026`). Level
   rows closed the gaps between small letters and the holes in them. Where upright rows keep more of the openings under
   1 mm, the letters of a word sew upright rows, all together, leave 0.2 mm of cloth in the gaps they end on, and are
