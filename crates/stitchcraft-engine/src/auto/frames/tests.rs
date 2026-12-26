@@ -97,3 +97,26 @@ fn req_auto_251_an_area_narrower_than_a_frame_to_the_micrometre_is_a_line() {
     assert_eq!([width(NARROWEST), width(NARROWEST - 0.0004), width(3.0)], [None; 3]);
     assert!((width(NARROWEST - 0.002).unwrap() - 0.798).abs() < 1e-9);
 }
+
+#[test]
+fn req_auto_252_a_ring_whose_middle_no_column_follows_is_not_sound() {
+    let made = |shape: Shape| Element {
+        id: ElementId::new("frame").unwrap(),
+        name: None,
+        shape,
+        thread: stitchcraft_plan::Thread::new(stitchcraft_plan::Rgb::new(200, 0, 0)),
+        params: [("satin_column", "true")].into_iter().collect(),
+        automatic: false,
+        lettered: None,
+        hints: Default::default(),
+        clips: Vec::new(),
+    };
+    let sound = |made: &[Element]| sound(made, &DesignSettings::default(), (&Budget::DEFAULT, &mut meter())).unwrap();
+    let path = closed(&rect((0.0, 0.0), (30.0, 20.0))).unwrap();
+    let width = Mm::new(2.0).unwrap();
+    let column = made(Shape::Stroke { path: path.clone(), width, join: Join::Miter { limit: MITER }, cap: Cap::Butt });
+    // A line that a column can't follow is filled.
+    let filled = made(Shape::Fill { path, rule: FillRule::NonZero, gradient: None });
+    assert!(sound(std::slice::from_ref(&column)));
+    assert!(!sound(std::slice::from_ref(&filled)) && !sound(&[column, filled]));
+}
