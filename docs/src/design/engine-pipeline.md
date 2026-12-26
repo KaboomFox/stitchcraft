@@ -224,7 +224,10 @@ Rules every generator follows:
   picture's shape ([thin strokes and small letters](fonts.md#thin-strokes-and-small-letters)). From M13.104 a
   glyph's piece sewn as rows is generated up to 3 ways, and the one that leaves the least jump thread showing without
   sewing thick is kept (`pipeline::rows_way`). 2 of the 3 know where the needle is and what sews next outside the glyph
-  ([letters sewn onward](fonts.md#letters-sewn-onward)).
+  ([letters sewn onward](fonts.md#letters-sewn-onward)). From M13.122 planning first looks for the places by which such
+  letters are joined at their foot (`auto::feet`) and puts the dot of an `i` before its stem. A piece that can't start or end
+  at its place is generated again without it (`pipeline::at_foot`,
+  [letters joined at their foot](fonts.md#letters-joined-at-their-foot)).
 
 Generators are listed in [algorithms](algorithms/).
 
@@ -248,6 +251,9 @@ order stage 0 chose), by `stitchcraft_engine::assemble`.
   [runs in place of jumps](image-to-embroidery.md#runs-in-place-of-jumps)). Planning
   paints what covers from the generated stitches before assembly starts. Elements with settings are
   joined as the rules below say.
+- 2 letters of a word that are joined at their foot get the thread between them sewn, over the letters to their places and
+  across. After a jump to a letter with a mark above it, the thread is sewn up the letter to the mark (`REQ-AUTO-253`,
+  `REQ-FONT-071`).
 - A thread change starts a new colour block (`REQ-ASM-001`). Threads are compared by colour, as
   Ink/Stitch compares them: two names for one colour are one thread, and the block keeps the first. The
   thread changes inside an element too, where its groups' threads change (`REQ-ASM-006`).
