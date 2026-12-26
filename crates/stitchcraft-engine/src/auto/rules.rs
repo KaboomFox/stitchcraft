@@ -28,9 +28,9 @@ use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
 use super::params::{
     FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
-    MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, PREFER, STITCH, TOUR,
+    MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, PREFER, SATIN_FRAMES, STITCH, TOUR,
 };
-use super::{AutoParams, micrometres, narrow};
+use super::{AutoParams, frames, micrometres, narrow};
 use crate::design::DesignSettings;
 use crate::generators::mm;
 use crate::normalize::region::Polygon;
@@ -61,6 +61,8 @@ pub(crate) fn crowds(most: f64) -> bool {
 pub enum RuleId {
     /// The shape names its stitch, and the part can sew so.
     Asked,
+    /// The part is a frame: a ring about as wide all along round a room of its own (`auto::frames`).
+    Frame,
     /// The part is smaller than the smallest area.
     Speck,
     /// The part is nowhere wider than the narrowest satin stroke.
@@ -89,6 +91,7 @@ impl RuleId {
     pub const fn key(self) -> &'static str {
         match self {
             RuleId::Asked => "asked",
+            RuleId::Frame => "frame",
             RuleId::Speck => "speck",
             RuleId::Line => "line",
             RuleId::Wide => "wide",
@@ -103,8 +106,8 @@ impl RuleId {
 }
 
 /// A row of the table: what a part is, and what it sews as. A `{key}` in a text stands for the default of
-/// the setting with that key, with its unit, `{narrowest}` for the design's narrowest satin stroke and
-/// `{longest}` for the longest satin stitch ([`filled`]).
+/// the setting with that key, with its unit, `{narrowest}` for the design's narrowest satin stroke,
+/// `{longest}` for the longest satin stitch, and `{frame}` and `{room}` for a frame's bounds ([`filled`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rule {
     /// Which rule.
@@ -120,13 +123,20 @@ pub struct Rule {
 }
 
 /// The rules, in the order they are tried: the first that a part matches decides.
-pub const RULES: [Rule; 10] = [
+pub const RULES: [Rule; 11] = [
     Rule {
         id: RuleId::Asked,
         label: "Asked",
         is: "of a shape whose `auto_stitch` names a stitch, and can sew so",
         sewn: "that stitch: a running stitch along its centre lines, satin columns along them, or a tatami fill of the whole shape",
         bounds: &[STITCH],
+    },
+    Rule {
+        id: RuleId::Frame,
+        label: "Frame",
+        is: "a ring {frame} wide on average and about as wide all along, round a room {room} across or more, beside no scraps of other colours",
+        sewn: "one satin column along its middle, its sharp corners mitred",
+        bounds: &[SATIN_FRAMES, NARROW_ROWS],
     },
     Rule {
         id: RuleId::Speck,
@@ -195,12 +205,14 @@ pub const RULES: [Rule; 10] = [
 ];
 
 /// `text`, a rule's, with each `{key}` replaced by the default of the setting with that key and its unit,
-/// `{narrowest}` by the default of the design's narrowest satin stroke and `{longest}` by the longest satin
-/// stitch.
+/// `{narrowest}` by the default of the design's narrowest satin stroke, `{longest}` by the longest satin
+/// stitch, and `{frame}` and `{room}` by a frame's widths and the least room inside it.
 pub fn filled(text: &str) -> String {
     let mut filled = text
         .replace("{narrowest}", &format!("{} mm", mm(DesignSettings::MIN_SATIN_STROKE_WIDTH.get())))
-        .replace("{longest}", &format!("{} mm", mm(LONGEST_SATIN_STITCH)));
+        .replace("{longest}", &format!("{} mm", mm(LONGEST_SATIN_STITCH)))
+        .replace("{frame}", &format!("{} to {} mm", mm(frames::NARROWEST), mm(frames::WIDEST)))
+        .replace("{room}", &format!("{} mm", mm(frames::ROOM)));
     for spec in AutoParams::SPECS {
         let value = format!("{} {}", spec.default, spec.kind.unit());
         filled = filled.replace(&format!("{{{}}}", spec.key), value.trim_end());
@@ -484,7 +496,8 @@ pub(super) fn thousandths(ratio: f64) -> f64 {
 
 /// The rule that a part, or a stroke, with `measures` sews by under `bounds`: the first of the table that it
 /// matches. [`RuleId::Refused`] is found later, once its columns are drawn, and so is [`RuleId::Wide`] for a
-/// part of an area: only a stroke's measures are known before ([`Measures::of_stroke`]).
+/// part of an area: only a stroke's measures are known before ([`Measures::of_stroke`]). [`RuleId::Frame`] is found
+/// before, of all the shapes of a design together (`auto::frames`).
 pub(crate) fn choose(measures: &Measures, bounds: &Bounds) -> RuleId {
     if speck(measures.area, bounds.min_area) {
         return RuleId::Speck;
@@ -518,7 +531,7 @@ pub(crate) fn fills(rule: RuleId, bounds: &Bounds) -> bool {
     match rule {
         RuleId::Area | RuleId::Compact | RuleId::Uneven | RuleId::Arms => true,
         RuleId::Asked => bounds.asked == Asked::Fill,
-        RuleId::Speck | RuleId::Line | RuleId::Wide | RuleId::Column | RuleId::Refused => false,
+        RuleId::Frame | RuleId::Speck | RuleId::Line | RuleId::Wide | RuleId::Column | RuleId::Refused => false,
     }
 }
 

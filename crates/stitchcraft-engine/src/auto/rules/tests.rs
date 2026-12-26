@@ -27,6 +27,7 @@ fn req_auto_030_the_rules_are_tried_in_the_tables_order_and_each_has_a_word_of_i
     let ids: Vec<RuleId> = RULES.iter().map(|rule| rule.id).collect();
     let order = [
         RuleId::Asked,
+        RuleId::Frame,
         RuleId::Speck,
         RuleId::Line,
         RuleId::Wide,
@@ -39,7 +40,7 @@ fn req_auto_030_the_rules_are_tried_in_the_tables_order_and_each_has_a_word_of_i
     ];
     assert_eq!(ids, order);
     let keys: Vec<&str> = RULES.iter().map(|rule| rule.id.key()).collect();
-    assert_eq!(keys, ["asked", "speck", "line", "wide", "area", "compact", "uneven", "arms", "column", "refused"]);
+    assert_eq!(keys, ["asked", "frame", "speck", "line", "wide", "area", "compact", "uneven", "arms", "column", "refused"]);
     // Every setting a rule names is a setting of the rules, and its texts leave no placeholder unfilled.
     for rule in RULES {
         assert!(rule.bounds.iter().all(|key| AutoParams::SPECS.iter().any(|spec| spec.key == *key)), "{:?}", rule.id);
@@ -55,7 +56,7 @@ fn req_auto_030_a_rules_text_gives_each_bound_s_default_with_its_unit() {
     assert_eq!(filled("wider than {auto_max_satin_width_mm}, {auto_min_fill_width_mm}"), "wider than 7 mm, 4 mm");
     assert_eq!(filled("{auto_min_slenderness} times, {auto_max_unevenness} of itself"), "3 times, 0.3 of itself");
     assert_eq!(filled("stroke, {narrowest}"), "stroke, 1 mm");
-    assert_eq!(filled(RULES[2].sewn), "a running stitch along its centre lines, a triple run from 0.5 mm wide");
+    assert_eq!(filled(RULES[3].sewn), "a running stitch along its centre lines, a triple run from 0.5 mm wide");
     assert_eq!(filled("no longer than {longest}"), "no longer than 7 mm");
 }
 
@@ -110,7 +111,7 @@ fn req_auto_050_a_part_that_reaches_far_from_its_line_on_both_sides_has_arms() {
     let said = Fired { rule: RuleId::Arms, measures: Some(Measures { reach: 2.604, ..part(7.1, 0.97, 0.4, 1) }) }.text();
     assert_eq!(said, "arms (0.97 mm wide, reaching 2.60 times as far as its widest circle)");
     assert_eq!(
-        filled(RULES[7].is),
+        filled(RULES[8].is),
         "reaching from one of its centre lines, on both sides of it, more than 1.4 times as far as the widest circle that fits inside it on its lines"
     );
 }
@@ -193,7 +194,7 @@ fn req_auto_036_a_shape_that_names_its_stitch_sews_so_where_it_can() {
     assert_eq!(choose(&Measures::of_breadth(0.5, Breadth::Narrow), &asked("fill")), RuleId::Speck);
     // What is filled: an area, a compact part, an uneven one, and any part of a shape that asks to be.
     let filled: Vec<bool> = RULES.iter().map(|rule| fills(rule.id, &asked("auto"))).collect();
-    assert_eq!(filled, [false, false, false, false, true, true, true, true, false, false]);
+    assert_eq!(filled, [false, false, false, false, false, true, true, true, true, false, false]);
     assert_eq!(
         [fills(RuleId::Asked, &asked("fill")), fills(RuleId::Asked, &asked("satin")), fills(RuleId::Asked, &asked("run"))],
         [true, false, false]

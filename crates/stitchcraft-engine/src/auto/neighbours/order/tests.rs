@@ -72,7 +72,7 @@ pub(super) fn column(id: &str, corners: &[(f64, f64)], thread: &Thread) -> Sewn 
     let middle = |a: usize, b: usize| ((corners[a].0 + corners[b].0) / 2.0, (corners[a].1 + corners[b].1) / 2.0);
     let line = running(id, &[middle(0, 3), middle(1, 2)], 2.0, thread);
     let element = Element { params: [("satin_column", "true")].into_iter().collect(), ..line.element };
-    Sewn { element, reach: Some(Past { overlap: 1.0, column: 0.4 }), part: Some(part), ..line }
+    Sewn { element, reach: Some(Past { overlap: 1.0, column: 0.4, frame: false }), part: Some(part), ..line }
 }
 
 /// `sewn` in the order it sews in, each shape's paint found with `painting` and the order with `budget`;

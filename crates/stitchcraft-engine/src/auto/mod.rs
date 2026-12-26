@@ -75,6 +75,9 @@
 //! (`--sort-colours`, [`Design::sort_colours`]) has every element ordered so, its elements with settings
 //! too, with automatic elements or without (`REQ-AUTO-011`). A part's line or column paints the part to its
 //! neighbours, and the areas sewn before it reach under it.
+//!
+//! A frame, a traced ring as wide all along round a room of its own, sews as a satin column along its middle where narrow
+//! parts sew as rows (`auto::frames`, `REQ-AUTO-250`).
 
 mod area;
 pub(crate) mod cap;
@@ -86,6 +89,7 @@ mod ends;
 mod expand;
 mod fills;
 mod flat;
+mod frames;
 pub(crate) mod glyphs;
 mod ground;
 mod guides;
@@ -125,7 +129,7 @@ pub(crate) use openings::led;
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
     GLYPH_ROUTE, IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS,
-    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER,
+    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER, SATIN_FRAMES,
     ROW_ENDS, ROWS_ONWARD, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
@@ -367,6 +371,9 @@ pub struct Digitized {
     /// Whether it sews its narrow parts as rows (`auto::rows`): its fills sew no outline, and reach under none of
     /// each other.
     pub(crate) rows: bool,
+    /// The place among the elements of the first that sews a frame, when it has one, as every element after it does too, and
+    /// how much farther the frames reach under a column beside them (`auto::frames`).
+    pub(crate) frames: Option<(usize, f64)>,
 }
 
 impl Digitized {
@@ -526,6 +533,9 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let mut digitized = Vec::new();
     let mut crowding = Crowding::default();
     let mut sewn = Vec::with_capacity(layers.elements.len());
+    // The frames of the picture, each to sew as the closed line it is (`REQ-AUTO-250`).
+    let (mut framed, said) = frames::found(&layers.elements, &rules, &marks.guides, &design.settings, budget);
+    diagnostics.extend(said);
     for (index, element) in layers.elements {
         if !element.automatic {
             sewn.push(Sewn {
@@ -548,7 +558,8 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         let open = |hole: Rect, meter: &mut Meter| clear(later, hole, meter);
         // A guide steers an area digitized whole under its details only where it shows (`REQ-AUTO-109`).
         let shown = layers.shown.get(&index).map(Vec::as_slice);
-        let made = match made_by(&element, &design.settings, rules, (&open, &marks, shown), &mut meter)
+        let framed = framed.remove(&index).unwrap_or_default();
+        let made = match frames::made(&element, framed, &mut meter, |rest, meter| made_by(rest, &design.settings, rules, (&open, &marks, shown), meter))
             .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
         {
             Ok((made, fired)) => {
@@ -568,7 +579,10 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         diagnostics.extend(made.diagnostics);
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
-            reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
+            reach: matches!(element.shape, Shape::Stroke { .. }).then(|| match made.frames {
+                Some((first, miss)) if at >= first => Past::of(rules).frame(miss),
+                _ => Past::of(rules),
+            }),
             element: fills::turning(element),
             automatic: true,
             shape: index,
