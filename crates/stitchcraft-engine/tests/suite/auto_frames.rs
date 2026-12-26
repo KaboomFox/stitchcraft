@@ -187,9 +187,9 @@ fn req_auto_250_a_shape_with_settings_of_its_own_has_no_frames() {
 fn req_auto_250_an_expanded_design_plans_the_same_stitches() {
     let elements = vec![frame("edge", (0.0, 0.0), (60.0, 40.0), 3.0, &RED, &[]), frame("line", (3.0, 3.0), (54.0, 34.0), 2.0, &BLUE, &[])];
     let design = Design::new(elements, DesignSettings::default()).unwrap();
-    let expanded = expand(&design, &REFERENCE, &Budget::DEFAULT).unwrap().0;
+    let expanded = expand(&design, REFERENCE, &Budget::DEFAULT).unwrap().0;
     // Where each stitch ends, in micrometres.
-    let at = |to: Point| ((to.x() * 1000.0).round() as i64, (to.y() * 1000.0).round() as i64);
+    let at = |to: Point| format!("{:.3} {:.3}", to.x(), to.y());
     let stitches = |design: &Design| in_place(design).plan.unwrap().sewn_stitches().into_iter().map(|stitch| at(stitch.to)).collect::<Vec<_>>();
     assert_eq!(stitches(&design), stitches(&expanded));
 }
