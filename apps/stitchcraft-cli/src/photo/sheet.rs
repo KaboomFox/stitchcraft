@@ -66,6 +66,12 @@ impl Sheet {
         Sheet { width, height, per_mm, rgb, colours }
     }
 
+    /// The same picture with each pixel in the colour of the one that `from` gives for it, transparent for none.
+    pub(super) fn taking(&self, from: &[Option<usize>]) -> Sheet {
+        let rgb = from.iter().map(|from| self.rgb.get((*from)?).copied().flatten()).collect();
+        Sheet::new(self.width, self.per_mm, rgb)
+    }
+
     /// The same pixels, sewn so small that [`PER_MM`] of them are a millimetre.
     pub fn smaller(self) -> Sheet {
         Sheet { per_mm: PER_MM, ..self }

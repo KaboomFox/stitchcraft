@@ -396,6 +396,7 @@ fn photo(
     if let Some(models) = models.filter(|_| tracing.told != Some(Told::Drawing) && named.is_none() && before.is_new()) {
         before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
     }
+    before.paper_out = tracing.told.is_none();
     let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm, on_paper }) = laid else { return Ok(Photo::Drawing(None)) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);

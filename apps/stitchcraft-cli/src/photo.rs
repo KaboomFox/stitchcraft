@@ -174,6 +174,8 @@ pub struct Before {
     pub unfavoured: Option<String>,
     /// What the second picture is made by, when it is the one that sews.
     favour: Option<Favour>,
+    /// Whether the plain white paper round a thing is left out ([`paper`]).
+    pub paper_out: bool,
 }
 
 impl Before {
@@ -256,8 +258,13 @@ fn laid_within(
     ([to_pick, to_lay, to_settle], to_favour): (&mut [Meter; 3], &mut [Meter; 4]),
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
-    let (sheet, few) = sheets(picture, longer, most, to_pick)?;
-    let on_paper = paper::on_paper(&sheet, to_pick)?;
+    let (mut sheet, mut few) = sheets(picture, longer, most, to_pick)?;
+    let thing = if before.paper_out { paper::without(&sheet, to_pick)? } else { None };
+    let on_paper = thing.is_some();
+    if let Some(thing) = thing {
+        sheet = thing;
+        few = few.map(|few| Ok(paper::without(&few, to_pick)?.unwrap_or(few))).transpose()?;
+    }
     let out = sheet.stands_out(to_pick)?;
     let (counts, spots) = before.favour.as_ref().map_or((&[][..], &[][..]), |favour| (&favour.counts, &favour.spots));
     let colours = match before.colours.get(&count) {
