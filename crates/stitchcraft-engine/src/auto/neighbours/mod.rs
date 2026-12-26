@@ -492,7 +492,7 @@ impl Shapes {
 
     /// Whether element `index` sews a frame ([`Past::frame`]).
     fn framed(&self, index: usize) -> bool {
-        self.reach.get(index).copied().flatten().is_some_and(|past| past.frame)
+        self.satin(index) && self.reach.get(index).copied().flatten().is_some_and(|past| past.frame)
     }
 
     /// Whether elements `a` and `b` are parts of one shape ([`Sewn::shape`]).

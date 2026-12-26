@@ -869,3 +869,27 @@ fn req_auto_037_only_a_satin_column_waits_for_a_parts_running_line_beside_it() {
     let (ids, _) = ordered_with(vec![square("bs", (50.0, 0.0), 10.0, &BLUE), stroke, col], &Budget::DEFAULT, &Budget::DEFAULT);
     assert_eq!(ids, ["bs", "bc", "rl"]);
 }
+
+#[test]
+fn req_auto_251_a_line_sews_after_the_frame_it_touches_and_a_frame_after_any_other_area() {
+    // A column 3 mm wide and 20 mm long, and an area as long along its right side.
+    let made = |frame: bool| {
+        let column = column("column", &[(0.0, 0.0), (0.0, 20.0), (3.0, 20.0), (3.0, 0.0)], &RED);
+        Sewn { reach: column.reach.map(|past| Past { frame, ..past }), ..column }
+    };
+    let area = |wide: f64| {
+        let ring = [(3.0, 0.0), (3.0, 20.0), (3.0 + wide, 20.0), (3.0 + wide, 0.0)];
+        let shape = Shape::Fill { path: through(&ring, true), rule: FillRule::NonZero, gradient: None };
+        Sewn { element: element("area", shape, &BLUE), ..square("area", (0.0, 0.0), 1.0, &BLUE) }
+    };
+    // Whichever is drawn first.
+    let first = |frame: bool, wide: f64| {
+        let orders = [vec![made(frame), area(wide)], vec![area(wide), made(frame)]];
+        let [one, other] = orders.map(|sewn| ordered_with(sewn, &Budget::DEFAULT, &Budget::DEFAULT).0);
+        assert_eq!(one, other);
+        one[0].clone()
+    };
+    assert_eq!([first(true, 0.5), first(true, 3.0)], ["column", "area"]);
+    // A column that is no frame sews after a line too.
+    assert_eq!([first(false, 0.5), first(false, 3.0)], ["area", "area"]);
+}

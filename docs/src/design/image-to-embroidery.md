@@ -590,9 +590,9 @@ room at least 15 mm across. The bounds stand where 109 pictures leave a gap:
 Below 0.8 mm a ring is a line, which the narrowest column would cover more than twice.
 
 **Its column.** The middle is the outline moved in by half the width, with its corners mitred. A traced corner is often
-several turns a fraction of a millimetre apart, so the middle is smoothed by 0.03 mm, then by 0.1 and 0.2 where its
-corners can't be mitred in one column. Each column is sewn once by itself before it is taken: along a few middles the
-stitches lean, a fault of the mitred corners that [the roadmap](../plan/roadmap.md) has a step for.
+several turns a fraction of a millimetre apart, so the middle is smoothed by 0.03 mm. Each column is sewn
+once by itself before it is taken, and where its stitches lean the middle is smoothed by 0.1 and then 0.2 mm. They lean along a few
+middles, a fault of the mitred corners that [the roadmap](../plan/roadmap.md) has a step for.
 
 **Beside its neighbours.** 2 frames side by side left a thin gap at each rounded corner. The drawn edge lies farther out
 there than the column's, which has one width all along. So a frame reaches as much farther under the frame beside it. It

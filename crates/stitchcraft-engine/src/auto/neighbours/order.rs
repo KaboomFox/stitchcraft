@@ -762,8 +762,8 @@ fn lie(shapes: &mut Shapes, first: usize, second: usize, (last, once): (bool, bo
     let (beside, under) = (apart && running(first) && column(second), apart && running(second) && column(first));
     let (fill, line) = match (a, b) {
         // A line sews after the frame beside it: sewn before, it lay hidden under the frame's edge (`REQ-AUTO-251`).
-        (Kind::Part, Kind::Area) if shapes.framed(first) && line_beside(painted_second) => (first, second),
-        (Kind::Area, Kind::Part) if shapes.framed(second) && line_beside(painted_first) => (second, first),
+        (Kind::Part, Kind::Area) if shapes.framed(first) && frames::line(painted_second).is_some() => (first, second),
+        (Kind::Area, Kind::Part) if shapes.framed(second) && frames::line(painted_first).is_some() => (second, first),
         (Kind::Area, Kind::Column | Kind::Line | Kind::Part) => (first, second),
         (Kind::Column | Kind::Line | Kind::Part, Kind::Area) => (second, first),
         _ if beside => (first, second),
@@ -774,11 +774,6 @@ fn lie(shapes: &mut Shapes, first: usize, second: usize, (last, once): (bool, bo
         _ => return Ok(None),
     };
     Ok(touch(shapes, fill, line, meter)?.then_some(Beside::Border(fill, line)))
-}
-
-/// Whether `area`, what an area beside a frame paints, is a line: narrower on average than a frame is.
-fn line_beside(area: &[Polygon]) -> bool {
-    frames::thickness(area) < frames::NARROWEST
 }
 
 /// Whether `first` and `second`, what 2 shapes paint, overlap by more than rounding leaves where edges

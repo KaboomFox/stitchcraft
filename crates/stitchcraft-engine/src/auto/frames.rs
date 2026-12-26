@@ -27,7 +27,7 @@ use stitchcraft_plan::profiles::REFERENCE;
 
 use super::guides::Guides;
 use super::neighbours::TOUCHING;
-use super::rules::{self, Breadth, Fired, Measures, RuleId};
+use super::rules::{self, Breadth, Fired, Measures, RuleId, thousandths};
 use super::{AutoParams, Digitized, EDGE_REACH, Stitches, Style, columns, keep_after, micrometres, numbered, outline, parts_of, rows, split_after};
 use crate::design::{Cap, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
 use crate::generate::generate_with;
@@ -191,7 +191,7 @@ fn looked(
     let (large, small): (Vec<_>, Vec<_>) = elements
         .iter()
         .filter_map(|(index, element)| {
-            let rules = rules.get(*index)?.as_ref().filter(|rules| element.automatic && on(rules))?;
+            let rules = rules.get(*index)?.as_ref().filter(|rules| on(rules))?;
             let Shape::Fill { path, .. } = &element.shape else { return None };
             Some((*index, element.as_ref(), rules, across(&path.points().collect::<Vec<_>>())))
         })
@@ -219,7 +219,7 @@ fn looked(
         let (frame, why) = match &part.ring {
             None => (None, None),
             Some(_) if strip(&parts, at, meter)? => (None, None),
-            Some(_) if lined(&parts, at, meter)? > SCRAPS => (None, Some(Kept::Scraps)),
+            Some(_) if thousandths(lined(&parts, at, meter)?) > thousandths(SCRAPS) => (None, Some(Kept::Scraps)),
             Some(ring) => match laid(part, ring, settings, (budget, meter))? {
                 Some(frame) => (Some(frame), None),
                 None => (None, Some(Kept::Leans)),
@@ -228,7 +228,9 @@ fn looked(
         frames.push(frame);
         kept.push(why);
     }
-    while let Some(at) = beside_rows(&parts, &frames, &kept, meter)? {
+    // Each pass takes one frame at the most.
+    for _ in &parts {
+        let Some(at) = beside_rows(&parts, &frames, &kept, meter)? else { break };
         if let (Some(frame), Some(kept)) = (frames.get_mut(at), kept.get_mut(at)) {
             (*frame, *kept) = (None, Some(Kept::Beside));
         }
@@ -306,7 +308,7 @@ fn lined(parts: &[Part<'_>], at: usize, meter: &mut Meter) -> Result<f64, Exhaus
     for other in parts {
         meter.charge(1)?;
         let drawn = other.ring.is_some() || other.polygon.holes.iter().any(|hole| across(hole) >= ROOM);
-        if drawn || other.element.thread.color == part.element.thread.color || thickness(std::slice::from_ref(&other.polygon)) >= NARROWEST {
+        if drawn || other.element.thread.color == part.element.thread.color || line(std::slice::from_ref(&other.polygon)).is_none() {
             continue;
         }
         for (place, length) in other.polygon.rings().flat_map(steps) {
@@ -332,7 +334,7 @@ fn beside(place: Point, polygon: &Polygon, meter: &mut Meter) -> Result<bool, Ex
 fn beside_rows(parts: &[Part<'_>], frames: &[Option<Frame>], kept: &[Option<Kept>], meter: &mut Meter) -> Result<Option<usize>, Exhausted> {
     let rows: Vec<&Part<'_>> = parts.iter().zip(kept).filter(|(_, kept)| kept.is_some()).map(|(part, _)| part).collect();
     for (at, (part, frame)) in parts.iter().zip(frames).enumerate() {
-        meter.charge(1 + rows.len() as u64)?;
+        meter.charge(rows.len() as u64)?;
         let touches = |other: &&Part<'_>| other.element.thread.color != part.element.thread.color && nested(&part.polygon, &other.polygon);
         if frame.is_some() && rows.iter().any(touches) {
             return Ok(Some(at));
@@ -350,10 +352,9 @@ fn nested(a: &Polygon, b: &Polygon) -> bool {
     fills(a, b) || fills(b, a)
 }
 
-/// The frame of `part`, whose ring is `ring`, sewn as a satin column along its middle: of the tries of [`SMOOTHED`] the
-/// first whose corners mitre in one column, or else the first at all, that sews without a leaning or an overlong stitch
-/// (`SC-W0208`, `SC-W0209`). `None` when none does. A traced corner is often several small turns a fraction of a
-/// millimetre apart, and a smoother middle has other rungs.
+/// The frame of `part`, whose ring is `ring`, sewn as a satin column along its middle: the first of the tries of [`SMOOTHED`]
+/// that sews without a leaning or an overlong stitch (`SC-W0208`, `SC-W0209`), or `None` when none does. A traced corner is
+/// often several small turns a fraction of a millimetre apart, and a smoother middle has other rungs.
 fn laid(part: &Part<'_>, ring: &Ring, settings: &DesignSettings, (budget, meter): (&Budget, &mut Meter)) -> Result<Option<Frame>, Exhausted> {
     let narrowest = settings.min_satin_stroke_width.get();
     // A frame as narrow as a line is a column all the same, the narrowest there is.
@@ -361,21 +362,15 @@ fn laid(part: &Part<'_>, ring: &Ring, settings: &DesignSettings, (budget, meter)
     let Ok(width) = Mm::new(width) else { return Ok(None) };
     let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false };
     let element = Element { params: split_after(&part.element.params).0, ..part.element.clone() };
-    let mut legs = None;
     for tolerance in SMOOTHED {
         let Some(line) = closed(&simplify(&ring.middle, tolerance, meter)?) else { continue };
         let made = columns(&element, &line, style, part.rules, meter)?;
-        if made.elements.is_empty() || !sound(&made.elements, settings, (budget, meter))? {
-            continue;
+        if !made.elements.is_empty() && sound(&made.elements, settings, (budget, meter))? {
+            let part = part.polygon.clone();
+            return Ok(Some(Frame { part, width: ring.width, miss: ring.miss, sewn: made.elements, said: made.diagnostics }));
         }
-        let one = made.elements.len() == 1;
-        let frame = Frame { part: part.polygon.clone(), width: ring.width, miss: ring.miss, sewn: made.elements, said: made.diagnostics };
-        if one {
-            return Ok(Some(frame));
-        }
-        legs = legs.or(Some(frame));
     }
-    Ok(legs)
+    Ok(None)
 }
 
 /// The closed line through `points`, whose last is its first.
@@ -420,7 +415,7 @@ pub(super) fn made(
     };
     // The inner edge of one of its frames lies so far past its column's at the most.
     let miss = framed.frames.iter().map(|frame| frame.miss).fold(0.0, f64::max);
-    made.frames = Some((made.elements.len(), miss));
+    made.frames = Some(miss);
     let sewn: Vec<Fired> = framed.frames.iter().map(Frame::fired).collect();
     for frame in framed.frames {
         made.diagnostics.extend(frame.said);
@@ -440,8 +435,13 @@ pub(super) fn made(
 }
 
 /// The width of `parts` on average, were they lines: twice their area over the length of their rings.
-pub(super) fn thickness(parts: &[Polygon]) -> f64 {
+fn thickness(parts: &[Polygon]) -> f64 {
     2.0 * ops::area_of(parts) / parts.iter().flat_map(Polygon::rings).map(length).sum::<f64>()
+}
+
+/// The width of `parts` when they are a line, narrower on average than a frame is, to the micrometre.
+pub(super) fn line(parts: &[Polygon]) -> Option<f64> {
+    Some(thickness(parts)).filter(|width| micrometres(*width) < micrometres(NARROWEST))
 }
 
 /// The length of `ring`.

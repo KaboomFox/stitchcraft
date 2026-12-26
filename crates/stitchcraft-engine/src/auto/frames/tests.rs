@@ -89,3 +89,11 @@ fn req_auto_252_looking_for_frames_costs_work_by_the_length_of_the_rings() {
     assert_eq!((least(&line(6)), least(&line(8))), (Some(1), Some(2)));
     assert_eq!(away(p(2.0, 3.0), &line(4), &mut meter()).unwrap(), 3.0);
 }
+
+#[test]
+fn req_auto_251_an_area_narrower_than_a_frame_to_the_micrometre_is_a_line() {
+    // As wide on average as it is drawn, but for its ends, which a ring doesn't have.
+    let width = |wide: f64| line(&[round(rect((wide, wide), (60.0 - 2.0 * wide, 40.0 - 2.0 * wide)))]);
+    assert_eq!([width(NARROWEST), width(NARROWEST - 0.0004), width(3.0)], [None; 3]);
+    assert!((width(NARROWEST - 0.002).unwrap() - 0.798).abs() < 1e-9);
+}

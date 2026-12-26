@@ -261,7 +261,11 @@ fn diag_sc_i0932_scraps_along_a_frame_leave_it_its_rows() {
     };
     let why = "edge: This frame, 3 mm wide, sews as rows and not as a satin column: thin scraps of other threads lie along it and would stand on the satin.";
     assert_eq!(lined(20.0, 0.4, &BLUE), (false, vec![why.to_string()]));
-    assert_eq!(lined(18.0, 0.4, &BLUE), (true, vec![]));
+    assert_eq!(lined(18.8, 0.4, &BLUE), (true, vec![]));
+    // A frame that so short a line touches doesn't reach under it.
+    let scrap = block("scrap", (10.0, 3.0), (18.0, 0.4), &BLUE);
+    let (elements, _) = made(vec![frame("edge", (0.0, 0.0), (60.0, 40.0), 3.0, &RED, &[]), scrap]);
+    assert_eq!(reaches(&elements, "edge"), [0.3, 0.3]);
     // A thicker one is a shape of the picture, and one in the frame's own thread doesn't stand out.
     assert_eq!(lined(20.0, 1.0, &BLUE), (true, vec![]));
     assert_eq!(lined(20.0, 0.4, &RED), (true, vec![]));
