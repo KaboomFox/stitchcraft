@@ -11,7 +11,9 @@ use stitchcraft_engine::auto::{digitized, expand};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Path, Segment, Shape};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{StitchKind, Thread};
-use stitchcraft_testkit::designs::{BLUE, GREEN, RED, along, capped, fill, in_place, messages, outlined, plain, planned, polylines, widened};
+use stitchcraft_testkit::designs::{
+    BLUE, GREEN, RED, along, capped, columns, fill, in_place, messages, outlined, plain, planned, polylines, widened,
+};
 
 const CLEAN: &str = "auto_clean_lines";
 /// How wide the lines are.
@@ -69,10 +71,10 @@ fn across() -> Element {
 
 #[test]
 fn req_auto_260_a_fill_is_cut_away_under_a_line_drawn_on_it() {
-    // It stays under the line's edge by its pull compensation, and is whole under it with the setting off.
-    assert_eq!((under(&[], across()), under(&[(CLEAN, "false")], across())), (4, 25));
-    // By less where that or its overlap is less, and by its own overlap under columns.
-    assert_eq!(under(&[("auto_pull_compensation_mm", "0.2")], across()), 2);
+    // It stays under the line's edge, and is whole under it with the setting off.
+    assert_eq!((under(&[], across()), under(&[(CLEAN, "false")], across())), (6, 25));
+    // By less where its overlap is less, and by its own overlap under columns, but not by its pull compensation.
+    assert_eq!(under(&[("auto_pull_compensation_mm", "0.2")], across()), 6);
     assert_eq!(under(&[("auto_overlap_mm", "0.3")], across()), 3);
     assert_eq!(under(&[("auto_column_overlap_mm", "1")], across()), 10);
     // A column that a person set is theirs: the fill stays whole under it. So it does under a line that runs.
@@ -88,11 +90,11 @@ fn req_auto_260_a_fill_reaches_no_farther_under_the_line_round_it() {
     let square = corners((0.0, 0.0), (40.0, 40.0));
     let inner = made(vec![ground(&[]), ring("outline", &square, &BLUE)], "ground");
     let inside = |by: f64| sews(&inner, (by, 20.0));
-    assert!(!inside(0.0) && !inside(WIDE / 2.0 - 0.5) && inside(WIDE / 2.0 - 0.3));
+    assert!(!inside(0.0) && !inside(WIDE / 2.0 - 0.7) && inside(WIDE / 2.0 - 0.5));
     // A line beside the ground, which touches it, is reached under as far.
     let beside = line("beside", &[(40.0 + WIDE / 2.0, 0.0), (40.0 + WIDE / 2.0, 40.0)], &BLUE, &[]);
     let reaching = made(vec![ground(&[]), beside], "ground");
-    assert!(sews(&reaching, (40.3, 20.0)) && !sews(&reaching, (40.5, 20.0)));
+    assert!(sews(&reaching, (40.5, 20.0)) && !sews(&reaching, (40.7, 20.0)));
 }
 
 #[test]
@@ -112,6 +114,17 @@ fn req_auto_260_a_frame_goes_by_its_own_rule() {
     for at in [8.75 + 0.3, 11.25 - 0.3] {
         assert!(sews(&drawn, (at, 20.0)) && sews(&traced, (at, 20.0)), "{at}");
     }
+}
+
+#[test]
+fn req_auto_260_a_fill_under_a_line_and_a_column_of_a_part_keeps_each_its_own() {
+    // A bar sewn as a satin column of its shape and a line cross the ground: it lies its overlap under the one and less under
+    // the other.
+    let bar = columns(fill("bar", &[&corners((8.0, -5.0), (12.0, 45.0))], &GREEN, &[]));
+    let ground = made(vec![ground(&[]), bar, across()], "ground");
+    let line = 20.0 - WIDE / 2.0;
+    assert!(sews(&ground, (8.9, 20.0)) && !sews(&ground, (9.1, 20.0)));
+    assert!(sews(&ground, (line + 0.5, 20.0)) && !sews(&ground, (line + 0.7, 20.0)));
 }
 
 #[test]
