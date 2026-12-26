@@ -504,10 +504,11 @@ fn widened(shapes: &mut Shapes, index: usize, past: Past, meter: &mut Meter) -> 
         if past.frame {
             grown = joined(buffered(&grown, past.column, meter))?;
         }
-        let wide = shapes.paint(later).map_or(f64::INFINITY, |(_, parts)| frames::thickness(parts));
+        let thin = |(_, parts): (Kind, &[Polygon])| Some(frames::thickness(parts)).filter(|wide| *wide < frames::NARROWEST);
+        let line = if past.frame { shapes.paint(later).and_then(thin) } else { None };
         if shapes.satin(later) {
             columns.extend(grown);
-        } else if past.frame && wide < frames::NARROWEST {
+        } else if let Some(wide) = line {
             lines.extend(grown);
             narrowest = narrowest.min(wide);
         } else {

@@ -187,21 +187,31 @@ fn looked(
     (budget, meter): (&Budget, &mut Meter),
     said: &mut Vec<Diagnostic>,
 ) -> Result<BTreeMap<usize, Framed>, Exhausted> {
+    // Most designs, a photo among them, have no ring, so the others' parts are found only beside one.
+    let (large, small): (Vec<_>, Vec<_>) = elements
+        .iter()
+        .filter_map(|(index, element)| {
+            let rules = rules.get(*index)?.as_ref().filter(|rules| element.automatic && on(rules))?;
+            let Shape::Fill { path, .. } = &element.shape else { return None };
+            Some((*index, element.as_ref(), rules, across(&path.points().collect::<Vec<_>>())))
+        })
+        .partition(|(.., across)| *across >= ROOM);
     let mut parts = Vec::new();
-    for (index, element) in elements {
-        let Some(rules) = rules.get(*index).and_then(Option::as_ref).filter(|rules| on(rules)) else { continue };
-        let Shape::Fill { path, rule, .. } = &element.shape else { continue };
-        if !element.automatic {
-            continue;
-        }
-        // An area the region code can't join, a bug, is said by its fill.
-        let Ok(polygons) = parts_of(path, *rule, meter)? else { continue };
-        for polygon in polygons {
+    for (index, element, rules, _) in large {
+        for polygon in polygons(element, meter)? {
             let steered = !guides.is_empty() && guides.crossing(&polygon, None, meter)?.is_some();
             let ring = if steered { None } else { ring(&polygon, meter)? };
-            parts.push(Part { index: *index, element, rules, polygon, ring });
+            parts.push(Part { index, element, rules, polygon, ring });
         }
     }
+    if parts.iter().all(|part| part.ring.is_none()) {
+        return Ok(BTreeMap::new());
+    }
+    for (index, element, rules, _) in small {
+        parts.extend(polygons(element, meter)?.into_iter().map(|polygon| Part { index, element, rules, polygon, ring: None }));
+    }
+    // In the order they are painted, as what is said of them is.
+    parts.sort_by_key(|part| part.index);
     let mut frames: Vec<Option<Frame>> = Vec::with_capacity(parts.len());
     // The rings that keep their rows, but the strips of a ground: a frame that touches one keeps its own.
     let mut kept: Vec<Option<Kept>> = Vec::with_capacity(parts.len());
@@ -236,6 +246,12 @@ fn looked(
     }
     framed.retain(|_, framed| !framed.frames.is_empty());
     Ok(framed)
+}
+
+/// The parts of `element`, an area: none where the region code can't join them, a bug that its fill says.
+fn polygons(element: &Element, meter: &mut Meter) -> Result<Vec<Polygon>, Exhausted> {
+    let Shape::Fill { path, rule, .. } = &element.shape else { return Ok(Vec::new()) };
+    Ok(parts_of(path, *rule, meter)?.unwrap_or_default())
 }
 
 /// `polygon` as a ring: one hole with a frame's room in it, and a frame's width, even along [`EVEN`] of its middle.
