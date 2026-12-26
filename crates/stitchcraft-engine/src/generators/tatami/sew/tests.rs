@@ -28,7 +28,17 @@ const TRAVEL: Travel = Travel { length: 2.0, tolerance: 0.2, min_stitch: 1e-6, u
 fn plain<'a>(route: &'a Route, rings: &'a Rings<'a>, (segments, rows): &'a RowSegments, how: &'a Stitching, meter: &mut Meter) -> Sewing<'a> {
     let network = Rows::Straight(segments).network(&route.nodes, rings, &row_steps(route), meter).unwrap();
     let ways = Ways { route, rings, travel: TRAVEL, lines: None, network, start: None };
-    Sewing { ways, stitching: how, segments, rows, pull: Pull::default(), joints: joints(segments, meter).unwrap(), gap_rows: 0, sewn: Vec::new() }
+    Sewing { ways, stitching: how, segments, rows, reach: reaching(Pull::default()), gap_rows: 0, sewn: Vec::new() }
+}
+
+/// Every end reaching as far as `pull` takes it.
+fn reaching(pull: Pull) -> Reach {
+    Reach { pull, most: BTreeMap::new() }
+}
+
+/// The row segments across `part` that `how` sews.
+fn laid(part: &Polygon, how: &Stitching, meter: &mut Meter) -> RowSegments {
+    segments(part, rows(part, &how.grid, meter).unwrap())
 }
 
 /// `sewing` travelling as `travel` says, under `lines` where there are any.
@@ -106,8 +116,9 @@ fn a_needle_that_finds_no_way_jumps_and_says_so_as_a_bug() {
     // With 0.5 mm of pull compensation at each end, the needle still starts on the route's first node, and
     // after the jump at the next row's lengthened start.
     let (rows, how) = ((segments.to_vec(), vec![0, 1]), stitching(false));
-    let pull = Pull { mm: [0.5, 0.5], share: [0.0, 0.0] };
-    let runs = Sewing { pull, ..plain(&route, &rings, &rows, &how, meter) }.sew(&mut SplitMix64::new(1), meter, &mut warnings).unwrap();
+    let pull = Pull { mm: [0.5, 0.5], share: [0.0, 0.0], open: 0.0 };
+    let runs =
+        Sewing { reach: reaching(pull), ..plain(&route, &rings, &rows, &how, meter) }.sew(&mut SplitMix64::new(1), meter, &mut warnings).unwrap();
     assert_eq!((runs[0].first(), runs[1].first()), (Some(&p(0.0, 0.5)), Some(&p(6.5, 2.0))));
 }
 
@@ -125,7 +136,7 @@ fn req_fill_tat_005_every_way_under_the_rows_lies_inside_the_part() {
     let meter = &mut Budget::DEFAULT.meter();
     let rings = Rings::new(&part, meter).unwrap();
     let how = Stitching { grid: Grid { angle: 30.0, spacing: 0.25, end_spacing: None }, ..stitching(false) };
-    let rows = segments(&part, &how, meter).unwrap();
+    let rows = laid(&part, &how, meter);
     let route = route(&rings, Rows::Straight(&rows.0), None, None, meter).unwrap().unwrap();
     let lines = Underpath::new(&part, &rings, &route.nodes, Rows::Straight(&rows.0), 30.0, meter).unwrap();
     let travel = Travel { underpath: true, ..TRAVEL };
@@ -167,7 +178,7 @@ fn req_fill_tat_001_a_needle_inside_leads_in_from_the_lines_nearest_node_to_the_
     let meter = &mut Budget::DEFAULT.meter();
     let rings = Rings::new(&part, meter).unwrap();
     let how = stitching(false);
-    let rows = segments(&part, &how, meter).unwrap();
+    let rows = laid(&part, &how, meter);
     let needle = p(3.0, 4.6);
     let mut route = route(&rings, Rows::Straight(&rows.0), Some(needle), None, meter).unwrap().unwrap();
     let Some(&Step::Row { from: start, .. }) = route.steps.get(1) else { panic!("{:?}", route.steps) };
@@ -213,7 +224,7 @@ fn sew_rows(order: &[usize], how: &Stitching, gap_rows: usize, pull: Pull) -> Ve
     let route = Route { nodes: nodes.collect(), steps };
     let rows = (segments, (0..8).collect());
     let mut warnings = Vec::new();
-    let mut sewing = Sewing { pull, gap_rows, ..plain(&route, &rings, &rows, how, meter) };
+    let mut sewing = Sewing { reach: reaching(pull), gap_rows, ..plain(&route, &rings, &rows, how, meter) };
     let runs = sewing.sew(&mut SplitMix64::new(1), meter, &mut warnings).unwrap();
     assert_eq!(warnings, Vec::new());
     runs
@@ -274,7 +285,7 @@ fn req_fill_tat_007_the_travel_to_the_end_from_beside_it_ends_no_stretch() {
     let part = rectangle(9.0);
     let meter = &mut Budget::DEFAULT.meter();
     let rings = Rings::new(&part, meter).unwrap();
-    let rows = segments(&part, &stitching(false), meter).unwrap();
+    let rows = laid(&part, &stitching(false), meter);
     let route = route(&rings, Rows::Straight(&rows.0), None, Some(p(-5.0, 3.5)), meter).unwrap().unwrap();
     let Some(&Step::Travel { from, beside, leaves, .. }) = route.steps.last() else { panic!("{:?}", route.steps) };
     assert_eq!((route.nodes[from].point, beside, leaves), (p(0.0, 3.0), true, false));
@@ -313,7 +324,7 @@ fn req_fill_tat_007_past_the_part_s_end_there_are_no_gap_rows_and_the_needle_sew
 fn req_fill_tat_006_rows_and_gap_rows_reach_past_their_ends_and_travel_joins_the_ends() {
     // 0.5 mm past each row's left end and 0.25 mm plus a tenth of its 10 mm past its right end: rows
     // from x = -0.5 to 11.25, gap rows too, each handing over straight to the next.
-    let pull = Pull { mm: [0.5, 0.25], share: [0.0, 0.1] };
+    let pull = Pull { mm: [0.5, 0.25], share: [0.0, 0.1], open: 0.0 };
     let run = two_stretches(5, 2, pull).concat();
     let ends = [(11.25, 5.0), (11.25, 6.0), (-0.5, 6.0), (-0.5, 7.0), (11.25, 7.0), (11.25, 5.0), (11.25, 8.0), (-0.5, 8.0)];
     assert!(passes(&run, &ends), "{run:?}");
@@ -324,7 +335,7 @@ fn req_fill_tat_006_rows_and_gap_rows_reach_past_their_ends_and_travel_joins_the
     }
     // 12 mm past each row's left end, more than the row's own 10 mm: each row is still sewn from the end the
     // route enters it by, row 1 rightwards and row 2 back.
-    let far = two_stretches(5, 0, Pull { mm: [12.0, 0.0], share: [0.0, 0.0] }).concat();
+    let far = two_stretches(5, 0, Pull { mm: [12.0, 0.0], share: [0.0, 0.0], open: 0.0 }).concat();
     assert!(passes(&far, &[(-12.0, 1.0), (10.0, 1.0), (10.0, 2.0), (-12.0, 2.0)]), "{far:?}");
 }
 

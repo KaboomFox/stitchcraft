@@ -40,6 +40,8 @@ pub const ROW_ENDS: &str = "auto_clear_row_ends";
 /// The key of the switch that sews each piece of a letter sewn as rows onward, from the letter before to the next
 /// (`REQ-FONT-070`).
 pub const ROWS_ONWARD: &str = "auto_rows_onward";
+/// The key of the switch that keeps the openings of small letters open (`REQ-AUTO-249`).
+pub const OPEN_LETTERS: &str = "auto_open_letters";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -544,6 +546,14 @@ params! {
         /// and turn by more than 60° then sews a column to each side of the corner.
         auto_mitred_corners: Toggle = "true", label "Mitred corners",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more
+        /// of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn
+        /// together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on
+        /// to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the
+        /// letters of a font file. Off, every word sews level rows.
+        auto_open_letters: Toggle = "true", label "Open small letters",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -614,12 +624,13 @@ mod tests {
                     STOP_JUMP,
                     STOPS,
                     ROWS_ONWARD,
-                    CORNERS_MITRED
+                    CORNERS_MITRED,
+                    OPEN_LETTERS
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, and the corners mitred,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, and small letters kept open,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -644,7 +655,8 @@ mod tests {
                     STOP_JUMP,
                     STOPS,
                     ROWS_ONWARD,
-                    CORNERS_MITRED
+                    CORNERS_MITRED,
+                    OPEN_LETTERS
                 ]
             ]
             .concat()

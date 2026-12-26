@@ -159,7 +159,7 @@ insets and its shortest random split. A choice leaves out the options that a tex
 custom locks, and `fill_method` leaves out Ink/Stitch's legacy fill, which StitchCraft sews as a tatami fill
 (`REQ-FILL-005`). `satin_column` belongs to the effect, which sets it from its family. From M13.26 the fill's dialog
 has `turn_stitches`, the switch that automatic digitizing sets on its own fills, from M13.102 `clear_row_ends`, which it
-sets on its pieces sewn as rows, from M13.104 `rows_order`, which it sets on them too, and every stitch effect's
+sets on its pieces sewn as rows, from M13.104 `rows_order`, which it sets on them too, from M13.117 `open_gaps_mm`, which it sets on the letters of small words, and every stitch effect's
 dialog `digitized_as`, last of the settings every element shares: VectorCraft admits an effect record only
 with the parameters its manifest takes, and an expanded part sets them (`REQ-VC-035`,
 [Expand](image-to-embroidery.md#expand)). The Auto effect's dialog
@@ -168,7 +168,7 @@ the bounds of the rules and the 2 limits of the cover's measure (M13.21), the ba
 the 4 limits of how thick a design sews (M13.29), how far outlines are smoothed (M13.52), how far an
 area lies under a part's satin column (M13.55), whether each thread is threaded once (M13.63), whether the
 pieces sewn as rows keep their rows' ends clear (M13.102), the stops before the longest jump threads (M13.105), whether a line's
-corners are mitred (M13.90), and whether each thread's shapes are ordered together (M13.108). The
+corners are mitred (M13.90), whether small letters keep their openings (M13.117), and whether each thread's shapes are ordered together (M13.108). The
 smoothing and the area under a column are off unless `--set` asks for them.
 The switch that sews an outline round each fill has a row since M13.28, in the offset's place. The switch that sews a shape's narrow parts as rows has a row since M13.97, after it. The dialog
 opens with

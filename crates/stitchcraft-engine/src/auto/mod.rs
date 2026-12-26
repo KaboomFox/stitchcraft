@@ -96,6 +96,7 @@ mod marks;
 mod mitre;
 mod narrow;
 mod neighbours;
+mod openings;
 mod params;
 mod rows;
 pub mod rules;
@@ -120,11 +121,12 @@ pub(crate) use neighbours::default_base_layer;
 pub(crate) use neighbours::{Again, Thick};
 use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
+pub(crate) use openings::led;
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
     GLYPH_ROUTE, IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS,
-    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OVERLAP, PREFER, ROW_ENDS,
-    ROWS_ONWARD, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
+    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER,
+    ROW_ENDS, ROWS_ONWARD, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -620,6 +622,9 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // The elements with settings that are set as digitizing's own sew as it made them too (`REQ-AUTO-143`).
     let mut base = beside.base;
     ground::opened(&mut elements, &made, &base, budget);
+    if glyphs.is_empty() {
+        openings::opened(&mut elements, &made, &base, budget);
+    }
     let elements = expand::marked(Cow::Owned(elements), &mut base, &mut made);
     let limits = expand::limits(limits, &made, &design.settings);
     let leaning = style::leaning(&tally, &elements, &made);
