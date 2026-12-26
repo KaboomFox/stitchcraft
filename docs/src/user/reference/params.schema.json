@@ -269,6 +269,18 @@
         "stability": "experimental"
       }
     },
+    "auto_join_letters": {
+      "default": true,
+      "description": "Whether the thread goes on from letter to letter at the foot of both, or at their head where they come nearer there. On, the default, a thread of up to 2.5 mm is sewn on so in place of a jump, the dot of an `i` in a font file's text is reached from the letter's foot, under its rows, and a jump across a word space in such a text goes from foot to foot. Letters less than 0.6 mm apart sew on where they come nearest: their own thread hides the join. Off, every thread between letters lies where they come nearest, often at half their height, where it reads as a line struck through the word, and most of those over 1 mm are jumps to cut by hand.",
+      "title": "Join letters at their foot",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_max_reach": {
       "default": 1.4,
       "description": "How far a part reaches from one of its centre lines on both sides of the line, at the most, for it to sew as satin columns: the distance, divided by the radius of the widest circle that fits inside the part centred on its lines. A column's edges lie as far from its line as that circle reaches, so it measures 1, on one side or the other. A star measures 1.6 to 2.6: its centre line runs from one point to another, and its other points lie far from the line on both sides. One column along that line would sew them as bumps, so a part that reaches farther is filled. A sharp corner reaches far on one side only, and stays a column.",
@@ -3949,7 +3961,8 @@
           "auto_rows_onward",
           "auto_mitred_corners",
           "auto_open_letters",
-          "auto_satin_frames"
+          "auto_satin_frames",
+          "auto_join_letters"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

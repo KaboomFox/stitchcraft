@@ -225,6 +225,8 @@ impl<'a> Assembly<'a, '_, '_> {
     /// 2 groups of one thread, `routing` may have the needle sew a run in place of the jump or of the stitch
     /// ([`Routing::run`]).
     fn join(&mut self, group: Group<'a>, meter: &mut Meter) -> Result<(), Exhausted> {
+        // Where a jump to a letter's mark lands on the letter, the way from there up to the mark (`REQ-FONT-071`).
+        let mut climb = Vec::new();
         // Threads are compared by colour, as Ink/Stitch compares them: a name alone changes nothing.
         if group.thread.color != self.thread.color {
             reach!("REQ-ASM-001");
@@ -255,22 +257,27 @@ impl<'a> Assembly<'a, '_, '_> {
             match run {
                 Some(run) => self.stitch(&run, Provenance::new(group.reference, Role::Travel), meter)?,
                 None if sews_on => {}
-                None => self.tie_off(meter)?,
+                None => {
+                    climb = self.routing.as_ref().map(|routing| routing.climbed([open.element, group.element])).unwrap_or_default();
+                    self.tie_off(meter)?;
+                }
             }
         }
         self.place += 1;
+        let landed: Vec<Point> = climb.iter().chain(group.stitches).copied().collect();
         let tie_in = if self.open.is_none() && group.locks().0 {
             reach!("REQ-LCK-001");
-            self.lock(tie_in(group.stitches, &group.generated.common, meter)?, group)
+            self.lock(tie_in(&landed, &group.generated.common, meter)?, group)
         } else {
             Vec::new()
         };
         if self.open.is_none()
-            && let Some(&landing) = tie_in.first().or(group.stitches.first())
+            && let Some(&landing) = tie_in.first().or(landed.first())
         {
             self.builder.jump(landing, Provenance::new(group.reference, Role::Travel));
         }
         self.stitch(&tie_in, Provenance::new(group.reference, Role::Lock), meter)?;
+        self.stitch(&climb, Provenance::new(group.reference, Role::Travel), meter)?;
         let (underlay, rest) = group.stitches.split_at(group.underlay.min(group.stitches.len()));
         self.stitch(underlay, Provenance::new(group.reference, Role::Underlay), meter)?;
         self.stitch(rest, Provenance::new(group.reference, group.role), meter)?;

@@ -44,6 +44,7 @@ use stitchcraft_params::Family;
 use stitchcraft_plan::Rgb;
 
 use crate::assemble::threaded;
+use crate::auto::feet::Ways;
 use crate::auto::{OUTLINE_WIDTH as THREAD, led};
 use crate::design::Element;
 use crate::generate::Generated;
@@ -420,6 +421,8 @@ pub(crate) struct Routing<'m> {
     cover: Cover,
     /// The elements that automatic digitizing made.
     made: &'m BTreeSet<ElementId>,
+    /// How the letters of its texts are joined.
+    ways: Option<&'m Ways>,
     meter: Meter,
     /// The element at whose move the work ran out.
     out_at: Option<ElementId>,
@@ -432,9 +435,14 @@ impl<'m> Routing<'m> {
         let first = elements.iter().find(|(element, _)| made.contains(&element.id))?.0;
         let mut meter = budget.meter();
         Some(match Cover::painted(elements, &mut meter) {
-            Ok(cover) => Routing { cover, made, meter, out_at: None },
-            Err(_) => Routing { cover: Cover::default(), made, meter, out_at: Some(first.id.clone()) },
+            Ok(cover) => Routing { cover, made, ways: None, meter, out_at: None },
+            Err(_) => Routing { cover: Cover::default(), made, ways: None, meter, out_at: Some(first.id.clone()) },
         })
+    }
+
+    /// These moves with the letters of the design's texts joined as `ways` says (`REQ-FONT-071`).
+    pub(crate) fn joining(self, ways: &'m Ways) -> Self {
+        Routing { ways: Some(ways), ..self }
     }
 
     /// The needle points of a run in place of the move between `ends`, from an element to the `place`th
@@ -449,6 +457,10 @@ impl<'m> Routing<'m> {
         if let Some(places) = led(elements, ends) {
             return Some(places.to_vec());
         }
+        // And those of a font file's text by their places (`REQ-FONT-071`).
+        if let Some(way) = self.ways.and_then(|ways| ways.sewn(elements.map(|element| &element.id))) {
+            return Some(way);
+        }
         let moved = Move::new(&self.cover, ends, place, colour);
         if sews_on && moved.showing() < SHOWS {
             return None;
@@ -457,6 +469,12 @@ impl<'m> Routing<'m> {
             self.out_at = Some(elements[1].id.clone());
             None
         })
+    }
+
+    /// The needle points from where a jump between `elements` lands on a letter up to its mark, the second of them, under the
+    /// letter's rows (`REQ-FONT-071`); none for any other jump.
+    pub(crate) fn climbed(&self, elements: [&Element; 2]) -> Vec<Point> {
+        self.ways.map_or(Vec::new(), |ways| ways.climbed(elements.map(|element| &element.id)))
     }
 
     /// Whether the move between `ends`, from an element to the next of `elements`, may be sewn on where the
