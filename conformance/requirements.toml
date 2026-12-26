@@ -3759,6 +3759,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-045"
+area = "cli"
+level = "L1"
+statement = "A picture given without a style that has the flat pixels of a drawing (REQ-CLI-029) is laid as a photo (REQ-CLI-028) when it falls into more than 9,000 pieces, in `stitch plan`, `stitch export` and `stitch expand`. Each of its pixels, of an alpha of 128 or more, is taken as the nearest (HyAB) of the colours it is drawn in (REQ-CLI-039), of which there are at most 10 whatever `--colours` asks. A piece is 4 pixels or more of one colour, joined at their sides. SC-I1208 says why, and to give `--style logo` for a logo. With `--style logo` the pieces aren't counted, and the picture is traced as a drawing."
+rationale = "The bark, leaves or fur of a photo with a plain sky or ground aren't flat, so they count for nothing in REQ-CLI-029, and 6 of 48 photos of 5 to 42 megapixels pass for a drawing. Traced as one, they take VectorCraft 21 to 51 seconds and `stitch` minutes. 2,892 pictures of drawings, 300 to 6,000 pixels wide, as clean and soft PNG files and as JPEG files at quality 70 and 50, enlarged and with a shadow, fell into 4,640 pieces at the most, 79 pictures of photos laid flat in 4 to 9 colours into 2,671, and the 6 photos into 18,836 to 216,457. The shapes of the finished trace don't part them: one of the 6 has 918, and drawings have had 2,139. Counting takes 1.4 to 3.2 seconds on the 6."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

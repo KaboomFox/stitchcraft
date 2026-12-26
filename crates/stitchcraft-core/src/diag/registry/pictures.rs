@@ -72,6 +72,11 @@ macro_rules! picture_codes {
         ///
         /// With `--style photo` every picture is laid so. The message then says when its pixels are those of a flat
         /// drawing. A logo keeps its own colours and its small lettering without the style.
+        ///
+        /// Without a style, a picture with the flat pixels of a drawing is laid so too when the rest of it falls into more
+        /// than 9,000 pieces, as a tree before a white sky does. No logo measured has more than 4,640. The message then says so.
+        /// If the picture is a drawing all the same, give `--style logo`: it is traced in its own colours, which can take
+        /// minutes, or end with an error when it is too much to plan.
         PhotoLaid = "SC-I1208", Info, "Photo laid in a few colours of its own";
 
         /// `stitch` couldn't read the picture's pixels, so it couldn't tell whether it is a photo and pick

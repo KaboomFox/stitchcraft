@@ -12,6 +12,7 @@ use stitchcraft_render::{Settings, Style};
 use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs, sample};
 
 use crate::commands::plan::Source;
+use crate::trace::Told;
 
 /// stitch — StitchCraft machine embroidery.
 #[derive(Debug, Parser)]
@@ -524,9 +525,10 @@ impl ReadingArgs {
         rules
     }
 
-    /// Whether the photo style is asked for: a picture is then laid as a photo, whatever its pixels say (`REQ-CLI-037`).
-    pub fn photo(&self) -> bool {
-        self.style.is_some_and(|preset| preset.name == "photo")
+    /// What the style asked for says a picture is, whatever its pixels say: a photo (`REQ-CLI-037`), or else a drawing when
+    /// its flat pixels are one's (`REQ-CLI-045`). Nothing without a style.
+    pub fn told(&self) -> Option<Told> {
+        self.style.map(|preset| if preset.name == "photo" { Told::Photo } else { Told::Drawing })
     }
 }
 

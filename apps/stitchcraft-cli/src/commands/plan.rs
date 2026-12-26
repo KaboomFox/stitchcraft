@@ -362,7 +362,7 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     // With `--subject`, the picture's subject is cut out, and VectorCraft traces the cut-out.
     let tracing_for = asked.unwrap_or(profiles::REFERENCE);
     // The colours a person keeps are read before anything runs: a mistake costs no cut-out and no trace.
-    let tracing = match picture.then(|| trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.photo())).transpose() {
+    let tracing = match picture.then(|| trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.told())).transpose() {
         Ok(tracing) => tracing,
         Err(why) => return Outcome::usage(why),
     };

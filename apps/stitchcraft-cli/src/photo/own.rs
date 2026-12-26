@@ -21,6 +21,7 @@
 //! Every loop over pixels charges the meter, and ties go to the first, so that a drawing gets the same colours on
 //! every platform.
 
+pub mod pieces;
 pub mod rims;
 
 use std::collections::BTreeMap;
