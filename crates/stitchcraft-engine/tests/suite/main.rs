@@ -26,6 +26,7 @@ mod auto_drawing;
 mod auto_even_zigzag;
 mod auto_expand;
 mod auto_fabric;
+mod auto_frames;
 mod auto_guides;
 mod auto_lettering;
 mod auto_letters;

@@ -313,10 +313,10 @@ pub(super) fn held(element: &Element, rules: AutoParams) -> AutoParams {
 /// background (`REQ-FONT-040`), and no part of it is filled for the unevenness of its width (`REQ-FONT-063`):
 /// a glyph is drawn thick and thin on purpose, so its parts go by their columns. A glyph digitized as any shape
 /// is ([`letters::Strokes::Shape`]) keeps the element's `auto_fill_uneven`. The other settings stay as the
-/// element sets them.
+/// element sets them, but that no ring of a glyph is a frame (`REQ-AUTO-250`).
 fn glyph_rules(rules: &AutoParams, frame: &Frame) -> AutoParams {
     let fill_uneven = rules.auto_fill_uneven && frame.strokes() == Some(letters::Strokes::Shape);
-    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: fill_uneven, ..rules.clone() }
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: fill_uneven, auto_satin_frames: false, ..rules.clone() }
 }
 
 /// Whether `element` is a glyph of a font file ([`Lettered::Glyph`]).

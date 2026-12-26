@@ -28,7 +28,7 @@ use stitchcraft_plan::profiles::REFERENCE;
 use super::guides::Guides;
 use super::neighbours::TOUCHING;
 use super::rules::{self, Breadth, Fired, Measures, RuleId};
-use super::{AutoParams, Digitized, EDGE_REACH, Stitches, Style, columns, glyph, keep_after, numbered, outline, parts_of, rows, split_after};
+use super::{AutoParams, Digitized, EDGE_REACH, Stitches, Style, columns, keep_after, micrometres, numbered, outline, parts_of, rows, split_after};
 use crate::design::{Cap, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
 use crate::generate::generate_with;
 use crate::generators::{Neighbours, mm};
@@ -190,7 +190,7 @@ fn looked(
     for (index, element) in elements {
         let Some(rules) = rules.get(*index).and_then(Option::as_ref).filter(|rules| on(rules)) else { continue };
         let Shape::Fill { path, rule, .. } = &element.shape else { continue };
-        if !element.automatic || glyph(element) {
+        if !element.automatic {
             continue;
         }
         // An area the region code can't join, a bug, is said by its fill.
@@ -241,7 +241,7 @@ fn looked(
 fn ring(polygon: &Polygon, meter: &mut Meter) -> Result<Option<Ring>, Exhausted> {
     let [hole] = polygon.holes.as_slice() else { return Ok(None) };
     let width = thickness(std::slice::from_ref(polygon));
-    if !(NARROWEST..=WIDEST).contains(&width) || across(hole) < ROOM {
+    if !(micrometres(NARROWEST)..=micrometres(WIDEST)).contains(&micrometres(width)) || micrometres(across(hole)) < micrometres(ROOM) {
         return Ok(None);
     }
     let whole = Polygon { outline: polygon.outline.clone(), holes: Vec::new() };

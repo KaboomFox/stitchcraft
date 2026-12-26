@@ -396,7 +396,8 @@ joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-
 in the order as any automatic element does, nearest next. A word sews letter by letter. None of them
 reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay
 of its own, 0.2 mm of pull compensation at each end of its rows and no expansion, and no fill of the shape
-sews an outline (`REQ-AUTO-228`). The code is `stitchcraft_engine::auto::rows`.
+sews an outline (`REQ-AUTO-228`). The code is `stitchcraft_engine::auto::rows`. A frame round a
+picture is the exception since M13.121: it sews as [a satin column](#frames-sew-as-satin).
 
 Satin letters of about 6 to 12 mm sewed thicker and rougher than C's flat rows. Where an arm ends under a
 stroke that runs on, its column was pushed past the join by its pull compensation, and the stroke's column
@@ -557,6 +558,73 @@ the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either wa
 
 ![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
 <!-- /shot -->
+
+### Frames sew as satin
+
+Since M13.121 the border round a patch or a badge sews as a satin column along its middle, where it is drawn as an
+area (`REQ-AUTO-250` to `REQ-AUTO-252`, `auto_satin_frames`, on by default). The code is
+`stitchcraft_engine::auto::frames`.
+
+A trace gives a border as a ring: an area with a hole. As [rows](#narrow-parts-sew-as-rows) it sewed long flat rows
+along the top and the foot and short ones up the sides, with stairs wherever it slants or bends. Of all that looks
+wrong on 60 logos, patches and words, this was seen most, on 18 of 20 patches. The same border drawn as a line was a
+smooth column with [mitred corners](#a-lines-corners) already. So a ring that is a frame sews as that line.
+
+A navy frame 3 mm wide and a gold one of 1.6 mm, with the setting off and on:
+
+<!-- shot: auto-satin-frames -->
+<!-- /shot -->
+
+**What a frame is.** A part of an area with one hole, 0.8 to 5.5 mm wide on average, about as wide all along, round a
+room at least 15 mm across. The bounds stand where 109 pictures leave a gap:
+
+| Bound | on one side | on the other |
+|---|---|---|
+| room inside, 15 mm | rings of letters and small drawings: 13.7 mm or less | frames: 22.9 mm or more |
+| even along 60 % of its length | the paper round a rounded patch: under 10 % | a square patch with rounded corners: 79 % or more |
+| 5.5 mm wide at the most | the widest frame seen, 5.25 mm: stitches of 6.8 mm | drawn 6 mm wide: stitches of 7 mm, the machine's longest, and a nick at the corners |
+
+Below 0.8 mm a ring is a line, which the narrowest column would cover more than twice.
+
+**Its column.** The middle is the outline moved in by half the width, with its corners mitred. A traced corner is often
+several turns a fraction of a millimetre apart, so the middle is smoothed by 0.03 mm, then by 0.1 and 0.2 where its
+corners can't be mitred in one column. Each column is sewn once by itself before it is taken: along a few middles the
+stitches lean, a fault of the mitred corners that [the roadmap](../plan/roadmap.md) has a step for.
+
+**Beside its neighbours.** 2 frames side by side left a thin gap at each rounded corner. The drawn edge lies farther out
+there than the column's, which has one width all along. So a frame reaches as much farther under the frame beside it. It
+does so only beside a shape that lies along 3 quarters of its edge. Beside a few scraps it would reach out over bare
+cloth. A line thinner than 0.8 mm that touches a frame sews after it, or the frame's edge would hide it.
+
+**What keeps its rows,** each said with `SC-I0932`:
+
+- A frame that scraps line. The blur of a JPEG file leaves thin bits of a third colour between 2 others. They sew after
+  the frame and would stand on the satin.
+- A frame whose stitches would lean however its middle is smoothed.
+- A frame that touches one of these. Satin beside rows hid half of the other's edge.
+- All frames of a design, when finding them takes more work than the budget.
+
+A strip of the picture's ground between 2 borders isn't a frame, and keeps its rows without a word.
+
+Measured on 2026-12-26 on 109 pictures of logos and patches, each traced clean, softened and from a JPEG file, against
+`main` at `3752eb2b`. Of the 326 plans 178 change:
+
+| Measure | before | the rule |
+|---|---:|---:|
+| judged side by side, 58 clean and soft plans | 0 better | 49 better, 9 level |
+| judged side by side, all 48 changed JPEG plans | 0 better | 43 better, 5 level |
+| plans above 4 fills | 1 | 1 |
+| threads left to cut, 3 mm or longer | 1,040 | 1,021 |
+| stops in the same thread | 382 | 429 |
+| thickest spot at the median, 65 clean pictures that change | 3.2 fills | 3.9 fills |
+| cloth above 3 fills on each of them, on average | 3.8 mm² | 86 mm² |
+| longest stitch of a frame | | 6.8 mm |
+
+What gets worse: the thread lies thicker along the edges, where columns meet. The measure that planning goes by stays at 4
+fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. The machine
+stops 47 times more over all the plans, for jumps of its own that start elsewhere. Where a frame turns along an arc,
+its corners look a little more pointed than drawn. A frame of a millimetre on bare cloth pulls in, which only a sewn
+piece can measure. A judge can tell satin from rows, so no look at them is blind to which rule made them.
 
 ### Choosing a style
 

@@ -4602,6 +4602,33 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-250"
+area = "auto"
+level = "L2"
+statement = "With the shape's `auto_satin_frames` on, its default, digitizing sews each frame of an automatic area that sews its narrow parts as rows (REQ-AUTO-226) as a satin column along its middle. A frame is a part with exactly one hole, whose box is 15 mm or more across its smaller side. The part is 0.8 to 5.5 mm wide on average, twice its area over the length of its 2 edges. Its middle, its outline moved in by half that width, is one ring, and along 60 % of it or more each edge lies half the width away, give or take 20 % of that or 0.1 mm, whichever is more. The column is the closed line along the middle, as wide as the part and no narrower than a satin column may be, with mitred corners (REQ-AUTO-233), and the settings that a stroke's column gets (REQ-AUTO-003). The middle is first smoothed by 0.03 mm, and by 0.1 and 0.2 mm where its corners can't be mitred in one column so. The area's other parts sew as before, ahead of its frames, and SC-I0912 names the rule `frame` and the width of each. A part that a guide crosses is no frame (REQ-AUTO-109), and nor is one of a font file's glyph. With the setting off, and in a design without a frame, the design plans the same machine file as before the rule, byte for byte."
+rationale = "A traced picture gives a patch's border as an area with a hole. As level rows it sewed long flat rows along the top and the foot, short ones up the sides, and stairs wherever it slanted or bent: the flaw seen most in a blind look at 60 logos, patches and words, in 18 of 20 patches. The same border drawn as a line was a smooth column already. Measured 2026-12-26 (M13.121) on 109 pictures, each traced clean, softened and from a JPEG file: 178 of 326 plans have a frame. Of 58 clean and soft ones judged beside the rows the satin was better on 49, level on 9 and worse on none, and of all 48 JPEG ones better on 43, level on 5 and worse on none. No plan sews above 4 fills that didn't before, and 1,021 threads are left to cut where 1,040 were. The rule's price is thread at the edges, where columns meet: on the 65 clean pictures that change the thickest spot goes from 3.2 to 3.9 fills at the median and the cloth above 3 fills from 4 to 86 mm², and stops in the same thread go from 382 to 429 over all the plans. The bounds stand where the pictures leave a gap. The rings of letters and small drawings have 13.7 mm of room at the most, and frames 22.9 at the least. A frame is even along 0.79 of its length or more, and the paper round a rounded patch along less than 0.1. Below 0.8 mm the narrowest column covers more than twice the line. A frame 5.25 mm wide, the widest seen, sews stitches of up to 6.8 mm, and one of 6 mm sewed 7.0 mm, the machine's longest, with a nick at its corners."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-251"
+area = "auto"
+level = "L2"
+statement = "A frame's column (REQ-AUTO-250) reaches past a rail under the shapes sewn after it (REQ-AUTO-029, REQ-AUTO-167) when they cover more than 75 % of the rail, each of them grown by the reach. Under a satin column it reaches `auto_column_reach_mm` and as much farther as the frame's inner edge lies past its column's at the most, and no farther than the overlap. An automatic area narrower on average than 0.8 mm sews after a frame of another thread that it touches, as a line does after the fill it borders (REQ-AUTO-010)."
+rationale = "A frame of a rounded patch is drawn wider at its corners than along its sides, and a column has one width. So 2 frames side by side, each in satin, left a thin gap of cloth at each rounded corner. With the reach the cloth left bare on 109 clean pictures is 0. A shape beside a frame lies along nearly all of a rail, 0.86 or more on every pair measured, and scraps along 0.61 at the most: going by half the rail, a frame reached 1 mm out over bare cloth beside a few scraps. A thin line round the picture's ground lies on the frame's edge, and sewed before the frame it was hidden."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-252"
+area = "auto"
+level = "L2"
+statement = "4 things leave a ring that is a frame by its shape (REQ-AUTO-250) its rows. (1) It is a strip of the ground: it lies in the hole of another such ring, and an area in its own thread fills 80 % or more of the room inside it. (2) Scraps line it: parts of other threads narrower than 0.8 mm on average, which are no rings themselves and close round no room of 15 mm, touch more than 5 % of the length of its edges. (3) No column along its middle, smoothed by 0.03, 0.1 or 0.2 mm, sews alone without a leaning stitch or one that is too long (SC-W0208, SC-W0209). (4) It touches a ring of another thread that keeps its rows by 2, 3 or 4, one filling the hole of the other to 1 mm by their boxes. SC-I0932 names the shape and says which, but for a strip of the ground, which is no frame. Looking for the frames of a design, and trying their columns, has the work budget once for the whole design. When that is spent every ring keeps its rows, and SC-I0932 says so once."
+rationale = "A strip of the ground between 2 borders covered the thin lines drawn along it. The blur of a JPEG file leaves scraps of a third thread between 2 colours, which sew after the frame and stood on its satin, where rows drew them in: in the first blind look 4 of the 5 worst JPEG pictures were worse than the rows. Scraps line none of the clean pictures' frames, and of 64 in JPEG files 45 for less than 5 % and the others for 7 % or more. A satin column along a few traced middles leans, with stitches of up to 12 mm, a fault of the mitred corners that no smoothing cures for all, so each column is sewn before it is taken. A frame in satin beside one in rows hid half of the other's edge."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-247"
 area = "auto"
 level = "L2"
