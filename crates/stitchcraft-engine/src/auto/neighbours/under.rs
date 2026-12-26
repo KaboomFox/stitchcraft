@@ -29,6 +29,11 @@
 //! the whole overlap a narrow column lies whole on the area and sews thick. The setting is empty by
 //! default, which is the overlap, and the area is then taken as before, step for step (`REQ-AUTO-158`).
 //!
+//! A frame that touches another ring is the exception (`auto::frames`, `REQ-AUTO-254`). At their corners both columns and
+//! the area lie on each other, and sewed more than 4 fills. So with the setting empty the area keeps only its pull
+//! compensation under such a frame, as far as its rows pull in. Under a lone frame it keeps the overlap: there the cloth
+//! opened when it was pulled.
+//!
 //! The areas are taken from the last to the first, so that each one meets the shapes sewn after it as they
 //! are sewn, with their own overlaps. For the area `a`:
 //!
@@ -359,10 +364,11 @@ struct Reach {
     /// Under a satin column sewn after it, either way, and no more than its overlap: `auto_column_overlap_mm`
     /// (`REQ-AUTO-157`), or its pull compensation when that is empty.
     column: f64,
-    /// Whether `column` holds under a part's satin column: only when a person set it. Else that is its overlap.
-    parts: bool,
-    /// Whether `column` holds under a drawn line's satin column, as `auto_clean_lines` has it (`REQ-AUTO-260`). Else the
-    /// area is sewn whole under a line, and reaches its overlap under one it meets.
+    /// Whether, of the parts' columns, `column` is for the frames that touch another ring alone (`REQ-AUTO-254`), as it is
+    /// with the setting empty: under any other part's column the area then keeps its overlap.
+    touching: bool,
+    /// Whether `column` holds under a drawn line's column too, as `auto_clean_lines` has it (`REQ-AUTO-260`). Else the area
+    /// is sewn whole under a line, and reaches its overlap under one it meets.
     lines: bool,
     /// The angle of its rows, in degrees.
     angle: f64,
@@ -372,10 +378,10 @@ impl Reach {
     /// The reach of an area with the settings `rules`.
     fn of(rules: &AutoParams) -> Reach {
         let along = rules.auto_overlap_mm.get();
-        let set = rules.auto_column_overlap_mm;
-        let column = set.unwrap_or(rules.auto_pull_compensation_mm).get().min(along);
         let across = rules.auto_pull_compensation_mm.get().min(along);
-        Reach { along, across, column, parts: set.is_some(), lines: rules.auto_clean_lines, angle: rules.auto_fill_angle }
+        let column = rules.auto_column_overlap_mm.map_or(across, |kept| kept.get().min(along));
+        let (touching, lines) = (rules.auto_column_overlap_mm.is_none(), rules.auto_clean_lines);
+        Reach { along, across, column, touching, lines, angle: rules.auto_fill_angle }
     }
 
     /// The window round an area with this reach whose bounds are `bounds`, which the shapes beside it are
@@ -660,14 +666,16 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     // The areas and the parts' lines and columns sewn after it that come near it, and every area, column and
     // part's line or column that does, grown to meet it, in its wide and its narrow parts.
     let (mut covering, mut wide, mut narrow, mut open, mut lines) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    // With less overlap under a part's satin column than elsewhere (`REQ-AUTO-157`), or under a drawn line's
-    // (`REQ-AUTO-260`), those columns apart: what they paint of it, and each grown to meet it. With as much, none
-    // is set apart, and the area is taken as it was before the setting, step for step.
+    // With less overlap under a part's satin column than elsewhere (`REQ-AUTO-157`), or under the frames that
+    // touch another ring alone (`REQ-AUTO-254`), those columns apart, and so are the drawn lines' columns
+    // (`REQ-AUTO-260`): what they paint of it, and each grown to meet it. With as much, none is set apart, and
+    // the area is taken as it was before the setting, step for step.
     let less = reach.column < reach.along;
     let (mut painted, mut columns) = (Vec::new(), Vec::new());
     for later in near_later(shapes, index, &bounds, meter)? {
         let line = reach.lines && drawn_line(shapes, later);
-        let column = line || (less && reach.parts && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later));
+        let part = less && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later) && (!reach.touching || shapes.touching(later));
+        let column = line || part;
         let over = if line { shapes.paint(later).map_or(&[][..], |(_, parts)| parts) } else { covers(shapes, index, later) };
         covering.extend_from_slice(over);
         if column {

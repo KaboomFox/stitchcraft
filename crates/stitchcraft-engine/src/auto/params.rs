@@ -457,7 +457,8 @@ params! {
 
         /// How far an area stays under a satin column that digitizing makes of a part of another shape and
         /// sews after it: the area is cut away that far inside the column's edge, and reaches that far under
-        /// it where they meet. Left empty, the default, it is the overlap, as everywhere else. A column's
+        /// it where they meet. Left empty, the default, it is the overlap, as everywhere else, but under a frame
+        /// that touches another it is the area's pull compensation. A column's
         /// thread pulls its stitches in by about its pull compensation, 0.4 mm, so less than that may show
         /// fabric between the fill and the column. Less overlap sews thinner where a column edges a fill, but
         /// only a sew-out shows how little is enough. A value above the overlap reads as the overlap. Under
@@ -658,7 +659,8 @@ mod tests {
                     CORNERS_MITRED,
                     OPEN_LETTERS,
                     SATIN_FRAMES,
-                    JOIN_LETTERS
+                    JOIN_LETTERS,
+                    CLEAN_LINES
                 ]
             ]
             .concat()
@@ -691,7 +693,8 @@ mod tests {
                     CORNERS_MITRED,
                     OPEN_LETTERS,
                     SATIN_FRAMES,
-                    JOIN_LETTERS
+                    JOIN_LETTERS,
+                    CLEAN_LINES
                 ]
             ]
             .concat()

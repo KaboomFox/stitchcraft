@@ -482,7 +482,7 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
             element: column.clone(),
             area: None,
             automatic: true,
-            reach: Some(Past { overlap: 1.0, column: 0.4, frame: false }),
+            reach: Some(Past { overlap: 1.0, column: 0.4, frame: false, touching: false }),
             shape: 0,
             line: 0,
             part: None,
@@ -516,7 +516,16 @@ fn column_made(part: Option<Polygon>) -> Sewn {
     let rail = |y: f64| Subpath { start: p(2.0, y), segments: vec![Segment::Line(p(8.0, y))], closed: false };
     let shape = Shape::stroke(Path { subpaths: vec![rail(4.0), rail(7.0)] });
     let element = Element { shape, params: [("satin_column", "true")].into_iter().collect(), ..filled("column", &[]) };
-    Sewn { element, area: None, automatic: true, reach: Some(Past { overlap: 1.0, column: 0.4, frame: false }), shape: 0, line: 0, part, rows: false }
+    Sewn {
+        element,
+        area: None,
+        automatic: true,
+        reach: Some(Past { overlap: 1.0, column: 0.4, frame: false, touching: false }),
+        shape: 0,
+        line: 0,
+        part,
+        rows: false,
+    }
 }
 
 /// What `said` says of columns that sew past a rail.

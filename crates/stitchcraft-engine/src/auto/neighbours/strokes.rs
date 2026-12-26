@@ -90,7 +90,7 @@ impl Cover {
 }
 
 /// What each shape of a design covers, by its place there: as drawn, and once a line was cut, as it sews.
-type Covers = Vec<Option<Cover>>;
+type Covers = BTreeMap<usize, Cover>;
 
 /// The path and the style of `element` when it is a line that automatic digitizing sews.
 fn line(element: &Element) -> Option<(&Path, Style)> {
@@ -121,12 +121,13 @@ pub(super) fn shown<'d>(
         return Shown { elements: sewing, ends: Ends::new(), cut: 0 };
     }
     // A line whose cover needs more work than the budget allows hides nothing. Cutting it needs that work too, and says so.
-    let mut covers: Covers = Vec::with_capacity(elements.len());
-    for ((element, area), rules) in elements.iter().zip(areas).zip(rules) {
+    let mut covers = Covers::new();
+    for (index, ((element, area), rules)) in elements.iter().zip(areas).zip(rules).enumerate() {
         let parts = area.or_else(|| line(element).and_then(|(path, style)| work.step(|meter| band(path, style, meter)).ok()));
         let smallest = rules.as_ref().map_or(0.0, |rules| rules.auto_min_area_mm2);
         // What is too small to sew hides nothing.
-        covers.push(parts.and_then(|parts| Cover::of(parts.into_iter().filter(|part| !speck(part.area(), smallest)).collect())));
+        let sewn = parts.into_iter().flatten().filter(|part| !speck(part.area(), smallest)).collect();
+        covers.extend(Cover::of(sewn).map(|cover| (index, cover)));
     }
     joined_borders(&mut sewing, elements, rules, &covers, (work, said));
     let mut found = Shown { elements: Vec::with_capacity(sewing.len()), ends: Ends::new(), cut: 0 };
@@ -147,9 +148,8 @@ pub(super) fn shown<'d>(
             found.elements.push((index, element));
             continue;
         };
-        if let Some(cover) = covers.get_mut(index) {
-            *cover = Cover::of(parts);
-        }
+        covers.remove(&index);
+        covers.extend(Cover::of(parts).map(|cover| (index, cover)));
         if path.subpaths.is_empty() {
             said.push(covered(element.id.clone(), "This line lies under other shapes and lines, so it sews nothing."));
             said.extend(trim_or_stop_left_out(&element).map(|left| left.with_element(element.id.clone())));
@@ -195,9 +195,9 @@ fn joined_borders(
                 && !ends(other)
         };
         let Some((border, _)) = elements.iter().enumerate().skip(*index).find(borders) else { continue };
-        let Some(Some(cover)) = covers.get(border) else { continue };
+        let Some(cover) = covers.get(&border) else { continue };
         let grown = work.step(|meter| {
-            let over = over(covers.iter().skip(border + 1), &cover.bounds, meter)?;
+            let over = over(covers.range(border + 1..).map(|(_, cover)| cover), &cover.bounds, meter)?;
             let left = joined(difference(&cover.parts, &joined(union([over.as_slice()], meter))?, meter))?;
             // Without its slivers, and as wide again as it was.
             let core = joined(buffered(&left, -SLIVER, meter))?;
@@ -220,11 +220,13 @@ fn joined_borders(
 }
 
 /// The parts of `covers` that come near `bounds`, a unit of `meter` for each cover looked at.
-fn over<'c>(covers: impl Iterator<Item = &'c Option<Cover>>, bounds: &Envelope, meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
+fn over<'c>(covers: impl Iterator<Item = &'c Cover>, bounds: &Envelope, meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
     let mut over = Vec::new();
     for cover in covers {
         meter.charge(1)?;
-        over.extend(cover.iter().filter(|cover| near(bounds, TOUCHING, &cover.bounds)).flat_map(|cover| cover.parts.iter().cloned()));
+        if near(bounds, TOUCHING, &cover.bounds) {
+            over.extend_from_slice(&cover.parts);
+        }
     }
     Ok(over)
 }
@@ -257,8 +259,8 @@ fn cut(
     for (at, (subpath, own)) in path.subpaths.iter().zip(&bands).enumerate() {
         // The shapes after it, its own subpaths after this one, those before as they sew, and the lines in its colour.
         let cut = if let Some(own) = own {
-            let mut hiding = over(covers.iter().skip(index + 1), &own.bounds, meter)?;
-            hiding.extend(over(bands.iter().skip(at + 1), &own.bounds, meter)?);
+            let mut hiding = over(covers.range(index + 1..).map(|(_, cover)| cover), &own.bounds, meter)?;
+            hiding.extend(over(bands.iter().skip(at + 1).flatten(), &own.bounds, meter)?);
             hiding.extend_from_slice(&made.parts);
             for &line in lines {
                 hiding.extend(still(covers, line, index, &own.bounds, meter)?);
@@ -282,11 +284,11 @@ fn cut(
 /// What the line at the place `line` still covers near `bounds` where the element at `index` sews: what no shape drawn
 /// between them hides.
 fn still(covers: &Covers, line: usize, index: usize, bounds: &Envelope, meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
-    let Some(Some(cover)) = covers.get(line) else { return Ok(Vec::new()) };
+    let Some(cover) = covers.get(&line) else { return Ok(Vec::new()) };
     if !near(bounds, TOUCHING, &cover.bounds) {
         return Ok(Vec::new());
     }
-    let since = over(covers.iter().take(index).skip(line + 1), bounds, meter)?;
+    let since = over(covers.range(line + 1..index).map(|(_, cover)| cover), bounds, meter)?;
     joined(difference(&cover.parts, &joined(union([since.as_slice()], meter))?, meter))
 }
 
@@ -322,8 +324,11 @@ fn returns(a: Point, b: Point) -> bool {
 struct Run {
     /// Whether it starts where the line folds back on itself, which is an end of the line.
     folded: bool,
-    /// Its stretches, by where they start and end along the line. Between 2 of them the line only goes away and comes back.
-    stretches: Vec<(f64, f64)>,
+    /// How far along the line it starts and ends.
+    from: f64,
+    to: f64,
+    /// Where the line only goes away and comes back in it, which isn't sewn.
+    detours: Vec<(f64, f64)>,
 }
 
 /// The pieces of `subpath`, drawn with `style`, that sew, each with which of its ends were cut; `None` when it sews as drawn.
@@ -379,37 +384,34 @@ fn pieces(
         let (first, last) = (first as f64 * step, last as f64 * step);
         // The line folds at a point of its own.
         let first = if folded { line.snapped(first, STEP) } else { first };
-        match runs.last_mut().map(|run| (run.stretches.last().map_or(0.0, |stretch| stretch.1), run)) {
-            Some((left, run)) if !worth(first - left, half) => {
-                // Where it comes back to where it left, what lies between is left out.
-                if returns(line.point(left), line.point(first)) {
-                    run.stretches.push((first, last));
-                } else if let Some(stretch) = run.stretches.last_mut() {
-                    stretch.1 = last;
+        match runs.last_mut() {
+            Some(run) if !worth(first - run.to, half) => {
+                if returns(line.point(run.to), line.point(first)) {
+                    run.detours.push((run.to, first));
                 }
+                run.to = last;
             }
-            _ => runs.push(Run { folded, stretches: vec![(first, last)] }),
+            _ => runs.push(Run { folded, from: first, to: last, detours: Vec::new() }),
         }
     }
-    let whole = |run: &Run| {
-        let ends = run.stretches.first().is_some_and(|start| stays(start.0, cap)) && run.stretches.last().is_some_and(|end| stays(long - end.1, cap));
-        ends && !run.folded && run.stretches.len() == 1
-    };
+    let ends = |run: &Run| [!run.folded && !stays(run.from, cap), !stays(long - run.to, cap)];
+    let whole = |run: &Run| !run.folded && run.detours.is_empty() && ends(run) == [false; 2];
     if runs.len() == 1 && runs.iter().all(whole) {
         return Ok(None);
     }
     let mut sewn = Vec::with_capacity(runs.len());
-    for Run { folded, mut stretches } in runs {
-        let mut cut = [false; 2];
-        if let Some(start) = stretches.first_mut().filter(|_| !folded) {
-            cut[0] = !stays(start.0, cap);
-            start.0 = if cut[0] { start.0 - KEEP } else { cap };
-        }
-        if let Some(end) = stretches.last_mut() {
-            cut[1] = !stays(long - end.1, cap);
-            end.1 = if cut[1] { end.1 + KEEP } else { long - cap };
-        }
-        let mut points: Vec<Point> = stretches.into_iter().flat_map(|(from, to)| line.part(from, to)).collect();
+    for run in &runs {
+        let cut = ends(run);
+        let from = match (run.folded, cut[0]) {
+            (true, _) => run.from,
+            (_, true) => run.from - KEEP,
+            _ => cap,
+        };
+        let to = if cut[1] { run.to + KEEP } else { long - cap };
+        // Between its detours.
+        let starts = std::iter::once(from).chain(run.detours.iter().map(|detour| detour.1));
+        let stops = run.detours.iter().map(|detour| detour.0).chain(std::iter::once(to));
+        let mut points: Vec<Point> = starts.zip(stops).flat_map(|(from, to)| line.part(from, to)).collect();
         // A stretch that ends where a side does would add a side of no length, which has no way of its own.
         points.dedup_by(|a, b| a.distance(*b) < LEAST);
         sewn.extend(

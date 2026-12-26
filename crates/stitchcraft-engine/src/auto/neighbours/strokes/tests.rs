@@ -153,8 +153,11 @@ fn req_auto_258_a_line_that_shows_sews_as_it_is_drawn() {
     let ours = Element { automatic: false, ..level(Cap::Round) };
     assert!(whole(off, vec![cover("on", (10.0, -5.0), (20.0, 5.0)), line("far", vec![through(&[(0.0, 50.0), (9.0, 50.0)], false)])]));
     assert!(whole(ours, on((10.0, -5.0), (20.0, 5.0))));
-    // A speck hides nothing, and neither does what is left out of the way: a dot has no length to cut.
-    assert!(whole(line("line", vec![through(&[(5.0, 5.0), (5.0, 5.0)], false)]), on((50.0, 0.0), (60.0, 9.0))));
+    // A dot has no length to cut, and one without a cap covers nothing, beside a subpath that sews.
+    for cap in [Cap::Round, Cap::Butt] {
+        let dotted = capped("line", vec![through(&[(5.0, 5.0), (5.0, 5.0)], false), through(&[(0.0, 9.0), (9.0, 9.0)], false)], cap);
+        assert!(whole(dotted, on((50.0, 0.0), (60.0, 9.0))));
+    }
 }
 
 #[test]
