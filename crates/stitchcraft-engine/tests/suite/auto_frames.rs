@@ -310,6 +310,15 @@ fn req_auto_252_a_strip_of_the_ground_between_2_frames_is_none() {
     // The room inside the strip is 30 mm high, and 80 % of that is 24.
     assert!(!scene(24.0));
     assert!(scene(23.0));
+    // A frame round its own ground that lies in no other frame is one, with another beside it on the cloth.
+    let shapes = vec![
+        frame("own", (0.0, 0.0), (60.0, 40.0), 3.0, &RED, &[]),
+        block("ground", (5.0, 5.0), (50.0, 30.0), &RED),
+        frame("far", (80.0, 0.0), (60.0, 40.0), 3.0, &BLUE, &[]),
+    ];
+    let mut both: Vec<String> = columns(&made(shapes).0).into_iter().map(str::to_string).collect();
+    both.sort();
+    assert_eq!(both, ["far", "own"]);
 }
 
 #[test]
