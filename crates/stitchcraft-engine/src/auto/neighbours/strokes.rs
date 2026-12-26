@@ -439,7 +439,7 @@ struct Spot {
     here: Point,
     /// Which way the line goes there, a unit long.
     way: (f64, f64),
-    /// Whether it lies on one of the line's caps, past its end.
+    /// Whether it lies on the cap at the line's end.
     cap: bool,
 }
 
@@ -459,6 +459,18 @@ impl Spot {
     }
 }
 
+/// Whether the place `at` along a line lies on the `cap` that it ends with, `long` with that.
+fn past(at: f64, long: f64, cap: f64) -> bool {
+    at > long - cap
+}
+
+/// How far apart 2 places lie along a line, the shorter way round one that is `closed` and that long: its last places lie
+/// next to its first.
+fn apart(from: f64, to: f64, closed: Option<f64>) -> f64 {
+    let on = to - from;
+    closed.map_or(on, |long| on.min(long - on))
+}
+
 /// How each of the `count` places along `line`, whose ends paint a `cap`, looks, each in the middle of a stretch `step` long,
 /// with only `shows` of the line, which reaches `half` its width to each side, outside what hides it.
 fn looks(
@@ -471,7 +483,7 @@ fn looks(
     let long = line.length();
     let spot = |nth: usize| {
         let at = (nth as f64 + 0.5) * step;
-        Spot { at, here: line.point(at), way: line.way(at).unwrap_or_default(), cap: at < cap || at > long - cap }
+        Spot { at, here: line.point(at), way: line.way(at).unwrap_or_default(), cap: past(at, long, cap) }
     };
     meter.charge(count as u64)?;
     let spots: Vec<Spot> = (0..count).map(spot).collect();
@@ -482,10 +494,7 @@ fn looks(
         let mut look = if inside(&across, shows, meter)?.is_empty() { Look::Hidden } else { Look::Shows };
         for later in spots.iter().skip(nth) {
             meter.charge(1)?;
-            let apart = later.at - spot.at;
-            // Round a closed line, its last places lie next to its first.
-            let apart = if closed { apart.min(long - apart) } else { apart };
-            look = spot.under(later, apart).unwrap_or(look);
+            look = spot.under(later, apart(spot.at, later.at, closed.then_some(long))).unwrap_or(look);
             if look == Look::Folded {
                 break;
             }

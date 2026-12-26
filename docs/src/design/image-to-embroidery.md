@@ -738,7 +738,7 @@ drawings 11 change, all with slimmer borders, and none is newly above 4 fills. T
 with 2 rules that M13.128 adds. On 29 the new way was better and on 17 level. On 3 it was worse, each time for its jumps.
 
 What gets worse: up to 5 % more jumps of 3 mm or longer, since pieces of lines start and end elsewhere. When the thread
-pulls in by 0.4 mm, 3 % more cloth shows, all of it the outer tenth of a millimetre of the lines themselves. There is less to
+pulls in by 0.4 mm, 3 % more cloth shows. In the experiment all of it was the outer tenth of a millimetre of the lines themselves. There is less to
 spare for a stronger pull. On the face of TS-13C no edge between a fill and its line opens up to a pull of 0.5 mm. At
 0.6 mm 9 % of their length opens and at 1 mm half of it, where with whole lines none did. A line sews narrower than it did,
 and only [a sewn piece](../plan/machine-testing.md) can tell whether 0.15 mm makes up for the pull.

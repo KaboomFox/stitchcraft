@@ -264,6 +264,10 @@ fn req_auto_258_a_line_that_goes_back_over_itself_sews_once() {
     // A ring that a person draws from a point back to it isn't closed, but it is no line that lies on itself.
     let ring = through(&[(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0), (0.0, 0.0)], false);
     assert_eq!(pieces_of("ring", vec![line("ring", vec![ring])])[0].length, 80.0);
+    // Nor when it starts in the middle of a side, where its end goes on as it started.
+    let ring = through(&[(10.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0), (0.0, 0.0), (10.0, 0.0)], false);
+    let found = pieces_of("ring", vec![line("ring", vec![ring])]);
+    assert!(found.len() == 1 && found[0].length == 80.0 && found[0].cut == [false; 2], "{found:?}");
 }
 
 #[test]
@@ -324,6 +328,12 @@ fn a_place_is_under_a_later_one_that_lies_on_it_along_the_line() {
     // A cap that goes on the same way hides nothing.
     assert_eq!(first.under(&Spot { cap: true, ..first }, 9.0), None);
     assert_eq!(first.under(&Spot { cap: true, ..spot(0.0, (-1.0, 0.0)) }, 9.0), Some(Look::Folded));
+}
+
+#[test]
+fn places_lie_apart_the_shorter_way_round_a_closed_line() {
+    assert_eq!((apart(2.0, 9.0, None), apart(2.0, 9.0, Some(10.0)), apart(2.0, 5.0, Some(10.0))), (7.0, 3.0, 3.0));
+    assert_eq!([8.9, 9.0, 9.1].map(|at| past(at, 10.0, 1.0)), [false, false, true]);
 }
 
 #[test]
