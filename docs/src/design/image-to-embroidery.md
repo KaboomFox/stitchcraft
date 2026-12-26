@@ -573,6 +573,9 @@ smooth column with [mitred corners](#a-lines-corners) already. So a ring that is
 A navy frame 3 mm wide and a gold one of 1.6 mm, with the setting off and on:
 
 <!-- shot: auto-satin-frames -->
+| level rows, as before | satin frames, the default |
+|:-:|:-:|
+| ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows: long flat ones along the top, short ones down the sides, and stairs along the round foot. On the right, the default: the stitches of both frames lie across them all the way round, their corners are mitred, and the foot is smooth., level rows, as before](../images/generated/auto-satin-frames-1.png) | ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows: long flat ones along the top, short ones down the sides, and stairs along the round foot. On the right, the default: the stitches of both frames lie across them all the way round, their corners are mitred, and the foot is smooth., satin frames, the default](../images/generated/auto-satin-frames-2.png) |
 <!-- /shot -->
 
 **What a frame is.** A part of an area with one hole, 0.8 to 5.5 mm wide on average, about as wide all along, round a
@@ -621,7 +624,9 @@ Measured on 2026-12-26 on 109 pictures of logos and patches, each traced clean, 
 | longest stitch of a frame | | 6.8 mm |
 
 What gets worse: the thread lies thicker along the edges, where columns meet. The measure that planning goes by stays at 4
-fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. The machine
+fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. Small patches
+are the tightest: of 10 designs at 6 sizes from 25 mm to the hoop, one at 25 mm sews 4.1 fills by planning's own measure, as
+`SC-I1119` says of it. The machine
 stops 47 times more over all the plans, for jumps of its own that start elsewhere. Where a frame turns along an arc,
 its corners look a little more pointed than drawn. A frame of a millimetre on bare cloth pulls in, which only a sewn
 piece can measure. A judge can tell satin from rows, so no look at them is blind to which rule made them.
