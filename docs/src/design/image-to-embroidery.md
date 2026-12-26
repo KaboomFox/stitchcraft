@@ -653,7 +653,7 @@ How thick the patch above sews on a cream ground, with the ground 1 mm under bot
 
 - **What touches.** A frame touches another frame, a strip of the ground between 2 frames, or a thin line round the room.
   One fills the hole of the other to 1 mm. The picture's own ground round a frame is none of these.
-- **A frame that touches no other ring keeps 1 mm.** No column lies on another there, so it sews thin enough. When its thread is pulled in by
+- **A frame that doesn't touch another ring keeps 1 mm.** No column lies on another there, so it sews thin enough. When its thread is pulled in by
   0.4 mm, less ground under it opened the cloth: 36 mm² for 6 on one patch.
 - **The frames of one shape go together.** When one of them touches a ring, the ground stops short under them all.
 - **A person's own value wins.** `auto_column_overlap_mm` holds under every frame once it is set. Set to 1, it sews as
@@ -674,7 +674,7 @@ Measured on 2026-12-26 against `main` at `ef18bc67`, on the 326 plans of the sec
 | 60 plans of 10 designs, 25 mm to the hoop: above 4 fills by planning's measure | 1 | 0 |
 | the same 60, read at places 0.1 mm apart | 9 | 1 |
 
-The one plan above 4 in the first row has no frame. Judged blind, 125 of the 129 look level, 3 better and 1 worse. 85 words
+The one plan above 4 in the first row has no frame. Judged blind as an experiment, 125 of the 129 look level, 3 better and 1 worse. 85 words
 and 24 photos laid flat sew as before, byte for byte.
 
 What gets worse: 1 plan shows a small nub where a frame's ends meet. 28 more moves of 3 mm or longer are sewn. They are the
@@ -683,7 +683,7 @@ plans the pulled thread opens a little more cloth, 0.3 mm² at the most. 26 plan
 finely, 4.35 at the most. Whether 0.4 mm is enough on cloth, only [a sewn piece](../plan/machine-testing.md) can tell.
 
 2 other ways were tried and left out. A lower limit for the [cap](#the-cap-and-satin-columns) cut points off the frames'
-own satin. A shorter reach of one frame under the next opened gaps at rounded corners.
+own satin. With one frame going only 0.3 mm under the next, gaps opened at rounded corners.
 
 ### Letters joined at their foot
 

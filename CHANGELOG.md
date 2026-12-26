@@ -25,7 +25,7 @@ What a user can do with this version, before its first release. The entries belo
   the ground lay on each other there. The ground now reaches 0.4 mm under such a border, its pull compensation, and not
   its overlap of 1 mm. Read finely, 26 of 326 plans pass 4 fills somewhere for 72, and of 60 at sizes from 25 mm to the hoop none
   passes 4 by planning's own measure where one did. 129 plans change. Judged blind, 125 look the same, 3 better and 1 worse. 28 more
-  moves of 3 mm or longer are sewn. A border that touches no other keeps the 1 mm under it. `auto_column_overlap_mm=1` sews as before. The golden files stay as they were.
+  moves of 3 mm or longer are sewn. A border that doesn't touch another keeps the 1 mm under it. `auto_column_overlap_mm=1` sews as before. The golden files stay as they were.
 - M13.120: a photo given to `stitch plan` without a style sews as with `--style photo`
   ([design](docs/src/design/image-to-embroidery.md#a-photo-recognized-without-a-style), `REQ-CLI-046` to `REQ-CLI-048`). It was laid as a photo and
   then planned as a logo. So 43 of 122 photos lost their largest area, such as a night sky or a dog's dark head. On a spot 44 sewed over 4
