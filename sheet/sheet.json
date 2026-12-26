@@ -1,0 +1,392 @@
+{
+ "revision": "d926ee4bfc15b34b38450a045ee23ee7cda8af5a",
+ "ref": "main",
+ "measures": [
+  {
+   "key": "stitches",
+   "label": "Stitches",
+   "more_is_worse": false
+  },
+  {
+   "key": "thread_changes",
+   "label": "Thread changes",
+   "more_is_worse": true
+  },
+  {
+   "key": "jumps",
+   "label": "Jumps",
+   "more_is_worse": true
+  },
+  {
+   "key": "jump_threads",
+   "label": "Jump threads left to cut",
+   "more_is_worse": true
+  },
+  {
+   "key": "astray",
+   "label": "Stitches astray",
+   "more_is_worse": true
+  },
+  {
+   "key": "slivers",
+   "label": "Slivers",
+   "more_is_worse": true
+  },
+  {
+   "key": "bare_percent",
+   "label": "Bare, % of the design",
+   "more_is_worse": true
+  },
+  {
+   "key": "thickest_fills",
+   "label": "Thickest spot, fills",
+   "more_is_worse": true
+  },
+  {
+   "key": "thick_mm2",
+   "label": "At 3 fills or more, mm\u00b2",
+   "more_is_worse": true
+  },
+  {
+   "key": "needle_points",
+   "label": "Most needle points per mm\u00b2",
+   "more_is_worse": true
+  },
+  {
+   "key": "detail_lost_percent",
+   "label": "Detail lost, % of each colour's parts",
+   "more_is_worse": true
+  }
+ ],
+ "pictures": [
+  {
+   "name": "dog-on-turf-6",
+   "picture": "dog-on-turf-6.png",
+   "stitches": 9318,
+   "thread_changes": 5,
+   "jumps": 48,
+   "jump_threads": 39,
+   "astray": 3,
+   "slivers": 0,
+   "bare_percent": 0.017,
+   "thickest_fills": 3.776,
+   "thick_mm2": 27.75,
+   "needle_points": 22,
+   "detail_lost_percent": 14.394
+  },
+  {
+   "name": "dog-on-turf-9",
+   "picture": "dog-on-turf-9.png",
+   "stitches": 9769,
+   "thread_changes": 8,
+   "jumps": 59,
+   "jump_threads": 47,
+   "astray": 1,
+   "slivers": 0,
+   "bare_percent": 0.006,
+   "thickest_fills": 3.472,
+   "thick_mm2": 32.5,
+   "needle_points": 25,
+   "detail_lost_percent": 17.137
+  },
+  {
+   "name": "dog-running-6",
+   "picture": "dog-running-6.png",
+   "stitches": 10132,
+   "thread_changes": 5,
+   "jumps": 39,
+   "jump_threads": 30,
+   "astray": 2,
+   "slivers": 0,
+   "bare_percent": 0.003,
+   "thickest_fills": 3.462,
+   "thick_mm2": 23.75,
+   "needle_points": 24,
+   "detail_lost_percent": 10.185
+  },
+  {
+   "name": "dog-running-9",
+   "picture": "dog-running-9.png",
+   "stitches": 11844,
+   "thread_changes": 8,
+   "jumps": 52,
+   "jump_threads": 40,
+   "astray": 3,
+   "slivers": 0,
+   "bare_percent": 0.009,
+   "thickest_fills": 3.756,
+   "thick_mm2": 42.75,
+   "needle_points": 21,
+   "detail_lost_percent": 7.895
+  },
+  {
+   "name": "pear",
+   "picture": "pear.png",
+   "stitches": 4760,
+   "thread_changes": 2,
+   "jumps": 5,
+   "jump_threads": 0,
+   "astray": 0,
+   "slivers": 0,
+   "bare_percent": 0,
+   "thickest_fills": 3.249,
+   "thick_mm2": 1,
+   "needle_points": 18,
+   "detail_lost_percent": 0
+  },
+  {
+   "name": "lettered-patch",
+   "picture": "lettered-patch.png",
+   "stitches": 3916,
+   "thread_changes": 2,
+   "jumps": 10,
+   "jump_threads": 6,
+   "astray": 0,
+   "slivers": 0,
+   "bare_percent": 0.001,
+   "thickest_fills": 3.857,
+   "thick_mm2": 39.5,
+   "needle_points": 12,
+   "detail_lost_percent": 0
+  },
+  {
+   "name": "ts-13a-digitized",
+   "picture": "ts-13a-digitized.png",
+   "stitches": 11402,
+   "thread_changes": 2,
+   "jumps": 21,
+   "jump_threads": 15,
+   "astray": 0,
+   "slivers": 1,
+   "bare_percent": 0.003,
+   "thickest_fills": 3.991,
+   "thick_mm2": 19.5,
+   "needle_points": 14,
+   "detail_lost_percent": 0
+  },
+  {
+   "name": "ts-13b-digitized",
+   "picture": "ts-13b-digitized.png",
+   "stitches": 6761,
+   "thread_changes": 3,
+   "jumps": 49,
+   "jump_threads": 42,
+   "astray": 19,
+   "slivers": 0,
+   "bare_percent": 0.069,
+   "thickest_fills": 3.397,
+   "thick_mm2": 0,
+   "needle_points": 13,
+   "detail_lost_percent": 0
+  },
+  {
+   "name": "ts-13c-digitized",
+   "picture": "ts-13c-digitized.png",
+   "stitches": 5756,
+   "thread_changes": 4,
+   "jumps": 17,
+   "jump_threads": 9,
+   "astray": 4,
+   "slivers": 0,
+   "bare_percent": 0.007,
+   "thickest_fills": 3.992,
+   "thick_mm2": 59,
+   "needle_points": 13,
+   "detail_lost_percent": 0
+  },
+  {
+   "name": "ts-13d-digitized",
+   "picture": "ts-13d-digitized.png",
+   "stitches": 8095,
+   "thread_changes": 3,
+   "jumps": 17,
+   "jump_threads": 10,
+   "astray": 0,
+   "slivers": 0,
+   "bare_percent": 0,
+   "thickest_fills": 3.746,
+   "thick_mm2": 15.25,
+   "needle_points": 10,
+   "detail_lost_percent": 0
+  },
+  {
+   "name": "ts-13e-digitized",
+   "picture": "ts-13e-digitized.png",
+   "stitches": 2700,
+   "thread_changes": 2,
+   "jumps": 20,
+   "jump_threads": 15,
+   "astray": 0,
+   "slivers": 0,
+   "bare_percent": 0.001,
+   "thickest_fills": 3.243,
+   "thick_mm2": 0,
+   "needle_points": 10,
+   "detail_lost_percent": 0
+  }
+ ],
+ "browser": {
+  "chromium": "145.0.7632.6",
+  "parity": [
+   {
+    "design": "alpine-night",
+    "name": "alpine-night",
+    "pes": {
+     "bytes": 11971,
+     "same": true
+    },
+    "dst": {
+     "bytes": 14873,
+     "same": true
+    },
+    "panel": {
+     "pes": {
+      "bytes": 11971,
+      "same": true,
+      "ms": 348
+     },
+     "dst": {
+      "bytes": 14873,
+      "same": true,
+      "ms": 339
+     },
+     "picture": {
+      "bytes": 124272,
+      "same": true,
+      "ms": 503
+     }
+    }
+   },
+   {
+    "design": "dog-on-turf-6",
+    "name": "dog-on-turf-6",
+    "pes": {
+     "refused": "plug-in exceeded its instruction budget",
+     "ms": 28784
+    },
+    "dst": {
+     "refused": "plug-in exceeded its instruction budget",
+     "ms": 28774
+    },
+    "panel": {
+     "pes": {
+      "bytes": 21683,
+      "same": true,
+      "ms": 1565
+     },
+     "dst": {
+      "bytes": 28697,
+      "same": true,
+      "ms": 1752
+     },
+     "picture": {
+      "bytes": 156433,
+      "same": true,
+      "ms": 1484
+     }
+    }
+   },
+   {
+    "design": "dog-on-turf-9",
+    "panel": {
+     "pes": {
+      "bytes": 23322,
+      "same": true,
+      "ms": 1391
+     },
+     "dst": {
+      "bytes": 30134,
+      "same": true,
+      "ms": 1869
+     },
+     "picture": {
+      "bytes": 165470,
+      "same": true,
+      "ms": 2023
+     }
+    }
+   },
+   {
+    "design": "dog-running-6",
+    "panel": {
+     "pes": {
+      "bytes": 23271,
+      "same": true,
+      "ms": 1367
+     },
+     "dst": {
+      "bytes": 31127,
+      "same": true,
+      "ms": 1340
+     },
+     "picture": {
+      "bytes": 151068,
+      "same": true,
+      "ms": 1540
+     }
+    }
+   },
+   {
+    "design": "dog-running-9",
+    "panel": {
+     "pes": {
+      "bytes": 27436,
+      "same": true,
+      "ms": 1609
+     },
+     "dst": {
+      "bytes": 36320,
+      "same": true,
+      "ms": 1597
+     },
+     "picture": {
+      "bytes": 188895,
+      "same": true,
+      "ms": 1800
+     }
+    }
+   }
+  ],
+  "speed": {
+   "design": "dog-on-turf-6",
+   "shapes": 1,
+   "runs": [
+    {
+     "shapes": 1,
+     "apply_ms": 5073.599999999977,
+     "turn_ms": 6777.300000000047,
+     "waiting": 0,
+     "export_ms": null,
+     "export_refused_after_ms": 28784
+    },
+    {
+     "shapes": 1,
+     "apply_ms": 453.9000000000233,
+     "turn_ms": 2178.1999999999534,
+     "waiting": 0,
+     "export_ms": null
+    },
+    {
+     "shapes": 1,
+     "apply_ms": 903.1999999999534,
+     "turn_ms": 1760.3999999999069,
+     "waiting": 0,
+     "export_ms": null
+    }
+   ],
+   "limit_ms": {
+    "turn": 30000,
+    "export": null
+   },
+   "middle_ms": {
+    "turn": 2178.1999999999534,
+    "export": null
+   }
+  },
+  "editor": "editor.png"
+ },
+ "seconds": {
+  "build": 78,
+  "measure": 29
+ }
+}
