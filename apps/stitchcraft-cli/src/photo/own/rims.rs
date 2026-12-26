@@ -59,7 +59,7 @@ const STEP: f64 = 0.05;
 const STEPS: usize = 15;
 
 /// Which of the colours a pixel is nearest to, and whether it is of that colour; nothing for a transparent one.
-type Is = Option<(usize, bool)>;
+pub(super) type Is = Option<(usize, bool)>;
 
 /// `picture`, a flat drawing traced in `colours`, with its rims painted over but those of `kept` colours; nothing when it
 /// has none.
@@ -100,7 +100,7 @@ pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb], meter: &mut M
 }
 
 /// Of each pixel of `rgba` the nearest of the `known` colours, and whether it is of it.
-fn nearest(rgba: &[u8], known: &[Colour], meter: &mut Meter) -> Result<Vec<Is>, Exhausted> {
+pub(super) fn nearest(rgba: &[u8], known: &[Colour], meter: &mut Meter) -> Result<Vec<Is>, Exhausted> {
     let mut seen: BTreeMap<[u8; 3], Is> = BTreeMap::new();
     let mut is = Vec::new();
     for [r, g, b, a] in rgba.as_chunks::<4>().0 {
@@ -122,14 +122,14 @@ fn nearest(rgba: &[u8], known: &[Colour], meter: &mut Meter) -> Result<Vec<Is>, 
 }
 
 /// The places of a picture's pixels, in rows.
-struct Area {
-    width: usize,
-    height: usize,
+pub(super) struct Area {
+    pub(super) width: usize,
+    pub(super) height: usize,
 }
 
 impl Area {
     /// The pixels `steps` from `at`, those inside the picture.
-    fn near<'a>(&'a self, at: usize, steps: &'a [(isize, isize)]) -> impl Iterator<Item = usize> + 'a {
+    pub(super) fn near<'a>(&'a self, at: usize, steps: &'a [(isize, isize)]) -> impl Iterator<Item = usize> + 'a {
         let place = at.checked_rem(self.width).zip(at.checked_div(self.width));
         steps.iter().filter_map(move |(across, down)| {
             let (x, y) = place?;
