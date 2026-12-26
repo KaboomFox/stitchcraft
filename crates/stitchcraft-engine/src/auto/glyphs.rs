@@ -412,5 +412,8 @@ pub(crate) mod overhang;
 
 #[cfg(test)]
 mod rows_tests;
+
+#[cfg(test)]
+mod feet_tests;
 #[cfg(test)]
 mod tests;

@@ -1180,7 +1180,7 @@ id = "letters-rows"
 kind = "stitch"
 file = "docs/fixtures/letters-rows.pes"
 scale = 12.0
-alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters."
+alt = "The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Short sewn threads join the letters, and a jump thread runs from the 7 to the i along their foot."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
@@ -1203,6 +1203,17 @@ kind = "stitch"
 file = "docs/fixtures/letters-onward.pes"
 scale = 24.0
 alt = "The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The needle goes from each letter into the next, so no jump thread lies between the s, the v and the 7, nor between the i and the H. A thread still runs from the 7 to the dot of the i. 212 stitches, 2 jumps, the thickest spot 1.63 fills."
+panels = [
+  { caption = "the stitches", style = "simple" },
+  { caption = "as they sew", style = "realistic" },
+]
+
+[[shot]]
+id = "letters-at-foot-off"
+kind = "stitch"
+file = "docs/fixtures/letters-at-foot-off.pes"
+scale = 12.0
+alt = "The same letters with auto_join_letters off, as they sewed before M13.122. The stitches are on the left and the letters as they sew on the right. Jump threads lie from the shoulder of the s to the v and from the head of the 7 to the dot of the i. One more joins the dot to its stem. 480 stitches, 6 jumps, the thickest spot 1.73 fills."
 panels = [
   { caption = "the stitches", style = "simple" },
   { caption = "as they sew", style = "realistic" },
@@ -1432,6 +1443,21 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-join-letters"
+kind = "stitch"
+fixture = "docs/fixtures/joined-letters.svg"
+auto = true
+scale = 14.0
+style = "realistic"
+layout = "rows"
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504", "SC-I0905"]
+alt = "The word HOLE in dark blue letters 6 mm high, sewn twice. Above, joined where the letters come nearest each other, one thread crosses from the H to the O near their head and one from the O to the L above the foot. Below, joined at their foot, the threads lie on the line that the word stands on, and the gaps above it are clear."
+panels = [
+  { caption = "joined where they come nearest, as before", params = { auto_join_letters = "false" } },
+  { caption = "joined at their foot, the default" },
+]
+
+[[shot]]
 id = "auto-moves-main"
 kind = "stitch"
 file = "docs/fixtures/moves-main-933775f1.pes"
@@ -1447,7 +1473,7 @@ auto = true
 style = "simple"
 scale = 10.0
 allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-I0923", "SC-I1119"]
-alt = "The same letters and bars with M13.98. Each move from a dot to its stem, from letter to letter and from bar to bar is a jump, drawn faint, and the orange rings at its ends are its locks. No stitch crosses the fabric or the blue band."
+alt = "The same letters and bars with M13.98. Each move from a dot to its stem and from bar to bar is a jump, drawn faint, and the orange rings at its ends are its locks. No stitch crosses the blue band. The letters are joined at their foot by short sewn threads, since M13.122."
 
 [[shot]]
 id = "auto-letter-pieces-main"
@@ -1464,8 +1490,8 @@ fixture = "docs/fixtures/letter-pieces.svg"
 auto = true
 style = "simple"
 scale = 10.0
-allow = ["SC-I0901", "SC-I0905", "SC-I0909", "SC-I0912", "SC-W0304"]
-alt = "The same shapes with M13.99. The dot of the i, the thin stem and the full stop sew as drawn, each reached by a jump drawn faint. The sliver and the far spot are still left out."
+allow = ["SC-I0504", "SC-I0901", "SC-I0905", "SC-I0909", "SC-I0912", "SC-W0304"]
+alt = "The same shapes with M13.99. The dot of the i, the thin stem and the full stop sew as drawn, reached by jumps drawn faint and short sewn threads. The sliver and the far spot are still left out."
 
 [[shot]]
 id = "auto-layered-picture"

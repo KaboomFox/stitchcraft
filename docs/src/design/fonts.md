@@ -1475,7 +1475,7 @@ The letters of the satin pictures above, capitals 8 mm tall, sewn as rows:
 <!-- shot: letters-rows -->
 | the stitches | as they sew |
 |:-:|:-:|
-| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Jump threads join the letters., as they sew](../images/generated/letters-rows-2.png) |
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Short sewn threads join the letters, and a jump thread runs from the 7 to the i along their foot., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Short sewn threads join the letters, and a jump thread runs from the 7 to the i along their foot., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
 ### Letters sewn onward
@@ -1533,6 +1533,52 @@ The letters font built in code at capitals 4 mm, its pieces sewn as the route se
 | the stitches | as they sew |
 |:-:|:-:|
 | ![The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The needle goes from each letter into the next, so no jump thread lies between the s, the v and the 7, nor between the i and the H. A thread still runs from the 7 to the dot of the i. 212 stitches, 2 jumps, the thickest spot 1.63 fills., the stitches](../images/generated/letters-onward-1.png) | ![The same letters, capitals 4 mm tall, each piece sewn onward, the default since M13.104. The stitches are on the left and the letters as they sew on the right. The needle goes from each letter into the next, so no jump thread lies between the s, the v and the 7, nor between the i and the H. A thread still runs from the 7 to the dot of the i. 212 stitches, 2 jumps, the thickest spot 1.63 fills., as they sew](../images/generated/letters-onward-2.png) |
+<!-- /shot -->
+
+### Letters joined at their foot
+
+Letters [sewn onward](#letters-sewn-onward) were joined where they come nearest each other, often at half their height. A
+thread there reads as a line struck through the word, and across a word space as a dash. Since M13.122 they are joined at
+their foot, as [a picture's are](image-to-embroidery.md#letters-joined-at-their-foot) (`REQ-FONT-071`,
+`auto_join_letters`, on by default, `stitchcraft_engine::auto::feet`):
+
+- **From letter to letter.** The one ends and the next starts at places up to 2.5 mm apart, as near the foot of both as
+  they come so near each other, or their head where that is nearer by 0.5 mm, and the thread between them is sewn. The
+  foot is the letter's own, so a text along a path is joined along its baseline. Letters nearer than 0.6 mm sew on where
+  they come nearest.
+- **The dot of an i.** A mark above its letter sews before it. The thread enters the letter at its foot, goes straight up
+  it, and on to the mark, and the letter's rows then cover the way. Before, a thread ran to the dot at the letters' head.
+  An accent over a letter that a straight way up would leave, such as an `é`, is reached as before.
+- **Across a word space** the thread is still a jump, from foot to foot. It is as many threads to cut, each about a
+  millimetre longer. From 10 mm on the letters are joined where they come nearest, since a longer thread would ask for
+  [a stop](image-to-embroidery.md#a-stop-before-the-longest-jump-threads).
+- **A letter that can't end at its place.** A letter gives up a way that sews thick, so it may end at its head whatever it
+  is told. It then sews as before, and isn't joined. In the experiment the next letter had started at the foot by then,
+  and a thread 7 mm long ran down the letter to it.
+
+Measured on 2026-12-26, every jump drawn as the thread it leaves:
+
+| Measure | before | joined | C |
+|---|---:|---:|---:|
+| jumps a word, 15 words 3.5 to 13 mm high | 3.87 | 1.20 | 9.13 |
+| jumps a word, 136 words 3 to 8 mm high | 1.59 | 0.48 | 4.76 |
+| level threads at half their height, a word, of the 136 | 1.54 | 0.39 | 1.96 |
+| words read by a program that recognizes text, of 510 | 76.5 % | 81.8 % | |
+
+Letters over 20 mm high mostly have strokes too wide for rows, and sew as before.
+
+The letters font built in code at capitals 8 mm, with the setting off and on:
+
+<!-- shot: letters-at-foot-off -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters with auto_join_letters off, as they sewed before M13.122. The stitches are on the left and the letters as they sew on the right. Jump threads lie from the shoulder of the s to the v and from the head of the 7 to the dot of the i. One more joins the dot to its stem. 480 stitches, 6 jumps, the thickest spot 1.73 fills., the stitches](../images/generated/letters-at-foot-off-1.png) | ![The same letters with auto_join_letters off, as they sewed before M13.122. The stitches are on the left and the letters as they sew on the right. Jump threads lie from the shoulder of the s to the v and from the head of the 7 to the dot of the i. One more joins the dot to its stem. 480 stitches, 6 jumps, the thickest spot 1.73 fills., as they sew](../images/generated/letters-at-foot-off-2.png) |
+<!-- /shot -->
+
+<!-- shot: letters-rows -->
+| the stitches | as they sew |
+|:-:|:-:|
+| ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Short sewn threads join the letters, and a jump thread runs from the 7 to the i along their foot., the stitches](../images/generated/letters-rows-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs with their narrow parts as rows, the default since M13.97. The stitches are on the left and the letters as they sew on the right. Each letter is one flat fill of short straight rows edge to edge: the s lies smooth round its bends, and the v's strokes meet at its foot in one fill. The dot of the i is a fill of its own. Short sewn threads join the letters, and a jump thread runs from the 7 to the i along their foot., as they sew](../images/generated/letters-rows-2.png) |
 <!-- /shot -->
 
 ## Letters that overlap sew once

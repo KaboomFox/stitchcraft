@@ -517,9 +517,8 @@ same stitches as with the setting off.
 
 **What a turned letter sews.** Its rows stand upright and sew [in sections](algorithms/fills.md#2-needle-points-along-a-row).
 They leave 0.2 mm of cloth in the gaps they still end on, such as the slots of an E (`open_gaps_mm`). The thread goes
-on to the next letter at the foot of both, or at their head where they come nearer there, up to 1.5 mm, sewn in
-place of a jump. A thread that crosses at half the letters' height looks like a line struck through the word, and a
-jump lays the same thread with a knot at each end.
+on to the next letter at the foot of both, or at their head where they come nearer there, sewn in place of a jump
+([letters joined at their foot](#letters-joined-at-their-foot)).
 
 **What keeps its level rows.** A line under a word, more than 4 times as wide as it is high, lies along them. A word that
 doesn't lie on one colour or on bare cloth along 80 % of its edge keeps them: the pieces of a flat photo lie between
@@ -556,6 +555,57 @@ the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either wa
 **small letters open, the default**
 
 ![The words HOT OATH in dark blue letters 4 mm high, sewn twice. Above, with level rows as before M13.117, the letters run into each other and the holes of the O and the A are half closed. Below, the default: the rows stand upright. Cloth shows between the letters and in the holes. The thread goes on from letter to letter at their foot or their head., small letters open, the default](../images/generated/auto-open-letters-2.png)
+<!-- /shot -->
+
+### Letters joined at their foot
+
+Since M13.122 the thread goes from letter to letter at the foot of a word (`REQ-AUTO-253`, `auto_join_letters`, on by
+default). The code is `stitchcraft_engine::auto::feet`, which the letters of a font file share
+([fonts](fonts.md#letters-joined-at-their-foot)).
+
+A machine that cuts no jump leaves the thread between 2 letters on the cloth. Where the letters come nearest each other is
+often at half their height, and a thread there reads as a line struck through the word. At the foot it lies on the line
+that the word stands on.
+
+**Where.** 2 letters of a word are joined by places no more than 2.5 mm apart, as near the foot of both as they come so
+near each other, or their head where that is nearer by 0.5 mm. A thread of that length is sewn. As a jump it would lie
+there all the same with a knot at each end, and it is too short for anybody to cut.
+
+**Which words.** Those that [keep their openings](#the-openings-of-small-letters) were joined so before, up to 1.5 mm.
+Now the words that keep their level rows are too, when they lie on one colour or on bare cloth as those do. In them,
+letters nearer than 0.6 mm sew on where they come nearest: their own thread hides the join.
+
+**What it doesn't reach.** The dot of an `i` in a picture is a shape of its own, sewn between 2 letters where it lies
+nearest. The jump across a word space stays where the letters come nearest. The letters of a font file have a rule for
+both.
+
+Measured on 2026-12-26, every jump drawn as the thread it leaves:
+
+| Measure | before | joined | C |
+|---|---:|---:|---:|
+| jumps a word, 85 pages of small words | 2.63 | 1.83 | 7.32 |
+| level threads at half the letters' height, a word | 1.02 | 0.53 | 1.75 |
+| words read by a program that recognizes text | 79 % | 81 % | 68 % |
+| jumps, 109 logos and patches | 697 | 556 | |
+| jumps, 108 of them as JPEG files | 1,060 | 913 | |
+
+Judged blind at the place that changes most, 29 of the logos were better, 78 alike and none worse.
+
+What gets worse: a little more thread lies between the letters, 11.3 mm a word on the pages for 9.6, now at the foot. It
+is sewn, so nobody can cut it. 26 of the 411 plans sew more than 0.1 fills thicker and 12 thinner, and none is newly
+above 4 fills.
+
+The word HOLE in letters 6 mm high, 1.6 mm from letter to letter, with the setting off and on. It sews 339 stitches
+for 364, and no jump between the letters for 3:
+
+<!-- shot: auto-join-letters -->
+**joined where they come nearest, as before**
+
+![The word HOLE in dark blue letters 6 mm high, sewn twice. Above, joined where the letters come nearest each other, one thread crosses from the H to the O near their head and one from the O to the L above the foot. Below, joined at their foot, the threads lie on the line that the word stands on, and the gaps above it are clear., joined where they come nearest, as before](../images/generated/auto-join-letters-1.png)
+
+**joined at their foot, the default**
+
+![The word HOLE in dark blue letters 6 mm high, sewn twice. Above, joined where the letters come nearest each other, one thread crosses from the H to the O near their head and one from the O to the L above the foot. Below, joined at their foot, the threads lie on the line that the word stands on, and the gaps above it are clear., joined at their foot, the default](../images/generated/auto-join-letters-2.png)
 <!-- /shot -->
 
 ### Choosing a style
@@ -5813,7 +5863,7 @@ way is hidden. A jump sews our own lock at each end, the half stitch, as any jum
 
 ![The navy letters i, i and l over a blue band with 2 red bars, in the simple style, as main sewed them before M13.98: the moves from dot to stem, letter to letter and bar to bar are stitches across the fabric and the band.](../images/generated/auto-moves-main.png)
 
-![The same letters with the rule. Each move is a jump drawn faint, with an orange ring for the lock at each end.](../images/generated/auto-moves.png)
+![The same letters with the rule. Each move from dot to stem and bar to bar is a jump drawn faint, with an orange ring for the lock at each end. The letters are joined at their foot by short sewn threads, since M13.122.](../images/generated/auto-moves.png)
 
 A move sewn on whose stitch would show for 1 mm or more on another colour or on bare fabric becomes a run
 where a way is hidden. Where none is, it stays a stitch. Before M13.98 every move within the collapse

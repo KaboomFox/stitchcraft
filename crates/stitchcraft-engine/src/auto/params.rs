@@ -42,6 +42,8 @@ pub const ROW_ENDS: &str = "auto_clear_row_ends";
 pub const ROWS_ONWARD: &str = "auto_rows_onward";
 /// The key of the switch that keeps the openings of small letters open (`REQ-AUTO-249`).
 pub const OPEN_LETTERS: &str = "auto_open_letters";
+/// The key of the switch that joins the letters of a word at their foot (`REQ-AUTO-253`, `REQ-FONT-071`).
+pub const JOIN_LETTERS: &str = "auto_join_letters";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -554,6 +556,15 @@ params! {
         /// letters of a font file. Off, every word sews level rows.
         auto_open_letters: Toggle = "true", label "Open small letters",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether the thread goes on from letter to letter at the foot of both, or at their head where they come nearer there. On, the
+        /// default, a thread of up to 2.5 mm is sewn on so in place of a jump, the dot of an `i` in a font file's text
+        /// is reached from the letter's foot, under its rows, and a jump across a word space in such a text goes from foot to
+        /// foot. Letters less than 0.6 mm apart sew on where they come nearest: their own thread hides the join. Off,
+        /// every thread between letters lies where they come nearest, often at half their height, where it reads as a line struck
+        /// through the word, and most of those over 1 mm are jumps to cut by hand.
+        auto_join_letters: Toggle = "true", label "Join letters at their foot",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -625,12 +636,13 @@ mod tests {
                     STOPS,
                     ROWS_ONWARD,
                     CORNERS_MITRED,
-                    OPEN_LETTERS
+                    OPEN_LETTERS,
+                    JOIN_LETTERS
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, and small letters kept open,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, and letters joined at their foot,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -656,7 +668,8 @@ mod tests {
                     STOPS,
                     ROWS_ONWARD,
                     CORNERS_MITRED,
-                    OPEN_LETTERS
+                    OPEN_LETTERS,
+                    JOIN_LETTERS
                 ]
             ]
             .concat()

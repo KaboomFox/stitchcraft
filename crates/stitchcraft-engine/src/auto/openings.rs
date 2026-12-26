@@ -14,10 +14,10 @@
 //! - sews its rows upright, in sections (`generators::tatami::sew::sections`): the route over upright rows crosses rows
 //!   already sewn, which made a turned letter thicker than a level one;
 //! - leaves [`LEFT`] of cloth in the openings its rows still end on (`open_gaps_mm`, `REQ-FILL-TAT-026`);
-//! - goes on to the next letter at the foot of both, or at their head ([`join`]), sewn on as [`led`] says: a thread that
+//! - goes on to the next letter at the foot of both, or at their head (`super::feet`), sewn on as [`led`] says: a thread that
 //!   crosses at half their height looks like a line struck through the word.
 //!
-//! Any other word sews as before. What lies round a letter is known only once the shapes are in their order and cut to
+//! The letters of a word that keeps its level rows are joined so too (`REQ-AUTO-253`, `auto_join_letters`), and otherwise sew as before. What lies round a letter is known only once the shapes are in their order and cut to
 //! what they sew, so this comes last. A font file's glyphs are left alone: each is digitized by itself, and the letters
 //! of one word would turn one by one.
 
@@ -27,7 +27,8 @@ use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::{Family, StitchType};
 use stitchcraft_plan::Rgb;
 
-use super::{AutoParams, rows};
+use super::feet::{self, OVER, Reach, SEWN, TOUCHING, near, places};
+use super::{AutoParams, JOIN_LETTERS, rows};
 use crate::design::{Element, Shape};
 use crate::generators::tatami::rows::{Grid, rows as laid};
 use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, OPEN_GAPS, ROWS_ORDER};
@@ -77,25 +78,15 @@ const ALONE: f64 = 0.8;
 /// How far apart a letter's edge is looked at, and how far beside it, for what it lies on, in millimetres.
 const EDGE: (f64, f64) = (0.5, 0.15);
 
-/// The longest thread led from one letter to the next, in millimetres. A longer one is a jump, with a knot at each end.
-/// Letters set wide stand a millimetre and a bit apart, and jumps that short are cut by nobody: sewn at the foot they
-/// show less than lying at half the letters' height.
-const JOINED: f64 = 1.5;
+/// How the letters of a turned word are joined with `auto_join_letters` off. The longest thread sewn from one to the next is
+/// 1.5 mm: letters set wide stand a millimetre and a bit apart, and jumps that short are cut by nobody.
+const TURNED: Reach = Reach { longest: 1.5, touching: 0.0 };
 
-/// The farthest a letter's place to leave or enter by may lie from where its rows end or start, in millimetres: the
-/// thread between them lies on the letter's own rows.
-const OVER: f64 = 2.0;
+/// How they are joined with it on (`REQ-AUTO-253`): however near they are, since their rows leave cloth in the gaps.
+const TURNED_FARTHER: Reach = Reach { longest: SEWN, touching: 0.0 };
 
-/// How far apart the places on 2 letters' outlines that a join may take lie, in millimetres.
-const PLACES: f64 = 0.1;
-
-/// How much nearer the letters' head than their foot a join must lie to go there, in millimetres: the foot reads as the
-/// line the word stands on.
-const HEAD: f64 = 0.5;
-
-/// What a millimetre of a join's length counts against a millimetre from the foot: how near the foot it lies shows more
-/// than how long it is.
-const LENGTH: f64 = 0.25;
+/// How the letters of a word that keeps its level rows are joined with it on.
+const LEVEL_ROWS: Reach = Reach { longest: SEWN, touching: TOUCHING };
 
 /// A fill's part, with its element's place in the order they sew, its thread's colour and its bounds.
 struct Part {
@@ -126,26 +117,34 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
         .flatten()
         .collect();
     let Ok(words) = words(&letters, &mut budget.meter()) else { return };
-    // The word of each letter that turns, by its element's place.
-    let mut turned: BTreeMap<usize, usize> = BTreeMap::new();
+    // The word of each letter that is joined, by its element's place, and how.
+    let mut joined: BTreeMap<usize, (usize, Reach)> = BTreeMap::new();
     for (number, word) in words.iter().enumerate() {
-        if turns(word, &parts, &mut budget.meter()).unwrap_or(false) {
-            turned.extend(word.iter().map(|part| (part.at, number)));
+        let meter = &mut budget.meter();
+        let farther = word.iter().all(|part| elements.get(part.at).is_some_and(feet::on));
+        let turned = turns(word, &parts, meter).unwrap_or(false);
+        let reach = match (turned, farther) {
+            (true, false) => TURNED,
+            (true, true) => TURNED_FARTHER,
+            (false, true) if word.len() >= LETTERS && alone(word, &parts, &mut budget.meter()).unwrap_or(false) => LEVEL_ROWS,
+            (false, _) => continue,
+        };
+        for part in word {
+            joined.insert(part.at, (number, reach));
+            if turned && let Some(element) = elements.get_mut(part.at) {
+                element.params.set(ANGLE, UPRIGHT);
+                element.params.set(ROWS_ORDER, IN_SECTIONS);
+                element.params.set(OPEN_GAPS, LEFT);
+            }
         }
     }
-    for &at in turned.keys() {
-        if let Some(element) = elements.get_mut(at) {
-            element.params.set(ANGLE, UPRIGHT);
-            element.params.set(ROWS_ORDER, IN_SECTIONS);
-            element.params.set(OPEN_GAPS, LEFT);
-        }
-    }
-    for (&at, word) in &turned {
-        if turned.get(&(at + 1)) != Some(word) {
+    for (&at, (word, reach)) in &joined {
+        if joined.get(&(at + 1)).map(|(next, _)| next) != Some(word) {
             continue;
         }
-        let of = |at: usize| letters.iter().filter(move |part| part.at == at).copied().collect::<Vec<_>>();
-        let Some([from, to]) = join(&of(at), &of(at + 1), &mut budget.meter()).ok().flatten() else { continue };
+        let of = |at: usize| letters.iter().filter(move |part| part.at == at).map(|part| &part.area).collect::<Vec<_>>();
+        let join = feet::join(&of(at), &of(at + 1), *reach, &|p| p.y(), &mut budget.meter());
+        let Some([from, to]) = join.ok().flatten() else { continue };
         if let Some([before, after]) = elements.get_mut(at..at + 2)
             && before.hints.end.is_none()
             && after.hints.start.is_none()
@@ -167,9 +166,8 @@ fn asks(element: &Element) -> bool {
 /// Whether `element` with the parts `own` is a letter: a piece sewn as rows, or one whose every part is no wider on
 /// average than [`WIDEST`], and no rule ([`LEVEL`]).
 fn letter(element: &Element, own: &[Part]) -> bool {
-    let piece = element.params.get(CLEAR_ROW_ENDS) == Some("true") && element.params.get(FILL_UNDERLAY) == Some("false");
     let long = |Envelope { min_x, min_y, max_x, max_y }: &Envelope| max_x - min_x > LEVEL * (max_y - min_y);
-    (piece || own.iter().all(|part| mean_width(&part.area) <= WIDEST)) && !own.iter().all(|part| long(&part.bounds))
+    (piece(element) || own.iter().all(|part| mean_width(&part.area) <= WIDEST)) && !own.iter().all(|part| long(&part.bounds))
 }
 
 /// The mean width of the strokes of `part`, in millimetres: twice its area over the length of its edges.
@@ -202,11 +200,6 @@ fn together(a: &Envelope, b: &Envelope) -> bool {
     let size = |e: &Envelope| (e.max_x - e.min_x).max(e.max_y - e.min_y);
     let (small, large) = (size(a).min(size(b)), size(a).max(size(b)));
     large <= ALIKE * small && near(a, b, large)
-}
-
-/// Whether `a` and `b` lie no farther apart than `by` along x and along y.
-fn near(a: &Envelope, b: &Envelope, by: f64) -> bool {
-    a.min_x - by <= b.max_x && b.min_x <= a.max_x + by && a.min_y - by <= b.max_y && b.min_y <= a.max_y + by
 }
 
 /// Whether the rows of `word`, letters that lie among `parts`, turn upright: level ones end on narrow openings more
@@ -289,58 +282,31 @@ fn covers(part: &Part, p: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
     Ok(part.area.covers(p))
 }
 
-/// The middles, as shares of its length, of the fewest equal pieces no longer than `step` that a side `length` long falls
-/// into; none for a side of no length.
-fn places(length: f64, step: f64) -> impl Iterator<Item = f64> {
-    let pieces = (length / step).ceil();
-    std::iter::successors(Some(0.5), |k| Some(k + 1.0)).take_while(move |k| *k < pieces).map(move |k| k / pieces)
-}
-
-/// Where the thread leaves the letter `a` and where it enters `b`: places no more than [`JOINED`] apart, as near the foot
-/// of both as they come so near each other, or their head. `None` where they never do. A unit of `meter` for each place
-/// and each pair of them.
-fn join(a: &[&Part], b: &[&Part], meter: &mut Meter) -> Result<Option<[Point; 2]>, Exhausted> {
-    let ends = |letter: &[&Part]| {
-        letter.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(head, foot), part| (head.min(part.bounds.min_y), foot.max(part.bounds.max_y)))
-    };
-    let ((head_a, foot_a), (head_b, foot_b)) = (ends(a), ends(b));
-    let (head, foot) = (head_a.max(head_b), foot_a.min(foot_b));
-    let (from, to) = (outside(a, b, meter)?, outside(b, a, meter)?);
-    meter.charge(u64::try_from(from.len().saturating_mul(to.len())).unwrap_or(u64::MAX))?;
-    let pairs = from.iter().flat_map(|&p| to.iter().map(move |&q| [p, q])).filter(|[p, q]| p.distance(*q) <= JOINED);
-    let cost = |[p, q]: [Point; 2]| {
-        let off = |level: f64| (p.y() - level).abs() + (q.y() - level).abs();
-        LENGTH * p.distance(q) + off(foot).min(off(head) + HEAD)
-    };
-    Ok(pairs.map(|pair| (cost(pair), pair)).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, pair)| pair))
-}
-
 /// The needle points between `ends`, where the thread leaves one of `elements` and enters the next, when both are letters
-/// that turned and were told where: on over the rows just sewn to the one's place, across to the other's, and on to its
-/// first row. Sections end at a row's end, up to a few millimetres from the place told, and a straight move from there
+/// that were told where: on over the rows just sewn to the one's place, across to the other's, and on to its
+/// first row. Rows end up to a few millimetres from the place told, and a straight move from there
 /// would cross at any height, mostly as a jump. `None` for any other move, and where a place lies farther than [`OVER`]
-/// from its end.
+/// from its end. Letters that turned are joined up to [`TURNED`]'s length with `auto_join_letters` off, and any letters up to
+/// [`SEWN`] with it on, its default: an expanded design, which keeps none of the Auto effect's settings, sews as with it on,
+/// and has no places farther apart than the rule gave it.
 pub(crate) fn led([before, after]: [&Element; 2], ends: [Point; 2]) -> Option<[Point; 2]> {
     let turned = |element: &Element| element.params.get(ROWS_ORDER) == Some(IN_SECTIONS) && element.params.get(OPEN_GAPS).is_some();
+    let joined = |element: &Element| element.params.get(JOIN_LETTERS) != Some("false") && (turned(element) || piece(element));
     let places = [before.hints.end?, after.hints.start?];
-    let near = ends.iter().zip(&places).all(|(end, place)| end.distance(*place) <= OVER) && places[0].distance(places[1]) <= JOINED;
-    (turned(before) && turned(after) && near).then_some(places)
+    let longest = if joined(before) && joined(after) {
+        SEWN
+    } else if turned(before) && turned(after) {
+        TURNED.longest
+    } else {
+        return None;
+    };
+    let near = ends.iter().zip(&places).all(|(end, place)| end.distance(*place) <= OVER) && places[0].distance(places[1]) <= longest;
+    near.then_some(places)
 }
 
-/// Places [`PLACES`] apart on the outlines of `letter` that lie within [`JOINED`] of the bounds of `other`.
-fn outside(letter: &[&Part], other: &[&Part], meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
-    let mut found = Vec::new();
-    for side in letter.iter().flat_map(|part| part.area.outline.windows(2)) {
-        let [a, b] = side else { continue };
-        for middle in places(a.distance(*b), PLACES) {
-            meter.charge(1)?;
-            let p = a.lerp(*b, middle);
-            if other.iter().any(|part| near(&Envelope::of(&[p]), &part.bounds, JOINED)) {
-                found.push(p);
-            }
-        }
-    }
-    Ok(found)
+/// Whether `element` is a piece sewn as rows (`REQ-AUTO-226`).
+fn piece(element: &Element) -> bool {
+    element.params.get(CLEAR_ROW_ENDS) == Some("true") && element.params.get(FILL_UNDERLAY) == Some("false")
 }
 
 #[cfg(test)]

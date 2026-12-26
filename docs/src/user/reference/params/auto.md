@@ -685,3 +685,17 @@ letters of a font file. Off, every word sews level rows.
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_join_letters`
+
+**Join letters at their foot.** Whether the thread goes on from letter to letter at the foot of both, or at their head where they come nearer there. On, the
+default, a thread of up to 2.5 mm is sewn on so in place of a jump, the dot of an `i` in a font file's text
+is reached from the letter's foot, under its rows, and a jump across a word space in such a text goes from foot to
+foot. Letters less than 0.6 mm apart sew on where they come nearest: their own thread hides the join. Off,
+every thread between letters lies where they come nearest, often at half their height, where it reads as a line struck
+through the word, and most of those over 1 mm are jumps to cut by hand.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

@@ -56,14 +56,6 @@ fn element(part: &Part, piece: bool) -> Element {
 }
 
 #[test]
-fn req_auto_249_a_side_is_looked_at_in_equal_pieces() {
-    assert_eq!(places(1.0, 0.5).collect::<Vec<_>>(), [0.25, 0.75]);
-    assert_eq!(places(0.4, 0.5).collect::<Vec<_>>(), [0.5]);
-    assert_eq!(places(1.75, 0.5).collect::<Vec<_>>(), [0.125, 0.375, 0.625, 0.875]);
-    assert_eq!(places(0.0, 0.5).count(), 0);
-}
-
-#[test]
 fn req_auto_249_an_edge_is_looked_at_square_to_it() {
     // A side 5 mm long, 3 across and 4 down: a quarter of the way along, 1 mm out is 0.8 across and 0.6 up.
     let near = |found: Option<Point>, x: f64, y: f64| assert!(found.unwrap().distance(p(x, y)) < 1e-12, "{found:?}");
@@ -166,30 +158,11 @@ fn req_auto_249_a_word_lies_on_one_ground_along_four_fifths_of_its_edge() {
 }
 
 #[test]
-fn req_auto_249_the_join_lies_at_the_foot_and_then_is_short() {
-    let join = |a: &Part, b: &Part| super::join(&[a], &[b], &mut meter()).unwrap();
-    let stem = rect(0, BLUE, (0.0, 0.0), (1.0, 5.0));
-    // 0.7 mm apart: at the foot, straight across.
-    let [from, to] = join(&stem, &rect(1, BLUE, (1.7, 0.0), (1.0, 5.0))).unwrap();
-    assert!(from.distance(p(0.95, 5.0)) < 0.01 && to.distance(p(1.75, 5.0)) < 0.01, "{from:?} {to:?}");
-    // A letter that leans away toward its foot is still joined there, though nearer at its head.
-    let [from, to] = join(&stem, &part(1, BLUE, &[(1.5, 0.0), (3.0, 0.0), (3.0, 5.0), (2.2, 5.0)])).unwrap();
-    assert!(from.y() > 4.8 && to.y() > 4.8, "{from:?} {to:?}");
-    // One too far away at the foot is joined at the head, the lower of the 2 heads.
-    let [from, to] = join(&stem, &part(1, BLUE, &[(1.5, 1.0), (4.0, 1.0), (4.0, 5.0), (3.5, 5.0)])).unwrap();
-    assert!((from.y() - 1.0).abs() < 0.2 && (to.y() - 1.0).abs() < 0.2, "{from:?} {to:?}");
-    // The foot of a letter that hangs lower is the other's.
-    let [from, to] = join(&stem, &rect(1, BLUE, (1.7, 1.0), (1.0, 6.0))).unwrap();
-    assert!(from.y() > 4.8 && (to.y() - 5.0).abs() < 0.2, "{from:?} {to:?}");
-    // Farther than 1.5 mm apart they aren't joined.
-    assert!(join(&stem, &rect(1, BLUE, (2.45, 0.0), (1.0, 5.0))).is_some());
-    assert_eq!(join(&stem, &rect(1, BLUE, (2.55, 0.0), (1.0, 5.0))), None);
-}
-
-#[test]
 fn req_auto_249_the_thread_is_led_by_the_places_told() {
+    // With `auto_join_letters` off, the letters that turned alone are led, and up to 1.5 mm (`REQ-AUTO-253`).
     let turned = |at: usize| {
         let mut element = element(&rect(at, BLUE, (2.0 * at as f64, 0.0), (1.0, 5.0)), true);
+        element.params.set(JOIN_LETTERS, "false");
         element.params.set(ROWS_ORDER, IN_SECTIONS);
         element.params.set(OPEN_GAPS, LEFT);
         (element.hints.end, element.hints.start) = (Some(p(1.0, 5.0)), Some(p(2.5, 5.0)));
@@ -217,6 +190,31 @@ fn req_auto_249_the_thread_is_led_by_the_places_told() {
     }
     let untold = Element { hints: Hints::default(), ..a.clone() };
     assert_eq!((led([&untold, &b], [p(1.0, 5.0); 2]), led([&a, &untold], [p(1.0, 5.0); 2])), (None, None));
+}
+
+#[test]
+fn req_auto_253_any_pieces_told_where_are_led_up_to_two_millimetres_and_a_half() {
+    let told = |at: usize, place: Point, set: &[(&str, &str)], piece: bool| {
+        let mut element = element(&rect(at, BLUE, (3.5 * at as f64, 0.0), (1.0, 5.0)), piece);
+        for &(key, value) in set {
+            element.params.set(key, value);
+        }
+        (element.hints.end, element.hints.start) = (Some(place), Some(place));
+        element
+    };
+    let (a, b) = (told(0, p(1.0, 5.0), &[], true), told(1, p(3.5, 5.0), &[], true));
+    let ends = [p(1.0, 5.0), p(3.5, 5.0)];
+    assert_eq!(led([&a, &b], ends), Some(ends));
+    // A tenth farther apart, one with the setting off, and one that is no piece sewn as rows.
+    let far = p(3.6, 5.0);
+    assert_eq!(led([&a, &told(1, far, &[], true)], [ends[0], far]), None);
+    for set in [[&a, &told(1, ends[1], &[(JOIN_LETTERS, "false")], true)], [&told(0, ends[0], &[(JOIN_LETTERS, "false")], true), &b]] {
+        assert_eq!(led(set, ends), None);
+    }
+    assert_eq!((led([&told(0, ends[0], &[], false), &b], ends), led([&a, &told(1, ends[1], &[], false)], ends)), (None, None));
+    // A letter that turned is one, sewn as rows or filled whole.
+    let turned = told(1, ends[1], &[(ROWS_ORDER, IN_SECTIONS), (OPEN_GAPS, LEFT)], false);
+    assert_eq!(led([&a, &turned], ends), Some(ends));
 }
 
 /// 3 blocks 0.5 mm apart as elements: a word that turns.

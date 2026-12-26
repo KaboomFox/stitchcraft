@@ -29,6 +29,7 @@ use stitchcraft_plan::{MachineProfile, StitchPlan, TrimSupport};
 
 use crate::assemble::{Assembled, assemble_routed};
 use crate::auto::cap::{Pull, Pullable};
+use crate::auto::feet::ways;
 use crate::auto::glyphs::{Framed, Placing, Planner, last, moved};
 use crate::auto::thick::Pulls;
 use crate::auto::thick::Thickest;
@@ -190,7 +191,16 @@ fn digitized<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, 
 
 /// [`planned`] from what automatic digitizing made of `design`, `sewn`, by what planning it before found, `again`.
 pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachineProfile, budget: &Budget, again: &mut Again<'_>) -> Planned {
-    let Sewing { elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, .. } = sewn;
+    let Sewing { mut elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, .. } = sewn;
+    // Where the letters of the design's texts are joined, each mark before its letter (`REQ-FONT-071`).
+    let area = |element: &Element| match approach(element, &design.settings, budget) {
+        Some(Approach::Area(parts)) => Some(parts),
+        _ => None,
+    };
+    let mut feet = ways(&elements, &framed, &area, budget);
+    if !feet.order.is_empty() {
+        elements = feet.order.iter().filter_map(|&at| elements.get(at).cloned()).collect::<Vec<_>>().into();
+    }
     let ordered = limits.as_ref().filter(|_| told.is_some()).map(|held| held.limits.warn_fills);
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
@@ -237,6 +247,7 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
         // and none after it, wherever it stands.
         // A letter's piece sewn as rows onward also knows the letters beside it (`rows_way`).
         let mut sides: Option<rows_way::Sides> = None;
+        let id = &element.id;
         let (element, neighbours) = match placing {
             Some(placing) => {
                 let within = glyph.filter(|(frame, _)| **frame == placing.frame).and_then(|(_, needle)| needle);
@@ -285,8 +296,9 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
         let whole = sewn_as.as_ref().unwrap_or(element);
         let mut meter = Budget { max_stitches: left, ..*budget }.meter();
         let generation = match step.layer {
-            Layer::Whole if let (Some(sides), Some(cap)) = (&sides, cap) => {
-                rows_way::chosen(whole, (&design.settings, profile, budget), left, (sides, cap), &mut rows_planned)
+            Layer::Whole if let (Some(sides), Some(cap), Some(placing)) = (&sides, cap, placing) => {
+                let piece = (whole, id, &placing.frame);
+                at_foot::chosen(piece, (&design.settings, profile, budget), left, (sides, cap), &mut rows_planned, &mut feet)
             }
             // In a design whose turns are ordered whole, a fill that lays too much of its own thread on a spot sews
             // from elsewhere (`REQ-AUTO-242`), and what was generated before for the same place is taken again.
@@ -374,7 +386,7 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
     let mut meter = budget.meter();
     // Where shapes sewn later cover the way between 2 elements that digitizing made, the needle runs under
     // them and leaves no jump thread (`REQ-AUTO-053`).
-    let mut routing = Routing::of(&generated, &made, budget);
+    let mut routing = Routing::of(&generated, &made, budget).map(|routing| routing.joining(&feet));
     let mut pen = None;
     let finished = assemble_routed(&generated, &design.settings, routing.as_mut(), &mut meter).and_then(|assembled| match assembled {
         Some(Assembled { plan, warnings, shortest }) => {
@@ -548,6 +560,7 @@ fn with(element: &Element, changes: &[(&'static str, String)]) -> Element {
 }
 
 pub(crate) mod again;
+mod at_foot;
 mod calm;
 mod decide;
 mod ends;
