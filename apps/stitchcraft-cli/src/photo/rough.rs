@@ -58,12 +58,16 @@ fn rough(picture: Pixels<'_>, meter: &mut Meter) -> Result<(usize, usize), Exhau
         for (column, ([flat], [across, down, length])) in flat.next(row).into_iter().zip(slopes.next(row)).enumerate() {
             let Some(pixel) = seen.at(column, row) else { continue };
             rest += usize::from(!ground.is_some_and(|ground| within(pixel, ground, GROUND)));
-            let reach = |at: usize, side: usize| (at + ROUND).min(side - 1) - at.saturating_sub(ROUND) + 1;
-            let round = number(reach(column, width) * reach(row, height));
-            rough += usize::from(flat == 0 && is_steep_to_and_fro([across, down, length], round));
+            rough += usize::from(flat == 0 && is_steep_to_and_fro([across, down, length], number(round([column, row], [width, height]))));
         }
     }
     Ok((rough, rest))
+}
+
+/// How many pixels are looked at round the one `at` across and down in a picture of `sides`: those up to [`ROUND`] to each
+/// side of it, and fewer at an edge.
+fn round(at: [usize; 2], sides: [usize; 2]) -> usize {
+    at.iter().zip(sides).map(|(at, side)| (at.saturating_sub(ROUND)..side.min(at + ROUND + 1)).len()).product()
 }
 
 /// Whether the slopes of `round` pixels, whose sums across and down and of their lengths are `slopes`, are steep and point

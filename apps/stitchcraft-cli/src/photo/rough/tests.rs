@@ -97,6 +97,21 @@ fn req_cli_048_a_pixel_is_rough_far_from_any_flat_one_where_the_light_changes_to
 }
 
 #[test]
+fn req_cli_048_a_slope_is_between_the_2_pixels_beside_one_and_a_side_has_fewer_round_it() {
+    assert_eq!([0, 3, 4, 5, 6, 9].map(|at| round([at, 0], [10, 2])), [10, 16, 18, 18, 16, 10]);
+    // 3 × 3 greys: a level is 10 as the lightness is summed.
+    let greys = [0, 1, 4, 2, 50, 9, 12, 20, 30];
+    let rgba: Vec<u8> = greys.iter().flat_map(|grey| [*grey, *grey, *grey, 255]).collect();
+    let seen = Seen { width: 3, height: 3, rgba: &rgba };
+    assert_eq!([seen.slope(1, 1), seen.slope(0, 0), seen.slope(2, 2)], [[70, 190, 202], [10, 20, 22], [100, 210, 232]]);
+    // Past the right side there is no pixel, though the next row's first is stored there.
+    assert_eq!([seen.at(2, 0), seen.at(3, 0), seen.at(0, 3)], [Some([4; 3]), None, None]);
+    let mut sum = [1, 10];
+    add(&mut sum, [2, 3], -2);
+    assert_eq!(sum, [-3, 4]);
+}
+
+#[test]
 fn req_cli_048_the_plain_ground_that_three_quarters_of_the_edge_are_of_does_not_count() {
     let size = (26, 26);
     // Of the 100 pixels of the edge, `other` aren't paper, nor are 20 × 20 in the middle.

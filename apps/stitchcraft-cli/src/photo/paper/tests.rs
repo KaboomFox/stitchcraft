@@ -55,6 +55,12 @@ fn req_cli_047_paper_is_light_and_nearly_grey_and_goes_round_most_of_the_edge() 
 }
 
 #[test]
+fn req_cli_047_a_pixel_has_4_beside_it_and_fewer_at_a_side() {
+    let beside = |at: usize| Grid { width: 3, height: 3 }.beside(at).collect::<Vec<usize>>();
+    assert_eq!([0, 2, 4, 6, 8].map(beside), [vec![1, 3], vec![1, 5], vec![3, 5, 1, 7], vec![7, 3], vec![7, 5]]);
+}
+
+#[test]
 fn req_cli_047_the_bounds_of_the_paper_hold_what_lies_on_them() {
     assert_eq!([is_share(80, 100, SHARE), is_share(79, 100, SHARE), is_share(1, 2, REACHED), is_share(0, 1, REACHED)], [true, false, true, false]);
     assert_eq!([is_white([85.0, 6.0, 8.0]), is_white([84.9, 0.0, 0.0]), is_white([90.0, -8.0, 6.1])], [true, false, false]);
@@ -63,6 +69,10 @@ fn req_cli_047_the_bounds_of_the_paper_hold_what_lies_on_them() {
     assert_eq!([is_shade([55.0, 1.0, 2.0], paper), is_shade([54.9, 1.0, 2.0], paper)], [true, false]);
     assert_eq!([is_shade([98.0, 1.0, 2.0], paper), is_shade([98.1, 1.0, 2.0], paper)], [true, false]);
     assert_eq!([is_shade([70.0, 1.0, 8.0], paper), is_shade([70.0, 1.0, -4.1], paper), is_shade([70.0, 6.0, 6.0], paper)], [true, false, false]);
+    // A paper a little green: 6 off along each axis is the most, and it is the difference that counts.
+    let paper = [90.0, -3.0, 0.5];
+    assert_eq!([is_shade([70.0, 3.0, 0.5], paper), is_shade([70.0, 3.1, 0.5], paper)], [true, false]);
+    assert_eq!([is_shade([70.0, -3.0, 6.5], paper), is_shade([70.0, -3.0, 6.6], paper)], [true, false]);
     // 40 apart, a detour of 50 is a blend.
     let (from, to) = ([90.0, 0.0, 0.0], [50.0, 0.0, 0.0]);
     assert_eq!(
@@ -159,6 +169,31 @@ fn req_cli_047_the_blends_at_the_rim_take_the_thing_s_colour() {
     // Beside the blue line the rim is a blend of the paper and red, which isn't beside it: it is as it was, or blue.
     assert_eq!(at(14, 20), is(blue));
     assert_eq!(left(Some(thing)), Some(16 * 16));
+}
+
+#[test]
+fn req_cli_047_a_rim_is_up_to_3_pixels_of_blends() {
+    // From the paper into a red thing, one step at a time, over `wide` pixels.
+    let red = [150.0, 20.0, 30.0];
+    let edge = |wide: u8| {
+        let blend = move |x: usize| (f64::from(u8::try_from(x).unwrap()) - 9.0) / f64::from(wide + 1);
+        let soft = sheet((40, 40), move |x, y| {
+            if !square((x, y), 10, 20) {
+                return WHITE;
+            }
+            // How many pixels from the thing's edge, the first being 1.
+            let depth = [x - 9, y - 9, 30 - x, 30 - y].into_iter().min().unwrap();
+            let share = blend(9 + depth).min(1.0);
+            red.map(|level| super::super::sheet::code(level * share + 255.0 * (1.0 - share)))
+        });
+        let thing = cut(&soft, None).unwrap();
+        (10..15).map(|x| thing.at(20 * 40 + x)).collect::<Vec<_>>()
+    };
+    let is_red = |wide: u8| edge(wide).into_iter().map(|at| at == Some(super::super::colour(Rgb::new(150, 20, 30)))).collect::<Vec<bool>>();
+    assert_eq!(is_red(3), [true; 5]);
+    // Of 4, the fourth is its own colour, which the 3 before it take.
+    assert_eq!(is_red(4), [false, false, false, false, true]);
+    assert!(edge(4)[..4].iter().all(|at| *at == edge(4)[3]));
 }
 
 #[test]
