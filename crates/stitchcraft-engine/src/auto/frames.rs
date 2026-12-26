@@ -249,7 +249,7 @@ fn looked(
             (*frame, *kept) = (None, Some(Kept::Beside));
         }
     }
-    let touching = touching(&parts, meter)?;
+    let touching = touching(&parts, &frames, meter)?;
     let mut framed: BTreeMap<usize, Framed> = BTreeMap::new();
     for (((part, frame), kept), touches) in parts.into_iter().zip(frames).zip(kept).zip(touching) {
         if let (Some(kept), Some(ring)) = (kept, &part.ring) {
@@ -367,19 +367,16 @@ fn beside_rows(parts: &[Part<'_>], frames: &[Option<Frame>], kept: &[Option<Kept
     Ok(None)
 }
 
-/// Which of `parts` are rings that touch another ring: a frame, a strip of the ground or a thin line, round a room each.
-/// Under a frame that does, the ground stops short (`REQ-AUTO-254`). The picture's ground round a frame is no ring.
-fn touching(parts: &[Part<'_>], meter: &mut Meter) -> Result<Vec<bool>, Exhausted> {
-    meter.charge(parts.len() as u64)?;
+/// Which of `frames`, those of `parts`, touch another ring: a frame, a strip of the ground or a thin line, round a room each.
+/// The ground stops short under them (`REQ-AUTO-254`). The picture's ground round a frame is no ring.
+fn touching(parts: &[Part<'_>], frames: &[Option<Frame>], meter: &mut Meter) -> Result<Vec<bool>, Exhausted> {
     let thin = |part: &Part<'_>| rooms(part) && line(std::slice::from_ref(&part.polygon)).is_some();
     let rings: Vec<(usize, &Part<'_>)> = parts.iter().enumerate().filter(|(_, part)| part.ring.is_some() || thin(part)).collect();
-    let mut touching = vec![false; parts.len()];
-    for (at, ring) in &rings {
+    let mut touching = Vec::with_capacity(parts.len());
+    for (at, (part, frame)) in parts.iter().zip(frames).enumerate() {
         meter.charge(rings.len() as u64)?;
         // A thin ring fills its own hole to a millimetre.
-        if let Some(touches) = touching.get_mut(*at) {
-            *touches = rings.iter().any(|(other, beside)| other != at && nested(&ring.polygon, &beside.polygon));
-        }
+        touching.push(frame.is_some() && rings.iter().any(|(other, ring)| *other != at && nested(&part.polygon, &ring.polygon)));
     }
     Ok(touching)
 }

@@ -296,9 +296,10 @@ fn req_auto_252_a_frame_keeps_its_rows_beside_one_that_does() {
 }
 
 /// How far the ground reaches under the red frame, `width` wide round 60 by 40 mm, to the micrometre: a green block that
-/// fills its room and lies under it whole, with the settings `params`, and `others` drawn on both.
+/// fills the left half of its room and lies under it there, with the settings `params`, and `others` drawn on both. Were the
+/// room filled whole, a shape round the frame would sew whole under them all, without its window.
 fn under_frame(width: f64, others: Vec<Element>, params: &[(&str, &str)]) -> f64 {
-    let ground = in_rows(fill("ground", &[&rect((0.0, 0.0), (60.0, 40.0))], &GREEN, params));
+    let ground = in_rows(fill("ground", &[&rect((0.0, 0.0), (30.0, 40.0))], &GREEN, params));
     let mut shapes = vec![ground, frame("red", (0.0, 0.0), (60.0, 40.0), width, &RED, &[])];
     shapes.extend(others);
     let (elements, _) = made(shapes);
