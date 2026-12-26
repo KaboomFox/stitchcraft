@@ -13,6 +13,7 @@ By default no part of an area sews as satin columns or a running stitch. Where a
 | Rule | The part is | Sewn as | Settings |
 |---|---|---|---|
 | Asked (`asked`) | of a shape whose `auto_stitch` names a stitch, and can sew so | that stitch: a running stitch along its centre lines, satin columns along them, or a tatami fill of the whole shape | [`auto_stitch`](params/auto.md#auto_stitch) |
+| Frame (`frame`) | a ring 0.8 to 5.5 mm wide on average and about as wide all along, round a room 15 mm across or more, beside no scraps of other colours | one satin column along its middle, its sharp corners mitred | [`auto_satin_frames`](params/auto.md#auto_satin_frames), [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) |
 | Speck (`speck`) | smaller than 1 mm² | merged into the neighbour it shares the longest edge with, or left out when it shares none | [`auto_min_area_mm2`](params/auto.md#auto_min_area_mm2) |
 | Line (`line`) | nowhere wider than the design's narrowest satin stroke, 1 mm | a running stitch along its centre lines, a triple run from 0.5 mm wide | [`auto_min_triple_run_width_mm`](params/auto.md#auto_min_triple_run_width_mm) |
 | Wide (`wide`) | wider than 7 mm somewhere and no wider than the widest split satin column anywhere, once a person raises it from its default, 7 mm, at which no part is wide. It has one centre line along which its width varies by no more than 0.3 of itself, and is a column by the rules below | one satin column whose stitches split into pieces no longer than 7 mm, at random places | [`auto_max_split_satin_width_mm`](params/auto.md#auto_max_split_satin_width_mm), [`auto_max_unevenness`](params/auto.md#auto_max_unevenness) |
@@ -90,3 +91,4 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_rows_onward`](params/auto.md#auto_rows_onward) | true | no: advanced |
 | [`auto_mitred_corners`](params/auto.md#auto_mitred_corners) | true | no: advanced |
 | [`auto_open_letters`](params/auto.md#auto_open_letters) | true | no: advanced |
+| [`auto_satin_frames`](params/auto.md#auto_satin_frames) | true | no: advanced |

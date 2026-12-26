@@ -119,13 +119,30 @@ pub(super) struct Past {
     /// Past a rail along a satin column: `auto_column_reach_mm`, and no more than the overlap
     /// (`REQ-AUTO-167`). The column on top lays its own pull compensation back over the rail.
     pub(super) column: f64,
+    /// Whether the column is a frame's (`auto::frames`): a shape lies along its rail when it covers [`FRAME_BESIDE`] of it
+    /// within `column`, and a line beside it sews after it (`REQ-AUTO-251`).
+    pub(super) frame: bool,
 }
+
+/// The share of a frame's rail that the shapes sewn after it must cover for it to reach under them. Its 2 rails run round
+/// the whole of it, so a shape beside it lies along nearly all of one: 0.86 or more on each pair of frames measured, and
+/// 0.61 or less beside scraps. A rail of any other column goes by half its length ([`RAIL_BESIDE`]).
+pub(super) const FRAME_BESIDE: f64 = 0.75;
+
+/// The share of a column's rail that the shapes sewn after it must cover for it to reach under them.
+pub(super) const RAIL_BESIDE: f64 = 0.5;
 
 impl Past {
     /// The reach of a column made of a shape with the settings `rules`.
     pub(super) fn of(rules: &AutoParams) -> Past {
         let overlap = rules.auto_overlap_mm.get();
-        Past { overlap, column: rules.auto_column_reach_mm.get().min(overlap) }
+        Past { overlap, column: rules.auto_column_reach_mm.get().min(overlap), frame: false }
+    }
+
+    /// The reach of a frame, `by` farther under a column, and no more than the overlap: a frame's drawn edge lies past its
+    /// column's by so much at its rounded corners, and the cloth between it and the frame beside it showed there.
+    pub(super) fn frame(self, by: f64) -> Past {
+        Past { column: (self.column + by).min(self.overlap), frame: true, ..self }
     }
 }
 
@@ -471,6 +488,11 @@ impl Shapes {
     /// Whether element `index` is a part of a shape sewn as rows ([`Sewn::rows`]).
     fn rows(&self, index: usize) -> bool {
         self.rows.get(index).copied().unwrap_or(false)
+    }
+
+    /// Whether element `index` sews a frame ([`Past::frame`]).
+    fn framed(&self, index: usize) -> bool {
+        self.satin(index) && self.reach.get(index).copied().flatten().is_some_and(|past| past.frame)
     }
 
     /// Whether elements `a` and `b` are parts of one shape ([`Sewn::shape`]).

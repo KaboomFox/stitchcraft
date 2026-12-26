@@ -150,6 +150,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0929`](#sc-i0929) | Info | Columns sewn from their drawn ends |
 | [`SC-W0930`](#sc-w0930) | Warning | Overlapping letters sewn apart |
 | [`SC-I0931`](#sc-i0931) | Info | Stops before the longest jump threads |
+| [`SC-I0932`](#sc-i0932) | Info | Frame sewn as rows |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2068,6 +2069,21 @@ most, 3 by default, for jumps that leave `auto_stop_jump_mm` uncovered or more, 
 `auto_stops` at 0 there are none, and every jump thread is cut by hand. A machine that cuts jumps gets
 none either. Where finding the jumps needs more work than the budget allows, the message says that no
 stop was put in.
+
+## SC-I0932
+
+**Info** — Frame sewn as rows
+
+Automatic digitizing sews a frame, the border round a patch or a badge, as a satin column along its middle
+(`REQ-AUTO-250`). This frame sews as rows, as the other narrow parts of a picture do, and as every frame does
+with `auto_satin_frames` off. The message says why. Thin scraps of other colours lie along it, as the blur of a
+photo file leaves them between 2 colours, and would stand on the satin. Or its satin stitches would lean along
+it, or be too long. Or it touches a frame that keeps its rows, and would cover half of that one. Where finding
+the frames of a design needs more work than the budget allows, all of them sew as rows. The design sews well
+either way, with stairs at the edges of a slanted or round frame.
+
+A clean picture gives clean frames: trace a PNG and not a JPEG, or fewer colours. A frame drawn as a line, a
+stroke with a width, is a satin column in any case.
 
 ## SC-E1001
 

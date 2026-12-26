@@ -1432,6 +1432,20 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-satin-frames"
+kind = "stitch"
+fixture = "docs/fixtures/satin-frames.svg"
+auto = true
+scale = 8.0
+style = "realistic"
+allow = ["SC-I0901", "SC-I0912", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I0931", "SC-I1119"]
+alt = "A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows, long along the top and short down the sides, with stairs along the round foot. On the right, the default: the stitches lie across both frames all the way round. The corners are mitred and the foot is smooth."
+panels = [
+  { caption = "level rows, as before", params = { auto_satin_frames = "false" } },
+  { caption = "satin frames, the default" },
+]
+
+[[shot]]
 id = "auto-moves-main"
 kind = "stitch"
 file = "docs/fixtures/moves-main-933775f1.pes"

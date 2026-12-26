@@ -76,6 +76,7 @@ use std::f64::consts::SQRT_2;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 use stitchcraft_plan::Rgb;
 
+use super::super::frames;
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::design::{Element, Join, Shape};
 use crate::generate::{colours, layered, stops_after};
@@ -760,6 +761,9 @@ fn lie(shapes: &mut Shapes, first: usize, second: usize, (last, once): (bool, bo
     let apart = once && shapes.of_shape.get(first) != shapes.of_shape.get(second);
     let (beside, under) = (apart && running(first) && column(second), apart && running(second) && column(first));
     let (fill, line) = match (a, b) {
+        // A line sews after the frame beside it: sewn before, it lay hidden under the frame's edge (`REQ-AUTO-251`).
+        (Kind::Part, Kind::Area) if shapes.framed(first) && frames::line(painted_second).is_some() => (first, second),
+        (Kind::Area, Kind::Part) if shapes.framed(second) && frames::line(painted_first).is_some() => (second, first),
         (Kind::Area, Kind::Column | Kind::Line | Kind::Part) => (first, second),
         (Kind::Column | Kind::Line | Kind::Part, Kind::Area) => (second, first),
         _ if beside => (first, second),
