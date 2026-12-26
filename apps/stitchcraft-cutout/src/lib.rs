@@ -84,6 +84,50 @@ pub enum BoxFrom {
 /// keeps no pixel.
 #[cfg(feature = "models")]
 pub fn cut_out(picture: &Picture, marks: &Marks, models: &mut dyn Models, work: &mut Work) -> Result<CutOut, Diagnostic> {
+    let Mapped { subject, from, low, frame } = mapped(picture, marks, models, work)?;
+    let alpha = segment::alpha(&low, &frame, work)?;
+    CutOut::new(picture, &alpha, subject, from, work)
+}
+
+/// How much each place of a picture is its subject, without cutting it out.
+#[cfg(feature = "models")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SubjectMap {
+    /// Its width, in pixels of its own: the picture's shape, its longer side [`segment::SIDE`].
+    pub width: u32,
+    /// Its height.
+    pub height: u32,
+    /// The alpha each place would have in the cut-out, row by row.
+    pub alpha: Vec<u8>,
+}
+
+/// The subject of `picture` as [`cut_out`] finds it without marks, told at the scale MobileSAM sees the picture at and
+/// no finer. So it takes no more memory for a large picture than for a small one. `SC-E1202` when there is none.
+#[cfg(feature = "models")]
+pub fn subject_map(picture: &Picture, models: &mut dyn Models, work: &mut Work) -> Result<SubjectMap, Diagnostic> {
+    let Mapped { subject, from, low, frame } = mapped(picture, &Marks::default(), models, work)?;
+    let (width, height) = (frame.scaled_width, frame.scaled_height);
+    let alpha = segment::alpha(&low, &segment::Frame { width, height, ..frame }, work)?;
+    if alpha.iter().all(|alpha| *alpha < cut::KEPT) {
+        return Err(cut::nothing_kept(&subject, from));
+    }
+    Ok(SubjectMap { width, height, alpha })
+}
+
+/// What the models make of a picture.
+#[cfg(feature = "models")]
+struct Mapped {
+    /// The subject's box, and where it came from.
+    subject: PixelBox,
+    from: BoxFrom,
+    /// MobileSAM's map for it, and how the picture lies in it.
+    low: LowRes,
+    frame: segment::Frame,
+}
+
+/// MobileSAM's map of the subject of `picture`, with `marks`.
+#[cfg(feature = "models")]
+fn mapped(picture: &Picture, marks: &Marks, models: &mut dyn Models, work: &mut Work) -> Result<Mapped, Diagnostic> {
     let (subject, from) = match marks.subject_box {
         Some(given) => (given, BoxFrom::Given),
         None => {
@@ -98,6 +142,5 @@ pub fn cut_out(picture: &Picture, marks: &Marks, models: &mut dyn Models, work: 
     let embedding = models.embed(&input)?;
     let prompt = Prompt::new(&subject, marks, &frame);
     let low = models.decode(&embedding, &prompt, picture.width(), picture.height())?;
-    let alpha = segment::alpha(&low, &frame, work)?;
-    CutOut::new(picture, &alpha, subject, from, work)
+    Ok(Mapped { subject, from, low, frame })
 }

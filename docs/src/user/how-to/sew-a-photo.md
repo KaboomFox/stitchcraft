@@ -43,6 +43,29 @@ The preview shows each thread in its own colour, and the report (`--report photo
 - `--subject` cuts the subject out first, and the colours are picked from it alone
   ([how](cut-out-a-photos-subject.md)).
 
+## The animal or person in the photo
+
+With `--style photo` the subject of the photo, such as a dog on a lawn, can get a larger share of the 8 threads than
+what is behind it. `stitch plan` finds the subject by itself, lays the photo both ways and sews the better one. Below on the
+left is a drawn photo, in the middle the same with every part counted alike, and on the right as it sews:
+
+<!-- shot: photo-subject-threads -->
+![A drawn photo of a black dog with brown eyes, a grey muzzle and a pink tongue on a lawn with yellow, white, pink and red flowers, before a house with a red roof. Beside it is the photo laid flat in 8 colours, twice. In the first the muzzle is black with 4 brown streaks, and the eyes are dull brown rings without a light. In the second the muzzle is one dark grey, the eyes are a clearer brown with a light in each, and the roof, the red and the pink flowers and the tongue share one red.](../../images/generated/photo-subject-threads.png)
+<!-- /shot -->
+
+`SC-I1214` says when the subject was favoured:
+
+```text
+info SC-I1214: 2 pictures of the photo were laid, and the second sews: its subject got a larger share of the threads than its background, and the small spots of the subject, as eyes are, show better.
+```
+
+- **Look at the background in the preview.** It may have lost a colour, as the pink flowers here did.
+- **Look at the outline of a light animal** on a ground of nearly its own colour. It can get lost. `--keep-colour` with a thread of
+  the machine brings a colour back. The photo is then laid once, in threads of the machine.
+- **The eyes of a very dark dog** often stay lost at 90 mm.
+
+`SC-I1215` says when no subject was found. Every part of the photo then counts alike.
+
 ## Thread changes
 
 Nearly every photo takes 9 thread changes at the most. Often a thread is needed a second time for a few tiny areas alone.
@@ -70,8 +93,8 @@ Each time takes some seconds more. `--colours 8` keeps the first plan, with ever
 
 ## Size and time
 
-Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 16 seconds on 2 cores, and up to 47
-for a photo of many small shapes. At 60 mm it takes about 4. A photo that sews larger than 250 cm² is laid a little
+Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 20 seconds with `--style photo`, and up
+to 50 for a photo of many small shapes. At 90 mm it takes about 13. Finding the subject takes 5 of them and 411 MB of memory. A photo that sews larger than 250 cm² is laid a little
 coarser, and `SC-I1211` says so.
 
 ## Eyes and other pairs

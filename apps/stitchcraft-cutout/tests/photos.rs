@@ -11,7 +11,8 @@ use common::{
     CENTRE, DISC, IN_SQUARE, ROUND_SQUARE, SQUARE, Saved, TYRE, bounds, disc_marks, drawn, mask, photo, saved_logits, saved_map, score, square_marks,
     tyre_marks, within_bounds, work,
 };
-use stitchcraft_cutout::{BoxFrom, CutOut, Marks, Picture, PixelBox, Point, cut_out};
+use stitchcraft_core::Code;
+use stitchcraft_cutout::{BoxFrom, CutOut, Marks, Picture, PixelBox, Point, cut_out, subject_map};
 
 /// U²-Net-p's box round each dog, from its saved map: the edges of its grid's cells, each 3.75 px across,
 /// and 5 px down on the turf and 5.58125 px on the run.
@@ -135,4 +136,34 @@ fn req_cli_015_a_box_given_is_the_box_the_decoder_takes_and_u2netp_doesnt_run() 
     let score = score(&cut.alpha, &drawn.square);
     assert!(within_bounds(&score), "{score:?}");
     assert_eq!((cut.crop, bounds(&drawn.square, 640)), (SQUARE, SQUARE));
+}
+
+#[test]
+fn req_cli_043_the_map_of_the_subject_is_the_cut_outs_alpha_at_the_scale_the_models_see() {
+    for (name, size) in [("dog-on-turf", (768, 1024)), ("dog-running", (688, 1024))] {
+        let picture = photo(name);
+        let map = subject_map(&picture, &mut dog(name), &mut work()).unwrap();
+        assert_eq!((map.width, map.height, map.alpha.len()), (size.0, size.1, (size.0 * size.1) as usize), "{name}");
+        // Each place of the picture is as much the dog in the map as in the cut-out, but for a pixel or so along its outline.
+        let (cut, _) = cut(&picture, &Marks::default(), dog(name));
+        let (width, height) = (picture.width(), picture.height());
+        let there = |at: u32| map.alpha[((at / width * map.height / height) * map.width + at % width * map.width / width) as usize];
+        let read: Vec<u8> = (0..width * height).map(there).collect();
+        let kept: Vec<bool> = cut.alpha.iter().map(|alpha| *alpha >= 128).collect();
+        assert!(score(&read, &kept).iou > 0.99, "{name}: {:?}", score(&read, &kept));
+        assert!(within_bounds(&score(&read, &mask(name))), "{name}: {:?}", score(&read, &mask(name)));
+    }
+}
+
+#[test]
+fn req_cli_044_a_picture_without_a_subject_has_no_map_of_it() {
+    let picture = photo("dog-running");
+    let map =
+        |salient: Vec<f32>, logit: f32| subject_map(&picture, &mut Saved::new(salient, vec![(vec![2.0, 3.0], vec![logit; 256 * 256])]), &mut work());
+    // U²-Net-p finds nothing, or MobileSAM keeps none of what it found: not a place of an alpha of 128.
+    let said = map(vec![0.5; 320 * 320], 9.0).unwrap_err();
+    assert!(said.code == Code::CutoutNoSubject && said.message.starts_with("U²-Net-p found no subject"), "{said}");
+    let said = map(saved_map("dog-running"), -0.01).unwrap_err();
+    assert!(said.code == Code::CutoutNoSubject && said.message.starts_with("MobileSAM kept no pixel"), "{said}");
+    assert!(map(saved_map("dog-running"), 0.0).unwrap().alpha.iter().all(|alpha| *alpha == 128));
 }

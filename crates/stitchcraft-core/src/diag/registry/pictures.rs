@@ -125,6 +125,24 @@ macro_rules! picture_codes {
         /// Its thin parts, such as small letters, sew as they are drawn, where a photo's merge into what lies round them.
         /// `--set auto_fill_uneven=true` merges a drawing's too.
         DrawingColours = "SC-I1213", Info, "Drawing traced in its own colours";
+
+        /// A photo sews in a few threads, and they are shared out over the whole of it. A lawn or a shelf can take threads
+        /// that a dark face needs. So with `--style photo` `stitch` laid the photo twice: once with every part counted
+        /// alike, and once with its subject, found as `--subject` finds it, counted 4 times as much as the background and
+        /// its small clear spots, as eyes are, held on to. The second picture sews only when no part of the photo gets a
+        /// colour far worse than in the first, and the subject's spots show better. Here it does.
+        ///
+        /// The background may sew in fewer colours than before, and there can be a few more threads to cut. A light animal on
+        /// a ground of nearly its own colour can lose its outline. Look at the preview, and name the threads yourself with
+        /// `--keep-colour` if something is missing: the photo is then laid once.
+        PhotoSubjectFavoured = "SC-I1214", Info, "Photo's subject given a larger share of the threads";
+
+        /// With `--style photo` `stitch` lays a photo a second time, with its subject counted more than the background, and
+        /// sews the better of the 2 pictures (`SC-I1214`). No subject was found in this photo, or the search for it
+        /// failed, so it was laid once with every part counted alike. The message ends with the reason.
+        ///
+        /// Nothing to do for a photo of a place, which has no subject. If yours has one, crop the photo closer to it.
+        PhotoSubjectUnknown = "SC-I1215", Info, "Photo has no subject to favour";
         }
     };
 }

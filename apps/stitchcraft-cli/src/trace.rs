@@ -90,6 +90,7 @@ use crate::files::{self, Scratch};
 use crate::photo::own::{self, Found};
 use crate::photo::turns::Taken;
 use crate::photo::{Before, FULL_PER_MM, Laying, MOST_CHANGES, Named, apart, colour};
+use crate::subject::Provider;
 
 /// Image Trace's Paths for a picture traced with the fewest points ([`Fitting::Fewest`]): its curves follow
 /// the pixels least closely, within about 0.8 pixels.
@@ -280,18 +281,21 @@ impl<'a> Tracing<'a> {
 /// The document VectorCraft's command line traces the picture `bytes`, named `name`, into for `profile`, as
 /// `tracing` asks, into the folder `scratch`, with what was said of it: a photo's colours (`SC-I1208`), a picture
 /// that couldn't be read for them (`SC-W1209`), and the threads kept that it lacks (`SC-W0822`); or why it
-/// wasn't traced, as [`traced`] says. What laying the same photo `before` found is taken from there. A flat drawing with kept threads is traced twice ([the module](self)).
+/// wasn't traced, as [`traced`] says. What laying the same photo `before` found is taken from there. The subject of a photo is
+/// found by the models that `models` gives; without them it isn't looked for, as in a picture whose subject was cut out. A
+/// flat drawing with kept threads is traced twice ([the module](self)).
 pub fn picture(
     name: &str,
     bytes: &[u8],
     profile: &MachineProfile,
-    (tracing, before): (&Tracing<'_>, &mut Before),
+    (tracing, before, models): (&Tracing<'_>, &mut Before, Option<&Provider>),
     scratch: &Scratch,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
-    let mut said = match photo(bytes, profile, tracing, before)? {
+    let mut said = match photo(bytes, profile, tracing, (before, models))? {
         Photo::Laid { png, colours, per_mm, drawing } => {
             let (document, mut said) = photo_traced(name, (&png, &colours, drawing), profile, tracing, scratch)?;
             said.extend(laid_coarser(per_mm));
+            said.extend(subject_favoured(before));
             return Ok((document, said));
         }
         Photo::Drawing(Some(drawn)) => return drawn_traced(name, bytes, &drawn, profile, tracing, scratch),
@@ -328,7 +332,12 @@ struct Drawn {
 
 /// The picture `bytes`, laid flat for `profile` when it is a photo ([`crate::photo`]).
 #[cfg(feature = "cutout")]
-fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: &mut Before) -> Result<Photo, Diagnostic> {
+fn photo(
+    bytes: &[u8],
+    profile: &MachineProfile,
+    tracing: &Tracing<'_>,
+    (before, models): (&mut Before, Option<&Provider>),
+) -> Result<Photo, Diagnostic> {
     use crate::photo;
     use stitchcraft_cutout::{Picture, Work};
 
@@ -352,7 +361,11 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: 
         };
         return Ok(Photo::Drawing(Some(Drawn { colours, kept, painted })));
     }
-    let laid = photo::laid(decoded, longer, colours, tracing.named(profile).as_ref(), (tracing.laying, before))?;
+    let named = tracing.named(profile);
+    if let Some(models) = models.filter(|_| tracing.photo && named.is_none() && before.is_new()) {
+        before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
+    }
+    let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing(None)) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
     Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, drawing })
@@ -360,7 +373,7 @@ fn photo(bytes: &[u8], profile: &MachineProfile, tracing: &Tracing<'_>, before: 
 
 /// A build without the `cutout` feature decodes no picture, so it can't tell a photo.
 #[cfg(not(feature = "cutout"))]
-fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>, _: &mut Before) -> Result<Photo, Diagnostic> {
+fn photo(_: &[u8], _: &MachineProfile, _: &Tracing<'_>, _: (&mut Before, Option<&Provider>)) -> Result<Photo, Diagnostic> {
     Ok(Photo::NotRead(not_read("this stitch was built without its `cutout` feature, which decodes pictures.")))
 }
 
@@ -423,6 +436,20 @@ fn laid_coarser(per_mm: f64) -> Option<Diagnostic> {
     );
     let hint = Fix::Hint("Nothing to do. Sewn at 250 cm² or less, 130 by 180 mm for one, a photo is laid as finely as any.".to_string());
     (per_mm < FULL_PER_MM).then(|| Diagnostic::new(Code::PhotoLaidCoarser, message).with_fix(hint))
+}
+
+/// `SC-I1214` when the photo laid `before` sews in its second picture, which favours its subject, and `SC-I1215` when it would
+/// have got one and no subject was found to favour.
+fn subject_favoured(before: &Before) -> Option<Diagnostic> {
+    if before.second_sews() {
+        let message = "2 pictures of the photo were laid, and the second sews: its subject got a larger share of the threads than its background, and the small spots of the subject, as eyes are, show better.";
+        let hint = "Compare the preview with the photo. To choose the threads yourself, name them with --keep-colour.";
+        return Some(Diagnostic::new(Code::PhotoSubjectFavoured, message).with_fix(Fix::Hint(hint.to_string())));
+    }
+    let why = before.unfavoured.as_ref()?;
+    let message = format!("No subject was found to give a larger share of the threads, so every part of the photo counts alike: {why}");
+    let hint = "Nothing to do for a photo of a place. If it has a subject, crop the photo closer to it.";
+    Some(Diagnostic::new(Code::PhotoSubjectUnknown, message).with_fix(Fix::Hint(hint.to_string())))
 }
 
 /// `SC-I1210`: the photo took `first` thread changes, so it was laid again, and takes `now`.

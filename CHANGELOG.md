@@ -20,6 +20,16 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.118: in a photo the subject gets its share of the threads
+  ([design](docs/src/design/image-to-embroidery.md#a-photo-in-its-own-colours), `REQ-CLI-043`, `REQ-CLI-044`). With
+  `--style photo` a photo is laid a second time in favour of its subject, which counts 4 times as much as the
+  background. In that picture small clear spots, such as eyes, are dearer to lose. It sews where no part gets a far
+  worse colour and the subject's spots show better, and `SC-I1214` says so. Otherwise the photo sews as before, byte for
+  byte. On 40 photos of pets that nobody had looked at, 28 change: blind, 15 are better, 2 worse and 11 alike, and none has
+  fewer eyes. It costs 11 % more thread cuts, 411 MB of memory for the models, and at 90 mm 13 seconds of processor time
+  where a plan took 8. `SC-I1215` says when no subject was found. A light animal on a ground of nearly its own colour can
+  lose its outline, and the eyes of very dark dogs stay lost. The models that find the subject are built into `stitch`, so
+  nothing is downloaded.
 - M13.117: small words read as words
   ([design](docs/src/design/image-to-embroidery.md#the-openings-of-small-letters), `REQ-AUTO-249`, `REQ-FILL-TAT-026`). Level
   rows closed the gaps between small letters and the holes in them. Where upright rows keep more of the openings under

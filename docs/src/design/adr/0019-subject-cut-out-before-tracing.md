@@ -194,6 +194,8 @@ as well as the code:
    document, as it is for any picture, and not from the photo. A bug-report bundle of a picture contains
    the traced document. With `--subject` it also records the models' SHA-256 sums and the marks, and leaves
    the picture out, as every bundle does. A replay runs without the models and without VectorCraft.
+   Since M13.118 the models also run for a photo planned with `--style photo`, to tell where its subject is
+   (`REQ-CLI-043`). The 2 pictures laid of it, and the choice between them, are `stitch`'s own. (Amended 2026-12-25, M13.118.)
 8. **Measuring.** Cases measure a cut-out by its IoU with a mask checked by hand and the shares of the
    subject's area it keeps and loses wrongly. M13.14 commits the 2 photos, as prepared, with their masks,
    and records them in `conformance/fixtures/README.md` (the owner's, MIT licence). The models' outputs for
@@ -204,7 +206,7 @@ as well as the code:
 ## Consequences
 
 - Off by default, the option changes nothing for a design that doesn't ask for it, and no golden file
-  changes.
+  changes. A photo planned with `--style photo` runs the models without it since M13.118, and takes their time and memory.
 - `stitch` gains tract's and the `image` crate's dependencies, 131 crates, each under a licence of
   `deny.toml`'s allow-list, and `cargo-deny` checks them as it checks every crate. The models'
   package names its licences too, and NOTICE records them.
