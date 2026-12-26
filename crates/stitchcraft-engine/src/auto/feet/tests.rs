@@ -72,6 +72,50 @@ fn req_auto_253_letters_are_joined_between_two_distances() {
     assert!(joined(&stem, &at(0.62), SEWN, TOUCHING).is_some() && joined(&stem, &at(0.58), SEWN, TOUCHING).is_none());
     let nose = part(&[(1.4, 2.0), (3.0, 0.0), (3.0, 5.0), (2.0, 5.0)]);
     assert!(joined(&stem, &nose, SEWN, 0.0).is_some() && joined(&stem, &nose, SEWN, TOUCHING).is_none());
+    // Each bound's own length is allowed: 2 bars with one place on each end, exactly 1.5 mm apart.
+    let bars = [rect((0.0, 0.0), (1.0, 0.1)), rect((2.5, 0.0), (1.0, 0.1))];
+    assert!(joined(&bars[0], &bars[1], 1.5, 1.5).is_some());
+    let feet = Reach { longest: SEWN, touching: TOUCHING };
+    let of = |gap: f64| met(&[&stem], &[&at(gap)], feet, &|at| at.y(), &mut meter()).unwrap();
+    assert_eq!((of(0.5), of(2.6)), (Met::Touching, Met::Apart));
+}
+
+#[test]
+fn req_auto_253_of_2_joins_as_good_the_first_is_taken() {
+    // With no foot and no head, each straight way between the stems costs the same. The first side of the one that lies near
+    // the other is its right one, from the head down.
+    let (a, b) = (rect((0.0, 0.0), (1.0, 5.0)), rect((2.0, 0.0), (1.0, 5.0)));
+    let found = join(&[&a], &[&b], Reach { longest: SEWN, touching: 0.0 }, &|_| 0.0, &mut meter()).unwrap().unwrap();
+    assert!(found[0].distance(p(1.0, 0.05)) < 1e-9 && found[1].distance(p(2.0, 0.05)) < 1e-9, "{found:?}");
+}
+
+#[test]
+fn req_auto_253_a_place_costs_by_the_foot_or_by_the_head_half_a_millimetre_later() {
+    assert_eq!((away([1.0, 9.0], [3.0, 9.0]), away([5.0, 1.0], [5.0, 2.0])), (4.0, 3.5));
+    assert_eq!(square(3.0, -4.0), 25.0);
+    let bounds = |(x, y): (f64, f64), (w, h): (f64, f64)| Envelope::of(&rect((x, y), (w, h)).outline);
+    let one = bounds((10.0, 20.0), (2.0, 3.0));
+    // Beside it, above it, both, and over it.
+    let gaps = [((15.0, 20.0), 9.0), ((5.0, 20.0), 9.0), ((10.0, 25.0), 4.0), ((10.0, 15.0), 4.0), ((15.0, 25.0), 13.0), ((11.0, 21.0), 0.0)];
+    for (corner, square) in gaps {
+        let other = bounds(corner, (2.0, 3.0));
+        assert_eq!((apart(&one, &other), apart(&other, &one)), (square, square), "{corner:?}");
+    }
+}
+
+#[test]
+fn req_auto_253_sides_that_cannot_be_joined_better_are_not_compared_place_by_place() {
+    // The work of 2 stems 1.5, 0.8 and 9 mm apart: a unit for each of the 240 places on them, for each 2 sides, and for each 2
+    // places on sides that are compared, of 14,400. The foot is their lower end, and then their upper one, whose side comes
+    // first: the rest have less to offer.
+    let work = |gap: f64, down: f64| {
+        let (mut meter, stem) = (meter(), rect((0.0, 0.0), (1.0, 5.0)));
+        let before = meter.work_left();
+        join(&[&stem], &[&rect((1.0 + gap, 0.0), (1.0, 5.0))], Reach { longest: SEWN, touching: TOUCHING }, &|at| down * at.y(), &mut meter).unwrap();
+        before - meter.work_left()
+    };
+    assert_eq!((work(1.5, 1.0), work(0.8, 1.0), work(9.0, 1.0)), (9_906, 11_456, 240));
+    assert_eq!((work(1.5, -1.0), work(0.8, -1.0)), (8_806, 9_856));
 }
 
 #[test]
@@ -102,6 +146,8 @@ fn req_font_071_a_letter_reaches_its_place_over_itself() {
     assert!(from(0.5, 3.1, p(0.5, 5.0)) && !from(0.5, 2.9, p(0.5, 5.0)), "2 mm at the most");
     assert!(from(1.5, 4.5, p(3.4, 4.5)), "along its foot");
     assert!(!from(1.0, 1.0, p(2.9, 1.0)), "across its opening");
+    // A thread's edge past its own is on it.
+    assert!(from(-0.3, 1.0, p(-0.3, 2.5)) && !from(-0.31, 1.0, p(-0.31, 2.5)));
     // A hair past the edge is still on its thread.
     assert!(from(1.2, 1.0, p(1.2, 2.5)) && !from(1.4, 1.0, p(1.4, 2.5)));
 }
@@ -171,8 +217,43 @@ fn req_font_071_marks_above_a_letter_sew_before_it() {
     assert_eq!(marked(&[stem, ((0.0, -0.9), (1.0, 1.0))], None).1, [0, 1]);
     assert_eq!((marked(&[stem, ((1.4, -2.0), (1.0, 1.0))], None).1, marked(&[stem, ((1.6, -2.0), (1.0, 1.0))], None).1), (vec![1, 0], vec![0, 1]));
     assert_eq!((marked(&[stem, ((-1.4, -2.0), (1.0, 1.0))], None).1, marked(&[stem, ((-1.6, -2.0), (1.0, 1.0))], None).1), (vec![1, 0], vec![0, 1]));
+    // Exactly half as high is no mark, nor is one that starts just half a millimetre beside the letter.
+    assert_eq!(marked(&[stem, ((0.0, -3.0), (1.0, 2.5))], None).1, [0, 1]);
+    assert_eq!((marked(&[stem, ((1.5, -2.0), (1.0, 1.0))], None).1, marked(&[stem, ((-1.5, -2.0), (1.0, 1.0))], None).1), (vec![0, 1], vec![0, 1]));
+    // It may stand on the letter, wherever that lies.
+    assert_eq!(marked(&[((0.0, 10.0), (1.0, 5.0)), ((0.0, 9.0), (1.0, 1.0))], None).1, [1, 0]);
+    // The letter is the largest by its area, and not by its place or by the sum of its sides.
+    assert_eq!(marked(&[stem, ((1.4, -2.0), (1.6, 1.6))], None).1, [1, 0]);
+    assert_eq!(marked(&[stem, ((-2.0, -2.0), (5.5, 0.8))], None).1, [1, 0]);
+    assert_eq!(marked(&[((0.0, 10.0), (1.0, 5.0)), ((0.0, 7.0), (2.0, 2.0))], None).1, [1, 0]);
     // A trim after either piece comes after the letter's last, so the order stays.
     assert_eq!((marked(&[stem, dot], Some(1)), marked(&[stem, dot], Some(0))), ((false, vec![0, 1]), (false, vec![0, 1])));
+}
+
+/// Where the thread leaves the letter with the area `area` for the mark `mark` when it enters the letter at `enters`.
+fn climbed(area: Polygon, mark: Polygon, enters: Point) -> Option<Point> {
+    let (element, frame) = (element("e"), Frame::at(p(0.0, 0.0), Arc::new(Path { subpaths: Vec::new() })));
+    let piece = |area: Polygon| Piece { at: 0, element: &element, frame: &frame, bounds: Envelope::of(&area.outline), area: vec![area] };
+    climb(&piece(area), &piece(mark), enters, &Budget::DEFAULT)
+}
+
+#[test]
+fn req_font_071_the_way_up_a_letter_ends_under_the_middle_of_its_mark() {
+    let (letter, dot) = (|| rect((10.0, 10.0), (4.0, 5.0)), || rect((11.0, 8.0), (1.0, 1.0)));
+    let up = climbed(letter(), dot(), p(11.5, 15.0)).unwrap();
+    assert!((up.x() - 11.5).abs() < 0.2 && (up.y() - 10.4).abs() < 0.01, "{up:?}");
+    // Entered so near its head, the letter has no way up.
+    assert_eq!(climbed(letter(), dot(), p(11.5, 10.2)), None);
+    // A step 0.8 mm higher and a millimetre beside the middle is nearer than what lies under it.
+    let stepped = part(&[(0.0, 0.0), (2.0, 0.0), (2.0, 0.8), (5.0, 0.8), (5.0, 5.0), (0.0, 5.0)]);
+    let up = climbed(stepped, rect((2.5, -2.0), (1.0, 1.0)), p(1.5, 5.0)).unwrap();
+    assert!(up.y() < 0.6, "{up:?}");
+}
+
+#[test]
+fn req_font_071_a_design_without_marks_keeps_its_order() {
+    let found = ways(&[element("a"), element("b")], &Framed::default(), &|_| Vec::new(), &Budget::DEFAULT);
+    assert_eq!(found, Ways::default());
 }
 
 /// A lead from `a` into `b` by the places (1, 5) and (3, 5), up to `up`.
@@ -209,6 +290,9 @@ fn req_font_071_a_mark_is_reached_up_its_letter() {
     assert_eq!(sewn.sewn([a, b]).unwrap(), [&[p(1.0, 5.0)], &climb[..]].concat());
     // The mark itself starts where it likes.
     assert_eq!((sewn.told(b)[0], sewn.climbed([a, b])), (None, Vec::new()));
+    // And 6 mm up in 3.
+    let higher = lead(Some(p(3.0, -1.0)), true).climbed([a, b]);
+    assert!(higher.len() == 4 && higher.windows(2).all(|pair| (pair[0].y() - pair[1].y() - 2.0).abs() < 1e-9), "{higher:?}");
     let jumped = lead(up, true);
     assert_eq!((jumped.sewn([a, b]), jumped.climbed([a, b]), jumped.climbed([b, b])), (None, climb.to_vec(), Vec::new()));
 }

@@ -193,11 +193,7 @@ fn digitized<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, 
 pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachineProfile, budget: &Budget, again: &mut Again<'_>) -> Planned {
     let Sewing { mut elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, .. } = sewn;
     // Where the letters of the design's texts are joined, each mark before its letter (`REQ-FONT-071`).
-    let area = |element: &Element| match approach(element, &design.settings, budget) {
-        Some(Approach::Area(parts)) => Some(parts),
-        _ => None,
-    };
-    let mut feet = ways(&elements, &framed, &area, budget);
+    let mut feet = ways(&elements, &framed, &|element| at_foot::area(element, &design.settings, budget), budget);
     if !feet.order.is_empty() {
         elements = feet.order.iter().filter_map(|&at| elements.get(at).cloned()).collect::<Vec<_>>().into();
     }

@@ -384,7 +384,7 @@ why = "buffer returns the polygon as it is before the loop when the distance is 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
 mutant = "replace == with != in locate_in_ring"
-line = "if low.y() <= p.y() && p.y() < high.y() && exact::side(low, high, p) == Side::Left {"
+line = "if p.y() < high.y() && exact::side(low, high, p) == Side::Left {"
 why = "a closed ring spans the height of a point off it an even number of times, so the spans on the point's left and those on its right have the same parity, and counting either finds the same side of the ring"
 
 [[equivalent]]
@@ -1552,7 +1552,7 @@ line = "own.iter().map(|one| one.rgb).filter(|rgb| far(*rgb) < own::LIKE).min_by
 why = "no 2 colours of 8 bits a channel lie exactly 15 apart: a distance is a sum of cube roots and a square root"
 
 [[equivalent]]
-file = "crates/stitchcraft-engine/src/auto/openings.rs"
+file = "crates/stitchcraft-engine/src/auto/feet.rs"
 mutant = "replace < with <= in places"
 line = "std::iter::successors(Some(0.5), |k| Some(k + 1.0)).take_while(move |k| *k < pieces).map(move |k| k / pieces)"
 why = "a middle is a whole number and a half, and there is a whole number of pieces, so they are never equal"

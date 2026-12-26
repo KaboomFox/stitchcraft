@@ -15,6 +15,12 @@ use crate::auto::glyphs::last;
 use crate::design::{DesignSettings, Element, Frame};
 use crate::generate::{Generation, approach};
 use crate::generators::{Approach, Neighbours};
+use crate::normalize::region::Polygon;
+
+/// The parts of the area that `element` fills; none for one that isn't filled.
+pub(super) fn area(element: &Element, settings: &DesignSettings, budget: &Budget) -> Vec<Polygon> {
+    if let Some(Approach::Area(parts)) = approach(element, settings, budget) { parts } else { Vec::new() }
+}
 
 /// What `element`, a piece of the letter in `frame` sewn as rows, keeps of its ways, as [`rows_way::chosen`] chooses it between
 /// `sides` with the thickness `cap`, the stitches `left` and what was `planned` before, but started and ended by the places
@@ -36,10 +42,7 @@ pub(super) fn chosen(
         beside: Neighbours { needle: start.or(sides.beside.needle), next: end.map(Approach::Point).or_else(|| sides.beside.next.clone()) },
     };
     let (settings, _, budget) = of;
-    let area = match approach(element, settings, budget) {
-        Some(Approach::Area(parts)) => parts,
-        _ => Vec::new(),
-    };
+    let area = area(element, settings, budget);
     let meets = |stitched: Option<Point>, place: Point| stitched.is_some_and(|at| reaches(&area, at, place, &mut budget.meter()));
     let mut generation = rows_way::chosen(element, of, left, (&told(end), cap), planned)?;
     if let Some(place) = end

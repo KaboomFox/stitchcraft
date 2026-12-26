@@ -97,9 +97,21 @@ fn ends(parts: &[&Polygon], level: &dyn Fn(Point) -> f64) -> (f64, f64) {
     levels.fold((f64::INFINITY, f64::NEG_INFINITY), |(head, foot), at| (head.min(at), foot.max(at)))
 }
 
+/// What a search for the places of a join found.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Met {
+    /// No 2 places of the letters lie near enough to each other.
+    Apart,
+    /// 2 places lie nearer each other than a join between them asks.
+    Touching,
+    /// The places that cost least.
+    At([Point; 2]),
+}
+
 /// Where the thread leaves the letter `a` and where it enters `b`: places no farther apart than `reach` allows, as near the
 /// foot of both as they come so near each other, or their head. `None` where they never do. `level` is how low a point
-/// lies. A unit of `meter` for each place and each pair of them.
+/// lies. A unit of `meter` for each place and each pair
+/// that is looked at.
 pub(super) fn join(
     a: &[&Polygon],
     b: &[&Polygon],
@@ -107,64 +119,128 @@ pub(super) fn join(
     level: &dyn Fn(Point) -> f64,
     meter: &mut Meter,
 ) -> Result<Option<[Point; 2]>, Exhausted> {
+    Ok(if let Met::At(places) = met(a, b, reach, level, meter)? { Some(places) } else { None })
+}
+
+/// [`join`], which also says why there are no places.
+fn met(a: &[&Polygon], b: &[&Polygon], reach: Reach, level: &dyn Fn(Point) -> f64, meter: &mut Meter) -> Result<Met, Exhausted> {
     let ((head_a, foot_a), (head_b, foot_b)) = (ends(a, level), ends(b, level));
     let (head, foot) = (head_a.max(head_b), foot_a.min(foot_b));
-    let Reach { longest, touching } = reach;
-    let cost = |[p, q]: [Point; 2], length: f64| {
-        let off = |at: f64| (level(p) - at).abs() + (level(q) - at).abs();
-        LENGTH * length + off(foot).min(off(head) + HEAD)
-    };
-    nearest_pair((a, b), (longest, touching, PLACES[0]), &cost, meter)
+    let off = |p: Point| [(level(p) - foot).abs(), (level(p) - head).abs()];
+    nearest_pair((a, b), reach, PLACES[0], &off, meter)
 }
 
 /// Where a jump leaves the letter `a` and where it reaches `b`, too far apart to be sewn on: from foot to foot, less than
 /// [`JUMPED`] apart. `None` where they lie farther apart. `level` and `meter` as for [`join`].
 fn across(a: &[&Polygon], b: &[&Polygon], level: &dyn Fn(Point) -> f64, meter: &mut Meter) -> Result<Option<[Point; 2]>, Exhausted> {
     let foot = ends(a, level).1.min(ends(b, level).1);
-    let cost = |[p, q]: [Point; 2], length: f64| LENGTH * length + (level(p) - foot).abs() + (level(q) - foot).abs();
-    nearest_pair((a, b), (JUMPED, 0.0, PLACES[1]), &cost, meter)
+    // Never at the head.
+    let off = |p: Point| [(level(p) - foot).abs(), f64::INFINITY];
+    let found = nearest_pair((a, b), Reach { longest: JUMPED, touching: 0.0 }, PLACES[1], &off, meter)?;
+    Ok(if let Met::At(places) = found { Some(places) } else { None })
 }
 
-/// The pair of places on the outlines of the 2 letters, `step` apart, that costs least by `cost`, which gets their
-/// distance too: none farther apart than `longest`, and none at all where 2 of them lie nearer than `touching`.
+/// A place on a letter's outline, and how far it lies from the 2 letters' foot and from their head.
+type Place = (Point, [f64; 2]);
+
+/// The places on one side of a letter's outline, with their bounds and the least of their distances from the foot and from the
+/// head.
+struct Side {
+    places: Vec<Place>,
+    bounds: Envelope,
+    off: [f64; 2],
+}
+
+/// What 2 places that lie `a` and `b` from the letters' foot and head cost, but for the length between them: at the foot, or
+/// at the head where that is nearer by [`HEAD`].
+fn away([foot_a, head_a]: [f64; 2], [foot_b, head_b]: [f64; 2]) -> f64 {
+    (foot_a + foot_b).min(head_a + head_b + HEAD)
+}
+
+/// The pair of places on the outlines of the 2 letters, `step` apart, that costs least: a [`LENGTH`]th of their distance and how
+/// far they lie from the foot or the head ([`away`]), by what `off` says of each. None lies farther apart than `reach`
+/// allows. Of pairs that cost the same it is the first, by the sides in the order of the outlines.
+///
+/// Whole sides are compared first, a unit of `meter` for each 2, since 2 letters have tens of thousands of pairs of places: sides
+/// that lie too far apart, or whose nearest places would cost more than the best pair so far, have no better one.
 fn nearest_pair(
     (a, b): (&[&Polygon], &[&Polygon]),
-    (longest, touching, step): (f64, f64, f64),
-    cost: &dyn Fn([Point; 2], f64) -> f64,
+    Reach { longest, touching }: Reach,
+    step: f64,
+    off: &dyn Fn(Point) -> [f64; 2],
     meter: &mut Meter,
-) -> Result<Option<[Point; 2]>, Exhausted> {
-    let (from, to) = (outside(a, b, longest, step, meter)?, outside(b, a, longest, step, meter)?);
-    meter.charge(u64::try_from(from.len().saturating_mul(to.len())).unwrap_or(u64::MAX))?;
-    let mut best: Option<(f64, [Point; 2])> = None;
-    for &p in &from {
-        for &q in &to {
-            let length = p.distance(q);
-            if length < touching {
-                return Ok(None);
+) -> Result<Met, Exhausted> {
+    let (from, to) = (outside(a, b, longest, step, off, meter)?, outside(b, a, longest, step, off, meter)?);
+    let mut best = Met::Apart;
+    let mut least = f64::INFINITY;
+    // Whether places no nearer than the root of `square` that lie `away` from the foot or the head can be left out.
+    let worse = |square: f64, away: f64, least: f64| square > longest * longest || (square >= touching * touching && away >= least);
+    for one in &from {
+        meter.charge(u64::try_from(to.len()).unwrap_or(u64::MAX))?;
+        for other in &to {
+            if worse(apart(&one.bounds, &other.bounds), away(one.off, other.off), least) {
+                continue;
             }
-            if length <= longest {
-                let costs = cost([p, q], length);
-                if best.is_none_or(|(least, _)| costs < least) {
-                    best = Some((costs, [p, q]));
+            meter.charge(u64::try_from(one.places.len().saturating_mul(other.places.len())).unwrap_or(u64::MAX))?;
+            for (p, off_p) in &one.places {
+                for (q, off_q) in &other.places {
+                    let off = away(*off_p, *off_q);
+                    if worse(square(q.x() - p.x(), q.y() - p.y()), off, least) {
+                        continue;
+                    }
+                    let length = p.distance(*q);
+                    if length < touching {
+                        return Ok(Met::Touching);
+                    }
+                    let costs = LENGTH * length + off;
+                    if costs < least {
+                        (least, best) = (costs, Met::At([*p, *q]));
+                    }
                 }
             }
         }
     }
-    Ok(best.map(|(_, places)| places))
+    Ok(best)
 }
 
-/// Places `step` apart on the outlines of `letter` that lie within `longest` of the bounds of `other`.
-fn outside(letter: &[&Polygon], other: &[&Polygon], longest: f64, step: f64, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
+/// The square of the distance between 2 bounds.
+fn apart(a: &Envelope, b: &Envelope) -> f64 {
+    let x = (b.min_x - a.max_x).max(a.min_x - b.max_x).max(0.0);
+    let y = (b.min_y - a.max_y).max(a.min_y - b.max_y).max(0.0);
+    square(x, y)
+}
+
+/// The square of how far `x` along one axis and `y` along the other lead.
+fn square(x: f64, y: f64) -> f64 {
+    x * x + y * y
+}
+
+/// Places `step` apart on the outlines of `letter` that lie within `longest` of the bounds of `other`, by the sides they lie on;
+/// `off` says how far each lies from the foot and from the head.
+fn outside(
+    letter: &[&Polygon],
+    other: &[&Polygon],
+    longest: f64,
+    step: f64,
+    off: &dyn Fn(Point) -> [f64; 2],
+    meter: &mut Meter,
+) -> Result<Vec<Side>, Exhausted> {
     let bounds: Vec<Envelope> = other.iter().map(|part| Envelope::of(&part.outline)).collect();
     let mut found = Vec::new();
     for side in letter.iter().flat_map(|part| part.outline.windows(2)) {
         let [a, b] = side else { continue };
+        let mut on_side: Vec<Place> = Vec::new();
         for middle in places(a.distance(*b), step) {
             meter.charge(1)?;
             let p = a.lerp(*b, middle);
             if bounds.iter().any(|bounds| near(&Envelope::of(&[p]), bounds, longest)) {
-                found.push(p);
+                on_side.push((p, off(p)));
             }
+        }
+        if !on_side.is_empty() {
+            let least = on_side.iter().fold([f64::INFINITY; 2], |[foot, head], (_, off)| [foot.min(off[0]), head.min(off[1])]);
+            let points: Vec<Point> = on_side.iter().map(|(p, _)| *p).collect();
+            found.push(Side { bounds: Envelope::of(&points), off: least, places: on_side });
         }
     }
     Ok(found)
@@ -294,7 +370,7 @@ fn above(mark: &Envelope, letter: &Envelope) -> bool {
 /// How the letters of the texts among `elements`, in the order they sew and placed by `framed`, are joined: those whose
 /// shapes have `auto_join_letters` on, of pieces sewn as rows onward (`REQ-FONT-070`) alone. `area` gives the parts of a
 /// piece in the design. Each pair of letters has `budget`'s work, and one that needs more isn't joined.
-pub(crate) fn ways(elements: &[Element], framed: &Framed, area: &dyn Fn(&Element) -> Option<Vec<Polygon>>, budget: &Budget) -> Ways {
+pub(crate) fn ways(elements: &[Element], framed: &Framed, area: &dyn Fn(&Element) -> Vec<Polygon>, budget: &Budget) -> Ways {
     let mut found = Ways::default();
     let mut order: Vec<usize> = (0..elements.len()).collect();
     // The last piece of the letter before, unless something else sews between.
@@ -334,12 +410,12 @@ pub(crate) fn ways(elements: &[Element], framed: &Framed, area: &dyn Fn(&Element
 }
 
 /// The piece that `element` at the place `at` is, when it is one of a letter that [`ways`] joins.
-fn piece<'a>(at: usize, element: &'a Element, framed: &'a Framed, area: &dyn Fn(&Element) -> Option<Vec<Polygon>>) -> Option<Piece<'a>> {
+fn piece<'a>(at: usize, element: &'a Element, framed: &'a Framed, area: &dyn Fn(&Element) -> Vec<Polygon>) -> Option<Piece<'a>> {
     let placing = framed.placings.get(&element.id)?;
     if placing.local.params.get(ROWS_ORDER) != Some(ONWARD) || !on(&placing.local) {
         return None;
     }
-    let area = area(element).filter(|parts| !parts.is_empty())?;
+    let area = Some(area(element)).filter(|parts| !parts.is_empty())?;
     let outline: Vec<Point> = area.iter().flat_map(|part| part.outline.iter().map(|&p| placing.frame.local(p))).collect();
     Some(Piece { at, element, frame: &placing.frame, area, bounds: Envelope::of(&outline) })
 }
@@ -373,18 +449,12 @@ fn joined(from: &Piece<'_>, into: &Piece<'_>, budget: &Budget) -> Option<([Point
     let (a, b): (Vec<&Polygon>, Vec<&Polygon>) = (from.area.iter().collect(), into.area.iter().collect());
     let level = |p: Point| from.frame.local(p).y();
     let meter = &mut budget.meter();
-    let sewn = join(&a, &b, Reach { longest: SEWN, touching: TOUCHING }, &level, meter).ok()?;
-    match sewn {
-        Some(places) => Some((places, false)),
-        // Nearer than `TOUCHING` they stay as they are, too.
-        None if near_each_other(&a, &b, meter).ok()? => None,
-        None => across(&a, &b, &level, meter).ok()?.map(|places| (places, true)),
+    match met(&a, &b, Reach { longest: SEWN, touching: TOUCHING }, &level, meter).ok()? {
+        Met::At(places) => Some((places, false)),
+        // Nearer than `TOUCHING` they stay as they are.
+        Met::Touching => None,
+        Met::Apart => across(&a, &b, &level, meter).ok()?.map(|places| (places, true)),
     }
-}
-
-/// Whether 2 places of the letters lie within [`SEWN`] of each other.
-fn near_each_other(a: &[&Polygon], b: &[&Polygon], meter: &mut Meter) -> Result<bool, Exhausted> {
-    Ok(nearest_pair((a, b), (SEWN, 0.0, PLACES[0]), &|_, length| length, meter)?.is_some())
 }
 
 /// The place at the head of `letter` from where the thread goes over to its mark `mark`, [`UNDER`] below the outline, when the

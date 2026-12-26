@@ -117,41 +117,50 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
         .flatten()
         .collect();
     let Ok(words) = words(&letters, &mut budget.meter()) else { return };
-    // The word of each letter that is joined, by its element's place, and how.
-    let mut joined: BTreeMap<usize, (usize, Reach)> = BTreeMap::new();
-    for (number, word) in words.iter().enumerate() {
+    for word in &words {
         let meter = &mut budget.meter();
         let farther = word.iter().all(|part| elements.get(part.at).is_some_and(feet::on));
-        let turned = turns(word, &parts, meter).unwrap_or(false);
-        let reach = match (turned, farther) {
+        let closes = closes(word, meter).unwrap_or(false);
+        let reach = match (closes, farther) {
             (true, false) => TURNED,
             (true, true) => TURNED_FARTHER,
-            (false, true) if word.len() >= LETTERS && alone(word, &parts, &mut budget.meter()).unwrap_or(false) => LEVEL_ROWS,
+            (false, true) if word.len() >= LETTERS => LEVEL_ROWS,
             (false, _) => continue,
         };
-        for part in word {
-            joined.insert(part.at, (number, reach));
-            if turned && let Some(element) = elements.get_mut(part.at) {
+        let joins = joins(word, reach, budget);
+        // What lies round a word is looked at last, and only where that decides something: it is the most work here, and most
+        // words of a photo are scraps that neither turn nor stand as 2 letters do that are joined.
+        if !(closes || !joins.is_empty()) || !alone(word, &parts, meter).unwrap_or(false) {
+            continue;
+        }
+        for part in word.iter().filter(|_| closes) {
+            if let Some(element) = elements.get_mut(part.at) {
                 element.params.set(ANGLE, UPRIGHT);
                 element.params.set(ROWS_ORDER, IN_SECTIONS);
                 element.params.set(OPEN_GAPS, LEFT);
             }
         }
-    }
-    for (&at, (word, reach)) in &joined {
-        if joined.get(&(at + 1)).map(|(next, _)| next) != Some(word) {
-            continue;
-        }
-        let of = |at: usize| letters.iter().filter(move |part| part.at == at).map(|part| &part.area).collect::<Vec<_>>();
-        let join = feet::join(&of(at), &of(at + 1), *reach, &|p| p.y(), &mut budget.meter());
-        let Some([from, to]) = join.ok().flatten() else { continue };
-        if let Some([before, after]) = elements.get_mut(at..at + 2)
-            && before.hints.end.is_none()
-            && after.hints.start.is_none()
-        {
-            (before.hints.end, after.hints.start) = (Some(from), Some(to));
+        for (at, [from, to]) in joins {
+            if let Some([before, after]) = elements.get_mut(at..at + 2)
+                && before.hints.end.is_none()
+                && after.hints.start.is_none()
+            {
+                (before.hints.end, after.hints.start) = (Some(from), Some(to));
+            }
         }
     }
+}
+
+/// The places by which each letter of `word` that another of it follows is joined to that one, as `reach` allows, by the place
+/// of its element in the order they sew. Each pair has `budget`'s work, and one that needs more isn't joined.
+fn joins(word: &[&Part], reach: Reach, budget: &Budget) -> BTreeMap<usize, [Point; 2]> {
+    let mut letters: BTreeMap<usize, Vec<&Polygon>> = BTreeMap::new();
+    for part in word {
+        letters.entry(part.at).or_default().push(&part.area);
+    }
+    let pairs = letters.iter().filter_map(|(&at, letter)| Some((at, letter, letters.get(&(at + 1))?)));
+    let join = |(at, a, b): (usize, &Vec<&Polygon>, &Vec<&Polygon>)| Some((at, feet::join(a, b, reach, &|p| p.y(), &mut budget.meter()).ok()??));
+    pairs.filter_map(join).collect()
 }
 
 /// Whether `element` may be a letter that turns: a tatami fill whose shape sews its narrow parts as rows and has
@@ -202,17 +211,14 @@ fn together(a: &Envelope, b: &Envelope) -> bool {
     large <= ALIKE * small && near(a, b, large)
 }
 
-/// Whether the rows of `word`, letters that lie among `parts`, turn upright: level ones end on narrow openings more
-/// often, by [`MORE`], and the word, of [`LETTERS`] or more, stands on one colour.
-fn turns(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exhausted> {
+/// Whether level rows of `word`, of [`LETTERS`] or more, close more of its openings than upright ones: they end on narrow
+/// openings more often, by [`MORE`]. Such a word turns where it is [`alone`].
+fn closes(word: &[&Part], meter: &mut Meter) -> Result<bool, Exhausted> {
     if word.len() < LETTERS {
         return Ok(false);
     }
     let ([level, all], [upright, _]) = (narrow_ends(word, false, meter)?, narrow_ends(word, true, meter)?);
-    if level - upright <= MORE * all {
-        return Ok(false);
-    }
-    alone(word, parts, meter)
+    Ok(level - upright > MORE * all)
 }
 
 /// How many ends of the level rows, or of the `upright` ones, across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
@@ -240,7 +246,9 @@ fn alone(word: &[&Part], parts: &[Part], meter: &mut Meter) -> Result<bool, Exha
     let (step, out) = EDGE;
     let mut on: BTreeMap<Option<Rgb>, u32> = BTreeMap::new();
     for letter in word {
-        let round: Vec<&Part> = parts.iter().filter(|part| near(&part.bounds, &letter.bounds, out)).collect();
+        // What lies near it, but for itself, which covers no place outside it.
+        let round = parts.iter().filter(|part| near(&part.bounds, &letter.bounds, out));
+        let round: Vec<&Part> = round.filter(|part| !std::ptr::eq(*part, *letter)).collect();
         for side in letter.area.rings().flat_map(|ring| ring.windows(2)) {
             let [a, b] = side else { continue };
             for middle in places(a.distance(*b), step) {

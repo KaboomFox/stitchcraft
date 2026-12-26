@@ -103,22 +103,27 @@ pub(crate) fn locate_in_ring(p: Point, ring: &[Point]) -> Location {
     let mut crossings = 0_u32;
     for pair in ring.windows(2) {
         let (a, b) = (pair[0], pair[1]);
+        let (low, high) = if a.y() <= b.y() { (a, b) } else { (b, a) };
+        // Most segments of a ring lie wholly above p or below it.
+        if !(low.y()..=high.y()).contains(&p.y()) {
+            continue;
+        }
         if on_segment(p, a, b) {
             return Location::Boundary;
         }
         // A segment counts when it spans p's height, its lower end included and its upper end not, and p lies
         // to its left, so that it crosses the ray from p to the right.
-        let (low, high) = if a.y() <= b.y() { (a, b) } else { (b, a) };
-        if low.y() <= p.y() && p.y() < high.y() && exact::side(low, high, p) == Side::Left {
+        if p.y() < high.y() && exact::side(low, high, p) == Side::Left {
             crossings += 1;
         }
     }
     if crossings % 2 == 1 { Location::Interior } else { Location::Exterior }
 }
 
-/// Whether `p` lies on the segment from `a` to `b`, ends included.
+/// Whether `p` lies on the segment from `a` to `b`, ends included. Most points tried lie outside a segment's box, which costs
+/// far less to see than the exact side does.
 pub(crate) fn on_segment(p: Point, a: Point, b: Point) -> bool {
-    exact::side(a, b, p) == Side::On && within(p, a, b)
+    within(p, a, b) && exact::side(a, b, p) == Side::On
 }
 
 /// Whether `p` lies in the box spanned by `a` and `b`.

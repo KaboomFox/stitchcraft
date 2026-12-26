@@ -127,7 +127,10 @@ fn req_auto_249_rows_ends_on_a_narrow_opening_are_counted() {
 fn req_auto_249_a_word_turns_above_a_twentieth_of_its_ends_and_from_3_pieces() {
     // One row of the level ones ends on a narrow opening, 2 ends, of 40 and then of 38.
     let word = |last: f64| [rect(0, BLUE, (0.0, 0.0), (1.0, 2.5)), rect(1, BLUE, (1.5, 0.0), (1.0, 0.25)), rect(2, BLUE, (4.0, 0.0), (1.0, last))];
-    let turns = |parts: &[Part]| super::turns(&parts.iter().collect::<Vec<_>>(), parts, &mut meter()).unwrap();
+    let turns = |parts: &[Part]| {
+        let word: Vec<&Part> = parts.iter().collect();
+        super::closes(&word, &mut meter()).unwrap() && super::alone(&word, parts, &mut meter()).unwrap()
+    };
     assert!(!turns(&word(2.25)) && turns(&word(2.0)));
     // 2 blocks with a narrow gap are no word, and 3 are.
     let blocks: Vec<Part> = (0..3).map(|k| rect(k, BLUE, (1.5 * k as f64, 0.0), (1.0, 2.0))).collect();
