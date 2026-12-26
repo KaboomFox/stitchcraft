@@ -6,8 +6,8 @@
 //! dark change to and fro in them. A drawing isn't so anywhere for long: its areas are flat, and a soft edge or a shadow gets
 //! darker one way only.
 //!
-//! **A rough place** is a pixel with no flat pixel within [`FLAT_WITHIN`] of it, round which the slopes of the lightness are
-//! steep and point different ways: added as arrows they come to less than [`AGREE`] of their lengths. Small letters are
+//! **A rough place** is a pixel with no flat pixel within `FLAT_WITHIN` of it, round which the slopes of the lightness are
+//! steep and point different ways: added as arrows they come to less than `AGREE` of their lengths. Small letters are
 //! rough too, so the rough places must be many as well as a good share of what isn't the picture's plain ground.
 
 use stitchcraft_core::{Exhausted, Meter};

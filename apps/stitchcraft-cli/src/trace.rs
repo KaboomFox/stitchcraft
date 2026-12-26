@@ -331,6 +331,7 @@ enum Photo {
 
 /// What the pixels of a picture laid as a photo look like.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 enum Looks {
     /// A photo's.
     Photo,

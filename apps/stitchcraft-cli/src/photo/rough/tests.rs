@@ -5,6 +5,12 @@ use stitchcraft_core::rng::SplitMix64;
 
 use super::*;
 
+/// `x` as a level of a channel.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // From 0 to 255.
+fn level(x: f64) -> u8 {
+    x as u8
+}
+
 /// The pixels of a picture `width` × `height`, each what `at` gives its place.
 fn drawn((width, height): (usize, usize), mut at: impl FnMut(usize, usize) -> [u8; 4]) -> Vec<u8> {
     (0..height).flat_map(|y| (0..width).map(move |x| (x, y))).flat_map(|(x, y)| at(x, y)).collect()
@@ -56,11 +62,11 @@ fn spelled((width, height): (usize, usize), rgba: &[u8], ground: Option<[u8; 3]>
 /// clear.
 fn mixed(size: (usize, usize), seed: u64) -> Vec<u8> {
     let mut draws = SplitMix64::new(seed);
-    let mut grain = move |most: f64| draws.next_in(0.0, most) as u8;
+    let mut grain = move |most: f64| level(draws.next_in(0.0, most));
     drawn(size, |x, y| match (x, y) {
         (0..12, _) => [240, 238, 236, 255],
         (_, 0..5) => [30, 60, 90, 255],
-        (44.., _) => [200 - 3 * (x as u8 - 44), 40 + grain(6.0), 90, 255],
+        (44.., _) => [200 - 3 * u8::try_from(x - 44).unwrap(), 40 + grain(6.0), 90, 255],
         (_, 28..) if grain(40.0) == 0 => [10, 10, 10, grain(255.0)],
         _ => [60 + grain(90.0), 50 + grain(80.0), 20 + grain(200.0), 255],
     })
@@ -86,7 +92,7 @@ fn req_cli_048_a_pixel_is_rough_far_from_any_flat_one_where_the_light_changes_to
     assert_eq!(counted((30, 30), &slope), (0, 900));
     // Grain on a wall changes to and fro, too little to count, and all of it is ground.
     let mut draws = SplitMix64::new(7);
-    let wall = drawn((30, 30), |_, _| [100 + draws.next_in(0.0, 9.0) as u8, 100, 100, 255]);
+    let wall = drawn((30, 30), |_, _| [100 + level(draws.next_in(0.0, 9.0)), 100, 100, 255]);
     assert_eq!(counted((30, 30), &wall), (0, 0));
 }
 
@@ -132,7 +138,7 @@ fn req_cli_048_a_photo_has_11000_rough_pixels_and_they_are_7_5_percent_of_the_re
     // A whole picture of fur.
     let mut draws = SplitMix64::new(11);
     let mut fur = |side: usize| {
-        let rgba = drawn((side, side), |_, _| [draws.next_in(20.0, 180.0) as u8, draws.next_in(20.0, 180.0) as u8, 30, 255]);
+        let rgba = drawn((side, side), |_, _| [level(draws.next_in(20.0, 180.0)), level(draws.next_in(20.0, 180.0)), 30, 255]);
         is_rough(Pixels { width: side, height: side, rgba: &rgba }, &mut Budget::DEFAULT.meter()).unwrap()
     };
     assert_eq!([fur(130), fur(90)], [true, false]);

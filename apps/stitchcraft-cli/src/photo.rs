@@ -266,7 +266,7 @@ fn laid_within(
             let (sheet, few) = sheets(picture, longer, most, to_pick)?;
             // Where the paper ends is told once, as the mask is there once.
             if before.paper_out && before.is_new() {
-                before.thing = thing(&sheet, few.as_ref(), before.mask.as_ref(), to_pick)?
+                before.thing = thing(&sheet, few.as_ref(), before.mask.as_ref(), to_pick)?;
             }
             before.thing.clone().unwrap_or((sheet, few))
         }

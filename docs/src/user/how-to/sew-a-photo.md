@@ -147,7 +147,7 @@ paper out, and its soft shadows too. Below on the left is such a photo, in the m
 without the paper, on blue fabric:
 
 <!-- shot: photo-on-paper -->
-![On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours: the paper is one light grey square, the pear is in 4 greens with a thin grey rim, and the berry is one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds.](../../images/generated/photo-on-paper.png)
+![On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours. The paper is one light grey square. On it lie the pear in 4 greens, with a thin grey rim, and the berry in one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds.](../../images/generated/photo-on-paper.png)
 <!-- /shot -->
 
 ```text
@@ -155,6 +155,6 @@ info SC-I1217: No style was given, and the picture was taken for a photo of a th
 ```
 
 - **To sew the paper too,** give `--style photo`.
-- **Leave paper on every side of the thing.** Where the thing covers more than a fifth of the picture's edge, the paper sews.
+- **Leave paper on every side of the thing.** It is left out only when it makes up at least four fifths of the picture's edge.
 - **Look at a white thing in the preview.** It can lose parts to the paper. A coloured sheet and [`--subject`](cut-out-a-photos-subject.md) avoid that.
 - **Paper inside the thing sews,** as in the handle of a cup.

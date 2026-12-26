@@ -22,8 +22,8 @@ What a user can do with this version, before its first release. The entries belo
 ### Added
 - M13.120: a photo given to `stitch plan` without a style sews as with `--style photo`
   ([design](docs/src/design/image-to-embroidery.md#a-photo-recognized-without-a-style), `REQ-CLI-046` to `REQ-CLI-048`). It was laid as a photo and
-  then planned as a logo: 43 of 122 photos lost their largest area, such as a night sky or a dog's dark head, and 44 sewed over 4 fills
-  on a spot. Now 2 leave out an area, both of them white paper, and none sews over 4. `SC-I1216` says so, and
+  then planned as a logo. So 43 of 122 photos lost their largest area, such as a night sky or a dog's dark head. On a spot 44 sewed over 4
+  fills. Now 2 leave out an area, both of them white paper, and none sews over 4. `SC-I1216` says so, and
   `--style logo` chooses otherwise. The plain white paper round a thing is left out with its shadows (`SC-I1217`), and `--style photo` sews
   it. Fur, leaves and stone also tell a photo that passed for a drawing. A plan takes 12.4 seconds of processor time on
   average where it took 7.1. Snow and a pale pavement now sew.

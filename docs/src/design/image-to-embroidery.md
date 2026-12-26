@@ -7835,14 +7835,14 @@ columns shuffled: 17 are better, 3 slightly worse and 16 alike. 10 of the photos
 square with more stitches than the thing. So without a style the paper is left out, and `SC-I1217` says that `--style photo` sews it.
 
 <!-- shot: photo-on-paper -->
-![On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours: the paper is one light grey square, the pear is in 4 greens with a thin grey rim, and the berry is one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds.](../images/generated/photo-on-paper.png)
+![On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours. The paper is one light grey square. On it lie the pear in 4 greens, with a thin grey rim, and the berry in one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds.](../images/generated/photo-on-paper.png)
 <!-- /shot -->
 
 1. **Which photo.** 80 % or more of the picture's edge lies within 10 of one light, nearly grey colour. 96 pictures of 24 things on 4 papers have
    97.8 % or more. Of the photos without paper one has more than 57 %, a pale pavement from above.
-2. **How far it goes.** From the edge on, while it changes by 2.5 or less from one pixel to the next and stays grey. A soft shadow
-   goes with it, and a pale outline stops it. The pavement's joints stop it too: 27 % of what has its colour is reached, for 89 % or more
-   of a paper, so under a half is no paper.
+2. **How far it goes.** From the edge on, while each pixel is grey and within 2.5 of the ones beside it. A soft shadow
+   goes with it, and a pale outline stops it. The pavement's joints stop it too. Of what has its colour 27 % is reached, where a paper has 89 % or more.
+   The bound is a half.
 3. **What it can't take.** A white dog is as light and smooth as the paper in places. What the cut-out's models find to be the
    subject by a half stays, but for strips up to 1 mm wide, since the models draw an outline a little wide.
 4. **The rim.** Up to 3 pixels at the thing's edge are blends with the paper. They take the thing's colour, or a pale line would sew round it.

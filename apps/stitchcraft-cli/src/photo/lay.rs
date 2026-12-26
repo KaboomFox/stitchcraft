@@ -366,7 +366,7 @@ impl Cloth {
     }
 
     /// Smooths the outline of what is laid, which `sheet` ends at whole pixels: a pixel is laid where half or more of `sheet`
-    /// is opaque over [`OUTLINE_MM`] round it, in its own thread or the nearest one, and is transparent elsewhere.
+    /// is opaque over `OUTLINE_MM` round it, in its own thread or the nearest one, and is transparent elsewhere.
     pub fn cut(&mut self, sheet: &Sheet, meter: &mut Meter) -> Result<(), Exhausted> {
         let covered: Vec<Option<Colour>> = sheet.covered(OUTLINE_MM, meter)?.into_iter().map(|share| Some([share, 0.0, 0.0])).collect();
         meter.charge(units(self.laid.len()).saturating_mul(2))?;

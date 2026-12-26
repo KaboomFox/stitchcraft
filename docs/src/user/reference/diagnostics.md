@@ -204,6 +204,8 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I1213`](#sc-i1213) | Info | Drawing traced in its own colours |
 | [`SC-I1214`](#sc-i1214) | Info | Photo's subject given a larger share of the threads |
 | [`SC-I1215`](#sc-i1215) | Info | Photo has no subject to favour |
+| [`SC-I1216`](#sc-i1216) | Info | Picture taken for a photo |
+| [`SC-I1217`](#sc-i1217) | Info | Photo's plain white ground left out |
 
 ## SC-E0004
 
@@ -2659,6 +2661,7 @@ drawing. A logo keeps its own colours and its small lettering without the style.
 
 Without a style, a picture with the flat pixels of a drawing is laid so too when the rest of it falls into more
 than 9,000 pieces, as a tree before a white sky does. No logo measured has more than 4,640. The message then says so.
+So is one with many rough places, as fur and leaves are, where no pixel is flat and the light changes to and fro.
 If the picture is a drawing all the same, give `--style logo`: it is traced in its own colours, which can take
 minutes, or end with an error when it is too much to plan.
 
@@ -2726,7 +2729,7 @@ how far off that is (CIEDE2000: under 3 is hard to see). Choose the spool neares
 asks for fewer. The colour of a thin line that lies between those of what is round it can be missed: name one
 of its pixels with `--keep-colour X,Y`.
 
-Its thin parts, such as small letters, sew as they are drawn, where a photo's merge into what lies round them.
+Its thin parts, such as small letters, sew as they are drawn. In other traced art they merge into what lies round them.
 `--set auto_fill_uneven=true` merges a drawing's too.
 
 ## SC-I1214
@@ -2734,7 +2737,7 @@ Its thin parts, such as small letters, sew as they are drawn, where a photo's me
 **Info** — Photo's subject given a larger share of the threads
 
 A photo sews in a few threads, and they are shared out over the whole of it. A lawn or a shelf can take threads
-that a dark face needs. So with `--style photo` `stitch` laid the photo twice: once with every part counted
+that a dark face needs. So with `--style photo`, or without a style, `stitch` laid the photo twice: once with every part counted
 alike, and once with its subject, found as `--subject` finds it, counted 4 times as much as the background and
 its small clear spots, as eyes are, held on to. The second picture sews only when no part of the photo gets a
 colour far worse than in the first, and the subject's spots show better. Here it does.
@@ -2747,8 +2750,29 @@ a ground of nearly its own colour can lose its outline. Look at the preview, and
 
 **Info** — Photo has no subject to favour
 
-With `--style photo` `stitch` lays a photo a second time, with its subject counted more than the background, and
+With `--style photo`, or without a style, `stitch` lays a photo a second time, with its subject counted more than the background, and
 sews the better of the 2 pictures (`SC-I1214`). No subject was found in this photo, or the search for it
 failed, so it was laid once with every part counted alike. The message ends with the reason.
 
 Nothing to do for a photo of a place, which has no subject. If yours has one, crop the photo closer to it.
+
+## SC-I1216
+
+**Info** — Picture taken for a photo
+
+The picture was given without a style and `stitch` took it for a photo, so it is laid and planned as with
+`--style photo`: every shape is filled, its largest area is sewn too, and it is planned again where it sews thick.
+
+If it is a logo, give `--style logo`.
+
+## SC-I1217
+
+**Info** — Photo's plain white ground left out
+
+The picture was given without a style and `stitch` took it for a photo of a thing on plain white paper: nearly the
+whole edge of the picture is one flat, light colour. So it is laid and planned as with `--style photo`, but
+the paper isn't sewn, nor its soft shadows. All the colours are picked from the thing.
+
+Paper that the thing encloses sews. A white thing can lose parts to the paper: look at the preview.
+
+To sew the paper too, give `--style photo`. If it is a logo, give `--style logo`.

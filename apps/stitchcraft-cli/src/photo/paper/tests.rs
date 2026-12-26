@@ -139,7 +139,7 @@ fn req_cli_047_the_blends_at_the_rim_take_the_thing_s_colour() {
     // A red square whose rim blends into the paper over 2 pixels; beside it, 3 pixels wide, a blue line that is no blend.
     let (red, blue) = ([150, 20, 30], [20, 40, 160]);
     let ring = |x: usize, y: usize, by: usize| square((x, y), 14 - by, 12 + 2 * by);
-    let blend = |share: f64| [0, 1, 2].map(|at| (f64::from(red[at]) * share + 255.0 * (1.0 - share)).round() as u8);
+    let blend = |share: f64| [0, 1, 2].map(|at| super::super::sheet::code(f64::from(red[at]) * share + 255.0 * (1.0 - share)));
     let soft = sheet((40, 40), |x, y| {
         if ring(x, y, 0) {
             if x == 14 && (18..22).contains(&y) { blue } else { red }

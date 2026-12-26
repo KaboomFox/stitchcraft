@@ -491,7 +491,9 @@ mod tests {
         assert_eq!(problems(&shot("picture = \"pear\"")), Vec::<String>::new());
         assert_eq!(
             problems(&shot("picture = \"apple\"")),
-            ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`)"]
+            [
+                "there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`)"
+            ]
         );
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));
         assert_eq!(scaled, ["a picture drawn in code has pixels of its own: `scale` is for a design (`fixture`)"]);

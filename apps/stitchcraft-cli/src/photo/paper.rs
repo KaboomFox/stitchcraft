@@ -255,10 +255,10 @@ impl Grid {
                 let Some(from) = step(&steps, *at, ring + 2).and_then(|(inner, _)| takes.get(inner).copied().flatten()) else { continue };
                 let paper = steps.get(*at).copied().flatten().and_then(|(_, paper)| of(colours, paper));
                 let (Some(paper), Some(own), Some(thing)) = (paper, of(colours, *at), of(colours, from)) else { continue };
-                if is_blend(paper, own, thing) {
-                    if let Some(takes) = takes.get_mut(*at) {
-                        *takes = Some(from);
-                    }
+                if is_blend(paper, own, thing)
+                    && let Some(takes) = takes.get_mut(*at)
+                {
+                    *takes = Some(from);
                 }
             }
         }
