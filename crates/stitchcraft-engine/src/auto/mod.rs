@@ -75,6 +75,9 @@
 //! (`--sort-colours`, [`Design::sort_colours`]) has every element ordered so, its elements with settings
 //! too, with automatic elements or without (`REQ-AUTO-011`). A part's line or column paints the part to its
 //! neighbours, and the areas sewn before it reach under it.
+//!
+//! A frame, a traced ring as wide all along round a room of its own, sews as a satin column along its middle where narrow
+//! parts sew as rows (`auto::frames`, `REQ-AUTO-250`).
 
 mod area;
 pub(crate) mod cap;
@@ -87,6 +90,7 @@ mod expand;
 pub(crate) mod feet;
 mod fills;
 mod flat;
+mod frames;
 pub(crate) mod glyphs;
 mod ground;
 mod guides;
@@ -127,8 +131,8 @@ pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
     GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH,
     MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS,
-    OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR,
-    WIDEST_SPLIT_SATIN,
+    OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS,
+    THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -311,10 +315,10 @@ pub(super) fn held(element: &Element, rules: AutoParams) -> AutoParams {
 /// background (`REQ-FONT-040`), and no part of it is filled for the unevenness of its width (`REQ-FONT-063`):
 /// a glyph is drawn thick and thin on purpose, so its parts go by their columns. A glyph digitized as any shape
 /// is ([`letters::Strokes::Shape`]) keeps the element's `auto_fill_uneven`. The other settings stay as the
-/// element sets them.
+/// element sets them, but that no ring of a glyph is a frame (`REQ-AUTO-250`).
 fn glyph_rules(rules: &AutoParams, frame: &Frame) -> AutoParams {
     let fill_uneven = rules.auto_fill_uneven && frame.strokes() == Some(letters::Strokes::Shape);
-    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: fill_uneven, ..rules.clone() }
+    AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: fill_uneven, auto_satin_frames: false, ..rules.clone() }
 }
 
 /// Whether `element` is a glyph of a font file ([`Lettered::Glyph`]).
@@ -369,6 +373,8 @@ pub struct Digitized {
     /// Whether it sews its narrow parts as rows (`auto::rows`): its fills sew no outline, and reach under none of
     /// each other.
     pub(crate) rows: bool,
+    /// How much farther its frames reach under a column beside them, when it has some (`auto::frames`).
+    pub(crate) frames: Option<f64>,
 }
 
 impl Digitized {
@@ -528,6 +534,9 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let mut digitized = Vec::new();
     let mut crowding = Crowding::default();
     let mut sewn = Vec::with_capacity(layers.elements.len());
+    // The frames of the picture, each to sew as the closed line it is (`REQ-AUTO-250`).
+    let (mut framed, said) = frames::found(&layers.elements, &rules, &marks.guides, &design.settings, budget);
+    diagnostics.extend(said);
     for (index, element) in layers.elements {
         if !element.automatic {
             sewn.push(Sewn {
@@ -550,27 +559,30 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         let open = |hole: Rect, meter: &mut Meter| clear(later, hole, meter);
         // A guide steers an area digitized whole under its details only where it shows (`REQ-AUTO-109`).
         let shown = layers.shown.get(&index).map(Vec::as_slice);
-        let made = match made_by(&element, &design.settings, rules, (&open, &marks, shown), &mut meter)
-            .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
-        {
-            Ok((made, fired)) => {
-                if let Some(other) = others.get(index).and_then(Option::as_ref) {
-                    let narrowest = design.settings.min_satin_stroke_width;
-                    tally.parts(&element.id, &fired, (&Bounds::of(rules, narrowest), &Bounds::of(other, narrowest)), budget);
+        let framed = framed.remove(&index).unwrap_or_default();
+        let made =
+            match frames::made(&element, framed, &mut meter, |rest, meter| made_by(rest, &design.settings, rules, (&open, &marks, shown), meter))
+                .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
+            {
+                Ok((made, fired)) => {
+                    if let Some(other) = others.get(index).and_then(Option::as_ref) {
+                        let narrowest = design.settings.min_satin_stroke_width;
+                        tally.parts(&element.id, &fired, (&Bounds::of(rules, narrowest), &Bounds::of(other, narrowest)), budget);
+                    }
+                    made
                 }
-                made
-            }
-            Err(exhausted) => {
-                diagnostics.push(exhausted.diagnostic(budget, Some(element.id.clone())));
-                continue;
-            }
-        };
+                Err(exhausted) => {
+                    diagnostics.push(exhausted.diagnostic(budget, Some(element.id.clone())));
+                    continue;
+                }
+            };
         digitized.push((index, made.stitches));
         crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
-            reach: matches!(element.shape, Shape::Stroke { .. }).then(|| Past::of(rules)),
+            // The satin columns of a shape with frames are all theirs: its other narrow parts sew as rows.
+            reach: matches!(element.shape, Shape::Stroke { .. }).then(|| made.frames.map_or(Past::of(rules), |miss| Past::of(rules).frame(miss))),
             element: fills::turning(element),
             automatic: true,
             shape: index,

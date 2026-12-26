@@ -30,6 +30,14 @@ What a user can do with this version, before its first release. The entries belo
   before, byte for byte. 2 golden files change, `pictures/dog-on-turf-6.pes` and `pictures/dog-on-turf-9.pes`: a few scraps
   of one thread on these traced photos pass for a word, as in M13.117, and are joined, in 6 stitches fewer each. Their
   thickest spots stay the same.
+- M13.121: the borders of patches and badges sew as satin
+  ([design](docs/src/design/image-to-embroidery.md#frames-sew-as-satin), `REQ-AUTO-250` to `REQ-AUTO-252`). A traced border
+  sewed as level rows, with stairs wherever it slants or bends. A ring 0.8 to 5.5 mm wide round a room of 15 mm or more now
+  sews as one satin column with mitred corners. On 106 pictures looked at side by side the satin is better on 92, level on
+  14 and worse on none. The thread lies thicker along the borders' edges, 3.9 fills at
+  the median for 3.2. Of 326 plans none passes 4 that didn't before, and of 60 at other sizes one does, a patch of 35 mm with 4.2. A frame that scraps of a JPEG file lie along keeps
+  its rows, and `SC-I0932` says why. A new setting of automatic digitizing, `auto_satin_frames`, on by default; off sews
+  as before, byte for byte. The golden files stay as they were.
 - M13.115: a photo given without a style is laid as a photo when it only passes for a flat drawing
   ([design](docs/src/design/image-to-embroidery.md#a-photo-that-passes-for-a-drawing), `REQ-CLI-045`). A dark tree before a white sky has a
   drawing's flat pixels, and was traced leaf by leaf. Now a picture that falls into more than 9,000 pieces is no

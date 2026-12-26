@@ -551,6 +551,18 @@
         "stability": "experimental"
       }
     },
+    "auto_satin_frames": {
+      "default": true,
+      "description": "Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred. A frame is a ring 0.8 to 5.5 mm wide, about as wide all along, with a room of 15 mm or more inside. A ring that scraps of other colours lie along, one whose satin stitches would lean, and one that touches such a ring sew as rows, and `SC-I0932` says why. A shape with `auto_narrow_rows` off sews no rows, and this doesn't matter to it. Off, every frame sews as rows, as the other narrow parts of a picture do.",
+      "title": "Satin frames",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_short_stitches": {
       "default": "knots",
       "description": "Where a satin column's crowded needle points move in. Each stitch runs from rail to rail as it is made, and a bend keeps its spacing on the inside and opens its outside by a quarter at the most (`bend_open_percent` 25). `above_limit`: the cap pulls crowded points in only where a spot would sew above the warning's limit. `knots`, the default: as well, below the limit and down to the cap, it pulls in only the points of a tight turn, closer than half the spacing to the next point on their rail, and points whose new end a later shape covers, each by a quarter of its stitch, so that an edge that shows keeps one row of stitch ends. Above the limit the cap then goes on past a spot it can't lower, to the others. `crowded`: as before M13.58, the outside keeps the spacing, and every point closer than 0.35 mm to the one before it on its rail moves in, by a quarter of its stitch and then by half. A shape that sets its own short-stitch settings keeps them in each case.",
@@ -3949,6 +3961,7 @@
           "auto_rows_onward",
           "auto_mitred_corners",
           "auto_open_letters",
+          "auto_satin_frames",
           "auto_join_letters"
         ],
         "name": "AutoParams",

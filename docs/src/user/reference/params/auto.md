@@ -686,6 +686,19 @@ letters of a font file. Off, every word sews level rows.
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_satin_frames`
+
+**Satin frames.** Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred.
+A frame is a ring 0.8 to 5.5 mm wide, about as wide all along, with a room of 15 mm or more inside. A ring that
+scraps of other colours lie along, one whose satin stitches would lean, and one that touches such a ring sew as
+rows, and `SC-I0932` says why. A shape with `auto_narrow_rows` off sews no rows, and this doesn't matter to it.
+Off, every frame sews as rows, as the other narrow parts of a picture do.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ### `auto_join_letters`
 
 **Join letters at their foot.** Whether the thread goes on from letter to letter at the foot of both, or at their head where they come nearer there. On, the

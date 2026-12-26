@@ -19,7 +19,7 @@
 //! as they were written (`REQ-PRM-003`, `REQ-SVG-009`).
 
 use stitchcraft_core::{Budget, Diagnostic};
-use stitchcraft_engine::auto::{CORNERS_MITRED, EVEN_BELOW, JOIN_LETTERS, OPEN_LETTERS, ROW_ENDS, SHORT_STITCHES, TAPER};
+use stitchcraft_engine::auto::{CORNERS_MITRED, EVEN_BELOW, JOIN_LETTERS, OPEN_LETTERS, ROW_ENDS, SATIN_FRAMES, SHORT_STITCHES, TAPER};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::Cloned;
 use stitchcraft_svg::written::{self, Options, Params};
@@ -27,7 +27,7 @@ pub use stitchcraft_svg::written::{MARGIN, data, sewn_alike};
 
 /// The ordinary elements `design` sews as, as `stitchcraft_engine::auto::digitized` makes them with `budget`,
 /// its automatic shapes digitized with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0, `auto_even_zigzag_below_mm` 0 and `auto_mitred_corners` off, so that
-/// Ink/Stitch sews their satin columns alike, and `auto_clear_row_ends`, `auto_open_letters` and `auto_join_letters` off, so that it sews their fills' rows alike, the settings themselves left out of them; with what digitizing said. A design that can't be made again is digitized as it is.
+/// Ink/Stitch sews their satin columns alike, and `auto_clear_row_ends`, `auto_open_letters` and `auto_join_letters` off, so that it sews their fills' rows alike, and `auto_satin_frames` off, since a frame's column is made of mitred corners, the settings themselves left out of them; with what digitizing said. A design that can't be made again is digitized as it is.
 pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let mut elements = design.elements().to_vec();
     for element in elements.iter_mut().filter(|element| element.automatic) {
@@ -37,6 +37,7 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
         element.params.set(ROW_ENDS, "false");
         element.params.set(CORNERS_MITRED, "false");
         element.params.set(OPEN_LETTERS, "false");
+        element.params.set(SATIN_FRAMES, "false");
         element.params.set(JOIN_LETTERS, "false");
     }
     let (made, said) = match Design::new(elements, design.settings) {

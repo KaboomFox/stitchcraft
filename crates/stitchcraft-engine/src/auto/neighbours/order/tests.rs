@@ -72,7 +72,7 @@ pub(super) fn column(id: &str, corners: &[(f64, f64)], thread: &Thread) -> Sewn 
     let middle = |a: usize, b: usize| ((corners[a].0 + corners[b].0) / 2.0, (corners[a].1 + corners[b].1) / 2.0);
     let line = running(id, &[middle(0, 3), middle(1, 2)], 2.0, thread);
     let element = Element { params: [("satin_column", "true")].into_iter().collect(), ..line.element };
-    Sewn { element, reach: Some(Past { overlap: 1.0, column: 0.4 }), part: Some(part), ..line }
+    Sewn { element, reach: Some(Past { overlap: 1.0, column: 0.4, frame: false }), part: Some(part), ..line }
 }
 
 /// `sewn` in the order it sews in, each shape's paint found with `painting` and the order with `budget`;
@@ -868,4 +868,28 @@ fn req_auto_037_only_a_satin_column_waits_for_a_parts_running_line_beside_it() {
     let col = Sewn { shape: 2, ..column("bc", &[(10.0, 0.0), (10.0, 10.0), (12.0, 10.0), (12.0, 0.0), (10.0, 0.0)], &BLUE) };
     let (ids, _) = ordered_with(vec![square("bs", (50.0, 0.0), 10.0, &BLUE), stroke, col], &Budget::DEFAULT, &Budget::DEFAULT);
     assert_eq!(ids, ["bs", "bc", "rl"]);
+}
+
+#[test]
+fn req_auto_251_a_line_sews_after_the_frame_it_touches_and_a_frame_after_any_other_area() {
+    // A column 3 mm wide and 20 mm long, and an area as long along its right side.
+    let made = |frame: bool| {
+        let column = column("column", &[(0.0, 0.0), (0.0, 20.0), (3.0, 20.0), (3.0, 0.0)], &RED);
+        Sewn { reach: column.reach.map(|past| Past { frame, ..past }), ..column }
+    };
+    let area = |wide: f64| {
+        let ring = [(3.0, 0.0), (3.0, 20.0), (3.0 + wide, 20.0), (3.0 + wide, 0.0)];
+        let shape = Shape::Fill { path: through(&ring, true), rule: FillRule::NonZero, gradient: None };
+        Sewn { element: element("area", shape, &BLUE), ..square("area", (0.0, 0.0), 1.0, &BLUE) }
+    };
+    // Whichever is drawn first.
+    let first = |frame: bool, wide: f64| {
+        let orders = [vec![made(frame), area(wide)], vec![area(wide), made(frame)]];
+        let [one, other] = orders.map(|sewn| ordered_with(sewn, &Budget::DEFAULT, &Budget::DEFAULT).0);
+        assert_eq!(one, other);
+        one[0].clone()
+    };
+    assert_eq!([first(true, 0.5), first(true, 3.0)], ["column", "area"]);
+    // A column that is no frame sews after a line too.
+    assert_eq!([first(false, 0.5), first(false, 3.0)], ["area", "area"]);
 }

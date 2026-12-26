@@ -59,7 +59,8 @@ use std::collections::BTreeMap;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
 use stitchcraft_params::{Family, StitchType};
 
-use super::{Again, Failed, Kind, Past, Shapes, TOUCHING, envelope, joined, near, no_area};
+use super::super::frames;
+use super::{Again, FRAME_BESIDE, Failed, Kind, Past, RAIL_BESIDE, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::auto::AutoParams;
 use crate::generators::mm;
 use crate::generators::tatami::rows::axes;
@@ -482,29 +483,49 @@ const RAIL_STEP: f64 = 0.5;
 /// column on top lays its own pull compensation back over the rail, and a whole overlap under it sewed 2
 /// columns' tops on each other. A rail with none keeps its own pull compensation, so the column grows no
 /// wider over a shape sewn before it or over fabric. A line goes over the column, and a part's line or
-/// column of the column's own shape paints the part the column is in, so neither is a shape beside it.
+/// column of the column's own shape paints the part the column is in, so neither is a shape beside it. A frame's
+/// column goes by a share and a reach of its own ([`Past::frame`]), and under a line it reaches no farther than the line
+/// is wide.
 fn widened(shapes: &mut Shapes, index: usize, past: Past, meter: &mut Meter) -> Result<Option<f64>, Failed> {
     let Some(rails) = shapes.rails(index, meter)? else { return Ok(None) };
     let points: Vec<Point> = rails.iter().flatten().copied().collect();
     let bounds = Envelope::of(&points);
     let (mut beside, mut columns) = (Vec::new(), Vec::new());
+    // The lines beside a frame, and how wide the narrowest is (`REQ-AUTO-251`).
+    let (mut lines, mut narrowest) = (Vec::new(), f64::INFINITY);
     for later in index + 1..shapes.len() {
         meter.charge(1)?;
         let own = shapes.kind(later) == Some(Kind::Part) && shapes.of_shape.get(later) == shapes.of_shape.get(index);
         if own || shapes.kind(later) == Some(Kind::Line) || !shapes.bounds(later).is_some_and(|other| near(&bounds, TOUCHING, &other)) {
             continue;
         }
-        let grown = shapes.grown(later, meter)?.into_iter().flatten();
-        if shapes.satin(later) { columns.extend(grown) } else { beside.extend(grown) }
+        let mut grown = shapes.grown(later, meter)?.unwrap_or_default();
+        // A frame's rail lies a little inside its drawn edge at its rounded corners, and so off the shape beside it.
+        if past.frame {
+            grown = joined(buffered(&grown, past.column, meter))?;
+        }
+        let line = if past.frame { shapes.paint(later).and_then(|(_, parts)| frames::line(parts)) } else { None };
+        if shapes.satin(later) {
+            columns.extend(grown);
+        } else if let Some(wide) = line {
+            lines.extend(grown);
+            narrowest = narrowest.min(wide);
+        } else {
+            beside.extend(grown);
+        }
     }
+    let share = if past.frame { FRAME_BESIDE } else { RAIL_BESIDE };
     let mut reaches = [None; 2];
     for (reach, rail) in reaches.iter_mut().zip(&rails) {
         // A rail along a column reaches the column's reach, the smaller, even where a fill lies along it too.
-        let along = |shapes: &[Polygon], meter: &mut Meter| runs_along(rail, shapes, meter);
+        let along = |shapes: &[Polygon], meter: &mut Meter| runs_along(rail, shapes, share, meter);
         *reach = if along(&columns, meter)? {
             Some(past.column)
         } else if along(&[beside.as_slice(), columns.as_slice()].concat(), meter)? {
             Some(past.overlap)
+        } else if !lines.is_empty() && along(&[beside.as_slice(), columns.as_slice(), lines.as_slice()].concat(), meter)? {
+            // Under a line a frame reaches no farther than the line is wide, or it would show on its other side.
+            Some(past.overlap.min(narrowest))
         } else {
             None
         };
@@ -516,11 +537,11 @@ fn widened(shapes: &mut Shapes, index: usize, past: Past, meter: &mut Meter) -> 
     Ok(reaches.into_iter().flatten().reduce(f64::min))
 }
 
-/// Whether the shapes `beside` cover more than half the length of `rail`, with `meter`'s work: the rail is
+/// Whether the shapes `beside` cover more than the share `share` of the length of `rail`, with `meter`'s work: the rail is
 /// looked at in the middle of each stretch of it no longer than [`RAIL_STEP`], for a unit of work and one for
 /// each shape. Each shape's bounds are found first, for a unit of work each: a shape is asked only about a
 /// place within its bounds, since it covers none beyond them and asking walks its whole outline.
-pub(super) fn runs_along(rail: &[Point], beside: &[Polygon], meter: &mut Meter) -> Result<bool, Exhausted> {
+pub(super) fn runs_along(rail: &[Point], beside: &[Polygon], share: f64, meter: &mut Meter) -> Result<bool, Exhausted> {
     meter.charge(beside.len() as u64)?;
     let bounds: Vec<Envelope> = beside.iter().map(|shape| Envelope::of(&shape.outline)).collect();
     let (mut within, mut whole) = (0.0, 0.0);
@@ -539,7 +560,7 @@ pub(super) fn runs_along(rail: &[Point], beside: &[Polygon], meter: &mut Meter) 
         }
         whole += length;
     }
-    Ok(within > 0.5 * whole)
+    Ok(within > share * whole)
 }
 
 /// What `covering`, the areas sewn after a shape, leave uncovered of `part`, with `meter`'s work.
