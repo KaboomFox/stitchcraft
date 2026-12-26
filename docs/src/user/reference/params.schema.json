@@ -124,6 +124,18 @@
         "unit": "mm"
       }
     },
+    "auto_clean_lines": {
+      "default": true,
+      "description": "Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays under its edge by the fill's pull compensation. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.",
+      "title": "Clean lines",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_clear_row_ends": {
       "default": true,
       "description": "Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`), keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows, as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.",
@@ -3962,7 +3974,8 @@
           "auto_mitred_corners",
           "auto_open_letters",
           "auto_satin_frames",
-          "auto_join_letters"
+          "auto_join_letters",
+          "auto_clean_lines"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"

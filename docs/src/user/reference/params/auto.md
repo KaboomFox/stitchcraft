@@ -713,3 +713,16 @@ through the word, and most of those over 1 mm are jumps to cut by hand.
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_clean_lines`
+
+**Clean lines.** Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under
+the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own
+colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays under its edge by the
+fill's pull compensation. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews
+whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

@@ -699,12 +699,15 @@ with outlines: a ragged edge with the colour below looking out.
 A drawing with each of these, with the setting off and on:
 
 <!-- shot: auto-clean-lines -->
+| every line sewn whole, as before | clean lines, the default |
+|:-:|:-:|
+| ![An arch, a sign and other shapes with thick outlines, sewn 2 ways. With every line whole, yellow stitches look out past the arch's black outline and gaps show in the white bars, where planning took thread out of 2 columns on each other. With clean lines the outlines and the bars are whole and a little slimmer, and the arch's own border sews as part of its fill., every line sewn whole, as before](../images/generated/auto-clean-lines-1.png) | ![An arch, a sign and other shapes with thick outlines, sewn 2 ways. With every line whole, yellow stitches look out past the arch's black outline and gaps show in the white bars, where planning took thread out of 2 columns on each other. With clean lines the outlines and the bars are whole and a little slimmer, and the arch's own border sews as part of its fill., clean lines, the default](../images/generated/auto-clean-lines-2.png) |
 <!-- /shot -->
 
 - **What is hidden isn't sewn.** The [layers](#neighbours) find what shows of a line as they do for an area. A line is hidden where shapes drawn after it
   cover its whole width, and where a line of its own colour lies already. It sews on for 0.6 mm there, so that no cloth
   opens, and that end has no cap. A gap too short to save a millimetre is sewn through, so a line that crosses
-  another stays whole.
+  another isn't cut.
 - **A line that goes back over itself sews once.** It starts where it folds. A short way back, as in a mouth drawn 2 mm
   wide, is left out.
 - **A fill's own border is part of the fill.** What shows of it joins the fill's region, and the rows cover it.
@@ -714,7 +717,7 @@ A drawing with each of these, with the setting off and on:
 - **A line is hardly widened for the pull**, by 0.15 mm on each side at the most. By its own share a line 2.5 mm wide sewed 3 mm wide, and
   now it sews 2.8.
 
-The [frames of a traced picture](#frames-sew-as-satin) keep their own rules, and no picture traced in flat colours changes.
+The rules change no [frame of a traced picture](#frames-sew-as-satin), and no picture traced in flat colours changes.
 
 Measured on 2026-12-26 against `main` at `6476bfc9`, on 60 drawings made by people under open licences, half of them with
 outlines. Each was sewn at 3 sizes, and 32 to 33 of the 60 change:
@@ -732,7 +735,7 @@ outlines. Each was sewn at 3 sizes, and 32 to 33 of the 60 change:
 
 326 plans of logos and patches, 85 pages of words and 24 photos laid flat sew the same file, byte for byte. Of 154 other
 drawings 11 change, all with slimmer borders, and none is newly above 4 fills. The experiment behind the rules was judged blind on 49 pairs together
-with 2 rules that M13.128 adds: 29 better, 17 level and 3 worse, each for its jumps.
+with 2 rules that M13.128 adds. On 29 the new way was better and on 17 level. On 3 it was worse, each time for its jumps.
 
 What gets worse: up to 5 % more jumps of 3 mm or longer, since pieces of lines start and end elsewhere. When the thread
 pulls in, 3 % more cloth shows, all of it the outer tenth of a millimetre of the lines themselves. A line sews narrower than it did,
@@ -1747,7 +1750,7 @@ stroke's sides, and a narrow column pulls in less than a wide one. Since M13.127
 ([lines sew clean](#lines-sew-clean)), and the numbers here are from before that.
 
 <!-- shot: auto-outlines -->
-![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
+![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end 0.15 mm past the stroke's edges on both sides.](../images/generated/auto-outlines.png)
 <!-- /shot -->
 
 Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20

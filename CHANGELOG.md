@@ -25,7 +25,8 @@ What a user can do with this version, before its first release. The entries belo
   A line now sews only where it shows, and once where it goes back over itself. A border in a fill's own colour is part of the fill, a
   fill lies 0.4 mm under a line's edge, and a line sews at most 0.15 mm wider on each side than it is drawn. On 60
   drawings 90 mm large planning takes 82 mm of satin off the top where it took 8,678, and none sews over 4 fills where 9 did. 9 more
-  jumps of 3 mm or longer are sewn, 266 for 257. A new setting, `auto_clean_lines`, on by default; off sews as before. GOLDENS
+  jumps of 3 mm or longer are sewn, 266 for 257. A new setting, `auto_clean_lines`, on by default; off sews
+  as before. Golden file: `testsheets/TS-13C.pes`, whose drawn lines sew slimmer, with 1 jump more.
 - M13.125: 2 borders of a patch that touch sew thinner at their corners
   ([design](docs/src/design/image-to-embroidery.md#the-ground-under-frames-that-touch), `REQ-AUTO-254`). Both borders and
   the ground lay on each other there. The ground now reaches 0.4 mm under such a border, its pull compensation, and not
