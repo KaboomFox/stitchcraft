@@ -20,6 +20,16 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.122: letters are joined at their foot
+  ([in a picture](docs/src/design/image-to-embroidery.md#letters-joined-at-their-foot),
+  [in a font file's text](docs/src/design/fonts.md#letters-joined-at-their-foot), `REQ-AUTO-253`, `REQ-FONT-071`). A machine
+  that cuts no jump leaves a thread between 2 letters, and at half their height it reads as a line struck through the
+  word. Letters up to 2.5 mm apart are now joined by a sewn thread at their foot. In the text of a font file a word space
+  is jumped from foot to foot, and the dot of an i is reached up its stem. 15 words sew 1.2 jumps each where they sewed
+  3.9, and 109 logos 556 for 697. A new setting of automatic digitizing, `auto_join_letters`, on by default; off sews as
+  before, byte for byte. 2 golden files change, `pictures/dog-on-turf-6.pes` and `pictures/dog-on-turf-9.pes`: a few scraps
+  of one thread on these traced photos pass for a word, as in M13.117, and are joined, in 6 stitches fewer each. Their
+  thickest spots stay the same.
 - M13.121: the borders of patches and badges sew as satin
   ([design](docs/src/design/image-to-embroidery.md#frames-sew-as-satin), `REQ-AUTO-250` to `REQ-AUTO-252`). A traced border
   sewed as level rows, with stairs wherever it slants or bends. A ring 0.8 to 5.5 mm wide round a room of 15 mm or more now

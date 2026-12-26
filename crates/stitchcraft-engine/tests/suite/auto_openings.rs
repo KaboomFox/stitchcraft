@@ -79,7 +79,7 @@ fn req_auto_249_a_word_turns_where_level_rows_end_on_more_narrow_openings() {
 #[test]
 fn req_auto_249_a_word_that_keeps_its_rows_sews_as_with_openings_too_wide_to_matter() {
     // What a word that doesn't turn is told is nothing at all: no angle, no order of its rows, no gap, no place.
-    for element in made(word("HTH", 5.0, 1.1, &[])) {
+    for element in made(word("HTH", 5.0, 1.1, &[("auto_join_letters", "false")])) {
         assert_eq!((element.params.get("angle"), element.params.get("open_gaps_mm")), (None, None));
         assert_eq!((element.hints.start, element.hints.end), (None, None));
     }
@@ -135,9 +135,10 @@ fn req_auto_249_letters_that_lie_on_several_colours_keep_their_rows() {
     assert_eq!(of(vec![ground("a", -7.0, &RED), ground("b", 5.0, &green)]), [false; 3]);
 }
 
-/// The places digitizing told the letters `letters`, 5 mm tall and `gap` mm apart, to go on from one to the next by.
+/// The places digitizing told the letters `letters`, 5 mm tall and `gap` mm apart, to go on from one to the next by, up to
+/// 1.5 mm: farther with `auto_join_letters` on (`REQ-AUTO-253`).
 fn joins(letters: &str, gap: f64) -> Vec<Option<[Point; 2]>> {
-    let elements = made(word(letters, 5.0, gap, &[]));
+    let elements = made(word(letters, 5.0, gap, &[("auto_join_letters", "false")]));
     elements.windows(2).map(|pair| pair[0].hints.end.zip(pair[1].hints.start).map(|(from, to)| [from, to])).collect()
 }
 
@@ -165,7 +166,9 @@ fn req_auto_249_the_thread_between_2_letters_is_sewn_up_to_a_millimetre_and_a_ha
     // 2 pairs of Hs, the pairs side by side `gap` mm apart; within a pair the gap is narrow, so the word turns.
     let pairs = |gap: f64| -> Vec<Element> {
         let at = [0.0, 3.6, 6.6 + gap, 10.2 + gap];
-        at.iter().enumerate().map(|(k, &x)| shape(&format!("H{k}"), &moved(letter('H', 5.0, 5.0 / 6.0), (x, 0.0)), &BLUE, &[])).collect()
+        // Farther with `auto_join_letters` on (`REQ-AUTO-253`).
+        let off = &[("auto_join_letters", "false")];
+        at.iter().enumerate().map(|(k, &x)| shape(&format!("H{k}"), &moved(letter('H', 5.0, 5.0 / 6.0), (x, 0.0)), &BLUE, off)).collect()
     };
     assert!(turns(pairs(1.4)) && turns(pairs(1.7)));
     let (near, far) = (planned(pairs(1.4)).plan.unwrap(), planned(pairs(1.7)).plan.unwrap());
