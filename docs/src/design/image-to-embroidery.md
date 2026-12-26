@@ -7835,7 +7835,7 @@ columns shuffled: 17 are better, 3 slightly worse and 16 alike. 10 of the photos
 square with more stitches than the thing. So without a style the paper is left out, and `SC-I1217` says that `--style photo` sews it.
 
 <!-- shot: photo-on-paper -->
-![TODO](../images/generated/photo-on-paper.png)
+![On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours: the paper is one light grey square, the pear is in 4 greens with a thin grey rim, and the berry is one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds.](../images/generated/photo-on-paper.png)
 <!-- /shot -->
 
 1. **Which photo.** 80 % or more of the picture's edge lies within 10 of one light, nearly grey colour. 96 pictures of 24 things on 4 papers have
@@ -7852,7 +7852,7 @@ square with more stitches than the thing. So without a style the paper is left o
 20 pictures of things on paper take 10,792 stitches on average, 13,020 before, and sew 3.9 fills at the most, 4.4 before. The paper is taken out before the colours are picked, so all 8 are the thing's.
 Tried first, the engine's own [background rule](#a-photos-lowest-shape-measured) left out the paper alone. The shadows and a pale rim sewed, and a pale head was lost with the paper.
 
-**What it doesn't do.** Paper that a thing encloses, as between a tail and a leg, sews. So do snow and a pale pavement, which are places. With
+**What it doesn't do.** Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So do snow and a pale pavement, which are places. With
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
 the subject here, so a white thing in a real photo may fare worse than the white dog did.

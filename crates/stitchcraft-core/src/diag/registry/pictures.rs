@@ -128,7 +128,7 @@ macro_rules! picture_codes {
         /// asks for fewer. The colour of a thin line that lies between those of what is round it can be missed: name one
         /// of its pixels with `--keep-colour X,Y`.
         ///
-        /// Its thin parts, such as small letters, sew as they are drawn, where a photo's merge into what lies round them.
+        /// Its thin parts, such as small letters, sew as they are drawn. In other traced art they merge into what lies round them.
         /// `--set auto_fill_uneven=true` merges a drawing's too.
         DrawingColours = "SC-I1213", Info, "Drawing traced in its own colours";
 

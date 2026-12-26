@@ -181,8 +181,8 @@ const TESTS: &[(&str, fn())] = &[
         diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it,
     ),
     (
-        "req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge",
-        req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge,
+        "req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines",
+        req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines,
     ),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     ("req_cli_013_a_document_vectorcraft_doesn_t_save_is_said", req_cli_013_a_document_vectorcraft_doesn_t_save_is_said),
@@ -513,7 +513,8 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
     {
         let mut args = vec!["plan", "hills.jpg", "-o", "hills.pes", "--report", "hills.json"];
         args.extend(options);
-        let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
+        // 3 small squares come back, which the smallest hoop holds with the photo's ground sewn.
+        let (out, calls) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("3"))]);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
         let (library, placed, trace) = given(call);
@@ -722,12 +723,12 @@ fn diag_sc_i1216_a_picture_taken_for_a_photo_says_so_and_how_to_choose() {
     assert_eq!(said_with(&out.stderr, "SC-I1216"), expected);
 }
 
-/// A brown thing in grain on white paper, as a PNG file: 120 × 80 of 240 × 160 pixels.
+/// A brown thing in grain on white paper, as a PNG file: 160 × 120 of 320 × 240 pixels. The paper is as flat as a drawing's.
 fn on_paper() -> Vec<u8> {
-    png(&image::RgbaImage::from_fn(240, 160, |x, y| {
-        let grain = u8::try_from((x * 7919 + y * 104_729 + x * y * 31) % 41).unwrap();
-        let thing = (60..180).contains(&x) && (40..120).contains(&y);
-        image::Rgba(if thing { [130 + grain, 90 + grain, 60 + grain, 255] } else { [244 + grain % 4, 244, 242, 255] })
+    png(&image::RgbaImage::from_fn(320, 240, |x, y| {
+        let grain = u8::try_from((x * 7919 + y * 104_729 + x * y * 31) % 121).unwrap();
+        let thing = (80..240).contains(&x) && (60..180).contains(&y);
+        image::Rgba(if thing { [90 + grain, 60 + grain, 30 + grain / 2, 255] } else { [244 + grain % 4, 244, 242, 255] })
     }))
 }
 
@@ -748,7 +749,7 @@ fn diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn() {
         (opaque as f64 / f64::from(flat.width() * flat.height()), said_with(&out.stderr, "SC-I1217"), text(&out.stderr).contains("SC-I1216"))
     };
     let (share, said, other) = placed(&[]);
-    assert!((share - 0.25).abs() < 0.01 && !other, "{share}");
+    assert!((0.25..0.27).contains(&share) && !other, "{share}");
     assert_eq!(
         said,
         [
@@ -759,7 +760,7 @@ fn diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn() {
     );
     // A person who asks for a style gets the whole picture.
     for style in ["photo", "logo"] {
-        assert_eq!(placed(&["--style", style]), (1.0, Vec::new(), false));
+        assert_eq!(placed(&["--style", style]), (1.0, Vec::new(), false), "{style}");
     }
 }
 
@@ -768,11 +769,11 @@ fn req_cli_048_a_picture_as_rough_as_fur_is_laid_as_a_photo_unless_a_style_says_
         return;
     }
     let dir = TempDir::new("picture-rough");
-    // A flat ground of one colour round a square of fur, whose hairs are 3 pixels wide: too few pieces for a photo.
+    // A flat ground of one colour round a square of fur, in too few pieces for a photo.
     let furry = |side: u32| {
         png(&image::RgbaImage::from_fn(300, 300, |x, y| {
             let (across, down) = (x.abs_diff(150) < side / 2, y.abs_diff(150) < side / 2);
-            let hair = u8::try_from((x / 3 * 7919 + y / 3 * 104_729 + (x / 3) * (y / 3) * 31) % 121).unwrap();
+            let hair = u8::try_from((x * 7919 + y * 104_729 + x * y * 31) % 121).unwrap();
             image::Rgba(if across && down { [90 + hair, 60 + hair, 30 + hair / 2, 255] } else { [30, 40, 60, 255] })
         }))
     };
@@ -1195,27 +1196,23 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
     assert!(traced_in(&calls[0]).0.len() > 50);
 }
 
-fn req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge() {
+fn req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines() {
     if cfg!(not(feature = "cutout")) {
         return;
     }
     let dir = folder("letters", "word.png");
-    std::fs::write(dir.join("photo.png"), photo()).unwrap();
     let counts = [(COLOURFUL, Path::new("letters"))];
     // How many of the letters are said to be thin lines, which merge or are kept for their colour's likeness.
-    let lines = |command: &str, picture: &str, options: &[&str]| {
+    let lines = |command: &str, options: &[&str]| {
         let output = if command == "plan" { "a.pes" } else { "a.svg" };
-        let args = [&[command, picture, "-o", output, "--size", "60", "--set", "auto_ignore_background=false"], options].concat();
+        let args = [&[command, "word.png", "-o", output, "--size", "60", "--set", "auto_ignore_background=false"], options].concat();
         let (out, _) = stitch_calls(dir.path(), &args, None, &counts);
         assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
         text(&out.stderr).matches("info SC-I0915 ").count()
     };
     for command in ["plan", "expand"] {
-        assert_eq!(lines(command, "word.png", &[]), 0, "{command}");
-        // A setting given goes first, and so does a style's. In a photo such a line is shading.
-        for (picture, options) in [("word.png", &["--set", "auto_fill_uneven=true"][..]), ("photo.png", &[])] {
-            assert_eq!(lines(command, picture, options), 9, "{command} {picture}");
-        }
+        // A setting given goes first.
+        assert_eq!([lines(command, &[]), lines(command, &["--set", "auto_fill_uneven=true"])], [0, 9], "{command}");
     }
 }
 

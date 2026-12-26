@@ -22,7 +22,8 @@ pub(super) fn left_out() -> Result<Vec<u8>, String> {
     let picture = photo::Pixels { width: side, height: side, rgba: &taken };
     let longer = Mm::new(SEWN_MM).map_err(|e| e.to_string())?;
     let laid = |paper_out: bool| {
-        let mut before = photo::Before { paper_out, ..photo::Before::default() };
+        let mut before = photo::Before::default();
+        before.paper_out = paper_out;
         let laid = photo::laid(picture, longer, photo::COLOURS, None, (photo::Laying::FIRST, &mut before)).map_err(|d| d.to_string())?;
         let laid = laid.ok_or("the pear's photo has no pixel")?;
         if laid.on_paper == paper_out { Ok(laid) } else { Err("the pear's paper wasn't found, or was where nobody looked".to_string()) }
