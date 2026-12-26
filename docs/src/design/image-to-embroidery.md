@@ -7749,7 +7749,7 @@ is one colour, and the leaves aren't flat, so [the first test](#a-photo-in-its-o
 shape. So without a style `stitch` counts the pieces the picture falls into, and lays it as a photo when there are more than 9,000.
 
 <!-- shot: photo-or-drawing -->
-![On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing: hundreds of separate leaves, each a small green or brown disc of a few pixels, on white and on the trunk. On the right, the same part laid flat as a photo: the crown is a few broad patches of light and dark green, with grey-green and grey ones where the leaves thin out, beside the brown trunk.](../images/generated/photo-or-drawing.png)
+![On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing. It shows hundreds of separate leaves, small green or brown discs on white and on the trunk. On the right, the same part laid flat as a photo. The crown is a few broad patches of light and dark green. They turn grey-green and grey where the leaves thin out, and the brown trunk stands beside them.](../images/generated/photo-or-drawing.png)
 <!-- /shot -->
 
 On the left is such a photo, drawn by a program. In the middle is a part of it as it would be traced as a drawing, and on the
@@ -7775,7 +7775,12 @@ too, less clearly, and the trace of the 6 photos alone takes 21 to 51 seconds. N
 parts them. One of the 6 photos has 918 shapes in its own colours, and another has 4 colours. Squares of
 17 pixels off every colour of the drawing, which no clean logo has, turn up in soft shadows and in small JPEG files.
 
-**What changes.** @@CHANGES@@
+**What changes.** Of the 6 photos, 90 mm large, 2 were planned before M13.115, in 265 and 377 seconds. One ended with `SC-E0004`
+after 565 seconds. The documents of 2 were larger than the 64 MB `stitch` reads (`SC-E0816`), and one plan was stopped for lack of
+memory on a machine of 8 GB. Now each is planned, in 9 to 18 seconds, 7 to 16 of them processor time. At 60, 75, 90 and 120 mm and as large as
+the hoop holds they sew in at most 8 colours and 8 thread changes. Such a photo is planned as any other without a style, so its largest area is left out as the
+background, and 5 of those 30 plans sew over 4 fills on a spot, up to 7.0 (M13.120). For the 405 drawings and flat photos of the measured set that
+pass the first test, VectorCraft gets the same bytes as before.
 
 **Photos under the bound.** Made smaller, a photo has fewer pieces. The 6 and 3 others of the 48 pass for a drawing at 300 to 3,000 pixels
 in 33 pictures. 10 of those fall into more than 9,000 pieces, all 1,200 pixels wide or more. The other 23, and one of 250 small photos,
@@ -7784,8 +7789,8 @@ are traced as drawings, in 1 to 32 seconds of processor time and 4 to 848 shapes
 **Photos laid flat already**, by a posterizing program, stay drawings. They hold few colours on purpose, and their
 patches trace as they are.
 
-**`--style logo`** says that the picture is a drawing, and the pieces aren't counted. Such a photo is then traced as before M13.115, which can take minutes and
-several gigabytes of memory. `SC-I1213` says that the picture was taken for a drawing.
+**`--style logo`** says that the picture is a drawing, and the pieces aren't counted. Such a photo is then traced as before M13.115. Of 2 tried, one was planned in
+175 seconds and one ended with `SC-E0004` after 405.
 
 ## A picture in 6 threads
 
