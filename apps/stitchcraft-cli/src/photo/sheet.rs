@@ -111,6 +111,12 @@ impl Sheet {
         averaged(&self.colours, self.width, mm * self.per_mm, meter)
     }
 
+    /// The share of the pixels round each pixel that are opaque, over `mm`, the standard deviation of a bell curve.
+    pub fn covered(&self, mm: f64, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+        let opaque: Vec<Sum> = self.opaque().map(|opaque| [f64::from(u8::from(opaque)), 0.0, 0.0, 1.0]).collect();
+        Ok(averaged(&opaque, self.width, mm * self.per_mm, meter)?.into_iter().map(|[share, ..]| share).collect())
+    }
+
     /// The fine light and dark of each pixel: the mean lightness round it over `near` mm less that over `WIDE_MM`.
     pub fn fine(&self, near: f64, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
         let (near, wide) = (self.soft(near, meter)?, self.soft(WIDE_MM, meter)?);

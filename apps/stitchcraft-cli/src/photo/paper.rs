@@ -8,8 +8,14 @@
 //! soft shadow on it goes too, and it stops at the thing's own outline, though that is as light as the paper. A pale pavement
 //! is cut up by its joints, so most of it can't be reached, and it is no paper.
 //!
+//! A white animal has places as light and smooth as the paper. What the models that find the photo's subject call the subject
+//! is no paper, but for strips along its outline.
+//!
 //! **The rim.** The pixels where the paper meets the thing are blends of both, which would sew as a pale line round it. They
 //! take the colour of the thing beside them.
+//!
+//! **The outline.** The paper ends at whole pixels, a staircase that the trace would keep. So once the thing is laid its outline is
+//! smoothed and cut on the finer pixels it is laid in ([`super::lay::Cloth::cut`]).
 
 use stitchcraft_core::{Exhausted, Meter};
 
@@ -34,15 +40,21 @@ const REACHED: f64 = 0.5;
 const LEAST: usize = 16;
 /// How many pixels from the paper on are blends.
 const RIM: usize = 3;
+/// How much a place is the photo's subject at the least for it to be no paper, though it looks like it.
+const SUBJECT: f64 = 0.5;
+/// How many pixels from either side a strip of the subject on the paper is left to the paper: the models draw its outline
+/// up to 3 pixels, 0.75 mm, too wide, which would bring the rim back.
+const STRIP: usize = 2;
 /// How much longer the way from the paper to the thing may be by way of a blend of them.
 const BLEND: f64 = 1.25;
 
 /// The thing on `sheet` without the plain white paper round it, whose pixels are transparent; nothing for any other photo.
-pub fn without(sheet: &Sheet, meter: &mut Meter) -> Result<Option<Sheet>, Exhausted> {
+/// `subject` says how much each pixel is the photo's subject, from 0 to 1, where that is known.
+pub fn without(sheet: &Sheet, subject: Option<&[f64]>, meter: &mut Meter) -> Result<Option<Sheet>, Exhausted> {
     let (width, height) = (sheet.width, sheet.height);
     let grid = Grid { width, height };
-    // Its edge, its steps, the paper, the pieces left and the rim.
-    meter.charge(units(width * height).saturating_mul(6))?;
+    // The edge and the steps, the paper, what of it is the subject, the pieces left and the rim.
+    meter.charge(units(width * height).saturating_mul(10))?;
     let colours: Vec<Option<Colour>> = (0..width * height).map(|at| sheet.at(at)).collect();
     let edge: Vec<usize> = (0..colours.len()).filter(|at| grid.is_edge(*at)).collect();
     let known: Vec<Colour> = edge.iter().filter_map(|at| of(&colours, *at)).collect();
@@ -72,10 +84,10 @@ pub fn without(sheet: &Sheet, meter: &mut Meter) -> Result<Option<Sheet>, Exhaus
         grid.beside(*at).any(next)
     };
     let last: Vec<usize> = (0..colours.len()).filter(is_last).collect();
-    for at in last {
-        if let Some(gone) = gone.get_mut(at) {
-            *gone = true;
-        }
+    put(&mut gone, last, true);
+    if let Some(subject) = subject {
+        let theirs = grid.wide(&gone.iter().zip(subject).map(|(gone, share)| *gone && *share >= SUBJECT).collect::<Vec<bool>>());
+        put(&mut gone, theirs, false);
     }
     // What is left is the thing, and grains of the paper.
     let mut seen = gone.clone();
@@ -85,15 +97,20 @@ pub fn without(sheet: &Sheet, meter: &mut Meter) -> Result<Option<Sheet>, Exhaus
         let others = piece.iter().filter(|at| of(&colours, **at).is_some_and(|colour| !near(&colour))).count();
         if others >= LEAST {
             left += 1;
-            continue;
-        }
-        for at in piece {
-            if let Some(gone) = gone.get_mut(at) {
-                *gone = true;
-            }
+        } else {
+            put(&mut gone, piece, true);
         }
     }
-    Ok((left > 0).then(|| sheet.taking(&grid.rimmed(&gone, &colours, paper))))
+    Ok((left > 0).then(|| sheet.taking(&grid.rimmed(&gone, &colours))))
+}
+
+/// Makes the pixels `at` of `all` `is`.
+fn put(all: &mut [bool], at: Vec<usize>, is: bool) {
+    for at in at {
+        if let Some(one) = all.get_mut(at) {
+            *one = is;
+        }
+    }
 }
 
 /// The colour of the pixel `at`.
@@ -144,27 +161,59 @@ impl Grid {
         found
     }
 
-    /// Which pixel's colour each pixel takes: none where the paper is `gone`, the nearest of the thing's own for a blend of
-    /// it and the `paper` in the rim, and its own for the others.
-    fn rimmed(self, gone: &[bool], colours: &[Option<Colour>], paper: Colour) -> Vec<Option<usize>> {
-        let mut depth: Vec<usize> = gone.iter().map(|gone| if *gone { 0 } else { usize::MAX }).collect();
-        let mut rings: Vec<Vec<usize>> = Vec::new();
-        for ring in 1..=RIM + 1 {
-            let is = |at: usize| depth.get(at) == Some(&usize::MAX) && self.beside(at).any(|other| depth.get(other) == Some(&(ring - 1)));
-            let found: Vec<usize> = (0..gone.len()).filter(|at| is(*at)).collect();
-            for at in &found {
-                if let Some(depth) = depth.get_mut(*at) {
-                    *depth = ring;
+    /// The pixels `away` steps or fewer from one that `from` holds for and that `through` holds for, step by step: those a
+    /// step away first.
+    fn rings(self, from: &[bool], through: impl Fn(usize) -> bool, away: usize) -> Vec<Vec<usize>> {
+        let mut seen = from.to_vec();
+        let mut last: Vec<usize> = (0..from.len()).filter(|at| from.get(*at) == Some(&true)).collect();
+        let mut rings = Vec::new();
+        for _ in 0..away {
+            let mut ring = Vec::new();
+            for other in last.iter().flat_map(|at| self.beside(*at)) {
+                if let Some(seen) = seen.get_mut(other).filter(|seen| !**seen && through(other)) {
+                    *seen = true;
+                    ring.push(other);
                 }
             }
-            rings.push(found);
+            last.clone_from(&ring);
+            rings.push(ring);
         }
+        rings
+    }
+
+    /// The pixels `is` holds for but those of strips no wider than twice [`STRIP`].
+    fn wide(self, is: &[bool]) -> Vec<usize> {
+        let mut core = is.to_vec();
+        let not: Vec<bool> = is.iter().map(|is| !is).collect();
+        put(&mut core, self.rings(&not, |_| true, STRIP).concat(), false);
+        let round = self.rings(&core, |at| is.get(at) == Some(&true), STRIP).concat();
+        put(&mut core, round, true);
+        (0..core.len()).filter(|at| core.get(*at) == Some(&true)).collect()
+    }
+
+    /// Which pixel's colour each pixel takes: none where the paper is `gone`, the nearest of the thing's own for a blend of
+    /// it and the paper beside it in the rim, and its own for the others.
+    fn rimmed(self, gone: &[bool], colours: &[Option<Colour>]) -> Vec<Option<usize>> {
         let mut takes: Vec<Option<usize>> = gone.iter().enumerate().map(|(at, gone)| (!gone).then_some(at)).collect();
+        // The step at which each pixel of the rim is reached, and the pixel of the paper nearest it.
+        let mut steps: Vec<Option<(usize, usize)>> = gone.iter().enumerate().map(|(at, gone)| gone.then_some((0, at))).collect();
+        let step = |steps: &[Option<(usize, usize)>], at: usize, which: usize| {
+            self.beside(at).find_map(|other| steps.get(other).copied().flatten().filter(|(step, _)| *step == which).map(|(_, paper)| (other, paper)))
+        };
+        let rings = self.rings(gone, |_| true, RIM + 1);
+        for (ring, found) in rings.iter().enumerate() {
+            for at in found {
+                let reached = step(&steps, *at, ring).map(|(_, paper)| (ring + 1, paper));
+                if let Some(own) = steps.get_mut(*at) {
+                    *own = reached;
+                }
+            }
+        }
         for (ring, found) in rings.iter().enumerate().take(RIM).rev() {
             for at in found {
-                let inner = self.beside(*at).find(|other| depth.get(*other) == Some(&(ring + 2)));
-                let Some(from) = inner.and_then(|inner| takes.get(inner).copied().flatten()) else { continue };
-                let (Some(own), Some(thing)) = (of(colours, *at), of(colours, from)) else { continue };
+                let Some(from) = step(&steps, *at, ring + 2).and_then(|(inner, _)| takes.get(inner).copied().flatten()) else { continue };
+                let paper = steps.get(*at).copied().flatten().and_then(|(_, paper)| of(colours, paper));
+                let (Some(paper), Some(own), Some(thing)) = (paper, of(colours, *at), of(colours, from)) else { continue };
                 if apart(paper, own) + apart(own, thing) <= BLEND * apart(paper, thing) {
                     if let Some(takes) = takes.get_mut(*at) {
                         *takes = Some(from);

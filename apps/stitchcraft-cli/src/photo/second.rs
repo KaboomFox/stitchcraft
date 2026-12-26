@@ -82,7 +82,7 @@ pub struct Mask {
 
 impl Mask {
     /// How much each pixel of `sheet`, the same photo, is the subject, from 0 to 1.
-    fn on(&self, sheet: &Sheet, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+    pub fn on(&self, sheet: &Sheet, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
         sheet.greys(&self.alpha, [self.width, self.height], meter)
     }
 }

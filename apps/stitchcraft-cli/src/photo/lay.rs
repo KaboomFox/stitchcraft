@@ -27,6 +27,8 @@ use super::{Colour, Laid, colour, number, stands, units};
 
 /// How many pixels are laid along each side of one of the sheet's.
 pub const FINER: usize = 2;
+/// The standard deviation that the outline of a thing taken off its paper is smoothed over, in millimetres.
+const OUTLINE_MM: f64 = 0.35;
 /// The standard deviation of the smoothing, in millimetres.
 const SMOOTH_MM: f64 = 0.1;
 /// How much of the photo's fine light and dark is added to it once more.
@@ -363,6 +365,39 @@ impl Cloth {
         Sheet::new(sheet.width, sheet.per_mm, sums.into_iter().map(mean).collect())
     }
 
+    /// Smooths the outline of what is laid, which `sheet` ends at whole pixels: a pixel is laid where half or more of `sheet`
+    /// is opaque over [`OUTLINE_MM`] round it, in its own thread or the nearest one, and is transparent elsewhere.
+    pub fn cut(&mut self, sheet: &Sheet, meter: &mut Meter) -> Result<(), Exhausted> {
+        let covered: Vec<Option<Colour>> = sheet.covered(OUTLINE_MM, meter)?.into_iter().map(|share| Some([share, 0.0, 0.0])).collect();
+        meter.charge(units(self.laid.len()).saturating_mul(2))?;
+        let width = self.width.max(1);
+        let is_in = |at: usize| between(&covered, sheet.width, at % width, at / width).is_some_and(|[share, ..]| share >= 0.5);
+        let mut bare: Vec<usize> = Vec::new();
+        for at in 0..self.laid.len() {
+            match (is_in(at), self.laid.get_mut(at)) {
+                (false, Some(laid)) => *laid = None,
+                (true, Some(None)) => bare.push(at),
+                _ => {}
+            }
+        }
+        // From the laid pixels outwards, a step at a time.
+        while !bare.is_empty() {
+            meter.charge(units(bare.len()))?;
+            let (found, left): (Vec<_>, Vec<_>) =
+                bare.iter().map(|at| (*at, self.beside(*at).find_map(|other| self.at(other)))).partition(|(_, thread)| thread.is_some());
+            if found.is_empty() {
+                break;
+            }
+            for (at, thread) in found {
+                if let Some(laid) = self.laid.get_mut(at) {
+                    *laid = thread;
+                }
+            }
+            bare = left.into_iter().map(|(at, _)| at).collect();
+        }
+        Ok(())
+    }
+
     /// The photo as laid, in those of `colours` that are left.
     pub fn done(self, colours: &[Rgb]) -> Laid {
         let mut areas: Vec<(usize, Rgb)> = colours.iter().map(|rgb| (0, *rgb)).collect();
@@ -378,7 +413,14 @@ impl Cloth {
         }
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
-        Laid { width: self.width, height: self.height, per_mm: self.per_mm, on_paper: false, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
+        Laid {
+            width: self.width,
+            height: self.height,
+            per_mm: self.per_mm,
+            on_paper: false,
+            rgba,
+            colours: areas.into_iter().map(|(_, rgb)| rgb).collect(),
+        }
     }
 }
 

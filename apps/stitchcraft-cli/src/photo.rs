@@ -176,6 +176,8 @@ pub struct Before {
     favour: Option<Favour>,
     /// Whether the plain white paper round a thing is left out ([`paper`]).
     pub paper_out: bool,
+    /// The photo without that paper, when it has one: as it is laid from, and in fewer pixels ([`sheets`]).
+    thing: Option<(Sheet, Option<Sheet>)>,
 }
 
 impl Before {
@@ -258,13 +260,17 @@ fn laid_within(
     ([to_pick, to_lay, to_settle], to_favour): (&mut [Meter; 3], &mut [Meter; 4]),
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
-    let (mut sheet, mut few) = sheets(picture, longer, most, to_pick)?;
-    let thing = if before.paper_out { paper::without(&sheet, to_pick)? } else { None };
-    let on_paper = thing.is_some();
-    if let Some(thing) = thing {
-        sheet = thing;
-        few = few.map(|few| Ok(paper::without(&few, to_pick)?.unwrap_or(few))).transpose()?;
-    }
+    let (sheet, few) = match &before.thing {
+        Some(known) => known.clone(),
+        None => {
+            let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+            // Where the paper ends is told once, as the mask is there once.
+            if before.paper_out && before.is_new() {
+                before.thing = thing(&sheet, few.as_ref(), before.mask.as_ref(), to_pick)?
+            }
+            before.thing.clone().unwrap_or((sheet, few))
+        }
+    };
     let out = sheet.stands_out(to_pick)?;
     let (counts, spots) = before.favour.as_ref().map_or((&[][..], &[][..]), |favour| (&favour.counts, &favour.spots));
     let colours = match before.colours.get(&count) {
@@ -288,8 +294,24 @@ fn laid_within(
             Err(_) => before.unfavoured = Some(too_much().message),
         }
     }
+    let on_paper = before.thing.is_some();
+    if on_paper {
+        laid.cloth.cut(&sheet, to_settle)?;
+    }
     before.seen = Some(turns::Seen::new(sheet, out, laid.alike));
     Ok(Some(Laid { on_paper, ..laid.cloth.done(&laid.colours) }))
+}
+
+/// The thing on `sheet`, and on the same photo in fewer pixels, `few`, without the plain white paper round it, whose subject
+/// is where `mask` says; nothing when it isn't on paper ([`paper`]).
+fn thing(sheet: &Sheet, few: Option<&Sheet>, mask: Option<&Mask>, meter: &mut Meter) -> Result<Option<(Sheet, Option<Sheet>)>, Exhausted> {
+    let mut without = |sheet: &Sheet| {
+        let subject = mask.map(|mask| mask.on(sheet, meter)).transpose()?;
+        paper::without(sheet, subject.as_deref(), meter)
+    };
+    let Some(thing) = without(sheet)? else { return Ok(None) };
+    let few = few.map(|few| Ok(without(few)?.unwrap_or_else(|| few.clone()))).transpose()?;
+    Ok(Some((thing, few)))
 }
 
 /// `picture`, sewn `longer`, in `most` pixels or so to lay it from; and in `few` when that has more, for the steps that go

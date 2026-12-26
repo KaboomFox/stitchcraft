@@ -95,7 +95,8 @@ impl Seen<'_> {
     /// Whether the 4 pixels beside one are its colour, as [`super::drawing`] tells it, or it is transparent.
     fn is_flat(&self, column: usize, row: usize) -> bool {
         let Some(own) = self.at(column, row) else { return true };
-        let beside = [(column.checked_sub(1), Some(row)), (Some(column + 1), Some(row)), (Some(column), row.checked_sub(1)), (Some(column), Some(row + 1))];
+        let beside =
+            [(column.checked_sub(1), Some(row)), (Some(column + 1), Some(row)), (Some(column), row.checked_sub(1)), (Some(column), Some(row + 1))];
         let alike = |(column, row): (Option<usize>, Option<usize>)| self.at(column?, row?).map(|other| within(own, other, super::drawing::NOISE));
         beside.into_iter().all(|place| alike(place) == Some(true))
     }
