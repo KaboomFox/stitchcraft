@@ -597,8 +597,8 @@ stitches lean, a fault of the mitred corners that [the roadmap](../plan/roadmap.
 **Beside its neighbours.** 2 frames side by side left a thin gap at each rounded corner. The drawn edge lies farther out
 there than the column's, which has one width all along. So a frame reaches as much farther under the frame beside it. It
 does so only beside a shape that lies along 3 quarters of its edge. Beside a few scraps it would reach out over bare
-cloth. A line thinner than 0.8 mm that touches a frame sews after it, or the frame's edge would hide it. Under such a
-line the frame reaches no farther than the line is wide, or its satin would show on the line's other side.
+cloth. A line thinner than 0.8 mm that touches a frame sews after it, or the frame's edge would hide it. The frame's
+reach there is at most the line's width, or its satin would show on the line's other side.
 
 **What keeps its rows,** each said with `SC-I0932`:
 
