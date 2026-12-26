@@ -213,7 +213,8 @@ VectorCraft reports the plug-in as failed.
 | Lettering of a text object under automatic digitizing | `stitchcraft_svg::lettering::objects`, called by the VectorCraft reader and by `apps/stitchcraft-cli/src/text.rs` for an SVG file's `<text>`, which `src/document/typed.rs` reads | the [text objects in automatic digitizing](fonts.md#text-objects-in-automatic-digitizing) section |
 | Lettering in the place of a picture's traced text | `stitchcraft_svg::lettering::pictures`, called by the VectorCraft reader and by `apps/stitchcraft-cli/src/text.rs` | the [text in pictures](image-to-embroidery.md#text-in-pictures) section |
 | The colours a flat drawing is drawn in, and the rims of its soft edges | `apps/stitchcraft-cli/src/photo/own.rs`, `own/rims.rs` | the [drawing in its own colours](image-to-embroidery.md#a-drawing-in-its-own-colours) section |
-| Whether a picture is a drawing or a photo | `apps/stitchcraft-cli/src/photo/drawing.rs`, `own/pieces.rs` | the [photo that passes for a drawing](image-to-embroidery.md#a-photo-that-passes-for-a-drawing) section |
+| Whether a picture is a drawing or a photo | `apps/stitchcraft-cli/src/photo/drawing.rs`, `own/pieces.rs`, `rough.rs` | the [photo that passes for a drawing](image-to-embroidery.md#a-photo-that-passes-for-a-drawing) section |
+| The white paper round a thing in a photo | `apps/stitchcraft-cli/src/photo/paper.rs` | the [photo recognized without a style](image-to-embroidery.md#a-photo-recognized-without-a-style) section |
 | A photo's colours and patches before VectorCraft traces it, and the areas that share a neighbour's thread after | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
 | A CLI subcommand | `apps/stitchcraft-cli/src/commands/` | an example in `docs/examples.toml`, whose output `cargo xtask docs` writes |

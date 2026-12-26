@@ -775,3 +775,57 @@ fn req_cli_043_a_photo_s_second_picture_is_the_same_on_every_platform() {
         ("#1e1a19 #98bbe3 #9a4c3a #c4d0dc #cac0ad #738791 #3f3b3a #543723", "07b8ddd867fc385e")
     );
 }
+
+/// A dog on white paper, 300 × 240 px, in grain: a dark body and a head as white as the paper, joined to it all round but for
+/// the body.
+fn on_paper() -> Drawn {
+    let mut grain = grain(1.0);
+    Drawn::new(300, 240, |x, y| {
+        let g = grain();
+        match (x, y) {
+            (90..170, 80..130) => mix([170.0, 110.0, 60.0], [170.0, 110.0, 60.0], 0.0, 5.0 * g),
+            (90..170, 130..180) => mix([70.0, 45.0, 35.0], [70.0, 45.0, 35.0], 0.0, 5.0 * g),
+            _ => mix([244.0; 3], [244.0; 3], 0.0, g),
+        }
+    })
+}
+
+/// How large a share of the picture is laid.
+fn covered(laid: &Laid) -> f64 {
+    number(laid.rgba.as_chunks::<4>().0.iter().filter(|pixel| pixel[3] == 255).count()) / number(laid.width * laid.height)
+}
+
+#[test]
+fn req_cli_047_a_photo_is_laid_without_its_paper_each_time_and_only_when_it_may_be() {
+    let dog = on_paper();
+    let lay = |before: &mut Before, laying: Laying| laid(dog.pixels(), Mm::new(60.0).unwrap(), 4, None, (laying, before)).unwrap().unwrap();
+    let whole = lay(&mut Before::default(), Laying::FIRST);
+    assert!(!whole.on_paper && covered(&whole) == 1.0);
+    // The body is 80 × 100 of the 300 × 240 pixels, 0.111 of them, and its rim is up to a pixel wide.
+    let mut before = Before { paper_out: true, ..Before::default() };
+    let [first, again] = [Laying::FIRST, Laying::AGAIN[0]].map(|laying| lay(&mut before, laying));
+    for laid in [&first, &again] {
+        assert!(laid.on_paper && (0.105..0.12).contains(&covered(laid)), "{}", covered(laid));
+    }
+    // The subject's place is known when the photo is laid first, and holds when it is laid again: a head of 80 × 60 beside it,
+    // which makes it 0.178.
+    let head = |at: usize| u8::from((170..250).contains(&(at % 300)) && (80..140).contains(&(at / 300))) * 255;
+    let mask = Mask { width: 300, height: 240, alpha: (0..300 * 240).map(head).collect() };
+    let mut before = Before { paper_out: true, ..told(Ok(mask)) };
+    let [first, again] = [Laying::FIRST, Laying::AGAIN[0]].map(|laying| lay(&mut before, laying));
+    for laid in [&first, &again] {
+        assert!(laid.on_paper && (0.17..0.187).contains(&covered(laid)), "{}", covered(laid));
+    }
+}
+
+#[test]
+fn req_cli_047_the_colours_are_picked_without_the_paper_from_fewer_pixels_too() {
+    let dog = on_paper();
+    let mut before = Before { paper_out: true, ..Before::default() };
+    let mut meters = [(); 7].map(|()| Budget::DEFAULT.meter());
+    let (to_lay, to_favour) = meters.split_at_mut(3);
+    let steps = (to_lay.try_into().unwrap(), to_favour.try_into().unwrap());
+    let laid = laid_within(dog.pixels(), (Mm::new(60.0).unwrap(), [30_000, 8_000]), 3, None, (Laying::FIRST, &mut before), steps).unwrap().unwrap();
+    // Both browns, and none is the paper's.
+    assert!(laid.on_paper && laid.colours.len() >= 2 && laid.colours.iter().all(|rgb| rgb.r < 200), "{:?}", laid.colours);
+}

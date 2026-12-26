@@ -66,6 +66,12 @@ impl Sheet {
         Sheet { width, height, per_mm, rgb, colours }
     }
 
+    /// The same picture with each pixel in the colour of the one that `from` gives for it, transparent for none.
+    pub(super) fn taking(&self, from: &[Option<usize>]) -> Sheet {
+        let rgb = from.iter().map(|from| self.rgb.get((*from)?).copied().flatten()).collect();
+        Sheet::new(self.width, self.per_mm, rgb)
+    }
+
     /// The same pixels, sewn so small that [`PER_MM`] of them are a millimetre.
     pub fn smaller(self) -> Sheet {
         Sheet { per_mm: PER_MM, ..self }
@@ -103,6 +109,12 @@ impl Sheet {
     /// The mean colour round each pixel, transparent ones too, over `mm`, the standard deviation of a bell curve.
     pub fn soft(&self, mm: f64, meter: &mut Meter) -> Result<Vec<Colour>, Exhausted> {
         averaged(&self.colours, self.width, mm * self.per_mm, meter)
+    }
+
+    /// The share of the pixels round each pixel that are opaque, over `mm`, the standard deviation of a bell curve.
+    pub fn covered(&self, mm: f64, meter: &mut Meter) -> Result<Vec<f64>, Exhausted> {
+        let opaque: Vec<Sum> = self.opaque().map(|opaque| [f64::from(u8::from(opaque)), 0.0, 0.0, 1.0]).collect();
+        Ok(averaged(&opaque, self.width, mm * self.per_mm, meter)?.into_iter().map(|[share, ..]| share).collect())
     }
 
     /// The fine light and dark of each pixel: the mean lightness round it over `near` mm less that over `WIDE_MM`.
@@ -248,6 +260,8 @@ fn along(sums: &[Sum], width: usize, bell: &[f64]) -> Vec<Sum> {
 
 #[cfg(test)]
 mod tests {
+    use stitchcraft_core::Budget;
+
     use super::*;
 
     #[test]
@@ -272,6 +286,16 @@ mod tests {
             }
             assert!(sums.iter().all(|sum: &f64| (sum - 1.0).abs() < 1e-9), "{from} {to}: {sums:?}");
         }
+    }
+
+    #[test]
+    fn req_cli_047_a_place_is_covered_by_the_share_of_the_opaque_pixels_round_it() {
+        let mut meter = Budget::DEFAULT.meter();
+        let sheet = Sheet::new(21, 4.0, (0..21).map(|x| (x >= 10).then(|| Rgb::new(9, 9, 9))).collect());
+        let covered = sheet.covered(0.5, &mut meter).unwrap();
+        // Half a pixel into the opaque side it is a little over a half, as much as it is under on the other.
+        assert!(covered.windows(2).all(|two| two[0] <= two[1]) && covered[0] == 0.0 && covered[20] == 1.0, "{covered:?}");
+        assert!((covered[10] + covered[9] - 1.0).abs() < 1e-9 && (0.55..0.65).contains(&covered[10]), "{covered:?}");
     }
 
     #[test]

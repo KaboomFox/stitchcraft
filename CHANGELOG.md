@@ -26,6 +26,13 @@ What a user can do with this version, before its first release. The entries belo
   its overlap of 1 mm. Read finely, 26 of 326 plans pass 4 fills somewhere for 72, and of 60 at sizes from 25 mm to the hoop none
   passes 4 by planning's own measure where one did. 129 plans change. Judged blind, 125 look the same, 3 better and 1 worse. 28 more
   moves of 3 mm or longer are sewn. A border that touches no other keeps the 1 mm under it. `auto_column_overlap_mm=1` sews as before. The golden files stay as they were.
+- M13.120: a photo given to `stitch plan` without a style sews as with `--style photo`
+  ([design](docs/src/design/image-to-embroidery.md#a-photo-recognized-without-a-style), `REQ-CLI-046` to `REQ-CLI-048`). It was laid as a photo and
+  then planned as a logo. So 43 of 122 photos lost their largest area, such as a night sky or a dog's dark head. On a spot 44 sewed over 4
+  fills. Now 2 leave out an area, both of them white paper, and none sews over 4. `SC-I1216` says so, and
+  `--style logo` chooses otherwise. The plain white paper round a thing is left out with its shadows (`SC-I1217`), and `--style photo` sews
+  it. Fur, leaves and stone also tell a photo that passed for a drawing. A plan takes 12.4 seconds of processor time on
+  average where it took 7.1. Snow now sews, and so does a pale pavement from 90 mm on.
 - M13.122: letters are joined at their foot
   ([in a picture](docs/src/design/image-to-embroidery.md#letters-joined-at-their-foot),
   [in a font file's text](docs/src/design/fonts.md#letters-joined-at-their-foot), `REQ-AUTO-253`, `REQ-FONT-071`). A machine
