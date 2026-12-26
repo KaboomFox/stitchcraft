@@ -105,6 +105,17 @@ pub fn cut(_: &[u8], _: &Marks, _: &Provider) -> Result<Subject, Stopped> {
     Err(Stopped::Said(left_out()))
 }
 
+/// How much each place of `picture` is its subject, as [`cut`] without marks finds it, by the models that `models` gives:
+/// `SC-E1202` when there is none.
+#[cfg(feature = "cutout")]
+pub fn mask(picture: &stitchcraft_cutout::Picture, models: &Provider) -> Result<crate::photo::second::Mask, Diagnostic> {
+    let mut work = Work::new(stitchcraft_core::Budget::DEFAULT);
+    let (mut models, _) = models(&mut work)?;
+    let map = stitchcraft_cutout::subject_map(picture, models.as_mut(), &mut work)?;
+    let side = |pixels: u32| usize::try_from(pixels).unwrap_or(usize::MAX);
+    Ok(crate::photo::second::Mask { width: side(map.width), height: side(map.height), alpha: map.alpha })
+}
+
 /// What a report and a bug-report bundle keep of a cut-out (`REQ-CLI-018`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Record {

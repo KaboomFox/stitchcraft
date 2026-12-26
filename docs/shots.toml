@@ -1587,6 +1587,12 @@ picture = "face-sizes"
 alt = "A drawn portrait of a woman in brown hair and a blue top, and to its right the same laid flat in 8 colours or fewer with a face 10, 15 and 25 mm tall. At 10 mm the face is one bare patch of skin. At 15 mm it has its lips, a shadow down one side and one dark spot for an eye. At 25 mm both eyes are there with their whites, and both brows."
 
 [[shot]]
+id = "photo-subject-threads"
+kind = "picture"
+picture = "subject-threads"
+alt = "A drawn photo of a black dog with brown eyes, a grey muzzle and a pink tongue on a lawn with yellow, white, pink and red flowers, before a house with a red roof. Beside it is the photo laid flat in 8 colours, twice. In the first the muzzle is black with 4 brown streaks, and the eyes are dull brown rings without a light. In the second the muzzle is one dark grey, the eyes are a clearer brown with a light in each, and the roof, the red and the pink flowers and the tongue share one red."
+
+[[shot]]
 id = "auto-pear-traced"
 kind = "picture"
 fixture = "docs/fixtures/traced-pear.vectorcraft"

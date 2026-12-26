@@ -143,6 +143,8 @@ pub stitchcraft_core::diag::Code::PhotoLaid
 pub stitchcraft_core::diag::Code::PhotoLaidAgain
 pub stitchcraft_core::diag::Code::PhotoLaidCoarser
 pub stitchcraft_core::diag::Code::PhotoNotRead
+pub stitchcraft_core::diag::Code::PhotoSubjectFavoured
+pub stitchcraft_core::diag::Code::PhotoSubjectUnknown
 pub stitchcraft_core::diag::Code::PhotoThreadsShared
 pub stitchcraft_core::diag::Code::PreviewTooLarge
 pub stitchcraft_core::diag::Code::RippleGuideUnusable
@@ -476,6 +478,8 @@ pub stitchcraft_core::Code::PhotoLaid
 pub stitchcraft_core::Code::PhotoLaidAgain
 pub stitchcraft_core::Code::PhotoLaidCoarser
 pub stitchcraft_core::Code::PhotoNotRead
+pub stitchcraft_core::Code::PhotoSubjectFavoured
+pub stitchcraft_core::Code::PhotoSubjectUnknown
 pub stitchcraft_core::Code::PhotoThreadsShared
 pub stitchcraft_core::Code::PreviewTooLarge
 pub stitchcraft_core::Code::RippleGuideUnusable

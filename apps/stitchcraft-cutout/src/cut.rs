@@ -117,7 +117,7 @@ fn count(n: usize) -> f64 {
 }
 
 /// `SC-E1202`: MobileSAM kept no pixel of the box `subject`, which came `from` the user or U²-Net-p.
-fn nothing_kept(subject: &PixelBox, from_whom: BoxFrom) -> Diagnostic {
+pub(crate) fn nothing_kept(subject: &PixelBox, from_whom: BoxFrom) -> Diagnostic {
     Diagnostic::new(Code::CutoutNoSubject, format!("MobileSAM kept no pixel of the picture in the box {subject}, which {}.", from(from_whom)))
         .with_fix(Fix::Hint(
             "Give the subject's box with --subject-box X0,Y0,X1,Y1, or mark a point of it with --subject-point X,Y, in the picture's pixels."
