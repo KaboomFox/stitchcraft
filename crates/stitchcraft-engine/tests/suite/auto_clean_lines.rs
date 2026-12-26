@@ -191,8 +191,8 @@ fn req_auto_258_an_expanded_drawing_sews_the_same() {
     let design = Design::new(drawing(&[]), DesignSettings::default()).unwrap();
     let (expanded, _) = expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
     // To what rounding the border's outline leaves: the expanded design has it as a path.
-    let sewn = |design: &Design| -> Vec<(i64, i64, StitchKind)> {
-        let micrometres = |mm: f64| (mm * 1000.0).round() as i64;
+    let sewn = |design: &Design| -> Vec<(String, String, StitchKind)> {
+        let micrometres = |mm: f64| ((mm * 1000.0).round() + 0.0).to_string();
         in_place(design).plan.unwrap().stitches().map(|stitch| (micrometres(stitch.at.x()), micrometres(stitch.at.y()), stitch.kind)).collect()
     };
     assert_eq!(sewn(&expanded), sewn(&design));

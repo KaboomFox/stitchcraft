@@ -17,7 +17,7 @@ use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::stroke::distance_to_segment;
 use stitchcraft_engine::testsheets::find;
 use stitchcraft_plan::{StitchKind, StitchPlan};
-use stitchcraft_testkit::designs::{p, rules};
+use stitchcraft_testkit::designs::{in_place, p, rules, whole_lines};
 use stitchcraft_testkit::metrics::{coverage, edge_coverage};
 use stitchcraft_testkit::pictures;
 use stitchcraft_testkit::stitches::{jump_threads, rungs, top_runs};
@@ -292,7 +292,7 @@ fn req_auto_017_ts13_satin_columns_lie_square_to_their_strokes() {
 #[test]
 fn req_auto_007_ts13c_the_columns_on_the_face_cover_the_edges_of_the_areas_under_them() {
     // The face's outline, round its edge, and each eye's line, round the eye, lie over the pink face and the
-    // white eyes, which reach under them. Pulled in by the overlap, the columns' stitches still cover the
+    // white eyes, which reach under them. Pulled in, the columns' stitches still cover the
     // edges they sew along: the outline's inner one, and either side of each eye's line.
     let (design, plan) = sheet("TS-13C");
     let width = |id: &str| match drawn(design, id).shape {
@@ -311,8 +311,16 @@ fn req_auto_007_ts13c_the_columns_on_the_face_cover_the_edges_of_the_areas_under
         let (radius, half) = ((eye.max().x() - eye.min().x()) / 2.0, width("ts13c:auto:face:eye-lines") / 2.0);
         edges.extend([circle(middle(eye), radius - half), circle(middle(eye), radius + half)]);
     }
-    let covered = edge_coverage(&edges, plan, rules().auto_overlap_mm.get());
+    // With its lines sewn clean the areas lie under the columns by their pull compensation, and the edges stay covered when
+    // the thread pulls in by that much (`REQ-AUTO-260`).
+    let covered = edge_coverage(&edges, plan, rules().auto_pull_compensation_mm.get());
     assert!(covered > 0.99, "{covered}");
+    // With its lines whole they do when it pulls in by the whole overlap, which clean lines wouldn't stand.
+    let whole = design.elements().iter().map(|element| if element.automatic { whole_lines(element.clone()) } else { element.clone() }).collect();
+    let whole = in_place(&Design::new(whole, design.settings).unwrap()).plan.unwrap();
+    let pulled = rules().auto_overlap_mm.get();
+    let (clean, whole) = (edge_coverage(&edges, plan, pulled), edge_coverage(&edges, &whole, pulled));
+    assert!(whole > 0.99 && clean < whole, "{clean} {whole}");
 }
 
 #[test]
