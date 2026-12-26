@@ -20,6 +20,12 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.125: 2 borders of a patch that touch sew thinner at their corners
+  ([design](docs/src/design/image-to-embroidery.md#the-ground-under-frames-that-touch), `REQ-AUTO-254`). Both borders and
+  the ground lay on each other there. The ground now reaches 0.4 mm under such a border, its pull compensation, and not
+  its overlap of 1 mm. Read finely, 26 of 326 plans pass 4 fills somewhere for 72, and of 60 at sizes from 25 mm to the hoop none
+  passes 4 by planning's own measure where one did. 129 plans change. Judged blind, 125 look the same, 3 better and 1 worse. 28 more
+  moves of 3 mm or longer are sewn. A border that touches no other keeps the 1 mm under it. `auto_column_overlap_mm=1` sews as before. The golden files stay as they were.
 - M13.122: letters are joined at their foot
   ([in a picture](docs/src/design/image-to-embroidery.md#letters-joined-at-their-foot),
   [in a font file's text](docs/src/design/fonts.md#letters-joined-at-their-foot), `REQ-AUTO-253`, `REQ-FONT-071`). A machine

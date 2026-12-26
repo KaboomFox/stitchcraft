@@ -373,8 +373,8 @@ pub struct Digitized {
     /// Whether it sews its narrow parts as rows (`auto::rows`): its fills sew no outline, and reach under none of
     /// each other.
     pub(crate) rows: bool,
-    /// How much farther its frames reach under a column beside them, when it has some (`auto::frames`).
-    pub(crate) frames: Option<f64>,
+    /// How its frames lie beside their neighbours, when it has some (`auto::frames`).
+    pub(crate) frames: Option<frames::Lying>,
 }
 
 impl Digitized {
@@ -582,7 +582,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         let part = |(at, (element, part)): (usize, (Element, Option<Polygon>))| Sewn {
             area: matches!(element.shape, Shape::Fill { .. }).then(|| rules.clone()),
             // The satin columns of a shape with frames are all theirs: its other narrow parts sew as rows.
-            reach: matches!(element.shape, Shape::Stroke { .. }).then(|| made.frames.map_or(Past::of(rules), |miss| Past::of(rules).frame(miss))),
+            reach: matches!(element.shape, Shape::Stroke { .. }).then(|| made.frames.map_or(Past::of(rules), |lying| Past::of(rules).frame(lying))),
             element: fills::turning(element),
             automatic: true,
             shape: index,

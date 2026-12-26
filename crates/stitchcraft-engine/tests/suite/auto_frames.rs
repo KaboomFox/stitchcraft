@@ -1,14 +1,16 @@
 //! Frames sewn as satin (`REQ-AUTO-250` to `REQ-AUTO-252`, M13.121): which rings of a picture are frames, the column each
-//! sews as, how it lies beside its neighbours, and what leaves a ring its rows. The cases draw their shapes in code, in
+//! sews as, how it lies beside its neighbours, and what leaves a ring its rows. And how far the ground reaches under them
+//! (`REQ-AUTO-254`, M13.125). The cases draw their shapes in code, in
 //! millimetres, each a rectangle with a hole unless it says otherwise.
 
 // Test code may unwrap, panic and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point};
-use stitchcraft_engine::auto::{digitized, expand};
+use stitchcraft_engine::auto::{AutoParams, digitized, expand};
 use stitchcraft_engine::design::mark::Mark;
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Segment, Shape};
+use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Role, SewnStitch, Thread};
 use stitchcraft_testkit::designs::{BLUE, GREEN, RED, fill, in_place, in_rows, messages, planned, polylines};
@@ -291,6 +293,82 @@ fn req_auto_252_a_frame_keeps_its_rows_beside_one_that_does() {
     // With 2 mm of cloth between them it is a frame of its own.
     let (columns, said) = scene(2.0);
     assert_eq!((columns, said.len()), (vec!["blue".to_string()], 1), "{said:?}");
+}
+
+/// How far the ground reaches under the red frame, `width` wide round 60 by 40 mm, to the micrometre: a green block that
+/// fills its room and lies under it whole, with the settings `params`, and `others` drawn on both.
+fn under_frame(width: f64, others: Vec<Element>, params: &[(&str, &str)]) -> f64 {
+    let ground = in_rows(fill("ground", &[&rect((0.0, 0.0), (60.0, 40.0))], &GREEN, params));
+    let mut shapes = vec![ground, frame("red", (0.0, 0.0), (60.0, 40.0), width, &RED, &[])];
+    shapes.extend(others);
+    let (elements, _) = made(shapes);
+    assert!(columns(&elements).contains(&"red"), "{elements:?}");
+    let Shape::Fill { path, .. } = &elements.iter().find(|element| element.id.as_str() == "ground").unwrap().shape else { panic!() };
+    // The left side of the ground's box, which lies under the red frame alone.
+    let left = path.points().map(|point| point.x()).fold(f64::INFINITY, f64::min);
+    ((width - left) * 1000.0).round() / 1000.0
+}
+
+/// The settings that say how far an area reaches under what is sewn after it, and how far its rows pull in.
+fn reach_and_pull() -> [f64; 2] {
+    let set = AutoParams::from_set(&ParamSet::default()).unwrap().params;
+    [set.auto_overlap_mm.get(), set.auto_pull_compensation_mm.get()]
+}
+
+#[test]
+fn req_auto_254_the_ground_stops_short_under_a_frame_that_touches_another_ring() {
+    let [overlap, pull] = reach_and_pull();
+    assert!(pull < overlap);
+    // Alone, the frame has the whole overlap under it.
+    assert_eq!(under_frame(3.0, vec![], &[]), overlap);
+    // With another frame round it, or a line too thin for one, the ground reaches no farther than its rows pull in.
+    let round = |width: f64| frame("round", (-width, -width), (60.0 + 2.0 * width, 40.0 + 2.0 * width), width, &BLUE, &[]);
+    assert_eq!([2.0, 0.5].map(|width| under_frame(3.0, vec![round(width)], &[])), [pull; 2]);
+    // How far that is, is the ground's own pull compensation, and never more than its overlap.
+    let set = |set: &[(&str, &str)]| under_frame(3.0, vec![round(2.0)], set);
+    assert_eq!(set(&[("auto_pull_compensation_mm", "0.6")]), 0.6);
+    assert_eq!(set(&[("auto_pull_compensation_mm", "0.6"), ("auto_overlap_mm", "0.5")]), 0.5);
+}
+
+#[test]
+fn req_auto_254_a_frame_that_touches_no_other_ring_keeps_the_whole_overlap() {
+    let [overlap, _] = reach_and_pull();
+    // One a millimetre wide, so that it fills its own hole to a millimetre.
+    assert_eq!(under_frame(1.0, vec![], &[]), overlap);
+    // Another frame 2 mm away from it, on the cloth.
+    let far = frame("far", (-5.0, -5.0), (70.0, 50.0), 3.0, &BLUE, &[]);
+    assert_eq!(under_frame(3.0, vec![far], &[]), overlap);
+    // In the window of a picture's ground, which is no ring: it is wider than a frame.
+    let window = in_rows(fill("window", &[&rect((-20.0, -20.0), (100.0, 80.0)), &hole(&rect((0.0, 0.0), (60.0, 40.0)))], &BLUE, &[]));
+    assert_eq!(under_frame(3.0, vec![window], &[]), overlap);
+}
+
+#[test]
+fn req_auto_254_a_persons_own_overlap_under_a_column_wins() {
+    let round = || vec![frame("round", (-2.0, -2.0), (64.0, 44.0), 2.0, &BLUE, &[])];
+    // Set, it holds under every frame, more than the pull compensation or less.
+    for (own, reach) in [("0.8", 0.8), ("0.2", 0.2)] {
+        let set = [("auto_column_overlap_mm", own)];
+        assert_eq!([under_frame(3.0, round(), &set), under_frame(3.0, vec![], &set)], [reach; 2], "{own}");
+    }
+}
+
+#[test]
+fn req_auto_254_the_frames_of_one_shape_go_together() {
+    let [overlap, pull] = reach_and_pull();
+    // A second frame of the red shape's, on the cloth beside it, and a line round the one or the other.
+    let reach = |line: Option<f64>| {
+        let (one, two, size) = ((0.0, 0.0), (80.0, 0.0), (60.0, 40.0));
+        let holes = [one, two].map(|at| hole(&inside(at, size, 3.0)));
+        let red = in_rows(fill("red", &[&rect(one, size), &holes[0], &rect(two, size), &holes[1]], &RED, &[]));
+        let mut shapes = vec![in_rows(fill("ground", &[&rect(one, size)], &GREEN, &[])), red];
+        shapes.extend(line.map(|x| frame("line", (x - 0.5, -0.5), (61.0, 41.0), 0.5, &BLUE, &[])));
+        let (elements, _) = made(shapes);
+        let Shape::Fill { path, .. } = &elements.iter().find(|element| element.id.as_str() == "ground").unwrap().shape else { panic!() };
+        let left = path.points().map(|point| point.x()).fold(f64::INFINITY, f64::min);
+        ((3.0 - left) * 1000.0).round() / 1000.0
+    };
+    assert_eq!([reach(None), reach(Some(0.0)), reach(Some(80.0))], [overlap, pull, pull]);
 }
 
 #[test]

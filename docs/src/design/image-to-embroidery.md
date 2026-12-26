@@ -626,10 +626,64 @@ Measured on 2026-12-26 on 109 pictures of logos and patches, each traced clean, 
 What gets worse: the thread lies thicker along the edges, where columns meet. The measure that planning goes by stays at 4
 fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. Of 10
 designs at 6 sizes, from 25 mm to the hoop, none fails. One passes 4 by planning's own measure, a patch 35 mm large that sews 4.2 on about
-1.5 mm² along one side, where a frame, a line and the ground lie on each other (M13.125). The machine
+1.5 mm² along one side, where a frame, a line and the ground lie on each other. M13.125 cured it, as
+[the next section](#the-ground-under-frames-that-touch) says. The machine
 stops 47 times more over all the plans, for jumps of its own that start elsewhere. Where a frame turns along an arc,
 its corners look a little more pointed than drawn. A frame of a millimetre on bare cloth pulls in, which only a sewn
 piece can measure. A judge can tell satin from rows, so no look at them is blind to which rule made them.
+
+#### The ground under frames that touch
+
+Since M13.125 the ground reaches less far under a frame that touches another ring (`REQ-AUTO-254`). It keeps its pull
+compensation there, 0.4 mm by default, and not its overlap of 1 mm. The code is `auto::frames`, which finds those frames,
+and `auto::neighbours::under`, which cuts the ground.
+
+Of the cloth that sewed over 4 fills on the framed patches 85 % was at the frames' corners and 14 % along their sides. At
+such a corner the mitre of the inner frame lies on the outer frame's reach under it, and both lie on the ends of the
+ground's rows and on the base layer. The ground is the one that can give way. Its rows pull in by about 0.4 mm, so it needs to lie that far under a
+frame and no farther.
+
+How thick the patch above sews on a cream ground, with the ground 1 mm under both frames and with the rule:
+
+<!-- shot: auto-frames-ground -->
+| the ground 1 mm under the frames, as before | 0.4 mm under them, the default |
+|:-:|:-:|
+| ![How thick a shield with 2 frames that touch sews on its ground, as heat maps on white. Grey is under 2 fills of thread and yellow 2 or more. With the ground 1 mm under the frames, a solid yellow band runs all along the inner frame. With the rule, the ground lies 0.4 mm under it, and the band is 2 thin lines with grey between them, broken in many places along the round foot., the ground 1 mm under the frames, as before](../images/generated/auto-frames-ground-1.png) | ![How thick a shield with 2 frames that touch sews on its ground, as heat maps on white. Grey is under 2 fills of thread and yellow 2 or more. With the ground 1 mm under the frames, a solid yellow band runs all along the inner frame. With the rule, the ground lies 0.4 mm under it, and the band is 2 thin lines with grey between them, broken in many places along the round foot., 0.4 mm under them, the default](../images/generated/auto-frames-ground-2.png) |
+<!-- /shot -->
+
+- **What touches.** A frame touches another frame, a strip of the ground between 2 frames, or a thin line round the room.
+  One fills the hole of the other to 1 mm. The picture's own ground round a frame is none of these.
+- **A frame that touches no other ring keeps 1 mm.** No column lies on another there, so it sews thin enough. When its thread is pulled in by
+  0.4 mm, less ground under it opened the cloth: 36 mm² for 6 on one patch.
+- **The frames of one shape go together.** When one of them touches a ring, the ground stops short under them all.
+- **A person's own value wins.** `auto_column_overlap_mm` holds under every frame once it is set. Set to 1, it sews as
+  before the rule.
+
+Measured on 2026-12-26 against `main` at `ef18bc67`, on the 326 plans of the section above. 129 change:
+
+| Measure | before | the rule |
+|---|---:|---:|
+| plans above 4 fills, by planning's measure | 1 | 1 |
+| plans above 4 fills somewhere, read at places 0.1 mm apart | 72 | 26 |
+| cloth above 4 fills on all of them, read so | 17.7 mm² | 5.1 mm² |
+| cloth above 3 fills on each changed plan, on average | 104 mm² | 18 mm² |
+| thickest spot at the median, changed plans | 3.9 fills | 3.6 fills |
+| cloth left bare | 102.2 mm² | 101.8 mm² |
+| cloth left bare with the thread pulled in by 0.4 mm | 550 mm² | 538 mm² |
+| moves of 3 mm or longer in the same thread | 1,652 | 1,680 |
+| 60 plans of 10 designs, 25 mm to the hoop: above 4 fills by planning's measure | 1 | 0 |
+| the same 60, read at places 0.1 mm apart | 9 | 1 |
+
+The one plan above 4 in the first row has no frame. Judged blind, 125 of the 129 look level, 3 better and 1 worse. 85 words
+and 24 photos laid flat sew as before, byte for byte.
+
+What gets worse: 1 plan shows a small nub where a frame's ends meet. 28 more moves of 3 mm or longer are sewn. They are the
+moves from the outer frame to the ground, now 3.3 mm long for 2.9. Each lies along the frame's last stitch, in its thread. On a few
+plans the pulled thread opens a little more cloth, 0.3 mm² at the most. 26 plans still pass 4 fills in places when they are read
+finely, 4.35 at the most. Whether 0.4 mm is enough on cloth, only [a sewn piece](../plan/machine-testing.md) can tell.
+
+2 other ways were tried and left out. A lower limit for the [cap](#the-cap-and-satin-columns) cut points off the frames'
+own satin. A shorter reach of one frame under the next opened gaps at rounded corners.
 
 ### Letters joined at their foot
 
@@ -3164,7 +3218,8 @@ instead, from 0 to 2 mm (`auto::neighbours::under`):
 - A wide column whose stitches split ([wide columns](#wide-columns)) is such a column too, and the area
   under it keeps the setting there as well.
 - Empty, the default, the setting is the area's overlap, and a value above the overlap reads as the
-  overlap. The area is then taken as before the setting, step for step, and every design sews as it did.
+  overlap. The area is then taken as before the setting, step for step, and every design sews as it did. The exception,
+  since M13.125, is [a frame that touches another](#the-ground-under-frames-that-touch).
 
 The setting leaves every other overlap as it was. Under an area, under a part's running line, and under a satin column drawn as a
 stroke, a person's own or lettering's, the area reaches as far as before. The base layer, the cap, and a

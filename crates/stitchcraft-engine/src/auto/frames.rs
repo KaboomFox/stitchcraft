@@ -16,6 +16,9 @@
 //!   says so only once it is sewn, so each frame's column is sewn here first.
 //! - A ring it touches keeps its rows. Sewn alone as satin, a frame hid half of it.
 //!
+//! Frames that touch lie on each other at their corners, with the ground beneath, and sewed more than 4 fills there. So
+//! the ground stops short under a frame that touches another ring ([`touching`], `REQ-AUTO-254`).
+//!
 //! All the frames of a design are found together, with one budget's work, since what lies beside a ring decides. When
 //! that is spent every frame keeps its rows, and `SC-I0932` says so.
 
@@ -92,6 +95,17 @@ pub(super) fn on(rules: &AutoParams) -> bool {
 pub(super) struct Framed {
     frames: Vec<Frame>,
     rest: Vec<Polygon>,
+    /// Whether one of its frames touches another ring ([`touching`]).
+    touching: bool,
+}
+
+/// How the frames of an area lie beside their neighbours.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Lying {
+    /// How far the inner edge of one of them lies past its column's at the most ([`Ring::miss`]).
+    pub(super) miss: f64,
+    /// Whether one of them touches another ring ([`touching`]).
+    pub(super) touching: bool,
 }
 
 /// A frame, and what sews it.
@@ -235,14 +249,20 @@ fn looked(
             (*frame, *kept) = (None, Some(Kept::Beside));
         }
     }
+    let touching = touching(&parts, meter)?;
     let mut framed: BTreeMap<usize, Framed> = BTreeMap::new();
-    for ((part, frame), kept) in parts.into_iter().zip(frames).zip(kept) {
+    for (((part, frame), kept), touches) in parts.into_iter().zip(frames).zip(kept).zip(touching) {
         if let (Some(kept), Some(ring)) = (kept, &part.ring) {
             said.push(kept.said(&part.element.id, ring.width));
         }
         let own = framed.entry(part.index).or_default();
         match frame {
-            Some(frame) => own.frames.push(frame),
+            Some(frame) => {
+                own.frames.push(frame);
+                if touches {
+                    own.touching = true;
+                }
+            }
             None => own.rest.push(part.polygon),
         }
     }
@@ -312,8 +332,7 @@ fn lined(parts: &[Part<'_>], at: usize, meter: &mut Meter) -> Result<f64, Exhaus
     let mut lined = 0.0;
     for other in parts {
         meter.charge(1)?;
-        let drawn = other.ring.is_some() || other.polygon.holes.iter().any(|hole| across(hole) >= ROOM);
-        if drawn || other.element.thread.color == part.element.thread.color || line(std::slice::from_ref(&other.polygon)).is_none() {
+        if rooms(other) || other.element.thread.color == part.element.thread.color || line(std::slice::from_ref(&other.polygon)).is_none() {
             continue;
         }
         for (place, length) in other.polygon.rings().flat_map(steps) {
@@ -346,6 +365,28 @@ fn beside_rows(parts: &[Part<'_>], frames: &[Option<Frame>], kept: &[Option<Kept
         }
     }
     Ok(None)
+}
+
+/// Which of `parts` are rings that touch another ring: a frame, a strip of the ground or a thin line, round a room each.
+/// Under a frame that does, the ground stops short (`REQ-AUTO-254`). The picture's ground round a frame is no ring.
+fn touching(parts: &[Part<'_>], meter: &mut Meter) -> Result<Vec<bool>, Exhausted> {
+    meter.charge(parts.len() as u64)?;
+    let thin = |part: &Part<'_>| rooms(part) && line(std::slice::from_ref(&part.polygon)).is_some();
+    let rings: Vec<(usize, &Part<'_>)> = parts.iter().enumerate().filter(|(_, part)| part.ring.is_some() || thin(part)).collect();
+    let mut touching = vec![false; parts.len()];
+    for (at, ring) in &rings {
+        meter.charge(rings.len() as u64)?;
+        // A thin ring fills its own hole to a millimetre.
+        if let Some(touches) = touching.get_mut(*at) {
+            *touches = rings.iter().any(|(other, beside)| other != at && nested(&ring.polygon, &beside.polygon));
+        }
+    }
+    Ok(touching)
+}
+
+/// Whether `part` closes round a room as large as a frame's.
+fn rooms(part: &Part<'_>) -> bool {
+    part.polygon.holes.iter().any(|hole| across(hole) >= ROOM)
 }
 
 /// Whether one of 2 rings fills the hole of the other, by their boxes.
@@ -416,9 +457,8 @@ pub(super) fn made(
         let shape = Shape::Fill { path: outline(&framed.rest), rule: FillRule::NonZero, gradient: None };
         rest(&Element { shape, params, ..element.clone() }, meter)?
     };
-    // The inner edge of one of its frames lies so far past its column's at the most.
     let miss = framed.frames.iter().map(|frame| frame.miss).fold(0.0, f64::max);
-    made.frames = Some(miss);
+    made.frames = Some(Lying { miss, touching: framed.touching });
     let sewn: Vec<Fired> = framed.frames.iter().map(Frame::fired).collect();
     for frame in framed.frames {
         made.diagnostics.extend(frame.said);

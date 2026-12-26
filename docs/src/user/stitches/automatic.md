@@ -706,8 +706,9 @@ stitch plan photo.jpg -o photo.pes --set auto_column_overlap_mm=0.4
 ```
 
 It changes only the fills under such columns, wide columns with split stitches among them. A fill under another fill, under a running line, or under a
-satin column you drew as a stroke or as lettering keeps its overlap. Left empty, the setting is the overlap,
-and nothing sews differently.
+satin column you drew as a stroke or as lettering keeps its overlap. Left empty, the setting is the overlap.
+The exception is a border that touches another one, as on a patch with 2 of them. There the fill keeps 0.4 mm, its
+pull compensation, or their corners sew too thick. To have the whole overlap there too, set 1.
 
 It is empty by default until a sew-out shows how little is enough, and no dialog shows it. A column's thread
 pulls in by about 0.4 mm, its pull compensation, so with less than that fabric may show between the fill and

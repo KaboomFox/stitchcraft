@@ -77,6 +77,7 @@ use std::collections::BTreeSet;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Meter, Point};
 use stitchcraft_params::{Family, StitchType, Validated};
 
+use super::frames::Lying;
 use super::marks::Marks;
 use super::{AutoParams, Style, outline, painted};
 use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
@@ -122,6 +123,8 @@ pub(super) struct Past {
     /// Whether the column is a frame's (`auto::frames`): a shape lies along its rail when it covers [`FRAME_BESIDE`] of it
     /// within `column`, and a line beside it sews after it (`REQ-AUTO-251`).
     pub(super) frame: bool,
+    /// Whether that frame touches another ring: an area under it stops short (`REQ-AUTO-254`).
+    pub(super) touching: bool,
 }
 
 /// The share of a frame's rail that the shapes sewn after it must cover for it to reach under them. Its 2 rails run round
@@ -136,13 +139,13 @@ impl Past {
     /// The reach of a column made of a shape with the settings `rules`.
     pub(super) fn of(rules: &AutoParams) -> Past {
         let overlap = rules.auto_overlap_mm.get();
-        Past { overlap, column: rules.auto_column_reach_mm.get().min(overlap), frame: false }
+        Past { overlap, column: rules.auto_column_reach_mm.get().min(overlap), frame: false, touching: false }
     }
 
-    /// The reach of a frame, `by` farther under a column, and no more than the overlap: a frame's drawn edge lies past its
+    /// The reach of a frame, `miss` farther under a column, and no more than the overlap: a frame's drawn edge lies past its
     /// column's by so much at its rounded corners, and the cloth between it and the frame beside it showed there.
-    pub(super) fn frame(self, by: f64) -> Past {
-        Past { column: (self.column + by).min(self.overlap), frame: true, ..self }
+    pub(super) fn frame(self, Lying { miss, touching }: Lying) -> Past {
+        Past { column: (self.column + miss).min(self.overlap), frame: true, touching, ..self }
     }
 }
 
@@ -493,6 +496,11 @@ impl Shapes {
     /// Whether element `index` sews a frame ([`Past::frame`]).
     fn framed(&self, index: usize) -> bool {
         self.satin(index) && self.reach.get(index).copied().flatten().is_some_and(|past| past.frame)
+    }
+
+    /// Whether element `index` sews a frame that touches another ring (`REQ-AUTO-254`).
+    fn touching(&self, index: usize) -> bool {
+        self.reach.get(index).copied().flatten().is_some_and(|past| past.touching)
     }
 
     /// Whether elements `a` and `b` are parts of one shape ([`Sewn::shape`]).
