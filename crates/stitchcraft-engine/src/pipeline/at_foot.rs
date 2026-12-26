@@ -12,6 +12,7 @@ use stitchcraft_plan::MachineProfile;
 use super::rows_way::{self, Planned, Sides};
 use crate::auto::feet::{Ways, reaches};
 use crate::auto::glyphs::last;
+use crate::auto::letter_marks::filled;
 use crate::design::{DesignSettings, Element, Frame};
 use crate::generate::{Generation, approach};
 use crate::generators::{Approach, Neighbours};
@@ -20,6 +21,16 @@ use crate::normalize::region::Polygon;
 /// The parts of the area that `element` fills; none for one that isn't filled.
 pub(super) fn area(element: &Element, settings: &DesignSettings, budget: &Budget) -> Vec<Polygon> {
     if let Some(Approach::Area(parts)) = approach(element, settings, budget) { parts } else { Vec::new() }
+}
+
+/// Drops from `feet` the join out of `element`, a letter of a picture, when `needle`, where it ended, can't be led over the letter
+/// to the place it was told to end at.
+pub(super) fn ended(element: &Element, needle: Option<Point>, budget: &Budget, feet: &mut Ways) {
+    let [_, Some(place)] = feet.told(&element.id) else { return };
+    let area = filled(element, budget);
+    if !needle.is_some_and(|at| reaches(&area, at, place, &mut budget.meter())) {
+        feet.missed(&element.id);
+    }
 }
 
 /// What `element`, a piece of the letter in `frame` sewn as rows, keeps of its ways, as [`rows_way::chosen`] chooses it between

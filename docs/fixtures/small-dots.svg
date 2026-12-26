@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="10.6mm" height="8mm" viewBox="0 0 10.6 8">
+  <!-- 4 letters i with no StitchCraft settings, stems 3 mm high and 0.5 mm wide, whose dots are 0.38, 0.25, 0.18 and 0.13 mm² large
+       (M13.126, the machine checkpoint: does so small a dot hold on cloth?). -->
+  <path fill="#1f3a6e" d="M1.75,3.6 h0.5 v3 h-0.5 Z"/>
+  <path fill="#1f3a6e" d="M1.65,2.2 a0.35,0.35 0 1 0 0.7,0 a0.35,0.35 0 1 0 -0.7,0 Z"/>
+  <path fill="#1f3a6e" d="M3.95,3.6 h0.5 v3 h-0.5 Z"/>
+  <path fill="#1f3a6e" d="M3.92,2.2 a0.28,0.28 0 1 0 0.56,0 a0.28,0.28 0 1 0 -0.56,0 Z"/>
+  <path fill="#1f3a6e" d="M6.15,3.6 h0.5 v3 h-0.5 Z"/>
+  <path fill="#1f3a6e" d="M6.16,2.2 a0.24,0.24 0 1 0 0.48,0 a0.24,0.24 0 1 0 -0.48,0 Z"/>
+  <path fill="#1f3a6e" d="M8.35,3.6 h0.5 v3 h-0.5 Z"/>
+  <path fill="#1f3a6e" d="M8.4,2.2 a0.2,0.2 0 1 0 0.4,0 a0.2,0.2 0 1 0 -0.4,0 Z"/>
+</svg>

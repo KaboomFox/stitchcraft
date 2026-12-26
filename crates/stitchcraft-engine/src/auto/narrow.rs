@@ -40,12 +40,13 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm, Point}
 use super::columns::{self, Columns, Made};
 use super::corners::{self, Cause, Refused};
 use super::marks::Marks;
+use super::openings::mean_width;
 use super::rules::{Asked, Bounds, Breadth, Fired, Measures, RuleId, choose};
 use super::split;
 use super::wide::{self, Tried};
 use super::{AutoParams, Open, no_area};
-use crate::normalize::region::Polygon;
 use crate::normalize::region::ops::{self, area_of};
+use crate::normalize::region::{Polygon, TINY_PART};
 use crate::normalize::strips::{self, Column, Line};
 use crate::normalize::stroke::{distance_to_segment, segments};
 
@@ -195,7 +196,12 @@ fn sort(
                 }
                 None => {
                     sorted.fired.push(fired(RuleId::Compact, None));
-                    sorted.filled.push(part);
+                    // A piece cut from a broad part joins its fill again. A dot of its own too small for one has no other thread.
+                    if matches!(sorting, Sorting::Part) && tiny_dot(&part, &by) {
+                        sorted.along.push(Along::Narrow(Narrow { width: Mm::new(mean_width(&part)).unwrap_or(Mm::ZERO), part, lines: Vec::new() }));
+                    } else {
+                        sorted.filled.push(part);
+                    }
                 }
             }
         }
@@ -446,11 +452,12 @@ fn lines(part: &Polygon, bounds: &Bounds, marks: &Marks, meter: &mut Meter) -> R
     // A speck needs no measuring, and neither does a part of a shape that names a stitch any part can sew as.
     let unmeasured = Measures::of_breadth(part.area(), Breadth::Narrow);
     let mut chosen = choose(&unmeasured, bounds);
-    // A speck a mark holds wholly sews by its width, as a larger part does (`REQ-AUTO-104`).
+    // A speck a mark holds wholly sews by its width, as a larger part does (`REQ-AUTO-104`), and so does a letter's piece
+    // (`REQ-AUTO-255`).
     if chosen == RuleId::Speck
-        && let Some(at) = marks.holding(part, meter)?
+        && let Some(keeper) = marks.holding(part, meter)?
     {
-        marks.kept_speck(at);
+        marks.kept_speck(keeper);
         chosen = choose(&unmeasured, &Bounds { min_area: 0.0, ..*bounds });
     }
     let rule = match chosen {
@@ -471,6 +478,12 @@ fn lines(part: &Polygon, bounds: &Bounds, marks: &Marks, meter: &mut Meter) -> R
         Ok(lines) => Ok(Found::Lines(lines, rule)),
         Err(_) => Ok(Found::Broken(LOST)),
     }
+}
+
+/// Whether `part`, a dot without a centre line, is too small for a fill's row and runs round its outline: one of a picture whose
+/// shape has `auto_keep_letters` on (`REQ-AUTO-257`).
+fn tiny_dot(part: &Polygon, by: &By<'_>) -> bool {
+    by.rules.auto_keep_letters && !by.glyph && part.area() <= TINY_PART
 }
 
 /// Whether `part` is narrower than `width` everywhere, measured to the micrometre: shrunk by half of the
@@ -1229,6 +1242,19 @@ mod tests {
         // Testing it against the mark charges the meter: with too little work, the area needs more.
         let short = sorted_with_work(&area, &inside, by, 4);
         assert_eq!(short, Err(Exhausted::Work));
+    }
+
+    #[test]
+    fn req_auto_257_a_picture_s_dot_too_small_for_a_row_leaves_the_fill() {
+        // Squares of 0.2 and 0.25 mm².
+        let square = |side: f64| outline(&[(0.0, 0.0), (side, 0.0), (side, side), (0.0, side)]);
+        let (tiny, small) = (square(0.447), square(0.5));
+        let on = AutoParams::defaults();
+        let off = AutoParams { auto_keep_letters: false, ..AutoParams::defaults() };
+        let runs =
+            |part: &Polygon, rules: &AutoParams, glyph: bool| tiny_dot(part, &By { rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph });
+        assert!(runs(&tiny, &on, false));
+        assert!(!runs(&small, &on, false) && !runs(&tiny, &off, false) && !runs(&tiny, &on, true));
     }
 
     /// `part` sorted by `by` with `work` units.

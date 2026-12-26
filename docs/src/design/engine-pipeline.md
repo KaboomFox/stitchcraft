@@ -227,7 +227,9 @@ Rules every generator follows:
   ([letters sewn onward](fonts.md#letters-sewn-onward)). From M13.122 planning first looks for the places by which such
   letters are joined at their foot (`auto::feet`) and puts the dot of an `i` before its stem. A piece that can't start or end
   at its place is generated again without it (`pipeline::at_foot`,
-  [letters joined at their foot](fonts.md#letters-joined-at-their-foot)).
+  [letters joined at their foot](fonts.md#letters-joined-at-their-foot)). From M13.126 digitizing gives the ways to the dots of
+  a picture's letters too, and `at_foot` drops one whose letter before doesn't end at its place
+  ([thin letters and dots](image-to-embroidery.md#thin-letters-and-the-dots-of-letters)).
 
 Generators are listed in [algorithms](algorithms/).
 

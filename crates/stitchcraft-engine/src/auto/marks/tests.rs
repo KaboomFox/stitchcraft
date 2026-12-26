@@ -47,11 +47,26 @@ fn req_auto_104_without_marks_nothing_is_tested_or_charged() {
 }
 
 #[test]
+fn req_auto_255_a_letters_piece_is_kept_without_a_mark() {
+    let (dot, mark) = (part(5.0, 5.0, 1.0), mark("a", [0.0, 0.0, 10.0, 10.0]));
+    let mut marks = Marks::of(&[mark], &Budget::DEFAULT);
+    marks.letters.kept = vec![Envelope::of(&dot.outline)];
+    let mut meter = Budget::DEFAULT.meter();
+    // That piece alone, though the mark holds it too, and the mark is not said to have kept it.
+    assert_eq!(marks.held(&[dot.clone(), part(5.0, 5.0, 1.1)], &mut meter), Ok(vec![Some(Keeper::Letter), Some(Keeper::Mark(0))]));
+    marks.kept_speck(Keeper::Letter);
+    marks.kept_line(Keeper::Letter);
+    assert!(marks.holding(&dot, &mut budget(4).meter()).is_err());
+    let said = marks.said(true);
+    assert!(said[0].message.contains("holds 1 part") && said[0].message.contains("0 specks and 0 thin lines"), "{said:?}");
+}
+
+#[test]
 fn req_auto_104_a_part_is_held_when_every_point_of_its_outline_is() {
     let marks = Marks::of(&[mark("a", [0.0, 0.0, 10.0, 10.0]), mark("b", [20.0, 0.0, 30.0, 10.0])], &Budget::DEFAULT);
     let mut meter = Budget::DEFAULT.meter();
-    assert_eq!(marks.holding(&part(1.0, 1.0, 2.0), &mut meter), Ok(Some(0)));
-    assert_eq!(marks.holding(&part(21.0, 1.0, 2.0), &mut meter), Ok(Some(1)));
+    assert_eq!(marks.holding(&part(1.0, 1.0, 2.0), &mut meter), Ok(Some(Keeper::Mark(0))));
+    assert_eq!(marks.holding(&part(21.0, 1.0, 2.0), &mut meter), Ok(Some(Keeper::Mark(1))));
     // Across the edge, outside both boxes, and with no outline.
     assert_eq!(marks.holding(&part(9.0, 1.0, 2.0), &mut meter), Ok(None));
     assert_eq!(marks.holding(&part(40.0, 1.0, 2.0), &mut meter), Ok(None));
@@ -65,7 +80,7 @@ fn req_auto_104_a_part_is_held_when_every_point_of_its_outline_is() {
     let shape = Shape::Fill { path: Path { subpaths: vec![corner] }, rule: FillRule::NonZero, gradient: None };
     let l = Marks::of(&[Mark { id: ElementId::new("l").unwrap(), shape }], &Budget::DEFAULT);
     assert_eq!(l.holding(&part(5.0, 5.0, 1.0), &mut meter), Ok(None));
-    assert_eq!(l.holding(&part(0.5, 0.5, 1.0), &mut meter), Ok(Some(0)));
+    assert_eq!(l.holding(&part(0.5, 0.5, 1.0), &mut meter), Ok(Some(Keeper::Mark(0))));
 }
 
 #[test]
@@ -75,7 +90,7 @@ fn req_auto_104_testing_a_part_costs_its_points_a_unit_a_mark_and_its_points_tim
     // into 5 points, its last its first.
     let inside_b = part(21.0, 1.0, 2.0);
     let mut meter = budget(26).meter();
-    assert_eq!(marks.holding(&inside_b, &mut meter), Ok(Some(1)));
+    assert_eq!(marks.holding(&inside_b, &mut meter), Ok(Some(Keeper::Mark(1))));
     assert!(meter.charge(1).is_err());
     for short in [3, 4, 5, 25] {
         assert!(marks.holding(&inside_b, &mut budget(short).meter()).is_err(), "{short}");
@@ -87,13 +102,13 @@ fn req_auto_104_testing_a_part_costs_its_points_a_unit_a_mark_and_its_points_tim
 fn diag_sc_i0916_a_mark_names_the_parts_it_holds_and_what_it_kept() {
     let marks = Marks::of(&[mark("eye", [0.0, 0.0, 10.0, 10.0]), mark("one", [20.0, 0.0, 30.0, 10.0])], &Budget::DEFAULT);
     let held = marks.held(&[part(1.0, 1.0, 1.0), part(3.0, 3.0, 1.0), part(5.0, 5.0, 9.0), part(21.0, 1.0, 1.0)], &mut Budget::DEFAULT.meter());
-    assert_eq!(held, Ok(vec![Some(0), Some(0), None, Some(1)]));
-    marks.kept_speck(0);
-    marks.kept_line(0);
-    marks.kept_line(0);
+    assert_eq!(held, Ok(vec![Some(Keeper::Mark(0)), Some(Keeper::Mark(0)), None, Some(Keeper::Mark(1))]));
+    marks.kept_speck(Keeper::Mark(0));
+    marks.kept_line(Keeper::Mark(0));
+    marks.kept_line(Keeper::Mark(0));
     // A place no mark has counts nothing.
-    marks.kept_speck(5);
-    marks.kept_line(5);
+    marks.kept_speck(Keeper::Mark(5));
+    marks.kept_line(Keeper::Mark(5));
     let said = marks.said(true);
     assert_eq!(said.iter().map(|d| d.code).collect::<Vec<_>>(), [Code::AutoKept, Code::AutoKept]);
     assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("eye"));

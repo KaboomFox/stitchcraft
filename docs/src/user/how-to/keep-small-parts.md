@@ -6,7 +6,7 @@ stitches. It can't tell noise from a part that matters: the light in an eye, the
 whisker, a window. You can tell it. Draw a mark round the part, and every part of the picture that lies
 wholly inside the mark sews in its own thread:
 
-- A dot too small for rows sews as a short running stitch.
+- A dot too small for rows sews as a running stitch round its outline.
 - A larger speck or a thin line sews as rows of a small fill, edge to edge, as every narrow part does
   ([automatic digitizing](../stitches/automatic.md#stitches-by-shape)).
 

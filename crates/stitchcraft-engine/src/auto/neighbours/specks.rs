@@ -28,7 +28,7 @@
 //! its area beside it, and the parts of a region never overlap.
 
 use stitchcraft_core::units::at_least;
-use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Meter, Point};
+use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Point};
 
 use super::{Failed, Shapes, TOUCHING, envelope, joined, near, speck};
 use crate::auto::marks::Marks;
@@ -198,7 +198,7 @@ fn piece(shapes: &Shapes, speck: &Speck, meter: &mut Meter) -> Result<bool, Fail
 
 /// How near the rings of `a` and `b` come: the least distance from a point of either to a side of the other.
 /// A unit of `meter`'s work for each point and side.
-fn apart(a: &Polygon, b: &Polygon, meter: &mut Meter) -> Result<f64, Failed> {
+pub(in crate::auto) fn apart(a: &Polygon, b: &Polygon, meter: &mut Meter) -> Result<f64, Exhausted> {
     let mut least = f64::INFINITY;
     for (points, sides) in [(a, b), (b, a)] {
         let count = u64::try_from(points.rings().map(<[Point]>::len).sum::<usize>()).unwrap_or(u64::MAX);

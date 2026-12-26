@@ -77,6 +77,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Po
 use stitchcraft_plan::Rgb;
 
 use super::super::frames;
+use super::super::letter_marks::{self, Pair};
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::design::{Element, Join, Shape};
 use crate::generate::{colours, layered, stops_after};
@@ -153,6 +154,7 @@ pub(super) struct Ordered {
 /// (rule 5); without it, no area is looked at for details. With `rules.once`, a line sews after the fill it
 /// borders only where that costs no thread change (rule 2). With `rules.whole`, each turn of a thread is ordered whole
 /// (rule 6), and a fill is told where to start or end where a run leads to it or from it.
+/// The marks of letters, `marked`, are ordered by none of the rules: each sews beside its letter (`REQ-AUTO-256`).
 /// A design planned again finds among what is known from `before` how its shapes lie beside each other, and its turns.
 pub(super) fn ordered(
     shapes: &mut Shapes,
@@ -160,9 +162,11 @@ pub(super) fn ordered(
     budget: &Budget,
     (under, mut before): (Option<Rgb>, Option<&mut Before>),
     rules: Rules,
+    marked: &[Pair<usize>],
 ) -> Ordered {
     let Rules { last, once, whole } = rules;
-    let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
+    let marks: BTreeSet<usize> = marked.iter().map(|pair| pair.mark).collect();
+    let live: Vec<usize> = (0..shapes.len()).filter(|index| !shapes.left_out(*index) && !marks.contains(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
         return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new() };
     }
@@ -232,6 +236,7 @@ pub(super) fn ordered(
     if once {
         said.extend(once::told(&order, &sewing.order, shapes, budget));
     }
+    letter_marks::placed(&mut sewing.order, marked);
     // The elements left out go last, where they are left out.
     sewing.order.extend((0..shapes.len()).filter(|&index| shapes.left_out(index)));
     shapes.reorder(&sewing.order);

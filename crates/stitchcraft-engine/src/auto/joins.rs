@@ -66,8 +66,8 @@ pub(super) fn whole(element: &Element, filled: &[Polygon], rules: &AutoParams) -
 
 /// [`Sewing`] made of a design built here, owned.
 fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
-    let Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed, crowding } = sewing;
-    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, whole, framed, crowding }
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed, feet, crowding } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, whole, framed, feet, crowding }
 }
 
 /// Why the glyphs of a text sew each alone.

@@ -231,22 +231,29 @@ fn req_font_071_marks_above_a_letter_sew_before_it() {
 }
 
 /// Where the thread leaves the letter with the area `area` for the mark `mark` when it enters the letter at `enters`.
-fn climbed(area: Polygon, mark: Polygon, enters: Point) -> Option<Point> {
+fn climbed(area: &Polygon, mark: &Polygon, enters: Point) -> Option<Point> {
     let (element, frame) = (element("e"), Frame::at(p(0.0, 0.0), Arc::new(Path { subpaths: Vec::new() })));
     let piece = |area: Polygon| Piece { at: 0, element: &element, frame: &frame, bounds: Envelope::of(&area.outline), area: vec![area] };
-    climb(&piece(area), &piece(mark), enters, &Budget::DEFAULT)
+    // Straight up, however the way may turn.
+    let ways = [false, true].map(|turning| climb(&piece(area.clone()), &piece(mark.clone()), enters, turning, &Budget::DEFAULT));
+    assert!(ways[0].is_none() || ways[0] == ways[1], "{ways:?}");
+    let [straight, _] = ways;
+    straight.map(|way| {
+        assert_eq!(way.len(), 1);
+        way[0]
+    })
 }
 
 #[test]
 fn req_font_071_the_way_up_a_letter_ends_under_the_middle_of_its_mark() {
     let (letter, dot) = (|| rect((10.0, 10.0), (4.0, 5.0)), || rect((11.0, 8.0), (1.0, 1.0)));
-    let up = climbed(letter(), dot(), p(11.5, 15.0)).unwrap();
+    let up = climbed(&letter(), &dot(), p(11.5, 15.0)).unwrap();
     assert!((up.x() - 11.5).abs() < 0.2 && (up.y() - 10.4).abs() < 0.01, "{up:?}");
     // Entered so near its head, the letter has no way up.
-    assert_eq!(climbed(letter(), dot(), p(11.5, 10.2)), None);
+    assert_eq!(climbed(&letter(), &dot(), p(11.5, 10.2)), None);
     // A step 0.8 mm higher and a millimetre beside the middle is nearer than what lies under it.
     let stepped = part(&[(0.0, 0.0), (2.0, 0.0), (2.0, 0.8), (5.0, 0.8), (5.0, 5.0), (0.0, 5.0)]);
-    let up = climbed(stepped, rect((2.5, -2.0), (1.0, 1.0)), p(1.5, 5.0)).unwrap();
+    let up = climbed(&stepped, &rect((2.5, -2.0), (1.0, 1.0)), p(1.5, 5.0)).unwrap();
     assert!(up.y() < 0.6, "{up:?}");
 }
 
@@ -256,10 +263,45 @@ fn req_font_071_a_design_without_marks_keeps_its_order() {
     assert_eq!(found, Ways::default());
 }
 
+#[test]
+fn req_auto_256_the_way_up_a_letter_of_a_picture_may_turn_once() {
+    // A stem 1 mm wide on a serif 4 mm wide, entered at the serif's left corner: a straight way to the head leaves the letter.
+    let slab = part(&[(11.5, 10.0), (12.5, 10.0), (12.5, 14.0), (14.0, 14.0), (14.0, 15.0), (10.0, 15.0), (10.0, 14.0), (11.5, 14.0)]);
+    let (element, frame) = (element("e"), Frame::at(p(0.0, 0.0), Arc::new(Path { subpaths: Vec::new() })));
+    let piece = |area: &Polygon| Piece { at: 0, element: &element, frame: &frame, bounds: Envelope::of(&area.outline), area: vec![area.clone()] };
+    let way =
+        |area: &Polygon, turning: bool, budget: &Budget| climb(&piece(area), &piece(&rect((11.7, 8.0), (0.6, 0.6))), p(10.0, 15.0), turning, budget);
+    assert_eq!(way(&slab, false, &Budget::DEFAULT), None);
+    let found = way(&slab, true, &Budget::DEFAULT).unwrap();
+    // Along the serif, a thread's width above the foot, to under the stem, and then up.
+    assert!(matches!(&found[..], [knee, up] if (knee.y() - 14.6).abs() < 1e-9 && (11.0..12.0).contains(&knee.x()) && up.y() < 10.5), "{found:?}");
+    // A letter in 2 pieces, the head apart from the foot, has none.
+    let foot = part(&[(10.0, 14.0), (14.0, 14.0), (14.0, 15.0), (10.0, 15.0)]);
+    let two = Piece { area: vec![rect((11.5, 10.0), (1.0, 2.0)), foot], ..piece(&slab) };
+    assert_eq!(climb(&two, &piece(&rect((11.7, 8.0), (0.6, 0.6))), p(10.0, 15.0), true, &Budget::DEFAULT), None);
+    assert_eq!(way(&slab, true, &Budget { max_work: 300, ..Budget::DEFAULT }), None);
+}
+
+#[test]
+fn req_auto_256_the_ways_of_a_picture_and_of_a_text_go_together() {
+    let (a, b, c) = (ElementId::new("a").unwrap(), ElementId::new("b").unwrap(), ElementId::new("c").unwrap());
+    let both = lead(None, false).with(Ways::between([&b, &c], [p(4.0, 5.0), p(6.0, 5.0)]));
+    assert!(both.sewn([&a, &b]).is_some() && both.sewn([&b, &c]).is_some());
+    assert_eq!((both.told(&a)[1], both.told(&b)[1]), (Some(p(1.0, 5.0)), Some(p(4.0, 5.0))));
+}
+
+#[test]
+fn req_auto_256_a_way_that_turns_is_sewn_round_its_corner() {
+    let (a, b) = (&ElementId::new("a").unwrap(), &ElementId::new("b").unwrap());
+    let mut ways = lead(None, true);
+    ways.leads.get_mut(b).unwrap().up = vec![p(4.0, 5.0), p(4.0, 1.0)];
+    assert_eq!(ways.climbed([a, b]), [p(3.0, 5.0), p(4.0, 5.0), p(4.0, 3.0), p(4.0, 1.0)]);
+}
+
 /// A lead from `a` into `b` by the places (1, 5) and (3, 5), up to `up`.
 fn lead(up: Option<Point>, jumped: bool) -> Ways {
     let (a, b) = (ElementId::new("a").unwrap(), ElementId::new("b").unwrap());
-    let lead = Lead { before: a.clone(), places: [p(1.0, 5.0), p(3.0, 5.0)], up, jumped };
+    let lead = Lead { before: a.clone(), places: [p(1.0, 5.0), p(3.0, 5.0)], up: up.into_iter().collect(), jumped };
     Ways { order: Vec::new(), leads: [(b.clone(), lead)].into(), after: [(a, b)].into() }
 }
 
