@@ -26,7 +26,9 @@ pub mod drawing;
 pub mod lay;
 pub mod look;
 pub mod own;
+pub mod paper;
 pub mod pick;
+pub mod rough;
 pub mod second;
 pub mod sheet;
 pub mod turns;
@@ -151,6 +153,8 @@ pub struct Laid {
     pub colours: Vec<Rgb>,
     /// How many of its pixels are a millimetre: [`FULL_PER_MM`], or fewer in one sewn large.
     pub per_mm: f64,
+    /// Whether it is of a thing on plain white paper ([`paper`]).
+    pub on_paper: bool,
 }
 
 /// What laying a photo found that laying it again needs too: neither goes by how it is laid ([`Laying`]). It is of one photo,
@@ -170,6 +174,10 @@ pub struct Before {
     pub unfavoured: Option<String>,
     /// What the second picture is made by, when it is the one that sews.
     favour: Option<Favour>,
+    /// Whether the plain white paper round a thing is left out ([`paper`]).
+    pub paper_out: bool,
+    /// The photo without that paper, when it has one: as it is laid from, and in fewer pixels ([`sheets`]).
+    thing: Option<(Sheet, Option<Sheet>)>,
 }
 
 impl Before {
@@ -214,6 +222,12 @@ pub fn is_in_pieces(picture: Pixels<'_>, own: &[own::Found]) -> Result<bool, Dia
     own::pieces::more_than(own::pieces::MOST, picture, own, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
 }
 
+/// Whether `picture`, whose flat pixels are a drawing's, is a photo all the same: enough of it is as rough as fur or leaves
+/// ([`rough`]). `SC-E0004` when telling needs more work than the budget has.
+pub fn is_rough(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
+    rough::is_rough(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+}
+
 /// The flat drawing `picture`, traced in `colours`, with the false lines of its soft edges painted over ([`own::rims`]), but
 /// those in a colour that is `kept`; nothing when it has none. `SC-E0004` when finding them needs more work than the budget has.
 pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb]) -> Result<Option<Vec<u8>>, Diagnostic> {
@@ -246,7 +260,17 @@ fn laid_within(
     ([to_pick, to_lay, to_settle], to_favour): (&mut [Meter; 3], &mut [Meter; 4]),
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
-    let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+    let (sheet, few) = match &before.thing {
+        Some(known) => known.clone(),
+        None => {
+            let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+            // Where the paper ends is told once, as the mask is there once.
+            if before.paper_out && before.is_new() {
+                before.thing = thing(&sheet, few.as_ref(), before.mask.as_ref(), to_pick)?;
+            }
+            before.thing.clone().unwrap_or((sheet, few))
+        }
+    };
     let out = sheet.stands_out(to_pick)?;
     let (counts, spots) = before.favour.as_ref().map_or((&[][..], &[][..]), |favour| (&favour.counts, &favour.spots));
     let colours = match before.colours.get(&count) {
@@ -270,8 +294,24 @@ fn laid_within(
             Err(_) => before.unfavoured = Some(too_much().message),
         }
     }
+    let on_paper = before.thing.is_some();
+    if on_paper {
+        laid.cloth.cut(&sheet, to_settle)?;
+    }
     before.seen = Some(turns::Seen::new(sheet, out, laid.alike));
-    Ok(Some(laid.cloth.done(&laid.colours)))
+    Ok(Some(Laid { on_paper, ..laid.cloth.done(&laid.colours) }))
+}
+
+/// The thing on `sheet`, and on the same photo in fewer pixels, `few`, without the plain white paper round it, whose subject
+/// is where `mask` says; nothing when it isn't on paper ([`paper`]).
+fn thing(sheet: &Sheet, few: Option<&Sheet>, mask: Option<&Mask>, meter: &mut Meter) -> Result<Option<(Sheet, Option<Sheet>)>, Exhausted> {
+    let mut without = |sheet: &Sheet| {
+        let subject = mask.map(|mask| mask.on(sheet, meter)).transpose()?;
+        paper::without(sheet, subject.as_deref(), meter)
+    };
+    let Some(thing) = without(sheet)? else { return Ok(None) };
+    let few = few.map(|few| Ok(without(few)?.unwrap_or_else(|| few.clone()))).transpose()?;
+    Ok(Some((thing, few)))
 }
 
 /// `picture`, sewn `longer`, in `most` pixels or so to lay it from; and in `few` when that has more, for the steps that go

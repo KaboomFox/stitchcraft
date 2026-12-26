@@ -106,8 +106,19 @@ const TESTS: &[(&str, fn())] = &[
     ("diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews", diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews),
     #[cfg(feature = "cutout")]
     (
-        "req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once",
-        req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once,
+        "req_cli_044_the_subject_is_looked_for_once_and_not_in_the_logo_style_or_in_threads_a_person_names",
+        req_cli_044_the_subject_is_looked_for_once_and_not_in_the_logo_style_or_in_threads_a_person_names,
+    ),
+    #[cfg(feature = "cutout")]
+    (
+        "req_cli_046_a_photo_without_a_style_sews_byte_for_byte_as_in_the_photo_style",
+        req_cli_046_a_photo_without_a_style_sews_byte_for_byte_as_in_the_photo_style,
+    ),
+    ("diag_sc_i1216_a_picture_taken_for_a_photo_says_so_and_how_to_choose", diag_sc_i1216_a_picture_taken_for_a_photo_says_so_and_how_to_choose),
+    ("diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn", diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn),
+    (
+        "req_cli_048_a_picture_as_rough_as_fur_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo",
+        req_cli_048_a_picture_as_rough_as_fur_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo,
     ),
     (
         "req_cli_036_a_photo_over_9_thread_changes_keeps_its_colours_and_a_small_area_takes_a_neighbour_s_thread",
@@ -170,8 +181,8 @@ const TESTS: &[(&str, fn())] = &[
         diag_sc_i1213_a_drawing_says_each_of_its_colours_and_the_thread_nearest_it,
     ),
     (
-        "req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge",
-        req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge,
+        "req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines",
+        req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines,
     ),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     ("req_cli_013_a_document_vectorcraft_doesn_t_save_is_said", req_cli_013_a_document_vectorcraft_doesn_t_save_is_said),
@@ -502,7 +513,8 @@ fn req_cli_028_a_photo_is_placed_flat_in_colours_of_its_own_and_traced_in_exactl
     {
         let mut args = vec!["plan", "hills.jpg", "-o", "hills.pes", "--report", "hills.json"];
         args.extend(options);
-        let (out, calls) = stitch_calls(dir.path(), &args, None, &[]);
+        // 3 small squares come back, which the smallest hoop holds with the photo's ground sewn.
+        let (out, calls) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("3"))]);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         let [call] = &calls[..] else { panic!("traced once: {}", calls.len()) };
         let (library, placed, trace) = given(call);
@@ -641,7 +653,7 @@ fn diag_sc_i1215_a_photo_without_a_subject_says_why_and_sews() {
 }
 
 #[cfg(feature = "cutout")]
-fn req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once() {
+fn req_cli_044_the_subject_is_looked_for_once_and_not_in_the_logo_style_or_in_threads_a_person_names() {
     let dir = TempDir::new("picture-favoured-when");
     let laid = |args: &[&str], finds: bool| {
         let (out, asked, mut pictures) = favoured::stitched(&dir, args, finds);
@@ -656,14 +668,130 @@ fn req_cli_044_the_subject_is_looked_for_in_the_photo_style_alone_and_once() {
     // `stitch expand` lays it the same.
     let expanded = laid(&["expand", "--style", "photo"], true);
     assert!(expanded.0 == second && expanded.1 == 1 && expanded.2 == [true, false]);
-    // Without the style it is the first picture, and nobody asks for a subject; nor in threads a person names.
+    // So does the dog without a style. In the logo style it is the first picture, and nobody asks for a subject; nor in threads
+    // a person names.
     let plain = laid(&["plan"], true);
-    assert!(plain.0 == once && plain.1 == 0 && plain.2 == [false; 2]);
+    assert!(plain.0 == second && plain.1 == 1 && plain.2 == [true, false]);
+    let logo = laid(&["plan", "--style", "logo"], true);
+    assert!(logo.0 == once && logo.1 == 0 && logo.2 == [false; 2]);
     let (_, asked, said) = laid(&["plan", "--style", "photo", "--keep-colour", "Black"], true);
     assert_eq!((asked, said), (0, [false; 2]));
     // Cut out, the dog is all there is, and it was looked for to cut it out.
     let (_, asked, said) = laid(&["plan", "--style", "photo", "--subject"], true);
     assert_eq!((asked, said), (1, [false; 2]));
+}
+
+#[cfg(feature = "cutout")]
+fn req_cli_046_a_photo_without_a_style_sews_byte_for_byte_as_in_the_photo_style() {
+    let dir = TempDir::new("picture-unstyled");
+    let sewn = |args: &[&str]| {
+        let (out, _, pictures) = favoured::stitched(&dir, args, true);
+        assert_eq!(out.status, favoured::Status::Done, "{args:?}: {}", out.stderr);
+        let file = std::fs::read(dir.join(if args[0] == "expand" { "dog.svg" } else { "dog.pes" })).unwrap();
+        (file, pictures, ["SC-I1208", "SC-I1216", "SC-I1217"].map(|code| out.stderr.contains(code)))
+    };
+    for command in ["plan", "expand"] {
+        let plain = sewn(&[command]);
+        let styled = sewn(&[command, "--style", "photo"]);
+        assert!(plain.0 == styled.0 && plain.1 == styled.1, "{command}");
+        assert_eq!((plain.2, styled.2), ([true, true, false], [true, false, false]));
+        // In the logo style it is laid as a photo all the same, and sews otherwise.
+        let logo = sewn(&[command, "--style", "logo"]);
+        assert!(logo.0 != plain.0 && logo.2 == [true, false, false], "{command}");
+    }
+}
+
+/// What `stderr` says with `code`, and its hint.
+fn said_with(stderr: &[u8], code: &str) -> Vec<String> {
+    let said = text(stderr);
+    said.lines().skip_while(|line| !line.contains(code)).take(2).map(str::to_string).collect()
+}
+
+fn diag_sc_i1216_a_picture_taken_for_a_photo_says_so_and_how_to_choose() {
+    let dir = TempDir::new("picture-taken");
+    std::fs::write(dir.join("hills.png"), photo()).unwrap();
+    let (out, _) = stitch(dir.path(), &["plan", "hills.png", "-o", "hills.pes", "--size", "30"], None);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let expected: &[&str] = if cfg!(feature = "cutout") {
+        &[
+            "info SC-I1216: No style was given, and the picture was taken for a photo, so it is planned in the photo style.",
+            "  hint: If the picture is a logo, give --style logo.",
+        ]
+    } else {
+        &[]
+    };
+    assert_eq!(said_with(&out.stderr, "SC-I1216"), expected);
+}
+
+/// A brown thing in grain on white paper, as a PNG file: 160 × 120 of 320 × 240 pixels. The paper is as flat as a drawing's.
+fn on_paper() -> Vec<u8> {
+    png(&image::RgbaImage::from_fn(320, 240, |x, y| {
+        let grain = u8::try_from((x * 7919 + y * 104_729 + x * y * 31) % 121).unwrap();
+        let thing = (80..240).contains(&x) && (60..180).contains(&y);
+        image::Rgba(if thing { [90 + grain, 60 + grain, 30 + grain / 2, 255] } else { [244 + grain % 4, 244, 242, 255] })
+    }))
+}
+
+fn diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-paper");
+    std::fs::write(dir.join("thing.png"), on_paper()).unwrap();
+    // How much of the picture VectorCraft is given is opaque, and what is said.
+    let placed = |options: &[&str]| {
+        let mut args = vec!["plan", "thing.png", "-o", "thing.pes", "--size", "30"];
+        args.extend(options);
+        let (out, call) = stitch(dir.path(), &args, None);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        let flat = image::load_from_memory(&given(&call.unwrap()).1).unwrap().into_rgba8();
+        let opaque = flat.pixels().filter(|pixel| pixel[3] == 255).count();
+        (opaque as f64 / f64::from(flat.width() * flat.height()), said_with(&out.stderr, "SC-I1217"), text(&out.stderr).contains("SC-I1216"))
+    };
+    let (share, said, other) = placed(&[]);
+    assert!((0.25..0.27).contains(&share) && !other, "{share}");
+    assert_eq!(
+        said,
+        [
+            "info SC-I1217: No style was given, and the picture was taken for a photo of a thing on plain white paper, so it is planned in the photo style \
+             without the paper.",
+            "  hint: To sew the paper too, give --style photo. If the picture is a logo, give --style logo.",
+        ]
+    );
+    // A person who asks for a style gets the whole picture.
+    for style in ["photo", "logo"] {
+        assert_eq!(placed(&["--style", style]), (1.0, Vec::new(), false), "{style}");
+    }
+}
+
+fn req_cli_048_a_picture_as_rough_as_fur_is_laid_as_a_photo_unless_a_style_says_it_is_a_logo() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = TempDir::new("picture-rough");
+    // A flat ground of one colour round a square of fur, in too few pieces for a photo.
+    let furry = |side: u32| {
+        png(&image::RgbaImage::from_fn(300, 300, |x, y| {
+            let (across, down) = (x.abs_diff(150) < side / 2, y.abs_diff(150) < side / 2);
+            let hair = u8::try_from((x * 7919 + y * 104_729 + x * y * 31) % 121).unwrap();
+            image::Rgba(if across && down { [90 + hair, 60 + hair, 30 + hair / 2, 255] } else { [30, 40, 60, 255] })
+        }))
+    };
+    std::fs::write(dir.join("large.png"), furry(150)).unwrap();
+    std::fs::write(dir.join("small.png"), furry(100)).unwrap();
+    let why = "info SC-I1208: The picture has the flat colours of a drawing, but much of the rest is as rough as fur or leaves are in a photo, so it \
+               was laid flat in ";
+    for (command, output) in [("plan", "out.pes"), ("expand", "out.svg")] {
+        for (picture, options, laid) in [("large.png", &[][..], true), ("small.png", &[], false), ("large.png", &["--style", "logo"], false)] {
+            let mut args = vec![command, picture, "-o", output, "--size", "30"];
+            args.extend(options);
+            let (out, _) = stitch(dir.path(), &args, None);
+            let said = text(&out.stderr);
+            assert_eq!(out.status.code(), Some(0), "{args:?}: {said}");
+            let told = [said.contains(why), said.contains("SC-I1216"), said.contains("SC-I1213")];
+            assert_eq!(told, [laid, laid, !laid], "{args:?}: {said}");
+        }
+    }
 }
 
 /// A photo of a dark tree before a white sky, as a PNG file: half its pixels are the one white, and the tree is grain.
@@ -1068,27 +1196,23 @@ fn req_cli_040_a_drawing_s_colours_are_as_many_as_asked_and_the_named_ones_stay_
     assert!(traced_in(&calls[0]).0.len() > 50);
 }
 
-fn req_cli_041_the_small_letters_of_a_drawing_sew_and_a_photo_s_thin_lines_merge() {
+fn req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines() {
     if cfg!(not(feature = "cutout")) {
         return;
     }
     let dir = folder("letters", "word.png");
-    std::fs::write(dir.join("photo.png"), photo()).unwrap();
     let counts = [(COLOURFUL, Path::new("letters"))];
     // How many of the letters are said to be thin lines, which merge or are kept for their colour's likeness.
-    let lines = |command: &str, picture: &str, options: &[&str]| {
+    let lines = |command: &str, options: &[&str]| {
         let output = if command == "plan" { "a.pes" } else { "a.svg" };
-        let args = [&[command, picture, "-o", output, "--size", "60", "--set", "auto_ignore_background=false"], options].concat();
+        let args = [&[command, "word.png", "-o", output, "--size", "60", "--set", "auto_ignore_background=false"], options].concat();
         let (out, _) = stitch_calls(dir.path(), &args, None, &counts);
         assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
         text(&out.stderr).matches("info SC-I0915 ").count()
     };
     for command in ["plan", "expand"] {
-        assert_eq!(lines(command, "word.png", &[]), 0, "{command}");
-        // A setting given goes first, and so does a style's. In a photo such a line is shading.
-        for (picture, options) in [("word.png", &["--set", "auto_fill_uneven=true"][..]), ("photo.png", &[])] {
-            assert_eq!(lines(command, picture, options), 9, "{command} {picture}");
-        }
+        // A setting given goes first.
+        assert_eq!([lines(command, &[]), lines(command, &["--set", "auto_fill_uneven=true"])], [0, 9], "{command}");
     }
 }
 

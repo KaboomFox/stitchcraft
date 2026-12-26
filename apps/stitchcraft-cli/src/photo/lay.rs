@@ -27,6 +27,8 @@ use super::{Colour, Laid, colour, number, stands, units};
 
 /// How many pixels are laid along each side of one of the sheet's.
 pub const FINER: usize = 2;
+/// The standard deviation that the outline of a thing taken off its paper is smoothed over, in millimetres.
+const OUTLINE_MM: f64 = 0.35;
 /// The standard deviation of the smoothing, in millimetres.
 const SMOOTH_MM: f64 = 0.1;
 /// How much of the photo's fine light and dark is added to it once more.
@@ -363,6 +365,39 @@ impl Cloth {
         Sheet::new(sheet.width, sheet.per_mm, sums.into_iter().map(mean).collect())
     }
 
+    /// Smooths the outline of what is laid, which `sheet` ends at whole pixels: a pixel is laid where half or more of `sheet`
+    /// is opaque over `OUTLINE_MM` round it, in its own thread or the nearest one, and is transparent elsewhere.
+    pub fn cut(&mut self, sheet: &Sheet, meter: &mut Meter) -> Result<(), Exhausted> {
+        let covered: Vec<Option<Colour>> = sheet.covered(OUTLINE_MM, meter)?.into_iter().map(|share| Some([share, 0.0, 0.0])).collect();
+        meter.charge(units(self.laid.len()).saturating_mul(2))?;
+        let width = self.width.max(1);
+        let is_in = |at: usize| between(&covered, sheet.width, at % width, at / width).is_some_and(|[share, ..]| share >= 0.5);
+        let mut bare: Vec<usize> = Vec::new();
+        for at in 0..self.laid.len() {
+            match (is_in(at), self.laid.get_mut(at)) {
+                (false, Some(laid)) => *laid = None,
+                (true, Some(None)) => bare.push(at),
+                _ => {}
+            }
+        }
+        // From the laid pixels outwards, a step at a time.
+        while !bare.is_empty() {
+            meter.charge(units(bare.len()))?;
+            let (found, left): (Vec<_>, Vec<_>) =
+                bare.iter().map(|at| (*at, self.beside(*at).find_map(|other| self.at(other)))).partition(|(_, thread)| thread.is_some());
+            if found.is_empty() {
+                break;
+            }
+            for (at, thread) in found {
+                if let Some(laid) = self.laid.get_mut(at) {
+                    *laid = thread;
+                }
+            }
+            bare = left.into_iter().map(|(at, _)| at).collect();
+        }
+        Ok(())
+    }
+
     /// The photo as laid, in those of `colours` that are left.
     pub fn done(self, colours: &[Rgb]) -> Laid {
         let mut areas: Vec<(usize, Rgb)> = colours.iter().map(|rgb| (0, *rgb)).collect();
@@ -378,7 +413,14 @@ impl Cloth {
         }
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
-        Laid { width: self.width, height: self.height, per_mm: self.per_mm, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
+        Laid {
+            width: self.width,
+            height: self.height,
+            per_mm: self.per_mm,
+            on_paper: false,
+            rgba,
+            colours: areas.into_iter().map(|(_, rgb)| rgb).collect(),
+        }
     }
 }
 
@@ -538,6 +580,35 @@ mod tests {
         // Where a place also stands out, the more of the 2 holds its price.
         assert!((counts(0.2, 0.4, 2.0) - 1.8 * counts(0.2, 0.4, 1.0)).abs() < 1e-9);
         assert!((counts(0.3, 0.1, 2.0) - 1.75 * counts(0.3, 0.1, 1.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn req_cli_047_the_outline_of_a_thing_is_smooth_and_what_it_gains_is_in_the_nearest_thread() {
+        let mut meter = Budget::DEFAULT.meter();
+        // A thing whose top steps down by a pixel of the sheet every 6 across, dark to the left of the middle.
+        let [dark, light] = [40, 90].map(|code| Rgb::new(code, code, code));
+        let top = |x: usize| 6 + x / 6;
+        let pixel = |at: usize| (at / 36 >= top(at % 36)).then_some(if at % 36 < 18 { dark } else { light });
+        let sheet = Sheet::new(36, 4.0, (0..36 * 36).map(pixel).collect());
+        let mut cloth = Cloth::new(&sheet, (&[0.0; 36 * 36], &[]), &[dark, light], 1.0, &mut meter).unwrap();
+        let tops = |cloth: &Cloth| -> Vec<usize> { (0..72).map(|x| (0..72).find(|y| cloth.at(y * 72 + x).is_some()).unwrap()).collect() };
+        let steps = |tops: &[usize]| tops.windows(2).map(|two| two[0].abs_diff(two[1])).max();
+        let before = tops(&cloth);
+        assert_eq!(steps(&before), Some(2));
+        cloth.cut(&sheet, &mut meter).unwrap();
+        let after = tops(&cloth);
+        // As high as before to within a pixel, and no step but of one finer pixel.
+        assert_eq!(steps(&after), Some(1), "{after:?}");
+        assert!(before.iter().zip(&after).all(|(before, after)| before.abs_diff(*after) < 2), "{before:?} {after:?}");
+        assert!(before.iter().zip(&after).any(|(before, after)| after < before) && before.iter().zip(&after).any(|(before, after)| after > before));
+        // Beside the line where the 2 threads meet, either may be the nearest.
+        for (x, y) in after.iter().enumerate().filter(|(x, _)| x.abs_diff(36) > 3) {
+            assert!((*y..72).all(|y| cloth.at(y * 72 + x) == Some(u16::from(x >= 36))), "{x}");
+        }
+        // Where nothing is laid there is no thread to take.
+        let mut bare = Cloth { laid: vec![None; 72 * 72], ..cloth };
+        bare.cut(&sheet, &mut meter).unwrap();
+        assert!(bare.laid.iter().all(Option::is_none));
     }
 
     #[test]

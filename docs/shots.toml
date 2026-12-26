@@ -1574,6 +1574,12 @@ picture = "photo-or-drawing"
 alt = "On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing. It shows hundreds of separate leaves, small green or brown discs on white and on the trunk. On the right, the same part laid flat as a photo. The crown is a few broad patches of light and dark green. They turn grey-green and grey where the leaves thin out, and the brown trunk stands beside them."
 
 [[shot]]
+id = "photo-on-paper"
+kind = "picture"
+picture = "photo-on-paper"
+alt = "On the left, a photo of a yellow-green pear with a brown stem and a small red berry on light grey paper, with a faint shadow under the pear. In the middle, all of it laid flat in 8 colours. The paper is one light grey square. On it lie the pear in 4 greens, with a thin grey rim, and the berry in one red. On the right, the same laid flat without the paper, on blue fabric. The fabric shows round the pear and the berry up to their edges. There is no rim, the pear has a pale yellow highlight as well, and the berry has 2 reds."
+
+[[shot]]
 id = "photo-shared-thread"
 kind = "picture"
 fixture = "docs/fixtures/shared-thread.svg"

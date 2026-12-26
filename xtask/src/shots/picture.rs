@@ -45,6 +45,7 @@ use super::Shot;
 use crate::util;
 
 mod face;
+mod paper;
 mod subject;
 mod tree;
 
@@ -63,6 +64,7 @@ const DRAWN: &[(&str, Draw)] = &[
     ("face-sizes", face::sizes),
     ("subject-threads", subject::threads),
     ("photo-or-drawing", tree::told),
+    ("photo-on-paper", paper::left_out),
 ];
 
 /// What is wrong with the picture shot `shot`'s declaration: it draws a design, a PNG file or a picture drawn
@@ -271,15 +273,7 @@ const SWATCH: u32 = 36;
 /// most first.
 fn own_colours() -> Result<Vec<u8>, String> {
     let light = Light::from(LIGHT);
-    let berry = |x: f64, y: f64| {
-        let ((cx, cy), radius) = BERRY;
-        let (nx, ny) = ((x - cx) / radius, (y - cy) / radius);
-        let nz = (1.0 - nx * nx - ny * ny).max(0.0).sqrt();
-        let [lx, ly, lz] = light.towards;
-        let lit = 0.55 + 0.55 * (nx * lx + ny * ly + nz * lz).clamp(0.0, 1.0);
-        (nx * nx + ny * ny < 1.0).then(|| [205.0, 30.0, 36.0].map(|channel| channel * lit))
-    };
-    let taken = taken(|x, y| berry(x, y).unwrap_or_else(|| scene(x, y, &light)));
+    let taken = taken(|x, y| berry(x, y, &light).unwrap_or_else(|| scene(x, y, &light)));
     let side = PEAR_SIDE as usize;
     let longer = stitchcraft_core::Mm::new(SEWN_MM).map_err(|e| e.to_string())?;
     let laid = photo::laid(
@@ -304,6 +298,16 @@ fn own_colours() -> Result<Vec<u8>, String> {
         paste(&mut sheet, &swatch, each, (SPACE + at * (each + SPACE), laid_side + 2 * SPACE));
     }
     sheet.encode_png().map_err(|e| format!("the PNG encoder failed: {e}"))
+}
+
+/// The berry's colour at `(x, y)` under `light`, or `None` off it.
+fn berry(x: f64, y: f64, light: &Light) -> Option<[f64; 3]> {
+    let ((cx, cy), radius) = BERRY;
+    let (nx, ny) = ((x - cx) / radius, (y - cy) / radius);
+    let nz = (1.0 - nx * nx - ny * ny).max(0.0).sqrt();
+    let [lx, ly, lz] = light.towards;
+    let lit = 0.55 + 0.55 * (nx * lx + ny * ly + nz * lz).clamp(0.0, 1.0);
+    (nx * nx + ny * ny < 1.0).then(|| [205.0, 30.0, 36.0].map(|channel| channel * lit))
 }
 
 /// Puts the pixels `rgba`, `across` in a row, on `sheet` with its top-left corner at `(left, top)`.
@@ -487,7 +491,9 @@ mod tests {
         assert_eq!(problems(&shot("picture = \"pear\"")), Vec::<String>::new());
         assert_eq!(
             problems(&shot("picture = \"apple\"")),
-            ["there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`)"]
+            [
+                "there is no picture `apple` drawn in code (known: `pear`, `own-colours`, `face-sizes`, `subject-threads`, `photo-or-drawing`, `photo-on-paper`)"
+            ]
         );
         let scaled = problems(&shot("picture = \"pear\"\nscale = 2.0"));
         assert_eq!(scaled, ["a picture drawn in code has pixels of its own: `scale` is for a design (`fixture`)"]);
