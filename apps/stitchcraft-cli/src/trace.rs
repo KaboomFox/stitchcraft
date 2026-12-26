@@ -480,13 +480,13 @@ fn photo_styled(on_paper: bool) -> Diagnostic {
     let (code, message, hint) = if on_paper {
         (
             Code::PhotoOnPaper,
-            "No style was given, and the picture was taken for a photo of a thing on plain white paper: it is planned in the photo style, and the paper isn't sewn.",
+            "No style was given, and the picture was taken for a photo of a thing on plain white paper, so it is planned in the photo style without the paper.",
             "To sew the paper too, give --style photo. If the picture is a logo, give --style logo.",
         )
     } else {
         (
             Code::PhotoStyled,
-            "No style was given, and the picture was taken for a photo: it is planned in the photo style.",
+            "No style was given, and the picture was taken for a photo, so it is planned in the photo style.",
             "If the picture is a logo, give --style logo.",
         )
     };

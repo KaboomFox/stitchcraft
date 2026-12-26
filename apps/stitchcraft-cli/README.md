@@ -34,7 +34,7 @@ Coming with their milestones: `conformance run`, and after 1.0 `import-inkstitch
 - `files.rs` — files are written under a temporary name and renamed into place, so a machine never sees
   half a file, and reads stop past a cap. A file another program writes for `stitch` goes into a folder of
   its own beside the output, removed once read.
-- `photo.rs` tells a photo from a flat drawing, picks a few colours from it and lays it flat in them, small
+- `photo.rs` tells a photo from a flat drawing, leaves out the white paper round a thing when no style is given, picks a few colours from it and lays it flat in them, small
   parts that look alike in one thread, before `trace.rs` has it traced. When it takes too many thread changes,
   `photo/turns.rs` finds the small areas to sew in a neighbour's thread, and where none do `commands/plan.rs` has it
   laid again.

@@ -96,7 +96,7 @@ To digitize a photo:
 
 A tracer can write a photo's colours stacked: each colour one shape, whole under the colours drawn over it,
 and its commonest colour lowest, under the whole picture. That lowest shape is part of the photo, and not
-the fabric. Plan such a photo with `--style photo`, which sews it. Without a style, and in the `logo` style,
+the fabric. Plan such a design with `--style photo`, which sews it. Without a style, and in the `logo` style,
 it is taken for the ground of a logo and left out (`SC-W0906`), and the picture sews with a hole where it
 shows. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so. Its sky lies under the
 whole picture, and the hills with a tree and a path lie over it, with the sun.
@@ -799,7 +799,8 @@ merges no thin line and fills no uneven part whole. With `--set auto_narrow_rows
 photo. It fills every shape. It also sews the lowest shape, which the defaults leave out as a background. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
-Which style a design needs is your choice: StitchCraft doesn't guess it. Flat art, lettering and ink
+Which style a design needs is your choice. `stitch plan` gives a picture that it takes for a photo
+[the photo style](../how-to/sew-a-photo.md#without-the-photo-style) by itself, and guesses for nothing else. Flat art, lettering and ink
 drawings keep their lines and columns in the `logo` style, and lose detail in the `photo` style. A traced
 photo sews thin in the `photo` style, and thicker in the `logo` style. A picture of both kinds, such as a label on a photo, wants each style in a part of it. Give that
 part its own settings in VectorCraft, or hold its lines with a mark (`--keep`).

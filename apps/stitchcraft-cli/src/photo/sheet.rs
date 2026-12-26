@@ -260,6 +260,8 @@ fn along(sums: &[Sum], width: usize, bell: &[f64]) -> Vec<Sum> {
 
 #[cfg(test)]
 mod tests {
+    use stitchcraft_core::Budget;
+
     use super::*;
 
     #[test]
@@ -284,6 +286,16 @@ mod tests {
             }
             assert!(sums.iter().all(|sum: &f64| (sum - 1.0).abs() < 1e-9), "{from} {to}: {sums:?}");
         }
+    }
+
+    #[test]
+    fn req_cli_047_a_place_is_covered_by_the_share_of_the_opaque_pixels_round_it() {
+        let mut meter = Budget::DEFAULT.meter();
+        let sheet = Sheet::new(21, 4.0, (0..21).map(|x| (x >= 10).then(|| Rgb::new(9, 9, 9))).collect());
+        let covered = sheet.covered(0.5, &mut meter).unwrap();
+        // Half a pixel into the opaque side it is a little over a half, as much as it is under on the other.
+        assert!(covered.windows(2).all(|two| two[0] <= two[1]) && covered[0] == 0.0 && covered[20] == 1.0, "{covered:?}");
+        assert!((covered[10] + covered[9] - 1.0).abs() < 1e-9 && (0.55..0.65).contains(&covered[10]), "{covered:?}");
     }
 
     #[test]

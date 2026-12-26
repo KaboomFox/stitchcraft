@@ -1,8 +1,8 @@
 //! The notice that the style changes how a design sews (`REQ-AUTO-151`, `SC-I0923`). Design:
 //! `docs/src/design/image-to-embroidery.md` › Choosing a style.
 //!
-//! No measure of a picture chooses between the logo and the photo style reliably (`REQ-AUTO-150`), so the
-//! person chooses. What planning can tell them is whether the choice mattered for this design, and which
+//! No measure of a design chooses between the logo and the photo style reliably (`REQ-AUTO-150`), so the
+//! person chooses, but for a picture that `stitch` has traced and told a photo. What planning can tell them is whether the choice mattered for this design, and which
 //! way the other style goes. It goes by what the rules already decided, and changes nothing that sews:
 //!
 //! - **Lines.** An area with `auto_fill_uneven` on merges its ragged thin lines into their neighbours

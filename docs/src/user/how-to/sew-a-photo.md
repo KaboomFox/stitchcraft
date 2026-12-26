@@ -8,8 +8,8 @@ stitch plan photo.jpg --style photo --size 90 -o photo.pes --preview photo-sewn.
 ```
 
 `--style photo` sews the whole picture, its background too
-([styles](../stitches/automatic.md#a-photo-traced-in-layers)). It also lays every picture as a photo, where `stitch`
-otherwise [tells by its pixels](#without-the-photo-style) what it is. Below on the left is a photo. On the right it
+([styles](../stitches/automatic.md#a-photo-traced-in-layers)). Without it `stitch`
+[tells by the pixels](#without-the-photo-style) whether the picture is a photo, and gives a photo the same style. Below on the left is a photo. On the right it
 is laid flat in the 8 colours picked, which is what VectorCraft traces, and the swatches show the colours:
 
 <!-- shot: photo-own-colours -->
@@ -45,7 +45,7 @@ The preview shows each thread in its own colour, and the report (`--report photo
 
 ## The animal or person in the photo
 
-With `--style photo` the subject of the photo, such as a dog on a lawn, can get a larger share of the 8 threads than
+The subject of the photo, such as a dog on a lawn, can get a larger share of the 8 threads than
 what is behind it. `stitch plan` finds the subject by itself, lays the photo both ways and sews the better one. Below on the
 left is a drawn photo, in the middle the same with every part counted alike, and on the right as it sews:
 
@@ -93,7 +93,7 @@ Each time takes some seconds more. `--colours 8` keeps the first plan, with ever
 
 ## Size and time
 
-Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 20 seconds with `--style photo`, and up
+Without `--size` the photo sews as large as the hoop holds. That takes `stitch plan` about 20 seconds, and up
 to 50 for a photo of many small shapes. At 90 mm it takes about 13. Finding the subject takes 5 of them and 411 MB of memory. A photo that sews larger than 250 cm² is laid a little
 coarser, and `SC-I1211` says so.
 
@@ -128,7 +128,8 @@ Choose the spool nearest each.
 
 ## Without the photo style
 
-Leave out `--style photo` and `stitch` tells a photo from a drawing by its pixels. A dark tree before a white sky looks
+Leave out `--style photo` and `stitch` tells a photo from a drawing by its pixels. `SC-I1216` says that it took the picture
+for a photo, which then sews as with the style. A dark tree before a white sky looks
 like a drawing at first, since most of it is one flat colour. Its leaves fall into thousands of pieces, so it is laid as
 a photo all the same:
 
@@ -136,5 +137,24 @@ a photo all the same:
 ![On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing. It shows hundreds of separate leaves, small green or brown discs on white and on the trunk. On the right, the same part laid flat as a photo. The crown is a few broad patches of light and dark green. They turn grey-green and grey where the leaves thin out, and the brown trunk stands beside them.](../../images/generated/photo-or-drawing.png)
 <!-- /shot -->
 
-`SC-I1208` then says so. If your picture is a logo after all, give `--style logo`. Give `--style photo` for any photo you
-sew. It also sews the background, and it cuts fewer threads.
+`SC-I1208` then says so. If your picture is a logo after all, give `--style logo`. Give `--style photo` when `stitch` takes your
+photo for a drawing, as it may with one under 600 pixels wide.
+
+## A thing on white paper
+
+Photograph a small thing on a sheet of white paper that fills the picture, and leave out the style. `stitch plan` then leaves the
+paper out, and its soft shadows too. Below on the left is such a photo, in the middle all of it laid flat, and on the right
+without the paper, on blue fabric:
+
+<!-- shot: photo-on-paper -->
+![TODO](../../images/generated/photo-on-paper.png)
+<!-- /shot -->
+
+```text
+info SC-I1217: No style was given, and the picture was taken for a photo of a thing on plain white paper, so it is planned in the photo style without the paper.
+```
+
+- **To sew the paper too,** give `--style photo`.
+- **Leave paper on every side of the thing.** Where the thing covers more than a fifth of the picture's edge, the paper sews.
+- **Look at a white thing in the preview.** It can lose parts to the paper. A coloured sheet and [`--subject`](cut-out-a-photos-subject.md) avoid that.
+- **Paper inside the thing sews,** as in the handle of a cup.

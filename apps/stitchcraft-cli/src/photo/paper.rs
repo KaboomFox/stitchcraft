@@ -32,8 +32,14 @@ const LIGHT: f64 = 85.0;
 const GREY: f64 = 10.0;
 /// How much the paper may change from one pixel to the next.
 const STEP: f64 = 2.5;
-/// How much darker than the paper its shadow may be, how much lighter a place of it, and how far off in hue.
-const SHADE: [f64; 3] = [35.0, 8.0, 6.0];
+/// How much the last pixel of the paper, which has a blend of the thing beside it, may differ from the one before it.
+const LAST: f64 = 5.0;
+/// How much darker than the paper its shadow may be.
+const DARKER: f64 = 35.0;
+/// How much lighter than its edge the paper may be.
+const LIGHTER: f64 = 8.0;
+/// How far from the paper's hue its shadow may lie.
+const HUE: f64 = 6.0;
 /// The least share of what has the paper's colour that is reached from the edge.
 const REACHED: f64 = 0.5;
 /// The fewest pixels of another colour than the paper's in a piece of the thing: 1 mm², the smallest area that sews.
@@ -45,69 +51,57 @@ const SUBJECT: f64 = 0.5;
 /// How many pixels from either side a strip of the subject on the paper is left to the paper: the models draw its outline
 /// up to 3 pixels, 0.75 mm, too wide, which would bring the rim back.
 const STRIP: usize = 2;
+/// How many looks at a pixel finding the paper takes at the most: its colour, 5 at it and those beside it for the paper, 5 for
+/// the subject's strips and 5 for the pieces and the rim.
+const LOOKS: u64 = 16;
 /// How much longer the way from the paper to the thing may be by way of a blend of them.
 const BLEND: f64 = 1.25;
 
 /// The thing on `sheet` without the plain white paper round it, whose pixels are transparent; nothing for any other photo.
 /// `subject` says how much each pixel is the photo's subject, from 0 to 1, where that is known.
 pub fn without(sheet: &Sheet, subject: Option<&[f64]>, meter: &mut Meter) -> Result<Option<Sheet>, Exhausted> {
-    let (width, height) = (sheet.width, sheet.height);
-    let grid = Grid { width, height };
-    // The edge and the steps, the paper, what of it is the subject, the pieces left and the rim.
-    meter.charge(units(width * height).saturating_mul(10))?;
-    let colours: Vec<Option<Colour>> = (0..width * height).map(|at| sheet.at(at)).collect();
-    let edge: Vec<usize> = (0..colours.len()).filter(|at| grid.is_edge(*at)).collect();
-    let known: Vec<Colour> = edge.iter().filter_map(|at| of(&colours, *at)).collect();
-    let Some(paper) = median(&known) else { return Ok(None) };
-    let [l, a, b] = paper;
-    let near = |colour: &Colour| apart(*colour, paper) <= FLAT;
-    if l < LIGHT || (a * a + b * b).sqrt() > GREY || number(known.iter().filter(|colour| near(colour)).count()) < SHARE * number(edge.len()) {
-        return Ok(None);
-    }
-    let grey = |[m, c, d]: &Colour| {
-        let [darker, lighter, hue] = SHADE;
-        l - m < darker && m - l < lighter && ((a - c) * (a - c) + (b - d) * (b - d)).sqrt() <= hue
-    };
-    let is_paper = |at: usize| {
-        let Some(own) = of(&colours, at).filter(grey) else { return false };
-        grid.beside(at).all(|other| of(&colours, other).is_some_and(|other| apart(own, other) <= STEP))
-    };
-    let mut gone = vec![false; colours.len()];
-    let reached = grid.spread(edge, &mut gone, is_paper).len();
-    if number(reached) < REACHED * number(colours.iter().flatten().filter(|colour| near(colour)).count()) {
-        return Ok(None);
-    }
-    // The last pixels of the paper have the thing's blend beside them, a step away, and other paper on their other side.
-    let is_last = |at: &usize| {
-        let Some(own) = of(&colours, *at).filter(grey) else { return false };
-        let next = |other: usize| gone.get(other) == Some(&true) && of(&colours, other).is_some_and(|other| apart(own, other) <= 2.0 * STEP);
-        grid.beside(*at).any(next)
-    };
-    let last: Vec<usize> = (0..colours.len()).filter(is_last).collect();
-    put(&mut gone, last, true);
+    let grid = Grid { width: sheet.width, height: sheet.height };
+    meter.charge(units(sheet.width * sheet.height).saturating_mul(LOOKS))?;
+    let colours: Vec<Option<Colour>> = (0..sheet.width * sheet.height).map(|at| sheet.at(at)).collect();
+    let Some(paper) = grid.paper(&colours) else { return Ok(None) };
+    let Some(mut gone) = grid.reached(&colours, paper) else { return Ok(None) };
     if let Some(subject) = subject {
-        let theirs = grid.wide(&gone.iter().zip(subject).map(|(gone, share)| *gone && *share >= SUBJECT).collect::<Vec<bool>>());
-        put(&mut gone, theirs, false);
+        let theirs: Vec<bool> = gone.iter().zip(subject).map(|(gone, share)| *gone && *share >= SUBJECT).collect();
+        put(&mut gone, &grid.wide(&theirs), false);
     }
-    // What is left is the thing, and grains of the paper.
-    let mut seen = gone.clone();
-    let mut left = 0;
-    for start in 0..colours.len() {
-        let piece = grid.spread(vec![start], &mut seen, |_| true);
-        let others = piece.iter().filter(|at| of(&colours, **at).is_some_and(|colour| !near(&colour))).count();
-        if others >= LEAST {
-            left += 1;
-        } else {
-            put(&mut gone, piece, true);
-        }
-    }
-    Ok((left > 0).then(|| sheet.taking(&grid.rimmed(&gone, &colours))))
+    let thing = grid.keep_things(&mut gone, |at| of(&colours, at).is_some_and(|colour| !is_near(colour, paper)));
+    Ok(thing.then(|| sheet.taking(&grid.rimmed(&gone, &colours))))
+}
+
+/// Whether `share` of `all` or more are `these`.
+fn is_share(these: usize, all: usize, share: f64) -> bool {
+    number(these) >= share * number(all)
+}
+
+/// Whether paper may have the colour `paper`: light and nearly grey.
+fn is_white([l, a, b]: Colour) -> bool {
+    l >= LIGHT && (a * a + b * b).sqrt() <= GREY
+}
+
+/// Whether `colour` is that of the `paper`, but for its shadows.
+fn is_near(colour: Colour, paper: Colour) -> bool {
+    apart(colour, paper) <= FLAT
+}
+
+/// Whether `colour` may be the `paper`'s, in a shadow or not.
+fn is_shade([l, a, b]: Colour, [m, c, d]: Colour) -> bool {
+    m - l <= DARKER && l - m <= LIGHTER && ((a - c) * (a - c) + (b - d) * (b - d)).sqrt() <= HUE
+}
+
+/// Whether `own` is a blend of the `paper` and the `thing`.
+fn is_blend(paper: Colour, own: Colour, thing: Colour) -> bool {
+    apart(paper, own) + apart(own, thing) <= BLEND * apart(paper, thing)
 }
 
 /// Makes the pixels `at` of `all` `is`.
-fn put(all: &mut [bool], at: Vec<usize>, is: bool) {
+fn put(all: &mut [bool], at: &[usize], is: bool) {
     for at in at {
-        if let Some(one) = all.get_mut(at) {
+        if let Some(one) = all.get_mut(*at) {
             *one = is;
         }
     }
@@ -139,8 +133,55 @@ impl Grid {
         [(column > 0).then(|| at - 1), (column + 1 < self.width).then_some(at + 1), at.checked_sub(self.width), below].into_iter().flatten()
     }
 
+    /// The colour of the paper round the picture: the median of its edge, when that is light and enough of the edge is of it.
+    fn paper(self, colours: &[Option<Colour>]) -> Option<Colour> {
+        let edge: Vec<Option<Colour>> = (0..colours.len()).filter(|at| self.is_edge(*at)).map(|at| of(colours, at)).collect();
+        let known: Vec<Colour> = edge.iter().copied().flatten().collect();
+        let paper = median(&known)?;
+        let near = known.iter().filter(|colour| is_near(**colour, paper)).count();
+        (is_white(paper) && is_share(near, edge.len(), SHARE)).then_some(paper)
+    }
+
+    /// Whether each pixel is of the `paper`, reached from the edge; nothing when too little of what has its colour is.
+    fn reached(self, colours: &[Option<Colour>], paper: Colour) -> Option<Vec<bool>> {
+        let shade = |at: usize| of(colours, at).filter(|colour| is_shade(*colour, paper));
+        let is_paper =
+            |at: usize| shade(at).is_some_and(|own| self.beside(at).all(|other| of(colours, other).is_some_and(|other| apart(own, other) <= STEP)));
+        let mut gone = vec![false; colours.len()];
+        let reached = self.spread((0..colours.len()).filter(|at| self.is_edge(*at)), &mut gone, is_paper).len();
+        let near = colours.iter().flatten().filter(|colour| is_near(**colour, paper)).count();
+        if !is_share(reached, near, REACHED) {
+            return None;
+        }
+        let from = |at: usize, own: Colour| {
+            self.beside(at)
+                .filter(|other| gone.get(*other) == Some(&true))
+                .filter_map(|other| of(colours, other))
+                .any(|other| apart(own, other) <= LAST)
+        };
+        let last: Vec<usize> = (0..colours.len()).filter(|at| shade(*at).is_some_and(|own| from(*at, own))).collect();
+        put(&mut gone, &last, true);
+        Some(gone)
+    }
+
+    /// Leaves of what isn't `gone` the pieces with [`LEAST`] pixels or more that `is_thing` holds for: the others are grains of
+    /// the paper, and gone too. Whether any is left.
+    fn keep_things(self, gone: &mut [bool], is_thing: impl Fn(usize) -> bool) -> bool {
+        let mut seen = gone.to_vec();
+        let mut any = false;
+        for start in 0..gone.len() {
+            let piece = self.spread(std::iter::once(start), &mut seen, |_| true);
+            if piece.iter().filter(|at| is_thing(**at)).count() >= LEAST {
+                any = true;
+            } else {
+                put(gone, &piece, true);
+            }
+        }
+        any
+    }
+
     /// The pixels joined to those of `from` at their sides that aren't `seen` and that `is` holds for, now seen.
-    fn spread(self, from: Vec<usize>, seen: &mut [bool], is: impl Fn(usize) -> bool) -> Vec<usize> {
+    fn spread(self, from: impl Iterator<Item = usize>, seen: &mut [bool], is: impl Fn(usize) -> bool) -> Vec<usize> {
         let mut found: Vec<usize> = Vec::new();
         let mut take = |at: usize, found: &mut Vec<usize>| {
             if let Some(seen) = seen.get_mut(at).filter(|seen| !**seen && is(at)) {
@@ -185,9 +226,9 @@ impl Grid {
     fn wide(self, is: &[bool]) -> Vec<usize> {
         let mut core = is.to_vec();
         let not: Vec<bool> = is.iter().map(|is| !is).collect();
-        put(&mut core, self.rings(&not, |_| true, STRIP).concat(), false);
+        put(&mut core, &self.rings(&not, |_| true, STRIP).concat(), false);
         let round = self.rings(&core, |at| is.get(at) == Some(&true), STRIP).concat();
-        put(&mut core, round, true);
+        put(&mut core, &round, true);
         (0..core.len()).filter(|at| core.get(*at) == Some(&true)).collect()
     }
 
@@ -214,7 +255,7 @@ impl Grid {
                 let Some(from) = step(&steps, *at, ring + 2).and_then(|(inner, _)| takes.get(inner).copied().flatten()) else { continue };
                 let paper = steps.get(*at).copied().flatten().and_then(|(_, paper)| of(colours, paper));
                 let (Some(paper), Some(own), Some(thing)) = (paper, of(colours, *at), of(colours, from)) else { continue };
-                if apart(paper, own) + apart(own, thing) <= BLEND * apart(paper, thing) {
+                if is_blend(paper, own, thing) {
                     if let Some(takes) = takes.get_mut(*at) {
                         *takes = Some(from);
                     }
@@ -234,3 +275,6 @@ fn median(colours: &[Colour]) -> Option<Colour> {
     };
     Some([of(|[l, ..]| *l)?, of(|[_, a, _]| *a)?, of(|[.., b]| *b)?])
 }
+
+#[cfg(test)]
+mod tests;

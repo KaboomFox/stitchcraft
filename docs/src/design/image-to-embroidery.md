@@ -560,7 +560,8 @@ the most, and 59 thinner. Heavy narrow faces at 3 mm stay hard to read either wa
 
 ### Choosing a style
 
-The style stays the person's choice (`REQ-AUTO-150`, M13.42). An `auto` style would choose `logo` or `photo`
+The style stays the person's choice (`REQ-AUTO-150`, M13.42), but for a picture that `stitch` traces and
+[recognizes as a photo](#a-photo-recognized-without-a-style). An `auto` style would choose `logo` or `photo`
 from the picture's own measures, and no measure tried chooses well on a varied set. This section keeps
 the evidence, measured on 2026-11-20 on `main` at `6c565e4c`.
 
@@ -7452,7 +7453,7 @@ flat colours, or with a gradient or a shadow, is taken for a photo.
 say. Large photos need it: of 48 of 5 to 42 megapixels 6 have the flat pixels of a drawing. Traced as they are, 5 of
 them became 3,522 to 28,633 shapes. `SC-I1208` says when the pixels are a drawing's. A logo planned in the photo
 style takes colours of its soft edges, so it is planned without. Without a style,
-[a second test](#a-photo-that-passes-for-a-drawing) tells such a photo.
+[2 more tests](#a-photo-that-passes-for-a-drawing) tell such a photo.
 
 **The size.** The photo is resampled to 8 pixels to the millimetre of the size it sews at
 (`photo/sheet.rs`), in light. A photo of 12 megapixels takes no more work after that than a small one.
@@ -7778,19 +7779,83 @@ parts them. One of the 6 photos has 918 shapes in its own colours, and another h
 **What changes.** Of the 6 photos, 90 mm large, 2 were planned before M13.115, in 265 and 377 seconds. One ended with `SC-E0004`
 after 565 seconds. The documents of 2 were larger than the 64 MB `stitch` reads (`SC-E0816`), and one plan was stopped for lack of
 memory on a machine of 8 GB. Now each is planned, in 9 to 18 seconds, 7 to 16 of them processor time. At 60, 75, 90 and 120 mm and as large as
-the hoop holds they sew in at most 8 colours and 8 thread changes. Such a photo is planned as any other without a style, so its largest area is left out as the
-background, and 5 of those 30 plans sew over 4 fills on a spot, up to 7.0 (M13.120). For the 405 drawings and flat photos of the measured set that
+the hoop holds they sew in at most 8 colours and 8 thread changes. 5 of those 30 plans sewed over 4 fills on a spot, up to 7.0, until such a photo
+got [the whole photo style](#a-photo-recognized-without-a-style). For the 405 drawings and flat photos of the measured set that
 pass the first test, VectorCraft gets the same bytes as before.
 
 **Photos under the bound.** Made smaller, a photo has fewer pieces. The 6 and 3 others of the 48 pass for a drawing at 300 to 3,000 pixels
 in 33 pictures. 10 of those fall into more than 9,000 pieces, all 1,200 pixels wide or more. The other 23, and one of 250 small photos,
-are traced as drawings, in 1 to 32 seconds of processor time and 4 to 848 shapes. Most look truer laid as a photo, which `--style photo` does.
+were traced as drawings, in 1 to 32 seconds of processor time and 4 to 848 shapes. Most look truer laid as a photo.
+
+**Rough places** (M13.120, `REQ-CLI-048`, `photo/rough.rs`) tell 9 of those 24, and 9 of 12 pictures of things on white paper that
+passed for drawings. Fur, leaves and stone are nowhere flat, and light and dark change to and fro in them. A drawing's areas are
+flat, and its soft edges and shadows get darker one way. So a pixel is rough when no pixel up to 8 across and down from it is
+flat, and the changes in lightness round it are steep and point different ways. Small letters are rough too, so a photo
+needs 11,000 rough pixels, and they must be 7.5 % or more of the picture without its plain ground.
+
+| Pictures | How many | Rough pixels, where their share is 7.5 % or more | Share, where there are 11,000 or more |
+|---|---|---|---|
+| drawings, and photos laid flat, 300 to 6,000 pixels wide, clean, enlarged, with shadows and as JPEG files | 4,777 | 5,614 at the most | 0.2 % at the most |
+| photos told now | 18 | 11,780 at the least | 8.3 % at the least |
+
+The bound of 11,000 also keeps small pictures out: a photo 300 pixels wide with 10,304 is still traced as a drawing. The
+search takes up to 4 seconds on 24 megapixels, on a busy machine. The pieces for each pixel, the flat share of what isn't ground and
+the distance from the blends of 2 colours were measured too, and part nothing.
 
 **Photos laid flat already**, by a posterizing program, stay drawings. They hold few colours on purpose, and their
 patches trace as they are.
 
 **`--style logo`** says that the picture is a drawing, and the pieces aren't counted. Such a photo is then traced as before M13.115. Of 2 tried, one was planned in
 175 seconds and one ended with `SC-E0004` after 405.
+
+## A photo recognized without a style
+
+M13.120 (`REQ-CLI-046`, `REQ-CLI-047`). Most people won't know `--style photo`. Until M13.120 a photo without it was laid flat as a photo and
+then planned with the defaults, which are a logo's. Now it gets the whole style: every setting, the second picture in favour of its subject and the plans again where it sews
+thick. `SC-I1216` says so, and that `--style logo` chooses otherwise. There is one list of settings, the preset `photo` in the engine's
+`auto/rules.rs`. What was said of the trace picks it (`ReadingArgs::rules_of` in `cli.rs`), so the machine file has the same bytes as with
+`--style photo`.
+
+**What it changes.** 122 photos, 90 mm large, planned on 2026-12-26 without a style, as `main` did and now:
+
+| | Before | Now |
+|---|---|---|
+| over 4 fills on a spot | 44, up to 6.7 | none, up to 3.995 |
+| largest area left out | 43 | 2, both white paper |
+| thread changes | 7.7 on average, 9 at the most | 8.1 on average, 9 at the most |
+| stitches, on average | 20,356 | 21,016 |
+| threads cut, in all | 7,083 | 6,511 |
+| processor time, on average | 7.1 s | 12.4 s |
+
+Among the 41 areas that were lost and now sew are a night sky, the sea and the dark head of a dog. 36 of the photos were looked at blind,
+columns shuffled: 17 are better, 3 slightly worse and 16 alike. 10 of the photos at 60, 75 and 120 mm and at the hoop's size gave 17 plans of
+40 over 4 fills before and none now, and take 15 seconds of processor time for 9.
+
+**Plain white paper** (`photo/paper.rs`, `REQ-CLI-047`). A thing photographed on paper is wanted without it: the paper is the fabric's own colour, and sewn it is a grey
+square with more stitches than the thing. So without a style the paper is left out, and `SC-I1217` says that `--style photo` sews it.
+
+<!-- shot: photo-on-paper -->
+![TODO](../images/generated/photo-on-paper.png)
+<!-- /shot -->
+
+1. **Which photo.** 80 % or more of the picture's edge lies within 10 of one light, nearly grey colour. 96 pictures of 24 things on 4 papers have
+   97.8 % or more. Of the photos without paper one has more than 57 %, a pale pavement from above.
+2. **How far it goes.** From the edge on, while it changes by 2.5 or less from one pixel to the next and stays grey. A soft shadow
+   goes with it, and a pale outline stops it. The pavement's joints stop it too: 27 % of what has its colour is reached, for 89 % or more
+   of a paper, so under a half is no paper.
+3. **What it can't take.** A white dog is as light and smooth as the paper in places. What the cut-out's models find to be the
+   subject by a half stays, but for strips up to 1 mm wide, since the models draw an outline a little wide.
+4. **The rim.** Up to 3 pixels at the thing's edge are blends with the paper. They take the thing's colour, or a pale line would sew round it.
+5. **The outline.** The paper ends at whole pixels of 0.25 mm, which gave the fills a ragged edge. So the outline is smoothed
+   over 0.35 mm and cut on pixels half as large.
+
+20 pictures of things on paper take 10,792 stitches on average, 13,020 before, and sew 3.9 fills at the most, 4.4 before. The paper is taken out before the colours are picked, so all 8 are the thing's.
+Tried first, the engine's own [background rule](#a-photos-lowest-shape-measured) left out the paper alone. The shadows and a pale rim sewed, and a pale head was lost with the paper.
+
+**What it doesn't do.** Paper that a thing encloses, as between a tail and a leg, sews. So do snow and a pale pavement, which are places. With
+`--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
+picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
+the subject here, so a white thing in a real photo may fare worse than the white dog did.
 
 ## A picture in 6 threads
 

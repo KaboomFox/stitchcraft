@@ -1574,6 +1574,12 @@ picture = "photo-or-drawing"
 alt = "On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing. It shows hundreds of separate leaves, small green or brown discs on white and on the trunk. On the right, the same part laid flat as a photo. The crown is a few broad patches of light and dark green. They turn grey-green and grey where the leaves thin out, and the brown trunk stands beside them."
 
 [[shot]]
+id = "photo-on-paper"
+kind = "picture"
+picture = "photo-on-paper"
+alt = "TODO"
+
+[[shot]]
 id = "photo-shared-thread"
 kind = "picture"
 fixture = "docs/fixtures/shared-thread.svg"

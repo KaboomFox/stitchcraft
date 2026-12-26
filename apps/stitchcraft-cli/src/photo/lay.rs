@@ -583,6 +583,35 @@ mod tests {
     }
 
     #[test]
+    fn req_cli_047_the_outline_of_a_thing_is_smooth_and_what_it_gains_is_in_the_nearest_thread() {
+        let mut meter = Budget::DEFAULT.meter();
+        // A thing whose top steps down by a pixel of the sheet every 6 across, dark to the left of the middle.
+        let [dark, light] = [40, 90].map(|code| Rgb::new(code, code, code));
+        let top = |x: usize| 6 + x / 6;
+        let pixel = |at: usize| (at / 36 >= top(at % 36)).then_some(if at % 36 < 18 { dark } else { light });
+        let sheet = Sheet::new(36, 4.0, (0..36 * 36).map(pixel).collect());
+        let mut cloth = Cloth::new(&sheet, (&[0.0; 36 * 36], &[]), &[dark, light], 1.0, &mut meter).unwrap();
+        let tops = |cloth: &Cloth| -> Vec<usize> { (0..72).map(|x| (0..72).find(|y| cloth.at(y * 72 + x).is_some()).unwrap()).collect() };
+        let steps = |tops: &[usize]| tops.windows(2).map(|two| two[0].abs_diff(two[1])).max();
+        let before = tops(&cloth);
+        assert_eq!(steps(&before), Some(2));
+        cloth.cut(&sheet, &mut meter).unwrap();
+        let after = tops(&cloth);
+        // As high as before to within a pixel, and no step but of one finer pixel.
+        assert_eq!(steps(&after), Some(1), "{after:?}");
+        assert!(before.iter().zip(&after).all(|(before, after)| before.abs_diff(*after) < 2), "{before:?} {after:?}");
+        assert!(before.iter().zip(&after).any(|(before, after)| after < before) && before.iter().zip(&after).any(|(before, after)| after > before));
+        // Beside the line where the 2 threads meet, either may be the nearest.
+        for (x, y) in after.iter().enumerate().filter(|(x, _)| x.abs_diff(36) > 3) {
+            assert!((*y..72).all(|y| cloth.at(y * 72 + x) == Some(u16::from(x >= 36))), "{x}");
+        }
+        // Where nothing is laid there is no thread to take.
+        let mut bare = Cloth { laid: vec![None; 72 * 72], ..cloth };
+        bare.cut(&sheet, &mut meter).unwrap();
+        assert!(bare.laid.iter().all(Option::is_none));
+    }
+
+    #[test]
     fn req_cli_043_a_laid_picture_is_shown_on_its_photo_s_pixels_each_the_mean_of_those_laid() {
         let mut meter = Budget::DEFAULT.meter();
         let grey = |code: u8| Rgb::new(code, code, code);

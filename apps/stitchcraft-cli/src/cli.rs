@@ -725,10 +725,30 @@ impl From<Format> for FormatId {
 
 #[cfg(test)]
 mod tests {
-    use clap::ValueEnum;
+    use stitchcraft_engine::auto::IGNORE_BACKGROUND;
     use stitchcraft_plan::thickness::{Limits, ORDINARY};
 
-    use super::PreviewStyle;
+    use super::*;
+
+    #[test]
+    fn req_cli_046_a_picture_told_a_photo_gets_the_settings_of_the_photo_style_after_those_given() {
+        let set = |key: &str, value: &str| (key.to_string(), value.to_string());
+        let told = |code: Code| [Diagnostic::new(Code::PhotoLaid, "laid"), Diagnostic::new(code, "told")];
+        let style = |name: &str| style(name).unwrap();
+        let photo = ReadingArgs { style: Some(style("photo")), ..ReadingArgs::default() }.rules();
+        for code in [Code::PhotoStyled, Code::PhotoOnPaper] {
+            assert_eq!(ReadingArgs::default().rules_of(&told(code)), photo);
+            // A setting given goes first, and in place of the style's.
+            let given = ReadingArgs { set: vec![set(IGNORE_BACKGROUND, "true")], ..ReadingArgs::default() }.rules_of(&told(code));
+            assert_eq!((given.len(), &given[0]), (photo.len(), &set(IGNORE_BACKGROUND, "true")));
+            // So does a style.
+            let logo = ReadingArgs { style: Some(style("logo")), ..ReadingArgs::default() };
+            assert_eq!(logo.rules_of(&told(code)), logo.rules());
+        }
+        // Any other design gets none, nor a picture told a drawing but for its thin parts.
+        assert!(ReadingArgs::default().rules_of(&told(Code::PhotoSubjectFavoured)).is_empty());
+        assert_eq!(ReadingArgs::default().rules_of(&told(Code::DrawingColours)), [set(FILL_UNEVEN, "false")]);
+    }
 
     #[test]
     fn req_rnd_004_the_thickness_styles_help_names_the_steps_the_renderer_draws() {

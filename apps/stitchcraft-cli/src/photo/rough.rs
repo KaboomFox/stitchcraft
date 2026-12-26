@@ -36,11 +36,16 @@ const LIGHTNESS: [i64; 3] = [3, 6, 1];
 /// Whether `picture`, whose flat pixels are a drawing's, has the rough places of a photo.
 pub fn is_rough(picture: Pixels<'_>, meter: &mut Meter) -> Result<bool, Exhausted> {
     let (rough, rest) = rough(picture, meter)?;
-    Ok(rough >= LEAST && number(rough) >= SHARE * number(rest))
+    Ok(is_photo(rough, rest))
+}
+
+/// Whether a picture with `rough` pixels, of which `rest` aren't its plain ground, is a photo.
+fn is_photo(rough: usize, rest: usize) -> bool {
+    rough >= LEAST && number(rough) >= SHARE * number(rest)
 }
 
 /// How many pixels of `picture` are rough, and how many opaque ones aren't of its plain ground.
-pub fn rough(picture: Pixels<'_>, meter: &mut Meter) -> Result<(usize, usize), Exhausted> {
+fn rough(picture: Pixels<'_>, meter: &mut Meter) -> Result<(usize, usize), Exhausted> {
     let Pixels { width, height, rgba } = picture;
     // Its ground, its flat pixels and its slopes, each of these 2 twice, as a window comes to them and leaves them.
     meter.charge(units(width * height).saturating_mul(5))?;
@@ -55,12 +60,17 @@ pub fn rough(picture: Pixels<'_>, meter: &mut Meter) -> Result<(usize, usize), E
             rest += usize::from(!ground.is_some_and(|ground| within(pixel, ground, GROUND)));
             let reach = |at: usize, side: usize| (at + ROUND).min(side - 1) - at.saturating_sub(ROUND) + 1;
             let round = number(reach(column, width) * reach(row, height));
-            let [across, down, length] = [across, down, length].map(whole);
-            let steep = length > STEEP * SLOPE * round;
-            rough += usize::from(flat == 0 && steep && (across * across + down * down).sqrt() < AGREE * length);
+            rough += usize::from(flat == 0 && is_steep_to_and_fro([across, down, length], round));
         }
     }
     Ok((rough, rest))
+}
+
+/// Whether the slopes of `round` pixels, whose sums across and down and of their lengths are `slopes`, are steep and point
+/// different ways.
+fn is_steep_to_and_fro(slopes: [i64; 3], round: f64) -> bool {
+    let [across, down, length] = slopes.map(whole);
+    length > STEEP * SLOPE * round && (across * across + down * down).sqrt() < AGREE * length
 }
 
 /// What a slope of 1 level for each pixel is as [`Seen::slope`] gives it: lightness in tenths, over 2 pixels.
@@ -193,3 +203,6 @@ fn add<const N: usize>(sum: &mut [i64; N], part: [i64; N], times: i64) {
         *sum += times * part;
     }
 }
+
+#[cfg(test)]
+mod tests;
