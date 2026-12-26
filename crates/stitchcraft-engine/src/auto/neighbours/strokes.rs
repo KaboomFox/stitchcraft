@@ -34,7 +34,7 @@ use crate::normalize::along::Along;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::cut::inside;
 use crate::normalize::region::geom::Envelope;
-use crate::normalize::region::ops::{buffered, difference, intersection, union};
+use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
 use crate::normalize::stroke::{end_directions, flattened};
 
 /// How far under what hides it a line sews on, in millimetres: more than its thread pulls in lengthwise, and less than a
@@ -336,7 +336,10 @@ fn pieces(
 ) -> Result<Option<Vec<(Subpath, [bool; 2])>>, Failed> {
     let hiding = joined(buffered(&joined(union([hiding], meter))?, SLIP, meter))?;
     let mut shows = joined(difference(&own.parts, &hiding, meter))?;
-    shows.retain(|part| !speck(part.area(), smallest));
+    // A subpath too small to sew isn't hidden: what sews it says that it is left out.
+    if !speck(area_of(&own.parts), smallest) {
+        shows.retain(|part| !speck(part.area(), smallest));
+    }
     if shows.is_empty() {
         return Ok(Some(Vec::new()));
     }

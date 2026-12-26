@@ -19,7 +19,9 @@ use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Rgb, Role, StitchPlan, Thread, profiles};
-use stitchcraft_testkit::designs::{self, along, automatic, columns, fill, in_place, line, outlined, planned, polylines, rings, widened};
+use stitchcraft_testkit::designs::{
+    self, along, automatic, columns, fill, in_place, line, outlined, planned, polylines, rings, whole_lines, widened,
+};
 
 type Pt = (f64, f64);
 
@@ -315,7 +317,7 @@ fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
     }
     for i in 0..n {
         let end = (r * dir(turn(i)).0, r * dir(turn(i)).1);
-        elements.push(outlined(widened(along(&format!("spoke{i}"), polylines(&[&[(0.0, 0.0), end]]), &WHEEL[0], settings), w)));
+        elements.push(whole_lines(outlined(widened(along(&format!("spoke{i}"), polylines(&[&[(0.0, 0.0), end]]), &WHEEL[0], settings), w))));
     }
     Design::new(elements, DesignSettings::default()).unwrap()
 }
