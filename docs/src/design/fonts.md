@@ -1549,8 +1549,8 @@ their foot, as [a picture's are](image-to-embroidery.md#letters-joined-at-their-
 - **The dot of an i.** A mark above its letter sews before it. The thread enters the letter at its foot, goes straight up
   it, and on to the mark, and the letter's rows then cover the way. Before, a thread ran to the dot at the letters' head.
   An accent over a letter that a straight way up would leave, such as an `é`, is reached as before.
-- **Across a word space** the thread is still a jump, from foot to foot. It is as many threads to cut, each about a
-  millimetre longer. From 10 mm on the letters are joined where they come nearest, since a longer thread would ask for
+- **Across a word space** the thread is still a jump, from foot to foot. It is about as many threads to cut, each about
+  2 mm longer. From 10 mm on the letters are joined where they come nearest, since a longer thread would ask for
   [a stop](image-to-embroidery.md#a-stop-before-the-longest-jump-threads).
 - **A letter that can't end at its place.** A letter gives up a way that sews thick, so it may end at its head whatever it
   is told. It then sews as before, and isn't joined. In the experiment the next letter had started at the foot by then,
