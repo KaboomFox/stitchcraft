@@ -7841,7 +7841,7 @@ square with more stitches than the thing. So without a style the paper is left o
 1. **Which photo.** 80 % or more of the picture's edge lies within 10 of one light, nearly grey colour. 96 pictures of 24 things on 4 papers have
    97.8 % or more. Of the photos without paper one has more than 57 %, a pale pavement from above.
 2. **How far it goes.** From the edge on, while each pixel is grey and within 2.5 of the ones beside it. A soft shadow
-   goes with it, and a pale outline stops it. The pavement's joints stop it too. Of what has its colour 27 % is reached, where a paper has 89 % or more.
+   goes with it, and a pale outline stops it. The pavement's joints stop it too, 90 mm large. Of what has its colour 27 % is reached, where a paper has 89 % or more.
    The bound is a half.
 3. **What it can't take.** A white dog is as light and smooth as the paper in places. What the cut-out's models find to be the
    subject by a half stays, but for strips up to 1 mm wide, since the models draw an outline a little wide.
@@ -7852,7 +7852,8 @@ square with more stitches than the thing. So without a style the paper is left o
 20 pictures of things on paper take 10,792 stitches on average, 13,020 before, and sew 3.9 fills at the most, 4.4 before. The paper is taken out before the colours are picked, so all 8 are the thing's.
 Tried first, the engine's own [background rule](#a-photos-lowest-shape-measured) left out the paper alone. The shadows and a pale rim sewed, and a pale head was lost with the paper.
 
-**What it doesn't do.** Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So do snow and a pale pavement, which are places. With
+**What it doesn't do.** Laid in the photo style, a leopard on white loses many of its spots. Paper that a thing encloses, as between a tail and a leg, sews. So does snow, which is a place. The answer can hang on the size. At 90 and
+120 mm the pale pavement sews. At 60 and 75 mm its joints are finer than the pixels it is laid from, so it is left out as paper. With
 `--keep-colour` or `--drop-colour` the models don't run, so a white thing on white can lose parts. On 1 of the 122 photos the second
 picture costs a dog the tan spots over its eyes, as it does with `--style photo`. The 24 things were cut out of photos by the same models that hold
 the subject here, so a white thing in a real photo may fare worse than the white dog did.

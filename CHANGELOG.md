@@ -26,7 +26,7 @@ What a user can do with this version, before its first release. The entries belo
   fills. Now 2 leave out an area, both of them white paper, and none sews over 4. `SC-I1216` says so, and
   `--style logo` chooses otherwise. The plain white paper round a thing is left out with its shadows (`SC-I1217`), and `--style photo` sews
   it. Fur, leaves and stone also tell a photo that passed for a drawing. A plan takes 12.4 seconds of processor time on
-  average where it took 7.1. Snow and a pale pavement now sew.
+  average where it took 7.1. Snow now sews, and so does a pale pavement from 90 mm on.
 - M13.115: a photo given without a style is laid as a photo when it only passes for a flat drawing
   ([design](docs/src/design/image-to-embroidery.md#a-photo-that-passes-for-a-drawing), `REQ-CLI-045`). A dark tree before a white sky has a
   drawing's flat pixels, and was traced leaf by leaf. Now a picture that falls into more than 9,000 pieces is no
