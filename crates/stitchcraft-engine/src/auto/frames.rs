@@ -274,7 +274,7 @@ fn ring(polygon: &Polygon, meter: &mut Meter) -> Result<Option<Ring>, Exhausted>
         all += 1;
         even += u32::from((outer - half).abs() <= within && (inner - half).abs() <= within);
     }
-    if f64::from(even) < EVEN * f64::from(all) {
+    if !mostly(even, all) {
         return Ok(None);
     }
     // From the inner edge a sharp corner's sides are as far as any, and from the middle its inner corner is not.
@@ -283,6 +283,11 @@ fn ring(polygon: &Polygon, meter: &mut Meter) -> Result<Option<Ring>, Exhausted>
         miss = miss.max(away(place, middle, meter)? - half);
     }
     Ok(Some(Ring { middle: middle.clone(), width, miss }))
+}
+
+/// Whether `even` of a ring's `all` places are [`EVEN`] of them or more.
+fn mostly(even: u32, all: u32) -> bool {
+    f64::from(even) >= EVEN * f64::from(all)
 }
 
 /// Whether the ring `at` is a strip of the ground between 2 frames: it lies in the hole of another ring, and an area in its

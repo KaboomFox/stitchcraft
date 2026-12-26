@@ -65,6 +65,8 @@ fn req_auto_250_a_ring_is_even_along_most_of_its_middle() {
     let uneven = |more: f64| ring(&round(rect((3.0, 3.0 + more), (54.0, 34.0 - more))), &mut meter()).unwrap().is_some();
     assert!(uneven(0.0) && uneven(0.8));
     assert!(!uneven(6.0));
+    // 3 places of 5 are 60 % of them.
+    assert!(mostly(3, 5) && !mostly(2, 5) && mostly(6, 10) && !mostly(5, 10));
 }
 
 #[test]
