@@ -212,7 +212,8 @@ fn joined_borders(
                 gone.push(border);
             }
             Err(failed) => {
-                said.extend(failed.said("what of this area's border shows", "the border sews as a line", work.each, Some(drawn.id.clone())))
+                let (finding, consequence) = ("what of this area's border shows", "the border sews as a line");
+                said.extend(failed.said(finding, consequence, work.each, Some(drawn.id.clone())));
             }
         }
     }
@@ -320,6 +321,9 @@ fn returns(a: Point, b: Point) -> bool {
     a.distance(b) < SLIP + STEP
 }
 
+/// A piece of a line that sews, and which of its ends were cut.
+type Piece = (Subpath, [bool; 2]);
+
 /// A run of places along a line that show, sewn as one piece.
 struct Run {
     /// Whether it starts where the line folds back on itself, which is an end of the line.
@@ -338,7 +342,7 @@ fn pieces(
     style: Style,
     (own, hiding, smallest): (&Cover, &[Polygon], f64),
     meter: &mut Meter,
-) -> Result<Option<Vec<(Subpath, [bool; 2])>>, Failed> {
+) -> Result<Option<Vec<Piece>>, Failed> {
     let hiding = joined(buffered(&joined(union([hiding], meter))?, SLIP, meter))?;
     let mut shows = joined(difference(&own.parts, &hiding, meter))?;
     // A subpath too small to sew isn't hidden: what sews it says that it is left out.
@@ -357,7 +361,8 @@ fn pieces(
     points.extend(points.last().and_then(|&last| along(last, end, cap)));
     let mut line = Along::new(&points, meter)?;
     let long = line.length();
-    let count = ((long / STEP).ceil() as usize).max(1);
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A length in steps, from 1 on.
+    let count = (long / STEP).ceil().max(1.0) as usize;
     let step = long / count as f64;
     let mut looks = looks(&line, (count, step), (subpath.closed, cap), (&shows, half), meter)?;
     let turned;
@@ -468,6 +473,7 @@ fn looks(
         let at = (nth as f64 + 0.5) * step;
         Spot { at, here: line.point(at), way: line.way(at).unwrap_or_default(), cap: at < cap || at > long - cap }
     };
+    meter.charge(count as u64)?;
     let spots: Vec<Spot> = (0..count).map(spot).collect();
     let mut looks = Vec::with_capacity(count);
     for (nth, spot) in spots.iter().enumerate() {

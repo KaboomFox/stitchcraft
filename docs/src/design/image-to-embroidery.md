@@ -717,7 +717,7 @@ A drawing with each of these, with the setting off and on:
 - **A line is hardly widened for the pull**, by 0.15 mm on each side at the most. By its own share a line 2.5 mm wide sewed 3 mm wide, and
   now it sews 2.8.
 
-The rules change no [frame of a traced picture](#frames-sew-as-satin), and no picture traced in flat colours changes.
+A [frame of a traced picture](#frames-sew-as-satin) sews as before, and so does every picture traced in flat colours.
 
 Measured on 2026-12-26 against `main` at `6476bfc9`, on 60 drawings made by people under open licences, half of them with
 outlines. Each was sewn at 3 sizes, and 32 to 33 of the 60 change:
