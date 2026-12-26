@@ -62,11 +62,12 @@ macro_rules! auto_codes {
         /// under them do (SC-I0908), the covered part is cut away, its overlap inside the covering area's edge,
         /// and sewn once. The running stitch or the satin column along a narrow part of an area covers that part
         /// as an area does: the areas of other shapes sewn before it are cut away under it, and when the shapes
-        /// sewn after it cover the part whole it sews nothing. A satin column or a line digitized from a stroke
-        /// and sewn after an area goes over it, and the area is sewn whole under it.
+        /// sewn after it cover the part whole it sews nothing. Under a satin column digitized from a stroke the area is cut
+        /// away too, its pull compensation inside the line's edge (`auto_clean_lines`). Under a line that runs it is sewn whole.
         ///
         /// The message counts the areas that reach under others and those cut away. An area that the areas drawn
-        /// or sewn after it cover whole sews nothing, and the message names it, as it does a narrow part's line.
+        /// or sewn after it cover whole sews nothing, and the message names it, as it does a narrow part's line and a line
+        /// that lies whole under other shapes and lines.
         /// It also
         /// names an area whose neighbours need more work to find than the budget allows it, which neither reaches
         /// under them nor is cut away, and a satin column whose area needs more, which the areas before it don't
@@ -133,11 +134,15 @@ macro_rules! auto_codes {
         /// narrow columns between the details. An area that sews as satin columns, such as a letter or an
         /// outline, keeps its holes, and the shapes in them sew beside it.
         ///
-        /// The message counts the areas that sew only what shows of them and those digitized whole under their
-        /// details. It also names an area whose layers need more work to find than the budget allows: one whose
+        /// A line sews only what shows of it too, unless it sets `auto_clean_lines` off: not where shapes drawn after it or
+        /// lines of its own colour hide it, and once where it goes back over itself. A stroke in a fill's own colour along
+        /// the fill's edge becomes part of the fill.
+        ///
+        /// The message counts the areas and the lines that sew only what shows of them, and the areas digitized whole under
+        /// their details. It also names an area whose layers need more work to find than the budget allows: one whose
         /// part that shows can't be found is sewn as it is drawn, in its place, or left out whole when it is the
         /// background; one whose holes can't be found keeps them open; one that can't be moved keeps its place;
-        /// and one whose region can't be given is sewn as it is drawn. To sew a shape as it is drawn, give it
+        /// and one whose region can't be given is sewn as it is drawn, and so is such a line. To sew a shape as it is drawn, give it
         /// settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.
         ///
         /// All the areas of a design together have 4 times that work. A photo traced in the machine's threads makes

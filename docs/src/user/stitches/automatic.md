@@ -387,7 +387,8 @@ in 6 steps:
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,
    1 mm inside their edges, so that each place sews once. A satin column sews 1 mm past a side that a
    shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`). A line's
-   column sews a tenth of its width past its sides, 0.4 mm at the most.
+   column sews a tenth of its width past its sides, 0.15 mm at the most. A drawing's lines sew only where they show, and a
+   fill lies 0.4 mm under the edge of a line on it. Turn **Clean lines** off (`auto_clean_lines`) to sew every line whole.
 6. **The base layer.** One open underlay sews first under the whole design
    ([covering the fabric](#covering-the-fabric)).
 

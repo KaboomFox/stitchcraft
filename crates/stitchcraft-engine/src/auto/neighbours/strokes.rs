@@ -386,8 +386,11 @@ fn pieces(
         let first = if folded { line.snapped(first, STEP) } else { first };
         match runs.last_mut() {
             Some(run) if !worth(first - run.to, half) => {
-                if returns(line.point(run.to), line.point(first)) {
-                    run.detours.push((run.to, first));
+                let left = line.point(run.to);
+                if returns(left, line.point(first)) {
+                    // It goes on from where it passes the place that it left, and never back.
+                    let on = line.part(first, last);
+                    run.detours.push((run.to, first + Along::new(&on, meter)?.project(left, meter)?));
                 }
                 run.to = last;
             }

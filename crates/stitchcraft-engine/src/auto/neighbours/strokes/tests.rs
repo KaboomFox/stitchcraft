@@ -249,9 +249,12 @@ fn req_auto_258_a_line_that_goes_back_over_itself_sews_once() {
     let found = pieces_of("back", vec![line("back", vec![back])]);
     assert!(found.len() == 1 && found[0].from == (20.0, 0.0) && found[0].to == (0.0, 0.0) && found[0].cut == [false; 2], "{found:?}");
     // Back for less than a cut takes, and on: straight on.
-    let mouth = Subpath { start: p((46.0, 60.0)), segments: vec![Segment::Cubic(p((48.2, 60.0)), p((44.9, 60.0)), p((47.95, 60.0)))], closed: false };
-    let found = pieces_of("mouth", vec![line("mouth", vec![mouth])]);
-    assert!(found.len() == 1 && (found[0].length - 1.95).abs() < 1e-6 && found[0].cut == [false; 2], "{found:?}");
+    for (one, two, end) in [(48.2, 44.9, 47.95), (49.0, 44.5, 48.0), (50.0, 44.0, 48.0)] {
+        let bent = Segment::Cubic(p((one, 60.0)), p((two, 60.0)), p((end, 60.0)));
+        let mouth = Subpath { start: p((46.0, 60.0)), segments: vec![bent], closed: false };
+        let found = pieces_of("mouth", vec![line("mouth", vec![mouth])]);
+        assert!(found.len() == 1 && (found[0].length - (end - 46.0)).abs() < 1e-6 && found[0].cut == [false; 2], "{found:?}");
+    }
     // Twice round the same ring: once.
     let square = [(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0)];
     let twice: Vec<(f64, f64)> = square.iter().chain(&square).copied().collect();
