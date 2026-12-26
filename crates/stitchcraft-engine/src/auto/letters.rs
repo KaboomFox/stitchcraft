@@ -164,6 +164,17 @@ pub(crate) fn own_pull(width: f64, rules: &AutoParams) -> f64 {
     micrometres(rules.auto_pull_compensation_mm.get().min(PULL_SHARE * width).max(LEAST_PULL)) / 1000.0
 }
 
+/// The most that a line a person drew is widened on each side for the pull, in millimetres (`REQ-AUTO-261`): at its own
+/// share a line 2.5 mm wide sewed half a millimetre wider than it was drawn.
+const LINE_PULL: f64 = 0.15;
+
+/// The pull compensation on each side of a line's column drawn with `style`, by `rules`: [`own_pull`], and no more than
+/// [`LINE_PULL`] for a line a person drew.
+pub(super) fn line_pull(style: super::Style, rules: &AutoParams) -> f64 {
+    let own = own_pull(style.width.get(), rules);
+    if style.slim { own.min(LINE_PULL) } else { own }
+}
+
 /// The pull compensation on each side of a glyph's column `width` millimetres wide, `own` on each by its width,
 /// none on a side along a hole kept `open`: where it `widens`, the column is widened to `narrowest` by what it
 /// lacks, shared between its sides with no hole kept open (`REQ-FONT-060`). Then a side with only `room` millimetres of fabric beside it

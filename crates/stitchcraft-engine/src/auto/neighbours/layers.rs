@@ -53,7 +53,8 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Meter, Mm};
 
 use super::background::{BACKGROUND_MARGIN, inside};
 use super::order::{drawn, overlap};
-use super::under::covered;
+use super::strokes::{self, Ends};
+use super::under::{AREA_COVERED, covered};
 use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of, speck};
 use crate::auto::columns::{filled, ring_crowds};
 use crate::auto::narrow::within;
@@ -70,15 +71,15 @@ const WHOLE: u64 = 4;
 
 /// The work that flattening a design's layers may take: each step of an area has the `each` budget to itself, and all of
 /// them together have what is `left`.
-struct Work<'b> {
-    each: &'b Budget,
+pub(super) struct Work<'b> {
+    pub(super) each: &'b Budget,
     left: u64,
     /// How many steps went without for the design's sake.
     without: usize,
 }
 
-/// Why a step of an area gave nothing.
-enum Left {
+/// Why a step of an area, or of a line, gave nothing.
+pub(super) enum Left {
     /// The step itself failed.
     Step(Failed),
     /// The areas before it spent what the design has, which is said once for all.
@@ -87,7 +88,7 @@ enum Left {
 
 impl Work<'_> {
     /// `step` with the work it may take: the budget's, or what the design has left when that is less.
-    fn step<T>(&mut self, step: impl FnOnce(&mut Meter) -> Result<T, Failed>) -> Result<T, Left> {
+    pub(super) fn step<T>(&mut self, step: impl FnOnce(&mut Meter) -> Result<T, Failed>) -> Result<T, Left> {
         let most = self.each.max_work.min(self.left);
         let mut meter = Budget { max_work: most, ..*self.each }.meter();
         let done = step(&mut meter);
@@ -130,14 +131,16 @@ pub(in crate::auto) struct Flattened<'d> {
     /// What shows of each area digitized whole under its details, by its place in the design: a guide
     /// steers such an area only where it shows (`REQ-AUTO-109`).
     pub(in crate::auto) shown: BTreeMap<usize, Vec<Polygon>>,
+    /// Which ends of its subpaths a line cut to what shows of it was cut at (`strokes`).
+    pub(in crate::auto) ends: Ends,
 }
 
 impl Flattened<'_> {
     /// These, with elements of their own, to keep while the design is planned again.
     pub(in crate::auto) fn owned(&self) -> Flattened<'static> {
-        let Flattened { elements, kept, said, shown } = self.clone();
+        let Flattened { elements, kept, said, shown, ends } = self.clone();
         let elements = elements.into_iter().map(|(index, element)| (index, Cow::Owned(element.into_owned()))).collect();
-        Flattened { elements, kept, said, shown }
+        Flattened { elements, kept, said, shown, ends }
     }
 }
 
@@ -219,7 +222,7 @@ fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], backgr
             Some(layer) if !layer.shown.is_empty() => order.push(index),
             None if !lowest => order.push(index),
             Some(_) if !lowest => {
-                said.push(covered(element.id.clone()));
+                said.push(covered(element.id.clone(), AREA_COVERED));
                 said.extend(trim_or_stop_left_out(element).map(|left| left.with_element(element.id.clone())));
             }
             // The background, left out whole.
@@ -259,15 +262,17 @@ fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], backgr
             }
         }
     }
+    let areas = layers.into_iter().map(|layer| layer.map(|layer| layer.drawn)).collect();
+    let lines = strokes::shown(sewing, elements, rules, areas, (&mut work, &mut said));
     said.extend(work.said(elements.len()));
-    said.extend(summary(flattened, whole));
-    Flattened { elements: sewing, kept, said, shown }
+    said.extend(summary(flattened, whole, lines.cut));
+    Flattened { elements: lines.elements, kept, said, shown, ends: lines.ends }
 }
 
 impl Left {
     /// What is said of the element `id`, for whom finding `finding` gave nothing, so that `consequence`; nothing when the
     /// design's work was spent, which [`Work::said`] says once.
-    fn said(&self, finding: &str, consequence: &str, budget: &Budget, id: Option<ElementId>) -> Option<Diagnostic> {
+    pub(super) fn said(&self, finding: &str, consequence: &str, budget: &Budget, id: Option<ElementId>) -> Option<Diagnostic> {
         match self {
             Left::Step(failed) => id.map(|id| failed.said(Code::AutoLayers, finding, consequence, budget.max_work, id)),
             Left::Design => None,
@@ -539,8 +544,8 @@ fn given(layer: &Layer, meter: &mut Meter) -> Result<Given, Failed> {
 }
 
 /// `SC-I0908` counting the areas that sew only what shows of them, `flattened`, and those digitized whole
-/// under their details, `whole`; `None` when there are neither.
-fn summary(flattened: usize, whole: usize) -> Option<Diagnostic> {
+/// under their details, `whole`, and the lines that sew only what shows of them, `cut`; `None` when there are none.
+fn summary(flattened: usize, whole: usize, cut: usize) -> Option<Diagnostic> {
     let shown = match flattened {
         0 => None,
         1 => Some("1 area sews only what shows of it under the areas drawn over it.".to_string()),
@@ -551,7 +556,12 @@ fn summary(flattened: usize, whole: usize) -> Option<Diagnostic> {
         1 => Some("1 area is digitized whole under the areas that fill its holes, which sew after it.".to_string()),
         n => Some(format!("{n} areas are digitized whole under the areas that fill their holes, which sew after them.")),
     };
-    let message = [shown, whole].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    let cut = match cut {
+        0 => None,
+        1 => Some("1 line sews only what shows of it.".to_string()),
+        n => Some(format!("{n} lines sew only what shows of them.")),
+    };
+    let message = [shown, whole, cut].into_iter().flatten().collect::<Vec<_>>().join(" ");
     (!message.is_empty()).then(|| Diagnostic::new(Code::AutoLayers, message))
 }
 

@@ -128,11 +128,11 @@ use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
 pub(crate) use openings::led;
 pub use params::{
-    ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
-    GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH,
-    MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS,
-    OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS,
-    THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
+    ADVANCED, AutoParams, CLEAN_LINES, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE,
+    FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH,
+    MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH,
+    NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER,
+    THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -559,23 +559,26 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         let open = |hole: Rect, meter: &mut Meter| clear(later, hole, meter);
         // A guide steers an area digitized whole under its details only where it shows (`REQ-AUTO-109`).
         let shown = layers.shown.get(&index).map(Vec::as_slice);
+        // The ends of a line that were cut under what hides them have no cap (`REQ-AUTO-258`).
+        let cut = layers.ends.get(&index).map_or(&[][..], Vec::as_slice);
         let framed = framed.remove(&index).unwrap_or_default();
-        let made =
-            match frames::made(&element, framed, &mut meter, |rest, meter| made_by(rest, &design.settings, rules, (&open, &marks, shown), meter))
-                .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
-            {
-                Ok((made, fired)) => {
-                    if let Some(other) = others.get(index).and_then(Option::as_ref) {
-                        let narrowest = design.settings.min_satin_stroke_width;
-                        tally.parts(&element.id, &fired, (&Bounds::of(rules, narrowest), &Bounds::of(other, narrowest)), budget);
-                    }
-                    made
+        let made = match frames::made(&element, framed, &mut meter, |rest, meter| {
+            made_by(rest, &design.settings, rules, (&open, &marks, shown, cut), meter)
+        })
+        .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
+        {
+            Ok((made, fired)) => {
+                if let Some(other) = others.get(index).and_then(Option::as_ref) {
+                    let narrowest = design.settings.min_satin_stroke_width;
+                    tally.parts(&element.id, &fired, (&Bounds::of(rules, narrowest), &Bounds::of(other, narrowest)), budget);
                 }
-                Err(exhausted) => {
-                    diagnostics.push(exhausted.diagnostic(budget, Some(element.id.clone())));
-                    continue;
-                }
-            };
+                made
+            }
+            Err(exhausted) => {
+                diagnostics.push(exhausted.diagnostic(budget, Some(element.id.clone())));
+                continue;
+            }
+        };
         digitized.push((index, made.stitches));
         crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);
@@ -758,7 +761,7 @@ pub fn digitize(element: &Element, settings: &DesignSettings, meter: &mut Meter)
     let Some(rules) = read(element, &mut said) else { return Ok(Digitized { diagnostics: said, ..Digitized::default() }) };
     // Alone, an element has no shape drawn after it, each of its holes wide enough to read is open, and no
     // mark keeps its specks.
-    let (mut made, _) = made_by(element, settings, &rules, (&|_, _| Ok(true), &Marks::default(), None), meter)?;
+    let (mut made, _) = made_by(element, settings, &rules, (&|_, _| Ok(true), &Marks::default(), None, &[]), meter)?;
     made.diagnostics.splice(0..0, said);
     Ok(made)
 }
@@ -766,22 +769,23 @@ pub fn digitize(element: &Element, settings: &DesignSettings, meter: &mut Meter)
 /// The ordinary elements that sew the automatic `element` of a design with `settings` by `rules`, its
 /// settings of the rules, a hole of it kept open as `open` says, its specks inside `marks` measured
 /// (`REQ-AUTO-104`) and its filled parts steered by the guides read with them where `shown`, what shows of
-/// it when it is digitized whole under its details, shows (`REQ-AUTO-109`), as [`digitize`] makes them: each fill at the angle the rules give the design's
+/// it when it is digitized whole under its details, shows (`REQ-AUTO-109`), and the ends of its subpaths that were `cut`,
+/// when it is a line, without a cap, as [`digitize`] makes them: each fill at the angle the rules give the design's
 /// fills, and `SC-I0912` last, naming the rule each part of it sewed by, when it sews by the rules; and the
 /// rule each part sewed by.
 fn made_by(
     element: &Element,
     settings: &DesignSettings,
     rules: &AutoParams,
-    (open, marks, shown): (&Open<'_>, &Marks, Option<&[Polygon]>),
+    (open, marks, shown, cut): (&Open<'_>, &Marks, Option<&[Polygon]>, &[[bool; 2]]),
     meter: &mut Meter,
 ) -> Result<(Digitized, Vec<Fired>), Exhausted> {
     let bounds = Bounds { lettering: letters::of(element, rules), ..Bounds::of(rules, settings.min_satin_stroke_width) };
     let (mut made, fired) = match &element.shape {
         Shape::Stroke { path, width, join, cap } => {
             let (fired, stitches) = of_stroke(*width, &bounds);
-            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
-            (stroke(element, path, style, stitches, rules, meter)?, vec![fired])
+            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide, slim: rules.auto_clean_lines };
+            (stroke(element, path, (style, cut), stitches, rules, meter)?, vec![fired])
         }
         Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element) }, shown), meter)?,
     };
@@ -797,10 +801,17 @@ fn made_by(
     Ok((made, fired))
 }
 
-/// The ordinary elements that sew `element`, an automatic stroke along `path` drawn with `style`, as
+/// The ordinary elements that sew `element`, an automatic stroke along `path` drawn with `style`, whose subpaths' ends were `cut`, as
 /// `stitches`, by `rules`, with `meter`'s work: itself when it runs, tripled from the narrowest triple run, a
 /// satin column for each of its subpaths, or the fill of the area it paints.
-fn stroke(element: &Element, path: &Path, style: Style, stitches: Stitches, rules: &AutoParams, meter: &mut Meter) -> Result<Digitized, Exhausted> {
+fn stroke(
+    element: &Element,
+    path: &Path,
+    (style, cut): (Style, &[[bool; 2]]),
+    stitches: Stitches,
+    rules: &AutoParams,
+    meter: &mut Meter,
+) -> Result<Digitized, Exhausted> {
     let as_it_is = |stitches| itself(element, stitches);
     let made = match stitches {
         Stitches::Fill | Stitches::Running => {
@@ -812,7 +823,7 @@ fn stroke(element: &Element, path: &Path, style: Style, stitches: Stitches, rule
             }
             return Ok(made);
         }
-        Stitches::Satin => columns(element, path, style, rules, meter)?,
+        Stitches::Satin => columns(element, path, (style, cut), rules, meter)?,
         Stitches::FilledStroke => filled(element, path, style, meter)?,
     };
     // A stroke that paints nothing sews as it would without the switch, and says what it would say then.
@@ -1028,19 +1039,27 @@ struct Style {
     cap: Cap,
     /// Whether a satin column's stitches are split: a wide line's (`REQ-AUTO-156`).
     split: bool,
+    /// Whether it is a line a person drew, by rules that ask for clean lines: it is widened less for the pull (`REQ-AUTO-261`).
+    slim: bool,
 }
 
 /// The satin columns of `element`, a stroke along `path` drawn with `style`, by `rules`: one for each
-/// subpath, whose open ends reach as far as their caps do, each with the settings of `element`,
+/// subpath, whose open ends reach as far as their caps do, but for those that were `cut`, each with the settings of `element`,
 /// `satin_column` on, the underlay of the stroke's width and the pull compensation of its width, as a glyph's
-/// column has it ([`letters::own_pull`], `REQ-AUTO-018`): nothing is sewn against a stroke's sides, so its column
+/// column has it ([`letters::line_pull`], `REQ-AUTO-018`): nothing is sewn against a stroke's sides, so its column
 /// sews as wide as drawn with no more than the thread pulls in. A subpath
 /// a column cannot follow is the fill of the area it paints, with `SC-I0902`, and one that draws nothing is
 /// left out, with `SC-W0401`.
-fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, meter: &mut Meter) -> Result<Digitized, Exhausted> {
+fn columns(
+    element: &Element,
+    path: &Path,
+    (style, cut): (Style, &[[bool; 2]]),
+    rules: &AutoParams,
+    meter: &mut Meter,
+) -> Result<Digitized, Exhausted> {
     let (rest, after) = split_after(&element.params);
     let mut column = satin_params(&rest, style.width, rules);
-    column.set(PULL_COMPENSATION, letters::own_pull(style.width.get(), rules).to_string().as_str());
+    column.set(PULL_COMPENSATION, letters::line_pull(style, rules).to_string().as_str());
     // Open columns, legs too, sew the even zigzag only when the rules ask for it; a ring is set below.
     satin_settings::even_zigzag(&mut column, &rest, style.width, rules, false);
     if style.split {
@@ -1057,7 +1076,7 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
         // A subpath that does not move is a dot, which no column sews.
         let directions = stroke::end_directions(subpath, meter)?;
         if let Some(directions) = directions {
-            let line = Path { subpaths: vec![centre_line(subpath, directions, style)] };
+            let line = Path { subpaths: vec![centre_line(subpath, directions, style, cut.get(n).copied().unwrap_or_default())] };
             // The column's rails as the satin column makes them; what it would say of them it says itself.
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
                 let mut params = column.clone();
@@ -1101,15 +1120,15 @@ fn columns(element: &Element, path: &Path, style: Style, rules: &AutoParams, met
 
 /// The centre line of the satin column along `subpath`, drawn with `style`, which starts and ends in the
 /// `directions` given: the subpath, its open ends reaching as far as a round or a square cap does,
-/// straight on.
-fn centre_line(subpath: &Subpath, (start, end): stroke::Ends, style: Style) -> Subpath {
+/// straight on. An end that was `cut` has no cap.
+fn centre_line(subpath: &Subpath, (start, end): stroke::Ends, style: Style, cut: [bool; 2]) -> Subpath {
     // A butt cap ends at the path's end, and a closed subpath has no end.
     if subpath.closed || style.cap == Cap::Butt {
         return subpath.clone();
     }
-    let reach = style.width.get() / 2.0;
+    let reach = cut.map(|cut| if cut { 0.0 } else { style.width.get() / 2.0 });
     let finish = subpath.segments.last().map_or(subpath.start, |s| s.end());
-    let (Some(before), Some(after)) = (along(subpath.start, start, -reach), along(finish, end, reach)) else { return subpath.clone() };
+    let (Some(before), Some(after)) = (along(subpath.start, start, -reach[0]), along(finish, end, reach[1])) else { return subpath.clone() };
     let mut segments = Vec::with_capacity(subpath.segments.len() + 2);
     segments.push(Segment::Line(subpath.start));
     segments.extend(subpath.segments.iter().copied());

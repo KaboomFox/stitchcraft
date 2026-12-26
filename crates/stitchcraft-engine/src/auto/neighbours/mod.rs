@@ -62,6 +62,7 @@ mod order;
 mod outline;
 mod specks;
 mod stopped;
+mod strokes;
 mod under;
 
 pub(super) use background::{Background, background, left_out};
@@ -742,7 +743,7 @@ fn paints(element: &Element, stitch_type: StitchType, rails: &mut Option<Option<
             Ok(Some((Kind::Column, joined(between(&rails, meter)).map_err(unfound)?)))
         }
         (Shape::Stroke { path, width, join, cap }, _) => {
-            let style = Style { width: *width, join: *join, cap: *cap, split: false };
+            let style = Style { width: *width, join: *join, cap: *cap, split: false, slim: false };
             stroked(path, style, meter).map_err(|failed| said(failed, Code::AutoOrder, "what this line covers", KEPT))
         }
     }

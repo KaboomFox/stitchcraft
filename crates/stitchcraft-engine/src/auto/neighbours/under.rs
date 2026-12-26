@@ -131,7 +131,7 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
                 }
             }
             Ok(None) => {
-                said.push(covered(id));
+                said.push(covered(id, AREA_COVERED));
                 shapes.set_region(index, Vec::new());
             }
             Err(failed) => {
@@ -170,11 +170,14 @@ fn firsts(shapes: &mut Shapes, rims: &mut [Option<Rim>], (budget, mut known): (&
     said
 }
 
-/// `SC-I0904` for the shape `id`, covered whole by the areas sewn after it, which sews nothing.
-pub(super) fn covered(id: ElementId) -> Diagnostic {
+/// What is said of an area covered whole ([`covered`]).
+pub(super) const AREA_COVERED: &str = "This area is covered by the areas sewn after it, so it sews nothing.";
+
+/// `SC-I0904` for the shape `id`, covered whole by the shapes sewn after it, which sews nothing, as `message` says.
+pub(super) fn covered(id: ElementId, message: &str) -> Diagnostic {
     let fix =
         Fix::Hint("To sew it as it is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.".to_string());
-    Diagnostic::new(Code::AutoUnder, "This area is covered by the areas sewn after it, so it sews nothing.").with_element(id).with_fix(fix)
+    Diagnostic::new(Code::AutoUnder, message).with_element(id).with_fix(fix)
 }
 
 /// Leaves out the part's line or column `index` of `shapes` when the areas sewn after it cover the part whole,
@@ -185,7 +188,7 @@ fn hidden(shapes: &mut Shapes, index: usize, budget: &Budget) -> Option<Diagnost
         Ok(false) => None,
         Ok(true) => {
             shapes.leave_out(index);
-            Some(covered(id))
+            Some(covered(id, AREA_COVERED))
         }
         Err(failed) => Some(failed.said(Code::AutoUnder, "where this area meets the shapes sewn after it", "it is sewn whole", budget.max_work, id)),
     }
@@ -253,6 +256,11 @@ fn covers(shapes: &Shapes, index: usize, later: usize) -> &[Polygon] {
         Some((Kind::Part, parts)) if apart => parts,
         _ => &[],
     }
+}
+
+/// Whether element `later` of `shapes` is the satin column that automatic digitizing made of a line a person drew.
+fn drawn_line(shapes: &Shapes, later: usize) -> bool {
+    shapes.kind(later) == Some(Kind::Column) && shapes.automatic(later)
 }
 
 /// A shape grown to meet an area sewn before it, by how far that area reaches under it.
@@ -348,9 +356,14 @@ struct Reach {
     along: f64,
     /// Across its rows: its pull compensation, and no more than along them.
     across: f64,
-    /// Under a part's satin column, either way: `auto_column_overlap_mm`, its overlap when that is empty,
-    /// and no more than its overlap (`REQ-AUTO-157`).
+    /// Under a satin column sewn after it, either way, and no more than its overlap: `auto_column_overlap_mm`
+    /// (`REQ-AUTO-157`), or its pull compensation when that is empty.
     column: f64,
+    /// Whether `column` holds under a part's satin column: only when a person set it. Else that is its overlap.
+    parts: bool,
+    /// Whether `column` holds under a drawn line's satin column, as `auto_clean_lines` has it (`REQ-AUTO-260`). Else the
+    /// area is sewn whole under a line, and reaches its overlap under one it meets.
+    lines: bool,
     /// The angle of its rows, in degrees.
     angle: f64,
 }
@@ -359,8 +372,10 @@ impl Reach {
     /// The reach of an area with the settings `rules`.
     fn of(rules: &AutoParams) -> Reach {
         let along = rules.auto_overlap_mm.get();
-        let column = rules.auto_column_overlap_mm.map_or(along, |kept| kept.get().min(along));
-        Reach { along, across: rules.auto_pull_compensation_mm.get().min(along), column, angle: rules.auto_fill_angle }
+        let set = rules.auto_column_overlap_mm;
+        let column = set.unwrap_or(rules.auto_pull_compensation_mm).get().min(along);
+        let across = rules.auto_pull_compensation_mm.get().min(along);
+        Reach { along, across, column, parts: set.is_some(), lines: rules.auto_clean_lines, angle: rules.auto_fill_angle }
     }
 
     /// The window round an area with this reach whose bounds are `bounds`, which the shapes beside it are
@@ -645,16 +660,18 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     // The areas and the parts' lines and columns sewn after it that come near it, and every area, column and
     // part's line or column that does, grown to meet it, in its wide and its narrow parts.
     let (mut covering, mut wide, mut narrow, mut open, mut lines) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    // With less overlap under a part's satin column than elsewhere (`REQ-AUTO-157`), those columns apart: what
-    // they paint of it, and each grown to meet it. With as much, none is set apart, and the area is taken as
-    // it was before the setting, step for step.
+    // With less overlap under a part's satin column than elsewhere (`REQ-AUTO-157`), or under a drawn line's
+    // (`REQ-AUTO-260`), those columns apart: what they paint of it, and each grown to meet it. With as much, none
+    // is set apart, and the area is taken as it was before the setting, step for step.
     let less = reach.column < reach.along;
     let (mut painted, mut columns) = (Vec::new(), Vec::new());
     for later in near_later(shapes, index, &bounds, meter)? {
-        covering.extend_from_slice(covers(shapes, index, later));
-        let column = less && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later);
+        let line = reach.lines && drawn_line(shapes, later);
+        let column = line || (less && reach.parts && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later));
+        let over = if line { shapes.paint(later).map_or(&[][..], |(_, parts)| parts) } else { covers(shapes, index, later) };
+        covering.extend_from_slice(over);
         if column {
-            painted.extend_from_slice(covers(shapes, index, later));
+            painted.extend_from_slice(over);
         }
         let parts = split_of(shapes, later, WIDE * reach.along, split, meter)?;
         wide.extend(parts.wide);

@@ -365,11 +365,11 @@ fn laid(part: &Part<'_>, ring: &Ring, settings: &DesignSettings, (budget, meter)
     // A frame as narrow as a line is a column all the same, the narrowest there is.
     let width = (ring.width * 1000.0).round().max((narrowest * 1000.0).round() + 1.0) / 1000.0;
     let Ok(width) = Mm::new(width) else { return Ok(None) };
-    let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false };
+    let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false, slim: false };
     let element = Element { params: split_after(&part.element.params).0, ..part.element.clone() };
     for tolerance in SMOOTHED {
         let Some(line) = closed(&simplify(&ring.middle, tolerance, meter)?) else { continue };
-        let made = columns(&element, &line, style, part.rules, meter)?;
+        let made = columns(&element, &line, (style, &[]), part.rules, meter)?;
         if !made.elements.is_empty() && sound(&made.elements, settings, (budget, meter))? {
             let part = part.polygon.clone();
             return Ok(Some(Frame { part, width: ring.width, miss: ring.miss, sewn: made.elements, said: made.diagnostics }));

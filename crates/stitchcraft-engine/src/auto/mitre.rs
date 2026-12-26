@@ -183,7 +183,7 @@ pub(super) fn sewn(
     if own.get(BEND_OPEN).is_none() && params.get(CLOSED_BENDS) == Some("true") {
         params.remove(BEND_OPEN);
     }
-    let Mitred { path, stops_short, said } = mitred(id, line, rails, (style, letters::own_pull(style.width.get(), rules)), meter)?;
+    let Mitred { path, stops_short, said } = mitred(id, line, rails, (style, letters::line_pull(style, rules)), meter)?;
     // A closed column's last stitches keep off its first. An even zigzag has none there.
     let closed = line.subpaths.first().is_some_and(|subpath| subpath.closed);
     if closed && stops_short && params.get(EVEN_ZIGZAG) != Some("true") && params.get(PUSH_COMPENSATION).is_none() {
