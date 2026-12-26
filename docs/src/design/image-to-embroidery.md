@@ -7749,6 +7749,7 @@ is one colour, and the leaves aren't flat, so [the first test](#a-photo-in-its-o
 shape. So without a style `stitch` counts the pieces the picture falls into, and lays it as a photo when there are more than 9,000.
 
 <!-- shot: photo-or-drawing -->
+![On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing: hundreds of separate leaves, each a small green or brown disc of a few pixels, on white and on the trunk. On the right, the same part laid flat as a photo: the crown is a few broad patches of light and dark green, with grey-green and grey ones where the leaves thin out, beside the brown trunk.](../images/generated/photo-or-drawing.png)
 <!-- /shot -->
 
 On the left is such a photo, drawn by a program. In the middle is a part of it as it would be traced as a drawing, and on the

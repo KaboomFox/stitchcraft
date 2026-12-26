@@ -133,6 +133,7 @@ like a drawing at first, since most of it is one flat colour. Its leaves fall in
 a photo all the same:
 
 <!-- shot: photo-or-drawing -->
+![On the left, a photo of a tree with a brown trunk and a round crown of small green leaves before a white sky. In the middle, a part of it near the trunk drawn larger, in the 10 colours or fewer of a drawing: hundreds of separate leaves, each a small green or brown disc of a few pixels, on white and on the trunk. On the right, the same part laid flat as a photo: the crown is a few broad patches of light and dark green, with grey-green and grey ones where the leaves thin out, beside the brown trunk.](../../images/generated/photo-or-drawing.png)
 <!-- /shot -->
 
 `SC-I1208` then says so. If your picture is a logo after all, give `--style logo`. Give `--style photo` for any photo you

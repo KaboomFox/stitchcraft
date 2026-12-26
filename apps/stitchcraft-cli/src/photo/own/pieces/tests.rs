@@ -38,6 +38,9 @@ fn req_cli_045_a_piece_is_4_pixels_of_one_colour_joined_at_their_sides() {
     // A piece that turns back is one, whichever way it is reached: the ink here, and the paper in it.
     let hook = |x: usize, y: usize| if y == 0 || y == 4 || (y < 5 && (x == 0 || (x == 4 && y != 1))) || (y == 2 && x > 1) { INK } else { PAPER };
     assert_eq!(pieces((6, 5), hook, &two), 2);
+    // So is one whose foot reaches back to the left of where it begins.
+    let foot = |x: usize, y: usize| if x == 5 || y == 3 { INK } else { PAPER };
+    assert_eq!(pieces((6, 4), foot, &two), 2);
 }
 
 #[test]
