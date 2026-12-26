@@ -66,12 +66,6 @@ impl Sheet {
         Sheet { width, height, per_mm, rgb, colours }
     }
 
-    /// The same picture without the pixels that `paper` marks: they are transparent.
-    pub fn without(self, paper: &[bool]) -> Sheet {
-        let rgb = self.rgb.iter().zip(paper).map(|(rgb, paper)| rgb.filter(|_| !paper)).collect();
-        Sheet::new(self.width, self.per_mm, rgb)
-    }
-
     /// The same pixels, sewn so small that [`PER_MM`] of them are a millimetre.
     pub fn smaller(self) -> Sheet {
         Sheet { per_mm: PER_MM, ..self }

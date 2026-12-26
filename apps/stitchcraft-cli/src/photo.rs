@@ -28,6 +28,7 @@ pub mod look;
 pub mod own;
 pub mod paper;
 pub mod pick;
+pub mod rough;
 pub mod second;
 pub mod sheet;
 pub mod turns;
@@ -173,8 +174,6 @@ pub struct Before {
     pub unfavoured: Option<String>,
     /// What the second picture is made by, when it is the one that sews.
     favour: Option<Favour>,
-    /// Whether plain white paper round a thing is left out ([`paper`]).
-    pub paper_out: bool,
 }
 
 impl Before {
@@ -219,6 +218,12 @@ pub fn is_in_pieces(picture: Pixels<'_>, own: &[own::Found]) -> Result<bool, Dia
     own::pieces::more_than(own::pieces::MOST, picture, own, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
 }
 
+/// Whether `picture`, whose flat pixels are a drawing's, is a photo all the same: enough of it is as rough as fur or leaves
+/// ([`rough`]). `SC-E0004` when telling needs more work than the budget has.
+pub fn is_rough(picture: Pixels<'_>) -> Result<bool, Diagnostic> {
+    rough::is_rough(picture, &mut Budget::DEFAULT.meter()).map_err(|_| too_much())
+}
+
 /// The flat drawing `picture`, traced in `colours`, with the false lines of its soft edges painted over ([`own::rims`]), but
 /// those in a colour that is `kept`; nothing when it has none. `SC-E0004` when finding them needs more work than the budget has.
 pub fn painted(picture: Pixels<'_>, colours: &[Rgb], kept: &[Rgb]) -> Result<Option<Vec<u8>>, Diagnostic> {
@@ -251,14 +256,8 @@ fn laid_within(
     ([to_pick, to_lay, to_settle], to_favour): (&mut [Meter; 3], &mut [Meter; 4]),
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
-    let (mut sheet, mut few) = sheets(picture, longer, most, to_pick)?;
-    let paper = if before.paper_out { paper::paper(&sheet, to_pick)? } else { None };
-    let on_paper = paper.is_some();
-    if let Some(paper) = paper {
-        sheet = sheet.without(&paper);
-        let less = few.as_ref().map(|few| paper::paper(few, to_pick)).transpose()?.flatten();
-        few = few.map(|few| less.map_or(few.clone(), |less| few.without(&less)));
-    }
+    let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+    let on_paper = paper::on_paper(&sheet, to_pick)?;
     let out = sheet.stands_out(to_pick)?;
     let (counts, spots) = before.favour.as_ref().map_or((&[][..], &[][..]), |favour| (&favour.counts, &favour.spots));
     let colours = match before.colours.get(&count) {

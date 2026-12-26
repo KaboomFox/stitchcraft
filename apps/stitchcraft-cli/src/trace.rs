@@ -338,6 +338,8 @@ enum Looks {
     Drawing,
     /// A flat drawing's, but in more pieces than any drawing has ([`own::pieces`], `REQ-CLI-045`).
     Pieces,
+    /// A flat drawing's, but much of the rest is as rough as fur or leaves ([`crate::photo::rough`]).
+    Rough,
 }
 
 /// A flat drawing to trace in its own colours.
@@ -374,7 +376,12 @@ fn photo(
     let mut looks = if photo::is_drawing(decoded)? { Looks::Drawing } else { Looks::Photo };
     if looks == Looks::Drawing && tracing.told != Some(Told::Photo) {
         let Some(own) = photo::own_colours(decoded) else { return Ok(Photo::NotRead(not_read("finding them needs more work than the budget has."))) };
-        if tracing.told.is_some() || !photo::is_in_pieces(decoded, &own)? {
+        let photo = match tracing.told {
+            Some(_) => None,
+            None if photo::is_in_pieces(decoded, &own)? => Some(Looks::Pieces),
+            None => photo::is_rough(decoded)?.then_some(Looks::Rough),
+        };
+        let Some(photo) = photo else {
             let Some((colours, kept)) = drawn_in(own, profile, tracing) else { return Ok(Photo::Drawing(None)) };
             let stay: Vec<Rgb> = kept.iter().flat_map(|(_, is)| is.iter().copied()).collect();
             let painted = match photo::painted(decoded, &colours, &stay)? {
@@ -382,14 +389,13 @@ fn photo(
                 None => None,
             };
             return Ok(Photo::Drawing(Some(Drawn { colours, kept, painted })));
-        }
-        looks = Looks::Pieces;
+        };
+        looks = photo;
     }
     let named = tracing.named(profile);
     if let Some(models) = models.filter(|_| tracing.told != Some(Told::Drawing) && named.is_none() && before.is_new()) {
         before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
     }
-    before.paper_out = tracing.told.is_none();
     let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
     let Some(photo::Laid { width, height, rgba, colours, per_mm, on_paper }) = laid else { return Ok(Photo::Drawing(None)) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
@@ -454,6 +460,10 @@ fn photo_laid(colours: &[Rgb], looks: Looks) -> Diagnostic {
                 "The picture has the flat colours of a drawing, but falls into more than {} pieces of them, as only a photo does",
                 own::pieces::MOST
             ),
+            " If it is a logo, give --style logo.",
+        ),
+        Looks::Rough => (
+            "The picture has the flat colours of a drawing, but much of the rest is as rough as fur or leaves are in a photo".to_string(),
             " If it is a logo, give --style logo.",
         ),
     };

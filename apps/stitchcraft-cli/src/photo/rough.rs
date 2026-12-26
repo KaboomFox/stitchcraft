@@ -15,7 +15,7 @@ use stitchcraft_core::{Exhausted, Meter};
 use super::{Pixels, number, units};
 
 /// The fewest rough pixels of a photo.
-const LEAST: usize = 10_000;
+const LEAST: usize = 11_000;
 /// The least share of the picture without its plain ground that is rough in a photo.
 const SHARE: f64 = 0.075;
 /// How many pixels away from a rough one, across and down, the nearest flat pixel is at the least.

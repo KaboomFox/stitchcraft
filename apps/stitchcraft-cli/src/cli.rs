@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use stitchcraft_core::{Code, Diagnostic, Mm};
 use stitchcraft_engine::auto::rules::{PRESETS, Preset};
-use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN};
+use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN, IGNORE_BACKGROUND};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
@@ -526,9 +526,13 @@ impl ReadingArgs {
     /// soft shading, so what is thin in it is a letter or a line, and no strand of a photo.
     pub fn rules_of(&self, traced: &[Diagnostic]) -> Vec<(String, String)> {
         let said = |code: Code| traced.iter().any(|said| said.code == code);
-        let photo = said(Code::PhotoStyled) || said(Code::PhotoOnPaper);
-        let taken = PRESETS.iter().find(|preset| photo && preset.name == PHOTO);
+        let on_paper = said(Code::PhotoOnPaper);
+        let taken = PRESETS.iter().find(|preset| preset.name == PHOTO && (on_paper || said(Code::PhotoStyled)));
         let mut rules = self.rules_in(self.style.or(taken));
+        if on_paper && self.set.iter().all(|(key, _)| key != IGNORE_BACKGROUND) {
+            rules.retain(|(key, _)| key != IGNORE_BACKGROUND);
+            rules.push((IGNORE_BACKGROUND.to_string(), "true".to_string()));
+        }
         let drawing = said(Code::DrawingColours);
         if drawing && rules.iter().all(|(key, _)| key != FILL_UNEVEN) {
             rules.insert(0, (FILL_UNEVEN.to_string(), "false".to_string()));
