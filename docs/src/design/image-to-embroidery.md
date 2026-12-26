@@ -575,7 +575,7 @@ A navy frame 3 mm wide and a gold one of 1.6 mm, with the setting off and on:
 <!-- shot: auto-satin-frames -->
 | level rows, as before | satin frames, the default |
 |:-:|:-:|
-| ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows: long flat ones along the top, short ones down the sides, and stairs along the round foot. On the right, the default: the stitches of both frames lie across them all the way round, their corners are mitred, and the foot is smooth., level rows, as before](../images/generated/auto-satin-frames-1.png) | ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows: long flat ones along the top, short ones down the sides, and stairs along the round foot. On the right, the default: the stitches of both frames lie across them all the way round, their corners are mitred, and the foot is smooth., satin frames, the default](../images/generated/auto-satin-frames-2.png) |
+| ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows, long along the top and short down the sides, with stairs along the round foot. On the right, the default: the stitches lie across both frames all the way round. The corners are mitred and the foot is smooth., level rows, as before](../images/generated/auto-satin-frames-1.png) | ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows, long along the top and short down the sides, with stairs along the round foot. On the right, the default: the stitches lie across both frames all the way round. The corners are mitred and the foot is smooth., satin frames, the default](../images/generated/auto-satin-frames-2.png) |
 <!-- /shot -->
 
 **A frame** is a part of an area with one hole, 0.8 to 5.5 mm wide on average, about as wide all along, round a
@@ -626,7 +626,8 @@ Measured on 2026-12-26 on 109 pictures of logos and patches, each traced clean, 
 
 What gets worse: the thread lies thicker along the edges, where columns meet. The measure that planning goes by stays at 4
 fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. Of 10
-designs at 6 sizes, from 25 mm to the hoop, none fails and none passes 4 by planning's own measure. The machine
+designs at 6 sizes, from 25 mm to the hoop, none fails. One passes 4 by planning's own measure, a patch 35 mm large that sews 4.2 on about
+1.5 mm² along one side, where a frame, a line and the ground lie on each other (M13.125). The machine
 stops 47 times more over all the plans, for jumps of its own that start elsewhere. Where a frame turns along an arc,
 its corners look a little more pointed than drawn. A frame of a millimetre on bare cloth pulls in, which only a sewn
 piece can measure. A judge can tell satin from rows, so no look at them is blind to which rule made them.
