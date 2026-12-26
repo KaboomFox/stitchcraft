@@ -578,14 +578,14 @@ A navy frame 3 mm wide and a gold one of 1.6 mm, with the setting off and on:
 | ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows: long flat ones along the top, short ones down the sides, and stairs along the round foot. On the right, the default: the stitches of both frames lie across them all the way round, their corners are mitred, and the foot is smooth., level rows, as before](../images/generated/auto-satin-frames-1.png) | ![A patch shaped as a shield with a navy frame, a gold one inside it and a red star. On the left, with satin frames off, as before M13.121, both frames sew level rows: long flat ones along the top, short ones down the sides, and stairs along the round foot. On the right, the default: the stitches of both frames lie across them all the way round, their corners are mitred, and the foot is smooth., satin frames, the default](../images/generated/auto-satin-frames-2.png) |
 <!-- /shot -->
 
-**What a frame is.** A part of an area with one hole, 0.8 to 5.5 mm wide on average, about as wide all along, round a
+**A frame** is a part of an area with one hole, 0.8 to 5.5 mm wide on average, about as wide all along, round a
 room at least 15 mm across. The bounds stand where 109 pictures leave a gap:
 
 | Bound | on one side | on the other |
 |---|---|---|
 | room inside, 15 mm | rings of letters and small drawings: 13.7 mm or less | frames: 22.9 mm or more |
 | even along 60 % of its length | the paper round a rounded patch: under 10 % | a square patch with rounded corners: 79 % or more |
-| 5.5 mm wide at the most | the widest frame seen, 5.25 mm: stitches of 6.8 mm | drawn 6 mm wide: stitches of 7 mm, the machine's longest, and a nick at the corners |
+| 5.5 mm wide at the most | the widest frame seen, 5.25 mm: stitches of 6.8 mm | drawn 6 mm wide, it sews the machine's longest stitch, 7 mm, and shows a nick at the corners |
 
 Below 0.8 mm a ring is a line, which the narrowest column would cover more than twice.
 
@@ -597,7 +597,8 @@ stitches lean, a fault of the mitred corners that [the roadmap](../plan/roadmap.
 **Beside its neighbours.** 2 frames side by side left a thin gap at each rounded corner. The drawn edge lies farther out
 there than the column's, which has one width all along. So a frame reaches as much farther under the frame beside it. It
 does so only beside a shape that lies along 3 quarters of its edge. Beside a few scraps it would reach out over bare
-cloth. A line thinner than 0.8 mm that touches a frame sews after it, or the frame's edge would hide it.
+cloth. A line thinner than 0.8 mm that touches a frame sews after it, or the frame's edge would hide it. Under such a
+line the frame reaches no farther than the line is wide, or its satin would show on the line's other side.
 
 **What keeps its rows,** each said with `SC-I0932`:
 
@@ -624,9 +625,8 @@ Measured on 2026-12-26 on 109 pictures of logos and patches, each traced clean, 
 | longest stitch of a frame | | 6.8 mm |
 
 What gets worse: the thread lies thicker along the edges, where columns meet. The measure that planning goes by stays at 4
-fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. Small patches
-are the tightest: of 10 designs at 6 sizes from 25 mm to the hoop, one at 25 mm sews 4.1 fills by planning's own measure, as
-`SC-I1119` says of it. The machine
+fills or under. Read finely, at places 0.1 mm apart, 27 of the 65 pass 4 somewhere, 4.4 at the most, where 1 did. Of 10
+designs at 6 sizes, from 25 mm to the hoop, none fails and none passes 4 by planning's own measure. The machine
 stops 47 times more over all the plans, for jumps of its own that start elsewhere. Where a frame turns along an arc,
 its corners look a little more pointed than drawn. A frame of a millimetre on bare cloth pulls in, which only a sewn
 piece can measure. A judge can tell satin from rows, so no look at them is blind to which rule made them.

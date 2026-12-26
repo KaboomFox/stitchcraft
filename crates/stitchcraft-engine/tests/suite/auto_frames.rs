@@ -9,8 +9,8 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Point};
 use stitchcraft_engine::auto::{digitized, expand};
 use stitchcraft_engine::design::mark::Mark;
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Segment, Shape};
-use stitchcraft_plan::Thread;
 use stitchcraft_plan::profiles::REFERENCE;
+use stitchcraft_plan::{Role, SewnStitch, Thread};
 use stitchcraft_testkit::designs::{BLUE, GREEN, RED, fill, in_place, in_rows, messages, planned, polylines};
 
 /// The switch.
@@ -331,4 +331,30 @@ fn diag_sc_i0932_a_spent_budget_leaves_every_frame_its_rows() {
         .unwrap();
     assert_eq!((said.len(), columns), (1, 0), "{said:?}");
     assert!(said[0].starts_with("design: Finding the frames of the design needed more than the work budget of "), "{said:?}");
+}
+
+#[test]
+fn req_auto_251_a_frame_does_not_show_past_the_far_side_of_a_line_it_reaches_under() {
+    // How far the frame, 3 mm wide, reaches under a line `wide` that touches it all round, and how far its deepest needle
+    // point lies past the line's far side.
+    let line = |wide: f64| {
+        let shapes = || {
+            let mut edge = frame("edge", (0.0, 0.0), (60.0, 40.0), 3.0, &RED, &[]);
+            edge.params.set("auto_ignore_background", "false");
+            vec![edge, frame("line", (3.0, 3.0), (54.0, 34.0), wide, &BLUE, &[])]
+        };
+        let plan = in_place(&Design::new(shapes(), DesignSettings::default()).unwrap()).plan.unwrap();
+        let own = |stitch: &SewnStitch| {
+            let element = plan.blocks[stitch.block].stitches[stitch.index].origin.element.and_then(|element| plan.element(element));
+            stitch.role == Role::Top && element.is_some_and(|id| id.as_str() == "edge")
+        };
+        let depth = |at: Point| at.x().min(at.y()).min(60.0 - at.x()).min(40.0 - at.y());
+        let deepest = plan.sewn_stitches().into_iter().filter(own).map(|stitch| depth(stitch.to)).fold(0.0, f64::max);
+        (reaches(&made(shapes()).0, "edge")[1], deepest - 3.0 - wide)
+    };
+    // The points end at the line's far side, so half the thread's width, 0.2 mm, is all that can show there.
+    for wide in [0.3, 0.5, 0.7] {
+        let (reach, past) = line(wide);
+        assert!((reach - wide).abs() < 0.002 && past < 0.01, "{wide}: {reach}, {past}");
+    }
 }

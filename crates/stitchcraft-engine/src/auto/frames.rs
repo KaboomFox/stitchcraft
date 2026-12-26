@@ -375,7 +375,7 @@ fn sound(made: &[Element], settings: &DesignSettings, (budget, meter): (&Budget,
         if !matches!(element.shape, Shape::Stroke { .. }) {
             return Ok(false);
         }
-        let Ok(sewn) = generate_with(element, settings, &REFERENCE, &Neighbours::default(), budget, meter) else { return Err(Exhausted::Work) };
+        let Ok(sewn) = generate_with(element, settings, REFERENCE, &Neighbours::default(), budget, meter) else { return Err(Exhausted::Work) };
         if sewn.generated.is_none() || sewn.diagnostics.iter().any(|said| matches!(said.code, Code::SatinStitchesLean | Code::SatinStitchLong)) {
             return Ok(false);
         }
