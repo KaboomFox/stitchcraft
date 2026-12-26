@@ -388,11 +388,9 @@ fn closed(points: &[Point]) -> Option<Path> {
 /// Whether `made` are satin columns that sew without a leaning or an overlong stitch, each sewn alone with `meter`'s work.
 fn sound(made: &[Element], settings: &DesignSettings, (budget, meter): (&Budget, &mut Meter)) -> Result<bool, Exhausted> {
     for element in made {
-        if !matches!(element.shape, Shape::Stroke { .. }) {
-            return Ok(false);
-        }
         let Ok(sewn) = generate_with(element, settings, REFERENCE, &Neighbours::default(), budget, meter) else { return Err(Exhausted::Work) };
-        if sewn.generated.is_none() || sewn.diagnostics.iter().any(|said| matches!(said.code, Code::SatinStitchesLean | Code::SatinStitchLong)) {
+        let bad = sewn.diagnostics.iter().any(|said| matches!(said.code, Code::SatinStitchesLean | Code::SatinStitchLong));
+        if !matches!(element.shape, Shape::Stroke { .. }) || sewn.generated.is_none() || bad {
             return Ok(false);
         }
     }
