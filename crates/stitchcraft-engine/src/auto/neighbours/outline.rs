@@ -398,7 +398,7 @@ mod tests {
             element: Element { shape: stroke, params: ParamSet::default(), ..filled("l", std::slice::from_ref(&left)) },
             area: None,
             automatic: true,
-            reach: Some(crate::auto::neighbours::Past { overlap: 1.0, column: 0.4 }),
+            reach: Some(crate::auto::neighbours::Past { overlap: 1.0, column: 0.4, frame: false }),
             shape: 1,
             line: 0,
             part: None,

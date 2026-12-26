@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88mm" height="50mm" viewBox="-2 -2 88 50">
+  <!-- The smallest drawing whose mitred column leans (M13.124): a closed line 2 mm wide whose top bends in 2 steps under half a
+       millimetre long, midway between 2 corners. `stitch plan` with automatic digitizing says SC-W0208 of it. -->
+  <path fill="none" stroke="#1f3a6e" stroke-width="2" stroke-linejoin="miter" d="M84,16 L42.4,0.1 L42.1,0 L41.9,0 L0,16 L0,46 L84,46 Z"/>
+</svg>

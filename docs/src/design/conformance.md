@@ -355,7 +355,8 @@ in its own group, each started with Ink/Stitch's marker, the guide with its stro
 StitchCraft's own that its stitch type reads, which Ink/Stitch would pass over and sew otherwise
 (`sewn_alike`). So TS-17C's file has no crossing columns with their underlays first. A sheet's automatic
 shapes are digitized with `auto_short_stitches` `crowded`, `auto_point_taper_mm` 0,
-`auto_even_zigzag_below_mm` 0, and `auto_clear_row_ends`, `auto_mitred_corners` and `auto_open_letters` off for the file
+`auto_even_zigzag_below_mm` 0, and `auto_clear_row_ends`, `auto_mitred_corners`, `auto_open_letters` and
+`auto_satin_frames` off for the file
 (`stitchcraft_testkit::inkstitch::digitized`): by default their satin columns set `bend_open_percent` and
 `point_taper_mm`, which are StitchCraft's own. With `crowded` they set Ink/Stitch's short-stitch settings
 instead, at 0 they don't set a taper, and at 0 no ring gets `even_zigzag`, 0 by default too. Off, a piece sewn

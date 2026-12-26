@@ -412,6 +412,18 @@ macro_rules! auto_codes {
         /// none either. Where finding the jumps needs more work than the budget allows, the message says that no
         /// stop was put in.
         AutoStops = "SC-I0931", Info, "Stops before the longest jump threads";
+
+        /// Automatic digitizing sews a frame, the border round a patch or a badge, as a satin column along its middle
+        /// (`REQ-AUTO-250`). This frame sews as rows, as the other narrow parts of a picture do, and as every frame does
+        /// with `auto_satin_frames` off. The message says why. Thin scraps of other colours lie along it, as the blur of a
+        /// photo file leaves them between 2 colours, and would stand on the satin. Or its satin stitches would lean along
+        /// it, or be too long. Or it touches a frame that keeps its rows, and would cover half of that one. Where finding
+        /// the frames of a design needs more work than the budget allows, all of them sew as rows. The design sews well
+        /// either way, with stairs at the edges of a slanted or round frame.
+        ///
+        /// A clean picture gives clean frames: trace a PNG and not a JPEG, or fewer colours. A frame drawn as a line, a
+        /// stroke with a width, is a satin column in any case.
+        AutoFrameRows = "SC-I0932", Info, "Frame sewn as rows";
         } }
     };
 }

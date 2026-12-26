@@ -332,9 +332,9 @@ fn req_font_063_a_glyph_is_not_filled_for_uneven_width_but_as_any_shape() {
     assert_eq!(measured.map(|strokes| held(glyph(strokes), &on)), [false; 3]);
     // ... but where it is digitized as any shape is, by its own setting.
     assert_eq!([held(glyph(Some(Strokes::Shape)), &on), held(glyph(Some(Strokes::Shape)), &off)], [true, false]);
-    // A shape that is no glyph keeps every setting; a glyph changes 3.
+    // A shape that is no glyph keeps every setting; a glyph changes 4.
     assert_eq!(crate::auto::held(&element(None), on.clone()), on);
-    let glyph_rules = AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: false, ..on };
+    let glyph_rules = AutoParams { auto_min_area_mm2: 0.0, auto_ignore_background: false, auto_fill_uneven: false, auto_satin_frames: false, ..on };
     assert_eq!(crate::auto::held(&glyph(None), on), glyph_rules);
 }
 

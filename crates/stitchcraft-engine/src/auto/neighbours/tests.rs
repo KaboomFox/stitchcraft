@@ -482,7 +482,7 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
             element: column.clone(),
             area: None,
             automatic: true,
-            reach: Some(Past { overlap: 1.0, column: 0.4 }),
+            reach: Some(Past { overlap: 1.0, column: 0.4, frame: false }),
             shape: 0,
             line: 0,
             part: None,
@@ -516,7 +516,7 @@ fn column_made(part: Option<Polygon>) -> Sewn {
     let rail = |y: f64| Subpath { start: p(2.0, y), segments: vec![Segment::Line(p(8.0, y))], closed: false };
     let shape = Shape::stroke(Path { subpaths: vec![rail(4.0), rail(7.0)] });
     let element = Element { shape, params: [("satin_column", "true")].into_iter().collect(), ..filled("column", &[]) };
-    Sewn { element, area: None, automatic: true, reach: Some(Past { overlap: 1.0, column: 0.4 }), shape: 0, line: 0, part, rows: false }
+    Sewn { element, area: None, automatic: true, reach: Some(Past { overlap: 1.0, column: 0.4, frame: false }), shape: 0, line: 0, part, rows: false }
 }
 
 /// What `said` says of columns that sew past a rail.
@@ -571,29 +571,30 @@ fn a_rail_is_run_along_where_shapes_cover_more_than_half_of_its_length() {
     let band = |from: f64, to: f64| square((-1.0, from), (1.0, to));
     // The rail is looked at every 0.5 mm, from 0.25 mm on. 2 shapes away from its middle cover 18 and 16 of
     // those 60 places, 17 mm of its 30 mm.
-    assert!(under::runs_along(&rail, &[band(0.0, 8.9), band(19.1, 26.9)], &mut meter()).unwrap());
+    assert!(under::runs_along(&rail, &[band(0.0, 8.9), band(19.1, 26.9)], 0.5, &mut meter()).unwrap());
     // 18 and 12 places are 15 mm, half the rail and not more.
-    assert!(!under::runs_along(&rail, &[band(0.0, 8.9), band(19.1, 25.1)], &mut meter()).unwrap());
+    assert!(!under::runs_along(&rail, &[band(0.0, 8.9), band(19.1, 25.1)], 0.5, &mut meter()).unwrap());
     // A shape whose bounds hold the whole rail covers only what it covers: an L whose foot crosses the rail's
     // first millimetre, and whose upright stands beside it, 1 mm away.
     let corner = [p(-2.0, 0.0), p(-2.0, 30.0), p(-1.0, 30.0), p(-1.0, 1.0), p(2.0, 1.0), p(2.0, 0.0), p(-2.0, 0.0)];
-    assert!(!under::runs_along(&rail, &[Polygon { outline: corner.to_vec(), holes: Vec::new() }], &mut meter()).unwrap());
-    assert!(!under::runs_along(&[p(0.0, 0.0), p(0.0, 2.0)], &[band(-1.0, 1.0)], &mut meter()).unwrap());
+    assert!(!under::runs_along(&rail, &[Polygon { outline: corner.to_vec(), holes: Vec::new() }], 0.5, &mut meter()).unwrap());
+    assert!(!under::runs_along(&[p(0.0, 0.0), p(0.0, 2.0)], &[band(-1.0, 1.0)], 0.5, &mut meter()).unwrap());
     // No shape runs along a rail with none beside it, and none along a rail of no length.
-    assert!(!under::runs_along(&rail, &[], &mut meter()).unwrap());
-    assert!(!under::runs_along(&[p(0.0, 0.0), p(0.0, 0.0)], &[band(-1.0, 1.0)], &mut meter()).unwrap());
+    assert!(!under::runs_along(&rail, &[], 0.5, &mut meter()).unwrap());
+    assert!(!under::runs_along(&[p(0.0, 0.0), p(0.0, 0.0)], &[band(-1.0, 1.0)], 0.5, &mut meter()).unwrap());
     // A rail 1 mm long is looked at in 2 places, each for a unit of work and one for each shape, after a unit
     // for each shape's bounds.
     let least = |shapes: &[Polygon]| {
-        let enough =
-            |work: &u64| under::runs_along(&[p(0.0, 0.0), p(0.0, 1.0)], shapes, &mut Budget { max_work: *work, ..Budget::DEFAULT }.meter()).is_ok();
+        let enough = |work: &u64| {
+            under::runs_along(&[p(0.0, 0.0), p(0.0, 1.0)], shapes, 0.5, &mut Budget { max_work: *work, ..Budget::DEFAULT }.meter()).is_ok()
+        };
         (0..20).find(enough)
     };
     assert_eq!((least(&[]), least(&[band(0.0, 1.0)]), least(&[band(0.0, 1.0), band(5.0, 6.0)])), (Some(2), Some(5), Some(8)));
     // A shape is asked only about a place within its bounds: of the 2 places, 0.25 and 0.75 mm along, a band
     // that ends between them is asked about the first. Its 5 points are looked at for its bounds, and once more.
     geom::looked_at::take();
-    assert!(!under::runs_along(&[p(0.0, 0.0), p(0.0, 1.0)], &[band(0.0, 0.4)], &mut meter()).unwrap());
+    assert!(!under::runs_along(&[p(0.0, 0.0), p(0.0, 1.0)], &[band(0.0, 0.4)], 0.5, &mut meter()).unwrap());
     assert_eq!(geom::looked_at::take(), 5 + 5);
 }
 

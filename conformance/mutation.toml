@@ -10,6 +10,12 @@
 # changes (`cargo xtask mutants --changed`); any other mutant there that no test notices fails it.
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/frames.rs"
+mutant = "replace < with <= in steps"
+line = ".take_while(move |at| *at < count)"
+why = "the places are half a stretch, one and a half and so on, and the count of stretches is a whole number, so none is equal to it"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/joins.rs"
 mutant = "replace + with * in joins_of"
 line = "for (b, (other, area_b)) in text.iter().zip(&areas).enumerate().skip(a + 1) {"

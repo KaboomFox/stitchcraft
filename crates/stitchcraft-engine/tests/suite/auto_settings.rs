@@ -145,6 +145,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_mitred_corners", "true"),
         // And the openings of small letters kept open, on by default (`REQ-AUTO-249`, M13.117).
         ("auto_open_letters", "true"),
+        // And the frames of a picture sewn as satin, on by default (`REQ-AUTO-250`, M13.121).
+        ("auto_satin_frames", "true"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
