@@ -301,8 +301,9 @@ pub fn picture(
     scratch: &Scratch,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Diagnostic> {
     let mut said = match photo(bytes, profile, tracing, (before, models))? {
-        Photo::Laid { png, colours, per_mm, looks } => {
+        Photo::Laid { png, colours, per_mm, looks, on_paper } => {
             let (document, mut said) = photo_traced(name, (&png, &colours, looks), profile, tracing, scratch)?;
+            said.extend(tracing.told.is_none().then(|| photo_styled(on_paper)));
             said.extend(laid_coarser(per_mm));
             said.extend(subject_favoured(before));
             return Ok((document, said));
@@ -320,8 +321,8 @@ pub fn picture(
 #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 enum Photo {
     /// A photo, laid flat in colours picked from it: a PNG file, its colours, how many of its pixels are a millimetre, and
-    /// what its pixels look like.
-    Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64, looks: Looks },
+    /// what its pixels look like, and whether it is of a thing on plain white paper.
+    Laid { png: Vec<u8>, colours: Vec<Rgb>, per_mm: f64, looks: Looks, on_paper: bool },
     /// A flat drawing, to trace in its own colours; or in the machine's threads, when none of its colours is left.
     Drawing(Option<Drawn>),
     /// It couldn't be read, so it is traced as it is, and why (`SC-W1209`).
@@ -385,13 +386,14 @@ fn photo(
         looks = Looks::Pieces;
     }
     let named = tracing.named(profile);
-    if let Some(models) = models.filter(|_| tracing.told == Some(Told::Photo) && named.is_none() && before.is_new()) {
+    if let Some(models) = models.filter(|_| tracing.told != Some(Told::Drawing) && named.is_none() && before.is_new()) {
         before.told_subject(crate::subject::mask(&picture, models).map_err(|said| said.message));
     }
+    before.paper_out = tracing.told.is_none();
     let laid = photo::laid(decoded, longer, colours, named.as_ref(), (tracing.laying, before))?;
-    let Some(photo::Laid { width, height, rgba, colours, per_mm }) = laid else { return Ok(Photo::Drawing(None)) };
+    let Some(photo::Laid { width, height, rgba, colours, per_mm, on_paper }) = laid else { return Ok(Photo::Drawing(None)) };
     let side = |pixels: usize| u32::try_from(pixels).unwrap_or(u32::MAX);
-    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, looks })
+    Ok(Photo::Laid { png: Picture::new(side(width), side(height), rgba)?.png()?, colours, per_mm, looks, on_paper })
 }
 
 /// A build without the `cutout` feature decodes no picture, so it can't tell a photo.
@@ -459,6 +461,25 @@ fn photo_laid(colours: &[Rgb], looks: Looks) -> Diagnostic {
         .with_fix(Fix::Hint(format!(
             "Choose the spool nearest each colour, not the name on the machine's screen. Ask for more or fewer with --colours.{unless}"
         )))
+}
+
+/// What is said of a picture taken for a photo without a style: `SC-I1217` when it lies `on_paper`, which is left out, and
+/// `SC-I1216` otherwise. The rules it is planned by go by which of the 2 is said ([`crate::cli::ReadingArgs::rules_of`]).
+fn photo_styled(on_paper: bool) -> Diagnostic {
+    let (code, message, hint) = if on_paper {
+        (
+            Code::PhotoOnPaper,
+            "No style was given, and the picture was taken for a photo of a thing on plain white paper: it is planned in the photo style, and the paper isn't sewn.",
+            "To sew the paper too, give --style photo. If the picture is a logo, give --style logo.",
+        )
+    } else {
+        (
+            Code::PhotoStyled,
+            "No style was given, and the picture was taken for a photo: it is planned in the photo style.",
+            "If the picture is a logo, give --style logo.",
+        )
+    };
+    Diagnostic::new(code, message).with_fix(Fix::Hint(hint.to_string()))
 }
 
 /// `SC-I1211` when the photo was laid at fewer than [`FULL_PER_MM`] pixels to the millimetre, at `per_mm`.

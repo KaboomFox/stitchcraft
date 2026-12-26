@@ -148,6 +148,19 @@ macro_rules! picture_codes {
         ///
         /// Nothing to do for a photo of a place, which has no subject. If yours has one, crop the photo closer to it.
         PhotoSubjectUnknown = "SC-I1215", Info, "Photo has no subject to favour";
+
+        /// The picture was given without a style and `stitch` took it for a photo, so it is laid and planned as with
+        /// `--style photo`: every shape is filled, its largest area is sewn too, and it is planned again where it sews thick.
+        ///
+        /// If it is a logo, give `--style logo`.
+        PhotoStyled = "SC-I1216", Info, "Picture taken for a photo";
+
+        /// The picture was given without a style and `stitch` took it for a photo of a thing on plain white paper: nearly the
+        /// whole edge of the picture is one flat, light colour. So it is laid and planned as with `--style photo`, but
+        /// the paper isn't sewn.
+        ///
+        /// To sew the paper too, give `--style photo`. If it is a logo, give `--style logo`.
+        PhotoOnPaper = "SC-I1217", Info, "Photo's plain white ground left out";
         }
     };
 }

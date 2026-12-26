@@ -26,6 +26,7 @@ pub mod drawing;
 pub mod lay;
 pub mod look;
 pub mod own;
+pub mod paper;
 pub mod pick;
 pub mod second;
 pub mod sheet;
@@ -151,6 +152,8 @@ pub struct Laid {
     pub colours: Vec<Rgb>,
     /// How many of its pixels are a millimetre: [`FULL_PER_MM`], or fewer in one sewn large.
     pub per_mm: f64,
+    /// Whether it is of a thing on plain white paper ([`paper`]).
+    pub on_paper: bool,
 }
 
 /// What laying a photo found that laying it again needs too: neither goes by how it is laid ([`Laying`]). It is of one photo,
@@ -170,6 +173,8 @@ pub struct Before {
     pub unfavoured: Option<String>,
     /// What the second picture is made by, when it is the one that sews.
     favour: Option<Favour>,
+    /// Whether plain white paper round a thing is left out ([`paper`]).
+    pub paper_out: bool,
 }
 
 impl Before {
@@ -246,7 +251,14 @@ fn laid_within(
     ([to_pick, to_lay, to_settle], to_favour): (&mut [Meter; 3], &mut [Meter; 4]),
 ) -> Result<Option<Laid>, Exhausted> {
     let count = usize::try_from(count.saturating_sub(laying.fewer).max(2)).unwrap_or(usize::MAX);
-    let (sheet, few) = sheets(picture, longer, most, to_pick)?;
+    let (mut sheet, mut few) = sheets(picture, longer, most, to_pick)?;
+    let paper = if before.paper_out { paper::paper(&sheet, to_pick)? } else { None };
+    let on_paper = paper.is_some();
+    if let Some(paper) = paper {
+        sheet = sheet.without(&paper);
+        let less = few.as_ref().map(|few| paper::paper(few, to_pick)).transpose()?.flatten();
+        few = few.map(|few| less.map_or(few.clone(), |less| few.without(&less)));
+    }
     let out = sheet.stands_out(to_pick)?;
     let (counts, spots) = before.favour.as_ref().map_or((&[][..], &[][..]), |favour| (&favour.counts, &favour.spots));
     let colours = match before.colours.get(&count) {
@@ -271,7 +283,7 @@ fn laid_within(
         }
     }
     before.seen = Some(turns::Seen::new(sheet, out, laid.alike));
-    Ok(Some(laid.cloth.done(&laid.colours)))
+    Ok(Some(Laid { on_paper, ..laid.cloth.done(&laid.colours) }))
 }
 
 /// `picture`, sewn `longer`, in `most` pixels or so to lay it from; and in `few` when that has more, for the steps that go

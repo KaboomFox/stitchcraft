@@ -378,7 +378,7 @@ impl Cloth {
         }
         areas.retain(|(area, _)| *area > 0);
         areas.sort_by_key(|(area, _)| std::cmp::Reverse(*area));
-        Laid { width: self.width, height: self.height, per_mm: self.per_mm, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
+        Laid { width: self.width, height: self.height, per_mm: self.per_mm, on_paper: false, rgba, colours: areas.into_iter().map(|(_, rgb)| rgb).collect() }
     }
 }
 

@@ -36,6 +36,9 @@ Exit status: 0 done (warnings allowed) · 1 the design or file has errors (nothi
 error · 3 a file could not be read or written · 4 a bug in StitchCraft (a bug-report bundle is written
 where it can be: see `stitch bug-report`).";
 
+/// The name of the style of photos.
+const PHOTO: &str = "photo";
+
 /// The subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -497,8 +500,13 @@ impl ReadingArgs {
     /// The settings of automatic digitizing's rules that the options set on every automatic shape, each
     /// key once: those of `--set`, the last of a key given twice, then the style's for the keys not set.
     pub fn rules(&self) -> Vec<(String, String)> {
+        self.rules_in(self.style)
+    }
+
+    /// [`Self::rules`], in the style `style`.
+    fn rules_in(&self, style: Option<&'static Preset>) -> Vec<(String, String)> {
         let mut rules: Vec<(String, String)> = Vec::new();
-        let styled = self.style.iter().flat_map(|preset| preset.values).map(|(key, value)| (key.to_string(), value.to_string()));
+        let styled = style.iter().flat_map(|preset| preset.values).map(|(key, value)| (key.to_string(), value.to_string()));
         for (key, value) in self.set.iter().rev().cloned().chain(styled) {
             if rules.iter().all(|(set, _)| *set != key) {
                 rules.push((key, value));
@@ -517,8 +525,11 @@ impl ReadingArgs {
     /// (`REQ-CLI-041`), unless the settings given or a style, each of which says so itself, ask otherwise. A flat drawing has no
     /// soft shading, so what is thin in it is a letter or a line, and no strand of a photo.
     pub fn rules_of(&self, traced: &[Diagnostic]) -> Vec<(String, String)> {
-        let mut rules = self.rules();
-        let drawing = traced.iter().any(|said| said.code == Code::DrawingColours);
+        let said = |code: Code| traced.iter().any(|said| said.code == code);
+        let photo = said(Code::PhotoStyled) || said(Code::PhotoOnPaper);
+        let taken = PRESETS.iter().find(|preset| photo && preset.name == PHOTO);
+        let mut rules = self.rules_in(self.style.or(taken));
+        let drawing = said(Code::DrawingColours);
         if drawing && rules.iter().all(|(key, _)| key != FILL_UNEVEN) {
             rules.insert(0, (FILL_UNEVEN.to_string(), "false".to_string()));
         }
@@ -528,7 +539,7 @@ impl ReadingArgs {
     /// What the style asked for says a picture is, whatever its pixels say: a photo (`REQ-CLI-037`), or else a drawing when
     /// its flat pixels are one's (`REQ-CLI-045`). Nothing without a style.
     pub fn told(&self) -> Option<Told> {
-        self.style.map(|preset| if preset.name == "photo" { Told::Photo } else { Told::Drawing })
+        self.style.map(|preset| if preset.name == PHOTO { Told::Photo } else { Told::Drawing })
     }
 }
 
