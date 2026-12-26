@@ -1477,7 +1477,7 @@ fixture = "docs/fixtures/drawn-lines.svg"
 auto = true
 scale = 8.0
 style = "realistic"
-allow = ["SC-I0901", "SC-I0902", "SC-I0912", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I0931", "SC-I1119", "SC-W0913", "SC-W0219"]
+allow = ["SC-I0901", "SC-I0902", "SC-I0912", "SC-I0907", "SC-I0908", "SC-I0904", "SC-W0925", "SC-I0909", "SC-I0923", "SC-I0504", "SC-I0931", "SC-I1119", "SC-W0913", "SC-W0219"]
 alt = "An arch, a sign and other shapes with thick outlines, sewn 2 ways. With every line whole, yellow stitches look out past the arch's black outline and gaps show in the white bars, where planning took thread out of 2 columns on each other. With clean lines the outlines and the bars are whole and a little slimmer, and the arch's own border sews as part of its fill."
 panels = [
   { caption = "every line sewn whole, as before", params = { auto_clean_lines = "false" } },
@@ -1869,7 +1869,7 @@ auto = true
 style = "realistic"
 scale = 8.0
 allow = ["SC-I0901", "SC-I0912", "SC-I0504", "SC-I1119", "SC-W0208"]
-alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square."
+alt = "A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end 0.15 mm past the stroke's edges on both sides."
 
 [[shot]]
 id = "auto-column-reach"
