@@ -129,8 +129,9 @@ pub(crate) use openings::led;
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
     GLYPH_ROUTE, IGNORE_BACKGROUND, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS,
-    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER, SATIN_FRAMES,
-    ROW_ENDS, ROWS_ONWARD, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
+    MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER,
+    ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR,
+    WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -559,21 +560,22 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         // A guide steers an area digitized whole under its details only where it shows (`REQ-AUTO-109`).
         let shown = layers.shown.get(&index).map(Vec::as_slice);
         let framed = framed.remove(&index).unwrap_or_default();
-        let made = match frames::made(&element, framed, &mut meter, |rest, meter| made_by(rest, &design.settings, rules, (&open, &marks, shown), meter))
-            .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
-        {
-            Ok((made, fired)) => {
-                if let Some(other) = others.get(index).and_then(Option::as_ref) {
-                    let narrowest = design.settings.min_satin_stroke_width;
-                    tally.parts(&element.id, &fired, (&Bounds::of(rules, narrowest), &Bounds::of(other, narrowest)), budget);
+        let made =
+            match frames::made(&element, framed, &mut meter, |rest, meter| made_by(rest, &design.settings, rules, (&open, &marks, shown), meter))
+                .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
+            {
+                Ok((made, fired)) => {
+                    if let Some(other) = others.get(index).and_then(Option::as_ref) {
+                        let narrowest = design.settings.min_satin_stroke_width;
+                        tally.parts(&element.id, &fired, (&Bounds::of(rules, narrowest), &Bounds::of(other, narrowest)), budget);
+                    }
+                    made
                 }
-                made
-            }
-            Err(exhausted) => {
-                diagnostics.push(exhausted.diagnostic(budget, Some(element.id.clone())));
-                continue;
-            }
-        };
+                Err(exhausted) => {
+                    diagnostics.push(exhausted.diagnostic(budget, Some(element.id.clone())));
+                    continue;
+                }
+            };
         digitized.push((index, made.stitches));
         crowding = crowding.and(made.crowding);
         diagnostics.extend(made.diagnostics);

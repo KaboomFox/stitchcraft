@@ -585,8 +585,9 @@ fn a_rail_is_run_along_where_shapes_cover_more_than_half_of_its_length() {
     // A rail 1 mm long is looked at in 2 places, each for a unit of work and one for each shape, after a unit
     // for each shape's bounds.
     let least = |shapes: &[Polygon]| {
-        let enough =
-            |work: &u64| under::runs_along(&[p(0.0, 0.0), p(0.0, 1.0)], shapes, 0.5, &mut Budget { max_work: *work, ..Budget::DEFAULT }.meter()).is_ok();
+        let enough = |work: &u64| {
+            under::runs_along(&[p(0.0, 0.0), p(0.0, 1.0)], shapes, 0.5, &mut Budget { max_work: *work, ..Budget::DEFAULT }.meter()).is_ok()
+        };
         (0..20).find(enough)
     };
     assert_eq!((least(&[]), least(&[band(0.0, 1.0)]), least(&[band(0.0, 1.0), band(5.0, 6.0)])), (Some(2), Some(5), Some(8)));

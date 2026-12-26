@@ -150,7 +150,8 @@ impl Kept {
             Kept::Beside => "a frame it touches keeps its rows, and the satin would cover half of that one",
         };
         let width = mm((width * 10.0).round() / 10.0);
-        Diagnostic::new(Code::AutoFrameRows, format!("This frame, {width} mm wide, sews as rows and not as a satin column: {why}.")).with_element(id.clone())
+        Diagnostic::new(Code::AutoFrameRows, format!("This frame, {width} mm wide, sews as rows and not as a satin column: {why}."))
+            .with_element(id.clone())
     }
 }
 
@@ -274,8 +275,8 @@ fn strip(parts: &[Part<'_>], at: usize, meter: &mut Meter) -> Result<bool, Exhau
     let Some(hole) = part.polygon.holes.first() else { return Ok(false) };
     let (mine, room) = (Envelope::of(&part.polygon.outline), grown(&Envelope::of(hole), INSIDE));
     let others = || parts.iter().enumerate().filter(|(n, _)| *n != at).map(|(_, other)| other);
-    let in_ring =
-        others().any(|other| other.ring.is_some() && other.polygon.holes.first().is_some_and(|hole| grown(&Envelope::of(hole), INSIDE).covers(&mine)));
+    let in_ring = others()
+        .any(|other| other.ring.is_some() && other.polygon.holes.first().is_some_and(|hole| grown(&Envelope::of(hole), INSIDE).covers(&mine)));
     let fills = |other: &Part<'_>| room.covers(&Envelope::of(&other.polygon.outline)) && across(&other.polygon.outline) >= GROUND * across(hole);
     Ok(in_ring && others().any(|other| other.element.thread.color == part.element.thread.color && fills(other)))
 }
@@ -437,7 +438,9 @@ fn steps(ring: &[Point]) -> impl Iterator<Item = (Point, f64)> + '_ {
     ring.windows(2).filter_map(|side| if let [a, b] = side { Some((*a, *b)) } else { None }).flat_map(|(a, b)| {
         let long = a.distance(b);
         let count = (long / STEP).ceil().max(1.0);
-        std::iter::successors(Some(0.5), move |at| Some(at + 1.0)).take_while(move |at| *at < count).map(move |at| (a.lerp(b, at / count), long / count))
+        std::iter::successors(Some(0.5), move |at| Some(at + 1.0))
+            .take_while(move |at| *at < count)
+            .map(move |at| (a.lerp(b, at / count), long / count))
     })
 }
 
