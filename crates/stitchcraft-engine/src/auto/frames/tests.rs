@@ -14,13 +14,14 @@ fn meter() -> Meter {
     Budget::DEFAULT.meter()
 }
 
-/// The closed ring round the rectangle from (`x`, `y`), `w` wide and `h` high.
+/// The closed ring round the rectangle from (`x`, `y`), `w` wide and `h` high, as an outline runs.
 fn rect((x, y): (f64, f64), (w, h): (f64, f64)) -> Vec<Point> {
-    vec![p(x, y), p(x + w, y), p(x + w, y + h), p(x, y + h), p(x, y)]
+    vec![p(x, y), p(x, y + h), p(x + w, y + h), p(x + w, y), p(x, y)]
 }
 
-/// A rectangle 60 mm wide and 40 high with the hole `hole`.
-fn round(hole: Vec<Point>) -> Polygon {
+/// A rectangle 60 mm wide and 40 high with the hole `hole`, given as an outline runs.
+fn round(mut hole: Vec<Point>) -> Polygon {
+    hole.reverse();
     Polygon { outline: rect((0.0, 0.0), (60.0, 40.0)), holes: vec![hole] }
 }
 
@@ -52,6 +53,7 @@ fn req_auto_250_a_ring_has_its_middle_and_how_far_its_inner_edge_lies_past_its_c
     let [l, t, r, b] = [3.0, 3.0, 57.0, 37.0];
     let mut cut = vec![p(l + 2.0, t), p(r - 2.0, t), p(r, t + 2.0), p(r, b - 2.0), p(r - 2.0, b), p(l + 2.0, b), p(l, b - 2.0), p(l, t + 2.0)];
     cut.push(cut[0]);
+    cut.reverse();
     let cut = ring(&round(cut), &mut meter()).unwrap().unwrap();
     // The hole's edge lies 3 mm from the outline, and up to 4 at a cut; the middle lies half the width from it.
     assert!((cut.miss - (4.0 - cut.width)).abs() < 0.2, "{} {}", cut.miss, cut.width);
