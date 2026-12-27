@@ -289,7 +289,7 @@ impl Areas {
                 let bounds = Envelope::of(ring);
                 for (part, inside) in self.0.iter().enumerate() {
                     meter.charge(1)?;
-                    if part == around || !near(&bounds, 0.0, &inside.bounds) || !fills(&hole, &solid(&inside.part), meter)? {
+                    if !near(&bounds, 0.0, &inside.bounds) || !fills(&hole, &solid(&inside.part), meter)? {
                         continue;
                     }
                     let widest = Mm::new(area.widest.get().max(2.0 * mean_width(&hole))).unwrap_or(area.widest);

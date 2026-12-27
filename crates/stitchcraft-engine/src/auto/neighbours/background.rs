@@ -18,8 +18,8 @@
 //!   picture, though the shapes in its corners fill the rest. The lengths are measured inside the margin, on
 //!   the box less [`BACKGROUND_MARGIN`] on each side.
 //!
-//! The box is the one around what every shape covers ([`box_of`]), the background's own included, so that a lowest shape that covers less of the design, a disc in the corner
-//! of a square say, is a part of the picture and is sewn. A background with settings is sewn as they say,
+//! The box is the one around what every shape covers ([`box_of`]), the background's own included, so that a lowest shape that
+//! covers less of the design, a disc in the corner of a square say, is a part of the picture and is sewn. A background with settings is sewn as they say,
 //! and so is one whose `auto_ignore_background` is off (`REQ-AUTO-020`).
 //!
 //! What shows of the background inside the picture, once the layers are flattened (`layers`), is sewn: its
@@ -183,13 +183,19 @@ pub(super) fn lengths(part: &Polygon, sides: &Envelope, meter: &mut Meter) -> Re
     Ok((along_sides, along_outlines))
 }
 
-/// Whether the areas of `drawn` fill the parts `left` but for pieces no larger than `gap` square millimetres, with `meter`'s work: a unit for each element, one for
-/// each point of those whose bounds are looked at, and the work of building and growing the regions of those
+/// Those of `parts` larger than `gap` square millimetres.
+fn larger(mut parts: Vec<Polygon>, gap: f64) -> Vec<Polygon> {
+    parts.retain(|part| part.area() > gap);
+    parts
+}
+
+/// Whether the areas of `drawn` fill the parts `left`, but for pieces no larger than `gap` square millimetres, with `meter`'s
+/// work: a unit for each element, one for each point of those whose bounds are looked at, and the work of building and growing the regions of those
 /// near the parts. Each is grown by [`TOUCHING`], so that a gap rounding left between edges drawn as one is
 /// bridged, as the steps after this one grow the shapes they meet. One whose region can't be built fills
 /// nothing.
 pub(super) fn filled(mut left: Vec<Polygon>, drawn: &[Element], gap: f64, meter: &mut Meter) -> Result<bool, Failed> {
-    left.retain(|part| part.area() > gap);
+    left = larger(left, gap);
     let Some(around) = envelope(&left) else { return Ok(true) };
     for element in drawn {
         meter.charge(1)?;
@@ -202,8 +208,7 @@ pub(super) fn filled(mut left: Vec<Polygon>, drawn: &[Element], gap: f64, meter:
         }
         let Ok(area) = parts_of(path, *rule, meter)? else { continue };
         let grown = joined(ops::buffered(&area, TOUCHING, meter))?;
-        left = joined(ops::difference(&left, &grown, meter))?;
-        left.retain(|part| part.area() > gap);
+        left = larger(joined(ops::difference(&left, &grown, meter))?, gap);
         if left.is_empty() {
             return Ok(true);
         }

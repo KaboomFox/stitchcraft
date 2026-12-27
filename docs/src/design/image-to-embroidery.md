@@ -2867,24 +2867,25 @@ the branch:
 
 | Measure | main | branch |
 |---|---:|---:|
-| JPEG files whose paper sews, 3 mm² or more | 273 | 22 |
-| thread on paper, the JPEG files | 335,800 mm² | 18,600 mm² |
-| stitches, the JPEG files | 3,370,000 | 2,629,000 |
-| jumps, the JPEG files | 2,498 | 1,792 |
+| JPEG files whose paper sews, 3 mm² or more | 273 | 16 |
+| thread on paper, the JPEG files | 335,800 mm² | 18,400 mm² |
+| stitches, the JPEG files | 3,370,000 | 2,620,000 |
+| jumps, the JPEG files | 2,498 | 1,758 |
 | plans over 4 fills by planning's own measure, the JPEG files | 3 | 4 |
 | stitches, the PNG files | 1,771,000 | 1,747,000 |
 | jumps, the PNG files | 1,204 | 864 |
 | holes of letters on a ground that show less than a tenth of themselves, of 951 | 227 | 130 |
 
-12 of the 22, and 17,300 mm², are the white inside a drawn ring, which is meant to sew. The rest are slivers beside an edge. Of
+13 of the 16, and nearly all of that thread, are the white inside a drawn ring, which is meant to sew. The other 3 have thin lines or slivers beside an edge. Of
 the PNG files only the holes of letters on a ground change. The median hole there is as open as before. 40 photos sew the same bytes.
 
 What gets worse:
 
 - A picture whose white bars run up to its left and right sides loses them, 1 of 30 made to keep their white. By their
   shape they are paper beside a patch.
-- A bold letter that `main` filled under a patch in its hole now sews as rows, as other letters do. It has no outline
-  round it, and its hole is narrower.
+- A bold round letter that `main` filled under a patch in its hole now sews as rows, as the other letters of its word do. It has no
+  outline round it, its edge has steps, and about half of its hole is left. Seen on 59 letters, on 50 of the 548 plans. By eye
+  `main`'s o is better. The cure is where the sewn edge lies (M13.137).
 - 2 plans go from 4.0 and 3.9 fills to 4.1, on less than 0.1 mm². With the paper gone the threads sew in another order. In the
   experiment one hexagon patch sewed 5.8 fills so: a thin line of a false third colour (M13.135) sewed 2nd and not 5th,
   and its thread went through a bend about 9 times. As built it sews 4.0.

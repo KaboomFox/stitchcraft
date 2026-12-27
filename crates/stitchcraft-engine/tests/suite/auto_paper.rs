@@ -4,7 +4,7 @@
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-use stitchcraft_core::{Budget, Code};
+use stitchcraft_core::{Budget, Code, math};
 use stitchcraft_engine::auto::{IGNORE_BACKGROUND, PAPER, PAPER_INSIDE, PAPER_LOWEST, as_merged, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Segment, Shape, Subpath};
 use stitchcraft_engine::normalize::region;
@@ -81,7 +81,10 @@ fn req_auto_264_plain_paper_is_left_out_wherever_it_lies_in_the_paint_order() {
 
 #[test]
 fn req_auto_264_paper_runs_along_more_than_half_of_the_sides_or_lies_in_2_corners() {
-    let panel = |x: f64| names(vec![area("rest", &BLUE, &[&of((x, 0.0), (40.0, 30.0))]), area("panel", &WHITE, &[&of((0.0, 0.0), (x, 30.0))])]);
+    // The picture lies away from the page's corner, so that its place doesn't count.
+    let panel = |x: f64| {
+        names(vec![area("rest", &BLUE, &[&of((10.0 + x, 20.0), (50.0, 50.0))]), area("panel", &WHITE, &[&of((10.0, 20.0), (10.0 + x, 50.0))])])
+    };
     assert_eq!(panel(20.0), ["panel", "rest"], "a picture half white, half blue");
     assert_eq!(panel(21.0), ["rest"]);
     // The corners cut off a patch that fills the picture, `n` of them white and the others green.
@@ -226,6 +229,10 @@ fn req_auto_265_the_holes_of_letters_on_the_paper_are_left_out_with_it() {
         elements[at].thread = RED;
     }
     assert_eq!(names(elements), ["inside", "ring"]);
+    // White larger than the hole, under the letter, is drawn there.
+    let mut elements = letter(2.0, 1.0, false);
+    elements[0] = area("inside", &WHITE, &[&of((11.0, 11.0), (19.0, 19.0))]);
+    assert_eq!(names(elements), ["inside", "ring"]);
     // One in another colour is drawn there.
     let mut elements = letter(2.0, 1.0, false);
     elements[0].thread = RED;
@@ -332,8 +339,10 @@ fn req_auto_266_a_hole_shows_a_ground_of_its_own_colour_that_holds_its_letter() 
 
 /// A circle round (10, 10), its corners as an outline's or as a hole's.
 fn round(radius: f64, hole: bool) -> Vec<(f64, f64)> {
-    let mut ring: Vec<(f64, f64)> =
-        (0..24).map(|at| std::f64::consts::TAU * f64::from(at) / 24.0).map(|turn| (10.0 + radius * turn.cos(), 10.0 + radius * turn.sin())).collect();
+    let mut ring: Vec<(f64, f64)> = (0..24)
+        .map(|at| std::f64::consts::TAU * f64::from(at) / 24.0)
+        .map(|turn| (10.0 + radius * math::cos(turn), 10.0 + radius * math::sin(turn)))
+        .collect();
     if hole {
         ring.reverse();
     }
@@ -375,14 +384,13 @@ fn req_auto_266_the_ground_in_a_frame_is_a_shape_of_its_own() {
 
 const CREAM: Thread = Thread::new(Rgb::new(248, 244, 233));
 
-/// A blue patch on `paper`, 40 by 30 mm, with a strip in the thread `strip` along its top, `wide` mm wide and 24 mm
-/// long, between the paper and the patch; the paper lowest or not.
-fn rimmed(paper: &Thread, strip: &Thread, wide: f64, lowest: bool) -> Vec<Element> {
-    let top = 8.0 - wide;
-    let outline = [(5.0, 8.0), (5.0, 25.0), (35.0, 25.0), (35.0, 8.0), (32.0, 8.0), (32.0, top), (8.0, top), (8.0, 8.0)];
+/// A blue patch on `paper`, 40 by 30 mm, with a strip in the thread `strip` along its top, `size` mm long and wide, between the paper and the patch; the paper lowest or not.
+fn rimmed(paper: &Thread, strip: &Thread, (long, wide): (f64, f64), lowest: bool) -> Vec<Element> {
+    let (top, end) = (8.0 - wide, 8.0 + long);
+    let outline = [(5.0, 8.0), (5.0, 25.0), (35.0, 25.0), (35.0, 8.0), (end, 8.0), (end, top), (8.0, top), (8.0, 8.0)];
     let mut elements = vec![
         area("patch", &BLUE, &[&of((5.0, 8.0), (35.0, 25.0))]),
-        area("strip", strip, &[&of((8.0, top), (32.0, 8.0))]),
+        area("strip", strip, &[&of((8.0, top), (end, 8.0))]),
         area("paper", paper, &[&of((0.0, 0.0), (40.0, 30.0)), &outline]),
     ];
     if lowest {
@@ -395,17 +403,18 @@ fn rimmed(paper: &Thread, strip: &Thread, wide: f64, lowest: bool) -> Vec<Elemen
 fn req_auto_268_a_thin_rim_of_nearly_the_papers_colour_round_the_drawing_is_left_out_with_the_paper() {
     let rim = "warning SC-W0906: 1 thin rim of nearly the background's colour, as a JPEG file leaves round a shape, is left out with it.";
     for lowest in [false, true] {
-        let (names, said) = sewn(rimmed(&CREAM, &WHITE, 0.4, lowest));
+        let (names, said) = sewn(rimmed(&CREAM, &WHITE, (24.0, 0.4), lowest));
         assert_eq!(names, ["patch"], "{lowest}");
         assert!(said.contains(&rim.to_string()) && said.len() == 2, "{said:?}");
-        // Wider than 0.6 mm on average, twice its area over its edges, it is drawn: 0.615 mm wide is that along 24 mm.
-        assert_eq!([0.61, 0.62].map(|wide| self::names(rimmed(&CREAM, &WHITE, wide, lowest)).len()), [1, 2], "{lowest}");
+        // Wider than 0.6 mm on average, twice its area over its edges, it is drawn: 0.615 mm wide is that along 24 mm. One of 3 by 0.75 mm is 0.6 to the digit.
+        assert_eq!([0.61, 0.62].map(|wide| self::names(rimmed(&CREAM, &WHITE, (24.0, wide), lowest)).len()), [1, 2], "{lowest}");
+        assert_eq!(self::names(rimmed(&CREAM, &WHITE, (3.0, 0.75), lowest)), ["patch"], "{lowest}");
         // So is one in a colour of its own. A pale blue lies 8.9 from white, and farther from cream. A grey of 84 is no paper's.
         let (pale, grey) = (Thread::new(Rgb::new(225, 227, 242)), Thread::new(Rgb::new(209, 209, 209)));
-        assert_eq!([&WHITE, &CREAM].map(|paper| self::names(rimmed(paper, &pale, 0.4, lowest)).len()), [1, 2], "{lowest}");
-        assert_eq!(self::names(rimmed(&WHITE, &grey, 0.4, lowest)), ["patch", "strip"]);
+        assert_eq!([&WHITE, &CREAM].map(|paper| self::names(rimmed(paper, &pale, (24.0, 0.4), lowest)).len()), [1, 2], "{lowest}");
+        assert_eq!(self::names(rimmed(&WHITE, &grey, (24.0, 0.4), lowest)), ["patch", "strip"]);
         // Only the lowest shape is left out where that is asked.
-        let kept = self::names(with(rimmed(&CREAM, &WHITE, 0.4, lowest), PAPER, PAPER_LOWEST));
+        let kept = self::names(with(rimmed(&CREAM, &WHITE, (24.0, 0.4), lowest), PAPER, PAPER_LOWEST));
         assert!(kept.contains(&"strip".to_string()), "{kept:?}");
     }
 }
@@ -437,6 +446,10 @@ fn req_auto_268_a_rim_in_the_hole_of_a_letter_goes_with_the_paper_there() {
         area("outside", &WHITE, &[&of((10.0, 9.6), (20.0, 10.0))]),
         area("paper", &CREAM, &[&of((0.0, 0.0), (40.0, 30.0)), &hole((10.0, 9.6), (20.0, 20.0))]),
     ];
+    // Asked for only as the lowest shape, the paper goes with the cream in the hole, and the rims stay.
+    let mut lowest = elements.clone();
+    lowest.rotate_right(1);
+    assert_eq!(names(with(lowest, PAPER, PAPER_LOWEST)), ["outside", "ring", "within"]);
     let (names, said) = sewn(elements);
     assert_eq!(names, ["ring"]);
     let rims = "warning SC-W0906: 2 thin rims of nearly the background's colour, as a JPEG file leaves round a shape, are left out with it.";
@@ -447,6 +460,10 @@ fn req_auto_268_a_rim_in_the_hole_of_a_letter_goes_with_the_paper_there() {
 fn req_auto_267_the_setting_leaves_out_what_outlines_enclose_as_well_or_only_the_lowest_shape() {
     assert_eq!(names(with(seal(), PAPER, "around")), names(seal()));
     assert_eq!(names(with(seal(), PAPER, PAPER_INSIDE)), ["letter", "outline"]);
+    // And so on inwards, in whatever order the shapes lie.
+    let mut inwards = seal();
+    inwards.reverse();
+    assert_eq!(names(with(inwards, PAPER, PAPER_INSIDE)), ["letter", "outline"]);
     // A white ring no wider than a satin column is drawn, inside a border as on a patch.
     let ringed = |inner: f64| {
         let (from, to) = ((4.0 + inner, 4.0 + inner), (46.0 - inner, 36.0 - inner));
