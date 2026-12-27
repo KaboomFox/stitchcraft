@@ -18,7 +18,7 @@ use crate::common;
 
 use common::{ids, said};
 use serde_json::{Value, json};
-use stitchcraft_core::{Budget, Code, Fix};
+use stitchcraft_core::{Budget, Code, Diagnostic, Fix};
 use stitchcraft_engine::auto;
 use stitchcraft_engine::design::Reading;
 use stitchcraft_vectorcraft::{VectorCraft, read_with};
@@ -67,6 +67,11 @@ fn read(document: &[u8], auto: bool) -> VectorCraft {
     read_with(document, &Budget::DEFAULT, Reading { auto, ..Reading::default() }).unwrap()
 }
 
+/// The areas that `said` says are left out as the picture's background.
+fn left_out(said: &[Diagnostic]) -> Vec<String> {
+    said.iter().filter(|d| d.code == Code::AutoBackground).filter_map(|d| d.element.as_ref().map(ToString::to_string)).collect()
+}
+
 #[test]
 fn diag_sc_i0823_a_trace_s_seam_fills_are_left_out_and_named() {
     for auto in [true, false] {
@@ -91,9 +96,7 @@ fn diag_sc_i0823_a_trace_s_seam_fills_are_left_out_and_named() {
 fn req_vc_037_a_picture_traced_with_seam_fills_sews_with_its_background_left_out() {
     let read = read(&seamed("Seam Fills", true), true);
     let (_, digitized) = auto::digitized(&read.design, &Budget::DEFAULT);
-    let left: Vec<String> =
-        digitized.iter().filter(|d| d.code == Code::AutoBackground).filter_map(|d| d.element.as_ref().map(ToString::to_string)).collect();
-    assert_eq!(left, ["vc:3:fill"]);
+    assert_eq!(left_out(&digitized), ["vc:3:fill"]);
 }
 
 #[test]
@@ -101,9 +104,12 @@ fn req_vc_037_a_group_renamed_or_not_a_clip_group_is_read_as_any_group() {
     for (name, clip) in [("Edges", true), ("Seam Fills", false)] {
         let read = read(&seamed(name, clip), true);
         assert!(!said(&read).iter().any(|(code, _)| *code == Code::VcSeamFillsLeftOut), "{name} {clip}");
-        // Its strokes, lowest of all, sew, and the white field is no longer the lowest shape.
+        // Its strokes are the lowest shapes. The first sews, and the others lie under the shapes. The white field over them is
+        // the picture's paper (REQ-AUTO-264).
         assert_eq!(ids(&read)[..4], ["vc:22:stroke", "vc:23:stroke", "vc:24:stroke", "vc:3:fill"], "{name} {clip}");
-        let (_, digitized) = auto::digitized(&read.design, &Budget::DEFAULT);
-        assert!(!digitized.iter().any(|d| d.code == Code::AutoBackground), "{name} {clip}");
+        let (sewn, digitized) = auto::digitized(&read.design, &Budget::DEFAULT);
+        assert_eq!(left_out(&digitized), ["vc:3:fill"], "{name} {clip}");
+        let sews = |id: &str| sewn.iter().any(|element| element.id.as_str() == id);
+        assert_eq!(["vc:22:stroke", "vc:3:fill"].map(sews), [true, false], "{name} {clip}");
     }
 }

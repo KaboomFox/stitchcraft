@@ -347,7 +347,7 @@ impl Frame {
     pub fn new(origin: Point, along: [f64; 2], outline: Arc<Path>) -> Option<Frame> {
         let [dx, dy] = along;
         let length = stitchcraft_core::math::hypot(dx, dy);
-        (length > 0.0 && length.is_finite()).then(|| Frame {
+        (length > 0.0 && length.is_finite()).then_some(Frame {
             origin,
             along: [dx / length, dy / length],
             outline,

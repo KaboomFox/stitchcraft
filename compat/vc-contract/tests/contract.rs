@@ -649,7 +649,7 @@ fn req_vc_013_the_settings_filter_keeps_the_machine_each_exporter_plans_for() {
     let mut kept = dialog.clone();
     kept.insert("rotate_on_export".into(), json!(90.0));
     assert_eq!(document_data, Some(Some(Value::Object(kept))));
-    let refuse: &dyn Fn(&[Effect], &Node) -> Result<Vec<Effect>, String> = &|_, _| Err("the filter changes no effect".to_string());
+    let refuse = admits(|_, _| Err("the filter changes no effect".to_string()));
     assert_eq!(objects::apply_output(&mut doc, &inputs, changed, None, refuse).unwrap(), inputs);
     assert_eq!(serde_json::to_value(&doc).unwrap(), before);
     doc.set_plugin_data(plugin.id(), document_data.flatten());
@@ -680,10 +680,41 @@ fn read_document(objects: &[Value]) -> Document {
     serde_json::from_value(file["document"].clone()).unwrap()
 }
 
+/// What a rule makes of the effect records a filter gives an object.
+type Admitted = Result<Vec<Effect>, String>;
+
+/// A rule that admits or refuses those records for the object that gets them.
+type Rule = fn(&[Effect], &Node) -> Admitted;
+
+/// The forms VectorCraft's `AdmitEffects` has had, which `apply_output` asks: its releases give a rule the
+/// records and the object, and its `main` (`5b495e8287`) gives it the document first. The tests need no more
+/// than the first gives, so one rule serves both.
+trait Admits {
+    /// `rule` in this form, for as long as the tests run.
+    fn by(rule: Rule) -> &'static Self;
+}
+
+impl Admits for dyn Fn(&[Effect], &Node) -> Admitted {
+    fn by(rule: Rule) -> &'static Self {
+        Box::leak(Box::new(rule))
+    }
+}
+
+impl Admits for dyn Fn(&Document, &[Effect], &Node) -> Admitted {
+    fn by(rule: Rule) -> &'static Self {
+        Box::leak(Box::new(move |_: &Document, effects: &[Effect], node: &Node| rule(effects, node)))
+    }
+}
+
+/// `rule` in the form that the VectorCraft under test asks for.
+fn admits<F: Admits + ?Sized>(rule: Rule) -> &'static F {
+    F::by(rule)
+}
+
 /// Admits the effect records a filter gives object `node` as `plugin.run` admits them (`admit_effects` in
 /// VectorCraft's engine, which this crate doesn't link): a record it had stays as it was, and a new one of an
 /// installed live effect has its parameters resolved by the effect's manifest.
-fn admit(effects: &[Effect], node: &Node) -> Result<Vec<Effect>, String> {
+fn admit(effects: &[Effect], node: &Node) -> Admitted {
     let admitted = |e: &Effect| {
         if node.appearance.effects.contains(e) {
             return Ok(e.clone());
@@ -708,7 +739,7 @@ fn filtered(plugin: &Plugin, doc: &mut Document, ids: &[NodeId], set: &Value, la
     let params = serde_json::to_vec(&Value::Object(params)).unwrap();
     let out = plugin.run(&input, &params).map_err(|e| e.to_string())?;
     let Output { objects: changed, .. } = objects::decode_output(&out).map_err(|e| e.to_string())?;
-    objects::apply_output(doc, &inputs, changed, Some(layer), &admit).map_err(|e| e.to_string())?;
+    objects::apply_output(doc, &inputs, changed, Some(layer), admits(admit)).map_err(|e| e.to_string())?;
     let heavy = plugin.manifest().budget == Budget::Heavy;
     let limits = if heavy { Limits { wall_time_ms: HEAVY_WALL_TIME_MS, ..Limits::default() } } else { Limits::default() };
     let base = if heavy { HEAVY_FUEL } else { Limits::default().fuel_base };

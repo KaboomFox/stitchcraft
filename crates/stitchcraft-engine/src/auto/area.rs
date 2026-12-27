@@ -71,7 +71,7 @@ pub(crate) fn stroke_area(path: &Path, width: f64, join: Join, cap: Cap, meter: 
     let half = width / 2.0;
     // How far an end chord may leave its curve: at an angle whose sine shifts the corner there by the
     // tolerance at most.
-    let ends = (half > SHAPE_TOLERANCE).then(|| SHAPE_TOLERANCE / half);
+    let ends = (half > SHAPE_TOLERANCE).then_some(SHAPE_TOLERANCE / half);
     let mut rings = Vec::new();
     for subpath in &path.subpaths {
         let segments = stroke::flat_segments(subpath, SHAPE_TOLERANCE, ends, meter)?;
@@ -120,7 +120,7 @@ fn at(p: Point, dx: f64, dy: f64) -> Point {
 fn direction(a: Point, b: Point) -> Option<Direction> {
     let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
     let length = math::hypot(dx, dy);
-    (length > 0.0).then(|| (dx / length, dy / length))
+    (length > 0.0).then_some((dx / length, dy / length))
 }
 
 /// The normal to the right of `d` in y-up axes, as long as `d`.
