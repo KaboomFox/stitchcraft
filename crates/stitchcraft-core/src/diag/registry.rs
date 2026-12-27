@@ -119,6 +119,12 @@ macro_rules! codes {
         /// node of its own.
         ParamForOtherFamily = "SC-I0106", Info, "Value only the node's other stitch type reads; default used here";
 
+        /// A document sets a parameter by the name it had in an earlier version of StitchCraft. Its value was read
+        /// and sews as the new parameter's value that the message gives.
+        ///
+        /// Set the new parameter to remove the warning.
+        ParamRenamed = "SC-W0107", Warning, "Parameter of an earlier version read by its new name";
+
         /// A satin column's path has no subpath longer than a point, so it has no rails to sew between. The
         /// element was not stitched.
         ///

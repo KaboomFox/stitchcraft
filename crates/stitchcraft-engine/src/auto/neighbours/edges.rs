@@ -2,7 +2,7 @@
 
 use stitchcraft_core::{Budget, Code, Diagnostic};
 
-use super::super::{edge, openings};
+use super::super::{edge, letters, openings};
 use super::outline::{covered, covering};
 use super::{Failed, Kind, Shapes, envelope};
 use crate::normalize::region::Polygon;
@@ -67,6 +67,10 @@ fn small(shapes: &Shapes, budget: &Budget) -> Vec<bool> {
                 }
             }
         }
+    }
+    // A glyph of a font file is digitized alone, and goes by its text's height.
+    for (slot, element) in small.iter_mut().zip(&shapes.elements) {
+        *slot |= letters::placed_in(element).is_some_and(|(_, height)| height <= edge::SMALL);
     }
     small
 }

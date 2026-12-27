@@ -20,9 +20,11 @@
 use std::collections::BTreeMap;
 
 use stitchcraft_core::math::hypot;
-use stitchcraft_core::{Exhausted, Meter, Mm, Point};
+use stitchcraft_core::{Code, Diagnostic, Exhausted, Meter, Mm, Point};
 
-use super::AutoParams;
+use super::{AutoParams, EXTRA_WIDTH};
+use crate::design::Element;
+use crate::generators::mm;
 use super::openings::mean_width;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::Parts;
@@ -55,6 +57,9 @@ const LEAST_OUTLINED: f64 = 0.2;
 /// The farthest that a side moves outward for a stroke to have [`LEAST`], in millimetres.
 const WIDENED: f64 = 0.2;
 
+/// A part whose strokes are narrower than this on average, in millimetres, is no part: a sliver that the overlap of 2 shapes left.
+const HAIR: f64 = 0.15;
+
 /// A part smaller than this both ways, in millimetres, is a dot.
 const DOT: f64 = 1.0;
 
@@ -71,6 +76,21 @@ const TOLERANCE: f64 = 0.01;
 /// stroke runs on as wide: a point's sides aren't moved apart.
 const FACING: f64 = -0.5;
 const PARALLEL: f64 = -0.95;
+
+/// `rules`, those of `element`, with the extra width that an `auto_pull_compensation_mm` of before comes to, and `SC-W0107` in
+/// `said`, when it sets that alone. Its default, 0.4 mm, sewed what the extra width's default does now.
+pub(super) fn renamed(rules: AutoParams, element: &Element, said: &mut Vec<Diagnostic>) -> AutoParams {
+    let Some(old) = rules.auto_pull_compensation_mm.filter(|_| element.params.get(EXTRA_WIDTH).is_none()) else { return rules };
+    let extra = rules.auto_extra_width_mm.get() + old.get() - 0.4;
+    let extra = Mm::new((extra.max(0.0) * 1000.0).round() / 1000.0).unwrap_or(rules.auto_extra_width_mm);
+    let message = format!(
+        "`auto_pull_compensation_mm` is now `{EXTRA_WIDTH}`: its {} mm sew as an extra width of {} mm.",
+        mm(old.get()),
+        mm(extra.get())
+    );
+    said.push(Diagnostic::new(Code::ParamRenamed, message).with_element(element.id.clone()));
+    AutoParams { auto_extra_width_mm: extra, ..rules }
+}
 
 /// How far inside the drawn edge the needle lies, in millimetres, by `rules`: past it when negative.
 pub(super) fn inset(rules: &AutoParams) -> f64 {
@@ -127,7 +147,13 @@ pub(super) fn moved(
             rings.push(simplify(&joined(ring), TOLERANCE, meter)?);
         }
     }
-    Ok(region::area(&rings, |winding| winding < 0, meter)?.parts)
+    let mut made = region::area(&rings, |winding| winding < 0, meter)?.parts;
+    if let Ok(parts) = &mut made
+        && parts.iter().any(|part| mean_width(part) >= HAIR)
+    {
+        parts.retain(|part| mean_width(part) >= HAIR);
+    }
+    Ok(made)
 }
 
 /// How far a side moves for all to move by `by`, on a stroke as wide as `width` says and `outlined` or not.

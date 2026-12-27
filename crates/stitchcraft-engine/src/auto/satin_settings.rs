@@ -147,7 +147,10 @@ pub(super) fn even_zigzag(params: &mut ParamSet, shape: &ParamSet, width: Mm, ru
 /// moves in no farther than [`EDGE_REACH`] past the column's edge as drawn (`REQ-AUTO-085`), unless its
 /// shape sets how its points move in. The other insets stay.
 fn edges(params: &mut ParamSet, shape: &ParamSet, width: Mm, reach: [f64; 2], even: bool, open: [bool; 2]) {
-    let pull = [0, 1].map(|side| if open.get(side).copied().unwrap_or(false) { 0.0 } else { reach.get(side).copied().unwrap_or(0.0) });
+    let pull = [0, 1].map(|side| {
+        let own: f64 = reach.get(side).copied().unwrap_or(0.0);
+        if open.get(side).copied().unwrap_or(false) { own.min(0.0) } else { own }
+    });
     if open.contains(&true) {
         params.set(PULL_COMPENSATION, format!("{} {}", pull[0], pull[1]).as_str());
     }

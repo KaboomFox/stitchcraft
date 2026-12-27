@@ -156,7 +156,7 @@ pub(crate) fn spacing(width: Mm) -> f64 {
 /// keeps `narrowest` of it: its compensation is cut back to half of the rest, or to none (`REQ-FONT-061`). Each
 /// to the micrometre.
 pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open: [bool; 2], room: [Option<f64>; 2]) -> [f64; 2] {
-    let mut pull = open.map(|open| if open { 0.0 } else { own });
+    let mut pull = open.map(|open| if open { own.min(0.0) } else { own });
     let free = open.iter().filter(|open| !**open).count() as f64;
     let short = narrowest - (width + pull[0] + pull[1]);
     if widens && short > 0.0 && free > 0.0 {
@@ -476,7 +476,7 @@ pub(crate) struct Glyph<'g> {
 }
 
 /// The place in its text of `element`, a glyph of a font file, and the text's height, when lettering gave them.
-fn placed_in(element: &Element) -> Option<(usize, f64)> {
+pub(super) fn placed_in(element: &Element) -> Option<(usize, f64)> {
     match &element.lettered {
         Some(Lettered::Glyph(frame)) => frame.text(),
         _ => None,

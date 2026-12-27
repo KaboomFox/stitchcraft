@@ -111,18 +111,17 @@ enum Met {
     At([Point; 2]),
 }
 
-/// Where the thread leaves the letter `a` and where it enters `b`: places no farther apart than `reach` allows, as near the
+/// Where the thread leaves the letter `a` and where it enters `b`: places no farther apart than [`SEWN`], as near the
 /// foot of both as they come so near each other, or their head. `None` where they never do. `level` is how low a point
 /// lies. A unit of `meter` for each place and each pair
 /// that is looked at.
 pub(super) fn join(
     a: &[&Polygon],
     b: &[&Polygon],
-    reach: Reach,
     level: &dyn Fn(Point) -> f64,
     meter: &mut Meter,
 ) -> Result<Option<[Point; 2]>, Exhausted> {
-    Ok(if let Met::At(places) = met(a, b, reach, level, meter)? { Some(places) } else { None })
+    Ok(if let Met::At(places) = met(a, b, Reach { longest: SEWN, touching: TOUCHING }, level, meter)? { Some(places) } else { None })
 }
 
 /// [`join`], which also says why there are no places.
