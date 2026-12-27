@@ -425,11 +425,23 @@ Letters ran into each other and rings and frames looked heavy.
 width it comes to, and `SC-W0107` says so. 0.4 mm, the old default, is 0.1.
 
 How wide a drawn line, ring or letter's stroke sews, seen from the top. Measured on 2026-12-27 on the parts 0.4 to 3.3 mm
-wide of LINESN logos and drawings, as the median of each group:
+wide of 330 logos and drawings, as the median of each group. Groups of fewer than 10 parts are left out:
 
-| Drawn, mm | parts | before, mm | now, mm |
-|---:|---:|---:|---:|
-LINEST
+| Part | drawn, mm | parts | before, mm | now, mm |
+|---|---:|---:|---:|---:|
+| ring or frame | 0.55 | 10 | 1.17 | 0.86 |
+| | 1.43 | 154 | 1.97 | 1.57 |
+| | 2.27 | 107 | 2.47 | 2.36 |
+| | 2.63 | 146 | 3.00 | 2.74 |
+| line | 0.56 | 50 | 0.96 | 0.83 |
+| | 1.46 | 38 | 1.28 | 1.39 |
+| | 2.07 | 70 | 2.36 | 2.22 |
+| | 2.68 | 70 | 3.16 | 2.84 |
+| letter's stroke | 0.52 | 725 | 1.20 | 0.89 |
+| | 0.99 | 498 | 1.69 | 1.29 |
+| | 1.47 | 549 | 2.12 | 1.79 |
+| | 2.05 | 373 | 2.59 | 2.33 |
+| | 2.78 | 176 | 3.30 | 3.04 |
 
 The same 330 designs as a whole, 270 logos from clean and JPEG files and 60 drawings:
 

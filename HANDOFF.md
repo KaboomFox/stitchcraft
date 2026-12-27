@@ -2,6 +2,67 @@
 
 Lane: experiment. Not to be merged as it is: no requirements, no docs, and the engine's unit tests that name what went don't compile yet.
 
+## Stage 3: the proof, how far it is
+
+### How wide drawn lines sew (the owner's note: "the lines are a lot thicker")
+
+Every ring or frame, line and letter's stroke drawn 0.4 to 3.3 mm wide in all 6 sets, 330 designs, seen from the top, square to its middle
+line. `drawn>sewn n parts`, medians in mm. B is main at 4e25c6d6, R15 this branch at bfb25e2f. Sewn at the top in the same colour.
+
+```
+ring drawn mm:          0.4-0.75         0.75-1.25         1.25-1.75          1.75-2.5           2.5-3.3
+  keep   B                    -                 -                 -      2.32>2.62 n3     2.82>3.31 n19
+  keep   R15                  -                 -                 -      2.32>2.37 n3     2.82>2.95 n19
+  darkj  B         0.62>1.32 n3      0.75>1.38 n1     1.43>1.98 n40     2.28>2.48 n24     2.59>2.93 n21
+  darkj  R15       0.62>0.97 n3      0.78>0.70 n2     1.43>1.61 n40     2.28>2.37 n24     2.59>2.76 n21
+  freshj B         0.45>1.02 n2                 -     1.41>1.85 n36     2.28>2.63 n25     2.62>3.02 n22
+  freshj R15       0.45>0.80 n2                 -     1.41>1.52 n36     2.28>2.52 n25     2.62>2.81 n22
+  freshc B         0.45>1.02 n2                 -     1.41>2.04 n36     2.28>2.47 n25     2.62>2.85 n22
+  freshc R15       0.45>0.80 n2                 -     1.41>1.56 n36     2.28>2.32 n25     2.62>2.70 n22
+  darkc  B         0.62>1.23 n3      0.78>0.88 n2     1.43>2.02 n40     2.28>2.42 n24     2.59>2.79 n21
+  darkc  R15       0.62>0.83 n3      0.78>0.73 n2     1.43>1.57 n40     2.28>2.28 n24     2.59>2.64 n21
+  art    B                    -                 -      1.65>1.38 n2      2.09>1.97 n6     2.58>3.08 n41
+  art    R15                  -                 -      1.65>1.52 n2      2.09>2.06 n6     2.58>2.68 n41
+  all    B        0.55>1.17 n10      0.77>1.04 n3    1.43>1.97 n154    2.27>2.47 n107    2.63>3.00 n146
+  all    R15      0.55>0.86 n10      0.78>0.71 n4    1.43>1.57 n154    2.27>2.36 n107    2.63>2.74 n146
+line drawn mm:          0.4-0.75         0.75-1.25         1.25-1.75          1.75-2.5           2.5-3.3
+  keep   B                    -                 -      1.40>1.20 n2      2.13>2.05 n3      2.84>3.46 n7
+  keep   R15                  -                 -      1.40>1.32 n2      2.13>2.11 n3      2.84>3.17 n7
+  darkj  B         0.57>0.94 n8                 -      1.44>1.01 n5      1.98>2.54 n7                 -
+  darkj  R15       0.57>0.84 n8                 -      1.44>1.20 n5      1.98>2.28 n7                 -
+  freshj B        0.56>0.99 n15                 -      1.44>0.69 n4      2.14>2.79 n9      2.85>3.29 n4
+  freshj R15      0.56>0.85 n15                 -      1.44>1.20 n4      2.14>2.38 n9      2.85>2.95 n4
+  freshc B        0.56>0.98 n15                 -      1.44>1.03 n5      2.14>2.71 n9      2.85>3.54 n4
+  freshc R15      0.56>0.84 n15                 -      1.44>1.32 n5      2.14>2.36 n9      2.85>3.10 n4
+  darkc  B        0.55>0.94 n11                 -      1.44>1.00 n5      2.00>2.42 n8                 -
+  darkc  R15      0.55>0.83 n11                 -      1.44>1.26 n5      2.00>2.22 n8                 -
+  art    B         0.65>0.65 n1      1.07>1.10 n2     1.49>1.67 n17     2.07>2.14 n34     2.63>3.08 n55
+  art    R15       0.65>0.62 n2      1.07>1.02 n2     1.49>1.56 n17     2.07>2.14 n34     2.63>2.77 n55
+  all    B        0.56>0.96 n50      1.07>1.10 n2     1.46>1.28 n38     2.07>2.36 n70     2.68>3.16 n70
+  all    R15      0.56>0.83 n51      1.07>1.02 n2     1.46>1.39 n38     2.07>2.22 n70     2.68>2.84 n70
+letter drawn mm:          0.4-0.75         0.75-1.25         1.25-1.75          1.75-2.5           2.5-3.3
+  keep   B                    -      0.98>1.78 n7     1.52>2.05 n54     2.11>2.58 n67     2.70>3.14 n31
+  keep   R15                  -      0.98>1.45 n7     1.52>1.81 n54     2.11>2.31 n67     2.70>2.93 n31
+  darkj  B       0.54>1.24 n167    0.98>1.73 n119    1.45>2.16 n138     2.00>2.71 n67     2.89>3.50 n23
+  darkj  R15     0.54>0.90 n167    0.98>1.33 n119    1.45>1.77 n138     2.00>2.35 n67     2.89>3.26 n23
+  freshj B       0.51>1.18 n163    0.98>1.70 n119    1.47>2.12 n101     2.04>2.61 n53     2.80>3.42 n21
+  freshj R15     0.51>0.88 n161    0.98>1.31 n119    1.47>1.82 n101     2.04>2.37 n53     2.80>3.21 n21
+  freshc B       0.51>1.18 n178    0.98>1.69 n119    1.47>2.18 n101     2.04>2.59 n53     2.80>3.32 n21
+  freshc R15     0.51>0.88 n178    0.98>1.30 n119    1.47>1.84 n101     2.04>2.37 n53     2.80>3.08 n21
+  darkc  B       0.53>1.20 n217    0.99>1.68 n125    1.45>2.10 n138     2.00>2.68 n67     2.89>3.49 n23
+  darkc  R15     0.53>0.90 n217    0.99>1.25 n125    1.45>1.74 n138     2.00>2.33 n67     2.89>3.19 n23
+  art    B         0.62>0.50 n2      1.04>1.00 n9     1.55>1.85 n17     2.09>2.37 n66     2.71>3.16 n57
+  art    R15       0.62>0.59 n2      1.04>1.08 n9     1.55>1.71 n17     2.09>2.24 n66     2.71>2.87 n57
+  all    B       0.52>1.20 n727    0.99>1.69 n498    1.47>2.12 n549    2.05>2.59 n373    2.78>3.30 n176
+  all    R15     0.52>0.89 n725    0.99>1.29 n498    1.47>1.79 n549    2.05>2.33 n373    2.78>3.04 n176
+```
+
+### All 330 designs, main -> this branch
+
+Nearer to the picture 294, farther 0. Thread past the edge 0.30 -> 0.13 mm. Gaps of 0.5 to 1 mm right 55 -> 68 %. Holes and gaps shut 741 -> 440.
+Loose threads of 3 mm or longer 1,495 -> 1,475. Stitches 3,095,563 -> 3,123,657. Designs with a spot over 4 fills 36 -> 32, 54.4 -> 46.6 mm2.
+Outer rim bare when the cloth pulls by 0.2 mm: 536 -> 2,945 mm2, by 0.4 mm: 1,463 -> 4,581. Between shapes by 0.4 mm: 14,967 -> 15,356.
+
 ## Stage 2: the rule in the engine
 
 `auto/edge.rs` owns where the needle goes down, and `auto/neighbours/edges.rs` moves the edges at one place of the pipeline:
