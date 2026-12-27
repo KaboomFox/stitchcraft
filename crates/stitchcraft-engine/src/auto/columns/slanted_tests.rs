@@ -5,6 +5,7 @@
 
 use stitchcraft_core::Budget;
 
+use crate::auto::AutoParams;
 use super::*;
 use crate::normalize::fixture::part;
 

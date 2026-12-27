@@ -341,7 +341,7 @@ mod tests {
     /// The outlines of `sewn`, by area, found with `budget`, and how much was said.
     fn outlined(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Outlined>, usize) {
         let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-        let (found, said) = outlines(&mut shapes, budget);
+        let (found, said) = outlines(&mut shapes, &BTreeSet::new(), budget);
         assert!(said.iter().all(|said| said.code == Code::AutoUnder && said.message.ends_with("so it sews no outline.")), "{said:?}");
         let lines = |lines: &[Line]| lines.iter().map(|line| ((line.length() * 1000.0).round() / 1000.0, line.closed)).collect();
         (found.iter().map(|(id, found)| (id.as_str().to_string(), lines(found))).collect(), said.len())
@@ -387,7 +387,7 @@ mod tests {
         let mut sewn = vec![area("a", square((0.0, 0.0), (64.0, 64.0)), 0)];
         sewn.extend(after);
         let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-        let (mut found, said) = outlines(&mut shapes, &Budget::DEFAULT);
+        let (mut found, said) = outlines(&mut shapes, &BTreeSet::new(), &Budget::DEFAULT);
         assert!(said.is_empty() && found[0].0.as_str() == "a", "{said:?}");
         found.remove(0).1
     }
@@ -401,7 +401,7 @@ mod tests {
         let left = square((0.0, 0.0), (10.0, 10.0));
         // Alone, a square is outlined whole: its ring, by its 4 corners.
         let mut shapes = Shapes::new(vec![area("a", left.clone(), 0)], &DesignSettings::default(), &Budget::DEFAULT);
-        let (found, said) = outlines(&mut shapes, &Budget::DEFAULT);
+        let (found, said) = outlines(&mut shapes, &BTreeSet::new(), &Budget::DEFAULT);
         let [(id, lines)] = found.as_slice() else { panic!("{found:?}") };
         assert_eq!((id.as_str(), said.len()), ("a", 0));
         assert_eq!(lines, &[Line { points: vec![p(0.0, 10.0), p(10.0, 10.0), p(10.0, 0.0), p(0.0, 0.0)], closed: true }]);
@@ -430,7 +430,7 @@ mod tests {
             element: Element { shape: stroke, params: ParamSet::default(), ..filled("l", std::slice::from_ref(&left)) },
             area: None,
             automatic: true,
-            reach: Some(crate::auto::neighbours::Past { overlap: 1.0, column: 0.4, frame: false, touching: false }),
+            reach: Some(crate::auto::neighbours::Past { overlap: 1.0, column: 0.4, inset: 0.0, frame: false, touching: false }),
             shape: 1,
             line: 0,
             part: None,
@@ -614,7 +614,7 @@ mod tests {
         }
         assert!(least > 80, "{least}");
         let mut shapes = Shapes::new(sewn(), &DesignSettings::default(), &Budget::DEFAULT);
-        let (_, said) = outlines(&mut shapes, &Budget { max_work: 0, ..Budget::DEFAULT });
+        let (_, said) = outlines(&mut shapes, &BTreeSet::new(), &Budget { max_work: 0, ..Budget::DEFAULT });
         assert_eq!(said[0].element.as_ref().map(|id| id.as_str()), Some("a"));
         assert_eq!(
             said[0].to_string(),

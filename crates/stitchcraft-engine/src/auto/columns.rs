@@ -666,6 +666,7 @@ mod tests {
     use stitchcraft_core::math::{self, sin_cos};
     use stitchcraft_core::{Budget, Code, ElementId};
 
+    use crate::auto::AutoParams;
     use super::*;
     use crate::normalize::fixture::part;
 

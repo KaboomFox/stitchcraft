@@ -22,7 +22,7 @@ use stitchcraft_engine::generators::tatami::ANGLE;
 use stitchcraft_plan::Role;
 use stitchcraft_testkit::designs::{
     needle_past,
-    BLUE, RED, along, automatic, columns, fill, in_place, messages, planned, polylines, rules, rules_said, unbased, widened,
+    BLUE, RED, along, automatic, columns, fill, in_place, messages, planned, polylines, rules_said, unbased, widened,
 };
 use stitchcraft_testkit::pictures;
 

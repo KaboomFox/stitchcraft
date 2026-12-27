@@ -13,7 +13,7 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::generators::satin::{SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Role, StitchPlan};
-use stitchcraft_testkit::designs::{RED, along, automatic, fill, in_place, needle_past, planned, polylines, widened};
+use stitchcraft_testkit::designs::{RED, along, automatic, fill, in_place, needle_past, planned, polylines, rules, widened};
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
