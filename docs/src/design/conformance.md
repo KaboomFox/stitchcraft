@@ -273,6 +273,8 @@ Metrics are defined once in `stitchcraft-testkit::metrics` so every case measure
 | Likeness | What of each colour's parts of the trace the stitches keep, each part counted once whatever its size, and the mean over the colours (`stitchcraft_testkit::fabric::likeness`, `REQ-AUTO-093`). A part is what `stitchcraft_engine::auto::is_part` says, which line merging shares (`REQ-AUTO-095`) |
 | Thickness | The thread over each spot, in fills, and the needle points per mm², which the plan itself measures (`stitchcraft_plan::thickness`, `REQ-AUTO-060`) and `stitchcraft_testkit::fabric::thickness` reads for the cases and the before and after sheet. `fabric::thickest` splits the thickest spot's thread into what satin columns' top stitches lay there and the rest (`fabric::columns`, `REQ-AUTO-073`). The pixel and the thread's width of the metrics above are that measure's |
 
+Whether a whole drawing is sewn as it was drawn is measured apart, by [the likeness gate](likeness-gate.md).
+
 Coverage is defined since M5.9 and edge coverage since M13.2. The metrics marked planned are not built: they come with
 the cases that need them, which no roadmap step names yet. `stitchcraft-testkit::stitches` reads back what a test sheet's stitches show against its
 drawing: where each element's needle goes in and where a satin column's rungs lie. It also finds the jump

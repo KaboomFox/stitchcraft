@@ -88,6 +88,7 @@ jobs:
             target/tmp/*.png
             target/conformance/diffs/
             target/shots/
+            target/likeness/
           if-no-files-found: ignore
 
   gates:

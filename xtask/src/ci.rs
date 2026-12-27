@@ -21,7 +21,7 @@
 //! optional: the move rehearsal checks that the code moves, while StitchCraft's own CI runs every tool.
 
 use crate::util;
-use crate::{api, book, cleanroom, conformance, docs, filesize, layers, prose, shots, unsafe_audit, wasm};
+use crate::{api, book, cleanroom, conformance, docs, filesize, layers, likeness, prose, shots, unsafe_audit, wasm};
 
 /// How one step ended.
 pub(crate) enum Outcome {
@@ -146,6 +146,7 @@ fn steps(packages: &util::Packages) -> Vec<Step> {
         ("docs", DOCS, Box::new(|| outcome(docs::run(true)))),
         ("shots", DOCS, Box::new(|| outcome(shots::run(true, false)))),
         ("conformance", CONFORMANCE, Box::new(|| outcome(conformance::run(false, None, None, false, false, &conformance::Glyphs::default())))),
+        ("likeness", CONFORMANCE, Box::new(|| outcome(likeness::run(false, false)))),
         ("wasm", CONFORMANCE, optional(wasm::target_installed, "rustup target add wasm32-unknown-unknown", guest, Box::new(|| outcome(wasm::run())))),
         ("wasm-goldens", CONFORMANCE, optional(wasm::wasi_ready, wasm::WASI_INSTALL, guest, Box::new(|| outcome(wasm::goldens())))),
         ("api", LINT, optional(api::available, api::INSTALL, guest, Box::new(|| outcome(api::run(true))))),

@@ -26,6 +26,11 @@ What a user can do with this version, before its first release. The entries belo
   round a patch. For white on black on a black shirt, the new value `any` of `auto_paper` leaves out a ground of any colour, in
   the photo style too. `SC-I0933` names the ground's colour and that choice. A design with a coloured ground takes about 71 %
   more stitches.
+- M13.130: `cargo xtask likeness` sews 24 drawings of our own and compares the thread with each
+  ([design](docs/src/design/likeness-gate.md)). It counts lost parts, shut holes, bare grounds and parts in another
+  colour, and measures thread on paper, bare fabric, wrong colours, closed gaps, and thick and toothed edges. Each number has a
+  record in `conformance/likeness.toml` that only goes down, and one that gets worse fails CI, which keeps a picture of the
+  drawing, the thread and the faults. The records start from what is sewn today, known faults among it, and no stitch changes.
 - M13.129: a logo's plain paper is left out wherever the tracer drew it
   ([design](docs/src/design/image-to-embroidery.md#the-paper-round-a-picture), `REQ-AUTO-264` to `REQ-AUTO-268`, `REQ-CLI-049`).
   A JPEG file of a patch sewed a white square behind it, and a white patch in each o. Of 319 such files the paper sews on 16 for 273,
