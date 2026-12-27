@@ -740,7 +740,7 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     let (wide, narrow, open) =
         (joined(union([wide.as_slice()], meter))?, joined(union([narrow.as_slice()], meter))?, joined(union([open.as_slice()], meter))?);
     let lines = joined(union([lines.as_slice()], meter))?;
-    for columns in columns.iter_mut().filter(|columns| !columns.grown.is_empty()) {
+    for columns in &mut columns {
         columns.grown = joined(union([columns.grown.as_slice()], meter))?;
     }
     // Cut away the overlap inside their edges, but for its parts they cover whole, which only they sew. What
