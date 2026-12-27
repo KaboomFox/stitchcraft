@@ -321,7 +321,7 @@ fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
     Design::new(elements, DesignSettings::default()).unwrap()
 }
 
-/// `REQ-AUTO-215`, `REQ-AUTO-216`: a wheel of 10 wedges under the logo style, whose lines 0.8 mm wide meet at its
+/// `REQ-AUTO-215`, `REQ-AUTO-216`: a wheel of 12 wedges under the logo style, whose lines 1 mm wide meet at its
 /// centre, sews its thickest spot a little above 4 fills threaded once. Within the tolerance of 0.25 fills it
 /// stays threaded once, each thread once, the design isn't planned again, and `SC-W0928` says how far above the
 /// limit it is. At 0 the guard plans it again as `REQ-AUTO-189` alone has it: with each line after its fills it
@@ -331,13 +331,13 @@ fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
 #[test]
 fn req_auto_215_a_wheel_threaded_once_a_little_above_the_limit_stays_threaded_once() {
     let logo = [("auto_prefer", "satin"), ("auto_fill_uneven", "false")];
-    let plan = |settings: &[(&str, &str)]| stitchcraft_engine::plan(&wheel(10, 0.8, settings), profiles::REFERENCE, &Budget::DEFAULT);
+    let plan = |settings: &[(&str, &str)]| stitchcraft_engine::plan(&wheel(12, 1.0, settings), profiles::REFERENCE, &Budget::DEFAULT);
     let kept = plan(&logo);
     assert_eq!(threaded(plan_of(&kept)), BTreeMap::from([(WHEEL[0].color, 1), (WHEEL[1].color, 1)]));
     let said: Vec<&Diagnostic> = kept.diagnostics.iter().filter(|said| said.code == Code::AutoThreadedOnceAbove).collect();
     assert_eq!(said.len(), 1, "{:?}", kept.diagnostics);
     assert!(
-        said[0].message.starts_with("Threaded once, a spot of the design sews 4.07 fills, 0.07 above the limit of 4, within the 0.25 fills"),
+        said[0].message.starts_with("Threaded once, a spot of the design sews 4.22 fills, 0.22 above the limit of 4, within the 0.25 fills"),
         "{}",
         said[0].message
     );

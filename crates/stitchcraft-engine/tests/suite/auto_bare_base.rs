@@ -120,7 +120,7 @@ fn req_auto_220_a_piece_that_an_area_lies_on_in_part_stays_whole() {
     assert_eq!(said, ["info SC-I0909: A base layer of 1446.26 mm² in 1 piece sews first under the design, in the thread #e6b41e."]);
     let plan = planned(&sun);
     assert!(reach(&plan) > 30.0, "{}", reach(&plan));
-    assert_eq!(base(&plan).len(), 470);
+    assert_eq!(base(&plan).len(), 464);
     // A line 4 mm wide that turns a right angle, beside a square, with no area near it: its piece is left
     // out, and only the square's sews. No base stitch lies past the square, and no fabric shows at the corner.
     let corner =

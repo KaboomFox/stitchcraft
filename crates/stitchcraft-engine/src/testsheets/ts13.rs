@@ -74,8 +74,9 @@ pub(super) const LETTERS_SAY: [Code; 8] =
 /// satin column can follow, filled; the face, digitized whole under the eyes in its holes; the order; the
 /// areas that reach under others; the base layer; that the `logo` style would sew the star's points as
 /// columns, which stay in its fill (`REQ-AUTO-175`); the eyes, sewn in parts in both halves; the needle points
-/// left out; and what the last pass took. No place of 1 mm² sews 4 fills, the warning's limit (`REQ-AUTO-113`).
-pub(super) const LINES_AND_PARTS_SAY: [Code; 16] = [
+/// left out; what the last pass took; and that 18 needle points fall on 1 mm², where 2 of the hairs lie beside each other,
+/// their rows' ends and their outlines on one line. No place of 1 mm² sews 4 fills, the warning's limit (`REQ-AUTO-113`).
+pub(super) const LINES_AND_PARTS_SAY: [Code; 17] = [
     AutoDigitized,
     AutoSatinFilled,
     AutoSatinFilled,
@@ -91,6 +92,7 @@ pub(super) const LINES_AND_PARTS_SAY: [Code; 16] = [
     FillPartsApart,
     StitchesMerged,
     AutoThinned,
+    AutoThick,
     AutoStops,
 ];
 

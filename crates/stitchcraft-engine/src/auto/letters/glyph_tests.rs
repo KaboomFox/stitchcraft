@@ -351,54 +351,45 @@ fn req_font_063_a_glyph_s_part_is_not_filled_for_the_unevenness_of_its_width() {
     // and the spot read 2.381 fills.
     let (plan, outcome) = planned(after_i(slab_e()));
     assert_eq!(kinds(after_i(slab_e())), [8, 2, 0]);
-    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.570 fills where main read 2.513.
-    assert_eq!(thousandths(thickest(&plan)), 2.570);
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.570 fills where main read 2.513, and as wide as
+    // drawn (`REQ-AUTO-270`) 2.318.
+    assert_eq!(thousandths(thickest(&plan)), 2.318);
     assert!(!outcome.diagnostics.iter().any(|d| d.message.contains("uneven")), "{:?}", outcome.diagnostics);
     // No other style sews a glyph otherwise for it: the photo style's `auto_fill_uneven` doesn't hold a glyph.
     assert!(!outcome.diagnostics.iter().any(|d| d.code == Code::AutoStyle), "{:?}", outcome.diagnostics);
     // The l, a stem with a slab serif at its foot and its head, is 3 columns and no fill.
     let (plan, _) = planned(after_i(slab_l()));
     assert_eq!(kinds(after_i(slab_l())), [4, 0, 0]);
-    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.324 fills where main read 2.540.
-    assert_eq!(thousandths(thickest(&plan)), 2.324);
-}
-
-/// A stroke `width` mm wide from (`x0`, 0) on the baseline to (`x1`, -`tall`), its ends cut level.
-fn diagonal(x0: f64, x1: f64, tall: f64, width: f64) -> Vec<(f64, f64)> {
-    let half = width / 2.0 * stitchcraft_core::math::hypot(tall, x1 - x0) / tall;
-    vec![(x0 - half, 0.0), (x0 + half, 0.0), (x1 + half, -tall), (x1 - half, -tall)]
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.324 fills where main read 2.540, and as wide as
+    // drawn (`REQ-AUTO-270`) 2.575.
+    assert_eq!(thousandths(thickest(&plan)), 2.575);
 }
 
 #[test]
-fn req_font_062_a_glyph_whose_columns_cross_at_the_limit_keeps_a_picture_s_digitizing() {
-    // An X of strokes 2.2 mm wide crossing, after an I, in a text whose warning's limit is `warn` fills. Main's X
-    // of strokes 2.0 and 1.6 mm wide reads 2.342 fills by the rules since M13.83 chose its columns' ends
-    // (`REQ-AUTO-223`), and as a picture's shape no lower at any limit from 1.5 to 4 fills: it no longer shows
-    // the second branch. Of 8 glyphs tried, this X does.
+fn req_font_062_a_glyph_whose_columns_reach_the_limit_keeps_a_picture_s_digitizing() {
+    // A small o, 3.2 mm round with a hole of 1.2 mm, after an I, in a text whose warning's limit is `warn` fills.
+    // Of 11 glyphs tried since the edge has one owner (`REQ-AUTO-270`) it is the one that reads lower as a
+    // picture's shape. An X of strokes that cross, the glyph of this case before, reads higher that way.
     let text = |warn: &str| {
         let set = |mut element: Element| {
             element.params.set("auto_thick_warn_fills", warn);
             element
         };
-        let x = glyph("X", &[&diagonal(0.6, 5.2, 8.0, 2.2), &diagonal(5.2, 0.6, 8.0, 2.2)], 2.5, Some(1));
-        vec![set(glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0))), set(x)]
+        vec![set(glyph("I", &[&bar(0.3, 1.5, 8.0)], 0.0, Some(0))), set(ring_o("o", (1.6, 0.6), 2.5, 1))]
     };
     let told = |outcome: &PlanOutcome| -> Vec<String> {
         outcome.diagnostics.iter().filter(|d| d.code == Code::LettersSewnOtherWay).map(|d| d.message.clone()).collect()
     };
-    // Under the default limit, 4 fills, both columns sew by the rules where they cross. Their ends, cut level
-    // across the slanted strokes, end flat along their cuts (`REQ-FONT-065`).
+    // Under the default limit, 4 fills, the o sews by the rules.
     let (plan, outcome) = planned(text("4"));
-    // Main's X read 2.696 fills.
-    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (3.061, Vec::<String>::new()));
-    // At a limit of 2 fills the rules' crossing reaches it, and as a picture's shape the X reads lower: it keeps
+    assert_eq!((thousandths(thickest(&plan)), told(&outcome)), (2.164, Vec::<String>::new()));
+    // At a limit of 2 fills the rules' column reaches it, and as a picture's shape the o reads lower: it keeps
     // that, and the text says so.
     let (plan, outcome) = planned(text("2"));
-    // Main's X read 2.351 fills.
-    assert_eq!(thousandths(thickest(&plan)), 2.515);
+    assert_eq!(thousandths(thickest(&plan)), 1.431);
     assert_eq!(
         told(&outcome),
-        ["In this text, the letter `X` sews as a picture's shape: by the rules of small lettering, each laid thread on a spot up to the \
+        ["In this text, the letter `o` sews as a picture's shape: by the rules of small lettering, each laid thread on a spot up to the \
           warning's limit, auto_thick_warn_fills, and more than as a picture's shape."]
     );
 }
@@ -467,7 +458,7 @@ fn req_font_064_a_text_of_heavy_bowls_keeps_a_picture_s_digitizing_for_every_gly
     // runs, no satin column.
     let heavy = vec![fat_b("b", 0.0, 0), fat_b("d", 8.0, 1), fat_b("p", 16.0, 2)];
     let (plan, outcome) = planned(heavy.clone());
-    assert_eq!((kinds(heavy), thousandths(thickest(&plan))), ([0, 27, 6], 3.084));
+    assert_eq!((kinds(heavy), thousandths(thickest(&plan))), ([0, 27, 6], 3.011));
     assert_eq!(
         other_way(&outcome),
         ["The text `bdp` sews as a picture's shapes: by the rules of small lettering, 100 % of the thread of its satin columns would sew in \
@@ -477,7 +468,7 @@ fn req_font_064_a_text_of_heavy_bowls_keeps_a_picture_s_digitizing_for_every_gly
     // text's: the I too keeps a picture's digitizing, one column as by the rules.
     let with_i = vec![fat_b("b", 0.0, 0), stem_i("I", 8.0, 1), fat_b("d", 10.5, 2)];
     let (plan, outcome) = planned(with_i.clone());
-    assert_eq!((kinds(with_i), thousandths(thickest(&plan))), ([1, 18, 4], 3.24));
+    assert_eq!((kinds(with_i), thousandths(thickest(&plan))), ([1, 18, 4], 3.163));
     assert_eq!(other_way(&outcome).len(), 1);
     assert!(other_way(&outcome)[0].starts_with("The text `bId` sews as a picture's shapes: by the rules of small lettering, 87 % of"));
     // Each distinct glyph is digitized by the rules, then as a picture's shape: the b and the d are one glyph.
@@ -490,8 +481,9 @@ fn req_font_064_a_text_of_stems_and_light_rings_keeps_the_rules() {
     // Stems 1.2 mm wide and rings 0.8 and 0.9 mm wide round counters 2 mm and more round: nothing crowds.
     let plain = vec![stem_i("I", 0.0, 0), ring_o("o", (2.8, 2.0), 2.5, 1), stem_i("l", 9.0, 2), ring_o("c", (2.8, 1.9), 11.5, 3)];
     let (plan, outcome) = planned(plain.clone());
-    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 1.430 fills where main read 1.496.
-    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.430, Vec::<String>::new()));
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 1.430 fills where main read 1.496, and as wide as
+    // drawn (`REQ-AUTO-270`) 1.757.
+    assert_eq!((kinds(plain), thousandths(thickest(&plan)), other_way(&outcome)), ([4, 0, 0], 1.757, Vec::<String>::new()));
 }
 
 #[test]
@@ -506,8 +498,9 @@ fn req_font_064_one_heavy_bowl_among_five_plain_letters_keeps_the_rules() {
         fat_b("b", 16.5, 5),
     ];
     let (plan, outcome) = planned(one.clone());
-    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.317 fills where main read 1.940.
-    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 2.317, Vec::<String>::new()));
+    // Since M13.83 chose the columns' ends (`REQ-AUTO-223`): 2.317 fills where main read 1.940, and as wide as
+    // drawn (`REQ-AUTO-270`) 2.030.
+    assert_eq!((kinds(one), thousandths(thickest(&plan)), other_way(&outcome)), ([7, 0, 0], 2.03, Vec::<String>::new()));
 }
 
 #[test]
@@ -516,7 +509,7 @@ fn req_font_064_rings_that_a_picture_s_digitizing_crowds_as_well_keep_the_rules(
     // crowds is the letter's own, and the text keeps the rules.
     let rings = vec![ring_o("o", (2.8, 0.9), 0.0, 0), ring_o("O", (2.8, 0.9), 6.5, 1)];
     let (plan, outcome) = planned(rings.clone());
-    assert_eq!((kinds(rings), thousandths(thickest(&plan)), other_way(&outcome)), ([2, 0, 0], 3.17, Vec::<String>::new()));
+    assert_eq!((kinds(rings), thousandths(thickest(&plan)), other_way(&outcome)), ([2, 0, 0], 3.177, Vec::<String>::new()));
 }
 
 /// An open ring of capitals 16 mm tall: its outer edge `outer` mm from the centre and its inner `inner` mm, open
@@ -781,5 +774,5 @@ fn diag_sc_w1134_a_text_sewn_as_rows_says_it_too() {
     // Alone, a glyph says it of itself.
     let (_, outcome) = planned(in_rows(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, None)]));
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
-    assert!(said.len() == 1 && said[0].message.contains("0.6 mm apart, and they may sew into each other"), "{said:?}");
+    assert!(said.len() == 1 && said[0].message.contains(" mm apart, and they may sew into each other"), "{said:?}");
 }

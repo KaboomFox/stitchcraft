@@ -404,8 +404,10 @@ fn req_auto_236_a_ring_over_a_fill_sews_thinner_with_every_stitch_from_edge_to_e
     // A ring 2 mm wide round a circle 10 mm across, on a disc 24 mm across.
     let sewn = |own: &[(&str, &str)]| {
         let plan = planned(vec![disc("under", 12.0), line(&ring(5.0), true, 2.0, Join::Round, own)]).plan.unwrap();
+        // The ring's own: the disc's rows have needle points there too.
+        let own = |s: &&stitchcraft_plan::Stitch| s.origin.element.is_some_and(|e| plan.elements[e.index()].as_str() == "line");
         let ends = |radius: f64| -> Vec<Pt> {
-            let tops = plan.stitches().filter(|s| s.origin.role == Role::Top).map(|s| (s.at.x() - 30.0, s.at.y() - 30.0));
+            let tops = plan.stitches().filter(own).filter(|s| s.origin.role == Role::Top).map(|s| (s.at.x() - 30.0, s.at.y() - 30.0));
             tops.filter(|q| (hypot(q.0, q.1) - radius).abs() < 0.1).collect()
         };
         let area = fabric::thickness(&plan, &fabric::Limits { warn_fills: 2.5, ..fabric::Limits::DEFAULT }).thick.area;

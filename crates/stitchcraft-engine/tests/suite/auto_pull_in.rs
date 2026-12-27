@@ -58,7 +58,16 @@ fn req_auto_194_a_spot_the_cap_cannot_lower_does_not_stop_it_lowering_the_others
     // `above_limit`. With `knots` on the shapes digitizing made, the default since M13.73, it goes on to the next
     // spot, and takes the whole sheet under what the hand-set half has alone.
     let sheet = SHEETS.iter().find(|sheet| sheet.id == "TS-13A").unwrap();
+    // Its shapes' needle goes down 0.4 mm past their rails, as when this was measured: as wide as drawn (`REQ-AUTO-270`) no
+    // spot of the digitized half reaches 4 fills.
     let whole = sheet.design().unwrap().unwrap();
+    let past = |mut element: Element| {
+        if element.automatic {
+            element.params.set(PAST_THE_RAILS.0, PAST_THE_RAILS.1);
+        }
+        element
+    };
+    let whole = Design::new(whole.elements().iter().cloned().map(past).collect(), whole.settings).unwrap();
     let hand: Vec<Element> = whole.elements().iter().filter(|element| !element.automatic).cloned().collect();
     let hand = Design::new(hand, whole.settings).unwrap();
     let mut above = whole.elements().to_vec();

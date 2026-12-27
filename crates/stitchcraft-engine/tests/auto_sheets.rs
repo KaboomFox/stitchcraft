@@ -86,7 +86,7 @@ fn ts13_sheets_sew_where_they_are_drawn_the_stitches_of_their_machine_files() {
 #[test]
 fn req_auto_007_ts13a_where_the_bar_runs_on_apart_from_the_square_the_fabric_between_stays_open() {
     // The bar meets the square's side along its top half and runs on beside it 0.5 mm away below it. There,
-    // digitized, the square's rows end at its edge and the bar's at its own: neither sews into the gap.
+    // digitized, the square's rows end inside its edge and the bar's inside its own: neither sews into the gap.
     let (design, plan) = sheet("TS-13A");
     let bar = corners(drawn(design, "ts13a:auto:parted:bar"));
     let (side, gap, half, bottom) = (bar[0].x(), bar[4].x(), bar[4].y(), bar[3].y());
@@ -99,7 +99,8 @@ fn req_auto_007_ts13a_where_the_bar_runs_on_apart_from_the_square_the_fabric_bet
     };
     let square = beside("ts13a:auto:parted:square").into_iter().fold(f64::NEG_INFINITY, f64::max);
     let bar = beside("ts13a:auto:parted:bar").into_iter().fold(f64::INFINITY, f64::min);
-    assert!((square - side).abs() < 1e-6 && (bar - gap).abs() < 1e-6, "the square's rows end at {square}, the bar's at {bar}");
+    // The needle goes down 0.1 mm inside each edge (`REQ-AUTO-270`).
+    assert!((square - side + 0.1).abs() < 1e-6 && (bar - gap - 0.1).abs() < 1e-6, "the square's rows end at {square}, the bar's at {bar}");
 }
 
 #[test]
@@ -213,7 +214,7 @@ fn req_auto_014_ts13b_a_line_traced_as_an_area_runs_to_within_its_width_of_its_e
 #[test]
 fn req_auto_003_ts13c_the_smiles_column_ends_square_where_its_round_caps_end() {
     // The smile is 2 mm wide with round caps: its satin column reaches past each end of its line by half
-    // its width, as far as the cap does.
+    // its width, as far as the cap does, but for the 0.1 mm that the needle lies inside every edge (`REQ-AUTO-270`).
     let (design, plan) = sheet("TS-13C");
     let smile = drawn(design, "ts13c:auto:face:smile");
     let Shape::Stroke { width, .. } = smile.shape else { panic!("the smile is a line") };
@@ -223,7 +224,7 @@ fn req_auto_003_ts13c_the_smiles_column_ends_square_where_its_round_caps_end() {
         let out = towards(next, end);
         let length = math::hypot(out.0, out.1);
         let past = needles.iter().map(|q| (towards(end, *q).0 * out.0 + towards(end, *q).1 * out.1) / length).fold(f64::NEG_INFINITY, f64::max);
-        assert!((past - width.get() / 2.0).abs() < 0.01, "{past} mm past its end at {end:?}");
+        assert!((past - width.get() / 2.0 + 0.1).abs() < 0.01, "{past} mm past its end at {end:?}");
     }
 }
 
@@ -356,10 +357,12 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // and TS-13E's 2. Of those stopped before, a later stitch sewed down 2 of TS-13B's and one of TS-13D's and TS-13E's.
     // With a line's corners mitred and its bends closed (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`) TS-13C's face,
     // drawn in lines, sews down 2 of its 9.
+    // With each shape as wide as drawn (M13.137, `REQ-AUTO-270`) TS-13B's letters lie farther apart: it leaves 44, 19 of
+    // them sewn down. TS-13C's sews down 3 of its 9.
     let recorded = [
         ("TS-13A", [(8, 0), (15, 8)]),
-        ("TS-13B", [(6, 0), (41, 20)]),
-        ("TS-13C", [(9, 4), (9, 2)]),
+        ("TS-13B", [(6, 0), (44, 19)]),
+        ("TS-13C", [(9, 4), (9, 3)]),
         ("TS-13D", [(1, 0), (9, 2)]),
         ("TS-13E", [(0, 0), (14, 0)]),
     ];
