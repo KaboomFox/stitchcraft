@@ -42,6 +42,12 @@ mod pipeline;
 pub mod registry;
 pub mod route;
 mod stops;
+/// Experiment M13.132: whether `SC_X_OVER` holds `word`.
+pub(crate) fn xover(word: &str) -> bool {
+    static ON: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let on = ON.get_or_init(|| std::env::var("SC_X_OVER").unwrap_or_default().split(',').map(str::to_owned).collect());
+    on.iter().any(|other| other == word)
+}
 pub mod testsheets;
 mod thin;
 mod underlays_first;

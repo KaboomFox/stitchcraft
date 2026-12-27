@@ -210,6 +210,9 @@ fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], backgr
             Vec::new()
         });
     }
+    if crate::xover("under") {
+        open_repeated(elements, &mut layers);
+    }
     // The elements that sew, in paint order: an area covered whole sews nothing, and so does the background
     // when nothing of it shows inside the picture.
     let mut order = Vec::with_capacity(elements.len());
@@ -360,6 +363,21 @@ fn boxes(layers: &[Option<Layer>]) -> Vec<Vec<Envelope>> {
 /// crowd its stitches (`REQ-AUTO-182`). A speck in a hole is no detail: a hole that only specks fill stays
 /// open, and the specks merge into the area round them (`specks`), which closes it as a speck does. An area
 /// whose layers weren't found, sewn as drawn in its place, has no holes closed and fills none.
+fn open_repeated(elements: &[Element], layers: &mut [Option<Layer>]) {
+    let thread = |index: &usize| elements.get(*index).and_then(|element| crate::generate::colours(element).first().copied());
+    for layer in layers.iter_mut().flatten() {
+        let mut count: BTreeMap<stitchcraft_plan::Rgb, usize> = BTreeMap::new();
+        for hole in &layer.closed {
+            let threads: BTreeSet<_> = hole.details.iter().filter_map(thread).collect();
+            for thread in threads {
+                *count.entry(thread).or_default() += 1;
+            }
+        }
+        layer.closed.retain(|hole| !hole.details.iter().filter_map(thread).any(|thread| count.get(&thread).is_some_and(|&count| count > 1)));
+    }
+}
+
+/// The holes of area `index` that its details fill.
 fn details(layers: &[Option<Layer>], boxes: &[Vec<Envelope>], index: usize, narrowest: Mm, meter: &mut Meter) -> Result<Vec<Hole>, Failed> {
     let Some(layer) = layers.get(index).and_then(Option::as_ref).filter(|layer| !layer.unfound) else { return Ok(Vec::new()) };
     let mut holes = Vec::new();

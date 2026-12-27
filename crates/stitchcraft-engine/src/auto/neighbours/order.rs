@@ -190,6 +190,7 @@ pub(super) fn ordered(
         found: Vec::new(),
         chosen: None,
         lines: Vec::new(),
+        under_it: Vec::new(),
     };
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
@@ -364,6 +365,8 @@ struct Order<'o> {
     /// Each 2 lines of a shape one after the other as drawn, the last part of the first and the first of the
     /// second: a batch keeps the drawn order of its lines unless the tour moves less ([`Self::run`]).
     lines: Vec<(usize, usize)>,
+    /// Experiment: each detail that would sew before the larger area round it, and that area.
+    under_it: Vec<(usize, usize)>,
 }
 
 /// What ordering a design found, kept while it is planned again: neither the shapes nor their places change before they
@@ -484,6 +487,9 @@ impl Order<'_> {
                     self.graph.add(index, other);
                     self.overlaps.push((index, other));
                 }
+                Beside::Border(fill, line) if crate::xover("under") && self.lies_in(shapes, line, fill, meter)? => {
+                    self.under_it.push((line, fill));
+                }
                 Beside::Border(fill, line) => {
                     if shapes.column(line).is_none() {
                         self.lined.push((fill, line));
@@ -497,6 +503,13 @@ impl Order<'_> {
                         self.borders.push((fill, line));
                     }
                 }
+                Beside::Meet(first, second) if crate::xover("under") => {
+                    if self.lies_in(shapes, second, first, meter)? {
+                        self.under_it.push((second, first));
+                    } else if self.lies_in(shapes, first, second, meter)? {
+                        self.under_it.push((first, second));
+                    }
+                }
                 Beside::Meet(first, second) => {
                     if self.detail(shapes, second, first, meter)? {
                         self.details.push((first, second));
@@ -507,6 +520,14 @@ impl Order<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Experiment: whether `detail` lies in a hole of the area `other`: its box in the other's, and closed in.
+    fn lies_in(&mut self, shapes: &mut Shapes, detail: usize, other: usize, meter: &mut Meter) -> Result<bool, Failed> {
+        let reach = |index: usize| self.facts.get(index).and_then(|facts| facts.reach);
+        let (Some(own), Some(theirs)) = (reach(detail), reach(other)) else { return Ok(false) };
+        let inside = own.min_x > theirs.min_x && own.min_y > theirs.min_y && own.max_x < theirs.max_x && own.max_y < theirs.max_y;
+        Ok(inside && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
     }
 
     /// Whether the automatic area `detail` is a detail of `other`, a shape it meets, with `meter`'s work:
@@ -537,7 +558,7 @@ impl Order<'_> {
         for &other in later {
             meter.charge(1)?;
             if self.near(index, other) {
-                found.extend(lie(shapes, index, other, (self.last, self.once), meter)?);
+                found.extend(lie(shapes, index, other, (self.last || crate::xover("under"), self.once), meter)?);
             }
         }
         Ok(found)
@@ -627,7 +648,7 @@ impl Order<'_> {
             }
         }
         let place = |index: &usize| places.get(index).copied();
-        let wished = self.wished.iter().chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
+        let wished = self.under_it.iter().chain(&self.wished).chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
         fewest::Run { threads: run.iter().map(threads).collect(), before, wished, sewing }
     }
 
