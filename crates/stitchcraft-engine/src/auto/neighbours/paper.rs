@@ -7,8 +7,8 @@
 //! colours abut draws the paper inside an `o` as a shape of its own, which sewed as a white patch in the letter.
 //!
 //! **What is paper** ([`Areas::paper`]). Parts of one light, nearly grey colour ([`Lab::is_paper`]) that reach the sides of the
-//! box round the picture, and either run along half of them or more ([`SHARE`]), or lie in 2 or more of the box's corners, as
-//! the paper of a tightly cropped patch does. The shapes cover the whole box, as those of a picture without a see-through part
+//! box round the picture. Together they run along more than half of the sides ([`SHARE`]), or 2 or more of them each run at least as far
+//! along the sides as inside the picture, as the corners round a tightly cropped patch do. The shapes cover the whole box, as those of a picture without a see-through part
 //! do: a white patch with round corners on nothing is no paper. A picture of one colour is no paper either.
 //!
 //! **What shows what lies under it** ([`Areas::windows`]). A part that fills a hole of a shape is a window when that shape is no
@@ -16,7 +16,7 @@
 //! a patch fills a hole too, but the patch is wider than the star.
 //!
 //! - **On bare cloth.** A window of the paper's colour in a shape that touches the paper is left out with it.
-//! - **On a ground.** A window whose shape lies in a hole of an area of the window's own colour is a part of that area, which
+//! - **On a ground.** A window whose shape lies in a hole of an area of the window's own colour, and touches it, is a part of that area, which
 //!   is then sewn whole under the shape (`super::layers`).
 //!
 //! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
@@ -24,6 +24,8 @@
 //! border is. With `lowest` no paper is looked for, and no window left out but for the lowest shape's.
 //!
 //! **Work.** The search has the budget's work to itself. One that needs more leaves the picture as it is, which is said.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Meter, Mm};
 use stitchcraft_plan::Rgb;
@@ -41,7 +43,7 @@ use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::{self, Envelope, Location};
 use crate::normalize::region::ops;
 
-/// The least share of the box's sides that paper runs along, when it lies in fewer than 2 corners.
+/// The share of the box's sides that paper runs along more than, unless it lies in the corners round a patch.
 const SHARE: f64 = 0.5;
 /// The most holes a letter has: 2, as a `B` does.
 const HOLES: usize = 2;
@@ -124,14 +126,7 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     if gone.is_empty() && joined.is_empty() {
         return Ok(None);
     }
-    let mut elements = Vec::with_capacity(design.elements().len());
-    let mut kept = Vec::with_capacity(design.elements().len());
-    for (shape, element) in design.elements().iter().enumerate() {
-        if let Some(element) = areas.left(shape, element, &gone, &joined) {
-            elements.push(element);
-            kept.push(shape);
-        }
-    }
+    let (elements, kept) = areas.left(design, &gone, &joined);
     let sheet = paper.first().filter(|_| !background).and_then(|at| areas.0.get(*at)).and_then(|area| design.elements().get(area.shape));
     let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).collect();
     // The shapes left were a design's, so they are one.
@@ -192,11 +187,11 @@ impl Areas {
             for &at in &reach {
                 let (on_sides, elsewhere) = self.runs(at, inner, &sides, meter)?;
                 along += on_sides;
-                if on_sides > elsewhere {
+                if on_sides >= elsewhere {
                     corners.push(at);
                 }
             }
-            let paper = if along >= SHARE * whole {
+            let paper = if along > SHARE * whole {
                 reach
             } else if corners.len() >= 2 {
                 corners
@@ -265,8 +260,7 @@ impl Areas {
                 if part.rgb != rgb || sheet.contains(&window.part) || !(window.shows || inside) {
                     continue;
                 }
-                let grown = joined(ops::buffered(&[solid(&around.part)], TOUCHING, meter))?;
-                if no_area(ops::area_of(&joined(ops::intersection(&grown, &self.parts(&sheet), meter))?)) {
+                if !touches(&around.part, &self.parts(&sheet), meter)? {
                     continue;
                 }
                 if window.shows || within(&part.part, part.widest, meter)? == Some(false) {
@@ -280,14 +274,17 @@ impl Areas {
     }
 
     /// The `windows` that show a ground of their own colour, but those left out `bare`, each with the shape that is its ground:
-    /// one with a hole that the shape round the window lies in. The picture's `background`, the lowest shape, is no ground.
+    /// one with a hole that the shape round the window lies in and touches. The picture's `background`, the lowest shape, is no ground.
     fn on_grounds(&self, bare: &[usize], windows: &[Window], background: bool, meter: &mut Meter) -> Result<Vec<(usize, usize)>, Failed> {
         let mut found = Vec::new();
         for window in windows.iter().filter(|window| window.shows && !bare.contains(&window.part)) {
             let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
             for ground in self.0.iter().filter(|ground| ground.rgb == part.rgb && ground.shape != part.shape && !(background && ground.shape == 0)) {
                 meter.charge(1)?;
-                if near(&ground.bounds, 0.0, &around.bounds) && holds(&ground.part, &around.part) {
+                if !near(&ground.bounds, 0.0, &around.bounds) || !holds(&ground.part, &around.part) {
+                    continue;
+                }
+                if touches(&around.part, std::slice::from_ref(&ground.part), meter)? {
                     found.push((window.part, ground.shape));
                     break;
                 }
@@ -296,18 +293,28 @@ impl Areas {
         Ok(found)
     }
 
-    /// What is left of the design's `element`, its place `shape`, without the areas `gone`, and with the areas `joined` parts of
-    /// their grounds; nothing when no part is left.
-    fn left(&self, shape: usize, element: &Element, gone: &[usize], joined: &[(usize, usize)]) -> Option<Element> {
-        let moved = |at: usize| joined.iter().find(|(part, _)| *part == at).map(|(_, ground)| *ground);
-        let own = self.those(|area| area.shape == shape);
-        let now: Vec<usize> =
-            (0..self.0.len()).filter(|at| !gone.contains(at) && moved(*at).map_or_else(|| own.contains(at), |ground| ground == shape)).collect();
-        if now == own {
-            return Some(element.clone());
+    /// What is left of `design`'s shapes without the areas `gone`, and with the areas `joined` parts of their grounds, and the place
+    /// of each. A shape no part of which is left is gone.
+    fn left(&self, design: &Design, gone: &[usize], joined: &[(usize, usize)]) -> (Vec<Element>, Vec<usize>) {
+        let shape = |at: &usize| self.0.get(*at).map(|area| area.shape);
+        let changed: BTreeSet<usize> =
+            gone.iter().chain(joined.iter().map(|(part, _)| part)).filter_map(shape).chain(joined.iter().map(|(_, ground)| *ground)).collect();
+        // The areas that each shape that changes is made of now.
+        let mut now: BTreeMap<usize, Vec<Polygon>> = BTreeMap::new();
+        for (at, area) in self.0.iter().enumerate().filter(|(at, _)| !gone.contains(at)) {
+            let home = joined.iter().find(|(part, _)| *part == at).map_or(area.shape, |(_, ground)| *ground);
+            if changed.contains(&home) {
+                now.entry(home).or_default().push(area.part.clone());
+            }
         }
-        let shape = Shape::Fill { path: outline(&self.parts(&now)), rule: FillRule::NonZero, gradient: None };
-        (!now.is_empty()).then(|| Element { shape, ..element.clone() })
+        let left = design.elements().iter().enumerate().filter_map(|(at, element)| {
+            if !changed.contains(&at) {
+                return Some((element.clone(), at));
+            }
+            let shape = Shape::Fill { path: outline(now.get(&at)?), rule: FillRule::NonZero, gradient: None };
+            Some((Element { shape, ..element.clone() }, at))
+        });
+        left.unzip()
     }
 }
 
@@ -325,6 +332,12 @@ fn solid(part: &Polygon) -> Polygon {
 fn fills(hole: &Polygon, part: &Polygon, meter: &mut Meter) -> Result<bool, Failed> {
     let both = ops::area_of(&joined(ops::intersection(std::slice::from_ref(hole), std::slice::from_ref(part), meter))?);
     Ok(both >= FILLS * hole.area().max(part.area()))
+}
+
+/// Whether `part`, its holes closed, touches one of `others`.
+fn touches(part: &Polygon, others: &[Polygon], meter: &mut Meter) -> Result<bool, Failed> {
+    let grown = joined(ops::buffered(&[solid(part)], TOUCHING, meter))?;
+    Ok(!no_area(ops::area_of(&joined(ops::intersection(&grown, others, meter))?)))
 }
 
 /// Whether a hole of `ground` holds `part`: it lies in the hole, or on its edge where their colours abut.

@@ -151,6 +151,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_join_letters", "true"),
         // And the thin letters of a picture and the dots of its letters kept, on by default (`REQ-AUTO-255`, M13.126).
         ("auto_keep_letters", "true"),
+        // How much of a picture's plain paper is left out (`REQ-AUTO-267`).
+        ("auto_paper", "around"),
     ];
     assert_eq!(defaults, [&shape[..], &neighbours[..], &base[..], &bounds[..], &cover[..], &thick[..], &details[..]].concat());
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();

@@ -43,6 +43,7 @@ mod auto_one_pass;
 mod auto_one_shape;
 mod auto_openings;
 mod auto_order;
+mod auto_paper;
 mod auto_parts;
 mod auto_peaks;
 mod auto_photo_order;

@@ -219,17 +219,6 @@ params! {
         /// sews, as of any area.
         auto_ignore_background: Toggle = "true", label "Leave out the background",
             origin Origin::StitchCraft, stability Stability::Experimental;
-
-        /// How much of a picture's plain paper is left out with its background: the white, cream or light grey
-        /// round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture
-        /// and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with
-        /// words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest`
-        /// leaves out the background only when it is the lowest shape, which suits a picture cut out of its
-        /// paper already. The design goes by the setting of its lowest automatic shape. With
-        /// `auto_ignore_background` off, all of it is sewn.
-        auto_paper: Choice = "around", label "Plain paper left out",
-            options ["around" => "Round the picture", "inside" => "Inside outlines too", "lowest" => "Only as the lowest shape"],
-            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Base layer" {
@@ -604,6 +593,17 @@ params! {
         /// a speck like any other: it merges into the area beside it, or is left out unless it lies within 1 mm of its shape.
         /// Turn it off where scraps beside the letters of a JPEG file sew.
         auto_keep_letters: Toggle = "true", label "Keep thin letters and dots",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// How much of a picture's plain paper is left out with its background: the white, cream or light grey
+        /// round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture
+        /// and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with
+        /// words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest`
+        /// leaves out the background only when it is the lowest shape, which suits a picture cut out of its
+        /// paper already. The design goes by the setting of its lowest automatic shape. With
+        /// `auto_ignore_background` off, all of it is sewn.
+        auto_paper: Choice = "around", label "Plain paper left out",
+            options ["around" => "Round the picture", "inside" => "Inside outlines too", "lowest" => "Only as the lowest shape"],
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
