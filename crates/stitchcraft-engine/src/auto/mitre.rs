@@ -475,8 +475,6 @@ struct Depths {
     tip: f64,
     /// How far out the divider ends.
     end: f64,
-    /// How far from the divider each of its 2 rails lies.
-    gap: f64,
     /// How much of the inner rail stays before and after the divider's.
     room: f64,
     /// Farther than any rung there is long.
@@ -495,13 +493,13 @@ impl Depths {
             Join::Round => half,
             Join::Bevel => bevel,
         };
-        let (gap, room) = if tried == Try::Tight { (LEAST_APART, 0.1) } else { (LEAST_APART, SHORT) };
+        let room = if tried == Try::Tight { 0.1 } else { SHORT };
         let mut end = tip - SHORT;
         if tried == Try::Tight && miter {
             // Where the 2 outer edges close in on the tip, the divider's 2 rails need room between them.
-            end = end.min(tip - (gap + 0.1) * (tip - bevel) / (half * sin));
+            end = end.min(tip - (LEAST_APART + 0.1) * (tip - bevel) / (half * sin));
         }
-        Depths { tip, end, gap, room, reach: 2.0 * tip + line.width }
+        Depths { tip, end, room, reach: 2.0 * tip + line.width }
     }
 }
 
@@ -530,7 +528,7 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
     let (inner, outer) = if corner.inner() == 0 { (first, second) } else { (second, first) };
     let (inner, outer) = (Along::new(inner, meter)?, Along::new(outer, meter)?);
     let (at, foot) = inner_corner(&inner, corner, half, meter)?;
-    let Depths { tip, end, gap, room, reach } = Depths::of(corner, line, tried);
+    let Depths { tip, end, room, reach } = Depths::of(corner, line, tried);
     let end = shifted(corner.at, corner.outward, end)?;
     let way = unit(foot, end).filter(|&way| dot(way, corner.outward) >= 0.0).ok_or(Halt::Cant(NO_ROOM))?;
     // The outer rail, with the point of a miter past its limit.
@@ -547,13 +545,13 @@ fn cornered((rails, rungs): &Rails, piece: &Along, corner: Corner, line: &Line, 
     }
     // The inner rail, out along the divider on the side it comes from and back on the other.
     let along = dot(way, corner.ways[0]);
-    let back = gap / (1.0 - along * along).max(0.01).sqrt();
+    let back = LEAST_APART / (1.0 - along * along).max(0.01).sqrt();
     if !fits(at, back, inner.length(), room) {
         return Err(Halt::Cant(NO_ROOM));
     }
     let across = if dot((-way.1, way.0), corner.ways[0]) <= 0.0 { (-way.1, way.0) } else { (way.1, -way.0) };
-    let out = [inner.point(at - back), shifted(end, across, gap)?];
-    let home = [inner.point(at + back), shifted(end, across, -gap)?];
+    let out = [inner.point(at - back), shifted(end, across, LEAST_APART)?];
+    let home = [inner.point(at + back), shifted(end, across, -LEAST_APART)?];
     let spurred = {
         let mut rail = inner.part(0.0, at - back);
         rail.extend([out[1], home[1], home[0]]);

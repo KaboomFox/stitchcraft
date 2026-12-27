@@ -287,27 +287,26 @@ fn req_auto_229_a_glyph_filled_whole_sews_rows() {
     // The design's base layer aside, the glyph is one fill.
     let fills: Vec<&Element> = sewing.elements.iter().filter(|e| e.id.as_str() == "o" || e.id.as_str().starts_with("o#2")).collect();
     let [fill] = fills.as_slice() else { panic!("{fills:?}") };
-    assert_eq!((fill.params.get(FILL_UNDERLAY), fill.params.get(PULL_COMPENSATION)), (Some("false"), Some("0.2")));
+    assert_eq!((fill.params.get(FILL_UNDERLAY), fill.params.get(EXPAND)), (Some("false"), Some("0")));
     assert!(!matches!(fill.lettered, Some(Lettered::Glyph(_))), "a piece of rows, not the glyph itself");
-    // With rows off it sews as itself, a fill with a run round its outline and no row pull, as before. On a design
+    // With rows off it sews as itself, a fill with a run round its outline, as before. On a design
     // with a base layer neither has an underlay of its own: the base layer is it.
     let off = glyph("o", &[bar(0.0, 10.0, 10.0)], 0.0, 0, &[(NARROW_ROWS, "false")]);
     let designed = design(vec![off]);
     let sewing = crate::auto::sewing(&designed, &Budget::DEFAULT, false, None);
     assert!(sewing.elements.iter().any(|e| matches!(e.shape, Shape::Stroke { .. })), "{:?}", sewing.elements);
     let own = sewing.elements.iter().find(|e| e.id.as_str() == "o").unwrap();
-    assert_eq!((own.params.get(PULL_COMPENSATION), matches!(own.lettered, Some(Lettered::Glyph(_)))), (None, true));
+    assert_eq!((own.params.get(EXPAND), matches!(own.lettered, Some(Lettered::Glyph(_)))), (None, true));
 }
 
 #[test]
-fn req_auto_229_a_glyph_filled_whole_sews_wider_by_its_rows_pull_and_no_taller() {
-    // Its rows reach 0.2 mm past each side, where its outline run lay on the edge; its top and bottom are its
-    // first and last rows, inside the edge, where the run lay on it.
+fn req_auto_229_a_glyph_filled_whole_sews_as_large_as_a_fill() {
+    // Its rows and the run round them end where a fill's do, 0.1 mm inside each edge.
     let rows = extent(&planned(vec![glyph("o", &[bar(0.0, 10.0, 10.0)], 0.0, 0, &[])]));
     let fill = extent(&planned(vec![glyph("o", &[bar(0.0, 10.0, 10.0)], 0.0, 0, &[(NARROW_ROWS, "false")])]));
     let size = |[x0, y0, x1, y1]: [f64; 4]| (x1 - x0, y1 - y0);
     let ((rows_wide, rows_tall), (fill_wide, fill_tall)) = (size(rows), size(fill));
-    assert!((rows_wide - (fill_wide + 0.4)).abs() < 0.05, "rows {rows_wide}, fill {fill_wide}");
+    assert!((rows_wide - 9.8).abs() < 0.01 && (fill_wide - 9.8).abs() < 0.01, "rows {rows_wide}, fill {fill_wide}");
     assert!(rows_tall <= fill_tall && fill_tall - rows_tall < 0.25, "rows {rows_tall}, fill {fill_tall}");
 }
 

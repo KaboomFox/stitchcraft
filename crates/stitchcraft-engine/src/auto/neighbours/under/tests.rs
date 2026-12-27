@@ -77,16 +77,16 @@ fn req_auto_067_an_area_reaches_its_overlap_along_its_rows_and_half_a_millimetre
     assert_eq!(reaches(&[(EXTRA_WIDTH, "0.7")]), (1.0, 0.4));
     assert_eq!(
         (LEAST, Reach::of(&AutoParams::defaults())),
-        (0.01, Reach { along: 1.0, across: 0.5, column: 0.6, touching: true, line: Some(UNDER_LINE), angle: 0.0 })
+        (0.01, Reach { along: 1.0, across: 0.5, column: 0.5, touching: true, line: Some(UNDER_LINE), angle: 0.0 })
     );
 }
 
 #[test]
 fn req_auto_067_rows_at_any_angle_reach_as_far_along_them() {
     // At 45° the reach is the same to the right and downwards: the ellipse's half width there, for half
-    // axes of 1 and 0.4 mm.
+    // axes of 1 and 0.5 mm.
     let (right, down) = reaches(&[("auto_fill_angle", "45")]);
-    let half = ((1.0_f64 + 0.16) / 2.0).sqrt();
+    let half = ((1.0_f64 + 0.25) / 2.0).sqrt();
     assert!((right - half).abs() < 0.002 && (down - half).abs() < 0.002, "{right} {down} {half}");
     // A grown part keeps its holes and its winding: a ring 4 mm wide round a hole 2 mm wide grows on both
     // sides.
@@ -499,7 +499,7 @@ fn req_auto_157_an_area_reaches_its_column_overlap_under_a_parts_satin_column_it
         [11.0, 11.0, 10.5]
     );
     let reach = |params: &[(&str, &str)]| Reach::of(&AutoParams::from_set(&params.iter().copied().collect()).unwrap().params);
-    assert_eq!(reach(&set("0.4")), Reach { along: 1.0, across: 0.5, column: 0.6, touching: false, line: Some(0.4), angle: 0.0 });
+    assert_eq!(reach(&set("0.4")), Reach { along: 1.0, across: 0.5, column: 0.4, touching: false, line: Some(0.4), angle: 0.0 });
     assert_eq!(reach(&[("auto_clean_lines", "false")]).line, None);
     assert_eq!(reach(&[("auto_overlap_mm", "0.3"), ("auto_column_overlap_mm", "0.3")]).column, 0.3);
     assert_eq!(reach(&[("auto_overlap_mm", "0.3"), ("auto_column_overlap_mm", "0.31")]).column, 0.3);

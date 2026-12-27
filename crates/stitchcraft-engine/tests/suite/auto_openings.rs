@@ -10,16 +10,17 @@ use stitchcraft_engine::auto::{digitized, expand};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{StitchKind, StitchPlan, Thread};
-use stitchcraft_testkit::designs::{BLUE, RED, fill, in_place, in_rows, letter, planned};
+use stitchcraft_testkit::designs::{BLUE, RED, fill, in_place, in_rows, letter, on_the_edge, planned};
 
 /// The outline `points` moved by `by`.
 fn moved(points: Vec<(f64, f64)>, by: (f64, f64)) -> Vec<(f64, f64)> {
     points.into_iter().map(|(x, y)| (x + by.0, y + by.1)).collect()
 }
 
-/// The shape `id` with the outline `points`, digitized with its narrow parts as rows and `params`, in `thread`.
+/// The shape `id` with the outline `points`, digitized with its narrow parts as rows, the needle
+/// on its drawn edge and `params`, in `thread`.
 fn shape(id: &str, points: &[(f64, f64)], thread: &Thread, params: &[(&str, &str)]) -> Element {
-    in_rows(fill(id, &[points], thread, params))
+    on_the_edge(in_rows(fill(id, &[points], thread, params)))
 }
 
 /// A word of `letters`, each `height` mm tall with strokes a sixth as wide, `gap` mm apart from the origin on.
@@ -38,17 +39,12 @@ fn made(elements: Vec<Element>) -> Vec<Element> {
     elements.iter().filter(|element| !element.id.as_str().starts_with("stitchcraft:")).cloned().collect()
 }
 
-/// Whether each of `elements` turned, by its id: with all 3 settings of a turned letter, or with none.
+/// Whether each of `elements` turned, by its id: with both settings of a turned letter, or with neither.
 fn turned(elements: &[Element]) -> Vec<(String, bool)> {
     let of = |element: &Element| {
         let get = |key: &str| element.params.get(key).map(str::to_string);
-        let turned = get("open_gaps_mm").is_some();
-        if turned {
-            let set = [get("angle"), get("rows_order"), get("open_gaps_mm")];
-            assert_eq!(set, ["90", "sections", "0.2"].map(|value| Some(value.to_string())));
-        } else {
-            assert_ne!(get("rows_order").as_deref(), Some("sections"));
-        }
+        let turned = get("angle").as_deref() == Some("90");
+        assert_eq!(get("rows_order").as_deref() == Some("sections"), turned);
         (element.id.as_str().to_string(), turned)
     };
     let mut found: Vec<_> = elements.iter().map(of).collect();
@@ -109,7 +105,7 @@ fn req_auto_249_what_a_person_set_stays() {
     // An angle of one's own, narrow parts as columns, and a stitch of one's own.
     assert!(!turns(word("HTH", 5.0, 0.7, &[("auto_fill_angle", "45")])));
     let columns = made(word("HTH", 5.0, 0.7, &[("auto_narrow_rows", "false")]));
-    assert!(columns.iter().all(|element| element.params.get("open_gaps_mm").is_none()));
+    assert!(columns.iter().all(|element| element.params.get("rows_order") != Some("sections")));
     assert!(!turns(word("HTH", 5.0, 0.7, &[("auto_stitch", "fill")])));
 }
 
@@ -180,17 +176,4 @@ fn req_auto_249_an_expanded_word_sews_the_same() {
     let design = Design::new(word("HTHEH", 5.0, 0.7, &[]), DesignSettings::default()).unwrap();
     let (expanded, _) = expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
     assert_eq!(in_place(&expanded).plan, in_place(&design).plan);
-}
-
-#[test]
-fn req_auto_249_a_word_turned_leaves_cloth_between_its_letters() {
-    // The level rows of the word one hundredth of a millimetre too wide to turn reach 0.2 mm past the stems; the
-    // turned one's thread lies as the stems are drawn.
-    let farthest = |gap: f64| {
-        let plan = planned(word("HHH", 5.0, gap, &[])).plan.unwrap();
-        let ys = 1.0..1.8;
-        let inside = plan.blocks.iter().flat_map(|block| &block.stitches).map(|stitch| stitch.at).filter(|at| ys.contains(&at.y()));
-        inside.map(|at| at.x()).filter(|x| (2.5..3.0 + gap / 2.0).contains(x)).fold(f64::NEG_INFINITY, f64::max) - 3.0
-    };
-    assert!(farthest(0.99) < 0.01 && farthest(1.01) > 0.19, "{} {}", farthest(0.99), farthest(1.01));
 }

@@ -28,7 +28,7 @@ fn made(elements: Vec<Element>) -> Vec<(bool, Option<String>)> {
     let design = Design::new(elements, DesignSettings::default()).unwrap();
     let (elements, _) = digitized(&design, &Budget::DEFAULT);
     let fills = elements.iter().filter(|e| matches!(e.shape, Shape::Fill { .. }) && !e.id.as_str().starts_with("stitchcraft:"));
-    fills.map(|e| (e.params.get("pull_compensation_mm") == Some("0.2"), e.params.get("clear_row_ends").map(str::to_string))).collect()
+    fills.map(|e| (e.params.get("fill_underlay") == Some("false") && e.params.get("expand_mm") == Some("0"), e.params.get("clear_row_ends").map(str::to_string))).collect()
 }
 
 /// `elements` with the setting `value` on each.

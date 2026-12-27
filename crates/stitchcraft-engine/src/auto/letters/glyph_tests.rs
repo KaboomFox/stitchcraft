@@ -129,17 +129,17 @@ fn runs_under(elements: Vec<Element>, under: f64) -> usize {
 }
 
 #[test]
-fn req_font_058_a_stem_1_71_mm_wide_sews_no_wider_than_2_06_mm() {
+fn req_auto_270_a_glyph_s_stem_sews_as_wide_as_a_picture_s() {
     let stem = bar(0.25, 1.96, 8.0);
     let (glyph_plan, _) = planned(vec![glyph("I", &[&stem], 0.0, Some(0))]);
     let wide = across(&points(&glyph_plan, Role::Top, (2.5, 5.5)));
-    // 0.171 mm on each side.
-    assert!((2.04..=2.06).contains(&wide), "{wide}");
-    // The same area as a picture's shape sews 0.4 mm on each side, as before.
+    // The needle 0.1 mm inside each edge of the 1.71 mm, on the machine's grid: the thread ends 0.1 mm past it.
+    assert!((wide - 1.51).abs() < 0.01, "{wide}");
+    // The same area as a picture's shape.
     let picture = Element { lettered: None, ..glyph("I", &[&stem], 0.0, Some(0)) };
     let (picture_plan, _) = planned(vec![picture]);
     let wide = across(&points(&picture_plan, Role::Top, (2.5, 5.5)));
-    assert!((wide - 2.51).abs() < 0.01, "{wide}");
+    assert!((wide - 1.51).abs() < 0.01, "{wide}");
 }
 
 #[test]
@@ -249,30 +249,11 @@ fn req_font_060_a_thin_word_in_a_text_of_wider_strokes_sews_columns_as_the_text_
 }
 
 #[test]
-fn req_font_061_strokes_and_counters_keep_the_narrowest_column_between_them() {
-    // 2 stems 0.62 mm wide, 0.9 apart: with 0.1 mm on each side, they would leave 0.7 between them.
+fn req_font_060_a_narrow_column_is_widened_and_one_wide_enough_is_not() {
+    // 2 stems 0.62 mm wide sew 0.8 mm wide, as much wider on each side: 0.09 mm.
     let (plan, _) = planned(vec![glyph("ll", &[&bar(0.3, 0.92, 8.0), &bar(1.82, 2.44, 8.0)], 0.0, Some(0))]);
     let top = points(&plan, Role::Top, (2.5, 5.5));
-    let middle = (top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) + top.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max)) / 2.0;
-    let (left, right): (Vec<Point>, Vec<Point>) = top.iter().partition(|p| p.x() < middle);
-    let gap = right.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min) - left.iter().map(|p| p.x()).fold(f64::NEG_INFINITY, f64::max);
-    assert!(gap >= 0.8 - 1e-9, "{gap}");
-    // An O whose sides are 0.62 mm wide round a counter 1 mm across keeps the counter as drawn, and is widened
-    // outward by what it lacks of 0.8 mm: 0.18 mm. Its corners crowd: after an I, under half of the text's
-    // satin thread, it sews by the rules (`REQ-FONT-064`).
-    let outer = [(0.3, 0.0), (2.54, 0.0), (2.54, -8.0), (0.3, -8.0)];
-    let hole = [(0.92, -0.5), (0.92, -7.5), (1.92, -7.5), (1.92, -0.5)];
-    let (plan, _) = planned(vec![stem_i("I", 0.0, 0), glyph("O", &[&outer, &hole], 4.0, Some(1))]);
-    let both = points(&plan, Role::Top, (3.0, 5.0));
-    // The I's points lie within 2 mm of the left edge sewn, the O's from 3.7 mm on.
-    let start = both.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min);
-    let top: Vec<Point> = both.into_iter().filter(|p| p.x() > start + 3.0).collect();
-    let left = top.iter().map(|p| p.x()).fold(f64::INFINITY, f64::min);
-    let inside: Vec<f64> = top.iter().map(|p| p.x() - left).filter(|x| *x > 0.3 && *x < 2.0).collect();
-    // The counter lies from 0.5 + 0.3 (the side widened outward by 0.3) to 1.5 + 0.3 from the left edge sewn.
-    assert!(inside.iter().all(|x| *x <= 0.81 || *x >= 1.79), "{inside:?}");
-    assert!(inside.iter().any(|x| *x <= 0.81) && inside.iter().any(|x| *x >= 1.79), "{inside:?}");
-    assert!(across(&top) > 2.24 + 0.3 && across(&top) < 2.7, "{}", across(&top));
+    assert!((across(&top) - (2.14 + 0.18)).abs() < 0.02, "{}", across(&top));
 }
 
 #[test]
@@ -293,13 +274,13 @@ fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest_column() {
     assert_eq!(said.len(), 1, "{said:?}");
     assert_eq!(
         said[0].message,
-        "Strokes of the letter `ll` of this text are drawn nearer than the narrowest lettering column, 0.8 mm: no pull compensation is sewn between them, and they may sew into each other."
+        "Strokes of the letter `ll` of this text are drawn nearer than the narrowest lettering column, 0.8 mm, and they may sew into each other."
     );
     assert_eq!(said[0].element.as_ref().map(ElementId::as_str), Some("a"));
     assert!(said[0].at.is_some_and(|at| at.x() > 3.5 && at.x() < 7.0), "{:?}", said[0].at);
-    // No compensation between them: they sew 0.6 apart, and 0.12 outside.
+    // Their needles lie 0.1 mm inside their outer edges.
     let top = points(&plan, Role::Top, (2.5, 5.5));
-    assert!((across(&top) - 3.24).abs() < 0.01, "{}", across(&top));
+    assert!((across(&top) - 2.8).abs() < 0.01, "{}", across(&top));
 }
 
 /// A rectangle `w` wide and `h` tall whose top left corner lies at (`x`, `y`) in the study's drawing (y down,
@@ -765,14 +746,13 @@ fn req_auto_226_a_glyph_s_columns_and_a_running_text_s_parts_sew_rows() {
     // fills, each glyph one piece.
     assert_eq!(kinds(stems_and(0.68)), [3, 0, 0]);
     assert_eq!(kinds(in_rows(stems_and(0.68))), [0, 0, 3]);
-    // The running text's I and N, a fill each, as the rows of a shape: no underlay, 0.2 mm of pull, and no
-    // outline run round them.
+    // The running text's I and N, a fill each, as the rows of a shape: no underlay, and no outline run round them.
     let text = in_rows(i_and_n(0.45, 0.5, [Some(3), Some(4)]));
     let design = Design::new(text, DesignSettings::default()).unwrap();
     let (expanded, _) = crate::auto::expand(&design, REFERENCE, &Budget::DEFAULT).unwrap();
     let ids: Vec<&str> = expanded.elements().iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["glyph-0", "glyph-1"], "{:?}", expanded.elements());
-    assert!(expanded.elements().iter().all(|e| e.params.get("pull_compensation_mm") == Some("0.2")));
+    assert!(expanded.elements().iter().all(|e| e.params.get("fill_underlay") == Some("false")));
 }
 
 #[test]
@@ -791,20 +771,15 @@ fn req_auto_226_a_glyph_s_dot_too_short_for_its_lines_still_runs_round() {
 }
 
 #[test]
-fn diag_sc_w1134_a_text_sewn_as_rows_says_how_far_its_rows_reach() {
-    // The text of the 2 strokes 0.6 mm apart, its narrow parts sewn as rows: the warning, said once for the text,
-    // speaks of the rows, which reach 0.2 mm past each edge (`REQ-AUTO-228`).
+fn diag_sc_w1134_a_text_sewn_as_rows_says_it_too() {
+    // The text of the 2 strokes 0.6 mm apart, its narrow parts sewn as rows: the warning is said once for the text.
     let ll =
         |id: &str, pen: f64, at: usize| Element { name: Some("ll".into()), ..glyph(id, &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], pen, Some(at)) };
     let (_, outcome) = planned(in_rows(vec![ll("a", 0.0, 0), ll("b", 5.0, 1)]));
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
     assert_eq!(said.len(), 1, "{said:?}");
-    assert_eq!(
-        said[0].message,
-        "Strokes of the letter `ll` of this text are drawn nearer than the narrowest lettering column, 0.8 mm: sewn as rows, their rows reach 0.2 mm past each edge, and they may sew into each other."
-    );
     // Alone, a glyph says it of itself.
     let (_, outcome) = planned(in_rows(vec![glyph("ll", &[&bar(0.3, 1.5, 8.0), &bar(2.1, 3.3, 8.0)], 0.0, None)]));
     let said: Vec<_> = outcome.diagnostics.iter().filter(|d| d.code == Code::LetterStrokesNear).collect();
-    assert!(said.len() == 1 && said[0].message.contains("apart: sewn as rows, their rows reach 0.2 mm"), "{said:?}");
+    assert!(said.len() == 1 && said[0].message.contains("0.6 mm apart, and they may sew into each other"), "{said:?}");
 }

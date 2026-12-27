@@ -1,6 +1,5 @@
 //! A drawing's lines sewn clean (`auto_clean_lines`), in whole designs: a line is cut where other shapes hide it
-//! (`REQ-AUTO-258`), a fill is cut away under the lines on it (`REQ-AUTO-260`), and a line is hardly widened for the pull
-//! (`REQ-AUTO-261`). What shows of a line and a fill's own border are in `src/auto/neighbours/strokes/tests.rs`.
+//! (`REQ-AUTO-258`), a fill is cut away under the lines on it (`REQ-AUTO-260`). What shows of a line and a fill's own border are in `src/auto/neighbours/strokes/tests.rs`.
 
 // Test code may unwrap, panic and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
@@ -11,24 +10,23 @@ use stitchcraft_engine::auto::{digitized, expand};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Path, Segment, Shape};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{StitchKind, Thread};
-use stitchcraft_testkit::designs::{
-    BLUE, GREEN, RED, along, capped, columns, fill, in_place, messages, outlined, plain, planned, polylines, widened,
-};
+use stitchcraft_testkit::designs::{BLUE, GREEN, RED, along, capped, columns, fill, in_place, messages, on_the_edge, outlined, plain, planned, polylines, widened};
 
 const CLEAN: &str = "auto_clean_lines";
 /// How wide the lines are.
 const WIDE: f64 = 2.5;
 
-/// The line `id` along `points`, without settings but `params`, with round ends.
+/// The line `id` along `points`, without settings but `params`, with round ends, its needle on its drawn edge as every shape's
+/// here.
 fn line(id: &str, points: &[(f64, f64)], thread: &Thread, params: &[(&str, &str)]) -> Element {
-    outlined(capped(widened(along(id, polylines(&[points]), thread, params), WIDE), Cap::Round))
+    on_the_edge(outlined(capped(widened(along(id, polylines(&[points]), thread, params), WIDE), Cap::Round)))
 }
 
 /// The same line closed.
 fn ring(id: &str, points: &[(f64, f64)], thread: &Thread) -> Element {
     let mut path: Path = polylines(&[points]);
     path.subpaths[0].closed = true;
-    outlined(widened(along(id, path, thread, &[]), WIDE))
+    on_the_edge(outlined(widened(along(id, path, thread, &[]), WIDE)))
 }
 
 /// The corners of the box between 2 of them.
@@ -38,7 +36,7 @@ fn corners((x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> [(f64, f64); 4] {
 
 /// The red square `ground` 40 mm a side from the origin, with `params`.
 fn ground(params: &[(&str, &str)]) -> Element {
-    outlined(fill("ground", &[&corners((0.0, 0.0), (40.0, 40.0))], &RED, params))
+    on_the_edge(outlined(fill("ground", &[&corners((0.0, 0.0), (40.0, 40.0))], &RED, params)))
 }
 
 /// What digitizing makes of the element `id` among `elements`.

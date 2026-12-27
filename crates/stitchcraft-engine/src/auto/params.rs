@@ -48,7 +48,7 @@ pub const SATIN_FRAMES: &str = "auto_satin_frames";
 pub const JOIN_LETTERS: &str = "auto_join_letters";
 /// The key of the switch that keeps the thin letters of a picture and the dots of its letters (`REQ-AUTO-255`).
 pub const KEEP_LETTERS: &str = "auto_keep_letters";
-/// The key of the switch that sews a drawing's lines clean (`REQ-AUTO-258` to `REQ-AUTO-261`).
+/// The key of the switch that sews a drawing's lines clean (`REQ-AUTO-258` to `REQ-AUTO-260`).
 pub const CLEAN_LINES: &str = "auto_clean_lines";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
@@ -596,8 +596,8 @@ params! {
 
         /// Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under
         /// the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own
-        /// colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews
-        /// whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.
+        /// colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. Off, each line sews
+        /// whole, on the fill and on other lines, so that planning may have to take thread out of it.
         auto_clean_lines: Toggle = "true", label "Clean lines",
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
@@ -622,7 +622,7 @@ mod tests {
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
         let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS];
-        let neighbours = [OVERLAP, EXTRA_WIDTH, TAPER, IGNORE_BACKGROUND];
+        let neighbours = [OVERLAP, EXTRA_WIDTH, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
         let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
         let bounds = [
             MAX_SATIN_WIDTH,

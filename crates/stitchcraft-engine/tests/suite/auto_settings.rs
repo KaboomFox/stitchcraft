@@ -19,8 +19,10 @@ use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_params::{Family, Origin, ParamSet, Stability, find, find_for};
 use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, polylines, rules, unbased, widened};
 
-/// The key of a satin column's pull compensation among the rules' settings.
-const PULL: &str = "auto_extra_width_mm";
+/// The key of how far a shape's thread goes past its drawn edge.
+const EXTRA: &str = "auto_extra_width_mm";
+/// The key of the setting it replaced, read from saved documents.
+const OLD_PULL: &str = "auto_pull_compensation_mm";
 
 /// `element` with the settings `params` added.
 fn with(element: Element, params: &[(&str, &str)]) -> Element {
@@ -86,7 +88,7 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
         ("auto_narrow_rows", "true"),
     ];
     // A column's pull compensation tapers into its points over 2 mm (`REQ-AUTO-183`, M13.62).
-    let neighbours = [(OVERLAP, "1"), (PULL, "0.4"), ("auto_point_taper_mm", "2"), (IGNORE_BACKGROUND, "true")];
+    let neighbours = [(OVERLAP, "1"), (EXTRA, "0.1"), (OLD_PULL, ""), ("auto_point_taper_mm", "2"), (IGNORE_BACKGROUND, "true")];
     let base = [("auto_base_layer", "true"), ("auto_base_stitch_length_mm", "3"), ("auto_base_keep_holes", "true")];
     // The advanced settings: the rules' bounds, then the base layer's offset and the 2 limits of the cover's check.
     let bounds = [
@@ -158,7 +160,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
     assert_eq!(advanced, bounds.iter().chain(&cover).chain(&thick).chain(&details).map(|(key, _)| *key).collect::<Vec<_>>());
     for spec in AutoParams::SPECS {
-        assert_eq!((spec.origin, spec.stability), (Origin::StitchCraft, Stability::Experimental), "{}", spec.key);
+        let stability = if spec.key == OLD_PULL { Stability::Deprecated { use_instead: Some(EXTRA) } } else { Stability::Experimental };
+        assert_eq!((spec.origin, spec.stability), (Origin::StitchCraft, stability), "{}", spec.key);
         // Registered, and so known to every host, but no family's settings show it.
         assert!(find(PARAMETERS, spec.key).is_some(), "{}", spec.key);
         assert!(Family::ALL.iter().all(|family| find_for(PARAMETERS, spec.key, *family).is_none()), "{}", spec.key);
@@ -180,11 +183,12 @@ fn req_auto_020_a_line_is_a_satin_column_up_to_its_own_widest_satin_column() {
         assert_eq!(Stitches::of_stroke(Mm::new(5.0).unwrap(), &settings, &own), stitches, "{widest}");
         assert_eq!(made(&element).stitches, Some(stitches), "{widest}");
     }
-    // A satin column has the pull compensation of the line it sews, whatever the line's overlap: a line 7 mm wide,
-    // whose tenth is more than the setting (REQ-AUTO-018; on main the line 5 mm wide showed it).
-    let wide = drawn("line", &[(0.0, 0.0), (30.0, 0.0)], 7.0);
-    let column = made(&with(wide, &[(PULL, "0.6"), (OVERLAP, "1.5")]));
-    assert_eq!(setting(&column.elements[0], PULL_COMPENSATION), Some("0.6"));
+    // A satin column is as wide as its line and its line's extra width ask, whatever the line's overlap: the thread 0.6 mm
+    // past each edge, the needle 0.4 mm past it (REQ-AUTO-270).
+    let wide = drawn("line", &[(0.0, 0.0), (30.0, 0.0)], 5.0);
+    let column = made(&with(wide, &[(EXTRA, "0.6"), (OVERLAP, "1.5")]));
+    let Shape::Stroke { width, .. } = &column.elements[0].shape else { panic!("{column:?}") };
+    assert_eq!((width.get(), setting(&column.elements[0], PULL_COMPENSATION)), (5.8, Some("0")));
 }
 
 #[test]
@@ -401,15 +405,15 @@ fn req_auto_224_the_photo_style_sews_no_outline_round_its_fills_and_other_styles
 
 #[test]
 fn req_auto_020_a_value_out_of_range_is_its_nearest_and_one_that_doesnt_read_sews_nothing() {
-    // A pull compensation of 5 mm is read as 2 mm, the most it takes, and said.
+    // An extra width of 5 mm is read as 2 mm, the most it takes, and said: the needle goes down 1.8 mm past a column's rails.
     let band = rectangle("band", (0.0, 0.0), (30.0, 5.0), true);
-    let clamped = made(&with(band.clone(), &[(PULL, "5")]));
+    let clamped = made(&with(band.clone(), &[(EXTRA, "5")]));
     let [warning, ..] = clamped.diagnostics.as_slice() else { panic!("{:?}", clamped.diagnostics) };
     assert_eq!(
         (warning.code, warning.severity(), warning.element.as_ref().map(|id| id.as_str())),
         (Code::ParamClamped, Severity::Warning, Some("band"))
     );
-    assert!(clamped.elements.iter().all(|element| setting(element, PULL_COMPENSATION) == Some("2")), "{:?}", clamped.elements);
+    assert!(clamped.elements.iter().all(|element| setting(element, PULL_COMPENSATION) == Some("1.8")), "{:?}", clamped.elements);
     // A widest satin column that isn't a length: the shape sews nothing, and that is said, naming it.
     let unread = made(&with(band.clone(), &[(MAX_SATIN_WIDTH, "wide")]));
     assert_eq!((unread.elements.len(), unread.stitches), (0, None));
