@@ -128,8 +128,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 0.79
-thick = 21.28
+gaps = 0.72
+thick = 20.87
 toothed = 0.025
 
 [ground-to-the-rim]
