@@ -95,7 +95,6 @@ mod frames;
 pub(crate) mod glyphs;
 mod ground;
 mod guides;
-mod holes;
 mod joins;
 pub(crate) mod letter_marks;
 mod letter_pieces;
@@ -121,8 +120,6 @@ pub use expand::expand;
 pub(crate) use glyphs::Framed;
 use glyphs::least::Crowding;
 use guides::Guides;
-pub(crate) use holes::Open;
-use holes::clear;
 use letter_pieces::Letters;
 use marks::Marks;
 #[cfg(test)]
@@ -147,7 +144,7 @@ pub use thick::{Held, WARNING_CHARS};
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labels, Meter, Mm, Point, Rect};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Labels, Meter, Mm, Point};
 use stitchcraft_params::{Family, ParamSet, StitchType, Validated};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::thickness::THREAD;
@@ -206,13 +203,6 @@ pub const BEND_OPENED: f64 = 25.0;
 /// held to the column's pull compensation and this, so that the point's thread, half a thread wide on each
 /// side, still covers the column's edge, and no notch opens in it.
 pub const EDGE_REACH: f64 = THREAD / 4.0;
-
-/// How wide a hole of an automatic area must be for the satin columns along it to keep it open, in
-/// millimetres (`REQ-AUTO-084`): a disc twice a thread across fits in it. A column's rail along such a hole
-/// has no pull compensation on that side, so its stitches end on the hole's edge, and each edge's thread
-/// spreads half a thread into it: a thread's width of what lies under the hole shows between them. A hole
-/// that a shape drawn later meets is no such hole, and the column reaches under that shape as before.
-pub const OPEN_HOLE: Mm = Mm::from_tenths(8);
 
 /// The lock that automatic digitizing gives what it makes (`REQ-AUTO-072`): back and forth twice, each step
 /// as long as the reference machine's shortest stitch, 0.3 mm. The half stitch goes up to 1 mm, and lays its
@@ -566,16 +556,13 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
         // An automatic element with a setting that doesn't read sews nothing, as `SC-E0101` said.
         let Some(rules) = rules.get(index).and_then(Option::as_ref) else { continue };
         let mut meter = budget.meter();
-        // A hole of an area that a shape drawn later meets is not kept open (`REQ-AUTO-084`).
-        let later = elements.get(index + 1..).unwrap_or_default();
-        let open = |hole: Rect, meter: &mut Meter| clear(later, hole, meter);
         // A guide steers an area digitized whole under its details only where it shows (`REQ-AUTO-109`).
         let shown = layers.shown.get(&index).map(Vec::as_slice);
         // The ends of a line that were cut under what hides them have no cap (`REQ-AUTO-258`).
         let cut = layers.ends.get(&index).map_or(&[][..], Vec::as_slice);
         let framed = framed.remove(&index).unwrap_or_default();
         let made = match frames::made(&element, framed, &mut meter, |rest, meter| {
-            made_by(rest, &design.settings, rules, (&open, &marks, shown, cut), meter)
+            made_by(rest, &design.settings, rules, (&marks, shown, cut), meter)
         })
         .and_then(|(made, fired)| Ok((named(made, &element, &mut taken, &mut meter)?, fired)))
         {
@@ -791,9 +778,9 @@ fn named(made: Digitized, element: &Element, taken: &mut Labels, meter: &mut Met
 pub fn digitize(element: &Element, settings: &DesignSettings, meter: &mut Meter) -> Result<Digitized, Exhausted> {
     let mut said = Vec::new();
     let Some(rules) = read(element, &mut said) else { return Ok(Digitized { diagnostics: said, ..Digitized::default() }) };
-    // Alone, an element has no shape drawn after it, each of its holes wide enough to read is open, and no
+    // Alone, an element has no shape drawn after it, and no
     // mark keeps its specks.
-    let (mut made, _) = made_by(element, settings, &rules, (&|_, _| Ok(true), &Marks::default(), None, &[]), meter)?;
+    let (mut made, _) = made_by(element, settings, &rules, (&Marks::default(), None, &[]), meter)?;
     made.diagnostics.splice(0..0, said);
     Ok(made)
 }
@@ -809,7 +796,7 @@ fn made_by(
     element: &Element,
     settings: &DesignSettings,
     rules: &AutoParams,
-    (open, marks, shown, cut): (&Open<'_>, &Marks, Option<&[Polygon]>, &[[bool; 2]]),
+    (marks, shown, cut): (&Marks, Option<&[Polygon]>, &[[bool; 2]]),
     meter: &mut Meter,
 ) -> Result<(Digitized, Vec<Fired>), Exhausted> {
     let bounds = Bounds { lettering: letters::of(element, rules), ..Bounds::of(rules, settings.min_satin_stroke_width) };
@@ -819,7 +806,7 @@ fn made_by(
             let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
             (stroke(element, path, (style, cut), stitches, rules, meter)?, vec![fired])
         }
-        Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element) }, shown), meter)?,
+        Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, marks, glyph: glyph(element) }, shown), meter)?,
     };
     if made.stitches.is_some() {
         made.diagnostics.extend(rules::said(&element.id, &fired));
@@ -881,14 +868,11 @@ fn areas(
     let fired = std::mem::take(&mut sorted.fired);
     let refused = std::mem::take(&mut sorted.refused);
     let guided = guided(&mut sorted, by.rules, (&by.marks.guides, shown), meter)?;
-    // A glyph's columns keep its letters open (`REQ-FONT-061`).
-    let rooms = match bounds.lettering {
-        Some(lettering) => Some((lettering, letters::rooms(&sorted, lettering.narrowest.get(), meter)?)),
+    let near = match bounds.lettering {
+        Some(lettering) => letters::crowded(&element.id, &letters::crowding(&sorted, lettering.narrowest.get(), meter)?, lettering.narrowest.get()),
         None => None,
     };
-    let near =
-        rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
-    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
+    let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), bounds.lettering.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
 }
@@ -950,7 +934,7 @@ fn sewn(
     sorted: narrow::Parts,
     rules: &AutoParams,
     (guided, guides): (Vec<(usize, Vec<Polygon>)>, &Guides),
-    glyph: Option<&(letters::Lettering, letters::Rooms)>,
+    glyph: Option<&letters::Lettering>,
     meter: &mut Meter,
 ) -> Result<Digitized, Exhausted> {
     if sorted.along.is_empty() && guided.is_empty() && !joins::whole(element, &sorted.filled, rules) {
@@ -966,9 +950,8 @@ fn sewn(
         made.add(part(element, element.id.clone(), shape, rest.clone()), None);
     }
     let mut satin = false;
-    let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     // A glyph whose text runs sews its narrow parts as rows (`REQ-FONT-068`).
-    let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
+    let rows = glyph.is_some_and(|lettering| lettering.strokes == Some(letters::Strokes::Run));
     // A picture's dot sews as rows where it is large enough for them (`REQ-AUTO-257`).
     let dots = !self::glyph(element) && rules.auto_keep_letters;
     for along in sorted.along {
@@ -991,13 +974,12 @@ fn sewn(
                 let split = found.wide;
                 let whole = found.whole;
                 let pieces = found.sewn.into_iter().map(|sewn| match sewn {
-                    columns::Sewn::Satin { path, width, push, even, holes, thread, closed } => {
+                    columns::Sewn::Satin { path, width, push, even, thread, closed } => {
                         satin = true;
                         made.crowding = made.crowding.and(if whole { Crowding { whole: thread.crowded, ..thread } } else { thread });
                         // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
-                        let room = rooms.as_mut().and_then(Iterator::next).copied().unwrap_or([None; 2]);
-                        let own = glyph.map(|(lettering, _)| letters::column(&rest, width, rules, lettering, (holes, room)));
-                        let mut params = satin_settings::column(&rest, width, rules, (even, holes), own.as_ref(), closed);
+                        let own = glyph.map(|lettering| letters::column(&rest, width, rules, lettering));
+                        let mut params = satin_settings::column(&rest, width, rules, even, own.as_ref(), closed);
                         if split {
                             wide::split(&mut params);
                         }

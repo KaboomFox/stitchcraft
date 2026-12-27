@@ -147,9 +147,10 @@ impl Past {
     /// The reach of a column made of a shape with the settings `rules`.
     pub(super) fn of(rules: &AutoParams) -> Past {
         let overlap = rules.auto_overlap_mm.get();
-        // A column's rails lie inside its edge, and so do those of the one it reaches under.
+        // A column's rails lie inside its edge, and so do those of the one it reaches under. Its thread, too, ends nearer
+        // the rail than it did when both reached past their edges.
         let inset = edge::inset(rules);
-        let column = (rules.auto_column_reach_mm.get() + 2.0 * inset).clamp(0.0, overlap);
+        let column = (rules.auto_column_reach_mm.get() + 3.0 * inset).clamp(0.0, overlap);
         Past { overlap, column, inset, frame: false, touching: false }
     }
 

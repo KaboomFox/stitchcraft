@@ -38,13 +38,13 @@
 //!
 //! Every step costs a unit of work, a part's columns being part of the work of digitizing its area.
 
-use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point, Rect};
+use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point};
 
 use super::corners::Place;
 use super::glyphs::least::Crowding;
 use super::narrow::{Edges, farthest, piece, reach, spread, widest, width, within};
 use super::rules::{Asked, Bounds, Breadth, MOST_CROWDING, Measures, RuleId, choose, crowds, fills};
-use super::{Open, at_most};
+use super::at_most;
 use crate::design::Path;
 use crate::generators::mm;
 use crate::generators::satin::drawn;
@@ -74,7 +74,7 @@ pub(super) enum Sewn {
     /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), its thread, crowded where its stitches
     /// crowd (`REQ-FONT-064`), and whether it is closed, a ring, which its path drawn with open rails doesn't
     /// say (`REQ-AUTO-219`).
-    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding, closed: bool },
+    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, thread: Crowding, closed: bool },
     /// A running stitch along the column's centre line, too narrow for satin, and the column's width.
     Running { line: Line, width: Mm },
 }
@@ -246,7 +246,6 @@ pub(super) fn columns(
     part: &Polygon,
     bounds: &Bounds,
     cuts: &[[Point; 2]],
-    open: &Open<'_>,
     meter: &mut Meter,
 ) -> Result<Made, Exhausted> {
     let narrowest = bounds.narrowest;
@@ -298,14 +297,6 @@ pub(super) fn columns(
         let place = super::corners::place(&spot.line.points, spot.line.closed, spot.at, measures.width, meter)?;
         return Ok(Made::Crowded(most, measures, place));
     }
-    // The holes wide enough to read that no shape drawn later meets, which a column along them keeps open
-    // (`REQ-AUTO-084`).
-    let mut kept = Vec::new();
-    for (hole, bounds) in open_holes(part, meter)? {
-        if open(bounds, meter)? {
-            kept.push((hole, bounds));
-        }
-    }
     // A satin column that walks its middle once ends where it started (`REQ-AUTO-075`).
     // A glyph's column too narrow for an underlay walks nothing (`REQ-FONT-059`).
     let walks = |width: Mm| super::walks_once(width) && !(bounds.lettering.is_some() && super::letters::bare(width));
@@ -322,7 +313,6 @@ pub(super) fn columns(
         // on by 1 mm, a column skews its last stitch across what lies beside the other column (`REQ-AUTO-029`).
         // A glyph's column reaches by its own pull compensation (`REQ-FONT-058`).
         let push = column.under.map(|under| if pushed && under.is_some() { -reach } else { 0.0 });
-        let holes = [along(&column.rails[0], &kept, meter)?, along(&column.rails[1], &kept, meter)?];
         let crowds_most = crowding(&column.rails, &column.rungs, meter)?;
         let even = crowds_most <= EVEN;
         let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
@@ -336,7 +326,7 @@ pub(super) fn columns(
             super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
         };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
-        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread, closed });
+        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, thread, closed });
     }
     Ok(Made::Columns { sewn, rule, measures })
 }
@@ -363,47 +353,6 @@ fn widths_of(part: &Polygon, found: &[Column], edges: &Edges, meter: &mut Meter)
 /// that pairs more fans, as at a bend or where it ends on the slant under another column, and there its
 /// points pile up their thread.
 pub(super) const EVEN: f64 = 1.5;
-
-/// The holes of `part` that a disc [`super::OPEN_HOLE`] across fits in, each as its ring and the box round
-/// it, with `meter`'s work: a hole smaller than that closes under its own threads' width whatever sews round
-/// it. A unit of work for each hole, and the work of shrinking it.
-fn open_holes<'p>(part: &'p Polygon, meter: &mut Meter) -> Result<Vec<(&'p [Point], Rect)>, Exhausted> {
-    let mut open = Vec::new();
-    for hole in &part.holes {
-        meter.charge(1)?;
-        // A hole runs the other way round from an outline.
-        let inside = Polygon { outline: hole.iter().rev().copied().collect(), holes: Vec::new() };
-        if within(&inside, super::OPEN_HOLE, meter)? == Some(false) {
-            open.extend(Rect::around(hole.iter().copied()).map(|bounds| (hole.as_slice(), bounds)));
-        }
-    }
-    Ok(open)
-}
-
-/// Whether `rail` runs along a hole of `open` ([`open_holes`]) for a stretch, with `meter`'s work. A stretch of the rail runs along a hole when both its
-/// ends and its middle lie on the hole's ring, to within [`ON_RING`]. A unit of work for each stretch and
-/// each side of a hole it is tried against.
-fn along(rail: &[Point], open: &[(&[Point], Rect)], meter: &mut Meter) -> Result<bool, Exhausted> {
-    for &(ring, _) in open {
-        let sides = u64::try_from(ring.len()).unwrap_or(u64::MAX);
-        let on = |p: Point| ring.windows(2).any(|side| matches!(side, [a, b] if distance_to_segment(p, *a, *b) <= ON_RING));
-        for stretch in rail.windows(2) {
-            meter.charge(sides.saturating_mul(3))?;
-            if let [a, b] = stretch
-                && on(*a)
-                && on(*b)
-                && on(a.lerp(*b, 0.5))
-            {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
-}
-
-/// How far from a hole's ring, in millimetres, a rail's point lies on it: the points of a part's edges are
-/// those of its rings, or points added along a side, which lie on it to within the region's grid.
-const ON_RING: f64 = 1e-6;
 
 /// The longest stitch a satin column with these `rails`, both from its start, and `rungs`, each the point it
 /// pairs on the first rail and then on the second, sews between its rails, in millimetres, with `meter`'s
