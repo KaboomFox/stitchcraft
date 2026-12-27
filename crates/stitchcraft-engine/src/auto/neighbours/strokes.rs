@@ -24,8 +24,8 @@ use std::collections::BTreeMap;
 use stitchcraft_core::{Diagnostic, Meter, Point};
 use stitchcraft_plan::Rgb;
 
-use super::layers::Work;
-use super::under::covered;
+use super::layers::{Left, Work};
+use super::under::{SLACK, around, covered};
 use super::{Failed, TOUCHING, envelope, joined, near, parts_of, speck, stroked};
 use crate::auto::{AutoParams, Style, along, outline};
 use crate::design::{Cap, Element, FillRule, Path, Segment, Shape, Subpath};
@@ -34,7 +34,7 @@ use crate::normalize::along::Along;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::cut::inside;
 use crate::normalize::region::geom::Envelope;
-use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
+use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union, windowed};
 use crate::normalize::stroke::{end_directions, flattened};
 
 /// How far under what hides it a line sews on, in millimetres: more than its thread pulls in lengthwise, and less than a
@@ -59,6 +59,9 @@ const ALONG_ITSELF: f64 = 0.3;
 /// How much narrower than 2 of this, in millimetres, a strip of a border that shows is no part of its fill: a sliver
 /// that the outline over it leaves.
 const SLIVER: f64 = 0.15;
+
+/// How many places in a row are looked past together where none lies near.
+const TOGETHER: usize = 16;
 
 /// The least length of a side of a line that is cut, in millimetres: a shorter one is what rounding leaves.
 const LEAST: f64 = 1e-6;
@@ -98,14 +101,15 @@ fn line(element: &Element) -> Option<(&Path, Style)> {
     Some((path, Style { width: *width, join: *join, cap: *cap, split: false, slim: false }))
 }
 
-/// What the line along `path` drawn with `style` covers, with `meter`'s work.
-fn band(path: &Path, style: Style, meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
-    Ok(stroked(path, style, meter)?.map_or_else(Vec::new, |(_, parts)| parts))
+/// What each subpath of the line along `path` drawn with `style` covers by itself.
+fn bands(path: &Path, style: Style, meter: &mut Meter) -> Result<Vec<Option<Cover>>, Failed> {
+    path.subpaths.iter().map(|subpath| covering(subpath, style, meter)).collect()
 }
 
-/// What `subpath` alone covers, drawn with `style`.
+/// What `subpath` alone covers, drawn with `style`, with `meter`'s work.
 fn covering(subpath: &Subpath, style: Style, meter: &mut Meter) -> Result<Option<Cover>, Failed> {
-    Ok(Cover::of(band(&Path { subpaths: vec![subpath.clone()] }, style, meter)?))
+    let alone = Path { subpaths: vec![subpath.clone()] };
+    Ok(stroked(&alone, style, meter)?.and_then(|(_, parts)| Cover::of(parts)))
 }
 
 /// `sewing`, the `elements` of a design that sew, with what shows of each line whose `rules` ask for it. `areas` are the
@@ -120,28 +124,42 @@ pub(super) fn shown<'d>(
     if !rules.iter().flatten().any(|rules| rules.auto_clean_lines) {
         return Shown { elements: sewing, ends: Ends::new(), cut: 0 };
     }
-    // A line whose cover needs more work than the budget allows hides nothing. Cutting it needs that work too, and says so.
-    let mut covers = Covers::new();
+    let work_each = work.each;
+    let unfound = |failed: &Left, index: usize| {
+        let id = elements.get(index).map(|element| element.id.clone());
+        failed.said("what of this line shows", "it is sewn as it is drawn", work_each, id)
+    };
+    // A line whose cover needs more work than the budget allows hides nothing, and sews as drawn.
+    let (mut covers, mut drawn) = (Covers::new(), BTreeMap::new());
     for (index, ((element, area), rules)) in elements.iter().zip(areas).zip(rules).enumerate() {
-        let parts = area.or_else(|| line(element).and_then(|(path, style)| work.step(|meter| band(path, style, meter)).ok()));
-        let smallest = rules.as_ref().map_or(0.0, |rules| rules.auto_min_area_mm2);
+        let mut parts = area.unwrap_or_default();
+        if let Some((path, style)) = line(element) {
+            match work.step(|meter| bands(path, style, meter)) {
+                Ok(bands) => {
+                    parts.extend(bands.iter().flatten().flat_map(|band| band.parts.iter().cloned()));
+                    drawn.insert(index, bands);
+                }
+                Err(failed) => said.extend(unfound(&failed, index)),
+            }
+        }
         // What is too small to sew hides nothing.
-        let sewn = parts.into_iter().flatten().filter(|part| !speck(part.area(), smallest)).collect();
-        covers.extend(Cover::of(sewn).map(|cover| (index, cover)));
+        let smallest = rules.as_ref().map_or(0.0, |rules| rules.auto_min_area_mm2);
+        parts.retain(|part| !speck(part.area(), smallest));
+        covers.extend(Cover::of(parts).map(|cover| (index, cover)));
     }
     joined_borders(&mut sewing, elements, rules, &covers, (work, said));
     let mut found = Shown { elements: Vec::with_capacity(sewing.len()), ends: Ends::new(), cut: 0 };
     let mut lines = Vec::new();
     for (index, element) in sewing {
-        let (Some((path, style)), Some(rules)) = (line(&element), clean(rules, index)) else {
+        let (Some((path, style)), Some(rules), Some(bands)) = (line(&element), clean(rules, index), drawn.get(&index)) else {
             found.elements.push((index, element));
             continue;
         };
         let colour = element.thread.color;
-        let cut = work.step(|meter| cut((path, style), index, &covers, &in_its_colour(&lines, colour), rules.auto_min_area_mm2, meter));
+        let cut = work.step(|meter| cut((path, style, bands), index, &covers, &in_its_colour(&lines, colour), rules.auto_min_area_mm2, meter));
         lines.push((index, colour));
         let cut = cut.unwrap_or_else(|failed| {
-            said.extend(failed.said("what of this line shows", "it is sewn as it is drawn", work.each, Some(element.id.clone())));
+            said.extend(unfound(&failed, index));
             None
         });
         let Some(Cut { path, ends, parts }) = cut else {
@@ -198,7 +216,8 @@ fn joined_borders(
         let Some(cover) = covers.get(&border) else { continue };
         let grown = work.step(|meter| {
             let over = over(covers.range(border + 1..).map(|(_, cover)| cover), &cover.bounds, meter)?;
-            let left = joined(difference(&cover.parts, &joined(union([over.as_slice()], meter))?, meter))?;
+            let border = joined(union([cover.parts.as_slice()], meter))?;
+            let left = joined(difference(&border, &joined(union([over.as_slice()], meter))?, meter))?;
             // Without its slivers, and as wide again as it was.
             let core = joined(buffered(&left, -SLIVER, meter))?;
             let mut parts = joined(intersection(&joined(buffered(&core, SLIVER + TOUCHING, meter))?, &left, meter))?;
@@ -241,23 +260,20 @@ struct Cut {
     parts: Vec<Polygon>,
 }
 
-/// The line along a path drawn with a style, at the place `index` in the design, cut to what shows of it among `covers`;
+/// The line along a path drawn with a style, whose subpaths cover `bands`, at the place `index` in the design, cut to what
+/// shows of it among `covers`;
 /// `None` when it is sewn as drawn. The `lines` before it sew in its colour, and a part of it under `smallest` square
 /// millimetres doesn't show.
 fn cut(
-    (path, style): (&Path, Style),
+    (path, style, bands): (&Path, Style, &[Option<Cover>]),
     index: usize,
     covers: &Covers,
     lines: &[usize],
     smallest: f64,
     meter: &mut Meter,
 ) -> Result<Option<Cut>, Failed> {
-    let mut bands = Vec::with_capacity(path.subpaths.len());
-    for subpath in &path.subpaths {
-        bands.push(covering(subpath, style, meter)?);
-    }
     let (mut made, mut changed) = (Cut { path: Path { subpaths: Vec::new() }, ends: Vec::new(), parts: Vec::new() }, false);
-    for (at, (subpath, own)) in path.subpaths.iter().zip(&bands).enumerate() {
+    for (at, (subpath, own)) in path.subpaths.iter().zip(bands).enumerate() {
         // The shapes after it, its own subpaths after this one, those before as they sew, and the lines in its colour.
         let cut = if let Some(own) = own {
             let mut hiding = over(covers.range(index + 1..).map(|(_, cover)| cover), &own.bounds, meter)?;
@@ -271,11 +287,14 @@ fn cut(
             None
         };
         changed |= cut.is_some();
-        for (subpath, ends) in cut.unwrap_or_else(|| vec![(subpath.clone(), [false; 2])]) {
-            // An end that was cut has no cap.
-            let cap = if ends == [false; 2] { style.cap } else { Cap::Butt };
-            made.parts.extend(covering(&subpath, Style { cap, ..style }, meter)?.into_iter().flat_map(|cover| cover.parts));
-            made.path.subpaths.push(subpath);
+        if cut.is_none() {
+            made.parts.extend(own.iter().flat_map(|own| own.parts.iter().cloned()));
+        }
+        for (piece, _) in cut.iter().flatten() {
+            made.parts.extend(covering(piece, style, meter)?.into_iter().flat_map(|cover| cover.parts));
+        }
+        for (piece, ends) in cut.unwrap_or_else(|| vec![(subpath.clone(), [false; 2])]) {
+            made.path.subpaths.push(piece);
             made.ends.push(ends);
         }
     }
@@ -290,7 +309,10 @@ fn still(covers: &Covers, line: usize, index: usize, bounds: &Envelope, meter: &
         return Ok(Vec::new());
     }
     let since = over(covers.range(line + 1..index).map(|(_, cover)| cover), bounds, meter)?;
-    joined(difference(&cover.parts, &joined(union([since.as_slice()], meter))?, meter))
+    if since.is_empty() {
+        return Ok(cover.parts.clone());
+    }
+    joined(difference(&joined(union([cover.parts.as_slice()], meter))?, &joined(union([since.as_slice()], meter))?, meter))
 }
 
 /// What a place along a line is.
@@ -343,15 +365,17 @@ fn pieces(
     (own, hiding, smallest): (&Cover, &[Polygon], f64),
     meter: &mut Meter,
 ) -> Result<Option<Vec<Piece>>, Failed> {
-    let hiding = joined(buffered(&joined(union([hiding], meter))?, SLIP, meter))?;
-    let mut shows = joined(difference(&own.parts, &hiding, meter))?;
-    // A subpath too small to sew isn't hidden: what sews it says that it is left out.
-    if !speck(area_of(&own.parts), smallest) {
-        shows.retain(|part| !speck(part.area(), smallest));
-    }
+    // Only what lies near the subpath can hide it.
+    let hiding = windowed(hiding.to_vec(), &around(&own.bounds, SLACK), meter)?;
+    let hiding = joined(buffered(&joined(union([hiding.as_slice()], meter))?, SLIP, meter))?;
+    let shows = if hiding.is_empty() { own.parts.clone() } else { joined(difference(&own.parts, &hiding, meter))? };
+    // A part too small to sew doesn't show, but for a subpath that is no larger: what sews it says that it is left out.
+    let small = speck(area_of(&own.parts), smallest);
+    let (shows, lost): (Vec<Polygon>, Vec<Polygon>) = shows.into_iter().partition(|part| small || !speck(part.area(), smallest));
     if shows.is_empty() {
         return Ok(Some(Vec::new()));
     }
+    let doubtful: Vec<Envelope> = hiding.iter().chain(&lost).map(|part| Envelope::of(&part.outline)).collect();
     let half = style.width.get() / 2.0;
     // As far as its caps paint, straight on, so that a cap that shows keeps its end.
     let cap = if subpath.closed || style.cap == Cap::Butt { 0.0 } else { half };
@@ -364,7 +388,7 @@ fn pieces(
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A length in steps, from 1 on.
     let count = (long / STEP).ceil().max(1.0) as usize;
     let step = long / count as f64;
-    let mut looks = looks(&line, (count, step), (subpath.closed, cap), (&shows, half), meter)?;
+    let mut looks = looks(&line, (count, step), (subpath.closed, cap), (&shows, &doubtful, half), meter)?;
     let turned;
     if subpath.closed {
         // A closed line is taken from the middle of its longest gap round to it again.
@@ -446,10 +470,10 @@ struct Spot {
 impl Spot {
     /// How this place looks because the line passes `later` too, `apart` along the line: folded when the line goes back
     /// over it, and hidden when it goes over it again the same way. The places next to it lie near it as well and hide
-    /// nothing. Nor does a cap that goes the same way, so a line that ends where it starts keeps both its ends.
+    /// nothing, and neither do those before it, a distance under 0 away. Nor does a cap that goes the same way, so a line that ends where it starts keeps both its ends.
     fn under(&self, later: &Spot, apart: f64) -> Option<Look> {
         let ((x, y), (u, v)) = (self.way, later.way);
-        if self.here.distance(later.here) >= SLIP || (x * v - y * u).abs() > ALONG_ITSELF {
+        if apart <= 0.0 || self.here.distance(later.here) >= SLIP || (x * v - y * u).abs() > ALONG_ITSELF {
             None
         } else if x * u + y * v < 0.0 {
             Some(Look::Folded)
@@ -472,12 +496,13 @@ fn apart(from: f64, to: f64, closed: Option<f64>) -> f64 {
 }
 
 /// How each of the `count` places along `line`, whose ends paint a `cap`, looks, each in the middle of a stretch `step` long,
-/// with only `shows` of the line, which reaches `half` its width to each side, outside what hides it.
+/// with only `shows` of the line, which reaches `half` its width to each side, outside what hides it. Away from the
+/// `doubtful` boxes all of it shows.
 fn looks(
     line: &Along<'_>,
     (count, step): (usize, f64),
     (closed, cap): (bool, f64),
-    (shows, half): (&[Polygon], f64),
+    (shows, doubtful, half): (&[Polygon], &[Envelope], f64),
     meter: &mut Meter,
 ) -> Result<Vec<Look>, Failed> {
     let long = line.length();
@@ -487,16 +512,26 @@ fn looks(
     };
     meter.charge(count as u64)?;
     let spots: Vec<Spot> = (0..count).map(spot).collect();
+    // The places a few in a row, with the box round them.
+    let rows: Vec<(&[Spot], Envelope)> =
+        spots.chunks(TOGETHER).map(|row| (row, Envelope::of(&row.iter().map(|spot| spot.here).collect::<Vec<_>>()))).collect();
     let mut looks = Vec::with_capacity(count);
     for (nth, spot) in spots.iter().enumerate() {
         let side = (-spot.way.1, spot.way.0);
         let across: Vec<Point> = [-half, half].iter().filter_map(|&by| along(spot.here, side, by)).collect();
-        let mut look = if inside(&across, shows, meter)?.is_empty() { Look::Hidden } else { Look::Shows };
-        for later in spots.iter().skip(nth) {
+        meter.charge(doubtful.len() as u64)?;
+        let doubted = doubtful.iter().any(|bounds| near(&Envelope::of(&across), 0.0, bounds));
+        let mut look = if doubted && inside(&across, shows, meter)?.is_empty() { Look::Hidden } else { Look::Shows };
+        let here = Envelope::of(&[spot.here]);
+        for (row, bounds) in rows.iter().skip(nth / TOGETHER) {
             meter.charge(1)?;
-            look = spot.under(later, apart(spot.at, later.at, closed.then_some(long))).unwrap_or(look);
-            if look == Look::Folded {
-                break;
+            if !near(&here, SLIP, bounds) {
+                continue;
+            }
+            meter.charge(row.len() as u64)?;
+            for later in *row {
+                let under = spot.under(later, apart(spot.at, later.at, closed.then_some(long)));
+                look = if look == Look::Folded { look } else { under.unwrap_or(look) };
             }
         }
         looks.push(look);

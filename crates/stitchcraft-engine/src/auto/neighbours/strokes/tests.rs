@@ -175,7 +175,11 @@ fn req_auto_258_a_shape_too_small_to_sew_hides_nothing() {
 fn req_auto_258_a_part_of_a_line_too_small_to_sew_does_not_show() {
     // The cover leaves a corner of the line's end free, of less than the smallest area, or more of it.
     let left = |x: f64| pieces_of("line", vec![level(Cap::Butt), cover("on", (x, -5.0), (35.0, 5.0))]).len();
-    assert_eq!((left(0.3), left(1.5)), (0, 1));
+    assert_eq!((left(0.55), left(1.5)), (0, 1));
+    // A dash too small to sew itself isn't hidden by what lies beside it: what sews it says that it is left out.
+    let dash = wide(capped("dash", vec![through(&[(0.0, 0.0), (1.0, 0.0)], false)], Cap::Butt), 0.4);
+    assert_eq!(pieces_of("dash", vec![dash.clone(), cover("on", (0.0, 0.45), (5.0, 5.0))]).len(), 1);
+    assert_eq!(pieces_of("dash", vec![dash, cover("on", (-5.0, -5.0), (5.0, 5.0))]).len(), 0);
 }
 
 #[test]
@@ -234,6 +238,23 @@ fn req_auto_258_a_line_goes_by_what_is_sewn_of_the_lines_before_it() {
     let both = line("both", vec![through(&[(0.0, 0.0), (30.0, 0.0)], false), through(&[(0.0, 20.0), (30.0, 20.0)], false)]);
     let found = pieces_of("both", vec![both, cover("on", (20.0, -5.0), (35.0, 25.0))]);
     assert_eq!(found.iter().map(|piece| piece.cut).collect::<Vec<_>>(), [[false, true]; 2]);
+}
+
+#[test]
+fn req_auto_258_a_line_cut_anywhere_has_no_side_that_rounding_left() {
+    // Such a side has a way of its own, and the column would end across it.
+    for degrees in 0..90 {
+        let (sin, cos) = stitchcraft_core::math::sin_cos(f64::from(degrees).to_radians());
+        let at = |far: f64| (57.1564 + far * cos, 23.7172 + far * sin);
+        let slant = line("slant", vec![through(&[at(0.0), at(10.0), at(30.0)], false)]);
+        let end = at(25.0);
+        let (sewn, ends, _) = shown_with(vec![slant, cover("on", (end.0 - 2.0, end.1 - 2.0), (end.0 + 9.0, end.1 + 9.0))], &Budget::DEFAULT);
+        assert_eq!(ends.len(), 1, "{degrees}");
+        let subpath = &sewn[0].shape.path().subpaths[0];
+        let points: Vec<Point> = subpath.segments.iter().map(|segment| segment.end()).collect();
+        let sides = std::iter::once(subpath.start).chain(points.iter().copied()).zip(&points).map(|(a, b)| a.distance(*b));
+        assert!(sides.fold(f64::MAX, f64::min) > 1.0, "{degrees}: {subpath:?}");
+    }
 }
 
 #[test]
@@ -318,7 +339,12 @@ fn a_place_is_under_a_later_one_that_lies_on_it_along_the_line() {
     let slant = |sine: f64| ((1.0 - sine * sine).sqrt(), sine);
     assert_eq!((on(0.0, (0.0, 1.0), 9.0), on(0.0, slant(ALONG_ITSELF), 9.0)), (None, Some(Look::Hidden)));
     assert_eq!((on(0.0, slant(ALONG_ITSELF + 0.01), 9.0), on(0.0, slant(-ALONG_ITSELF - 0.01), 9.0)), (None, None));
-    // The same with a line that runs down, whose way is all in the other part.
+    // A place before it, or itself, never hides it.
+    assert_eq!((on(0.0, (-1.0, 0.0), 0.0), on(0.0, (-1.0, 0.0), -0.1)), (None, None));
+    // The same with a line that runs aslant, or down, whose way is all in the other part.
+    let aslant = Spot { way: (0.6, 0.8), ..first };
+    assert_eq!(aslant.under(&aslant, 9.0), Some(Look::Hidden));
+    assert_eq!(aslant.under(&Spot { way: (0.6, -0.8), ..aslant }, 9.0), None);
     let down = Spot { way: (0.0, 1.0), ..first };
     assert_eq!(down.under(&down, 9.0), Some(Look::Hidden));
     assert_eq!(down.under(&Spot { way: (0.0, -1.0), ..down }, 0.1), Some(Look::Folded));

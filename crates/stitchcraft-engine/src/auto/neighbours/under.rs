@@ -822,7 +822,7 @@ const WINDOW_TOUCHING: f64 = 4.0;
 
 /// How far inside its window's edge, at the least, a step keeps what it finds, in millimetres: a region
 /// clipped to the window is right there, though a cut edge may lie a grid cell apart (`REQ-AUTO-206`).
-const SLACK: f64 = 0.5;
+pub(super) const SLACK: f64 = 0.5;
 
 /// The window round what an area crosses of a line's part, whose bounds are `crossed`, which the shapes
 /// beyond the line's part are taken within: they are grown by twice [`TOUCHING`] to meet it.
@@ -837,7 +837,7 @@ fn within(to: &Envelope, by: f64) -> Envelope {
 }
 
 /// `bounds` grown by `by` on every side: the window of a step that keeps only what lies within `by` of them.
-fn around(bounds: &Envelope, by: f64) -> Envelope {
+pub(super) fn around(bounds: &Envelope, by: f64) -> Envelope {
     Envelope { min_x: bounds.min_x - by, min_y: bounds.min_y - by, max_x: bounds.max_x + by, max_y: bounds.max_y + by }
 }
 
