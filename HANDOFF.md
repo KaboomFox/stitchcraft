@@ -13,3 +13,5 @@
 13:30 gate drawings redrawn (gate/): ground-to-the-rim and ground-in-a-frame sew their blue whole as SVG and PNG. No new thickness warnings on 40 JPEG grounds; one W0307, one W0607 more
 13:33 PNG grounds O -> G: bare 94,444 -> 0, look 31.8 -> 2.1 %, 27 better 0 worse; holes shut 71 -> 97 of 205: looking close (n01 n10 n13)
 13:34 close-letters.png looked at: loose dark blobs and their threads gone; the smallest holes (e, R, a of heavy letters) are narrower or shut, as on every sewn patch since M13.129 (= M13.137)
+14:43 server was down 14:00-14:42. 3 design photos with a light edge (b232 b33 pear) same bytes; running guard2.sh: the rest of the 40 photos, darkc, freshc
+15:17 darkc 60 of 60, freshc 60 of 60 the same; photos compared by hand: see above. NOT RUN: photos with --style logo, dark k, svg 342, engine tests. PART A HANDED BACK
