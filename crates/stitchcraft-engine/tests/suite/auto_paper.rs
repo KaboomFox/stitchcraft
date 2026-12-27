@@ -288,13 +288,18 @@ fn seal() -> Vec<Element> {
     ]
 }
 
-/// The area in square millimetres that `id` sews of `elements`.
+/// The area in square millimetres that `id` sews of `elements`, in all its pieces.
 fn area_of(elements: Vec<Element>, id: &str) -> f64 {
     let design = Design::new(unbased(elements), DesignSettings::default()).unwrap();
     let (out, _) = digitized(&design, &Budget::DEFAULT);
-    let element = out.iter().find(|element| element.id.as_str() == id).unwrap_or_else(|| panic!("no `{id}`"));
-    let Shape::Fill { path, rule, .. } = &element.shape else { panic!("`{id}` is no fill") };
-    region::build(path, *rule, &mut Budget::DEFAULT.meter()).unwrap().region.area()
+    let pieces: Vec<f64> = (out.iter().filter(|element| element.id.as_str().split('#').next() == Some(id)))
+        .map(|element| {
+            let Shape::Fill { path, rule, .. } = &element.shape else { panic!("a piece of `{id}` is no fill") };
+            region::build(path, *rule, &mut Budget::DEFAULT.meter()).unwrap().region.area()
+        })
+        .collect();
+    assert!(!pieces.is_empty(), "no `{id}`");
+    pieces.iter().sum()
 }
 
 #[test]
@@ -308,6 +313,13 @@ fn req_auto_266_white_that_an_outline_encloses_is_sewn_and_shows_in_the_holes_of
     let mut last = seal();
     last.rotate_left(1);
     assert_eq!(names(last), ["letter", "outline", "white"]);
+}
+
+#[test]
+fn req_auto_264_white_drawn_on_a_patch_sews_without_the_paper_that_is_one_shape_with_it() {
+    let white = area("white", &WHITE, &[&of((0.0, 0.0), (40.0, 30.0)), &hole((5.0, 5.0), (35.0, 25.0)), &of((15.0, 10.0), (25.0, 20.0))]);
+    let sewn = area_of(vec![patch(), white], "white");
+    assert!((90.0..150.0).contains(&sewn), "{sewn} mm² for a square of 100, with 600 of paper round the patch");
 }
 
 #[test]

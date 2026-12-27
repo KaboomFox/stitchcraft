@@ -221,3 +221,19 @@ pub(super) fn filled(mut left: Vec<Polygon>, drawn: &[Element], gap: f64, meter:
     }
     Ok(false)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::normalize::fixture::part;
+
+    /// A picture's own paper touches each gap in it and is grown over its rim, so no picture leaves a piece of exactly this size.
+    #[test]
+    fn req_auto_264_a_piece_as_large_as_the_gap_counts_as_filled_and_a_larger_one_does_not() {
+        let filled = |side: f64| {
+            let piece = part(&[(0.0, 0.0), (side, 0.0), (side, 1.0), (0.0, 1.0)], &[]);
+            super::filled(vec![piece], &[], 1.0, &mut Budget::DEFAULT.meter()).ok()
+        };
+        assert_eq!([1.0, 1.125].map(filled), [Some(true), Some(false)]);
+    }
+}
