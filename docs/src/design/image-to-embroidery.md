@@ -386,7 +386,7 @@ The logo style and a design without a style keep the outline. Turned off there, 
 test sheets, where satin rings lie over fills: the cap above 4 fills took other row ends and a column's top
 stitch, and a ring column sewed otherwise mirrored. The roadmap's step M13.96 holds them.
 
-### Where the thread ends
+### The sewn edge
 
 Since M13.137 one rule says how far the thread of every automatic shape reaches (`REQ-AUTO-270` to `REQ-AUTO-273`). It
 ends 0.1 mm past the drawn edge (`auto_extra_width_mm`), whether rows, a satin column or a line sews it. The code is
@@ -407,8 +407,8 @@ Letters ran into each other and rings and frames looked heavy.
 ![The same rings and letters with the rule. The rings are slimmer, and even bands of cloth as wide as they are lie between them. The hole of the smallest is round. The letters stand apart, and a line of thread runs round the edge of the O.](../images/generated/auto-thread-ends.png)
 <!-- /shot -->
 
-- **The needle goes down inside the edge**, 0.2 mm less the extra width. What a shape is, which shapes meet and how far
-  one reaches under another goes by the edges as drawn. After that the edges move once, before the outlines, the order and
+- **The needle goes down inside the edge**, 0.2 mm less the extra width. The shapes, their neighbours and how far
+  one reaches under another go by the edges as drawn. After that the edges move once, before the outlines, the order and
   the thickness cap.
 - **An edge under a shape sewn later stays.** The area goes on under that shape by its [overlap](#neighbours-that-overlap).
 - **A thin stroke keeps 0.4 mm between its needle points**, and 0.2 mm where a run is sewn along its edge. A stroke drawn
@@ -478,7 +478,7 @@ joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-
 in the order as any automatic element does, nearest next. A word sews letter by letter. None of them
 reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay
 of its own, no pull compensation and no expansion, and no fill of the shape
-sews an outline (`REQ-AUTO-228`). Its thread ends [where any shape's does](#where-the-thread-ends). The code is `stitchcraft_engine::auto::rows`. A frame round a
+sews an outline (`REQ-AUTO-228`). Its thread ends [where any shape's does](#the-sewn-edge). The code is `stitchcraft_engine::auto::rows`. A frame round a
 picture is the exception since M13.121: it sews as [a satin column](#frames-sew-as-satin).
 
 Satin letters of about 6 to 12 mm sewed thicker and rougher than C's flat rows. Where an arm ends under a
@@ -587,7 +587,7 @@ Since M13.117 the letters of a small word sew upright rows where level ones woul
 (`REQ-AUTO-249`, `auto_open_letters`, on by default). The code is `stitchcraft_engine::auto::openings`.
 
 A row's thread lies half its width past the needle point at its end, and ends 0.1 mm past the drawn edge
-([where the thread ends](#where-the-thread-ends)). The first and the last row of a stroke lie on a grid of their own, and end a little inside. So 2 rows
+([the sewn edge](#the-sewn-edge)). The first and the last row of a stroke lie on a grid of their own, and end a little inside. So 2 rows
 that end across an opening from each other close more of it than 2 that run along it. Most
 strokes of letters stand upright, so level rows end on the gaps between the letters and on their holes. A small
 word sewed as a blob that way.
@@ -795,7 +795,7 @@ A drawing with each of these, with the setting off and on:
 - **A fill is cut away under a line on it.** It stays 0.6 mm under the line's edge. The rows pull in by about 0.4 mm. Of 0.4, 0.6 and
   0.8 mm, 0.6 made planning take out the least satin. It also leaves some room for a stronger pull. A fill drawn to the middle of its outline no longer looks out past the outline either.
   `auto_column_overlap_mm` sets another length.
-- **A line is as wide as any shape's edge says** ([where the thread ends](#where-the-thread-ends)). Until M13.127 a line 2.5 mm
+- **A line is as wide as any shape's edge says** ([the sewn edge](#the-sewn-edge)). Until M13.127 a line 2.5 mm
   wide had 0.25 mm of pull compensation on each side, and until M13.137 0.15 mm.
 
 A [frame of a traced picture](#frames-sew-as-satin) sews as before, and so does every picture traced in flat colours.
@@ -1935,7 +1935,7 @@ compared to the micrometre. These are starting values, and MC-8 confirms or chan
 | Above 4 mm | Contour and zigzag |
 
 A stroke's column is as wide as its thread is to lie, and a part's as its width along its line. How far past its edge
-the thread of either ends is [the one rule of every shape](#where-the-thread-ends). Past a rail that a shape
+the thread of either ends is [the one rule of every shape](#the-sewn-edge). Past a rail that a shape
 sewn after the column runs along, the column sews by the overlap instead
 ([Neighbours that overlap](#neighbours-that-overlap)). A column ends at its rails' ends rather
 than at the point nearest the next shape, which would join its ends to the next shape with a straight run
@@ -1944,8 +1944,8 @@ across it. Fills keep the tatami fill's defaults, underlay included.
 #### How wide a line sews
 
 A line's column is drawn 0.2 mm narrower than the line, since its thread lies half its width past the needle on each side
-and `auto_extra_width_mm` past the edge. It is never made narrower than the narrowest satin stroke, so a line that sews as
-satin by its drawn width stays satin. Until M13.137 each side had a pull compensation in place of that: 0.4 mm at first,
+and `auto_extra_width_mm` past the edge. It is never made narrower than the narrowest satin stroke, so a line drawn wide
+enough for satin sews as satin. Until M13.137 each side had a pull compensation in place of that: 0.4 mm at first,
 a tenth of the width from M13.92 on, and 0.15 mm at the most from M13.127 on.
 
 <!-- shot: auto-outlines -->
@@ -3375,7 +3375,7 @@ shapes sewn after it, and a satin column sewed 0.4 mm past both rails, whatever 
    more than half the rail's length, the column sews past that rail by the overlap. Ink/Stitch's
    `pull_compensation_mm` takes one value for each rail, and Ink/Stitch can sew such a column.
 3. **What shows of a column ends where every shape's thread does,** 0.1 mm past its edge
-   ([where the thread ends](#where-the-thread-ends)). A rail with no shape sewn after it beside it gets that. A column then doesn't
+   ([the sewn edge](#the-sewn-edge)). A rail with no shape sewn after it beside it gets that. A column then doesn't
    grow wider over a colour sewn before it or over fabric.
 
 An area is cut away under a shape sewn after it that covers part of it, the overlap inside that shape's

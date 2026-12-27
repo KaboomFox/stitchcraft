@@ -480,7 +480,7 @@ With `edge_run`, StitchCraft's own switch, off by default, each part sews a runn
 line. It starts where the rows end and goes round every ring once. A ring hangs on the one that comes nearest it. The run crosses
 to it where the 2 come nearest, goes round it and comes back. At the end it goes on to where the part is to end. Automatic
 digitizing turns it on for bold letters and for areas of several parts
-([where the thread ends](../image-to-embroidery.md#where-the-thread-ends)).
+([the sewn edge](../image-to-embroidery.md#the-sewn-edge)).
 
 A letter in strokes 1.8 mm wide, without the run and with it:
 

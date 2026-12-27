@@ -62,6 +62,10 @@ const LEAST_OUTLINED: f64 = 0.2;
 /// The farthest that a side moves outward for a stroke to have [`LEAST`], in millimetres.
 const WIDENED: f64 = 0.2;
 
+/// A stroke narrower than this, in millimetres, is a side drawn there and back on itself: it has no area for thread, and none is made
+/// for it.
+const NO_WIDTH: f64 = 0.01;
+
 /// A part whose strokes are narrower than this on average, in millimetres, is no part: a sliver that the overlap of 2 shapes left.
 const HAIR: f64 = 0.15;
 
@@ -171,7 +175,7 @@ pub(super) fn moved(
 
 /// How far a side moves for all to move by `by`, on a stroke as wide as `width` says and `outlined` or not.
 fn share(by: f64, width: Option<(f64, bool)>, outlined: bool) -> f64 {
-    let Some((width, parallel)) = width else { return by };
+    let Some((width, parallel)) = width.filter(|(width, _)| *width >= NO_WIDTH) else { return by };
     if outlined {
         return by.min((width - width.min(LEAST_OUTLINED)) / 2.0);
     }

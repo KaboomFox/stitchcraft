@@ -111,6 +111,7 @@ another.
 | `SC-W0102` | Warning | Parameter clamped to its allowed range | M3 |
 | `SC-W0105` | Warning | Unknown parameter preserved but ignored | M3 |
 | `SC-I0106` | Info | Value only the node's other stitch type reads; default used here (as in Ink/Stitch) | M7 |
+| `SC-W0107` | Warning | Parameter of an earlier version read by its new name (the message gives both names and the value it comes to, `REQ-AUTO-273`) | M13 |
 | `SC-E0201` | Error | Satin column has no rails (no subpath longer than a point) | M4 |
 | `SC-W0202` | Warning | Satin rails taken as the two longest subpaths (where the subpaths meet does not say) | M4 |
 | `SC-W0203` | Warning | Satin rung does not cross both rails (dangling rung); the rail's nearest point is used | M4 |

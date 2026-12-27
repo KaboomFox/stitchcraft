@@ -1187,7 +1187,7 @@ id = "glyphs-routed"
 kind = "picture"
 fixture = "docs/fixtures/glyphs-routed.svg"
 scale = 36.0
-alt = "2 letters H of a font built in code sewn twice in dark blue on cream. Their capitals are 6 mm tall, and their strokes are narrow satin columns. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet."
+alt = "2 letters H of a font built in code sewn twice in dark blue on cream. Their capitals are 6 mm tall, and their strokes are narrow satin columns. Above, as digitized, a thin grey jump thread crosses the foot of each H from stem to stem, and one goes from the top of the first H to the bar of the second. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet."
 
 [[shot]]
 id = "small-letters-shapes"
@@ -1532,7 +1532,7 @@ fixture = "docs/fixtures/thread-ends.svg"
 auto = true
 scale = 16.0
 style = "realistic"
-allow = ["SC-I0901", "SC-I0912", "SC-I0909"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0909", "SC-I0504"]
 alt = "The same rings and letters with the rule. The rings are slimmer, and even bands of cloth as wide as they are lie between them. The hole of the smallest is round. The letters stand apart, and a line of thread runs round the edge of the O."
 
 [[shot]]
@@ -1860,7 +1860,7 @@ panels = [
   { caption = "Tolerance 0: each line after its fills, threaded 9 times", params = { auto_details_last = "true", auto_thread_once_tolerance_fills = "0", auto_narrow_rows = "false" } },
   { caption = "Tolerance 0.25, the default: threaded once, 6 times", params = { auto_details_last = "true", auto_narrow_rows = "false" } },
 ]
-allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-W0927", "SC-W0928", "SC-W0502", "SC-I0931"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0923", "SC-I0902", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0915", "SC-W0208", "SC-I0504", "SC-I0909", "SC-W0913", "SC-I1119", "SC-I0926", "SC-W0927", "SC-W0928", "SC-W0502", "SC-I0931", "SC-W0307"]
 alt = "The traced running dog in 6 threads with its details sewn last, twice side by side. On the left, held to a tolerance of 0, each line sews after its fills and the threads are threaded 9 times: black jump threads cross its white face and muzzle in a web. On the right, at the default tolerance, each thread is threaded once and fewer jump threads cross the face. A tan thread still runs from a leg up beside the face, and grey ones cross between the legs."
 
 [[shot]]

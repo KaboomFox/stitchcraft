@@ -778,7 +778,7 @@ in more, and 0 to have the thread end on the drawn edge:
 stitch plan logo.svg --auto -o logo.pes --set auto_extra_width_mm=0.2
 ```
 
-The word and the rings below are sewn as drawn plus 0.1 mm. [Image to embroidery](../../design/image-to-embroidery.md#where-the-thread-ends)
+The word and the rings below are sewn as drawn plus 0.1 mm. [Image to embroidery](../../design/image-to-embroidery.md#the-sewn-edge)
 shows them as they sewed before and gives the numbers.
 
 <!-- shot: auto-thread-ends -->

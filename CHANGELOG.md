@@ -20,7 +20,7 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M13.137: a shape sews as wide as it is drawn ([design](docs/src/design/image-to-embroidery.md#where-the-thread-ends), `REQ-AUTO-270` to
+- M13.137: a shape sews as wide as it is drawn ([design](docs/src/design/image-to-embroidery.md#the-sewn-edge), `REQ-AUTO-270` to
   `REQ-AUTO-273`, `REQ-FILL-TAT-027`). Rows, satin columns and lines each had a margin of their own, and with half a thread more
   everything sewed 0.4 to 1.2 mm wider than drawn. The thread of every shape now ends 0.1 mm past its edge. Of 330 logos and
   drawings 294 sew nearer to their picture and none farther. Gaps 0.5 to 1 mm wide keep 68 % of their cloth for 55 %, and 440 holes and
@@ -2710,7 +2710,7 @@ What a user can do with this version, before its first release. The entries belo
   25 mm, 108 of 286 texts sew other stitches: thickest lower on 55, higher on 25; 3 bold texts at 12 mm go
   over 3.25 fills and 4 texts come under it.
 - M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
-  [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
+  [pull compensation by width](docs/src/design/image-to-embroidery.md#how-wide-a-line-sews)). A stroke
   drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,
   as a glyph's column does, where it sewed 0.4 mm. Outlines 1.5 and 2.4 mm wide sew 0.32 to 0.46 mm past their
   painted edge where they sewed 0.55 to 0.60, with as many stitches. A part's column keeps 0.4 mm until a

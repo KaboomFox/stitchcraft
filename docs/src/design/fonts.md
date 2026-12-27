@@ -1181,7 +1181,7 @@ after it, then on top. The parts sew from the glyph's lower left to its lower ri
 shortest.
 
 <!-- shot: glyphs-routed -->
-![2 letters H of a font built in code sewn twice in dark blue on cream. Their capitals are 6 mm tall, and their strokes are narrow satin columns. Above, as digitized, a thin grey jump thread crosses the top of each H from its left stem to its right stem, and a run crosses from the top of the first H's right stem to the second H's bar. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet.](../images/generated/glyphs-routed.png)
+![2 letters H of a font built in code sewn twice in dark blue on cream. Their capitals are 6 mm tall, and their strokes are narrow satin columns. Above, as digitized, a thin grey jump thread crosses the foot of each H from stem to stem, and one goes from the top of the first H to the bar of the second. Below, routed inside each glyph, the needle goes back along the stems. No jump thread shows inside an H, and a run joins the 2 Hs along their feet.](../images/generated/glyphs-routed.png)
 <!-- /shot -->
 
 **The guard.** A run lays thread on the stitches around it. Measured on 13 unlike fonts at capitals 25 mm,
@@ -1250,8 +1250,8 @@ density and an underlay by width, whatever the column's width. A part no wider t
 its centre line, and a part whose width varied filled. At capitals 6 to 8 mm, a stem 1.5 mm wide then sewed
 2.3 mm wide, some letters of a word sewed as satin beside others sewn as hollow outlines, and an e or an a
 closed. M15.7 holds the glyphs of a text set from a font file to 6 rules (`REQ-FONT-059` to `REQ-FONT-064`).
-The code is `stitchcraft_engine::auto::letters` and `auto::glyphs::least`. How far a letter's thread reaches past its
-edge is no rule of its own since M13.137: it ends [where any shape's does](image-to-embroidery.md#where-the-thread-ends).
+The code is `stitchcraft_engine::auto::letters` and `auto::glyphs::least`. Since M13.137 letters have no margin of their own.
+Their thread ends [where any shape's does](image-to-embroidery.md#the-sewn-edge).
 
 <!-- shot: small-letters-shapes -->
 | the stitches | as they sew |
