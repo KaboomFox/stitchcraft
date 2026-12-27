@@ -48,6 +48,8 @@ pub const SATIN_FRAMES: &str = "auto_satin_frames";
 pub const JOIN_LETTERS: &str = "auto_join_letters";
 /// The key of the switch that keeps the thin letters of a picture and the dots of its letters (`REQ-AUTO-255`).
 pub const KEEP_LETTERS: &str = "auto_keep_letters";
+/// The key of the switch that sews a drawing's lines clean (`REQ-AUTO-258` to `REQ-AUTO-261`).
+pub const CLEAN_LINES: &str = "auto_clean_lines";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -587,6 +589,13 @@ params! {
         /// Turn it off where scraps beside the letters of a JPEG file sew.
         auto_keep_letters: Toggle = "true", label "Keep thin letters and dots",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under
+        /// the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own
+        /// colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews
+        /// whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.
+        auto_clean_lines: Toggle = "true", label "Clean lines",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -661,7 +670,8 @@ mod tests {
                     OPEN_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
-                    KEEP_LETTERS
+                    KEEP_LETTERS,
+                    CLEAN_LINES
                 ]
             ]
             .concat()
@@ -695,7 +705,8 @@ mod tests {
                     OPEN_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
-                    KEEP_LETTERS
+                    KEEP_LETTERS,
+                    CLEAN_LINES
                 ]
             ]
             .concat()

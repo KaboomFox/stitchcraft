@@ -74,7 +74,10 @@ fn req_auto_067_an_area_reaches_its_overlap_along_its_rows_and_its_pull_compensa
     assert_eq!(reaches(&[("auto_overlap_mm", "0.3"), ("auto_pull_compensation_mm", "2")]), (0.3, 0.3));
     // Without pull compensation it still reaches a hundredth of a millimetre across them.
     assert_eq!(reaches(&[("auto_pull_compensation_mm", "0")]), (1.0, 0.01));
-    assert_eq!((LEAST, Reach::of(&AutoParams::defaults())), (0.01, Reach { along: 1.0, across: 0.4, column: 0.4, touching: true, angle: 0.0 }));
+    assert_eq!(
+        (LEAST, Reach::of(&AutoParams::defaults())),
+        (0.01, Reach { along: 1.0, across: 0.4, column: 0.4, touching: true, line: Some(UNDER_LINE), angle: 0.0 })
+    );
 }
 
 #[test]
@@ -87,7 +90,7 @@ fn req_auto_067_rows_at_any_angle_reach_as_far_along_them() {
     // A grown part keeps its holes and its winding: a ring 4 mm wide round a hole 2 mm wide grows on both
     // sides.
     let ring = Polygon { holes: vec![vec![p(4.0, 4.0), p(6.0, 4.0), p(6.0, 6.0), p(4.0, 6.0), p(4.0, 4.0)]], ..square((0.0, 0.0), (10.0, 10.0)) };
-    let reach = Reach { along: 0.5, across: 0.2, column: 0.5, touching: false, angle: 0.0 };
+    let reach = Reach { along: 0.5, across: 0.2, column: 0.5, touching: false, line: Some(UNDER_LINE), angle: 0.0 };
     let grown = reach.grown(std::slice::from_ref(&ring), &mut Budget::DEFAULT.meter()).unwrap();
     let [grown] = grown.as_slice() else { panic!("{grown:?}") };
     assert_eq!(far(std::slice::from_ref(grown)), (10.5, 10.2));
@@ -107,12 +110,12 @@ fn under(second: Sewn) -> f64 {
 #[test]
 fn req_auto_067_an_area_reaches_half_as_far_under_a_narrow_shape() {
     assert_eq!((WIDE, UNDER_NARROW), (3.0, 0.5));
-    let narrow = Reach { along: 1.0, across: 0.4, column: 0.7, touching: false, angle: 30.0 }.narrow();
-    assert_eq!(narrow, Reach { along: 0.5, across: 0.4, column: 0.7, touching: false, angle: 30.0 });
-    assert_eq!(Reach { along: 0.6, across: 0.4, column: 0.6, touching: false, angle: 0.0 }.narrow().across, 0.3);
+    let narrow = Reach { along: 1.0, across: 0.4, column: 0.7, touching: false, line: Some(UNDER_LINE), angle: 30.0 }.narrow();
+    assert_eq!(narrow, Reach { along: 0.5, across: 0.4, column: 0.7, touching: false, line: Some(UNDER_LINE), angle: 30.0 });
+    assert_eq!(Reach { along: 0.6, across: 0.4, column: 0.6, touching: false, line: Some(UNDER_LINE), angle: 0.0 }.narrow().across, 0.3);
     // A quarter of a reach is a quarter under a part's column too.
-    let less = Reach { along: 1.0, across: 0.4, column: 0.8, touching: false, angle: 30.0 }.less(0.25);
-    assert_eq!(less, Reach { along: 0.25, across: 0.25, column: 0.2, touching: false, angle: 30.0 });
+    let less = Reach { along: 1.0, across: 0.4, column: 0.8, touching: false, line: Some(UNDER_LINE), angle: 30.0 }.less(0.25);
+    assert_eq!(less, Reach { along: 0.25, across: 0.25, column: 0.2, touching: false, line: Some(UNDER_LINE * 0.25), angle: 30.0 });
     // An area wider than 3 overlaps is reached under by the whole overlap, and a narrower one by half.
     let strip = |wide: f64| area("second", (10.0, 0.0), (10.0 + wide, 10.0));
     assert_eq!([under(strip(3.1)), under(strip(2.9)), under(strip(1.0))], [11.0, 10.5, 10.5]);
@@ -495,7 +498,8 @@ fn req_auto_157_an_area_reaches_its_column_overlap_under_a_parts_satin_column_it
         [11.0, 11.0, 10.5]
     );
     let reach = |params: &[(&str, &str)]| Reach::of(&AutoParams::from_set(&params.iter().copied().collect()).unwrap().params);
-    assert_eq!(reach(&set("0.4")), Reach { along: 1.0, across: 0.4, column: 0.4, touching: false, angle: 0.0 });
+    assert_eq!(reach(&set("0.4")), Reach { along: 1.0, across: 0.4, column: 0.4, touching: false, line: Some(0.4), angle: 0.0 });
+    assert_eq!(reach(&[("auto_clean_lines", "false")]).line, None);
     assert_eq!(reach(&[("auto_overlap_mm", "0.3"), ("auto_column_overlap_mm", "0.3")]).column, 0.3);
     assert_eq!(reach(&[("auto_overlap_mm", "0.3"), ("auto_column_overlap_mm", "0.31")]).column, 0.3);
     // Below 0 it reads as 0, which is warned of (`SC-W0102`).
@@ -613,8 +617,9 @@ fn req_auto_158_with_the_setting_at_the_overlap_an_area_takes_the_steps_it_took_
 
 /// The work the square of the case above needs on the steps an area took before the setting, counted when
 /// the case was written, and again when the window round an area (`REQ-AUTO-205`) added its looks at the
-/// shapes beside it: those steps charge as they did, and setting the columns apart charges more.
-const BEFORE_WORK: u64 = 24_632;
+/// shapes beside it: those steps charge as they did, and setting the columns apart charges more. Since M13.127 regions that are
+/// only taken away aren't joined first, and the same steps charge 20,464 where they charged 24,632.
+const BEFORE_WORK: u64 = 20_464;
 
 /// `REQ-AUTO-205`: the part of a neighbour that lies beyond the window round an area takes no part in the
 /// area's overlaps. The square from (0, 0) to (10, 10) meets an area sewn after it, a square to its right
@@ -666,7 +671,7 @@ fn req_auto_205_each_window_reaches_as_far_as_its_step_needs() {
         assert!((window.min_x - want.min_x).abs() < 1e-12 && (window.max_y - want.max_y).abs() < 1e-12, "{window:?} against {want:?}");
         assert!((window.min_y - want.min_y).abs() < 1e-12 && (window.max_x - want.max_x).abs() < 1e-12, "{window:?} against {want:?}");
     };
-    let reach = Reach { along: 2.0, across: 0.4, column: 2.0, touching: false, angle: 0.0 };
+    let reach = Reach { along: 2.0, across: 0.4, column: 2.0, touching: false, line: Some(UNDER_LINE), angle: 0.0 };
     grown(reach.window(&bounds), 3.0 * 2.0 + 4.0 * TOUCHING + 0.5);
     grown(beyond(&bounds), 4.0 * TOUCHING + 0.5);
     grown(within(&bounds, 0.7), 0.7 + 0.5);

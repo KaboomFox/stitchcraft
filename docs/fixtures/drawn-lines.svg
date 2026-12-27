@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110mm" height="70mm" viewBox="0 0 110 70">
+<g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path id="own-stroke" fill="#f2c230" stroke="#f2c230" d="M10,30 L10,14 A10,10 0 0 1 30,14 L30,30 Z"/>
+<path id="outline" stroke="#1a1a1a" d="M30,22 L30,30 L10,30 L10,14 A10,10 0 0 1 24,4.8"/>
+<path id="hidden" stroke="#1a1a1a" d="M44,12 L62,12 M44,20 L62,20"/>
+<rect id="sign" x="40" y="4" width="26" height="26" fill="#c23b2e"/>
+<path id="on-it" stroke="#ffffff" d="M44,12 L62,12 M44,20 L62,20"/>
+<rect id="frame" x="40" y="4" width="26" height="26" stroke="#1a1a1a"/>
+<path id="fold" stroke="#1a1a1a" d="M76,28 L76,10 A4,4 0 0 1 84,10 L84,22 L84,10 A4,4 0 0 1 92,10 L92,28 Z"/>
+<path id="t-joint" stroke="#1a1a1a" d="M10,40 L34,40 M22,40 L22,56"/>
+<path id="dashes" stroke="#2d7d46" d="M44,42 L47,42 M54,42 L57,45 M46,52 C50,48 56,48 60,52"/>
+<path id="back-on-itself" stroke="#2d7d46" d="M46,60 C49,60 44.500,60 48,60"/>
+</g>
+</svg>

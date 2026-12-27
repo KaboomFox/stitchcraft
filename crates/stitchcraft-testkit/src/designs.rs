@@ -10,7 +10,7 @@
 
 use stitchcraft_core::{Budget, Code, ElementId, Mm, Point};
 use stitchcraft_engine::assemble::{Assembled, assemble};
-use stitchcraft_engine::auto::{self, AutoParams, FILL_OUTLINE, NARROW_ROWS};
+use stitchcraft_engine::auto::{self, AutoParams, CLEAN_LINES, FILL_OUTLINE, NARROW_ROWS};
 use stitchcraft_engine::design::{Cap, Clip, Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::finalize::{Finalized, finalize};
 use stitchcraft_engine::generate::{approach, generate};
@@ -83,7 +83,8 @@ pub fn clipped(element: Element, parts: &[&[(f64, f64)]]) -> Element {
 
 /// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), without the outline round its
 /// fills unless it sets `auto_fill_outline` itself (`REQ-AUTO-051`), and with its narrow parts sewn as satin
-/// columns and lines, as the rules choose, unless it sets `auto_narrow_rows` itself (`REQ-AUTO-226`). The cases
+/// columns and lines, as the rules choose, unless it sets `auto_narrow_rows` itself (`REQ-AUTO-226`), and its lines
+/// sewn whole and as wide as their own pull asks, unless it sets `auto_clean_lines` itself (`REQ-AUTO-258`). The cases
 /// of the rules for a shape and its neighbours draw their shapes so, and then read only the elements those
 /// shapes sew as. A case of the outline draws its shapes with [`outlined`], a case of the rows with
 /// [`in_rows`], and a case of satin columns with every other rule at its default with [`columns`].
@@ -91,6 +92,15 @@ pub fn automatic(element: Element) -> Element {
     let mut element = columns(element);
     if element.params.get(FILL_OUTLINE).is_none() {
         element.params.set(FILL_OUTLINE, "false");
+    }
+    whole_lines(element)
+}
+
+/// `element` with its lines sewn whole and as wide as their own pull asks, and its fill whole under the lines on it, unless
+/// it sets `auto_clean_lines` itself (`REQ-AUTO-258`): as the cases measured before that rule were.
+pub fn whole_lines(mut element: Element) -> Element {
+    if element.params.get(CLEAN_LINES).is_none() {
+        element.params.set(CLEAN_LINES, "false");
     }
     element
 }
