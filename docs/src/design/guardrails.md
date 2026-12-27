@@ -24,6 +24,7 @@ so the rules hold without anyone having to remember them. Most are adopted from 
 | **Design pages follow the code** | Every source file of a crate or app is on a page's `implements` comment, and a branch that changes those files changes the page too or records a `Design-reviewed:` line | `xtask/src/design_map.rs`, `.claude/settings.json` (names the pages after each edit) | `cargo xtask docs --check` · CI |
 | Docs images | Every image a page shows is one a shot in `docs/shots.toml` writes, with alt text, and regenerating to the committed file. VectorCraft's own pictures, which its pinned release makes, regenerate to within a tolerance of theirs, and its plug-in dialogs show a label for each parameter | `xtask/src/shots/`, `compat/vc-window/tests/shots.rs` | `cargo xtask shots --check` · CI; `cargo xtask shots --vectorcraft --check` · `shots-ui` job |
 | Conformance | Requirement/case consistency; every fixture has its row in the fixtures index; all cases pass; changed goldens need the `golden-change` label and a changelog line | `xtask/src/conformance/`, `ci.yml`, `goldens.yml` | `cargo xtask conformance` · CI |
+| **Likeness** | What automatic digitizing sews of 24 drawings of our own stays as near to each drawing as recorded: no more parts lost, holes shut or grounds bare, and no larger area of thread on paper, in a wrong colour or past an edge ([the likeness gate](likeness-gate.md)). `--record` only lowers a record | `conformance/likeness.toml`, `xtask/src/likeness.rs`, `stitchcraft_testkit::drawings` | `cargo xtask likeness` · CI |
 | Dependencies | Licence allow-list (GPL family denied), advisories, duplicates, sources, for the workspace, the fuzz targets' and the window probe's. An advisory accepted is listed with its reason | `deny.toml` | `cargo xtask ci` · CI (`cargo-deny`) |
 | Spelling | Typos in code, docs, commit-facing text | `typos.toml` | CI |
 | **Prose** | New Markdown lines follow the [writing style](../contributing/writing-style.md): the house rules and ai-tells, a style for phrasing that machine-written text overuses | `.vale.ini`, `.vale/styles/`, `xtask/src/prose.rs` (Vale) | `cargo xtask prose` · CI |
@@ -54,7 +55,7 @@ gates. The list of gates and groups is in `xtask/src/ci.rs` and nowhere else.
 |---|---|
 | `lint` | fmt, clippy, rustdoc, layers, filesize, cleanroom, unsafe-audit, api, deny, typos |
 | `test` | test |
-| `conformance` | conformance, wasm, wasm-goldens |
+| `conformance` | conformance, likeness, wasm, wasm-goldens |
 | `docs` | docs, shots, prose, book |
 
 `ci.yml` runs each group as a job of its own, side by side. A round then waits for the slowest group

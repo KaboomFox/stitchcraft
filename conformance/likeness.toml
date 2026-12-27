@@ -265,15 +265,15 @@ toothed = 0.028
 [window]
 lost = 0.0
 shut = 0.0
-grounds = 1.0
+grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 1.63
-thick = 11.62
-toothed = 0.027
+gaps = 1.5
+thick = 48.56
+toothed = 0.034
 
 [words-3mm]
 lost = 0.0

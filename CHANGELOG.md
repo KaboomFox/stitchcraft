@@ -20,6 +20,11 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.130: `cargo xtask likeness` sews 24 drawings of our own and compares the thread with each
+  ([design](docs/src/design/likeness-gate.md)). It counts lost parts, shut holes, bare grounds and parts in another
+  colour, and measures thread on paper, bare fabric, wrong colours, closed gaps, and thick and toothed edges. Each number has a
+  record in `conformance/likeness.toml` that only goes down, and one that gets worse fails CI, which keeps a picture of the
+  drawing, the thread and the faults. Known faults are recorded as they are. What StitchCraft sews doesn't change.
 - M8.15: an SVG file's dashes, see-through paints, gradients and markers sew as a browser shows them
   ([what sews](docs/src/user/reference/svg-features.md), [design](docs/src/design/svg-input.md#paints-and-lines-of-an-automatic-element),
   `REQ-SVG-018` to `REQ-SVG-026`). With `--auto` a dashed line sews its dashes, where it sewed solid without a word. A

@@ -63,9 +63,15 @@ fn arc(middle: At, radius: f64, turns: (f64, f64)) -> Vec<At> {
 
 /// A patch of `ground` with a border of `rim`, 50 by 24 mm, 1 mm in from the corner of its drawing.
 fn patch(ground: Rgb, rim: Rgb) -> Vec<Shape> {
+    let [outline, inside] = patch_outlines();
+    vec![flat(outline, rim), flat(inside, ground)]
+}
+
+/// The outlines of a [`patch`] and of the ground inside its border.
+fn patch_outlines() -> [Vec<At>; 2] {
     let outline = vec![(4.0, 1.0), (48.0, 1.0), (51.0, 4.0), (51.0, 22.0), (48.0, 25.0), (4.0, 25.0), (1.0, 22.0), (1.0, 4.0)];
     let inside = vec![(4.7, 2.6), (47.3, 2.6), (49.4, 4.7), (49.4, 21.3), (47.3, 23.4), (4.7, 23.4), (2.6, 21.3), (2.6, 4.7)];
-    vec![flat(outline, rim), flat(inside, ground)]
+    [outline, inside]
 }
 
 /// A drawing the size of a [`patch`].
@@ -139,18 +145,17 @@ fn details() -> Vec<Drawing> {
 fn grounds() -> Vec<Drawing> {
     let page = Shape { outline: Outline::Area(vec![rect(0.0, 0.0, 52.0, 26.0)]), paint: Paint::Paper };
     let on_paper = [vec![page], patch(SKY, NAVY), word("LAKE", (26.0, 10.0), 6.0, NAVY)].concat();
-    let window = vec![rect(1.0, 1.0, 50.0, 24.0), rect(20.0, 8.0, 12.0, 8.0)];
+    // The border and the ground of a patch, and a window cut through the ground.
+    let [outline, inside] = patch_outlines();
+    let ground = Outline::Area(vec![inside.clone(), rect(20.0, 8.0, 12.0, 8.0)]);
+    let window = vec![
+        Shape { outline: Outline::Area(vec![outline, inside]), paint: Paint::Flat(BLACK) },
+        Shape { outline: ground, paint: Paint::Flat(RED) },
+        frame(rect(19.4, 7.4, 13.2, 9.2), 1.2, BLACK),
+    ];
     vec![
         Drawing { name: "patch-on-paper", size: (52.0, 26.0), shapes: on_paper },
-        bare(
-            "window",
-            (52.0, 26.0),
-            vec![
-                Shape { outline: Outline::Area(window), paint: Paint::Flat(RED) },
-                frame(rect(19.4, 7.4, 13.2, 9.2), 1.2, BLACK),
-                frame(rect(1.6, 1.6, 48.8, 22.8), 1.2, BLACK),
-            ],
-        ),
+        bare("window", (52.0, 26.0), window),
         bare(
             "ground-to-the-rim",
             (40.0, 26.0),
