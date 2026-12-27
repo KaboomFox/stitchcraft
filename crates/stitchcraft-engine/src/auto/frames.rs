@@ -44,8 +44,8 @@ use crate::normalize::stroke::distance_to_segment;
 /// the rings of letters and of small drawings leave 13.7 mm at the most, and those of frames 22.9 mm at the least.
 pub const ROOM: f64 = 15.0;
 
-/// The narrowest frame, in millimetres. A narrower ring is a line, which rows sew no wider than a column would: the
-/// narrowest column, `min_satin_stroke_width_mm`, with its pull compensation covers more than twice such a line.
+/// The narrowest frame, in millimetres. A narrower ring is a line, which rows sew no wider than a column would:
+/// the narrowest column, `min_satin_stroke_width_mm`, is wider than such a line.
 pub const NARROWEST: f64 = 0.8;
 
 /// The widest frame, in millimetres. Its column sews a tenth more on either side, at most 0.4 mm, so its stitches stay

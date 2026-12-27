@@ -1,4 +1,4 @@
-//! The rules of thin strokes and small letters on glyphs built in code, planned whole (`REQ-FONT-058` to
+//! The rules of thin strokes and small letters on glyphs built in code, planned whole (`REQ-FONT-059` to
 //! `REQ-FONT-061`): each glyph's outline in its frame, set as lettering sets a font file's text.
 
 // Test code may unwrap and index (clippy.toml allows it in tests).

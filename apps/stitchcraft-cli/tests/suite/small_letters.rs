@@ -1,7 +1,7 @@
 //! The machine files of the pictures of small letters (M15.7, `docs/src/design/fonts.md` › Thin strokes and
 //! small letters): the letters font built in code, set at capitals 8 mm tall by `lettering::glyphs` and
 //! planned for the reference machine, written as PES. `docs/fixtures/small-letters.pes` sews them as glyphs,
-//! by the rules of small lettering (`REQ-FONT-058` to `REQ-FONT-061`), and `docs/fixtures/small-letters-shapes.pes`
+//! by the rules of small lettering (`REQ-FONT-059` to `REQ-FONT-061`), and `docs/fixtures/small-letters-shapes.pes`
 //! sews the same outlines as a picture's shapes, which is how a glyph's columns sewed before those rules. Both
 //! sew with `auto_narrow_rows` off, the columns those rules make; `docs/fixtures/letters-rows.pes` sews the
 //! glyphs with it on, its default, as rows (`REQ-AUTO-226`), and `docs/fixtures/letters-onward.pes` and

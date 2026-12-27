@@ -20,6 +20,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.137: a shape sews as wide as it is drawn ([design](docs/src/design/image-to-embroidery.md#where-the-thread-ends), `REQ-AUTO-270` to
+  `REQ-AUTO-273`, `REQ-FILL-TAT-027`). Rows, satin columns and lines each had a margin of their own, and with half a thread more
+  everything sewed 0.4 to 1.2 mm wider than drawn. The thread of every shape now ends 0.1 mm past its edge. Of 330 logos and
+  drawings 294 sew nearer to their picture and none farther. Gaps 0.5 to 1 mm wide keep 68 % of their cloth for 55 %, and 440 holes and
+  gaps close for 741. Bold letters and areas of several parts get a run round their edge inside the fill, by a new setting of the tatami fill,
+  `edge_run`. `auto_extra_width_mm`, 0.1 mm, takes the place of `auto_pull_compensation_mm`, which is still read, and
+  `SC-W0107` says so. `open_gaps_mm` is gone, since rows no longer reach into a gap. Photos sew as before. This gets worse: there
+  is less to spare for a stronger pull of the cloth, and `SC-W0913` warns of crowded needle points on 93 of the 330 for 50.
+  GOLDENS
 - M13.127: a drawing's lines sew clean ([design](docs/src/design/image-to-embroidery.md#lines-sew-clean), `REQ-AUTO-258` to
   `REQ-AUTO-261`). People draw lines that other shapes hide, and each sewed under the line on top, which came out ragged.
   A line now sews only where it shows, and once where it goes back over itself. A border in a fill's own colour is part of the fill, a

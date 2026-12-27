@@ -13,7 +13,7 @@
 //! The overlap is thread under thread, and where several lie on each other a design sews thick
 //! (`REQ-AUTO-067`, `docs/src/design/image-to-embroidery.md` › Less thread where areas overlap). So an area
 //! reaches no further than the thread pulls ([`Reach`]): the whole overlap along its rows, whose ends the
-//! thread pulls in, and its pull compensation across them. Under a part of an area narrower than [`WIDE`]
+//! thread pulls in, and [`super::super::edge::JOINED`] across them, counted from where the thread on top ends. Under a part of an area narrower than [`WIDE`]
 //! overlaps it reaches [`UNDER_NARROW`] of that, so that the areas on both sides of a thin part don't fill
 //! it between them. And where 2 areas would both sew under a shape sewn after them, only the one sewn first
 //! does ([`parted`]). Under a satin column and under a part's line or column an area reaches its whole
@@ -24,8 +24,7 @@
 //! is whole all the same.
 //!
 //! Under a part's satin column an area may keep less, `auto_column_overlap_mm` (`REQ-AUTO-157`): it is cut
-//! away that far inside the column's edge and reaches that far under it. The column's own stitches reach
-//! its pull compensation past its rails, so the area needs to lie only about that far under it, and with
+//! away that far inside the column's edge and reaches that far under it. With
 //! the whole overlap a narrow column lies whole on the area and sews thick. The setting is empty by
 //! default, which is the overlap, and the area is then taken as before, step for step (`REQ-AUTO-158`).
 //!
@@ -106,7 +105,7 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
                 Ok(reaches) => columns.extend(reaches),
                 Err(failed) => {
                     let (finding, consequence) =
-                        ("where this satin column meets the shapes sewn after it", "it sews its pull compensation past both rails");
+                        ("where this satin column meets the shapes sewn after it", "both its rails sew as an edge that shows does");
                     said.push(failed.said(Code::AutoUnder, finding, consequence, budget.max_work, id));
                 }
             }
@@ -370,10 +369,10 @@ pub(super) const UNDER_LINE: f64 = 0.6;
 struct Reach {
     /// Along its rows, whose ends the thread pulls in: its overlap.
     along: f64,
-    /// Across its rows: its pull compensation, and no more than along them.
+    /// Across its rows, and no more than along them.
     across: f64,
     /// Under a part's satin column, either way, and no more than its overlap: `auto_column_overlap_mm` (`REQ-AUTO-157`),
-    /// or its pull compensation when that is empty.
+    /// or as far as across an area's rows when that is empty.
     column: f64,
     /// Whether `column` is for the frames that touch another ring alone (`REQ-AUTO-254`), as it is with the setting empty:
     /// under any other column the area then keeps its overlap.
@@ -513,9 +512,9 @@ const RAIL_STEP: f64 = 0.5;
 /// Makes the automatic satin column `index` of `shapes` sew past each rail that a shape sewn after it runs
 /// along for more than half the rail's length, with `meter`'s work, and returns how far it sews past one
 /// when it has such a rail, the least of its 2 when they differ (`REQ-AUTO-029`). Past a rail along a satin
-/// column sewn after it, it sews `past.column`, and past any other `past.overlap` (`REQ-AUTO-167`): the
-/// column on top lays its own pull compensation back over the rail, and a whole overlap under it sewed 2
-/// columns' tops on each other. A rail with none keeps its own pull compensation, so the column grows no
+/// column sewn after it, it sews `past.column`, and past any other `past.overlap` (`REQ-AUTO-167`): a
+/// whole overlap under a column sewed 2
+/// columns' tops on each other. A rail with none ends as any edge does, so the column grows no
 /// wider over a shape sewn before it or over fabric. A line goes over the column, and a part's line or
 /// column of the column's own shape paints the part the column is in, so neither is a shape beside it. A frame's
 /// column goes by a share and a reach of its own ([`Past::frame`]), and under a line it reaches no farther than the line

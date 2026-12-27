@@ -1,14 +1,13 @@
 //! Thin strokes and small letters: the rules a glyph of a font file sews its columns by, beside the rules every
-//! automatic shape goes by (M15.7, `REQ-FONT-058` to `REQ-FONT-061`).
+//! automatic shape goes by (M15.7, `REQ-FONT-059` to `REQ-FONT-061`).
 //!
 //! Design: `docs/src/design/fonts.md` › Thin strokes and small letters. A picture's parts sew satin columns with
-//! 0.4 mm of pull compensation on each side, a centre walk under every column narrower than 2 mm, and the spacing
-//! of the shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a stem
-//! 1.5 mm wide sewed 2.3 mm wide, a small letter's columns lay as much thread under their stitches as on top,
+//! a centre walk under every column narrower than 2 mm and the spacing
+//! of the shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a small
+//! letter's columns lay as much thread under their stitches as on top,
 //! and a line whose strokes lie near 1 mm sewed some letters as satin and others as runs. So a glyph's column:
 //!
-//! - **Its thread ends where any shape's does** ([`super::edge`]).
-//!   A column of a line drawn in a picture takes it by the same rule (`REQ-AUTO-018`).
+//! - **Its thread ends where any shape's does** ([`super::edge`], `REQ-AUTO-270`).
 //! - **Spacing and underlay follow its width** ([`spacing`], [`bare`], `REQ-FONT-059`): narrower than
 //!   [`BARE_BELOW`] it sews [`NARROW_SPACING`] times its spacing apart with no underlay, and up to [`OPENED_TO`]
 //!   [`MEDIUM_SPACING`] times. A wider column sews as a picture's does.
@@ -21,11 +20,9 @@
 //!   it would sew columns. A part too wide for a column stays
 //!   a fill either way. The text decides, not each word: decided word by word, 4 of 13 fonts' lines 6 mm tall
 //!   sewed some words as satin and the others as runs.
-//! - **A glyph keeps its letters open** ([`rooms`], `REQ-FONT-061`): where 2 of its columns, a column and a
-//!   filled part, or the 2 sides of a counter lie nearer than the narrowest lettering column plus what their pull
-//!   compensation adds, each side's compensation is cut back so that the narrowest column's width of fabric stays
-//!   between them. Where they are drawn nearer than that, nothing keeps it, and `SC-W1134` names the letters, once
-//!   for a text ([`crowded_text`]).
+//! - **Strokes drawn near each other are named** ([`crowded_text`], `REQ-FONT-061`): where 2 columns, a column and a filled
+//!   part, or the 2 sides of a counter are drawn nearer than the narrowest lettering column, their threads may meet, and
+//!   `SC-W1134` names the letters, once for a text.
 //! - **A part too short for its lines sews round** ([`round`], `REQ-FONT-067`): a glyph's part that runs, whose
 //!   centre lines are shorter than [`ROUND_BELOW`] shortest stitches, the dot of an i at capitals 4 mm, runs round
 //!   its outline. Along its centre lines it would sew nothing (`SC-W0401`), and the letter would lose its dot.

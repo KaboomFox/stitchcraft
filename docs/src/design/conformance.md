@@ -361,7 +361,8 @@ shapes are digitized with `auto_short_stitches` `crowded`, `auto_point_taper_mm`
 (`stitchcraft_testkit::inkstitch::digitized`): by default their satin columns set `bend_open_percent` and
 `point_taper_mm`, which are StitchCraft's own. With `crowded` they set Ink/Stitch's short-stitch settings
 instead, at 0 they don't set a taper, and at 0 no ring gets `even_zigzag`, 0 by default too. Off, a piece sewn
-as rows doesn't set `clear_row_ends`, which Ink/Stitch would pass over, and a small letter doesn't set `open_gaps_mm`.
+as rows doesn't set `clear_row_ends`, which Ink/Stitch would pass over. The file leaves out the
+run round a bold letter's edge (`edge_run`).
 No letter gets a start or an end to join the next by, and a line doesn't set `mitred_corners` or `closed_bends`. An element a sheet
 draws as a clone of another is written as a `<use>` of it, and each command in a group with its
 connector, as Ink/Stitch's Attach Commands writes them, since Ink/Stitch moves a command its clone copies

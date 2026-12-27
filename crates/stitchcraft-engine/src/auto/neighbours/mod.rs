@@ -124,7 +124,7 @@ pub(super) struct Past {
     /// Past a rail along any shape: its area's overlap (`REQ-AUTO-029`).
     pub(super) overlap: f64,
     /// Past a rail along a satin column: `auto_column_reach_mm`, and no more than the overlap
-    /// (`REQ-AUTO-167`). The column on top lays its own pull compensation back over the rail.
+    /// (`REQ-AUTO-167`).
     pub(super) column: f64,
     /// How far inside its drawn edge a rail lies (`auto::edge`).
     pub(super) inset: f64,
@@ -583,8 +583,8 @@ impl Shapes {
 
     /// Makes the satin column `index` sew past each of its rails by what `reaches` gives it, in the order
     /// they are sewn, and past a rail given none by that rail's own pull compensation: Ink/Stitch's
-    /// `pull_compensation_mm` takes one length for both rails or a length for each, and a column along a
-    /// hole kept open already has one for each (`REQ-AUTO-084`). A column whose pull compensation can't be
+    /// `pull_compensation_mm` takes one length for both rails or a length for each, and a glyph's
+    /// may have one for each. A column whose pull compensation can't be
     /// read, or is out of its range, keeps it as it is, and planning says so when it reads it.
     fn reach_past(&mut self, index: usize, reaches: [Option<f64>; 2]) {
         let Some(element) = self.elements.get_mut(index) else { return };

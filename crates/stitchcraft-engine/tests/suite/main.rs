@@ -74,7 +74,6 @@ mod fill_gradient;
 mod fill_guided;
 mod fill_legacy;
 mod fill_meander;
-mod fill_open_gaps;
 mod fill_region;
 mod fill_routing;
 mod fill_row_ends;

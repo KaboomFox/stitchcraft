@@ -120,7 +120,8 @@ apart, so that the underlay shows between them.
 As it sews, the thread pulls the fabric in across the stitches and pushes it out along the column. A
 column then comes out narrower and longer than drawn. `pull_compensation_mm` lengthens each stitch past
 the rails, and `push_compensation_mm` shortens the column at its ends. Each takes 2 values, one for each
-side or end. Automatic digitizing gives its columns 0.4 mm of pull compensation.
+side or end. Automatic digitizing sews its columns 0.1 mm
+wider on each side than drawn ([how wide a shape sews](automatic.md#how-wide-a-shape-sews)).
 
 ## Long and short stitches
 

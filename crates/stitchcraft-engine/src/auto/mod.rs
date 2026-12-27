@@ -198,9 +198,9 @@ pub const CROWDED_INSETS: &str = "25 50";
 /// whose inside radius is 0.8 of its outside's or more doesn't crowd.
 pub const BEND_OPENED: f64 = 25.0;
 
-/// How far past its rail as drawn a crowded needle point of an automatic satin column whose rails pair evenly
+/// How far inside where its needle goes down a crowded needle point of an automatic satin column whose rails pair evenly
 /// (`columns::EVEN`) may move in, in millimetres (`REQ-AUTO-085`): a quarter of a thread. Its first inset is
-/// held to the column's pull compensation and this, so that the point's thread, half a thread wide on each
+/// held to this, so that the point's thread, half a thread wide on each
 /// side, still covers the column's edge, and no notch opens in it.
 pub const EDGE_REACH: f64 = THREAD / 4.0;
 
@@ -977,7 +977,7 @@ fn sewn(
                     columns::Sewn::Satin { path, width, push, even, thread, closed } => {
                         satin = true;
                         made.crowding = made.crowding.and(if whole { Crowding { whole: thread.crowded, ..thread } } else { thread });
-                        // A glyph's column goes by its own rules (`REQ-FONT-058` to `REQ-FONT-061`).
+                        // A glyph's column goes by its own rules (`REQ-FONT-059` to `REQ-FONT-061`).
                         let own = glyph.map(|lettering| letters::column(&rest, width, rules, lettering));
                         let mut params = satin_settings::column(&rest, width, rules, even, own.as_ref(), closed);
                         if split {

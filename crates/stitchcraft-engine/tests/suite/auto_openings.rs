@@ -74,9 +74,9 @@ fn req_auto_249_a_word_turns_where_level_rows_end_on_more_narrow_openings() {
 
 #[test]
 fn req_auto_249_a_word_that_keeps_its_rows_sews_as_with_openings_too_wide_to_matter() {
-    // What a word that doesn't turn is told is nothing at all: no angle, no order of its rows, no gap, no place.
+    // What a word that doesn't turn is told is nothing at all: no angle, no order of its rows, no place.
     for element in made(word("HTH", 5.0, 1.1, &[("auto_join_letters", "false")])) {
-        assert_eq!((element.params.get("angle"), element.params.get("open_gaps_mm")), (None, None));
+        assert_eq!(element.params.get("angle"), None);
         assert_eq!((element.hints.start, element.hints.end), (None, None));
     }
 }

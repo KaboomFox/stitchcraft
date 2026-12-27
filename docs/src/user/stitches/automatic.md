@@ -259,10 +259,8 @@ lean the rules towards satin, but sew none in an area while `auto_narrow_rows` i
 A satin stitch longer than 7 mm lies loose, so a part whose column would sew one is filled instead, unless
 [wide columns](#wide-columns) are on. A part that is filled is filled whole under the shapes that fill its holes, and they sew on it.
 
-A letter's counter, such as the hole in an A or an O, shows the fabric or the field under it where a disc
-0.8 mm across fits in it and nothing drawn later lies over it: the columns round it end their stitches on
-its edge, without the pull compensation that widens them elsewhere. A smaller counter closes under its
-own threads. Straight columns keep their edges straight, and where a column bends or fans, the stitches
+A letter's counter, such as the hole in an A or an O, shows the fabric or the field under it. The thread round it
+ends 0.1 mm inside its edge. Straight columns keep their edges straight, and where a column bends or fans, the stitches
 that crowd on the inside of the bend are shortened.
 
 The pictures are drawn from `docs/fixtures/rules.svg`. Its 5 shapes are a blob, a letter T of a thick and a
@@ -387,8 +385,8 @@ in 6 steps:
    fabric between them once sewn. Each area reaches 1 mm under the shapes sewn after it that it
    touches (`SC-I0904`, `auto_overlap_mm`). An area filled whole under its details is cut away under them,
    1 mm inside their edges, so that each place sews once. A satin column sews 1 mm past a side that a
-   shape sewn after it runs along, and 0.4 mm past any other side (`auto_pull_compensation_mm`). A line's
-   column sews a tenth of its width past its sides, 0.15 mm at the most. A drawing's lines sew only where they show, and a
+   shape sewn after it runs along. Any other edge sews 0.1 mm wider than drawn
+   ([how wide a shape sews](#how-wide-a-shape-sews)). A drawing's lines sew only where they show, and a
    fill lies 0.6 mm under the edge of a line on it. Turn **Clean lines** off (`auto_clean_lines`) to sew every line whole.
 6. **The base layer.** One open underlay sews first under the whole design
    ([covering the fabric](#covering-the-fabric)).
@@ -697,6 +695,26 @@ mm wide. The setting goes up to 12 mm, and wider columns sew thicker still. The 
 bars and rings 6, 8 and 10 mm wide both ways before the default can change. The traced pictures and the
 designs in the repository sew the same with it on: their parts that wide are blobs, branch, or crowd.
 
+### How wide a shape sews
+
+Every edge that shows sews 0.1 mm past where it is drawn, whether rows, a satin column or a line sews it. That makes up
+for what the fabric pulls in. **Extra width** (`auto_extra_width_mm`) sets how far. Set more for a soft or stretchy fabric that pulls
+in more, and 0 to have the thread end on the drawn edge:
+
+```sh
+stitch plan logo.svg --auto -o logo.pes --set auto_extra_width_mm=0.2
+```
+
+The word and the rings below are sewn as drawn plus 0.1 mm. [Image to embroidery](../../design/image-to-embroidery.md#where-the-thread-ends)
+shows them as they sewed before and gives the numbers.
+
+<!-- shot: auto-thread-ends -->
+<!-- /shot -->
+
+Letters up to 4.2 mm high sew 0.1 mm wider still on each side, since their strokes are about one thread wide. A photo sews
+0.2 mm past the edges of its patches. The setting was `auto_pull_compensation_mm` before, and a document that
+sets that sews with the extra width it comes to.
+
 ### Less overlap under a column
 
 Where a narrow part of a shape sews as a satin column over the edge of a fill, the fill lies 1 mm under the
@@ -709,11 +727,11 @@ stitch plan photo.jpg -o photo.pes --set auto_column_overlap_mm=0.4
 
 It changes only the fills under such columns, wide columns with split stitches among them. A fill under another fill, under a running line, or under a
 satin column you drew as a stroke or as lettering keeps its overlap. Left empty, the setting is the overlap.
-The exception is a border that touches another one, as on a patch with 2 of them. There the fill keeps 0.4 mm, its
-pull compensation, or their corners sew too thick. To have the whole overlap there too, set 1.
+The exception is a border that touches another one, as on a patch with 2 of them. There the fill keeps 0.4 mm,
+or their corners sew too thick. To have the whole overlap there too, set 1.
 
 It is empty by default until a sew-out shows how little is enough, and no dialog shows it. A column's thread
-pulls in by about 0.4 mm, its pull compensation, so with less than that fabric may show between the fill and
+pulls in by up to about 0.4 mm, so with less than that fabric may show between the fill and
 the column. At 0.4 mm the test pictures sewed less area at 3 fills of thread or more, most of all a traced
 patch whose letters are columns on a field. Sew a small piece first, and look along each column's inner edge
 for fabric showing between it and the fill, and for a ridge where the two lie on each other.
@@ -723,8 +741,7 @@ numbers.
 ### Where satin columns meet
 
 Where 2 satin columns that digitizing made lie side by side, the one sewn first lies a little way under
-the other, so that no fabric shows along the join. The column sewn on top lays its own pull compensation,
-0.4 mm, back over the join, and so the one under it lies 0.4 mm under it too. **Reach under a column**
+the other, 0.4 mm, so that no fabric shows along the join. **Reach under a column**
 (`auto_column_reach_mm`) sets how far:
 
 ```sh

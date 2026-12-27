@@ -7,8 +7,7 @@ use stitchcraft_core::{Exhausted, Meter, Point};
 /// The side of a cell of the grid a run inside a part is found on, in millimetres.
 pub(crate) const CELL: f64 = 0.25;
 
-/// How far outside a part's outline a run may pass, in millimetres: a column's end reaches past the outline
-/// by its pull compensation.
+/// How far outside a part's outline a run may pass, in millimetres: a column's end may reach a little past it.
 pub(crate) const REACH: f64 = 0.5;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;

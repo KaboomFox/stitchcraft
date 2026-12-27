@@ -4,7 +4,7 @@
 //! Each rule goes by a value (`docs/src/design/image-to-embroidery.md` › Settings), in 3 tiers. A shape says
 //! which stitch it sews as, or leaves the choice to the rules ([`STITCH`]). A design leans the rules towards
 //! satin columns or towards fills, fills its uneven parts or not, and gives its fills one angle, beside
-//! the overlap, the pull compensation, the background and the base layer. The bounds themselves are the
+//! the overlap, the extra width, the background and the base layer. The bounds themselves are the
 //! advanced settings ([`ADVANCED`]): the widest satin column, the narrowest triple run, the least slenderness,
 //! the most a width varies, the farthest a column reaches from its line, the narrowest piece of a fill, the smallest area, and the 2 limits of what the top
 //! thread may leave to the base layer. MC-8 confirms the values on the machine or changes them, and a picture
@@ -329,7 +329,7 @@ params! {
 
         /// How far outside the design's outer shape the base layer's edge lies: inside it when negative, so
         /// that no base stitch shows beside a shape once the thread has pulled the shape's edge in. By
-        /// default it lies as far inside as a satin column's pull compensation reaches outside.
+        /// default it lies 0.4 mm inside, about as far as the thread pulls an edge in.
         auto_base_offset_mm: Length = "-0.4", label "Base layer's offset", range (-3.0, 3.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
@@ -465,8 +465,8 @@ params! {
         /// How far an area stays under a satin column that digitizing makes of a part of another shape and
         /// sews after it: the area is cut away that far inside the column's edge, and reaches that far under
         /// it where they meet. Left empty, the default, it is the overlap, as everywhere else, but under a frame
-        /// that touches another it is the area's pull compensation. A column's
-        /// thread pulls its stitches in by about its pull compensation, 0.4 mm, so less than that may show
+        /// that touches another it is 0.4 mm. A column's
+        /// thread pulls its stitches in by up to about 0.4 mm, so less than that may show
         /// fabric between the fill and the column. Less overlap sews thinner where a column edges a fill, but
         /// only a sew-out shows how little is enough. A value above the overlap reads as the overlap. Under
         /// an area, a running line or a satin column drawn as a stroke, lettering's too, the overlap stays.
@@ -474,8 +474,7 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// How far a satin column that digitizing makes reaches past its edge where a satin column sewn after
-        /// it lies along that edge. The column on top lays its own pull compensation, 0.4 mm, back over the
-        /// edge, so the default, 0.4 mm, keeps 2 columns' stitches from lying on each other the whole overlap
+        /// it lies along that edge. The default, 0.4 mm, keeps 2 columns' stitches from lying on each other the whole overlap
         /// wide, which sewed the thickest spots of designs with many columns. 1 mm, the overlap's default,
         /// sews as before. Only a sew-out shows how little is enough: set it higher if fabric shows between 2
         /// columns. A value above the overlap reads as the overlap. Along a fill, or along a line, the column
@@ -496,9 +495,8 @@ params! {
         /// narrower column sews its stitches into each other's holes. A word whose median stroke is at least
         /// three quarters of this sews all its strokes as satin columns, each stretch narrower than this
         /// widened to it by its pull compensation. A word whose median stroke is narrower sews its strokes
-        /// as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
-        /// glyph keep at least this much fabric between them: their pull compensation is cut back where they
-        /// come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
+        /// as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. `SC-W1134` names
+        /// a glyph whose strokes are drawn nearer each other than this. Each text goes by its first
         /// glyph's setting.
         auto_min_lettering_column_mm: Length = "0.8", label "Narrowest lettering column", range (0.3, 3.0),
             origin Origin::StitchCraft, stability Stability::Experimental;

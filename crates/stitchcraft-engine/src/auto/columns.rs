@@ -23,7 +23,7 @@
 //! - **Order.** A column that ends under another sews first, then the longest, and each next the one with
 //!   an end nearest where the last one ended, sewn from that end; a ring from its rung nearest.
 //! - **Settings.** Each column's underlay is its width's ([`super::underlay`]). One that ends under another
-//!   is its pull compensation longer at that end, by its push compensation, and so reaches under it.
+//!   is [`super::edge::JOINED`] longer at that end, by its push compensation, and so reaches under it.
 //! - **A dot.** A part whose every line is shorter than half its width there is a dot, which stays in the
 //!   fill, as one with no line does. Such a part has no way to run, as a disc or a square has none, and its
 //!   lines are only what its triangles leave of its middle: corners that lie on one circle tie, and how each
@@ -70,8 +70,8 @@ pub(super) struct Columns {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Sewn {
     /// A satin column: the path that draws its rails and rungs, its width, how much shorter it is made at
-    /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]), and for each
-    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), its thread, crowded where its stitches
+    /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]),
+    /// its thread, crowded where its stitches
     /// crowd (`REQ-FONT-064`), and whether it is closed, a ring, which its path drawn with open rails doesn't
     /// say (`REQ-AUTO-219`).
     Satin { path: Path, width: Mm, push: [f64; 2], even: bool, thread: Crowding, closed: bool },
@@ -309,9 +309,8 @@ pub(super) fn columns(
             sewn.push(Sewn::Running { line: column.walked, width });
             continue;
         }
-        // A column that ends under another is its pull compensation longer there, not the overlap: pushed
+        // A column that ends under another is less than the overlap longer there: pushed
         // on by 1 mm, a column skews its last stitch across what lies beside the other column (`REQ-AUTO-029`).
-        // A glyph's column reaches by its own pull compensation (`REQ-FONT-058`).
         let push = column.under.map(|under| if pushed && under.is_some() { -reach } else { 0.0 });
         let crowds_most = crowding(&column.rails, &column.rungs, meter)?;
         let even = crowds_most <= EVEN;

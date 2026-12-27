@@ -1,7 +1,7 @@
 //! The settings of a satin column that automatic digitizing makes: its underlay by its width (`REQ-AUTO-018`,
-//! `REQ-AUTO-075`), its pull compensation, and what keeps its edges (`REQ-AUTO-084`, `REQ-AUTO-085`,
-//! `REQ-AUTO-086`). A glyph of a font file's column takes its own pull compensation, spacing and underlay by its
-//! width ([`super::letters`], `REQ-FONT-058`, `REQ-FONT-059`).
+//! `REQ-AUTO-075`), where its needle goes down ([`super::edge`]), and what keeps its edges (`REQ-AUTO-085`,
+//! `REQ-AUTO-086`). A glyph of a font file's column takes its spacing and underlay by its
+//! width ([`super::letters`], `REQ-FONT-059`).
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › Which stitch a shape gets, and `docs/src/design/fonts.md`
 //! › Thin strokes and small letters. They are one place, so that a picture's column and a glyph's differ only
@@ -21,7 +21,7 @@ use crate::generators::satin::{
 /// The settings of a satin column of an area's part `width` wide, whose shape's settings are `shape` and settings
 /// of the rules `rules`, whose rails pair evenly when `even`:
 /// [`satin_params`] and [`edges`], with the pull compensation of the rules on each side. A glyph's column goes by
-/// `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-058`, `REQ-FONT-059`).
+/// `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-059`, `REQ-FONT-060`).
 pub(super) fn column(
     shape: &ParamSet,
     width: Mm,

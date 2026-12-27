@@ -467,7 +467,7 @@ fn column(part: &Polygon, piece: &Polygon, band: &Band, meter: &mut Meter) -> Re
 
 /// The open ring `ring` of a piece of `part` without the steps a band's [`EDGE`] leaves where it meets the
 /// part's edge, with `meter`'s work: a point within [`CLOSE`] of a corner of the part is that corner, so
-/// that a rail runs along a hole's edge where the hole does (`REQ-AUTO-084`), and a point within [`CLOSE`] of
+/// that a rail runs along a hole's edge where the hole does, and a point within [`CLOSE`] of
 /// the one kept before it is left out, as is the last when it lies that near the first.
 fn cleaned(ring: &[Point], part: &Polygon, meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
     let mut kept: Vec<Point> = Vec::with_capacity(ring.len());
