@@ -191,12 +191,14 @@ fn digitized<'d>(design: &'d Design, profile: &MachineProfile, budget: &Budget, 
 
 /// [`planned`] from what automatic digitizing made of `design`, `sewn`, by what planning it before found, `again`.
 pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachineProfile, budget: &Budget, again: &mut Again<'_>) -> Planned {
-    let Sewing { mut elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, .. } = sewn;
+    let Sewing { mut elements, mut diagnostics, base, made, limits, leaning, once, whole: told, framed, feet: tied, .. } = sewn;
     // Where the letters of the design's texts are joined, each mark before its letter (`REQ-FONT-071`).
     let mut feet = ways(&elements, &framed, &|element| at_foot::area(element, &design.settings, budget), budget);
     if !feet.order.is_empty() {
         elements = feet.order.iter().filter_map(|&at| elements.get(at).cloned()).collect::<Vec<_>>().into();
     }
+    // And how the marks of a picture's letters are reached (`REQ-AUTO-256`).
+    feet = feet.with(tied);
     let ordered = limits.as_ref().filter(|_| told.is_some()).map(|held| held.limits.warn_fills);
     let once = limits.as_ref().zip(once).map(|(held, tolerance)| (held.limits.warn_fills, tolerance));
     let candidates: Vec<Candidate> = elements.iter().map(|element| Candidate::of(element, &design.settings)).collect();
@@ -344,6 +346,10 @@ pub(crate) fn from_sewing(design: &Design, sewn: Sewing<'_>, profile: &MachinePr
         left = left.saturating_sub(u32::try_from(made).unwrap_or(u32::MAX));
         diagnostics.extend(said);
         needle = last(sewn.as_ref()).or(needle);
+        // A letter of a picture that doesn't end at its place isn't joined to the next one's mark (`REQ-AUTO-256`).
+        if placing.is_none() {
+            at_foot::ended(element, needle, budget, &mut feet);
+        }
         // Every stitch of the base layer is underlay, its top rows too (`REQ-AUTO-028`).
         let layer = |sewn: Generated| if base.contains(&element.id) { Generated { layer: Layer::Base, ..sewn } } else { sewn };
         generated.extend(sewn.map(|sewn| (element, layer(sewn))));

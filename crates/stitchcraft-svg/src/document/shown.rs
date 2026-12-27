@@ -585,6 +585,17 @@ mod tests {
         // 5 square off its middle, (4, 6), and 5 past its end.
         assert!(near(5.0, 8.0, 3.0) && !near(4.9, 8.0, 3.0));
         assert!(near(5.0, 10.0, 14.0) && !near(4.9, 10.0, 14.0));
+        // An element's own width: 10 wide, it covers 4 square off its middle, and not 6, though its box holds both.
+        let doc = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M 20 20 L 60 50" fill="none" stroke="red" stroke-width="10"/></svg>"#;
+        let design = Reader::new(&Budget::DEFAULT, Reading::default()).read(&roxmltree::Document::parse(doc).unwrap()).unwrap().design;
+        let [element] = design.elements() else { panic!("{:?}", design.elements()) };
+        let (ends, meter): (Vec<Point>, _) = (element.shape.path().points().collect(), &mut Budget::DEFAULT.meter());
+        let flat = Flat::new(element, around(&element.shape).unwrap(), meter).unwrap();
+        let mut off = |share: f64| {
+            let (middle, along) = (ends[0].lerp(ends[1], 0.5), share * 10.0 / 50.0);
+            flat.covers(at(middle.x() - along * (ends[1].y() - ends[0].y()), middle.y() + along * (ends[1].x() - ends[0].x())), meter).unwrap()
+        };
+        assert_eq!([0.4, 0.6, -0.4, -0.6].map(&mut off), [true, false, true, false]);
         // Boxes that touch meet, on any side, and those a hair apart don't.
         let own = [2.0, 3.0, 5.0, 7.0];
         for (x, y) in [(3.0, 0.0), (-3.0, 0.0), (0.0, 4.0), (0.0, -4.0)] {

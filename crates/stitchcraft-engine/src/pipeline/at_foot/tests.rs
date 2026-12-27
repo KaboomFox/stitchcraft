@@ -72,3 +72,15 @@ fn req_font_071_a_letter_starts_and_ends_by_its_places() {
     sewn(&mut unmet);
     assert_eq!(unmet.sewn([&other, &l]), None);
 }
+
+#[test]
+fn req_auto_256_a_letter_of_a_picture_that_doesn_t_end_at_its_place_is_not_joined() {
+    let (l, dot) = (id("l"), id("dot"));
+    // Told to end at (1.2, 0), and ended beside it, at its head, or nowhere.
+    let joined = |needle: Option<Point>| {
+        let mut feet = Ways::between([&l, &dot], [p(1.2, 0.0), p(2.6, 0.0)]);
+        ended(&ell(), needle, &Budget::DEFAULT, &mut feet);
+        feet.sewn([&l, &dot]).is_some()
+    };
+    assert_eq!([Some(p(0.2, -0.4)), Some(p(0.2, -6.0)), None].map(joined), [true, false, false]);
+}

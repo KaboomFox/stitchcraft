@@ -28,6 +28,7 @@ use std::sync::Arc;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Point};
 
 use self::least::{Crowding, Tried, Way, least};
+use super::feet::Ways;
 use super::{CLAIM_ROOM, Sewing, glyph, keep_after, letters, numbered, split_after};
 use crate::design::{Design, DesignSettings, Element, Frame, Lettered, Path, Shape, within_working_limit};
 use crate::generate::{Generated, Generation};
@@ -393,14 +394,15 @@ fn nothing() -> Sewing<'static> {
         once: None,
         whole: None,
         framed: Framed::default(),
+        feet: Ways::default(),
         crowding: Crowding::default(),
     }
 }
 
 /// `sewing` with its elements its own.
 fn owned(sewing: Sewing<'_>) -> Sewing<'static> {
-    let Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed, crowding } = sewing;
-    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, whole, framed, crowding }
+    let Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed, feet, crowding } = sewing;
+    Sewing { elements: Cow::Owned(elements.into_owned()), diagnostics, base, made, limits, leaning, once, whole, framed, feet, crowding }
 }
 
 mod grid;

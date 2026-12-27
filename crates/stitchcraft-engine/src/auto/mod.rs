@@ -96,6 +96,8 @@ mod ground;
 mod guides;
 mod holes;
 mod joins;
+pub(crate) mod letter_marks;
+mod letter_pieces;
 pub(crate) mod letters;
 mod marks;
 mod mitre;
@@ -120,19 +122,20 @@ use glyphs::least::Crowding;
 use guides::Guides;
 pub(crate) use holes::Open;
 use holes::clear;
+use letter_pieces::Letters;
 use marks::Marks;
 #[cfg(test)]
 pub(crate) use neighbours::default_base_layer;
 pub(crate) use neighbours::{Again, Thick};
-use neighbours::{Background, Past, Sewn, no_area, parts_of, speck};
+use neighbours::{Background, Flattened, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
 pub(crate) use openings::led;
 pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
-    GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH,
-    MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS,
-    OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS,
-    THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
+    GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, KEEP_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH,
+    MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH,
+    NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER,
+    THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
 use satin_settings::satin_params;
@@ -439,6 +442,8 @@ pub(crate) struct Sewing<'d> {
     /// The elements that sew a font file's glyphs, each in its glyph's frame (`REQ-FONT-047`): planning
     /// generates them there and moves their stitches into the design.
     pub(crate) framed: Framed,
+    /// How the thread comes into the marks of a picture's letters (`REQ-AUTO-256`).
+    pub(crate) feet: feet::Ways,
     /// The thread of the satin columns digitizing made, and of those whose stitches crowd (`REQ-FONT-064`).
     pub(crate) crowding: Crowding,
 }
@@ -488,19 +493,20 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
             once: None,
             whole: None,
             framed: Framed::default(),
+            feet: feet::Ways::default(),
             crowding: Crowding::default(),
         };
     }
     let mut diagnostics = Vec::new();
     // Each mark's area and each guide's line are read once, before the shapes are cut to their clips.
-    let marks = Marks::of(&design.marks, budget).guided(&design.guides, budget);
+    let mut marks = Marks::of(&design.marks, budget).guided(&design.guides, budget);
     // Each automatic shape is cut to its clips first, so that what shows of it is digitized and hides others.
     let cut = clips::cut(design, budget, &mut diagnostics);
     let design = cut.as_ref().unwrap_or(design);
     let elements = design.elements();
     // Each automatic element's settings of the rules, read once: none for an element with settings, or with a
     // setting that doesn't read, which sews nothing.
-    let rules: Vec<Option<AutoParams>> =
+    let mut rules: Vec<Option<AutoParams>> =
         elements.iter().map(|element| if element.automatic { read(element, &mut diagnostics) } else { None }).collect();
     // The outlines of the areas that ask for it are smoothed before anything is measured (`REQ-AUTO-131`).
     let smoothed = smooth::outlines(design, &rules, budget, &mut diagnostics);
@@ -519,13 +525,17 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let background = neighbours::background(design, rules.first().and_then(Option::as_ref), budget);
     // They are the same each time a design is planned.
     let tours = rules.iter().flatten().next().is_some_and(|rules| rules.auto_tour);
-    let layers = again.as_ref().and_then(|again| again.layers.clone()).unwrap_or_else(|| {
-        let layers = neighbours::flattened(design, &rules, matches!(background, Some(Background::Found)), budget);
+    let found = matches!(background, Some(Background::Found));
+    let (layers, letters) = again.as_ref().and_then(|again| again.layers.clone()).unwrap_or_else(|| {
+        let (layers, letters, said) = layered(design, &rules, found, budget);
+        diagnostics.extend(said);
         if let Some(again) = again.as_mut().filter(|_| tours) {
-            again.layers = Some(layers.owned());
+            again.layers = Some((layers.owned(), letters.clone()));
         }
-        layers
+        (layers, letters)
     });
+    letters.keep(&mut rules);
+    marks.letters = letters;
     // Thin lines, such as the strands of fur a photo traces into, merge into the areas beside them.
     let (layers, merges, would) = neighbours::lines_merged(layers, (&rules, &others), design.settings.min_satin_stroke_width, &marks, budget);
     let mut tally = style::Tally::default();
@@ -636,6 +646,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // The elements with settings that are set as digitizing's own sew as it made them too (`REQ-AUTO-143`).
     let mut base = beside.base;
     ground::opened(&mut elements, &made, &base, budget);
+    let feet = letter_marks::tied(&mut elements, &beside.marked, &made, budget);
     if glyphs.is_empty() {
         openings::opened(&mut elements, &made, &base, budget);
     }
@@ -646,7 +657,24 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // Only an order that the strict rules wouldn't allow can be thicker than the strict one (`REQ-AUTO-189`).
     let once = lowest.filter(|_| once && !beside.strict).map(|rules| rules.auto_thread_once_tolerance_fills);
     let whole = toured.then_some(beside.told);
-    Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed: Framed::default(), crowding }
+    Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed: Framed::default(), feet, crowding }
+}
+
+/// The layers of `design` flattened by `rules`, its background `found` or not, with the pieces of its letters (`REQ-AUTO-255`) and
+/// what is said when finding those needs more work than `budget`. Where every speck of a shape is a letter's piece the layers are
+/// flattened again without its smallest area, so that the ground lies whole under them.
+fn layered<'d>(design: &'d Design, rules: &[Option<AutoParams>], found: bool, budget: &Budget) -> (Flattened<'d>, Letters, Option<Diagnostic>) {
+    let layers = neighbours::flattened(design, rules, found, budget);
+    let letters = match letter_pieces::found(&layers, rules, &mut budget.meter()) {
+        Ok(letters) => letters,
+        Err(_) => return (layers, Letters::default(), Some(letter_pieces::unfound(budget))),
+    };
+    if letters.shapes.is_empty() {
+        return (layers, letters, None);
+    }
+    let mut kept = rules.to_vec();
+    letters.keep(&mut kept);
+    (neighbours::flattened(design, &kept, found, budget), letters, None)
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour
@@ -661,14 +689,16 @@ pub fn as_merged(design: &Design, budget: &Budget) -> Result<Design, Diagnostic>
     let cut = clips::cut(design, budget, &mut diagnostics);
     let cut = cut.as_ref().unwrap_or(design);
     let elements = cut.elements();
-    let rules: Vec<Option<AutoParams>> =
+    let mut rules: Vec<Option<AutoParams>> =
         elements.iter().map(|element| if element.automatic { read(element, &mut diagnostics) } else { None }).collect();
     let smoothed = smooth::outlines(cut, &rules, budget, &mut diagnostics);
     let cut = smoothed.as_ref().unwrap_or(cut);
     let elements = cut.elements();
     let background = neighbours::background(cut, rules.first().and_then(Option::as_ref), budget);
-    let layers = neighbours::flattened(cut, &rules, matches!(background, Some(Background::Found)), budget);
-    let marks = Marks::of(&design.marks, budget);
+    let (layers, letters, _) = layered(cut, &rules, matches!(background, Some(Background::Found)), budget);
+    letters.keep(&mut rules);
+    let mut marks = Marks::of(&design.marks, budget);
+    marks.letters = letters;
     let (_, merges, _) = neighbours::lines_merged(layers, (&rules, &[]), cut.settings.min_satin_stroke_width, &marks, budget);
     let mut drawn = design.elements().to_vec();
     let mut taken = Labels::default();
@@ -926,16 +956,18 @@ fn sewn(
     let mut rooms = glyph.map(|(_, rooms)| rooms.beside.iter());
     // A glyph whose text runs sews its narrow parts as rows (`REQ-FONT-068`).
     let rows = glyph.is_some_and(|(lettering, _)| lettering.strokes == Some(letters::Strokes::Run));
+    // A picture's dot sews as rows where it is large enough for them (`REQ-AUTO-257`).
+    let dots = !self::glyph(element) && rules.auto_keep_letters;
     for along in sorted.along {
-        let Some(along) = rows::taken(gathered.as_mut(), along) else { continue };
+        let Some(along) = rows::taken(gathered.as_mut(), along, dots) else { continue };
         let (pieces, painted) = match along {
             // A glyph's part too short for its lines, a dot, still runs round its outline (`REQ-FONT-067`).
             narrow::Along::Narrow(narrow) if rows && !letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => {
                 (vec![small_rows::sewn(&rest, &narrow.part)], narrow.part)
             }
             narrow::Along::Narrow(narrow) => {
-                // A glyph's part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`).
-                let path = if glyph.is_some() && letters::round(&narrow.lines, REFERENCE.min_stitch.get()) {
+                // A part too short for its lines, a dot, runs round its outline (`REQ-FONT-067`, `REQ-AUTO-257`).
+                let path = if (glyph.is_some() || dots) && letters::round(&narrow.lines, REFERENCE.min_stitch.get()) {
                     outline(std::slice::from_ref(&narrow.part))
                 } else {
                     Path { subpaths: narrow.lines.iter().filter_map(subpath).collect() }

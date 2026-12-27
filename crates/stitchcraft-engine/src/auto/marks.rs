@@ -9,6 +9,9 @@
 //! away. A part partly inside is decided as if there were no mark, since cutting it at the mark's edge
 //! would sew an edge the picture doesn't have.
 //!
+//! **Letters' pieces.** The specks that `super::letter_pieces` found to be pieces of letters are kept the same way
+//! ([`Marks::letters`]), as if a mark held each: they are no specks and no thin lines. No mark is said to have kept them.
+//!
 //! **Read once.** Each mark's area is read once for a plan ([`Marks::of`]), with the budget's work to
 //! itself. Testing a part costs a unit for each mark it is looked at for, and when the box round the part
 //! lies in the box round the mark, a unit for each of its points and each segment of the mark, charged to
@@ -23,8 +26,10 @@ use std::cell::Cell;
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter};
 
 use super::guides::Guides;
+use super::letter_pieces::Letters;
 use crate::design::mark::{Area, Mark, bounds};
-use crate::normalize::region::Polygon;
+use crate::normalize::region::geom::Envelope;
+use crate::normalize::region::{Polygon, SAME};
 
 /// The marks of a design as automatic digitizing tests parts against them, with what they kept.
 #[derive(Debug, Default)]
@@ -35,6 +40,17 @@ pub(crate) struct Marks {
     unread: Vec<Diagnostic>,
     /// The design's guides, read beside the marks (`REQ-AUTO-109`).
     pub(crate) guides: Guides,
+    /// The specks that are pieces of letters (`REQ-AUTO-255`).
+    pub(super) letters: Letters,
+}
+
+/// What keeps a part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Keeper {
+    /// The mark at this place among those that read.
+    Mark(usize),
+    /// Its letter ([`Letters`]).
+    Letter,
 }
 
 /// A mark whose area reads, and what it kept.
@@ -68,7 +84,7 @@ impl Marks {
                 }
             }
         }
-        Marks { read, unread, guides: Guides::default() }
+        Marks { read, unread, guides: Guides::default(), letters: Letters::default() }
     }
 
     /// The marks with the guides `guides` read beside them ([`Guides::of`]).
@@ -76,9 +92,16 @@ impl Marks {
         Marks { guides: Guides::of(guides, budget), ..self }
     }
 
-    /// The first mark that holds every point of `part`'s outline, by its place among the marks that read,
-    /// with `meter`'s work; `None` when none does, and without work when there are no marks.
-    pub(crate) fn holding(&self, part: &Polygon, meter: &mut Meter) -> Result<Option<usize>, Exhausted> {
+    /// What keeps `part`: the letter it is a piece of, or the first mark that holds every point of its outline, with
+    /// `meter`'s work; `None` when none does, and without work when there are neither.
+    pub(crate) fn holding(&self, part: &Polygon, meter: &mut Meter) -> Result<Option<Keeper>, Exhausted> {
+        if !self.letters.kept.is_empty() {
+            meter.charge(u64::try_from(self.letters.kept.len().saturating_add(part.outline.len())).unwrap_or(u64::MAX))?;
+            let bounds = Envelope::of(&part.outline);
+            if self.letters.kept.iter().any(|kept| kept.like(&bounds, SAME)) {
+                return Ok(Some(Keeper::Letter));
+            }
+        }
         if self.read.is_empty() {
             return Ok(None);
         }
@@ -92,36 +115,41 @@ impl Marks {
             }
             meter.charge(points.saturating_mul(mark.area.cost()))?;
             if part.outline.iter().all(|p| mark.area.holds((p.x(), p.y()))) {
-                return Ok(Some(at));
+                return Ok(Some(Keeper::Mark(at)));
             }
         }
         Ok(None)
     }
 
-    /// For each of `parts`, the mark that holds it ([`Marks::holding`]), each part held counted for the
+    /// For each of `parts`, what keeps it ([`Marks::holding`]), each part held counted for the
     /// mark, with `meter`'s work.
-    pub(crate) fn held(&self, parts: &[Polygon], meter: &mut Meter) -> Result<Vec<Option<usize>>, Exhausted> {
+    pub(crate) fn held(&self, parts: &[Polygon], meter: &mut Meter) -> Result<Vec<Option<Keeper>>, Exhausted> {
         let mut held = Vec::with_capacity(parts.len());
         for part in parts {
-            let at = self.holding(part, meter)?;
-            if let Some(mark) = at.and_then(|at| self.read.get(at)) {
+            let keeper = self.holding(part, meter)?;
+            if let Some(mark) = keeper.and_then(|keeper| self.mark(keeper)) {
                 mark.held.set(mark.held.get() + 1);
             }
-            held.push(at);
+            held.push(keeper);
         }
         Ok(held)
     }
 
-    /// Counts a speck that the mark at `at` keeps.
-    pub(crate) fn kept_speck(&self, at: usize) {
-        if let Some(mark) = self.read.get(at) {
+    /// The mark that `keeper` is, if it is one.
+    fn mark(&self, keeper: Keeper) -> Option<&Read> {
+        if let Keeper::Mark(at) = keeper { self.read.get(at) } else { None }
+    }
+
+    /// Counts a speck that `keeper` keeps, for its mark.
+    pub(crate) fn kept_speck(&self, keeper: Keeper) {
+        if let Some(mark) = self.mark(keeper) {
             mark.specks.set(mark.specks.get() + 1);
         }
     }
 
-    /// Counts a thin line that the mark at `at` keeps.
-    pub(crate) fn kept_line(&self, at: usize) {
-        if let Some(mark) = self.read.get(at) {
+    /// Counts a thin line that `keeper` keeps, for its mark.
+    pub(crate) fn kept_line(&self, keeper: Keeper) {
+        if let Some(mark) = self.mark(keeper) {
             mark.lines.set(mark.lines.get() + 1);
         }
     }

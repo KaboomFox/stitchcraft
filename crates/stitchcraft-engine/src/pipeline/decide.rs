@@ -200,6 +200,7 @@ mod tests {
             once: None,
             whole: None,
             framed: Framed::default(),
+            feet: Default::default(),
             crowding: Default::default(),
         }
     }

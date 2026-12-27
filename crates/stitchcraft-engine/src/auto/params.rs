@@ -46,6 +46,8 @@ pub const OPEN_LETTERS: &str = "auto_open_letters";
 pub const SATIN_FRAMES: &str = "auto_satin_frames";
 /// The key of the switch that joins the letters of a word at their foot (`REQ-AUTO-253`, `REQ-FONT-071`).
 pub const JOIN_LETTERS: &str = "auto_join_letters";
+/// The key of the switch that keeps the thin letters of a picture and the dots of its letters (`REQ-AUTO-255`).
+pub const KEEP_LETTERS: &str = "auto_keep_letters";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
 /// The key of the switch that threads each thread once where the shapes allow it.
@@ -576,6 +578,15 @@ params! {
         /// through the word, and most of those over 1 mm are jumps to cut by hand.
         auto_join_letters: Toggle = "true", label "Join letters at their foot",
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Whether the small pieces of a picture's letters are sewn: a light `I`, the dot of an `i`, an accent. On, the default, a part
+        /// smaller than `auto_min_area_mm2` is kept when it stands in a word of 3 or more pieces of one thread, or nearer to a
+        /// letter of one than half its height. On a coloured ground it must stand off the ground and be 0.2 mm wide or more.
+        /// It sews as rows, right before its letter, and the thread reaches it up the letter's stem. Off, such a piece is
+        /// a speck like any other: it merges into the area beside it, or is left out unless it lies within 1 mm of its shape.
+        /// Turn it off where scraps beside the letters of a JPEG file sew.
+        auto_keep_letters: Toggle = "true", label "Keep thin letters and dots",
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }
 
@@ -649,12 +660,13 @@ mod tests {
                     CORNERS_MITRED,
                     OPEN_LETTERS,
                     SATIN_FRAMES,
-                    JOIN_LETTERS
+                    JOIN_LETTERS,
+                    KEEP_LETTERS
                 ]
             ]
             .concat()
         );
-        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, frames in satin, and letters joined at their foot,
+        // The bounds, the base layer's offset and rows, the 2 limits of the cover's check, the 4 limits of the thickness and its cap, the switches of the details and of one threading, the tolerance of one threading, the turns ordered whole, the smoothing, the overlap under a column and the reach under one, the row ends kept clear, the stops before jumps, letters sewn onward, the corners mitred, small letters kept open, frames in satin, letters joined at their foot, and thin letters kept,
         // are the advanced settings, which no dialog shows.
         let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
         assert_eq!(
@@ -682,7 +694,8 @@ mod tests {
                     CORNERS_MITRED,
                     OPEN_LETTERS,
                     SATIN_FRAMES,
-                    JOIN_LETTERS
+                    JOIN_LETTERS,
+                    KEEP_LETTERS
                 ]
             ]
             .concat()
