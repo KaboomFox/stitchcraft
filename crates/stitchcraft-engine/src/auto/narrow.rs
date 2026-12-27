@@ -1255,6 +1255,18 @@ mod tests {
             |part: &Polygon, rules: &AutoParams, glyph: bool| tiny_dot(part, &By { rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph });
         assert!(runs(&tiny, &on, false));
         assert!(!runs(&small, &on, false) && !runs(&tiny, &off, false) && !runs(&tiny, &on, true));
+        // Regular octagons of 0.18 and 0.25 mm², which have no centre line, of a shape whose every dot is kept: the smaller
+        // leaves the fill.
+        let octagon = |r: f64| {
+            let mut corners = circle(0.0, 0.0, r, 8, 0.5);
+            corners.reverse();
+            Polygon { outline: geom::closed(&corners), holes: Vec::new() }
+        };
+        let (tiny, small) = (octagon(0.25), octagon(0.3));
+        let (area, bounds) = (ElementId::new("area").unwrap(), Bounds { min_area: 0.0, ..bounds(1.0) });
+        let sorted = sorted(&area, vec![tiny.clone(), small.clone()], &bounds, by(&on), &mut Budget::DEFAULT.meter()).unwrap();
+        assert_eq!(sorted.along.iter().map(narrow_part).collect::<Vec<_>>(), [&tiny]);
+        assert_eq!(sorted.filled, [small]);
     }
 
     /// `part` sorted by `by` with `work` units.

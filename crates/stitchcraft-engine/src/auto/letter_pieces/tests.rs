@@ -173,6 +173,26 @@ fn req_auto_255_on_a_ground_most_of_the_edge_lies_on_it() {
 }
 
 #[test]
+fn req_auto_255_of_2_grounds_a_dot_lies_on_the_one_round_most_of_its_edge() {
+    // A dot on the seam of 2 grounds, the red one along its right side, whichever of them was sewn first.
+    let dot = || dot(NAVY, 0.6, 1.0);
+    let left = || piece(CREAM, &[(-5.0, -5.0), (3.6, -5.0), (3.6, -1.6), (3.0, -1.6), (3.0, -1.0), (3.6, -1.0), (3.6, 9.0), (-5.0, 9.0)], &[]);
+    let right = || rect(RED, (3.6, -5.0), (11.4, 14.0));
+    let ground = |first: Piece, second: Piece| {
+        let meter = &mut Budget::DEFAULT.meter();
+        Pieces::of(vec![first, second, dot()], meter).unwrap().ground(2, meter).unwrap()
+    };
+    assert_eq!((ground(left(), right()), ground(right(), left())), (Ground::On(0), Ground::On(1)));
+}
+
+#[test]
+fn req_auto_255_whether_a_letter_stands_off_its_ground_is_found_once() {
+    let mut pieces = Pieces::of(on(CREAM, stems(NAVY), dot(NAVY, 0.6, 1.0)), &mut Budget::DEFAULT.meter()).unwrap();
+    assert_eq!(pieces.stands(2, &mut Budget::DEFAULT.meter()), Ok(true));
+    assert_eq!(pieces.stands(2, &mut Budget { max_work: 0, ..Budget::DEFAULT }.meter()), Ok(true));
+}
+
+#[test]
 fn req_auto_255_a_ground_that_only_lies_round_a_dot_is_no_ground() {
     // A frame round the word that touches nothing in it: the dot lies on bare cloth.
     let frame = piece(CREAM, &corners((-5.0, -5.0), (20.0, 15.0)), &[&corners((-4.0, -4.0), (18.0, 13.0))]);

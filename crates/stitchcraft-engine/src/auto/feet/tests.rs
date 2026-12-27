@@ -275,6 +275,10 @@ fn req_auto_256_the_way_up_a_letter_of_a_picture_may_turn_once() {
     let found = way(&slab, true, &Budget::DEFAULT).unwrap();
     // Along the serif, a thread's width above the foot, to under the stem, and then up.
     assert!(matches!(&found[..], [knee, up] if (knee.y() - 14.6).abs() < 1e-9 && (11.0..12.0).contains(&knee.x()) && up.y() < 10.5), "{found:?}");
+    // So does one that stands across the middle of the hoop, where the places left of it are below 0.
+    let middle = part(&[(-0.5, 10.0), (0.5, 10.0), (0.5, 14.0), (2.0, 14.0), (2.0, 15.0), (-2.0, 15.0), (-2.0, 14.0), (-0.5, 14.0)]);
+    let found = climb(&piece(&middle), &piece(&rect((-0.3, 8.0), (0.6, 0.6))), p(-2.0, 15.0), true, &Budget::DEFAULT).unwrap();
+    assert!(matches!(&found[..], [knee, _] if (-1.0..0.0).contains(&knee.x())), "{found:?}");
     // A letter in 2 pieces, the head apart from the foot, has none.
     let foot = part(&[(10.0, 14.0), (14.0, 14.0), (14.0, 15.0), (10.0, 15.0)]);
     let two = Piece { area: vec![rect((11.5, 10.0), (1.0, 2.0)), foot], ..piece(&slab) };
