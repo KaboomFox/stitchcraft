@@ -1,6 +1,6 @@
 # Image to embroidery
 
-<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
+<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/normalize/stretch.rs, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
@@ -707,7 +707,7 @@ A drawing with each of these, with the setting off and on:
 - **What is hidden isn't sewn.** The [layers](#neighbours) find what shows of a line as they do for an area. A line is hidden where shapes drawn after it
   cover its whole width, and where a line of its own colour lies already. It sews on for 0.6 mm there, so that no cloth
   opens, and that end has no cap. A gap too short to save a millimetre is sewn through, so a line that crosses
-  another isn't cut.
+  another isn't cut. A piece keeps the curves the line is drawn with (`stitchcraft_engine::normalize::stretch`).
 - **A line that goes back over itself sews once.** It starts where it folds. A short way back, as in a mouth drawn 2 mm
   wide, is left out.
 - **A fill's own border is part of the fill.** What shows of it joins the fill's region, and the rows cover it.

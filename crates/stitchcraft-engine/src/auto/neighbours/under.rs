@@ -702,7 +702,7 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     for later in near_later(shapes, index, &bounds, meter)? {
         let line = reach.line.is_some() && drawn_line(shapes, later);
         let part = less && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later) && (!reach.touching || shapes.touching(later));
-        let mut columns = if line { Some(&mut of_lines) } else { Some(&mut of_parts).filter(|_| part) };
+        let mut columns = if line { Some(&mut of_lines) } else { part.then_some(&mut of_parts) };
         let over = if line { shapes.paint(later).map_or(&[][..], |(_, parts)| parts) } else { covers(shapes, index, later) };
         covering.extend_from_slice(over);
         if let Some(columns) = &mut columns {

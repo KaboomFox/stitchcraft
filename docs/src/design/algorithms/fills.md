@@ -125,7 +125,8 @@ the faces that the rings of 2 regions bound, the union keeps those some ring win
 intersection those wound -2 times. The difference first reverses the second region's rings, then keeps the
 faces wound -1 times. A region grows or shrinks by each part's offset curves, with round corners
 (`normalize::offset`), and the parts grown are joined, since they may then overlap. An intersection leaves out
-the parts of either region that no part of the other comes near, and a difference those of the second.
+the parts of either region that no part of the other comes near, and a difference those of the second. What a difference takes
+away may overlap itself, so its parts aren't joined first.
 The parts are taken in groups, each part's bounds within 2⁻²⁰ mm of another's of its group, about 32,000
 cells of the grid. The rings of 2 groups then neither meet nor bend each other's edges, and their points
 are numbered in the same order with the others there or not. So each group's faces, rings and parts come
