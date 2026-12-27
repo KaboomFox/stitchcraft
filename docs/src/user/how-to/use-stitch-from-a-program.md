@@ -11,11 +11,8 @@ command's answer as JSON.
 
 `stitch describe` prints JSON about the program you run. It lists the commands with their arguments, the
 exit statuses, the embroidery parameters as a JSON Schema, the diagnostics and the machine profiles. Name one
-part to get that part alone:
-
-```console
-{{#include ../reference/generated/describe-exit-statuses.txt}}
-```
+part to get that part alone, as in `stitch describe commands`. The [command line](../reference/cli.md#stitch-describe)
+page lists the parts.
 
 ## Reports as JSON
 
