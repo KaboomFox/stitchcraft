@@ -2,7 +2,7 @@ use std::f64::consts::PI;
 
 use stitchcraft_core::ElementId;
 use stitchcraft_engine::design::{Cap, DesignSettings};
-use stitchcraft_plan::{ColorBlock, ElementRef, Provenance, StitchKind, Thread};
+use stitchcraft_plan::{ColorBlock, ElementRef, Provenance, Rgb, StitchKind, Thread};
 
 use super::likeness::{KEPT, Part};
 use super::*;
@@ -155,7 +155,7 @@ fn a_line_paints_its_caps_and_corners_as_drawn() {
 
 #[test]
 fn the_background_is_bare_fabric_but_for_what_shows_of_it_inside_the_picture() {
-    // A blue square 40 mm wide under a red ring round (20, 20), 20 mm across round a hole 10 mm across, all
+    // A white square 40 mm wide under a red ring round (20, 20), 20 mm across round a hole 10 mm across, all
     // automatic: the square is the picture's background, and the ring's hole shows it inside the picture.
     let disc = |r: f64| {
         (0..72)
@@ -167,7 +167,7 @@ fn the_background_is_bare_fabric_but_for_what_shows_of_it_inside_the_picture() {
     let (outer, mut inner) = (disc(10.0), disc(5.0));
     inner.reverse();
     let ring = automatic(fill("ring", &[&outer, &inner], &RED, &[]));
-    let picture = design(vec![automatic(square("backdrop", (0.0, 0.0), 40.0, &BLUE)), ring.clone()]);
+    let picture = design(vec![automatic(square("backdrop", (0.0, 0.0), 40.0, &Thread::new(Rgb::new(255, 255, 255)))), ring.clone()]);
     // Nothing sewn: the ring and its hole are bare, but not the backdrop round the ring.
     let bare = unsewn(&picture, &plan(&[(&RED, Vec::new())]));
     assert!((bare.largest - PI * 100.0).abs() < 2.0, "{bare:?}");

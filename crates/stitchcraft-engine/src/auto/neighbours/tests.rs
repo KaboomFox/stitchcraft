@@ -388,6 +388,19 @@ fn req_auto_009_the_box_goes_round_the_curves_and_not_round_their_handles() {
 }
 
 #[test]
+fn req_auto_269_an_area_runs_at_most_along_the_sides_that_its_bounds_reach() {
+    let of = |min_x: f64, min_y: f64, max_x: f64, max_y: f64| Envelope { min_x, min_y, max_x, max_y };
+    let sides = of(10.0, 20.0, 40.0, 40.0);
+    assert_eq!(paper::whole(&sides), 100.0);
+    let most = |bounds: Envelope| paper::most_along(&bounds, &sides);
+    // On the sides or past them it may run along each of them, and inside them along none.
+    assert_eq!([most(of(10.0, 20.0, 40.0, 40.0)), most(of(0.0, 0.0, 90.0, 90.0)), most(of(11.0, 21.0, 39.0, 39.0))], [100.0, 100.0, 0.0]);
+    // From one side as far as it goes: the left third, the right third, the lower half and the upper half.
+    assert_eq!([most(of(5.0, 15.0, 20.0, 45.0)), most(of(30.0, 15.0, 45.0, 45.0))], [40.0, 40.0]);
+    assert_eq!([most(of(5.0, 15.0, 45.0, 30.0)), most(of(5.0, 30.0, 45.0, 45.0))], [50.0, 50.0]);
+}
+
+#[test]
 fn a_part_the_background_leaves_runs_along_the_sides_its_edges_lie_on_and_along_the_outlines_elsewhere() {
     let sides = Envelope { min_x: 0.0, min_y: 0.0, max_x: 30.0, max_y: 20.0 };
     let lengths = |part: &Polygon| background::lengths(part, &sides, &mut Budget::DEFAULT.meter()).unwrap();

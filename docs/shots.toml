@@ -1123,6 +1123,29 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-ground-picture"
+kind = "picture"
+fixture = "docs/fixtures/coloured-ground.svg"
+scale = 8.0
+alt = "A logo on a navy ground that reaches the picture's edges. A gold square ring holds a red square. Beside it stand the letters O and D in white over a gold bar."
+
+[[shot]]
+id = "auto-ground"
+kind = "stitch"
+fixture = "docs/fixtures/coloured-ground.svg"
+auto = true
+scale = 8.0
+style = "realistic"
+layout = "rows"
+fabric = "#9aa9b8"
+allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-I0931", "SC-I0933", "SC-I1119", "SC-W0307", "SC-W0906", "SC-W0913"]
+alt = "The logo sewn 2 ways on grey-blue cloth. Above, navy thread fills the whole ground round the gold ring, the letters O and D and the gold bar, and inside them. Below, only the ring, the red square, the letters and the bar are sewn, and the cloth shows everywhere else."
+panels = [
+  { caption = "the ground sewn, the default" },
+  { caption = "the ground left out, for cloth of its colour", params = { auto_paper = "any" } },
+]
+
+[[shot]]
 id = "auto-badge"
 kind = "stitch"
 fixture = "docs/fixtures/traced-badge.svg"
@@ -1589,9 +1612,12 @@ fixture = "docs/fixtures/layered-landscape.svg"
 auto = true
 style = "realistic"
 scale = 6.0
-panels = [{ caption = "logo style", auto_style = "logo" }, { caption = "photo style", auto_style = "photo" }]
+panels = [
+  { caption = "the sky left out, `auto_paper=any`", auto_style = "photo", params = { auto_paper = "any" } },
+  { caption = "the sky sewn", auto_style = "photo" },
+]
 allow = ["SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915", "SC-I0907", "SC-I0902", "SC-I0931"]
-alt = "The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with a thin jump thread from the sun to the hills that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
+alt = "The landscape digitized automatically in the photo style, 2 ways. On the left the sky is left out, and the fabric shows above the hills round the sun and the tree. On the right the sky sews as a light blue tatami fill under the whole picture, and no fabric shows."
 
 [[shot]]
 id = "alpine-night"

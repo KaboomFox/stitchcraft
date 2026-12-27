@@ -1,11 +1,12 @@
 //! The plain paper round a flat picture (`REQ-AUTO-264`), the holes that show it (`REQ-AUTO-265`), the holes that show a ground
-//! of their own colour (`REQ-AUTO-266`), and the setting that says how much of it is left out (`REQ-AUTO-267`).
+//! of their own colour (`REQ-AUTO-266`), the setting that says how much of it is left out (`REQ-AUTO-267`), and a ground in a
+//! colour that paper can't have (`REQ-AUTO-269`).
 
 // Test code may unwrap and index (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
-use stitchcraft_core::{Budget, Code, math};
-use stitchcraft_engine::auto::{IGNORE_BACKGROUND, PAPER, PAPER_INSIDE, PAPER_LOWEST, as_merged, digitized};
+use stitchcraft_core::{Budget, Code, Diagnostic, math};
+use stitchcraft_engine::auto::{IGNORE_BACKGROUND, PAPER, PAPER_ANY, PAPER_INSIDE, PAPER_LOWEST, as_merged, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Segment, Shape, Subpath};
 use stitchcraft_engine::normalize::region;
 use stitchcraft_plan::{Rgb, Thread};
@@ -88,7 +89,7 @@ fn req_auto_264_paper_runs_along_more_than_half_of_the_sides_or_lies_in_2_corner
     assert_eq!(panel(20.0), ["panel", "rest"], "a picture half white, half blue");
     assert_eq!(panel(21.0), ["rest"]);
     // The corners cut off a patch that fills the picture, `n` of them white and the others green.
-    // Drawn before it, so that the patch isn't the lowest shape, whose background may have any colour.
+    // Drawn before it, as a tracer draws the commonest colour first only where it is that.
     let corners = |n: usize, corner: [&[(f64, f64)]; 4], patch: &[(f64, f64)]| {
         let mut elements = Vec::new();
         for (at, corner) in corner.iter().enumerate() {
@@ -193,8 +194,8 @@ fn req_auto_264_the_box_goes_round_what_the_shapes_cover_and_not_round_the_handl
         elements
     };
     assert_eq!(names(bent(&WHITE)), ["patch"]);
-    // The same of a background, which may have any colour (REQ-AUTO-009).
-    let mut elements = bent(&RED);
+    // The same of the background, the lowest shape (REQ-AUTO-009).
+    let mut elements = bent(&WHITE);
     elements.reverse();
     let (names, said) = sewn(elements);
     assert_eq!(names, ["patch"]);
@@ -223,12 +224,12 @@ fn req_auto_265_the_holes_of_letters_on_the_paper_are_left_out_with_it() {
         // A tracer leaves slivers beside it, here of 0.7 and 0.9 mm²: 9 tenths of the hole are enough.
         assert_eq!([0.91, 0.88].map(|fills| self::names(letter(3.6, fills, lowest)).len()), [1, 2], "{lowest}");
     }
-    // A background of a colour that paper hasn't keeps what shows of it inside the picture (REQ-AUTO-009).
+    // A ground of another colour sews, and what shows of it in the letter is a part of it (REQ-AUTO-266, REQ-AUTO-269).
     let mut elements = letter(2.0, 1.0, true);
     for at in [0, 2] {
         elements[at].thread = RED;
     }
-    assert_eq!(names(elements), ["inside", "ring"]);
+    assert_eq!(names(elements), ["paper", "ring"]);
     // White larger than the hole, under the letter, is drawn there.
     let mut elements = letter(2.0, 1.0, false);
     elements[0] = area("inside", &WHITE, &[&of((11.0, 11.0), (19.0, 19.0))]);
@@ -425,6 +426,9 @@ fn req_auto_268_a_thin_rim_of_nearly_the_papers_colour_round_the_drawing_is_left
         let (pale, grey) = (Thread::new(Rgb::new(225, 227, 242)), Thread::new(Rgb::new(209, 209, 209)));
         assert_eq!([&WHITE, &CREAM].map(|paper| self::names(rimmed(paper, &pale, (24.0, 0.4), lowest)).len()), [1, 2], "{lowest}");
         assert_eq!(self::names(rimmed(&WHITE, &grey, (24.0, 0.4), lowest)), ["patch", "strip"]);
+        // Nor is a shade that paper can't have, though it lies as near to a light grey one.
+        let [light, darker] = [221, 205].map(|level| Thread::new(Rgb::new(level, level, level)));
+        assert_eq!(self::names(rimmed(&light, &darker, (24.0, 0.4), lowest)), ["patch", "strip"], "{lowest}");
         // Only the lowest shape is left out where that is asked.
         let kept = self::names(with(rimmed(&CREAM, &WHITE, (24.0, 0.4), lowest), PAPER, PAPER_LOWEST));
         assert!(kept.contains(&"strip".to_string()), "{kept:?}");
@@ -510,14 +514,21 @@ fn req_auto_264_a_search_that_needs_more_work_than_the_budget_has_leaves_the_pap
     }
     let least = format!("warning SC-W0906: Finding the picture's plain paper needed more than the work budget of {low} units, so none is left out.");
     assert_eq!(said(low), [least]);
-    // With less than the background needs, the lowest shape may be it, so no paper is looked for.
-    let unknown = said(100);
-    assert!(unknown.len() == 1 && unknown[0].contains("background") && !unknown[0].contains("plain paper"), "{unknown:?}");
+    // White as the lowest shape may be the background. With a budget too small to say so, no paper is looked for.
+    let mut lowest = patch_on(&WHITE);
+    lowest.reverse();
+    let lowest = Design::new(unbased(lowest), DesignSettings::default()).unwrap();
+    let unknown = |work: u64| -> Vec<String> {
+        let (_, said) = digitized(&lowest, &Budget { max_work: work, ..Budget::DEFAULT });
+        said.iter().filter(|said| said.code == Code::AutoBackground).map(ToString::to_string).collect()
+    };
+    let unknown = (1..1000).map(unknown).find(|said| said.iter().any(|said| said.contains("whether this area"))).unwrap();
+    assert!(unknown.len() == 1 && !unknown[0].contains("plain paper"), "{unknown:?}");
 }
 
 #[test]
 fn req_auto_264_a_design_without_a_colour_of_papers_or_one_that_2_areas_have_costs_no_search() {
-    // The lowest shape sews its background, so nothing else looks for one. The budget is too small for any search.
+    // The lowest shape is blue, so it is no paper, and no shape lies round the picture. The budget is too small for any search.
     let said = |third: &Thread| {
         let mut elements =
             vec![patch(), area("red", &RED, &[&of((10.0, 10.0), (20.0, 20.0))]), area("third", third, &[&of((22.0, 10.0), (30.0, 20.0))])];
@@ -527,6 +538,14 @@ fn req_auto_264_a_design_without_a_colour_of_papers_or_one_that_2_areas_have_cos
         said.iter().filter(|said| said.code == Code::AutoBackground).count()
     };
     assert_eq!([&Thread::new(Rgb::new(0, 160, 0)), &RED, &WHITE].map(said), [0, 1, 1]);
+    // Of 2 colours side by side, one that reaches past the middle may be a ground, and is looked at (REQ-AUTO-269).
+    let halves = |at: f64| {
+        let halves = vec![area("left", &BLUE, &[&of((0.0, 0.0), (at, 30.0))]), area("right", &RED, &[&of((at, 0.0), (40.0, 30.0))])];
+        let design = Design::new(unbased(halves), DesignSettings::default()).unwrap();
+        let (_, said) = digitized(&design, &Budget { max_work: 5, ..Budget::DEFAULT });
+        said.iter().filter(|said| said.code == Code::AutoBackground).count()
+    };
+    assert_eq!([20.0, 21.0].map(halves), [0, 1]);
 }
 
 #[test]
@@ -534,4 +553,129 @@ fn req_auto_264_a_plan_is_compared_with_the_picture_without_its_paper() {
     // `as_merged` looks at the shapes that sew: the design it gives has the paper still, and no line merged into it.
     let design = Design::new(unbased(patch_on(&WHITE)), DesignSettings::default()).unwrap();
     assert_eq!(as_merged(&design, &Budget::DEFAULT).unwrap(), design);
+}
+
+/// What is said of the ground of `elements` in a colour that paper can't have, with how to leave it out.
+fn grounds(elements: Vec<Element>) -> Vec<(String, String, String)> {
+    let design = Design::new(unbased(elements), DesignSettings::default()).unwrap();
+    let (_, said) = digitized(&design, &Budget::DEFAULT);
+    let of = |said: &Diagnostic| (said.element.as_ref().unwrap().to_string(), said.to_string(), said.fix.as_ref().unwrap().describe());
+    said.iter().filter(|said| said.code == Code::AutoGround).map(of).collect()
+}
+
+/// `elements` with a ground of any colour left out, and no base layer, which goes by the setting of the lowest shape that is left.
+fn left_out(elements: Vec<Element>) -> Vec<Element> {
+    with(with(elements, PAPER, PAPER_ANY), "auto_base_layer", "false")
+}
+
+const BLACK: Thread = Thread::new(Rgb::new(0, 0, 0));
+
+/// White on black, 40 by 30 mm: a ring and a black window in it, on the ground, which lies lowest or last. In the ring, a letter.
+fn on_black(lowest: bool) -> Vec<Element> {
+    let mut elements = vec![
+        area("ground", &BLACK, &[&of((0.0, 0.0), (40.0, 30.0)), &hole((5.0, 5.0), (35.0, 25.0))]),
+        area("ring", &WHITE, &[&of((5.0, 5.0), (35.0, 25.0)), &hole((8.0, 8.0), (32.0, 22.0))]),
+        area("window", &BLACK, &[&of((8.0, 8.0), (32.0, 22.0)), &hole((15.0, 12.0), (19.0, 18.0))]),
+        area("letter", &WHITE, &[&of((15.0, 12.0), (19.0, 18.0))]),
+    ];
+    if !lowest {
+        elements.rotate_left(1);
+    }
+    elements
+}
+
+#[test]
+fn diag_sc_i0933_a_ground_in_a_colour_that_paper_cannot_have_sews_and_is_named() {
+    let told = (
+        "ground".to_string(),
+        "info SC-I0933: This area is the ground of the picture, #000000, and it sews.".to_string(),
+        "On cloth of that colour, leave it out: set `auto_paper` to `any` (`stitch plan --set auto_paper=any`).".to_string(),
+    );
+    for lowest in [true, false] {
+        assert_eq!(sewn(on_black(lowest)), (["ground", "letter", "ring", "window"].map(String::from).to_vec(), Vec::new()));
+        assert_eq!(grounds(on_black(lowest)), std::slice::from_ref(&told), "{lowest}");
+    }
+    assert_eq!(Code::AutoGround.id(), "SC-I0933");
+}
+
+#[test]
+fn req_auto_269_any_leaves_out_a_ground_of_any_colour_and_what_shows_it() {
+    let out = "warning SC-W0906: This area is the ground of the picture, #000000, so it is left out as the picture's background.";
+    let window =
+        "warning SC-W0906: 1 area of the background's colour shows it through a hole of a shape on it, as inside an `o`, so it is left out too.";
+    for lowest in [true, false] {
+        let any = left_out(on_black(lowest));
+        assert_eq!(sewn(any.clone()), (vec!["letter".to_string(), "ring".to_string()], vec![out.to_string(), window.to_string()]), "{lowest}");
+        assert!(grounds(any).is_empty());
+    }
+    let design = Design::new(unbased(with(on_black(true), PAPER, PAPER_ANY)), DesignSettings::default()).unwrap();
+    let (_, said) = digitized(&design, &Budget::DEFAULT);
+    let fix = said.iter().find(|said| said.code == Code::AutoBackground).unwrap().fix.as_ref().unwrap().describe();
+    assert_eq!(fix, "To sew it, leave `auto_paper` as it is, without `any`.");
+    // In a style that sews the background it is left out as well.
+    assert_eq!(names(with(left_out(on_black(true)), IGNORE_BACKGROUND, "false")), ["letter", "ring"]);
+    // Stacked, the ground lies whole under the picture and shows in the ring. It is gone there too.
+    let stacked = vec![
+        area("ground", &BLACK, &[&of((0.0, 0.0), (40.0, 30.0))]),
+        area("ring", &WHITE, &[&of((5.0, 5.0), (35.0, 25.0)), &hole((8.0, 8.0), (32.0, 22.0))]),
+    ];
+    assert_eq!(names(left_out(stacked)), ["ring"]);
+    // A ring of the ground's colour goes though it is no wider than a satin column, and one of white paper's.
+    for (thread, ring) in [(&BLACK, &WHITE), (&WHITE, &BLUE)] {
+        let elements = vec![
+            area("ground", thread, &[&of((-8.0, -8.0), (58.0, 48.0)), &hole((2.0, 2.0), (48.0, 38.0))]),
+            area("ring", ring, &[&of((2.0, 2.0), (48.0, 38.0)), &hole((4.0, 4.0), (46.0, 36.0))]),
+            area("strip", thread, &[&of((4.0, 4.0), (46.0, 36.0)), &hole((7.0, 7.0), (43.0, 33.0))]),
+            area("patch", &RED, &[&of((7.0, 7.0), (43.0, 33.0))]),
+        ];
+        assert_eq!(names(left_out(elements)), ["patch", "ring"]);
+    }
+    // Of the seal's white paper it leaves out what `inside` does.
+    for paper in [seal(), patch_on(&WHITE)] {
+        assert_eq!(names(with(paper.clone(), PAPER, PAPER_ANY)), names(with(paper, PAPER, PAPER_INSIDE)));
+    }
+    let mut lowest = seal();
+    lowest.rotate_right(1);
+    assert_eq!(names(with(lowest.clone(), PAPER, PAPER_ANY)), names(with(lowest, PAPER, PAPER_INSIDE)));
+}
+
+#[test]
+fn req_auto_269_a_border_a_half_and_a_picture_with_its_paper_have_no_coloured_ground() {
+    // A border drawn to the picture's edge, as wide as the widest satin column and a little wider.
+    let bordered = |wide: f64| {
+        let (from, to) = ((wide, wide), (60.0 - wide, 50.0 - wide));
+        vec![area("border", &BLACK, &[&of((0.0, 0.0), (60.0, 50.0)), &hole(from, to)]), area("panel", &RED, &[&of(from, to)])]
+    };
+    assert_eq!([7.0, 7.1].map(|wide| grounds(bordered(wide)).len()), [0, 1]);
+    assert_eq!([7.0, 7.1].map(|wide| names(left_out(bordered(wide))).len()), [2, 1]);
+    // A black ground with a red line round the picture, 3 mm from its edge: what the line encloses is wider.
+    let lined = vec![
+        area("rim", &BLACK, &[&of((0.0, 0.0), (60.0, 50.0)), &hole((3.0, 3.0), (57.0, 47.0))]),
+        area("line", &RED, &[&of((3.0, 3.0), (57.0, 47.0)), &hole((5.0, 5.0), (55.0, 45.0))]),
+        area("panel", &BLACK, &[&of((5.0, 5.0), (55.0, 45.0))]),
+    ];
+    assert_eq!(grounds(lined.clone()).len(), 1);
+    assert_eq!(names(left_out(lined)), ["line"]);
+    // 2 colours side by side: neither runs along more than half of the sides.
+    let halves = |at: f64| vec![area("left", &BLUE, &[&of((0.0, 0.0), (at, 30.0))]), area("right", &RED, &[&of((at, 0.0), (40.0, 30.0))])];
+    assert_eq!([20.0, 21.0].map(|at| grounds(halves(at)).len()), [0, 1]);
+    // A patch on its paper has none, nor a picture cut out of it, whose paper is looked for only as the lowest shape.
+    assert!(grounds(patch_on(&WHITE)).is_empty());
+    assert!(grounds(with(on_black(true), PAPER, PAPER_LOWEST)).is_empty());
+    assert!(grounds(with(on_black(true), IGNORE_BACKGROUND, "false")).is_empty());
+}
+
+#[test]
+fn req_auto_269_thin_rims_of_nearly_the_grounds_colour_go_with_it() {
+    // A strip 0.4 mm wide between a letter and its black ground, a shade from black, as a JPEG file leaves it, or in red.
+    let rimmed = |rim: &Thread| {
+        let elements = vec![
+            area("ground", &BLACK, &[&of((0.0, 0.0), (40.0, 30.0)), &hole((10.0, 9.6), (30.0, 20.0))]),
+            area("rim", rim, &[&of((10.0, 9.6), (30.0, 10.0))]),
+            area("letter", &WHITE, &[&of((10.0, 10.0), (30.0, 20.0))]),
+        ];
+        names(left_out(elements))
+    };
+    assert_eq!(rimmed(&Thread::new(Rgb::new(12, 12, 12))), ["letter"]);
+    assert_eq!(rimmed(&RED), ["letter", "rim"]);
 }

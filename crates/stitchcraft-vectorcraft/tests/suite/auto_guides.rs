@@ -18,7 +18,7 @@ use stitchcraft_vectorcraft::{VectorCraft, read_with};
 /// A green line 1 pt wide, as an appearance: how a person draws a guide over a picture.
 const LINE: &str = r#"{"items": [{"kind": "stroke", "paint": {"type": "solid", "color": {"model": "rgb", "r": 0, "g": 1, "b": 0}}, "width": 1}]}"#;
 /// A white fill, as an appearance.
-const WHITE: &str = r#"{"items": [{"kind": "fill", "paint": {"type": "solid", "color": {"model": "gray", "k": 1}}}]}"#;
+const WHITE: &str = r#"{"items": [{"kind": "fill", "paint": {"type": "solid", "color": {"model": "gray", "k": 0}}}]}"#;
 /// A blue fill, as an appearance.
 const BLUE: &str = r#"{"items": [{"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 1}}}]}"#;
 
