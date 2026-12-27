@@ -1,10 +1,23 @@
-//! The words of a picture: which of its fills are the letters of one, and how the thread goes from each to the next
-//! (`REQ-AUTO-253`, `docs/src/design/image-to-embroidery.md`).
+//! The openings of small letters (`REQ-AUTO-249`, `docs/src/design/image-to-embroidery.md` › The openings of small letters):
+//! the letters of a word sewn as rows turn their rows upright where that keeps more of their openings.
 //!
-//! The letters of a word go on to the next at the foot of both, or at their head (`super::feet`), sewn on as [`led`] says: a
-//! thread that crosses at half their height looks like a line struck through the word. What lies round a letter is known only
-//! once the shapes are in their order and cut to what they sew, so this comes last. A font file's glyphs are left alone: each is
-//! digitized by itself.
+//! **Why.** A row's thread lies half its width past the needle point at its end, and so 2 rows that end across an opening from
+//! each other cover most of it when it is under about a millimetre: the hole of an `e`, the slots of an `E`, the gap to the
+//! next letter. The strokes of small letters stand upright more often than they lie, so level rows end on most of the gaps,
+//! inside the letters and between them, and a small word sewed as a blob.
+//!
+//! **The rule** ([`opened`]). For each word the ends of level rows and of upright ones that lie on a narrow opening are
+//! counted ([`narrow_ends`]). Where level rows have more of them, the letters of the word turn together: a word whose
+//! letters sew some one way and some the other looks uneven. A turned letter
+//!
+//! - sews its rows upright, in sections (`generators::tatami::sew::sections`): the route over upright rows crosses rows
+//!   already sewn, which made a turned letter thicker than a level one;
+//! - goes on to the next letter at the foot of both, or at their head (`super::feet`), sewn on as [`led`] says: a thread that
+//!   crosses at half their height looks like a line struck through the word.
+//!
+//! The letters of a word that keeps its level rows are joined so too (`REQ-AUTO-253`, `auto_join_letters`), and otherwise sew as before. What lies round a letter is known only once the shapes are in their order and cut to
+//! what they sew, so this comes last. A font file's glyphs are left alone: each is digitized by itself, and the letters
+//! of one word would turn one by one.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,12 +25,27 @@ use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Point};
 use stitchcraft_params::{Family, StitchType};
 use stitchcraft_plan::Rgb;
 
-use super::feet::{self, OVER, near, places};
+use super::feet::{self, OVER, Reach, SEWN, TOUCHING, near, places};
 use super::{AutoParams, JOIN_LETTERS, rows};
 use crate::design::{Element, Shape};
-use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY};
+use crate::generators::tatami::rows::{Grid, rows as laid};
+use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, ROWS_ORDER};
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::{self, Polygon, SAME};
+
+/// An opening narrower than this along the rows, in millimetres, is narrow: the ends of the
+/// rows on both sides of it take half of it.
+const NARROW: f64 = 1.0;
+
+/// How many more of a word's level rows' ends than of its upright ones', as a share of all the level ones, lie on narrow
+/// openings before it turns. Below it both ways read alike, and the word keeps the rows it has.
+const MORE: f64 = 0.05;
+
+/// The angle of a turned letter's rows, in degrees.
+const UPRIGHT: &str = "90";
+
+/// The rows that a word's openings are looked at along, in millimetres apart: a fill's own spacing.
+const LOOKED: f64 = 0.25;
 
 /// The widest strokes on average, in millimetres, of a letter that the rules fill whole for its uneven strokes and that
 /// turns with its word: about what a satin column would sew. A wider shape is no letter of a small word.
@@ -44,6 +72,16 @@ const ALONE: f64 = 0.8;
 /// How far apart a letter's edge is looked at, and how far beside it, for what it lies on, in millimetres.
 const EDGE: (f64, f64) = (0.5, 0.15);
 
+/// How the letters of a turned word are joined with `auto_join_letters` off. The longest thread sewn from one to the next is
+/// 1.5 mm: letters set wide stand a millimetre and a bit apart, and jumps that short are cut by nobody.
+const TURNED: Reach = Reach { longest: 1.5, touching: 0.0 };
+
+/// How they are joined with it on (`REQ-AUTO-253`): however near they are, since their rows leave cloth in the gaps.
+const TURNED_FARTHER: Reach = Reach { longest: SEWN, touching: 0.0 };
+
+/// How the letters of a word that keeps its level rows are joined with it on.
+const LEVEL_ROWS: Reach = Reach { longest: SEWN, touching: TOUCHING };
+
 /// A fill's part, with its element's place in the order they sew, its thread's colour and its bounds.
 pub(super) struct Part {
     pub(super) at: usize,
@@ -52,11 +90,11 @@ pub(super) struct Part {
     pub(super) area: Polygon,
 }
 
-/// Joins the letters among `elements`, in the order they sew, that digitizing `made`, a word at a time, as the module's
+/// Turns the letters among `elements`, in the order they sew, that digitizing `made`, a word at a time, as the module's
 /// docs say. The pieces of the base layer, `base`, are no letters and no ground. Finding the words has `budget`'s work,
-/// and so has each word. What needs more sews as it is.
-pub(super) fn joined(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) {
-    let candidate = |element: &Element| made.contains(&element.id) && !base.contains(&element.id) && rowed(element).is_some_and(|rules| rules.auto_join_letters);
+/// and so has each word. What needs more keeps its rows.
+pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) {
+    let candidate = |element: &Element| made.contains(&element.id) && !base.contains(&element.id) && asks(element);
     // The fills' areas are only made for a design with a letter.
     if !elements.iter().any(candidate) {
         return;
@@ -73,12 +111,27 @@ pub(super) fn joined(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
         .flatten()
         .collect();
     let Ok(words) = words(&letters, &mut budget.meter()) else { return };
-    for word in words.iter().filter(|word| word.len() >= LETTERS) {
-        let joins = joins(word, budget);
+    for word in &words {
+        let meter = &mut budget.meter();
+        let farther = word.iter().all(|part| elements.get(part.at).is_some_and(feet::on));
+        let closes = closes(word, meter).unwrap_or(false);
+        let reach = match (closes, farther) {
+            (true, false) => TURNED,
+            (true, true) => TURNED_FARTHER,
+            (false, true) if word.len() >= LETTERS => LEVEL_ROWS,
+            (false, _) => continue,
+        };
+        let joins = joins(word, reach, budget);
         // What lies round a word is looked at last, and only where that decides something: it is the most work here, and most
-        // words of a photo are scraps that don't stand as 2 letters do that are joined.
-        if joins.is_empty() || !alone(word, &parts, &mut budget.meter()).unwrap_or(false) {
+        // words of a photo are scraps that neither turn nor stand as 2 letters do that are joined.
+        if !(closes || !joins.is_empty()) || !alone(word, &parts, meter).unwrap_or(false) {
             continue;
+        }
+        for part in word.iter().filter(|_| closes) {
+            if let Some(element) = elements.get_mut(part.at) {
+                element.params.set(ANGLE, UPRIGHT);
+                element.params.set(ROWS_ORDER, IN_SECTIONS);
+            }
         }
         for (at, [from, to]) in joins {
             if let Some([before, after]) = elements.get_mut(at..at + 2)
@@ -91,16 +144,21 @@ pub(super) fn joined(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
     }
 }
 
-/// The places by which each letter of `word` that another of it follows is joined to that one, by the place
+/// The places by which each letter of `word` that another of it follows is joined to that one, as `reach` allows, by the place
 /// of its element in the order they sew. Each pair has `budget`'s work, and one that needs more isn't joined.
-fn joins(word: &[&Part], budget: &Budget) -> BTreeMap<usize, [Point; 2]> {
+fn joins(word: &[&Part], reach: Reach, budget: &Budget) -> BTreeMap<usize, [Point; 2]> {
     let mut letters: BTreeMap<usize, Vec<&Polygon>> = BTreeMap::new();
     for part in word {
         letters.entry(part.at).or_default().push(&part.area);
     }
     let pairs = letters.iter().filter_map(|(&at, letter)| Some((at, letter, letters.get(&(at + 1))?)));
-    let join = |(at, a, b): (usize, &Vec<&Polygon>, &Vec<&Polygon>)| Some((at, feet::join(a, b, &|p| p.y(), &mut budget.meter()).ok()??));
+    let join = |(at, a, b): (usize, &Vec<&Polygon>, &Vec<&Polygon>)| Some((at, feet::join(a, b, reach, &|p| p.y(), &mut budget.meter()).ok()??));
     pairs.filter_map(join).collect()
+}
+
+/// Whether `element` may be a letter that turns: one sewn as rows ([`rowed`]) whose shape has `auto_open_letters` on.
+fn asks(element: &Element) -> bool {
+    rowed(element).is_some_and(|rules| rules.auto_open_letters)
 }
 
 /// The settings of the rules of `element`'s shape, when it is a tatami fill whose shape sews its narrow parts as rows, at the
@@ -161,6 +219,34 @@ pub(super) fn together(a: &Envelope, b: &Envelope) -> bool {
     large <= ALIKE * small && near(a, b, large)
 }
 
+/// Whether level rows of `word`, of [`LETTERS`] or more, close more of its openings than upright ones: they end on narrow
+/// openings more often, by [`MORE`]. Such a word turns where it is [`alone`].
+fn closes(word: &[&Part], meter: &mut Meter) -> Result<bool, Exhausted> {
+    if word.len() < LETTERS {
+        return Ok(false);
+    }
+    let ([level, all], [upright, _]) = (narrow_ends(word, false, meter)?, narrow_ends(word, true, meter)?);
+    Ok(level - upright > MORE * all)
+}
+
+/// How many ends of the level rows, or of the `upright` ones, across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
+/// letter or between 2, and how many ends there are.
+fn narrow_ends(word: &[&Part], upright: bool, meter: &mut Meter) -> Result<[f64; 2], Exhausted> {
+    // Upright rows run up, against y.
+    let (angle, along): (f64, fn(Point) -> f64) = if upright { (90.0, |p| -p.y()) } else { (0.0, |p| p.x()) };
+    let mut found: Vec<(f64, f64, f64)> = Vec::new();
+    for part in word {
+        for row in laid(&part.area, &Grid { angle, spacing: LOOKED, end_spacing: None }, meter)? {
+            found.extend(row.segments.iter().map(|segment| (row.across, along(segment.start), along(segment.end))));
+        }
+    }
+    // Fills share their rows, so the letters' segments of one row follow each other.
+    found.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let narrow = |pair: &[(f64, f64, f64)]| matches!(pair, [a, b] if b.0 - a.0 < SAME && b.1 - a.2 > SAME && b.1 - a.2 < NARROW);
+    let count = |n: usize| 2.0 * u32::try_from(n).map_or(f64::INFINITY, f64::from);
+    Ok([count(found.windows(2).filter(|pair| narrow(pair)).count()), count(found.len())])
+}
+
 /// Whether the letters of `word` lie on one colour, or on bare cloth, along [`ALONE`] of the edges that no shape in
 /// their own thread meets: at places [`EDGE`] apart, what lies on top just outside a letter among `parts`. A unit of
 /// `meter` for each side that a place is compared with.
@@ -216,15 +302,21 @@ fn covers(part: &Part, p: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
 /// that were told where: on over the rows just sewn to the one's place, across to the other's, and on to its
 /// first row. Rows end up to a few millimetres from the place told, and a straight move from there
 /// would cross at any height, mostly as a jump. `None` for any other move, and where a place lies farther than [`OVER`]
-/// from its end, or farther from the other than [`feet::SEWN`]. An expanded design keeps none of the Auto effect's settings and
-/// sews as with `auto_join_letters` on: it has no places farther apart than the rule gave it.
+/// from its end. Letters that turned are joined up to [`TURNED`]'s length with `auto_join_letters` off, and any letters up to
+/// [`SEWN`] with it on, its default: an expanded design, which keeps none of the Auto effect's settings, sews as with it on,
+/// and has no places farther apart than the rule gave it.
 pub(crate) fn led([before, after]: [&Element; 2], ends: [Point; 2]) -> Option<[Point; 2]> {
-    let joined = |element: &Element| element.params.get(JOIN_LETTERS) != Some("false") && piece(element);
+    let turned = |element: &Element| element.params.get(ROWS_ORDER) == Some(IN_SECTIONS);
+    let joined = |element: &Element| element.params.get(JOIN_LETTERS) != Some("false") && (turned(element) || piece(element));
     let places = [before.hints.end?, after.hints.start?];
-    if !(joined(before) && joined(after)) {
+    let longest = if joined(before) && joined(after) {
+        SEWN
+    } else if turned(before) && turned(after) {
+        TURNED.longest
+    } else {
         return None;
-    }
-    let near = ends.iter().zip(&places).all(|(end, place)| end.distance(*place) <= OVER) && places[0].distance(places[1]) <= feet::SEWN;
+    };
+    let near = ends.iter().zip(&places).all(|(end, place)| end.distance(*place) <= OVER) && places[0].distance(places[1]) <= longest;
     near.then_some(places)
 }
 

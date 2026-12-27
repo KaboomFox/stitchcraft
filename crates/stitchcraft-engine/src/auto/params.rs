@@ -40,6 +40,8 @@ pub const ROW_ENDS: &str = "auto_clear_row_ends";
 /// The key of the switch that sews each piece of a letter sewn as rows onward, from the letter before to the next
 /// (`REQ-FONT-070`).
 pub const ROWS_ONWARD: &str = "auto_rows_onward";
+/// The key of the switch that keeps the openings of small letters open (`REQ-AUTO-249`).
+pub const OPEN_LETTERS: &str = "auto_open_letters";
 /// The key of the switch that sews the frames of a picture as satin (`REQ-AUTO-250`).
 pub const SATIN_FRAMES: &str = "auto_satin_frames";
 /// The key of the switch that joins the letters of a word at their foot (`REQ-AUTO-253`, `REQ-FONT-071`).
@@ -559,6 +561,13 @@ params! {
         auto_mitred_corners: Toggle = "true", label "Mitred corners",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more
+        /// of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn
+        /// together, and the thread goes on to the next letter at the foot of both. A word that lies on several colours
+        /// keeps its rows, and so do the letters of a font file. Off, every word sews level rows.
+        auto_open_letters: Toggle = "true", label "Open small letters",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// Whether a frame, the border round a patch or a badge, sews as a satin column along its middle, its corners mitred.
         /// A frame is a ring 0.8 to 5.5 mm wide, about as wide all along, with a room of 15 mm or more inside. A ring that
         /// scraps of other colours lie along, one whose satin stitches would lean, and one that touches such a ring sew as
@@ -662,6 +671,7 @@ mod tests {
                     STOPS,
                     ROWS_ONWARD,
                     CORNERS_MITRED,
+                    OPEN_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
                     KEEP_LETTERS,
@@ -696,6 +706,7 @@ mod tests {
                     STOPS,
                     ROWS_ONWARD,
                     CORNERS_MITRED,
+                    OPEN_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
                     KEEP_LETTERS,
