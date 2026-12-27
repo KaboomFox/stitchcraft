@@ -19,7 +19,8 @@
 //! sets its own, it shrank letters into slivers. On a design with a base layer the base layer is the underlay.
 //! It has C's 0.2 mm of pull compensation at each end of a row ([`ROW_PULL`]), and no expansion.
 //!
-//! A dot of a glyph too short for its lines still runs round its outline (`REQ-FONT-067`). A shape that names
+//! A dot of a glyph too short for its lines still runs round its outline (`REQ-FONT-067`). A picture's dot sews as rows, but
+//! one too small for a row runs round its outline too (`REQ-AUTO-257`). A shape that names
 //! its stitch (`auto_stitch`), and one that turns `auto_narrow_rows` off, sews as the rules choose ([`on`]).
 
 use stitchcraft_core::{Exhausted, Meter};
@@ -31,7 +32,7 @@ use super::{AutoParams, Digitized, letters, numbered, outline, part};
 use crate::design::{Element, FillRule, Shape};
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::tatami::{CLEAR_ROW_ENDS, EXPAND, FILL_UNDERLAY, ONWARD, ROWS_ORDER};
-use crate::normalize::region::{Polygon, ops};
+use crate::normalize::region::{Polygon, TINY_PART, ops};
 
 /// How much longer each row of a rows fill is at each end, in millimetres: C's pull compensation for a fill's
 /// rows.
@@ -55,12 +56,14 @@ impl Gathered {
 }
 
 /// `along`, a part of a shape sewn along its middle, taken into `gathered`, the shape's rows, when it sews rows:
-/// `None` when it is taken. A part too short for its lines, a dot, and any part of a shape that doesn't sew
-/// rows, comes back as it is.
-pub(super) fn taken(gathered: Option<&mut Gathered>, along: Along) -> Option<Along> {
+/// `None` when it is taken. A part too short for its lines, a dot, comes back as it is, but with `dots` only when it is so small
+/// that a fill leaves it out ([`TINY_PART`]). So does any part of a shape that doesn't sew rows.
+pub(super) fn taken(gathered: Option<&mut Gathered>, along: Along, dots: bool) -> Option<Along> {
     let Some(gathered) = gathered else { return Some(along) };
     match along {
-        Along::Narrow(narrow) if letters::round(&narrow.lines, REFERENCE.min_stitch.get()) => Some(Along::Narrow(narrow)),
+        Along::Narrow(narrow) if letters::round(&narrow.lines, REFERENCE.min_stitch.get()) && (!dots || narrow.part.area() <= TINY_PART) => {
+            Some(Along::Narrow(narrow))
+        }
         Along::Narrow(narrow) => {
             gathered.0.push(narrow.part);
             None

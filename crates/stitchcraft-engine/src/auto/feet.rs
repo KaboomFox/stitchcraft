@@ -16,6 +16,9 @@
 //!   is reached from the letter's foot, straight up under the rows still to come. And across a word space, too far to sew,
 //!   the jump goes from foot to foot ([`across`]).
 //!
+//! The dot of a letter in a picture is reached the same way (`super::letter_marks`, `REQ-AUTO-256`). Its letter may be entered
+//! at a serif, so its way up may turn once ([`climb`]).
+//!
 //! **A letter that can't end at its place** keeps the way it sews without one, and the join is dropped ([`Ways::missed`]):
 //! a letter keeps no way that sews thick, so one may end at its head whatever it is told, and a thread down to the foot
 //! would lie across it. [`reaches`] says whether a letter's end lies on it.
@@ -286,8 +289,8 @@ pub(crate) struct Lead {
     before: ElementId,
     /// Where it leaves the letter before and where it enters this one.
     places: [Point; 2],
-    /// For a letter entered to reach its mark: the last place on the letter, at its head.
-    up: Option<Point>,
+    /// For a letter entered to reach its mark: the places on the letter that the way up turns at, the last at its head.
+    up: Vec<Point>,
     /// Whether the places lie too far apart to sew: the thread jumps.
     jumped: bool,
 }
@@ -296,12 +299,13 @@ impl Lead {
     /// The needle points from the place it enters by up to its mark's side of the letter, both among them: stitches of a
     /// run's length at most.
     fn climb(&self) -> Vec<Point> {
-        let enters = self.places[1];
-        let way = self.up.into_iter().flat_map(move |up| {
-            let stitches = (enters.distance(up) / STITCH.get()).ceil().max(1.0);
-            std::iter::successors(Some(1.0), |k| Some(k + 1.0)).take_while(move |k| *k <= stitches).map(move |k| enters.lerp(up, k / stitches))
-        });
-        std::iter::once(enters).chain(way).collect()
+        let mut way = vec![self.places[1]];
+        for &up in &self.up {
+            let from = way.last().copied().unwrap_or(up);
+            let stitches = (from.distance(up) / STITCH.get()).ceil().max(1.0);
+            way.extend(std::iter::successors(Some(1.0), |k| Some(k + 1.0)).take_while(|k| *k <= stitches).map(|k| from.lerp(up, k / stitches)));
+        }
+        way
     }
 }
 
@@ -319,8 +323,26 @@ pub(crate) struct Ways {
 impl Ways {
     /// Where the piece `id` is told to start and to end.
     pub(crate) fn told(&self, id: &ElementId) -> [Option<Point>; 2] {
-        let start = self.leads.get(id).filter(|lead| lead.up.is_none()).map(|lead| lead.places[1]);
+        let start = self.leads.get(id).filter(|lead| lead.up.is_empty()).map(|lead| lead.places[1]);
         [start, self.after.get(id).and_then(|next| self.leads.get(next)).map(|lead| lead.places[0])]
+    }
+
+    /// Leads the thread from the piece `from` to the mark `mark` of `letter`, onto that letter as `reach` allows and up it, where
+    /// the way lies on it. Both searches have `budget`'s work.
+    pub(super) fn lead(&mut self, from: &Piece<'_>, mark: &Piece<'_>, letter: &Piece<'_>, reach: Reach, budget: &Budget) {
+        if let Some((places, jumped)) = joined(from, letter, reach, budget)
+            && let Some(up) = climb(letter, mark, places[1], true, budget)
+        {
+            self.leads.insert(mark.element.id.clone(), Lead { before: from.element.id.clone(), places, up, jumped });
+            self.after.insert(from.element.id.clone(), mark.element.id.clone());
+        }
+    }
+
+    /// These ways with those of `other`, of other pieces.
+    pub(crate) fn with(mut self, other: Ways) -> Ways {
+        self.leads.extend(other.leads);
+        self.after.extend(other.after);
+        self
     }
 
     /// Drops the join out of the piece `id`, which doesn't end at its place.
@@ -344,23 +366,23 @@ impl Ways {
     /// The needle points from where a jump from the piece `before` lands on the letter of the mark `id` up to the mark; none
     /// where the jump goes to the piece itself.
     pub(crate) fn climbed(&self, [before, id]: [&ElementId; 2]) -> Vec<Point> {
-        let lead = self.leads.get(id).filter(|lead| lead.jumped && lead.up.is_some() && lead.before == *before);
+        let lead = self.leads.get(id).filter(|lead| lead.jumped && !lead.up.is_empty() && lead.before == *before);
         lead.map_or(Vec::new(), |lead| lead.climb())
     }
 }
 
-/// A piece of a letter of a font file sewn as rows: its element's place, its letter's frame, the parts of its area in the design,
-/// and its bounds in the frame.
-struct Piece<'a> {
-    at: usize,
-    element: &'a Element,
-    frame: &'a Frame,
-    area: Vec<Polygon>,
-    bounds: Envelope,
+/// A piece of a letter sewn as rows: its element's place, its letter's frame, the parts of its area in the design, and its
+/// bounds in the frame.
+pub(super) struct Piece<'a> {
+    pub(super) at: usize,
+    pub(super) element: &'a Element,
+    pub(super) frame: &'a Frame,
+    pub(super) area: Vec<Polygon>,
+    pub(super) bounds: Envelope,
 }
 
 /// Whether the piece with the bounds `mark` is a mark above the one with the bounds `letter`, in their frame.
-fn above(mark: &Envelope, letter: &Envelope) -> bool {
+pub(super) fn above(mark: &Envelope, letter: &Envelope) -> bool {
     mark.max_y <= letter.min_y + SAME
         && mark.max_y - mark.min_y < MARK * (letter.max_y - letter.min_y)
         && mark.max_x > letter.min_x - BESIDE
@@ -393,8 +415,8 @@ pub(crate) fn ways(elements: &[Element], framed: &Framed, area: &dyn Fn(&Element
         }
         if let (Some(from), Some(first)) = (&before, pieces.first()) {
             let into = if marked { pieces.last().unwrap_or(first) } else { first };
-            if let Some((places, jumped)) = joined(from, into, budget)
-                && let Some(up) = if marked { climb(into, first, places[1], budget).map(Some) } else { Some(None) }
+            if let Some((places, jumped)) = joined(from, into, Reach { longest: SEWN, touching: TOUCHING }, budget)
+                && let Some(up) = if marked { climb(into, first, places[1], false, budget) } else { Some(Vec::new()) }
             {
                 found.leads.insert(first.element.id.clone(), Lead { before: from.element.id.clone(), places, up, jumped });
                 found.after.insert(from.element.id.clone(), first.element.id.clone());
@@ -421,7 +443,7 @@ fn piece<'a>(at: usize, element: &'a Element, framed: &'a Framed, area: &dyn Fn(
 }
 
 /// Whether a trim or a stop follows `element`.
-fn cut_after(element: &Element) -> bool {
+pub(super) fn cut_after(element: &Element) -> bool {
     [TRIM_AFTER, STOP_AFTER].iter().any(|key| element.params.get(key) == Some("true"))
 }
 
@@ -442,14 +464,14 @@ fn marks_first(pieces: &mut Vec<Piece<'_>>) -> bool {
 
 /// The places by which the letters of the pieces `from` and `into` are joined, and whether by a jump. `None` for pieces in 2
 /// threads, too near or too far apart, or that need more work than `budget` gives.
-fn joined(from: &Piece<'_>, into: &Piece<'_>, budget: &Budget) -> Option<([Point; 2], bool)> {
+fn joined(from: &Piece<'_>, into: &Piece<'_>, reach: Reach, budget: &Budget) -> Option<([Point; 2], bool)> {
     if from.element.thread.color != into.element.thread.color {
         return None;
     }
     let (a, b): (Vec<&Polygon>, Vec<&Polygon>) = (from.area.iter().collect(), into.area.iter().collect());
     let level = |p: Point| from.frame.local(p).y();
     let meter = &mut budget.meter();
-    match met(&a, &b, Reach { longest: SEWN, touching: TOUCHING }, &level, meter).ok()? {
+    match met(&a, &b, reach, &level, meter).ok()? {
         Met::At(places) => Some((places, false)),
         // Nearer than `TOUCHING` they stay as they are.
         Met::Touching => None,
@@ -457,9 +479,10 @@ fn joined(from: &Piece<'_>, into: &Piece<'_>, budget: &Budget) -> Option<([Point
     }
 }
 
-/// The place at the head of `letter` from where the thread goes over to its mark `mark`, [`UNDER`] below the outline, when the
-/// straight way to it from `enters` lies on the letter; `None` otherwise.
-fn climb(letter: &Piece<'_>, mark: &Piece<'_>, enters: Point, budget: &Budget) -> Option<Point> {
+/// The places on `letter` that the way from `enters` up to its mark `mark` turns at, the last at the letter's head, [`UNDER`]
+/// below the outline, from where the thread goes over to the mark. The way is straight, or, with `turning`, turns once where
+/// that alone keeps it on the letter. `None` where no such way lies on it.
+fn climb(letter: &Piece<'_>, mark: &Piece<'_>, enters: Point, turning: bool, budget: &Budget) -> Option<Vec<Point>> {
     let middle = (mark.bounds.min_x + mark.bounds.max_x) / 2.0;
     // Nearest the mark's foot, and under its middle rather than at a corner.
     let away = |p: Point| {
@@ -475,14 +498,34 @@ fn climb(letter: &Piece<'_>, mark: &Piece<'_>, enters: Point, budget: &Budget) -
         return None;
     }
     let up = tip.lerp(enters, UNDER / length);
-    on_it(&letter.area, [enters, up], &mut budget.meter()).ok()?.then_some(up)
+    let meter = &mut budget.meter();
+    if on_it(&letter.area, [enters, up], meter).ok()? {
+        return Some(vec![up]);
+    }
+    if !turning {
+        return None;
+    }
+    // In at a serif or the corner of a slanted stroke: along the foot first, to the nearest place from where the way up lies on the
+    // letter.
+    let [foot, head] = [enters, up].map(|p| letter.frame.local(p).y());
+    let level = foot + UNDER.copysign(head - foot);
+    let wide = letter.bounds.max_x - letter.bounds.min_x;
+    let mut knees = Vec::new();
+    for share in places(wide, LOOKED) {
+        let Ok(knee) = Point::new(letter.bounds.min_x + share * wide, level).map(|p| letter.frame.place(p)) else { continue };
+        if on_it(&letter.area, [enters, knee], meter).ok()? && on_it(&letter.area, [knee, up], meter).ok()? {
+            knees.push(knee);
+        }
+    }
+    let nearest = |a: &Point, b: &Point| enters.distance(*a).total_cmp(&enters.distance(*b));
+    knees.into_iter().min_by(nearest).map(|knee| vec![knee, up])
 }
 
 #[cfg(test)]
 impl Ways {
     /// The ways in which the thread goes from the piece `before` on into `id` by `places`, sewn.
     pub(crate) fn between([before, id]: [&ElementId; 2], places: [Point; 2]) -> Ways {
-        let lead = Lead { before: before.clone(), places, up: None, jumped: false };
+        let lead = Lead { before: before.clone(), places, up: Vec::new(), jumped: false };
         Ways { order: Vec::new(), leads: [(id.clone(), lead)].into(), after: [(before.clone(), id.clone())].into() }
     }
 }

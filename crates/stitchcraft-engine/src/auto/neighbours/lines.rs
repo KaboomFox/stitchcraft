@@ -32,7 +32,7 @@ pub use parts::is_part;
 use super::layers::Flattened;
 use super::specks::shared;
 use super::{Failed, TOUCHING, envelope, joined, near, parts_of, speck};
-use crate::auto::marks::Marks;
+use crate::auto::marks::{Keeper, Marks};
 use crate::auto::narrow::{Edges, piece, spread, within};
 use crate::auto::{AutoParams, outline};
 use crate::design::{Element, FillRule, Shape};
@@ -225,12 +225,12 @@ fn area(element: &Element, rules: Option<&AutoParams>, budget: &Budget) -> Optio
 }
 
 /// For each of `parts`, whether it is a line that merges: narrower than `narrowest` everywhere, no speck, no
-/// smaller than `rules`' smallest area, held by none of `marks` (`held` gives the mark that holds each part,
+/// smaller than `rules`' smallest area, kept by none of `marks` (`held` gives what keeps each part,
 /// and a line a mark keeps is counted for it), and ragged, its width varying by `rules`' least unevenness of a line
 /// or more, with `meter`'s work.
 fn thin(
     parts: &[Polygon],
-    held: &[Option<usize>],
+    held: &[Option<Keeper>],
     (narrowest, rules, marks): (Mm, &AutoParams, &Marks),
     meter: &mut Meter,
 ) -> Result<Vec<bool>, Failed> {
@@ -240,8 +240,8 @@ fn thin(
         let narrow = !speck(part.area(), rules.auto_min_area_mm2) && within(part, narrowest, meter)? == Some(true);
         let line = narrow && ragged(part, rules.auto_min_line_unevenness, meter)?;
         match held.get(thin.len()).copied().flatten() {
-            Some(at) if line => {
-                marks.kept_line(at);
+            Some(keeper) if line => {
+                marks.kept_line(keeper);
                 thin.push(false);
             }
             _ => thin.push(line),

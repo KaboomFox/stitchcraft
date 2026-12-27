@@ -89,6 +89,12 @@ impl Envelope {
         p.x() >= self.min_x && p.x() <= self.max_x && p.y() >= self.min_y && p.y() <= self.max_y
     }
 
+    /// Whether each side of `other` lies within `by` of the same side of these bounds.
+    pub(crate) fn like(&self, other: &Envelope, by: f64) -> bool {
+        let apart = [self.min_x - other.min_x, self.min_y - other.min_y, self.max_x - other.max_x, self.max_y - other.max_y];
+        apart.iter().all(|side| side.abs() <= by)
+    }
+
     /// Whether `other` lies within these bounds, edges included.
     pub(crate) fn covers(&self, other: &Envelope) -> bool {
         other.min_x >= self.min_x && other.max_x <= self.max_x && other.min_y >= self.min_y && other.max_y <= self.max_y
@@ -280,6 +286,16 @@ mod tests {
         }
         for outside in [p(0.999, 3.0), p(3.001, 3.0), p(2.0, 1.999), p(2.0, 5.001)] {
             assert!(!bounds.holds(outside), "{outside:?}");
+        }
+    }
+
+    #[test]
+    fn bounds_are_alike_when_each_side_is_near() {
+        let at = |min_x: f64, min_y: f64, max_x: f64, max_y: f64| Envelope { min_x, min_y, max_x, max_y };
+        let of = at(10.0, 20.0, 12.0, 24.0);
+        assert!(of.like(&at(10.2, 19.8, 11.8, 24.2), 0.25) && !of.like(&at(10.2, 19.8, 11.8, 24.2), 0.15));
+        for far in [at(10.3, 20.0, 12.0, 24.0), at(10.0, 20.3, 12.0, 24.0), at(10.0, 20.0, 11.7, 24.0), at(10.0, 20.0, 12.0, 24.3)] {
+            assert!(!of.like(&far, 0.25) && !far.like(&of, 0.25), "{far:?}");
         }
     }
 

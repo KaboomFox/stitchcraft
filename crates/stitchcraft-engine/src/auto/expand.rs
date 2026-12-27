@@ -29,7 +29,7 @@ use stitchcraft_plan::MachineProfile;
 use super::thick::{self, Held};
 use super::{AutoParams, Sewing, sewing};
 use crate::common::{BASE, DIGITIZED_AS, LETTERING, PART};
-use crate::design::{Design, DesignSettings, Element, Lettered};
+use crate::design::{Design, DesignSettings, Element, Hints, Lettered};
 use crate::names::{Names, base_name, thread_name};
 
 /// How many shapes the warning names of each kind at the most, the rest counted.
@@ -107,7 +107,7 @@ pub(super) fn limits(rules: Option<Held>, made: &BTreeSet<ElementId>, settings: 
 /// needs more, as said. The error is `Design::new`'s, which the elements of a design's digitizing never
 /// give.
 pub fn expand(design: &Design, profile: &MachineProfile, budget: &Budget) -> Result<(Design, Vec<Diagnostic>), Diagnostic> {
-    let Sewing { elements, mut diagnostics, base, made, limits, .. } = sewing(design, budget, false, None);
+    let Sewing { elements, mut diagnostics, base, made, limits, feet, .. } = sewing(design, budget, false, None);
     let order: Vec<&ElementId> = elements.iter().map(|element| &element.id).collect();
     let names = Names::given(design, (&elements, &base, &order), profile.palette.palette(), &mut budget.meter()).unwrap_or_else(|exhausted| {
         diagnostics.push(exhausted.diagnostic(budget, None));
@@ -147,7 +147,10 @@ pub fn expand(design: &Design, profile: &MachineProfile, budget: &Budget) -> Res
         };
         let own = element.name.clone().or_else(|| names.name_of(element.id.as_str()).map(str::to_string));
         let name = own.or_else(|| base.contains(&element.id).then(piece));
-        parts.push(Element { name, params, lettered: None, ..element.clone() });
+        // The way up a letter to its mark is planning's own, and no setting says it: the letter before ends where it likes.
+        let [_, told] = feet.told(&element.id);
+        let hints = Hints { end: element.hints.end.filter(|_| told.is_none()), ..element.hints.clone() };
+        parts.push(Element { name, params, lettered: None, hints, ..element.clone() });
     }
     let mut left_out: Vec<String> = Vec::new();
     for said in diagnostics.iter().filter(|said| said.code == Code::BudgetExhausted) {

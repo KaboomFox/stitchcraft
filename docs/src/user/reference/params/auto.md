@@ -713,3 +713,17 @@ through the word, and most of those over 1 mm are jumps to cut by hand.
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_keep_letters`
+
+**Keep thin letters and dots.** Whether the small pieces of a picture's letters are sewn: a light `I`, the dot of an `i`, an accent. On, the default, a part
+smaller than `auto_min_area_mm2` is kept when it stands in a word of 3 or more pieces of one thread, or nearer to a
+letter of one than half its height. On a coloured ground it must stand off the ground and be 0.2 mm wide or more.
+It sews as rows, right before its letter, and the thread reaches it up the letter's stem. Off, such a piece is
+a speck like any other: it merges into the area beside it, or is left out unless it lies within 1 mm of its shape.
+Turn it off where scraps beside the letters of a JPEG file sew.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `true`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version

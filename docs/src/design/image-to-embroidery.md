@@ -704,7 +704,7 @@ Now the words that keep their level rows are too, when they lie on one colour or
 letters nearer than 0.6 mm sew on where they come nearest: their own thread hides the join.
 
 **What it doesn't reach.** The dot of an `i` in a picture is a shape of its own, sewn between 2 letters where it lies
-nearest. The jump across a word space stays where the letters come nearest. The letters of a font file have a rule for
+nearest, but for the [dots that are kept](#thin-letters-and-the-dots-of-letters). The jump across a word space stays where the letters come nearest. The letters of a font file have a rule for
 both.
 
 Measured on 2026-12-26, every jump drawn as the thread it leaves:
@@ -735,6 +735,124 @@ for 364, and no jump between the letters for 3:
 
 ![The word HOLE in dark blue letters 6 mm high, sewn twice. Above, joined where the letters come nearest each other, one thread crosses from the H to the O near their head and one from the O to the L above the foot. Below, joined at their foot, the threads lie on the line that the word stands on, and the gaps above it are clear., joined at their foot, the default](../images/generated/auto-join-letters-2.png)
 <!-- /shot -->
+
+### Thin letters and the dots of letters
+
+A part smaller than 1 mm² is [a speck](#a-letters-small-pieces): it merges into the area beside it, or is left out. That is
+right for the scraps of a trace. It is wrong for small writing, where the `I` of a light word 3 mm high is 0.9 mm² and the
+dot of an `i` smaller still. On a coloured ground such a piece merged into the ground, and on bare cloth it was left out
+from 1 mm off its shape. Since M13.126 a speck that is a piece of a letter is kept (`REQ-AUTO-255`, `auto_keep_letters`, on
+by default). The code is `stitchcraft_engine::auto::letter_pieces`.
+
+**Which specks.** Size can't tell a dot from a scrap, and where it stands can. A word is 3 or more parts of one thread
+that stand together, and at least 2 of the parts are no specks. In 2 cases a speck is a letter's piece:
+
+- It is a part of a word itself, as a light `I` is.
+- It is smaller than a letter of a word and nearer to it than half the letter's height, as a dot, an accent or a full
+  stop is.
+
+It is also at least half as wide as the letter's strokes are on average, since a dot is about as wide as its stem.
+
+**On a ground.** A speck that touches a larger part is most often a scrap: the soft edge of a shape in a JPEG file traces
+into crowds of them. So on a ground a speck is kept only where all of this is true:
+
+- 0.8 or more of the speck's edge lies on one part, its ground.
+- The letter lies on the same ground. The colour inside an `o` lies in the letter, and stays out.
+- The speck is 0.2 mm wide or more, half a thread. The soft edge of a shape traces narrower.
+- More than half of the parts of the word are no specks. A crowd of scraps would pass for a word otherwise.
+- The speck and its letter differ from their ground by a colour distance of 7 or more (CIEDE2000).
+
+**How it sews.** A kept piece sews as rows, and its ground lies whole under it. A dot of 0.21 mm² or less is too small for
+a row and runs round its outline, as [a font file's does](fonts.md#letters-joined-at-their-foot) (`REQ-AUTO-257`). Each
+sews right before its letter (`REQ-AUTO-256`, `stitchcraft_engine::auto::letter_marks`). The letter before ends at its
+foot, and the thread goes on into the next letter's foot, up its stem and over to the dot. The rows of the letter then
+cover the way. The other letters keep their order.
+
+LIFT in light letters 3 mm high on bare cloth and chili on a red ground, with the setting off and on. They sew 495
+stitches for 430, and 5 jumps both ways:
+
+<!-- shot: auto-keep-letters -->
+**the small pieces left out, as before**
+
+![2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT reads LFT, with a slanted thread where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem., the small pieces left out, as before](../images/generated/auto-keep-letters-1.png)
+
+**kept, the default**
+
+![2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT reads LFT, with a slanted thread where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem., kept, the default](../images/generated/auto-keep-letters-2.png)
+<!-- /shot -->
+
+**The colour distance.** The experiment had 10, from one gap in one picture. 180 more pictures were made to settle it: 60
+logos with dark and low-contrast grounds, each as a clean PNG file and as JPEG files of quality 70 and 50. The table gives
+the least distance from the ground of each speck that the rule keeps with no bound on the colour, over those and the 337
+of before. A letter's piece covers more than half of a dot, an accent or a letter of the drawing, and all else is a scrap.
+
+| Distance from the ground | letters' pieces, clean | letters' pieces, JPEG | scraps, clean | scraps, JPEG |
+|---|---:|---:|---:|---:|
+| under 3 | 0 | 0 | 0 | 22 |
+| 3 to 6 | 0 | 0 | 0 | 35 |
+| 6 to 7 | 0 | 0 | 0 | 2 |
+| 7 to 8 | 1 | 0 | 0 | 19 |
+| 8 to 10 | 0 | 0 | 0 | 12 |
+| 10 to 13 | 3 | 11 | 0 | 28 |
+| 13 to 16 | 0 | 6 | 2 | 14 |
+| 16 to 20 | 3 | 0 | 3 | 3 |
+| 20 to 45 | 8 | 14 | 3 | 38 |
+| 45 and up | 25 | 27 | 3 | 19 |
+| on bare cloth | 28 | 16 | 6 | 0 |
+
+No distance parts the two: 24 scraps of one JPEG file lie 10.1 from their ground, and 14 letters' pieces
+10.8 to 12.2. What parts them is the crowd. In the words of the letters' pieces 69 to 100 % of the parts are no specks, but for 2 dots of one JPEG file.
+For 69 of the 173 scraps that lie on a ground it is 2 to 50 %. So the rule counts the parts, and the bound on
+the colour can be low enough for every dot of the clean pictures. The nearest lies 7.7 from its ground, in a word that is
+hard to read, and of the scraps that the count leaves, those under the bound lie 6.8 or
+less. The next distance in the code, 13 (`palette::FAR`), is where a person sees another colour in place of another shade. With it 4 dots of the clean pictures were lost.
+
+**Measured** on 2026-12-26 with the setting off and on, every jump drawn as the thread it leaves:
+
+| Measure | off | on |
+|---|---:|---:|
+| letters and dots lost, 85 pages of small words, 3 to 8 mm | 41 of 5,772 | 0 |
+| the same on 40 new pages of light and normal faces, 2.5 to 6 mm | 526 of 3,072 | 42 |
+| words read by a program that recognizes text, the 85 pages | 82.9 % | 84.7 % |
+| the same, the 40 pages | 45.0 % | 58.4 % |
+| dots and accents lost, 109 logos and patches | 27 of 79 | 1 |
+| the same, 60 new logos | 23 of 116 | 0 |
+| the same, 60 dark and low-contrast logos | 27 of 165 | 0 |
+| dots and accents lost, 228 of them as JPEG files of quality 70 | 77 of 359 | 24 |
+| letters lost, clean and JPEG | 7 and 39 of 3,299 and 3,284 | 0 and 36 |
+| jumps, the 85 pages and the 40 | 1,246 and 565 | 1,217 and 462 |
+| jumps, the 229 logos clean and 228 as JPEG files | 1,185 and 1,722 | 1,195 and 1,745 |
+
+A letter or a dot is lost when sewn thread covers less than half of it. No plan is newly above 4 fills. 12 of the logos at 6
+sizes, from 25 mm to the hoop, are all at 4 or under with the setting on and off. The 109 logos were planned before
+M13.125 and all else after it.
+
+Judged blind at every place that changes, before the bound on the colour and the count of the word were settled:
+
+| Pictures | better | level | worse |
+|---|---:|---:|---:|
+| 109 logos and patches, clean | 28 | 3 | 0 |
+| 60 new logos, clean | 21 | 1 | 0 |
+| 108 of the 109 as JPEG files | 24 | 23 | 2 |
+| 60 new logos as JPEG files | 23 | 2 | 6 |
+| 40 new pages of small words | 122 | 96 | 8 |
+
+5 of the 6 were the crowd of scraps, which now stays out. The 40 places of the 60 dark logos were looked at too, not blind,
+and none is worse.
+
+What gets worse:
+
+- More thread lies between the letters of small pages, because more letters sew: on the 40 new pages 2,061 threads
+  show for 1,799, 3,088 mm of them for 2,915.
+- A few dots are reached by a slanted thread from the letter before, where no way up the stem lies on the letter. The 2
+  dots of an `ï` are one of these cases.
+- 73 scraps of letters in the 288 JPEG plans of the 3 sets sew too, most of them bits of a letter that the file broke
+  up. `auto_keep_letters` off leaves them out.
+- 1 JPEG design sews its threads in another order, which takes as many thread changes. The white inside its letters now
+  sews after the word, and a white thread crosses it. The order chooses among orders with as few changes, and the kept
+  dots change what it chooses from.
+- At 2.5 mm a word whose letters are nearly all specks still loses some: 38 of the 42 pieces.
+- 11 dots of 78 in the first JPEG files are in no shape of the trace, so no rule can keep them.
 
 ### Choosing a style
 
@@ -2644,7 +2762,8 @@ Such a speck sews as it is drawn when 2 things hold (M13.99, `REQ-AUTO-008`):
   automatic area or a narrow part of one, whatever it sews as. A spot far from its shape is no
   letter's piece.
 
-Any other is left out, as before, and `SC-I0905` says which (`PIECE_WIDTH` and `PIECE_NEAR` in
+Since M13.126 [the place of a speck in a word](#thin-letters-and-the-dots-of-letters) is looked at first, and keeps many more. Any
+other is left out, as before, and `SC-I0905` says which (`PIECE_WIDTH` and `PIECE_NEAR` in
 `crates/stitchcraft-engine/src/auto/neighbours/specks.rs`). The pieces measured 0.32 to 0.82 mm wide and 0.25 to 0.84 mm from their shape.
 The bounds weren't fitted to them. Every picture's specks were letters' pieces, so drawn cases test both
 bounds: a sliver 0.25 mm wide beside a letter and a spot 3 mm from its shape stay out.

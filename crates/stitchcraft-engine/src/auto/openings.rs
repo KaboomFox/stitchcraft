@@ -163,13 +163,18 @@ fn joins(word: &[&Part], reach: Reach, budget: &Budget) -> BTreeMap<usize, [Poin
     pairs.filter_map(join).collect()
 }
 
-/// Whether `element` may be a letter that turns: a tatami fill whose shape sews its narrow parts as rows and has
-/// `auto_open_letters` on, at the angle every fill has by default. A person who sets another angle wants that one.
+/// Whether `element` may be a letter that turns: one sewn as rows ([`rowed`]) whose shape has `auto_open_letters` on.
 fn asks(element: &Element) -> bool {
-    matches!(element.shape, Shape::Fill { .. })
+    rowed(element).is_some_and(|rules| rules.auto_open_letters)
+}
+
+/// The settings of the rules of `element`'s shape, when it is a tatami fill whose shape sews its narrow parts as rows, at the
+/// angle every fill has by default. A person who sets another angle wants that one.
+fn rowed(element: &Element) -> Option<AutoParams> {
+    let level = matches!(element.shape, Shape::Fill { .. })
         && element.params.get(ANGLE).is_none()
-        && element.params.get(Family::Fill.method_param()).is_none_or(|method| method == StitchType::TatamiFill.id())
-        && AutoParams::from_set(&element.params).is_ok_and(|read| read.params.auto_open_letters && rows::on(&read.params))
+        && element.params.get(Family::Fill.method_param()).is_none_or(|method| method == StitchType::TatamiFill.id());
+    AutoParams::from_set(&element.params).ok().filter(|read| level && rows::on(&read.params)).map(|read| read.params)
 }
 
 /// Whether `element` with the parts `own` is a letter: a piece sewn as rows, or one whose every part is no wider on
@@ -179,8 +184,14 @@ fn letter(element: &Element, own: &[Part]) -> bool {
     (piece(element) || own.iter().all(|part| mean_width(&part.area) <= WIDEST)) && !own.iter().all(|part| long(&part.bounds))
 }
 
+/// Whether `element` with the parts `own` sews as a letter of a small word does: as a piece of rows, or filled with strokes no
+/// wider than [`WIDEST`].
+pub(super) fn sews_small(element: &Element, own: &[Polygon]) -> bool {
+    rowed(element).is_some() && !own.is_empty() && (piece(element) || own.iter().all(|part| mean_width(part) <= WIDEST))
+}
+
 /// The mean width of the strokes of `part`, in millimetres: twice its area over the length of its edges.
-fn mean_width(part: &Polygon) -> f64 {
+pub(super) fn mean_width(part: &Polygon) -> f64 {
     let edges: f64 = part.rings().flat_map(|ring| ring.windows(2)).map(|side| if let [a, b] = side { a.distance(*b) } else { 0.0 }).sum();
     2.0 * part.area() / edges.max(SAME)
 }
@@ -203,10 +214,14 @@ fn words<'p>(letters: &[&'p Part], meter: &mut Meter) -> Result<Vec<Vec<&'p Part
     Ok(words)
 }
 
+/// The longer side of the bounds `of`.
+pub(super) fn size(of: &Envelope) -> f64 {
+    (of.max_x - of.min_x).max(of.max_y - of.min_y)
+}
+
 /// Whether 2 pieces stand together as the letters of a word or the lines of a text do: at most [`ALIKE`] times as large
 /// as each other, and no farther apart than the larger is large.
-fn together(a: &Envelope, b: &Envelope) -> bool {
-    let size = |e: &Envelope| (e.max_x - e.min_x).max(e.max_y - e.min_y);
+pub(super) fn together(a: &Envelope, b: &Envelope) -> bool {
     let (small, large) = (size(a).min(size(b)), size(a).max(size(b)));
     large <= ALIKE * small && near(a, b, large)
 }
