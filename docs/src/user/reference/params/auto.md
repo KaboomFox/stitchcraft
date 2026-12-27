@@ -105,18 +105,26 @@ meet. A satin column reaches as far past a rail that a shape sewn after it runs 
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
-### `auto_pull_compensation_mm`
+### `auto_extra_width_mm`
 
-**Pull compensation.** How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
-compensation there. The thread pulls a column in from its rails, and a column that sews this far
-past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
-width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
-than half the rail's length, the column sews past the rail by the overlap instead.
+**Extra width.** How far past its drawn edge the thread of every shape ends, on each side, for what the cloth pulls it
+in. Rows, satin columns and the runs round fills all go by it. At 0.2 mm, half a thread's width, the
+needle goes down on the drawn edge.
 
 - **Accepts:** a length from 0 to 2 mm
-- **Default:** `0.4`
+- **Default:** `0.1`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_pull_compensation_mm`
+
+**Pull compensation.** What `auto_extra_width_mm` was before it: how far a satin column's needle points lay past its edge. A
+document that sets it and not that one sews with the extra width it comes to, and is told so.
+
+- **Accepts:** a length from 0 to 2 mm, or empty
+- **Default:** empty
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Deprecated:** use [`auto_extra_width_mm`](#auto_extra_width_mm) instead
 
 ### `auto_point_taper_mm`
 
@@ -316,7 +324,7 @@ when it shares none.
 
 **Base layer's offset.** How far outside the design's outer shape the base layer's edge lies: inside it when negative, so
 that no base stitch shows beside a shape once the thread has pulled the shape's edge in. By
-default it lies as far inside as a satin column's pull compensation reaches outside.
+default it lies 0.4 mm inside, about as far as the thread pulls an edge in.
 
 - **Accepts:** a length from -3 to 3 mm
 - **Default:** `-0.4`
@@ -525,8 +533,8 @@ which parts sew as satin columns, and not always for the better.
 **Overlap under a column.** How far an area stays under a satin column that digitizing makes of a part of another shape and
 sews after it: the area is cut away that far inside the column's edge, and reaches that far under
 it where they meet. Left empty, the default, it is the overlap, as everywhere else, but under a frame
-that touches another it is the area's pull compensation. A column's
-thread pulls its stitches in by about its pull compensation, 0.4 mm, so less than that may show
+that touches another it is 0.4 mm. A column's
+thread pulls its stitches in by up to about 0.4 mm, so less than that may show
 fabric between the fill and the column. Less overlap sews thinner where a column edges a fill, but
 only a sew-out shows how little is enough. A value above the overlap reads as the overlap. Under
 an area, a running line or a satin column drawn as a stroke, lettering's too, the overlap stays.
@@ -539,8 +547,7 @@ an area, a running line or a satin column drawn as a stroke, lettering's too, th
 ### `auto_column_reach_mm`
 
 **Reach under a column.** How far a satin column that digitizing makes reaches past its edge where a satin column sewn after
-it lies along that edge. The column on top lays its own pull compensation, 0.4 mm, back over the
-edge, so the default, 0.4 mm, keeps 2 columns' stitches from lying on each other the whole overlap
+it lies along that edge. The default, 0.4 mm, keeps 2 columns' stitches from lying on each other the whole overlap
 wide, which sewed the thickest spots of designs with many columns. 1 mm, the overlap's default,
 sews as before. Only a sew-out shows how little is enough: set it higher if fabric shows between 2
 columns. A value above the overlap reads as the overlap. Along a fill, or along a line, the column
@@ -571,9 +578,8 @@ is trusted as it is. Each glyph goes by its own setting.
 narrower column sews its stitches into each other's holes. A word whose median stroke is at least
 three quarters of this sews all its strokes as satin columns, each stretch narrower than this
 widened to it by its pull compensation. A word whose median stroke is narrower sews its strokes
-as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
-glyph keep at least this much fabric between them: their pull compensation is cut back where they
-come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
+as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. `SC-W1134` names
+a glyph whose strokes are drawn nearer each other than this. Each text goes by its first
 glyph's setting.
 
 - **Accepts:** a length from 0.3 to 3 mm
@@ -678,9 +684,8 @@ and turn by more than 60° then sews a column to each side of the corner.
 
 **Open small letters.** Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more
 of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn
-together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on
-to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the
-letters of a font file. Off, every word sews level rows.
+together, and the thread goes on to the next letter at the foot of both. A word that lies on several colours
+keeps its rows, and so do the letters of a font file. Off, every word sews level rows.
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `true`
@@ -732,8 +737,8 @@ Turn it off where scraps beside the letters of a JPEG file sew.
 
 **Clean lines.** Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under
 the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own
-colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews
-whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.
+colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. Off, each line sews
+whole, on the fill and on other lines, so that planning may have to take thread out of it.
 
 - **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
 - **Default:** `true`

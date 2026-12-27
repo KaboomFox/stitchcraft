@@ -138,20 +138,6 @@ crowd along the fill's edge. Automatic digitizing turns it on for its fills
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
-### `open_gaps_mm`
-
-**Keep gaps open.** The cloth to leave open in a gap that rows end on from both sides, such as a letter's hole or a slot. The
-pull compensation takes each end past the edge, and the thread is half its width wider still, so a gap of
-under a millimetre closes. The ends on such a gap reach out only as far as leaves this much of it open, and
-not at all where it is too narrow for that. 0 lets every row reach as far as its pull compensation takes
-it. Automatic digitizing sets it on the letters of small words.
-
-- **Accepts:** a length from 0 to 10 mm
-- **Default:** `0`
-- **Applies to:** Tatami fill
-- **Ink/Stitch:** none; this is StitchCraft's own
-- **Experimental:** designs that use it may stitch differently in a later version
-
 ## Travel
 
 ### `underpath`
@@ -179,6 +165,17 @@ does. Automatic digitizing sets onward on the pieces it sews as rows (`auto_rows
 
 - **Accepts:** one of `route` (Route), `sections` (Sections), `onward` (Onward)
 - **Default:** `route`
+- **Applies to:** Tatami fill
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
+### `edge_run`
+
+**Run round the edge.** Sew a run round the fill's edge after its rows: it draws the ends of the rows as one line, and ends where the
+fill is to end. Automatic digitizing sets it on bold letters and on areas of several parts.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
 - **Applies to:** Tatami fill
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version

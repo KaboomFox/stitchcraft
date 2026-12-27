@@ -88,7 +88,8 @@ fn req_vc_011_each_exporter_s_manifest_is_one_vectorcraft_accepts() {
 #[test]
 fn req_vc_016_the_auto_effect_s_dialog_holds_the_rules_settings_and_its_preview_levels() {
     use stitchcraft_engine::auto::{
-        ADVANCED, AutoParams, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, MIN_AREA, NARROW_ROWS, OVERLAP, PREFER, STITCH, TAPER,
+        ADVANCED, AutoParams, EXTRA_WIDTH, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, MIN_AREA, NARROW_ROWS, OVERLAP, PREFER, STITCH,
+        TAPER,
     };
 
     let manifest = auto();
@@ -96,7 +97,7 @@ fn req_vc_016_the_auto_effect_s_dialog_holds_the_rules_settings_and_its_preview_
     assert_eq!((manifest.id.as_str(), manifest.kind), ("dev.stitchcraft.auto", "effect"));
     let keys: Vec<&str> = manifest.params.iter().map(|(key, _)| *key).collect();
     let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS];
-    let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
+    let neighbours = [OVERLAP, EXTRA_WIDTH, TAPER, IGNORE_BACKGROUND];
     let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
     assert_eq!(keys, [&shape[..], &neighbours[..], &base[..], &[PREVIEW_LEVEL]].concat());
     // The advanced settings, the rules' bounds (the least unevenness of a thin line that merges among them, M13.18, and the
@@ -106,7 +107,10 @@ fn req_vc_016_the_auto_effect_s_dialog_holds_the_rules_settings_and_its_preview_
     let advanced: Vec<&str> = AutoParams::SPECS.iter().filter(|spec| spec.group == ADVANCED).map(|spec| spec.key).collect();
     assert_eq!(advanced.len(), 42);
     assert!(advanced.contains(&MIN_AREA) && advanced.iter().all(|key| !keys.contains(key)), "{advanced:?}");
-    assert_eq!(keys.len() + advanced.len(), AutoParams::SPECS.len() + 1);
+    // The preview is a row more than the registry's, and `auto_pull_compensation_mm`, the old name of the extra width (M13.137),
+    // which is only read, one fewer.
+    assert!(!keys.contains(&"auto_pull_compensation_mm") && !advanced.contains(&"auto_pull_compensation_mm"));
+    assert_eq!(keys.len() + advanced.len(), AutoParams::SPECS.len());
     // Each setting's row has the registry's label, unit, section, help and page, and always shows: the
     // dialog has no method.
     for (key, param) in manifest.params.iter().filter(|(key, _)| *key != PREVIEW_LEVEL) {
@@ -215,11 +219,11 @@ fn req_vc_021_the_fill_dialog_holds_a_tartan_s_sett_as_text_after_its_method() {
     // most 64 outside groups, and every one of these is in a group. From M13.26 it holds M13.16's
     // `turn_stitches`, which automatic digitizing sets on its own fills, and `digitized_as` (`REQ-VC-035`), and
     // from M13.102 `clear_row_ends`, which it sets on its pieces sewn as rows, from M13.104 `rows_order`, and from
-    // M13.117 `open_gaps_mm`, which it sets on the letters of small words.
+    // M13.137 `edge_run`, which it sets on bold letters.
     assert_eq!(keys.len(), limits::MAX_PARAMS_BEFORE_0_14 + 6);
     assert!(fill.params.iter().all(|(_, param)| param.ui.group.is_some()));
     assert!(keys.contains(&"turn_stitches") && keys.contains(&"digitized_as") && keys.contains(&"clear_row_ends") && keys.contains(&"rows_order"));
-    assert!(keys.contains(&"open_gaps_mm"));
+    assert!(keys.contains(&"edge_run"));
     validate(&serde_json::to_vec(&fill).unwrap()).unwrap();
     // The other families' effects install in 0.12 and 0.13 too, and stay within their 64.
     for each in [Family::Stroke, Family::Satin] {

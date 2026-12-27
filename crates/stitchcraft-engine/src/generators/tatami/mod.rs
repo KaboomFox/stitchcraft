@@ -55,10 +55,6 @@ pub const TURN_STITCHES: &str = "turn_stitches";
 /// ([`TatamiParams::clear_row_ends`]), which automatic digitizing sets on its fills.
 pub const CLEAR_ROW_ENDS: &str = "clear_row_ends";
 
-/// The key of the cloth a fill's rows leave in a gap they end on ([`TatamiParams::open_gaps_mm`]), which automatic
-/// digitizing sets on small letters.
-pub const OPEN_GAPS: &str = "open_gaps_mm";
-
 /// The key of the order a fill's rows are sewn in ([`TatamiParams::rows_order`]), which automatic digitizing
 /// sets on the pieces it sews as rows.
 pub const ROWS_ORDER: &str = "rows_order";
@@ -72,6 +68,9 @@ pub const IN_SECTIONS: &str = "sections";
 /// [`ROWS_ORDER`]'s value that sews the rows of a letter's piece from near the letter before to near
 /// the next (`crate::pipeline::rows_way`, `REQ-FONT-070`); a fill that is no letter's sews its rows as `route` does.
 pub const ONWARD: &str = "onward";
+
+/// The key of the switch for a run round a fill's edge after its rows ([`TatamiParams::edge_run`]).
+pub const EDGE_RUN: &str = "edge_run";
 
 /// The stitch types whose rows the end spacing spaces: a tatami fill's own, and a circular fill's circles.
 const ROUTED: &[StitchType] = &[StitchType::TatamiFill, StitchType::CircularFill];
@@ -192,14 +191,6 @@ params! {
         /// (`auto_clear_row_ends`).
         clear_row_ends: Toggle = "false", label "Clear row ends", applies TATAMI,
             origin Origin::StitchCraft, stability Stability::Experimental;
-
-        /// The cloth to leave open in a gap that rows end on from both sides, such as a letter's hole or a slot. The
-        /// pull compensation takes each end past the edge, and the thread is half its width wider still, so a gap of
-        /// under a millimetre closes. The ends on such a gap reach out only as far as leaves this much of it open, and
-        /// not at all where it is too narrow for that. 0 lets every row reach as far as its pull compensation takes
-        /// it. Automatic digitizing sets it on the letters of small words.
-        open_gaps_mm: Length = "0", label "Keep gaps open", range (0.0, 10.0), applies TATAMI,
-            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Travel" {
@@ -217,6 +208,11 @@ params! {
         /// does. Automatic digitizing sets onward on the pieces it sews as rows (`auto_rows_onward`).
         rows_order: Choice = "route", label "Rows order",
             options ["route" => "Route", "sections" => "Sections", "onward" => "Onward"], applies TATAMI,
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Sew a run round the fill's edge after its rows: it draws the ends of the rows as one line, and ends where the
+        /// fill is to end. Automatic digitizing sets it on bold letters and on areas of several parts.
+        edge_run: Toggle = "false", label "Run round the edge", applies TATAMI,
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
@@ -282,11 +278,12 @@ impl TatamiParams {
         let gap_rows = usize::try_from(self.gap_fill_rows.div_ceil(2) * 2).unwrap_or(usize::MAX);
         Fill {
             turns: self.turn_stitches,
-            top: Layer { stitching: self.stitching(longest, running), travel, pull: Pull { open: self.open_gaps_mm.get(), ..pull }, gap_rows },
+            top: Layer { stitching: self.stitching(longest, running), travel, pull, gap_rows },
             expand: self.expand_mm.get(),
             underlay: self.underlay(longest, travel),
             inset: self.fill_underlay_inset_mm.get(),
             force_locks,
+            edge_run: self.edge_run,
         }
     }
 
@@ -393,7 +390,7 @@ mod tests {
     fn req_fill_tat_007_the_top_rows_alone_get_the_pull_compensation_and_an_even_number_of_gap_rows() {
         let longest = Mm::new(4.0).unwrap();
         let running = RunningParams::from_set(&ParamSet::new()).unwrap().params;
-        let pull = Pull { mm: [0.5, 0.25], share: [0.1, 0.0], open: 0.0 };
+        let pull = Pull { mm: [0.5, 0.25], share: [0.1, 0.0] };
         for (rows, even) in [("0", 0), ("1", 2), ("2", 2), ("3", 4)] {
             let fill = read(&[("gap_fill_rows", rows)]).fill(longest, &running, TRAVEL, pull, false);
             assert_eq!((fill.top.pull, fill.top.gap_rows), (pull, even), "{rows}");

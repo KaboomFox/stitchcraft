@@ -12,7 +12,7 @@
 use stitchcraft_core::math::sin_cos;
 use stitchcraft_engine::design::Element;
 use stitchcraft_plan::Role;
-use stitchcraft_testkit::designs::{BLUE, RED, automatic, fill, outlined, planned, rules_said};
+use stitchcraft_testkit::designs::{BLUE, RED, automatic, fill, on_the_edge, outlined, planned, rules_said};
 
 type Pt = (f64, f64);
 
@@ -120,14 +120,14 @@ fn req_auto_175_a_crescents_tips_stay_in_its_fill() {
 
 #[test]
 fn req_auto_175_a_crescents_outline_turns_at_each_point() {
-    // The crescent of the night drawing, on a disc of sky, both with their outlines. The outline is one line
+    // The crescent of the night drawing, on a disc of sky, both with their outlines, the crescent's needle on its drawn edge. The outline is one line
     // round the crescent: at each point it comes in along one edge and leaves along the other, and no other
     // needle point of it lies within 0.5 mm of the point. Its stitches are 2.5 mm long, so the needle points
     // before and after the point lie on the 2 edges, more than 0.5 mm apart.
     let mut crescent = quad((0.0, 0.0), (-28.0, 15.0), (0.0, 30.0), 60);
     crescent.extend(quad((0.0, 30.0), (-10.0, 15.0), (0.0, 0.0), 60));
     let sky = circle((-8.0, 15.0), 22.0, 120);
-    let outcome = planned(vec![outlined(fill("sky", &[&sky], &BLUE, &[])), outlined(fill("crescent", &[&crescent], &RED, &[]))]);
+    let outcome = planned(vec![outlined(fill("sky", &[&sky], &BLUE, &[])), on_the_edge(outlined(fill("crescent", &[&crescent], &RED, &[])))]);
     let plan = outcome.plan.unwrap();
     let outline = plan.elements.iter().position(|id| id.as_str() == "crescent#2").unwrap();
     let points: Vec<Pt> = plan

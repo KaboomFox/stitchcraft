@@ -608,6 +608,8 @@ fn req_font_052_a_route_no_thicker_on_its_own_grid_but_thicker_on_another_is_not
     // where main's T took the route's own reading.
     let with = |route: bool| {
         let mut element = routing("g", &AITCH, at(0.0, 0.0), route);
+        // Its needle 0.1 mm past its strokes' edges, as when it was measured.
+        element.params.set(crate::auto::EXTRA_WIDTH, "0.3");
         element.params.set(crate::auto::THICK_CAP_FILLS, "5.9");
         element.params.set(crate::auto::THICK_WARN_FILLS, "5.95");
         planned(vec![element])

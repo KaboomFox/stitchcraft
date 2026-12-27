@@ -386,6 +386,88 @@ The logo style and a design without a style keep the outline. Turned off there, 
 test sheets, where satin rings lie over fills: the cap above 4 fills took other row ends and a column's top
 stitch, and a ring column sewed otherwise mirrored. The roadmap's step M13.96 holds them.
 
+### Where the thread ends
+
+Since M13.137 one rule says how far the thread of every automatic shape reaches (`REQ-AUTO-270` to `REQ-AUTO-273`). It
+ends 0.1 mm past the drawn edge (`auto_extra_width_mm`), whether rows, a satin column or a line sews it. The code is
+`stitchcraft_engine::auto::edge`, and `auto::neighbours::edges` for the step that moves the edges.
+
+A thread is 0.4 mm wide, so it reaches 0.2 mm past the needle point. Before the rule each kind of stitch had a margin of
+its own, and none took that half thread off. The needle went down 0.2 mm past the edge at the end of a row, 0.4 mm past it
+in a part's satin column and up to 0.15 mm past it in a line's. Every shape so sewed 0.4 to 1.2 mm wider than drawn.
+Letters ran into each other and rings and frames looked heavy.
+
+3 rings 1 mm wide and 1 mm apart, and a word in strokes of 1.2 mm, before the rule and with it:
+
+<!-- shot: auto-thread-ends-main -->
+![3 dark blue rings round each other and the letters H, O and E, as main sewed them before M13.137. The rings are heavy, with thin crescents of cloth between them, and the hole of the smallest is a slit. The H and the O nearly touch.](../images/generated/auto-thread-ends-main.png)
+<!-- /shot -->
+
+<!-- shot: auto-thread-ends -->
+![The same rings and letters with the rule. The rings are slimmer, and even bands of cloth as wide as they are lie between them. The hole of the smallest is round. The letters stand apart, and a line of thread runs round the edge of the O.](../images/generated/auto-thread-ends.png)
+<!-- /shot -->
+
+- **The needle goes down inside the edge**, 0.2 mm less the extra width. What a shape is, which shapes meet and how far
+  one reaches under another goes by the edges as drawn. After that the edges move once, before the outlines, the order and
+  the thickness cap.
+- **An edge under a shape sewn later stays.** The area goes on under that shape by its [overlap](#neighbours-that-overlap).
+- **A thin stroke keeps 0.4 mm between its needle points**, and 0.2 mm where a run is sewn along its edge. A stroke drawn
+  narrower is widened to that. So no neck of a letter is cut. A dot under 1 mm across stays as drawn, and a sliver whose
+  strokes are under 0.15 mm wide is left out.
+- **A word up to 4.2 mm high sews 0.1 mm wider on each side.** Its strokes are about one thread wide, and it read better
+  that way. From 5 mm on it didn't.
+- **A bold letter has a run round its edge**, from strokes of 1.15 mm on. The ends of its rows are a staircase, and the
+  run draws them as a line. It lies [inside the letter's fill](algorithms/fills.md#a-run-round-the-edge), and so do the
+  outlines of an area of several parts. As an element of its own an outline went from part to part once more, with a loose
+  thread each time.
+- **The photo style** sets 0.2 mm, the needle on the edge. A photo has no drawn edges, and it sews as before, byte for
+  byte.
+
+`auto_extra_width_mm` takes the place of `auto_pull_compensation_mm`. A document that sets the old one sews with the extra
+width it comes to, and `SC-W0107` says so. 0.4 mm, the old default, is 0.1.
+
+How wide a drawn line, ring or letter's stroke sews, seen from the top. Measured on 2026-12-27 on the parts 0.4 to 3.3 mm
+wide of 330 logos and drawings, as the median of each group. Groups of fewer than 10 parts are left out:
+
+| Part | drawn, mm | parts | before, mm | now, mm |
+|---|---:|---:|---:|---:|
+| ring or frame | 0.55 | 10 | 1.17 | 0.86 |
+| | 1.43 | 154 | 1.97 | 1.57 |
+| | 2.27 | 107 | 2.47 | 2.36 |
+| | 2.63 | 146 | 3.00 | 2.74 |
+| line | 0.56 | 50 | 0.96 | 0.83 |
+| | 1.46 | 38 | 1.28 | 1.39 |
+| | 2.07 | 70 | 2.36 | 2.22 |
+| | 2.68 | 70 | 3.16 | 2.84 |
+| letter's stroke | 0.52 | 725 | 1.20 | 0.89 |
+| | 0.99 | 498 | 1.69 | 1.29 |
+| | 1.47 | 549 | 2.12 | 1.79 |
+| | 2.05 | 373 | 2.59 | 2.33 |
+| | 2.78 | 176 | 3.30 | 3.04 |
+
+The same 330 designs as a whole, 270 logos from clean and JPEG files and 60 drawings:
+
+| Measure | before | now |
+|---|---:|---:|
+| thread past a drawn edge, on average | 0.30 mm | 0.13 mm |
+| cloth outside the shapes under thread | 35,024 mm² | 3,253 mm² |
+| gaps under 0.5 mm wide, the share that shows | 38 % | 44 % |
+| gaps 0.5 to 1 mm wide | 55 % | 68 % |
+| gaps 1 to 2 mm wide | 71 % | 84 % |
+| holes and gaps closed whole | 741 | 440 |
+| jumps of 3 mm or longer in the same thread | 1,495 | 1,475 |
+| stitches | 3,095,563 | 3,123,657 |
+| designs with a spot above 4 fills | 36 | 32 |
+
+By the measure that compares a plan with its picture 294 of the 330 sew nearer to it, and none farther. The other 36 changed
+by less than 5 %.
+
+**What gets worse.** There is less to spare for the cloth's pull. Pulled in by 0.2 mm
+the outer rim of the shapes shows 7 mm² more cloth on a design on average, and by 0.4 mm 9 mm². Between shapes it is 0.5 and
+1.2 mm². Where rows end nearer each other more needle points lie on a spot, and
+`SC-W0913` is said of 93 of the designs for 50. Only [a sew-out](../plan/machine-testing.md) can tell which width the cloth
+asks for: its piece sews the same shapes with 0, 0.1, 0.2 and 0.4 mm.
+
 ### Narrow parts sew as rows
 
 Since M13.97 every part that the rules would sew along its middle, as satin columns or a running stitch,
@@ -395,8 +477,8 @@ sews as rows of a plain tatami fill instead (`REQ-AUTO-226`). A glyph's parts do
 joined, and each connected piece, a letter or a dot, is a fill of its own (`REQ-AUTO-227`). The pieces move
 in the order as any automatic element does, nearest next. A word sews letter by letter. None of them
 reaches under another fill of its shape, as the fills that a guide splits don't. Each piece has no underlay
-of its own, 0.2 mm of pull compensation at each end of its rows and no expansion, and no fill of the shape
-sews an outline (`REQ-AUTO-228`). The code is `stitchcraft_engine::auto::rows`. A frame round a
+of its own, no pull compensation and no expansion, and no fill of the shape
+sews an outline (`REQ-AUTO-228`). Its thread ends [where any shape's does](#where-the-thread-ends). The code is `stitchcraft_engine::auto::rows`. A frame round a
 picture is the exception since M13.121: it sews as [a satin column](#frames-sew-as-satin).
 
 Satin letters of about 6 to 12 mm sewed thicker and rougher than C's flat rows. Where an arm ends under a
@@ -504,11 +586,11 @@ The letter A sewn as rows, its needle points drawn, with the row ends off and on
 Since M13.117 the letters of a small word sew upright rows where level ones would close more of their openings
 (`REQ-AUTO-249`, `auto_open_letters`, on by default). The code is `stitchcraft_engine::auto::openings`.
 
-A row's thread lies half its width past the needle point at its end, and a piece sewn as rows reaches 0.2 mm past
-its edge. So 2 rows that end across an opening from each other close it when it is under 0.8 mm wide, and leave less
-than half a thread of cloth to see under 1 mm. Beside an opening that runs along the rows the thread lies as drawn. Most
-strokes of letters stand upright, so level rows end on the gaps between the letters and on their holes, and a small
-word sewed as a blob.
+A row's thread lies half its width past the needle point at its end, and ends 0.1 mm past the drawn edge
+([where the thread ends](#where-the-thread-ends)). The first and the last row of a stroke lie on a grid of their own, and end a little inside. So 2 rows
+that end across an opening from each other close more of it than 2 that run along it. Most
+strokes of letters stand upright, so level rows end on the gaps between the letters and on their holes. A small
+word sewed as a blob that way.
 
 **Which words turn.** For each word the ends of its rows are counted, level and upright, that lie on an opening
 narrower than 1 mm, inside a letter or between 2. The word turns when the level rows have more of them, by more than
@@ -517,8 +599,7 @@ alike in size. There is no limit on their height: a word whose openings are all 
 same stitches as with the setting off.
 
 **What a turned letter sews.** Its rows stand upright and sew [in sections](algorithms/fills.md#2-needle-points-along-a-row).
-They leave 0.2 mm of cloth in the gaps they still end on, such as the slots of an E (`open_gaps_mm`). The thread goes
-on to the next letter at the foot of both, or at their head where they come nearer there, sewn in place of a jump
+The thread goes on to the next letter at the foot of both, or at their head where they come nearer there, sewn in place of a jump
 ([letters joined at their foot](#letters-joined-at-their-foot)).
 
 **What keeps its level rows.** A line under a word, more than 4 times as wide as it is high, lies along them. A word that
@@ -714,8 +795,8 @@ A drawing with each of these, with the setting off and on:
 - **A fill is cut away under a line on it.** It stays 0.6 mm under the line's edge. The rows pull in by about 0.4 mm. Of 0.4, 0.6 and
   0.8 mm, 0.6 made planning take out the least satin. It also leaves some room for a stronger pull. A fill drawn to the middle of its outline no longer looks out past the outline either.
   `auto_column_overlap_mm` sets another length.
-- **A line is hardly widened for the pull**, by 0.15 mm on each side at the most. By its own share a line 2.5 mm wide sewed 3 mm wide, and
-  now it sews 2.8.
+- **A line is as wide as any shape's edge says** ([where the thread ends](#where-the-thread-ends)). Until M13.127 a line 2.5 mm
+  wide had 0.25 mm of pull compensation on each side, and until M13.137 0.15 mm.
 
 A [frame of a traced picture](#frames-sew-as-satin) sews as before, and so does every picture traced in flat colours.
 
@@ -741,7 +822,7 @@ What gets worse: up to 4 % more jumps of 3 mm or longer, since pieces of lines s
 pulls in by 0.4 mm, up to 3 % more cloth shows. In the experiment all of it was the outer tenth of a millimetre of the lines themselves. There is less to
 spare for a stronger pull. On the face of TS-13C no edge between a fill and its line opens up to a pull of 0.7 mm. At
 0.8 mm 7 % of their length opens and at 1 mm 31 %, where with whole lines none did. A line sews narrower than it did,
-and only [a sewn piece](../plan/machine-testing.md) can tell whether 0.15 mm makes up for the pull.
+and only [a sewn piece](../plan/machine-testing.md) can tell whether its extra width makes up for the pull.
 
 2 other ways were tried and left out. A fill that stops at the middle of its line piled its rows' turns there. One that
 stops short of the line's far edge sewed thicker than one cut inside the near edge.
@@ -1751,7 +1832,7 @@ part sews a satin column along each of its centre lines, between its own outline
   and cut that column in 2. A column's rails are the part's outline on either side, and its rungs lie
   square to it.
 - **Their ends.** A column that ends where another runs on ends under it: it sews first, and is 0.4 mm
-  longer at that end, its pull compensation, by its push compensation, so that no fabric shows where they
+  longer at that end by its push compensation, so that no fabric shows where they
   meet. Otherwise a column
   ends at its farthest point along its line, flat along the end's edge when that lies within 20° of square
   to the column, and at a point otherwise.
@@ -1853,45 +1934,23 @@ compared to the micrometre. These are starting values, and MC-8 confirms or chan
 | 2 to 4 mm | Contour |
 | Above 4 mm | Contour and zigzag |
 
-A stroke's column is as wide as the stroke, and a part's as its width along its line. Each has a pull
-compensation, up to 0.4 mm ([by width](#pull-compensation-by-width)): the thread pulls a column in from its
-rails, and stitches that reach that far past them sew the column as wide as drawn. Past a rail
-that a shape sewn after the column runs along, the column sews by the overlap instead
+A stroke's column is as wide as its thread is to lie, and a part's as its width along its line. How far past its edge
+the thread of either ends is [the one rule of every shape](#where-the-thread-ends). Past a rail that a shape
+sewn after the column runs along, the column sews by the overlap instead
 ([Neighbours that overlap](#neighbours-that-overlap)). A column ends at its rails' ends rather
 than at the point nearest the next shape, which would join its ends to the next shape with a straight run
 across it. Fills keep the tatami fill's defaults, underlay included.
 
-#### Pull compensation by width
+#### How wide a line sews
 
-A part's column has a pull compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`). A
-stroke's column has that of its width, the rule a glyph's column goes by (`REQ-FONT-058`, M13.92): on each side
-a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least. Nothing is sewn against a
-stroke's sides, and a narrow column pulls in less than a wide one. Since M13.127 a line's column has 0.15 mm at the most
-([lines sew clean](#lines-sew-clean)), and the numbers here are from before that.
+A line's column is drawn 0.2 mm narrower than the line, since its thread lies half its width past the needle on each side
+and `auto_extra_width_mm` past the edge. It is never made narrower than the narrowest satin stroke, so a line that sews as
+satin by its drawn width stays satin. Until M13.137 each side had a pull compensation in place of that: 0.4 mm at first,
+a tenth of the width from M13.92 on, and 0.15 mm at the most from M13.127 on.
 
 <!-- shot: auto-outlines -->
 ![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end 0.15 mm past the stroke's edges on both sides.](../images/generated/auto-outlines.png)
 <!-- /shot -->
-
-Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
-pixels to the millimetre with the thread 0.4 mm wide. Outside is the thread that lies outside the painted
-stroke, and past how far its farthest stitch lies from the painted edge. Before is `main` at M13.83, with 0.4 mm on each side:
-
-| Outline | Outside, mm², before → after | Past, mm | Thickest, fills | Stitches |
-|---|---:|---:|---:|---:|
-| Star, 1.5 mm | 32.2 → 15.4 | 0.60 → 0.38 | 3.06 → 3.01 | 266 → 266 |
-| Ring, 1.5 mm | 30.1 → 13.1 | 0.57 → 0.32 | 2.37 → 2.53 | 200 → 200 |
-| Square, 1.5 mm | 45.6 → 20.0 | 0.55 → 0.35 | 2.94 → 2.51 | 316 → 316 |
-| Star, 2.4 mm | 30.7 → 20.7 | 0.60 → 0.46 | 3.45 → 3.35 | 331 → 331 |
-| Square, 2.4 mm | 45.0 → 25.1 | 0.55 → 0.40 | 3.32 → 3.22 | 352 → 352 |
-| Triangle, 2.4 mm | 30.1 → 19.6 | 0.58 → 0.45 | 2.94 → 2.79 | 238 → 238 |
-
-The thickest spot is the median of 4 placements 0.03 to 0.08 mm apart. The ring reads 0.16 fills more, as
-much as the reading varies between placements. A part's column keeps 0.4 mm. Given its width too, it covered
-less of the edges the badges' shapes share, 0.960 where it covered 0.972, and brought the 2 buttons back above
-the cap, 3.31 and 3.36 fills. There the compensation also covers an edge against another colour, and a sew-out
-decides it with the smaller margins of M13.93. Traced photos sew no part's column in the photo style, and a
-glyph's column already went by its width: both sew as before.
 
 ### Holes and edges of columns
 
@@ -1899,25 +1958,19 @@ A letter traced as an area is cut into columns, and the reader has to see its co
 edges. On MC-8's traced lettered patch (2026-11-17) the owner found the A black all over, and notches
 along the letters' edges. 2 rules keep them (M13.36):
 
-- **A hole shows what lies under it** (`REQ-AUTO-084`). A column's pull compensation reaches 0.4 mm past each rail, and
-  the 3 columns round the A's counter, a triangle 1.4 mm across inside, sewed over all but 7 % of it. It
-  was no better at M13.30 or at M14.5's merge, 3 %. A hole that a disc 0.8 mm across fits in, and whose
-  box no shape drawn after the area meets, keeps its columns' stitches on its edge: a rail along it has no
-  pull compensation on that side, the other rail keeps its own. Each edge's thread then spreads half a
-  thread into the hole, and the hole keeps (1 - 0.4 / 1.4)² of itself, half of the 10 mm A's counter. A
-  smaller hole closes under its edges' threads anyway, and a later shape in the hole's box may be a detail
-  that the area reaches under (`REQ-AUTO-029`). A filled area keeps a hole as its rows stop at its edge.
+- **A hole shows what lies under it** (`REQ-AUTO-084`). The thread round a hole ends 0.1 mm inside it, as at any edge, so
+  a hole 1.4 mm across keeps about three quarters of itself. Before M13.137 a column's pull compensation reached 0.4 mm past each
+  rail, and the 3 columns round the A's counter sewed over all but 7 % of it.
 - **An even column keeps its edge** (`REQ-AUTO-085`). Beside a junction a straight stem's other rail runs
   round the junction's corner, and the stem's outer points lie 0.3 mm apart, closer than the 0.35 mm at
   which a point moves in ([The thickest spot](#the-thickest-spot)). Every other point then moved in by a
   quarter of the column, 0.25 mm past its edge, and left a notch: 6 on the M's stems, 0.65 mm apart. A
   column whose stitches pair no more than 1.5 mm of one rail with a millimetre of the other moves its
-  first crowded point no farther than its pull compensation and 0.1 mm, a quarter of a thread, past its
-  edge, and the point's thread still covers the edge. So does a column along a hole kept open, held to the
-  hole's edge. A column that fans, at a bend or where it ends on the slant under another, keeps the
+  first crowded point no farther than 0.1 mm, a quarter of a thread, inside its
+  edge, counted from where the needle goes down, and the point's thread still covers the edge. A column that fans, at a bend or where it ends on the slant under another, keeps the
   quarter: held there too, TS-13A rose from 4.28 to 4.57 fills and the badges from 4.40 to 4.58.
 
-Where 2 columns of one shape meet, the one that ends under the other reaches its pull compensation past
+Where 2 columns of one shape meet, the one that ends under the other reaches 0.4 mm past
 the chord between them. No join of the patch's letters or TS-13B's words opened a gap a thread wide, on
 `main` or since: the gaps the owner saw were the notches.
 
@@ -2129,18 +2182,15 @@ that end there, the one whose end lies more nearly square to it runs through, by
 width. An M's stem has a square top and runs through, and its middle stroke, cut on the slant, stops. Alike, 2 strokes
 whose lines meet between 15° and 60° are cut along the line that halves the angle between them, as at the
 top of an A and the bottom of an M's V, and each reaches max(0, reach / 2 - reach cos) past that line.
-There, reach is the stroke's pull compensation and cos the cosine of its line to the halving line. At a blunter
+There, reach is 0.4 mm and cos the cosine of its line to the halving line. At a blunter
 join, as at an L's corner, the longer runs through. Cut along a halving line there, each would end in a
 point at the corner's outside, and the 2 tips and their pull compensation piled 4.34 fills on TS-13D's
 white frame, where the columns along their centre lines laid 4.17.
 
 **Where a stroke stops.** A stroke that stops keeps its side of the other's near side, moved into the
-other by reach (1 - cos), the cosine of the angle between the 2 lines: its own stitches' pull compensation
-already reaches the rest across the line where they meet. That stub is part of the stroke's end when it
+other by reach (1 - cos), the cosine of the angle between the 2 lines. That stub is part of the stroke's end when it
 lies within the flat end's 20° along the stroke, and it does for a stroke wider than reach / tan 20°,
-1.1 mm at the default 0.4 mm. A wider stroke then ends on the other's side, and the overlap is the other's
-own pull compensation, whose stitches run along the stopping stroke at a square join and reach 0.4 mm past
-that side. Restored as rails of the stroke, the stub made TS-13D 4.55 fills thick where it is 4.23, the lettered
+1.1 mm. A wider stroke then ends on the other's side. Restored as rails of the stroke, the stub made TS-13D 4.55 fills thick where it is 4.23, the lettered
 patch 4.09 where it is 4.00 and TS-13B 3.90 where it is 3.85, and no measure showed a gap either way, so
 the stub is left out until a sew-out shows fabric where 2 strokes meet (MC-8). The stroke that stops sews first,
 and ends under the other without a push compensation.
@@ -2371,8 +2421,8 @@ the line's width to each side. A drawn curve can turn sharply in its last hair, 
 
 **The divider.** From the inner corner a line runs to the outside along the corner's bisector and ends 0.3 mm short of
 the outer edge. The inner rail runs out along one side of it and back along the other. Rungs every 0.5 mm, square
-to each side, pair the outer edge with the divider. The stitches so get shorter into the corner, with their pull
-compensation 0.2 mm past the divider. The last 0.3 mm turn round its end.
+to each side, pair the outer edge with the divider. The stitches so get shorter into the corner, and end on the
+divider. The last 0.3 mm turn round its end.
 
 **The outer rail.** The edge the stroke's join paints, sharp, round or cut flat. A miter past its limit was squared off
 4 half widths out, a spike on a heart's notch. It runs from its bevel to a point one stroke width past it.
@@ -3324,15 +3374,14 @@ shapes sewn after it, and a satin column sewed 0.4 mm past both rails, whatever 
 2. **A satin column sews under its neighbour too, by the rail.** Along a rail where a shape sewn after the column runs for
    more than half the rail's length, the column sews past that rail by the overlap. Ink/Stitch's
    `pull_compensation_mm` takes one value for each rail, and Ink/Stitch can sew such a column.
-3. **Pull compensation is a setting of its own,** `auto_pull_compensation_mm`, 0.4 mm. A rail with no shape
-   sewn after it beside it gets that. A column then doesn't grow wider over a colour sewn before it or over
-   fabric. A rail along a hole kept open has none (`REQ-AUTO-084`), and keeps none when the other rail sews
-   past a shape: each rail keeps the length it had, one value for each.
+3. **What shows of a column ends where every shape's thread does,** 0.1 mm past its edge
+   ([where the thread ends](#where-the-thread-ends)). A rail with no shape sewn after it beside it gets that. A column then doesn't
+   grow wider over a colour sewn before it or over fabric.
 
 An area is cut away under a shape sewn after it that covers part of it, the overlap inside that shape's
 edge. A shape narrower than twice the overlap then lies on the area whole.
 
-A column's end under another column stays as long as it was: it reaches its pull compensation under that
+A column's end under another column reaches 0.4 mm under that
 column, not the overlap. Sewn 1 mm longer, the ends of thin columns laid 19 more stitches astray on the
 dogs, and the end of a column 4.4 mm wide skewed its last stitches and left 3.2 mm² bare (the piece
 `blaze` of `tests/auto_cover.rs`). By the owner's decision of 2026-11-14, the small gaps at such ends
@@ -3360,10 +3409,9 @@ concern on 2026-11-16 was that thickness. `REQ-AUTO-067` (M13.30) takes away the
 the pull doesn't ask for (`auto::neighbours::under`):
 
 1. **The overlap follows the rows.** The thread pulls a row in at its ends and not sideways. So an area
-   reaches its overlap, 1 mm, along its rows, and its pull compensation, 0.4 mm, across them. What it sews
+   reaches its overlap, 1 mm, along its rows, and 0.4 mm across them, counted from where the thread on top ends. What it sews
    under a shape is every point of that shape within an ellipse with those half axes round a point where the
-   2 touch. Across its rows the overlap is never wider than along them, and without pull compensation
-   it is 0.01 mm wide.
+   2 touch. Across its rows the overlap is never wider than along them.
 2. **Half as far under a narrow part.** Under a part of an area that is narrower than 3 overlaps, the
    overlap is half: 0.5 mm along the rows, and across them no more than that. A part is narrow where no disc 3
    overlaps across fits on the area. The areas on both sides of a part just under 3 mm wide then leave a
@@ -3717,7 +3765,7 @@ yet. The same trace fails the older measure, with a bare patch of 1.74 mm² in t
 
 ### Settings of the cover
 
-The base layer's 4 settings, the 2 limits of the measure, the overlap and the pull compensation are rows
+The base layer's 4 settings, the 2 limits of the measure, the overlap and the extra width are rows
 of the [Settings](#settings) table.
 
 The base layer lies 0.4 mm inside the design's outline. The step first built it 0.6 mm inside, the pull
@@ -6398,7 +6446,7 @@ its rule on this page.
 | A design | Fill angle | `auto_fill_angle` | the angle of every fill made of the shape |
 | A design | Outline round fills | `auto_fill_outline` | whether each fill sews [an outline](#an-outline-round-a-fill), read of the lowest shape |
 | A design | Overlap | `auto_overlap_mm` | an area reaching under its neighbours and cut away under them, a satin column past a rail that a shape sewn after it runs along |
-| A design | Pull compensation | `auto_pull_compensation_mm` | a satin column past a rail with no shape sewn after it beside it, and its end under another column |
+| A design | Extra width | `auto_extra_width_mm` | how far past its drawn edge the thread of every shape ends |
 | A design | Leave out the background | `auto_ignore_background` | the background, read of the lowest shape |
 | A design | Plain paper left out | `auto_paper` | the paper, read of the lowest automatic shape |
 | A design | Base layer | `auto_base_layer` | whether the design sews one, read of the lowest shape whose settings read, as its other settings are |
@@ -6409,7 +6457,7 @@ A design's settings are a shape's too: VectorCraft's Auto effect on a group or a
 path inside it. The Auto effect's dialog held 13 rows after M13.16 and was 903 px tall in a window of 900.
 With the bounds and the 2 limits of the measure left out it holds 12. M13.28 gave the outline's switch a
 row, and the base layer's offset became an advanced setting to make room. No picture so far has needed
-that fine adjustment changed, which is matched to the pull compensation, where the base layer's switch,
+that fine adjustment changed, where the base layer's switch,
 its stitch length and its holes each change what one sees.
 
 The defaults are the values on this page, and MC-8 confirms or changes them. A shape that sets none of the
@@ -7777,9 +7825,8 @@ replay doesn't need VectorCraft.
 its file says none, so a logo a few hundred pixels across would sew larger than any hoop. `stitch` fits the
 picture into the machine's hoop unless `--size` gives the length of its longer side. The size is the
 picture's, its background included, and the shapes left once the background is out sew smaller. Fitted to
-the hoop, the picture keeps 0.5 mm from each side: a shape along its edge sews as a satin column, whose
-stitches reach 0.4 mm past its rails, its pull compensation, from rails that may lie up to the tolerance
-shapes meet within outside the shape. Fitted to the hoop itself, a picture whose shapes reach its sides
+the hoop, the picture keeps 0.5 mm from each side, for the thread that ends past a shape's edge and for the tolerance
+that shapes meet within. Fitted to the hoop itself, a picture whose shapes reach its sides
 would sew past the hoop, which `SC-E0701` refuses.
 
 **A photo** is laid flat in 8 colours of its own first, and steps 1 to 3 take those colours and that picture
@@ -7914,8 +7961,7 @@ No logo of the measured set sews over 4 fills on a spot, as before. The 78 pictu
 6.7 and 40 loose threads for 38. Of 2,005 holes in letters and other openings under 1.3 mm wide the thread closes 180. Before it was 364.
 Of 37 rules, rings and hairlines drawn in each kind of file 1, 8 and 19 are lost, and 3, 10 and 22 were.
 
-**What is left.** The I and the L above have room. Small bold letters close up, since the rows a letter sews in
-reach 0.2 mm past its edges and the thread is 0.4 mm wide. So does an opening in a narrow part: a leaf drawn round a white
+**What is left.** The I and the L above have room. Small bold letters close up. So does an opening in a narrow part: a leaf drawn round a white
 vein 0.7 mm wide sews as rows, where it was a fill before, and the thread closes its vein. In JPEG files a small word whose colour isn't found takes the nearest 2 of the
 drawing's, a letter in one and a letter in the other. A letter on a ground close to it in colour frays. The ringing of a JPEG file can leave near-white specks beside a small letter. The gap between them and the letter
 is then a blend of 2 colours and is painted as one of them, so in one patch a letter of a small word has a white speck over it. A thin line whose colour lies between

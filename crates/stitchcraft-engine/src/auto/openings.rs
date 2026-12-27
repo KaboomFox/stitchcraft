@@ -1,11 +1,10 @@
 //! The openings of small letters (`REQ-AUTO-249`, `docs/src/design/image-to-embroidery.md` › The openings of small letters):
 //! the letters of a word sewn as rows turn their rows upright where that keeps more of their openings.
 //!
-//! **Why.** A row's thread lies half its width past the needle point at its end, and the pull compensation takes the
-//! end 0.2 mm past the edge. So 2 rows that end across an opening from each other close it when it is under about a
-//! millimetre: the hole of an `e`, the slots of an `E`, the gap to the next letter. Beside an opening that runs along
-//! the rows the thread lies as drawn. The strokes of small letters stand upright more often than they lie, so level
-//! rows end on most of the gaps, inside the letters and between them, and a small word sewed as a blob.
+//! **Why.** A row's thread lies half its width past the needle point at its end, and so 2 rows that end across an opening from
+//! each other cover most of it when it is under about a millimetre: the hole of an `e`, the slots of an `E`, the gap to the
+//! next letter. The strokes of small letters stand upright more often than they lie, so level rows end on most of the gaps,
+//! inside the letters and between them, and a small word sewed as a blob.
 //!
 //! **The rule** ([`opened`]). For each word the ends of level rows and of upright ones that lie on a narrow opening are
 //! counted ([`narrow_ends`]). Where level rows have more of them, the letters of the word turn together: a word whose
@@ -13,7 +12,6 @@
 //!
 //! - sews its rows upright, in sections (`generators::tatami::sew::sections`): the route over upright rows crosses rows
 //!   already sewn, which made a turned letter thicker than a level one;
-//! - leaves [`LEFT`] of cloth in the openings its rows still end on (`open_gaps_mm`, `REQ-FILL-TAT-026`);
 //! - goes on to the next letter at the foot of both, or at their head (`super::feet`), sewn on as [`led`] says: a thread that
 //!   crosses at half their height looks like a line struck through the word.
 //!
@@ -31,21 +29,17 @@ use super::feet::{self, OVER, Reach, SEWN, TOUCHING, near, places};
 use super::{AutoParams, JOIN_LETTERS, rows};
 use crate::design::{Element, Shape};
 use crate::generators::tatami::rows::{Grid, rows as laid};
-use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, OPEN_GAPS, ROWS_ORDER};
+use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, ROWS_ORDER};
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::{self, Polygon, SAME};
 
-/// An opening narrower than this along the rows, in millimetres, is narrow: rows that reach 0.2 mm past the edge on each
-/// side of it leave less than half a thread of cloth to see.
+/// An opening narrower than this along the rows, in millimetres, is narrow: the ends of the
+/// rows on both sides of it take half of it.
 const NARROW: f64 = 1.0;
 
 /// How many more of a word's level rows' ends than of its upright ones', as a share of all the level ones, lie on narrow
 /// openings before it turns. Below it both ways read alike, and the word keeps the rows it has.
 const MORE: f64 = 0.05;
-
-/// The cloth a turned letter's rows leave in an opening, in millimetres (`open_gaps_mm`): half a thread, which still shows
-/// as a line between 2 threads.
-const LEFT: &str = "0.2";
 
 /// The angle of a turned letter's rows, in degrees.
 const UPRIGHT: &str = "90";
@@ -89,11 +83,11 @@ const TURNED_FARTHER: Reach = Reach { longest: SEWN, touching: 0.0 };
 const LEVEL_ROWS: Reach = Reach { longest: SEWN, touching: TOUCHING };
 
 /// A fill's part, with its element's place in the order they sew, its thread's colour and its bounds.
-struct Part {
-    at: usize,
-    colour: Rgb,
-    bounds: Envelope,
-    area: Polygon,
+pub(super) struct Part {
+    pub(super) at: usize,
+    pub(super) colour: Rgb,
+    pub(super) bounds: Envelope,
+    pub(super) area: Polygon,
 }
 
 /// Turns the letters among `elements`, in the order they sew, that digitizing `made`, a word at a time, as the module's
@@ -137,7 +131,6 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
             if let Some(element) = elements.get_mut(part.at) {
                 element.params.set(ANGLE, UPRIGHT);
                 element.params.set(ROWS_ORDER, IN_SECTIONS);
-                element.params.set(OPEN_GAPS, LEFT);
             }
         }
         for (at, [from, to]) in joins {
@@ -198,7 +191,7 @@ pub(super) fn mean_width(part: &Polygon) -> f64 {
 
 /// `letters` in words: those of one thread near each other, a line or several lines of them. A unit of `meter` for each
 /// pair compared.
-fn words<'p>(letters: &[&'p Part], meter: &mut Meter) -> Result<Vec<Vec<&'p Part>>, Exhausted> {
+pub(super) fn words<'p>(letters: &[&'p Part], meter: &mut Meter) -> Result<Vec<Vec<&'p Part>>, Exhausted> {
     let mut left: Vec<&Part> = letters.to_vec();
     let mut words = Vec::new();
     while let Some(first) = left.pop() {
@@ -313,7 +306,7 @@ fn covers(part: &Part, p: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
 /// [`SEWN`] with it on, its default: an expanded design, which keeps none of the Auto effect's settings, sews as with it on,
 /// and has no places farther apart than the rule gave it.
 pub(crate) fn led([before, after]: [&Element; 2], ends: [Point; 2]) -> Option<[Point; 2]> {
-    let turned = |element: &Element| element.params.get(ROWS_ORDER) == Some(IN_SECTIONS) && element.params.get(OPEN_GAPS).is_some();
+    let turned = |element: &Element| element.params.get(ROWS_ORDER) == Some(IN_SECTIONS);
     let joined = |element: &Element| element.params.get(JOIN_LETTERS) != Some("false") && (turned(element) || piece(element));
     let places = [before.hints.end?, after.hints.start?];
     let longest = if joined(before) && joined(after) {

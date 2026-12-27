@@ -89,7 +89,7 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
     // element to the next where it sewed one. With a move sewn only where its thread is hidden (M13.98,
     // REQ-AUTO-053) the button's 6 moves across its yellow are jumps: 6 jump threads, and no move that shows.
     // The pear's 2 jump threads and the 3 longest of each of the badges have a stop before them, where the machine
-    // cuts (REQ-AUTO-231, M13.105).
+    // cuts (REQ-AUTO-231, M13.105). With its rows and runs inside its edges (REQ-AUTO-270, M13.137) the ear leaves none.
     let recorded = [
         ("stripes", 0, 0),
         ("badge-abutting", 0, 0),
@@ -103,7 +103,7 @@ fn req_auto_026_digitized_pictures_lay_no_thread_that_shows_where_it_should_not(
         ("strand", 0, 0),
         ("pear", 0, 0),
         ("paw", 0, 0),
-        ("ear", 0, 1),
+        ("ear", 0, 0),
     ];
     assert_eq!(apart, recorded.map(|(name, moves, jumps)| (name.to_string(), moves, jumps)));
 }

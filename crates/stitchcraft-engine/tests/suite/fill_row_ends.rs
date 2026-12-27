@@ -185,6 +185,31 @@ fn req_fill_tat_024_the_rows_reach_as_far_as_without_the_setting() {
     keeps_the_row_ends(&plan_of(&disc, ("true", "false", "true")), &plan_of(&disc, ("true", "true", "true")), 4.0);
 }
 
+#[test]
+fn req_fill_tat_027_a_run_goes_round_the_edge_after_the_rows() {
+    let square = [(0.0, 0.0), (20.0, 0.0), (20.0, 10.0), (0.0, 10.0)];
+    let points = |set: &[(&str, &str)]| -> Vec<Point> {
+        let set = [&[("fill_underlay", "false")], set].concat();
+        planned(vec![fill("shape", &[&square], &RED, &set)]).plan.unwrap().stitches().map(|s| s.at).collect()
+    };
+    // Off by default, and off it changes nothing.
+    let off = points(&[]);
+    assert_eq!(off, points(&[("edge_run", "false")]));
+    let on = points(&[("edge_run", "true")]);
+    // The rows come first, as without it: all but the lock stitches at their end.
+    let rows = off.iter().zip(&on).take_while(|(a, b)| a == b).count();
+    assert!(rows + 12 > off.len(), "{rows} of {}", off.len());
+    // Then the run: it lies within 0.1 mm of the edge, and goes round all of it.
+    let from_edge = |q: &Point| q.x().abs().min((q.x() - 20.0).abs()).min(q.y().abs()).min((q.y() - 10.0).abs());
+    let run = &on[rows - 1..];
+    assert!(run.iter().all(|q| from_edge(q) <= 0.1 + 1e-6), "{run:?}");
+    let long: f64 = run.windows(2).map(|pair| pair[0].distance(pair[1])).sum();
+    assert!(long >= 60.0 - 0.5, "{long}");
+    for (x, y) in square {
+        assert!(run.iter().any(|q| q.distance(p(x, y)) < 0.11), "{x} {y}");
+    }
+}
+
 proptest! {
     #![proptest_config(stitchcraft_testkit::strategies::config(256))]
 

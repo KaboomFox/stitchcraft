@@ -21,7 +21,7 @@ use stitchcraft_engine::generators::satin::SATIN_COLUMN;
 use stitchcraft_engine::generators::tatami::ANGLE;
 use stitchcraft_plan::Role;
 use stitchcraft_testkit::designs::{
-    BLUE, RED, along, automatic, columns, fill, in_place, messages, planned, polylines, rules, rules_said, unbased, widened,
+    BLUE, RED, along, automatic, columns, fill, in_place, messages, planned, polylines, rules_said, unbased, widened,
 };
 use stitchcraft_testkit::pictures;
 
@@ -508,7 +508,7 @@ fn req_auto_035_no_satin_stitch_is_longer_than_the_widest_column() {
     // that are moved in (REQ-AUTO-071), 5.08 mm.
     let design = Design::new(unbased(vec![automatic(square_with_a_round_hole(12.0))]), DesignSettings::default()).unwrap();
     let longest = longest_satin_stitches(&design);
-    let limit = LONGEST_SATIN_STITCH + 2.0 * rules().auto_pull_compensation_mm.get();
+    let limit = LONGEST_SATIN_STITCH;
     let longest: Vec<f64> = longest.into_iter().map(|(_, length)| length).collect();
     assert!(!longest.is_empty() && longest.iter().all(|length| *length > 5.0 && *length < 6.4), "{longest:?}");
     // The traced pear sewed stitches of 7.65 and 7.91 mm in 2 columns under 7 mm wide on average. No column

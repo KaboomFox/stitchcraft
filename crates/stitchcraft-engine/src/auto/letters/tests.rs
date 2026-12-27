@@ -13,9 +13,9 @@ fn mm(width: f64) -> Mm {
     Mm::new(width).unwrap()
 }
 
-/// The default settings of the rules with `pull` millimetres of pull compensation.
-fn pulling(pull: &str) -> AutoParams {
-    AutoParams::from_set(&[("auto_pull_compensation_mm", pull)].into_iter().collect()).unwrap().params
+/// The default settings of the rules with thread `extra` millimetres past the drawn edge.
+fn past(extra: &str) -> AutoParams {
+    AutoParams::from_set(&[(crate::auto::EXTRA_WIDTH, extra)].into_iter().collect()).unwrap().params
 }
 
 #[test]
@@ -38,65 +38,32 @@ fn req_font_059_spacing_opens_by_width() {
 }
 
 #[test]
-fn req_font_058_pull_compensation_follows_the_width() {
-    let rules = pulling("0.4");
-    // 10 % of the width, below the setting.
-    assert!((own_pull(1.71, &rules) - 0.171).abs() < 1e-12);
-    assert!((own_pull(3.7, &rules) - 0.37).abs() < 1e-12);
-    // The setting, below 10 %.
-    assert_eq!(own_pull(5.3, &rules), 0.4);
-    // Never under 0.1 mm.
-    assert_eq!(own_pull(0.6, &rules), 0.1);
-    assert!((own_pull(1.03, &rules) - 0.103).abs() < 1e-12);
-    let light = pulling("0.25");
-    assert_eq!(own_pull(3.7, &light), 0.25);
-    assert!((own_pull(2.3, &light) - 0.23).abs() < 1e-12);
-    let none = pulling("0");
-    assert_eq!(own_pull(3.7, &none), 0.1);
-}
-
-#[test]
 fn req_font_060_a_narrow_column_is_widened_to_the_narrowest() {
     // 0.53 wide with 0.1 on each side lacks 0.07 of 0.8: each side takes half.
-    assert_eq!(sides(0.53, 0.1, (0.8, true), [false; 2], [None; 2]), [0.135, 0.135]);
-    // Along a hole kept open, the other side takes it all.
-    assert_eq!(sides(0.53, 0.1, (0.8, true), [true, false], [None; 2]), [0.0, 0.27]);
-    assert_eq!(sides(0.53, 0.1, (0.8, true), [false, true], [None; 2]), [0.27, 0.0]);
-    // Between 2 holes it stays as drawn.
-    assert_eq!(sides(0.53, 0.1, (0.8, true), [true; 2], [None; 2]), [0.0, 0.0]);
-    // As wide as the narrowest with its compensation, or wider, it keeps its own.
-    assert_eq!(sides(0.6, 0.1, (0.8, true), [false; 2], [None; 2]), [0.1, 0.1]);
-    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [None; 2]), [0.171, 0.171]);
+    assert_eq!(sides(0.53, 0.1, (0.8, true)), 0.135);
+    // Its needle 0.1 mm inside each edge, it lacks 0.47, and still comes out 0.8 wide.
+    assert_eq!(sides(0.53, -0.1, (0.8, true)), 0.135);
+    // As wide as the narrowest with its own on each side, or wider, it keeps its own.
+    assert_eq!(sides(0.6, 0.1, (0.8, true)), 0.1);
+    assert_eq!(sides(1.71, -0.1, (0.8, true)), -0.1);
     // Held to a narrowest of 1.3 mm.
-    assert_eq!(sides(0.9, 0.1, (1.3, true), [false; 2], [None; 2]), [0.2, 0.2]);
-}
-
-#[test]
-fn req_font_061_compensation_is_cut_back_to_keep_the_narrowest_beside_it() {
-    // 1.3 mm beside a side leaves 0.25 for its compensation; 0.171 fits.
-    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [Some(1.3), None]), [0.171, 0.171]);
-    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [Some(1.04), Some(1.2)]), [0.12, 0.171]);
-    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [None, Some(0.97)]), [0.171, 0.085]);
-    // No room left, or less than none: no compensation.
-    assert_eq!(sides(1.71, 0.171, (0.8, true), [false; 2], [Some(0.8), Some(0.7)]), [0.0, 0.0]);
-    // A widened side is cut back too.
-    assert_eq!(sides(0.53, 0.1, (0.8, true), [false; 2], [Some(0.9), None]), [0.05, 0.135]);
+    assert_eq!(sides(0.9, 0.1, (1.3, true)), 0.2);
 }
 
 #[test]
 fn req_font_059_a_glyphs_column_settings() {
     let lettering = Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Columns { median: 1.5 }) };
-    let rules = pulling("0.4");
-    let narrow = column(&ParamSet::new(), mm(1.2), &rules, &lettering, ([false; 2], [None; 2]));
-    assert_eq!(narrow, Column { pull: [0.12, 0.12], spacing: Some(0.5), bare: true });
+    // The thread 0.1 mm past the edge by default: the needle, half a thread's 0.2 mm inside it, lies 0.1 mm inside the edge.
+    let rules = past("0.1");
+    let narrow = column(&ParamSet::new(), mm(1.2), &rules, &lettering);
+    assert_eq!(narrow, Column { pull: -0.1, spacing: Some(0.5), bare: true });
     let spaced: ParamSet = [("zigzag_spacing_mm", "0.36")].into_iter().collect();
-    let medium = column(&spaced, mm(2.3), &rules, &lettering, ([true, false], [None; 2]));
-    assert_eq!(medium, Column { pull: [0.0, 0.23], spacing: Some(0.396), bare: false });
-    let wide = column(&ParamSet::new(), mm(3.7), &rules, &lettering, ([false; 2], [None, Some(1.3)]));
-    assert_eq!(wide, Column { pull: [0.37, 0.25], spacing: None, bare: false });
+    let medium = column(&spaced, mm(2.3), &past("0.35"), &lettering);
+    assert_eq!(medium, Column { pull: 0.15, spacing: Some(0.396), bare: false });
+    assert_eq!(column(&ParamSet::new(), mm(3.7), &rules, &lettering), Column { pull: -0.1, spacing: None, bare: false });
     // A shape whose satin settings don't read keeps its spacing.
     let unread: ParamSet = [("zigzag_spacing_mm", "wide")].into_iter().collect();
-    assert_eq!(column(&unread, mm(1.2), &rules, &lettering, ([false; 2], [None; 2])).spacing, None);
+    assert_eq!(column(&unread, mm(1.2), &rules, &lettering).spacing, None);
 }
 
 #[test]
@@ -143,30 +110,17 @@ fn diag_sc_w1133_the_heights_a_thin_text_sews_columns_from() {
 #[test]
 fn diag_sc_w1134_strokes_drawn_nearer_than_the_narrowest() {
     let id = ElementId::new("glyph-7").unwrap();
-    assert_eq!(crowded(&id, &[], 0.8, false), None);
-    let one = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8, false).unwrap();
+    assert_eq!(crowded(&id, &[], 0.8), None);
+    let one = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8).unwrap();
     assert_eq!(
         one.to_string(),
         "warning SC-W1134: Strokes of the glyph `glyph-7` are drawn nearer than the narrowest lettering column, 0.8 mm, in 1 place \
-         0.62 mm apart: no pull compensation is sewn between them, and they may sew into each other."
+         0.62 mm apart, and they may sew into each other."
     );
     assert_eq!(one.at, Some(p(3.5, 7.25)));
-    let two = crowded(&id, &[(0.71, p(1.5, 2.5)), (0.43, p(4.25, 6.5)), (0.66, p(9.0, 1.0))], 0.8, false).unwrap();
+    let two = crowded(&id, &[(0.71, p(1.5, 2.5)), (0.43, p(4.25, 6.5)), (0.66, p(9.0, 1.0))], 0.8).unwrap();
     assert!(two.message.contains("in 3 places, the nearest 0.43 mm apart"), "{}", two.message);
     assert_eq!(two.at, Some(p(4.25, 6.5)));
-}
-
-#[test]
-fn diag_sc_w1134_strokes_sewn_as_rows_say_how_far_the_rows_reach() {
-    // Sewn as rows (`REQ-AUTO-228`) a glyph's strokes reach 0.2 mm past each edge: the warning says so, and not
-    // that no pull compensation is sewn.
-    let id = ElementId::new("glyph-7").unwrap();
-    let rows = crowded(&id, &[(0.62, p(3.5, 7.25))], 0.8, true).unwrap();
-    assert!(
-        rows.message.ends_with("0.62 mm apart: sewn as rows, their rows reach 0.2 mm past each edge, and they may sew into each other."),
-        "{}",
-        rows.message
-    );
 }
 
 #[test]
@@ -232,12 +186,12 @@ fn req_font_060_a_text_starts_at_its_first_glyph_and_where_glyphs_without_a_plac
 }
 
 #[test]
-fn diag_sc_w1134_a_text_names_each_crowded_letter_once() {
+fn req_font_061_a_text_names_each_crowded_letter_once() {
     let first = element(None);
     let said = |names: &[&str]| crowded_text(&first, names, Some(p(3.5, 2.5))).map(|d| d.message);
     assert_eq!(said(&[]), None);
     let start = "Strokes of ";
-    let rest = " of this text are drawn nearer than the narrowest lettering column, 0.8 mm: no pull compensation is sewn between them, and they may sew into each other.";
+    let rest = " of this text are drawn nearer than the narrowest lettering column, 0.8 mm, and they may sew into each other.";
     assert_eq!(said(&["e"]), Some(format!("{start}the letter `e`{rest}")));
     assert_eq!(said(&["e", "a", "e"]), Some(format!("{start}the letters `e` and `a`{rest}")));
     assert_eq!(said(&["e", "a", "s", "a"]), Some(format!("{start}the letters `e`, `a` and `s`{rest}")));
@@ -284,26 +238,23 @@ fn req_font_060_a_hairline_is_under_a_third_of_its_texts_median_stroke() {
 
 #[test]
 fn req_font_060_a_hairline_is_not_widened() {
-    let rules = pulling("0.4");
+    let rules = past("0.1");
     let text = Lettering { narrowest: mm(0.8), strokes: Some(Strokes::Columns { median: 1.5 }) };
-    // 0.45 mm, a hairline of a 1.5 mm median: its own 0.1 mm on each side.
-    assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &text, ([false; 2], [None; 2])).pull, [0.1, 0.1]);
+    // 0.45 mm, a hairline of a 1.5 mm median: its needle as far inside the edge as any shape's.
+    assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &text).pull, -0.1);
     // 0.53 mm, over a third of it: widened to 0.8 mm.
-    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &text, ([false; 2], [None; 2])).pull, [0.135, 0.135]);
+    assert_eq!(column(&ParamSet::new(), mm(0.53), &rules, &text).pull, 0.135);
     // A text that runs, or a glyph outside a text, widens it.
     for strokes in [Some(Strokes::Run), None] {
         let other = Lettering { strokes, ..text };
-        assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &other, ([false; 2], [None; 2])).pull, [0.175, 0.175]);
+        assert_eq!(column(&ParamSet::new(), mm(0.45), &rules, &other).pull, 0.175);
     }
-    // Not widened, a side keeps its own compensation, and its room still cuts it back.
-    assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [None; 2]), [0.1, 0.1]);
-    assert_eq!(sides(0.53, 0.1, (0.8, false), [false; 2], [Some(0.93), None]), [0.065, 0.1]);
 }
 
 #[test]
 fn req_font_062_a_glyph_digitized_as_a_shape_is_held_to_no_rule_of_lettering() {
     use crate::design::{Frame, Lettered};
-    let rules = pulling("0.4");
+    let rules = past("0.1");
     let frame = Frame::at(p(3.5, 20.5), std::sync::Arc::new(crate::design::Path { subpaths: Vec::new() }));
     let with = |strokes| Some(Lettered::Glyph(frame.clone().with_strokes(strokes)));
     assert_eq!(of(&element(with(Strokes::Shape)), &rules), None);
@@ -355,7 +306,6 @@ fn drawn(lines: Vec<crate::design::Subpath>, width: f64) -> super::super::column
         width: mm(width),
         push: [0.0; 2],
         even: true,
-        holes: [false; 2],
         thread: super::super::glyphs::least::Crowding::default(),
         closed: false,
     }
@@ -371,60 +321,48 @@ fn filled(left: f64, right: f64) -> Polygon {
     Polygon { outline: vec![p(right, 0.5), p(left, 0.5), p(left, 9.5), p(right, 9.5)], holes: Vec::new() }
 }
 
-fn rooms_of(sorted: &Parts, narrowest: f64) -> Rooms {
-    rooms(sorted, narrowest, &mut Budget::DEFAULT.meter()).unwrap()
+fn near(sorted: &Parts, narrowest: f64) -> Vec<(f64, Point)> {
+    crowding(sorted, narrowest, &mut Budget::DEFAULT.meter()).unwrap()
 }
 
 #[test]
-fn req_font_061_a_column_s_side_has_the_fabric_to_the_nearest_stroke_beside_it() {
+fn req_font_061_2_strokes_nearer_than_the_narrowest_column_are_told_once() {
     // Columns A from x 1 to 2 and B from 2.25 to 3.25 of one part, and C from -0.125 to 0.875 of another. A and
     // B lie 0.25 mm apart, more than a quarter of the narrowest column apart, which the columns of one part
     // meet within: they don't meet. A and C lie 0.125 mm apart, and columns of 2 parts meet only where they
-    // touch. Each side has the fabric to the nearest stroke beside it, and each pair nearer than the narrowest
-    // is told once, at the first column's point nearest the other.
+    // touch. Each pair nearer than the narrowest is told once, at the first column's point nearest the other.
     let sorted = Parts {
         along: vec![along(vec![satin(1.0, 2.0), satin(2.25, 3.25)], Vec::new()), along(vec![satin(-0.125, 0.875)], Vec::new())],
         ..Parts::default()
     };
-    let found = rooms_of(&sorted, 0.8);
-    assert_eq!(found.beside, [[Some(0.125), Some(0.25)], [Some(0.25), Some(1.25)], [Some(1.125), Some(0.125)]]);
-    assert_eq!(found.near, [(0.25, p(2.0, 0.5)), (0.125, p(1.0, 0.5))]);
-    // Its work: a unit for each pair of pieces measured, 2 by 2 between 2 columns and 1 by 2 from a rail, for
-    // each of the 3 columns and the 2 others beside it.
-    assert!(rooms(&sorted, 0.8, &mut Budget { max_work: 47, ..Budget::DEFAULT }.meter()).is_err());
-    assert_eq!(rooms(&sorted, 0.8, &mut Budget { max_work: 48, ..Budget::DEFAULT }.meter()).unwrap(), found);
+    let found = near(&sorted, 0.8);
+    assert_eq!(found, [(0.25, p(2.0, 0.5)), (0.125, p(1.0, 0.5))]);
+    // As near as the narrowest itself is not nearer, and 2 columns of one part a quarter of it apart meet.
+    assert_eq!(near(&sorted, 0.25), [(0.125, p(1.0, 0.5))]);
+    assert_eq!(near(&sorted, 1.0), [(0.125, p(1.0, 0.5))]);
+    // Its work: a unit for each pair of pieces measured, 2 by 2 between A and B and between A and C. B and C lie too far apart.
+    assert!(crowding(&sorted, 0.8, &mut Budget { max_work: 7, ..Budget::DEFAULT }.meter()).is_err());
+    assert_eq!(crowding(&sorted, 0.8, &mut Budget { max_work: 8, ..Budget::DEFAULT }.meter()).unwrap(), found);
 }
 
 #[test]
-fn req_font_061_a_stroke_three_narrowest_columns_away_or_farther_leaves_a_side_whole() {
-    // A filled part 3 mm from a column, 3.75 narrowest columns of 0.8 mm: nothing beside it.
-    let far = Parts { along: vec![along(vec![satin(1.0, 2.0)], Vec::new())], filled: vec![filled(5.0, 6.0)], ..Parts::default() };
-    assert_eq!(rooms_of(&far, 0.8), Rooms { beside: vec![[None; 2]], near: Vec::new() });
-    // A filled part 0.5 mm from it: the fabric beside each side, and the place where they lie nearer than the
-    // narrowest column, but not as near as the narrowest itself.
-    let near = Parts { filled: vec![filled(-0.5, 0.5)], ..far };
-    assert_eq!(rooms_of(&near, 0.8), Rooms { beside: vec![[Some(0.5), Some(1.5)]], near: vec![(0.5, p(1.0, 0.5))] });
-    assert_eq!(rooms_of(&near, 0.5), Rooms { beside: vec![[Some(0.5), Some(1.5)]], near: Vec::new() });
-    // A column whose path draws one line has no rails to keep fabric beside.
-    let line = drawn(vec![rail(1.0)], 1.0);
-    let lone = Parts { along: vec![along(vec![line], Vec::new())], filled: vec![filled(-0.5, 0.5)], ..Parts::default() };
-    assert_eq!(rooms_of(&lone, 0.8), Rooms { beside: vec![[None; 2]], near: Vec::new() });
+fn diag_sc_w1134_a_filled_part_near_a_column_is_told() {
+    // A filled part 0.5 mm from a column lies nearer than a narrowest column of 0.8 mm, and not than one of 0.5 mm. Two filled
+    // parts are no columns: they are not told.
+    let parts = |filled| Parts { along: vec![along(vec![satin(1.0, 2.0)], Vec::new())], filled, ..Parts::default() };
+    assert_eq!(near(&parts(vec![filled(5.0, 6.0), filled(6.25, 7.0)]), 0.8), []);
+    assert_eq!(near(&parts(vec![filled(-0.5, 0.5)]), 0.8), [(0.5, p(1.0, 0.5))]);
+    assert_eq!(near(&parts(vec![filled(-0.5, 0.5)]), 0.5), []);
 }
 
 #[test]
-fn req_font_061_a_rail_along_a_counter_has_the_counter_s_width_beside_it() {
-    // A column from x 1.5 to 2.5 whose right rail runs along a counter about 1.2 mm wide, from x 2.5 to 3.7.
+fn req_font_061_a_counter_narrower_than_the_narrowest_column_is_told() {
     let hole = vec![p(2.5, 3.5), p(3.7, 3.5), p(3.7, 6.5), p(2.5, 6.5)];
     let width = across(&hole, &mut Budget::DEFAULT.meter()).unwrap();
     let sorted = Parts { along: vec![along(vec![satin(1.5, 2.5)], vec![hole])], ..Parts::default() };
-    // Narrower than the narrowest column: told at the counter's first point.
-    assert_eq!(rooms_of(&sorted, 1.5), Rooms { beside: vec![[None, Some(width)]], near: vec![(width, p(2.5, 3.5))] });
-    // As wide as the narrowest column: not told.
-    assert_eq!(rooms_of(&sorted, width), Rooms { beside: vec![[None, Some(width)]], near: Vec::new() });
-    // As wide as 3 narrowest columns: the rail keeps its whole compensation.
-    let third = width / 3.0;
-    assert_eq!(Rooms::FAR * third, width);
-    assert_eq!(rooms_of(&sorted, third), Rooms { beside: vec![[None; 2]], near: Vec::new() });
+    // Narrower than the narrowest column: told at the counter's first point. As wide as it: not told.
+    assert_eq!(near(&sorted, 1.5), [(width, p(2.5, 3.5))]);
+    assert_eq!(near(&sorted, width), []);
 }
 
 #[test]

@@ -20,7 +20,7 @@ use stitchcraft_core::{Code, Fix};
 use stitchcraft_engine::auto;
 use stitchcraft_engine::design::{Design, Element};
 use stitchcraft_plan::{Rgb, StitchPlan};
-use stitchcraft_testkit::designs::{in_place, rules};
+use stitchcraft_testkit::designs::{in_place, needle_past, rules};
 use stitchcraft_testkit::fabric::likeness::{self, LIKENESS};
 use stitchcraft_testkit::fabric::{self, GAP};
 use stitchcraft_testkit::pictures;
@@ -170,7 +170,7 @@ fn req_auto_032_a_traced_animal_sews_mostly_as_fills_and_no_satin_stitch_too_lon
     use stitchcraft_engine::generators::satin::SATIN_COLUMN;
     use stitchcraft_plan::Role;
 
-    let limit = LONGEST_SATIN_STITCH + 2.0 * rules().auto_pull_compensation_mm.get();
+    let limit = LONGEST_SATIN_STITCH + 2.0 * needle_past();
     let (mut found, mut longest) = (Vec::new(), Vec::new());
     // The shapes by the stitches they sew as, read from what is said of them: with every default, and with their
     // narrow parts sewn as columns and lines, as the rules choose them (`auto_narrow_rows` off).

@@ -6,6 +6,7 @@
 use stitchcraft_core::{Budget, Code, ElementId, Mm};
 
 use super::*;
+use crate::auto::EXTRA_WIDTH;
 use crate::auto::neighbours::Sewn;
 use crate::auto::neighbours::parts_of;
 use crate::auto::neighbours::tests::{area, area_with, filled, least_work, reached, square};
@@ -63,29 +64,29 @@ fn reaches(params: &[(&str, &str)]) -> (f64, f64) {
 }
 
 #[test]
-fn req_auto_067_an_area_reaches_its_overlap_along_its_rows_and_its_pull_compensation_across_them() {
-    // By default 1 mm where its rows end at the edge, and 0.4 mm where they run along it.
-    assert_eq!(reaches(&[]), (1.0, 0.4));
+fn req_auto_067_an_area_reaches_its_overlap_along_its_rows_and_half_a_millimetre_across_them() {
+    // By default 1 mm where its rows end at the edge, and 0.5 mm where they run along it: 0.4 mm, and the 0.1 mm that the edge
+    // on top draws back.
+    assert_eq!(reaches(&[]), (1.0, 0.5));
     // The reach turns with the rows.
-    assert_eq!(reaches(&[("auto_fill_angle", "90")]), (0.4, 1.0));
+    assert_eq!(reaches(&[("auto_fill_angle", "90")]), (0.5, 1.0));
     // Each is its setting, and across the rows an area never reaches further than along them.
-    assert_eq!(reaches(&[("auto_overlap_mm", "1.5"), ("auto_pull_compensation_mm", "0.6")]), (1.5, 0.6));
-    assert_eq!(reaches(&[("auto_overlap_mm", "0.5"), ("auto_pull_compensation_mm", "0.5")]), (0.5, 0.5));
-    assert_eq!(reaches(&[("auto_overlap_mm", "0.3"), ("auto_pull_compensation_mm", "2")]), (0.3, 0.3));
-    // Without pull compensation it still reaches a hundredth of a millimetre across them.
-    assert_eq!(reaches(&[("auto_pull_compensation_mm", "0")]), (1.0, 0.01));
+    assert_eq!(reaches(&[("auto_overlap_mm", "1.5"), (EXTRA_WIDTH, "0.05")]), (1.5, 0.55));
+    assert_eq!(reaches(&[("auto_overlap_mm", "0.45")]), (0.45, 0.45));
+    // An edge drawn past the shape asks for no less.
+    assert_eq!(reaches(&[(EXTRA_WIDTH, "0.7")]), (1.0, 0.4));
     assert_eq!(
         (LEAST, Reach::of(&AutoParams::defaults())),
-        (0.01, Reach { along: 1.0, across: 0.4, column: 0.4, touching: true, line: Some(UNDER_LINE), angle: 0.0 })
+        (0.01, Reach { along: 1.0, across: 0.5, column: 0.5, touching: true, line: Some(UNDER_LINE), angle: 0.0 })
     );
 }
 
 #[test]
 fn req_auto_067_rows_at_any_angle_reach_as_far_along_them() {
     // At 45° the reach is the same to the right and downwards: the ellipse's half width there, for half
-    // axes of 1 and 0.4 mm.
+    // axes of 1 and 0.5 mm.
     let (right, down) = reaches(&[("auto_fill_angle", "45")]);
-    let half = ((1.0_f64 + 0.16) / 2.0).sqrt();
+    let half = ((1.0_f64 + 0.25) / 2.0).sqrt();
     assert!((right - half).abs() < 0.002 && (down - half).abs() < 0.002, "{right} {down} {half}");
     // A grown part keeps its holes and its winding: a ring 4 mm wide round a hole 2 mm wide grows on both
     // sides.
@@ -498,7 +499,7 @@ fn req_auto_157_an_area_reaches_its_column_overlap_under_a_parts_satin_column_it
         [11.0, 11.0, 10.5]
     );
     let reach = |params: &[(&str, &str)]| Reach::of(&AutoParams::from_set(&params.iter().copied().collect()).unwrap().params);
-    assert_eq!(reach(&set("0.4")), Reach { along: 1.0, across: 0.4, column: 0.4, touching: false, line: Some(0.4), angle: 0.0 });
+    assert_eq!(reach(&set("0.4")), Reach { along: 1.0, across: 0.5, column: 0.4, touching: false, line: Some(0.4), angle: 0.0 });
     assert_eq!(reach(&[("auto_clean_lines", "false")]).line, None);
     assert_eq!(reach(&[("auto_overlap_mm", "0.3"), ("auto_column_overlap_mm", "0.3")]).column, 0.3);
     assert_eq!(reach(&[("auto_overlap_mm", "0.3"), ("auto_column_overlap_mm", "0.31")]).column, 0.3);

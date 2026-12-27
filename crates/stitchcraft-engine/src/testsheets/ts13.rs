@@ -31,6 +31,7 @@ use stitchcraft_core::Code::{
 use super::designed::Drawing;
 use super::pictures::{self, Picture, Trace};
 use super::sketch::SheetError;
+use crate::generators::tatami::FILL_UNDERLAY;
 
 /// What the engine says of TS-13A, in order: how many shapes it digitized; the stacked badge's blue square,
 /// which sews what shows of it, and the badges' red discs, digitized whole under the shapes in their holes;
@@ -73,8 +74,9 @@ pub(super) const LETTERS_SAY: [Code; 8] =
 /// satin column can follow, filled; the face, digitized whole under the eyes in its holes; the order; the
 /// areas that reach under others; the base layer; that the `logo` style would sew the star's points as
 /// columns, which stay in its fill (`REQ-AUTO-175`); the eyes, sewn in parts in both halves; the needle points
-/// left out; and what the last pass took. No place of 1 mm² sews 4 fills, the warning's limit (`REQ-AUTO-113`).
-pub(super) const LINES_AND_PARTS_SAY: [Code; 16] = [
+/// left out; what the last pass took; and that 18 needle points fall on 1 mm², where 2 of the hairs lie beside each other,
+/// their rows' ends and their outlines on one line. No place of 1 mm² sews 4 fills, the warning's limit (`REQ-AUTO-113`).
+pub(super) const LINES_AND_PARTS_SAY: [Code; 17] = [
     AutoDigitized,
     AutoSatinFilled,
     AutoSatinFilled,
@@ -90,6 +92,7 @@ pub(super) const LINES_AND_PARTS_SAY: [Code; 16] = [
     FillPartsApart,
     StitchesMerged,
     AutoThinned,
+    AutoThick,
     AutoStops,
 ];
 
@@ -145,12 +148,18 @@ pub(super) fn letters() -> Result<Drawing, SheetError> {
     })
 }
 
-/// Draws TS-13C: lines, and shapes in parts.
+/// Draws TS-13C: lines, and shapes in parts. The eyes of the half as drawn sew no underlay: on the face and its underlay,
+/// under the line round them, they sewed 4.1 fills, more than a spot may (`REQ-AUTO-113`).
 pub(super) fn lines_and_parts() -> Result<Drawing, SheetError> {
-    halves("ts13c", 60.0, |top| {
+    let mut d = halves("ts13c", 60.0, |top| {
         Ok(vec![pictures::face((24.0, top + 26.0))?, pictures::star((70.0, top + 24.0), 16.0)?, pictures::balloon((104.0, top + 11.0))?])
-    })
+    })?;
+    d.set(EYES, FILL_UNDERLAY, "false");
+    Ok(d)
 }
+
+/// The eyes of TS-13C's half as drawn.
+const EYES: &str = "ts13c:drawn:face:eyes";
 
 /// Draws TS-13D: an emblem traced in layers, by either method. The emblems lie 5 mm apart, 1 mm more than
 /// while the buttons lay beside them: 88 mm wide, the sheet's file for Ink/Stitch read back with a
@@ -189,6 +198,7 @@ mod tests {
     use stitchcraft_plan::{StitchKind, StitchPlan};
 
     use super::super::find;
+    use super::{EYES, FILL_UNDERLAY};
     use crate::common::STOP_AFTER;
 
     /// The TS-13 sheets.
@@ -205,13 +215,14 @@ mod tests {
         // `REQ-AUTO-053`) the digitized halves jump where they sewed across fabric or another colour, each jump
         // with its locks: TS-13B sews 14,378, TS-13C 9,973, TS-13D 19,533 and TS-13E 5,918. With the bends and corners of a
         // line's column closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`) TS-13C sews 10,052.
-        // With its lines sewn clean and widened less (M13.127, `REQ-AUTO-261`) it sews 9,796.
+        // With its lines sewn clean and widened less (M13.127) it sews 9,796. As wide as drawn (M13.137, `REQ-AUTO-270`) each sheet is
+        // up to 0.8 mm smaller and sews a little less: TS-13A 23,634, TS-13B 14,353, TS-13C 9,633, TS-13D 19,518 and TS-13E 5,886.
         let recorded = [
-            ("TS-13A", [126.001, 167.98], 23_777),
-            ("TS-13B", [110.511, 148.4], 14_378),
-            ("TS-13C", [111.148, 107.75], 9_796),
-            ("TS-13D", [89.8, 100.4], 19_533),
-            ("TS-13E", [23.998, 108.395], 5_918),
+            ("TS-13A", [125.992, 167.88], 23_634),
+            ("TS-13B", [110.058, 148.053], 14_353),
+            ("TS-13C", [110.896, 107.648], 9_633),
+            ("TS-13D", [89.0, 100.0], 19_518),
+            ("TS-13E", [23.195, 107.895], 5_886),
         ];
         let found: Vec<(&str, [f64; 2], usize)> = recorded
             .iter()
@@ -239,10 +250,14 @@ mod tests {
             };
             assert_eq!(named(&drawn, "drawn"), named(&digitized, "auto"), "{id}");
             assert!(design.elements().iter().take(drawn.len()).all(|e| drawn.contains(&e)), "{id}: the half as drawn comes first");
-            // The half as drawn has no settings but the stop after its last shape, which nothing digitized has.
+            // The half as drawn has no settings but the stop after its last shape, which nothing digitized has, and no
+            // underlay under TS-13C's eyes.
             let (last, rest) = drawn.split_last().unwrap();
             assert!(!last.automatic && last.params.get(STOP_AFTER) == Some("true"), "{id}");
-            assert!(rest.iter().all(|e| !e.automatic && e.params.iter().next().is_none()), "{id}");
+            let bare = |e: &crate::design::Element| {
+                if e.id.as_str() == EYES { e.params.iter().eq([(FILL_UNDERLAY, "false")]) } else { e.params.iter().next().is_none() }
+            };
+            assert!(rest.iter().all(|e| !e.automatic && bare(e)), "{id}");
             // The digitized half's one setting sews its narrow parts as columns and lines, as the sheet was drawn for.
             let columns = |e: &&crate::design::Element| e.params.iter().eq([(crate::auto::NARROW_ROWS, "false")]);
             assert!(digitized.iter().all(|e| e.automatic && columns(e)), "{id}");
@@ -327,7 +342,11 @@ mod tests {
         let (drawn_bar, drawn_square) = (extent("ts13a:drawn:parted:bar"), extent("ts13a:drawn:parted:square"));
         assert!(bar.0 < square.0, "the bar sews first");
         assert!((drawn_bar.1 - bar.1 - 1.0).abs() < 0.01, "the bar reaches 1 mm under the square: {bar:?}, drawn {drawn_bar:?}");
-        assert!((square.1 - drawn_square.1).abs() < 1e-6 && (square.2 - drawn_square.2).abs() < 1e-6, "{square:?}, drawn {drawn_square:?}");
+        // Its needle goes down 0.1 mm inside its edges (`REQ-AUTO-270`).
+        assert!(
+            (square.1 - drawn_square.1 - 0.1).abs() < 1e-6 && (drawn_square.2 - square.2 - 0.1).abs() < 1e-6,
+            "{square:?}, drawn {drawn_square:?}"
+        );
         assert!(sheet.checks.iter().any(|check| check.contains("the bar, sewn first, reaches under the square only where they meet")));
     }
 }

@@ -48,8 +48,7 @@ lighter settings. Their satin spacing is 0.25 mm, without a zigzag underlay, and
 stitches. At their least heights, the median satin column of 4 small fonts is 0.47 to 0.61 mm wide, and a
 tenth of their columns are narrower than 0.3 to 0.5 mm. The 4 are Ink/Stitch Small Font, Glacial Tiny,
 Pacificlo tiny and Venezia small. Automatic digitizing sews a line narrower than 1 mm
-(`min_satin_stroke_width_mm`) as a run, and sews a satin column 0.4 mm past each rail that no later shape
-lies beside (`auto_pull_compensation_mm`).
+(`min_satin_stroke_width_mm`) as a run.
 
 **Licences.** By their licence files, 102 fonts are under the OFL, 25 under CC BY-SA, 1 under CC BY, and 3
 in the public domain or under CC0. 8 are under CC BY-NC-SA, 1 under CC Attribution-NoDerivatives and 1 under
@@ -1250,9 +1249,9 @@ A glyph's satin columns once sewed as a picture's do: 0.4 mm of pull compensatio
 density and an underlay by width, whatever the column's width. A part no wider than a satin column ran along
 its centre line, and a part whose width varied filled. At capitals 6 to 8 mm, a stem 1.5 mm wide then sewed
 2.3 mm wide, some letters of a word sewed as satin beside others sewn as hollow outlines, and an e or an a
-closed. M15.7 holds the glyphs of a text set from a font file to 6 rules (`REQ-FONT-058` to `REQ-FONT-064`).
-The code is `stitchcraft_engine::auto::letters` and `auto::glyphs::least`. A picture's shapes keep the rules
-they had.
+closed. M15.7 holds the glyphs of a text set from a font file to 6 rules (`REQ-FONT-059` to `REQ-FONT-064`).
+The code is `stitchcraft_engine::auto::letters` and `auto::glyphs::least`. How far a letter's thread reaches past its
+edge is no rule of its own since M13.137: it ends [where any shape's does](image-to-embroidery.md#where-the-thread-ends).
 
 <!-- shot: small-letters-shapes -->
 | the stitches | as they sew |
@@ -1266,11 +1265,9 @@ they had.
 | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s sews as one satin column whose stitches fan round its bends and cross each other along its spine, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., the stitches](../images/generated/small-letters-1.png) | ![The same letters s, v, 7, i and H, capitals 8 mm tall, sewn as glyphs by the rules of small lettering. The stitches are on the left and the letters as they sew on the right. Every letter is satin. The s sews as one satin column whose stitches fan round its bends and cross each other along its spine, and the v is 2 satin columns meeting at its foot. The stems of the 7, the i and the H are slimmer than as a picture's shapes and their stitches further apart. Jump threads join the letters., as they sew](../images/generated/small-letters-2.png) |
 <!-- /shot -->
 
-**1. The settings follow the width** (`REQ-FONT-058`, `REQ-FONT-059`). Pull compensation on each side of a
-column is the smaller of `auto_pull_compensation_mm` and a tenth of the column's width, and at least 0.1 mm.
-A column narrower than 1.5 mm sews its stitches 1.25 times `zigzag_spacing_mm` apart, and one from 1.5 to
+**1. The settings follow the width** (`REQ-FONT-059`). A column narrower than 1.5 mm sews its stitches 1.25 times `zigzag_spacing_mm` apart, and one from 1.5 to
 2.5 mm 1.1 times. A column narrower than 1.5 mm has no underlay and no walk along its middle. A narrow
-column pulls in less than a wide one, and its stitches at the full density pile into each other's holes.
+column's stitches at the full density pile into each other's holes.
 A small letter's walk lays as much thread under its column as the column lays on top.
 
 **2. One stitch type for a text** (`REQ-FONT-060`, `SC-W1133`). The glyphs of a text are measured together
@@ -1278,7 +1275,7 @@ before they are digitized. The text's median stroke is the width at which half o
 is narrower. From 0.75 times `auto_min_lettering_column_mm` (0.8 mm by default) the text sews columns, and
 narrower its strokes sew as rows ([small letters as rows](#small-letters-as-rows)), and `SC-W1133` says at
 which heights it would sew columns. In a text of columns, a
-column narrower than the setting is widened to it by more pull compensation. A hairline, a column under a
+column narrower than the setting is widened to it, by pull compensation on both sides. A hairline, a column under a
 third of the text's median stroke, sews as a picture's column does: it is not widened, and it runs where it
 is no wider than the design's narrowest satin stroke. Decided word by word, 4 of 13 fonts' lines 6 mm tall
 sewed some words as satin and the others as runs. A widened hairline or serif laid several times its own
@@ -1303,10 +1300,9 @@ alone and read on the 25 grids of [routing inside a glyph](#routing-inside-a-gly
 spot reaches `auto_thick_warn_fills`, the glyph is digitized again as a picture's shape. It keeps that
 when it reads lower there, and `SC-W1135` names it once for the text.
 
-**6. Room between strokes** (`REQ-FONT-061`, `SC-W1134`). Where a column's side lies less than 3 times
-`auto_min_lettering_column_mm` from another column, a filled part or across a counter, its pull
-compensation is cut back to keep the setting's width of fabric between them. `SC-W1134` names the letters
-drawn nearer than that, once for a text.
+**6. Strokes near each other** (`REQ-FONT-061`, `SC-W1134`). Where 2 strokes of a letter are drawn nearer than
+`auto_min_lettering_column_mm`, or its counter is narrower, the threads of both sides may meet and close it. `SC-W1134` names such
+letters, once for a text.
 
 **7. An even zigzag, on request** (`REQ-AUTO-219`, M15.19). Ink/Stitch's satin lays one stitch straight
 across and the next slanted a whole step. The needle holes along a narrow column's edge then lie in pairs,
@@ -1458,7 +1454,7 @@ The letters font built in code at capitals 4 mm: as it ran before M15.30, then a
 Since M13.97 a glyph's every part narrow enough for satin columns or a running stitch sews as rows, as any
 automatic shape's does ([narrow parts sew as rows](image-to-embroidery.md#narrow-parts-sew-as-rows),
 `REQ-AUTO-226`). Each connected piece of a glyph, a letter or a dot, is one fill of straight rows edge to
-edge. Each row runs 0.2 mm past the edge at each end, and the fill sews only its rows, straight onto the base
+edge. The fill sews only its rows, and a run round them in a bold letter, straight onto the base
 layer or the fabric. A dot too short for its
 lines still runs round its outline (`REQ-FONT-067`). The rules of thin strokes and small letters above, and
 [small letters as rows](#small-letters-as-rows), are what a text sews with `auto_narrow_rows` off: `stitch
@@ -1777,7 +1773,7 @@ the fills of broad parts. The table lists what glyphs need beyond them, with the
 | Ends on the baseline, the x-height and the capitals' height | A column's end is flat when the edge lies within 20° of square to it, and pointed otherwise. Built in M15.6: a glyph's end cut up to 55° from square ends flat along its cut ([ends and serifs](#ends-and-serifs)) | M15.6 |
 | Serifs | A serif is an arm with a column of its own, or a bump | M15.21 |
 | Thin strokes | A part narrower than 1 mm runs along its centre line. Small fonts digitized by hand sew satin columns half as wide. Built in M15.7: by its median stroke, a text sews its strokes as columns or runs whole. A narrow column of a text of columns is widened to `auto_min_lettering_column_mm` ([thin strokes and small letters](#thin-strokes-and-small-letters)) | M15.7 |
-| Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: a column's pull compensation, spacing and underlay follow its width. Its pull compensation is cut back beside a counter (`SC-W1134`) | M15.7 |
+| Counters and the settings of small letters | Columns sew 0.4 mm past a rail with nothing sewn after them beside it, at every height, and a counter that closes isn't named. Small fonts digitized by hand compensate by 0.05 to 0.1 mm. Built in M15.7: a column's spacing and underlay follow its width, and `SC-W1134` names a letter whose counter closes. Since M13.137 the thread ends 0.1 mm past the edge | M15.7, M13.137 |
 | Jumps inside a glyph | Columns sew longest first, and a jump joins each 2. TS-13B's digitized letters leave 37 jump threads. Built in M15.8: runs inside the glyph join them ([routing inside a glyph](#routing-inside-a-glyph)) | M15.8 |
 | Joined letters and overlapping strokes | Contours are united before their centre lines are found | M15.9 |
 | Heights | A shape is digitized at the size it sews | M15.10 |

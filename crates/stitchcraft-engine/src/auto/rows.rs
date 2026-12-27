@@ -17,7 +17,7 @@
 //! a part this small the underlay and the run along the edge that reaches it lay a second layer of thread (a
 //! lone square 1 mm across sewed 1.92 times one layer with it, 1.71 without), and set in from the edges, as C
 //! sets its own, it shrank letters into slivers. On a design with a base layer the base layer is the underlay.
-//! It has C's 0.2 mm of pull compensation at each end of a row ([`ROW_PULL`]), and no expansion.
+//! Its edge is moved as every shape's is ([`super::edge`]).
 //!
 //! A dot of a glyph too short for its lines still runs round its outline (`REQ-FONT-067`). A picture's dot sews as rows, but
 //! one too small for a row runs round its outline too (`REQ-AUTO-257`). A shape that names
@@ -30,13 +30,8 @@ use stitchcraft_plan::profiles::REFERENCE;
 use super::narrow::Along;
 use super::{AutoParams, Digitized, letters, numbered, outline, part};
 use crate::design::{Element, FillRule, Shape};
-use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::tatami::{CLEAR_ROW_ENDS, EXPAND, FILL_UNDERLAY, ONWARD, ROWS_ORDER};
 use crate::normalize::region::{Polygon, TINY_PART, ops};
-
-/// How much longer each row of a rows fill is at each end, in millimetres: C's pull compensation for a fill's
-/// rows.
-pub(super) const ROW_PULL: f64 = 0.2;
 
 /// Whether a shape with the rules `rules` sews its narrow parts as rows: `auto_narrow_rows` on, and its stitch
 /// left to the rules.
@@ -102,13 +97,12 @@ pub(super) fn as_drawn(element: &Element, made: Digitized) -> Digitized {
 }
 
 /// The settings of a piece sewn as rows, from its shape's `params` and `rules`: a plain tatami fill with no
-/// underlay of its own, [`ROW_PULL`] of pull compensation and no expansion, its rows' needle points clear of
+/// underlay of its own and no expansion, its rows' needle points clear of
 /// their ends (`clear_row_ends`, `REQ-AUTO-230`) unless the rules' `auto_clear_row_ends` is off.
 pub(super) fn settings(params: &ParamSet, rules: &AutoParams) -> ParamSet {
     let mut params = params.clone();
     params.set(Family::Fill.method_param(), StitchType::TatamiFill.id());
     params.set(FILL_UNDERLAY, "false");
-    params.set(PULL_COMPENSATION, ROW_PULL.to_string().as_str());
     params.set(EXPAND, "0");
     if rules.auto_clear_row_ends {
         params.set(CLEAR_ROW_ENDS, "true");

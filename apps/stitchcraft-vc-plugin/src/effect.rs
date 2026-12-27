@@ -257,9 +257,16 @@ mod tests {
         assert!(rows["objects"][0]["path"]["subpaths"].as_array().is_some_and(|ribbons| ribbons.iter().all(|r| r["closed"] == true)), "{rows}");
         // A setting VectorCraft passes is the shape's: a narrower widest satin column fills a line 5 mm wide.
         let line = testing::painted(&testing::line(&[(0.0, 0.0), (100.0, 0.0)]), false, Some(points(5.0)));
-        assert!(across(&run(&line, &[])) > 5.0, "a satin column, as wide as the line and its pull compensation");
+        // Its needle points lie 0.1 mm inside each side, where half a thread's width reaches 0.1 mm past it.
+        let satin = run(&line, &[]);
+        assert!((across(&satin) - 4.8).abs() < 0.01, "a satin column: {}", across(&satin));
         let filled = run(&line, &[(stitchcraft_engine::auto::MAX_SATIN_WIDTH, json!(4))]);
-        assert!(across(&filled) < 5.0, "a fill's top rows, inside the line: {}", across(&filled));
+        // A stitch of the column crosses the line, and a fill's rows run along it.
+        let widest = |out: &Value| {
+            let one = |s: &Value| across(&json!({"objects": [{"path": {"subpaths": [s]}}]}));
+            out["objects"][0]["path"]["subpaths"].as_array().unwrap().iter().map(one).fold(0.0, f64::max)
+        };
+        assert!(widest(&satin) > 4.7 && widest(&filled) < 2.0, "{} {}", widest(&satin), widest(&filled));
     }
 
     #[test]

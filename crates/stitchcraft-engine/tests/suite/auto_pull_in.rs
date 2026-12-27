@@ -11,7 +11,7 @@ use stitchcraft_core::Code;
 use stitchcraft_core::math::sin_cos;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
-use stitchcraft_testkit::designs::{RED, along, automatic, in_place, planned, polylines, rules, widened};
+use stitchcraft_testkit::designs::{PAST_THE_RAILS, RED, along, automatic, in_place, planned, polylines, rules, widened};
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -24,7 +24,8 @@ fn bent_line(turn: f64, params: &[(&str, &str)]) -> Element {
     let (s, c) = sin_cos(turn.to_radians());
     let corner = (22.0 + 15.0 * c, 20.0 + 15.0 * s);
     let points = [(5.0, 20.0), (22.0, 20.0), corner, (corner.0 + 17.0, corner.1)];
-    automatic(widened(along("line", polylines(&[&points]), &RED, params), 5.0))
+    let params = [params, &[PAST_THE_RAILS]].concat();
+    automatic(widened(along("line", polylines(&[&points]), &RED, &params), 5.0))
 }
 
 /// The setting with which a line turns its corner in a fan, which these cases are about: mitred, it has no knot
@@ -55,9 +56,18 @@ fn req_auto_194_a_spot_the_cap_cannot_lower_does_not_stop_it_lowering_the_others
     // stops there: the whole sheet has 39.50 mm² at 4 fills or more, the hand-set half alone 39.25, and the
     // shapes that digitizing made keep spots above 4 that the cap could lower. It still does with
     // `above_limit`. With `knots` on the shapes digitizing made, the default since M13.73, it goes on to the next
-    // spot, and takes the whole sheet under what the hand-set half has alone.
+    // spot, and takes away nine tenths or more of what the digitized shapes add to the hand-set half.
     let sheet = SHEETS.iter().find(|sheet| sheet.id == "TS-13A").unwrap();
+    // Its shapes' needle goes down 0.4 mm past their rails, as when this was measured: as wide as drawn (`REQ-AUTO-270`) no
+    // spot of the digitized half reaches 4 fills.
     let whole = sheet.design().unwrap().unwrap();
+    let past = |mut element: Element| {
+        if element.automatic {
+            element.params.set(PAST_THE_RAILS.0, PAST_THE_RAILS.1);
+        }
+        element
+    };
+    let whole = Design::new(whole.elements().iter().cloned().map(past).collect(), whole.settings).unwrap();
     let hand: Vec<Element> = whole.elements().iter().filter(|element| !element.automatic).cloned().collect();
     let hand = Design::new(hand, whole.settings).unwrap();
     let mut above = whole.elements().to_vec();
@@ -68,7 +78,7 @@ fn req_auto_194_a_spot_the_cap_cannot_lower_does_not_stop_it_lowering_the_others
     let limit = rules().auto_thick_warn_fills;
     let (above_limit, by_default, alone) = (area_at(&above, limit), area_at(&whole, limit), area_at(&hand, limit));
     assert!(
-        above_limit > alone && by_default < alone,
+        by_default - alone < 0.1 * (above_limit - alone),
         "{above_limit:.2} mm² at {limit} fills or more with above_limit, {by_default:.2} by default, its hand-set half {alone:.2}"
     );
 }
@@ -121,10 +131,11 @@ fn req_auto_195_the_engine_s_set_sews_thinner_with_few_points_pulled_in() {
 #[test]
 fn req_auto_196_above_limit_keeps_the_columns_of_m13_58_and_knots_is_the_default() {
     // With `above_limit` the cap pulls points in only above the limit, as on main at `acdda98f`: the 60° corner
-    // keeps its 3.83 fills, and the cap pulls in the 4 points it pulls there. With `knots` it pulls in more, and
+    // keeps 3.89 fills, and the cap pulls in the 9 points it pulls there (3.83 and 4 before M13.137, when a line's column
+    // reached past its rails and wasn't made wider). With `knots` it pulls in more, and
     // since M13.73 the corner sews by default as with `knots`.
     let (m13_58, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "above_limit")])]));
-    assert!((m13_58 - 3.826).abs() < 0.005 && pulled == 4, "{m13_58:.3} fills, {pulled} points pulled in");
+    assert!((m13_58 - 3.891).abs() < 0.005 && pulled == 9, "{m13_58:.3} fills, {pulled} points pulled in");
     let knots = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "knots")])]));
     assert!(knots.0 < m13_58 - 0.2 && knots.1 > pulled, "{knots:?}");
     assert_eq!(thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN])])), knots);
