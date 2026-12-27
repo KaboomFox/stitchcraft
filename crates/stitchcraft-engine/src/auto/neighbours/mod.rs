@@ -67,10 +67,11 @@ mod strokes;
 mod under;
 
 pub(super) use background::{Background, background, left_out};
-pub(super) use layers::flattened;
+pub(super) use layers::{Flattened, flattened};
 pub use lines::is_part;
 pub(super) use lines::merged as lines_merged;
 pub(super) use outline::ending_near;
+pub(super) use specks::apart;
 pub use stopped::{Stopped, StoppedArea};
 pub(crate) use under::Thick;
 
@@ -80,6 +81,8 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, M
 use stitchcraft_params::{Family, StitchType, Validated};
 
 use super::frames::Lying;
+use super::letter_marks::{self, Pair};
+use super::letter_pieces::Letters;
 use super::marks::Marks;
 use super::{AutoParams, Style, outline, painted};
 use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
@@ -212,8 +215,12 @@ pub(super) fn beside(
     // (`REQ-AUTO-185`).
     let under = laid.pieces.first().map(|piece| piece.thread.color);
     let rules = order::Rules { last, once, whole: whole.is_some() };
+    // A design whose turns are ordered whole takes the marks of its letters as it takes any other part.
+    let pairs = if whole.is_some() { Vec::new() } else { shapes.marked(&marks.letters, budget) };
     let before = whole.as_deref_mut().map(|again| &mut again.before);
-    let ordered = order::ordered(&mut shapes, &moving, budget, (under, before), rules);
+    let named = |pair: &Pair<usize>| Some(Pair { mark: shapes.id(pair.mark)?, letter: shapes.id(pair.letter)?, above: pair.above.clone() });
+    let marked = pairs.iter().filter_map(named).collect();
+    let ordered = order::ordered(&mut shapes, &moving, budget, (under, before), rules, &pairs);
     said.extend(ordered.said);
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
@@ -239,7 +246,7 @@ pub(super) fn beside(
     // The order leaves the base layer before the first element that automatic digitizing made.
     let first = elements.iter().position(|element| made.contains(&element.id)).unwrap_or(elements.len());
     elements.splice(first..first, laid.pieces);
-    Beside { elements, said, sewing, base, outlines, strict: ordered.strict, told: ordered.told }
+    Beside { elements, said, sewing, base, outlines, strict: ordered.strict, told: ordered.told, marked }
 }
 
 /// What planning a design again, whose turns are ordered whole, goes by (`REQ-AUTO-243`).
@@ -252,7 +259,7 @@ pub(crate) struct Again {
     /// The order the design is in, when it takes more thread changes than `most`: it isn't digitized further.
     pub(crate) stopped: Option<Stopped>,
     /// The layers flattened, which none changes either.
-    pub(super) layers: Option<layers::Flattened<'static>>,
+    pub(super) layers: Option<(layers::Flattened<'static>, Letters)>,
     /// How the shapes lie beside each other and how the turns are ordered, which no plan again changes.
     before: order::Before,
     /// What became of each area when the design was planned before.
@@ -296,6 +303,8 @@ pub(super) struct Beside {
     pub(super) strict: bool,
     /// The fills that the order told where to start or end (`REQ-AUTO-241`).
     pub(super) told: BTreeSet<ElementId>,
+    /// The marks of a picture's letters, each with its letter (`REQ-AUTO-256`).
+    pub(super) marked: Vec<Pair<ElementId>>,
 }
 
 /// What a shape paints, to the order and to an automatic area sewn before it.
@@ -527,6 +536,12 @@ impl Shapes {
             return None;
         }
         self.regions.get(index)?.as_deref()
+    }
+
+    /// The marks of `letters` among the elements that digitizing made and that sew, each with its letter.
+    fn marked(&self, letters: &Letters, budget: &Budget) -> Vec<Pair<usize>> {
+        let sews = |(index, element)| (!self.left_out(index) && self.automatic(index)).then_some(element);
+        letter_marks::pairs(&self.elements.iter().enumerate().map(sews).collect::<Vec<_>>(), letters, budget)
     }
 
     /// Whether automatic digitizing made element `index`: an automatic area, line or column.
@@ -815,7 +830,7 @@ fn envelope(parts: &[Polygon]) -> Option<Envelope> {
 }
 
 /// Whether bounds `a`, grown by `by` on every side, and bounds `b` overlap, edges included.
-fn near(a: &Envelope, by: f64, b: &Envelope) -> bool {
+pub(super) fn near(a: &Envelope, by: f64, b: &Envelope) -> bool {
     a.min_x - by <= b.max_x && b.min_x <= a.max_x + by && a.min_y - by <= b.max_y && b.min_y <= a.max_y + by
 }
 

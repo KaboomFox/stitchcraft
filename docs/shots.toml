@@ -1500,6 +1500,21 @@ panels = [
 ]
 
 [[shot]]
+id = "auto-keep-letters"
+kind = "stitch"
+fixture = "docs/fixtures/thin-letters.svg"
+auto = true
+scale = 16.0
+style = "realistic"
+layout = "rows"
+allow = ["SC-I0504", "SC-I0901", "SC-I0902", "SC-I0904", "SC-I0905", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-W0304"]
+alt = "2 words, LIFT in light navy letters on bare cloth and chili in cream on a red ground, sewn twice. Above, the small pieces are left out. LIFT reads LFT, with a slanted thread where its I was, and neither i of chili has its dot. Below, the I is there, joined to the L at its foot, and each i has its dot, reached up its stem."
+panels = [
+  { caption = "the small pieces left out, as before", params = { auto_keep_letters = "false" } },
+  { caption = "kept, the default" },
+]
+
+[[shot]]
 id = "auto-moves-main"
 kind = "stitch"
 file = "docs/fixtures/moves-main-933775f1.pes"
@@ -1532,8 +1547,8 @@ fixture = "docs/fixtures/letter-pieces.svg"
 auto = true
 style = "simple"
 scale = 10.0
-allow = ["SC-I0504", "SC-I0901", "SC-I0905", "SC-I0909", "SC-I0912", "SC-W0304"]
-alt = "The same shapes with M13.99. The dot of the i, the thin stem and the full stop sew as drawn, reached by jumps drawn faint and short sewn threads. The sliver and the far spot are still left out."
+allow = ["SC-I0504", "SC-I0901", "SC-I0905", "SC-I0909", "SC-I0912", "SC-I0931", "SC-W0304"]
+alt = "The same shapes with M13.99. The dot of the i, the thin stem and the full stop sew as drawn, reached by jumps drawn faint and short sewn threads, one after a stop. The sliver and the far spot are still left out."
 
 [[shot]]
 id = "auto-layered-picture"
@@ -1570,7 +1585,7 @@ fixture = "docs/fixtures/keep-marks.svg"
 auto = true
 style = "realistic"
 scale = 12.0
-allow = ["SC-I0901", "SC-I0912", "SC-I0908", "SC-I0905", "SC-I0904", "SC-I0909", "SC-I0916", "SC-I0923", "SC-W0307", "SC-I0504", "SC-I0931"]
+allow = ["SC-I0901", "SC-I0912", "SC-I0908", "SC-I0905", "SC-I0904", "SC-I0909", "SC-I0916", "SC-I0923", "SC-W0307", "SC-I0504", "SC-I0931", "SC-W0304"]
 alt = "2 gold fish alike, digitized automatically. The left one has lost its eye, a speck that merged into its body. The right one has its small blue eye, which a mark keeps. Thin threads run between the shapes, jumps that the machine leaves."
 
 [[shot]]

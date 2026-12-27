@@ -93,4 +93,4 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_open_letters`](params/auto.md#auto_open_letters) | true | no: advanced |
 | [`auto_satin_frames`](params/auto.md#auto_satin_frames) | true | no: advanced |
 | [`auto_join_letters`](params/auto.md#auto_join_letters) | true | no: advanced |
-| [`auto_clean_lines`](params/auto.md#auto_clean_lines) | true | no: advanced |
+| [`auto_keep_letters`](params/auto.md#auto_keep_letters) | true | no: advanced |

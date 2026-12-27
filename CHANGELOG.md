@@ -28,6 +28,14 @@ What a user can do with this version, before its first release. The entries belo
   jumps of 3 mm or longer are sewn, 266 for 257. A new setting, `auto_clean_lines`, on by default; off sews
   as before. Golden file: `testsheets/TS-13C.pes`, whose drawn lines sew slimmer, in 9,731 stitches
   for 10,052, with 1 jump more.
+- M13.126: the thin letters of a picture and the dots of its letters are sewn
+  ([design](docs/src/design/image-to-embroidery.md#thin-letters-and-the-dots-of-letters), `REQ-AUTO-255` to `REQ-AUTO-257`).
+  A light I and the dot of an i are smaller than the smallest area, so they merged into the ground or were left out. A
+  speck that stands in a word, or beside a letter of one, is now kept. It sews right before its letter, and the thread
+  reaches it up the letter's stem. On 40 pages of small words 526 of 3,072 letters and dots were lost, and now 42. Of the dots of 229
+  clean logos 77 were lost, and now 1. More threads lie between the letters of small pages, 2,061 for 1,799, because more letters sew.
+  A new setting of automatic digitizing, `auto_keep_letters`, on by default; off sews as before, byte for byte. The golden
+  files stay as they were.
 - M13.125: 2 borders of a patch that touch sew thinner at their corners
   ([design](docs/src/design/image-to-embroidery.md#the-ground-under-frames-that-touch), `REQ-AUTO-254`). Both borders and
   the ground lay on each other there. The ground now reaches 0.4 mm under such a border, its pull compensation, and not

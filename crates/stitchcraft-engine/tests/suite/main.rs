@@ -30,6 +30,7 @@ mod auto_fabric;
 mod auto_frames;
 mod auto_guides;
 mod auto_joins;
+mod auto_keep_letters;
 mod auto_lettering;
 mod auto_letters;
 mod auto_likeness;

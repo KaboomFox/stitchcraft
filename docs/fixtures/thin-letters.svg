@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16mm" height="14.4mm" viewBox="0 0 16 14.4">
+  <!-- 2 words drawn as shapes with no StitchCraft settings (M13.126, thin letters and the dots of letters). LIFT on bare cloth, 3 mm
+       high in strokes 0.3 mm wide: its I is 0.9 mm² large. And chili on a red ground, its stems 0.6 mm wide, the dots 0.7 mm
+       round and 0.9 mm above theirs. -->
+  <path fill="#1f3a6e" d="M3,1 h0.3 v2.7 h1.2 v0.3 h-1.5 Z"/>
+  <path fill="#1f3a6e" d="M5.7,1 h0.3 v3 h-0.3 Z"/>
+  <path fill="#1f3a6e" d="M7.2,1 h1.6 v0.3 h-1.3 v1 h1 v0.3 h-1 v1.4 h-0.3 Z"/>
+  <path fill="#1f3a6e" d="M9.6,1 h1.9 v0.3 h-0.8 v2.7 h-0.3 v-2.7 h-0.8 Z"/>
+  <path fill="#a33327" d="M0.6,6.2 H15.4 V13.8 H0.6 Z"/>
+  <path fill="#f2e6c8" d="M3,9.4 h1.7 v0.6 h-1.1 v1.6 h1.1 v0.6 h-1.7 Z"/>
+  <path fill="#f2e6c8" d="M5.8,7.8 h0.6 v1.6 h1.5 v2.8 h-0.6 v-2.2 h-0.9 v2.2 h-0.6 Z"/>
+  <path fill="#f2e6c8" d="M9.1,9.4 h0.6 v2.8 h-0.6 Z"/>
+  <path fill="#f2e6c8" d="M9.05,8.15 a0.35,0.35 0 1 0 0.7,0 a0.35,0.35 0 1 0 -0.7,0 Z"/>
+  <path fill="#f2e6c8" d="M10.7,7.8 h0.6 v4.4 h-0.6 Z"/>
+  <path fill="#f2e6c8" d="M12.3,9.4 h0.6 v2.8 h-0.6 Z"/>
+  <path fill="#f2e6c8" d="M12.25,8.15 a0.35,0.35 0 1 0 0.7,0 a0.35,0.35 0 1 0 -0.7,0 Z"/>
+</svg>

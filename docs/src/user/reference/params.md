@@ -96,6 +96,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_glyph_route`](params/auto.md#auto_glyph_route) | Route inside glyphs | Auto parameters |
 | [`auto_ignore_background`](params/auto.md#auto_ignore_background) | Leave out the background | Auto parameters |
 | [`auto_join_letters`](params/auto.md#auto_join_letters) | Join letters at their foot | Auto parameters |
+| [`auto_keep_letters`](params/auto.md#auto_keep_letters) | Keep thin letters and dots | Auto parameters |
 | [`auto_max_reach`](params/auto.md#auto_max_reach) | Farthest a column reaches from its line | Auto parameters |
 | [`auto_max_satin_width_mm`](params/auto.md#auto_max_satin_width_mm) | Widest satin column | Auto parameters |
 | [`auto_max_split_satin_width_mm`](params/auto.md#auto_max_split_satin_width_mm) | Widest split satin column | Auto parameters |

@@ -124,18 +124,6 @@
         "unit": "mm"
       }
     },
-    "auto_clean_lines": {
-      "default": true,
-      "description": "Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays under its edge by the fill's pull compensation. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.",
-      "title": "Clean lines",
-      "type": "boolean",
-      "x-stitchcraft": {
-        "automatic": true,
-        "group": "Advanced",
-        "origin": "stitchcraft",
-        "stability": "experimental"
-      }
-    },
     "auto_clear_row_ends": {
       "default": true,
       "description": "Whether each piece sewn as rows, a letter of a text or a picture's narrow part (`auto_narrow_rows`), keeps its rows' needle points clear of their ends, as a fill's `clear_row_ends` does: a quarter of the longest stitch, and at most 0.5 mm, from a row's first and last point. A needle point just inside a row's end makes a stitch of a few hundredths of a millimetre there, and the needle holes of such stitches crowd along the edges of the letters. Off, the pieces take every needle point of their rows, as Ink/Stitch's fills do. The other fills that digitizing makes take every needle point either way.",
@@ -285,6 +273,18 @@
       "default": true,
       "description": "Whether the thread goes on from letter to letter at the foot of both, or at their head where they come nearer there. On, the default, a thread of up to 2.5 mm is sewn on so in place of a jump, the dot of an `i` in a font file's text is reached from the letter's foot, under its rows, and a jump across a word space in such a text goes from foot to foot. Letters less than 0.6 mm apart sew on where they come nearest: their own thread hides the join. Off, every thread between letters lies where they come nearest, often at half their height, where it reads as a line struck through the word, and most of those over 1 mm are jumps to cut by hand.",
       "title": "Join letters at their foot",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
+    "auto_keep_letters": {
+      "default": true,
+      "description": "Whether the small pieces of a picture's letters are sewn: a light `I`, the dot of an `i`, an accent. On, the default, a part smaller than `auto_min_area_mm2` is kept when it stands in a word of 3 or more pieces of one thread, or nearer to a letter of one than half its height. On a coloured ground it must stand off the ground and be 0.2 mm wide or more. It sews as rows, right before its letter, and the thread reaches it up the letter's stem. Off, such a piece is a speck like any other: it merges into the area beside it, or is left out unless it lies within 1 mm of its shape. Turn it off where scraps beside the letters of a JPEG file sew.",
+      "title": "Keep thin letters and dots",
       "type": "boolean",
       "x-stitchcraft": {
         "automatic": true,
@@ -3975,7 +3975,7 @@
           "auto_open_letters",
           "auto_satin_frames",
           "auto_join_letters",
-          "auto_clean_lines"
+          "auto_keep_letters"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"
