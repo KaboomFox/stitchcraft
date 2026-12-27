@@ -512,7 +512,7 @@ fn away(p: Point, ring: &[Point], meter: &mut Meter) -> Result<f64, Exhausted> {
 }
 
 /// The smaller side of the box round `ring`.
-fn across(ring: &[Point]) -> f64 {
+pub(super) fn across(ring: &[Point]) -> f64 {
     let bounds = Envelope::of(ring);
     (bounds.max_x - bounds.min_x).min(bounds.max_y - bounds.min_y)
 }

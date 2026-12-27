@@ -97,6 +97,7 @@ pub stitchcraft_engine::auto::AutoParams::auto_mitred_corners: <stitchcraft_para
 pub stitchcraft_engine::auto::AutoParams::auto_narrow_rows: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_open_letters: <stitchcraft_params::kinds::Toggle as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_overlap_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
+pub stitchcraft_engine::auto::AutoParams::auto_paper: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_point_taper_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_prefer: <stitchcraft_params::kinds::Choice as stitchcraft_params::kinds::ParamKind>::Value
 pub stitchcraft_engine::auto::AutoParams::auto_pull_compensation_mm: <stitchcraft_params::kinds::Length as stitchcraft_params::kinds::ParamKind>::Value
@@ -193,6 +194,9 @@ pub const stitchcraft_engine::auto::OPEN_LETTERS: &str
 pub const stitchcraft_engine::auto::OUTLINE_TOLERANCE: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OUTLINE_WIDTH: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OVERLAP: &str
+pub const stitchcraft_engine::auto::PAPER: &str
+pub const stitchcraft_engine::auto::PAPER_INSIDE: &str
+pub const stitchcraft_engine::auto::PAPER_LOWEST: &str
 pub const stitchcraft_engine::auto::PREFER: &str
 pub const stitchcraft_engine::auto::ROWS_ONWARD: &str
 pub const stitchcraft_engine::auto::ROW_ENDS: &str

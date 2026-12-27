@@ -18,18 +18,16 @@
 //! smoothed and cut on the finer pixels it is laid in ([`super::lay::Cloth::cut`]).
 
 use stitchcraft_core::{Exhausted, Meter};
+use stitchcraft_plan::palette::color::Lab;
 
+use super::drawing::opaque;
 use super::sheet::Sheet;
-use super::{Colour, apart, number, units};
+use super::{Colour, Pixels, apart, number, units};
 
 /// The least share of the picture's edge that is of the paper's colour.
 const SHARE: f64 = 0.8;
 /// How far from the paper's colour a place of it may lie, but for its shadows.
 const FLAT: f64 = 10.0;
-/// The least lightness of paper.
-const LIGHT: f64 = 85.0;
-/// How far from grey paper may be.
-const GREY: f64 = 10.0;
 /// How much the paper may change from one pixel to the next.
 const STEP: f64 = 2.5;
 /// How much the last pixel of the paper, which has a blend of the thing beside it, may differ from the one before it.
@@ -73,6 +71,13 @@ pub fn without(sheet: &Sheet, subject: Option<&[f64]>, meter: &mut Meter) -> Res
     Ok(thing.then(|| sheet.taking(&grid.rimmed(&gone, &colours))))
 }
 
+/// Whether `picture` was cut out of its paper already: some pixel of its edge is see-through, which the tracer leaves out. What
+/// is white at the edge of such a picture is drawn (`REQ-CLI-049`).
+pub fn is_cut_out(Pixels { width, height, rgba }: Pixels<'_>) -> bool {
+    let grid = Grid { width, height };
+    rgba.as_chunks().0.iter().enumerate().any(|(at, pixel)| grid.is_edge(at) && !opaque(pixel))
+}
+
 /// Whether `share` of `all` or more are `these`.
 fn is_share(these: usize, all: usize, share: f64) -> bool {
     number(these) >= share * number(all)
@@ -80,7 +85,7 @@ fn is_share(these: usize, all: usize, share: f64) -> bool {
 
 /// Whether paper may have the colour `paper`: light and nearly grey.
 fn is_white([l, a, b]: Colour) -> bool {
-    l >= LIGHT && (a * a + b * b).sqrt() <= GREY
+    Lab { l, a, b }.is_paper()
 }
 
 /// Whether `colour` is that of the `paper`, but for its shadows.

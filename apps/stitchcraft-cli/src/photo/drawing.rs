@@ -71,7 +71,7 @@ fn flat(picture: Pixels<'_>, most: usize, meter: &mut Meter) -> Result<Flat, Exh
 }
 
 /// Whether Image Trace keeps `pixel`.
-fn opaque(pixel: &[u8; 4]) -> bool {
+pub fn opaque(pixel: &[u8; 4]) -> bool {
     pixel.last().is_some_and(|alpha| *alpha >= 128)
 }
 

@@ -18,9 +18,8 @@
 //!   picture, though the shapes in its corners fill the rest. The lengths are measured inside the margin, on
 //!   the box less [`BACKGROUND_MARGIN`] on each side.
 //!
-//! The box is the one around the defining points of every shape's path ([`Design::bounds`]), the
-//! background's own included, so that a lowest shape that covers less of the design, a disc in the corner
-//! of a square say, is a part of the picture and is sewn. A background with settings is sewn as they say,
+//! The box is the one around what every shape covers ([`box_of`]), the background's own included, so that a lowest shape that
+//! covers less of the design, a disc in the corner of a square say, is a part of the picture and is sewn. A background with settings is sewn as they say,
 //! and so is one whose `auto_ignore_background` is off (`REQ-AUTO-020`).
 //!
 //! What shows of the background inside the picture, once the layers are flattened (`layers`), is sewn: its
@@ -36,12 +35,13 @@
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Point, Rect};
 
-use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of};
+use super::{Failed, NO_AREA, TOUCHING, envelope, joined, near, no_area, parts_of};
 use crate::auto::AutoParams;
 use crate::design::{Design, Element, FillRule, Path, Shape};
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops;
 use crate::normalize::region::{Polygon, SAME};
+use crate::normalize::stroke::{SHAPE_TOLERANCE, flatten};
 
 /// How far inside each side of the box around the design a background's outlines may end, in millimetres:
 /// what tracing leaves between the picture's edge and the background's.
@@ -64,8 +64,12 @@ pub(in crate::auto) fn background(design: &Design, rules: Option<&AutoParams>, b
     if !rules.is_some_and(|rules| rules.auto_ignore_background) {
         return None;
     }
-    let bounds = design.bounds()?;
-    match covers(path, *rule, drawn, bounds, &mut budget.meter()) {
+    let mut meter = budget.meter();
+    // A design whose shapes have no points has no box, and nothing covers it.
+    let covered = box_of(design, &mut meter)
+        .map_err(Failed::from)
+        .and_then(|bounds| bounds.map_or(Ok(false), |bounds| covers(path, *rule, drawn, bounds, &mut meter)));
+    match covered {
         Ok(true) => Some(Background::Found),
         Ok(false) => None,
         Err(failed) => {
@@ -117,7 +121,7 @@ pub(super) fn covers(path: &Path, rule: FillRule, drawn: &[Element], bounds: Rec
             return Ok(false);
         }
     }
-    filled(left, drawn, meter)
+    filled(left, drawn, NO_AREA, meter)
 }
 
 /// Whether a shape of `drawn` lies on another path than `path`, with `meter`'s work: a unit for each subpath
@@ -132,6 +136,24 @@ pub(super) fn others(path: &Path, drawn: &[Element], meter: &mut Meter) -> Resul
         }
     }
     Ok(false)
+}
+
+/// The box around what the shapes of `design` cover, with `meter`'s work: along their curves, whose handles may lie outside.
+pub(super) fn box_of(design: &Design, meter: &mut Meter) -> Result<Option<Rect>, Exhausted> {
+    // The points that the curves run through. Where no handle lies outside their box, no curve does.
+    let through = design.elements().iter().flat_map(|element| &element.shape.path().subpaths);
+    let through = Rect::around(through.flat_map(|subpath| [subpath.start].into_iter().chain(subpath.segments.iter().map(|segment| segment.end()))));
+    if through == design.bounds() {
+        return Ok(through);
+    }
+    let mut bounds: Option<Rect> = None;
+    for element in design.elements() {
+        let flat = flatten(element.shape.path(), SHAPE_TOLERANCE, meter)?;
+        for point in flat.pieces.iter().flat_map(|piece| piece.points.iter().copied()) {
+            bounds = Rect::around(bounds.map_or([point; 2], |bounds| [bounds.min(), bounds.max()]).into_iter().chain([point]));
+        }
+    }
+    Ok(bounds)
 }
 
 /// The box `bounds` less `by` on each side, wound clockwise in y-up axes as a part is; `None` when that
@@ -167,12 +189,19 @@ pub(super) fn lengths(part: &Polygon, sides: &Envelope, meter: &mut Meter) -> Re
     Ok((along_sides, along_outlines))
 }
 
-/// Whether the areas of `drawn` fill the parts `left`, with `meter`'s work: a unit for each element, one for
-/// each point of those whose bounds are looked at, and the work of building and growing the regions of those
+/// Those of `parts` larger than `gap` square millimetres.
+fn larger(mut parts: Vec<Polygon>, gap: f64) -> Vec<Polygon> {
+    parts.retain(|part| part.area() > gap);
+    parts
+}
+
+/// Whether the areas of `drawn` fill the parts `left`, but for pieces no larger than `gap` square millimetres, with `meter`'s
+/// work: a unit for each element, one for each point of those whose bounds are looked at, and the work of building and growing the regions of those
 /// near the parts. Each is grown by [`TOUCHING`], so that a gap rounding left between edges drawn as one is
 /// bridged, as the steps after this one grow the shapes they meet. One whose region can't be built fills
 /// nothing.
-fn filled(mut left: Vec<Polygon>, drawn: &[Element], meter: &mut Meter) -> Result<bool, Failed> {
+pub(super) fn filled(mut left: Vec<Polygon>, drawn: &[Element], gap: f64, meter: &mut Meter) -> Result<bool, Failed> {
+    left = larger(left, gap);
     let Some(around) = envelope(&left) else { return Ok(true) };
     for element in drawn {
         meter.charge(1)?;
@@ -185,10 +214,26 @@ fn filled(mut left: Vec<Polygon>, drawn: &[Element], meter: &mut Meter) -> Resul
         }
         let Ok(area) = parts_of(path, *rule, meter)? else { continue };
         let grown = joined(ops::buffered(&area, TOUCHING, meter))?;
-        left = joined(ops::difference(&left, &grown, meter))?;
-        if no_area(ops::area_of(&left)) {
+        left = larger(joined(ops::difference(&left, &grown, meter))?, gap);
+        if left.is_empty() {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::normalize::fixture::part;
+
+    /// A picture's own paper touches each gap in it and is grown over its rim, so no picture leaves a piece of exactly this size.
+    #[test]
+    fn req_auto_264_a_piece_as_large_as_the_gap_counts_as_filled_and_a_larger_one_does_not() {
+        let filled = |side: f64| {
+            let piece = part(&[(0.0, 0.0), (side, 0.0), (side, 1.0), (0.0, 1.0)], &[]);
+            super::filled(vec![piece], &[], 1.0, &mut Budget::DEFAULT.meter()).ok()
+        };
+        assert_eq!([1.0, 1.125].map(filled), [Some(true), Some(false)]);
+    }
 }
