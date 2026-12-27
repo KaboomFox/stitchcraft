@@ -9,7 +9,7 @@ use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
 
 use super::*;
-use crate::design::{Cap, Join, Segment, Subpath};
+use crate::design::{Cap, Design, Join, Segment, Subpath};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()
@@ -366,6 +366,25 @@ fn a_sliver_beside_a_side_runs_along_it_further_than_along_the_background_and_ha
     let sides = Envelope { min_x: 0.5, min_y: 0.5, max_x: 29.5, max_y: 19.5 };
     let (along_sides, along_outlines) = background::lengths(&sliver, &sides, &mut Budget::DEFAULT.meter()).unwrap();
     assert!(along_sides > along_outlines && no_area(sliver.area()), "{along_sides} {along_outlines} {}", sliver.area());
+}
+
+#[test]
+fn req_auto_009_the_box_goes_round_the_curves_and_not_round_their_handles() {
+    // A square 10 mm wide whose upper side bends out, its handles 4 mm past the corners and the curve 3 mm.
+    let side = Segment::Cubic(p(0.0, 14.0), p(10.0, 14.0), p(10.0, 10.0));
+    let ring = |upper: Segment| Subpath {
+        start: p(0.0, 10.0),
+        segments: vec![upper, Segment::Line(p(10.0, 0.0)), Segment::Line(p(0.0, 0.0))],
+        closed: true,
+    };
+    let highest = |upper: Segment| {
+        let shape = Shape::Fill { path: Path { subpaths: vec![ring(upper)] }, rule: FillRule::NonZero, gradient: None };
+        let element = Element { shape, ..filled("curve", &[]) };
+        let design = Design::new(vec![element], Default::default()).unwrap();
+        background::box_of(&design, &mut Budget::DEFAULT.meter()).unwrap().unwrap().max().y()
+    };
+    assert_eq!(highest(Segment::Line(p(10.0, 10.0))), 10.0);
+    assert!((highest(side) - 13.0).abs() < 0.05, "{}", highest(side));
 }
 
 #[test]

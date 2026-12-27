@@ -504,6 +504,20 @@ fn req_auto_264_a_search_that_needs_more_work_than_the_budget_has_leaves_the_pap
 }
 
 #[test]
+fn req_auto_264_a_design_without_a_colour_of_papers_or_one_that_2_areas_have_costs_no_search() {
+    // The lowest shape sews its background, so nothing else looks for one. The budget is too small for any search.
+    let said = |third: &Thread| {
+        let mut elements =
+            vec![patch(), area("red", &RED, &[&of((10.0, 10.0), (20.0, 20.0))]), area("third", third, &[&of((22.0, 10.0), (30.0, 20.0))])];
+        elements[0].params.set(IGNORE_BACKGROUND, "false");
+        let design = Design::new(unbased(elements), DesignSettings::default()).unwrap();
+        let (_, said) = digitized(&design, &Budget { max_work: 5, ..Budget::DEFAULT });
+        said.iter().filter(|said| said.code == Code::AutoBackground).count()
+    };
+    assert_eq!([&Thread::new(Rgb::new(0, 160, 0)), &RED, &WHITE].map(said), [0, 1, 1]);
+}
+
+#[test]
 fn req_auto_264_a_plan_is_compared_with_the_picture_without_its_paper() {
     // `as_merged` looks at the shapes that sew: the design it gives has the paper still, and no line merged into it.
     let design = Design::new(unbased(patch_on(&WHITE)), DesignSettings::default()).unwrap();

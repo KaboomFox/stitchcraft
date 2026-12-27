@@ -135,6 +135,9 @@ struct Areas(Vec<Area>);
 
 /// [`cleared`], with `meter`'s work; nothing for a design that stays as it is.
 fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter: &mut Meter) -> Result<Option<Cleared>, Failed> {
+    if !may_show(design, rules) {
+        return Ok(None);
+    }
     let areas = Areas::of(design, rules, meter)?;
     let Some(sides) = box_of(design, meter)?.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)) else { return Ok(None) };
     let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
@@ -172,11 +175,8 @@ impl Areas {
     /// with a gradient, or with a trim or a stop after it, isn't looked at, nor one whose region can't be built.
     fn of(design: &Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Result<Areas, Failed> {
         let mut areas = Vec::new();
-        for (shape, (element, rules)) in design.elements().iter().zip(rules).enumerate() {
-            let (Some(rules), Shape::Fill { path, rule, gradient: None }) = (rules, &element.shape) else { continue };
-            if !rules.auto_ignore_background || trim_or_stop_left_out(element).is_some() {
-                continue;
-            }
+        for (shape, element, rules) in looked_at(design, rules) {
+            let Shape::Fill { path, rule, .. } = &element.shape else { continue };
             let Ok(parts) = parts_of(path, *rule, meter)? else { continue };
             areas.extend(parts.into_iter().map(|part| Area {
                 shape,
@@ -371,6 +371,27 @@ impl Areas {
         });
         left.unzip()
     }
+}
+
+/// The areas of `design` that are looked at, with their places and their settings of `rules`: automatic ones whose settings leave a
+/// background out, without a gradient, or a trim or a stop after them.
+fn looked_at<'d>(design: &'d Design, rules: &'d [Option<AutoParams>]) -> impl Iterator<Item = (usize, &'d Element, &'d AutoParams)> {
+    design.elements().iter().zip(rules).enumerate().filter_map(|(at, (element, rules))| {
+        let (Some(rules), Shape::Fill { gradient: None, .. }) = (rules, &element.shape) else { return None };
+        (rules.auto_ignore_background && trim_or_stop_left_out(element).is_none()).then_some((at, element, rules))
+    })
+}
+
+/// Whether paper or a ground may show in `design`, by its colours alone: one that paper may have, or one that 2 areas have. No region
+/// is built for a design without either.
+fn may_show(design: &Design, rules: &[Option<AutoParams>]) -> bool {
+    let mut colours = Vec::new();
+    looked_at(design, rules).any(|(_, element, _)| {
+        let rgb = element.thread.color;
+        let known = is_paper(rgb) || colours.contains(&rgb);
+        colours.push(rgb);
+        known
+    })
 }
 
 /// Whether paper may have the colour `rgb`.
