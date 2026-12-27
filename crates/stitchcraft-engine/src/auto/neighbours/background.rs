@@ -65,10 +65,10 @@ pub(in crate::auto) fn background(design: &Design, rules: Option<&AutoParams>, b
         return None;
     }
     let mut meter = budget.meter();
-    let covered = box_of(design, &mut meter).map_err(Failed::from).and_then(|bounds| match bounds {
-        Some(bounds) => covers(path, *rule, drawn, bounds, &mut meter),
-        None => Ok(false),
-    });
+    // A design whose shapes have no points has no box, and nothing covers it.
+    let covered = box_of(design, &mut meter)
+        .map_err(Failed::from)
+        .and_then(|bounds| bounds.map_or(Ok(false), |bounds| covers(path, *rule, drawn, bounds, &mut meter)));
     match covered {
         Ok(true) => Some(Background::Found),
         Ok(false) => None,
