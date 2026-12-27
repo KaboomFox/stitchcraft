@@ -11,6 +11,10 @@
 //! along the sides as inside the picture, as the corners round a tightly cropped patch do. The shapes cover the whole box, as those of a picture without a see-through part
 //! do: a white patch with round corners on nothing is no paper. A picture of one colour is no paper either.
 //!
+//! **A ground of another colour** ([`Areas::ground`]) is part of the picture and sews, and `SC-I0933` names its colour. It lies as
+//! paper does, but is wider than a satin column, as a border drawn to the picture's edge isn't. With `auto_paper` at `any` it is
+//! left out as paper is: the cloth has its colour.
+//!
 //! **What shows what lies under it** ([`Areas::windows`]). A part that fills a hole of a shape is a window when that shape is no
 //! wider than a satin column or than the hole is, as a letter or a ring is, and has [`HOLES`] holes at the most. A white star on
 //! a patch fills a hole too, but the patch is wider than the star.
@@ -25,7 +29,7 @@
 //! paper and the drawing, a shade from the paper, and they go with it (`REQ-AUTO-268`).
 //!
 //! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
-//! sews. With `auto_paper` at `inside` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
+//! sews. With `auto_paper` at `inside` or `any` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
 //! border is. With `lowest` no paper is looked for, and no window left out but for the lowest shape's.
 //!
 //! **Work.** The search has the budget's work to itself. One that needs more leaves the picture as it is, which is said.
@@ -42,7 +46,7 @@ use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of};
 use crate::auto::frames::{ROOM, across};
 use crate::auto::narrow::within;
 use crate::auto::openings::mean_width;
-use crate::auto::params::{PAPER_INSIDE, PAPER_LOWEST};
+use crate::auto::params::{PAPER, PAPER_ANY, PAPER_INSIDE, PAPER_LOWEST};
 use crate::auto::{AutoParams, IGNORE_BACKGROUND, outline};
 use crate::design::{Design, Element, FillRule, Shape};
 use crate::generate::trim_or_stop_left_out;
@@ -74,11 +78,17 @@ pub(in crate::auto) struct Cleared {
     kept: Vec<usize>,
     /// The places among the shapes left of those whose holes show the ground they lie on, which stay open.
     pub(in crate::auto) open: Vec<usize>,
-    /// What is said: `SC-W0906` of the paper, and of the holes left out with it or with the background.
+    /// What is said: `SC-W0906` of the paper, and of the holes left out with it or with the background, and `SC-I0933` of a
+    /// ground of another colour, which sews.
     pub(in crate::auto) said: Vec<Diagnostic>,
 }
 
 impl Cleared {
+    /// `design` as it is, with what is `said` of it.
+    fn untouched(design: &Design, said: Vec<Diagnostic>) -> Cleared {
+        Cleared { design: None, kept: (0..design.elements().len()).collect(), open: Vec::new(), said }
+    }
+
     /// What is known of each shape of the design, `all`, for the shapes left of it.
     pub(in crate::auto) fn of<T>(&self, all: Vec<T>) -> Vec<T> {
         all.into_iter().enumerate().filter(|(at, _)| self.kept.binary_search(at).is_ok()).map(|(_, known)| known).collect()
@@ -89,14 +99,13 @@ impl Cleared {
 /// ground. `rules` are each shape's settings of the rules, and `background` what is known of the picture's background: found, the
 /// lowest shape is the paper, and a design whose background needs more work than the budget has isn't looked at.
 pub(in crate::auto) fn cleared(design: &Design, rules: &[Option<AutoParams>], background: Option<&Background>, budget: &Budget) -> Cleared {
-    let as_it_is = |said| Cleared { design: None, kept: (0..design.elements().len()).collect(), open: Vec::new(), said };
+    let as_it_is = |said| Cleared::untouched(design, said);
     let background = match background {
         Some(Background::Unknown(_)) => return as_it_is(Vec::new()),
         background => background.is_some(),
     };
     match found(design, rules, background, &mut budget.meter()) {
-        Ok(None) => as_it_is(Vec::new()),
-        Ok(Some(cleared)) => cleared,
+        Ok(cleared) => cleared,
         Err(failed) => as_it_is(vec![failed.said_of_all(Code::AutoBackground, "the picture's plain paper", "none is left out", budget.max_work)]),
     }
 }
@@ -133,38 +142,48 @@ struct Window {
 /// The parts of a design's automatic areas.
 struct Areas(Vec<Area>);
 
-/// [`cleared`], with `meter`'s work; nothing for a design that stays as it is.
-fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter: &mut Meter) -> Result<Option<Cleared>, Failed> {
+/// [`cleared`], with `meter`'s work.
+fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter: &mut Meter) -> Result<Cleared, Failed> {
     let areas = Areas::of(design, rules, meter)?;
-    let Some(sides) = box_of(design, meter)?.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)) else { return Ok(None) };
+    let Some(sides) = box_of(design, meter)?.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)) else {
+        return Ok(Cleared::untouched(design, Vec::new()));
+    };
     let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
-    let paper = if background {
+    let any = asked == PAPER_ANY;
+    let mut paper = if background {
         areas.lowest(&Envelope::of(&sides.outline))
     } else if asked == PAPER_LOWEST {
         Vec::new()
     } else {
-        areas.paper(design, &sides, meter)?
+        areas.sheet(design, &sides, is_paper, meter)?
     };
+    // A ground of another colour is looked for where there is no paper. It sews, or is left out as paper is.
+    let mut sews = None;
+    if paper.is_empty() && !background && asked != PAPER_LOWEST {
+        let ground = areas.ground(design, &sides, meter)?;
+        if any { paper = ground } else { sews = areas.shape_of(design, &ground) }
+    }
+    let sews = sews.map(ground_sews);
     // A picture cut out of its paper has no rims, and only the lowest shape goes.
     let mut rims = if asked == PAPER_LOWEST { Vec::new() } else { areas.rims(&paper, meter)? };
     let windows = areas.windows(meter)?;
     let sheet = [&paper[..], &rims].concat();
-    let bare = areas.bare(&sheet, &windows, asked == PAPER_INSIDE, meter)?;
+    let bare = areas.bare(&sheet, &windows, any || asked == PAPER_INSIDE, meter)?;
     if asked != PAPER_LOWEST {
         rims.extend(areas.rims(&bare, meter)?);
     }
     let joined = areas.on_grounds(&bare, &windows, background, meter)?;
     let gone: Vec<usize> = bare.iter().chain(&rims).chain(paper.iter().filter(|_| !background)).copied().collect();
     if gone.is_empty() && joined.is_empty() {
-        return Ok(None);
+        return Ok(Cleared::untouched(design, sews.into_iter().collect()));
     }
     let (elements, kept) = areas.left(design, &gone, &joined);
-    let sheet = paper.first().filter(|_| !background).and_then(|at| areas.0.get(*at)).and_then(|area| design.elements().get(area.shape));
-    let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).chain(rims_left_out(rims.len())).collect();
+    let sheet = areas.shape_of(design, &paper).filter(|_| !background);
+    let said = sews.into_iter().chain(sheet.map(sheet_left_out)).chain(windows_left_out(bare.len())).chain(rims_left_out(rims.len())).collect();
     // The shapes left were a design's, so they are one.
     let Ok(design) = design.with_elements(elements) else { return Err(Failed::Unjoined) };
     let open = kept.iter().enumerate().filter(|(_, at)| joined.iter().any(|shown| shown.around == **at)).map(|(at, _)| at).collect();
-    Ok(Some(Cleared { design: Some(design), kept, open, said }))
+    Ok(Cleared { design: Some(design), kept, open, said })
 }
 
 impl Areas {
@@ -204,12 +223,30 @@ impl Areas {
         self.those(|area| area.shape == 0 && is_paper(area.rgb) && !sides.covers(&area.bounds))
     }
 
-    /// The parts of `design` that are the plain paper round it ([the module](self)), whose box less the margin is `inner`.
-    fn paper(&self, design: &Design, inner: &Polygon, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+    /// The shape of `design` that the first of the areas `these` is a part of; nothing of none.
+    fn shape_of<'d>(&self, design: &'d Design, these: &[usize]) -> Option<&'d Element> {
+        these.first().and_then(|at| self.0.get(*at)).and_then(|area| design.elements().get(area.shape))
+    }
+
+    /// The parts of `design` that are its ground in a colour that paper can't have ([the module](self)), whose box less the margin
+    /// is `inner`: none of a border, no part of which is wider than its widest satin column.
+    fn ground(&self, design: &Design, inner: &Polygon, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+        let ground = self.sheet(design, inner, |rgb| !is_paper(rgb), meter)?;
+        for area in ground.iter().filter_map(|at| self.0.get(*at)) {
+            if within(&area.part, area.widest, meter)? == Some(false) {
+                return Ok(ground);
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    /// The parts of `design` in one colour that `may` be its paper's or its ground's, and that lie round it as paper does
+    /// ([the module](self)), whose box less the margin is `inner`.
+    fn sheet(&self, design: &Design, inner: &Polygon, may: impl Fn(Rgb) -> bool, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
         let sides = Envelope::of(&inner.outline);
         let whole = 2.0 * (sides.max_x - sides.min_x + sides.max_y - sides.min_y);
         let mut colours: Vec<Rgb> = Vec::new();
-        for area in self.0.iter().filter(|area| is_paper(area.rgb) && !sides.covers(&area.bounds)) {
+        for area in self.0.iter().filter(|area| may(area.rgb) && !sides.covers(&area.bounds)) {
             if !colours.contains(&area.rgb) {
                 colours.push(area.rgb);
             }
@@ -378,9 +415,10 @@ fn is_paper(rgb: Rgb) -> bool {
     Lab::from_rgb(rgb).is_paper()
 }
 
-/// Whether a rim round the drawing on paper of the colour `paper` may have the colour `rgb`: that of paper too, and a shade away.
+/// Whether a rim round the drawing on paper, or on a ground, of the colour `paper` may have the colour `rgb`: that of paper too on
+/// paper and none that paper may have on a ground, and a shade away.
 fn is_rim(rgb: Rgb, paper: Rgb) -> bool {
-    is_paper(rgb) && ciede2000(Lab::from_rgb(rgb), Lab::from_rgb(paper)) <= SHADE
+    is_paper(rgb) == is_paper(paper) && ciede2000(Lab::from_rgb(rgb), Lab::from_rgb(paper)) <= SHADE
 }
 
 /// `part` with its holes closed.
@@ -405,11 +443,23 @@ fn holds(ground: &Polygon, part: &Polygon) -> bool {
     ground.holes.iter().any(|ring| part.outline.iter().any(|&at| geom::locate_in_ring(at, ring) != Location::Exterior))
 }
 
-/// `SC-W0906` of `sheet`, a shape of the plain paper round the picture.
-fn paper_left_out(sheet: &Element) -> Diagnostic {
-    let message = format!("This area is the plain paper round the picture, {}, so it is left out as the picture's background.", sheet.thread.color);
-    let hint = format!("To sew it, turn `{IGNORE_BACKGROUND}` off (`stitch plan --set {IGNORE_BACKGROUND}=false`), or give the shape settings.");
-    Diagnostic::new(Code::AutoBackground, message).with_element(sheet.id.clone()).with_fix(Fix::Hint(hint))
+/// `SC-W0906` of `sheet`, a shape of the plain paper round the picture, or of its ground in another colour.
+fn sheet_left_out(sheet: &Element) -> Diagnostic {
+    let rgb = sheet.thread.color;
+    let (what, hint) = if is_paper(rgb) {
+        ("plain paper round the picture", format!("turn `{IGNORE_BACKGROUND}` off (`stitch plan --set {IGNORE_BACKGROUND}=false`), or give the shape settings"))
+    } else {
+        ("ground of the picture", format!("leave `{PAPER}` as it is, without `{PAPER_ANY}`"))
+    };
+    let message = format!("This area is the {what}, {rgb}, so it is left out as the picture's background.");
+    Diagnostic::new(Code::AutoBackground, message).with_element(sheet.id.clone()).with_fix(Fix::Hint(format!("To sew it, {hint}.")))
+}
+
+/// `SC-I0933` of `ground`, a shape of the ground of the picture in a colour that paper can't have, which sews.
+fn ground_sews(ground: &Element) -> Diagnostic {
+    let message = format!("This area is the ground of the picture, {}, and it sews.", ground.thread.color);
+    let hint = format!("On cloth of that colour, leave it out: set `{PAPER}` to `{PAPER_ANY}` (`stitch plan --set {PAPER}={PAPER_ANY}`).");
+    Diagnostic::new(Code::AutoGround, message).with_element(ground.id.clone()).with_fix(Fix::Hint(hint))
 }
 
 /// `SC-W0906` of the `n` windows that show the background left out; nothing of none.

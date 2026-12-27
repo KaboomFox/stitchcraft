@@ -1,11 +1,13 @@
 //! The picture's background (`REQ-AUTO-009`), left out with `SC-W0906`.
 //!
-//! A traced picture's background is usually the fabric's own colour, and sewing it doubles the stitches
+//! A traced picture's background is often its paper, and sewing that doubles the stitches
 //! and stiffens the whole design. An image trace's background lies under every other shape and covers the
 //! whole picture. So the lowest shape of a design is taken for the background when it is an automatic
 //! area, a shape on another path than its own is drawn on it, and its outlines cover the box around the
 //! design to within [`BACKGROUND_MARGIN`] of each side, its holes and notches aside ([`covers`]):
 //!
+//! - **The colour of paper.** White, cream or light grey ([`Lab::is_paper`]). A ground in any other colour is part of the
+//!   picture and sews, unless the design asks for it to be left out (`super::paper`).
 //! - **Drawn on it.** A shape on the area's own path is the same object's: the readers make a fill and its
 //!   stroke 2 elements on one path. A design of one shape with a stroke is the picture, and sews it.
 //! - **Holes.** An abutting trace cuts a hole in the background for each shape drawn on it, and they are set
@@ -34,6 +36,7 @@
 //! fills no notch, and its own fill says why.
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Point, Rect};
+use stitchcraft_plan::palette::color::Lab;
 
 use super::{Failed, NO_AREA, TOUCHING, envelope, joined, near, no_area, parts_of};
 use crate::auto::AutoParams;
@@ -61,7 +64,7 @@ pub(in crate::auto) enum Background {
 pub(in crate::auto) fn background(design: &Design, rules: Option<&AutoParams>, budget: &Budget) -> Option<Background> {
     let [lowest, drawn @ ..] = design.elements() else { return None };
     let Shape::Fill { path, rule, .. } = &lowest.shape else { return None };
-    if !rules.is_some_and(|rules| rules.auto_ignore_background) {
+    if !rules.is_some_and(|rules| rules.auto_ignore_background) || !Lab::from_rgb(lowest.thread.color).is_paper() {
         return None;
     }
     let mut meter = budget.meter();

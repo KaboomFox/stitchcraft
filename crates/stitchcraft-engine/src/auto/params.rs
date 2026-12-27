@@ -117,6 +117,9 @@ pub const IGNORE_BACKGROUND: &str = "auto_ignore_background";
 pub const PAPER: &str = "auto_paper";
 /// The value of [`PAPER`] that leaves out the paper a drawn outline encloses too.
 pub const PAPER_INSIDE: &str = "inside";
+/// The value of [`PAPER`] that leaves out all that [`PAPER_INSIDE`] does, and a ground of any colour in the same way: the cloth has
+/// the ground's colour.
+pub const PAPER_ANY: &str = "any";
 /// The value of [`PAPER`] that leaves out no paper but the lowest shape, as of a picture cut out of its paper already.
 pub const PAPER_LOWEST: &str = "lowest";
 
@@ -607,12 +610,14 @@ params! {
         /// How much of a picture's plain paper is left out with its background: the white, cream or light grey
         /// round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture
         /// and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with
-        /// words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest`
+        /// words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. A ground of
+        /// another colour is part of the picture and sews. `any` leaves that out too, for cloth of the
+        /// ground's colour: white on black for a black shirt. `lowest`
         /// leaves out the background only when it is the lowest shape, which suits a picture cut out of its
         /// paper already. The design goes by the setting of its lowest automatic shape. With
         /// `auto_ignore_background` off, all of it is sewn.
         auto_paper: Choice = "around", label "Plain paper left out",
-            options ["around" => "Round the picture", "inside" => "Inside outlines too", "lowest" => "Only as the lowest shape"],
+            options ["around" => "Round the picture", "inside" => "Inside outlines too", "any" => "A ground of any colour", "lowest" => "Only as the lowest shape"],
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 }

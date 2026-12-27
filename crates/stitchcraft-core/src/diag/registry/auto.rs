@@ -429,6 +429,15 @@ macro_rules! auto_codes {
         /// A clean picture gives clean frames: trace a PNG and not a JPEG, or fewer colours. A frame drawn as a line, a
         /// stroke with a width, is a satin column in any case.
         AutoFrameRows = "SC-I0932", Info, "Frame sewn as rows";
+
+        /// The picture has a ground of its own colour that reaches its edges, such as a logo on a blue square. It is part
+        /// of the picture, so it sews, and the message names its colour. Only a ground that plain paper may look like,
+        /// white, cream or light grey, is left out (`SC-W0906`).
+        ///
+        /// A ground takes most of the stitches of such a design. For cloth that has its colour already, such as white
+        /// lettering on black for a black shirt, set `auto_paper` to `any`: `stitch plan logo.png --set auto_paper=any`.
+        /// The ground is left out then, in the holes of the letters and inside outlines too.
+        AutoGround = "SC-I0933", Info, "Coloured ground sewn";
         } }
     };
 }
