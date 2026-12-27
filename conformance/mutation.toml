@@ -324,7 +324,7 @@ why = "a larger first distance still gives way to a quarter of the gap to the ne
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/offset/boundary.rs"
 mutant = "replace + with * in cut"
-line = "for (j, &(c, d)) in segments.iter().enumerate().skip(i + 1) {"
+line = "let later = segments.iter().zip(&boxes).enumerate().skip(i + 1);"
 why = "comparing a segment with itself finds only its own ends, which add no piece; only the work charged grows"
 
 [[equivalent]]
@@ -340,27 +340,21 @@ line = "let cell = |v: f64| (v / self.near).floor() as i64;"
 why = "the cells only save work: with every point in the few cells round the origin, the search round a point still finds every point seen within near of it"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/stretch.rs"
+mutant = "replace < with <= in Seg::place"
+line = "let after = along.at.partition_point(|here| *here < at).max(1);"
+why = "they differ only for a place measured itself: it is then the start of the piece after it, and not the end of the one before it, which is the same place. Past the last one the answer is the curve's end, as it is before it"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/offset/boundary.rs"
-mutant = "replace boxes_meet -> bool with true"
-line = "a.x().max(b.x()) + near >= c.x().min(d.x())"
+mutant = "replace Grown::meets -> bool with true"
+line = "self.high.0 >= other.low.0 && other.high.0 >= self.low.0 && self.high.1 >= other.low.1 && other.high.1 >= self.low.1"
 why = "the box test only saves work: segments that cross or touch, and ends within near of a segment, lie inside boxes grown by near that overlap, so without it the tests after it find the same cuts"
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/offset/boundary.rs"
-mutant = "replace && with || in boxes_meet"
-line = "&& c.x().max(d.x()) + near >= a.x().min(b.x())"
-why = "the box test only saves work: letting more pairs past it changes no cut, since the tests after it find none where the grown boxes are apart"
-
-[[equivalent]]
-file = "crates/stitchcraft-engine/src/normalize/offset/boundary.rs"
-mutant = "replace && with || in boxes_meet"
-line = "&& a.y().max(b.y()) + near >= c.y().min(d.y())"
-why = "the box test only saves work: letting more pairs past it changes no cut, since the tests after it find none where the grown boxes are apart"
-
-[[equivalent]]
-file = "crates/stitchcraft-engine/src/normalize/offset/boundary.rs"
-mutant = "replace && with || in boxes_meet"
-line = "&& c.y().max(d.y()) + near >= a.y().min(b.y())"
+mutant = "replace && with || in Grown::meets"
+line = "self.high.0 >= other.low.0 && other.high.0 >= self.low.0 && self.high.1 >= other.low.1 && other.high.1 >= self.low.1"
 why = "the box test only saves work: letting more pairs past it changes no cut, since the tests after it find none where the grown boxes are apart"
 
 [[equivalent]]

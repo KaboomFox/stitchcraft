@@ -13,7 +13,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, math};
 use stitchcraft_engine::auto::digitized;
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Shape};
 use stitchcraft_plan::{Role, SewnStitch, StitchPlan};
-use stitchcraft_testkit::designs::{BLUE, RED, along, capped, columns, fill, in_place, outlined, polylines, rules, widened};
+use stitchcraft_testkit::designs::{BLUE, RED, along, capped, columns, fill, in_place, outlined, polylines, rules, whole_lines, widened};
 use stitchcraft_testkit::fabric::{self, GAP, Limits};
 use stitchcraft_testkit::pictures::GOLD;
 
@@ -31,7 +31,7 @@ fn at(degrees: f64, radius: f64) -> (f64, f64) {
 
 /// A red line without settings along `parts`, `width` mm wide with the ends `cap`.
 fn line(id: &str, parts: &[&[(f64, f64)]], width: f64, cap: Cap) -> Element {
-    outlined(capped(widened(along(id, polylines(parts), &RED, &[]), width), cap))
+    whole_lines(outlined(capped(widened(along(id, polylines(parts), &RED, &[]), width), cap)))
 }
 
 /// A gold disc 17.6 mm in radius, filled, as a ring of 64 points, and 8 rays round it 5.6 mm wide, every
@@ -40,13 +40,13 @@ fn sun(inner: f64, outer: f64, cap: Cap) -> Design {
     let ring: Vec<(f64, f64)> = (0..64).map(|k| at(f64::from(k) * 360.0 / 64.0, 17.6)).collect();
     let rays: Vec<[(f64, f64); 2]> = (0..8).map(|k| [at(f64::from(k) * 45.0, inner), at(f64::from(k) * 45.0, outer)]).collect();
     let parts: Vec<&[(f64, f64)]> = rays.iter().map(<[(f64, f64); 2]>::as_slice).collect();
-    let shapes = vec![outlined(fill("disc", &[&ring], &GOLD, &[])), line("rays", &parts, 5.6, cap)];
+    let shapes = vec![whole_lines(outlined(fill("disc", &[&ring], &GOLD, &[]))), line("rays", &parts, 5.6, cap)];
     Design::new(shapes, DesignSettings::default()).unwrap()
 }
 
 /// A blue square 30 mm a side from the origin, filled.
 fn square() -> Element {
-    outlined(fill("square", &[&[(0.0, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)]], &BLUE, &[]))
+    whole_lines(outlined(fill("square", &[&[(0.0, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)]], &BLUE, &[])))
 }
 
 /// The ids of `design`'s base layer's pieces and what `SC-I0909` says, digitized.
