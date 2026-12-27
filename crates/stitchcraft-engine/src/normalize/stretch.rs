@@ -175,6 +175,22 @@ mod tests {
         assert_eq!((line.start, line.segments.as_slice()), (p(5.0, 0.0), [Segment::Line(p(10.0, 0.0))].as_slice()));
         let nothing = Stretches::of(&bent(), &mut Budget::DEFAULT.meter()).unwrap().joined(&[(3.0, 3.0)], &mut Budget::DEFAULT.meter()).unwrap();
         assert_eq!(nothing, None);
+        // The shortest stretch that is one.
+        assert_eq!(taken(&bent(), &[(0.0, LEAST)]).0.segments.len(), 1);
+    }
+
+    #[test]
+    fn a_place_on_a_long_curve_is_found_between_the_places_measured() {
+        // About 250 mm, so the places measured lie 8 mm apart.
+        let long = Subpath { start: p(0.0, 0.0), segments: vec![Segment::Cubic(p(40.0, 0.0), p(200.0, 60.0), p(150.0, 180.0))], closed: false };
+        let meter = &mut Budget::DEFAULT.meter();
+        let whole = flattened(&long, meter).unwrap();
+        let along = Along::new(&whole, meter).unwrap();
+        for k in 1..60 {
+            let from = f64::from(k) * 3.3;
+            let (_, points) = taken(&long, &[(from, along.length())]);
+            assert!(along.point(from).distance(points[0]) < 0.3, "{from}: {:?}", points[0]);
+        }
     }
 
     #[test]

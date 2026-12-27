@@ -340,6 +340,12 @@ line = "let cell = |v: f64| (v / self.near).floor() as i64;"
 why = "the cells only save work: with every point in the few cells round the origin, the search round a point still finds every point seen within near of it"
 
 [[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/stretch.rs"
+mutant = "replace < with <= in Seg::place"
+line = "let after = along.at.partition_point(|here| *here < at).max(1);"
+why = "they differ only for a place measured itself: it is then the start of the piece after it, and not the end of the one before it, which is the same place. Past the last one the answer is the curve's end, as it is before it"
+
+[[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/offset/boundary.rs"
 mutant = "replace Grown::meets -> bool with true"
 line = "self.high.0 >= other.low.0 && other.high.0 >= self.low.0 && self.high.1 >= other.low.1 && other.high.1 >= self.low.1"
