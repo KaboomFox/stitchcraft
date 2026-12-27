@@ -803,7 +803,7 @@ fn made_by(
     let (mut made, fired) = match &element.shape {
         Shape::Stroke { path, width, join, cap } => {
             let (fired, stitches) = of_stroke(*width, &bounds);
-            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
+            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide, least: edge::least_column(settings.min_satin_stroke_width) };
             (stroke(element, path, (style, cut), stitches, rules, meter)?, vec![fired])
         }
         Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, marks, glyph: glyph(element) }, shown), meter)?,
@@ -1055,6 +1055,8 @@ struct Style {
     cap: Cap,
     /// Whether a satin column's stitches are split: a wide line's (`REQ-AUTO-156`).
     split: bool,
+    /// The least width a satin column of it sews ([`edge::least_column`]).
+    least: f64,
 }
 
 /// The satin columns of `element`, a stroke along `path` drawn with `style`, by `rules`: one for each
@@ -1073,7 +1075,7 @@ fn columns(
     let mut column = satin_params(&rest, style.width, rules);
     // Its underlay goes by the line's width as drawn, and its rails lie where the needle goes down.
     column.set(PULL_COMPENSATION, "0");
-    let (drawn, style) = (style, Style { width: edge::narrower(style.width, rules), ..style });
+    let (drawn, style) = (style, Style { width: edge::narrower(style.width, style.least, rules), ..style });
     // Open columns, legs too, sew the even zigzag only when the rules ask for it; a ring is set below.
     satin_settings::even_zigzag(&mut column, &rest, drawn.width, rules, false);
     if style.split {

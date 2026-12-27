@@ -31,7 +31,7 @@ use stitchcraft_plan::profiles::REFERENCE;
 use super::guides::Guides;
 use super::neighbours::TOUCHING;
 use super::rules::{self, Breadth, Fired, Measures, RuleId, thousandths};
-use super::{AutoParams, Digitized, EDGE_REACH, Stitches, Style, columns, keep_after, micrometres, numbered, outline, parts_of, rows, split_after};
+use super::{AutoParams, Digitized, EDGE_REACH, Stitches, Style, columns, edge, keep_after, micrometres, numbered, outline, parts_of, rows, split_after};
 use crate::design::{Cap, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
 use crate::generate::generate_with;
 use crate::generators::{Neighbours, mm};
@@ -399,11 +399,11 @@ fn nested(a: &Polygon, b: &Polygon) -> bool {
 /// that sews without a leaning or an overlong stitch (`SC-W0208`, `SC-W0209`), or `None` when none does. A traced corner is
 /// often several small turns a fraction of a millimetre apart, and a smoother middle has other rungs.
 fn laid(part: &Part<'_>, ring: &Ring, settings: &DesignSettings, (budget, meter): (&Budget, &mut Meter)) -> Result<Option<Frame>, Exhausted> {
-    let narrowest = settings.min_satin_stroke_width.get();
+    let least = edge::least_column(settings.min_satin_stroke_width);
     // A frame as narrow as a line is a column all the same, the narrowest there is.
-    let width = (ring.width * 1000.0).round().max((narrowest * 1000.0).round() + 1.0) / 1000.0;
+    let width = ((ring.width * 1000.0).round() / 1000.0).max(least);
     let Ok(width) = Mm::new(width) else { return Ok(None) };
-    let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false };
+    let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false, least };
     let element = Element { params: split_after(&part.element.params).0, ..part.element.clone() };
     for tolerance in SMOOTHED {
         let Some(line) = closed(&simplify(&ring.middle, tolerance, meter)?) else { continue };
