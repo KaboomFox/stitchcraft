@@ -317,6 +317,24 @@ pub fn picture(
     Ok((document, said))
 }
 
+/// Whether the picture `bytes` was cut out of its paper already ([`crate::photo::paper::is_cut_out`]): no paper is looked for
+/// round it then. A picture that can't be read isn't known to be.
+#[cfg(feature = "cutout")]
+pub fn is_cut_out(bytes: &[u8]) -> bool {
+    use crate::photo::{Pixels, paper};
+    use stitchcraft_cutout::{Picture, Work};
+
+    let side = |side: u32| usize::try_from(side).unwrap_or(usize::MAX);
+    Picture::decode(bytes, &mut Work::new(Budget::DEFAULT))
+        .is_ok_and(|picture| paper::is_cut_out(Pixels { width: side(picture.width()), height: side(picture.height()), rgba: picture.rgba() }))
+}
+
+/// A build without the `cutout` feature decodes no picture.
+#[cfg(not(feature = "cutout"))]
+pub fn is_cut_out(_: &[u8]) -> bool {
+    false
+}
+
 /// What a picture is, to trace it.
 #[cfg_attr(not(feature = "cutout"), allow(dead_code))] // A build that reads no picture tells no photo.
 enum Photo {

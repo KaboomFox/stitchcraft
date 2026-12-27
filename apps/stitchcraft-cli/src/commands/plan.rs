@@ -390,7 +390,9 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
         (Source::of(&args.design), Cow::Borrowed(bytes.as_slice()), reading, Vec::new())
     };
     let profile = machine_for(asked, source, &design);
-    let rules = args.reading.rules_of(&traced_said);
+    // The picture traced: the subject cut out of it, or itself.
+    let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
+    let rules = args.reading.rules_of(&traced_said, tracing.is_some() && trace::is_cut_out(placed));
     let subject = cut.as_ref().map(|cut| &cut.record);
     let run = Run {
         design_path: &args.design,
@@ -408,7 +410,6 @@ pub fn run_with(args: &PlanArgs, models: &Provider) -> Outcome {
     // reproduce it (`REQ-CLI-002`).
     let phase = Cell::new(Phase::Plan);
     // The picture traced again, laid as said.
-    let placed = cut.as_ref().map_or(bytes.as_slice(), |cut| cut.png.as_slice());
     let again = |laying| {
         let tracing = trace::Tracing { laying, ..tracing.clone()? };
         Some(traced(args, tracing_for, (&tracing, &mut before.borrow_mut(), finders), placed, cut.as_ref()))

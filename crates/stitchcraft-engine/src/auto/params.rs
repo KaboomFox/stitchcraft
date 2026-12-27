@@ -114,9 +114,9 @@ pub const IGNORE_BACKGROUND: &str = "auto_ignore_background";
 /// The key of the choice of how much of a picture's plain paper is left out.
 pub const PAPER: &str = "auto_paper";
 /// The value of [`PAPER`] that leaves out the paper a drawn outline encloses too.
-pub const INSIDE: &str = "inside";
+pub const PAPER_INSIDE: &str = "inside";
 /// The value of [`PAPER`] that leaves out no paper but the lowest shape, as of a picture cut out of its paper already.
-pub const LOWEST: &str = "lowest";
+pub const PAPER_LOWEST: &str = "lowest";
 
 /// The section of the settings that no dialog shows: the bounds of the rules, set on the command line
 /// (`stitch plan --set`) or in a document. The Auto effect's dialog leaves its parameters out.

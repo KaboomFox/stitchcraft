@@ -33,7 +33,7 @@ use super::background::{BACKGROUND_MARGIN, Background, box_of, filled, inside, l
 use super::{Failed, TOUCHING, joined, near, no_area, parts_of};
 use crate::auto::narrow::within;
 use crate::auto::openings::mean_width;
-use crate::auto::params::{INSIDE, LOWEST};
+use crate::auto::params::{PAPER_INSIDE, PAPER_LOWEST};
 use crate::auto::{AutoParams, IGNORE_BACKGROUND, outline};
 use crate::design::{Design, Element, FillRule, Shape};
 use crate::generate::trim_or_stop_left_out;
@@ -45,7 +45,7 @@ use crate::normalize::region::ops;
 const SHARE: f64 = 0.5;
 /// The most holes a letter has: 2, as a `B` does.
 const HOLES: usize = 2;
-/// The least share of a hole that a part with the hole's box fills.
+/// The least share of a hole that a part fills, and of the part that lies in the hole: a tracer leaves slivers beside it.
 const FILLS: f64 = 0.9;
 /// The largest piece of the box that no shape covers, in square millimetres: a tracer leaves out the smallest shapes.
 const GAP: f64 = 1.0;
@@ -79,9 +79,7 @@ pub(in crate::auto) fn cleared(design: &Design, rules: &[Option<AutoParams>], ba
     match found(design, rules, background, &mut budget.meter()) {
         Ok(None) => as_it_is(Vec::new()),
         Ok(Some(cleared)) => cleared,
-        Err(failed) => {
-            as_it_is(vec![failed.said_of_all(Code::AutoBackground, "the picture's plain paper", "none is left out", budget.max_work)])
-        }
+        Err(failed) => as_it_is(vec![failed.said_of_all(Code::AutoBackground, "the picture's plain paper", "none is left out", budget.max_work)]),
     }
 }
 
@@ -114,13 +112,13 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
     let paper = if background {
         areas.lowest(&Envelope::of(&sides.outline))
-    } else if asked == LOWEST {
+    } else if asked == PAPER_LOWEST {
         Vec::new()
     } else {
         areas.paper(design, &sides, meter)?
     };
     let windows = areas.windows(meter)?;
-    let bare = areas.bare(&paper, &windows, asked == INSIDE, meter)?;
+    let bare = areas.bare(&paper, &windows, asked == PAPER_INSIDE, meter)?;
     let joined = areas.on_grounds(&bare, &windows, background, meter)?;
     let gone: Vec<usize> = bare.iter().chain(paper.iter().filter(|_| !background)).copied().collect();
     if gone.is_empty() && joined.is_empty() {
@@ -205,7 +203,7 @@ impl Areas {
             } else {
                 continue;
             };
-            if self.fills(design, &paper, inner, meter)? {
+            if self.is_whole(design, &paper, inner, meter)? {
                 return Ok(paper);
             }
         }
@@ -224,7 +222,7 @@ impl Areas {
     }
 
     /// Whether the `paper` and what is drawn in another colour in `design` cover the box `inner`, but for specks.
-    fn fills(&self, design: &Design, paper: &[usize], inner: &Polygon, meter: &mut Meter) -> Result<bool, Failed> {
+    fn is_whole(&self, design: &Design, paper: &[usize], inner: &Polygon, meter: &mut Meter) -> Result<bool, Failed> {
         let Some(rgb) = paper.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(false) };
         if design.elements().iter().all(|element| element.thread.color == rgb) {
             return Ok(false);
@@ -242,7 +240,7 @@ impl Areas {
                 let bounds = Envelope::of(ring);
                 for (part, inside) in self.0.iter().enumerate() {
                     meter.charge(1)?;
-                    if !bounds.like(&inside.bounds, TOUCHING) || solid(&inside.part).area() < FILLS * hole.area() {
+                    if part == around || !near(&bounds, 0.0, &inside.bounds) || !fills(&hole, &solid(&inside.part), meter)? {
                         continue;
                     }
                     let widest = Mm::new(area.widest.get().max(2.0 * mean_width(&hole))).unwrap_or(area.widest);
@@ -303,9 +301,8 @@ impl Areas {
     fn left(&self, shape: usize, element: &Element, gone: &[usize], joined: &[(usize, usize)]) -> Option<Element> {
         let moved = |at: usize| joined.iter().find(|(part, _)| *part == at).map(|(_, ground)| *ground);
         let own = self.those(|area| area.shape == shape);
-        let now: Vec<usize> = (0..self.0.len())
-            .filter(|at| !gone.contains(at) && moved(*at).map_or_else(|| own.contains(at), |ground| ground == shape))
-            .collect();
+        let now: Vec<usize> =
+            (0..self.0.len()).filter(|at| !gone.contains(at) && moved(*at).map_or_else(|| own.contains(at), |ground| ground == shape)).collect();
         if now == own {
             return Some(element.clone());
         }
@@ -322,6 +319,12 @@ fn is_paper(rgb: Rgb) -> bool {
 /// `part` with its holes closed.
 fn solid(part: &Polygon) -> Polygon {
     Polygon { outline: part.outline.clone(), holes: Vec::new() }
+}
+
+/// Whether `part` fills the `hole` and lies in it, by [`FILLS`].
+fn fills(hole: &Polygon, part: &Polygon, meter: &mut Meter) -> Result<bool, Failed> {
+    let both = ops::area_of(&joined(ops::intersection(std::slice::from_ref(hole), std::slice::from_ref(part), meter))?);
+    Ok(both >= FILLS * hole.area().max(part.area()))
 }
 
 /// Whether a hole of `ground` holds `part`: it lies in the hole, or on its edge where their colours abut.

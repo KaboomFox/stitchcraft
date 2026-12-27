@@ -20,8 +20,9 @@
 use stitchcraft_core::{Exhausted, Meter};
 use stitchcraft_plan::palette::color::Lab;
 
+use super::drawing::opaque;
 use super::sheet::Sheet;
-use super::{Colour, apart, number, units};
+use super::{Colour, Pixels, apart, number, units};
 
 /// The least share of the picture's edge that is of the paper's colour.
 const SHARE: f64 = 0.8;
@@ -68,6 +69,13 @@ pub fn without(sheet: &Sheet, subject: Option<&[f64]>, meter: &mut Meter) -> Res
     }
     let thing = grid.keep_things(&mut gone, |at| of(&colours, at).is_some_and(|colour| !is_near(colour, paper)));
     Ok(thing.then(|| sheet.taking(&grid.rimmed(&gone, &colours))))
+}
+
+/// Whether `picture` was cut out of its paper already: some pixel of its edge is see-through, which the tracer leaves out. What
+/// is white at the edge of such a picture is drawn (`REQ-CLI-049`).
+pub fn is_cut_out(Pixels { width, height, rgba }: Pixels<'_>) -> bool {
+    let grid = Grid { width, height };
+    rgba.as_chunks().0.iter().enumerate().any(|(at, pixel)| grid.is_edge(at) && !opaque(pixel))
 }
 
 /// Whether `share` of `all` or more are `these`.

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use stitchcraft_core::{Code, Diagnostic, Mm};
 use stitchcraft_engine::auto::rules::{PRESETS, Preset};
-use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN};
+use stitchcraft_engine::auto::{AutoParams, FILL_UNEVEN, PAPER, PAPER_LOWEST};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
@@ -523,8 +523,9 @@ impl ReadingArgs {
     /// The rules' settings for a design that a picture was traced into with `traced` said of it, none of any other
     /// design: [`Self::rules`], and for a picture told a flat drawing its thin parts sew as they are drawn
     /// (`REQ-CLI-041`), unless the settings given or a style, each of which says so itself, ask otherwise. A flat drawing has no
-    /// soft shading, so what is thin in it is a letter or a line, and no strand of a photo.
-    pub fn rules_of(&self, traced: &[Diagnostic]) -> Vec<(String, String)> {
+    /// soft shading, so what is thin in it is a letter or a line, and no strand of a photo. No paper is looked for round a
+    /// picture that is `cut_out` of it already (`REQ-CLI-049`), unless the settings given ask for it.
+    pub fn rules_of(&self, traced: &[Diagnostic], cut_out: bool) -> Vec<(String, String)> {
         let said = |code: Code| traced.iter().any(|said| said.code == code);
         let photo = said(Code::PhotoStyled) || said(Code::PhotoOnPaper);
         let taken = PRESETS.iter().find(|preset| photo && preset.name == PHOTO);
@@ -532,6 +533,9 @@ impl ReadingArgs {
         let drawing = said(Code::DrawingColours);
         if drawing && rules.iter().all(|(key, _)| key != FILL_UNEVEN) {
             rules.insert(0, (FILL_UNEVEN.to_string(), "false".to_string()));
+        }
+        if cut_out && rules.iter().all(|(key, _)| key != PAPER) {
+            rules.insert(0, (PAPER.to_string(), PAPER_LOWEST.to_string()));
         }
         rules
     }
@@ -737,17 +741,17 @@ mod tests {
         let style = |name: &str| style(name).unwrap();
         let photo = ReadingArgs { style: Some(style("photo")), ..ReadingArgs::default() }.rules();
         for code in [Code::PhotoStyled, Code::PhotoOnPaper] {
-            assert_eq!(ReadingArgs::default().rules_of(&told(code)), photo);
+            assert_eq!(ReadingArgs::default().rules_of(&told(code), false), photo);
             // A setting given goes first, and in place of the style's.
-            let given = ReadingArgs { set: vec![set(IGNORE_BACKGROUND, "true")], ..ReadingArgs::default() }.rules_of(&told(code));
+            let given = ReadingArgs { set: vec![set(IGNORE_BACKGROUND, "true")], ..ReadingArgs::default() }.rules_of(&told(code), false);
             assert_eq!((given.len(), &given[0]), (photo.len(), &set(IGNORE_BACKGROUND, "true")));
             // So does a style.
             let logo = ReadingArgs { style: Some(style("logo")), ..ReadingArgs::default() };
-            assert_eq!(logo.rules_of(&told(code)), logo.rules());
+            assert_eq!(logo.rules_of(&told(code), false), logo.rules());
         }
         // Any other design gets none, nor a picture told a drawing but for its thin parts.
-        assert!(ReadingArgs::default().rules_of(&told(Code::PhotoSubjectFavoured)).is_empty());
-        assert_eq!(ReadingArgs::default().rules_of(&told(Code::DrawingColours)), [set(FILL_UNEVEN, "false")]);
+        assert!(ReadingArgs::default().rules_of(&told(Code::PhotoSubjectFavoured), false).is_empty());
+        assert_eq!(ReadingArgs::default().rules_of(&told(Code::DrawingColours), false), [set(FILL_UNEVEN, "false")]);
     }
 
     #[test]
