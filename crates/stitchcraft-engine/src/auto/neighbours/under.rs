@@ -62,6 +62,7 @@
 //! sews otherwise for it, so there is no setting (`REQ-AUTO-206`). The areas are named in the order they are
 //! sewn.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
@@ -751,8 +752,8 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     // what covers it: that edge, not the column's own, where an area sewn after it meets the column.
     for Columns { reach, painted, .. } in columns.iter().filter(|columns| !columns.painted.is_empty()) {
         let painted = joined(union([painted.as_slice()], meter))?;
-        let deeper = joined(intersection(&joined(buffered(&apart, -reach, meter))?, &painted, meter))?;
-        cut_zone = joined(union([cut_zone.as_slice(), deeper.as_slice()], meter))?;
+        // Its parts may overlap those of the rest: all that is done with them is to take them away.
+        cut_zone.extend(joined(intersection(&joined(buffered(&apart, -reach, meter))?, &painted, meter))?);
     }
     let left = attached(joined(difference(&area, &cut_zone, meter))?, &uncovered, meter)?;
     let cut = !no_area(area_of(&area) - area_of(&left));
@@ -760,7 +761,8 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     // reach under their wide parts, and less under their narrow ones.
     let set_apart = columns.iter().map(|columns| columns.grown.as_slice());
     let covers = joined(union([wide.as_slice(), narrow.as_slice(), open.as_slice()].into_iter().chain(set_apart), meter))?;
-    let contact = joined(intersection(&area, &joined(union([covers.as_slice(), lines.as_slice()], meter))?, meter))?;
+    let met = if lines.is_empty() { Cow::Borrowed(&covers) } else { Cow::Owned(joined(union([covers.as_slice(), lines.as_slice()], meter))?) };
+    let contact = joined(intersection(&area, &met, meter))?;
     // Across a line's part, whose thread doesn't cover it, and on under the shapes beyond it from where it
     // meets them there: its overlap with them is then whole, whatever the line's width. A shape beyond the
     // line lies outside the line's part. What an area sewn after this one already sews of the part is no
@@ -803,7 +805,7 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     }
     let under_all = [across.as_slice(), under_wide.as_slice(), under_narrow.as_slice(), under_open.as_slice()];
     let reached = joined(union(under_all.into_iter().chain(under_columns.iter().map(Vec::as_slice)), meter))?;
-    let under = joined(difference(&joined(difference(&reached, &area, meter))?, &cut_zone, meter))?;
+    let under = joined(difference(&reached, &[area.as_slice(), cut_zone.as_slice()].concat(), meter))?;
     let parts =
         if no_area(area_of(&under)) { left.clone() } else { attached(joined(union([left.as_slice(), under.as_slice()], meter))?, &left, meter)? };
     let reaching = !no_area(area_of(&parts) - area_of(&left));
@@ -841,8 +843,11 @@ pub(super) fn around(bounds: &Envelope, by: f64) -> Envelope {
     Envelope { min_x: bounds.min_x - by, min_y: bounds.min_y - by, max_x: bounds.max_x + by, max_y: bounds.max_y + by }
 }
 
-/// The parts of `parts` that overlap `of`.
+/// The parts of `parts` that overlap `of`, which lies within them and has an area: with 1 part, that one.
 fn attached(parts: Vec<Polygon>, of: &[Polygon], meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
+    if parts.len() == 1 {
+        return Ok(parts);
+    }
     let mut kept = Vec::with_capacity(parts.len());
     for part in parts {
         if !no_area(area_of(&joined(intersection(std::slice::from_ref(&part), of, meter))?)) {

@@ -57,7 +57,9 @@ pub(crate) fn intersection(a: &[Polygon], b: &[Polygon], meter: &mut Meter) -> R
     Ok(area(&rings, |w| w == -2, meter)?.parts)
 }
 
-/// The part of `a` outside `b`. The parts of `b` that no part of `a` comes near are left out ([`kept`]).
+/// The part of `a` outside `b`. The parts of `b` that no part of `a` comes near are left out ([`kept`]). Unlike a region's,
+/// the parts of `b` may overlap: their rings then wind more often round what several cover, which stays outside the
+/// difference. So a caller has no need to join them first, which costs as much as the difference.
 /// One unit of `meter` for the work of [`kept`] and of [`area`].
 pub(crate) fn difference(a: &[Polygon], b: &[Polygon], meter: &mut Meter) -> Result<Parts, Exhausted> {
     if a.is_empty() || b.is_empty() {
@@ -235,16 +237,23 @@ pub(crate) fn buffered(parts: &[Polygon], distance: f64, meter: &mut Meter) -> R
 
 /// [`buffered`] with `corners`.
 pub(crate) fn buffered_with(parts: &[Polygon], distance: f64, corners: Corners, meter: &mut Meter) -> Result<Parts, Exhausted> {
-    let mut moved = Vec::new();
-    for part in parts {
-        let Ok(polygons) = buffer_with(part, distance, corners, meter)? else { return Ok(Err(Unjoined)) };
-        moved.extend(polygons);
-    }
+    let Ok(moved) = each_buffered(parts, distance, corners, meter)? else { return Ok(Err(Unjoined)) };
     // Parts shrunk stay apart, as the parts did; parts grown may now overlap.
     if distance <= 0.0 || moved.len() < 2 {
         return Ok(Ok(moved));
     }
     union([moved.as_slice()], meter)
+}
+
+/// Each of `parts`, which may overlap, grown or shrunk by `distance` with `corners`, and not joined: enough for what a
+/// [`difference`] takes away.
+pub(crate) fn each_buffered(parts: &[Polygon], distance: f64, corners: Corners, meter: &mut Meter) -> Result<Parts, Exhausted> {
+    let mut moved = Vec::new();
+    for part in parts {
+        let Ok(polygons) = buffer_with(part, distance, corners, meter)? else { return Ok(Err(Unjoined)) };
+        moved.extend(polygons);
+    }
+    Ok(Ok(moved))
 }
 
 /// `parts`, a region, clipped to `window`: a part whose bounds lie within the window as it is, one whose

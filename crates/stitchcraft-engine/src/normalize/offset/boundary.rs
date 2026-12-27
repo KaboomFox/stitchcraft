@@ -41,6 +41,10 @@ pub(super) fn boundary(ring: &[Point], half: f64, meter: &mut Meter) -> Result<V
         let mut beside = half * BESIDE;
         for (j, &(a, b)) in pieces.iter().enumerate() {
             meter.charge(1)?;
+            // Far nearer than the half width matters here, and most pieces lie farther: their boxes say so for less.
+            if !boxes_meet(middle, middle, a, b, half) {
+                continue;
+            }
             let gap = to_side(middle, a, b);
             if j != k && gap > 0.0 {
                 beside = beside.min(gap / 4.0);
@@ -139,7 +143,7 @@ fn cut(ring: &[Point], near: f64, meter: &mut Meter) -> Result<Vec<(Point, Point
 }
 
 /// Whether the boxes around the segments `a`–`b` and `c`–`d`, grown by `near`, meet.
-fn boxes_meet(a: Point, b: Point, c: Point, d: Point, near: f64) -> bool {
+pub(super) fn boxes_meet(a: Point, b: Point, c: Point, d: Point, near: f64) -> bool {
     a.x().max(b.x()) + near >= c.x().min(d.x())
         && c.x().max(d.x()) + near >= a.x().min(b.x())
         && a.y().max(b.y()) + near >= c.y().min(d.y())

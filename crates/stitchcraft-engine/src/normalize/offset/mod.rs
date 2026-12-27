@@ -147,7 +147,8 @@ fn sections_of(ring: &[(Point, Point)], raw: &[Point], near: f64, meter: &mut Me
         let mut least: Option<(usize, f64)> = None;
         for (k, &(p, q)) in ring.iter().enumerate() {
             meter.charge(1)?;
-            if to_side(p, r0, r1) <= near
+            if boundary::boxes_meet(p, q, r0, r1, near)
+                && to_side(p, r0, r1) <= near
                 && to_side(q, r0, r1) <= near
                 && let Some(slot) = place.get_mut(k)
             {

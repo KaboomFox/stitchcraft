@@ -31,10 +31,11 @@ use crate::auto::{AutoParams, Style, along, outline};
 use crate::design::{Cap, Element, FillRule, Path, Shape, Subpath};
 use crate::generate::trim_or_stop_left_out;
 use crate::normalize::along::Along;
+use crate::normalize::offset::Corners;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::cut::inside;
 use crate::normalize::region::geom::Envelope;
-use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union, windowed};
+use crate::normalize::region::ops::{area_of, buffered, difference, each_buffered, intersection, union, windowed};
 use crate::normalize::stretch::Stretches;
 use crate::normalize::stroke::{end_directions, flattened};
 
@@ -215,7 +216,7 @@ fn joined_borders(
         let grown = work.step(|meter| {
             let over = over(covers.range(border + 1..).map(|(_, cover)| cover), &cover.bounds, meter)?;
             let border = joined(union([cover.parts.as_slice()], meter))?;
-            let left = joined(difference(&border, &joined(union([over.as_slice()], meter))?, meter))?;
+            let left = joined(difference(&border, &over, meter))?;
             // Without its slivers, and as wide again as it was.
             let core = joined(buffered(&left, -SLIVER, meter))?;
             let mut parts = joined(intersection(&joined(buffered(&core, SLIVER + TOUCHING, meter))?, &left, meter))?;
@@ -310,7 +311,7 @@ fn still(covers: &Covers, line: usize, index: usize, bounds: &Envelope, meter: &
     if since.is_empty() {
         return Ok(cover.parts.clone());
     }
-    joined(difference(&joined(union([cover.parts.as_slice()], meter))?, &joined(union([since.as_slice()], meter))?, meter))
+    joined(difference(&joined(union([cover.parts.as_slice()], meter))?, &since, meter))
 }
 
 /// What a place along a line is.
@@ -370,7 +371,7 @@ fn pieces(
 ) -> Result<Option<Vec<Piece>>, Failed> {
     // Only what lies near the subpath can hide it.
     let hiding = windowed(hiding.to_vec(), &around(&own.bounds, SLACK), meter)?;
-    let hiding = joined(buffered(&joined(union([hiding.as_slice()], meter))?, SLIP, meter))?;
+    let hiding = joined(each_buffered(&hiding, SLIP, Corners::ROUND, meter))?;
     let shows = if hiding.is_empty() { own.parts.clone() } else { joined(difference(&own.parts, &hiding, meter))? };
     // A part too small to sew doesn't show, but for a subpath that is no larger: what sews it says that it is left out.
     let small = speck(area_of(&own.parts), smallest);
