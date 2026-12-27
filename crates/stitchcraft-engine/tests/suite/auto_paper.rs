@@ -562,6 +562,8 @@ fn req_auto_269_any_leaves_out_a_ground_of_any_colour_and_what_shows_it() {
     let (_, said) = digitized(&design, &Budget::DEFAULT);
     let fix = said.iter().find(|said| said.code == Code::AutoBackground).unwrap().fix.as_ref().unwrap().describe();
     assert_eq!(fix, "To sew it, leave `auto_paper` as it is, without `any`.");
+    // In a style that sews the background it is left out as well.
+    assert_eq!(names(with(with(on_black(true), PAPER, PAPER_ANY), IGNORE_BACKGROUND, "false")), ["letter", "ring"]);
     // Stacked, the ground lies whole under the picture and shows in the ring. It is gone there too.
     let stacked = vec![
         area("ground", &BLACK, &[&of((0.0, 0.0), (40.0, 30.0))]),
@@ -586,6 +588,14 @@ fn req_auto_269_a_border_a_half_and_a_picture_with_its_paper_have_no_coloured_gr
     };
     assert_eq!([7.0, 7.1].map(|wide| grounds(bordered(wide)).len()), [0, 1]);
     assert_eq!([7.0, 7.1].map(|wide| names(with(bordered(wide), PAPER, PAPER_ANY)).len()), [2, 1]);
+    // A black ground with a red line round the picture, 3 mm from its edge: what the line encloses is wider.
+    let lined = vec![
+        area("rim", &BLACK, &[&of((0.0, 0.0), (60.0, 50.0)), &hole((3.0, 3.0), (57.0, 47.0))]),
+        area("line", &RED, &[&of((3.0, 3.0), (57.0, 47.0)), &hole((5.0, 5.0), (55.0, 45.0))]),
+        area("panel", &BLACK, &[&of((5.0, 5.0), (55.0, 45.0))]),
+    ];
+    assert_eq!(grounds(lined.clone()).len(), 1);
+    assert_eq!(names(with(lined, PAPER, PAPER_ANY)), ["line"]);
     // 2 colours side by side: neither runs along more than half of the sides.
     let halves = |at: f64| vec![area("left", &BLUE, &[&of((0.0, 0.0), (at, 30.0))]), area("right", &RED, &[&of((at, 0.0), (40.0, 30.0))])];
     assert_eq!([20.0, 21.0].map(|at| grounds(halves(at)).len()), [0, 1]);

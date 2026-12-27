@@ -20,6 +20,12 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.138: a coloured ground sews ([design](docs/src/design/image-to-embroidery.md#a-coloured-ground), `REQ-AUTO-009`,
+  `REQ-AUTO-264`, `REQ-AUTO-269`). A logo on a blue square lost the square, and its letters lay on bare cloth. Now only
+  white, cream and light grey grounds are left out as paper. Creams from eggshell to champagne count as paper, which they didn't
+  round a patch. For white on black on a black shirt, the new value `any` of `auto_paper` leaves out a ground of any colour, in
+  the photo style too. `SC-I0933` names the ground's colour and that choice. A design with a coloured ground takes about 71 %
+  more stitches.
 - M13.129: a logo's plain paper is left out wherever the tracer drew it
   ([design](docs/src/design/image-to-embroidery.md#the-paper-round-a-picture), `REQ-AUTO-264` to `REQ-AUTO-268`, `REQ-CLI-049`).
   A JPEG file of a patch sewed a white square behind it, and a white patch in each o. Of 319 such files the paper sews on 16 for 273,

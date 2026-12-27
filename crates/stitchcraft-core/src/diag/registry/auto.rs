@@ -98,8 +98,8 @@ macro_rules! auto_codes {
         /// photo style does (`--style photo`), where the lowest shape is part of a traced photo. It is left out but
         /// for what shows of it inside the picture once the layers are flattened (SC-I0908): its parts that come
         /// no nearer than 0.5 mm to the design's sides, such as a white disc on a badge traced with its colours
-        /// stacked, which sew, and which the message counts. A background is usually the fabric's own colour, and
-        /// sewing it doubles the stitches and stiffens the design. A background that needs more work to find than
+        /// stacked, which sew, and which the message counts. Only a background in white, cream or light grey is left out, as
+        /// paper: sewing it doubles the stitches and stiffens the design. One in another colour sews (SC-I0933). A background that needs more work to find than
         /// the budget allows is sewn, and the message says so.
         ///
         /// To sew it, plan a photo with `--style photo`, or give it settings: in VectorCraft, apply StitchCraft's

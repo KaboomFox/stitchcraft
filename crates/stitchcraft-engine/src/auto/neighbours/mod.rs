@@ -6,9 +6,9 @@
 //! them, each area with a hole where the next is, or stacked, each colour a whole shape over the ones under
 //! it. Sewn as drawn, they sew badly in 5 ways, and digitizing mends each in its own step, in this order:
 //!
-//! 1. **The background** ([`background()`]). The lowest shape is often the picture's background, the
-//!    fabric's own colour. It is left out before anything is digitized (`SC-W0906`), but for what shows of
-//!    it inside the picture.
+//! 1. **The background** ([`background()`]). The lowest shape is often the picture's
+//!    paper. It is left out before anything is digitized (`SC-W0906`), but for what shows of
+//!    it inside the picture. A ground in a colour that paper can't have sews (`SC-I0933`).
 //! 2. **Layers** ([`layers`]). A stacked colour is hidden in part by the colours over it, and an area with
 //!    details on it would split into narrow columns between them. Before anything is digitized, each area is
 //!    given what shows of it, and an area wider than a satin column somewhere is given whole under the

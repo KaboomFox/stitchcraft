@@ -29,7 +29,7 @@ under the layers drawn over it.
 
 The navy square and the white disc are broader than a satin column, and each is filled whole under the
 shapes on it. The bars are 3 mm tall and sew as rows, a fill each ([narrow parts as rows](#stitches-by-shape)). The white round the square is the picture's
-background, the fabric's own colour, and is left out.
+background, its paper, and is left out.
 
 To digitize such art:
 
@@ -77,10 +77,37 @@ White that an outline encloses, with words or a drawing in it, belongs to the lo
 |---|---|
 | `auto_paper=around` | the paper round the logo and in the holes of its letters, the default |
 | `auto_paper=inside` | the white inside outlines too, as for a seal on a white shirt |
+| `auto_paper=any` | a coloured ground too, as in the next section |
 | `auto_paper=lowest` | the paper only when it is the lowest shape, as before |
 | `auto_ignore_background=false` | nothing, so all of the white sews |
 
 A PNG file with a see-through edge has no paper round it. What is white at its edge is part of the picture and is sewn.
+
+## A logo on a coloured ground
+
+A ground of another colour than paper is part of the logo, and it sews. The logo below lies on navy that reaches the picture's
+edges.
+
+**The picture**
+
+<!-- shot: auto-ground-picture -->
+<!-- /shot -->
+
+**Sewn 2 ways**
+
+<!-- shot: auto-ground -->
+<!-- /shot -->
+
+The ground takes most of the stitches. When your cloth has its colour already, such as a black shirt for white lettering on
+black, leave it out:
+
+```sh
+stitch plan logo.png --set auto_paper=any -o logo.pes
+```
+
+The ground goes then, and so does what shows of it in letters and inside outlines. `stitch plan` says `SC-I0933` when a
+coloured ground sews, and names its colour and this choice. A border drawn to the picture's edge, up to 7 mm wide, isn't taken for a ground.
+In VectorCraft delete the ground's shape instead.
 
 ## A photo in a few colours
 
@@ -133,9 +160,9 @@ To digitize a photo:
 
 A tracer can write a photo's colours stacked: each colour one shape, whole under the colours drawn over it,
 and its commonest colour lowest, under the whole picture. That lowest shape is part of the photo, and not
-the fabric. Plan such a design with `--style photo`, which sews it. Without a style, and in the `logo` style,
-it is taken for the ground of a logo and left out (`SC-W0906`), and the picture sews with a hole where it
-shows. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so. Its sky lies under the
+the fabric. A coloured one sews in every style ([a logo on a coloured ground](#a-logo-on-a-coloured-ground)). A white or light
+grey one, such as an overcast sky, is taken for paper and left out (`SC-W0906`), and the picture sews with a hole where it
+shows. Plan such a design with `--style photo`, which sews it. The landscape below, `docs/fixtures/layered-landscape.svg`, is drawn by hand so. Its sky lies under the
 whole picture, and the hills with a tree and a path lie over it, with the sun.
 
 **The picture**
@@ -144,7 +171,7 @@ whole picture, and the hills with a tree and a path lie over it, with the sun.
 ![A landscape 60 mm by 40 mm drawn in layers, as a tracer writes a photo. A light blue sky lies under the whole picture with a yellow sun in it. Green hills with a wavy top cross its lower part, with a dark green tree on them and a brown path up them.](../../images/generated/auto-layered-picture.png)
 <!-- /shot -->
 
-**Digitized in the 2 styles**
+**Digitized with and without its sky**
 
 <!-- shot: auto-layered -->
 | logo style | photo style |
@@ -154,7 +181,7 @@ whole picture, and the hills with a tree and a path lie over it, with the sun.
 
 On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no more than 0.3 % of the
 picture bare, where leaving the lowest shape out left up to 74.7 % bare. To leave the lowest shape out in the `photo`
-style, as for a photo whose backdrop is the fabric's colour, add `--set auto_ignore_background=true`.
+style, as for a photo whose backdrop is the fabric's colour, add `--set auto_paper=any`.
 
 ## The photo style fills every shape
 
@@ -215,7 +242,7 @@ Trace leaves transparent pixels out. The dog below was cut out by a mask checked
 
 In the `photo` style the lowest shape sews when it covers the whole picture, such as a white ground that a
 tracer draws round the subject ([a photo traced in layers](#a-photo-traced-in-layers)). To leave it out, add
-`--set auto_ignore_background=true`.
+`--set auto_paper=any`.
 
 **The photo, cut out**
 
@@ -390,8 +417,8 @@ The shapes of a traced picture meet, and sewn without `--auto` they sew badly th
 in 6 steps:
 
 1. **The background.** The lowest shape, when it covers the whole picture with the other shapes drawn
-   on it, is the background, the fabric's own colour, and is left out (`SC-W0906`, and
-   `auto_ignore_background` to keep it). The `photo` style keeps it, since a photo traced in layers has
+   on it, is the background. In white, cream or light grey it is taken for paper and left out (`SC-W0906`, and
+   `auto_ignore_background` to keep it). In another colour it sews ([a logo on a coloured ground](#a-logo-on-a-coloured-ground)). The `photo` style keeps it, since a photo traced in layers has
    its commonest colour under the whole picture ([a photo traced in layers](#a-photo-traced-in-layers)). What shows of it inside the picture still sews, such as a white
    disc on a badge whose colours are stacked.
    A picture's plain paper is left out too, wherever the tracer drew it ([the paper round a logo](#the-paper-round-a-logo)).
@@ -837,7 +864,7 @@ of `stitch plan --report`). The settings that change the choice come in 3 tiers:
 
 A style is a named set of these settings. `stitch plan --style logo` suits flat art drawn in strokes: it
 merges no thin line and fills no uneven part whole. With `--set auto_narrow_rows=false` its strokes sew as satin. `--style photo` suits a traced
-photo. It fills every shape. It also sews the lowest shape, which the defaults leave out as a background. The
+photo. It fills every shape. It also sews a white or light grey lowest shape, which the defaults leave out as paper. The
 [rules' reference](../reference/auto-rules.md) lists what each style sets, and every setting with its tier.
 
 Which style a design needs is your choice. `stitch plan` gives a picture that it takes for a photo

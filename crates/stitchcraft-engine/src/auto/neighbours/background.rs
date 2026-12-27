@@ -64,7 +64,7 @@ pub(in crate::auto) enum Background {
 pub(in crate::auto) fn background(design: &Design, rules: Option<&AutoParams>, budget: &Budget) -> Option<Background> {
     let [lowest, drawn @ ..] = design.elements() else { return None };
     let Shape::Fill { path, rule, .. } = &lowest.shape else { return None };
-    if !rules.is_some_and(|rules| rules.auto_ignore_background) || !Lab::from_rgb(lowest.thread.color).is_paper() {
+    if !rules.is_some_and(AutoParams::leaves_ground) || !Lab::from_rgb(lowest.thread.color).is_paper() {
         return None;
     }
     let mut meter = budget.meter();

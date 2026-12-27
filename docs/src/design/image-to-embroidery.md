@@ -2611,7 +2611,8 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
 
 1. **Background** (`REQ-AUTO-009`). The lowest shape is the picture's background when it is an automatic
    area with a shape on another path drawn on it, and its outlines cover the box around the design to within
-   0.5 mm of each side, its holes and notches aside. The box is the one around what every shape covers,
+   0.5 mm of each side, its holes and notches aside. Its colour is one that paper may have, white, cream or light grey. In any other
+   colour it is part of the picture and sews ([a coloured ground](#a-coloured-ground)). The box is the one around what every shape covers,
    the background's own included, along their curves and not their handles, which may reach past the picture. So a disc in the corner of a square, lowest but covering
    less of the box, is part of the picture. A shape on its own path is the same object's: the readers make a
    fill and its stroke 2 elements on one path, and a design of one shape with a stroke sews it. The strokes
@@ -2639,9 +2640,9 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    tracer that stacks a photo's colours draws its commonest colour as one shape under the whole picture,
    and that shape is part of the photo. Measured on 2026-12-12 on 9 photos traced so into 4 to 10 colours,
    leaving it out left a temple 36.5 % bare and 2 flowers 72.3 and 74.7 %. The logo style and a design
-   without a style leave it out as before, since a logo's ground is the fabric's own colour. A value the
+   without a style leave it out when it has the colour of paper. A value the
    shape sets, or that `--set` gives, goes before the style's, so `--set auto_ignore_background=true` leaves
-   a photo's backdrop out with `SC-W0906` as before. [M13.86's numbers](#a-photos-lowest-shape-measured)
+   a white backdrop out with `SC-W0906` as before, and `--set auto_paper=any` one of any colour. [M13.86's numbers](#a-photos-lowest-shape-measured)
    are below.
 2. **Layers** (`REQ-AUTO-023`, M13.12). Digitized as drawn, a stacked colour's stitches would be chosen for
    its whole shape, though most of it is hidden. Taken as it shows, a broad area with details on it splits
@@ -2885,7 +2886,7 @@ shape in 146 of 180 traces of JPEG files, and a white square sewed behind the pa
 lies (`REQ-AUTO-264` to `REQ-AUTO-268`, `auto_paper`). The code is one module, `stitchcraft_engine::auto::neighbours::paper`, which
 says of each white area what it is: paper, a hole that shows it, a hole that shows a ground, or a part of the drawing.
 
-**What is paper.** One light, nearly grey colour: white, cream or light grey. A photo's paper has the same bounds
+**What is paper.** One light, nearly grey colour: white, cream or light grey. Old and unbleached paper is creamier than white paper is ever tinted another hue. So near yellow the colour may lie 15 from grey, and 10 elsewhere. A photo's paper has the same bounds
 ([a photo recognized without a style](#a-photo-recognized-without-a-style)), and they are written once, in
 `stitchcraft_plan::palette::color`. In that colour, the parts that come to the edge of the box round the picture are paper in 2 cases:
 
@@ -2964,6 +2965,48 @@ What gets worse:
   experiment one hexagon patch sewed 5.8 fills so: a thin line of a false third colour (M13.135) sewed 2nd and not 5th,
   and its thread went through a bend about 9 times. As built it sews 4.0.
 - White lines that echo a letter on cream, with the cream on both sides, still sew, as on `main` (M13.136).
+
+### A coloured ground
+
+Since M13.138 a ground of another colour than paper sews (`REQ-AUTO-009`, `REQ-AUTO-269`). The background rule left out the lowest shape
+whatever its colour. A logo on a blue square lost the square, and its white letters lay on bare cloth, each with a loose blob of blue
+in its hole. Whether it did hung on the order in which the tracer drew the shapes: of 40 logos drawn on a coloured ground, 27
+lost it as PNG and JPEG files, and 39 as SVG files.
+
+Now one question decides, the same for the lowest shape, for the paper round a patch and for a photo's paper: may paper have this
+colour? A white, cream or light grey ground is left out, and any other sews.
+
+<!-- shot: auto-ground -->
+<!-- /shot -->
+
+**A choice.** White lettering on black is often meant for a black shirt, and no picture says so. So `SC-I0933` names the ground's
+colour, and `auto_paper=any` leaves it out. The cloth has the ground's colour then, so the ground goes inside outlines too, as white does
+at `inside`. It is one setting: in the `photo` style, which turns `auto_ignore_background` off, `any` leaves the backdrop out as well.
+
+**What is a ground.** It lies round the picture as paper does ([the paper round a picture](#the-paper-round-a-picture)). A border
+drawn to the picture's edge does too. It is no wider than a satin column, so it isn't a ground. But a ground with a line round the picture
+on it is as narrow outside that line, so what the line encloses counts too. 3 stripes have no ground, since none runs along more than half of the sides.
+
+**Measured** on 2026-12-27, `main` with the paper rule beside the branch. The look is the share of the drawn area that differs to the
+eye at arm's length:
+
+| Set | Designs that change | Drawn, left bare | The look, off by |
+|---|---:|---:|---:|
+| 40 logos on a coloured ground, SVG | 39 | 138,038 to 63 mm² | 51.2 to 4.6 % |
+| the same, PNG | 27 | 94,444 to 0 mm² | 31.8 to 2.1 % |
+| the same, JPEG | 27 | 94,464 to 0 mm² | 31.8 to 2.1 % |
+| 30 logos with white of their own, JPEG | 2 | 14,090 to 1,768 mm² | 10.9 to 5.0 % |
+| 36 logos on 12 papers, JPEG | 7 | none | 12.6 to 6.8 % |
+
+The papers run from white to champagne. Without the wider bound for cream, 16 of those 36 as PNG files get worse, since their paper then sews.
+60 dark and 60 fresh logos on white sew the same bytes as PNG and JPEG files, and so do 40 photos. No design of any set got worse.
+
+What it costs:
+
+- The JPEG files on a coloured ground take 71 % more stitches, since the ground sews.
+- The smallest holes of bold letters close on a sewn ground. As PNG files 97 of 205 are shut, and 71 were. Before, they held a loose blob
+  of the ground's colour. The cure is where the sewn edge lies (M13.137).
+- A pale tint less than 10 from grey, such as the palest blue, is still taken for paper.
 
 ### An outline round a fill
 

@@ -12,8 +12,8 @@
 //! do: a white patch with round corners on nothing is no paper. A picture of one colour is no paper either.
 //!
 //! **A ground of another colour** ([`Areas::ground`]) is part of the picture and sews, and `SC-I0933` names its colour. It lies as
-//! paper does, but is wider than a satin column, as a border drawn to the picture's edge isn't. With `auto_paper` at `any` it is
-//! left out as paper is: the cloth has its colour.
+//! paper does. A border drawn to the picture's edge does too, but is no wider than a satin column, and nor is what it encloses in its colour. With `auto_paper` at `any` it is
+//! left out as paper is, though a style turns `auto_ignore_background` off: the cloth has its colour.
 //!
 //! **What shows what lies under it** ([`Areas::windows`]). A part that fills a hole of a shape is a window when that shape is no
 //! wider than a satin column or than the hole is, as a letter or a ring is, and has [`HOLES`] holes at the most. A white star on
@@ -150,6 +150,7 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     };
     let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
     let any = asked == PAPER_ANY;
+    let windows = areas.windows(meter)?;
     let mut paper = if background {
         areas.lowest(&Envelope::of(&sides.outline))
     } else if asked == PAPER_LOWEST {
@@ -160,13 +161,12 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     // A ground of another colour is looked for where there is no paper. It sews, or is left out as paper is.
     let mut sews = None;
     if paper.is_empty() && !background && asked != PAPER_LOWEST {
-        let ground = areas.ground(design, &sides, meter)?;
+        let ground = areas.ground(design, &sides, &windows, meter)?;
         if any { paper = ground } else { sews = areas.shape_of(design, &ground) }
     }
     let sews = sews.map(ground_sews);
     // A picture cut out of its paper has no rims, and only the lowest shape goes.
     let mut rims = if asked == PAPER_LOWEST { Vec::new() } else { areas.rims(&paper, meter)? };
-    let windows = areas.windows(meter)?;
     let sheet = [&paper[..], &rims].concat();
     let bare = areas.bare(&sheet, &windows, any || asked == PAPER_INSIDE, meter)?;
     if asked != PAPER_LOWEST {
@@ -193,7 +193,7 @@ impl Areas {
         let mut areas = Vec::new();
         for (shape, (element, rules)) in design.elements().iter().zip(rules).enumerate() {
             let (Some(rules), Shape::Fill { path, rule, gradient: None }) = (rules, &element.shape) else { continue };
-            if !rules.auto_ignore_background || trim_or_stop_left_out(element).is_some() {
+            if !rules.leaves_ground() || trim_or_stop_left_out(element).is_some() {
                 continue;
             }
             let Ok(parts) = parts_of(path, *rule, meter)? else { continue };
@@ -229,10 +229,12 @@ impl Areas {
     }
 
     /// The parts of `design` that are its ground in a colour that paper can't have ([the module](self)), whose box less the margin
-    /// is `inner`: none of a border, no part of which is wider than its widest satin column.
-    fn ground(&self, design: &Design, inner: &Polygon, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+    /// is `inner`. A border drawn to the picture's edge is none: neither it nor what it encloses in its colour, by the `windows`, is
+    /// wider than a satin column. A ground with a line round the picture on it is wider inside the line.
+    fn ground(&self, design: &Design, inner: &Polygon, windows: &[Window], meter: &mut Meter) -> Result<Vec<usize>, Failed> {
         let ground = self.sheet(design, inner, |rgb| !is_paper(rgb), meter)?;
-        for area in ground.iter().filter_map(|at| self.0.get(*at)) {
+        let inside = self.bare(&ground, windows, true, meter)?;
+        for area in ground.iter().chain(&inside).filter_map(|at| self.0.get(*at)) {
             if within(&area.part, area.widest, meter)? == Some(false) {
                 return Ok(ground);
             }

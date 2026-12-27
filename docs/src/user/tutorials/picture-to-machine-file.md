@@ -57,7 +57,7 @@ What StitchCraft did, and the message that says so:
   A narrow part, such as a letter or a bar, sews as rows of fill too, edge to edge. Here all 3 shapes are
   broad.
 - **It left the background out** (`SC-W0906`). The white round the badge was traced lowest and covers the
-  whole picture, so it is taken for the fabric's own colour.
+  whole picture, so it is taken for paper. A ground in another colour would sew.
 - **It filled shapes whole under others** (`SC-I0908`). The red disc and the blue square are each filled under the
   shape in their hole, which sews on top.
 - **It cut away what is covered** (`SC-I0904`), 1 mm inside the edge of the shape on top (`auto_overlap_mm`).

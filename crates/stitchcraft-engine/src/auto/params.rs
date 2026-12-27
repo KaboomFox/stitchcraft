@@ -218,8 +218,8 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// Whether the lowest shape is left out when it is the picture's background: an area under the
-        /// other shapes that covers the whole design. A background is usually the fabric's own colour, and
-        /// sewing it doubles the stitches and stiffens the design. What shows of it inside the picture sews
+        /// other shapes that covers the whole design, in white, cream or light grey, as paper is. Sewing the paper
+        /// doubles the stitches and stiffens the design. A background in another colour sews, unless `auto_paper` is `any`. What shows of it inside the picture sews
         /// still, as a white disc on a badge traced with its colours stacked does. Off, all of it that shows
         /// sews, as of any area.
         auto_ignore_background: Toggle = "true", label "Leave out the background",
@@ -615,10 +615,17 @@ params! {
         /// ground's colour: white on black for a black shirt. `lowest`
         /// leaves out the background only when it is the lowest shape, which suits a picture cut out of its
         /// paper already. The design goes by the setting of its lowest automatic shape. With
-        /// `auto_ignore_background` off, all of it is sewn.
+        /// `auto_ignore_background` off, as in the `photo` style, all of it is sewn, unless this is `any`.
         auto_paper: Choice = "around", label "Plain paper left out",
             options ["around" => "Round the picture", "inside" => "Inside outlines too", "any" => "A ground of any colour", "lowest" => "Only as the lowest shape"],
             origin Origin::StitchCraft, stability Stability::Experimental;
+    }
+}
+
+impl AutoParams {
+    /// Whether the shape may be left out as the picture's paper or ground: asked for in any colour, it is in every style.
+    pub(super) fn leaves_ground(&self) -> bool {
+        self.auto_ignore_background || self.auto_paper == PAPER_ANY
     }
 }
 

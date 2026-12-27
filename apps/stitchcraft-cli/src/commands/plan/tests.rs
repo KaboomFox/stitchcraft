@@ -213,9 +213,9 @@ fn req_auto_151_stitch_plan_says_when_the_other_style_would_sew_a_design_otherwi
     assert!(notice(PLAIN, &[]).is_empty() && notice(PLAIN, &["--style", "logo"]).is_empty());
 }
 
-/// A picture in layers, as a tracer writes a photo: a blue sky over the whole of it, and a red hill from
+/// A picture in layers, as a tracer writes a photo: a white sky over the whole of it, and a red hill from
 /// side to side over its lower half.
-const LAYERED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="30mm" viewBox="0 0 40 30"><rect id="sky" width="40" height="30" fill="blue"/><rect id="hill" y="15" width="40" height="15" fill="red"/></svg>"#;
+const LAYERED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="30mm" viewBox="0 0 40 30"><rect id="sky" width="40" height="30" fill="white"/><rect id="hill" y="15" width="40" height="15" fill="red"/></svg>"#;
 
 #[test]
 fn req_auto_221_stitch_plan_sews_the_lowest_shape_in_the_photo_style_unless_a_setting_says_otherwise() {
@@ -231,6 +231,8 @@ fn req_auto_221_stitch_plan_sews_the_lowest_shape_in_the_photo_style_unless_a_se
     // A setting given goes before the style's.
     assert!(left(&["--style", "photo", "--set", "auto_ignore_background=true"]));
     assert!(!left(&["--style", "logo", "--set", "auto_ignore_background=false"]));
+    // On cloth of the sky's colour one setting leaves it out in any style (REQ-AUTO-269).
+    assert!(left(&["--style", "photo", "--set", "auto_paper=any"]));
 }
 
 /// `stitch plan picture.png` with `options`, parsed, for the cases of the kept and dropped colours: the
