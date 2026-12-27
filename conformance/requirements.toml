@@ -4278,6 +4278,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-AUTO-268"
+area = "auto"
+level = "L2"
+statement = "A thin rim of nearly the paper's colour round the drawing is left out with the paper (REQ-AUTO-264, REQ-AUTO-265) or with a background in a colour that paper may have, and SC-W0906 counts the rims. A rim is a part of an automatic area in another colour that paper may have, at most 9 from the paper's (CIEDE2000). It is 0.6 mm wide or less on average, twice its area over its edges, and 0.35 to 0.75 of its edges lie on the paper: one side on the paper and the other on the drawing. A white line on cream paper has the paper on both sides, and sews. So does a wider white border. With `auto_paper` at `lowest` no rim is looked for."
+rationale = "JPEG files ring beside an edge, and on cream or light grey paper that traces as white strips round the drawing. With the paper left out they sewed as white lines on bare cloth, and a letter between such strips merged into them. In the traces of 319 JPEG files 204 light parts against the paper are rims and 1 is drawn. The rims are 0.53 mm wide on average at the most, 3.4 to 8.5 from the paper's colour, and half their edges lie on it. The drawn part is 2.4 mm wide. Without them 11 logos change, and a word that had lost half its thread to the rims sews whole."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-AUTO-010"
 area = "auto"
 level = "L2"

@@ -21,10 +21,11 @@ What a user can do with this version, before its first release. The entries belo
 
 ### Added
 - M13.129: a logo's plain paper is left out wherever the tracer drew it
-  ([design](docs/src/design/image-to-embroidery.md#the-paper-round-a-picture), `REQ-AUTO-264` to `REQ-AUTO-267`, `REQ-CLI-049`).
+  ([design](docs/src/design/image-to-embroidery.md#the-paper-round-a-picture), `REQ-AUTO-264` to `REQ-AUTO-268`, `REQ-CLI-049`).
   A JPEG file of a patch sewed a white square behind it, and a white patch in each o. Of 319 such files the paper sews on 22 for 273,
   12 of them white that a drawn ring encloses, which is meant to sew. They take 22 % fewer stitches and 28 % fewer jumps. The hole
-  of a letter on a coloured ground is now sewn with that ground, so PNG files have 28 % fewer jumps too. A new setting, `auto_paper`: `inside`
+  of a letter on a coloured ground is now sewn with that ground, so PNG files have 28 % fewer jumps too. The thin white rims that a JPEG file leaves round the drawing on
+  cream paper go too. A new setting, `auto_paper`: `inside`
   leaves out the white inside outlines as well, and `lowest` looks for no paper, as before. `stitch plan` sets that for a picture with
   a see-through edge. This gets worse: a picture whose white bars run up to 2 of its sides loses them, and bold letters on a ground
   lose the outline round them.

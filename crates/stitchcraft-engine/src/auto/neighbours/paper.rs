@@ -1,5 +1,5 @@
 //! The plain paper round a flat picture, left out with `SC-W0906` wherever it lies in the paint order (`REQ-AUTO-264`), the
-//! holes that show it (`REQ-AUTO-265`), and the holes that show a ground of their own colour (`REQ-AUTO-266`). Design:
+//! holes that show it (`REQ-AUTO-265`), the holes that show a ground of their own colour (`REQ-AUTO-266`), and the rims round the drawing (`REQ-AUTO-268`). Design:
 //! `docs/src/design/image-to-embroidery.md` › The paper round a picture.
 //!
 //! **Why.** A trace draws the commonest colour first. On a patch that is the patch's own colour, so the paper round it isn't the
@@ -21,6 +21,9 @@
 //!   as a broad shape's is under a detail, the shape would sew before its ground, which would cover its rim.
 //!   A frame ([`ROOM`]) keeps the ground in it apart, as it was when frames were measured (`REQ-AUTO-254`).
 //!
+//! **Rims** ([`Areas::rims`]). A JPEG file rings beside an edge. On cream or grey paper that traces as thin white strips between the
+//! paper and the drawing, a shade from the paper, and they go with it (`REQ-AUTO-268`).
+//!
 //! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
 //! sews. With `auto_paper` at `inside` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
 //! border is. With `lowest` no paper is looked for, and no window left out but for the lowest shape's.
@@ -31,10 +34,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Meter, Mm};
 use stitchcraft_plan::Rgb;
-use stitchcraft_plan::palette::color::Lab;
+use stitchcraft_plan::palette::color::{Lab, ciede2000};
 
 use super::background::{BACKGROUND_MARGIN, Background, box_of, filled, inside, lengths};
-use super::{Failed, TOUCHING, joined, near, no_area, parts_of};
+use super::specks::shared;
+use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of};
 use crate::auto::frames::{ROOM, across};
 use crate::auto::narrow::within;
 use crate::auto::openings::mean_width;
@@ -52,6 +56,13 @@ const SHARE: f64 = 0.5;
 const HOLES: usize = 2;
 /// The least share of a hole that a part fills, and of the part that lies in the hole: a tracer leaves slivers beside it.
 const FILLS: f64 = 0.9;
+/// The widest rim on average, in millimetres ([`Areas::rims`]). In 319 JPEG files the rims are 0.53 wide at the most.
+const RIM: f64 = 0.6;
+/// How much of a rim's edges lies on the paper: one side of it, and the drawing on the other. A white line on cream paper has the paper
+/// on both sides.
+const BESIDE: std::ops::RangeInclusive<f64> = 0.35..=0.75;
+/// The farthest a rim's colour lies from the paper's (CIEDE2000). In those files it is 3.4 to 8.5.
+const SHADE: f64 = 9.0;
 /// The largest piece of the box that no shape covers, in square millimetres: a tracer leaves out the smallest shapes.
 const GAP: f64 = 1.0;
 
@@ -134,16 +145,22 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     } else {
         areas.paper(design, &sides, meter)?
     };
+    // A picture cut out of its paper has no rims, and only the lowest shape goes.
+    let mut rims = if asked == PAPER_LOWEST { Vec::new() } else { areas.rims(&paper, meter)? };
     let windows = areas.windows(meter)?;
-    let bare = areas.bare(&paper, &windows, asked == PAPER_INSIDE, meter)?;
+    let sheet = [&paper[..], &rims].concat();
+    let bare = areas.bare(&sheet, &windows, asked == PAPER_INSIDE, meter)?;
+    if asked != PAPER_LOWEST {
+        rims.extend(areas.rims(&bare, meter)?);
+    }
     let joined = areas.on_grounds(&bare, &windows, background, meter)?;
-    let gone: Vec<usize> = bare.iter().chain(paper.iter().filter(|_| !background)).copied().collect();
+    let gone: Vec<usize> = bare.iter().chain(&rims).chain(paper.iter().filter(|_| !background)).copied().collect();
     if gone.is_empty() && joined.is_empty() {
         return Ok(None);
     }
     let (elements, kept) = areas.left(design, &gone, &joined);
     let sheet = paper.first().filter(|_| !background).and_then(|at| areas.0.get(*at)).and_then(|area| design.elements().get(area.shape));
-    let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).collect();
+    let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).chain(rims_left_out(rims.len())).collect();
     // The shapes left were a design's, so they are one.
     let design = design.with_elements(elements).map_err(|_| Failed::Unjoined)?;
     let open = kept.iter().enumerate().filter(|(_, at)| joined.iter().any(|shown| shown.around == **at)).map(|(at, _)| at).collect();
@@ -240,6 +257,27 @@ impl Areas {
         }
         let left = joined(ops::difference(std::slice::from_ref(inner), &self.parts(paper), meter))?;
         filled(left, design.elements(), GAP, meter)
+    }
+
+    /// The rims that a JPEG file leaves round what is drawn on the areas `paper`, by their places: thin parts of nearly their colour
+    /// that lie between them and the drawing ([the module](self)).
+    fn rims(&self, paper: &[usize], meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+        let Some(rgb) = paper.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(Vec::new()) };
+        let grown = joined(ops::buffered(&self.parts(paper), TOUCHING, meter))?;
+        let Some(bounds) = envelope(&grown) else { return Ok(Vec::new()) };
+        let mut rims = Vec::new();
+        for (at, area) in self.0.iter().enumerate() {
+            meter.charge(1)?;
+            let width = mean_width(&area.part);
+            if area.rgb == rgb || !is_rim(area.rgb, rgb) || !near(&bounds, 0.0, &area.bounds) || width > RIM {
+                continue;
+            }
+            let edges = 2.0 * area.part.area() / width;
+            if BESIDE.contains(&(shared(std::slice::from_ref(&area.part), &grown, &bounds, meter)? / edges)) {
+                rims.push(at);
+            }
+        }
+        Ok(rims)
     }
 
     /// The parts that fill a hole of another shape no wider than its widest satin column or than the hole ([the module](self)).
@@ -340,6 +378,11 @@ fn is_paper(rgb: Rgb) -> bool {
     Lab::from_rgb(rgb).is_paper()
 }
 
+/// Whether a rim round the drawing on paper of the colour `paper` may have the colour `rgb`: that of paper too, and a shade away.
+fn is_rim(rgb: Rgb, paper: Rgb) -> bool {
+    is_paper(rgb) && ciede2000(Lab::from_rgb(rgb), Lab::from_rgb(paper)) <= SHADE
+}
+
 /// `part` with its holes closed.
 fn solid(part: &Polygon) -> Polygon {
     Polygon { outline: part.outline.clone(), holes: Vec::new() }
@@ -375,6 +418,16 @@ fn windows_left_out(n: usize) -> Option<Diagnostic> {
         0 => return None,
         1 => "1 area of the background's colour shows it through a hole of a shape on it, as inside an `o`, so it is left out too.".to_string(),
         n => format!("{n} areas of the background's colour show it through the holes of shapes on it, as inside an `o`, so they are left out too."),
+    };
+    Some(Diagnostic::new(Code::AutoBackground, message))
+}
+
+/// `SC-W0906` of the `n` rims left out with the paper; nothing of none.
+fn rims_left_out(n: usize) -> Option<Diagnostic> {
+    let message = match n {
+        0 => return None,
+        1 => "1 thin rim of nearly the background's colour, as a JPEG file leaves round a shape, is left out with it.".to_string(),
+        n => format!("{n} thin rims of nearly the background's colour, as a JPEG file leaves round a shape, are left out with it."),
     };
     Some(Diagnostic::new(Code::AutoBackground, message))
 }

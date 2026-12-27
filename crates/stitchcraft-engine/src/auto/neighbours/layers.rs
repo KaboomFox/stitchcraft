@@ -212,10 +212,9 @@ fn flattened_within<'d>(
     // Each area's holes that its details fill, found from what shows of the areas.
     let boxes = boxes(&layers);
     let narrowest = design.settings.min_satin_stroke_width;
-    let holes: Vec<Result<Vec<Hole>, Left>> =
-        (0..layers.len())
-            .map(|index| if open.contains(&index) { Ok(Vec::new()) } else { work.step(|meter| details(&layers, &boxes, index, narrowest, meter)) })
-            .collect();
+    let holes: Vec<Result<Vec<Hole>, Left>> = (0..layers.len())
+        .map(|index| if open.contains(&index) { Ok(Vec::new()) } else { work.step(|meter| details(&layers, &boxes, index, narrowest, meter)) })
+        .collect();
     for ((index, layer), holes) in layers.iter_mut().enumerate().zip(holes) {
         let Some(layer) = layer.as_mut().filter(|layer| !layer.unfound) else { continue };
         layer.closed = holes.unwrap_or_else(|failed| {

@@ -210,7 +210,8 @@ fn letter(stroke: f64, fills: f64, lowest: bool) -> Vec<Element> {
 
 #[test]
 fn req_auto_265_the_holes_of_letters_on_the_paper_are_left_out_with_it() {
-    let hole = "warning SC-W0906: 1 area of the background's colour shows it through a hole of a shape on it, as inside an `o`, so it is left out too.";
+    let hole =
+        "warning SC-W0906: 1 area of the background's colour shows it through a hole of a shape on it, as inside an `o`, so it is left out too.";
     for lowest in [false, true] {
         let (names, said) = sewn(letter(2.0, 1.0, lowest));
         assert_eq!(names, ["ring"], "{lowest}");
@@ -331,10 +332,8 @@ fn req_auto_266_a_hole_shows_a_ground_of_its_own_colour_that_holds_its_letter() 
 
 /// A circle round (10, 10), its corners as an outline's or as a hole's.
 fn round(radius: f64, hole: bool) -> Vec<(f64, f64)> {
-    let mut ring: Vec<(f64, f64)> = (0..24)
-        .map(|at| std::f64::consts::TAU * f64::from(at) / 24.0)
-        .map(|turn| (10.0 + radius * turn.cos(), 10.0 + radius * turn.sin()))
-        .collect();
+    let mut ring: Vec<(f64, f64)> =
+        (0..24).map(|at| std::f64::consts::TAU * f64::from(at) / 24.0).map(|turn| (10.0 + radius * turn.cos(), 10.0 + radius * turn.sin())).collect();
     if hole {
         ring.reverse();
     }
@@ -372,6 +371,76 @@ fn req_auto_266_the_ground_in_a_frame_is_a_shape_of_its_own() {
     };
     assert_eq!(ring(14.9), ["ground", "ring"]);
     assert_eq!(ring(15.0), ["ground", "inside", "ring"]);
+}
+
+const CREAM: Thread = Thread::new(Rgb::new(248, 244, 233));
+
+/// A blue patch on `paper`, 40 by 30 mm, with a strip in the thread `strip` along its top, `wide` mm wide and 24 mm
+/// long, between the paper and the patch; the paper lowest or not.
+fn rimmed(paper: &Thread, strip: &Thread, wide: f64, lowest: bool) -> Vec<Element> {
+    let top = 8.0 - wide;
+    let outline = [(5.0, 8.0), (5.0, 25.0), (35.0, 25.0), (35.0, 8.0), (32.0, 8.0), (32.0, top), (8.0, top), (8.0, 8.0)];
+    let mut elements = vec![
+        area("patch", &BLUE, &[&of((5.0, 8.0), (35.0, 25.0))]),
+        area("strip", strip, &[&of((8.0, top), (32.0, 8.0))]),
+        area("paper", paper, &[&of((0.0, 0.0), (40.0, 30.0)), &outline]),
+    ];
+    if lowest {
+        elements.rotate_right(1);
+    }
+    elements
+}
+
+#[test]
+fn req_auto_268_a_thin_rim_of_nearly_the_papers_colour_round_the_drawing_is_left_out_with_the_paper() {
+    let rim = "warning SC-W0906: 1 thin rim of nearly the background's colour, as a JPEG file leaves round a shape, is left out with it.";
+    for lowest in [false, true] {
+        let (names, said) = sewn(rimmed(&CREAM, &WHITE, 0.4, lowest));
+        assert_eq!(names, ["patch"], "{lowest}");
+        assert!(said.contains(&rim.to_string()) && said.len() == 2, "{said:?}");
+        // Wider than 0.6 mm on average, twice its area over its edges, it is drawn: 0.615 mm wide is that along 24 mm.
+        assert_eq!([0.61, 0.62].map(|wide| self::names(rimmed(&CREAM, &WHITE, wide, lowest)).len()), [1, 2], "{lowest}");
+        // So is one in a colour of its own. A pale blue lies 8.9 from white, and farther from cream. A grey of 84 is no paper's.
+        let (pale, grey) = (Thread::new(Rgb::new(225, 227, 242)), Thread::new(Rgb::new(209, 209, 209)));
+        assert_eq!([&WHITE, &CREAM].map(|paper| self::names(rimmed(paper, &pale, 0.4, lowest)).len()), [1, 2], "{lowest}");
+        assert_eq!(self::names(rimmed(&WHITE, &grey, 0.4, lowest)), ["patch", "strip"]);
+        // Only the lowest shape is left out where that is asked.
+        let kept = self::names(with(rimmed(&CREAM, &WHITE, 0.4, lowest), PAPER, PAPER_LOWEST));
+        assert!(kept.contains(&"strip".to_string()), "{kept:?}");
+    }
+}
+
+#[test]
+fn req_auto_268_a_white_line_on_cream_paper_and_one_inside_the_drawing_are_sewn() {
+    // On the paper it has the paper on both sides.
+    let line = |at: f64| (of((8.0, at), (32.0, at + 0.4)), hole((8.0, at), (32.0, at + 0.4)));
+    let (on, off) = line(27.0);
+    let paper = |holes: &[&[(f64, f64)]]| area("paper", &CREAM, &[&[&of((0.0, 0.0), (40.0, 30.0))[..]], holes].concat());
+    let patch = hole((5.0, 8.0), (35.0, 25.0));
+    let mut elements = vec![area("patch", &BLUE, &[&of((5.0, 8.0), (35.0, 25.0))]), area("line", &WHITE, &[&on]), paper(&[&patch, &off])];
+    assert_eq!(names(elements.clone()), ["line", "patch"]);
+    // In the patch it has it on none.
+    let (on, off) = line(15.0);
+    elements[0] = area("patch", &BLUE, &[&of((5.0, 8.0), (35.0, 25.0)), &off]);
+    elements[1] = area("line", &WHITE, &[&on]);
+    elements[2] = paper(&[&patch]);
+    assert_eq!(names(elements), ["line", "patch"]);
+}
+
+#[test]
+fn req_auto_268_a_rim_in_the_hole_of_a_letter_goes_with_the_paper_there() {
+    // A letter on cream paper, its hole cream but for a white strip along one side. 2 rims, one of them round the letter.
+    let elements = vec![
+        area("ring", &BLUE, &[&of((10.0, 10.0), (20.0, 20.0)), &hole((12.0, 12.0), (18.0, 18.0))]),
+        area("inside", &CREAM, &[&of((12.0, 12.4), (18.0, 18.0))]),
+        area("within", &WHITE, &[&of((12.0, 12.0), (18.0, 12.4))]),
+        area("outside", &WHITE, &[&of((10.0, 9.6), (20.0, 10.0))]),
+        area("paper", &CREAM, &[&of((0.0, 0.0), (40.0, 30.0)), &hole((10.0, 9.6), (20.0, 20.0))]),
+    ];
+    let (names, said) = sewn(elements);
+    assert_eq!(names, ["ring"]);
+    let rims = "warning SC-W0906: 2 thin rims of nearly the background's colour, as a JPEG file leaves round a shape, are left out with it.";
+    assert!(said.contains(&rims.to_string()), "{said:?}");
 }
 
 #[test]

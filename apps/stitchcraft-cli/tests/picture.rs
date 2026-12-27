@@ -1241,7 +1241,9 @@ fn req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through(
     let dir = folder("cut-out", "whole.png");
     let red = |x: u32, y: u32| (20..60).contains(&x) && (20..60).contains(&y);
     // The same drawing with its corner pixel clear.
-    let cut = image::RgbaImage::from_fn(80, 80, |x, y| image::Rgba(if red(x, y) { [237, 23, 31, 255] } else { [255, 255, 255, if x + y == 0 { 0 } else { 255 }] }));
+    let cut = image::RgbaImage::from_fn(80, 80, |x, y| {
+        image::Rgba(if red(x, y) { [237, 23, 31, 255] } else { [255, 255, 255, if x + y == 0 { 0 } else { 255 }] })
+    });
     std::fs::write(dir.join("cut.png"), png(&cut)).unwrap();
     let left_out = |command: &str, picture: &str, options: &[&str]| {
         let output = if command == "plan" { "a.pes" } else { "a.svg" };

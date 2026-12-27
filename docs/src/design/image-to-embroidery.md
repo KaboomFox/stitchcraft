@@ -2819,7 +2819,7 @@ colours, was 31.7 % bare and is 0.0 %.
 A logo saved as a JPEG file lies on white paper, and only the logo should sew. [The background rule](#neighbours) looks at the
 lowest shape. A tracer draws the commonest colour first, and on a patch that is the patch's own. So the paper wasn't the lowest
 shape in 146 of 180 traces of JPEG files, and a white square sewed behind the patch. Since M13.129 the paper is found wherever it
-lies (`REQ-AUTO-264` to `REQ-AUTO-267`, `auto_paper`). The code is one module, `stitchcraft_engine::auto::neighbours::paper`, which
+lies (`REQ-AUTO-264` to `REQ-AUTO-268`, `auto_paper`). The code is one module, `stitchcraft_engine::auto::neighbours::paper`, which
 says of each white area what it is: paper, a hole that shows it, a hole that shows a ground, or a part of the drawing.
 
 **What is paper.** One light, nearly grey colour: white, cream or light grey. A photo's paper has the same bounds
@@ -2848,6 +2848,12 @@ lies:
 
 The ground in a frame, a ring round a room of 15 mm or more, stays a shape of its own, as it was when the frames were measured
 ([the ground under frames that touch](#the-ground-under-frames-that-touch)).
+
+**Rims.** A JPEG file rings beside an edge. On cream or light grey paper that traces as white strips round the drawing, up to half a
+millimetre wide. A strip goes with the paper when it lies between the paper and the drawing, is 0.6 mm wide or less on average, and
+its colour is at most 9 from the paper's (`REQ-AUTO-268`). In the traces of 319 JPEG files 204 light parts against the paper
+are such rims, 0.53 mm wide at the most and 3.4 to 8.5 from the paper, and 1 is drawn, 2.4 mm wide. A white line on cream paper has the paper on both sides,
+so it sews. So a white outline thinner than that, drawn between a patch and cream paper, is lost.
 
 **What an outline encloses.** White inside a drawn outline with words or a drawing in it is part of the drawing, and sews. That is
 the owner's choice of 2026-12-27. On a white shirt it could stay bare, and `--set auto_paper=inside` leaves it out. A
@@ -2882,7 +2888,7 @@ What gets worse:
 - 2 plans go from 4.0 and 3.9 fills to 4.1, on less than 0.1 mm². With the paper gone the threads sew in another order. In the
   experiment one hexagon patch sewed 5.8 fills so: a thin line of a false third colour (M13.135) sewed 2nd and not 5th,
   and its thread went through a bend about 9 times. As built it sews 4.0.
-- Pale scraps that JPEG leaves round a letter on cream sewed before as well, and show more with the cream gone (M13.136).
+- White lines that echo a letter on cream, with the cream on both sides, still sew, as on `main` (M13.136).
 
 ### An outline round a fill
 
