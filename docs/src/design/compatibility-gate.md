@@ -58,6 +58,13 @@ that one if it has to, and the tests build with it (`xtask/src/compat/toolchain.
 Where it pins none, as its releases up to 0.25.3, they build with ours. Our plug-ins build with ours on
 every track: they are what people install.
 
+VectorCraft's workspace can replace crates of its dependencies with fixed copies, in the `[patch]` table of
+its root manifest. Cargo reads that table only from the workspace it builds, so the contract crate, which
+takes VectorCraft's crates as dependencies, would build them with the crates as published. On 2026-12-26
+that stopped `main`'s build: its `craft-pathops` calls a method that only the patched `linesweeper` has. So
+the gate copies the table of the version under test into its copy of the manifest
+(`xtask/src/compat/patches.rs`), and the run says so.
+
 The tests check:
 
 1. Each module installs (`vectorcraft_plugins::registry::install_bytes`), and its manifest is accepted
