@@ -384,4 +384,15 @@ mod tests {
         // cell, and a few for the ends.
         assert_eq!([work(12.0), work(24.0)], [1112, 2192]);
     }
+
+    /// `REQ-AUTO-270`: a dot, smaller than a millimetre both ways, keeps its drawn edge wherever it lies.
+    #[test]
+    fn req_auto_270_a_dot_keeps_its_drawn_edge() {
+        let square = |side: f64, x: f64, y: f64| part(&[&[(x, y), (x + side, y), (x + side, y + side), (x, y + side)]]);
+        for (x, y) in [(0.0, 0.0), (20.0, 0.0), (0.0, 30.0), (-20.0, -30.0), (0.5, 0.5)] {
+            let (dot, more) = (size(&inside(&square(0.9, x, y), 0.1)), size(&inside(&square(1.1, x, y), 0.1)));
+            assert!((dot.0 - 0.9).abs() < 1e-6 && (dot.1 - 0.9).abs() < 1e-6, "({x}, {y}): {dot:?}");
+            assert!((more.0 - 0.9).abs() < 1e-6 && (more.1 - 0.9).abs() < 1e-6, "({x}, {y}): {more:?}");
+        }
+    }
 }

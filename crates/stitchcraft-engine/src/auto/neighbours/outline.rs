@@ -635,4 +635,29 @@ mod tests {
              sews no outline."
         );
     }
+
+    /// `REQ-AUTO-272`: a piece of rows runs round its edge where more than half of the edge shows, and an area of several parts
+    /// where all of it does, but for a hidden ring of 12 mm at the most.
+    #[test]
+    fn req_auto_272_how_much_of_an_edge_shows() {
+        let of = |region: Vec<Polygon>, over: Polygon| {
+            let sewn = vec![area("under", region[0].clone(), 0), area("over", over, 1)];
+            let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
+            let shown = shown(&mut shapes, 0, &region, &mut Budget::DEFAULT.meter()).unwrap();
+            (shown.most, shown.whole)
+        };
+        // A later shape over a quarter of a square's edge, and over three quarters of it.
+        assert_eq!(of(vec![square((0.0, 0.0), (20.0, 20.0))], square((-5.0, -30.0), (25.4, 0.4))), (true, false));
+        assert_eq!(of(vec![square((0.0, 0.0), (20.0, 20.0))], square((-5.0, -15.0), (25.0, 15.0))), (false, false));
+        // A hole that a later shape fills: one 2 mm wide has a ring of 8 mm, and one 4 mm wide of 16.
+        let ringed = |side: f64| {
+            let mut ring = square((0.0, 0.0), (20.0, 20.0));
+            let mut hole = square((8.0, 8.0), (8.0 + side, 8.0 + side)).outline;
+            hole.reverse();
+            ring.holes.push(hole);
+            vec![ring]
+        };
+        assert_eq!(of(ringed(2.0), square((7.5, 7.5), (10.5, 10.5))), (true, true));
+        assert_eq!(of(ringed(4.0), square((7.5, 7.5), (12.5, 12.5))), (true, false));
+    }
 }

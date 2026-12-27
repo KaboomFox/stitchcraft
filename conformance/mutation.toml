@@ -1617,3 +1617,16 @@ file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
 mutant = "replace || with && in hit"
 line = "if beside(a.x(), b.x(), c.x(), d.x()) || beside(a.y(), b.y(), c.y(), d.y()) {"
 why = "the boxes only spare the exact sides, which find the same 2 segments apart: only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/under.rs"
+mutant = "replace > with >= in widened"
+line = "if off > 0.0 {"
+why = "at 0 the shape is grown by nothing, which gives the same shape: only the time grows"
+
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in joined"
+line = "let (x, y) = if cos > 0.97 || sin.abs() < 1e-6 {"
+why = "2 sides whose directions have a product of exactly 0.97 are a tie that no drawing is made to meet, and there both ways put the corner in the same place to a hundredth of the way it moves"

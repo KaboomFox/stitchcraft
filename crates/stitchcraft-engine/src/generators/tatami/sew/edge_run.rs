@@ -133,7 +133,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::{Travel, hung, round};
+    use super::{Along, Travel, hung, round, shorter};
     use crate::normalize::region::Polygon;
 
     #[test]
@@ -200,6 +200,35 @@ mod tests {
             assert_eq!(rings.len(), 10);
             let long: f64 = rings.iter().flat_map(|ring| ring.hung.iter().map(|&(place, enter, _)| ring.along.point(place).distance(enter))).sum();
             assert!((long - crossed).abs() < 1e-6, "from {order}: {long} {crossed}");
+        }
+    }
+
+    #[test]
+    fn req_fill_tat_027_a_ring_that_hangs_where_the_run_starts_is_gone_round_first() {
+        let ring = |points: &[(f64, f64)]| points.iter().map(|&(x, y)| Point::new(x, y).unwrap()).collect::<Vec<_>>();
+        let part = Polygon {
+            outline: ring(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0)]),
+            holes: vec![ring(&[(2.0, 5.0), (4.0, 7.0), (6.0, 5.0), (4.0, 3.0), (2.0, 5.0)])],
+        };
+        let travel = Travel { length: 2.5, tolerance: 0.1, min_stitch: 0.3, underpath: true, jump: 3.0 };
+        // The hole's corner lies 2 mm beside the start: the run crosses to it at once, and not after the outline.
+        let sewn = round(&part, Point::new(0.0, 5.0).unwrap(), None, &travel, &mut Budget::default().meter()).unwrap();
+        let reached = |x: f64, y: f64| sewn.iter().position(|p| p.distance(Point::new(x, y).unwrap()) < 0.11).unwrap();
+        assert!(reached(6.0, 5.0) < reached(10.0, 0.0) && reached(6.0, 5.0) < reached(0.0, 0.0), "{sewn:?}");
+    }
+
+    #[test]
+    fn req_fill_tat_027_the_way_to_the_end_is_the_shorter_one_round_the_ring() {
+        let square: Vec<Point> =
+            [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0)].iter().map(|&(x, y)| Point::new(x, y).unwrap()).collect();
+        let ring = Along::new(&square, &mut Budget::default().meter()).unwrap();
+        // On, back, on over the ring's start, and back over it.
+        for (from, to, long) in [(2.0, 15.0, 13.0), (15.0, 2.0, 13.0), (38.0, 3.0, 5.0), (3.0, 38.0, 5.0), (0.0, 21.0, 19.0)] {
+            let way = shorter(&ring, from, to);
+            let length: f64 = way.windows(2).map(|pair| pair[0].distance(pair[1])).sum();
+            assert!((length - long).abs() < 1e-9, "{from} to {to}: {length}");
+            let ends = [way[0].distance(ring.point(from)), way[way.len() - 1].distance(ring.point(to))];
+            assert!(ends.iter().all(|&off| off < 1e-9), "{from} to {to}: {ends:?}");
         }
     }
 }
