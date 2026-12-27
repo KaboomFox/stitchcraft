@@ -8,7 +8,7 @@ drawings, lays the thread on each drawing and measures what differs. Each number
 number that gets worse fails the check.
 
 <!-- shot: likeness-badge -->
-![A six-sided badge 3 times side by side: as drawn, with a black and gold border, white mountains, a gold sun and the word CAMP on green; as sewn, with thicker letters; and pale with its faults marked, thin green lines along the edges, purple round the letters and dark red in the holes of the A and the P.](../images/generated/likeness-badge.png)
+![A six-sided badge 3 times side by side. The first is the drawing, white mountains and the word CAMP on green in a border of black and gold. The second is the thread, whose letters are thicker. The third is pale and marks the faults. Thin green lines run along the edges, purple lies round the letters, and the insides of the A and the P are dark red.](../images/generated/likeness-badge.png)
 <!-- /shot -->
 
 *A drawing of the gate. On the left as drawn, in the middle as sewn, on the right its faults. Thick edges
