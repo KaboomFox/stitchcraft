@@ -201,6 +201,9 @@ pub(super) fn ordered(
     for run in runs(&live, stop) {
         order.relate(shapes, &run, (budget, before.as_deref_mut()), &mut said);
     }
+    if let Some(least) = crate::xnumber("split") {
+        order.parted(least);
+    }
     // Nothing moves across an element whose neighbours needed more work than the budget allows either.
     let runs = runs(&live, |index| stop(index) || order.kept.contains(&index));
     let mut sewing = Sewing::default();
@@ -533,6 +536,29 @@ impl Order<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Experiment: a thread with at least `least` details that would sew before the area round them, and others that must sew after it,
+    /// sews twice: those details are held before the area, which costs a thread change.
+    fn parted(&mut self, least: f64) {
+        let mut groups: BTreeMap<(Rgb, usize), Vec<usize>> = BTreeMap::new();
+        for &(detail, area) in &self.under_it {
+            if let Some(thread) = self.facts.get(detail).and_then(Facts::first) {
+                groups.entry((thread, area)).or_default().push(detail);
+            }
+        }
+        for ((thread, area), details) in groups {
+            let on_it = self.overlaps.iter().any(|&(lower, upper)| lower == area && self.facts.get(upper).and_then(Facts::first) == Some(thread));
+            #[allow(clippy::cast_precision_loss)]
+            if !on_it || (details.len() as f64) < least {
+                continue;
+            }
+            for detail in details {
+                if !self.graph.leads(area, detail) {
+                    self.graph.add(detail, area);
+                }
+            }
+        }
     }
 
     /// Experiment: whether the wish that a line sews after the fill it borders is contrary to a detail of the line's thread
@@ -954,6 +980,22 @@ impl Graph {
         {
             *waiting += 1;
         }
+    }
+
+    /// Experiment: whether `from` must sew before `to`, over others too.
+    fn leads(&self, from: usize, to: usize) -> bool {
+        let (mut seen, mut next) = (BTreeSet::from([from]), vec![from]);
+        while let Some(at) = next.pop() {
+            for &then in self.after.get(at).into_iter().flatten() {
+                if then == to {
+                    return true;
+                }
+                if seen.insert(then) {
+                    next.push(then);
+                }
+            }
+        }
+        false
     }
 
     /// How many elements not placed yet `index` must sew after.

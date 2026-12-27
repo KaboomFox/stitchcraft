@@ -60,7 +60,9 @@ pub(crate) fn added(
             return Some(Diagnostic::new(Code::AutoStops, message));
         }
     };
-    found.retain(|(length, _)| at_least(*length, held.stop_jump));
+    // Experiment: and before each jump over the gap between 2 words of small letters, after the longest ones.
+    let spaces: BTreeSet<(usize, usize)> = if crate::xover("gap") { spaces(plan, &found) } else { BTreeSet::new() };
+    found.retain(|(length, jump)| at_least(*length, held.stop_jump) || spaces.contains(&jump.at));
     // The longest first, and of those as long the first sewn. A stop is a colour change in the file, and no more
     // are added than the format can record.
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -74,6 +76,29 @@ pub(crate) fn added(
         }
     }
     Some(said)
+}
+
+/// Experiment: which of the jumps `found` cross the gap between 2 words of small letters: from an element to one beside it on one
+/// line, neither taller than [`TALL`], with a gap between them wider than [`GAP`] of their height.
+fn spaces(plan: &StitchPlan, found: &[(f64, Jump)]) -> BTreeSet<(usize, usize)> {
+    const TALL: f64 = 6.0;
+    const GAP: f64 = 0.3;
+    let mut boxes: std::collections::BTreeMap<ElementRef, [f64; 4]> = std::collections::BTreeMap::new();
+    for stitch in plan.blocks.iter().flat_map(|block| &block.stitches).filter(|stitch| stitch.kind == StitchKind::Normal && stitch.origin.role != Role::Travel) {
+        if let Some(element) = stitch.origin.element {
+            let (x, y) = (stitch.at.x(), stitch.at.y());
+            let [a, b, c, d] = boxes.entry(element).or_insert([x, y, x, y]);
+            (*a, *b, *c, *d) = (a.min(x), b.min(y), c.max(x), d.max(y));
+        }
+    }
+    let crosses = |jump: &Jump| {
+        let [Some([ax, ay, aw, ah]), Some([bx, by, bw, bh])] = jump.elements.map(|element| boxes.get(&element).copied()) else { return false };
+        let (tall, low) = ((ah - ay).max(bh - by), (ah - ay).min(bh - by));
+        let level = ah.min(bh) - ay.max(by);
+        let gap = (bx - aw).max(ax - bw);
+        tall <= TALL && tall >= 1.5 && low >= 0.5 * tall && level >= 0.6 * low && gap >= GAP * tall && gap <= 2.0 * tall
+    };
+    found.iter().filter(|(length, jump)| *length >= 0.8 && crosses(jump)).map(|(_, jump)| jump.at).collect()
 }
 
 /// What is said of the stops before the jumps `found`, each with the length it leaves uncovered, in the order

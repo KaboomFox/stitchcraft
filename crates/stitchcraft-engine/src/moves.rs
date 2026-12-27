@@ -312,21 +312,36 @@ impl<'c> Move<'c> {
             before = open;
         }
         let [from, to] = self.ends;
+        // A piece too short for its locks is part of the jump: the first is then the needle's own point, and the last is empty,
+        // so that the jump leads to where the next element starts.
         let last = pieces.len().saturating_sub(1);
-        let mut run: Vec<Vec<Point>> = Vec::new();
-        let mut shown = 0.0;
+        let mut run: Vec<Vec<Point>> = vec![Vec::new()];
+        let (mut shown, mut needle, mut arrived) = (0.0, from, false);
         for (at, piece) in pieces.iter().enumerate() {
             let (Some(&first), Some(&end)) = (piece.first(), piece.last()) else { continue };
             let ends = [if at == 0 { from } else { point(first) }, if at == last { to } else { point(end) }];
-            if let Some(before) = run.last().and_then(|points| points.last()) {
-                shown += before.distance(ends[0]);
+            if piece.len() < 8 {
+                continue;
             }
-            let mut sewn = vec![ends[0]];
+            shown += needle.distance(ends[0]);
+            let mut sewn = if at == 0 { Vec::new() } else { vec![ends[0]] };
             sewn.extend(self.sewn_along(piece, ends, meter)?);
             if at < last {
                 sewn.push(ends[1]);
             }
-            run.push(sewn);
+            (needle, arrived) = (ends[1], at == last);
+            if at == 0 {
+                run = vec![sewn];
+            } else {
+                run.push(sewn);
+            }
+        }
+        if !arrived {
+            shown += needle.distance(to);
+            run.push(Vec::new());
+        }
+        if run.iter().all(Vec::is_empty) {
+            return Ok(None);
         }
         Ok((run.len() > 1 && shown < 0.5 * self.shown()).then_some(run))
     }

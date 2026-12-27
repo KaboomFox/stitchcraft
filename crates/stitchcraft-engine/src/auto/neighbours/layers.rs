@@ -385,16 +385,27 @@ fn open_repeated(elements: &[Element], layers: &mut [Option<Layer>], budget: &Bu
         let slim = |layer: &Layer, meter: &mut Meter| layer.shown.iter().any(|part| gone(part, meter));
         layers.iter().enumerate().filter_map(|(index, layer)| layer.as_ref().filter(|layer| slim(layer, meter)).map(|_| index)).collect::<BTreeSet<usize>>()
     });
-    // A thread with a thin detail stays on top.
-    if let Some(slim) = slim {
-        for index in layers.iter().flatten().flat_map(|layer| &layer.closed).flat_map(|hole| &hole.details).filter(|index| slim.contains(index)) {
-            if let Some(thread) = thread(index) {
-                count.remove(&thread);
+    // A thread with a thin detail stays on top; or, with `split`, its thin details alone.
+    let split = crate::xnumber("split").is_some();
+    if let Some(slim) = &slim {
+        if split {
+            count.clear();
+            for (index, layer) in layers.iter().enumerate().filter(|(index, _)| !slim.contains(index)) {
+                if let Some((thread, layer)) = thread(&index).zip(layer.as_ref()) {
+                    *count.entry(thread).or_default() += layer.shown.len();
+                }
+            }
+        } else {
+            for index in layers.iter().flatten().flat_map(|layer| &layer.closed).flat_map(|hole| &hole.details).filter(|index| slim.contains(index)) {
+                if let Some(thread) = thread(index) {
+                    count.remove(&thread);
+                }
             }
         }
     }
+    let thin = |hole: &Hole| split && slim.as_ref().is_some_and(|slim| hole.details.iter().any(|index| slim.contains(index)));
     for layer in layers.iter_mut().flatten() {
-        layer.closed.retain(|hole| !hole.details.iter().filter_map(thread).any(|thread| count.get(&thread).is_some_and(|&count| count > 1)));
+        layer.closed.retain(|hole| thin(hole) || !hole.details.iter().filter_map(thread).any(|thread| count.get(&thread).is_some_and(|&count| count > 1)));
     }
 }
 

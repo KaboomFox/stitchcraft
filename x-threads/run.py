@@ -112,7 +112,8 @@ def measure(b):
     pulled = raster(a, box, .2) >= 0; cov = last >= 0
     sil = nd.binary_fill_holes(nd.binary_closing(np.pad(cov, 12), iterations=8))[12:-12, 12:-12] & nd.binary_dilation(cov, iterations=8)
     gap = nd.binary_opening(sil & ~pulled, iterations=2)
-    out = dict(over=over, weigh=weigh, cloth=cloth, jumps=n, cuts=int(cuts), stops=R['stops'], cc=R['color_changes'], st=R['stitches'],
+    p4 = raster(a, box, .4) >= 0; gap4 = nd.binary_opening(sil & ~p4 & nd.binary_erosion(sil, iterations=8), iterations=1)
+    out = dict(gap4=float(gap4.sum() / K / K), over=over, weigh=weigh, cloth=cloth, jumps=n, cuts=int(cuts), stops=R['stops'], cc=R['color_changes'], st=R['stitches'],
                gap=float(gap.sum() / K / K), area=float(sil.sum() / K / K), worst=sorted(worst)[::-1][:5], each=each, sec=float(open(b + '.t').read()), thick=max([float(x['message'].split('up to ')[1].split()[0]) for x in R['diagnostics'] if x['code'] == 'SC-W0913' and 'up to' in x['message']], default=0.))
     json.dump(out, open(c, 'w')); return out
 
@@ -158,11 +159,11 @@ def table(s, sizes, labels):
     F = [f for q in s.split(',') for f in material(q)]
     B = [(f'{name(f)}-{mm}') for f in F for mm in sizes if all(os.path.exists(f'{H}/sewn/{l}/{name(f)}-{mm}.dst') for l in labels)]
     M = {l: [measure(f'{H}/sewn/{l}/{b}') for b in B] for l in labels}; base = M[labels[0]]
-    print(f'{s} at {sizes}: {len(B)} plans'); print('| way | over mm | contrast | cloth mm | cuts | jumps | stops | changes | stitches | gap mm² | ≥4 fills | better/worse | thin parts lost | thin area kept % |')
+    print(f'{s} at {sizes}: {len(B)} plans'); print('| way | over mm | contrast | cloth mm | cuts | jumps | stops | changes | stitches | gap mm² | bare at pull .4 | ≥4 fills | better/worse | thin parts lost | thin area kept % |')
     for l in labels:
         S = lambda k: sum(m[k] for m in M[l]); d = [m['weigh'] - o['weigh'] for m, o in zip(M[l], base)]
         Q = [kept(f'{H}/sewn/{labels[0]}/{b}', f'{H}/sewn/{l}/{b}') for b in B] if l != labels[0] else [dict(lost=0, gone=0, thin=1)]
-        print(f"| {l} | {S('over'):.0f} | {S('weigh'):.0f} | {S('cloth'):.0f} | {S('cuts')} | {S('jumps')} | {S('stops')} | {S('cc')} | {S('st')} | {S('gap'):.0f} | {sum(m['thick'] >= 4 for m in M[l])} | {sum(x < -1 for x in d)}/{sum(x > 1 for x in d)} | {sum(k['lost'] for k in Q)} | {100 - 100 * sum(k['gone'] for k in Q) / max(1, sum(k['thin'] for k in Q)):.1f} |")
+        print(f"| {l} | {S('over'):.0f} | {S('weigh'):.0f} | {S('cloth'):.0f} | {S('cuts')} | {S('jumps')} | {S('stops')} | {S('cc')} | {S('st')} | {S('gap'):.0f} | {S('gap4'):.0f} | {sum(m['thick'] >= 4 for m in M[l])} | {sum(x < -1 for x in d)}/{sum(x > 1 for x in d)} | {sum(k['lost'] for k in Q)} | {100 - 100 * sum(k['gone'] for k in Q) / max(1, sum(k['thin'] for k in Q)):.1f} |")
     return B, M
 
 

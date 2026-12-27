@@ -17,10 +17,10 @@ def table(sets, ws, st=1, at=0):
     G = [k for k in o if all(o[k].get(w) for w in ws)]; S = lambda w, k: sum(o[g][w][k] for g in G); g_ = lambda w, k: 100 * sum(o[g][w][k][1] for g in G) / max(1, sum(o[g][w][k][0] for g in G))
     chg = lambda w: sum(json.load(open(LK.sew(g[0], g[1], w) + '.json'))['color_changes'] for g in G); stp = lambda w: sum(json.load(open(LK.sew(g[0], g[1], w) + '.json'))['stops'] for g in G)
     thick = lambda w: sum(any(x['code'] == 'SC-W0913' and 'up to' in x['message'] and float(x['message'].split('up to ')[1].split()[0]) >= 4 for x in json.load(open(LK.sew(g[0], g[1], w) + '.json'))['diagnostics']) for g in G)
-    print(f'{",".join(sets)}: {len(G)} of {len(o)} designs'); print('| way | score | better/worse | look % | thread seen mm | by contrast | threads 3 mm+ | lost | small lost | wrong colour | holes shut | gaps .5-1 % | 1-2 % | changes | stops | >=4 fills | stitches |')
+    print(f'{",".join(sets)}: {len(G)} of {len(o)} designs'); print('| way | score | better/worse | look % | thread seen mm | by contrast | threads 3 mm+ | lost | small lost | wrong colour | holes shut | gaps .5-1 % | 1-2 % | changes | stops | >=4 fills | stitches | bare |')
     for w in ws:
         sc = [LK.score(o[g][w]) for g in G]; s0 = [LK.score(o[g][ws[0]]) for g in G]; d = [(a - b) / max(2, .05 * b) for a, b in zip(sc, s0)]
-        print(f"| {w} | {sum(sc):.0f} | {sum(x < -1 for x in d)}/{sum(x > 1 for x in d)} | {100 * S(w, 'differs') / S(w, 'area'):.2f} | {S(w, 'loose_seen'):.0f} | {S(w, 'loose_weight'):.0f} | {S(w, 'loose3')} | {S(w, 'lost')} | {S(w, 'lost_small')} | {S(w, 'recoloured')} | {S(w, 'shut')} | {g_(w, 'g1'):.1f} | {g_(w, 'g2'):.1f} | {chg(w)} | {stp(w)} | {thick(w)} | {S(w, 'stitches')} |", flush=True)
+        print(f"| {w} | {sum(sc):.0f} | {sum(x < -1 for x in d)}/{sum(x > 1 for x in d)} | {100 * S(w, 'differs') / S(w, 'area'):.2f} | {S(w, 'loose_seen'):.0f} | {S(w, 'loose_weight'):.0f} | {S(w, 'loose3')} | {S(w, 'lost')} | {S(w, 'lost_small')} | {S(w, 'recoloured')} | {S(w, 'shut')} | {g_(w, 'g1'):.1f} | {g_(w, 'g2'):.1f} | {chg(w)} | {stp(w)} | {thick(w)} | {S(w, 'stitches')} | {S(w, 'bare'):.1f} |", flush=True)
     return o, G
 if __name__ == '__main__':
     ws = [way(w) for w in A[1:]]; o, G = table(A[0].split(','), ws, int(os.environ.get('N', 1)), int(os.environ.get('AT', 0)))

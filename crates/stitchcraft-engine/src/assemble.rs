@@ -256,17 +256,23 @@ impl<'a> Assembly<'a, '_, '_> {
             };
             match run {
                 Some(run) => {
-                    // Experiment: a jump leads from each piece of the run to the next.
+                    // Experiment: a jump leads from each piece of the run to the next, each tied off and in.
+                    let origin = Provenance::new(group.reference, Role::Travel);
                     for (at, piece) in run.iter().enumerate() {
-                        let origin = Provenance::new(group.reference, Role::Travel);
-                        let sewn = match piece.split_first() {
-                            Some((&first, rest)) if at > 0 => {
-                                self.builder.jump(first, origin);
-                                rest
-                            }
-                            _ => piece.as_slice(),
-                        };
-                        self.stitch(sewn, origin, meter)?;
+                        // The jump to the element itself is made below, as any other.
+                        if at > 0 && piece.is_empty() {
+                            self.tie_off(meter)?;
+                        }
+                        if at > 0
+                            && let Some(&first) = piece.first()
+                        {
+                            self.tie_off(meter)?;
+                            let locks = if group.locks().0 { self.lock(tie_in(piece, &group.generated.common, meter)?, group) } else { Vec::new() };
+                            self.builder.jump(locks.first().copied().unwrap_or(first), origin);
+                            self.stitch(&locks, Provenance::new(group.reference, Role::Lock), meter)?;
+                            self.open = Some(group);
+                        }
+                        self.stitch(piece, origin, meter)?;
                     }
                 }
                 None if sews_on => {}
