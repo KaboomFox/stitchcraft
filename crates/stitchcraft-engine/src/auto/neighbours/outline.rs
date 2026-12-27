@@ -70,8 +70,8 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
     let (mut found, mut said) = (Vec::new(), Vec::new());
     for index in 0..shapes.len() {
         let (Some(id), Some(region)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec)) else { continue };
-        // A piece of rows sews one where its strokes are bold (`auto::edge`).
-        if !shapes.outlined.get(index).copied().unwrap_or(false) {
+        // A piece of rows sews its own where its strokes are bold (`auto::edge`).
+        if shapes.rows(index) {
             continue;
         }
         match shown(shapes, index, &region, &mut budget.meter()) {

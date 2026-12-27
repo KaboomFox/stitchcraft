@@ -398,8 +398,6 @@ struct Shapes {
     area: Vec<Option<AutoParams>>,
     /// Whether each element is a part of a shape sewn as rows ([`Sewn::rows`]).
     rows: Vec<bool>,
-    /// Whether each automatic area sews a run along its edge ([`edges`]).
-    outlined: Vec<bool>,
     /// Each automatic area's region as it now is: `None` when it could not be built, or bounds no area,
     /// which leaves the area as it is drawn.
     regions: Vec<Option<Vec<Polygon>>>,
@@ -477,7 +475,6 @@ impl Shapes {
             of_shape,
             area,
             rows,
-            outlined: vec![false; count],
             regions,
             changed: vec![false; count],
             removed: vec![false; count],

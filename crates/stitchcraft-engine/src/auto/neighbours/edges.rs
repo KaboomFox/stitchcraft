@@ -5,6 +5,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic};
 use super::super::{edge, letters, openings};
 use super::outline::{covered, covering};
 use super::{Failed, Kind, Shapes, envelope};
+use crate::generators::tatami::EDGE_RUN;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
 
@@ -20,10 +21,12 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> Vec<Diagnostic> {
             continue;
         };
         let by = edge::inset(rules) - if small.get(index).copied().unwrap_or(false) { edge::SMALLER } else { 0.0 };
-        let rows = shapes.rows(index);
-        let outlined = rules.auto_fill_outline && (!rows || edge::bold(&region));
-        if let Some(slot) = shapes.outlined.get_mut(index) {
-            *slot = outlined;
+        let outlined = rules.auto_fill_outline && (!shapes.rows(index) || edge::bold(&region));
+        if outlined
+            && shapes.rows(index)
+            && let Some(element) = shapes.elements.get_mut(index)
+        {
+            element.params.set(EDGE_RUN, "true");
         }
         if by == 0.0 {
             continue;

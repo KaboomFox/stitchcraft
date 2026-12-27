@@ -72,6 +72,7 @@
 //! and the points before it that it is too near go instead. It is finalize's rule, the same function
 //! (`crate::thin`), applied here so that the generator hands finalize stitches it has nothing to thin.
 
+mod edge_run;
 mod ends;
 pub(crate) mod lines;
 mod sections;
@@ -167,6 +168,8 @@ pub struct Fill {
     /// Whether the turn between 2 top rows closer together than the shortest stitch stays a stitch
     /// (`turn_stitches`, `REQ-FILL-TAT-014`).
     pub turns: bool,
+    /// Whether each part sews a run round its edge after its rows (`edge_run`).
+    pub edge_run: bool,
 }
 
 /// Runs of needle points, each sewn without a jump.
@@ -249,7 +252,14 @@ fn sewn(
         let (runs, rowless, rows) = part.sew_rows(&fill.top, needle, here, rng, meter, warnings)?;
         (tops, outlined) = (tops + 1, outlined + usize::from(rowless));
         let (runs, left) = if fill.turns { turned_leaving(runs, fill.top.travel.min_stitch, meter)? } else { (runs, Vec::new()) };
-        ends::cleared(runs, &left, &rows, fill.top.stitching.length, meter)
+        let mut runs = ends::cleared(runs, &left, &rows, fill.top.stitching.length, meter)?;
+        if fill.edge_run
+            && let Some(run) = runs.last_mut()
+            && let Some(&last) = run.last()
+        {
+            run.extend(edge_run::round(piece, last, here, &fill.top.travel, meter)?.into_iter().skip(1));
+        }
+        Ok(runs)
     };
     let parts = Parts {
         underlay: &fill.underlay,

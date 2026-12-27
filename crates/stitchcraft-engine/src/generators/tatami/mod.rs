@@ -73,6 +73,9 @@ pub const IN_SECTIONS: &str = "sections";
 /// the next (`crate::pipeline::rows_way`, `REQ-FONT-070`); a fill that is no letter's sews its rows as `route` does.
 pub const ONWARD: &str = "onward";
 
+/// The key of the switch for a run round a fill's edge after its rows ([`TatamiParams::edge_run`]).
+pub(crate) const EDGE_RUN: &str = "edge_run";
+
 /// The stitch types whose rows the end spacing spaces: a tatami fill's own, and a circular fill's circles.
 const ROUTED: &[StitchType] = &[StitchType::TatamiFill, StitchType::CircularFill];
 
@@ -218,6 +221,11 @@ params! {
         rows_order: Choice = "route", label "Rows order",
             options ["route" => "Route", "sections" => "Sections", "onward" => "Onward"], applies TATAMI,
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// Sew a run round the fill's edge after its rows: it draws the ends of the rows as one line, and ends where the
+        /// fill is to end. Automatic digitizing sets it on the bold letters it sews as rows.
+        edge_run: Toggle = "false", label "Run round the edge", applies TATAMI,
+            origin Origin::StitchCraft, stability Stability::Experimental;
     }
 
     "Underlay" {
@@ -287,6 +295,7 @@ impl TatamiParams {
             underlay: self.underlay(longest, travel),
             inset: self.fill_underlay_inset_mm.get(),
             force_locks,
+            edge_run: self.edge_run,
         }
     }
 
