@@ -461,3 +461,13 @@ fn a_line_or_a_border_that_needs_more_work_than_the_budget_allows_sews_as_drawn(
     let long: Vec<(f64, f64)> = (0..200).map(|k| (f64::from(k), f64::from(k % 2))).collect();
     told(&[line("line", vec![through(&long, false)]), cover("on", (10.0, -5.0), (50.0, 5.0))], "so it is sewn as it is drawn");
 }
+
+#[test]
+fn a_line_whose_cover_needs_more_work_than_the_budget_allows_sews_as_drawn_and_hides_nothing() {
+    let elements = [line("under", vec![through(&[(0.0, 0.0), (30.0, 0.0)], false)]), line("over", vec![through(&[(5.0, 0.0), (25.0, 0.0)], false)])];
+    let (sewn, ends, said) = shown_with(elements.to_vec(), &Budget { max_work: 1, ..Budget::DEFAULT });
+    assert_eq!(sewn, elements, "{said:?}");
+    assert!(ends.is_empty());
+    let unfound = |said: &&Diagnostic| said.code == Code::AutoLayers && said.message.contains("so it is sewn as it is drawn");
+    assert_eq!(said.iter().filter(unfound).count(), 2, "{said:?}");
+}

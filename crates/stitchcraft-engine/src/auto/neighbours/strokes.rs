@@ -447,7 +447,8 @@ fn pieces(
             (_, true) => run.from - KEEP,
             _ => cap,
         };
-        let to = if cut[1] { run.to + KEEP } else { long - cap };
+        // The subpath ends before its cap does, and nothing is taken from beyond its end.
+        let to = if cut[1] { run.to + KEEP } else { long };
         // Between its detours, from where the subpath starts.
         let starts = std::iter::once(from).chain(run.detours.iter().map(|detour| detour.1));
         let stops = run.detours.iter().map(|detour| detour.0).chain(std::iter::once(to));
@@ -477,7 +478,7 @@ impl Spot {
         let ((x, y), (u, v)) = (self.way, later.way);
         if apart <= 0.0 || self.here.distance(later.here) >= SLIP || (x * v - y * u).abs() > ALONG_ITSELF {
             None
-        } else if x * u + y * v < 0.0 {
+        } else if (x * u + y * v).is_sign_negative() {
             Some(Look::Folded)
         } else {
             (apart > SAVES && !later.cap).then_some(Look::Hidden)
