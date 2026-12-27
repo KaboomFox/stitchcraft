@@ -216,7 +216,7 @@ fn req_font_041_a_piece_with_a_short_edge_by_its_cut_would_lose_its_columns() {
     ];
     let made = |outline: &[Point]| {
         let part = Polygon { outline: outline.to_vec(), holes: Vec::new() };
-        columns::columns(&part, &stroke(&bounds()), &rules, &cuts, &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
+        columns::columns(&part, &stroke(&bounds()), &cuts, &mut Budget::DEFAULT.meter()).unwrap()
     };
     assert!(matches!(made(&outline), Made::Broken));
     outline.remove(3);

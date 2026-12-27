@@ -73,8 +73,8 @@ fn across() -> Element {
 fn req_auto_260_a_fill_is_cut_away_under_a_line_drawn_on_it() {
     // It stays under the line's edge, and is whole under it with the setting off.
     assert_eq!((under(&[], across()), under(&[(CLEAN, "false")], across())), (6, 25));
-    // By less where its overlap is less, and by its own overlap under columns, but not by its pull compensation.
-    assert_eq!(under(&[("auto_pull_compensation_mm", "0.2")], across()), 6);
+    // By less where its overlap is less, and by its own overlap under columns, but not by its extra width.
+    assert_eq!(under(&[("auto_extra_width_mm", "0.2")], across()), 6);
     assert_eq!(under(&[("auto_overlap_mm", "0.3")], across()), 3);
     assert_eq!(under(&[("auto_column_overlap_mm", "1")], across()), 10);
     // A column that a person set is theirs: the fill stays whole under it. So it does under a line that runs.
@@ -125,28 +125,6 @@ fn req_auto_260_a_fill_under_a_line_and_a_column_of_a_part_keeps_each_its_own() 
     let line = 20.0 - WIDE / 2.0;
     assert!(sews(&ground, (8.9, 20.0)) && !sews(&ground, (9.1, 20.0)));
     assert!(sews(&ground, (line + 0.5, 20.0)) && !sews(&ground, (line + 0.7, 20.0)));
-}
-
-#[test]
-fn req_auto_261_a_line_is_hardly_widened_for_the_pull() {
-    let pull = |element: Element| -> f64 {
-        let id = element.id.to_string();
-        made(vec![element], &id).params.get("pull_compensation_mm").unwrap().parse().unwrap()
-    };
-    let wide = |width: f64, params: &[(&str, &str)]| pull(widened(line("line", &[(0.0, 0.0), (30.0, 0.0)], &BLUE, params), width));
-    // As wide lines as narrow ones, but a narrow one no more than its own share, nor any more than its rules ask.
-    assert!(wide(2.5, &[]) == wide(6.0, &[]) && wide(1.2, &[]) < wide(2.5, &[]));
-    assert_eq!(wide(1.2, &[]), wide(1.2, &[(CLEAN, "false")]));
-    assert!(wide(2.5, &[]) < wide(2.5, &[(CLEAN, "false")]));
-    assert_eq!(wide(2.5, &[("auto_pull_compensation_mm", "0.12")]), 0.12);
-    // Its corners' columns too.
-    let bent = |params: &[(&str, &str)]| pull(line("bent", &[(0.0, 0.0), (30.0, 0.0), (30.0, 30.0)], &BLUE, params));
-    assert_eq!(bent(&[]), wide(2.5, &[]));
-    // A frame of a traced picture isn't drawn as a line, and keeps its share.
-    let mut hole = corners((2.5, 2.5), (27.5, 27.5));
-    hole.reverse();
-    let frame = outlined(fill("frame", &[&corners((0.0, 0.0), (30.0, 30.0)), &hole], &BLUE, &[]));
-    assert_eq!(pull(frame), wide(2.5, &[(CLEAN, "false")]));
 }
 
 #[test]

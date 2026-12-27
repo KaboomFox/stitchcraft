@@ -13,7 +13,7 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::generators::satin::{SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Role, StitchPlan};
-use stitchcraft_testkit::designs::{RED, along, automatic, fill, in_place, planned, polylines, rules, widened};
+use stitchcraft_testkit::designs::{RED, along, automatic, fill, in_place, needle_past, planned, polylines, widened};
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -80,7 +80,7 @@ fn req_auto_170_a_bend_keeps_its_inside_spacing_and_every_stitch_runs_full_lengt
     // every other inside point stops 0.12 mm inside the inside rail, held there by REQ-AUTO-085.
     let plan = planned(vec![half_ring(8.0, 11.0, &[])]).plan.unwrap();
     let stitches = across(&plan, 0.5);
-    let reach = rules().auto_pull_compensation_mm.get();
+    let reach = needle_past();
     assert!(stitches.len() > 40, "{}", stitches.len());
     let short: Vec<&[Point; 2]> =
         stitches.iter().filter(|[inner, outer]| radius(*inner) > 8.0 - reach + 0.1 || radius(*outer) < 11.0 + reach - 0.1).collect();

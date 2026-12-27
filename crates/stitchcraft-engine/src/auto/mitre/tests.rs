@@ -20,12 +20,11 @@ fn held(points: &[(f64, f64)], closed: bool) -> Vec<Point> {
     if closed { [&once[..], &once, &once[..1]].concat() } else { once }
 }
 
-/// The line `width` wide through `points` as [`held`], closed when it has a `start`, its corners drawn with `join`, its
-/// pull compensation 0.4 mm.
+/// The line `width` wide through `points` as [`held`], closed when it has a `start`, its corners drawn with `join`.
 fn line(points: &[Point], start: Option<f64>, width: f64, join: Join) -> Line<'_> {
     let along = Along::new(points, &mut meter()).unwrap();
     let total = if start.is_some() { along.length() / 2.0 } else { along.length() };
-    Line { along, total, start, width, join, pull: 0.4 }
+    Line { along, total, start, width, join }
 }
 
 fn meter() -> Meter {

@@ -167,8 +167,8 @@ mod tests {
     fn even(shape: &[(&str, &str)], width: f64, closed: bool, glyph: Option<bool>) -> Option<String> {
         let shape: ParamSet = shape.iter().copied().collect();
         let rules = crate::auto::rules(&shape).unwrap();
-        let glyph = glyph.map(|bare| Column { pull: [0.1, 0.1], spacing: None, bare });
-        let made = column(&shape, Mm::new(width).unwrap(), &rules, (false, [false; 2]), glyph.as_ref(), closed);
+        let glyph = glyph.map(|bare| Column { pull: 0.1, spacing: None, bare });
+        let made = column(&shape, Mm::new(width).unwrap(), &rules, false, glyph.as_ref(), closed);
         made.get(EVEN_ZIGZAG).map(str::to_string)
     }
 

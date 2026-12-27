@@ -163,8 +163,8 @@ fn req_auto_244_an_area_is_taken_again_only_round_the_spots() {
     let apart = |a: &[Polygon], b: &[Polygon]| area_of(&difference(a, b, &mut Budget::DEFAULT.meter()).unwrap().unwrap());
     let (whole, near) = (&plans[0][0], &plans[1][0]);
     assert!(apart(near, whole) < 1e-6, "{}", apart(near, whole));
-    // Across its rows it reaches its pull compensation, and gives that up along 3 mm of its edge.
-    let across = AutoParams::defaults().auto_pull_compensation_mm.get();
+    // Across its rows it reaches 0.4 mm, and as far as the edge on top draws back, and gives that up along 3 mm of its edge.
+    let across = Reach::of(&AutoParams::defaults()).across;
     assert!((apart(whole, near) - 3.0 * across).abs() < 0.1, "{} {across}", apart(whole, near));
 }
 

@@ -156,6 +156,12 @@ pub fn rules() -> AutoParams {
     auto::rules(&ParamSet::new()).unwrap()
 }
 
+/// How far past a drawn edge the needle goes down by default, in millimetres (`REQ-AUTO-270`): the thread lies half its
+/// 0.4 mm to each side of the needle, and ends the rules' extra width past the edge. Less than 0: inside the edge.
+pub fn needle_past() -> f64 {
+    ((rules().auto_extra_width_mm.get() - 0.2) * 1000.0).round() / 1000.0
+}
+
 /// A path of open polylines, one subpath through each list of points. A list of one point is a subpath
 /// that does not move.
 pub fn polylines(parts: &[&[(f64, f64)]]) -> Path {

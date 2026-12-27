@@ -20,7 +20,7 @@ use stitchcraft_params::{Family, Origin, ParamSet, Stability, find, find_for};
 use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, polylines, rules, unbased, widened};
 
 /// The key of a satin column's pull compensation among the rules' settings.
-const PULL: &str = "auto_pull_compensation_mm";
+const PULL: &str = "auto_extra_width_mm";
 
 /// `element` with the settings `params` added.
 fn with(element: Element, params: &[(&str, &str)]) -> Element {
@@ -166,7 +166,7 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     let read = rules();
     assert_eq!((read.auto_max_satin_width_mm, read.auto_min_triple_run_width_mm), (Mm::new(7.0).unwrap(), Mm::new(0.5).unwrap()));
     assert_eq!((read.auto_overlap_mm.get(), read.auto_min_area_mm2, read.auto_ignore_background), (1.0, 1.0, true));
-    assert_eq!((read.auto_pull_compensation_mm.get(), read.auto_base_layer, read.auto_base_keep_holes), (0.4, true, true));
+    assert_eq!((read.auto_extra_width_mm.get(), read.auto_base_layer, read.auto_base_keep_holes), (0.1, true, true));
     assert_eq!((read.auto_base_stitch_length_mm.get(), read.auto_base_offset_mm.get()), (3.0, -0.4));
 }
 

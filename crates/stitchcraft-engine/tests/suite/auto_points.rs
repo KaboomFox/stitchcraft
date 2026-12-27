@@ -4,7 +4,7 @@
 //! Design: `docs/src/design/image-to-embroidery.md` › A column's point. Each case draws its wedges in code, after
 //! the review set's sunrise, whose rays are wedges 2.2 mm wide at their base and 14.7° at their tip. On `main`
 //! (21f100cb) a ray drawn 0.13 mm wide 0.5 mm from its tip sews 0.90 to 0.96 mm wide there, and 1.06 to 1.11 mm
-//! 1 mm in, where it is drawn 0.26 mm: each stitch reaches 0.4 mm past each rail (`auto_pull_compensation_mm`),
+//! 1 mm in, where it is drawn 0.26 mm: each stitch reached 0.4 mm past each rail,
 //! up to the pair 0.2 mm from the tip, so the column ends in a bar about 0.85 mm wide with one stitch to the tip.
 
 // Test code may unwrap and index (clippy.toml allows it in tests).

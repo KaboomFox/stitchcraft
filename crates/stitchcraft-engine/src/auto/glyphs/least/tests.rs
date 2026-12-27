@@ -177,7 +177,7 @@ fn req_font_062_a_text_digitizes_a_shape_s_way_only_for_a_glyph_at_the_limit() {
     let (elements, said, routed, read) = planned(text(), &readings);
     let tried = ways(&[("l", Way::Rules), ("i", Way::Rules), ("i", Way::Shape), ("t", Way::Rules), ("t", Way::Shape)]);
     assert_eq!((&routed, &read), (&tried, &tried));
-    // The rules give a stem 1.5 mm wide 0.15 mm a side; a picture's shape gives it auto_pull_compensation_mm.
+    // Both ways end the thread at the same place, so a stem's rules show in its settings and not in its pull compensation.
     let pulls: Vec<String> = ["glyph-0", "glyph-1", "glyph-2", "glyph-3"].iter().map(|id| pull(&elements, id)).collect();
     assert_eq!(pulls[0], pulls[1]);
     assert_eq!(pulls[0], pulls[2]);

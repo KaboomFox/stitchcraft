@@ -310,10 +310,10 @@ fn under_frame(width: f64, others: Vec<Element>, params: &[(&str, &str)]) -> f64
     ((width - left) * 1000.0).round() / 1000.0
 }
 
-/// The settings that say how far an area reaches under what is sewn after it, and how far its rows pull in.
+/// How far an area reaches under what is sewn after it, along its rows and across them.
 fn reach_and_pull() -> [f64; 2] {
     let set = AutoParams::from_set(&ParamSet::default()).unwrap().params;
-    [set.auto_overlap_mm.get(), set.auto_pull_compensation_mm.get()]
+    [set.auto_overlap_mm.get(), 0.4]
 }
 
 #[test]
@@ -325,10 +325,9 @@ fn req_auto_254_the_ground_stops_short_under_a_frame_that_touches_another_ring()
     // With another frame round it, or a line too thin for one, the ground reaches no farther than its rows pull in.
     let round = |width: f64| frame("round", (-width, -width), (60.0 + 2.0 * width, 40.0 + 2.0 * width), width, &BLUE, &[]);
     assert_eq!([2.0, 0.5].map(|width| under_frame(3.0, vec![round(width)], &[])), [pull; 2]);
-    // How far that is, is the ground's own pull compensation, and never more than its overlap.
+    // It is never more than the ground's overlap.
     let set = |set: &[(&str, &str)]| under_frame(3.0, vec![round(2.0)], set);
-    assert_eq!(set(&[("auto_pull_compensation_mm", "0.6")]), 0.6);
-    assert_eq!(set(&[("auto_pull_compensation_mm", "0.6"), ("auto_overlap_mm", "0.5")]), 0.5);
+    assert_eq!(set(&[("auto_overlap_mm", "0.3")]), 0.3);
 }
 
 #[test]

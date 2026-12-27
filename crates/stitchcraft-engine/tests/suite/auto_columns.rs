@@ -9,7 +9,7 @@
 use stitchcraft_core::math::{self, sin_cos};
 use stitchcraft_core::{Budget, Code, Mm, Point};
 use stitchcraft_engine::auto::{
-    CONTOUR_FROM, CROWDED_INSETS, Digitized, EDGE_REACH, OPEN_HOLE, SHORT_STITCHES, Stitches, ZIGZAG_ABOVE, digitize, digitized,
+    CONTOUR_FROM, CROWDED_INSETS, Digitized, EDGE_REACH, SHORT_STITCHES, Stitches, ZIGZAG_ABOVE, digitize, digitized,
 };
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
 use stitchcraft_engine::generators::passes::BEAN_STITCH_REPEATS;
@@ -22,7 +22,7 @@ use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::satin::{Pairing, Shape as Read, recognize};
 use stitchcraft_engine::testsheets::find;
 use stitchcraft_plan::{Role, StitchKind};
-use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, planned, polylines, rules, unbased, widened};
+use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, needle_past, planned, polylines, rules, unbased, widened};
 
 /// What the automatic `element` sews as, in a design with the default settings.
 fn made(element: &Element) -> Digitized {
@@ -173,7 +173,7 @@ fn req_auto_016_a_v_sews_as_2_columns_one_ending_under_the_other() {
     let out = made(&v);
     assert_eq!(out.stitches, Some(Stitches::Satin));
     let [first, second] = out.elements.as_slice() else { panic!("{:?}", out.elements) };
-    let under = format!("{}", -rules().auto_pull_compensation_mm.get());
+    let under = "-0.4";
     let push = setting(first, PUSH_COMPENSATION).unwrap();
     assert!(push == format!("{under} 0") || push == format!("0 {under}"), "{push}");
     assert_eq!((setting(first, SATIN_COLUMN), setting(second, SATIN_COLUMN)), (Some("true"), Some("true")));
@@ -366,46 +366,9 @@ fn ring(id: &str, (x, y): (f64, f64), side: f64, hole: f64) -> Element {
 }
 
 #[test]
-fn req_auto_084_a_column_along_a_hole_wide_enough_to_read_has_no_pull_compensation_on_that_side() {
-    let reach = rules().auto_pull_compensation_mm.get();
-    let pulled = |made: &Digitized| made.elements.iter().map(|column| setting(column, PULL_COMPENSATION).unwrap().to_string()).collect::<Vec<_>>();
-    // A ring 6 mm across round a hole a little wider than a disc of 0.8 mm, and wider: its column's inner
-    // rail has none, its outer rail the rules'.
-    let open = OPEN_HOLE.get();
-    for hole in [open + 0.05, 2.0] {
-        let made = made(&ring("o", (3.0, 3.0), 6.0, hole));
-        assert_eq!(made.stitches, Some(Stitches::Satin), "{hole} mm");
-        let sides = pulled(&made);
-        assert!(sides.iter().all(|pull| pull == &format!("0 {reach}") || pull == &format!("{reach} 0")), "{hole} mm: {sides:?}");
-    }
-    // A hole narrower closes under its own threads' width whatever sews round it: the column has the rules'.
-    let made = made(&ring("o", (3.0, 3.0), 6.0, open - 0.05));
-    assert_eq!(pulled(&made), [reach.to_string()]);
-    // A shape drawn later whose box meets the hole's box may fill it or lie over it: the ring reaches under
-    // it as before. A line 1 mm wide round the ring's top and right side, its box from 2 mm round the hole's,
-    // meets it when it runs down to 1.5 mm, half its width short of the hole's box, and not 0.001 mm higher;
-    // and a shape drawn before the ring leaves the hole open.
-    let reach_of = |elements: Vec<Element>| {
-        let design = Design::new(elements.into_iter().map(automatic).collect(), DesignSettings::default()).unwrap();
-        let (made, _) = digitized(&design, &Budget::DEFAULT);
-        let columns = made.iter().filter(|element| element.id.as_str().starts_with('o') && setting(element, SATIN_COLUMN) == Some("true"));
-        columns.map(|column| setting(column, PULL_COMPENSATION).unwrap().to_string()).collect::<Vec<_>>()
-    };
-    let round = |to: f64| widened(along("line", polylines(&[&[(-2.0, -2.0), (8.0, -2.0), (8.0, to)]]), &BLUE, &[]), 1.0);
-    let o = || ring("o", (3.0, 3.0), 6.0, 2.0);
-    assert_eq!(reach_of(vec![o(), round(1.5)]), [reach.to_string()]);
-    for elements in [vec![o(), round(1.499)], vec![round(1.5), o()]] {
-        let open = reach_of(elements);
-        assert!(open.len() == 1 && open[0] != reach.to_string(), "{open:?}");
-    }
-}
-
-#[test]
-fn req_auto_029_a_column_along_a_hole_kept_open_sews_under_a_shape_beside_it_and_keeps_no_pull_compensation_on_the_hole() {
-    let reach = rules().auto_pull_compensation_mm.get();
-    // A frame 40 mm by 5 round a slot 1 mm high, and a band drawn after it along its top: no shape drawn later
-    // meets the slot, which the frame's columns keep open, and the column along the frame's top sews 1 mm
-    // under the band. Each column has a length for each rail, the overlap or its own compensation. The band
+fn req_auto_029_a_column_sews_under_a_shape_beside_it_and_keeps_its_own_edge_along_a_hole() {
+    // A frame 40 mm by 5 round a slot 1 mm high, and a band drawn after it along its top: the column along the frame's top
+    // sews 1 mm under the band, and every other rail ends its thread where any shape's does. The band
     // sews as a satin column, so the frame's reach under a column is set to the overlap (`REQ-AUTO-167`).
     let reach_under = [("auto_column_reach_mm", "1")];
     let frame = automatic(fill("frame", &[&rectangle((0.0, 0.0), (40.0, 5.0)), &rectangle((2.0, 3.0), (38.0, 2.0))], &RED, &reach_under));
@@ -414,10 +377,9 @@ fn req_auto_029_a_column_along_a_hole_kept_open_sews_under_a_shape_beside_it_and
     let (made, _) = digitized(&design, &Budget::DEFAULT);
     let pulls: Vec<&str> =
         made.iter().filter(|element| element.id.as_str().starts_with("frame")).filter_map(|column| setting(column, PULL_COMPENSATION)).collect();
-    let overlap = rules().auto_overlap_mm.get();
-    let (along_hole, under_band) = (format!("{reach} 0"), format!("{overlap} 0"));
+    let (own, under_band) = (needle_past().to_string(), format!("{} {}", rules().auto_overlap_mm.get(), needle_past()));
     assert_eq!(pulls.len(), 4, "{pulls:?}");
-    assert_eq!(pulls.iter().filter(|pull| **pull == along_hole).count(), 3, "{pulls:?}");
+    assert_eq!(pulls.iter().filter(|pull| **pull == own).count(), 3, "{pulls:?}");
     assert_eq!(pulls.iter().filter(|pull| **pull == under_band).count(), 1, "{pulls:?}");
     // The design plans with no setting that doesn't read.
     let outcome = planned(vec![frame, band]);
@@ -427,9 +389,9 @@ fn req_auto_029_a_column_along_a_hole_kept_open_sews_under_a_shape_beside_it_and
 
 #[test]
 fn req_auto_085_a_column_whose_rails_pair_evenly_moves_its_points_in_no_farther_than_its_edge_and_a_reach() {
-    let reach = rules().auto_pull_compensation_mm.get();
+    let reach = needle_past();
     let insets = |element: &Element| setting(element, SHORT_STITCH_INSET).map(str::to_string);
-    // A straight band 1.8 mm wide: its first inset is held to the compensation and the reach, in tenths of a
+    // A straight band 1.8 mm wide: its first inset is held to where its needle goes down and the reach, in tenths of a
     // percent of its stitch, and the second stays.
     let band = made(&shape("band", &rectangle((0.0, 0.0), (30.0, 1.8))));
     let held = (1000.0 * (reach + EDGE_REACH) / (1.8 + 2.0 * reach)).round() / 10.0;
@@ -438,13 +400,6 @@ fn req_auto_085_a_column_whose_rails_pair_evenly_moves_its_points_in_no_farther_
     // A band 1.1 mm wide would be held above a quarter: it keeps the quarter.
     let narrow = made(&shape("narrow", &rectangle((0.0, 0.0), (30.0, 1.1))));
     assert_eq!(insets(&narrow.elements[0]), Some(CROWDED_INSETS.to_string()));
-    // A column along a hole kept open is held to the hole's edge, where it has no compensation: by the reach
-    // alone.
-    let o = made(&ring("o", (3.0, 3.0), 6.0, 2.0));
-    let Shape::Stroke { width, .. } = &o.elements[0].shape else { panic!("{o:?}") };
-    let width = width.get();
-    let edge = (1000.0 * EDGE_REACH / (width + reach)).round() / 10.0;
-    assert_eq!(insets(&o.elements[0]), Some(format!("{edge} 50")));
     // A shape that sets how its points move in keeps it.
     let set = made(&fill("set", &[&rectangle((0.0, 0.0), (30.0, 1.8))], &RED, &[(SHORT_STITCH_INSET, "10")]));
     assert_eq!(insets(&set.elements[0]), Some("10".to_string()));
@@ -474,21 +429,12 @@ fn req_auto_018_a_column_has_the_underlay_and_settings_of_its_width() {
     let contour: &[&str] = &[CONTOUR_UNDERLAY];
     let both: &[&str] = &[CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY];
     let (from, above) = (CONTOUR_FROM.get(), ZIGZAG_ABOVE.get());
-    // A line's column has the pull compensation of its width: a tenth of it, to the micrometre, up to the
-    // rules' 0.4 mm. A part's column has the rules'.
-    let rule = rules().auto_pull_compensation_mm.get();
-    assert_eq!(rule, 0.4);
-    for (width, expected, pull) in [
-        (1.5, walk, "0.15"),
-        (from - 0.001, walk, "0.2"),
-        (from, contour, "0.2"),
-        (3.0, contour, "0.3"),
-        (above, contour, "0.4"),
-        (above + 0.001, both, "0.4"),
-        (5.0, both, "0.4"),
-    ] {
-        let rules_pull = rule.to_string();
-        for (made, pull) in [(made(&stroke(width)), pull), (made(&band(width)), rules_pull.as_str())] {
+    // A line's column is made as wide as it sews, and has no pull compensation; a part's column lies on the drawn part, and
+    // its pull compensation takes its needle in.
+    let part = needle_past().to_string();
+    for (width, expected) in [(1.5, walk), (from - 0.001, walk), (from, contour), (3.0, contour), (above, contour), (above + 0.001, both), (5.0, both)]
+    {
+        for (made, pull) in [(made(&stroke(width)), "0"), (made(&band(width)), part.as_str())] {
             assert_eq!(made.stitches, Some(Stitches::Satin), "{width} mm");
             let column = &made.elements[0];
             assert_eq!(underlays(column), expected, "{width} mm: {}", column.id);
