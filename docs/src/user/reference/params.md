@@ -69,7 +69,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 53 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 54 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -111,6 +111,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | Narrow parts as rows | Auto parameters |
 | [`auto_open_letters`](params/auto.md#auto_open_letters) | Open small letters | Auto parameters |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | Overlap | Auto parameters |
+| [`auto_paper`](params/auto.md#auto_paper) | Plain paper left out | Auto parameters |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | Point taper | Auto parameters |
 | [`auto_prefer`](params/auto.md#auto_prefer) | Satin or fill | Auto parameters |
 | [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) | Pull compensation | Auto parameters |

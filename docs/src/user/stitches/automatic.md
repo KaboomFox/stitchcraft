@@ -52,9 +52,21 @@ shows of it in the holes of the letters. The logo below, `docs/fixtures/paper-ro
 a file.
 
 <!-- shot: auto-paper-picture -->
+![A logo on white paper: a blue square frame with a red letter O on white in it, beside it the letters O and D in blue, and a green bar under them.](../../images/generated/auto-paper-picture.png)
 <!-- /shot -->
 
 <!-- shot: auto-paper -->
+**the paper sewn, as before**
+
+![The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too., the paper sewn, as before](../../images/generated/auto-paper-1.png)
+
+**the paper left out, the default**
+
+![The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too., the paper left out, the default](../../images/generated/auto-paper-2.png)
+
+**the white in the frame left out too**
+
+![The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too., the white in the frame left out too](../../images/generated/auto-paper-3.png)
 <!-- /shot -->
 
 `stitch plan logo.jpg -o logo.pes` does so for white, cream and light grey paper. It says `SC-W0906` when it leaves paper out.

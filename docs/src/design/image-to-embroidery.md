@@ -2860,6 +2860,17 @@ the owner's choice of 2026-12-27. On a white shirt it could stay bare, and `--se
 white ring no wider than a satin column, as beside a border, sews either way.
 
 <!-- shot: auto-paper -->
+**the paper sewn, as before**
+
+![The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too., the paper sewn, as before](../images/generated/auto-paper-1.png)
+
+**the paper left out, the default**
+
+![The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too., the paper left out, the default](../images/generated/auto-paper-2.png)
+
+**the white in the frame left out too**
+
+![The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too., the white in the frame left out too](../images/generated/auto-paper-3.png)
 <!-- /shot -->
 
 **Measured** on 2026-12-27 on 319 logos and patches as JPEG files, and on the 229 of them that are clean PNG files, main beside

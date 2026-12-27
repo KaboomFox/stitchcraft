@@ -504,6 +504,23 @@
         "unit": "mm"
       }
     },
+    "auto_paper": {
+      "default": "around",
+      "description": "How much of a picture's plain paper is left out with its background: the white, cream or light grey round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest` leaves out the background only when it is the lowest shape, which suits a picture cut out of its paper already. The design goes by the setting of its lowest automatic shape. With `auto_ignore_background` off, all of it is sewn.",
+      "enum": [
+        "around",
+        "inside",
+        "lowest"
+      ],
+      "title": "Plain paper left out",
+      "type": "string",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_point_taper_mm": {
       "default": 2.0,
       "description": "Over how many millimetres before a point a satin column's pull compensation falls to 0, so that a shape that tapers to a point, such as a sun's ray, sews to a point. Each satin column gets it as its `point_taper_mm` unless its shape sets that. At 0 a point keeps the whole compensation and ends blunt, as wide as twice the pull compensation.",
@@ -3975,7 +3992,8 @@
           "auto_open_letters",
           "auto_satin_frames",
           "auto_join_letters",
-          "auto_keep_letters"
+          "auto_keep_letters",
+          "auto_paper"
         ],
         "name": "AutoParams",
         "title": "Auto parameters"
