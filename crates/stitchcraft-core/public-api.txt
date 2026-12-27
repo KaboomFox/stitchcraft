@@ -35,6 +35,7 @@ pub stitchcraft_core::diag::Code::AutoDigitized
 pub stitchcraft_core::diag::Code::AutoEndsLeft
 pub stitchcraft_core::diag::Code::AutoExpandLost
 pub stitchcraft_core::diag::Code::AutoFrameRows
+pub stitchcraft_core::diag::Code::AutoGround
 pub stitchcraft_core::diag::Code::AutoGuideUnused
 pub stitchcraft_core::diag::Code::AutoGuided
 pub stitchcraft_core::diag::Code::AutoKept
@@ -373,6 +374,7 @@ pub stitchcraft_core::Code::AutoDigitized
 pub stitchcraft_core::Code::AutoEndsLeft
 pub stitchcraft_core::Code::AutoExpandLost
 pub stitchcraft_core::Code::AutoFrameRows
+pub stitchcraft_core::Code::AutoGround
 pub stitchcraft_core::Code::AutoGuideUnused
 pub stitchcraft_core::Code::AutoGuided
 pub stitchcraft_core::Code::AutoKept

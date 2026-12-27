@@ -195,6 +195,7 @@ pub const stitchcraft_engine::auto::OUTLINE_TOLERANCE: stitchcraft_core::units::
 pub const stitchcraft_engine::auto::OUTLINE_WIDTH: stitchcraft_core::units::Mm
 pub const stitchcraft_engine::auto::OVERLAP: &str
 pub const stitchcraft_engine::auto::PAPER: &str
+pub const stitchcraft_engine::auto::PAPER_ANY: &str
 pub const stitchcraft_engine::auto::PAPER_INSIDE: &str
 pub const stitchcraft_engine::auto::PAPER_LOWEST: &str
 pub const stitchcraft_engine::auto::PREFER: &str
