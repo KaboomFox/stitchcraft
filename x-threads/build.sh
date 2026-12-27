@@ -1,0 +1,3 @@
+# build.sh NAME: wt/jump-over's stitch -> notes/threads-work/bin/NAME
+export CARGO_TARGET_DIR=/home/claude/work/targets/threads CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_OPT_LEVEL=2
+N=/home/claude/work/notes/threads-work; mkdir -p $N/bin; cd /home/claude/work/wt/jump-over; nice -n 12 cargo build --release -p stitchcraft-cli --bin stitch > $N/cargo.log 2>&1 && cp $CARGO_TARGET_DIR/release/stitch $N/bin/$1 && echo BUILT $1 || { echo BROKEN; grep -E "^error" -A9 $N/cargo.log | head -60; }

@@ -144,8 +144,6 @@ pub(super) struct Ordered {
     pub(super) told: BTreeSet<ElementId>,
     /// Each pair of elements whose paint overlaps, the lower and the upper, by their places in the order.
     pub(super) overlaps: Vec<(usize, usize)>,
-    /// Experiment: each detail that sews before the larger area round it, and that area, by their places in the order.
-    pub(super) early: Vec<(usize, usize)>,
 }
 
 /// `shapes` put in the order they sew in, each element moving round the others as `moving` says, and what
@@ -170,7 +168,7 @@ pub(super) fn ordered(
     let marks: BTreeSet<usize> = marked.iter().map(|pair| pair.mark).collect();
     let live: Vec<usize> = (0..shapes.len()).filter(|index| !shapes.left_out(*index) && !marks.contains(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
-        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new(), early: Vec::new() };
+        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new() };
     }
     let reaches: Vec<Option<Envelope>> = (0..shapes.len()).map(|index| reach(shapes, index)).collect();
     let jump = |index: usize| shapes.jumps.get(index).copied().unwrap_or_default();
@@ -254,8 +252,7 @@ pub(super) fn ordered(
     let places: BTreeMap<usize, usize> = sewing.order.iter().enumerate().map(|(place, &index)| (index, place)).collect();
     let place = |index: usize| places.get(&index).copied();
     let overlaps = order.overlaps.iter().filter_map(|&(lower, upper)| place(lower).zip(place(upper))).collect();
-    let early = order.under_it.iter().filter_map(|&(detail, area)| place(detail).zip(place(area))).filter(|(detail, area)| detail < area).collect();
-    Ordered { said, under: order.chosen, strict, told, overlaps, early }
+    Ordered { said, under: order.chosen, strict, told, overlaps }
 }
 
 /// What the order needs to know of an element.
@@ -503,7 +500,7 @@ impl Order<'_> {
                     self.graph.add(index, other);
                     self.overlaps.push((index, other));
                 }
-                Beside::Border(fill, line) if crate::xover("under") && self.lies_in(shapes, line, fill, meter)? => {
+                Beside::Border(fill, line) if crate::xover("under") && shapes.column(line).is_some() && self.lies_in(shapes, line, fill, meter)? => {
                     self.under_it.push((line, fill));
                 }
                 Beside::Border(fill, line) => {
@@ -542,6 +539,9 @@ impl Order<'_> {
     /// that would sew before an area of the fill's.
     fn contrary(&self, &(fill, line): &(usize, usize)) -> bool {
         let thread = |index: usize| self.facts.get(index).and_then(Facts::first);
+        if self.lined.contains(&(fill, line)) {
+            return false;
+        }
         self.under_it.iter().any(|&(detail, area)| thread(detail) == thread(line) && thread(area) == thread(fill))
     }
 

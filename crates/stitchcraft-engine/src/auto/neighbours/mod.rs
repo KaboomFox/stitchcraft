@@ -251,9 +251,8 @@ pub(super) fn beside(
     // they are sewn.
     let mut bold = BTreeSet::new();
     if !stops {
-        // Experiment: each detail that sews before the area round it, as drawn, by that area.
-        let early: Vec<(usize, Vec<Polygon>)> =
-            ordered.early.iter().filter_map(|&(detail, area)| Some((area, shapes.paint(detail)?.1.to_vec()))).collect();
+        // Experiment: what each shape paints before any reaches under another.
+        let early: Vec<Option<Vec<Polygon>>> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
         said.extend(under::reached(&mut shapes, budget, whole));
         let (which, unmoved) = edges::moved(&mut shapes, &early, budget);
         said.extend(unmoved);

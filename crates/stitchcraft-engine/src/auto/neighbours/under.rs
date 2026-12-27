@@ -116,7 +116,11 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
         }
         // An area with a region is automatic, and has its settings of the rules.
         let (Some(id), Some(rules)) = (shapes.id(index), shapes.rules(index)) else { continue };
-        let reach = Reach::of(rules);
+        let mut reach = Reach::of(rules);
+        // Experiment: what a larger area sewn after it covers keeps back as far as this one's thread shows, so it reaches farther.
+        if let Some(more) = crate::xnumber("reach").filter(|_| larger_after(shapes, index)) {
+            (reach.along, reach.across) = (reach.along + more, reach.across + more);
+        }
         let overlap = reach.along;
         // Near a thick spot an area goes on from what the first plan of the design made of it: away from the spots
         // nothing beside it has changed.
@@ -156,6 +160,13 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
     said.extend(firsts(shapes, &mut rims, (budget, partings)));
     said.extend(counted(&reaching, &cut, &columns));
     said
+}
+
+/// Experiment: whether an area larger than the area `index` of `shapes` near it sews after it.
+fn larger_after(shapes: &mut Shapes, index: usize) -> bool {
+    let (Some(own), Some(bounds)) = (shapes.region(index).map(area_of), shapes.bounds(index)) else { return false };
+    (index + 1..shapes.len())
+        .any(|later| shapes.region(later).is_some_and(|parts| area_of(parts) > own) && shapes.bounds(later).is_some_and(|other| near(&bounds, TOUCHING, &other)))
 }
 
 /// From the first sewn to the last, takes from what each area of `shapes` sews under the shapes sewn after

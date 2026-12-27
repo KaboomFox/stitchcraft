@@ -255,7 +255,20 @@ impl<'a> Assembly<'a, '_, '_> {
                 _ => None,
             };
             match run {
-                Some(run) => self.stitch(&run, Provenance::new(group.reference, Role::Travel), meter)?,
+                Some(run) => {
+                    // Experiment: a jump leads from each piece of the run to the next.
+                    for (at, piece) in run.iter().enumerate() {
+                        let origin = Provenance::new(group.reference, Role::Travel);
+                        let sewn = match piece.split_first() {
+                            Some((&first, rest)) if at > 0 => {
+                                self.builder.jump(first, origin);
+                                rest
+                            }
+                            _ => piece.as_slice(),
+                        };
+                        self.stitch(sewn, origin, meter)?;
+                    }
+                }
                 None if sews_on => {}
                 None => {
                     climb = self.routing.as_ref().map(|routing| routing.climbed([open.element, group.element])).unwrap_or_default();

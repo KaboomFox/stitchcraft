@@ -288,8 +288,63 @@ impl<'c> Move<'c> {
     /// The needle points of a run from one end to the other, the ends left out; `None` when no way keeps to
     /// the cells a run may cross within [`longest`]. With `meter`'s work.
     fn run(&self, meter: &mut Meter) -> Result<Option<Vec<Point>>, Exhausted> {
+        let Some(cells) = self.cells_between(false, meter)? else { return Ok(None) };
+        self.sewn_along(&cells, self.ends, meter).map(Some)
+    }
+
+    /// Experiment: a run that keeps hidden as far as it can and jumps over the narrowest places in its way: its pieces, with a jump
+    /// between each 2. `None` when it would show more than half as much thread as the straight jump.
+    fn crossing(&self, meter: &mut Meter) -> Result<Option<Vec<Vec<Point>>>, Exhausted> {
+        let Some(cells) = self.cells_between(true, meter)? else { return Ok(None) };
+        let point = |cell: Cell| {
+            let (x, y) = self.cover.centre(cell);
+            Point::new(x, y).unwrap_or(Point::ORIGIN)
+        };
+        let mut pieces: Vec<Vec<Cell>> = Vec::new();
+        let mut before = false;
+        for &cell in &cells {
+            let open = self.open(cell);
+            match pieces.last_mut() {
+                Some(piece) if open && before => piece.push(cell),
+                _ if open => pieces.push(vec![cell]),
+                _ => {}
+            }
+            before = open;
+        }
         let [from, to] = self.ends;
-        let Some(cells) = self.cells_between(meter)? else { return Ok(None) };
+        let last = pieces.len().saturating_sub(1);
+        let mut run: Vec<Vec<Point>> = Vec::new();
+        let mut shown = 0.0;
+        for (at, piece) in pieces.iter().enumerate() {
+            let (Some(&first), Some(&end)) = (piece.first(), piece.last()) else { continue };
+            let ends = [if at == 0 { from } else { point(first) }, if at == last { to } else { point(end) }];
+            if let Some(before) = run.last().and_then(|points| points.last()) {
+                shown += before.distance(ends[0]);
+            }
+            let mut sewn = vec![ends[0]];
+            sewn.extend(self.sewn_along(piece, ends, meter)?);
+            if at < last {
+                sewn.push(ends[1]);
+            }
+            run.push(sewn);
+        }
+        Ok((run.len() > 1 && shown < 0.5 * self.shown()).then_some(run))
+    }
+
+    /// Experiment: how much of the straight stitch between the ends shows on another colour or on none, in millimetres.
+    fn shown(&self) -> f64 {
+        let [from, to] = self.ends;
+        let (steps, step) = Self::steps(from, to);
+        let shows = |k: &u32| {
+            let at = from.lerp(to, (f64::from(*k) + 0.5) / f64::from(steps));
+            let cell = self.cover.cell((at.x(), at.y()));
+            !self.own(cell) && !self.later(cell)
+        };
+        (0..steps).filter(shows).map(|_| step).sum()
+    }
+
+    /// The needle points along `cells`, a way between `ends`, the ends left out.
+    fn sewn_along(&self, cells: &[Cell], [from, to]: [Point; 2], meter: &mut Meter) -> Result<Vec<Point>, Exhausted> {
         // The way's corners: the ends, and the centres of the cells between them.
         let inner = cells.get(1..cells.len().saturating_sub(1)).unwrap_or_default();
         let centres = inner.iter().filter_map(|&cell| {
@@ -322,13 +377,13 @@ impl<'c> Move<'c> {
             needle.extend((1..=stitches).map(|k| start.lerp(end, f64::from(k) / f64::from(stitches))));
         }
         needle.pop();
-        Ok(Some(needle))
+        Ok(needle)
     }
 
     /// The cells of the shortest way from the first end's cell to the second's that keeps to cells a run may
     /// cross, both among them; `None` when there is none within [`WINDOW`] of the ends' box and no longer
     /// than [`longest`]. A unit of `meter`'s work for each cell of the box, and for each cell looked at.
-    fn cells_between(&self, meter: &mut Meter) -> Result<Option<Vec<Cell>>, Exhausted> {
+    fn cells_between(&self, crossing: bool, meter: &mut Meter) -> Result<Option<Vec<Cell>>, Exhausted> {
         let [start, goal] = self.cells;
         let margin = cells(if crate::xover("far") { 2.0 * WINDOW } else { WINDOW });
         let corner = (start.0.min(goal.0) - margin, start.1.min(goal.1) - margin);
@@ -346,6 +401,9 @@ impl<'c> Move<'c> {
         };
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // A length in tenths of a cell.
         let limit = (longest(self.ends[0].distance(self.ends[1])) / CELL * 10.0) as u32;
+        // Experiment: a cell that a run may not sew over costs a jump over it as much as 3 mm of run, 6 mm of such cells at the most.
+        const JUMPED: u32 = 150;
+        let limit = if crossing { limit + 30 * JUMPED } else { limit };
         let mut best = vec![u32::MAX; size];
         let mut came = vec![0_u8; size];
         if let Some(cost) = local(start).and_then(|at| best.get_mut(at)) {
@@ -362,7 +420,9 @@ impl<'c> Move<'c> {
                 let next = (column + across, row + down);
                 let Some(known) = local(next).and_then(|at| best.get_mut(at)) else { continue };
                 let cost = cost + STEP[usize::from(across != 0 && down != 0)];
-                if cost >= *known || cost.saturating_add(ahead(next)) > limit || !self.open(next) {
+                let open = self.open(next);
+                let cost = if open { cost } else { cost + JUMPED };
+                if cost >= *known || cost.saturating_add(ahead(next)) > limit || !(open || crossing) {
                     continue;
                 }
                 *known = cost;
@@ -449,23 +509,28 @@ impl<'m> Routing<'m> {
     /// group that sews a stitch, which the second of `elements` sews in a thread of `colour`; `None` to leave
     /// the move as it is. `sews_on` says whether the move is within the collapse length: it is then left
     /// unless its stitch would show for [`SHOWS`] or more.
-    pub(crate) fn run(&mut self, place: usize, elements: [&Element; 2], ends: [Point; 2], colour: Rgb, sews_on: bool) -> Option<Vec<Point>> {
+    pub(crate) fn run(&mut self, place: usize, elements: [&Element; 2], ends: [Point; 2], colour: Rgb, sews_on: bool) -> Option<Vec<Vec<Point>>> {
         if self.out_at.is_some() || !elements.iter().all(|element| self.made.contains(&element.id)) || ends[0] == ends[1] {
             return None;
         }
         // The letters of a small word are joined where digitizing says (`REQ-AUTO-249`).
         if let Some(places) = led(elements, ends) {
-            return Some(places.to_vec());
+            return Some(vec![places.to_vec()]);
         }
         // And those of a font file's text by their places (`REQ-FONT-071`).
         if let Some(way) = self.ways.and_then(|ways| ways.sewn(elements.map(|element| &element.id))) {
-            return Some(way);
+            return Some(vec![way]);
         }
         let moved = Move::new(&self.cover, ends, place, colour);
         if sews_on && moved.showing() < SHOWS {
             return None;
         }
-        moved.run(&mut self.meter).unwrap_or_else(|_| {
+        let found = moved.run(&mut self.meter).and_then(|run| match run {
+            Some(run) => Ok(Some(vec![run])),
+            None if crate::xover("cross") && !sews_on && moved.shown() >= 2.0 => moved.crossing(&mut self.meter),
+            None => Ok(None),
+        });
+        found.unwrap_or_else(|_| {
             self.out_at = Some(elements[1].id.clone());
             None
         })

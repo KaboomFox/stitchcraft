@@ -167,6 +167,20 @@ pub(super) fn moved(
     Ok(made)
 }
 
+/// Experiment: the middle of each piece of the edges of `parts`, with how far inside the drawn edge its needle would lie on top, for
+/// all to lie `by` inside; `outlined` as in [`moved`].
+pub(super) fn laid(parts: &[Polygon], by: f64, outlined: bool, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
+    let mut found = Vec::new();
+    for part in parts {
+        let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
+        let bounds = Envelope::of(&part.outline);
+        let dot = (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT;
+        let widths = widths(&pieces, meter)?;
+        found.extend(pieces.iter().flatten().zip(widths).map(|(piece, width)| (piece.middle(), if dot { 0.0 } else { share(by, width, outlined) })));
+    }
+    Ok(found)
+}
+
 /// How far a side moves for all to move by `by`, on a stroke as wide as `width` says and `outlined` or not.
 fn share(by: f64, width: Option<(f64, bool)>, outlined: bool) -> f64 {
     let Some((width, parallel)) = width else { return by };
