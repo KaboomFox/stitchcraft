@@ -522,12 +522,21 @@ impl Order<'_> {
         Ok(())
     }
 
+    /// Experiment: whether the wish that a line sews after the fill it borders is contrary to a detail of the line's thread
+    /// that would sew before an area of the fill's.
+    fn contrary(&self, &(fill, line): &(usize, usize)) -> bool {
+        let thread = |index: usize| self.facts.get(index).and_then(Facts::first);
+        self.under_it.iter().any(|&(detail, area)| thread(detail) == thread(line) && thread(area) == thread(fill))
+    }
+
     /// Experiment: whether `detail` lies in a hole of the area `other`: its box in the other's, and closed in.
     fn lies_in(&mut self, shapes: &mut Shapes, detail: usize, other: usize, meter: &mut Meter) -> Result<bool, Failed> {
         let reach = |index: usize| self.facts.get(index).and_then(|facts| facts.reach);
         let (Some(own), Some(theirs)) = (reach(detail), reach(other)) else { return Ok(false) };
         let inside = own.min_x > theirs.min_x && own.min_y > theirs.min_y && own.max_x < theirs.max_x && own.max_y < theirs.max_y;
-        Ok(inside && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
+        let size = |index: usize| shapes.paint(index).map_or(0.0, |(_, parts)| area_of(parts));
+        let smaller = size(detail) < size(other);
+        Ok(inside && smaller && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
     }
 
     /// Whether the automatic area `detail` is a detail of `other`, a shape it meets, with `meter`'s work:
@@ -648,7 +657,7 @@ impl Order<'_> {
             }
         }
         let place = |index: &usize| places.get(index).copied();
-        let wished = self.under_it.iter().chain(&self.wished).chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
+        let wished = self.under_it.iter().chain(self.wished.iter().filter(|&wish| !self.contrary(wish))).chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
         fewest::Run { threads: run.iter().map(threads).collect(), before, wished, sewing }
     }
 

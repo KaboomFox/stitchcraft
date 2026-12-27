@@ -365,14 +365,13 @@ fn boxes(layers: &[Option<Layer>]) -> Vec<Vec<Envelope>> {
 /// whose layers weren't found, sewn as drawn in its place, has no holes closed and fills none.
 fn open_repeated(elements: &[Element], layers: &mut [Option<Layer>]) {
     let thread = |index: &usize| elements.get(*index).and_then(|element| crate::generate::colours(element).first().copied());
-    for layer in layers.iter_mut().flatten() {
-        let mut count: BTreeMap<stitchcraft_plan::Rgb, usize> = BTreeMap::new();
-        for hole in &layer.closed {
-            let threads: BTreeSet<_> = hole.details.iter().filter_map(thread).collect();
-            for thread in threads {
-                *count.entry(thread).or_default() += 1;
-            }
+    let mut count: BTreeMap<stitchcraft_plan::Rgb, usize> = BTreeMap::new();
+    for (index, layer) in layers.iter().enumerate() {
+        if let Some((thread, layer)) = thread(&index).zip(layer.as_ref()) {
+            *count.entry(thread).or_default() += layer.shown.len();
         }
+    }
+    for layer in layers.iter_mut().flatten() {
         layer.closed.retain(|hole| !hole.details.iter().filter_map(thread).any(|thread| count.get(&thread).is_some_and(|&count| count > 1)));
     }
 }
