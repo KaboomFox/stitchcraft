@@ -39,6 +39,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Po
 
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, near};
 use crate::generators::Approach;
+use crate::generators::tatami::EDGE_RUN;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::{self, Envelope, Location};
 use crate::normalize::strips::Line;
@@ -76,6 +77,12 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
         }
         match shown(shapes, index, &region, &mut budget.meter()) {
             Ok(lines) if lines.is_empty() => {}
+            // Each part sews its own edge after its rows where all of it shows: a second round of the parts would cost a thread each.
+            Ok(lines) if region.len() > 1 && lines.len() == region.iter().flat_map(Polygon::rings).count() && lines.iter().all(|line| line.closed) => {
+                if let Some(element) = shapes.elements.get_mut(index) {
+                    element.params.set(EDGE_RUN, "true");
+                }
+            }
             Ok(lines) => found.push((id, lines)),
             Err(failed) => {
                 let (finding, consequence) = ("where this area's edge meets the shapes sewn after it", "it sews no outline");
