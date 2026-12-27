@@ -42,7 +42,7 @@ const FAILS: &str = "STITCHCRAFT_TEST_VECTORCRAFT_FAILS";
 /// Set, the stand-in ends well without saving a document.
 const SAVES_NOTHING: &str = "STITCHCRAFT_TEST_VECTORCRAFT_SAVES_NOTHING";
 /// Set, the stand-in saves a document in as many colours as each of its numbers says, one call after another, and the
-/// [`TRACED`] one after the last. For `stacks` it saves [`stacks`], and for `letters` [`letters`].
+/// [`TRACED`] one after the last. For `stacks` it saves [`stacks`], for `letters` [`letters`], and for `paper` [`paper`].
 const COLOURFUL: &str = "STITCHCRAFT_TEST_VECTORCRAFT_COLOURFUL";
 /// The document the stand-in saves: a badge VectorCraft traced.
 const TRACED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/fixtures/vectorcraft/traced-badge.vectorcraft");
@@ -185,6 +185,10 @@ const TESTS: &[(&str, fn())] = &[
         req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines,
     ),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
+    (
+        "req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through",
+        req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through,
+    ),
     ("req_cli_013_a_document_vectorcraft_doesn_t_save_is_said", req_cli_013_a_document_vectorcraft_doesn_t_save_is_said),
     (
         "req_vc_033_the_traced_document_names_each_shape_and_changes_nothing_else",
@@ -291,6 +295,7 @@ fn stand_in(args: &[String]) -> ExitCode {
         let document = match counts.split(' ').nth(calls - 1) {
             Some("stacks") => stacks(),
             Some("letters") => letters(),
+            Some("paper") => paper(),
             Some(count) if !count.is_empty() => colourful(count.parse().unwrap()),
             _ => std::fs::read(TRACED).unwrap(),
         };
@@ -340,6 +345,19 @@ fn letters() -> Vec<u8> {
     let letters = paths.map(|path| path.split('Z').filter(|part| !part.trim().is_empty()).map(polygon).collect());
     let points = |rings: Vec<Vec<[f64; 2]>>| rings.into_iter().map(|ring| ring.into_iter().map(|at| at.map(|at| at * MM)).collect()).collect();
     shapes(std::iter::once((ground, 0.0)).chain(letters.map(|letter| (letter, 1.0))).map(|(rings, red)| (points(rings), red)))
+}
+
+/// The [`TRACED`] document with a blue patch in its place, 30 by 20 mm, and white paper round it, drawn after the patch.
+fn paper() -> Vec<u8> {
+    const MM: f64 = 72.0 / 25.4;
+    let of = |x0: f64, y0: f64, x1: f64, y1: f64| [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(|at| at.map(|at| at * MM)).to_vec();
+    let mut hole = of(5.0, 5.0, 35.0, 25.0);
+    hole.reverse();
+    let mut document: Value =
+        serde_json::from_slice(&shapes([(vec![of(5.0, 5.0, 35.0, 25.0)], 0.0), (vec![of(0.0, 0.0, 40.0, 30.0), hole], 1.0)].into_iter())).unwrap();
+    let white = json!({"model": "rgb", "r": 1.0, "g": 1.0, "b": 1.0});
+    document["document"]["layers"][0]["kind"]["children"][1]["appearance"]["items"][0]["paint"]["color"] = white;
+    serde_json::to_vec(&document).unwrap()
 }
 
 /// The [`TRACED`] document with `shapes` in its place, each the corners of its outline and its holes, in points, and how red
@@ -1213,6 +1231,30 @@ fn req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_l
     for command in ["plan", "expand"] {
         // A setting given goes first.
         assert_eq!([lines(command, &[]), lines(command, &["--set", "auto_fill_uneven=true"])], [0, 9], "{command}");
+    }
+}
+
+fn req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through() {
+    if cfg!(not(feature = "cutout")) {
+        return;
+    }
+    let dir = folder("cut-out", "whole.png");
+    let red = |x: u32, y: u32| (20..60).contains(&x) && (20..60).contains(&y);
+    // The same drawing with its corner pixel clear.
+    let cut = image::RgbaImage::from_fn(80, 80, |x, y| image::Rgba(if red(x, y) { [237, 23, 31, 255] } else { [255, 255, 255, if x + y == 0 { 0 } else { 255 }] }));
+    std::fs::write(dir.join("cut.png"), png(&cut)).unwrap();
+    let left_out = |command: &str, picture: &str, options: &[&str]| {
+        let output = if command == "plan" { "a.pes" } else { "a.svg" };
+        let args = [&[command, picture, "-o", output], options].concat();
+        let (out, _) = stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("paper"))]);
+        assert_eq!(out.status.code(), Some(0), "{args:?}: {}", text(&out.stderr));
+        text(&out.stderr).contains("is the plain paper round the picture, #ffffff")
+    };
+    for command in ["plan", "expand"] {
+        assert_eq!([left_out(command, "whole.png", &[]), left_out(command, "cut.png", &[])], [true, false], "{command}");
+        // A setting given goes first.
+        assert!(left_out(command, "cut.png", &["--set", "auto_paper=around"]), "{command}");
+        assert!(!left_out(command, "whole.png", &["--set", "auto_paper=lowest"]), "{command}");
     }
 }
 

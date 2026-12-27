@@ -679,7 +679,8 @@ mod tests {
                     OPEN_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
-                    KEEP_LETTERS
+                    KEEP_LETTERS,
+                    PAPER
                 ]
             ]
             .concat()
@@ -713,7 +714,8 @@ mod tests {
                     OPEN_LETTERS,
                     SATIN_FRAMES,
                     JOIN_LETTERS,
-                    KEEP_LETTERS
+                    KEEP_LETTERS,
+                    PAPER
                 ]
             ]
             .concat()

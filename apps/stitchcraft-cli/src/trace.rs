@@ -745,6 +745,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn req_cli_049_a_file_that_is_no_picture_is_not_known_to_be_cut_out() {
+        assert!(!is_cut_out(b"no picture"));
+    }
+
+    #[test]
     fn req_cli_036_a_picture_s_middle_is_sewn_in_the_middle_of_its_square_or_the_hoop() {
         assert_eq!(middle(Some(Mm::new(90.0).unwrap()), REFERENCE), [45.0, 45.0]);
         assert_eq!(middle(None, REFERENCE), [65.0, 90.0]);

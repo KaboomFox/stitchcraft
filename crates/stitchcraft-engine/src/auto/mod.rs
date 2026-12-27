@@ -533,7 +533,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let tours = rules.iter().flatten().next().is_some_and(|rules| rules.auto_tour);
     let found = matches!(background, Some(Background::Found));
     let (layers, letters) = again.as_ref().and_then(|again| again.layers.clone()).unwrap_or_else(|| {
-        let (layers, letters, said) = layered(design, &rules, found, budget);
+        let (layers, letters, said) = layered(design, &rules, (found, &cleared.open), budget);
         diagnostics.extend(said);
         if let Some(again) = again.as_mut().filter(|_| tours) {
             again.layers = Some((layers.owned(), letters.clone()));
@@ -666,11 +666,16 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed: Framed::default(), feet, crowding }
 }
 
-/// The layers of `design` flattened by `rules`, its background `found` or not, with the pieces of its letters (`REQ-AUTO-255`) and
+/// The layers of `design` flattened by `rules`, its background `found` or not and the holes of the shapes `open` left so, with the pieces of its letters (`REQ-AUTO-255`) and
 /// what is said when finding those needs more work than `budget`. Where every speck of a shape is a letter's piece the layers are
 /// flattened again without its smallest area, so that the ground lies whole under them.
-fn layered<'d>(design: &'d Design, rules: &[Option<AutoParams>], found: bool, budget: &Budget) -> (Flattened<'d>, Letters, Option<Diagnostic>) {
-    let layers = neighbours::flattened(design, rules, found, budget);
+fn layered<'d>(
+    design: &'d Design,
+    rules: &[Option<AutoParams>],
+    grounds: (bool, &[usize]),
+    budget: &Budget,
+) -> (Flattened<'d>, Letters, Option<Diagnostic>) {
+    let layers = neighbours::flattened(design, rules, grounds, budget);
     let letters = match letter_pieces::found(&layers, rules, &mut budget.meter()) {
         Ok(letters) => letters,
         Err(_) => return (layers, Letters::default(), Some(letter_pieces::unfound(budget))),
@@ -680,7 +685,7 @@ fn layered<'d>(design: &'d Design, rules: &[Option<AutoParams>], found: bool, bu
     }
     let mut kept = rules.to_vec();
     letters.keep(&mut kept);
-    (neighbours::flattened(design, &kept, found, budget), letters, None)
+    (neighbours::flattened(design, &kept, grounds, budget), letters, None)
 }
 
 /// `design` as automatic digitizing sews its colours: each thin line that merges into a neighbour
@@ -704,7 +709,7 @@ pub fn as_merged(design: &Design, budget: &Budget) -> Result<Design, Diagnostic>
     let mut rules = cleared.of(rules);
     let cut = cleared.design.as_ref().unwrap_or(cut);
     let elements = cut.elements();
-    let (layers, letters, _) = layered(cut, &rules, matches!(background, Some(Background::Found)), budget);
+    let (layers, letters, _) = layered(cut, &rules, (matches!(background, Some(Background::Found)), &cleared.open), budget);
     letters.keep(&mut rules);
     let mut marks = Marks::of(&design.marks, budget);
     marks.letters = letters;

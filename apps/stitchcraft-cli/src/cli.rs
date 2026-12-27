@@ -755,6 +755,15 @@ mod tests {
     }
 
     #[test]
+    fn req_cli_049_of_a_picture_cut_out_of_its_paper_only_the_lowest_shape_is_left_out_unless_a_setting_asks_for_more() {
+        let set = |key: &str, value: &str| (key.to_string(), value.to_string());
+        let said = [Diagnostic::new(Code::DrawingColours, "told")];
+        assert_eq!(ReadingArgs::default().rules_of(&said, true), [set(PAPER, PAPER_LOWEST), set(FILL_UNEVEN, "false")]);
+        let given = ReadingArgs { set: vec![set(PAPER, "inside")], ..ReadingArgs::default() };
+        assert_eq!(given.rules_of(&[], true), [set(PAPER, "inside")]);
+    }
+
+    #[test]
     fn req_rnd_004_the_thickness_styles_help_names_the_steps_the_renderer_draws() {
         let value = PreviewStyle::Thickness.to_possible_value().unwrap();
         let help = value.get_help().unwrap().to_string().replace('\n', " ");

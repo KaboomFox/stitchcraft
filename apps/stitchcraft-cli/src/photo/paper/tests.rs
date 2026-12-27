@@ -202,3 +202,16 @@ fn req_cli_047_finding_the_paper_charges_16_for_every_pixel() {
     let look = |work: u64| without(&plain, None, &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).map(|thing| thing.is_some());
     assert_eq!((look(960), look(959).is_err()), (Ok(false), true));
 }
+
+#[test]
+fn req_cli_049_a_picture_is_cut_out_of_its_paper_when_a_pixel_of_its_edge_is_see_through() {
+    // A picture 5 pixels wide and 4 high, white, the pixel `at` as solid as `alpha`.
+    let cut = |at: usize, alpha: u8| {
+        let rgba: Vec<u8> = (0..20).flat_map(|pixel| [255, 255, 255, if pixel == at { alpha } else { 255 }]).collect();
+        is_cut_out(Pixels { width: 5, height: 4, rgba: &rgba })
+    };
+    // The tracer keeps a pixel from half solid on.
+    assert_eq!([0, 127, 128, 255].map(|alpha| cut(0, alpha)), [true, true, false, false]);
+    // Any side, and not inside.
+    assert_eq!([2, 5, 9, 17, 6, 13].map(|at| cut(at, 0)), [true, true, true, true, false, false]);
+}

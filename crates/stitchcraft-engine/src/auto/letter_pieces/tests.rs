@@ -335,7 +335,7 @@ fn req_auto_255_a_shape_whose_every_speck_is_kept_has_no_smallest_area() {
     let design = crate::design::Design::new(elements, Default::default()).unwrap();
     let mut rules: Vec<Option<AutoParams>> =
         design.elements().iter().map(|element| Some(AutoParams::from_set(&element.params).unwrap().params)).collect();
-    let layers = super::super::neighbours::flattened(&design, &rules, false, &Budget::DEFAULT);
+    let layers = super::super::neighbours::flattened(&design, &rules, (false, &[]), &Budget::DEFAULT);
     let letters = found(&layers, &rules, &mut Budget::DEFAULT.meter()).unwrap();
     // The dots of the first 2 are kept, each beside its middle stem.
     let tops = |of: &[Envelope]| of.iter().map(|bounds| format!("{:.1}", bounds.min_y)).collect::<Vec<_>>();

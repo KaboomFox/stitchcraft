@@ -248,6 +248,13 @@ mod tests {
     }
 
     #[test]
+    fn req_auto_264_paper_is_light_and_nearly_grey() {
+        let paper = |l: f64, a: f64, b: f64| Lab { l, a, b }.is_paper();
+        assert_eq!([paper(85.0, 0.0, 0.0), paper(84.9, 0.0, 0.0), paper(100.0, 0.0, 0.0)], [true, false, true]);
+        assert_eq!([paper(90.0, -6.0, 8.0), paper(90.0, -6.0, 8.1), paper(90.0, 10.1, 0.0)], [true, false, false]);
+    }
+
+    #[test]
     fn a_colour_comes_back_from_cielab_as_it_was_and_one_outside_srgb_is_held_to_it() {
         for rgb in [0x00_00_00, 0xFF_FF_FF, 0x01_02_03, 0x0A_0B_0C, 0xC8_1E_23, 0x10_90_30, 0x20_40_B0, 0x80_80_80, 0xF0_D0_20, 0x7B_4A_2D] {
             let rgb = Rgb::from_hex(rgb);

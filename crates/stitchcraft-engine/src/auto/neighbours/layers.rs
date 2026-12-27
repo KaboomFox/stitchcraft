@@ -169,13 +169,24 @@ struct Hole {
 
 /// The elements of `design`, each automatic area's settings of the rules in `rules`, as the layers are
 /// flattened ([the module](self)), its lowest shape left out as the picture's `background` but for what of
-/// it shows inside the picture. Each area has `budget`'s work to itself, and all of them that of [`WHOLE`].
-pub(in crate::auto) fn flattened<'d>(design: &'d Design, rules: &[Option<AutoParams>], background: bool, budget: &Budget) -> Flattened<'d> {
-    flattened_within(design, rules, background, (budget, budget.max_work.saturating_mul(WHOLE)))
+/// it shows inside the picture. The holes of the shapes at the places `open` show the ground they lie on (`REQ-AUTO-266`), so
+/// they aren't closed. Each area has `budget`'s work to itself, and all of them that of [`WHOLE`].
+pub(in crate::auto) fn flattened<'d>(
+    design: &'d Design,
+    rules: &[Option<AutoParams>],
+    (background, open): (bool, &[usize]),
+    budget: &Budget,
+) -> Flattened<'d> {
+    flattened_within(design, rules, (background, open), (budget, budget.max_work.saturating_mul(WHOLE)))
 }
 
 /// [`flattened`], with `left` units of work for all the areas together.
-fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], background: bool, (budget, left): (&Budget, u64)) -> Flattened<'d> {
+fn flattened_within<'d>(
+    design: &'d Design,
+    rules: &[Option<AutoParams>],
+    (background, open): (bool, &[usize]),
+    (budget, left): (&Budget, u64),
+) -> Flattened<'d> {
     let elements = design.elements();
     let mut layers: Vec<Option<Layer>> =
         elements.iter().enumerate().map(|(index, element)| layer(element, rules.get(index).and_then(Option::as_ref), budget)).collect();
@@ -202,7 +213,9 @@ fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], backgr
     let boxes = boxes(&layers);
     let narrowest = design.settings.min_satin_stroke_width;
     let holes: Vec<Result<Vec<Hole>, Left>> =
-        (0..layers.len()).map(|index| work.step(|meter| details(&layers, &boxes, index, narrowest, meter))).collect();
+        (0..layers.len())
+            .map(|index| if open.contains(&index) { Ok(Vec::new()) } else { work.step(|meter| details(&layers, &boxes, index, narrowest, meter)) })
+            .collect();
     for ((index, layer), holes) in layers.iter_mut().enumerate().zip(holes) {
         let Some(layer) = layer.as_mut().filter(|layer| !layer.unfound) else { continue };
         layer.closed = holes.unwrap_or_else(|failed| {

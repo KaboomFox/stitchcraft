@@ -17,7 +17,9 @@
 //!
 //! - **On bare cloth.** A window of the paper's colour in a shape that touches the paper is left out with it.
 //! - **On a ground.** A window whose shape lies in a hole of an area of the window's own colour, and touches it, is a part of that area, which
-//!   is then sewn whole under the shape (`super::layers`).
+//!   is then sewn whole under the shape (`super::layers`). The shape's own hole stays open: closed under the ground's part in it,
+//!   as a broad shape's is under a detail, the shape would sew before its ground, which would cover its rim.
+//!   A frame ([`ROOM`]) keeps the ground in it apart: whole under a frame, it would sew thick (`REQ-AUTO-254`).
 //!
 //! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
 //! sews. With `auto_paper` at `inside` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
@@ -33,6 +35,7 @@ use stitchcraft_plan::palette::color::Lab;
 
 use super::background::{BACKGROUND_MARGIN, Background, box_of, filled, inside, lengths};
 use super::{Failed, TOUCHING, joined, near, no_area, parts_of};
+use crate::auto::frames::{ROOM, across};
 use crate::auto::narrow::within;
 use crate::auto::openings::mean_width;
 use crate::auto::params::{PAPER_INSIDE, PAPER_LOWEST};
@@ -58,6 +61,8 @@ pub(in crate::auto) struct Cleared {
     pub(in crate::auto) design: Option<Design>,
     /// The places in the design of the shapes that are left of it, in order.
     kept: Vec<usize>,
+    /// The places among the shapes left of those whose holes show the ground they lie on, which stay open.
+    pub(in crate::auto) open: Vec<usize>,
     /// What is said: `SC-W0906` of the paper, and of the holes left out with it or with the background.
     pub(in crate::auto) said: Vec<Diagnostic>,
 }
@@ -73,7 +78,7 @@ impl Cleared {
 /// ground. `rules` are each shape's settings of the rules, and `background` what is known of the picture's background: found, the
 /// lowest shape is the paper, and a design whose background needs more work than the budget has isn't looked at.
 pub(in crate::auto) fn cleared(design: &Design, rules: &[Option<AutoParams>], background: Option<&Background>, budget: &Budget) -> Cleared {
-    let as_it_is = |said| Cleared { design: None, kept: (0..design.elements().len()).collect(), said };
+    let as_it_is = |said| Cleared { design: None, kept: (0..design.elements().len()).collect(), open: Vec::new(), said };
     let background = match background {
         Some(Background::Unknown(_)) => return as_it_is(Vec::new()),
         background => background.is_some(),
@@ -96,12 +101,22 @@ struct Area {
     widest: Mm,
 }
 
+/// A window that shows a ground of its own colour, by its place among the areas, and the places in the design of the shape round
+/// it and of its ground.
+struct Shown {
+    part: usize,
+    around: usize,
+    ground: usize,
+}
+
 /// A part that fills a hole of a shape: both by their places among the areas.
 struct Window {
     around: usize,
     part: usize,
     /// Whether it shows what the shape lies on, as the hole of a letter does; it is ground that the shape encloses otherwise.
     shows: bool,
+    /// Whether the hole has less room than a frame's ([`ROOM`]).
+    small: bool,
 }
 
 /// The parts of a design's automatic areas.
@@ -131,7 +146,8 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).collect();
     // The shapes left were a design's, so they are one.
     let design = design.with_elements(elements).map_err(|_| Failed::Unjoined)?;
-    Ok(Some(Cleared { design: Some(design), kept, said }))
+    let open = kept.iter().enumerate().filter(|(_, at)| joined.iter().any(|shown| shown.around == **at)).map(|(at, _)| at).collect();
+    Ok(Some(Cleared { design: Some(design), kept, open, said }))
 }
 
 impl Areas {
@@ -240,7 +256,8 @@ impl Areas {
                     }
                     let widest = Mm::new(area.widest.get().max(2.0 * mean_width(&hole))).unwrap_or(area.widest);
                     if within(&area.part, widest, meter)? == Some(true) {
-                        windows.push(Window { around, part, shows: inside.part.holes.is_empty() && area.part.holes.len() <= HOLES });
+                        let shows = inside.part.holes.is_empty() && area.part.holes.len() <= HOLES;
+                        windows.push(Window { around, part, shows, small: across(ring) < ROOM });
                     }
                 }
             }
@@ -273,11 +290,11 @@ impl Areas {
         }
     }
 
-    /// The `windows` that show a ground of their own colour, but those left out `bare`, each with the shape that is its ground:
-    /// one with a hole that the shape round the window lies in and touches. The picture's `background`, the lowest shape, is no ground.
-    fn on_grounds(&self, bare: &[usize], windows: &[Window], background: bool, meter: &mut Meter) -> Result<Vec<(usize, usize)>, Failed> {
+    /// The `windows` that show a ground of their own colour, but those left out `bare`, each with its ground:
+    /// one with a hole that the shape round the window lies in and touches. A frame keeps what is in it apart. The picture's `background`, the lowest shape, is no ground.
+    fn on_grounds(&self, bare: &[usize], windows: &[Window], background: bool, meter: &mut Meter) -> Result<Vec<Shown>, Failed> {
         let mut found = Vec::new();
-        for window in windows.iter().filter(|window| window.shows && !bare.contains(&window.part)) {
+        for window in windows.iter().filter(|window| window.shows && window.small && !bare.contains(&window.part)) {
             let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
             for ground in self.0.iter().filter(|ground| ground.rgb == part.rgb && ground.shape != part.shape && !(background && ground.shape == 0)) {
                 meter.charge(1)?;
@@ -285,7 +302,7 @@ impl Areas {
                     continue;
                 }
                 if touches(&around.part, std::slice::from_ref(&ground.part), meter)? {
-                    found.push((window.part, ground.shape));
+                    found.push(Shown { part: window.part, around: around.shape, ground: ground.shape });
                     break;
                 }
             }
@@ -295,14 +312,14 @@ impl Areas {
 
     /// What is left of `design`'s shapes without the areas `gone`, and with the areas `joined` parts of their grounds, and the place
     /// of each. A shape no part of which is left is gone.
-    fn left(&self, design: &Design, gone: &[usize], joined: &[(usize, usize)]) -> (Vec<Element>, Vec<usize>) {
+    fn left(&self, design: &Design, gone: &[usize], joined: &[Shown]) -> (Vec<Element>, Vec<usize>) {
         let shape = |at: &usize| self.0.get(*at).map(|area| area.shape);
         let changed: BTreeSet<usize> =
-            gone.iter().chain(joined.iter().map(|(part, _)| part)).filter_map(shape).chain(joined.iter().map(|(_, ground)| *ground)).collect();
+            gone.iter().chain(joined.iter().map(|shown| &shown.part)).filter_map(shape).chain(joined.iter().map(|shown| shown.ground)).collect();
         // The areas that each shape that changes is made of now.
         let mut now: BTreeMap<usize, Vec<Polygon>> = BTreeMap::new();
         for (at, area) in self.0.iter().enumerate().filter(|(at, _)| !gone.contains(at)) {
-            let home = joined.iter().find(|(part, _)| *part == at).map_or(area.shape, |(_, ground)| *ground);
+            let home = joined.iter().find(|shown| shown.part == at).map_or(area.shape, |shown| shown.ground);
             if changed.contains(&home) {
                 now.entry(home).or_default().push(area.part.clone());
             }

@@ -314,6 +314,11 @@ fn req_auto_266_a_hole_shows_a_ground_of_its_own_colour_that_holds_its_letter() 
     let green = Thread::new(Rgb::new(0, 160, 0));
     assert_eq!(on_ground(&green, &green), ["letter", "outline", "white"]);
     assert_eq!(on_ground(&green, &BLUE), ["hole", "letter", "outline", "white"]);
+    // With a green patch between the white and the letter, the letter's hole isn't the white's.
+    let mut between = seal();
+    between.insert(4, area("patch", &green, &[&of((15.0, 10.0), (35.0, 30.0)), &hole((20.0, 15.0), (30.0, 25.0))]));
+    between[5] = area("white", &WHITE, &[&of((7.0, 7.0), (43.0, 33.0)), &hole((15.0, 10.0), (35.0, 30.0))]);
+    assert_eq!(names(between), ["hole", "letter", "outline", "patch", "white"]);
     // Beside a ground, and not on it, the letter's hole is a shape of its own.
     let beside = vec![
         area("ground", &RED, &[&of((0.0, 0.0), (20.0, 30.0)), &hole((2.0, 2.0), (6.0, 6.0))]),
@@ -322,6 +327,51 @@ fn req_auto_266_a_hole_shows_a_ground_of_its_own_colour_that_holds_its_letter() 
         area("hole", &RED, &[&of((22.0, 2.0), (28.0, 8.0))]),
     ];
     assert_eq!(names(beside), ["dot", "ground", "hole", "letter"]);
+}
+
+/// A circle round (10, 10), its corners as an outline's or as a hole's.
+fn round(radius: f64, hole: bool) -> Vec<(f64, f64)> {
+    let mut ring: Vec<(f64, f64)> = (0..24)
+        .map(|at| std::f64::consts::TAU * f64::from(at) / 24.0)
+        .map(|turn| (10.0 + radius * turn.cos(), 10.0 + radius * turn.sin()))
+        .collect();
+    if hole {
+        ring.reverse();
+    }
+    ring
+}
+
+#[test]
+fn req_auto_266_a_letter_sews_on_the_ground_that_its_hole_shows() {
+    // A bold `o` 4 mm high, whose hole would be closed under what fills it, as a broad shape's is: it would sew first, and its
+    // ground over its rim.
+    let elements = vec![
+        area("letter", &RED, &[&round(2.0, false), &round(0.8, true)]),
+        area("hole", &WHITE, &[&round(0.8, false)]),
+        area("ground", &WHITE, &[&of((0.0, 0.0), (30.0, 20.0)), &round(2.0, true)]),
+        area("beside", &BLUE, &[&of((30.0, 0.0), (60.0, 20.0))]),
+    ];
+    let design = Design::new(unbased(elements), DesignSettings::default()).unwrap();
+    let (out, _) = digitized(&design, &Budget::DEFAULT);
+    let order: Vec<&str> = out.iter().map(|element| element.id.as_str().split('#').next().unwrap()).filter(|id| *id != "beside").collect();
+    let (letter, ground) = (order.iter().position(|id| *id == "letter"), order.iter().rposition(|id| *id == "ground"));
+    assert!(ground.is_some() && ground < letter && !order.contains(&"hole"), "{order:?}");
+}
+
+#[test]
+fn req_auto_266_the_ground_in_a_frame_is_a_shape_of_its_own() {
+    // A blue ring on green with green in it, 3 mm wide round a room `high` mm high: a letter, and from 15 mm on a frame.
+    let green = Thread::new(Rgb::new(0, 160, 0));
+    let ring = |high: f64| {
+        let (inner, outer) = ((23.0, 10.0 + high), (26.0, 13.0 + high));
+        names(vec![
+            area("ring", &BLUE, &[&of((4.0, 7.0), outer), &hole((7.0, 10.0), inner)]),
+            area("inside", &green, &[&of((7.0, 10.0), inner)]),
+            area("ground", &green, &[&of((0.0, 0.0), (40.0, 40.0)), &hole((4.0, 7.0), outer)]),
+        ])
+    };
+    assert_eq!(ring(14.9), ["ground", "ring"]);
+    assert_eq!(ring(15.0), ["ground", "inside", "ring"]);
 }
 
 #[test]
