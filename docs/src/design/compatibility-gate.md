@@ -65,8 +65,9 @@ that stopped `main`'s build: its `craft-pathops` calls a method that only the pa
 the gate copies the table of the version under test into its copy of the manifest
 (`xtask/src/compat/patches.rs`), and the run says so.
 
-The host asks the caller which effect records a filter may give an object. Its releases hand that rule the
-records and the object, and `main` (`5b495e8287`) hands it the document first. The tests' rule fits both.
+A caller of the host gives it the rule that admits the effect records a filter returns. In VectorCraft's
+releases that rule takes the records and the object, and on `main` (`5b495e8287`) the document first. The
+tests' rule fits both.
 
 The tests check:
 
