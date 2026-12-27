@@ -33,16 +33,18 @@ const ON_SEGMENT: f64 = 1e-9;
 /// width, the scale for nearness.
 pub(super) fn boundary(ring: &[Point], half: f64, meter: &mut Meter) -> Result<Vec<Vec<(Point, Point)>>, Exhausted> {
     let pieces = cut(ring, half * ON_SEGMENT, meter)?;
+    // How near another piece comes matters only far within the half width, and a box farther away says so for less work.
+    let boxes: Vec<Grown> = pieces.iter().map(|&(a, b)| Grown::of(a, b, half)).collect();
     let mut edges = Vec::new();
     let mut seen = BTreeSet::new();
     for (k, &(p, q)) in pieces.iter().enumerate() {
         let span = length(p, q);
         let middle = p.lerp(q, 0.5);
         let mut beside = half * BESIDE;
-        for (j, &(a, b)) in pieces.iter().enumerate() {
-            meter.charge(1)?;
-            // Far nearer than the half width matters here, and most pieces lie farther: their boxes say so for less.
-            if !boxes_meet(middle, middle, a, b, half) {
+        let here = Grown::of(middle, middle, half);
+        meter.charge(pieces.len() as u64)?;
+        for (j, (&(a, b), there)) in pieces.iter().zip(&boxes).enumerate() {
+            if !here.meets(there) {
                 continue;
             }
             let gap = to_side(middle, a, b);
@@ -94,11 +96,13 @@ fn winding(segments: impl Iterator<Item = (Point, Point)>, p: Point) -> i64 {
 /// segment within `near` of another segment, and farther than `near` from both its ends, counts as on it.
 fn cut(ring: &[Point], near: f64, meter: &mut Meter) -> Result<Vec<(Point, Point)>, Exhausted> {
     let segments: Vec<(Point, Point)> = ring.windows(2).map(|pair| (pair[0], pair[1])).collect();
+    let boxes: Vec<Grown> = segments.iter().map(|&(a, b)| Grown::of(a, b, near)).collect();
     let mut cuts: Vec<Vec<Point>> = vec![Vec::new(); segments.len()];
-    for (i, &(a, b)) in segments.iter().enumerate() {
-        for (j, &(c, d)) in segments.iter().enumerate().skip(i + 1) {
-            meter.charge(1)?;
-            if !boxes_meet(a, b, c, d, near) {
+    for (i, (&(a, b), own)) in segments.iter().zip(&boxes).enumerate() {
+        let later = segments.iter().zip(&boxes).enumerate().skip(i + 1);
+        meter.charge(later.len() as u64)?;
+        for (j, (&(c, d), other)) in later {
+            if !own.meets(other) {
                 continue;
             }
             // Segments that cross or touch are cut where they meet. Where they overlap, the ends of the
@@ -142,12 +146,25 @@ fn cut(ring: &[Point], near: f64, meter: &mut Meter) -> Result<Vec<(Point, Point
     Ok(pieces)
 }
 
-/// Whether the boxes around the segments `a`–`b` and `c`–`d`, grown by `near`, meet.
-pub(super) fn boxes_meet(a: Point, b: Point, c: Point, d: Point, near: f64) -> bool {
-    a.x().max(b.x()) + near >= c.x().min(d.x())
-        && c.x().max(d.x()) + near >= a.x().min(b.x())
-        && a.y().max(b.y()) + near >= c.y().min(d.y())
-        && c.y().max(d.y()) + near >= a.y().min(b.y())
+/// The box around a segment, with how near to it counts as on it. Every segment of a ring is asked about every other,
+/// so each box is made once.
+pub(super) struct Grown {
+    /// Its least x and y.
+    low: (f64, f64),
+    /// Its greatest x and y, grown by how near counts.
+    high: (f64, f64),
+}
+
+impl Grown {
+    /// The box around the segment from `a` to `b`, grown by `near`.
+    pub(super) fn of(a: Point, b: Point, near: f64) -> Grown {
+        Grown { low: (a.x().min(b.x()), a.y().min(b.y())), high: (a.x().max(b.x()) + near, a.y().max(b.y()) + near) }
+    }
+
+    /// Whether the 2 boxes, one of them grown, meet.
+    pub(super) fn meets(&self, other: &Grown) -> bool {
+        self.high.0 >= other.low.0 && other.high.0 >= self.low.0 && self.high.1 >= other.low.1 && other.high.1 >= self.low.1
+    }
 }
 
 /// `edges` joined end to end into rings, each started at the first edge not yet used. Where several unused

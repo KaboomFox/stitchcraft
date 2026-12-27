@@ -12,6 +12,7 @@ docs` rewrites them, and CI fails when one is stale.
 | [Diagnostic codes](diagnostics.md) | generated from the diagnostics registry |
 | [Font settings](font-settings.md) | generated from the font reader's table of the keys of `font.json` |
 | [Glossary](glossary.md) | hand-written |
+| [SVG features](svg-features.md) | hand-written |
 | [VectorCraft compatibility](compatibility.md) | generated from the compatibility gate's record, `compat/supported.toml` |
 | [Parameters](params.md) (one page per stitch type) | generated from the parameter registry |
 | [Automatic digitizing's rules](auto-rules.md) | generated from the rules and styles in `stitchcraft-engine`'s `auto::rules` |

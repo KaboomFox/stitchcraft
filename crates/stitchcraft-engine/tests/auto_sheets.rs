@@ -311,9 +311,9 @@ fn req_auto_007_ts13c_the_columns_on_the_face_cover_the_edges_of_the_areas_under
         let (radius, half) = ((eye.max().x() - eye.min().x()) / 2.0, width("ts13c:auto:face:eye-lines") / 2.0);
         edges.extend([circle(middle(eye), radius - half), circle(middle(eye), radius + half)]);
     }
-    // With its lines sewn clean the areas lie under the columns by their pull compensation, and the edges stay covered when
-    // the thread pulls in by that much (`REQ-AUTO-260`).
-    let covered = edge_coverage(&edges, plan, rules().auto_pull_compensation_mm.get());
+    // With its lines sewn clean the areas lie 0.6 mm under the columns, and the edges stay covered when the thread pulls in
+    // by that much and a little more (`REQ-AUTO-260`).
+    let covered = edge_coverage(&edges, plan, 0.7);
     assert!(covered > 0.99, "{covered}");
     // With its lines whole they do when it pulls in by the whole overlap, which clean lines wouldn't stand.
     let whole = design.elements().iter().map(|element| if element.automatic { whole_lines(element.clone()) } else { element.clone() }).collect();

@@ -33,6 +33,7 @@ pub(crate) use generator::{Meet, segments_meet};
 
 use stitchcraft_core::{Exhausted, Meter, Point};
 
+use self::boundary::Grown;
 use crate::design::Join;
 use crate::normalize::near::to_side;
 
@@ -142,12 +143,14 @@ fn sections_of(ring: &[(Point, Point)], raw: &[Point], near: f64, meter: &mut Me
     // The walk starts at the piece placed first when it was placed, before any later segment moved it on.
     let mut place: Vec<Option<f64>> = vec![None; ring.len()];
     let mut first: Option<(usize, f64)> = None;
+    let boxes: Vec<Grown> = ring.iter().map(|&(p, q)| Grown::of(p, q, near)).collect();
     for (i, pair) in raw.windows(2).enumerate() {
         let (r0, r1) = (pair[0], pair[1]);
         let mut least: Option<(usize, f64)> = None;
-        for (k, &(p, q)) in ring.iter().enumerate() {
-            meter.charge(1)?;
-            if boundary::boxes_meet(p, q, r0, r1, near)
+        let along = Grown::of(r0, r1, near);
+        meter.charge(ring.len() as u64)?;
+        for (k, (&(p, q), piece)) in ring.iter().zip(&boxes).enumerate() {
+            if along.meets(piece)
                 && to_side(p, r0, r1) <= near
                 && to_side(q, r0, r1) <= near
                 && let Some(slot) = place.get_mut(k)

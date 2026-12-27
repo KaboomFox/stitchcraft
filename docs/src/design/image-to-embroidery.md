@@ -711,40 +711,40 @@ A drawing with each of these, with the setting off and on:
 - **A line that goes back over itself sews once.** It starts where it folds. A short way back, as in a mouth drawn 2 mm
   wide, is left out.
 - **A fill's own border is part of the fill.** What shows of it joins the fill's region, and the rows cover it.
-- **A fill is cut away under a line on it.** It stays under the line's edge by its pull compensation, 0.4 mm. The rows pull in by about that much, so it needs to
-  lie no farther in. A fill drawn to the middle of its outline no longer looks out past the outline either.
+- **A fill is cut away under a line on it.** It stays 0.6 mm under the line's edge. The rows pull in by about 0.4 mm. Of 0.4, 0.6 and
+  0.8 mm, 0.6 made planning take out the least satin. It also leaves some room for a stronger pull. A fill drawn to the middle of its outline no longer looks out past the outline either.
   `auto_column_overlap_mm` sets another length.
 - **A line is hardly widened for the pull**, by 0.15 mm on each side at the most. By its own share a line 2.5 mm wide sewed 3 mm wide, and
   now it sews 2.8.
 
 A [frame of a traced picture](#frames-sew-as-satin) sews as before, and so does every picture traced in flat colours.
 
-Measured on 2026-12-26 against `main` at `6476bfc9`, on 60 drawings made by people under open licences, half of them with
+Measured on 2026-12-27 against `main` at `944d8645`, on 60 drawings made by people under open licences, half of them with
 outlines. Each was sewn at 3 sizes, and 32 to 33 of the 60 change:
 
 | Measure | 40 mm, before and now | 90 mm | 120 mm |
 |---|---:|---:|---:|
-| satin on top that planning took out | 1,826, 6 mm | 8,678, 82 mm | 15,255, 215 mm |
-| points of satin that planning pulled in | 1,401, 183 | 3,294, 251 | 4,428, 259 |
+| satin on top that planning took out | 1,826, 40 mm | 8,678, 106 mm | 15,255, 196 mm |
+| points of satin that planning pulled in | 1,401, 232 | 3,294, 296 | 4,428, 266 |
 | plans above 4 fills, by planning's measure | 2, 0 | 9, 0 | 9, 0 |
-| cloth above 4 fills, read at places 0.1 mm apart | 65, 11 mm² | 136, 2 mm² | 176, 3 mm² |
-| thread outside the drawing | 371, 296 mm² | 1,695, 1,270 mm² | 3,014, 2,058 mm² |
-| jumps of 3 mm or longer in the same thread | 161, 165 | 257, 266 | 305, 319 |
-| cloth left bare | 540, 542 mm² | 2,612, 2,653 mm² | 4,653, 4,748 mm² |
-| the same with the thread pulled in by 0.4 mm | 595, 612 mm² | 2,744, 2,836 mm² | 4,879, 5,020 mm² |
+| cloth above 4 fills, read at places 0.1 mm apart | 65, 11 mm² | 136, 5 mm² | 176, 4 mm² |
+| thread outside the drawing | 370, 324 mm² | 1,695, 1,268 mm² | 3,014, 2,072 mm² |
+| jumps of 3 mm or longer in the same thread | 165, 165 | 255, 261 | 303, 316 |
+| cloth left bare | 540, 541 mm² | 2,612, 2,646 mm² | 4,653, 4,748 mm² |
+| the same with the thread pulled in by 0.4 mm | 595, 599 mm² | 2,744, 2,808 mm² | 4,879, 5,017 mm² |
 
 326 plans of logos and patches, 85 pages of words and 24 photos laid flat sew the same file, byte for byte. Of 154 other
 drawings 11 change, all with slimmer borders, and none is newly above 4 fills. The experiment behind the rules was judged blind on 49 pairs together
 with 2 rules that M13.128 adds. On 29 the new way was better and on 17 level. On 3 it was worse, each time for its jumps.
 
-What gets worse: up to 5 % more jumps of 3 mm or longer, since pieces of lines start and end elsewhere. When the thread
-pulls in by 0.4 mm, 3 % more cloth shows. In the experiment all of it was the outer tenth of a millimetre of the lines themselves. There is less to
-spare for a stronger pull. On the face of TS-13C no edge between a fill and its line opens up to a pull of 0.5 mm. At
-0.6 mm 9 % of their length opens and at 1 mm half of it, where with whole lines none did. A line sews narrower than it did,
+What gets worse: up to 4 % more jumps of 3 mm or longer, since pieces of lines start and end elsewhere. When the thread
+pulls in by 0.4 mm, up to 3 % more cloth shows. In the experiment all of it was the outer tenth of a millimetre of the lines themselves. There is less to
+spare for a stronger pull. On the face of TS-13C no edge between a fill and its line opens up to a pull of 0.7 mm. At
+0.8 mm 7 % of their length opens and at 1 mm 31 %, where with whole lines none did. A line sews narrower than it did,
 and only [a sewn piece](../plan/machine-testing.md) can tell whether 0.15 mm makes up for the pull.
 
 2 other ways were tried and left out. A fill that stops at the middle of its line piled its rows' turns there. One that
-stops short of the line's far edge sewed thicker than one cut 0.4 mm inside the near edge.
+stops short of the line's far edge sewed thicker than one cut inside the near edge.
 
 ### Letters joined at their foot
 

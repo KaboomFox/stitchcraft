@@ -572,9 +572,9 @@ requirements = ["REQ-SVG-001"]
 [[deviation]]
 id = "DEV-SVG-004"
 area = "svg"
-summary = "A switch element draws only its first child that passes its conditions, as a viewer does, under the transforms of the switch and of every element above it. Ink/Stitch sews every child of a switch, and follows transforms up through groups and links only, so it drops those of the switch and of the elements above it."
-reason = "The design is what a viewer shows, where it shows it (REQ-SVG-001). Ink/Stitch's walk and transforms were read at d59c9ab (lib/elements/utils/nodes.py: iterate_nodes; lib/svg/path.py: compose_parent_transforms)."
-requirements = ["REQ-SVG-001"]
+summary = "A switch element draws only its first child that passes its conditions, as a viewer does, under the transforms of the switch and of every element above it. Ink/Stitch sews every child of a switch, and follows transforms up through groups and links only, so it drops those of the switch and of the elements above it. An element for another language than English, or that needs an extension, is left out in a switch and outside one."
+reason = "The design is what a viewer shows, where it shows it (REQ-SVG-001, REQ-SVG-021). Ink/Stitch's walk and transforms were read at d59c9ab (lib/elements/utils/nodes.py: iterate_nodes; lib/svg/path.py: compose_parent_transforms)."
+requirements = ["REQ-SVG-001", "REQ-SVG-021"]
 
 [[deviation]]
 id = "DEV-SVG-005"
@@ -635,7 +635,7 @@ requirements = ["REQ-SVG-001"]
 [[deviation]]
 id = "DEV-SVG-013"
 area = "svg"
-summary = "A gradient paints in its first stop's colour, a radial one and a stroke's too, and a pattern in the colour written after it, or not at all when none is, each with SC-W0802. Ink/Stitch sews a fill's linear gradient in its first stop, and an Inkscape swatch, a gradient of one stop, in its colour, but every other gradient and every pattern in black, whatever colour is written after it."
+summary = "Without automatic digitizing, a gradient paints in its first stop's colour, a radial one and a stroke's too, and a pattern in the colour written after it, or not at all when none is, each with SC-W0802. Ink/Stitch sews a fill's linear gradient in its first stop, and an Inkscape swatch, a gradient of one stop, in its colour, but every other gradient and every pattern in black, whatever colour is written after it."
 reason = "A thread of the colour the drawing shows most of is nearer the drawing than black, and a pattern's colours are many, so the designer chooses one (SC-W0802's hint). Ink/Stitch at d59c9ab, run as a black box (ADR-0001, decision 6), sewed a radial gradient's fill, a linear gradient's stroke and a pattern's fill, with a colour after it and without, in black; it reads them so in lib/elements/element.py (_get_color) and lib/elements/fill_stitch.py (color), and its thread colours take what is no colour as black (lib/threads/color.py)."
 requirements = ["REQ-SVG-001"]
 
@@ -736,6 +736,20 @@ area = "svg"
 summary = "A linear gradient is placed as a viewer places it: in shares of the shape's bounding box unless its gradientUnits are userSpaceOnUse, and with the x1, y1, x2 and y2 and the units of the gradients its href names where it doesn't give them. Ink/Stitch reads the gradient's own x1, y1, x2 and y2 as user units whatever its units, 0 for one it leaves out, and reads none from the gradient its href names. A gradient without a vector of its own then has one of no length at the origin, and Ink/Stitch sews the whole fill in its last colour."
 reason = "The SVG reader takes the drawing as a viewer shows it (docs/src/design/svg-input.md), and Inkscape's own gradients keep their stops in one gradient and their vector, in user space, in another that names it. Ink/Stitch's reading was read at d59c9ab (lib/stitches/linear_gradient_fill.py, the gradient's vector from inkex). Run as a black box (ADR-0001, decision 6) on a square under a gradient without x1, y1, x2 and y2, and on one whose vector is in the gradient it names, it sewed both squares in the last colour."
 requirements = ["REQ-SVG-014"]
+
+[[deviation]]
+id = "DEV-SVG-028"
+area = "svg"
+summary = "What a nested svg element holds is drawn in its viewport, as a viewer draws it: moved to its x and y, scaled by its viewBox and cut to its size. Ink/Stitch follows transforms up through groups and links only, so it sews the shapes of a nested svg element where they would lie at the root, whole and unscaled."
+reason = "The design is what a viewer shows, where it shows it (REQ-SVG-022). How Ink/Stitch follows transforms was read at d59c9ab for DEV-SVG-004 (lib/svg/path.py: compose_parent_transforms); a file with a nested svg element was not run in it."
+requirements = ["REQ-SVG-022"]
+
+[[deviation]]
+id = "DEV-SVG-029"
+area = "svg"
+summary = "A transform written as a CSS property, in a style attribute or a style sheet, and a transform-origin place an element as a viewer places it. Ink/Stitch takes an element's transform from its transform attribute alone, so it sews such an element where it would lie without them."
+reason = "The design is what a viewer shows, where it shows it (REQ-SVG-023). Inkscape writes transform attributes alone, so no design made in it sews otherwise. Neither inkex's source nor a run of Ink/Stitch was at hand to check this entry; no file of the differential has such a transform."
+requirements = ["REQ-SVG-023"]
 
 [[deviation]]
 id = "DEV-FONT-001"

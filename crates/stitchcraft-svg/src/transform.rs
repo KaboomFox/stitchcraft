@@ -5,9 +5,11 @@
 //! StitchCraft's output must be the same everywhere (`docs/src/design/determinism.md`). Rotations and
 //! skews therefore use `stitchcraft_core::math`.
 
+use std::str::FromStr;
 use stitchcraft_core::math;
 use stitchcraft_core::units::{MM_PER_INCH, MM_PER_SVG_PX};
-use svgtypes::{Align, AspectRatio, Length, LengthUnit, TransformListParser, TransformListToken, ViewBox};
+
+use svgtypes::{Align, Angle, AspectRatio, Length, LengthUnit, Number, TransformListParser, TransformListToken, ViewBox};
 
 /// How far apart, as a fraction, a map's stretches of 2 directions may be and still count as alike: far
 /// more than rounding makes of a rotation, far less than any scale a drawing gives on purpose.
@@ -42,6 +44,11 @@ impl Affine {
     pub fn rotate(degrees: f64) -> Affine {
         let (sin, cos) = math::sin_cos(math::to_radians(degrees));
         Affine { a: cos, b: sin, c: -sin, d: cos, e: 0.0, f: 0.0 }
+    }
+
+    /// A turn that takes the x axis the way (`x`, `y`) points, a direction 1 long.
+    pub const fn towards(x: f64, y: f64) -> Affine {
+        Affine { a: x, b: y, c: -y, d: x, e: 0.0, f: 0.0 }
     }
 
     /// A skew along x by `degrees`.
@@ -87,6 +94,12 @@ impl Affine {
         let (x, y) = (math::hypot(self.a, self.b), math::hypot(self.c, self.d));
         let square = (self.a * self.c + self.b * self.d).abs();
         (x - y).abs() <= EVEN * x.max(y) && square <= EVEN * x * y
+    }
+
+    /// This map with (`x`, `y`) in the place of the origin, as `transform-origin` has it: the point stays where it
+    /// is under a turn or a scale.
+    pub fn about(self, (x, y): (f64, f64)) -> Affine {
+        Affine::translate(x, y).after(self).after(Affine::translate(-x, -y))
     }
 
     /// Whether the map mirrors what it draws: a turn that runs clockwise runs the other way after it. Its
@@ -147,6 +160,84 @@ pub fn parse(text: &str) -> Result<Affine, String> {
         map = map.after(next);
     }
     if map.is_finite() { Ok(map) } else { Err("its numbers are too large".to_string()) }
+}
+
+/// The map of the CSS `transform` property's value `text` (CSS Transforms 1), which a `style` attribute or a style
+/// sheet writes otherwise than SVG's attribute: its lengths and angles have units, as `translate(10px, 5%)
+/// rotate(45deg)`, and `none` is no transform. A percentage is of `viewport`, the width and height of the
+/// viewport in user units. The reason when `text` is no such list; a transform in 3 dimensions isn't read.
+pub fn parse_css(text: &str, viewport: (f64, f64)) -> Result<Affine, String> {
+    let mut map = Affine::IDENTITY;
+    let mut rest = text.trim();
+    if rest.eq_ignore_ascii_case("none") {
+        return Ok(map);
+    }
+    if rest.is_empty() {
+        return Err("it is empty".to_string());
+    }
+    while !rest.is_empty() {
+        let read = rest.split_once('(').and_then(|(name, after)| after.split_once(')').map(|(arguments, after)| (name, arguments, after)));
+        let Some((name, arguments, after)) = read else { return Err(format!("`{}` is not a transform", short(rest))) };
+        let name = name.trim();
+        map = map.after(function(&name.to_ascii_lowercase(), arguments, viewport).ok_or_else(|| format!("`{}` doesn't read", short(name)))?);
+        rest = after.trim_start();
+    }
+    if map.is_finite() { Ok(map) } else { Err("its numbers are too large".to_string()) }
+}
+
+/// The start of `text`, as a message quotes it.
+fn short(text: &str) -> String {
+    text.chars().take(24).collect()
+}
+
+/// The map of the CSS transform function `name`, in small letters, of `arguments`.
+fn function(name: &str, arguments: &str, (width, height): (f64, f64)) -> Option<Affine> {
+    let given: Vec<&str> = arguments.split(|c: char| c == ',' || c.is_whitespace()).filter(|part| !part.is_empty()).collect();
+    // CSS reads no length or angle without its unit, but 0, where SVG's attribute reads user units and degrees.
+    let measured = |text: &str, zero: bool| zero || text.ends_with(|c: char| c == '%' || c.is_ascii_alphabetic());
+    let length = |text: &str, reference: f64| {
+        Length::from_str(text).ok().filter(|length| measured(text, length.number == 0.0)).map(|length| user_units(length, reference))
+    };
+    let number = |text: &str| Number::from_str(text).ok().map(|number| number.0);
+    let angle = |text: &str| Angle::from_str(text).ok().filter(|angle| measured(text, angle.number == 0.0)).map(|angle| angle.to_degrees());
+    Some(match (name, given.as_slice()) {
+        ("matrix", [a, b, c, d, e, f]) => Affine { a: number(a)?, b: number(b)?, c: number(c)?, d: number(d)?, e: number(e)?, f: number(f)? },
+        ("translate" | "translatex", [x]) => Affine::translate(length(x, width)?, 0.0),
+        ("translate", [x, y]) => Affine::translate(length(x, width)?, length(y, height)?),
+        ("translatey", [y]) => Affine::translate(0.0, length(y, height)?),
+        ("scale", [both]) => Affine::scale(number(both)?, number(both)?),
+        ("scale", [x, y]) => Affine::scale(number(x)?, number(y)?),
+        ("scalex", [x]) => Affine::scale(number(x)?, 1.0),
+        ("scaley", [y]) => Affine::scale(1.0, number(y)?),
+        ("rotate", [turn]) => Affine::rotate(angle(turn)?),
+        ("skew" | "skewx", [x]) => Affine::skew_x(angle(x)?),
+        ("skew", [x, y]) => Affine { b: math::tan(math::to_radians(angle(y)?)), ..Affine::skew_x(angle(x)?) },
+        ("skewy", [y]) => Affine::skew_y(angle(y)?),
+        _ => return None,
+    })
+}
+
+/// The point the `transform-origin` property's value `text` names, in user units: 1 or 2 lengths, percentages of
+/// `viewport` or the keywords `left`, `center`, `right`, `top` and `bottom`, which may come in either order. A
+/// third value is a depth, which a drawing doesn't have. `None` when it doesn't read.
+pub fn origin(text: &str, (width, height): (f64, f64)) -> Option<(f64, f64)> {
+    let words: Vec<String> = text.split_ascii_whitespace().map(str::to_ascii_lowercase).collect();
+    let (first, second) = match words.as_slice() {
+        [one] => (one.as_str(), "center"),
+        [first, second] | [first, second, _] => (first.as_str(), second.as_str()),
+        _ => return None,
+    };
+    let down = |word: &str| matches!(word, "top" | "bottom");
+    let across = |word: &str| matches!(word, "left" | "right");
+    let (x, y) = if down(first) || across(second) { (second, first) } else { (first, second) };
+    let place = |word: &str, (least, most): (&str, &str), size: f64| match word {
+        "center" => Some(size / 2.0),
+        _ if word == least => Some(0.0),
+        _ if word == most => Some(size),
+        _ => Length::from_str(word).ok().map(|length| user_units(length, size)),
+    };
+    let at = (place(x, ("left", "right"), width)?, place(y, ("top", "bottom"), height)?);
+    [at.0, at.1].iter().all(|place| place.is_finite()).then_some(at)
 }
 
 /// A length in user units (CSS pixels), for lengths written with a unit: `10mm` is 37.8 user units.

@@ -205,11 +205,11 @@ mod tests {
         // `REQ-AUTO-053`) the digitized halves jump where they sewed across fabric or another colour, each jump
         // with its locks: TS-13B sews 14,378, TS-13C 9,973, TS-13D 19,533 and TS-13E 5,918. With the bends and corners of a
         // line's column closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`) TS-13C sews 10,052.
-        // With its lines sewn clean and widened less (M13.127, `REQ-AUTO-261`) it sews 9,731.
+        // With its lines sewn clean and widened less (M13.127, `REQ-AUTO-261`) it sews 9,796.
         let recorded = [
             ("TS-13A", [126.001, 167.98], 23_777),
             ("TS-13B", [110.511, 148.4], 14_378),
-            ("TS-13C", [111.146, 107.75], 9_731),
+            ("TS-13C", [111.148, 107.75], 9_796),
             ("TS-13D", [89.8, 100.4], 19_533),
             ("TS-13E", [23.998, 108.395], 5_918),
         ];

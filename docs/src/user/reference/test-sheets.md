@@ -363,7 +363,7 @@ After sewing, check:
 
 ## TS-13C — Pictures digitized automatically: lines, and shapes in parts
 
-111.2 × 107.8 mm · 9731 stitches, 31 jumps, 30 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+111.2 × 107.8 mm · 9796 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -376,7 +376,7 @@ Threads: Flesh Pink, White, Black, Deep Gold, Red, Red (stop), Flesh Pink, Flesh
 After sewing, check:
 
 - The top half is digitized automatically, and the bottom half is the same shapes sewn as drawn, in paint order. The bottom half sews first, and the machine stops between them. Left to right: a face drawn with black lines, a star, and a balloon on its string.
-- The bottom half changes thread 4 times and jumps 14 times, the top half 4 and 17 times. The base layer's thread and pieces are among the top half's. How long does each half take?
+- The bottom half changes thread 4 times and jumps 14 times, the top half 4 and 16 times. The base layer's thread and pieces are among the top half's. How long does each half take?
 - The face's outline is 4 mm wide, its eyes' 2 mm and its brows' 1 mm. On the top half, the outlines sew as satin columns and the brows as triple runs. Do the columns cover the edges of the pink and white areas beside them? Do the triple runs look as wide as the brows are drawn?
 - The smile is 2 mm wide with round caps, and on the top half its column ends square, 1 mm past each end of its line, where the round cap ends. How far does its corner show past the round end?
 - The pupils are small rings, and the 3 hairs hairpins, which turn more tightly than they are wide: the top half fills them. How solid do they sew beside the columns round them?

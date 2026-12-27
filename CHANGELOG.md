@@ -23,11 +23,21 @@ What a user can do with this version, before its first release. The entries belo
 - M13.127: a drawing's lines sew clean ([design](docs/src/design/image-to-embroidery.md#lines-sew-clean), `REQ-AUTO-258` to
   `REQ-AUTO-261`). People draw lines that other shapes hide, and each sewed under the line on top, which came out ragged.
   A line now sews only where it shows, and once where it goes back over itself. A border in a fill's own colour is part of the fill, a
-  fill lies 0.4 mm under a line's edge, and a line sews at most 0.15 mm wider on each side than it is drawn. On 60
-  drawings 90 mm large planning takes 82 mm of satin off the top where it took 8,678, and none sews over 4 fills where 9 did. 9 more
-  jumps of 3 mm or longer are sewn, 266 for 257. A new setting, `auto_clean_lines`, on by default; off sews
-  as before. Golden file: `testsheets/TS-13C.pes`, whose drawn lines sew slimmer, in 9,731 stitches
-  for 10,052, with 1 jump more.
+  fill lies 0.6 mm under a line's edge, and a line sews at most 0.15 mm wider on each side than it is drawn. On 60
+  drawings 90 mm large planning takes 106 mm of satin off the top where it took 8,678, and none sews over 4 fills where 9 did. 6 more
+  jumps of 3 mm or longer are sewn, 261 for 255. A new setting, `auto_clean_lines`, on by default; off sews
+  as before. Golden file: `testsheets/TS-13C.pes`, whose drawn lines sew slimmer, in 9,796 stitches
+  for 10,052.
+- M8.15: an SVG file's dashes, see-through paints, gradients and markers sew as a browser shows them
+  ([what sews](docs/src/user/reference/svg-features.md), [design](docs/src/design/svg-input.md#paints-and-lines-of-an-automatic-element),
+  `REQ-SVG-018` to `REQ-SVG-026`). With `--auto` a dashed line sews its dashes, where it sewed solid without a word. A
+  see-through shape sews in the colour it shows over what is beneath it, where it sewed in its full colour. A gradient sews in
+  the colour it shows on average, where a fade from white to green sewed white. Arrowheads sew, and a stroke of no width doesn't.
+  Colours worked out a shade apart share a thread. This gets worse: a sun drawn as the bright middle of a gradient
+  disappears in the average colour of its glow.
+  A shape with Ink/Stitch's settings, and any shape without `--auto`, sews as before, and `SC-W0802` now says what the drawing
+  shows otherwise. For every shape, a nested `<svg>`, a `transform` in a style and `transform-origin` place what they hold.
+  A `<switch>` draws the child that a browser set to English shows. Blend modes are named. Of 342 sample drawings 75 change. The golden files stay as they were.
 - M13.126: the thin letters of a picture and the dots of its letters are sewn
   ([design](docs/src/design/image-to-embroidery.md#thin-letters-and-the-dots-of-letters), `REQ-AUTO-255` to `REQ-AUTO-257`).
   A light I and the dot of an i are smaller than the smallest area, so they merged into the ground or were left out. A

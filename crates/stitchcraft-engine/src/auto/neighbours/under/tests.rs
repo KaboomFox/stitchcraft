@@ -617,8 +617,9 @@ fn req_auto_158_with_the_setting_at_the_overlap_an_area_takes_the_steps_it_took_
 
 /// The work the square of the case above needs on the steps an area took before the setting, counted when
 /// the case was written, and again when the window round an area (`REQ-AUTO-205`) added its looks at the
-/// shapes beside it: those steps charge as they did, and setting the columns apart charges more.
-const BEFORE_WORK: u64 = 24_632;
+/// shapes beside it: those steps charge as they did, and setting the columns apart charges more. Since M13.127 regions that are
+/// only taken away aren't joined first, and the same steps charge 20,464 where they charged 24,632.
+const BEFORE_WORK: u64 = 20_464;
 
 /// `REQ-AUTO-205`: the part of a neighbour that lies beyond the window round an area takes no part in the
 /// area's overlaps. The square from (0, 0) to (10, 10) meets an area sewn after it, a square to its right

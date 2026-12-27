@@ -49,17 +49,14 @@
 use std::ops::Range;
 
 use roxmltree::Node;
-use std::str::FromStr;
 use stitchcraft_core::{Code, Diagnostic};
 use stitchcraft_engine::common::{MIN_JUMP_STITCH_LENGTH, MIN_STITCH_LENGTH};
 use stitchcraft_params::{Kind as ParamKind, ParamSet, Value};
-use svgtypes::{AspectRatio, ViewBox};
 
-use super::{Axis, Context, MAX_HOPS, Reader};
+use super::{Axis, Context, Drawing, MAX_HOPS, Reader};
 use crate::inkstitch::{
     self, ANGLE, CLONE, CLONE_SETTINGS, Does, FLIP_ANGLE, IGNORE_OBJECT, INKSTITCH_NS, Place, STOP_AFTER, TRIM_AFTER, Tied, place,
 };
-use crate::style::Style;
 use crate::transform::{self, Affine};
 
 /// A command that applies to a node, and whether its place moves with the clone that shows the node.
@@ -76,6 +73,9 @@ pub(super) struct Frame<'a, 'input> {
     pub label: String,
     /// The element it shows.
     pub source: Node<'a, 'input>,
+    /// The clone, which gives what it shows its size; `None` for a marker, which is drawn in a frame too
+    /// ([`super::marker`]).
+    pub user: Option<Node<'a, 'input>>,
     /// The places of the source and of everything in it.
     pub within: Range<Place>,
     /// The map from where the source is drawn to where the clone draws it, in millimetres, which moves the
@@ -95,17 +95,11 @@ pub(super) struct Frame<'a, 'input> {
 const APPLIED: [&str; 5] = [IGNORE_OBJECT, TRIM_AFTER, STOP_AFTER, MIN_STITCH_LENGTH, MIN_JUMP_STITCH_LENGTH];
 
 impl<'a, 'input> Reader<'_, 'a, 'input> {
-    /// Draws what the clone `node`, labelled `label`, shows, as the module's docs say: `map` takes its user
-    /// space to millimetres, `style` and `clipped` are what it is drawn with, and `commands` the commands that
+    /// Draws what the clone `node`, labelled `label`, shows, as the module's docs say: `drawing` is
+    /// what it is drawn with, its own transform, style and clip path applied, and `commands` the commands that
     /// apply to it.
-    pub(super) fn cloned(
-        &mut self,
-        node: Node<'a, 'input>,
-        label: &str,
-        map: Affine,
-        (style, clipped): (&Style<'a>, Option<usize>),
-        commands: &[Applied],
-    ) -> Result<(), Diagnostic> {
+    pub(super) fn cloned(&mut self, node: Node<'a, 'input>, label: &str, drawing: Drawing<'a>, commands: &[Applied]) -> Result<(), Diagnostic> {
+        let map = drawing.map;
         self.unread_settings(node, label)?;
         // A link to nothing shows nothing, as in a viewer.
         let Some(source) = self.source(node) else { return Ok(()) };
@@ -146,6 +140,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         let frame = Frame {
             label: label.to_string(),
             source,
+            user: Some(node),
             within: self.within(source)?,
             moved,
             turn,
@@ -155,7 +150,8 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         let Some(parent) = source.parent() else { return Ok(()) };
         let start = self.elements.len();
         self.frames.push(frame);
-        let walked = self.walk(source.descendants(), parent.id(), Context::Shown { map: content, style: style.context(), clipped });
+        let walked =
+            self.walk(source.descendants(), parent.id(), Context::Shown(Drawing { map: content, style: drawing.style.context(), ..drawing }));
         self.frames.pop();
         walked?;
         self.sews(node, start, commands)
@@ -309,7 +305,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
 
     /// The places of `source` and of everything in it: up to the node after it in document order. A unit of
     /// work for each element looked at on the way.
-    fn within(&mut self, source: Node<'a, 'input>) -> Result<Range<Place>, Diagnostic> {
+    pub(super) fn within(&mut self, source: Node<'a, 'input>) -> Result<Range<Place>, Diagnostic> {
         for node in source.ancestors() {
             self.charge(1)?;
             if let Some(next) = node.next_sibling() {
@@ -330,7 +326,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
 
     /// The length `name` of the clone `node`, `label`, in user units: 0 when it is missing, and when it
     /// doesn't read, which `SC-W0804` names, as a viewer reads it.
-    fn at(&mut self, node: Node<'a, 'input>, name: &str, axis: Axis, label: &str) -> f64 {
+    pub(super) fn at(&mut self, node: Node<'a, 'input>, name: &str, axis: Axis, label: &str) -> f64 {
         match self.length(node, name, axis) {
             Ok(value) => value.unwrap_or(0.0),
             Err(text) => {
@@ -347,23 +343,11 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
     /// ignored, as a viewer ignores it, and named.
     fn view(&mut self, node: Node<'a, 'input>, symbol: Node<'a, 'input>, label: &str) -> Result<Option<Affine>, Diagnostic> {
         let name = symbol.attribute("id").unwrap_or_default();
-        let Some(text) = symbol.attribute("viewBox") else { return Ok(Some(Affine::IDENTITY)) };
-        let Ok(vb) = ViewBox::from_str(text) else {
-            let message = format!("The viewBox of `{name}`, which `{label}` shows, \"{text}\", is not 4 numbers of an area; it is ignored.");
-            self.unusable(label, message);
+        if !symbol.has_attribute("viewBox") {
             return Ok(Some(Affine::IDENTITY));
-        };
-        let aspect = match symbol.attribute("preserveAspectRatio").map(|text| (text, AspectRatio::from_str(text.trim()))) {
-            None => AspectRatio::default(),
-            Some((_, Ok(aspect))) => aspect,
-            Some((text, Err(_))) => {
-                let message = format!(
-                    "The preserveAspectRatio of `{name}`, which `{label}` shows, \"{text}\", is not an aspect ratio SVG names; it is \
-                     ignored, as a viewer ignores it."
-                );
-                self.unusable(label, message);
-                AspectRatio::default()
-            }
+        }
+        let Some((vb, aspect)) = self.view_box(symbol, &format!("`{name}`, which `{label}` shows"), label) else {
+            return Ok(Some(Affine::IDENTITY));
         };
         let (width, height) = (self.size(node, symbol, "width", Axis::X, label), self.size(node, symbol, "height", Axis::Y, label));
         if !(width > 0.0 && height > 0.0) {
@@ -378,7 +362,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
     /// The side `name` of a symbol's viewport, in user units: the clone `node`'s, `label`, or the `symbol`'s
     /// own, or else 100 % of the page's. One that doesn't read is ignored, as a viewer ignores it, and named
     /// with the element whose it is.
-    fn size(&mut self, node: Node<'a, 'input>, symbol: Node<'a, 'input>, name: &str, axis: Axis, label: &str) -> f64 {
+    pub(super) fn size(&mut self, node: Node<'a, 'input>, symbol: Node<'a, 'input>, name: &str, axis: Axis, label: &str) -> f64 {
         let whose = [format!("`{label}`,"), format!("`{}`, which `{label}` shows,", symbol.attribute("id").unwrap_or_default())];
         for (element, whose) in [node, symbol].into_iter().zip(whose) {
             match self.length(element, name, axis) {

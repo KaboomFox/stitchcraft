@@ -63,7 +63,7 @@ macro_rules! auto_codes {
         /// and sewn once. The running stitch or the satin column along a narrow part of an area covers that part
         /// as an area does: the areas of other shapes sewn before it are cut away under it, and when the shapes
         /// sewn after it cover the part whole it sews nothing. Under a satin column digitized from a stroke the area is cut
-        /// away too, its pull compensation inside the line's edge (`auto_clean_lines`). Under a line that runs it is sewn whole.
+        /// away too, 0.6 mm inside the line's edge (`auto_clean_lines`). Under a line that runs it is sewn whole.
         ///
         /// The message counts the areas that reach under others and those cut away. An area that the areas drawn
         /// or sewn after it cover whole sews nothing, and the message names it, as it does a narrow part's line and a line
