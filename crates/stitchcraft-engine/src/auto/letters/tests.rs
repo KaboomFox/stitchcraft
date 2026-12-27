@@ -346,7 +346,7 @@ fn req_font_061_2_strokes_nearer_than_the_narrowest_column_are_told_once() {
 }
 
 #[test]
-fn diag_sc_w1134_a_filled_part_near_a_column_is_told() {
+fn req_font_061_a_filled_part_near_a_column_is_told() {
     // A filled part 0.5 mm from a column lies nearer than a narrowest column of 0.8 mm, and not than one of 0.5 mm. Two filled
     // parts are no columns: they are not told.
     let parts = |filled| Parts { along: vec![along(vec![satin(1.0, 2.0)], Vec::new())], filled, ..Parts::default() };
