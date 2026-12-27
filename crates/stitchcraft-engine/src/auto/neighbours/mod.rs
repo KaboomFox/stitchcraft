@@ -215,6 +215,7 @@ pub(super) fn beside(
     let mut said = specks::merged(&mut shapes, marks, budget);
     // The base layer lies under the shapes as they are once the specks are merged, before any reaches under
     // another.
+    let kept: Vec<(ElementId, _)> = shapes.elements.iter().map(|element| (element.id.clone(), element.params.clone())).collect();
     let mut laid = base.map(|(rules, taken)| base::laid(&mut shapes, rules, taken, budget)).unwrap_or_default();
     // The base layer's thread is sewing when the elements that automatic digitizing made start. It sews in
     // the thread the order starts with, which is the largest area's where an order as good starts with it
@@ -231,6 +232,16 @@ pub(super) fn beside(
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
     }
+    // Experiment: a base layer in a much darker thread than the largest area's shows through it, so none is laid.
+    let light = |colour: stitchcraft_plan::Rgb| 3 * u32::from(colour.r) + 6 * u32::from(colour.g) + u32::from(colour.b);
+    if crate::xover("under") && under.zip(ordered.under).is_some_and(|(was, is)| light(is) + 500 < light(was)) {
+        laid.pieces.clear();
+        for element in &mut shapes.elements {
+            if let Some((_, params)) = kept.iter().find(|(id, _)| *id == element.id) {
+                element.params = params.clone();
+            }
+        }
+    }
     // A design in too many threads to go on with is only counted.
     let sews = shapes.elements.iter().enumerate().filter(|(index, _)| !shapes.left_out(*index)).map(|(_, element)| element);
     let turns = stopped::turns(laid.pieces.iter().chain(sews));
@@ -240,8 +251,11 @@ pub(super) fn beside(
     // they are sewn.
     let mut bold = BTreeSet::new();
     if !stops {
+        // Experiment: each detail that sews before the area round it, as drawn, by that area.
+        let early: Vec<(usize, Vec<Polygon>)> =
+            ordered.early.iter().filter_map(|&(detail, area)| Some((area, shapes.paint(detail)?.1.to_vec()))).collect();
         said.extend(under::reached(&mut shapes, budget, whole));
-        let (which, unmoved) = edges::moved(&mut shapes, budget);
+        let (which, unmoved) = edges::moved(&mut shapes, &early, budget);
         said.extend(unmoved);
         bold = which;
     }

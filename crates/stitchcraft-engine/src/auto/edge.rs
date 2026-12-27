@@ -132,12 +132,12 @@ impl Piece {
     }
 }
 
-/// `parts`, an area, with its edges moved inside by `by`, but those whose places `hidden` says lie under another shape.
-/// `outlined` says that a run is sewn along the edge.
+/// `parts`, an area, with each piece of its edges moved inside by what `far` says of its place: 0 where it lies under another
+/// shape. `outlined` says that a run is sewn along the edge.
 pub(super) fn moved(
     parts: &[Polygon],
-    (by, outlined): (f64, bool),
-    mut hidden: impl FnMut(Point, &mut Meter) -> Result<bool, Exhausted>,
+    outlined: bool,
+    mut far: impl FnMut(Point, &mut Meter) -> Result<f64, Exhausted>,
     meter: &mut Meter,
 ) -> Result<Parts, Exhausted> {
     let mut rings: Vec<Vec<Point>> = Vec::new();
@@ -151,7 +151,8 @@ pub(super) fn moved(
         meter.charge(pieces.iter().map(|ring| ring.len() as u64).sum())?;
         let widths = widths(&pieces, meter)?;
         for (piece, width) in pieces.iter_mut().flatten().zip(widths) {
-            piece.by = if hidden(piece.middle(), meter)? { 0.0 } else { share(by, width, outlined) };
+            let by = far(piece.middle(), meter)?;
+            piece.by = if by == 0.0 { 0.0 } else { share(by, width, outlined) };
         }
         for ring in &pieces {
             rings.push(simplify(&joined(ring), TOLERANCE, meter)?);
@@ -287,7 +288,7 @@ mod tests {
     }
 
     fn inside(parts: &[Polygon], by: f64) -> Vec<Polygon> {
-        moved(parts, (by, false), |_, _| Ok(false), &mut Budget::default().meter()).unwrap().unwrap()
+        moved(parts, false, |_, _| Ok(by), &mut Budget::default().meter()).unwrap().unwrap()
     }
 
     fn size(parts: &[Polygon]) -> (f64, f64) {

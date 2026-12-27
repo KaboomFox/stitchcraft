@@ -2,18 +2,22 @@
 
 use std::collections::BTreeSet;
 
-use stitchcraft_core::{Budget, Code, Diagnostic};
+use stitchcraft_core::{Budget, Code, Diagnostic, Meter};
 
 use super::super::{edge, letters, openings};
 use super::outline::{covered, covering};
-use super::{Failed, Kind, Shapes, envelope};
+use super::{Failed, Kind, Shapes, TOUCHING, envelope, joined};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
+use crate::normalize::region::ops::buffered;
 
 /// Moves the edges of each automatic area of `shapes` ([`edge::moved`]), but where a shape sewn after it covers them, each with
 /// `budget`'s work, and finds which pieces of rows are bold enough for a run along them; and `SC-I0904` for each area that needed more, which
 /// sews to its drawn edge.
-pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, Vec<Diagnostic>) {
+///
+/// Experiment: `early` holds each detail sewn before the area round it, as drawn, with that area. The detail reaches under the
+/// area there, and the area keeps back as far as the detail's thread would show past its edge on top.
+pub(super) fn moved(shapes: &mut Shapes, early: &[(usize, Vec<Polygon>)], budget: &Budget) -> (BTreeSet<usize>, Vec<Diagnostic>) {
     let (mut said, mut bold) = (Vec::new(), BTreeSet::new());
     let small = small(shapes, budget);
     let mut made: Vec<(usize, Vec<Polygon>)> = Vec::new();
@@ -26,13 +30,25 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, V
         if outlined && shapes.rows(index) {
             bold.insert(index);
         }
-        if by == 0.0 {
+        let keep = crate::xnumber("keep").unwrap_or(2.0 * rules.auto_extra_width_mm.get());
+        let meter = &mut budget.meter();
+        let mut before: Vec<Polygon> = Vec::new();
+        for (_, detail) in early.iter().filter(|(area, _)| *area == index) {
+            before.extend(joined(buffered(detail, TOUCHING, meter)).unwrap_or_default());
+        }
+        if by == 0.0 && before.is_empty() {
             continue;
         }
-        let meter = &mut budget.meter();
         let found = covering(shapes, index, &region, true, meter).and_then(|(parts, fills)| {
             let parts: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
-            Ok(edge::moved(&region, (by, outlined), |place, meter| Ok(covered(place, &parts, fills, meter)?.is_some()), meter)?)
+            let before: Vec<(Envelope, &Polygon)> = before.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
+            let far = |place, meter: &mut Meter| {
+                if covered(place, &parts, fills, meter)?.is_some() {
+                    return Ok(0.0);
+                }
+                Ok(if covered(place, &before, 0, meter)?.is_some() { by + keep } else { by })
+            };
+            Ok(edge::moved(&region, outlined, far, meter)?)
         });
         match found.and_then(|parts| parts.map_err(|_| Failed::Unjoined)) {
             Ok(parts) => made.push((index, parts)),

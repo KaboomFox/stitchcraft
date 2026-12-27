@@ -144,6 +144,8 @@ pub(super) struct Ordered {
     pub(super) told: BTreeSet<ElementId>,
     /// Each pair of elements whose paint overlaps, the lower and the upper, by their places in the order.
     pub(super) overlaps: Vec<(usize, usize)>,
+    /// Experiment: each detail that sews before the larger area round it, and that area, by their places in the order.
+    pub(super) early: Vec<(usize, usize)>,
 }
 
 /// `shapes` put in the order they sew in, each element moving round the others as `moving` says, and what
@@ -168,7 +170,7 @@ pub(super) fn ordered(
     let marks: BTreeSet<usize> = marked.iter().map(|pair| pair.mark).collect();
     let live: Vec<usize> = (0..shapes.len()).filter(|index| !shapes.left_out(*index) && !marks.contains(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
-        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new() };
+        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new(), early: Vec::new() };
     }
     let reaches: Vec<Option<Envelope>> = (0..shapes.len()).map(|index| reach(shapes, index)).collect();
     let jump = |index: usize| shapes.jumps.get(index).copied().unwrap_or_default();
@@ -194,6 +196,7 @@ pub(super) fn ordered(
         found: Vec::new(),
         chosen: None,
         lines: Vec::new(),
+        under_it: Vec::new(),
     };
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
@@ -203,6 +206,14 @@ pub(super) fn ordered(
     // Nothing moves across an element whose neighbours needed more work than the budget allows either.
     let runs = runs(&live, |index| stop(index) || order.kept.contains(&index));
     let mut sewing = Sewing::default();
+    if std::env::var("SC_X_SAY").is_ok() {
+        let t = |i: &usize| order.facts.get(*i).and_then(Facts::first).map(|c| format!("{i}:{:02x}{:02x}{:02x}{:?}", c.r, c.g, c.b, shapes.kind(*i))).unwrap_or_default();
+        let list = |v: &[(usize, usize)]| v.iter().map(|(a, b)| format!("{}<{}", t(a), t(b))).collect::<Vec<_>>().join(" ");
+        #[allow(clippy::print_stderr)]
+        {
+            eprintln!("UNDER {}\nWISHED {}\nOVERLAPS {}\nHELD {}", list(&order.under_it), list(&order.wished), list(&order.overlaps), list(&order.held));
+        }
+    }
     let spent = order.sew(&runs, &mut sewing, budget).is_err();
     said.extend(order.unsought.and_then(|index| shapes.id(index)).map(|id| unsought(budget.max_work, id)));
     // What wasn't placed sews in paint order after the rest: what the work left, and so no element is lost.
@@ -243,7 +254,8 @@ pub(super) fn ordered(
     let places: BTreeMap<usize, usize> = sewing.order.iter().enumerate().map(|(place, &index)| (index, place)).collect();
     let place = |index: usize| places.get(&index).copied();
     let overlaps = order.overlaps.iter().filter_map(|&(lower, upper)| place(lower).zip(place(upper))).collect();
-    Ordered { said, under: order.chosen, strict, told, overlaps }
+    let early = order.under_it.iter().filter_map(|&(detail, area)| place(detail).zip(place(area))).filter(|(detail, area)| detail < area).collect();
+    Ordered { said, under: order.chosen, strict, told, overlaps, early }
 }
 
 /// What the order needs to know of an element.
@@ -369,6 +381,8 @@ struct Order<'o> {
     /// Each 2 lines of a shape one after the other as drawn, the last part of the first and the first of the
     /// second: a batch keeps the drawn order of its lines unless the tour moves less ([`Self::run`]).
     lines: Vec<(usize, usize)>,
+    /// Experiment: each detail that would sew before the larger area round it, and that area.
+    under_it: Vec<(usize, usize)>,
 }
 
 /// What ordering a design found, kept while it is planned again: neither the shapes nor their places change before they
@@ -489,6 +503,9 @@ impl Order<'_> {
                     self.graph.add(index, other);
                     self.overlaps.push((index, other));
                 }
+                Beside::Border(fill, line) if crate::xover("under") && self.lies_in(shapes, line, fill, meter)? => {
+                    self.under_it.push((line, fill));
+                }
                 Beside::Border(fill, line) => {
                     if shapes.column(line).is_none() {
                         self.lined.push((fill, line));
@@ -502,6 +519,13 @@ impl Order<'_> {
                         self.borders.push((fill, line));
                     }
                 }
+                Beside::Meet(first, second) if crate::xover("under") => {
+                    if self.lies_in(shapes, second, first, meter)? {
+                        self.under_it.push((second, first));
+                    } else if self.lies_in(shapes, first, second, meter)? {
+                        self.under_it.push((first, second));
+                    }
+                }
                 Beside::Meet(first, second) => {
                     if self.detail(shapes, second, first, meter)? {
                         self.details.push((first, second));
@@ -512,6 +536,33 @@ impl Order<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Experiment: whether the wish that a line sews after the fill it borders is contrary to a detail of the line's thread
+    /// that would sew before an area of the fill's.
+    fn contrary(&self, &(fill, line): &(usize, usize)) -> bool {
+        let thread = |index: usize| self.facts.get(index).and_then(Facts::first);
+        self.under_it.iter().any(|&(detail, area)| thread(detail) == thread(line) && thread(area) == thread(fill))
+    }
+
+    /// Experiment: whether `detail` lies in a hole of the area `other`: its box in the other's, and closed in.
+    fn lies_in(&mut self, shapes: &mut Shapes, detail: usize, other: usize, meter: &mut Meter) -> Result<bool, Failed> {
+        let reach = |index: usize| self.facts.get(index).and_then(|facts| facts.reach);
+        let (Some(own), Some(theirs)) = (reach(detail), reach(other)) else { return Ok(false) };
+        let inside = own.min_x > theirs.min_x && own.min_y > theirs.min_y && own.max_x < theirs.max_x && own.max_y < theirs.max_y;
+        let size = |index: usize| shapes.paint(index).map_or(0.0, |(_, parts)| area_of(parts));
+        let smaller = size(detail) < size(other);
+        if let Some(least) = crate::xnumber("thin") {
+            let parts = shapes.paint(detail).map(|(_, parts)| parts.to_vec()).unwrap_or_default();
+            for part in &parts {
+                if no_area(area_of(&joined(buffered(std::slice::from_ref(part), -least / 2.0, meter))?)) {
+                    return Ok(false);
+                }
+            }
+        }
+        // An outline round other shapes is no ground that a thread between its details crosses.
+        let broad = size(other) > 0.35 * (theirs.max_x - theirs.min_x) * (theirs.max_y - theirs.min_y);
+        Ok(inside && smaller && broad && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
     }
 
     /// Whether the automatic area `detail` is a detail of `other`, a shape it meets, with `meter`'s work:
@@ -542,7 +593,7 @@ impl Order<'_> {
         for &other in later {
             meter.charge(1)?;
             if self.near(index, other) {
-                found.extend(lie(shapes, index, other, (self.last, self.once), meter)?);
+                found.extend(lie(shapes, index, other, (self.last || crate::xover("under"), self.once), meter)?);
             }
         }
         Ok(found)
@@ -632,7 +683,7 @@ impl Order<'_> {
             }
         }
         let place = |index: &usize| places.get(index).copied();
-        let wished = self.wished.iter().chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
+        let wished = self.under_it.iter().chain(self.wished.iter().filter(|&wish| !self.contrary(wish))).chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
         fewest::Run { threads: run.iter().map(threads).collect(), before, wished, sewing }
     }
 

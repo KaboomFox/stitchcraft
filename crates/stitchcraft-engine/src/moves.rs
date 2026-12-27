@@ -83,7 +83,7 @@ const STEPS: [(i64, i64); 8] = [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1
 /// The longest run that may replace a move of `straight` millimetres, in millimetres: twice the move and
 /// 10 mm. A longer way round lays more thread under the shapes than the jump is worth.
 pub(crate) fn longest(straight: f64) -> f64 {
-    2.0 * straight + 10.0
+    if crate::xover("far") { 3.0 * straight + 30.0 } else { 2.0 * straight + 10.0 }
 }
 
 /// A cell of the grids, by column and row. Signed, so that a cell beside the grid is a cell that nothing
@@ -247,7 +247,7 @@ impl<'c> Move<'c> {
         let near = self.ends.iter().any(|&end| apart(centre, [end, end]) <= STUB * STUB);
         self.hidden(cell)
             || self.cells.contains(&cell)
-            || (self.own(cell) && (near || self.cover.at(&self.cover.top, cell) > self.after))
+            || (self.own(cell) && (near || self.cover.at(&self.cover.top, cell) > self.after || crate::xover("own")))
             || (near && self.later(cell))
     }
 
@@ -330,7 +330,7 @@ impl<'c> Move<'c> {
     /// than [`longest`]. A unit of `meter`'s work for each cell of the box, and for each cell looked at.
     fn cells_between(&self, meter: &mut Meter) -> Result<Option<Vec<Cell>>, Exhausted> {
         let [start, goal] = self.cells;
-        let margin = cells(WINDOW);
+        let margin = cells(if crate::xover("far") { 2.0 * WINDOW } else { WINDOW });
         let corner = (start.0.min(goal.0) - margin, start.1.min(goal.1) - margin);
         let (width, height) = ((start.0 - goal.0).abs() + 2 * margin + 1, (start.1 - goal.1).abs() + 2 * margin + 1);
         let size = usize::try_from(width * height).unwrap_or(0);
