@@ -232,7 +232,7 @@ fn direction(before: Option<Point>, at: Point, after: Option<Point>) -> (f64, f6
 /// `v` with length 1, or `None` when it has no length.
 fn unit((x, y): (f64, f64)) -> Option<(f64, f64)> {
     let length = (x * x + y * y).sqrt();
-    (length > 0.0).then(|| (x / length, y / length))
+    (length > 0.0).then_some((x / length, y / length))
 }
 
 /// `at` moved across `direction`: to the left of it when `odd`, else to its right, by that side's

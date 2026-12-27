@@ -237,5 +237,5 @@ fn corners(subs: &[Sub], inner: &[(usize, usize)]) -> Vec<Corner> {
 /// The direction (`x`, `y`), 1 long; `None` without a length.
 fn unit(x: f64, y: f64) -> Option<V> {
     let long = math::hypot(x, y);
-    (long > 0.0 && long.is_finite()).then(|| (x / long, y / long))
+    (long > 0.0 && long.is_finite()).then_some((x / long, y / long))
 }
