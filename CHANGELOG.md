@@ -26,7 +26,7 @@ What a user can do with this version, before its first release. The entries belo
   drawings 294 sew nearer to their picture and none farther. Gaps 0.5 to 1 mm wide keep 68 % of their cloth for 55 %, and 440 holes and
   gaps close for 741. Bold letters and areas of several parts get a run round their edge inside the fill, by a new setting of the tatami fill,
   `edge_run`. `auto_extra_width_mm`, 0.1 mm, takes the place of `auto_pull_compensation_mm`, which is still read, and
-  `SC-W0107` says so. `open_gaps_mm` is gone, since rows no longer reach into a gap. Photos sew as before. This gets worse: there
+  `SC-W0107` says so. On the 24 drawings of the likeness gate 4 holes sew shut for 21, and 25 mm² of thread lies past the edges for 655. `open_gaps_mm` is gone, since rows no longer reach into a gap. Photos sew as before. This gets worse: there
   is less to spare for a stronger pull of the cloth, and `SC-W0913` warns of crowded needle points on 93 of the 330 for 50.
   Golden files: `TS-13A.pes` to `TS-13E.pes` change, as the shapes of these sheets sew as wide as drawn. The sheets are up to 0.8 mm
   smaller and sew 23,634, 14,353, 9,633, 19,518 and 5,886 stitches.
