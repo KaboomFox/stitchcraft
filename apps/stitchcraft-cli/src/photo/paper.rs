@@ -18,6 +18,7 @@
 //! smoothed and cut on the finer pixels it is laid in ([`super::lay::Cloth::cut`]).
 
 use stitchcraft_core::{Exhausted, Meter};
+use stitchcraft_plan::palette::color::Lab;
 
 use super::sheet::Sheet;
 use super::{Colour, apart, number, units};
@@ -26,10 +27,6 @@ use super::{Colour, apart, number, units};
 const SHARE: f64 = 0.8;
 /// How far from the paper's colour a place of it may lie, but for its shadows.
 const FLAT: f64 = 10.0;
-/// The least lightness of paper.
-const LIGHT: f64 = 85.0;
-/// How far from grey paper may be.
-const GREY: f64 = 10.0;
 /// How much the paper may change from one pixel to the next.
 const STEP: f64 = 2.5;
 /// How much the last pixel of the paper, which has a blend of the thing beside it, may differ from the one before it.
@@ -80,7 +77,7 @@ fn is_share(these: usize, all: usize, share: f64) -> bool {
 
 /// Whether paper may have the colour `paper`: light and nearly grey.
 fn is_white([l, a, b]: Colour) -> bool {
-    l >= LIGHT && (a * a + b * b).sqrt() <= GREY
+    Lab { l, a, b }.is_paper()
 }
 
 /// Whether `colour` is that of the `paper`, but for its shadows.

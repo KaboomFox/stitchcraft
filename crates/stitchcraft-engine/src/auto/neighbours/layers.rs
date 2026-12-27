@@ -51,7 +51,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Meter, Mm};
 
-use super::background::{BACKGROUND_MARGIN, inside};
+use super::background::{BACKGROUND_MARGIN, box_of, inside};
 use super::order::{drawn, overlap};
 use super::under::covered;
 use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of, speck};
@@ -335,7 +335,8 @@ fn hairlines(parts: Vec<Polygon>, meter: &mut Meter) -> Result<Vec<Polygon>, Fai
 /// many parts are kept.
 fn inner(design: &Design, layers: &mut [Option<Layer>]) -> usize {
     let Some(Some(lowest)) = layers.first_mut() else { return 0 };
-    let sides = design.bounds().and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)).map(|inner| Envelope::of(&inner.outline));
+    let bounds = box_of(design, &mut Budget::DEFAULT.meter()).ok().flatten();
+    let sides = bounds.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)).map(|inner| Envelope::of(&inner.outline));
     let Some(sides) = sides.filter(|_| !lowest.unfound) else {
         lowest.shown.clear();
         return 0;

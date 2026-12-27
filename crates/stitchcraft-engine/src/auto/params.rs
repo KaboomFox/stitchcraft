@@ -111,6 +111,13 @@ pub const KNOTS: &str = "knots";
 /// The key of the switch that leaves the background out.
 pub const IGNORE_BACKGROUND: &str = "auto_ignore_background";
 
+/// The key of the choice of how much of a picture's plain paper is left out.
+pub const PAPER: &str = "auto_paper";
+/// The value of [`PAPER`] that leaves out the paper a drawn outline encloses too.
+pub const INSIDE: &str = "inside";
+/// The value of [`PAPER`] that leaves out no paper but the lowest shape, as of a picture cut out of its paper already.
+pub const LOWEST: &str = "lowest";
+
 /// The section of the settings that no dialog shows: the bounds of the rules, set on the command line
 /// (`stitch plan --set`) or in a document. The Auto effect's dialog leaves its parameters out.
 pub const ADVANCED: &str = "Advanced";
@@ -211,6 +218,17 @@ params! {
         /// still, as a white disc on a badge traced with its colours stacked does. Off, all of it that shows
         /// sews, as of any area.
         auto_ignore_background: Toggle = "true", label "Leave out the background",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// How much of a picture's plain paper is left out with its background: the white, cream or light grey
+        /// round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture
+        /// and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with
+        /// words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest`
+        /// leaves out the background only when it is the lowest shape, which suits a picture cut out of its
+        /// paper already. The design goes by the setting of its lowest automatic shape. With
+        /// `auto_ignore_background` off, all of it is sewn.
+        auto_paper: Choice = "around", label "Plain paper left out",
+            options ["around" => "Round the picture", "inside" => "Inside outlines too", "lowest" => "Only as the lowest shape"],
             origin Origin::StitchCraft, stability Stability::Experimental;
     }
 

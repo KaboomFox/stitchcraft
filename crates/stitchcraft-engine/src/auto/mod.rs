@@ -134,7 +134,7 @@ pub use params::{
     ADVANCED, AutoParams, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN,
     GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, KEEP_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH,
     MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH,
-    NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER,
+    NARROW_ROWS, OPEN_LETTERS, OVERLAP, PAPER, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER,
     THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
 use rules::{Asked, Bounds, Fired, Measures, RuleId};
@@ -506,7 +506,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let elements = design.elements();
     // Each automatic element's settings of the rules, read once: none for an element with settings, or with a
     // setting that doesn't read, which sews nothing.
-    let mut rules: Vec<Option<AutoParams>> =
+    let rules: Vec<Option<AutoParams>> =
         elements.iter().map(|element| if element.automatic { read(element, &mut diagnostics) } else { None }).collect();
     // The outlines of the areas that ask for it are smoothed before anything is measured (`REQ-AUTO-131`).
     let smoothed = smooth::outlines(design, &rules, budget, &mut diagnostics);
@@ -523,6 +523,12 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // The picture's background is left out before anything is digitized, unless the lowest shape sews it, and
     // the layers are flattened: what shows of the background inside the picture is sewn.
     let background = neighbours::background(design, rules.first().and_then(Option::as_ref), budget);
+    // So is the plain paper that isn't the lowest shape (`REQ-AUTO-264`). The shapes left are the design from here on.
+    let cleared = neighbours::cleared(design, &rules, background.as_ref(), budget);
+    let (mut rules, others) = (cleared.of(rules), cleared.of(others));
+    diagnostics.extend(cleared.said);
+    let design = cleared.design.as_ref().unwrap_or(design);
+    let elements = design.elements();
     // They are the same each time a design is planned.
     let tours = rules.iter().flatten().next().is_some_and(|rules| rules.auto_tour);
     let found = matches!(background, Some(Background::Found));
@@ -689,12 +695,15 @@ pub fn as_merged(design: &Design, budget: &Budget) -> Result<Design, Diagnostic>
     let cut = clips::cut(design, budget, &mut diagnostics);
     let cut = cut.as_ref().unwrap_or(design);
     let elements = cut.elements();
-    let mut rules: Vec<Option<AutoParams>> =
+    let rules: Vec<Option<AutoParams>> =
         elements.iter().map(|element| if element.automatic { read(element, &mut diagnostics) } else { None }).collect();
     let smoothed = smooth::outlines(cut, &rules, budget, &mut diagnostics);
     let cut = smoothed.as_ref().unwrap_or(cut);
-    let elements = cut.elements();
     let background = neighbours::background(cut, rules.first().and_then(Option::as_ref), budget);
+    let cleared = neighbours::cleared(cut, &rules, background.as_ref(), budget);
+    let mut rules = cleared.of(rules);
+    let cut = cleared.design.as_ref().unwrap_or(cut);
+    let elements = cut.elements();
     let (layers, letters, _) = layered(cut, &rules, matches!(background, Some(Background::Found)), budget);
     letters.keep(&mut rules);
     let mut marks = Marks::of(&design.marks, budget);

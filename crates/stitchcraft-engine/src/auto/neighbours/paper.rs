@@ -1,0 +1,347 @@
+//! The plain paper round a flat picture, left out with `SC-W0906` wherever it lies in the paint order (`REQ-AUTO-264`), the
+//! holes that show it (`REQ-AUTO-265`), and the holes that show a ground of their own colour (`REQ-AUTO-266`). Design:
+//! `docs/src/design/image-to-embroidery.md` › The paper round a picture.
+//!
+//! **Why.** A trace draws the commonest colour first. On a patch that is the patch's own colour, so the paper round it isn't the
+//! lowest shape, and [`super::background`] doesn't leave it out. Sewn, it is a white square behind the patch. And a trace whose
+//! colours abut draws the paper inside an `o` as a shape of its own, which sewed as a white patch in the letter.
+//!
+//! **What is paper** ([`Areas::paper`]). Parts of one light, nearly grey colour ([`Lab::is_paper`]) that reach the sides of the
+//! box round the picture, and either run along half of them or more ([`SHARE`]), or lie in 2 or more of the box's corners, as
+//! the paper of a tightly cropped patch does. The shapes cover the whole box, as those of a picture without a see-through part
+//! do: a white patch with round corners on nothing is no paper. A picture of one colour is no paper either.
+//!
+//! **What shows what lies under it** ([`Areas::windows`]). A part that fills a hole of a shape is a window when that shape is no
+//! wider than a satin column or than the hole is, as a letter or a ring is, and has [`HOLES`] holes at the most. A white star on
+//! a patch fills a hole too, but the patch is wider than the star.
+//!
+//! - **On bare cloth.** A window of the paper's colour in a shape that touches the paper is left out with it.
+//! - **On a ground.** A window whose shape lies in a hole of an area of the window's own colour is a part of that area, which
+//!   is then sewn whole under the shape (`super::layers`).
+//!
+//! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
+//! sews. With `auto_paper` at `inside` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
+//! border is. With `lowest` no paper is looked for, and no window left out but for the lowest shape's.
+//!
+//! **Work.** The search has the budget's work to itself. One that needs more leaves the picture as it is, which is said.
+
+use stitchcraft_core::{Budget, Code, Diagnostic, Fix, Meter, Mm};
+use stitchcraft_plan::Rgb;
+use stitchcraft_plan::palette::color::Lab;
+
+use super::background::{BACKGROUND_MARGIN, Background, box_of, filled, inside, lengths};
+use super::{Failed, TOUCHING, joined, near, no_area, parts_of};
+use crate::auto::narrow::within;
+use crate::auto::openings::mean_width;
+use crate::auto::params::{INSIDE, LOWEST};
+use crate::auto::{AutoParams, IGNORE_BACKGROUND, outline};
+use crate::design::{Design, Element, FillRule, Shape};
+use crate::generate::trim_or_stop_left_out;
+use crate::normalize::region::Polygon;
+use crate::normalize::region::geom::{self, Envelope, Location};
+use crate::normalize::region::ops;
+
+/// The least share of the box's sides that paper runs along, when it lies in fewer than 2 corners.
+const SHARE: f64 = 0.5;
+/// The most holes a letter has: 2, as a `B` does.
+const HOLES: usize = 2;
+/// The least share of a hole that a part with the hole's box fills.
+const FILLS: f64 = 0.9;
+/// The largest piece of the box that no shape covers, in square millimetres: a tracer leaves out the smallest shapes.
+const GAP: f64 = 1.0;
+
+/// A design without its paper ([the module](self)).
+pub(in crate::auto) struct Cleared {
+    /// The design as it sews, when it differs.
+    pub(in crate::auto) design: Option<Design>,
+    /// The places in the design of the shapes that are left of it, in order.
+    kept: Vec<usize>,
+    /// What is said: `SC-W0906` of the paper, and of the holes left out with it or with the background.
+    pub(in crate::auto) said: Vec<Diagnostic>,
+}
+
+impl Cleared {
+    /// What is known of each shape of the design, `all`, for the shapes left of it.
+    pub(in crate::auto) fn of<T>(&self, all: Vec<T>) -> Vec<T> {
+        all.into_iter().enumerate().filter(|(at, _)| self.kept.binary_search(at).is_ok()).map(|(_, known)| known).collect()
+    }
+}
+
+/// `design` without its paper and the holes that show it, each hole that shows a ground of its own colour a part of that
+/// ground. `rules` are each shape's settings of the rules, and `background` what is known of the picture's background: found, the
+/// lowest shape is the paper, and a design whose background needs more work than the budget has isn't looked at.
+pub(in crate::auto) fn cleared(design: &Design, rules: &[Option<AutoParams>], background: Option<&Background>, budget: &Budget) -> Cleared {
+    let as_it_is = |said| Cleared { design: None, kept: (0..design.elements().len()).collect(), said };
+    let background = match background {
+        Some(Background::Unknown(_)) => return as_it_is(Vec::new()),
+        background => background.is_some(),
+    };
+    match found(design, rules, background, &mut budget.meter()) {
+        Ok(None) => as_it_is(Vec::new()),
+        Ok(Some(cleared)) => cleared,
+        Err(failed) => {
+            as_it_is(vec![failed.said_of_all(Code::AutoBackground, "the picture's plain paper", "none is left out", budget.max_work)])
+        }
+    }
+}
+
+/// A connected part of an automatic area.
+struct Area {
+    /// The place in the design of the shape it is a part of.
+    shape: usize,
+    rgb: Rgb,
+    part: Polygon,
+    bounds: Envelope,
+    /// The widest satin column of its shape.
+    widest: Mm,
+}
+
+/// A part that fills a hole of a shape: both by their places among the areas.
+struct Window {
+    around: usize,
+    part: usize,
+    /// Whether it shows what the shape lies on, as the hole of a letter does; it is ground that the shape encloses otherwise.
+    shows: bool,
+}
+
+/// The parts of a design's automatic areas.
+struct Areas(Vec<Area>);
+
+/// [`cleared`], with `meter`'s work; nothing for a design that stays as it is.
+fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter: &mut Meter) -> Result<Option<Cleared>, Failed> {
+    let areas = Areas::of(design, rules, meter)?;
+    let Some(sides) = box_of(design, meter)?.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)) else { return Ok(None) };
+    let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
+    let paper = if background {
+        areas.lowest(&Envelope::of(&sides.outline))
+    } else if asked == LOWEST {
+        Vec::new()
+    } else {
+        areas.paper(design, &sides, meter)?
+    };
+    let windows = areas.windows(meter)?;
+    let bare = areas.bare(&paper, &windows, asked == INSIDE, meter)?;
+    let joined = areas.on_grounds(&bare, &windows, background, meter)?;
+    let gone: Vec<usize> = bare.iter().chain(paper.iter().filter(|_| !background)).copied().collect();
+    if gone.is_empty() && joined.is_empty() {
+        return Ok(None);
+    }
+    let mut elements = Vec::with_capacity(design.elements().len());
+    let mut kept = Vec::with_capacity(design.elements().len());
+    for (shape, element) in design.elements().iter().enumerate() {
+        if let Some(element) = areas.left(shape, element, &gone, &joined) {
+            elements.push(element);
+            kept.push(shape);
+        }
+    }
+    let sheet = paper.first().filter(|_| !background).and_then(|at| areas.0.get(*at)).and_then(|area| design.elements().get(area.shape));
+    let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).collect();
+    // The shapes left were a design's, so they are one.
+    let design = design.with_elements(elements).map_err(|_| Failed::Unjoined)?;
+    Ok(Some(Cleared { design: Some(design), kept, said }))
+}
+
+impl Areas {
+    /// The parts of `design`'s automatic areas whose settings, `rules`, leave a background out, with `meter`'s work. An area
+    /// with a gradient, or with a trim or a stop after it, isn't looked at, nor one whose region can't be built.
+    fn of(design: &Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Result<Areas, Failed> {
+        let mut areas = Vec::new();
+        for (shape, (element, rules)) in design.elements().iter().zip(rules).enumerate() {
+            let (Some(rules), Shape::Fill { path, rule, gradient: None }) = (rules, &element.shape) else { continue };
+            if !rules.auto_ignore_background || trim_or_stop_left_out(element).is_some() {
+                continue;
+            }
+            let Ok(parts) = parts_of(path, *rule, meter)? else { continue };
+            areas.extend(parts.into_iter().map(|part| Area {
+                shape,
+                rgb: element.thread.color,
+                bounds: Envelope::of(&part.outline),
+                part,
+                widest: rules.auto_max_satin_width_mm,
+            }));
+        }
+        Ok(Areas(areas))
+    }
+
+    /// The areas that `is` holds for, by their places.
+    fn those(&self, is: impl Fn(&Area) -> bool) -> Vec<usize> {
+        self.0.iter().enumerate().filter(|(_, area)| is(area)).map(|(at, _)| at).collect()
+    }
+
+    /// The parts at the places `these`.
+    fn parts(&self, these: &[usize]) -> Vec<Polygon> {
+        these.iter().filter_map(|at| self.0.get(*at)).map(|area| area.part.clone()).collect()
+    }
+
+    /// The parts of the lowest shape, the picture's background, that reach the box's `sides`, when it has the colour of paper.
+    fn lowest(&self, sides: &Envelope) -> Vec<usize> {
+        self.those(|area| area.shape == 0 && is_paper(area.rgb) && !sides.covers(&area.bounds))
+    }
+
+    /// The parts of `design` that are the plain paper round it ([the module](self)), whose box less the margin is `inner`.
+    fn paper(&self, design: &Design, inner: &Polygon, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+        let sides = Envelope::of(&inner.outline);
+        let whole = 2.0 * (sides.max_x - sides.min_x + sides.max_y - sides.min_y);
+        let mut colours: Vec<Rgb> = Vec::new();
+        for area in self.0.iter().filter(|area| is_paper(area.rgb) && !sides.covers(&area.bounds)) {
+            if !colours.contains(&area.rgb) {
+                colours.push(area.rgb);
+            }
+        }
+        for rgb in colours {
+            let reach = self.those(|area| area.rgb == rgb && !sides.covers(&area.bounds));
+            let (mut along, mut corners) = (0.0, Vec::new());
+            for &at in &reach {
+                let (on_sides, elsewhere) = self.runs(at, inner, &sides, meter)?;
+                along += on_sides;
+                if on_sides > elsewhere {
+                    corners.push(at);
+                }
+            }
+            let paper = if along >= SHARE * whole {
+                reach
+            } else if corners.len() >= 2 {
+                corners
+            } else {
+                continue;
+            };
+            if self.fills(design, &paper, inner, meter)? {
+                return Ok(paper);
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    /// How far the area `at` runs along the `sides` of the box `inner`, inside it, and how far elsewhere, its holes aside.
+    fn runs(&self, at: usize, inner: &Polygon, sides: &Envelope, meter: &mut Meter) -> Result<(f64, f64), Failed> {
+        let (mut on_sides, mut elsewhere) = (0.0, 0.0);
+        for part in joined(ops::intersection(&self.parts(&[at]), std::slice::from_ref(inner), meter))? {
+            let (on, off) = lengths(&solid(&part), sides, meter)?;
+            on_sides += on;
+            elsewhere += off;
+        }
+        Ok((on_sides, elsewhere))
+    }
+
+    /// Whether the `paper` and what is drawn in another colour in `design` cover the box `inner`, but for specks.
+    fn fills(&self, design: &Design, paper: &[usize], inner: &Polygon, meter: &mut Meter) -> Result<bool, Failed> {
+        let Some(rgb) = paper.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(false) };
+        if design.elements().iter().all(|element| element.thread.color == rgb) {
+            return Ok(false);
+        }
+        let left = joined(ops::difference(std::slice::from_ref(inner), &self.parts(paper), meter))?;
+        filled(left, design.elements(), GAP, meter)
+    }
+
+    /// The parts that fill a hole of another shape no wider than its widest satin column or than the hole ([the module](self)).
+    fn windows(&self, meter: &mut Meter) -> Result<Vec<Window>, Failed> {
+        let mut windows = Vec::new();
+        for (around, area) in self.0.iter().enumerate() {
+            for ring in &area.part.holes {
+                let hole = Polygon { outline: ring.iter().rev().copied().collect(), holes: Vec::new() };
+                let bounds = Envelope::of(ring);
+                for (part, inside) in self.0.iter().enumerate() {
+                    meter.charge(1)?;
+                    if !bounds.like(&inside.bounds, TOUCHING) || solid(&inside.part).area() < FILLS * hole.area() {
+                        continue;
+                    }
+                    let widest = Mm::new(area.widest.get().max(2.0 * mean_width(&hole))).unwrap_or(area.widest);
+                    if within(&area.part, widest, meter)? == Some(true) {
+                        windows.push(Window { around, part, shows: inside.part.holes.is_empty() && area.part.holes.len() <= HOLES });
+                    }
+                }
+            }
+        }
+        Ok(windows)
+    }
+
+    /// The `windows` that show the `paper`: those of its colour in a shape that touches it. With `inside` the ground of its
+    /// colour that a shape on it encloses is paper too, when it is wider than a satin column, and so on inwards.
+    fn bare(&self, paper: &[usize], windows: &[Window], inside: bool, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+        let Some(rgb) = paper.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(Vec::new()) };
+        let mut sheet = paper.to_vec();
+        loop {
+            let before = sheet.len();
+            for window in windows {
+                let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
+                if part.rgb != rgb || sheet.contains(&window.part) || !(window.shows || inside) {
+                    continue;
+                }
+                let grown = joined(ops::buffered(&[solid(&around.part)], TOUCHING, meter))?;
+                if no_area(ops::area_of(&joined(ops::intersection(&grown, &self.parts(&sheet), meter))?)) {
+                    continue;
+                }
+                if window.shows || within(&part.part, part.widest, meter)? == Some(false) {
+                    sheet.push(window.part);
+                }
+            }
+            if sheet.len() == before {
+                return Ok(sheet.split_off(paper.len()));
+            }
+        }
+    }
+
+    /// The `windows` that show a ground of their own colour, but those left out `bare`, each with the shape that is its ground:
+    /// one with a hole that the shape round the window lies in. The picture's `background`, the lowest shape, is no ground.
+    fn on_grounds(&self, bare: &[usize], windows: &[Window], background: bool, meter: &mut Meter) -> Result<Vec<(usize, usize)>, Failed> {
+        let mut found = Vec::new();
+        for window in windows.iter().filter(|window| window.shows && !bare.contains(&window.part)) {
+            let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
+            for ground in self.0.iter().filter(|ground| ground.rgb == part.rgb && ground.shape != part.shape && !(background && ground.shape == 0)) {
+                meter.charge(1)?;
+                if near(&ground.bounds, 0.0, &around.bounds) && holds(&ground.part, &around.part) {
+                    found.push((window.part, ground.shape));
+                    break;
+                }
+            }
+        }
+        Ok(found)
+    }
+
+    /// What is left of the design's `element`, its place `shape`, without the areas `gone`, and with the areas `joined` parts of
+    /// their grounds; nothing when no part is left.
+    fn left(&self, shape: usize, element: &Element, gone: &[usize], joined: &[(usize, usize)]) -> Option<Element> {
+        let moved = |at: usize| joined.iter().find(|(part, _)| *part == at).map(|(_, ground)| *ground);
+        let own = self.those(|area| area.shape == shape);
+        let now: Vec<usize> = (0..self.0.len())
+            .filter(|at| !gone.contains(at) && moved(*at).map_or_else(|| own.contains(at), |ground| ground == shape))
+            .collect();
+        if now == own {
+            return Some(element.clone());
+        }
+        let shape = Shape::Fill { path: outline(&self.parts(&now)), rule: FillRule::NonZero, gradient: None };
+        (!now.is_empty()).then(|| Element { shape, ..element.clone() })
+    }
+}
+
+/// Whether paper may have the colour `rgb`.
+fn is_paper(rgb: Rgb) -> bool {
+    Lab::from_rgb(rgb).is_paper()
+}
+
+/// `part` with its holes closed.
+fn solid(part: &Polygon) -> Polygon {
+    Polygon { outline: part.outline.clone(), holes: Vec::new() }
+}
+
+/// Whether a hole of `ground` holds `part`: it lies in the hole, or on its edge where their colours abut.
+fn holds(ground: &Polygon, part: &Polygon) -> bool {
+    ground.holes.iter().any(|ring| part.outline.iter().any(|&at| geom::locate_in_ring(at, ring) != Location::Exterior))
+}
+
+/// `SC-W0906` of `sheet`, a shape of the plain paper round the picture.
+fn paper_left_out(sheet: &Element) -> Diagnostic {
+    let message = format!("This area is the plain paper round the picture, {}, so it is left out as the picture's background.", sheet.thread.color);
+    let hint = format!("To sew it, turn `{IGNORE_BACKGROUND}` off (`stitch plan --set {IGNORE_BACKGROUND}=false`), or give the shape settings.");
+    Diagnostic::new(Code::AutoBackground, message).with_element(sheet.id.clone()).with_fix(Fix::Hint(hint))
+}
+
+/// `SC-W0906` of the `n` windows that show the background left out; nothing of none.
+fn windows_left_out(n: usize) -> Option<Diagnostic> {
+    let message = match n {
+        0 => return None,
+        1 => "1 area of the background's colour shows it through a hole of a shape on it, as inside an `o`, so it is left out too.".to_string(),
+        n => format!("{n} areas of the background's colour show it through the holes of shapes on it, as inside an `o`, so they are left out too."),
+    };
+    Some(Diagnostic::new(Code::AutoBackground, message))
+}

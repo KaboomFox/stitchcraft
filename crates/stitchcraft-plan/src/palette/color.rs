@@ -58,7 +58,18 @@ impl Lab {
     pub fn chroma(self) -> f64 {
         math::hypot(self.a, self.b)
     }
+
+    /// Whether plain paper may have this colour: white, cream or light grey. Whether a picture's ground is its paper is the
+    /// digitizer's to find, of a flat drawing's shapes and of a photo's pixels, and both go by this.
+    pub fn is_paper(self) -> bool {
+        self.l >= PAPER_LIGHT && self.chroma() <= PAPER_GREY
+    }
 }
+
+/// The least lightness of plain paper.
+const PAPER_LIGHT: f64 = 85.0;
+/// How far from grey plain paper may be.
+const PAPER_GREY: f64 = 10.0;
 
 /// Linear light (0–1) to an sRGB channel (0–255), the way back from [`linear`].
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to 0 to 255.
