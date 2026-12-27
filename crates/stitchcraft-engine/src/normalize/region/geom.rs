@@ -179,10 +179,18 @@ pub(crate) enum Hit {
 /// How the segments `a`–`b` and `c`–`d` meet, decided exactly. Only a crossing inside both is worked out
 /// in floating point.
 pub(crate) fn hit(a: Point, b: Point, c: Point, d: Point) -> Hit {
-    let (sc, sd) = (exact::side(a, b, c), exact::side(a, b, d));
-    let (sa, sb) = (exact::side(c, d, a), exact::side(c, d, b));
+    // Most pairs tried are apart, and their boxes show most of those for far less than an exact side costs.
+    let beside = |a: f64, b: f64, c: f64, d: f64| a.max(b) < c.min(d) || c.max(d) < a.min(b);
+    if beside(a.x(), b.x(), c.x(), d.x()) || beside(a.y(), b.y(), c.y(), d.y()) {
+        return Hit::Apart;
+    }
     let apart = |x: Side, y: Side| x != Side::On && x == y;
-    if apart(sc, sd) || apart(sa, sb) {
+    let (sc, sd) = (exact::side(a, b, c), exact::side(a, b, d));
+    if apart(sc, sd) {
+        return Hit::Apart;
+    }
+    let (sa, sb) = (exact::side(c, d, a), exact::side(c, d, b));
+    if apart(sa, sb) {
         return Hit::Apart;
     }
     if [sc, sd, sa, sb] == [Side::On; 4] {

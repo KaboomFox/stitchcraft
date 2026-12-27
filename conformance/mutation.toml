@@ -1580,3 +1580,40 @@ file = "crates/stitchcraft-svg/src/document/dash.rs"
 mutant = "replace > with >= in Measured::part"
 line = "if b - a > least {"
 why = "the 2 tests differ only for a share of a segment that is exactly a billionth of its line long, a tenth of a micrometre on a line of 100 m: the bound only keeps out what rounding leaves at a corner, and with or without a share so short the dash lies in the same place to within it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/stops.rs"
+mutant = "replace Reach::meets -> bool with true"
+line = "a.x().min(b.x()) <= self.x[1] && a.x().max(b.x()) >= self.x[0] && a.y().min(b.y()) <= self.y[1] && a.y().max(b.y()) >= self.y[0]"
+why = "the box only spares a stitch its distance, which `shows` measures then: with it always met, or met on one side alone, the same points are covered for the same work of the meter, and only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/stops.rs"
+mutant = "replace && with || in Reach::meets"
+line = "a.x().min(b.x()) <= self.x[1] && a.x().max(b.x()) >= self.x[0] && a.y().min(b.y()) <= self.y[1] && a.y().max(b.y()) >= self.y[0]"
+why = "the box only spares a stitch its distance, which `shows` measures then: with it always met, or met on one side alone, the same points are covered for the same work of the meter, and only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in widths"
+line = "if deep <= 0.0 || deep >= LOOKED || (dx * ny - dy * nx).abs() > STEP / 2.0 + 0.3 * deep {"
+why = "a piece exactly as far aside as the reach goes is a tie of 2 sums of rounded products, which no drawing is made to meet, and the piece beside it lies as deep"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace < with <= in widths"
+line = "if facing <= FACING && least.is_none_or(|(least, _)| deep < least) {"
+why = "2 pieces exactly as deep are the 2 sides of one corner or of one line across, and either gives the same width"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
+mutant = "replace || with && in hit"
+line = "let beside = |a: f64, b: f64, c: f64, d: f64| a.max(b) < c.min(d) || c.max(d) < a.min(b);"
+why = "the boxes only spare the exact sides, which find the same 2 segments apart: only the time grows"
+
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
+mutant = "replace || with && in hit"
+line = "if beside(a.x(), b.x(), c.x(), d.x()) || beside(a.y(), b.y(), c.y(), d.y()) {"
+why = "the boxes only spare the exact sides, which find the same 2 segments apart: only the time grows"

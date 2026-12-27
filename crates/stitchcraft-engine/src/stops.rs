@@ -25,6 +25,10 @@ use crate::names::Names;
 /// How far apart the points are at which a jump's thread is looked at, in millimetres: a machine file's grid.
 const STEP: f64 = 0.1;
 
+/// How much larger than a reach the box that stands for it is, in millimetres, so that no rounding leaves out a stitch
+/// at the very end of the reach.
+const HAIR: f64 = 0.001;
+
 /// A jump inside a colour that leaves a thread on the cloth.
 struct Jump {
     /// The colour block, and the place in it of the jump's first entry, which a stop goes before.
@@ -145,14 +149,38 @@ pub(crate) fn shows([from, to]: [Point; 2], later: &[[Point; 2]], meter: &mut Me
     let middle = from.lerp(to, 0.5);
     let near = length / 2.0 + half;
     let mut open: Vec<Point> = (0..steps).map(|k| from.lerp(to, (f64::from(k) + 0.5) / f64::from(steps))).collect();
+    // Most stitches lie far from the way, and their box tells so for less than their distance does.
+    let round = Reach::of([middle, middle], near);
+    let way = Reach::of([from, to], half);
     for &stitch in later {
         meter.charge(1)?;
-        if apart((middle.x(), middle.y()), stitch) <= near * near {
+        if round.meets(stitch) && apart((middle.x(), middle.y()), stitch) <= near * near {
             meter.charge(u64::try_from(open.len()).unwrap_or(u64::MAX))?;
-            open.retain(|at| apart((at.x(), at.y()), stitch) > half * half);
+            if way.meets(stitch) {
+                open.retain(|at| apart((at.x(), at.y()), stitch) > half * half);
+            }
         }
     }
     Ok(f64::from(u32::try_from(open.len()).unwrap_or(u32::MAX)) * length / f64::from(steps))
+}
+
+/// The box round a line, grown by a reach and [`HAIR`], as its least and greatest x and y.
+struct Reach {
+    x: [f64; 2],
+    y: [f64; 2],
+}
+
+impl Reach {
+    /// The box round the line between `a` and `b`, grown by `by` millimetres.
+    fn of([a, b]: [Point; 2], by: f64) -> Self {
+        let by = by + HAIR;
+        Self { x: [a.x().min(b.x()) - by, a.x().max(b.x()) + by], y: [a.y().min(b.y()) - by, a.y().max(b.y()) + by] }
+    }
+
+    /// Whether the box round `stitch` meets this one. One that doesn't lies farther off than the reach.
+    fn meets(&self, [a, b]: [Point; 2]) -> bool {
+        a.x().min(b.x()) <= self.x[1] && a.x().max(b.x()) >= self.x[0] && a.y().min(b.y()) <= self.y[1] && a.y().max(b.y()) >= self.y[0]
+    }
 }
 
 #[cfg(test)]

@@ -214,34 +214,41 @@ fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, b
     const CELL: f64 = LOOKED + STEP;
     #[allow(clippy::cast_possible_truncation)] // A design lies within 10 m of the origin.
     let cell = |p: Point| ((p.x() / CELL).floor() as i64, (p.y() / CELL).floor() as i64);
-    let all: Vec<&Piece> = pieces.iter().flatten().collect();
-    let mut cells: Vec<((i64, i64), usize)> = all.iter().enumerate().map(|(at, piece)| (cell(piece.middle()), at)).collect();
+    // Each piece's middle and its way into the area.
+    let all: Vec<(Point, (f64, f64))> = pieces.iter().flatten().map(|piece| (piece.middle(), piece.inward)).collect();
+    let mut cells: Vec<((i64, i64), usize)> = all.iter().enumerate().map(|(at, (middle, _))| (cell(*middle), at)).collect();
     cells.sort_unstable();
     let mut starts: BTreeMap<(i64, i64), usize> = BTreeMap::new();
     for (at, (cell, _)) in cells.iter().enumerate().rev() {
         starts.insert(*cell, at);
     }
     let mut widths = Vec::with_capacity(all.len());
-    for piece in &all {
-        let (at, (nx, ny)) = (piece.middle(), piece.inward);
+    // The pieces in the 9 cells round the one looked from. Pieces follow each other along the edge, so most look from the cell
+    // of the one before.
+    let (mut from, mut round) = (None, Vec::new());
+    for &(at, (nx, ny)) in &all {
         let (x, y) = cell(at);
+        if from != Some((x, y)) {
+            (from, round) = (Some((x, y)), Vec::new());
+            for column in x - 1..=x + 1 {
+                // The 3 cells of a column follow each other.
+                let Some((_, &start)) = starts.range((column, y - 1)..=(column, y + 1)).next() else { continue };
+                let near = cells.iter().skip(start).take_while(|(cell, _)| *cell <= (column, y + 1));
+                round.extend(near.filter_map(|(_, other)| all.get(*other)));
+            }
+        }
+        meter.charge(round.len() as u64)?;
         let mut least: Option<(f64, bool)> = None;
-        for column in x - 1..=x + 1 {
-            // The 3 cells of a column follow each other.
-            let Some((_, &start)) = starts.range((column, y - 1)..=(column, y + 1)).next() else { continue };
-            for (_, other) in cells.iter().skip(start).take_while(|(cell, _)| *cell <= (column, y + 1)) {
-                meter.charge(1)?;
-                let Some(other) = all.get(*other) else { continue };
-                let facing = nx * other.inward.0 + ny * other.inward.1;
-                if facing > FACING {
-                    continue;
-                }
-                let to = other.middle();
-                let (dx, dy) = (to.x() - at.x(), to.y() - at.y());
-                let (deep, aside) = (dx * nx + dy * ny, (dx * ny - dy * nx).abs());
-                if deep > 0.0 && deep < LOOKED && aside <= STEP / 2.0 + 0.3 * deep && least.is_none_or(|(least, _)| deep < least) {
-                    least = Some((deep, facing <= PARALLEL));
-                }
+        for (to, inward) in &round {
+            let (dx, dy) = (to.x() - at.x(), to.y() - at.y());
+            let deep = dx * nx + dy * ny;
+            // Most lie behind the edge, along it or too deep, which costs least to see.
+            if deep <= 0.0 || deep >= LOOKED || (dx * ny - dy * nx).abs() > STEP / 2.0 + 0.3 * deep {
+                continue;
+            }
+            let facing = nx * inward.0 + ny * inward.1;
+            if facing <= FACING && least.is_none_or(|(least, _)| deep < least) {
+                least = Some((deep, facing <= PARALLEL));
             }
         }
         widths.push(least);
@@ -284,7 +291,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::moved;
+    use super::{Piece, moved, pieces, widths};
     use crate::normalize::region::geom::Envelope;
     use crate::normalize::region::{Polygon, area};
 
@@ -325,5 +332,56 @@ mod tests {
             assert_eq!(made.len(), 1);
             assert!((size(&made).0 - sewn).abs() < 0.03, "{drawn}: {:?}", size(&made));
         }
+    }
+
+    /// 2 strokes `width` wide and 6 mm long, joined at one end, with a slot 0.5 mm wide between them, turned by `turn` degrees about
+    /// (`x`, `y`).
+    fn stroke(width: f64, turn: f64, (x, y): (f64, f64)) -> Vec<Polygon> {
+        let (sin, cos) = stitchcraft_core::math::sin_cos(turn.to_radians());
+        let at = |(a, b): (f64, f64)| (x + a * cos - b * sin, y + a * sin + b * cos);
+        let (slot, all) = (width + 0.5, 2.0 * width + 0.5);
+        let ring = [(0.0, 0.0), (6.0, 0.0), (6.0, width), (1.0, width), (1.0, slot), (6.0, slot), (6.0, all), (0.0, all)];
+        part(&[&ring.map(at)])
+    }
+
+    /// `REQ-AUTO-270`: the width found by the cells round each piece is the one that looking at every piece finds, wherever the
+    /// strokes lie among the cells and however they are turned.
+    #[test]
+    fn req_auto_270_the_width_is_the_same_as_when_every_piece_is_looked_at() {
+        let mut narrow = 0;
+        for k in 0..24 {
+            let k = f64::from(k);
+            let stroke = stroke(0.3 + 0.03 * k, 15.0 * k, (-1.3 + 0.11 * k, 0.9 - 0.13 * k));
+            let pieces: Vec<Vec<Piece>> = stroke[0].rings().map(pieces).collect();
+            let all: Vec<&Piece> = pieces.iter().flatten().collect();
+            let plain = all.iter().map(|piece| {
+                let (at, (nx, ny)) = (piece.middle(), piece.inward);
+                let across = all.iter().filter_map(|other| {
+                    let (dx, dy) = (other.middle().x() - at.x(), other.middle().y() - at.y());
+                    let (deep, aside) = (dx * nx + dy * ny, (dx * ny - dy * nx).abs());
+                    let facing = nx * other.inward.0 + ny * other.inward.1;
+                    (deep > 0.0 && deep < 0.8 && aside <= 0.2 + 0.3 * deep && facing <= -0.5).then_some((deep, facing <= -0.95))
+                });
+                across.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(deep, _)| deep)
+            });
+            let found = widths(&pieces, &mut Budget::default().meter()).unwrap();
+            assert_eq!(found.iter().map(|width| width.map(|(deep, _)| deep)).collect::<Vec<_>>(), plain.collect::<Vec<_>>(), "stroke {k}");
+            narrow += found.iter().flatten().count();
+        }
+        assert!(narrow > 500, "{narrow}");
+    }
+
+    /// `REQ-AUTO-270`: only the pieces in the cells round each one are looked at, so the work grows with the edge, not with its square.
+    #[test]
+    fn req_auto_270_the_width_is_looked_for_near_each_piece_alone() {
+        let work = |long: f64| {
+            let line = part(&[&[(0.0, 0.0), (long, 0.0), (long, 0.6), (0.0, 0.6)]]);
+            let mut meter = Budget::default().meter();
+            widths(&line[0].rings().map(pieces).collect::<Vec<_>>(), &mut meter).unwrap();
+            Budget::default().max_work - meter.work_left()
+        };
+        // A cell of 1.2 mm holds 3 pieces of each of the 2 sides, and each piece looks at the 18 of 3 cells: 108 units for each
+        // cell, and a few for the ends.
+        assert_eq!([work(12.0), work(24.0)], [1112, 2192]);
     }
 }
