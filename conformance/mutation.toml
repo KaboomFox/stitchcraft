@@ -1611,7 +1611,6 @@ mutant = "replace || with && in hit"
 line = "let beside = |a: f64, b: f64, c: f64, d: f64| a.max(b) < c.min(d) || c.max(d) < a.min(b);"
 why = "the boxes only spare the exact sides, which find the same 2 segments apart: only the time grows"
 
-
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
 mutant = "replace || with && in hit"
@@ -1623,7 +1622,6 @@ file = "crates/stitchcraft-engine/src/auto/neighbours/under.rs"
 mutant = "replace > with >= in widened"
 line = "if off > 0.0 {"
 why = "at 0 the shape is grown by nothing, which gives the same shape: only the time grows"
-
 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/auto/edge.rs"
