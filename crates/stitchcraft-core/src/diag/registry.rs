@@ -780,12 +780,21 @@ macro_rules! codes {
         SvgUnreadable = "SC-E0801", Error, "SVG could not be read";
 
         /// Part of the SVG uses a feature that StitchCraft does not stitch, so that part is left out or
-        /// simplified: text that is not converted to paths, raster images, nested `<svg>` elements, style sheet
-        /// rules with selectors StitchCraft does not read, or a gradient or pattern used as a colour. Values that
+        /// simplified: text that is not converted to paths, raster images, style sheet rules with selectors
+        /// StitchCraft does not read, or a gradient or pattern used as a colour. Values that
         /// do not read are named too. A colour that does not read is ignored, as a viewer ignores it, and one of
         /// Ink/Stitch's design settings keeps its default. A line that `--auto` sews across its width, as a satin
         /// column or a fill, is as wide as its transforms stretch it on average, so a transform that stretches it
         /// more one way than the other, and draws it wider one way, is named too.
+        ///
+        /// Thread covers what is under it, and a shape sews in one thread. With `--auto` a shape painted with a
+        /// gradient sews in the colour the gradient shows on average, and one a viewer sees through in the colour
+        /// it shows over what is beneath it: the message names the colour, and the thread of another shape where that
+        /// is nearly the same and sews it. A shape with Ink/Stitch's settings, or
+        /// any shape without `--auto`, sews as Ink/Stitch sews it, in its full colour and with its line whole, and
+        /// the message says what the drawing shows otherwise: an opacity, dashes, markers or a stroke of no width.
+        /// Dashes whose gaps are narrower than a thread sew as a solid line. Masks, filters and blend modes
+        /// (`mix-blend-mode`) are never applied. The reference page on SVG features lists what sews.
         ///
         /// So is what StitchCraft does not apply of an Ink/Stitch file: the settings of a group, which Ink/Stitch
         /// doesn't read either, those of its early versions (`embroider_` attributes), a turn on export
@@ -809,7 +818,8 @@ macro_rules! codes {
         /// An object or a layer is left out because the file asks for it: an Ink/Stitch "ignore object" or
         /// "ignore layer" command, the object's Ink/Stitch setting `ignore_object`, or a clone's setting `clone`
         /// turned off. Designs keep templates, placement lines and notes this way, in the drawing but out of the
-        /// sew-out, and Ink/Stitch leaves them out too.
+        /// sew-out, and Ink/Stitch leaves them out too. An element of an SVG file that is for viewers of another
+        /// language than English (`systemLanguage`) is left out as well.
         ///
         /// The message names what was left out and why. To stitch it, delete the command's symbol, or turn the
         /// setting off in Ink/Stitch's parameters.
@@ -869,12 +879,12 @@ macro_rules! codes {
         /// An element's geometry cannot be used: its path data or its list of points has an error (the path is
         /// stitched up to the error, as SVG viewers draw it), its transform is not valid (it is skipped with
         /// everything inside it), it draws nothing, or it lies more than 10 metres from the document's origin,
-        /// beyond what machine files can record (it is skipped). A stroke width, join or miter limit that does
-        /// not read is named as well, and ignored as a viewer ignores it, and so is an empty width, height or
-        /// viewBox of the drawing, or an aspect ratio that does not read, and a symbol's viewBox, aspect ratio
+        /// beyond what machine files can record (it is skipped). A stroke width, join, miter limit or list of dashes
+        /// that does not read is named as well, and ignored as a viewer ignores it, and so is a transform or a
+        /// `transform-origin` of a style that does not read, an empty width, height or viewBox of the drawing, or an aspect ratio that does not read, and a symbol's viewBox, aspect ratio
         /// or size that a clone gives it. A stroke too wide to measure is skipped, and so is a clone that shows
-        /// itself, directly or through other clones, as viewers skip it, and a symbol shown in a viewport of no
-        /// area. A clone whose source's place doesn't read is drawn, but the angles of its fills don't turn with
+        /// itself, directly or through other clones, as viewers skip it, and a symbol or a nested `<svg>` element
+        /// shown in a viewport of no area. A clone whose source's place doesn't read is drawn, but the angles of its fills don't turn with
         /// it.
         ///
         /// The message names the element. Check its path data, points and transform, or remove stray objects

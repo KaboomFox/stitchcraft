@@ -19,15 +19,20 @@ out. The engine never sees SVG ([architecture](architecture.md#hosts-ports-and-a
   A `<line>` has no fill.
 - **Where a shape starts.** A running stitch starts where its path starts and runs the way it runs, and
   each basic shape starts and runs as Ink/Stitch reads it. A circle or an ellipse starts at its top and
-  turns left on screen. SVG 2 starts it at its right and turns the other way, which only dashes or
-  markers would show.
+  turns left on screen. SVG 2 starts it at its right and turns the other way, which only dashes show, so
+  an automatic element's dashes are cut from the ellipse SVG 2 draws.
 - **Order.** Elements follow document order, which is SVG's paint order and the sewing order. A
   shape's fill is sewn before its stroke, as Ink/Stitch sews them, and the outline covers the fill's edge.
   When `paint-order` paints the stroke first, `SC-W0802` says the fill is sewn first.
-- **Groups.** `<g>`, `<a>` and `<switch>` pass their transform and style to their children. A
-  `<switch>` draws only its first child whose conditions pass, as a viewer does. Ink/Stitch sews every
-  child of a switch, and drops the transforms of the switch and of the elements above it
-  (`DEV-SVG-004`).
+- **Groups.** `<g>`, `<a>`, `<switch>` and a nested `<svg>` ([below](#nested-svg-elements)) pass their
+  transform and style to their children. A `<switch>` draws only its first child that a viewer draws and
+  whose conditions pass. Ink/Stitch sews every child of a switch, and drops the transforms of the switch
+  and of the elements above it (`DEV-SVG-004`).
+- **Conditions.** The adapter reads a drawing as a viewer set to English and without extensions reads it,
+  so that a file sews the same on every machine (`REQ-SVG-021`). An element with `requiredExtensions` is not
+  drawn, in a switch or outside one, nor one whose `systemLanguage` names no `en` and no variety of it.
+  `SC-I0805` lists those left out for their language. A root element for another language is sewn, and
+  `SC-W0802` says so.
 - **Flattening transforms.** A transform that flattens an element to a line or a point, such as
   `scale(0 1)` or `matrix(1 1 1 1 0 0)`, has no inverse, and a viewer doesn't show the element or what is
   in it (CSS Transforms 1, transform function lists). They are left out with `SC-W0804`. Ink/Stitch
@@ -64,6 +69,11 @@ out. The engine never sees SVG ([architecture](architecture.md#hosts-ports-and-a
   So is a size of 0 or less, and a viewBox with no area, in which a viewer draws nothing.
 - Transforms compose through every ancestor. The matrices use `stitchcraft_core::math`, so the result
   is the same on every platform ([determinism](determinism.md)).
+- A `transform` is an attribute or CSS's property, in a `style` attribute or a style sheet, which overrides
+  the attribute (`REQ-SVG-023`). CSS writes it with units, `translate(10px, 5%) rotate(45deg)`, and one that doesn't
+  read is ignored and named with `SC-W0804`. A turn or a scale leaves the place that
+  `transform-origin` names in the nearest viewport where it is. Another `transform-box` isn't applied, and `SC-W0802` says so. Ink/Stitch reads the
+  attribute alone (`DEV-SVG-029`).
 - Path data is read as SVG viewers draw it, arcs included. An error in the data, or in the list of
   points of a `<polyline>` or `<polygon>`, ends the path at the error, and `SC-W0804` names it. inkex
   skips what is not a number in a list of points, and Ink/Stitch sews the rest (`DEV-SVG-010`).
@@ -88,9 +98,20 @@ out. The engine never sees SVG ([architecture](architecture.md#hosts-ports-and-a
   an `ex` 8, as with a viewer's default font. inkex reads them as 0 in a shape's attributes
   (`DEV-SVG-005`).
 
+## Nested svg elements
+
+An `<svg>` element inside the drawing draws what is in it in a viewport of its own (`REQ-SVG-022`,
+`crates/stitchcraft-svg/src/document/nested.rs`). The viewport lies at the element's `x` and `y`. Its
+`width` and `height` are the element's, or those of the viewport round it. The `viewBox` is fitted to it by
+`preserveAspectRatio`. A percentage inside is of the `viewBox`, or of the viewport without one. The
+viewport cuts what is in it, as a clip path does, unless `overflow` is `visible` or `auto`. A symbol's
+viewport cuts nothing ([Clones](#clones)). Ink/Stitch sews what a nested `<svg>` holds without its place and
+its scale (`DEV-SVG-028`).
+
 ## Colour and visibility
 
-- `fill`, `stroke`, `color` and `currentColor` give the thread colour. A gradient gives its first colour
+- `fill`, `stroke`, `color` and `currentColor` give the thread colour. An automatic element's follows what
+  shows of it ([below](#paints-and-lines-of-an-automatic-element)). On any other, a gradient gives its first colour
   and a pattern its fallback colour, each with a warning. A linear gradient fill's linear gradient gives its
   first colour without one, and the fill sews the gradient ([below](#gradients)). A gradient of one colour, such as an Inkscape
   swatch, gives that colour without one. Its first colour is that of its first stop a viewer shows, one
@@ -123,9 +144,9 @@ out. The engine never sees SVG ([architecture](architecture.md#hosts-ports-and-a
   that is `transparent` or has an alpha of 0, `currentColor` where `color` is such a colour, and a
   gradient whose stops a viewer doesn't show. Ink/Stitch leaves out only what `display` hides and a fill
   whose `fill-opacity` is written `0` (`DEV-SVG-003`). The insides of `<defs>` and `<symbol>` are drawn
-  only where a clone shows them ([below](#clones)), and those of `<marker>`, `<pattern>`, `<clipPath>` and
-  `<mask>` never. `context-fill` and `context-stroke` paint only a marker's or a clone's content, and
-  outside a clone they paint nothing. Ink/Stitch sews them black.
+  only where a clone shows them ([below](#clones)), those of `<marker>` where an automatic element's line has
+  the marker, and those of `<pattern>`, `<clipPath>` and `<mask>` never. `context-fill` and `context-stroke`
+  paint only a marker's or a clone's content, and outside them they paint nothing. Ink/Stitch sews them black.
 - Ink/Stitch sews a fill's linear gradient in its first stop, and a swatch in its colour, like the
   adapter, but every other gradient and every pattern in black, whatever colour is written after it
   (`DEV-SVG-013`).
@@ -158,6 +179,44 @@ gradient is no linear gradient: its first colour is sewn, with the warning a gra
 
 Ink/Stitch reads the gradient's own vector as user units, whatever its units, and none from the gradients
 it names. A gradient without a vector of its own sews in its last colour there (`DEV-SVG-027`).
+
+## Paints and lines of an automatic element
+
+An automatic element's stitches cover the drawing, so what a viewer shows is sewn for it. A shape with
+settings, and any shape read without `auto`, sews as Ink/Stitch sews it. Its line is whole, its markers are
+left out and its thread has its full colour. `SC-W0802` says each of these that the drawing shows otherwise (`REQ-SVG-025`).
+
+- **Dashes** (`REQ-SVG-018`, `document/dash.rs`). The line of the element has a subpath for each dash, which
+  the engine sews as a line of its own with the element's caps. The dashes are cut in the shape's user units,
+  before its transforms, and the part of a Bézier curve stays one. Where a closed subpath ends inside the
+  dash it started in, the 2 are one dash round its start. Where a dash has the length 0 and round or square caps, the
+  reader makes a line a thousandth of the stroke's width long, which gives the caps their direction. A gap of 0.4 mm or less, after the caps
+  have reached into it, closes: a thread is that wide. So dashes lie at least a thread apart, which bounds how
+  many a line within 10 m can have. A dash too small to sew is the engine's to leave out (`SC-I0905`).
+- **The colour a gradient shows** (`REQ-SVG-020`, `document/gradient.rs`). A linear or radial gradient is
+  placed as in [Gradients](#gradients) and read at about 1,000 points spread over the element. The mean of the
+  colours there, each counted by its opacity, is the thread. So a stop counts by the share of the shape in its
+  colour, and one beside the shape isn't counted.
+  The average of a gradient with a bright middle, such as a sun in its glow, loses the middle. Such a gradient
+  is 2 areas to the eye, and sewing it in bands is a step of its own (M8.16).
+- **What shows through** (`REQ-SVG-019`, `document/shown.rs`). Once every element is read, the reader looks at
+  61 to 64 points of each element that has an alpha or an opacity below 1. At each point it lays the elements
+  that cover it over one another, from the lowest up, over white. The colour at the most points is the
+  element's thread, and of 2 at as many, the lighter. An `opacity` is a veil over its element with all in it:
+  what is under the veil is composed first and faded as one picture. The search has half of the budget, and
+  when that is spent, the elements left are laid over white, which `SC-W0802` says.
+- **One thread for colours nearly alike** (`REQ-SVG-026`, `document/shown.rs`). The colours above come out a shade
+  apart where the drawing means one. One less than 3 by CIEDE2000 from another element's thread takes that
+  thread, the nearest, unless the thread sews something whose box meets the element's. In a drawing of a city, 4
+  walls with a gradient each had 4 threads. Automatic digitizing sews each thread once
+  ([sewing order](image-to-embroidery.md#sewing-order)). It sewed the windows' threads before 3 of the walls. The
+  walls then reached over the windows and sewed them narrower. With one thread for the walls, the windows sew after
+  them at their full size.
+- **Markers** (`REQ-SVG-024`, `document/marker.rs`). The reader draws a marker's content at each corner of the
+  line as it draws a clone's content, in the marker's own viewport. The elements are named after the shape:
+  `svg:arrow/head:fill`. They come after the shape's own fill and stroke, whatever `paint-order` says.
+
+An element's stroke of width 0 or less has no line.
 
 ## Clip paths
 
@@ -431,8 +490,9 @@ that applies them.
 
 ## Reports
 
-- `SC-W0802` reports a feature that is not stitched. Text read without `auto`, images, nested `<svg>` elements and the style
-  sheet rules that are not read are such features. So are masks, filters and markers, a group's
+- `SC-W0802` reports a feature that is not stitched. Text read without `auto`, images and the style
+  sheet rules that are not read are such features. So are masks, filters, blend modes, the markers, dashes and
+  opacities of shapes that aren't automatic, a group's
   Ink/Stitch settings, the settings of Ink/Stitch's early versions (`embroider_` attributes), what is not
   applied of a clip path ([Clip paths](#clip-paths)) and what is not applied of a clone
   ([Clones](#clones)). It reports a file Ink/Stitch would update, or warn about, that is read as it is: one
@@ -444,7 +504,8 @@ that applies them.
   - a transform that does not parse, or that flattens what it draws, left out with its contents
   - an element that draws nothing
   - a point more than 10 m from the origin
-  - a stroke width, join or miter limit that does not read, and a stroke too wide to measure
+  - a stroke width, join, miter limit or list of dashes that does not read, and a stroke too wide to measure
+  - a `transform` property or a `transform-origin` that does not read, and a nested `<svg>` of no area
   - an empty root `width`, `height` or `viewBox`, and a root `preserveAspectRatio` that does not read
   - a clone that shows itself, a symbol's `viewBox`, `preserveAspectRatio` or size that does not read, a
     symbol's viewport of no area, and a clone whose source's place does not read

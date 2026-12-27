@@ -41,8 +41,14 @@
 //! order: the reader walks what a clone shows as it walks the document, under the clone's transform and with
 //! its style, and turns the angles of its fills with it, as Ink/Stitch does.
 //!
+//! **What a viewer shows, for automatic elements.** A shape read with `--auto` and without settings sews its
+//! dashes ([`dash`]), its markers ([`marker`]), the colour a gradient shows on average ([`gradient`]) and the
+//! colour that shows through it ([`shown`]), and a stroke of no width has no line. Any other shape sews as
+//! Ink/Stitch sews it, and `SC-W0802` says what differs (`REQ-SVG-025`). A nested `<svg>`, a transform CSS
+//! writes ([`nested`]) and what a drawing is conditional on ([`conditions`]) are read alike for every shape.
+//!
 //! **Nothing is dropped silently.** `SC-W0802` reports SVG features that StitchCraft does not stitch:
-//! text, images, nested `<svg>`, style sheet rules it does not read, clipping, masks, filters, markers,
+//! text, images, style sheet rules it does not read, clipping, masks, filters, blend modes, markers,
 //! gradients, patterns, a group's or a clone's Ink/Stitch settings that change nothing, the settings of
 //! Ink/Stitch's early versions (`embroider_` attributes), and a file Ink/Stitch would update or warn about
 //! that is read as it is (one with its settings and no file version, or from a newer Ink/Stitch).
@@ -59,7 +65,8 @@
 //! sheet, and for each element, one per class, per style sheet rule tested against it and per declaration
 //! it takes ([`crate::sheet`]), one per 8 bytes of its `style` attribute each time it is read (a
 //! gradient's stops are read again for each shape the gradient paints), and one per Ink/Stitch setting of a
-//! shape or a group.
+//! shape or a group. Dashes, markers, average colours and what shows through a shape cost what their modules
+//! say.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
@@ -68,11 +75,11 @@ use roxmltree::{Document, Node, NodeId, ParsingOptions};
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Labels, Meter, Mm, Point};
 use stitchcraft_engine::auto::{self, Stitches};
 use stitchcraft_engine::common::MAX_STITCH_LENGTH;
-use stitchcraft_engine::design::{Design, Element, Hints, Reading, Shape, mark, within_working_limit};
+use stitchcraft_engine::design::{Cap, Design, Element, Hints, Path, Reading, Shape, mark, within_working_limit};
 use stitchcraft_engine::generate::stops_after;
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::{Rgb, Thread};
-use svgtypes::{Color, Length};
+use svgtypes::{Color, Length, LengthUnit, Number};
 
 use crate::BYTES_PER_UNIT;
 use crate::inkstitch::{
@@ -83,20 +90,26 @@ use crate::lettering::objects::Waiting;
 use crate::path::{self, Seg, Sub};
 use crate::settings;
 use crate::sheet::{self, Sheet};
-use crate::style::{self, Declared, Paint, Style, painted, without_icc};
+use crate::style::{self, Declaration, Declared, Paint, Plain, Style, painted, without_icc};
 use crate::text::{self, unreadable};
-use crate::transform::{self, Affine, user_units};
+use crate::transform::{Affine, user_units};
 use crate::version::{self, Updated, Version};
 
 mod clip;
 mod clone;
+mod dash;
 mod gradient;
 mod guides;
+mod marker;
+mod nested;
 pub(crate) mod root;
+mod shown;
 mod typed;
 
 use clip::Link;
 use clone::{Applied, Frame};
+use dash::{Cut, Pattern};
+use shown::{Shown, Veil};
 
 /// The most XML nodes a file may have.
 const MAX_NODES: u32 = 1_000_000;
@@ -110,7 +123,46 @@ const SVG_NS: &str = "http://www.w3.org/2000/svg";
 /// gradient fill sews, which the reader places once it has read the shape's outline.
 struct Painted<'a, 'input> {
     colour: Rgb,
+    /// How far the paint covers what is beneath it, from 0 to 1.
+    alpha: f64,
     gradient: Option<Node<'a, 'input>>,
+    /// The colour written after the gradient, and how far it covers: what paints where the gradient can't.
+    fallback: Option<(Rgb, f64)>,
+}
+
+/// What a shape's gradients are read for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Gradients {
+    /// Their first colour, in which the shape sews.
+    First,
+    /// A linear one, for a linear gradient fill to sew.
+    Placed,
+    /// The colour each shows on average over the shape, in which an automatic element sews.
+    Averaged,
+}
+
+/// The one language a drawing is read in, so that a file sews the same everywhere: `systemLanguage` holds where it
+/// names it.
+const LANGUAGE: &str = "en";
+
+/// Why an element isn't drawn whatever its style.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Condition {
+    /// It needs an extension of SVG, of which StitchCraft has none.
+    Extension,
+    /// It is for viewers of other languages than [`LANGUAGE`].
+    Language,
+}
+
+/// The condition that keeps a viewer from drawing `node`, if one does (SVG 2, conditional processing). It needs an
+/// extension when it names one, or none, and is for a language when `systemLanguage` names it or a variety of
+/// it, such as `en-GB`. `requiredFeatures`, dropped in SVG 2, passes, as in today's viewers.
+fn conditions(node: Node<'_, '_>) -> Option<Condition> {
+    if node.has_attribute("requiredExtensions") {
+        return Some(Condition::Extension);
+    }
+    let speaks = |tag: &str| tag.trim().split('-').next().is_some_and(|language| language.eq_ignore_ascii_case(LANGUAGE));
+    node.attribute("systemLanguage").filter(|languages| !languages.split(',').any(speaks)).map(|_| Condition::Language)
 }
 
 /// The setting that chooses a fill's method, and the method that sews a fill's linear gradient.
@@ -174,11 +226,23 @@ pub(crate) fn parse(text: &str) -> Result<Document<'_>, Diagnostic> {
 enum Context<'a> {
     /// Nothing inside is drawn: a leaf, `<defs>`, `display: none`, a branch a `<switch>` did not choose.
     Hidden,
-    /// Every child is drawn with this transform (user units to millimetres) and style, cut to the clips of
-    /// the chain from `clipped` (`clip`).
-    Shown { map: Affine, style: Style<'a>, clipped: Option<usize> },
+    /// Every child is drawn so.
+    Shown(Drawing<'a>),
     /// Only the child a `<switch>` chose is drawn.
-    Switch { chosen: Option<NodeId>, map: Affine, style: Style<'a>, clipped: Option<usize> },
+    Switch { chosen: Option<NodeId>, drawing: Drawing<'a> },
+}
+
+/// What an element is drawn with: what the elements round it give it, or, once its own properties are applied,
+/// what it gives its children.
+#[derive(Clone, Copy, Debug)]
+struct Drawing<'a> {
+    /// From user units to millimetres.
+    map: Affine,
+    style: Style<'a>,
+    /// The chain of the clips it is cut to (`clip`).
+    clipped: Option<usize>,
+    /// The nearest viewport's width and height in user units, which percentages are of.
+    viewport: (f64, f64),
 }
 
 /// The elements the reader draws, or reports; any other element draws nothing, in a viewer too.
@@ -189,6 +253,8 @@ enum Kind {
     /// A `<use>`: a command's symbol, or a clone of what it names.
     Use,
     Shape(Geometry),
+    /// An `<svg>` element inside the drawing, with a viewport of its own.
+    Nested,
     /// A `<text>` element: lettering under automatic digitizing (`typed`), and not stitched without it.
     Text,
     /// Drawn by a viewer but not stitched: what it is, and how to make it stitchable.
@@ -229,7 +295,7 @@ impl Kind {
                 Kind::Unsupported("is a raster image, which is not stitched", Some("Trace it into paths first (in Inkscape: Path › Trace Bitmap)."))
             }
             "use" => Kind::Use,
-            "svg" => Kind::Unsupported("is a nested `<svg>` element, which is not read yet", None),
+            "svg" => Kind::Nested,
             "foreignObject" => Kind::Unsupported("holds content that is not SVG (`<foreignObject>`), which is not stitched", None),
             _ => return None,
         })
@@ -250,7 +316,7 @@ struct Reader<'b, 'a, 'input> {
     meter: Meter,
     /// The root element's namespace: SVG's, or none in a file that declares none.
     ns: Option<&'a str>,
-    /// The root viewport in user units: what percentages are of.
+    /// The viewport round the element being read, in user units: what percentages are of.
     viewport: (f64, f64),
     /// The map from the root's user units to millimetres, which places Ink/Stitch's commands.
     root: Affine,
@@ -289,6 +355,10 @@ struct Reader<'b, 'a, 'input> {
     sewn_clones: BTreeSet<Place>,
     /// Whether each group looked at holds a guide line or an anchor line (`guides`).
     helper_groups: BTreeMap<Place, bool>,
+    /// The opacities below 1 of the elements drawn (`shown`).
+    veils: Vec<Veil>,
+    /// How each of `elements` shows, in their order.
+    shown: Vec<Shown>,
 }
 
 impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
@@ -319,6 +389,8 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             frames: Vec::new(),
             sewn_clones: BTreeSet::new(),
             helper_groups: BTreeMap::new(),
+            veils: Vec::new(),
+            shown: Vec::new(),
         }
     }
 
@@ -356,10 +428,20 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             self.note(None, "The root `<svg>` element's clip path is not applied.".to_string(), None);
         }
         let root_context = match Style::default().child(&declared) {
-            Some(style) => Context::Shown { map, style, clipped: None },
+            Some(mut style) => {
+                style.veil = self.veiled(style.opacity, None);
+                if conditions(root) == Some(Condition::Language) {
+                    let message =
+                        format!("The root `<svg>` element is for viewers of another language than {LANGUAGE}; it is stitched all the same.");
+                    self.note(None, message, None);
+                }
+                self.effects(None, &declared);
+                Context::Shown(Drawing { map, style, clipped: None, viewport: self.viewport })
+            }
             None => Context::Hidden,
         };
         self.walk(root.descendants().skip(1), root.id(), root_context)?;
+        self.show();
         self.command_notes();
         self.global_settings();
         if let Some(message) = self.version.note(self.updated) {
@@ -409,7 +491,10 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             let own = match context {
                 Context::Hidden => Context::Hidden,
                 Context::Switch { chosen, .. } if chosen != Some(node.id()) => Context::Hidden,
-                Context::Shown { map, style, clipped } | Context::Switch { map, style, clipped, .. } => self.visit(node, n, map, &style, clipped)?,
+                Context::Shown(drawing) | Context::Switch { drawing, .. } => {
+                    self.viewport = drawing.viewport;
+                    self.visit(node, n, drawing)?
+                }
             };
             if node.has_children() {
                 stack.push((node.id(), own));
@@ -517,47 +602,52 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         }
     }
 
-    /// Draws or reports one element whose parent is drawn, cut to the clips of the chain from `clipped`; returns
-    /// what its children are drawn with.
-    fn visit(
-        &mut self,
-        node: Node<'a, 'input>,
-        n: u32,
-        map: Affine,
-        inherited: &Style<'a>,
-        clipped: Option<usize>,
-    ) -> Result<Context<'a>, Diagnostic> {
+    /// Draws or reports one element whose parent gives it `drawing`; returns what its children are drawn with.
+    fn visit(&mut self, node: Node<'a, 'input>, n: u32, drawing: Drawing<'a>) -> Result<Context<'a>, Diagnostic> {
+        let Drawing { map, style: inherited, clipped, viewport } = drawing;
         let tag = node.tag_name().name();
         // A clone draws the symbol it shows as a group, in the viewport it gives it.
         let symbol = tag == "symbol" && self.frames.last().is_some_and(|frame| frame.source == node);
         let kind = if symbol { Some(Kind::Group) } else { Kind::of(tag) };
         let Some(kind) = kind.filter(|_| self.is_svg(node)) else { return Ok(Context::Hidden) };
         let declared = self.declared(node)?;
-        let Some(style) = inherited.child(&declared) else { return Ok(Context::Hidden) };
+        let Some(mut style) = inherited.child(&declared) else { return Ok(Context::Hidden) };
         let label = self.cloned_label(label(node, tag, n));
         let commands = self.commands(node)?;
-        let group = (map, *inherited);
+        let group = (map, inherited);
         if self.own_object(node, kind, &label, (&declared, &style), &commands) {
+            return Ok(Context::Hidden);
+        }
+        if let Some(condition) = conditions(node) {
+            // An extension no viewer of drawings has is no news. A language is: a viewer set to it shows the element.
+            if style.shown() && condition == Condition::Language {
+                let languages = node.attribute("systemLanguage").unwrap_or_default();
+                let message = format!(
+                    "`{label}` is left out: it is for viewers of the language \"{languages}\", and StitchCraft reads a drawing as one set to \
+                     {LANGUAGE} shows it."
+                );
+                self.warn(Code::SvgObjectIgnored, Some(&label), message, None);
+            }
             return Ok(Context::Hidden);
         }
         if style.shown() {
             self.unreadable(&label, &declared);
         }
+        style.veil = self.veiled(style.opacity, inherited.veil);
         // The objects with commands that a viewer shows in the document, for the notes on them.
         if style.shown() && self.frames.is_empty() && !commands.is_empty() {
             self.shown_targets.insert(place(node));
             self.labels.insert(place(node), label.clone());
         }
-        let map = match node.attribute("transform") {
+        let map = match self.own_transform(node, &label, &declared)? {
             None => map,
-            Some(text) => {
-                self.charge_text(text)?;
+            Some(own) => {
                 let inside = match kind {
-                    Kind::Group | Kind::Switch => " with everything inside it",
+                    Kind::Group | Kind::Switch | Kind::Nested => " with everything inside it",
                     Kind::Use => " with all it shows",
                     _ => "",
                 };
-                match transform::parse(text).map(|own| map.after(own)) {
+                match own.map(|own| map.after(own)) {
                     // The map around it has an inverse, or it would not be drawn: its own flattened it.
                     Ok(map) if map.flattens() => {
                         let message = format!(
@@ -574,47 +664,40 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 }
             }
         };
-        let effects = |reader: &mut Self, label: &str| {
-            for (property, what) in [
-                ("mask", "has a mask; masks are not applied, so all of it is stitched"),
-                ("filter", "has filter effects (blurs, shadows and the like), which are not stitched"),
-            ] {
-                if declared.uses(property) {
-                    reader.note(Some(label), format!("`{label}` {what}."), None);
-                }
-            }
-        };
+        let own = Drawing { map, style, clipped, viewport };
         match kind {
-            Kind::Group => {
-                effects(self, &label);
+            Kind::Group | Kind::Switch | Kind::Nested => {
+                self.effects(Some(&label), &declared);
                 self.group_settings(node, &label)?;
-                let clipped = self.clipped(&label, &declared, map, clipped)?;
-                Ok(Context::Shown { map, style, clipped })
-            }
-            Kind::Switch => {
-                effects(self, &label);
-                self.group_settings(node, &label)?;
-                let clipped = self.clipped(&label, &declared, map, clipped)?;
-                Ok(Context::Switch { chosen: self.chosen(node).map(|c| c.id()), map, style, clipped })
+                let own = Drawing { clipped: self.clipped(&label, &declared, map, clipped)?, ..own };
+                Ok(match kind {
+                    Kind::Switch => Context::Switch { chosen: self.chosen(node).map(|c| c.id()), drawing: own },
+                    Kind::Nested => self.nested(node, &label, &declared, own)?.map_or(Context::Hidden, Context::Shown),
+                    _ => Context::Shown(own),
+                })
             }
             Kind::Use => {
-                effects(self, &label);
-                let clipped = self.clipped(&label, &declared, map, clipped)?;
-                self.cloned(node, &label, map, (&style, clipped), &commands)?;
+                self.effects(Some(&label), &declared);
+                let own = Drawing { clipped: self.clipped(&label, &declared, map, clipped)?, ..own };
+                self.cloned(node, &label, own, &commands)?;
                 Ok(Context::Hidden)
             }
             Kind::Shape(geometry) => {
                 if style.shown() {
-                    effects(self, &label);
+                    self.effects(Some(&label), &declared);
                     let label = self.claim(label, tag, n)?;
-                    self.shape(node, geometry, &label, (map, clipped, group), (&style, &declared), &commands)?;
+                    self.shape(node, geometry, &label, (&own, group), &declared, &commands)?;
                 }
                 Ok(Context::Hidden)
             }
             Kind::Text => {
                 if style.shown() && self.auto {
-                    effects(self, &label);
+                    self.effects(Some(&label), &declared);
                     let label = self.claim(label, tag, n)?;
+                    let sheer = matches!(style.fill, Paint::Plain(Plain::Sheer(..))) || (style.fill_opacity > 0.0 && style.fill_opacity < 1.0);
+                    if style.veil.is_some() || sheer {
+                        self.note(Some(&label), format!("`{label}` is see-through; its lettering is stitched in its full colour."), None);
+                    }
                     self.text(node, &label, map, &style, clipped)?;
                 } else if style.shown() {
                     self.note(Some(&label), format!("`{label}` {IS_TEXT}; it is left out."), Some(TEXT_TO_PATHS));
@@ -626,6 +709,25 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                     self.note(Some(&label), format!("`{label}` {what}; it is left out."), hint);
                 }
                 Ok(Context::Hidden)
+            }
+        }
+    }
+
+    /// `SC-W0802` for each effect that `label`, or the root without one, declares as `declared` and thread can't
+    /// have.
+    fn effects(&mut self, label: Option<&str>, declared: &Declared<'a, 'input>) {
+        let whose = label.map_or("The root `<svg>` element".to_string(), |label| format!("`{label}`"));
+        for (property, plain, what) in [
+            ("mask", "none", "has a mask; masks are not applied, so all of it is stitched"),
+            ("filter", "none", "has filter effects (blurs, shadows and the like), which are not stitched"),
+            (
+                "mix-blend-mode",
+                "normal",
+                "is blended with what is beneath it (`mix-blend-mode`), which thread can't be; it is stitched as if it weren't",
+            ),
+        ] {
+            if declared.uses(property) && !declared.get(property).is_some_and(|value| value.eq_ignore_ascii_case(plain)) {
+                self.note(label, format!("{whose} {what}."), None);
             }
         }
     }
@@ -660,7 +762,10 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             }
         }
         for (property, value, what) in declared.unreadable_stroke() {
-            self.unusable(label, format!("The {property} of `{label}`, \"{value}\", is not {what}; it is ignored, as a viewer ignores it."));
+            // An automatic line of a width below 0 is taken for one of no width, which strokes nothing.
+            let below = property == "stroke-width" && self.auto && declared.unstroked() == Declaration::Set(true);
+            let then = if below { "no line is stitched" } else { "it is ignored, as a viewer ignores it" };
+            self.unusable(label, format!("The {property} of `{label}`, \"{value}\", is not {what}; {then}."));
         }
     }
 
@@ -731,39 +836,50 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         false
     }
 
-    /// The child a `<switch>` draws: the first SVG element whose conditions hold. StitchCraft implements
-    /// no extensions, so `requiredExtensions` fails; it has no user language, so `systemLanguage` passes,
-    /// and `requiredFeatures`, dropped in SVG 2, passes as in today's viewers.
+    /// The child a `<switch>` draws: the first element a viewer draws whose conditions hold ([`conditions`]).
     fn chosen(&self, node: Node<'a, 'input>) -> Option<Node<'a, 'input>> {
-        node.children().find(|c| self.is_svg(*c) && !c.has_attribute("requiredExtensions"))
+        node.children().find(|c| self.is_svg(*c) && Kind::of(c.tag_name().name()).is_some() && conditions(*c).is_none())
     }
 
     /// The design elements of a shape that is shown, `label` its own: one per paint it paints with, each in
-    /// millimetres by `map` and cut to its own clips and those of the chain from `clipped` (`clip`), with the
-    /// `commands` that apply to it and the guide and anchor lines of its `group`, drawn with the map and the
-    /// style it gives (`guides`).
+    /// millimetres and cut to its own clips and those round it (`clip`), as `drawing` says, its own transform and
+    /// style applied, with the `commands` that apply to it and the guide and anchor lines of its `group`, drawn
+    /// with the map and the style it gives (`guides`).
     fn shape(
         &mut self,
         node: Node<'a, 'input>,
         geometry: Geometry,
         label: &str,
-        (map, clipped, group): (Affine, Option<usize>, (Affine, Style<'a>)),
-        (style, declared): (&Style<'a>, &Declared<'a, 'input>),
+        (drawing, group): (&Drawing<'a>, (Affine, Style<'a>)),
+        declared: &Declared<'a, 'input>,
         commands: &[Applied],
     ) -> Result<(), Diagnostic> {
-        // A line has no inside to fill. A linear gradient fill sews its fill's linear gradient, which is read once
-        // the shape's outline is.
-        let sews_gradient = node.attribute((INKSTITCH_NS, FILL_METHOD)).is_some_and(|method| method.trim() == LINEAR_GRADIENT_FILL);
-        let fill =
-            if geometry == Geometry::Line || style.fill_clear { None } else { self.colour(label, "fill", style.fill, style.color, sews_gradient)? };
-        let stroke = if style.stroke_clear { None } else { self.colour(label, "stroke", style.stroke, style.color, false)? };
-        if fill.is_none() && stroke.is_none() {
+        let Drawing { map, style, clipped, .. } = *drawing;
+        let style = &style;
+        // A shape without Ink/Stitch's settings is digitized automatically when the user asks for it.
+        let automatic = self.auto && !node.attributes().any(|a| inkstitch::is_setting(&a));
+        // An automatic element sews what a gradient shows on average, and a linear gradient fill sews its fill's
+        // linear gradient: both are read once the shape's outline is.
+        let gradients = if automatic {
+            Gradients::Averaged
+        } else if node.attribute((INKSTITCH_NS, FILL_METHOD)).is_some_and(|method| method.trim() == LINEAR_GRADIENT_FILL) {
+            Gradients::Placed
+        } else {
+            Gradients::First
+        };
+        // A line has no inside to fill.
+        let filled = geometry != Geometry::Line && style.fill_opacity > 0.0;
+        let mut fill = if filled { self.colour(label, "fill", style.fill, style, gradients)? } else { None };
+        // A stroke of no width shows nothing. Ink/Stitch sews its line all the same.
+        let stroked = style.stroke_opacity > 0.0 && !(automatic && style.unstroked);
+        let by_line = if automatic { gradients } else { Gradients::First };
+        let mut stroke = if stroked { self.colour(label, "stroke", style.stroke, style, by_line)? } else { None };
+        let marked = style.has_markers() && matches!(geometry, Geometry::Path | Geometry::Line | Geometry::Polyline | Geometry::Polygon);
+        if fill.is_none() && stroke.is_none() && !(marked && automatic) {
             return Ok(());
         }
-        let (fill, server) = fill.map_or((None, None), |painted| (Some(painted.colour), painted.gradient));
-        let stroke = stroke.map(|painted| painted.colour);
-        if style.has_markers() && matches!(geometry, Geometry::Path | Geometry::Line | Geometry::Polyline | Geometry::Polygon) {
-            self.note(Some(label), format!("`{label}` has markers (arrowheads and the like), which are not stitched."), None);
+        if !automatic {
+            self.as_ink_stitch(label, style, marked, (fill.as_ref(), stroke.as_ref()));
         }
         let Some(subs) = self.outline(node, geometry, label)? else { return Ok(()) };
         let path = match path::to_mm(&subs, map) {
@@ -773,7 +889,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 return Ok(());
             }
         };
-        let gradient = match server {
+        let gradient = match fill.as_ref().and_then(|painted| painted.gradient).filter(|_| !automatic) {
             Some(server) => self.gradient(server, &subs, map, label)?,
             None => None,
         };
@@ -800,9 +916,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 _ => None,
             };
         }
-        // A shape without Ink/Stitch's settings is digitized automatically when the user asks for it, and
-        // sews by the rules; any other is updated as Ink/Stitch updates a file of its version.
-        let automatic = self.auto && !node.attributes().any(|a| inkstitch::is_setting(&a));
+        // An automatic shape sews by the rules; any other is updated as Ink/Stitch updates a file of its version.
         let mut hints = self.hints(label, automatic, commands);
         // A fill's guide line is never a satin column (`REQ-SVG-015`).
         let mut fill_guide = None;
@@ -829,12 +943,19 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             let message = format!("`{label}` paints its stroke first (`paint-order`); its fill is sewn first, as Ink/Stitch sews them.");
             self.note(Some(label), message, None);
         }
-        let parts = if stroke_first { [("stroke", stroke), ("fill", fill)] } else { [("fill", fill), ("stroke", stroke)] };
-        for (part, colour) in parts {
-            let Some(colour) = colour else { continue };
+        let line = if automatic && stroke.is_some() { self.dashed(node, geometry, label, &subs, drawing)? } else { Some(path.clone()) };
+        let parts = if stroke_first {
+            [("stroke", stroke.take(), style.stroke_opacity), ("fill", fill.take(), style.fill_opacity)]
+        } else {
+            [("fill", fill.take(), style.fill_opacity), ("stroke", stroke.take(), style.stroke_opacity)]
+        };
+        for (part, painted, opacity) in parts {
+            let Some(painted) = painted else { continue };
             let shape = if part == "fill" {
                 Shape::Fill { path: path.clone(), rule: style.fill_rule, gradient: gradient.clone() }
             } else {
+                // A dashed line whose dashes a viewer shows none of sews none.
+                let Some(path) = line.clone() else { continue };
                 let Some(width) = self.stroke_width(style, map) else {
                     self.unusable(label, format!("The stroke of `{label}` cannot be stitched: it is too wide to measure. It is left out."));
                     continue;
@@ -846,7 +967,12 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 if automatic && let Some(rules) = auto::rules(&params) {
                     self.stretched(label, Stitches::of_stroke(width, &self.settings.settings, &rules), map);
                 }
-                Shape::Stroke { path: path.clone(), width, join, cap: style.line_cap }
+                Shape::Stroke { path, width, join, cap: style.line_cap }
+            };
+            let Some((colour, alpha, graded)) =
+                self.sewn_colour(label, part, &painted, &shape, (&subs, map), (automatic, opacity, style.veil.is_some()))?
+            else {
+                continue;
             };
             let id = ElementId::new(format!("svg:{label}:{part}"))
                 .map_err(|e| Diagnostic::new(Code::InternalCheckFailed, format!("The SVG reader made an element id that cannot be used: {e}.")))?;
@@ -861,11 +987,114 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 hints: if part == "fill" { Hints { guide: fill_guide.clone(), ..hints.clone() } } else { hints.clone() },
                 clips: clips.clone(),
             });
+            self.shown.push(Shown { alpha: alpha * opacity, veil: style.veil, graded });
             if self.frames.is_empty() {
                 self.stitched_targets.insert(place(node));
             }
         }
-        Ok(())
+        if marked && automatic { self.markers(node, geometry, label, &subs, drawing) } else { Ok(()) }
+    }
+
+    /// Says what a viewer shows of the shape `label`, drawn with `style` and painted with `fill` and `stroke`, and
+    /// Ink/Stitch doesn't sew: its markers, its dashes, what shows through it, and that a stroke of no width has no
+    /// line. A shape that isn't automatic sews as Ink/Stitch sews it (`REQ-SVG-025`).
+    fn as_ink_stitch(
+        &mut self,
+        label: &str,
+        style: &Style<'a>,
+        marked: bool,
+        (fill, stroke): (Option<&Painted<'a, 'input>>, Option<&Painted<'a, 'input>>),
+    ) {
+        let sheer = |painted: Option<&Painted<'_, '_>>, opacity: f64| painted.is_some_and(|painted| painted.alpha * opacity < 1.0);
+        let faded = style.veil.is_some() && (fill.is_some() || stroke.is_some());
+        let says = [
+            (marked, "has markers (arrowheads and the like), which are not stitched"),
+            (
+                stroke.is_some() && style.stroke_width.number == 0.0,
+                "has a stroke of no width, which a viewer doesn't show; its line is stitched, as Ink/Stitch stitches it",
+            ),
+            (stroke.is_some() && style.dash_array.is_some(), "is drawn dashed; its line is stitched without gaps, as Ink/Stitch stitches it"),
+            (
+                faded || sheer(fill, style.fill_opacity) || sheer(stroke, style.stroke_opacity),
+                "is see-through, which thread isn't; it is stitched in its full colour, as Ink/Stitch stitches it",
+            ),
+        ];
+        for (_, what) in says.into_iter().filter(|(shows, _)| *shows) {
+            self.note(Some(label), format!("`{label}` {what}."), None);
+        }
+    }
+
+    /// The colour of the thread that sews the `part` of `label` drawn as `shape`, whose outline is `subs` in user
+    /// units and `map` takes to millimetres, and how far its paint covers what is beneath it: what `painted` gives,
+    /// or for an `automatic` element painted with a gradient, what the gradient shows of it on average, which
+    /// `SC-W0802` says, at the place in the warnings that comes with it. The part's `opacity`, or one round it, may show what is beneath it. `None` when it shows nothing.
+    fn sewn_colour(
+        &mut self,
+        label: &str,
+        part: &str,
+        painted: &Painted<'a, 'input>,
+        shape: &Shape,
+        placed: (&[Sub], Affine),
+        (automatic, opacity, veiled): (bool, f64, bool),
+    ) -> Result<Option<(Rgb, f64, Option<usize>)>, Diagnostic> {
+        let Some(server) = painted.gradient.filter(|_| automatic) else { return Ok(Some((painted.colour, painted.alpha, None))) };
+        let at = shown::points(shape, shown::GRADED, &mut self.meter).map_err(|_| self.exhausted())?;
+        // A gradient that paints nothing leaves the shape to the colour written after it, if one is.
+        let Some((colour, alpha)) = self.average(server, placed, &at, label)? else {
+            return Ok(painted.fallback.map(|(colour, alpha)| (colour, alpha, None)));
+        };
+        // What shows through it changes the colour once more, which is said then (`shown`).
+        let says = if alpha * opacity < 1.0 || veiled { "taken for" } else { "stitched in" };
+        self.note(
+            Some(label),
+            format!("The {part} of `{label}` is a gradient; it is {says} the colour the gradient shows on average, {colour}."),
+            None,
+        );
+        Ok(Some((colour, alpha, Some(self.warnings.len() - 1))))
+    }
+
+    /// The line of the stroke of the automatic shape `node`, `label`, whose outline is `subs`, in millimetres: the
+    /// outline, or its dashes (`dash`). `None` when a viewer shows none of them.
+    fn dashed(
+        &mut self,
+        node: Node<'a, 'input>,
+        geometry: Geometry,
+        label: &str,
+        subs: &[Sub],
+        drawing: &Drawing<'a>,
+    ) -> Result<Option<Path>, Diagnostic> {
+        let Drawing { map, style, .. } = drawing;
+        let whole = |subs: &[Sub]| Ok(path::to_mm(subs, *map).ok());
+        let Some(lengths) = style.dash_array.and_then(style::dashes) else { return whole(subs) };
+        // Dashes show where a line starts: an ellipse's at its right.
+        let drawn = match (geometry, path::bounds(subs)) {
+            (Geometry::Circle | Geometry::Ellipse, Some((x, y, width, height))) => {
+                Some(path::drawn_ellipse(x + width / 2.0, y + height / 2.0, width / 2.0, height / 2.0))
+            }
+            _ => None,
+        };
+        let subs = drawn.as_deref().unwrap_or(subs);
+        self.charge(lengths.len() as u64)?;
+        let font = self.font_size(node)?;
+        let across = self.reference(Axis::Other);
+        let units = |length: Length| if length.unit == LengthUnit::Em { length.number * font } else { user_units(length, across) };
+        let width = (user_units(style.stroke_width, across), style.line_cap != Cap::Butt);
+        let pattern = Pattern::new(lengths.into_iter().map(units).collect(), units(style.dash_offset), width, map.stretch());
+        let Some(mut pattern) = pattern else { return whole(subs) };
+        if let Some(stated) = node.attribute("pathLength").and_then(|text| Number::from_str(text.trim()).ok()).filter(|n| n.0 >= 0.0) {
+            let long = dash::length(subs, &mut self.meter).map_err(|_| self.exhausted())?;
+            pattern = pattern.stated(stated.0, long);
+        }
+        match pattern.cut(subs, &mut self.meter).map_err(|_| self.exhausted())? {
+            Cut::Dashes(dashes) if dashes.is_empty() => Ok(None),
+            Cut::Dashes(dashes) => whole(&dashes),
+            Cut::Solid => {
+                let message =
+                    format!("The gaps between the dashes of `{label}` are narrower than a thread, which closes them; its line is stitched solid.");
+                self.note(Some(label), message, None);
+                whole(subs)
+            }
+        }
     }
 
     /// The outline of a shape element in user units; `None`, with a warning, when it draws nothing.
@@ -978,31 +1207,31 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         Mm::new(user_units(style.stroke_width, self.reference(Axis::Other)) * map.stretch()).ok()
     }
 
-    /// The colour `label`'s `part` is sewn in, if it paints. A paint server is replaced by a colour, with
-    /// a warning: a gradient by its first colour, a pattern by the fallback colour written after it. A linear
-    /// gradient a linear gradient fill sews, `sews_gradient`, is no warning: its first colour is the element's
-    /// thread, and the reader places the gradient for the fill to sew its colours.
+    /// The colour `label`'s `part`, drawn with `style`, is sewn in, if it paints. A paint server is replaced by a
+    /// colour, with a warning: a gradient by its first colour, a pattern by the fallback colour written after it. A
+    /// gradient that `gradients` says is read with the shape's outline gives no warning here.
     fn colour(
         &mut self,
         label: &str,
         part: &str,
         paint: Paint<'a>,
-        current: Option<Rgb>,
-        sews_gradient: bool,
+        style: &Style<'a>,
+        gradients: Gradients,
     ) -> Result<Option<Painted<'a, 'input>>, Diagnostic> {
-        let plain = |colour: Option<Rgb>| colour.map(|colour| Painted { colour, gradient: None });
+        let sewn = |plain: Plain| plain.colour(style.color).map(|colour| (colour, plain.alpha(style.color_alpha)));
+        let plain = |sewn: Option<(Rgb, f64)>| sewn.map(|(colour, alpha)| Painted { colour, alpha, gradient: None, fallback: None });
         let (id, fallback) = match paint {
-            Paint::Plain(plain_paint) => return Ok(plain(plain_paint.colour(current))),
-            Paint::Server { id, fallback } => (id, fallback.and_then(|f| f.colour(current))),
+            Paint::Plain(paint) => return Ok(plain(sewn(paint))),
+            Paint::Server { id, fallback } => (id, fallback.and_then(sewn)),
         };
         // A reference to nothing paints the fallback, or nothing, as in a viewer.
         let Some(server) = self.by_id(id) else { return Ok(plain(fallback)) };
         let kind = server.tag_name().name();
         if kind == "linearGradient" || kind == "radialGradient" {
             let stops = self.stops(server)?;
-            let sewn = sews_gradient && kind == "linearGradient";
+            let read = gradients == Gradients::Averaged || (gradients == Gradients::Placed && kind == "linearGradient");
             // A gradient of one colour, such as an Inkscape swatch, is that colour, as in a viewer.
-            if let (Some((Some(colour), false)), false) = (stops, sewn) {
+            if let (Some((Some(colour), false)), false) = (stops, read) {
                 self.note(
                     Some(label),
                     format!("The {part} of `{label}` is a gradient; it is stitched in the gradient's first colour, {colour}."),
@@ -1012,10 +1241,10 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             // A gradient without stops paints nothing, in a viewer too, nor does one whose stops a viewer
             // shows none of.
             let colour = stops.and_then(|(colour, _)| colour);
-            return Ok(colour.map(|colour| Painted { colour, gradient: sewn.then_some(server) }));
+            return Ok(colour.map(|colour| Painted { colour, alpha: 1.0, gradient: read.then_some(server), fallback }));
         }
         let message = match fallback {
-            Some(colour) => {
+            Some((colour, _)) => {
                 format!("The {part} of `{label}` is a `<{kind}>`, which is not stitched; it is stitched in the fallback colour, {colour}.")
             }
             None => format!("The {part} of `{label}` is a `<{kind}>`, which is not stitched; the {part} is left out."),
@@ -1059,7 +1288,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
     fn stop_colour(&mut self, stop: Node<'a, 'input>) -> Result<(Option<Rgb>, bool), Diagnostic> {
         let black = Some(Rgb::new(0, 0, 0));
         let declared = self.declared(stop)?;
-        if declared.get("stop-opacity").and_then(style::zero) == Some(true) {
+        if declared.get("stop-opacity").and_then(style::share) == Some(0.0) {
             return Ok((None, true));
         }
         let value = declared.get("stop-color").map(without_icc).unwrap_or("black");

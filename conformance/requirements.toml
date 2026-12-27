@@ -1199,6 +1199,87 @@ milestone = "M14"
 status = "active"
 
 [[req]]
+id = "REQ-SVG-018"
+area = "svg"
+level = "L2"
+statement = "An automatic element's stroke with a stroke-dasharray is sewn as the dashes a viewer draws, each a subpath of its own in the element's line, with the line's width, cap and join. They alternate with the gaps along each subpath from its start, stroke-dashoffset into the list. A list of an odd number of lengths is taken twice, one of zeros alone is no dashes, and one with a length below 0 or that doesn't read is ignored and named (SC-W0804). A percentage is of the viewport's diagonal over √2, an em the element's font size, and a pathLength scales the lengths to the path. An ellipse's dashes start at its right and run clockwise. A dash that reaches the end of a closed subpath runs on into the one that starts at its start. A dash of no length is a dot of its round or square caps, and nothing with butt ones. A gap of 0.4 mm or less once the caps have reached into it, a thread's width, is closed: the dashes beside it are one, and a line with such gaps alone is sewn solid, which SC-W0802 says. Each dash, gap and measured piece of a curve is a unit of work, and work past the budget ends with SC-E0004."
+rationale = "A viewer draws a dashed line as dashes (SVG 2, painting: stroke dashing), and a line sewn solid shows another drawing. Thread is 0.4 mm wide, so a narrower gap can't show in it. A dash too small to sew is left out as any speck is (SC-I0905)."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-019"
+area = "svg"
+level = "L2"
+statement = "An automatic element that a viewer sees through sews in the colour the drawing shows there: its own colour, as far as its alpha, fill-opacity or stroke-opacity, its gradient's stops and every opacity on it and round it let it cover, over the elements beneath it, over white. An opacity fades its element with all that is in it as one picture, so what an opaque shape hides in a faded group stays hidden. The colour is the one that shows at the most of 61 to 64 points spread evenly over the element, inside its clips, and of 2 at as many points the lighter. Elements beneath count where their outlines, by their fill rules, their strokes' widths and their clips cover a point. SC-W0802 names each such element and its colour. A paint of alpha or opacity 0 isn't sewn. The search may use half of the budget: the elements left when it is spent are laid over white alone, and SC-W0802 counts them. See-through lettering sews in its full colour, and SC-W0802 says so."
+rationale = "Thread covers what is under it, so a see-through shape sewn in its full colour is darker or brighter than the drawing shows it. A shape sews in one thread, so the colour most of it shows stands for the rest. White is what a viewer shows behind a drawing."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-020"
+area = "svg"
+level = "L2"
+statement = "An automatic element painted with a linear or a radial gradient sews in the colour the gradient shows on average over it: the mean over about 1,000 points spread evenly over the area, or along the line and across its width, each point's colour counted as far as it covers what is beneath. The gradient is placed as REQ-SVG-014 places it, a radial one by its cx, cy, r, fx, fy and fr, with its transform-origin and its spreadMethod, and its colour between 2 stops lies between theirs. How far it covers on average is the element's alpha for REQ-SVG-019. A gradient of one stop, of no length or of no radius is its last stop's colour. One in units of a box without a width or a height, or that covers nothing of the element, leaves it to the colour written after the gradient, or to nothing. SC-W0802 names the element and the colour. A shape that isn't automatic sews in the first stop's colour as before (DEV-SVG-013), and a linear gradient fill in the gradient's colours (REQ-FILL-GRD-001)."
+rationale = "A gradient's first stop is often white or the faintest of its colours, so a fade from white to green sewed white. One thread shows a gradient best in the colour the eye takes from it at a distance."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-021"
+area = "svg"
+level = "L2"
+statement = "A drawing is read as a viewer set to English (en) and without extensions reads it. An element with a requiredExtensions attribute isn't drawn, nor one whose systemLanguage names neither en nor a variety of it such as en-GB, with everything in it. A switch draws its first child that a viewer draws and whose conditions hold, whatever else comes before it. SC-I0805 lists an element left out for its language. A root for another language is sewn, and SC-W0802 says so."
+rationale = "SVG 2 (document structure: conditional processing) has a viewer choose so by its user's languages. One fixed language makes a file sew the same on every machine. A switch often holds a child for one editor or one language first."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-022"
+area = "svg"
+level = "L2"
+statement = "An svg element inside the drawing draws what is in it in a viewport of its own: at its x and y, after its own transform, as wide and high as it says, or as a clone of it says, or else as the viewport round it, with its viewBox fitted as its preserveAspectRatio says. A percentage in it is of the viewBox, or of the viewport without one. The viewport is a clip of what is in it, unless its overflow is visible or auto. One without an area draws nothing, and SC-W0804 names it, as it names a size or a viewBox that doesn't read."
+rationale = "Programs that put drawings together nest them so, and a viewer draws them (SVG 2, coordinate systems: establishing a new SVG viewport)."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-023"
+area = "svg"
+level = "L2"
+statement = "An element's transform is its transform attribute, or CSS's transform property in its style attribute or a style sheet's rule, which overrides the attribute: matrix, translate, scale, rotate and skew and their X and Y forms, with units on lengths and angles, a percentage of the viewport's width or height, or none. transform-origin, 1 or 2 lengths, percentages or side names, is the point the transform leaves in place, for a clip path and a gradient too. A property that doesn't read is ignored and named with SC-W0804, and a transform-box other than view-box isn't applied and is named with SC-W0802."
+rationale = "A viewer places an element so (CSS Transforms 1), and one read without it sewed in another place without a word."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-024"
+area = "svg"
+level = "L2"
+statement = "An automatic path, line, polyline or polygon sews the markers its marker-start, marker-mid and marker-end name after its own fill and stroke, each as automatic elements named after the shape: the start's at the first corner, the end's at the last and the middle one's at every other, where an arc is one command. A marker is drawn with its refX and refY on the corner, turned as its orient says, as many times larger as the stroke is wide unless its markerUnits is userSpaceOnUse, its viewBox fitted to its markerWidth and markerHeight, and cut to them unless its overflow is visible or auto. Its content takes its style from the marker and what is round it, context-fill and context-stroke from the shape, and the shape's opacity covers it. A marker inside itself isn't drawn, and one inside more than 16 clones and markers is left out with SC-W0802."
+rationale = "An arrow without its head is another drawing. A viewer draws markers so (SVG 2, painting: markers), and the reader draws their content as it draws a clone's (REQ-SVG-012)."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-025"
+area = "svg"
+level = "L2"
+statement = "An automatic element whose stroke-width is 0 or less has no line, and SC-W0804 names a width below 0. A shape with Ink/Stitch's settings, and any shape read without auto, sews as Ink/Stitch sews it, its line whole, without markers, in its paint's full colour and with a line for a stroke of no width, and SC-W0802 says each of these that differs from what a viewer shows."
+rationale = "A viewer shows no line for a stroke of no width. A design made for Ink/Stitch must sew as it does there, and no difference from the drawing may go unsaid."
+milestone = "M8"
+status = "active"
+
+[[req]]
+id = "REQ-SVG-026"
+area = "svg"
+level = "L2"
+statement = "A colour worked out by REQ-SVG-019 or REQ-SVG-020 that lies less than 3 by CIEDE2000 from the thread of another element takes that thread, the nearest one: that of any element the drawing colours itself, or of one worked out before it in paint order. It keeps its own colour where the thread sews an element whose box meets its own. A colour the drawing names is never changed. The message of the element's colour names the thread that takes its place. The search shares REQ-SVG-019's half of the budget, and without the work for it each element keeps its own colour."
+rationale = "Shapes shaded alike by gradients of their own average a shade apart, and each shade would be a thread to change. Automatic digitizing sews each thread once (SC-I0907), so on a drawing of a city whose 4 walls had 4 near threads the windows' threads sewed before 3 of the walls, which reached 1 mm over them. The threads of a palette are 5 to 20 apart. Shapes that touch keep their shades, as one thread would hide the edge between them."
+milestone = "M8"
+status = "active"
+
+[[req]]
 id = "REQ-GEN-001"
 area = "generators"
 level = "L2"
