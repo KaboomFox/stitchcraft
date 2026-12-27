@@ -59,7 +59,7 @@ def smooth(d,ln,span=.35):
     n=len(d); k=max(1,min(n//4,round(span/max(.02,ln.mean())))); ext=np.concatenate([d[-k:],d,d[:k]]); w=np.lib.stride_tricks.sliding_window_view(ext,2*k+1); return np.minimum(np.median(w,1),w.mean(1)+.02) if n>4 else d
 class Way:
     def __init__(s,t):
-        s.ae=s.as_=.1; s.share=.2; s.L=.5; s.Ls=.3; s.keep=.8; s.kf=.5; s.tp=0.; s.dot=1.; s.rails=1; s.hs=HALF; s.ol=0.
+        s.ae=s.as_=.1; s.share=.2; s.L=.5; s.Ls=.3; s.keep=.8; s.kf=.5; s.tp=0.; s.dot=1.; s.rails=1; s.hs=HALF; s.ol=0.; s.th=0.; s.tl=.4; s.og=1.; s.aw=0.; s.br=0.
         for kv in t.split(','):
             if '=' in kv: k,v=kv.split('='); setattr(s,{'as':'as_'}.get(k,k),float(v))
 def moved(i,g,ang,parts,W,sat=None,lined=False):
@@ -76,11 +76,12 @@ def moved(i,g,ang,parts,W,sat=None,lined=False):
         c,s_=math.cos(math.radians(20)),math.sin(math.radians(20)); inn=-n; w=np.full(len(m),9.)
         for dv in(inn,np.matmul(inn,np.array([[c,s_],[-s_,c]])),np.matmul(inn,np.array([[c,-s_],[s_,c]]))): w=np.minimum(w,rays(m,dv,6,otree,own,n))
         gap=rays(m,n,3,tree,segs,n); al=np.array([math.cos(math.radians(ang)),-math.sin(math.radians(ang))]); e=(np.matmul(n,al))**2; allow=W.ae*e+W.as_*(1-e)
-        touch=np.zeros(len(m),bool); under=np.zeros(len(m),bool)
+        allow=allow+W.aw*np.clip((.9-w)/.3,0,1); touch=np.zeros(len(m),bool); under=np.zeros(len(m),bool)
         if early is not None:
             touch=shapely.contains_xy(early,m[:,0]+(TOUCH+.04)*n[:,0],m[:,1]+(TOUCH+.04)*n[:,1]); under=shapely.contains_xy(early,m[:,0]-.35*n[:,0],m[:,1]-.35*n[:,1])
         al2=np.where(touch,allow,np.minimum(allow,W.share*gap)); d=(HALF*e+W.hs*(1-e) if not lined else HALF)-al2                       # how far in the needle goes
         Lw=np.where(w<.45,np.minimum(w,.2),0.) if lined else W.L*e+W.Ls*(1-e); d=np.minimum(d,(w-Lw)/2)                                                                   # a thin stroke keeps its least width
+        d=np.where(d>0,d*np.clip((w-W.tl)/(W.th-W.tl),0,1),d) if W.th else d        # the thinner a stroke, the less is taken off it: nothing at tl, all from th on
         d=np.maximum(d,-np.where(touch,.2,np.clip(W.share*gap-HALF,-HALF,.2)))                      # and then the gap beside it decides
         d=np.where(touch&~under,np.minimum(d,0),d)                                                  # nothing lies under it: no cloth may show
         d=smooth(d,ln)
@@ -101,6 +102,14 @@ def moved(i,g,ang,parts,W,sat=None,lined=False):
     h=g
     if add: h=unary_union([h,*add])
     if cut: h=h.difference(unary_union(cut))
+    if W.br:     # one piece as drawn stays one piece: the neck that the cut opened comes back
+        for p in polys(g):
+            q=[a for a in polys(h.intersection(p)) if a.area>.02]
+            if len(q)>1:
+                for n_ in polys(p.difference(h)):
+                    t=[a for a in q if a.distance(n_)<1e-6]
+                    if len(t)>1:
+                        near=unary_union([t[i].buffer(.35).intersection(t[j].buffer(.35)) for i in range(len(t)) for j in range(i)]); h=unary_union([h,n_.intersection(near).buffer(.02)])
     h=h.simplify(.01).buffer(0); h=MultiPolygon([p for p in polys(h) if p.area>.02 or p.area>.3*g.area]) if polys(h) else g
     if W.dot and dots: h=unary_union([h,*[p.buffer(.05,join_style='mitre') for p in dots]])
     d=np.concatenate([s[0] for s in stat]); ln=np.concatenate([s[1] for s in stat]); return (h if not h.is_empty else g),float((d*ln).sum()/ln.sum())
@@ -160,7 +169,7 @@ def change(x,W):
         elif not e['stroke'] and not e['g'].is_empty:
             lined=k+1<len(els) and els[k+1]['stroke'] and not els[k+1]['satin']
             bold=W.ol and not lined and 'expand_mm="0"' in s and e['g'].buffer(-W.ol/2).area>.02*e['g'].area and e['g'].buffer(-W.ol*.42).buffer(W.ol*.42+.1).area>.6*e['g'].area
-            h,d=moved(e['i'],e['g'],e['ang'],parts,W,unary_union(q) if (q:=[f['g'] for f in els if f['satin'] and 'g' in f and f['i']>e['i']]) else None,lined or bold); e['new']=h; s=s.replace(f' d="{e["d"]}"',f' d="{dpath(h)}"'); s=re.sub(r'pull_compensation_mm="[^"]*"','pull_compensation_mm="0"',s)
+            h,d=moved(e['i'],e['g'],e['ang'],parts,W,unary_union(q) if (q:=[f['g'] for f in els if f['satin'] and 'g' in f and f['i']>e['i']]) else None,lined or bold); e['new']=h; s=s.replace(f' d="{e["d"]}"',f' d="{dpath(h)}"'); s=re.sub(r'pull_compensation_mm="[^"]*"','pull_compensation_mm="0"',s); s=s if W.og else re.sub(r' inkstitch:open_gaps_mm="[^"]*"','',s)
             if bold:     # a bold letter gets its smooth edge back: a run along the moved edge, sewn right after its rows
                 lab=(re.search(r'inkscape:label="([^"]*)"',s) or [0,'Edge'])[1]; col=re.search(r'fill="(#[0-9a-f]+)"',s)[1]; lk=' '.join(re.findall(r'inkstitch:lock_[a-z_]+="[^"]*"',s))
                 nx=next((q for q in els[k+1:] if 'g' in q and not q['satin'] and not q['g'].is_empty),None)   # each ring starts where the needle leaves best: holes first, the rim last, ending nearest the next part
