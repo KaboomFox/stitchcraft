@@ -33,7 +33,7 @@ fn plain<'a>(route: &'a Route, rings: &'a Rings<'a>, (segments, rows): &'a RowSe
 
 /// Every end reaching as far as `pull` takes it.
 fn reaching(pull: Pull) -> Reach {
-    Reach { pull, most: BTreeMap::new() }
+    Reach { pull, met: BTreeSet::new() }
 }
 
 /// The row segments across `part` that `how` sews.
