@@ -498,6 +498,9 @@ fn req_auto_264_a_search_that_needs_more_work_than_the_budget_has_leaves_the_pap
     }
     let least = format!("warning SC-W0906: Finding the picture's plain paper needed more than the work budget of {low} units, so none is left out.");
     assert_eq!(said(low), [least]);
+    // With less than the background needs, the lowest shape may be it, so no paper is looked for.
+    let unknown = said(100);
+    assert!(unknown.len() == 1 && unknown[0].contains("background") && !unknown[0].contains("plain paper"), "{unknown:?}");
 }
 
 #[test]

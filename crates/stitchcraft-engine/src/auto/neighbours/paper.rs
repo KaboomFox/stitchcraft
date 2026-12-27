@@ -162,7 +162,7 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     let sheet = paper.first().filter(|_| !background).and_then(|at| areas.0.get(*at)).and_then(|area| design.elements().get(area.shape));
     let said = sheet.map(paper_left_out).into_iter().chain(windows_left_out(bare.len())).chain(rims_left_out(rims.len())).collect();
     // The shapes left were a design's, so they are one.
-    let design = design.with_elements(elements).map_err(|_| Failed::Unjoined)?;
+    let Ok(design) = design.with_elements(elements) else { return Err(Failed::Unjoined) };
     let open = kept.iter().enumerate().filter(|(_, at)| joined.iter().any(|shown| shown.around == **at)).map(|(at, _)| at).collect();
     Ok(Some(Cleared { design: Some(design), kept, open, said }))
 }
