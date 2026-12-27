@@ -359,9 +359,10 @@ fn ts13_the_jump_threads_that_its_stitches_sew_down() {
     // drawn in lines, sews down 2 of its 9.
     // With each shape as wide as drawn (M13.137, `REQ-AUTO-270`) TS-13B's letters lie farther apart: it leaves 44, 19 of
     // them sewn down. TS-13C's sews down 3 of its 9.
+    // With runs on their own colour (M13.132, `REQ-AUTO-053`) TS-13B's leaves 35, 20 of them sewn down.
     let recorded = [
         ("TS-13A", [(8, 0), (15, 8)]),
-        ("TS-13B", [(6, 0), (44, 19)]),
+        ("TS-13B", [(6, 0), (35, 20)]),
         ("TS-13C", [(9, 4), (9, 3)]),
         ("TS-13D", [(1, 0), (9, 2)]),
         ("TS-13E", [(0, 0), (14, 0)]),

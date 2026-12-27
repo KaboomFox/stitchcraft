@@ -20,6 +20,10 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.132: fewer jump threads show ([design](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps), `REQ-AUTO-053`). Where
+  nothing sewn later hides a way from one shape to the next, and the jump thread would lie on another colour or on bare fabric, the
+  needle now goes round on stitches of its own colour. On 70 pictures 17,267 mm of loose thread shows for 17,758, and none is worse.
+  Golden files: `TS-13B.pes` changes, as 9 of its jump threads become such runs. It sews 14,342 stitches for 14,353.
 - M13.137: a shape sews as wide as it is drawn ([design](docs/src/design/image-to-embroidery.md#the-sewn-edge), `REQ-AUTO-270` to
   `REQ-AUTO-273`, `REQ-FILL-TAT-027`). Rows, satin columns and lines each had a margin of their own, and with half a thread more
   everything sewed 0.4 to 1.2 mm wider than drawn. The thread of every shape now ends 0.1 mm past its edge. Of 330 logos and
