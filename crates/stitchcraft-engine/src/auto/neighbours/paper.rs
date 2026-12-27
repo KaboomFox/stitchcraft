@@ -11,7 +11,7 @@
 //! along the sides as inside the picture, as the corners round a tightly cropped patch do. The shapes cover the whole box, as those of a picture without a see-through part
 //! do: a white patch with round corners on nothing is no paper. A picture of one colour is no paper either.
 //!
-//! **What shows what lies under it** ([`Areas::windows`]). A part that fills a hole of a shape is a window when that shape is no
+//! **What shows what lies under it** ([`Areas::is_window`]). A part that fills a hole of a shape is a window when that shape is no
 //! wider than a satin column or than the hole is, as a letter or a ring is, and has [`HOLES`] holes at the most. A white star on
 //! a patch fills a hole too, but the patch is wider than the star.
 //!
@@ -120,14 +120,15 @@ struct Shown {
     ground: usize,
 }
 
-/// A part that fills a hole of a shape: both by their places among the areas.
+/// A part whose box meets that of a hole of a shape: both by their places among the areas. It is a window when
+/// [`Areas::is_window`] says so, which takes the most work and is asked last.
 struct Window {
     around: usize,
     part: usize,
     /// Whether it shows what the shape lies on, as the hole of a letter does; it is ground that the shape encloses otherwise.
     shows: bool,
-    /// Whether the hole has less room than a frame's ([`ROOM`]).
-    small: bool,
+    /// The hole, as a part of its own.
+    hole: Polygon,
 }
 
 /// The parts of a design's automatic areas.
@@ -280,7 +281,7 @@ impl Areas {
         Ok(rims)
     }
 
-    /// The parts that fill a hole of another shape no wider than its widest satin column or than the hole ([the module](self)).
+    /// The parts near each hole of the areas, which may be windows ([the module](self)).
     fn windows(&self, meter: &mut Meter) -> Result<Vec<Window>, Failed> {
         let mut windows = Vec::new();
         for (around, area) in self.0.iter().enumerate() {
@@ -289,18 +290,21 @@ impl Areas {
                 let bounds = Envelope::of(ring);
                 for (part, inside) in self.0.iter().enumerate() {
                     meter.charge(1)?;
-                    if !near(&bounds, 0.0, &inside.bounds) || !fills(&hole, &solid(&inside.part), meter)? {
-                        continue;
-                    }
-                    let widest = Mm::new(area.widest.get().max(2.0 * mean_width(&hole))).unwrap_or(area.widest);
-                    if within(&area.part, widest, meter)? == Some(true) {
+                    if near(&bounds, 0.0, &inside.bounds) {
                         let shows = inside.part.holes.is_empty() && area.part.holes.len() <= HOLES;
-                        windows.push(Window { around, part, shows, small: across(ring) < ROOM });
+                        windows.push(Window { around, part, shows, hole: hole.clone() });
                     }
                 }
             }
         }
         Ok(windows)
+    }
+
+    /// Whether the part of `window` fills the hole, and the shape round it is no wider than its widest satin column or than the hole.
+    fn is_window(&self, window: &Window, meter: &mut Meter) -> Result<bool, Failed> {
+        let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { return Ok(false) };
+        let widest = Mm::new(around.widest.get().max(2.0 * mean_width(&window.hole))).unwrap_or(around.widest);
+        Ok(fills(&window.hole, &solid(&part.part), meter)? && within(&around.part, widest, meter)? == Some(true))
     }
 
     /// The `windows` that show the `paper`: those of its colour in a shape that touches it. With `inside` the ground of its
@@ -315,7 +319,7 @@ impl Areas {
                 if part.rgb != rgb || sheet.contains(&window.part) || !(window.shows || inside) {
                     continue;
                 }
-                if !touches(&around.part, &self.parts(&sheet), meter)? {
+                if !touches(&around.part, &self.parts(&sheet), meter)? || !self.is_window(window, meter)? {
                     continue;
                 }
                 if window.shows || within(&part.part, part.widest, meter)? == Some(false) {
@@ -332,14 +336,14 @@ impl Areas {
     /// one with a hole that the shape round the window lies in and touches. A frame keeps what is in it apart. The picture's `background`, the lowest shape, is no ground.
     fn on_grounds(&self, bare: &[usize], windows: &[Window], background: bool, meter: &mut Meter) -> Result<Vec<Shown>, Failed> {
         let mut found = Vec::new();
-        for window in windows.iter().filter(|window| window.shows && window.small && !bare.contains(&window.part)) {
+        for window in windows.iter().filter(|window| window.shows && across(&window.hole.outline) < ROOM && !bare.contains(&window.part)) {
             let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
             for ground in self.0.iter().filter(|ground| ground.rgb == part.rgb && ground.shape != part.shape && !(background && ground.shape == 0)) {
                 meter.charge(1)?;
                 if !near(&ground.bounds, 0.0, &around.bounds) || !holds(&ground.part, &around.part) {
                     continue;
                 }
-                if touches(&around.part, std::slice::from_ref(&ground.part), meter)? {
+                if touches(&around.part, std::slice::from_ref(&ground.part), meter)? && self.is_window(window, meter)? {
                     found.push(Shown { part: window.part, around: around.shape, ground: ground.shape });
                     break;
                 }
