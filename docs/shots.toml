@@ -1098,6 +1098,30 @@ alt = "The traced badge digitized automatically. A red disc with a blue square o
 
 
 [[shot]]
+id = "auto-paper-picture"
+kind = "picture"
+fixture = "docs/fixtures/paper-round-a-logo.svg"
+scale = 8.0
+alt = "A logo on white paper: a blue square frame with a red letter O on white in it, beside it the letters O and D in blue, and a green bar under them."
+
+[[shot]]
+id = "auto-paper"
+kind = "stitch"
+fixture = "docs/fixtures/paper-round-a-logo.svg"
+auto = true
+scale = 8.0
+style = "realistic"
+layout = "rows"
+fabric = "#9aa9b8"
+allow = ["SC-I0504", "SC-I0901", "SC-I0904", "SC-I0907", "SC-I0908", "SC-I0909", "SC-I0912", "SC-I0931", "SC-I1119", "SC-W0906", "SC-W0913"]
+alt = "The logo sewn 3 ways on grey-blue cloth. Above, white thread fills the whole square of paper round it. In the middle, the cloth shows round the logo and in the holes of O and D, and the white in the blue frame is sewn, round the red O and in its hole. Below, the cloth shows in the frame too."
+panels = [
+  { caption = "the paper sewn, as before", params = { auto_paper = "lowest" } },
+  { caption = "the paper left out, the default" },
+  { caption = "the white in the frame left out too", params = { auto_paper = "inside" } },
+]
+
+[[shot]]
 id = "auto-badge"
 kind = "stitch"
 fixture = "docs/fixtures/traced-badge.svg"

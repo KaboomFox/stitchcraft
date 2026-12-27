@@ -2549,8 +2549,8 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
 
 1. **Background** (`REQ-AUTO-009`). The lowest shape is the picture's background when it is an automatic
    area with a shape on another path drawn on it, and its outlines cover the box around the design to within
-   0.5 mm of each side, its holes and notches aside. The box is the one around the defining points of every
-   shape's path, the background's own included. So a disc in the corner of a square, lowest but covering
+   0.5 mm of each side, its holes and notches aside. The box is the one around what every shape covers,
+   the background's own included, along their curves and not their handles, which may reach past the picture. So a disc in the corner of a square, lowest but covering
    less of the box, is part of the picture. A shape on its own path is the same object's: the readers make a
    fill and its stroke 2 elements on one path, and a design of one shape with a stroke sews it. The strokes
    a VectorCraft trace draws under its shapes along their shared edges, which VectorCraft calls seam fills,
@@ -2569,6 +2569,9 @@ mends it in 5 steps, in this order (`stitchcraft_engine::auto::neighbours`, M13.
    colours draws the background whole under the picture, a white disc on a badge included, which a trace
    whose colours abut draws as a shape of its own. Such a part sews as the background's own area, and
    `SC-W0906` counts it.
+
+   A picture's plain paper is left out wherever it lies in the paint order, not only as the lowest shape:
+   [the paper round a picture](#the-paper-round-a-picture).
 
    The photo style sews the lowest shape (`REQ-AUTO-221`, M13.86): it sets `auto_ignore_background` off. A
    tracer that stacks a photo's colours draws its commonest colour as one shape under the whole picture,
@@ -2810,6 +2813,76 @@ sews the same stitches. Where it left the lowest shape out, the photo sews 2 to 
 since that shape sews now, and its thickest spot moves by -0.51 to +0.31 fills. The 2 stacked cats were
 1.9 % bare on `main`, where their lowest shape was left out but for what showed of it inside the picture. A rocket drawn in layers by a script, in 5
 colours, was 31.7 % bare and is 0.0 %.
+
+### The paper round a picture
+
+A logo saved as a JPEG file lies on white paper, and only the logo should sew. [The background rule](#neighbours) looks at the
+lowest shape. A tracer draws the commonest colour first, and on a patch that is the patch's own. So the paper wasn't the lowest
+shape in 146 of 180 traces of JPEG files, and a white square sewed behind the patch. Since M13.129 the paper is found wherever it
+lies (`REQ-AUTO-264` to `REQ-AUTO-267`, `auto_paper`). The code is one module, `stitchcraft_engine::auto::neighbours::paper`, which
+says of each white area what it is: paper, a hole that shows it, a hole that shows a ground, or a part of the drawing.
+
+**What is paper.** One light, nearly grey colour: white, cream or light grey. A photo's paper has the same bounds
+([a photo recognized without a style](#a-photo-recognized-without-a-style)), and they are written once, in
+`stitchcraft_plan::palette::color`. In that colour, the parts that reach the box round the picture are paper in 2 cases:
+
+- Together they run along more than half of the box's sides.
+- 2 or more of them each run at least as far along the sides as inside the picture. The corners round a tightly cropped patch do.
+
+The shapes of the picture also have to cover the whole box, as a trace of a picture without a see-through part does. A white
+patch with round corners on nothing leaves its corners bare, so it is no paper.
+
+**A see-through picture.** A PNG file whose edge is see-through was cut out of its paper already. What is white at its edge is
+drawn, such as the light border of a patch. The engine can't tell that border from paper by its shape, so `stitch plan` says it:
+it sets `auto_paper` to `lowest` when a pixel of the picture's edge is see-through (`REQ-CLI-049`).
+
+**The holes of letters.** A trace whose colours abut draws the white in an o as a shape of its own. It shows what the letter lies
+on when the letter is no wider than a satin column or than its hole, and has 2 holes at the most. A white star on a patch
+fills a hole of the patch too, but the patch is broad, so the star is drawn. What such a hole shows depends on where the letter
+lies:
+
+- On the paper, the hole is left out with it.
+- On a ground of the hole's own colour, such as the white of a seal, the hole is a part of that ground. The ground sews whole
+  under the letter. A patch of its own in each o sewed before, with loose threads from one to the next.
+- On anything else, the hole is a shape of the drawing.
+
+The ground in a frame, a ring round a room of 15 mm or more, stays a shape of its own, as it was when the frames were measured
+([the ground under frames that touch](#the-ground-under-frames-that-touch)).
+
+**What an outline encloses.** White inside a drawn outline with words or a drawing in it is part of the drawing, and sews. That is
+the owner's choice of 2026-12-27. On a white shirt it could stay bare, and `--set auto_paper=inside` leaves it out. A
+white ring no wider than a satin column, as beside a border, sews either way.
+
+<!-- shot: auto-paper -->
+<!-- /shot -->
+
+**Measured** on 2026-12-27 on 319 logos and patches as JPEG files, and on the 229 of them that are clean PNG files, main beside
+the branch:
+
+| Measure | main | branch |
+|---|---:|---:|
+| JPEG files whose paper sews, 3 mm² or more | 273 | 22 |
+| thread on paper, the JPEG files | 335,800 mm² | 18,600 mm² |
+| stitches, the JPEG files | 3,370,000 | 2,629,000 |
+| jumps, the JPEG files | 2,498 | 1,792 |
+| plans over 4 fills by planning's own measure, the JPEG files | 3 | 4 |
+| stitches, the PNG files | 1,771,000 | 1,747,000 |
+| jumps, the PNG files | 1,204 | 864 |
+| holes of letters on a ground that show less than a tenth of themselves, of 951 | 227 | 130 |
+
+12 of the 22, and 17,300 mm², are the white inside a drawn ring, which is meant to sew. The rest are slivers beside an edge. Of
+the PNG files only the holes of letters on a ground change. The median hole there is as open as before. 40 photos sew the same bytes.
+
+What gets worse:
+
+- A picture whose white bars run up to its left and right sides loses them, 1 of 30 made to keep their white. By their
+  shape they are paper beside a patch.
+- A bold letter that `main` filled under a patch in its hole now sews as rows, as other letters do. It has no outline
+  round it, and its hole is narrower.
+- 2 plans go from 4.0 and 3.9 fills to 4.1, on less than 0.1 mm². With the paper gone the threads sew in another order. In the
+  experiment one hexagon patch sewed 5.8 fills so: a thin line of a false third colour (M13.135) sewed 2nd and not 5th,
+  and its thread went through a bend about 9 times. As built it sews 4.0.
+- Pale scraps that JPEG leaves round a letter on cream sewed before as well, and show more with the cream gone (M13.136).
 
 ### An outline round a fill
 
@@ -6196,6 +6269,7 @@ its rule on this page.
 | A design | Overlap | `auto_overlap_mm` | an area reaching under its neighbours and cut away under them, a satin column past a rail that a shape sewn after it runs along |
 | A design | Pull compensation | `auto_pull_compensation_mm` | a satin column past a rail with no shape sewn after it beside it, and its end under another column |
 | A design | Leave out the background | `auto_ignore_background` | the background, read of the lowest shape |
+| A design | Plain paper left out | `auto_paper` | the paper, read of the lowest automatic shape |
 | A design | Base layer | `auto_base_layer` | whether the design sews one, read of the lowest shape whose settings read, as its other settings are |
 | A design | Base layer's stitch length | `auto_base_stitch_length_mm` | its rows' stitches and their spacing |
 | A design | Base layer keeps holes | `auto_base_keep_holes` | whether the outer shape keeps its holes |

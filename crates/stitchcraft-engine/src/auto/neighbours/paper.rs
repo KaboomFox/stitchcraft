@@ -19,7 +19,7 @@
 //! - **On a ground.** A window whose shape lies in a hole of an area of the window's own colour, and touches it, is a part of that area, which
 //!   is then sewn whole under the shape (`super::layers`). The shape's own hole stays open: closed under the ground's part in it,
 //!   as a broad shape's is under a detail, the shape would sew before its ground, which would cover its rim.
-//!   A frame ([`ROOM`]) keeps the ground in it apart: whole under a frame, it would sew thick (`REQ-AUTO-254`).
+//!   A frame ([`ROOM`]) keeps the ground in it apart, as it was when frames were measured (`REQ-AUTO-254`).
 //!
 //! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
 //! sews. With `auto_paper` at `inside` it is paper as well, unless it is no wider than a satin column, as a white ring beside a

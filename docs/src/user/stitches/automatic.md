@@ -45,6 +45,31 @@ To digitize such art:
   In VectorCraft, Image Trace traces it
   ([from a picture to a machine file](../tutorials/picture-to-machine-file.md)).
 
+## The paper round a logo
+
+A logo saved as a JPEG file has white paper round it. The paper is the fabric's place, so it isn't sewn, and neither is what
+shows of it in the holes of the letters. The logo below, `docs/fixtures/paper-round-a-logo.svg`, is drawn as a tracer writes such
+a file.
+
+<!-- shot: auto-paper-picture -->
+<!-- /shot -->
+
+<!-- shot: auto-paper -->
+<!-- /shot -->
+
+`stitch plan logo.jpg -o logo.pes` does so for white, cream and light grey paper. It says `SC-W0906` when it leaves paper out.
+White that an outline encloses, with words or a drawing in it, belongs to the logo and is sewn. You can choose otherwise with
+`--set`:
+
+| Setting | What is left out |
+|---|---|
+| `auto_paper=around` | the paper round the logo and in the holes of its letters, the default |
+| `auto_paper=inside` | the white inside outlines too, as for a seal on a white shirt |
+| `auto_paper=lowest` | the paper only when it is the lowest shape, as before |
+| `auto_ignore_background=false` | nothing, so all of the white sews |
+
+A PNG file with a see-through edge has no paper round it. What is white at its edge is part of the picture and is sewn.
+
 ## A photo in a few colours
 
 A photo's colours blend into each other. VectorCraft's Image Trace reduces them to a few flat colours first,
@@ -357,6 +382,7 @@ in 6 steps:
    `auto_ignore_background` to keep it). The `photo` style keeps it, since a photo traced in layers has
    its commonest colour under the whole picture ([a photo traced in layers](#a-photo-traced-in-layers)). What shows of it inside the picture still sews, such as a white
    disc on a badge whose colours are stacked.
+   A picture's plain paper is left out too, wherever the tracer drew it ([the paper round a logo](#the-paper-round-a-logo)).
 2. **Layers.** VectorCraft's Image Trace draws a picture's colours abutting, each area with a hole where
    the next one lies, or stacked, each colour whole under the colours drawn over it. Each shape sews only
    what shows of it, and a picture sews alike whichever way it was traced. A broad area with details on it,

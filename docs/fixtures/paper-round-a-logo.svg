@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="34mm" viewBox="0 0 60 34">
+  <!-- A logo on white paper as a tracer writes a JPEG file of it, with no StitchCraft settings (M13.129, the paper round a picture).
+       The colours abut, the green bar lies lowest and the paper last. The letters O and D have the paper in their holes. The white
+       in the blue frame, with a red O on it, belongs to the drawing. -->
+  <path fill="#2f7d4a" d="M36,22 H55 V28 H36 Z"/>
+  <path fill="#1f3a6e" fill-rule="evenodd" d="M4,4 H30 V30 H4 Z M6,6 V28 H28 V6 Z"/>
+  <path fill="#a33327" fill-rule="evenodd" d="M13.5,11 H20.5 L22,12.5 V21.5 L20.5,23 H13.5 L12,21.5 V12.5 Z M15,14 V20 H19 V14 Z"/>
+  <path fill="#1f3a6e" fill-rule="evenodd" d="M37.5,6 H42.5 L44,7.5 V16.5 L42.5,18 H37.5 L36,16.5 V7.5 Z M38.2,8.2 V15.8 H41.8 V8.2 Z"/>
+  <path fill="#1f3a6e" fill-rule="evenodd" d="M47,6 H53.5 L55,7.5 V16.5 L53.5,18 H47 Z M49.2,8.2 V15.8 H52.8 V8.2 Z"/>
+  <path fill="#ffffff" d="M15,14 H19 V20 H15 Z"/>
+  <path fill="#ffffff" d="M38.2,8.2 H41.8 V15.8 H38.2 Z"/>
+  <path fill="#ffffff" d="M49.2,8.2 H52.8 V15.8 H49.2 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M6,6 H28 V28 H6 Z M13.5,11 L12,12.5 V21.5 L13.5,23 H20.5 L22,21.5 V12.5 L20.5,11 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M0,0 H60 V34 H0 Z M4,4 V30 H30 V4 Z M37.5,6 L36,7.5 V16.5 L37.5,18 H42.5 L44,16.5 V7.5 L42.5,6 Z M47,6 V18 H53.5 L55,16.5 V7.5 L53.5,6 Z M36,22 V28 H55 V22 Z"/>
+</svg>

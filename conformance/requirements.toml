@@ -3885,6 +3885,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-049"
+area = "cli"
+level = "L1"
+statement = "No paper is looked for round a picture that was cut out of it already: when a pixel of its edge is see-through, less than half solid, as the tracer leaves out, `stitch plan` and `stitch expand` set `auto_paper` to `lowest` (REQ-AUTO-267) on every automatic shape. A picture that `--subject` cut out is one. A setting of `auto_paper` that is given goes first. A `stitch` built without its `cutout` feature reads no pixel and looks for the paper."
+rationale = "A see-through edge says what the picture's ground is, so white at the edge is drawn: the light border of a patch, on a picture cropped to it, runs along the box as paper does."
+milestone = "M13"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"
@@ -4227,8 +4236,44 @@ status = "active"
 id = "REQ-AUTO-009"
 area = "auto"
 level = "L2"
-statement = "The lowest shape of a design is the picture's background when it is an automatic area, a shape on another path than its own is drawn on it, and its outlines cover the box around the paths of all the design's shapes to within 0.5 mm of each side, its holes and notches aside. A notch is a part of that box the outlines leave that runs along them at least as far as along the box's sides, and that the areas drawn on the lowest shape fill, to within twice the shapes' tolerance. A part that runs further along the box's sides, as the corners beside a disc or a rounded square do, is no notch. The background is left out with SC-W0906, but for what shows of it inside the picture once the layers are flattened (REQ-AUTO-023): its parts that come no nearer than 0.5 mm to the box's sides, such as a white disc on a badge traced with its colours stacked, which sew as the background's own area, and which SC-W0906 counts. A background with settings sews as they say. Finding the background has the budget's work to itself, and one that needs more is sewn, and SC-W0906 says so."
+statement = "The lowest shape of a design is the picture's background when it is an automatic area, a shape on another path than its own is drawn on it, and its outlines cover the box around what all the design's shapes cover, along their curves and not their handles, to within 0.5 mm of each side, its holes and notches aside. A notch is a part of that box the outlines leave that runs along them at least as far as along the box's sides, and that the areas drawn on the lowest shape fill, to within twice the shapes' tolerance. A part that runs further along the box's sides, as the corners beside a disc or a rounded square do, is no notch. The background is left out with SC-W0906, but for what shows of it inside the picture once the layers are flattened (REQ-AUTO-023): its parts that come no nearer than 0.5 mm to the box's sides, such as a white disc on a badge traced with its colours stacked, which sew as the background's own area, and which SC-W0906 counts. A background with settings sews as they say. Finding the background has the budget's work to itself, and one that needs more is sewn, and SC-W0906 says so."
 rationale = "A traced picture's background is usually the fabric's own colour, and sewing it doubles the stitches and stiffens the whole design. Where a shape of a tightly cropped picture touches its edge, an abutting trace cuts a notch in the background. A disc or a rounded square that reaches the sides is the picture, though the shapes in its corners fill the rest, and a shape's own stroke lies on its path: a design of one shape with a stroke sews it. A trace that stacks its colours draws the background whole under the picture, and what shows of it inside the picture is part of the picture, as a trace whose colours abut draws it as shapes of their own."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-264"
+area = "auto"
+level = "L2"
+statement = "The plain paper round a picture is left out with SC-W0906 wherever it lies in the paint order, unless the lowest shape is the background already (REQ-AUTO-009). Paper is one light and nearly grey colour, of lightness 85 or more and chroma 10 or less, the bounds that a photo's paper has (REQ-CLI-047). Its parts are the parts of automatic areas in that colour that come nearer than 0.5 mm to a side of the box around what the design's shapes cover. They are paper when they run along more than half of the box's sides together, or when 2 or more of them each run at least as far along the sides as inside the picture, as the corners round a patch do, measured 0.5 mm inside the box. With the design's other shapes they cover the box, but for pieces of 1 mm² or less. A picture in one colour has no paper. An area with a gradient, with settings of its own, with a trim or a stop after it, or with `auto_ignore_background` off isn't left out. What is left of the design is digitized as a design without the paper. The search has the budget's work to itself, and one that needs more leaves nothing out, which SC-W0906 says."
+rationale = "A tracer draws the commonest colour first, and on a patch that is the patch's own. In 180 traces of JPEG files the paper covered the box every time, and in 146 it wasn't the lowest shape, so a white square sewed behind the patch, 202,000 mm² of it on the 180 logos. Only the lowest shape was looked at. 2 more pictures kept their paper because the box went round the handles of a curve, which reached past the picture. A white patch with round corners on nothing leaves its corners bare, and no paper does."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-265"
+area = "auto"
+level = "L2"
+statement = "What shows of the paper, or of a background in a colour that paper may have, through a hole of a letter or a ring on it is left out with it, and SC-W0906 counts these areas. Such an area has the paper's colour and no hole, fills a hole of a shape to 9 tenths of both, and the shape touches the paper, or another area left out so. The shape has 2 holes at the most, as a B has, and is no wider anywhere than its widest satin column or than its hole. An area that fills a hole of a broader shape is drawn on it, and sews."
+rationale = "A trace whose colours abut draws the paper in an o as a shape of its own, which sewed as a white patch in the letter. Of the white areas in 180 traces of JPEG files, the bound of 2 holes with the width of the shape took 82 of 84 that show paper, and 1 of 279 that are drawn. By the hole's width the middle of a thick empty ring is bare too."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-266"
+area = "auto"
+level = "L2"
+statement = "White that a drawn outline encloses with words or a drawing in it is part of the drawing, and sews. The hole of a letter on a ground, of any colour, shows that ground: an area that fills a hole of a shape as REQ-AUTO-265 says, in the ground's colour, becomes a part of the ground, which then sews whole under the letter (REQ-AUTO-023). The shape lies in a hole of the ground and touches it, so that a patch of another colour between the two keeps them apart. Its hole is less than 15 mm across, a frame's room (REQ-AUTO-250): the ground in a frame stays a shape of its own. The letter's holes aren't closed under what fills them, so it sews on its ground."
+rationale = "The owner's choice of 2026-12-27: a seal's white is drawn, and leaving it bare is a choice a person makes. A white patch of its own in each o has loose threads to the next one. Sewn as parts of their ground, the holes of 319 logos as JPEG files took 1,792 jumps for 2,192. Wide letters whose own hole was closed under the ground's part in it sewed before the ground, and it covered their rims."
+milestone = "M13"
+status = "active"
+
+[[req]]
+id = "REQ-AUTO-267"
+area = "auto"
+level = "L2"
+statement = "`auto_paper` says how much of a picture's paper is left out, by the lowest automatic shape's setting. `around`, the default, leaves out the paper round the picture and what shows of it in letters and rings (REQ-AUTO-264, REQ-AUTO-265). `inside` leaves out as well what a drawn outline on the paper encloses in the paper's colour, however many holes either has, and so on inwards, but for an area no wider than a satin column, as a white ring beside a border is. `lowest` looks for no paper: the background is left out only as the lowest shape."
+rationale = "Whether a seal's white is thread or cloth is a matter of taste, and on a white shirt it is cloth. It halves the stitches of the 13 of 319 logos that have such white."
 milestone = "M13"
 status = "active"
 
