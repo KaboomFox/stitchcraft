@@ -57,6 +57,9 @@ pub struct Outline {
     /// Where each move-to that draws nothing leaves the pen, as `M 1 2` alone or `M 1 2 Z`: no subpath, but
     /// a point that a font's glyph box counts, as Ink/Stitch's lettering counts it ([`crate::font`]).
     pub lone: Vec<V>,
+    /// The segments that end inside an arc, which is one command drawn as several curves: each by its subpath and
+    /// its place in it. A marker lies on the arc's end alone.
+    pub inner: Vec<(usize, usize)>,
     /// What was wrong with the data, if anything.
     pub error: Option<String>,
 }
@@ -75,8 +78,9 @@ pub fn path_data(data: &str, meter: &mut Meter) -> Result<Outline, Exhausted> {
             }
         }
     }
+    let inner = std::mem::take(&mut b.inner);
     let (subs, lone) = b.finish();
-    Ok(Outline { subs, lone, error })
+    Ok(Outline { subs, lone, inner, error })
 }
 
 /// Turns path commands into subpaths, tracking the pen and the last control point.
@@ -85,6 +89,8 @@ struct Builder {
     subs: Vec<Sub>,
     /// The starts of the subpaths that drew nothing.
     lone: Vec<V>,
+    /// The segments that end inside an arc.
+    inner: Vec<(usize, usize)>,
     current: Option<Sub>,
     pen: V,
     start: V,
@@ -131,7 +137,11 @@ impl Builder {
             }
             PathSegment::EllipticalArc { abs, rx, ry, x_axis_rotation, large_arc, sweep, x, y } => {
                 let to = at(abs, x, y);
-                for seg in arc(pen, rx, ry, x_axis_rotation, large_arc, sweep, to) {
+                let pieces = arc(pen, rx, ry, x_axis_rotation, large_arc, sweep, to);
+                // The last of them ends where the arc does.
+                let (first, inside) = (self.current.as_ref().map_or(0, |sub| sub.segs.len()), pieces.len().saturating_sub(1));
+                self.inner.extend((first..first + inside).map(|place| (self.subs.len(), place)));
+                for seg in pieces {
                     self.push(seg);
                 }
                 self.pen = to;
@@ -291,6 +301,19 @@ pub fn ellipse(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<Sub> {
     vec![Sub { start: top, segs, closed: true }]
 }
 
+/// The outline of an ellipse as SVG 2 draws it: from its right, turning right on screen, a quarter at a time.
+/// Dashes show where a line starts, and an automatic element's are cut from this one.
+pub fn drawn_ellipse(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<Sub> {
+    let start = (cx + rx, cy);
+    let mut segs = Vec::new();
+    let mut from = start;
+    for to in [(cx, cy + ry), (cx - rx, cy), (cx, cy - ry), start] {
+        segs.extend(arc(from, rx, ry, 0.0, false, true, to));
+        from = to;
+    }
+    vec![Sub { start, segs, closed: true }]
+}
+
 /// The outline through the points of a `points` attribute (a polyline, or a polygon when `closed`), and what
 /// was wrong with the list, if anything. A list with an error, or with an odd number of coordinates, is
 /// read up to the error, as a viewer draws it (`DEV-SVG-010`).
@@ -314,7 +337,7 @@ pub fn polyline(points: &str, closed: bool) -> Outline {
         Some((&start, rest)) if !rest.is_empty() => vec![Sub { start, segs: rest.iter().map(|&p| Seg::Line(p)).collect(), closed }],
         _ => Vec::new(),
     };
-    Outline { subs, lone: Vec::new(), error }
+    Outline { subs, error, ..Outline::default() }
 }
 
 /// The box round what `subs` draw, in their user units, as SVG's `getBBox` gives it: the least x and y, and
@@ -383,13 +406,13 @@ fn turns(ps: &[V]) -> impl Iterator<Item = f64> {
 }
 
 /// The point of the quadratic Bézier curve `p0`, `c`, `p1` at `t`.
-fn quad_at(p0: V, c: V, p1: V, t: f64) -> V {
+pub fn quad_at(p0: V, c: V, p1: V, t: f64) -> V {
     let u = 1.0 - t;
     (u * u * p0.0 + 2.0 * u * t * c.0 + t * t * p1.0, u * u * p0.1 + 2.0 * u * t * c.1 + t * t * p1.1)
 }
 
 /// The point of the cubic Bézier curve `p0`, `c1`, `c2`, `p1` at `t`.
-fn cubic_at(p0: V, c1: V, c2: V, p1: V, t: f64) -> V {
+pub fn cubic_at(p0: V, c1: V, c2: V, p1: V, t: f64) -> V {
     let u = 1.0 - t;
     let (w0, w1, w2, w3) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
     (w0 * p0.0 + w1 * c1.0 + w2 * c2.0 + w3 * p1.0, w0 * p0.1 + w1 * c1.1 + w2 * c2.1 + w3 * p1.1)

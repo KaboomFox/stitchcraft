@@ -29,7 +29,7 @@ use stitchcraft_engine::design::within_working_limit;
 use stitchcraft_plan::Thread;
 use svgtypes::{Length, LengthUnit};
 
-use super::{Axis, Reader};
+use super::{Axis, Gradients, Reader};
 use crate::inkstitch::INKSCAPE_NS;
 use crate::lettering::objects::{self, Anchor, Line, TextObject, Waiting};
 use crate::style::{Paint, Plain, Style};
@@ -113,8 +113,8 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
             let Some(characters) = inside.text().filter(|_| inside.is_text()) else { continue };
             let Some(shown) = self.shown_in(inside, node, style)? else { continue };
             // Characters with neither a fill nor a stroke are in the file and not in the picture.
-            let unpainted = |paint: Paint<'a>, clear: bool| clear || paint == Paint::Plain(Plain::None);
-            if unpainted(shown.fill, shown.fill_clear) && unpainted(shown.stroke, shown.stroke_clear) {
+            let unpainted = |paint: Paint<'a>, opacity: f64| opacity == 0.0 || paint == Paint::Plain(Plain::None);
+            if unpainted(shown.fill, shown.fill_opacity) && unpainted(shown.stroke, shown.stroke_opacity) {
                 continue;
             }
             let Some(draft) = drafts.last_mut() else { continue };
@@ -129,8 +129,8 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
                 };
                 let typeface = self.inherited(parent, "font-family")?.first().copied();
                 let bold = self.inherited(parent, "font-weight")?.first().is_some_and(|weight| objects::bold_weight(weight));
-                let fill = if shown.fill_clear { None } else { self.colour(label, "fill", shown.fill, shown.color, false)? };
-                let stroke = if shown.stroke_clear { None } else { self.colour(label, "stroke", shown.stroke, shown.color, false)? };
+                let fill = if shown.fill_opacity == 0.0 { None } else { self.colour(label, "fill", shown.fill, &shown, Gradients::First)? };
+                let stroke = if shown.stroke_opacity == 0.0 { None } else { self.colour(label, "stroke", shown.stroke, &shown, Gradients::First)? };
                 let thread = fill.or(stroke).map(|painted| Thread::new(painted.colour));
                 draft.first = Some((size, anchor, thread, typeface, bold));
             }
@@ -257,7 +257,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
     /// The font size of `node`, in user units: the nearest `font-size` that is a length, times those nearer
     /// that are a share of it (`em`, `ex` as half an `em`, and `%`). One that is a word, such as `larger`,
     /// isn't read, and the size around it stays. With none, CSS's `medium`.
-    fn font_size(&mut self, node: Node<'a, 'input>) -> Result<f64, Diagnostic> {
+    pub(super) fn font_size(&mut self, node: Node<'a, 'input>) -> Result<f64, Diagnostic> {
         let mut share = 1.0;
         for value in self.inherited(node, "font-size")? {
             let Ok(length) = Length::from_str(value) else { continue };

@@ -79,9 +79,7 @@ fn diag_sc_w0802_what_is_not_stitched_is_named() {
             "warning SC-W0802: StitchCraft does not read `g > rect` in the file's style sheet; what it sets is not used.",
             "warning SC-W0802: `title` is text, which is not stitched; it is left out.",
             "warning SC-W0802: `photo` is a raster image, which is not stitched; it is left out.",
-            "warning SC-W0802: `clone/inner` is a nested `<svg>` element, which is not read yet; it is left out.",
             "warning SC-W0802: The fill of `patterned` is a `<pattern>`, which is not stitched; it is stitched in the fallback colour, #000080.",
-            "warning SC-W0802: `inner` is a nested `<svg>` element, which is not read yet; it is left out.",
         ]
     );
     // Each warning about an element names it, and the actionable ones say what to do.
@@ -89,12 +87,13 @@ fn diag_sc_w0802_what_is_not_stitched_is_named() {
     assert_eq!(text.element.as_ref().map(ToString::to_string).as_deref(), Some("svg:title"));
     assert_eq!(text.fix.as_ref().map(|f| f.describe()).as_deref(), Some("Convert the text to paths first (in Inkscape: Path › Object to Path)."));
     // What can be stitched still is, the style sheet's class included.
-    assert_eq!(ids(&file), ["svg:patterned:fill", "svg:styled:fill"]);
-    assert_eq!(file.design.elements()[1].thread.color.to_string(), "#ff0000");
+    assert_eq!(ids(&file), ["svg:clone/rect@1:fill", "svg:patterned:fill", "svg:styled:fill", "svg:rect@3:fill"]);
+    assert_eq!(file.design.elements()[2].thread.color.to_string(), "#ff0000");
 
     let more = svg(r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkstitch="http://inkstitch.org/namespace" transform="scale(2)">
           <path id="arrow" d="M 0 0 L 10 0" stroke="red" fill="none" marker-end="url(#head)"/>
           <g id="masked" mask="url(#m)"><rect id="shadowed" width="1" height="1" style="filter:url(#blur)"/></g>
+          <g id="blended" style="mix-blend-mode:multiply"><rect id="unblended" width="1" height="1" style="mix-blend-mode:Normal"/></g>
           <foreignObject id="html" width="10" height="10"/>
           <flowRoot id="flowed"/>
           <switch id="nothing"><rect requiredExtensions="http://example.org/x" width="1" height="1"/></switch>
@@ -113,13 +112,15 @@ fn diag_sc_w0802_what_is_not_stitched_is_named() {
             "warning SC-W0802: `arrow` has markers (arrowheads and the like), which are not stitched.",
             "warning SC-W0802: `masked` has a mask; masks are not applied, so all of it is stitched.",
             "warning SC-W0802: `shadowed` has filter effects (blurs, shadows and the like), which are not stitched.",
+            "warning SC-W0802: `blended` is blended with what is beneath it (`mix-blend-mode`), which thread can't be; it is stitched as if it \
+             weren't.",
             "warning SC-W0802: `html` holds content that is not SVG (`<foreignObject>`), which is not stitched; it is left out.",
             "warning SC-W0802: `flowed` is text, which is not stitched; it is left out.",
             "warning SC-W0802: `text@1` is text, which is not stitched; it is left out.",
         ]
     );
     assert_eq!(more.warnings[0].element, None, "a note about the whole file names no element");
-    assert_eq!(ids(&more), ["svg:arrow:stroke", "svg:shadowed:fill", "svg:settings:fill", "svg:plain:fill"]);
+    assert_eq!(ids(&more), ["svg:arrow:stroke", "svg:shadowed:fill", "svg:unblended:fill", "svg:settings:fill", "svg:plain:fill"]);
 
     // A paint StitchCraft cannot read is ignored, as a viewer ignores it, and named.
     let paints = svg(r#"<svg xmlns="http://www.w3.org/2000/svg">
