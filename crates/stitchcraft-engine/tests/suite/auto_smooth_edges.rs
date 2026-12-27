@@ -200,17 +200,17 @@ fn req_auto_173_crowded_gives_today_s_columns() {
     );
     // TS-13C's digitized half plans as on main 1952f48c, but for its face's lines, whose columns take the pull
     // compensation of their width (M13.92, `REQ-AUTO-018`): 3.93 fills at its thickest where main sews 3.92, and
-    // nothing pulled in.
+    // nothing pulled in. With each shape as wide as drawn (M13.137, `REQ-AUTO-270`) it reads 3.90.
     let mut ts13c = sheet("TS-13C").elements().to_vec();
     for element in &mut ts13c {
         element.params.set(SHORT_STITCHES, "crowded");
         // Nor its lines' bends closed and their corners mitred (`REQ-AUTO-233`, `REQ-AUTO-235`, M13.90).
         element.params.set(stitchcraft_engine::auto::CORNERS_MITRED, "false");
-        // Nor its lines cut and slimmer (`REQ-AUTO-258`, `REQ-AUTO-261`).
+        // Nor its lines cut (`REQ-AUTO-258`).
         element.params.set(stitchcraft_engine::auto::CLEAN_LINES, "false");
     }
     let (thickest, count) = pulled_in(&Design::new(ts13c, sheet("TS-13C").settings).unwrap());
-    assert_eq!(((thickest * 100.0).round() / 100.0, count), (3.93, 0));
+    assert_eq!(((thickest * 100.0).round() / 100.0, count), (3.9, 0));
 }
 
 #[test]

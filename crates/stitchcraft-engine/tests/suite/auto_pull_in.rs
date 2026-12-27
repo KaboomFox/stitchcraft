@@ -122,10 +122,11 @@ fn req_auto_195_the_engine_s_set_sews_thinner_with_few_points_pulled_in() {
 #[test]
 fn req_auto_196_above_limit_keeps_the_columns_of_m13_58_and_knots_is_the_default() {
     // With `above_limit` the cap pulls points in only above the limit, as on main at `acdda98f`: the 60° corner
-    // keeps its 3.83 fills, and the cap pulls in the 4 points it pulls there. With `knots` it pulls in more, and
+    // keeps 3.89 fills, and the cap pulls in the 9 points it pulls there (3.83 and 4 before M13.137, when a line's column
+    // reached past its rails and wasn't made wider). With `knots` it pulls in more, and
     // since M13.73 the corner sews by default as with `knots`.
     let (m13_58, pulled) = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "above_limit")])]));
-    assert!((m13_58 - 3.826).abs() < 0.005 && pulled == 4, "{m13_58:.3} fills, {pulled} points pulled in");
+    assert!((m13_58 - 3.891).abs() < 0.005 && pulled == 9, "{m13_58:.3} fills, {pulled} points pulled in");
     let knots = thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN, (SHORT_STITCHES, "knots")])]));
     assert!(knots.0 < m13_58 - 0.2 && knots.1 > pulled, "{knots:?}");
     assert_eq!(thickest_and_pulled(&planned(vec![bent_line(60.0, &[FAN])])), knots);

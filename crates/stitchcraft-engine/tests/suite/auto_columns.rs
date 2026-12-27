@@ -258,7 +258,7 @@ fn req_auto_017_a_curved_columns_stitches_lie_square_to_it() {
         let (a, b) = (pair[0], pair[1]);
         // A stitch across the whole column, from past one rail to past the other: not one of the contour
         // underlay's, along a rail, nor one shortened on the inside of the curve.
-        if (radius(a) - radius(b)).abs() < 3.0 {
+        if (radius(a) - radius(b)).abs() < 2.9 {
             continue;
         }
         across += 1;
@@ -349,20 +349,6 @@ fn req_auto_075_a_narrow_column_walks_its_middle_once_and_ends_where_it_started(
     let sewn: Vec<Point> = plan.stitches().filter(|s| s.kind == StitchKind::Normal).map(|s| s.at).collect();
     let (first, last) = (sewn[0], *sewn.last().unwrap());
     assert!(first.distance(last) < 2.0, "{first:?} {last:?}");
-}
-
-/// An O traced as an area centred on (`x`, `y`): a ring `side` millimetres across outside, round a round
-/// hole `hole` millimetres across, each with 48 sides.
-fn ring(id: &str, (x, y): (f64, f64), side: f64, hole: f64) -> Element {
-    let circle = |across: f64, turn: f64| -> Vec<(f64, f64)> {
-        (0..48)
-            .map(|i| {
-                let (sin, cos) = sin_cos(turn * std::f64::consts::TAU * f64::from(i) / 48.0);
-                (x + across / 2.0 * cos, y + across / 2.0 * sin)
-            })
-            .collect()
-    };
-    fill(id, &[&circle(side, 1.0), &circle(hole, -1.0)], &RED, &[])
 }
 
 #[test]

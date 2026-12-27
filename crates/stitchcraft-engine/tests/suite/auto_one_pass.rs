@@ -19,9 +19,7 @@ use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Rgb, Role, StitchPlan, Thread, profiles};
-use stitchcraft_testkit::designs::{
-    self, along, automatic, columns, fill, in_place, line, outlined, planned, polylines, rings, whole_lines, widened,
-};
+use stitchcraft_testkit::designs::{PAST_THE_RAILS, along, automatic, columns, fill, in_place, line, outlined, planned, polylines, rings, self, whole_lines, widened};
 
 type Pt = (f64, f64);
 
@@ -237,7 +235,7 @@ fn lined(width: f64, params: &[(&str, &str)]) -> Vec<Element> {
 /// satin stroke sews as a running stitch along its middle, and the cream fill's rows, sewn after it, reach
 /// their pull compensation onto it. The line 1.5 mm wide sews as a satin column, which sews after the fill
 /// either way (rule 4). With the cap's knots by default (M13.73) the column's corners pull points in, and its
-/// share is 521 thousandths where it was 514.
+/// share is 521 thousandths where it was 514. As wide as drawn (M13.137, REQ-AUTO-270) it is 452.
 #[test]
 fn req_auto_188_a_line_sewn_before_the_fill_beside_it_keeps_the_share_recorded() {
     let share = |width: f64, params: &[(&str, &str)]| {
@@ -251,7 +249,7 @@ fn req_auto_188_a_line_sewn_before_the_fill_beside_it_keeps_the_share_recorded()
     // lies farther from the fill's edge. Off, the line's thread shows whole. The column is the same either way.
     assert_eq!(
         (on, off),
-        (vec![(0.3, 491.0), (0.6, 823.0), (0.8, 924.0), (1.5, 521.0)], vec![(0.3, 1000.0), (0.6, 1000.0), (0.8, 1000.0), (1.5, 521.0)])
+        (vec![(0.3, 491.0), (0.6, 823.0), (0.8, 924.0), (1.5, 452.0)], vec![(0.3, 1000.0), (0.6, 1000.0), (0.8, 1000.0), (1.5, 452.0)])
     );
 }
 
@@ -313,7 +311,8 @@ fn wheel(n: usize, w: f64, settings: &[(&str, &str)]) -> Design {
         let steps = ((b1 - b0) / (std::f64::consts::PI / 36.0)).ceil().max(1.0);
         ring.extend((0..=steps as usize).map(|k| b0 + (b1 - b0) * k as f64 / steps).map(|a| (rim * math::cos(a), rim * math::sin(a))));
         // Its wedges sew as satin columns where they are narrow, as the case was measured (`auto_narrow_rows` off).
-        elements.push(columns(fill(&format!("wedge{i}"), &[&ring], &WHEEL[i % 2], settings)));
+        let settings = [settings, &[PAST_THE_RAILS]].concat();
+        elements.push(columns(fill(&format!("wedge{i}"), &[&ring], &WHEEL[i % 2], &settings)));
     }
     for i in 0..n {
         let end = (r * dir(turn(i)).0, r * dir(turn(i)).1);

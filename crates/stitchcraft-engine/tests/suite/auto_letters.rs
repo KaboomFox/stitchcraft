@@ -9,10 +9,10 @@
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use stitchcraft_core::{Budget, Point, Rect};
-use stitchcraft_engine::design::{Design, DesignSettings};
+use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::pictures::word;
 use stitchcraft_plan::thickness::{Measure, Thickness};
-use stitchcraft_testkit::designs::in_place;
+use stitchcraft_testkit::designs::{PAST_THE_RAILS, in_place};
 use stitchcraft_testkit::fabric::{self, Shown};
 use stitchcraft_testkit::{pictures, strokes};
 
@@ -25,6 +25,16 @@ fn traced(height: f64) -> Design {
 fn letters(design: &Design) -> Vec<Shown> {
     let plan = in_place(design).plan.unwrap();
     fabric::shown(design, &plan).into_iter().filter(|shown| !shown.id.starts_with("patch")).collect()
+}
+
+/// `designs` with the needle 0.4 mm past every column's rails, as the cases of the columns' ends and turns were measured.
+fn past_the_rails() -> Vec<(&'static str, Design)> {
+    let past = |mut element: Element| {
+        element.params.set(PAST_THE_RAILS.0, PAST_THE_RAILS.1);
+        element
+    };
+    let set = |design: &Design| Design::new(design.elements().iter().cloned().map(past).collect(), design.settings).unwrap();
+    designs().iter().map(|(name, design)| (*name, set(design))).collect()
 }
 
 /// The designs of the cases by name: the lettered patch and TS-13B's words 15, 10, 6 and 4 mm tall.
@@ -62,7 +72,7 @@ fn req_auto_085_a_traced_letter_shows_no_notch_and_no_gap_inside_its_outline() {
     // as it did on main. On the patch and the
     // 10 and 6 mm words none leaves a notch either, a pit a disc 0.15 mm across fits in: the M's stems left 6
     // on main at M13.35. The 15 mm word's M and C keep the notches they had there, where their points fan.
-    for (name, design) in designs() {
+    for (name, design) in past_the_rails() {
         for letter in letters(&design) {
             assert!(name == "4 mm" || letter.gaps.is_empty(), "{name}: {letter:?}");
             if ["lettered patch", "10 mm", "6 mm"].contains(&name) {
@@ -97,7 +107,7 @@ fn req_auto_087_a_traced_letters_satin_stitches_lie_square_to_its_strokes() {
     // it sews. On main at M13.36 the M's middle strokes leaned up to 56° where they meet its stems (16 to 29
     // stitches past 30°), as its columns ran on round the corners, and the 15 mm A's up to 32°. The 4 mm
     // word runs along its letters' middles.
-    for (name, design) in designs().into_iter().filter(|(name, _)| *name != "4 mm") {
+    for (name, design) in past_the_rails().into_iter().filter(|(name, _)| *name != "4 mm") {
         let plan = in_place(&design).plan.unwrap();
         for (id, placed, _) in m_and_a(&design, height(name)) {
             let leans = strokes::leans(&plan, id, &placed, 0.4);
@@ -128,7 +138,7 @@ fn req_auto_088_a_traced_letter_sews_no_thicker_than_a_fonts() {
         ("6 mm", "m") => 3.29,
         _ => 3.44,
     };
-    for (name, design) in designs().into_iter().filter(|(name, _)| *name != "4 mm") {
+    for (name, design) in past_the_rails().into_iter().filter(|(name, _)| *name != "4 mm") {
         let plan = in_place(&design).plan.unwrap();
         let thickness = Thickness::of(&plan, &mut Budget::DEFAULT.meter()).unwrap().unwrap();
         for (id, _, bounds) in m_and_a(&design, height(name)) {

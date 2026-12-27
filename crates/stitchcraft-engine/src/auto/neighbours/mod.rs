@@ -149,7 +149,7 @@ impl Past {
         let overlap = rules.auto_overlap_mm.get();
         // A column's rails lie inside its edge, and so do those of the one it reaches under.
         let inset = edge::inset(rules);
-        let column = (rules.auto_column_reach_mm.get() + 2.0 * inset).clamp(0.0, overlap);
+        let column = (rules.auto_column_reach_mm.get() + 2.0 * inset.max(0.0)).min(overlap);
         Past { overlap, column, inset, frame: false, touching: false }
     }
 

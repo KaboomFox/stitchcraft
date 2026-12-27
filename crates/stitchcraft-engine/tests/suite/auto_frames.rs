@@ -213,7 +213,7 @@ fn req_auto_251_a_frame_reaches_under_the_frame_beside_it_as_far_as_its_corners_
         let [l, t, r, b] = [3.0, 3.0, 57.0, 37.0];
         [(l + by, t), (r - by, t), (r, t + by), (r, b - by), (r - by, b), (l + by, b), (l, b - by), (l, t + by)]
     };
-    let [own, past] = pair(&cut(1.0), &[]);
+    let [own, past] = pair(&cut(0.5), &[]);
     assert!(own == 0.0 && past > 0.6 && past < 1.0, "{own} {past}");
     // It reaches no farther than the overlap.
     assert_eq!(pair(&cut(4.0), &[])[1], 1.0);

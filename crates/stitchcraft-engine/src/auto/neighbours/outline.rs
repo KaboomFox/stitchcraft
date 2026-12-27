@@ -78,14 +78,15 @@ pub(super) fn outlines(shapes: &mut Shapes, bold: &BTreeSet<usize>, budget: &Bud
             continue;
         }
         match shown(shapes, index, &region, &mut budget.meter()) {
-            Ok((lines, _)) if lines.is_empty() => {}
             // Each part sews its own edge after its rows where all of it shows: a second round of the parts would cost a thread each.
-            Ok((_, true)) if rows || region.len() > 1 => {
+            // A piece of rows sews it so where most of it shows, and else not at all.
+            Ok(shown) if (rows && shown.most) || (shown.whole && region.len() > 1) => {
                 if let Some(element) = shapes.elements.get_mut(index) {
                     element.params.set(EDGE_RUN, "true");
                 }
             }
-            Ok((lines, _)) => found.push((id, lines)),
+            Ok(shown) if rows || shown.lines.is_empty() => {}
+            Ok(shown) => found.push((id, shown.lines)),
             Err(failed) => {
                 let (finding, consequence) = ("where this area's edge meets the shapes sewn after it", "it sews no outline");
                 said.push(failed.said(Code::AutoUnder, finding, consequence, budget.max_work, id));
@@ -95,23 +96,35 @@ pub(super) fn outlines(shapes: &mut Shapes, bold: &BTreeSet<usize>, budget: &Bud
     (found, said)
 }
 
-/// The lines of the outline of the automatic area `index` of `shapes`, whose region is `region`: its edge
-/// outside the shapes sewn after it and the other elements of its own shape, with `meter`'s work; and whether they are its
-/// edge whole, but for rings that lie hidden and are no longer than [`FILL_BRIDGE`].
-fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<(Vec<Line>, bool), Failed> {
+/// What shows of an area's edge.
+struct Showing {
+    /// The lines of its outline.
+    lines: Vec<Line>,
+    /// Whether they are its edge whole, but for rings that lie hidden and are no longer than [`FILL_BRIDGE`].
+    whole: bool,
+    /// Whether they are more than half of its edge.
+    most: bool,
+}
+
+/// What shows of the edge of the automatic area `index` of `shapes`, whose region is `region`, outside the shapes sewn after it
+/// and the other elements of its own shape, with `meter`'s work.
+fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<Showing, Failed> {
     let (parts, fills) = covering(shapes, index, region, false, meter)?;
     let covering: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
-    let (mut lines, mut whole) = (Vec::new(), true);
+    let (mut lines, mut whole, mut hidden, mut showing) = (Vec::new(), true, 0.0, 0.0);
     for ring in region.iter().flat_map(Polygon::rings) {
         let found = uncovered(ring, &covering, fills, meter)?;
+        let (all, shows) = (Line { points: ring.to_vec(), closed: false }.length(), found.iter().map(Line::length).sum::<f64>());
         whole &= match found.as_slice() {
-            [] => Line { points: ring.to_vec(), closed: false }.length() <= FILL_BRIDGE,
+            [] => all <= FILL_BRIDGE,
             [line] => line.closed,
             _ => false,
         };
+        hidden += all - shows;
+        showing += shows;
         lines.extend(found);
     }
-    Ok((lines, whole))
+    Ok(Showing { most: showing > hidden, whole: whole && !lines.is_empty(), lines })
 }
 
 /// What covers the edge of the automatic area `index` of `shapes`, whose region is `region`: the shapes sewn after it near it,

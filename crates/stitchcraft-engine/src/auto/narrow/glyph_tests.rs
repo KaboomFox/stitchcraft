@@ -125,7 +125,6 @@ fn req_font_041_a_piece_no_column_sews_runs_along_its_middle() {
 #[test]
 fn req_font_041_a_piece_that_crowds_sews_as_satin_and_others_run() {
     let id = ElementId::new("glyph").unwrap();
-    let rules = AutoParams::defaults();
     let measures = Measures::of_breadth(10.0, Breadth::Medium);
     let mut crowded = Parts::default();
     satin_all_the_same(
@@ -202,7 +201,6 @@ fn req_font_041_a_piece_with_a_short_edge_by_its_cut_would_lose_its_columns() {
     // A stroke of an italic N at capitals 25 mm cut at both ends, with an edge 0.018 mm long where a cut ends
     // beside a point of the outline: its columns can't be found (SC-E0009), and without that edge they
     // can. The corner rule ends a cut at such a point instead (`corners::pieces`).
-    let rules = AutoParams::defaults();
     let cuts = [
         [p(18.23387422221872, -5.175768825527166), p(15.457367553763477, -3.8289998355287027)],
         [p(7.779274798793785, -19.789080281244868), p(10.526009483180461, -21.084368670215405)],

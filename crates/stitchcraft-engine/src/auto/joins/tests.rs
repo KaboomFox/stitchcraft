@@ -16,8 +16,7 @@ use super::{Apart, OVERLAP_MM2, joined, joins_of, said};
 use crate::auto::{NARROW_ROWS, STITCH};
 use crate::common::TRIM_AFTER;
 use crate::design::{Clip, Design, DesignSettings, Element, FillRule, Frame, Hints, Lettered, Path, Segment, Shape, Subpath};
-use crate::generators::pull::PULL_COMPENSATION;
-use crate::generators::tatami::FILL_UNDERLAY;
+use crate::generators::tatami::{EXPAND, FILL_UNDERLAY};
 use crate::normalize::region::ops;
 
 fn p(x: f64, y: f64) -> Point {
