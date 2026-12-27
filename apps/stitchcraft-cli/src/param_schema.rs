@@ -174,7 +174,28 @@ fn stability(stability: Stability) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use stitchcraft_core::Mm;
+    use stitchcraft_engine::registry::PARAMETERS;
+
     use super::*;
+
+    #[test]
+    fn req_cli_050_the_schema_is_the_one_the_reference_publishes() {
+        let published = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/src/user/reference/params.schema.json")).unwrap();
+        let (published, ours): (Json, Json) = (serde_json::from_str(&published).unwrap(), of(PARAMETERS).unwrap());
+        for (key, schema) in published["properties"].as_object().unwrap() {
+            assert_eq!(&ours["properties"][key], schema, "{key}");
+        }
+        assert!(ours == published, "the schemas differ beside their properties");
+    }
+
+    #[test]
+    fn a_pair_of_equal_values_is_written_once() {
+        let mm = |a: f64, b: f64| Value::LengthPair(Some([Mm::new(a).unwrap(), Mm::new(b).unwrap()]));
+        assert_eq!([json_value(&mm(2.0, 2.0)), json_value(&mm(2.0, 3.0))], [json!([2.0]), json!([2.0, 3.0])]);
+        let percent = |a: f64, b: f64| Value::PercentPair(Some([a, b]));
+        assert_eq!([json_value(&percent(5.0, 5.0)), json_value(&percent(5.0, 6.0))], [json!([5.0]), json!([5.0, 6.0])]);
+    }
 
     #[test]
     fn descriptions_join_the_lines_of_each_paragraph() {

@@ -62,7 +62,8 @@ impl Lab {
     /// Whether plain paper may have this colour: white, cream or light grey. Whether a picture's ground is its paper is the
     /// digitizer's to find, of a flat drawing's shapes and of a photo's pixels, and both go by this.
     pub fn is_paper(self) -> bool {
-        self.l >= PAPER_LIGHT && self.chroma() <= PAPER_GREY
+        let creamy = self.a.abs() <= CREAMY * self.b;
+        self.l >= PAPER_LIGHT && self.chroma() <= if creamy { PAPER_CREAM } else { PAPER_GREY }
     }
 }
 
@@ -70,6 +71,10 @@ impl Lab {
 const PAPER_LIGHT: f64 = 85.0;
 /// How far from grey plain paper may be.
 const PAPER_GREY: f64 = 10.0;
+/// How far from grey cream paper may be. The creams that have a name as paper has, from eggshell to champagne, lie 10.5 to 14.2 off.
+const PAPER_CREAM: f64 = 15.0;
+/// How far off yellow the hue of cream paper may be, as red or green per yellow: 25° to either side.
+const CREAMY: f64 = 0.466;
 
 /// Linear light (0–1) to an sRGB channel (0–255), the way back from [`linear`].
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // Held to 0 to 255.
@@ -252,6 +257,11 @@ mod tests {
         let paper = |l: f64, a: f64, b: f64| Lab { l, a, b }.is_paper();
         assert_eq!([paper(85.0, 0.0, 0.0), paper(84.9, 0.0, 0.0), paper(100.0, 0.0, 0.0)], [true, false, true]);
         assert_eq!([paper(90.0, -6.0, 8.0), paper(90.0, -6.0, 8.1), paper(90.0, 10.1, 0.0)], [true, false, false]);
+        // Cream paper is yellower: up to 15, at a hue within 25° of yellow on either side, 0.466 red or green per yellow.
+        assert_eq!([paper(90.0, 0.0, 15.0), paper(90.0, 0.0, 15.1), paper(90.0, 0.0, -10.1)], [true, false, false]);
+        for red in [4.66, -4.66] {
+            assert_eq!([paper(90.0, red, 10.0), paper(90.0, red * 1.01, 10.0)], [true, false], "{red}");
+        }
     }
 
     #[test]

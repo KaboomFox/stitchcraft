@@ -73,8 +73,8 @@ the reader drops or colours wrong.
 
 ## The records
 
-`conformance/likeness.toml` lists every number of every drawing, today's known faults among them. The grounds
-drawn up to the rim are bare today, and the record says so.
+`conformance/likeness.toml` lists every number of every drawing, today's known faults among them, such as
+the closed insides of small letters.
 
 - `lost`, `shut`, `grounds` and `recoloured` fail when they are above their record.
 - The areas fail when they are more than 3 % and 0.1 mm² above it, and `toothed` when it is more than 3 %

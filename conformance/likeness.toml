@@ -122,28 +122,28 @@ toothed = 0.056
 [ground-in-a-frame]
 lost = 0.0
 shut = 0.0
-grounds = 1.0
+grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 0.72
-thick = 20.87
-toothed = 0.025
+gaps = 1.99
+thick = 29.22
+toothed = 0.034
 
 [ground-to-the-rim]
 lost = 0.0
 shut = 2.0
-grounds = 1.0
+grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
-colour = 0.0
-gaps = 0.28
-thick = 0.29
-toothed = 0.068
+colour = 0.32
+gaps = 14.68
+thick = 7.22
+toothed = 0.065
 
 [holes]
 lost = 0.0

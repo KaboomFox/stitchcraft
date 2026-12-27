@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="34mm" viewBox="0 0 60 34">
+  <!-- White, gold and red on a navy ground that reaches the picture's edges, as a tracer writes a flat PNG of it, with no
+       StitchCraft settings (M13.138, a coloured ground). The colours abut, and the ground lies lowest. The letters O and D have the ground in
+       their holes. The gold ring has the ground in it, with a red square on it. -->
+  <path fill="#1f3a6e" fill-rule="evenodd" d="M0,0 H60 V34 H0 Z M5,5 V29 H29 V5 Z M37.5,6 L36,7.5 V16.5 L37.5,18 H42.5 L44,16.5 V7.5 L42.5,6 Z M47,6 V18 H53.5 L55,16.5 V7.5 L53.5,6 Z M36,22 V28 H55 V22 Z"/>
+  <path fill="#1f3a6e" fill-rule="evenodd" d="M7.5,7.5 H26.5 V26.5 H7.5 Z M13,13 V21 H21 V13 Z"/>
+  <path fill="#1f3a6e" d="M38.2,8.2 H41.8 V15.8 H38.2 Z"/>
+  <path fill="#1f3a6e" d="M49.2,8.2 H52.8 V15.8 H49.2 Z"/>
+  <path fill="#e0b040" fill-rule="evenodd" d="M5,5 H29 V29 H5 Z M7.5,7.5 V26.5 H26.5 V7.5 Z"/>
+  <path fill="#a33327" d="M13,13 H21 V21 H13 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M37.5,6 H42.5 L44,7.5 V16.5 L42.5,18 H37.5 L36,16.5 V7.5 Z M38.2,8.2 V15.8 H41.8 V8.2 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M47,6 H53.5 L55,7.5 V16.5 L53.5,18 H47 Z M49.2,8.2 V15.8 H52.8 V8.2 Z"/>
+  <path fill="#e0b040" d="M36,22 H55 V28 H36 Z"/>
+</svg>

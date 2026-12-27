@@ -25,6 +25,12 @@ What a user can do with this version, before its first release. The entries belo
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
   Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
   had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
+- M13.138: a coloured ground sews ([design](docs/src/design/image-to-embroidery.md#a-coloured-ground), `REQ-AUTO-009`,
+  `REQ-AUTO-264`, `REQ-AUTO-269`). A logo on a blue square lost the square, and its letters lay on bare cloth. Now only
+  white, cream and light grey grounds are left out as paper. Creams from eggshell to champagne count as paper, which they didn't
+  round a patch. For white on black on a black shirt, the new value `any` of `auto_paper` leaves out a ground of any colour, in
+  the photo style too. `SC-I0933` names the ground's colour and that choice. A design with a coloured ground takes about 71 %
+  more stitches.
 - M13.130: `cargo xtask likeness` sews 24 drawings of our own and compares the thread with each
   ([design](docs/src/design/likeness-gate.md)). It counts lost parts, shut holes, bare grounds and parts in another
   colour, and measures thread on paper, bare fabric, wrong colours, closed gaps, and thick and toothed edges. Each number has a

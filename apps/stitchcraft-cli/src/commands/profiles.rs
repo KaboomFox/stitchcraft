@@ -81,6 +81,7 @@ mod tests {
         assert!(out.contains("\nbrother-pe800-4x4 — Brother PE800 with its 4 × 4 in hoop\n  hoop          100 × 100 mm\n"), "{out}");
         assert!(out.contains("\nbrother-pe800-small — Brother PE800 with its small hoop\n  hoop          20 × 60 mm\n"), "{out}");
         assert!(out.contains("stitches      0.3 to 12 mm"));
+        assert!(out.contains("  trims         none (cut jump threads by hand)\n"), "{out}");
         assert!(!out.contains("comfort zone"), "no built-in profile has one");
     }
 
@@ -90,5 +91,13 @@ mod tests {
         let square = Size::new(Mm::from_tenths(1000), Mm::from_tenths(1000));
         describe(&mut out, &MachineProfile { comfort: Some(square), ..REFERENCE.clone() });
         assert!(out.contains("  hoop          130 × 180 mm\n  comfort zone  100 × 100 mm (larger designs get warning SC-W0702)\n"), "{out}");
+    }
+
+    #[test]
+    fn req_cli_050_a_machine_says_how_it_cuts_its_thread() {
+        let said = |trims| machine(&MachineProfile { trims, ..REFERENCE.clone() })["trims"].clone();
+        assert_eq!(said(TrimSupport::Command), "the format's trim command");
+        assert_eq!(said(TrimSupport::LongJumps(Mm::from_tenths(120))), "cuts jumps longer than 12 mm by itself");
+        assert_eq!(said(TrimSupport::None), "none (cut jump threads by hand)");
     }
 }

@@ -17,6 +17,7 @@ use stitchcraft_engine::generators::pull::PULL_COMPENSATION;
 use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::registry::PARAMETERS;
 use stitchcraft_params::{Family, Origin, ParamSet, Stability, find, find_for};
+use stitchcraft_plan::{Rgb, Thread};
 use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, polylines, rules, unbased, widened};
 
 /// The key of a satin column's pull compensation among the rules' settings.
@@ -45,6 +46,11 @@ fn drawn(id: &str, points: &[(f64, f64)], width: f64) -> Element {
 fn rectangle(id: &str, (x0, y0): (f64, f64), (x1, y1): (f64, f64), red: bool) -> Element {
     let thread = if red { RED } else { BLUE };
     fill(id, &[&[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], &thread, &[])
+}
+
+/// `element` in white, as paper is.
+fn white(element: Element) -> Element {
+    Element { thread: Thread::new(Rgb::new(255, 255, 255)), ..element }
 }
 
 /// The setting `key` of `element`.
@@ -263,7 +269,7 @@ fn req_auto_020_an_area_s_specks_are_its_parts_smaller_than_its_own_smallest_are
 fn req_auto_020_the_lowest_shape_sews_when_it_switches_the_background_off() {
     // A white square under a red one, covering the whole design: the background, left out unless it says not
     // to be.
-    let ground = rectangle("ground", (0.0, 0.0), (60.0, 60.0), false);
+    let ground = white(rectangle("ground", (0.0, 0.0), (60.0, 60.0), false));
     let badge = rectangle("badge", (20.0, 20.0), (40.0, 40.0), true);
     let (out, said) = sewn(vec![ground.clone(), badge.clone()]);
     assert_eq!((out.len(), messages(&said, Code::AutoBackground).len()), (1, 1));
@@ -271,12 +277,12 @@ fn req_auto_020_the_lowest_shape_sews_when_it_switches_the_background_off() {
     assert_eq!((out.len(), messages(&said, Code::AutoBackground).len()), (2, 0));
 }
 
-/// A picture in layers, as a tracer writes a photo: a sky over the whole picture, a hill over its lower part
+/// A picture in layers, as a tracer writes a photo: a white sky over the whole picture, a hill over its lower part
 /// from side to side, and a sun and a hut on them, each layer whole under the layers drawn over it. Its
 /// lowest shape covers the whole picture, as a ground under a logo does.
 fn layered() -> Vec<Element> {
     vec![
-        rectangle("sky", (0.0, 0.0), (60.0, 40.0), false),
+        white(rectangle("sky", (0.0, 0.0), (60.0, 40.0), false)),
         rectangle("hill", (0.0, 24.0), (60.0, 40.0), true),
         rectangle("sun", (8.0, 6.0), (16.0, 14.0), true),
         rectangle("hut", (36.0, 16.0), (48.0, 30.0), false),

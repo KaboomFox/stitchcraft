@@ -6,14 +6,22 @@
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use stitchcraft_core::{Budget, Code, Diagnostic};
-use stitchcraft_engine::auto::digitized;
+use stitchcraft_engine::auto::{PAPER, PAPER_LOWEST, digitized};
 use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
 use stitchcraft_engine::normalize::region::{self, Region};
+use stitchcraft_plan::{Rgb, Thread};
 use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, planned, polylines, rings, unbased, widened};
 
 /// An automatic rectangle `id` from `(x0, y0)` to `(x1, y1)`.
 fn rect(id: &str, (x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> Element {
     automatic(fill(id, &[&[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], &RED, &[]))
+}
+
+/// `element` as a picture's paper, in white. Paper is looked for as the lowest shape alone, so that `REQ-AUTO-009` is what finds it.
+fn on_paper(mut element: Element) -> Element {
+    element.thread = Thread::new(Rgb::new(255, 255, 255));
+    element.params.set(PAPER, PAPER_LOWEST);
+    element
 }
 
 /// An automatic rectangle `id` from `(x0, y0)` to `(x1, y1)` with a rectangular hole from `(a0, b0)` to
@@ -463,7 +471,9 @@ fn req_auto_009_the_lowest_area_that_covers_the_design_is_the_background_and_is_
     let logo = || rect("logo", (5.0, 5.0), (15.0, 15.0));
     let message = "warning SC-W0906: This area covers the whole design under the other shapes, so it is left out as the picture's background.";
     // Stacked, the background is a whole rectangle; abutting, it has a hole where the logo is.
-    for background in [rect("background", (0.0, 0.0), (30.0, 20.0)), holed("background", (0.0, 0.0), (30.0, 20.0), (5.0, 5.0), (15.0, 15.0))] {
+    for background in
+        [on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), on_paper(holed("background", (0.0, 0.0), (30.0, 20.0), (5.0, 5.0), (15.0, 15.0)))]
+    {
         let (out, diagnostics) = sewn(vec![background, logo()]);
         assert_eq!(ids(&out), ["logo"]);
         assert_eq!(named(&out, "logo").shape, logo().shape);
@@ -475,21 +485,21 @@ fn req_auto_009_the_lowest_area_that_covers_the_design_is_the_background_and_is_
     }
     // It covers the box around the design's paths to within 0.5 mm of each side, here a line's.
     let corners = || line("corners", &[(0.0, 0.0), (30.0, 20.0)], 0.5);
-    let (out, _) = sewn(vec![rect("background", (0.4, 0.4), (29.6, 19.6)), corners()]);
+    let (out, _) = sewn(vec![on_paper(rect("background", (0.4, 0.4), (29.6, 19.6))), corners()]);
     assert_eq!(ids(&out), ["corners"]);
-    let (out, diagnostics) = sewn(vec![rect("background", (0.6, 0.4), (29.6, 19.6)), corners()]);
+    let (out, diagnostics) = sewn(vec![on_paper(rect("background", (0.6, 0.4), (29.6, 19.6))), corners()]);
     assert_eq!(ids(&out), ["background", "corners"], "0.6 mm from the left side");
     assert!(said(&diagnostics, Code::AutoBackground).is_empty());
 }
 
 #[test]
 fn req_auto_009_a_background_with_settings_or_alone_or_not_lowest_is_sewn() {
-    let background = || rect("background", (0.0, 0.0), (30.0, 20.0));
+    let background = || on_paper(rect("background", (0.0, 0.0), (30.0, 20.0)));
     let logo = || rect("logo", (5.0, 5.0), (15.0, 15.0));
     for (case, elements) in [
         ("with settings", vec![Element { automatic: false, ..background() }, logo()]),
         ("alone", vec![background()]),
-        ("not the lowest", vec![logo(), background()]),
+        ("not the lowest", vec![Element { params: background().params, ..logo() }, background()]),
     ] {
         let (out, diagnostics) = sewn(elements);
         assert!(ids(&out).contains(&"background"), "{case}");
@@ -504,7 +514,7 @@ fn req_auto_009_a_background_notched_where_a_shape_touches_the_pictures_edge_is_
     // notch runs 10 mm along the side and 29 mm along the background.
     let notched = || {
         let outline = [(0.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0), (0.0, 15.0), (10.0, 15.0), (10.0, 5.0), (0.0, 5.0)];
-        automatic(fill("background", &[&outline], &BLUE, &[]))
+        on_paper(automatic(fill("background", &[&outline], &BLUE, &[])))
     };
     let (out, diagnostics) = sewn(vec![notched(), rect("logo", (0.0, 5.0), (10.0, 15.0))]);
     assert_eq!(ids(&out), ["logo"]);
@@ -516,7 +526,8 @@ fn req_auto_009_a_background_notched_where_a_shape_touches_the_pictures_edge_is_
         assert_eq!(ids(&out).contains(&"background"), background, "a gap of {gap} mm: {:?}", ids(&out));
     }
     // A logo in a corner runs as far along the box's sides as along the background: 17 mm each.
-    let cornered = automatic(fill("background", &[&[(10.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0), (0.0, 8.0), (10.0, 8.0)]], &BLUE, &[]));
+    let cornered =
+        on_paper(automatic(fill("background", &[&[(10.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0), (0.0, 8.0), (10.0, 8.0)]], &BLUE, &[])));
     let (out, _) = sewn(vec![cornered, rect("logo", (0.0, 0.0), (10.0, 8.0))]);
     assert_eq!(ids(&out), ["logo"]);
     // A notch that no area drawn on the shape fills is part of the shape, which sews.
@@ -534,7 +545,7 @@ fn req_auto_009_a_background_whose_side_leans_across_the_margins_edge_is_left_ou
     let lean = 4e-8;
     let background = [(0.5, 0.0), (0.5 + lean, 20.0), (30.0, 20.0), (30.0, 15.0), (20.0, 15.0), (20.0, 5.0), (30.0, 5.0), (30.0, 0.0)];
     let elements = vec![
-        automatic(fill("background", &[&background], &BLUE, &[])),
+        on_paper(automatic(fill("background", &[&background], &BLUE, &[]))),
         rect("logo", (20.0, 5.0), (30.0, 15.0)),
         line("border", &[(0.0, 0.0), (0.0, 20.0)], 0.35),
     ];
@@ -552,7 +563,7 @@ fn req_auto_009_a_lowest_shape_that_leaves_the_corners_to_the_shapes_in_them_is_
     let octagon = [(4.0, 0.0), (26.0, 0.0), (30.0, 4.0), (30.0, 16.0), (26.0, 20.0), (4.0, 20.0), (0.0, 16.0), (0.0, 4.0)];
     let corner = |id: &str, corner: [(f64, f64); 3]| automatic(fill(id, &[&corner], &RED, &[]));
     let elements = vec![
-        automatic(fill("badge", &[&octagon], &BLUE, &[])),
+        on_paper(automatic(fill("badge", &[&octagon], &BLUE, &[]))),
         corner("top left", [(0.0, 0.0), (4.0, 0.0), (0.0, 4.0)]),
         corner("top right", [(30.0, 0.0), (30.0, 4.0), (26.0, 0.0)]),
         corner("bottom right", [(30.0, 20.0), (26.0, 20.0), (30.0, 16.0)]),
@@ -568,7 +579,7 @@ fn req_auto_009_a_design_of_one_area_with_its_own_stroke_sews_it() {
     // A shape with a fill and a stroke is 2 elements on one path, as the readers make it: its stroke is no
     // shape drawn on its fill.
     let outline: &[(f64, f64)] = &[(0.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0)];
-    let patch = || automatic(fill("patch:fill", &[outline], &BLUE, &[]));
+    let patch = || on_paper(automatic(fill("patch:fill", &[outline], &BLUE, &[])));
     let stroke = || automatic(widened(along("patch:stroke", rings(&[outline]), &RED, &[]), 0.35));
     let (out, diagnostics) = sewn(vec![patch(), stroke()]);
     assert!(ids(&out).contains(&"patch:fill"), "{:?}", ids(&out));
@@ -581,9 +592,11 @@ fn req_auto_009_a_design_of_one_area_with_its_own_stroke_sews_it() {
 
 #[test]
 fn req_auto_009_a_background_that_needs_more_work_to_find_than_the_budget_allows_is_sewn_and_said_to_be() {
-    let design =
-        Design::new(unbased(vec![rect("background", (0.0, 0.0), (30.0, 20.0)), rect("logo", (5.0, 5.0), (15.0, 15.0))]), DesignSettings::default())
-            .unwrap();
+    let design = Design::new(
+        unbased(vec![on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), rect("logo", (5.0, 5.0), (15.0, 15.0))]),
+        DesignSettings::default(),
+    )
+    .unwrap();
     let with = |work: u64| {
         let (out, diagnostics) = digitized(&design, &Budget { max_work: work, ..Budget::DEFAULT });
         let digitized = ids(&out).iter().map(ToString::to_string).collect::<Vec<_>>();
@@ -617,29 +630,33 @@ fn req_auto_009_a_background_that_needs_more_work_to_find_than_the_budget_allows
 
 #[test]
 fn req_auto_009_what_shows_of_the_background_inside_the_picture_is_sewn() {
-    // A frame on a white picture, with a hole where the white shows through. Stacked, the white is the
+    // A frame on a white picture, broader than its hole, where the white shows through. Stacked, the white is the
     // background, whole under the frame; abutting, the white round the frame is the background, and the white
     // in its hole a shape of its own. Either way the white in the hole sews, after the frame, which is
     // digitized whole under it (REQ-AUTO-023).
-    let frame = || holed("frame", (5.0, 5.0), (35.0, 25.0), (15.0, 10.0), (25.0, 20.0));
+    let frame = || holed("frame", (5.0, 5.0), (35.0, 25.0), (16.0, 10.0), (24.0, 20.0));
     let left = "warning SC-W0906: This area covers the whole design under the other shapes, so it is left out as the picture's background";
     for (elements, white, shows, message) in [
         (
-            vec![rect("background", (0.0, 0.0), (40.0, 30.0)), frame()],
+            vec![on_paper(rect("background", (0.0, 0.0), (40.0, 30.0))), frame()],
             "background",
-            100.0,
+            80.0,
             format!("{left}, but for the part of it that shows inside the picture, which is sewn."),
         ),
         (
-            vec![holed("background", (0.0, 0.0), (40.0, 30.0), (5.0, 5.0), (35.0, 25.0)), rect("inside", (15.0, 10.0), (25.0, 20.0)), frame()],
+            vec![
+                on_paper(holed("background", (0.0, 0.0), (40.0, 30.0), (5.0, 5.0), (35.0, 25.0))),
+                on_paper(rect("inside", (16.0, 10.0), (24.0, 20.0))),
+                frame(),
+            ],
             "inside",
-            100.0,
+            80.0,
             format!("{left}."),
         ),
         // A frame with 2 windows, stacked: the white shows in both, 2 parts of 100 mm² each, which are filled.
         (
             vec![
-                rect("background", (0.0, 0.0), (60.0, 30.0)),
+                on_paper(rect("background", (0.0, 0.0), (60.0, 30.0))),
                 automatic(fill(
                     "frame",
                     &[
@@ -981,8 +998,22 @@ fn diag_sc_i0905_a_speck_is_merged_or_left_out() {
 }
 
 #[test]
+fn req_auto_009_a_ground_in_a_colour_that_paper_cannot_have_is_sewn() {
+    // The first 3 are white, cream and light grey; the last is too dark for paper, and the 2 before it too blue and too red.
+    let paper = [(255, 255, 255), (241, 233, 210), (221, 221, 221)];
+    let grounds = [(200, 220, 255), (200, 30, 40), (150, 150, 150)];
+    for (rgb, sews) in paper.map(|rgb| (rgb, false)).into_iter().chain(grounds.map(|rgb| (rgb, true))) {
+        let mut ground = on_paper(rect("ground", (0.0, 0.0), (30.0, 20.0)));
+        ground.thread = Thread::new(Rgb::new(rgb.0, rgb.1, rgb.2));
+        let (out, diagnostics) = sewn(vec![ground, rect("logo", (5.0, 5.0), (15.0, 15.0))]);
+        assert_eq!(ids(&out).contains(&"ground"), sews, "{rgb:?}");
+        assert_eq!(said(&diagnostics, Code::AutoBackground).is_empty(), sews, "{rgb:?}");
+    }
+}
+
+#[test]
 fn diag_sc_w0906_the_background_is_left_out() {
-    let (_, diagnostics) = sewn(vec![rect("background", (0.0, 0.0), (30.0, 20.0)), rect("logo", (5.0, 5.0), (15.0, 15.0))]);
+    let (_, diagnostics) = sewn(vec![on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), rect("logo", (5.0, 5.0), (15.0, 15.0))]);
     let background = diagnostics.iter().find(|d| d.code == Code::AutoBackground).unwrap();
     assert_eq!(
         (background.to_string(), background.element.as_ref().map(|id| id.as_str().to_string()), background.fix.as_ref().map(|f| f.describe())),
@@ -994,7 +1025,7 @@ fn diag_sc_w0906_the_background_is_left_out() {
     );
     assert_eq!(Code::AutoBackground.id(), "SC-W0906");
     // The rest of the design still plans.
-    let outcome = planned(vec![rect("background", (0.0, 0.0), (30.0, 20.0)), rect("logo", (5.0, 5.0), (15.0, 15.0))]);
+    let outcome = planned(vec![on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), rect("logo", (5.0, 5.0), (15.0, 15.0))]);
     assert!(outcome.plan.is_some(), "{:?}", messages(&outcome));
 }
 
