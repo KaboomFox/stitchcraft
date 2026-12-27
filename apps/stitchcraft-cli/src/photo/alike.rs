@@ -223,7 +223,7 @@ fn comparable(x: &Part, y: &Part, colour: f64, per_mm: f64) -> bool {
 /// How alike 2 patches are that have the share `shape` of their outlines in common, `colour` apart, one `larger` times as
 /// large; nothing when their outlines are too unlike.
 fn alike(shape: f64, colour: f64, larger: f64) -> Option<f64> {
-    (shape >= SHAPE).then(|| shape - colour / 50.0 - 0.15 * (larger - 1.0) / (LARGER - 1.0))
+    (shape >= SHAPE).then_some(shape - colour / 50.0 - 0.15 * (larger - 1.0) / (LARGER - 1.0))
 }
 
 /// How alike each small patch is to each it is like at all.
