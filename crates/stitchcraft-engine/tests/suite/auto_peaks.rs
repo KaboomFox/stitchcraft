@@ -108,14 +108,15 @@ fn hundredths(value: f64) -> f64 {
 /// the face fill's top and the eyes' are thicker, rows the cap's last pass took before and leaves now (inferred,
 /// not traced). With a line's corners mitred and its bends closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`)
 /// TS-13C's, whose face is drawn in lines, sews 3.99 where main sews 3.94: its outline's stitches
-/// lie closer outside than main's, under the hair.
+/// lie closer outside than main's, under the hair. With its lines sewn clean (M13.127, `REQ-AUTO-260`) they lie on
+/// the fills for 0.6 mm and not for half their width, and it sews 3.74.
 const ABOVE: [(&str, f64); 7] = [
     ("badges-abutting", 3.99),
     ("badges-stacked", 3.99),
     ("lettered-patch", 3.86),
     ("ts-13a", 3.99),
     ("ts-13b", 3.4),
-    ("ts-13c", 3.51),
+    ("ts-13c", 3.74),
     ("ts-13d", 3.75),
 ];
 
