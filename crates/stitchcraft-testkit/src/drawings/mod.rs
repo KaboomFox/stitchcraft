@@ -177,8 +177,8 @@ impl Outline {
                         }
                     }
                     crossings.sort_by(f64::total_cmp);
-                    for inside in crossings.chunks_exact(2) {
-                        span(inside[0], inside[1], size.width).for_each(|x| paint(size.at(x, y)));
+                    for [from, to] in crossings.as_chunks::<2>().0 {
+                        span(*from, *to, size.width).for_each(|x| paint(size.at(x, y)));
                     }
                 }
             }

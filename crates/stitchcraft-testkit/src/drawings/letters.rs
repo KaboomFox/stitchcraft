@@ -163,7 +163,7 @@ mod tests {
 
     #[test]
     fn a_word_is_as_high_as_asked_and_lies_round_its_middle() {
-        let shapes = word("jAM oCEPnILK i", (50.0, 10.0), 14.0, Rgb::new(0, 0, 0));
+        let shapes = word("jAM oCEPILKn i", (50.0, 10.0), 14.0, Rgb::new(0, 0, 0));
         assert_eq!(shapes.len(), 12, "one shape a letter, none for a space");
         let mut points = Vec::new();
         for shape in &shapes {

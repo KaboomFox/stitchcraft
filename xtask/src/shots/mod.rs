@@ -327,6 +327,9 @@ fn foreign(shot: &Shot) -> Vec<String> {
     if shot.picture.is_some() && shot.kind != picture::KIND {
         found.push("`picture` is a picture shot's".to_string());
     }
+    if shot.drawing.is_some() {
+        found.push("`drawing` is a likeness shot's".to_string());
+    }
     if shot.fabric.is_some() && shot.kind != "stitch" {
         found.push("`fabric` is a stitch shot's".to_string());
     }
@@ -639,6 +642,7 @@ mod tests {
             fixture: fixture.map(str::to_string),
             file: None,
             picture: None,
+            drawing: None,
             panels,
             auto: false,
             allow: Vec::new(),
@@ -671,6 +675,7 @@ mod tests {
         assert_eq!(foreign(&shot("kind = \"picture\"\nplugins = [\"fill\"]")), [refused]);
         assert!(foreign(&shot("kind = \"stitch\"\nfixture = \"docs/fixtures/wave.svg\"")).is_empty());
         assert_eq!(foreign(&shot("kind = \"stitch\"\npicture = \"pear\"")), ["`picture` is a picture shot's"]);
+        assert_eq!(foreign(&shot("kind = \"stitch\"\ndrawing = \"badge\"")), ["`drawing` is a likeness shot's"]);
         assert!(foreign(&shot("kind = \"picture\"\npicture = \"pear\"")).is_empty());
         assert_eq!(foreign(&shot("kind = \"picture\"\npicture = \"pear\"\nfabric = \"#000000\"")), ["`fabric` is a stitch shot's"]);
         assert!(foreign(&shot("kind = \"stitch\"\nsheet = \"TS-01\"\nfabric = \"#000000\"")).is_empty());

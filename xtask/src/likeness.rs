@@ -101,7 +101,7 @@ pub fn run(record: bool, pictures: bool) -> Result<(), String> {
                         drawing.name
                     )),
                     Judged::Unknown => {
-                        findings.error(format!("{RECORD} has no `{name}` for {}: `cargo xtask likeness --record` adds it", drawing.name))
+                        findings.error(format!("{RECORD} has no `{name}` for {}: `cargo xtask likeness --record` adds it", drawing.name));
                     }
                 }
             }

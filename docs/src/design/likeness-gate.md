@@ -2,7 +2,7 @@
 
 <!-- implements: crates/stitchcraft-testkit/src/drawings/** -->
 
-The cases of automatic digitizing each hold one rule. A change can keep every rule and still lose the dot
+Each case of automatic digitizing checks one rule. A change can keep every rule and still lose the dot
 of a letter, close a hole or sew the paper round a patch. `cargo xtask likeness` sews a set of our own
 drawings, lays the thread on each drawing and measures what differs. Each number has a record, and a
 number that gets worse fails the check.
@@ -11,8 +11,8 @@ number that gets worse fails the check.
 ![A six-sided badge 3 times side by side: as drawn, with a black and gold border, white mountains, a gold sun and the word CAMP on green; as sewn, with thicker letters; and pale with its faults marked, thin green lines along the edges, purple round the letters and dark red in the holes of the A and the P.](../images/generated/likeness-badge.png)
 <!-- /shot -->
 
-*A drawing of the gate. On the left as drawn, in the middle as sewn, on the right its faults: green where an
-edge is thick, purple where a gap is sewn over, dark red where a hole is shut.*
+*A drawing of the gate. On the left as drawn, in the middle as sewn, on the right its faults. Thick edges
+are green and gaps sewn over purple. The dark red holes are shut.*
 
 ## The drawings
 
@@ -64,7 +64,7 @@ judged, because the machine makes them and a person cuts them.
 
 The limits come from the measure's experiment on 2026-12-27, which scored 49 pairs of plans judged by eye. The
 score was better on each of the 29 that the eye called better. That score weighed the numbers and the whole
-look together. The gate holds each number apart instead, so that a gain in one can't hide a loss in another.
+look together. The gate judges each number by itself instead, so that a gain in one can't hide a loss in another.
 
 The `fabric::likeness` measure of the test kit is another one. It asks how many parts of a traced picture
 digitizing keeps, and starts from the design as read
@@ -73,8 +73,8 @@ the reader drops or colours wrong.
 
 ## The records
 
-`conformance/likeness.toml` holds every number of every drawing, today's known faults among them. The grounds
-that reach the rim are bare today, for example, and the record says so.
+`conformance/likeness.toml` lists every number of every drawing, today's known faults among them. The grounds
+drawn up to the rim are bare today, and the record says so.
 
 - `lost`, `shut`, `grounds` and `recoloured` fail when they are above their record.
 - The areas fail when they are more than 3 % and 0.1 mm² above it, and `toothed` when it is more than 3 %
