@@ -11,7 +11,7 @@ use stitchcraft_core::Mm;
 use stitchcraft_params::ParamSet;
 
 use super::letters::Column;
-use super::{AutoParams, BEND_OPENED, CONTOUR_FROM, CROWDED_CLOSER_THAN, CROWDED_INSETS, EDGE_REACH, ZIGZAG_ABOVE, at_most, params};
+use super::{AutoParams, BEND_OPENED, CONTOUR_FROM, CROWDED_CLOSER_THAN, CROWDED_INSETS, EDGE_REACH, ZIGZAG_ABOVE, at_most, edge, params};
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::satin::{
     BEND_OPEN, CENTER_WALK_UNDERLAY, CENTER_WALK_UNDERLAY_REPEATS, CONTOUR_UNDERLAY, END_AT_NEAREST_POINT, EVEN_ZIGZAG, POINT_TAPER, SATIN_COLUMN,
@@ -33,7 +33,7 @@ pub(super) fn column(
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
         even_zigzag(&mut params, shape, width, rules, closed);
-        let reach = rules.auto_pull_compensation_mm.get();
+        let reach = -edge::inset(rules);
         edges(&mut params, shape, width, [reach, reach], even, open);
         return params;
     };
@@ -95,7 +95,7 @@ pub(crate) fn walks_once(width: Mm) -> bool {
 pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
     let mut column = params.clone();
     column.set(SATIN_COLUMN, "true");
-    column.set(PULL_COMPENSATION, rules.auto_pull_compensation_mm.get().to_string().as_str());
+    column.set(PULL_COMPENSATION, (-edge::inset(rules)).to_string().as_str());
     column.set(END_AT_NEAREST_POINT, "false");
     for key in underlay(width) {
         column.set(*key, "true");

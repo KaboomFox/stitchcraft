@@ -70,8 +70,8 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
     let (mut found, mut said) = (Vec::new(), Vec::new());
     for index in 0..shapes.len() {
         let (Some(id), Some(region)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec)) else { continue };
-        // A fill of rows lies edge to edge and sews no outline (`REQ-AUTO-228`).
-        if shapes.rows(index) {
+        // A piece of rows sews one where its strokes are bold (`auto::edge`).
+        if !shapes.outlined.get(index).copied().unwrap_or(false) {
             continue;
         }
         match shown(shapes, index, &region, &mut budget.meter()) {
@@ -89,31 +89,47 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
 /// The lines of the outline of the automatic area `index` of `shapes`, whose region is `region`: its edge
 /// outside the shapes sewn after it and the other elements of its own shape, with `meter`'s work.
 fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<Vec<Line>, Failed> {
-    let Some(bounds) = envelope(region) else { return Ok(Vec::new()) };
-    // The fills sewn after the area first, so that a piece under one of them is found to be.
-    let (mut fills, mut others) = (Vec::new(), Vec::new());
-    for other in 0..shapes.len() {
-        meter.charge(1)?;
-        let (later, kind) = (other > index, shapes.kind(other));
-        let own = other != index && shapes.of_shape.get(other) == shapes.of_shape.get(index);
-        let covers = (later || own) && kind != Some(Kind::Line);
-        if !covers || !shapes.bounds(other).is_some_and(|theirs| near(&bounds, TOUCHING, &theirs)) {
-            continue;
-        }
-        let grown = shapes.grown(other, meter)?.unwrap_or_default();
-        if later && kind == Some(Kind::Area) { fills.extend(grown) } else { others.extend(grown) }
-    }
-    let covering: Vec<(Envelope, &Polygon)> = fills.iter().chain(&others).map(|part| (Envelope::of(&part.outline), part)).collect();
+    let (parts, fills) = covering(shapes, index, region, false, meter)?;
+    let covering: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
     let mut lines = Vec::new();
     for ring in region.iter().flat_map(Polygon::rings) {
-        lines.extend(uncovered(ring, &covering, fills.len(), meter)?);
+        lines.extend(uncovered(ring, &covering, fills, meter)?);
     }
     Ok(lines)
 }
 
+/// What covers the edge of the automatic area `index` of `shapes`, whose region is `region`: the shapes sewn after it near it,
+/// grown to meet it, the fills first, and how many those are; and with them, but for `later` ones alone, the other elements of
+/// its own shape. With `meter`'s work.
+pub(super) fn covering(
+    shapes: &mut Shapes,
+    index: usize,
+    region: &[Polygon],
+    later: bool,
+    meter: &mut Meter,
+) -> Result<(Vec<Polygon>, usize), Failed> {
+    let Some(bounds) = envelope(region) else { return Ok((Vec::new(), 0)) };
+    // The fills sewn after the area first, so that a piece under one of them is found to be.
+    let (mut fills, mut others) = (Vec::new(), Vec::new());
+    for other in if later { index + 1 } else { 0 }..shapes.len() {
+        meter.charge(1)?;
+        let (after, kind) = (other > index, shapes.kind(other));
+        let own = other != index && shapes.of_shape.get(other) == shapes.of_shape.get(index);
+        let covers = (after || own) && kind != Some(Kind::Line);
+        if !covers || !shapes.bounds(other).is_some_and(|theirs| near(&bounds, TOUCHING, &theirs)) {
+            continue;
+        }
+        let grown = shapes.grown(other, meter)?.unwrap_or_default();
+        if after && kind == Some(Kind::Area) { fills.extend(grown) } else { others.extend(grown) }
+    }
+    let count = fills.len();
+    fills.extend(others);
+    Ok((fills, count))
+}
+
 /// Whether `p` lies in one of `parts`, each with its bounds, on its edge included, with `meter`'s work: `None`
 /// where it doesn't, and whether it lies in one of the first `fills` of them where it does.
-fn covered(p: Point, parts: &[(Envelope, &Polygon)], fills: usize, meter: &mut Meter) -> Result<Option<bool>, Failed> {
+pub(super) fn covered(p: Point, parts: &[(Envelope, &Polygon)], fills: usize, meter: &mut Meter) -> Result<Option<bool>, Exhausted> {
     let here = Envelope::of(&[p]);
     for (at, (bounds, part)) in parts.iter().enumerate() {
         meter.charge(1)?;

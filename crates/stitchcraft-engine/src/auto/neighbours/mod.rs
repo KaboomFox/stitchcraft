@@ -54,6 +54,7 @@
 
 mod background;
 mod base;
+mod edges;
 pub(super) use base::off as base_off;
 #[cfg(test)]
 pub(crate) use base::sewn_by_default as default_base_layer;
@@ -84,7 +85,7 @@ use super::frames::Lying;
 use super::letter_marks::{self, Pair};
 use super::letter_pieces::Letters;
 use super::marks::Marks;
-use super::{AutoParams, Style, outline, painted};
+use super::{AutoParams, Style, edge, outline, painted};
 use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
 use crate::generate::{jump_of, stitch_type_of, trim_or_stop_left_out};
 use crate::generators::pull::{PULL_COMPENSATION, PullParams};
@@ -125,6 +126,8 @@ pub(super) struct Past {
     /// Past a rail along a satin column: `auto_column_reach_mm`, and no more than the overlap
     /// (`REQ-AUTO-167`). The column on top lays its own pull compensation back over the rail.
     pub(super) column: f64,
+    /// How far inside its drawn edge a rail lies (`auto::edge`).
+    pub(super) inset: f64,
     /// Whether the column is a frame's (`auto::frames`): a shape lies along its rail when it covers [`FRAME_BESIDE`] of it
     /// within `column`, and a line beside it sews after it (`REQ-AUTO-251`).
     pub(super) frame: bool,
@@ -144,7 +147,10 @@ impl Past {
     /// The reach of a column made of a shape with the settings `rules`.
     pub(super) fn of(rules: &AutoParams) -> Past {
         let overlap = rules.auto_overlap_mm.get();
-        Past { overlap, column: rules.auto_column_reach_mm.get().min(overlap), frame: false, touching: false }
+        // A column's rails lie inside its edge, and so do those of the one it reaches under.
+        let inset = edge::inset(rules);
+        let column = (rules.auto_column_reach_mm.get() + 2.0 * inset).clamp(0.0, overlap);
+        Past { overlap, column, inset, frame: false, touching: false }
     }
 
     /// The reach of a frame, `miss` farther under a column, and no more than the overlap: a frame's drawn edge lies past its
@@ -230,13 +236,14 @@ pub(super) fn beside(
     let turns = stopped::turns(laid.pieces.iter().chain(sews));
     let stopped = whole.as_deref_mut().filter(|again| again.most.is_some_and(|most| turns.len().saturating_sub(1) > most));
     let stops = stopped.map(|again| again.stopped = Some(Stopped { turns, areas: stopped::areas(&shapes, &ordered.overlaps) })).is_some();
-    // An area's edge shows where no shape sewn after it covers it: found in the order they sew, before any
-    // area reaches under another.
-    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
-    said.extend(unfound);
+    // An area's edge shows where no shape sewn after it covers it: found in the order they sew, on the edges as
+    // they are sewn.
     if !stops {
         said.extend(under::reached(&mut shapes, budget, whole));
+        said.extend(edges::moved(&mut shapes, budget));
     }
+    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
+    said.extend(unfound);
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
     said.extend(laid.said);
@@ -391,6 +398,8 @@ struct Shapes {
     area: Vec<Option<AutoParams>>,
     /// Whether each element is a part of a shape sewn as rows ([`Sewn::rows`]).
     rows: Vec<bool>,
+    /// Whether each automatic area sews a run along its edge ([`edges`]).
+    outlined: Vec<bool>,
     /// Each automatic area's region as it now is: `None` when it could not be built, or bounds no area,
     /// which leaves the area as it is drawn.
     regions: Vec<Option<Vec<Polygon>>>,
@@ -468,6 +477,7 @@ impl Shapes {
             of_shape,
             area,
             rows,
+            outlined: vec![false; count],
             regions,
             changed: vec![false; count],
             removed: vec![false; count],
@@ -767,7 +777,7 @@ fn paints(element: &Element, stitch_type: StitchType, rails: &mut Option<Option<
             Ok(Some((Kind::Column, joined(between(&rails, meter)).map_err(unfound)?)))
         }
         (Shape::Stroke { path, width, join, cap }, _) => {
-            let style = Style { width: *width, join: *join, cap: *cap, split: false, slim: false };
+            let style = Style { width: *width, join: *join, cap: *cap, split: false };
             stroked(path, style, meter).map_err(|failed| said(failed, Code::AutoOrder, "what this line covers", KEPT))
         }
     }

@@ -80,7 +80,7 @@ pub(super) fn tried(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>,
     if within(part, wide.max_satin, meter)? != Some(true) {
         return Ok(Tried::Not);
     }
-    Ok(match columns::columns(part, &wide, by.rules, &[], by.open, meter)? {
+    Ok(match columns::columns(part, &wide, &[], by.open, meter)? {
         Made::Columns { sewn, rule: RuleId::Column | RuleId::Asked, measures }
             if bounds.one_even_line(measures.lines, measures.unevenness) && sewn.iter().all(|sewn| matches!(sewn, Sewn::Satin { .. })) =>
         {

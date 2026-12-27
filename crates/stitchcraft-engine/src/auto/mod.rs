@@ -85,6 +85,7 @@ mod clips;
 mod columns;
 mod corners;
 pub use corners::{CORNER_TURN, CUT_REACH, Cause, END_REACH, Place, Refused, SHARP};
+mod edge;
 mod ends;
 mod expand;
 pub(crate) mod feet;
@@ -131,7 +132,7 @@ use neighbours::{Background, Flattened, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
 pub(crate) use openings::led;
 pub use params::{
-    ADVANCED, AutoParams, CLEAN_LINES, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, FILL_ANGLE, FILL_OUTLINE,
+    ADVANCED, AutoParams, CLEAN_LINES, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, EXTRA_WIDTH, FILL_ANGLE, FILL_OUTLINE,
     FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, KEEP_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH,
     MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH,
     NARROW_ROWS, OPEN_LETTERS, OVERLAP, PREFER, ROW_ENDS, ROWS_ONWARD, SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER,
@@ -814,7 +815,7 @@ fn made_by(
     let (mut made, fired) = match &element.shape {
         Shape::Stroke { path, width, join, cap } => {
             let (fired, stitches) = of_stroke(*width, &bounds);
-            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide, slim: rules.auto_clean_lines };
+            let style = Style { width: *width, join: *join, cap: *cap, split: fired.rule == RuleId::Wide };
             (stroke(element, path, (style, cut), stitches, rules, meter)?, vec![fired])
         }
         Shape::Fill { .. } => areas(element, &bounds, (narrow::By { rules, open, marks, glyph: glyph(element) }, shown), meter)?,
@@ -885,7 +886,7 @@ fn areas(
         None => None,
     };
     let near =
-        rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get(), rows::on(by.rules)));
+        rooms.as_ref().and_then(|(lettering, rooms)| letters::crowded(&element.id, &rooms.near, lettering.narrowest.get()));
     let mut made = sewn(element, sorted, by.rules, (guided, &by.marks.guides), rooms.as_ref(), meter)?;
     made.diagnostics.extend(near);
     Ok((Digitized { refused, ..made }, fired))
@@ -1071,15 +1072,11 @@ struct Style {
     cap: Cap,
     /// Whether a satin column's stitches are split: a wide line's (`REQ-AUTO-156`).
     split: bool,
-    /// Whether it is a line a person drew, by rules that ask for clean lines: it is widened less for the pull (`REQ-AUTO-261`).
-    slim: bool,
 }
 
 /// The satin columns of `element`, a stroke along `path` drawn with `style`, by `rules`: one for each
 /// subpath, whose open ends reach as far as their caps do, but for those that were `cut`, each with the settings of `element`,
-/// `satin_column` on, the underlay of the stroke's width and the pull compensation of its width, as a glyph's
-/// column has it ([`letters::line_pull`], `REQ-AUTO-018`): nothing is sewn against a stroke's sides, so its column
-/// sews as wide as drawn with no more than the thread pulls in. A subpath
+/// `satin_column` on, the underlay of the stroke's width and its rails where the needle goes down ([`edge::narrower`]). A subpath
 /// a column cannot follow is the fill of the area it paints, with `SC-I0902`, and one that draws nothing is
 /// left out, with `SC-W0401`.
 fn columns(
@@ -1091,9 +1088,11 @@ fn columns(
 ) -> Result<Digitized, Exhausted> {
     let (rest, after) = split_after(&element.params);
     let mut column = satin_params(&rest, style.width, rules);
-    column.set(PULL_COMPENSATION, letters::line_pull(style, rules).to_string().as_str());
+    // Its underlay goes by the line's width as drawn, and its rails lie where the needle goes down.
+    column.set(PULL_COMPENSATION, "0");
+    let (drawn, style) = (style, Style { width: edge::narrower(style.width, rules), ..style });
     // Open columns, legs too, sew the even zigzag only when the rules ask for it; a ring is set below.
-    satin_settings::even_zigzag(&mut column, &rest, style.width, rules, false);
+    satin_settings::even_zigzag(&mut column, &rest, drawn.width, rules, false);
     if style.split {
         wide::split(&mut column);
     }
@@ -1112,7 +1111,7 @@ fn columns(
             // The column's rails as the satin column makes them; what it would say of them it says itself.
             if let Some(found) = satin::rails(&line, style.width, style.join, &mut Vec::new(), meter)? {
                 let mut params = column.clone();
-                satin_settings::even_zigzag(&mut params, &rest, style.width, rules, subpath.closed);
+                satin_settings::even_zigzag(&mut params, &rest, drawn.width, rules, subpath.closed);
                 // Its sharp corners mitred in its one column, and its bends closed (`REQ-AUTO-233` to `REQ-AUTO-235`).
                 let (mitred, said) = mitre::sewn((&id, &line), &found.rails, style, (rules, &rest), &mut params, meter)?;
                 made.diagnostics.extend(said);
@@ -1132,7 +1131,7 @@ fn columns(
             }
         }
         let alone = Path { subpaths: vec![subpath.clone()] };
-        match painted(&alone, style, meter)? {
+        match painted(&alone, drawn, meter)? {
             Painted::Area { rings, parts } => {
                 made.diagnostics.push(cannot_follow(&id, directions.is_none()));
                 made.add_on(

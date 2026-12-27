@@ -71,6 +71,7 @@ use stitchcraft_params::{Family, StitchType};
 use super::super::frames;
 use super::{Again, FRAME_BESIDE, Failed, Kind, Past, RAIL_BESIDE, Shapes, TOUCHING, envelope, joined, near, no_area};
 use crate::auto::AutoParams;
+use crate::auto::edge::{JOINED, inset};
 use crate::generators::mm;
 use crate::generators::tatami::rows::axes;
 use crate::normalize::region::Polygon;
@@ -389,7 +390,8 @@ impl Reach {
     /// The reach of an area with the settings `rules`.
     fn of(rules: &AutoParams) -> Reach {
         let along = rules.auto_overlap_mm.get();
-        let across = rules.auto_pull_compensation_mm.get().min(along);
+        // The edge on top draws back by its inset, and what lies under it lies as much farther in.
+        let across = (JOINED + inset(rules).max(0.0)).min(along);
         let column = rules.auto_column_overlap_mm.map_or(across, |kept| kept.get().min(along));
         let line = rules.auto_clean_lines.then(|| rules.auto_column_overlap_mm.map_or(UNDER_LINE, |kept| kept.get()).min(along));
         Reach { along, across, column, touching: rules.auto_column_overlap_mm.is_none(), line, angle: rules.auto_fill_angle }
@@ -533,8 +535,9 @@ fn widened(shapes: &mut Shapes, index: usize, past: Past, meter: &mut Meter) -> 
         }
         let mut grown = shapes.grown(later, meter)?.unwrap_or_default();
         // A frame's rail lies a little inside its drawn edge at its rounded corners, and so off the shape beside it.
-        if past.frame {
-            grown = joined(buffered(&grown, past.column, meter))?;
+        let off = if past.frame { past.column } else { past.inset };
+        if off > 0.0 {
+            grown = joined(buffered(&grown, off, meter))?;
         }
         let line = if past.frame { shapes.paint(later).and_then(|(_, parts)| frames::line(parts)) } else { None };
         if shapes.satin(later) {

@@ -89,11 +89,11 @@ const TURNED_FARTHER: Reach = Reach { longest: SEWN, touching: 0.0 };
 const LEVEL_ROWS: Reach = Reach { longest: SEWN, touching: TOUCHING };
 
 /// A fill's part, with its element's place in the order they sew, its thread's colour and its bounds.
-struct Part {
-    at: usize,
-    colour: Rgb,
-    bounds: Envelope,
-    area: Polygon,
+pub(super) struct Part {
+    pub(super) at: usize,
+    pub(super) colour: Rgb,
+    pub(super) bounds: Envelope,
+    pub(super) area: Polygon,
 }
 
 /// Turns the letters among `elements`, in the order they sew, that digitizing `made`, a word at a time, as the module's
@@ -198,7 +198,7 @@ pub(super) fn mean_width(part: &Polygon) -> f64 {
 
 /// `letters` in words: those of one thread near each other, a line or several lines of them. A unit of `meter` for each
 /// pair compared.
-fn words<'p>(letters: &[&'p Part], meter: &mut Meter) -> Result<Vec<Vec<&'p Part>>, Exhausted> {
+pub(super) fn words<'p>(letters: &[&'p Part], meter: &mut Meter) -> Result<Vec<Vec<&'p Part>>, Exhausted> {
     let mut left: Vec<&Part> = letters.to_vec();
     let mut words = Vec::new();
     while let Some(first) = left.pop() {

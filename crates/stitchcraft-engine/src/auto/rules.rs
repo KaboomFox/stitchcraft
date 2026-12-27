@@ -26,8 +26,7 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Meter, Mm};
 
 use super::letters::{HAIRLINE, Lettering, Strokes, hairline};
 use super::neighbours::speck;
-use super::params::{
-    FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
+use super::params::{EXTRA_WIDTH, FILL_OUTLINE, FILL_UNEVEN, IGNORE_BACKGROUND, LONGEST_SATIN_STITCH, MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA,
     MIN_FILL_WIDTH, MIN_SLENDERNESS, MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, PREFER, SATIN_FRAMES, STITCH, TOUR,
 };
 use super::{AutoParams, frames, micrometres, narrow};
@@ -254,6 +253,8 @@ pub const PRESETS: [Preset; 2] = [
             (STITCH, "fill"),
             (FILL_OUTLINE, "false"),
             (TOUR, "true"),
+            // The needle on the drawn edge: patches side by side have no edge of their own to keep.
+            (EXTRA_WIDTH, "0.2"),
         ],
     },
 ];

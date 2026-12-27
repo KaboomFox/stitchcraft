@@ -205,7 +205,7 @@ fn sort(
                 }
             }
         }
-        Found::Columns => match columns::columns(&part, bounds, by.rules, sorting.cuts(), by.open, meter)? {
+        Found::Columns => match columns::columns(&part, bounds, sorting.cuts(), by.open, meter)? {
             // A piece of a broad part that falls to a point, a crescent's tip, stays in its fill (`REQ-AUTO-175`).
             Made::Columns { measures, .. } if tapers(&sorting, &measures, bounds) => {
                 sorted.fired.push(fired(RuleId::Uneven, Some(measures)));
@@ -384,7 +384,7 @@ fn satin_all_the_same(
     meter: &mut Meter,
 ) -> Result<(), Exhausted> {
     let asked = Bounds { asked: Asked::Satin, ..*bounds };
-    match columns::columns(&part, &asked, by.rules, cuts, by.open, meter)? {
+    match columns::columns(&part, &asked, cuts, by.open, meter)? {
         Made::Columns { sewn, .. } => {
             sorted.fired.push(Fired { rule: RuleId::Refused, measures: Some(measures) });
             sorted.said.push(said);

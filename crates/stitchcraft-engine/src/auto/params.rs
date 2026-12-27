@@ -80,6 +80,8 @@ pub const MAX_REACH: &str = "auto_max_reach";
 pub const MIN_FILL_WIDTH: &str = "auto_min_fill_width_mm";
 /// The key of the overlap.
 pub const OVERLAP: &str = "auto_overlap_mm";
+/// The key of how far past its drawn edge a shape sews, [`AutoParams::auto_extra_width_mm`].
+pub const EXTRA_WIDTH: &str = "auto_extra_width_mm";
 /// The key of the warning's limit of thread on a spot, in fills: what `stitch inspect` judges a file's
 /// thickest spot by.
 pub const THICK_WARN_FILLS: &str = "auto_thick_warn_fills";
@@ -192,12 +194,10 @@ params! {
         auto_overlap_mm: Length = "1", label "Overlap", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
-        /// compensation there. The thread pulls a column in from its rails, and a column that sews this far
-        /// past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
-        /// width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
-        /// than half the rail's length, the column sews past the rail by the overlap instead.
-        auto_pull_compensation_mm: Length = "0.4", label "Pull compensation", range (0.0, 2.0),
+        /// How far past its drawn edge the thread of every shape ends, on each side, for what the cloth pulls it
+        /// in. Rows, satin columns and the runs round fills all go by it. At 0.2 mm, half a thread's width, the
+        /// needle goes down on the drawn edge.
+        auto_extra_width_mm: Length = "0.1", label "Extra width", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// Over how many millimetres before a point a satin column's pull compensation falls to 0, so that a
@@ -618,7 +618,7 @@ mod tests {
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
         let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS];
-        let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
+        let neighbours = [OVERLAP, EXTRA_WIDTH, TAPER, IGNORE_BACKGROUND];
         let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
         let bounds = [
             MAX_SATIN_WIDTH,

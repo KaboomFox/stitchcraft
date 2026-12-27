@@ -7,8 +7,7 @@
 //! 1.5 mm wide sewed 2.3 mm wide, a small letter's columns lay as much thread under their stitches as on top,
 //! and a line whose strokes lie near 1 mm sewed some letters as satin and others as runs. So a glyph's column:
 //!
-//! - **Pull compensation follows its width** ([`own_pull`], `REQ-FONT-058`): each side gets the smaller of
-//!   `auto_pull_compensation_mm` and [`PULL_SHARE`] of the column's width, and never less than [`LEAST_PULL`].
+//! - **Its thread ends where any shape's does** ([`super::edge`]).
 //!   A column of a line drawn in a picture takes it by the same rule (`REQ-AUTO-018`).
 //! - **Spacing and underlay follow its width** ([`spacing`], [`bare`], `REQ-FONT-059`): narrower than
 //!   [`BARE_BELOW`] it sews [`NARROW_SPACING`] times its spacing apart with no underlay, and up to [`OPENED_TO`]
@@ -35,7 +34,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Mete
 use stitchcraft_params::ParamSet;
 
 use super::narrow::{self, Along, Edges, Parts};
-use super::{AutoParams, at_most, micrometres, parts_of};
+use super::{AutoParams, at_most, edge, micrometres, parts_of};
 use crate::design::{Element, Lettered, Path, Shape};
 use crate::generators::mm;
 use crate::generators::satin::SatinParams;
@@ -57,12 +56,6 @@ pub(crate) const NARROW_SPACING: f64 = 1.25;
 /// How much farther apart than its spacing a glyph's column from [`BARE_BELOW`] to [`OPENED_TO`] wide sews its
 /// stitches.
 pub(crate) const MEDIUM_SPACING: f64 = 1.1;
-
-/// The share of a glyph's column's width, or a line's, that each side's pull compensation is held to.
-pub(crate) const PULL_SHARE: f64 = 0.1;
-
-/// The least pull compensation on each side of a glyph's column, in millimetres, but where its letter would close.
-pub(crate) const LEAST_PULL: f64 = 0.1;
 
 /// The share of the narrowest lettering column that a text's median stroke reaches for the text to sew its
 /// strokes as columns.
@@ -157,24 +150,6 @@ pub(crate) fn spacing(width: Mm) -> f64 {
     }
 }
 
-/// The pull compensation on each side of a glyph's column `width` millimetres wide by `rules`, or of a line's
-/// column (`REQ-AUTO-018`): the smaller of theirs and [`PULL_SHARE`] of the width, and [`LEAST_PULL`] at the least, to the
-/// micrometre (`REQ-FONT-058`, `REQ-AUTO-018`). A column that ends under another reaches under it by as much.
-pub(crate) fn own_pull(width: f64, rules: &AutoParams) -> f64 {
-    micrometres(rules.auto_pull_compensation_mm.get().min(PULL_SHARE * width).max(LEAST_PULL)) / 1000.0
-}
-
-/// The most that a line a person drew is widened on each side for the pull, in millimetres (`REQ-AUTO-261`): at its own
-/// share a line 2.5 mm wide sewed half a millimetre wider than it was drawn.
-const LINE_PULL: f64 = 0.15;
-
-/// The pull compensation on each side of a line's column drawn with `style`, by `rules`: [`own_pull`], and no more than
-/// [`LINE_PULL`] for a line a person drew.
-pub(super) fn line_pull(style: super::Style, rules: &AutoParams) -> f64 {
-    let own = own_pull(style.width.get(), rules);
-    if style.slim { own.min(LINE_PULL) } else { own }
-}
-
 /// The pull compensation on each side of a glyph's column `width` millimetres wide, `own` on each by its width,
 /// none on a side along a hole kept `open`: where it `widens`, the column is widened to `narrowest` by what it
 /// lacks, shared between its sides with no hole kept open (`REQ-FONT-060`). Then a side with only `room` millimetres of fabric beside it
@@ -205,7 +180,7 @@ pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open
 /// when it differs, its shape's or the satin column's default times [`spacing`], and whether it is [`bare`]. A
 /// shape whose satin settings don't read keeps its spacing, which planning then refuses with `SC-E0101`.
 pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering, (open, room): ([bool; 2], [Option<f64>; 2])) -> Column {
-    let own = own_pull(width.get(), rules);
+    let own = -edge::inset(rules);
     let widens = match lettering.strokes {
         Some(Strokes::Columns { median }) => !hairline(width.get(), median),
         _ => true,
@@ -416,31 +391,19 @@ fn across(hole: &[Point], meter: &mut Meter) -> Result<f64, Exhausted> {
     Ok(widest)
 }
 
-/// What lies between strokes drawn nearer than the narrowest lettering column, sewn as `rows` or as columns:
-/// rows reach [`super::rows::ROW_PULL`] past each edge at their ends (`REQ-AUTO-228`), where a column has no pull
-/// compensation there (`REQ-FONT-061`). Either way they may sew into each other.
-fn between(rows: bool) -> String {
-    if rows {
-        format!("sewn as rows, their rows reach {} mm past each edge", mm(super::rows::ROW_PULL))
-    } else {
-        "no pull compensation is sewn between them".to_string()
-    }
-}
-
-/// `SC-W1134` for the glyph `id` whose strokes lie nearer than `narrowest` at `near`, each with how near, sewn as
-/// `rows` or as columns: `None` when none does.
-pub(super) fn crowded(id: &ElementId, near: &[(f64, Point)], narrowest: f64, rows: bool) -> Option<Diagnostic> {
+/// `SC-W1134` for the glyph `id` whose strokes lie nearer than `narrowest` at `near`, each with how near:
+/// `None` when none does.
+pub(super) fn crowded(id: &ElementId, near: &[(f64, Point)], narrowest: f64) -> Option<Diagnostic> {
     let &(gap, at) = near.iter().min_by(|one, other| one.0.total_cmp(&other.0))?;
     let places = match near.len() {
         1 => "in 1 place".to_string(),
         n => format!("in {n} places, the nearest"),
     };
     let message = format!(
-        "Strokes of the glyph `{}` are drawn nearer than the narrowest lettering column, {} mm, {places} {} mm apart: {}, and they may sew into each other.",
+        "Strokes of the glyph `{}` are drawn nearer than the narrowest lettering column, {} mm, {places} {} mm apart, and they may sew into each other.",
         id.as_str(),
         mm(narrowest),
-        mm(gap),
-        between(rows)
+        mm(gap)
     );
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     Some(Diagnostic::new(Code::LetterStrokesNear, message).with_element(id.clone()).located(at).with_fix(Fix::Hint(fix.to_string())))
@@ -644,9 +607,8 @@ pub(crate) fn crowded_text(first: &Element, crowded: &[&str], at: Option<Point>)
     let narrowest = rules.auto_min_lettering_column_mm.get();
     let named = named(&letters)?;
     let message = format!(
-        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm: {}, and they may sew into each other.",
-        mm(narrowest),
-        between(super::rows::on(&rules))
+        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm, and they may sew into each other.",
+        mm(narrowest)
     );
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     let said = Diagnostic::new(Code::LetterStrokesNear, message).with_element(first.id.clone()).with_fix(Fix::Hint(fix.to_string()));

@@ -403,7 +403,7 @@ fn laid(part: &Part<'_>, ring: &Ring, settings: &DesignSettings, (budget, meter)
     // A frame as narrow as a line is a column all the same, the narrowest there is.
     let width = (ring.width * 1000.0).round().max((narrowest * 1000.0).round() + 1.0) / 1000.0;
     let Ok(width) = Mm::new(width) else { return Ok(None) };
-    let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false, slim: false };
+    let style = Style { width, join: Join::Miter { limit: MITER }, cap: Cap::Butt, split: false };
     let element = Element { params: split_after(&part.element.params).0, ..part.element.clone() };
     for tolerance in SMOOTHED {
         let Some(line) = closed(&simplify(&ring.middle, tolerance, meter)?) else { continue };

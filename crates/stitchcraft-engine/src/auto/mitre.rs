@@ -26,7 +26,7 @@ use stitchcraft_params::ParamSet;
 
 use super::ends::{Rails, Way, dot, unit};
 use super::params::AutoParams;
-use super::{Style, letters};
+use super::Style;
 use crate::design::{Join, Path};
 use crate::generators::satin::drawn::{REACH, from_rails};
 use crate::generators::satin::{BEND_OPEN, CLOSED_BENDS, EVEN_ZIGZAG, MITRED_CORNERS, PUSH_COMPENSATION, ROUND_OUTSIDE, SHARP_OUTSIDE};
@@ -41,9 +41,6 @@ const LEAST_TURN_COS: f64 = 0.874_619_707_139_395_7;
 /// How far short of the outer edge a divider ends, and of its start a closed column ends, in millimetres: the
 /// machine's shortest stitch. Nearer, the last stitches of both sides would meet in one hole.
 const SHORT: f64 = 0.3;
-
-/// How far past the divider the stitches of each side reach, in millimetres, so that no cloth shows along it.
-const OVERLAP: f64 = 0.2;
 
 /// How near each other, in millimetres, the divider's 2 rails may lie on either side of it. A rung reaches a
 /// hundredth of its length past the points it pairs ([`REACH`]), and must not meet the other side's rail.
@@ -104,8 +101,6 @@ struct Line<'a> {
     start: Option<f64>,
     width: f64,
     join: Join,
-    /// Its column's pull compensation on each side, in millimetres.
-    pull: f64,
 }
 
 /// A sharp corner of a line.
@@ -183,7 +178,7 @@ pub(super) fn sewn(
     if own.get(BEND_OPEN).is_none() && params.get(CLOSED_BENDS) == Some("true") {
         params.remove(BEND_OPEN);
     }
-    let Mitred { path, stops_short, said } = mitred(id, line, rails, (style, letters::line_pull(style, rules)), meter)?;
+    let Mitred { path, stops_short, said } = mitred(id, line, rails, style, meter)?;
     // A closed column's last stitches keep off its first. An even zigzag has none there.
     let closed = line.subpaths.first().is_some_and(|subpath| subpath.closed);
     if closed && stops_short && params.get(EVEN_ZIGZAG) != Some("true") && params.get(PUSH_COMPENSATION).is_none() {
@@ -196,8 +191,8 @@ pub(super) fn sewn(
 }
 
 /// The first subpath of `line` as one column with its sharp corners mitred, for the stroke `id` drawn with
-/// `style` and `pull` compensation, whose column without the rule has the rails `rails`.
-fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (Style, f64), meter: &mut Meter) -> Result<Mitred, Exhausted> {
+/// `style`, whose column without the rule has the rails `rails`.
+fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], style: Style, meter: &mut Meter) -> Result<Mitred, Exhausted> {
     let none = Mitred { path: None, stops_short: true, said: None };
     let Some(subpath) = line.subpaths.first() else { return Ok(none) };
     let mut points = stroke::flattened(subpath, meter)?;
@@ -211,7 +206,7 @@ fn mitred(id: &ElementId, line: &Path, rails: &[Vec<Point>; 2], (style, pull): (
         (true, Some(a), Some(b)) => (along.length() / 2.0, Some(along.project(a.lerp(*b, 0.5), meter)?)),
         _ => (along.length(), None),
     };
-    let line = Line { along, total, start, width: style.width.get(), join: style.join, pull };
+    let line = Line { along, total, start, width: style.width.get(), join: style.join };
     let found = corners(&line, meter)?;
     if found.is_empty() {
         return Ok(none);
@@ -500,7 +495,7 @@ impl Depths {
             Join::Round => half,
             Join::Bevel => bevel,
         };
-        let (gap, room) = if tried == Try::Tight { (LEAST_APART, 0.1) } else { ((line.pull * sin - OVERLAP).max(LEAST_APART), SHORT) };
+        let (gap, room) = if tried == Try::Tight { (LEAST_APART, 0.1) } else { (LEAST_APART, SHORT) };
         let mut end = tip - SHORT;
         if tried == Try::Tight && miter {
             // Where the 2 outer edges close in on the tip, the divider's 2 rails need room between them.
