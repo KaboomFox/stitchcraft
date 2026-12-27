@@ -143,6 +143,8 @@ pub(super) struct Ordered {
     pub(super) told: BTreeSet<ElementId>,
     /// Each pair of elements whose paint overlaps, the lower and the upper, by their places in the order.
     pub(super) overlaps: Vec<(usize, usize)>,
+    /// Experiment: each detail that sews before the larger area round it, and that area, by their places in the order.
+    pub(super) early: Vec<(usize, usize)>,
 }
 
 /// `shapes` put in the order they sew in, each element moving round the others as `moving` says, and what
@@ -164,7 +166,7 @@ pub(super) fn ordered(
     let Rules { last, once, whole } = rules;
     let live: Vec<usize> = (0..shapes.len()).filter(|&index| !shapes.left_out(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
-        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new() };
+        return Ordered { said: Vec::new(), under: None, strict: true, told: BTreeSet::new(), overlaps: Vec::new(), early: Vec::new() };
     }
     let reaches: Vec<Option<Envelope>> = (0..shapes.len()).map(|index| reach(shapes, index)).collect();
     let jump = |index: usize| shapes.jumps.get(index).copied().unwrap_or_default();
@@ -200,6 +202,14 @@ pub(super) fn ordered(
     // Nothing moves across an element whose neighbours needed more work than the budget allows either.
     let runs = runs(&live, |index| stop(index) || order.kept.contains(&index));
     let mut sewing = Sewing::default();
+    if std::env::var("SC_X_SAY").is_ok() {
+        let t = |i: &usize| order.facts.get(*i).and_then(Facts::first).map(|c| format!("{i}:{:02x}{:02x}{:02x}{:?}", c.r, c.g, c.b, shapes.kind(*i))).unwrap_or_default();
+        let list = |v: &[(usize, usize)]| v.iter().map(|(a, b)| format!("{}<{}", t(a), t(b))).collect::<Vec<_>>().join(" ");
+        #[allow(clippy::print_stderr)]
+        {
+            eprintln!("UNDER {}\nWISHED {}\nOVERLAPS {}\nHELD {}", list(&order.under_it), list(&order.wished), list(&order.overlaps), list(&order.held));
+        }
+    }
     let spent = order.sew(&runs, &mut sewing, budget).is_err();
     said.extend(order.unsought.and_then(|index| shapes.id(index)).map(|id| unsought(budget.max_work, id)));
     // What wasn't placed sews in paint order after the rest: what the work left, and so no element is lost.
@@ -239,7 +249,8 @@ pub(super) fn ordered(
     let places: BTreeMap<usize, usize> = sewing.order.iter().enumerate().map(|(place, &index)| (index, place)).collect();
     let place = |index: usize| places.get(&index).copied();
     let overlaps = order.overlaps.iter().filter_map(|&(lower, upper)| place(lower).zip(place(upper))).collect();
-    Ordered { said, under: order.chosen, strict, told, overlaps }
+    let early = order.under_it.iter().filter_map(|&(detail, area)| place(detail).zip(place(area))).filter(|(detail, area)| detail < area).collect();
+    Ordered { said, under: order.chosen, strict, told, overlaps, early }
 }
 
 /// What the order needs to know of an element.
@@ -536,7 +547,17 @@ impl Order<'_> {
         let inside = own.min_x > theirs.min_x && own.min_y > theirs.min_y && own.max_x < theirs.max_x && own.max_y < theirs.max_y;
         let size = |index: usize| shapes.paint(index).map_or(0.0, |(_, parts)| area_of(parts));
         let smaller = size(detail) < size(other);
-        Ok(inside && smaller && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
+        if let Some(least) = crate::xnumber("thin") {
+            let parts = shapes.paint(detail).map(|(_, parts)| parts.to_vec()).unwrap_or_default();
+            for part in &parts {
+                if no_area(area_of(&joined(buffered(std::slice::from_ref(part), -least / 2.0, meter))?)) {
+                    return Ok(false);
+                }
+            }
+        }
+        // An outline round other shapes is no ground that a thread between its details crosses.
+        let broad = size(other) > 0.35 * (theirs.max_x - theirs.min_x) * (theirs.max_y - theirs.min_y);
+        Ok(inside && smaller && broad && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
     }
 
     /// Whether the automatic area `detail` is a detail of `other`, a shape it meets, with `meter`'s work:

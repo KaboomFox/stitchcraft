@@ -42,6 +42,12 @@ mod pipeline;
 pub mod registry;
 pub mod route;
 mod stops;
+/// Experiment M13.132: the number after `word` in `SC_X_OVER`, in tenths of a millimetre, as millimetres.
+pub(crate) fn xnumber(word: &str) -> Option<f64> {
+    let on = std::env::var("SC_X_OVER").ok()?;
+    on.split(',').find_map(|other| other.strip_prefix(word)?.parse::<f64>().ok()).map(|tenths| tenths / 10.0)
+}
+
 /// Experiment M13.132: whether `SC_X_OVER` holds `word`.
 pub(crate) fn xover(word: &str) -> bool {
     static ON: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();

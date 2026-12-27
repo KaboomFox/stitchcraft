@@ -211,7 +211,7 @@ fn flattened_within<'d>(design: &'d Design, rules: &[Option<AutoParams>], backgr
         });
     }
     if crate::xover("under") {
-        open_repeated(elements, &mut layers);
+        open_repeated(elements, &mut layers, budget);
     }
     // The elements that sew, in paint order: an area covered whole sews nothing, and so does the background
     // when nothing of it shows inside the picture.
@@ -363,12 +363,29 @@ fn boxes(layers: &[Option<Layer>]) -> Vec<Vec<Envelope>> {
 /// crowd its stitches (`REQ-AUTO-182`). A speck in a hole is no detail: a hole that only specks fill stays
 /// open, and the specks merge into the area round them (`specks`), which closes it as a speck does. An area
 /// whose layers weren't found, sewn as drawn in its place, has no holes closed and fills none.
-fn open_repeated(elements: &[Element], layers: &mut [Option<Layer>]) {
+fn open_repeated(elements: &[Element], layers: &mut [Option<Layer>], budget: &Budget) {
     let thread = |index: &usize| elements.get(*index).and_then(|element| crate::generate::colours(element).first().copied());
     let mut count: BTreeMap<stitchcraft_plan::Rgb, usize> = BTreeMap::new();
     for (index, layer) in layers.iter().enumerate() {
         if let Some((thread, layer)) = thread(&index).zip(layer.as_ref()) {
             *count.entry(thread).or_default() += layer.shown.len();
+        }
+    }
+    // The layers with a part that vanishes when it is shrunk by half the least width.
+    let slim = crate::xnumber("thin").map(|least| {
+        let meter = &mut budget.meter();
+        let gone = |part: &Polygon, meter: &mut Meter| {
+            !speck(part.area(), 0.3) && joined(buffered(std::slice::from_ref(part), -least / 2.0, meter)).is_ok_and(|left| no_area(area_of(&left)))
+        };
+        let slim = |layer: &Layer, meter: &mut Meter| layer.shown.iter().any(|part| gone(part, meter));
+        layers.iter().enumerate().filter_map(|(index, layer)| layer.as_ref().filter(|layer| slim(layer, meter)).map(|_| index)).collect::<BTreeSet<usize>>()
+    });
+    // A thread with a thin detail stays on top.
+    if let Some(slim) = slim {
+        for index in layers.iter().flatten().flat_map(|layer| &layer.closed).flat_map(|hole| &hole.details).filter(|index| slim.contains(index)) {
+            if let Some(thread) = thread(index) {
+                count.remove(&thread);
+            }
         }
     }
     for layer in layers.iter_mut().flatten() {

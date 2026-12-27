@@ -85,7 +85,7 @@ use crate::generate::{jump_of, stitch_type_of, trim_or_stop_left_out};
 use crate::generators::pull::{PULL_COMPENSATION, PullParams};
 use crate::generators::satin::{self, SatinParams};
 use crate::normalize::region::geom::{self, Envelope};
-use crate::normalize::region::ops::{self, Parts};
+use crate::normalize::region::ops::{self, Parts, buffered, difference};
 use crate::normalize::region::{self, Polygon};
 use crate::normalize::strips::Line;
 use crate::normalize::stroke;
@@ -237,7 +237,21 @@ pub(super) fn beside(
     let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
     said.extend(unfound);
     if !stops {
+        let shown: Vec<(usize, Vec<Polygon>)> =
+            ordered.early.iter().filter_map(|&(detail, area)| Some((area, shapes.region(detail)?.to_vec()))).collect();
         said.extend(under::reached(&mut shapes, budget, whole));
+        // Experiment: an area keeps back from the details sewn before it, which reach under it, by what its rows' ends and
+        // half its thread lie past its edge.
+        if let Some(keep) = crate::xnumber("keep") {
+            for (area, detail) in shown {
+                let meter = &mut budget.meter();
+                let Some(region) = shapes.region(area).map(<[Polygon]>::to_vec) else { continue };
+                let Ok(grown) = joined(buffered(&detail, keep, meter)) else { continue };
+                if let Ok(left) = joined(difference(&region, &grown, meter)) {
+                    shapes.set_region(area, left);
+                }
+            }
+        }
     }
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
