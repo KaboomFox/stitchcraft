@@ -4,7 +4,7 @@ use stitchcraft_plan::Thread;
 use super::super::layers;
 use super::super::tests::{filled, least_work, square};
 use super::*;
-use crate::design::{Design, DesignSettings, Join};
+use crate::design::{Design, DesignSettings, Join, Segment};
 
 /// The setting.
 const CLEAN: &str = crate::auto::CLEAN_LINES;
@@ -354,6 +354,32 @@ fn a_place_is_under_a_later_one_that_lies_on_it_along_the_line() {
     // A cap that goes on the same way hides nothing.
     assert_eq!(first.under(&Spot { cap: true, ..first }, 9.0), None);
     assert_eq!(first.under(&Spot { cap: true, ..spot(0.0, (-1.0, 0.0)) }, 9.0), Some(Look::Folded));
+}
+
+#[test]
+fn a_stretch_over_the_start_of_a_ring_is_taken_in_2() {
+    assert_eq!(round_start(2.0, 10.0, 10.0), [(2.0, 10.0)]);
+    assert_eq!(round_start(8.0, 13.0, 10.0), [(8.0, 10.0), (0.0, 3.0)]);
+    // All of it after the start: the first is empty.
+    assert_eq!(round_start(12.0, 13.0, 10.0), [(12.0, 10.0), (2.0, 3.0)]);
+}
+
+#[test]
+fn req_auto_258_a_line_that_is_cut_keeps_its_curves() {
+    // A circle of 4 curves, cut at its right side, where it starts.
+    let k = 5.523;
+    let quarter = |a: (f64, f64), b: (f64, f64), end: (f64, f64)| Segment::Cubic(p(a), p(b), p(end));
+    let segments = vec![
+        quarter((10.0, k), (k, 10.0), (0.0, 10.0)),
+        quarter((-k, 10.0), (-10.0, k), (-10.0, 0.0)),
+        quarter((-10.0, -k), (-k, -10.0), (0.0, -10.0)),
+        quarter((k, -10.0), (10.0, -k), (10.0, 0.0)),
+    ];
+    let ring = Subpath { start: p((10.0, 0.0)), segments, closed: true };
+    let (sewn, ends, _) = shown_with(vec![line("ring", vec![ring]), cover("on", (6.0, -4.0), (15.0, 4.0))], &Budget::DEFAULT);
+    let [subpath] = sewn[0].shape.path().subpaths.as_slice() else { panic!("{sewn:?}") };
+    assert!(ends.len() == 1 && subpath.segments.len() == 4, "{subpath:?}");
+    assert!(subpath.segments.iter().all(|segment| matches!(segment, Segment::Cubic(..))), "{subpath:?}");
 }
 
 #[test]

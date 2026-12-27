@@ -155,7 +155,7 @@ pub fn nearest_on_segment(p: Point, a: Point, b: Point) -> Point {
 
 /// One segment with its start: a line, or a cubic Bézier curve (quadratics are raised to cubics).
 #[derive(Clone, Copy, Debug)]
-enum Seg {
+pub(super) enum Seg {
     Line(Point, Point),
     Cubic(Point, Point, Point, Point),
 }
@@ -279,7 +279,7 @@ pub(crate) fn end_directions(subpath: &Subpath, meter: &mut Meter) -> Result<Opt
 
 /// The segments of `subpath` that move, each with its start, and the line that closes a closed subpath.
 /// Each segment costs one unit of `meter`.
-fn moving(subpath: &Subpath, meter: &mut Meter) -> Result<Vec<Seg>, Exhausted> {
+pub(super) fn moving(subpath: &Subpath, meter: &mut Meter) -> Result<Vec<Seg>, Exhausted> {
     let mut segs = Vec::with_capacity(subpath.segments.len() + 1);
     let mut at = subpath.start;
     for segment in &subpath.segments {

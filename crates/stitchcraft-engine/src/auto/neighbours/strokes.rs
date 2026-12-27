@@ -28,13 +28,14 @@ use super::layers::{Left, Work};
 use super::under::{SLACK, around, covered};
 use super::{Failed, TOUCHING, envelope, joined, near, parts_of, speck, stroked};
 use crate::auto::{AutoParams, Style, along, outline};
-use crate::design::{Cap, Element, FillRule, Path, Segment, Shape, Subpath};
+use crate::design::{Cap, Element, FillRule, Path, Shape, Subpath};
 use crate::generate::trim_or_stop_left_out;
 use crate::normalize::along::Along;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::cut::inside;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union, windowed};
+use crate::normalize::stretch::Stretches;
 use crate::normalize::stroke::{end_directions, flattened};
 
 /// How far under what hides it a line sews on, in millimetres: more than its thread pulls in lengthwise, and less than a
@@ -62,9 +63,6 @@ const SLIVER: f64 = 0.15;
 
 /// How many places in a row are looked past together where none lies near.
 const TOGETHER: usize = 16;
-
-/// The least length of a side of a line that is cut, in millimetres: a shorter one is what rounding leaves.
-const LEAST: f64 = 1e-6;
 
 /// What of the lines sews ([`shown`]).
 pub(super) struct Shown<'d> {
@@ -343,6 +341,11 @@ fn returns(a: Point, b: Point) -> bool {
     a.distance(b) < SLIP + STEP
 }
 
+/// The stretch of a subpath from `from` to `to` along it: in 2 where it goes on over the start of one that is `long`.
+fn round_start(from: f64, to: f64, long: f64) -> Vec<(f64, f64)> {
+    if to <= long { vec![(from, to)] } else { vec![(from, long), ((from - long).max(0.0), to - long)] }
+}
+
 /// A piece of a line that sews, and which of its ends were cut.
 type Piece = (Subpath, [bool; 2]);
 
@@ -389,6 +392,8 @@ fn pieces(
     let count = (long / STEP).ceil().max(1.0) as usize;
     let step = long / count as f64;
     let mut looks = looks(&line, (count, step), (subpath.closed, cap), (&shows, &doubtful, half), meter)?;
+    // How far before the subpath's start the line starts.
+    let mut offset = cap;
     let turned;
     if subpath.closed {
         // A closed line is taken from the middle of its longest gap round to it again.
@@ -400,6 +405,7 @@ fn pieces(
         let middle = middle as f64 * step;
         turned = [line.part(middle, long), line.part(0.0, middle)].concat();
         line = Along::new(&turned, meter)?;
+        offset = -middle;
     }
     let mut runs: Vec<Run> = Vec::new();
     let mut from = 0;
@@ -431,6 +437,7 @@ fn pieces(
     if runs.len() == 1 && runs.iter().all(whole) {
         return Ok(None);
     }
+    let stretches = Stretches::of(subpath, meter)?;
     let mut sewn = Vec::with_capacity(runs.len());
     for run in &runs {
         let cut = ends(run);
@@ -440,17 +447,11 @@ fn pieces(
             _ => cap,
         };
         let to = if cut[1] { run.to + KEEP } else { long - cap };
-        // Between its detours.
+        // Between its detours, from where the subpath starts.
         let starts = std::iter::once(from).chain(run.detours.iter().map(|detour| detour.1));
         let stops = run.detours.iter().map(|detour| detour.0).chain(std::iter::once(to));
-        let mut points: Vec<Point> = starts.zip(stops).flat_map(|(from, to)| line.part(from, to)).collect();
-        // A stretch that ends where a side does would add a side of no length, which has no way of its own.
-        points.dedup_by(|a, b| a.distance(*b) < LEAST);
-        sewn.extend(
-            points
-                .split_first()
-                .map(|(&start, rest)| (Subpath { start, segments: rest.iter().map(|&p| Segment::Line(p)).collect(), closed: false }, cut)),
-        );
+        let between: Vec<(f64, f64)> = starts.zip(stops).flat_map(|(from, to)| round_start(from - offset, to - offset, long)).collect();
+        sewn.extend(stretches.joined(&between, meter)?.map(|piece| (piece, cut)));
     }
     Ok(Some(sewn))
 }
