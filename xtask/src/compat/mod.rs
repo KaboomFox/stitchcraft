@@ -23,6 +23,7 @@
 //!   stable release's by default, in a private desktop without a screen (`window.rs`; spike M0.8).
 
 pub mod geometry;
+pub mod patches;
 pub mod release;
 pub mod report;
 pub mod scenario;
@@ -215,9 +216,18 @@ fn prepare_contract(reference: &str) -> Result<(PathBuf, Option<toolchain::Pin>)
     let metadata = geometry::metadata(&dest)?;
     let found = geometry::from_metadata(&metadata)?;
     println!("compat: VectorCraft {reference} takes its geometry from {found}");
-    write(&geometry::add(&manifest, &found)?)?;
+    let manifest = geometry::add(&manifest, &found)?;
+    write(&manifest)?;
+    // Cargo passes over the patches of a dependency's workspace, so the contract needs them as its own
+    // (`patches.rs`). The lock file of the metadata above was made without them.
+    let workspace = toolchain::host_workspace(&metadata)?;
+    if let Some(patched) = patches::add(&manifest, &util::read(&workspace.join("Cargo.toml"))?, &workspace)? {
+        println!("compat: VectorCraft {reference} patches crates of its dependencies, and the contract tests build with the same");
+        write(&patched)?;
+        std::fs::remove_file(dest.join("Cargo.lock")).map_err(|e| format!("remove the lock file: {e}"))?;
+    }
     // VectorCraft's code builds with the toolchain VectorCraft pins, where it pins one (`toolchain.rs`).
-    let pin = toolchain::pinned(&toolchain::host_workspace(&metadata)?)?;
+    let pin = toolchain::pinned(&workspace)?;
     match &pin {
         Some(pin) => println!("compat: VectorCraft {reference} pins Rust {} in its {}, which builds the contract tests", pin.channel, pin.file),
         None => println!("compat: VectorCraft {reference} pins no toolchain: the contract tests build with this one"),
