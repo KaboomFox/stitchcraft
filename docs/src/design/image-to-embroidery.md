@@ -2987,9 +2987,10 @@ colour? A white, cream or light grey ground is left out, and any other sews.
 <!-- /shot -->
 
 **A choice.** White lettering on black is often meant for a black shirt, and no picture says so. So `SC-I0933` names the ground's
-colour, and `auto_paper=any` leaves it out. The cloth has the ground's colour then, so the ground goes inside outlines too, narrow strips of it as well. It is one setting: in the `photo` style, which turns `auto_ignore_background` off, `any` leaves the backdrop out as well.
+colour, and `auto_paper=any` leaves it out. The cloth has the ground's colour then. What outlines enclose in that colour is left out
+with it, narrow strips too. It is one setting: in the `photo` style, which turns `auto_ignore_background` off, `any` leaves the backdrop out as well.
 
-**What is a ground.** It lies round the picture as paper does ([the paper round a picture](#the-paper-round-a-picture)). A border
+**What counts as a ground** lies round the picture as paper does ([the paper round a picture](#the-paper-round-a-picture)). A border
 drawn to the picture's edge does too. It is no wider than a satin column, so it isn't a ground. But a ground with a line round the picture
 on it is as narrow outside that line, so what the line encloses counts too. 3 stripes have no ground, since none runs along more than half of the sides.
 
