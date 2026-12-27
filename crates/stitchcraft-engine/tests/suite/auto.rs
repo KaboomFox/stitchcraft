@@ -9,7 +9,7 @@
 
 use stitchcraft_core::{Budget, Code, Mm, Point, math};
 use stitchcraft_engine::PlanOutcome;
-use stitchcraft_engine::auto::{BEND_OPENED, CLEAN_LINES, CORNERS_MITRED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
+use stitchcraft_engine::auto::{BEND_OPENED, CLEAN_LINES, EXTRA_WIDTH, CORNERS_MITRED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
 use stitchcraft_engine::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::generators::satin::{BEND_OPEN, CLOSED_BENDS, POINT_TAPER, SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
@@ -17,10 +17,7 @@ use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::stroke::SHAPE_TOLERANCE;
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_testkit::designs::{
-    needle_past,
-    RED, along, automatic, capped, fill, messages, outlined, p, planned, polylines, rules, unbased, whole_lines, widened,
-};
+use stitchcraft_testkit::designs::{RED, along, automatic, capped, fill, messages, on_the_edge, outlined, p, planned, polylines, rules, unbased, whole_lines, widened};
 
 /// The needle points the design sews, in order.
 fn needle_points(outcome: &PlanOutcome) -> Vec<Point> {
@@ -67,7 +64,7 @@ fn locked(element: Element) -> Element {
 fn as_satin(element: Element, width: f64) -> Element {
     let params = satin(width);
     let pairs: Vec<(&str, &str)> = params.iter().map(|(key, value)| (*key, value.as_str())).collect();
-    widened(with(element, &pairs), sewn_wide(width))
+    with(element, &pairs)
 }
 
 /// [`as_satin`] of a line whose corners aren't mitred, whose bends open as a part's columns do.
@@ -79,10 +76,10 @@ fn in_a_fan(element: Element, width: f64) -> Element {
 }
 
 /// The ordinary elements the automatic `element` sews as, in a design with the default settings but for its lines, which sew
-/// as wide as their own pull asks (`auto_clean_lines` off), without that setting.
+/// whole (`auto_clean_lines` off) with the needle on their drawn edge, without those settings.
 fn made(element: &Element) -> Vec<Element> {
-    let made = digitize(&whole_lines(outlined(element.clone())), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
-    let bare = |params: ParamSet| params.iter().filter(|(key, _)| *key != CLEAN_LINES).collect();
+    let made = digitize(&on_the_edge(whole_lines(outlined(element.clone()))), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    let bare = |params: ParamSet| params.iter().filter(|(key, _)| ![CLEAN_LINES, EXTRA_WIDTH].contains(key)).collect();
     made.elements.into_iter().map(|element| Element { params: bare(element.params.clone()), ..element }).collect()
 }
 
@@ -101,12 +98,6 @@ fn area(element: &Element) -> f64 {
 /// The stitches of a stroke `width` millimetres wide, in a design with the default settings.
 fn stitches(width: f64) -> Stitches {
     Stitches::of_stroke(Mm::new(width).unwrap(), &DesignSettings::default(), &rules())
-}
-
-/// The width a line's satin column drawn `width` millimetres wide is made with, so that its thread ends where any
-/// shape's does (`REQ-AUTO-270`).
-fn sewn_wide(width: f64) -> f64 {
-    ((width + 2.0 * needle_past()) * 1000.0).round() / 1000.0
 }
 
 #[test]
@@ -151,10 +142,10 @@ fn req_auto_003_a_line_up_to_7_mm_is_a_satin_column_as_wide_as_it_is_drawn() {
     // cap pulls crowded points in (REQ-AUTO-171).
     let sewn = needle_points(&planned(vec![automatic(with(line, &[("auto_thick_cap_fills", "50")]))]));
     assert_eq!(sewn, needle_points(&planned(vec![locked(column)])));
-    // Its thread, 0.2 mm to each side of the needle, ends 0.1 mm past each edge: the needle goes down 1.4 mm each side
-    // of the line's middle (REQ-AUTO-270; before, 0.3 mm past the edge: 1.8).
+    // Its needle goes down on each edge, 1.5 mm from the line's middle, where its shape says so, and by default 0.1 mm
+    // inside it (REQ-AUTO-270).
     let off_the_first_leg = sewn.iter().filter(|q| q.x() < 15.0).map(|q| q.y().abs()).fold(0.0, f64::max);
-    assert!((off_the_first_leg - 1.5 - needle_past()).abs() < 0.05, "{off_the_first_leg}");
+    assert!((off_the_first_leg - 1.5).abs() < 0.05, "{off_the_first_leg}");
 }
 
 #[test]

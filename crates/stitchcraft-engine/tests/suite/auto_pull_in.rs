@@ -11,7 +11,7 @@ use stitchcraft_core::Code;
 use stitchcraft_core::math::sin_cos;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::SHEETS;
-use stitchcraft_testkit::designs::{RED, along, automatic, in_place, planned, polylines, rules, widened};
+use stitchcraft_testkit::designs::{PAST_THE_RAILS, RED, along, automatic, in_place, planned, polylines, rules, widened};
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -24,7 +24,8 @@ fn bent_line(turn: f64, params: &[(&str, &str)]) -> Element {
     let (s, c) = sin_cos(turn.to_radians());
     let corner = (22.0 + 15.0 * c, 20.0 + 15.0 * s);
     let points = [(5.0, 20.0), (22.0, 20.0), corner, (corner.0 + 17.0, corner.1)];
-    automatic(widened(along("line", polylines(&[&points]), &RED, params), 5.0))
+    let params = [params, &[PAST_THE_RAILS]].concat();
+    automatic(widened(along("line", polylines(&[&points]), &RED, &params), 5.0))
 }
 
 /// The setting with which a line turns its corner in a fan, which these cases are about: mitred, it has no knot

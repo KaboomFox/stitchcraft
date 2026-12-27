@@ -22,7 +22,7 @@ use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::satin::{Pairing, Shape as Read, recognize};
 use stitchcraft_engine::testsheets::find;
 use stitchcraft_plan::{Role, StitchKind};
-use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, needle_past, planned, polylines, rules, unbased, widened};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, along, automatic, fill, messages, planned, polylines, rules, unbased, widened};
 
 /// What the automatic `element` sews as, in a design with the default settings.
 fn made(element: &Element) -> Digitized {
@@ -297,7 +297,7 @@ fn req_auto_173_crowded_spans_a_straight_column_with_every_stitch_and_moves_a_be
     // With `auto_short_stitches` `crowded`, as before M13.58 (REQ-AUTO-071, retired). Straight, 3 mm wide: a
     // rail's needle points lie 0.4 mm apart, farther than the 0.35 mm that crowds them, so every top stitch
     // crosses the whole column and its pull compensation.
-    let shape = |id: &str, outline: &[(f64, f64)]| fill(id, &[outline], &RED, &[(SHORT_STITCHES, "crowded")]);
+    let shape = |id: &str, outline: &[(f64, f64)]| fill(id, &[outline], &RED, &[(SHORT_STITCHES, "crowded"), PAST_THE_RAILS]);
     let band = shape("band", &rectangle((0.0, 0.0), (30.0, 3.0)));
     let stitches = top_stitches(&band);
     // Its contour underlay, which runs along its rails, has the top's role in a plan: a stitch across is one
@@ -377,7 +377,7 @@ fn req_auto_029_a_column_sews_under_a_shape_beside_it_and_keeps_its_own_edge_alo
     let (made, _) = digitized(&design, &Budget::DEFAULT);
     let pulls: Vec<&str> =
         made.iter().filter(|element| element.id.as_str().starts_with("frame")).filter_map(|column| setting(column, PULL_COMPENSATION)).collect();
-    let (own, under_band) = (needle_past().to_string(), format!("{} {}", rules().auto_overlap_mm.get(), needle_past()));
+    let (own, under_band) = ("0".to_string(), format!("{} 0", rules().auto_overlap_mm.get()));
     assert_eq!(pulls.len(), 4, "{pulls:?}");
     assert_eq!(pulls.iter().filter(|pull| **pull == own).count(), 3, "{pulls:?}");
     assert_eq!(pulls.iter().filter(|pull| **pull == under_band).count(), 1, "{pulls:?}");
@@ -389,7 +389,9 @@ fn req_auto_029_a_column_sews_under_a_shape_beside_it_and_keeps_its_own_edge_alo
 
 #[test]
 fn req_auto_085_a_column_whose_rails_pair_evenly_moves_its_points_in_no_farther_than_its_edge_and_a_reach() {
-    let reach = needle_past();
+    // The needle goes down 0.4 mm past the shapes' rails.
+    let reach = 0.4;
+    let shape = |id: &str, outline: &[(f64, f64)]| fill(id, &[outline], &RED, &[PAST_THE_RAILS]);
     let insets = |element: &Element| setting(element, SHORT_STITCH_INSET).map(str::to_string);
     // A straight band 1.8 mm wide: its first inset is held to where its needle goes down and the reach, in tenths of a
     // percent of its stitch, and the second stays.
@@ -424,17 +426,17 @@ fn req_auto_018_a_column_has_the_underlay_and_settings_of_its_width() {
     // Compared to the micrometre: a centre walk below 2 mm, a contour from 2 mm to 4 mm, and a contour and a
     // zigzag wider, for a stroke's column and for a part's.
     let stroke = |width: f64| widened(along("line", polylines(&[&[(0.0, 0.0), (30.0, 0.0)]]), &RED, &[]), width);
-    let band = |width: f64| shape("band", &rectangle((0.0, 0.0), (30.0, width)));
+    let band = |width: f64| fill("band", &[&rectangle((0.0, 0.0), (30.0, width))], &RED, &[PAST_THE_RAILS]);
     let walk: &[&str] = &[CENTER_WALK_UNDERLAY];
     let contour: &[&str] = &[CONTOUR_UNDERLAY];
     let both: &[&str] = &[CONTOUR_UNDERLAY, ZIGZAG_UNDERLAY];
     let (from, above) = (CONTOUR_FROM.get(), ZIGZAG_ABOVE.get());
-    // A line's column is made as wide as it sews, and has no pull compensation; a part's column lies on the drawn part, and
-    // its pull compensation takes its needle in.
-    let part = needle_past().to_string();
+    // A line's column is made as wide as it sews, and has no pull compensation; a part's column lies on the drawn part, and its
+    // pull compensation says how far past its rails the needle goes down.
+    let part = "0.4";
     for (width, expected) in [(1.5, walk), (from - 0.001, walk), (from, contour), (3.0, contour), (above, contour), (above + 0.001, both), (5.0, both)]
     {
-        for (made, pull) in [(made(&stroke(width)), "0"), (made(&band(width)), part.as_str())] {
+        for (made, pull) in [(made(&stroke(width)), "0"), (made(&band(width)), part)] {
             assert_eq!(made.stitches, Some(Stitches::Satin), "{width} mm");
             let column = &made.elements[0];
             assert_eq!(underlays(column), expected, "{width} mm: {}", column.id);

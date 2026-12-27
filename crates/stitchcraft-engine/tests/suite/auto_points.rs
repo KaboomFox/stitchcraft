@@ -14,7 +14,7 @@ use stitchcraft_core::math::{atan2, cos, hypot, sin, tan, to_degrees, to_radians
 use stitchcraft_engine::PlanOutcome;
 use stitchcraft_engine::design::Element;
 use stitchcraft_plan::Role;
-use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, planned, polylines};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, along, automatic, fill, planned, polylines};
 use stitchcraft_testkit::fabric;
 
 type Pt = (f64, f64);
@@ -77,7 +77,7 @@ fn drawn(angle: f64, d: f64) -> f64 {
 #[test]
 fn req_auto_183_a_wedge_sews_its_point_no_wider_than_drawn_near_its_tip() {
     let mut wrong = Vec::new();
-    for (element, tip, width, angle) in wedges(&[]) {
+    for (element, tip, width, angle) in wedges(&[PAST_THE_RAILS]) {
         let id = element.id.to_string();
         let outcome = planned(vec![element]);
         // Over the last 2 mm the pull compensation falls to 0 at the tip: at 0.5 mm in it is a quarter of 0.4 mm
@@ -103,7 +103,7 @@ fn req_auto_183_a_wedge_sews_its_point_no_wider_than_drawn_near_its_tip() {
 
 #[test]
 fn req_auto_183_a_wedge_s_tip_is_covered_and_no_stitch_is_shorter_than_the_machine_sews() {
-    for (element, tip, _, _) in wedges(&[]) {
+    for (element, tip, _, _) in wedges(&[PAST_THE_RAILS]) {
         let id = element.id.to_string();
         let outcome = planned(vec![element]);
         let plan = outcome.plan.as_ref().unwrap();
@@ -122,7 +122,7 @@ fn req_auto_183_a_wedge_s_tip_is_covered_and_no_stitch_is_shorter_than_the_machi
 
 #[test]
 fn req_auto_183_a_taper_of_0_keeps_today_s_end() {
-    for (element, tip, width, angle) in wedges(&[("auto_point_taper_mm", "0")]) {
+    for (element, tip, width, angle) in wedges(&[("auto_point_taper_mm", "0"), PAST_THE_RAILS]) {
         let id = element.id.to_string();
         let outcome = planned(vec![element]);
         let (sewn, want) = (sewn_width(&outcome, &id, tip, 0.5), drawn(angle, 0.5));

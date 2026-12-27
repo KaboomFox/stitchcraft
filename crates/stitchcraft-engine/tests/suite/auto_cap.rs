@@ -15,7 +15,7 @@ use stitchcraft_engine::auto::{ADVANCED, AutoParams, LONGEST_SATIN_STITCH};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::testsheets::find;
 use stitchcraft_plan::{Role, Stitch, StitchKind, StitchPlan};
-use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, in_place, letter, polylines, rules, widened};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, along, automatic, fill, in_place, letter, polylines, rules, widened};
 use stitchcraft_testkit::fabric::{self, GAP, Limits};
 use stitchcraft_testkit::metrics::edge_coverage;
 use stitchcraft_testkit::pictures;
@@ -171,7 +171,7 @@ fn drawn_columns() -> Vec<(&'static str, Design)> {
     let edge = circle(10.0);
     let ring = automatic(widened(along("ring", polylines(&[&[&edge[..], &edge[..1]].concat()]), &BLUE, &[]), 4.0));
     let plate = automatic(fill("plate", &[&[(-4.0, -4.0), (13.0, -4.0), (13.0, 19.0), (-4.0, 19.0)]], &RED, &[]));
-    let t = automatic(fill("t", &[&letter('T', 15.0, 2.5)], &BLUE, &[]));
+    let t = automatic(fill("t", &[&letter('T', 15.0, 2.5)], &BLUE, &[PAST_THE_RAILS]));
     let design = |elements: Vec<Element>| Design::new(elements, DesignSettings::default()).unwrap();
     vec![("ring over a disc", design(vec![disc, ring])), ("T over a plate", design(vec![plate, t]))]
 }
@@ -240,7 +240,7 @@ fn column_points(plan: &StitchPlan, columns: &BTreeSet<String>) -> Vec<(f64, f64
 
 #[test]
 fn req_auto_112_above_the_warning_s_limit_the_cap_takes_column_points_at_the_spot_only() {
-    // An X of 2 strokes 3 mm wide, one shape, over a plate: its 2 columns cross over the plate's fill, the
+    // An X of 2 strokes 3 mm wide, one shape, its needle 0.4 mm past their rails, over a plate: its 2 columns cross over the plate's fill, the
     // thickest place, above the warning's limit of 4 fills. There the cap may take a column's top stitch, and
     // nowhere else, until the spot is at the limit.
     let (w, c) = (1.5, 10.0);
@@ -259,7 +259,7 @@ fn req_auto_112_above_the_warning_s_limit_the_cap_takes_column_points_at_the_spo
         (c - 8.0 - w, c - 8.0),
     ];
     let plate = automatic(fill("plate", &[&[(-2.0, -2.0), (22.0, -2.0), (22.0, 22.0), (-2.0, 22.0)]], &RED, &[]));
-    let cross = automatic(fill("x", &[&x], &BLUE, &[]));
+    let cross = automatic(fill("x", &[&x], &BLUE, &[PAST_THE_RAILS]));
     let design = Design::new(vec![plate, cross], DesignSettings::default()).unwrap();
     let columns = fabric::columns(&design);
     assert!(columns.len() >= 2, "{columns:?}");

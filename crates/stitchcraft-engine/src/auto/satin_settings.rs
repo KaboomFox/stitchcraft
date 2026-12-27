@@ -33,7 +33,7 @@ pub(super) fn column(
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
         even_zigzag(&mut params, shape, width, rules, closed);
-        edges(&mut params, shape, width, -edge::inset(rules), even);
+        edges(&mut params, shape, width, edge::past(rules), even);
         return params;
     };
     let mut params = if glyph.bare { bare_params(shape, rules) } else { satin_params(shape, width, rules) };
@@ -92,7 +92,7 @@ pub(crate) fn walks_once(width: Mm) -> bool {
 pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
     let mut column = params.clone();
     column.set(SATIN_COLUMN, "true");
-    column.set(PULL_COMPENSATION, (-edge::inset(rules)).to_string().as_str());
+    column.set(PULL_COMPENSATION, edge::past(rules).to_string().as_str());
     column.set(END_AT_NEAREST_POINT, "false");
     for key in underlay(width) {
         column.set(*key, "true");

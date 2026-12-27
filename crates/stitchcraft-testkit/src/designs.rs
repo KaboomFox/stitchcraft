@@ -10,7 +10,7 @@
 
 use stitchcraft_core::{Budget, Code, ElementId, Mm, Point};
 use stitchcraft_engine::assemble::{Assembled, assemble};
-use stitchcraft_engine::auto::{self, AutoParams, CLEAN_LINES, FILL_OUTLINE, NARROW_ROWS};
+use stitchcraft_engine::auto::{self, AutoParams, CLEAN_LINES, EXTRA_WIDTH, FILL_OUTLINE, NARROW_ROWS};
 use stitchcraft_engine::design::{Cap, Clip, Design, DesignSettings, Element, FillRule, Hints, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::finalize::{Finalized, finalize};
 use stitchcraft_engine::generate::{approach, generate};
@@ -84,7 +84,8 @@ pub fn clipped(element: Element, parts: &[&[(f64, f64)]]) -> Element {
 /// `element` as a shape that StitchCraft digitizes ([`Element::automatic`]), without the outline round its
 /// fills unless it sets `auto_fill_outline` itself (`REQ-AUTO-051`), and with its narrow parts sewn as satin
 /// columns and lines, as the rules choose, unless it sets `auto_narrow_rows` itself (`REQ-AUTO-226`), and its lines
-/// sewn whole and as wide as their own pull asks, unless it sets `auto_clean_lines` itself (`REQ-AUTO-258`). The cases
+/// sewn whole, unless it sets `auto_clean_lines` itself (`REQ-AUTO-258`), and the needle on its drawn edge, unless it sets
+/// `auto_extra_width_mm` itself (`REQ-AUTO-270`): so its elements lie where it is drawn. The cases
 /// of the rules for a shape and its neighbours draw their shapes so, and then read only the elements those
 /// shapes sew as. A case of the outline draws its shapes with [`outlined`], a case of the rows with
 /// [`in_rows`], and a case of satin columns with every other rule at its default with [`columns`].
@@ -93,10 +94,23 @@ pub fn automatic(element: Element) -> Element {
     if element.params.get(FILL_OUTLINE).is_none() {
         element.params.set(FILL_OUTLINE, "false");
     }
-    whole_lines(element)
+    whole_lines(on_the_edge(element))
 }
 
-/// `element` with its lines sewn whole and as wide as their own pull asks, and its fill whole under the lines on it, unless
+/// `element` with the needle on its drawn edge, half a thread, 0.2 mm, of its thread past it, unless it sets
+/// `auto_extra_width_mm` itself (`REQ-AUTO-270`).
+pub fn on_the_edge(mut element: Element) -> Element {
+    if element.params.get(EXTRA_WIDTH).is_none() {
+        element.params.set(EXTRA_WIDTH, "0.2");
+    }
+    element
+}
+
+/// The setting that sends a column's needle 0.4 mm past its rails (`REQ-AUTO-270`): what the cases of the rules that lie
+/// on 2 columns' stitches meeting there sew with, as every column did before M13.137.
+pub const PAST_THE_RAILS: (&str, &str) = (EXTRA_WIDTH, "0.6");
+
+/// `element` with its lines sewn whole, and its fill whole under the lines on it, unless
 /// it sets `auto_clean_lines` itself (`REQ-AUTO-258`): as the cases measured before that rule were.
 pub fn whole_lines(mut element: Element) -> Element {
     if element.params.get(CLEAN_LINES).is_none() {
@@ -156,8 +170,9 @@ pub fn rules() -> AutoParams {
     auto::rules(&ParamSet::new()).unwrap()
 }
 
-/// How far past a drawn edge the needle goes down by default, in millimetres (`REQ-AUTO-270`): the thread lies half its
-/// 0.4 mm to each side of the needle, and ends the rules' extra width past the edge. Less than 0: inside the edge.
+/// How far past a drawn edge the needle goes down by default, but on a shape made [`automatic`] or [`on_the_edge`], in
+/// millimetres (`REQ-AUTO-270`): the thread lies half its 0.4 mm to each side of the needle, and ends the rules' extra
+/// width past the edge. Less than 0: inside the edge.
 pub fn needle_past() -> f64 {
     ((rules().auto_extra_width_mm.get() - 0.2) * 1000.0).round() / 1000.0
 }

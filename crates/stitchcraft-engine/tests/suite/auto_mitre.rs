@@ -308,10 +308,10 @@ fn req_sat_036_a_corner_s_edge_is_closed_and_its_tip_centred() {
             let off = (far.0 - 30.0) * out.1 - (far.1 - 30.0) * out.0;
             assert!(off.abs() < 0.03, "{turn}°, {width} mm: the tip's stitch ends {off:.2} mm off its middle");
             assert!(depth(far) > apart(points[1], tip) - 0.02, "{turn}°, {width} mm: it reaches the drawn tip");
-            // Away from the tip each side's pull compensation, a tenth of the width, comes back by degrees.
+            // Away from the tip the needle goes down on the drawn sides.
             let past = |q: Pt| edge_past(q, points[1], tip, [(-1.0, 0.0), (c, s)]) - width / 2.0;
             let some = edge.iter().filter(|q| apart(**q, tip) > 0.4).map(|q| past(*q)).fold(f64::MAX, f64::min);
-            assert!(some > 0.02 * width, "{turn}°, {width} mm: {some:.2} mm past the drawn side");
+            assert!(some > -0.03, "{turn}°, {width} mm: {some:.2} mm past the drawn side");
         }
     }
 }
@@ -401,7 +401,7 @@ fn req_auto_236_a_line_over_a_fill_opens_its_bends_a_little() {
 
 #[test]
 fn req_auto_236_a_ring_over_a_fill_sews_thinner_with_every_stitch_from_edge_to_edge() {
-    // A ring 2 mm wide round a circle 10 mm across, on a disc 24 mm across, sewn 0.2 mm wider on each side.
+    // A ring 2 mm wide round a circle 10 mm across, on a disc 24 mm across.
     let sewn = |own: &[(&str, &str)]| {
         let plan = planned(vec![disc("under", 12.0), line(&ring(5.0), true, 2.0, Join::Round, own)]).plan.unwrap();
         let ends = |radius: f64| -> Vec<Pt> {
@@ -409,7 +409,7 @@ fn req_auto_236_a_ring_over_a_fill_sews_thinner_with_every_stitch_from_edge_to_e
             tops.filter(|q| (hypot(q.0, q.1) - radius).abs() < 0.1).collect()
         };
         let area = fabric::thickness(&plan, &fabric::Limits { warn_fills: 2.5, ..fabric::Limits::DEFAULT }).thick.area;
-        (area, ends(6.2), ends(3.8))
+        (area, ends(6.0), ends(4.0))
     };
     let ((thin, outside, inside), (thick, closed, _)) = (sewn(&[]), sewn(&[(BEND_OPEN, "0")]));
     assert!(thin < thick, "{thin:.2} mm² at 2.5 fills or more, {thick:.2} closed");

@@ -97,6 +97,11 @@ pub(super) fn inset(rules: &AutoParams) -> f64 {
     HALF_THREAD - rules.auto_extra_width_mm.get()
 }
 
+/// How far past a rail on the drawn edge a column's needle goes down, in millimetres, by `rules`: inside it when negative.
+pub(super) fn past(rules: &AutoParams) -> f64 {
+    rules.auto_extra_width_mm.get() - HALF_THREAD
+}
+
 /// The least width of a line's or a frame's column in a design whose satin strokes are wider than `narrowest`: a narrower one runs.
 pub(super) fn least_column(narrowest: Mm) -> f64 {
     ((narrowest.get() * 1000.0).round() + 1.0) / 1000.0

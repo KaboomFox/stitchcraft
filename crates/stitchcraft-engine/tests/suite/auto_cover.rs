@@ -11,7 +11,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, Point};
 use stitchcraft_engine::auto;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::{Role, SewnStitch, StitchPlan, Thread};
-use stitchcraft_testkit::designs::{BLUE, RED, automatic, fill, in_place, rules, unbased};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, automatic, fill, in_place, rules, unbased};
 use stitchcraft_testkit::fabric::{self, BARE, GAP};
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -337,7 +337,9 @@ fn req_auto_029_an_area_reaches_1_mm_under_the_neighbour_sewn_after_it() {
 #[test]
 fn req_auto_029_a_satin_column_reaches_its_pull_compensation_under_a_column_sewn_after_it_and_no_wider_elsewhere() {
     // 2 strips 3 mm wide and 30 mm long that meet at x = 3: each sews as a satin column along y.
-    let strips = design(vec![rect("red", (0.0, 0.0), (3.0, 30.0), &RED), rect("blue", (3.0, 0.0), (3.0, 30.0), &BLUE)]);
+    // Their needle goes down 0.4 mm past their rails.
+    let strip = |id: &str, x: f64, thread: &Thread| with(rect(id, (x, 0.0), (3.0, 30.0), thread), &[PAST_THE_RAILS]);
+    let strips = design(vec![strip("red", 0.0, &RED), strip("blue", 3.0, &BLUE)]);
     let plan = plan(&strips);
     let (red, blue) = (stitches(&plan, "red"), stitches(&plan, "blue"));
     let ([red_left, red_right, ..], [blue_left, blue_right, ..]) = (span(&red), span(&blue));
@@ -517,7 +519,7 @@ fn req_auto_029_a_column_reaches_under_a_neighbour_that_runs_along_more_than_hal
     // after it: `along` mm of the red column's right rail.
     let reach = |along: f64| {
         // With the reach under a column at the overlap, the column sews as it does along any shape.
-        let red = with(rect("red", (0.0, 0.0), (3.0, 30.0), &RED), &[("auto_column_reach_mm", "1")]);
+        let red = with(rect("red", (0.0, 0.0), (3.0, 30.0), &RED), &[("auto_column_reach_mm", "1"), PAST_THE_RAILS]);
         let strips = design(vec![red, rect("blue", (3.0, 0.0), (3.0, along), &BLUE)]);
         let (elements, said) = auto::digitized(&strips, &Budget::DEFAULT);
         let red = elements.iter().find(|element| element.id.as_str() == "red").unwrap();

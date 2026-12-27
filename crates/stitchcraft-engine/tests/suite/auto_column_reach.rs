@@ -15,7 +15,7 @@ use stitchcraft_core::Budget;
 use stitchcraft_engine::auto;
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::Thread;
-use stitchcraft_testkit::designs::{BLUE, RED, automatic, fill, unbased};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, automatic, fill, unbased};
 
 /// The setting the cases plan with: how far a column reaches past a rail under a later satin column.
 const REACH: &str = "auto_column_reach_mm";
@@ -25,10 +25,11 @@ fn rect(id: &str, (x, y): (f64, f64), (wide, tall): (f64, f64), thread: &Thread,
     automatic(fill(id, &[&[(x, y), (x + wide, y), (x + wide, y + tall), (x, y + tall)]], thread, params))
 }
 
-/// The pull compensation of each rail of the red column, sorted, when the red strip 3 mm wide and 30 mm long
+/// The pull compensation of each rail of the red column, whose needle goes down 0.4 mm past its rails, sorted, when the red strip 3 mm wide and 30 mm long
 /// is digitized with `beside`, sewn after it along its right rail.
 fn reaches(red: &[(&str, &str)], beside: Element) -> Vec<f64> {
-    let design = Design::new(unbased(vec![rect("red", (0.0, 0.0), (3.0, 30.0), &RED, red), beside]), DesignSettings::default()).unwrap();
+    let red = [red, &[PAST_THE_RAILS]].concat();
+    let design = Design::new(unbased(vec![rect("red", (0.0, 0.0), (3.0, 30.0), &RED, &red), beside]), DesignSettings::default()).unwrap();
     let (elements, _) = auto::digitized(&design, &Budget::DEFAULT);
     let red = elements.iter().find(|element| element.id.as_str() == "red").unwrap();
     let pull = red.params.get("pull_compensation_mm").unwrap();

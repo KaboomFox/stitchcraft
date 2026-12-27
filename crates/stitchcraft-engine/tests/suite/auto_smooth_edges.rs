@@ -13,7 +13,7 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::generators::satin::{SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
 use stitchcraft_engine::testsheets::SHEETS;
 use stitchcraft_plan::{Role, StitchPlan};
-use stitchcraft_testkit::designs::{RED, along, automatic, fill, in_place, needle_past, planned, polylines, rules, widened};
+use stitchcraft_testkit::designs::{PAST_THE_RAILS, RED, along, automatic, fill, in_place, planned, polylines, rules, widened};
 use stitchcraft_testkit::fabric;
 use stitchcraft_testkit::pictures::{self, Trace};
 
@@ -80,7 +80,7 @@ fn req_auto_170_a_bend_keeps_its_inside_spacing_and_every_stitch_runs_full_lengt
     // every other inside point stops 0.12 mm inside the inside rail, held there by REQ-AUTO-085.
     let plan = planned(vec![half_ring(8.0, 11.0, &[])]).plan.unwrap();
     let stitches = across(&plan, 0.5);
-    let reach = needle_past();
+    let reach = 0.0;
     assert!(stitches.len() > 40, "{}", stitches.len());
     let short: Vec<&[Point; 2]> =
         stitches.iter().filter(|[inner, outer]| radius(*inner) > 8.0 - reach + 0.1 || radius(*outer) < 11.0 + reach - 0.1).collect();
@@ -110,7 +110,7 @@ fn req_auto_170_digitizing_sets_no_short_stitches_and_opens_a_bend() {
         made.elements[0].clone()
     };
     let setting = |element: &Element, key: &str| element.params.iter().find(|(k, _)| *k == key).map(|(_, value)| value.to_string());
-    let default = column(&[]);
+    let default = column(&[PAST_THE_RAILS]);
     // It moves no point in as it is made: its insets are what the cap pulls a point in by (`REQ-AUTO-171`),
     // the first held to its edge, since a straight band's rails pair evenly (`REQ-AUTO-085`).
     assert_eq!(
@@ -186,7 +186,7 @@ fn req_auto_172_the_cap_pulls_in_a_tenth_of_today_s_short_stitches_and_says_so()
 fn req_auto_173_crowded_gives_today_s_columns() {
     let outline = [(0.0, 0.0), (30.0, 0.0), (30.0, 3.0), (0.0, 3.0)];
     let made = digitize(
-        &automatic(fill("band", &[&outline], &RED, &[(SHORT_STITCHES, "crowded")])),
+        &automatic(fill("band", &[&outline], &RED, &[(SHORT_STITCHES, "crowded"), PAST_THE_RAILS])),
         &DesignSettings::default(),
         &mut Budget::DEFAULT.meter(),
     )

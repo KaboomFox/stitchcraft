@@ -162,7 +162,7 @@ pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool)) -> f
 /// when it differs, its shape's or the satin column's default times [`spacing`], and whether it is [`bare`]. A
 /// shape whose satin settings don't read keeps its spacing, which planning then refuses with `SC-E0101`.
 pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering) -> Column {
-    let own = -edge::inset(rules);
+    let own = edge::past(rules);
     let widens = match lettering.strokes {
         Some(Strokes::Columns { median }) => !hairline(width.get(), median),
         _ => true,

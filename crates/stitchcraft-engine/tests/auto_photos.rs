@@ -20,7 +20,7 @@ use stitchcraft_core::{Code, Fix};
 use stitchcraft_engine::auto;
 use stitchcraft_engine::design::{Design, Element};
 use stitchcraft_plan::{Rgb, StitchPlan};
-use stitchcraft_testkit::designs::{in_place, needle_past};
+use stitchcraft_testkit::designs::{in_place, needle_past, rules};
 use stitchcraft_testkit::fabric::likeness::{self, LIKENESS};
 use stitchcraft_testkit::fabric::{self, GAP};
 use stitchcraft_testkit::pictures;
