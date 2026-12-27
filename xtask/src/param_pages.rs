@@ -241,6 +241,7 @@ fn schema() -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use serde_json::{Value as Json, json};
+    use stitchcraft_params::Empty;
 
     use super::*;
 
