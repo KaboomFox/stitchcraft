@@ -15,3 +15,4 @@
 13:34 close-letters.png looked at: loose dark blobs and their threads gone; the smallest holes (e, R, a of heavy letters) are narrower or shut, as on every sewn patch since M13.129 (= M13.137)
 14:43 server was down 14:00-14:42. 3 design photos with a light edge (b232 b33 pear) same bytes; running guard2.sh: the rest of the 40 photos, darkc, freshc
 15:17 darkc 60 of 60, freshc 60 of 60 the same; photos compared by hand: see above. NOT RUN: photos with --style logo, dark k, svg 342, engine tests. PART A HANDED BACK
+15:31 all 40 photos same bytes, 0 failed. Looked at every changed design whole: ov-j ov-c ov-s ov-papers lk-ak (n11 as SVG not drawn: the measure fails on today's plan of it). Part a ends here; b with c next
