@@ -34,6 +34,7 @@
 //! fills no notch, and its own fill says why.
 
 use stitchcraft_core::{Budget, Code, Diagnostic, Exhausted, Fix, Meter, Point, Rect};
+use stitchcraft_plan::palette::color::Lab;
 
 use super::{Failed, NO_AREA, TOUCHING, envelope, joined, near, no_area, parts_of};
 use crate::auto::AutoParams;
@@ -62,6 +63,10 @@ pub(in crate::auto) fn background(design: &Design, rules: Option<&AutoParams>, b
     let [lowest, drawn @ ..] = design.elements() else { return None };
     let Shape::Fill { path, rule, .. } = &lowest.shape else { return None };
     if !rules.is_some_and(|rules| rules.auto_ignore_background) {
+        return None;
+    }
+    // x/areas: a ground of a colour that paper can't have is part of the picture, and sews.
+    if std::env::var("SC_X_GROUND").as_deref() != Ok("0") && !Lab::from_rgb(lowest.thread.color).is_paper() {
         return None;
     }
     let mut meter = budget.meter();

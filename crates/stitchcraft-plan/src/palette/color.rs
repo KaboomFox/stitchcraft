@@ -62,7 +62,10 @@ impl Lab {
     /// Whether plain paper may have this colour: white, cream or light grey. Whether a picture's ground is its paper is the
     /// digitizer's to find, of a flat drawing's shapes and of a photo's pixels, and both go by this.
     pub fn is_paper(self) -> bool {
-        self.l >= PAPER_LIGHT && self.chroma() <= PAPER_GREY
+        // x/areas: old and unbleached paper is creamier than white paper is tinted in any other hue.
+        let creamy = self.b > 0.0 && self.a.abs() <= 0.466 * self.b;
+        let most = if creamy { std::env::var("SC_X_CREAM").ok().and_then(|v| v.parse().ok()).unwrap_or(15.0) } else { PAPER_GREY };
+        self.l >= PAPER_LIGHT && self.chroma() <= most
     }
 }
 
