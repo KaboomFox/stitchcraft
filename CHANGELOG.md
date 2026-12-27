@@ -25,6 +25,14 @@ What a user can do with this version, before its first release. The entries belo
   colour, and measures thread on paper, bare fabric, wrong colours, closed gaps, and thick and toothed edges. Each number has a
   record in `conformance/likeness.toml` that only goes down, and one that gets worse fails CI, which keeps a picture of the
   drawing, the thread and the faults. The records start from what is sewn today, known faults among it, and no stitch changes.
+- M13.127: a drawing's lines sew clean ([design](docs/src/design/image-to-embroidery.md#lines-sew-clean), `REQ-AUTO-258` to
+  `REQ-AUTO-261`). People draw lines that other shapes hide, and each sewed under the line on top, which came out ragged.
+  A line now sews only where it shows, and once where it goes back over itself. A border in a fill's own colour is part of the fill, a
+  fill lies 0.6 mm under a line's edge, and a line sews at most 0.15 mm wider on each side than it is drawn. On 60
+  drawings 90 mm large planning takes 106 mm of satin off the top where it took 8,678, and none sews over 4 fills where 9 did. 6 more
+  jumps of 3 mm or longer are sewn, 261 for 255. A new setting, `auto_clean_lines`, on by default; off sews
+  as before. Golden file: `testsheets/TS-13C.pes`, whose drawn lines sew slimmer, in 9,796 stitches
+  for 10,052.
 - M8.15: an SVG file's dashes, see-through paints, gradients and markers sew as a browser shows them
   ([what sews](docs/src/user/reference/svg-features.md), [design](docs/src/design/svg-input.md#paints-and-lines-of-an-automatic-element),
   `REQ-SVG-018` to `REQ-SVG-026`). With `--auto` a dashed line sews its dashes, where it sewed solid without a word. A

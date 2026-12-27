@@ -34,6 +34,9 @@
 //! compensation under such a frame, as far as its rows pull in. Under a lone frame it keeps the overlap: there the cloth
 //! opened when it was pulled.
 //!
+//! Under a line that a person drew an area keeps [`UNDER_LINE`] or the setting (`REQ-AUTO-260`): the line covers it, and the
+//! area whole under it would only make it thick.
+//!
 //! The areas are taken from the last to the first, so that each one meets the shapes sewn after it as they
 //! are sewn, with their own overlaps. For the area `a`:
 //!
@@ -59,6 +62,7 @@
 //! sews otherwise for it, so there is no setting (`REQ-AUTO-206`). The areas are named in the order they are
 //! sewn.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Point};
@@ -136,7 +140,7 @@ pub(super) fn reached(shapes: &mut Shapes, budget: &Budget, again: Option<&mut A
                 }
             }
             Ok(None) => {
-                said.push(covered(id));
+                said.push(covered(id, AREA_COVERED));
                 shapes.set_region(index, Vec::new());
             }
             Err(failed) => {
@@ -175,11 +179,14 @@ fn firsts(shapes: &mut Shapes, rims: &mut [Option<Rim>], (budget, mut known): (&
     said
 }
 
-/// `SC-I0904` for the shape `id`, covered whole by the areas sewn after it, which sews nothing.
-pub(super) fn covered(id: ElementId) -> Diagnostic {
+/// What is said of an area covered whole ([`covered`]).
+pub(super) const AREA_COVERED: &str = "This area is covered by the areas sewn after it, so it sews nothing.";
+
+/// `SC-I0904` for the shape `id`, covered whole by the shapes sewn after it, which sews nothing, as `message` says.
+pub(super) fn covered(id: ElementId, message: &str) -> Diagnostic {
     let fix =
         Fix::Hint("To sew it as it is drawn, give it settings: in VectorCraft, apply StitchCraft's Fill, Stroke or Satin effect to it.".to_string());
-    Diagnostic::new(Code::AutoUnder, "This area is covered by the areas sewn after it, so it sews nothing.").with_element(id).with_fix(fix)
+    Diagnostic::new(Code::AutoUnder, message).with_element(id).with_fix(fix)
 }
 
 /// Leaves out the part's line or column `index` of `shapes` when the areas sewn after it cover the part whole,
@@ -190,7 +197,7 @@ fn hidden(shapes: &mut Shapes, index: usize, budget: &Budget) -> Option<Diagnost
         Ok(false) => None,
         Ok(true) => {
             shapes.leave_out(index);
-            Some(covered(id))
+            Some(covered(id, AREA_COVERED))
         }
         Err(failed) => Some(failed.said(Code::AutoUnder, "where this area meets the shapes sewn after it", "it is sewn whole", budget.max_work, id)),
     }
@@ -258,6 +265,11 @@ fn covers(shapes: &Shapes, index: usize, later: usize) -> &[Polygon] {
         Some((Kind::Part, parts)) if apart => parts,
         _ => &[],
     }
+}
+
+/// Whether element `later` of `shapes` is the satin column that automatic digitizing made of a line a person drew.
+fn drawn_line(shapes: &Shapes, later: usize) -> bool {
+    shapes.kind(later) == Some(Kind::Column) && shapes.automatic(later)
 }
 
 /// A shape grown to meet an area sewn before it, by how far that area reaches under it.
@@ -346,6 +358,12 @@ pub(super) const WIDE: f64 = 3.0;
 /// The share of its reach that an area reaches under a narrow shape: half.
 pub(super) const UNDER_NARROW: f64 = 0.5;
 
+/// How far an area stays under the edge of a line drawn on it, in millimetres, and reaches under one that it meets
+/// (`REQ-AUTO-260`). On 60 drawings 90 mm large planning took 54 mm of satin off the top at 0.4 mm, 50 at 0.6 and 102 at
+/// 0.8. On a face with thick lines no cloth opened between a fill and its line up to a pull of 0.5 mm at 0.4, and at 0.6 up
+/// to 0.7.
+pub(super) const UNDER_LINE: f64 = 0.6;
+
 /// How far an area reaches under the shapes sewn after it, in millimetres.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Reach {
@@ -359,6 +377,10 @@ struct Reach {
     /// Whether `column` is for the frames that touch another ring alone (`REQ-AUTO-254`), as it is with the setting empty:
     /// under any other column the area then keeps its overlap.
     touching: bool,
+    /// Under a drawn line's satin column, either way, and no more than its overlap: `auto_column_overlap_mm`, or
+    /// [`UNDER_LINE`] when that is empty. `None` with `auto_clean_lines` off: the area is then sewn whole under a line,
+    /// and reaches its overlap under one it meets.
+    line: Option<f64>,
     /// The angle of its rows, in degrees.
     angle: f64,
 }
@@ -369,7 +391,8 @@ impl Reach {
         let along = rules.auto_overlap_mm.get();
         let across = rules.auto_pull_compensation_mm.get().min(along);
         let column = rules.auto_column_overlap_mm.map_or(across, |kept| kept.get().min(along));
-        Reach { along, across, column, touching: rules.auto_column_overlap_mm.is_none(), angle: rules.auto_fill_angle }
+        let line = rules.auto_clean_lines.then(|| rules.auto_column_overlap_mm.map_or(UNDER_LINE, |kept| kept.get()).min(along));
+        Reach { along, across, column, touching: rules.auto_column_overlap_mm.is_none(), line, angle: rules.auto_fill_angle }
     }
 
     /// The window round an area with this reach whose bounds are `bounds`, which the shapes beside it are
@@ -380,13 +403,13 @@ impl Reach {
 
     /// The reach under a narrow shape: [`UNDER_NARROW`] of it along the rows, and no more across them.
     fn narrow(self) -> Reach {
-        Reach { column: self.column, ..self.less(UNDER_NARROW) }
+        Reach { column: self.column, line: self.line, ..self.less(UNDER_NARROW) }
     }
 
-    /// `share` of the reach along the rows and under a part's column, and across the rows no more than that.
+    /// `share` of the reach along the rows and under a part's or a line's column, and across the rows no more than that.
     fn less(self, share: f64) -> Reach {
         let along = self.along * share;
-        Reach { along, across: self.across.min(along), column: self.column * share, ..self }
+        Reach { along, across: self.across.min(along), column: self.column * share, line: self.line.map(|line| line * share), ..self }
     }
 
     /// `parts` grown by the reach, with `meter`'s work: every point within the ellipse round a point of
@@ -645,6 +668,22 @@ impl Found {
     }
 }
 
+/// The satin columns sewn after an area under which it keeps less than its overlap.
+struct Columns {
+    /// How much it keeps there.
+    reach: f64,
+    /// What they paint.
+    painted: Vec<Polygon>,
+    /// The same grown to meet the area.
+    grown: Vec<Polygon>,
+}
+
+impl Columns {
+    fn of(reach: f64) -> Columns {
+        Columns { reach, painted: Vec::new(), grown: Vec::new() }
+    }
+}
+
 /// The region of the automatic area `index` of `shapes` beside the shapes sewn after it, with its `reach`
 /// and `meter`'s work; `None` when the areas sewn after it cover it whole. `split` keeps each shape sewn
 /// after it split in its wide and its narrow parts, for the areas sewn before it.
@@ -655,25 +694,29 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     // part's line or column that does, grown to meet it, in its wide and its narrow parts.
     let (mut covering, mut wide, mut narrow, mut open, mut lines) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     // With less overlap under a part's satin column than elsewhere (`REQ-AUTO-157`), or under the frames that
-    // touch another ring alone (`REQ-AUTO-254`), those columns apart: what they paint of it, and each grown
-    // to meet it. With as much, none is set apart, and the area is taken as it was before the setting, step
-    // for step.
+    // touch another ring alone (`REQ-AUTO-254`), those columns apart, and so are the drawn lines' columns
+    // (`REQ-AUTO-260`): what they paint of it, and each grown to meet it. With as much, none is set apart, and
+    // the area is taken as it was before the setting, step for step.
     let less = reach.column < reach.along;
-    let (mut painted, mut columns) = (Vec::new(), Vec::new());
+    let (mut of_parts, mut of_lines) = (Columns::of(reach.column), Columns::of(reach.line.unwrap_or(reach.along)));
     for later in near_later(shapes, index, &bounds, meter)? {
-        covering.extend_from_slice(covers(shapes, index, later));
-        let column = less && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later) && (!reach.touching || shapes.touching(later));
-        if column {
-            painted.extend_from_slice(covers(shapes, index, later));
+        let line = reach.line.is_some() && drawn_line(shapes, later);
+        let part = less && shapes.kind(later) == Some(Kind::Part) && shapes.satin(later) && (!reach.touching || shapes.touching(later));
+        let mut columns = if line { Some(&mut of_lines) } else { part.then_some(&mut of_parts) };
+        let over = if line { shapes.paint(later).map_or(&[][..], |(_, parts)| parts) } else { covers(shapes, index, later) };
+        covering.extend_from_slice(over);
+        if let Some(columns) = &mut columns {
+            columns.painted.extend_from_slice(over);
         }
         let parts = split_of(shapes, later, WIDE * reach.along, split, meter)?;
         wide.extend(parts.wide);
         narrow.extend(parts.narrow);
-        (if column { &mut columns } else { &mut open }).extend(parts.open);
         lines.extend(parts.lines);
+        columns.map_or(&mut open, |columns| &mut columns.grown).extend(parts.open);
     }
+    let mut columns = [of_parts, of_lines];
     // Every shape that comes near it is in one of the 5, and the areas and parts among them in `covering` too.
-    if wide.is_empty() && narrow.is_empty() && open.is_empty() && lines.is_empty() && columns.is_empty() {
+    if wide.is_empty() && narrow.is_empty() && open.is_empty() && lines.is_empty() && columns.iter().all(|columns| columns.grown.is_empty()) {
         return Ok(Some(Found::apart(area)));
     }
     // Only what lies near the area can change where it is cut away and what it reaches under, so the shapes
@@ -684,7 +727,10 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     let covering = windowed(covering, &window, meter)?;
     let (wide, narrow) = (windowed(wide, &window, meter)?, windowed(narrow, &window, meter)?);
     let (open, lines) = (windowed(open, &window, meter)?, windowed(lines, &window, meter)?);
-    let (painted, columns) = (windowed(painted, &window, meter)?, windowed(columns, &window, meter)?);
+    for columns in &mut columns {
+        columns.painted = windowed(std::mem::take(&mut columns.painted), &window, meter)?;
+        columns.grown = windowed(std::mem::take(&mut columns.grown), &window, meter)?;
+    }
     // What the shapes sewn after it leave of it uncovered: none, and it sews nothing.
     let covered = joined(union([covering.as_slice()], meter))?;
     let uncovered = joined(difference(&area, &covered, meter))?;
@@ -694,27 +740,29 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     let (wide, narrow, open) =
         (joined(union([wide.as_slice()], meter))?, joined(union([narrow.as_slice()], meter))?, joined(union([open.as_slice()], meter))?);
     let lines = joined(union([lines.as_slice()], meter))?;
-    let columns = if columns.is_empty() { columns } else { joined(union([columns.as_slice()], meter))? };
+    for columns in &mut columns {
+        columns.grown = joined(union([columns.grown.as_slice()], meter))?;
+    }
     // Cut away the overlap inside their edges, but for its parts they cover whole, which only they sew. What
     // is left holds what they leave uncovered. An area sewn after it may still hold a line's part, which it
     // gives up to this one ([`parted`]): its edge is taken where the line's part ends.
     let apart = if lines.is_empty() { covered } else { joined(difference(&covered, &lines, meter))? };
-    let cut_zone = joined(buffered(&apart, -reach.along, meter))?;
-    // Under a part's satin column it is cut away deeper, up to its reach under the column inside the edge of
+    let mut cut_zone = joined(buffered(&apart, -reach.along, meter))?;
+    // Under a part's satin column, or a line's, it is cut away deeper, up to its reach under the column inside the edge of
     // what covers it: that edge, not the column's own, where an area sewn after it meets the column.
-    let cut_zone = if painted.is_empty() {
-        cut_zone
-    } else {
+    for Columns { reach, painted, .. } in columns.iter().filter(|columns| !columns.painted.is_empty()) {
         let painted = joined(union([painted.as_slice()], meter))?;
-        let deeper = joined(intersection(&joined(buffered(&apart, -reach.column, meter))?, &painted, meter))?;
-        joined(union([cut_zone.as_slice(), deeper.as_slice()], meter))?
-    };
+        // Its parts may overlap those of the rest: all that is done with them is to take them away.
+        cut_zone.extend(joined(intersection(&joined(buffered(&apart, -reach, meter))?, &painted, meter))?);
+    }
     let left = attached(joined(difference(&area, &cut_zone, meter))?, &uncovered, meter)?;
     let cut = !no_area(area_of(&area) - area_of(&left));
     // Reaching under the shapes sewn after it from where it touches them, outside what was cut away: its
     // reach under their wide parts, and less under their narrow ones.
-    let covers = joined(union([wide.as_slice(), narrow.as_slice(), open.as_slice(), columns.as_slice()], meter))?;
-    let contact = joined(intersection(&area, &joined(union([covers.as_slice(), lines.as_slice()], meter))?, meter))?;
+    let set_apart = columns.iter().map(|columns| columns.grown.as_slice());
+    let covers = joined(union([wide.as_slice(), narrow.as_slice(), open.as_slice()].into_iter().chain(set_apart), meter))?;
+    let met = if lines.is_empty() { Cow::Borrowed(&covers) } else { Cow::Owned(joined(union([covers.as_slice(), lines.as_slice()], meter))?) };
+    let contact = joined(intersection(&area, &met, meter))?;
     // Across a line's part, whose thread doesn't cover it, and on under the shapes beyond it from where it
     // meets them there: its overlap with them is then whole, whatever the line's width. A shape beyond the
     // line lies outside the line's part. What an area sewn after this one already sews of the part is no
@@ -751,14 +799,13 @@ fn beside(shapes: &mut Shapes, index: usize, reach: Reach, split: &mut Splits, m
     } else {
         joined(intersection(&joined(buffered(&from_near(&open, reach.along, meter)?, reach.along, meter))?, &open, meter))?
     };
-    let under_columns = if columns.is_empty() {
-        Vec::new()
-    } else {
-        joined(intersection(&joined(buffered(&from_near(&columns, reach.column, meter)?, reach.column, meter))?, &columns, meter))?
-    };
-    let reached =
-        joined(union([across.as_slice(), under_wide.as_slice(), under_narrow.as_slice(), under_open.as_slice(), under_columns.as_slice()], meter))?;
-    let under = joined(difference(&joined(difference(&reached, &area, meter))?, &cut_zone, meter))?;
+    let mut under_columns = Vec::new();
+    for Columns { reach, grown, .. } in columns.iter().filter(|columns| !columns.grown.is_empty()) {
+        under_columns.push(joined(intersection(&joined(buffered(&from_near(grown, *reach, meter)?, *reach, meter))?, grown, meter))?);
+    }
+    let under_all = [across.as_slice(), under_wide.as_slice(), under_narrow.as_slice(), under_open.as_slice()];
+    let reached = joined(union(under_all.into_iter().chain(under_columns.iter().map(Vec::as_slice)), meter))?;
+    let under = joined(difference(&reached, &[area.as_slice(), cut_zone.as_slice()].concat(), meter))?;
     let parts =
         if no_area(area_of(&under)) { left.clone() } else { attached(joined(union([left.as_slice(), under.as_slice()], meter))?, &left, meter)? };
     let reaching = !no_area(area_of(&parts) - area_of(&left));
@@ -777,7 +824,7 @@ const WINDOW_TOUCHING: f64 = 4.0;
 
 /// How far inside its window's edge, at the least, a step keeps what it finds, in millimetres: a region
 /// clipped to the window is right there, though a cut edge may lie a grid cell apart (`REQ-AUTO-206`).
-const SLACK: f64 = 0.5;
+pub(super) const SLACK: f64 = 0.5;
 
 /// The window round what an area crosses of a line's part, whose bounds are `crossed`, which the shapes
 /// beyond the line's part are taken within: they are grown by twice [`TOUCHING`] to meet it.
@@ -792,12 +839,15 @@ fn within(to: &Envelope, by: f64) -> Envelope {
 }
 
 /// `bounds` grown by `by` on every side: the window of a step that keeps only what lies within `by` of them.
-fn around(bounds: &Envelope, by: f64) -> Envelope {
+pub(super) fn around(bounds: &Envelope, by: f64) -> Envelope {
     Envelope { min_x: bounds.min_x - by, min_y: bounds.min_y - by, max_x: bounds.max_x + by, max_y: bounds.max_y + by }
 }
 
-/// The parts of `parts` that overlap `of`.
+/// The parts of `parts` that overlap `of`, which lies within them and has an area: with 1 part, that one.
 fn attached(parts: Vec<Polygon>, of: &[Polygon], meter: &mut Meter) -> Result<Vec<Polygon>, Failed> {
+    if parts.len() == 1 {
+        return Ok(parts);
+    }
     let mut kept = Vec::with_capacity(parts.len());
     for part in parts {
         if !no_area(area_of(&joined(intersection(std::slice::from_ref(&part), of, meter))?)) {
