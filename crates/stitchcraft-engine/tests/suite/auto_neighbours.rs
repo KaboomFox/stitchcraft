@@ -471,7 +471,9 @@ fn req_auto_009_the_lowest_area_that_covers_the_design_is_the_background_and_is_
     let logo = || rect("logo", (5.0, 5.0), (15.0, 15.0));
     let message = "warning SC-W0906: This area covers the whole design under the other shapes, so it is left out as the picture's background.";
     // Stacked, the background is a whole rectangle; abutting, it has a hole where the logo is.
-    for background in [on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), on_paper(holed("background", (0.0, 0.0), (30.0, 20.0), (5.0, 5.0), (15.0, 15.0)))] {
+    for background in
+        [on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), on_paper(holed("background", (0.0, 0.0), (30.0, 20.0), (5.0, 5.0), (15.0, 15.0)))]
+    {
         let (out, diagnostics) = sewn(vec![background, logo()]);
         assert_eq!(ids(&out), ["logo"]);
         assert_eq!(named(&out, "logo").shape, logo().shape);
@@ -524,7 +526,8 @@ fn req_auto_009_a_background_notched_where_a_shape_touches_the_pictures_edge_is_
         assert_eq!(ids(&out).contains(&"background"), background, "a gap of {gap} mm: {:?}", ids(&out));
     }
     // A logo in a corner runs as far along the box's sides as along the background: 17 mm each.
-    let cornered = on_paper(automatic(fill("background", &[&[(10.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0), (0.0, 8.0), (10.0, 8.0)]], &BLUE, &[])));
+    let cornered =
+        on_paper(automatic(fill("background", &[&[(10.0, 0.0), (30.0, 0.0), (30.0, 20.0), (0.0, 20.0), (0.0, 8.0), (10.0, 8.0)]], &BLUE, &[])));
     let (out, _) = sewn(vec![cornered, rect("logo", (0.0, 0.0), (10.0, 8.0))]);
     assert_eq!(ids(&out), ["logo"]);
     // A notch that no area drawn on the shape fills is part of the shape, which sews.
@@ -589,9 +592,11 @@ fn req_auto_009_a_design_of_one_area_with_its_own_stroke_sews_it() {
 
 #[test]
 fn req_auto_009_a_background_that_needs_more_work_to_find_than_the_budget_allows_is_sewn_and_said_to_be() {
-    let design =
-        Design::new(unbased(vec![on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), rect("logo", (5.0, 5.0), (15.0, 15.0))]), DesignSettings::default())
-            .unwrap();
+    let design = Design::new(
+        unbased(vec![on_paper(rect("background", (0.0, 0.0), (30.0, 20.0))), rect("logo", (5.0, 5.0), (15.0, 15.0))]),
+        DesignSettings::default(),
+    )
+    .unwrap();
     let with = |work: u64| {
         let (out, diagnostics) = digitized(&design, &Budget { max_work: work, ..Budget::DEFAULT });
         let digitized = ids(&out).iter().map(ToString::to_string).collect::<Vec<_>>();
@@ -639,7 +644,11 @@ fn req_auto_009_what_shows_of_the_background_inside_the_picture_is_sewn() {
             format!("{left}, but for the part of it that shows inside the picture, which is sewn."),
         ),
         (
-            vec![on_paper(holed("background", (0.0, 0.0), (40.0, 30.0), (5.0, 5.0), (35.0, 25.0))), on_paper(rect("inside", (16.0, 10.0), (24.0, 20.0))), frame()],
+            vec![
+                on_paper(holed("background", (0.0, 0.0), (40.0, 30.0), (5.0, 5.0), (35.0, 25.0))),
+                on_paper(rect("inside", (16.0, 10.0), (24.0, 20.0))),
+                frame(),
+            ],
             "inside",
             80.0,
             format!("{left}."),

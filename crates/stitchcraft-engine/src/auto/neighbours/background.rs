@@ -143,6 +143,12 @@ pub(super) fn others(path: &Path, drawn: &[Element], meter: &mut Meter) -> Resul
 
 /// The box around what the shapes of `design` cover, with `meter`'s work: along their curves, whose handles may lie outside.
 pub(super) fn box_of(design: &Design, meter: &mut Meter) -> Result<Option<Rect>, Exhausted> {
+    // The points that the curves run through. Where no handle lies outside their box, no curve does.
+    let through = design.elements().iter().flat_map(|element| &element.shape.path().subpaths);
+    let through = Rect::around(through.flat_map(|subpath| [subpath.start].into_iter().chain(subpath.segments.iter().map(|segment| segment.end()))));
+    if through == design.bounds() {
+        return Ok(through);
+    }
     let mut bounds: Option<Rect> = None;
     for element in design.elements() {
         let flat = flatten(element.shape.path(), SHAPE_TOLERANCE, meter)?;

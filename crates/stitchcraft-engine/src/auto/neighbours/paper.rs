@@ -67,6 +67,8 @@ const RIM: f64 = 0.6;
 const BESIDE: std::ops::RangeInclusive<f64> = 0.35..=0.75;
 /// The farthest a rim's colour lies from the paper's (CIEDE2000). In those files it is 3.4 to 8.5.
 const SHADE: f64 = 9.0;
+/// How many times as wide as its sides a border is at a square corner, across the largest disc that lies there: 2 (2 - √2).
+const CORNER: f64 = 1.1716;
 /// The largest piece of the box that no shape covers, in square millimetres: a tracer leaves out the smallest shapes.
 const GAP: f64 = 1.0;
 
@@ -144,10 +146,12 @@ struct Areas(Vec<Area>);
 
 /// [`cleared`], with `meter`'s work.
 fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter: &mut Meter) -> Result<Cleared, Failed> {
+    let untouched = Cleared::untouched(design, Vec::new());
+    let Some(sides) = box_of(design, meter)?.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)) else { return Ok(untouched) };
+    if !may_show(design, rules, &Envelope::of(&sides.outline)) {
+        return Ok(untouched);
+    }
     let areas = Areas::of(design, rules, meter)?;
-    let Some(sides) = box_of(design, meter)?.and_then(|bounds| inside(bounds, BACKGROUND_MARGIN)) else {
-        return Ok(Cleared::untouched(design, Vec::new()));
-    };
     let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
     let any = asked == PAPER_ANY;
     let windows = areas.windows(meter)?;
@@ -191,11 +195,8 @@ impl Areas {
     /// with a gradient, or with a trim or a stop after it, isn't looked at, nor one whose region can't be built.
     fn of(design: &Design, rules: &[Option<AutoParams>], meter: &mut Meter) -> Result<Areas, Failed> {
         let mut areas = Vec::new();
-        for (shape, (element, rules)) in design.elements().iter().zip(rules).enumerate() {
-            let (Some(rules), Shape::Fill { path, rule, gradient: None }) = (rules, &element.shape) else { continue };
-            if !rules.leaves_ground() || trim_or_stop_left_out(element).is_some() {
-                continue;
-            }
+        for (shape, element, rules) in looked_at(design, rules) {
+            let Shape::Fill { path, rule, .. } = &element.shape else { continue };
             let Ok(parts) = parts_of(path, *rule, meter)? else { continue };
             areas.extend(parts.into_iter().map(|part| Area {
                 shape,
@@ -235,7 +236,8 @@ impl Areas {
         let ground = self.sheet(design, inner, |rgb| !is_paper(rgb), meter)?;
         let inside = self.bare(&ground, windows, true, meter)?;
         for area in ground.iter().chain(&inside).filter_map(|at| self.0.get(*at)) {
-            if within(&area.part, area.widest, meter)? == Some(false) {
+            let widest = Mm::new(CORNER * area.widest.get()).unwrap_or(area.widest);
+            if within(&area.part, widest, meter)? == Some(false) {
                 return Ok(ground);
             }
         }
@@ -246,7 +248,6 @@ impl Areas {
     /// ([the module](self)), whose box less the margin is `inner`.
     fn sheet(&self, design: &Design, inner: &Polygon, may: impl Fn(Rgb) -> bool, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
         let sides = Envelope::of(&inner.outline);
-        let whole = 2.0 * (sides.max_x - sides.min_x + sides.max_y - sides.min_y);
         let mut colours: Vec<Rgb> = Vec::new();
         for area in self.0.iter().filter(|area| may(area.rgb) && !sides.covers(&area.bounds)) {
             if !colours.contains(&area.rgb) {
@@ -263,7 +264,7 @@ impl Areas {
                     corners.push(at);
                 }
             }
-            let paper = if along > SHARE * whole {
+            let paper = if along > SHARE * whole(&sides) {
                 reach
             } else if corners.len() >= 2 {
                 corners
@@ -412,6 +413,45 @@ impl Areas {
     }
 }
 
+/// The areas of `design` that are looked at, with their places and their settings of `rules`: automatic ones whose settings leave a
+/// background out, without a gradient, or a trim or a stop after them.
+fn looked_at<'d>(design: &'d Design, rules: &'d [Option<AutoParams>]) -> impl Iterator<Item = (usize, &'d Element, &'d AutoParams)> {
+    design.elements().iter().zip(rules).enumerate().filter_map(|(at, (element, rules))| {
+        let (Some(rules), Shape::Fill { gradient: None, .. }) = (rules, &element.shape) else { return None };
+        (rules.leaves_ground() && trim_or_stop_left_out(element).is_none()).then_some((at, element, rules))
+    })
+}
+
+/// Whether paper or a ground may show in `design`, by its colours and bounds alone: one that paper may have, one that 2 areas have, or
+/// an area that may run along enough of the box's `sides` to be a ground. No region is built for a design without any.
+fn may_show(design: &Design, rules: &[Option<AutoParams>], sides: &Envelope) -> bool {
+    let mut colours = Vec::new();
+    looked_at(design, rules).any(|(_, element, _)| {
+        let rgb = element.thread.color;
+        let known = is_paper(rgb) || colours.contains(&rgb);
+        colours.push(rgb);
+        known || most_along(&Envelope::of(&element.shape.path().points().collect::<Vec<_>>()), sides) > SHARE * whole(sides)
+    })
+}
+
+/// How far the box's `sides` run round it.
+fn whole(sides: &Envelope) -> f64 {
+    2.0 * (sides.max_x - sides.min_x + sides.max_y - sides.min_y)
+}
+
+/// The most that an area within `bounds` may run along the box's `sides`: along each that it reaches, as far as it goes.
+fn most_along(bounds: &Envelope, sides: &Envelope) -> f64 {
+    let wide = bounds.max_x.min(sides.max_x) - bounds.min_x.max(sides.min_x);
+    let high = bounds.max_y.min(sides.max_y) - bounds.min_y.max(sides.min_y);
+    let reached = [
+        (bounds.min_x <= sides.min_x, high),
+        (bounds.max_x >= sides.max_x, high),
+        (bounds.min_y <= sides.min_y, wide),
+        (bounds.max_y >= sides.max_y, wide),
+    ];
+    reached.iter().filter(|(reaches, _)| *reaches).map(|(_, along)| along).sum()
+}
+
 /// Whether paper may have the colour `rgb`.
 fn is_paper(rgb: Rgb) -> bool {
     Lab::from_rgb(rgb).is_paper()
@@ -449,7 +489,10 @@ fn holds(ground: &Polygon, part: &Polygon) -> bool {
 fn sheet_left_out(sheet: &Element) -> Diagnostic {
     let rgb = sheet.thread.color;
     let (what, hint) = if is_paper(rgb) {
-        ("plain paper round the picture", format!("turn `{IGNORE_BACKGROUND}` off (`stitch plan --set {IGNORE_BACKGROUND}=false`), or give the shape settings"))
+        (
+            "plain paper round the picture",
+            format!("turn `{IGNORE_BACKGROUND}` off (`stitch plan --set {IGNORE_BACKGROUND}=false`), or give the shape settings"),
+        )
     } else {
         ("ground of the picture", format!("leave `{PAPER}` as it is, without `{PAPER_ANY}`"))
     };
