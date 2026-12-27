@@ -17,6 +17,7 @@ pub mod offset;
 pub mod region;
 pub mod satin;
 pub(crate) mod simplify;
+pub(crate) mod stretch;
 pub(crate) mod strips;
 pub mod stroke;
 pub(crate) mod triangulation;

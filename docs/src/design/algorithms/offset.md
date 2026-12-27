@@ -155,5 +155,6 @@ half first. A guided fill's closed guide is offset as it is, as a line that ends
 is what shapely's `offset_curve` gives for a ring ([guided fill](guided.md#parallel-offset)).
 
 Building the edge costs work in proportion to the square of the ring's length: every piece is checked
-against every other, and its winding against every segment of the ring. A line of 1,000 points takes up
+against every other, and its winding against every segment of the ring. The boxes round 2 pieces are compared
+first, and most lie too far apart to look closer. That takes less time, and the work counted is the same. A line of 1,000 points takes up
 to about 17 million units of work for each offset.
