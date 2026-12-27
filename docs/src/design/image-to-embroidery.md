@@ -2977,11 +2977,17 @@ Now one question decides, the same for the lowest shape, for the paper round a p
 colour? A white, cream or light grey ground is left out, and any other sews.
 
 <!-- shot: auto-ground -->
+**the ground sewn, the default**
+
+![The logo sewn 2 ways on grey-blue cloth. Above, navy thread fills the whole ground round the gold ring, the letters O and D and the gold bar, and inside them. Below, only the ring, the red square, the letters and the bar are sewn, and the cloth shows everywhere else., the ground sewn, the default](../images/generated/auto-ground-1.png)
+
+**the ground left out, for cloth of its colour**
+
+![The logo sewn 2 ways on grey-blue cloth. Above, navy thread fills the whole ground round the gold ring, the letters O and D and the gold bar, and inside them. Below, only the ring, the red square, the letters and the bar are sewn, and the cloth shows everywhere else., the ground left out, for cloth of its colour](../images/generated/auto-ground-2.png)
 <!-- /shot -->
 
 **A choice.** White lettering on black is often meant for a black shirt, and no picture says so. So `SC-I0933` names the ground's
-colour, and `auto_paper=any` leaves it out. The cloth has the ground's colour then, so the ground goes inside outlines too, as white does
-at `inside`. It is one setting: in the `photo` style, which turns `auto_ignore_background` off, `any` leaves the backdrop out as well.
+colour, and `auto_paper=any` leaves it out. The cloth has the ground's colour then, so the ground goes inside outlines too, narrow strips of it as well. It is one setting: in the `photo` style, which turns `auto_ignore_background` off, `any` leaves the backdrop out as well.
 
 **What is a ground.** It lies round the picture as paper does ([the paper round a picture](#the-paper-round-a-picture)). A border
 drawn to the picture's edge does too. It is no wider than a satin column, so it isn't a ground. But a ground with a line round the picture

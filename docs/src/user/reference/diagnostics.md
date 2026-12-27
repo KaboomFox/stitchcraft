@@ -151,6 +151,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0930`](#sc-w0930) | Warning | Overlapping letters sewn apart |
 | [`SC-I0931`](#sc-i0931) | Info | Stops before the longest jump threads |
 | [`SC-I0932`](#sc-i0932) | Info | Frame sewn as rows |
+| [`SC-I0933`](#sc-i0933) | Info | Coloured ground sewn |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -1693,8 +1694,8 @@ they touch the picture's edge. It is left out, unless it switches `auto_ignore_b
 photo style does (`--style photo`), where the lowest shape is part of a traced photo. It is left out but
 for what shows of it inside the picture once the layers are flattened (SC-I0908): its parts that come
 no nearer than 0.5 mm to the design's sides, such as a white disc on a badge traced with its colours
-stacked, which sew, and which the message counts. A background is usually the fabric's own colour, and
-sewing it doubles the stitches and stiffens the design. A background that needs more work to find than
+stacked, which sew, and which the message counts. Only a background in white, cream or light grey is left out, as
+paper: sewing it doubles the stitches and stiffens the design. One in another colour sews (SC-I0933). A background that needs more work to find than
 the budget allows is sewn, and the message says so.
 
 To sew it, plan a photo with `--style photo`, or give it settings: in VectorCraft, apply StitchCraft's
@@ -2101,6 +2102,18 @@ either way, with stairs at the edges of a slanted or round frame.
 
 A clean picture gives clean frames: trace a PNG and not a JPEG, or fewer colours. A frame drawn as a line, a
 stroke with a width, is a satin column in any case.
+
+## SC-I0933
+
+**Info** — Coloured ground sewn
+
+The picture has a ground of its own colour that reaches its edges, such as a logo on a blue square. It is part
+of the picture, so it sews, and the message names its colour. Only a ground that plain paper may look like,
+white, cream or light grey, is left out (`SC-W0906`).
+
+A ground takes most of the stitches of such a design. For cloth that has its colour already, such as white
+lettering on black for a black shirt, set `auto_paper` to `any`: `stitch plan logo.png --set auto_paper=any`.
+The ground is left out then, in the holes of the letters and inside outlines too.
 
 ## SC-E1001
 

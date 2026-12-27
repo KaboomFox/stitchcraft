@@ -117,8 +117,7 @@ pub const IGNORE_BACKGROUND: &str = "auto_ignore_background";
 pub const PAPER: &str = "auto_paper";
 /// The value of [`PAPER`] that leaves out the paper a drawn outline encloses too.
 pub const PAPER_INSIDE: &str = "inside";
-/// The value of [`PAPER`] that leaves out all that [`PAPER_INSIDE`] does, and a ground of any colour in the same way: the cloth has
-/// the ground's colour.
+/// The value of [`PAPER`] that leaves out a ground of any colour, with all of its colour that outlines enclose: the cloth has it.
 pub const PAPER_ANY: &str = "any";
 /// The value of [`PAPER`] that leaves out no paper but the lowest shape, as of a picture cut out of its paper already.
 pub const PAPER_LOWEST: &str = "lowest";

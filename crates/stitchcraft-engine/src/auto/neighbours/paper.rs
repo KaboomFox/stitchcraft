@@ -29,8 +29,8 @@
 //! paper and the drawing, a shade from the paper, and they go with it (`REQ-AUTO-268`).
 //!
 //! **What a drawn outline encloses.** White with words or a drawing on it, inside a border or a seal's ring, is the design's, and
-//! sews. With `auto_paper` at `inside` or `any` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
-//! border is. With `lowest` no paper is looked for, and no window left out but for the lowest shape's.
+//! sews. With `auto_paper` at `inside` it is paper as well, unless it is no wider than a satin column, as a white ring beside a
+//! border is. With `any` the cloth has the ground's colour, so all that an outline encloses in it is bare. With `lowest` no paper is looked for, and no window left out but for the lowest shape's.
 //!
 //! **Work.** The search has the budget's work to itself. One that needs more leaves the picture as it is, which is said.
 
@@ -141,6 +141,17 @@ struct Window {
     small: bool,
 }
 
+/// What is left out of the areas in the paper's colour that an outline on the paper encloses ([the module](self)).
+#[derive(Clone, Copy, PartialEq)]
+enum Enclosed {
+    /// None of them.
+    Sews,
+    /// Those wider than a satin column.
+    Wide,
+    /// All of them.
+    All,
+}
+
 /// The parts of a design's automatic areas.
 struct Areas(Vec<Area>);
 
@@ -154,6 +165,11 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     let areas = Areas::of(design, rules, meter)?;
     let asked = rules.iter().flatten().next().map_or("", |rules| rules.auto_paper);
     let any = asked == PAPER_ANY;
+    let enclosed = match asked {
+        PAPER_ANY => Enclosed::All,
+        PAPER_INSIDE => Enclosed::Wide,
+        _ => Enclosed::Sews,
+    };
     let windows = areas.windows(meter)?;
     let mut paper = if background {
         areas.lowest(&Envelope::of(&sides.outline))
@@ -172,7 +188,7 @@ fn found(design: &Design, rules: &[Option<AutoParams>], background: bool, meter:
     // A picture cut out of its paper has no rims, and only the lowest shape goes.
     let mut rims = if asked == PAPER_LOWEST { Vec::new() } else { areas.rims(&paper, meter)? };
     let sheet = [&paper[..], &rims].concat();
-    let bare = areas.bare(&sheet, &windows, any || asked == PAPER_INSIDE, meter)?;
+    let bare = areas.bare(&sheet, &windows, enclosed, meter)?;
     if asked != PAPER_LOWEST {
         rims.extend(areas.rims(&bare, meter)?);
     }
@@ -234,7 +250,7 @@ impl Areas {
     /// wider than a satin column. A ground with a line round the picture on it is wider inside the line.
     fn ground(&self, design: &Design, inner: &Polygon, windows: &[Window], meter: &mut Meter) -> Result<Vec<usize>, Failed> {
         let ground = self.sheet(design, inner, |rgb| !is_paper(rgb), meter)?;
-        let inside = self.bare(&ground, windows, true, meter)?;
+        let inside = self.bare(&ground, windows, Enclosed::All, meter)?;
         for area in ground.iter().chain(&inside).filter_map(|at| self.0.get(*at)) {
             let widest = Mm::new(CORNER * area.widest.get()).unwrap_or(area.widest);
             if within(&area.part, widest, meter)? == Some(false) {
@@ -343,22 +359,22 @@ impl Areas {
         Ok(windows)
     }
 
-    /// The `windows` that show the `paper`: those of its colour in a shape that touches it. With `inside` the ground of its
-    /// colour that a shape on it encloses is paper too, when it is wider than a satin column, and so on inwards.
-    fn bare(&self, paper: &[usize], windows: &[Window], inside: bool, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
+    /// The `windows` that show the `paper`: those of its colour in a shape that touches it. What a shape on it encloses
+    /// in its colour is paper too as `enclosed` says, and so on inwards.
+    fn bare(&self, paper: &[usize], windows: &[Window], enclosed: Enclosed, meter: &mut Meter) -> Result<Vec<usize>, Failed> {
         let Some(rgb) = paper.first().and_then(|at| self.0.get(*at)).map(|area| area.rgb) else { return Ok(Vec::new()) };
         let mut sheet = paper.to_vec();
         loop {
             let before = sheet.len();
             for window in windows {
                 let (Some(around), Some(part)) = (self.0.get(window.around), self.0.get(window.part)) else { continue };
-                if part.rgb != rgb || sheet.contains(&window.part) || !(window.shows || inside) {
+                if part.rgb != rgb || sheet.contains(&window.part) || !(window.shows || enclosed != Enclosed::Sews) {
                     continue;
                 }
                 if !touches(&around.part, &self.parts(&sheet), meter)? {
                     continue;
                 }
-                if window.shows || within(&part.part, part.widest, meter)? == Some(false) {
+                if window.shows || enclosed == Enclosed::All || within(&part.part, part.widest, meter)? == Some(false) {
                     sheet.push(window.part);
                 }
             }
@@ -435,12 +451,12 @@ fn may_show(design: &Design, rules: &[Option<AutoParams>], sides: &Envelope) -> 
 }
 
 /// How far the box's `sides` run round it.
-fn whole(sides: &Envelope) -> f64 {
+pub(super) fn whole(sides: &Envelope) -> f64 {
     2.0 * (sides.max_x - sides.min_x + sides.max_y - sides.min_y)
 }
 
 /// The most that an area within `bounds` may run along the box's `sides`: along each that it reaches, as far as it goes.
-fn most_along(bounds: &Envelope, sides: &Envelope) -> f64 {
+pub(super) fn most_along(bounds: &Envelope, sides: &Envelope) -> f64 {
     let wide = bounds.max_x.min(sides.max_x) - bounds.min_x.max(sides.min_x);
     let high = bounds.max_y.min(sides.max_y) - bounds.min_y.max(sides.min_y);
     let reached = [

@@ -523,6 +523,14 @@ fn req_auto_264_a_design_without_a_colour_of_papers_or_one_that_2_areas_have_cos
         said.iter().filter(|said| said.code == Code::AutoBackground).count()
     };
     assert_eq!([&Thread::new(Rgb::new(0, 160, 0)), &RED, &WHITE].map(said), [0, 1, 1]);
+    // Of 2 colours side by side, one that reaches past the middle may be a ground, and is looked at (REQ-AUTO-269).
+    let halves = |at: f64| {
+        let halves = vec![area("left", &BLUE, &[&of((0.0, 0.0), (at, 30.0))]), area("right", &RED, &[&of((at, 0.0), (40.0, 30.0))])];
+        let design = Design::new(unbased(halves), DesignSettings::default()).unwrap();
+        let (_, said) = digitized(&design, &Budget { max_work: 5, ..Budget::DEFAULT });
+        said.iter().filter(|said| said.code == Code::AutoBackground).count()
+    };
+    assert_eq!([20.0, 21.0].map(halves), [0, 1]);
 }
 
 #[test]
@@ -570,7 +578,7 @@ fn diag_sc_i0933_a_ground_in_a_colour_that_paper_cannot_have_sews_and_is_named()
     );
     for lowest in [true, false] {
         assert_eq!(sewn(on_black(lowest)), (["ground", "letter", "ring", "window"].map(String::from).to_vec(), Vec::new()));
-        assert_eq!(grounds(on_black(lowest)), [told.clone()], "{lowest}");
+        assert_eq!(grounds(on_black(lowest)), std::slice::from_ref(&told), "{lowest}");
     }
     assert_eq!(Code::AutoGround.id(), "SC-I0933");
 }
@@ -597,7 +605,17 @@ fn req_auto_269_any_leaves_out_a_ground_of_any_colour_and_what_shows_it() {
         area("ring", &WHITE, &[&of((5.0, 5.0), (35.0, 25.0)), &hole((8.0, 8.0), (32.0, 22.0))]),
     ];
     assert_eq!(names(left_out(stacked)), ["ring"]);
-    // Of white paper it leaves out what `inside` does.
+    // A ring of the ground's colour goes though it is no wider than a satin column, and one of white paper's.
+    for (thread, ring) in [(&BLACK, &WHITE), (&WHITE, &BLUE)] {
+        let elements = vec![
+            area("ground", thread, &[&of((-8.0, -8.0), (58.0, 48.0)), &hole((2.0, 2.0), (48.0, 38.0))]),
+            area("ring", ring, &[&of((2.0, 2.0), (48.0, 38.0)), &hole((4.0, 4.0), (46.0, 36.0))]),
+            area("strip", thread, &[&of((4.0, 4.0), (46.0, 36.0)), &hole((7.0, 7.0), (43.0, 33.0))]),
+            area("patch", &RED, &[&of((7.0, 7.0), (43.0, 33.0))]),
+        ];
+        assert_eq!(names(left_out(elements)), ["patch", "ring"]);
+    }
+    // Of the seal's white paper it leaves out what `inside` does.
     for paper in [seal(), patch_on(&WHITE)] {
         assert_eq!(names(with(paper.clone(), PAPER, PAPER_ANY)), names(with(paper, PAPER, PAPER_INSIDE)));
     }

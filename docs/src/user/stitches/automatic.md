@@ -91,11 +91,19 @@ edges.
 **The picture**
 
 <!-- shot: auto-ground-picture -->
+![A logo on a navy ground that reaches the picture's edges. A gold square ring holds a red square. Beside it stand the letters O and D in white over a gold bar.](../../images/generated/auto-ground-picture.png)
 <!-- /shot -->
 
 **Sewn 2 ways**
 
 <!-- shot: auto-ground -->
+**the ground sewn, the default**
+
+![The logo sewn 2 ways on grey-blue cloth. Above, navy thread fills the whole ground round the gold ring, the letters O and D and the gold bar, and inside them. Below, only the ring, the red square, the letters and the bar are sewn, and the cloth shows everywhere else., the ground sewn, the default](../../images/generated/auto-ground-1.png)
+
+**the ground left out, for cloth of its colour**
+
+![The logo sewn 2 ways on grey-blue cloth. Above, navy thread fills the whole ground round the gold ring, the letters O and D and the gold bar, and inside them. Below, only the ring, the red square, the letters and the bar are sewn, and the cloth shows everywhere else., the ground left out, for cloth of its colour](../../images/generated/auto-ground-2.png)
 <!-- /shot -->
 
 The ground takes most of the stitches. When your cloth has its colour already, such as a black shirt for white lettering on
@@ -105,7 +113,7 @@ black, leave it out:
 stitch plan logo.png --set auto_paper=any -o logo.pes
 ```
 
-The ground goes then, and so does what shows of it in letters and inside outlines. `stitch plan` says `SC-I0933` when a
+The ground goes then, and so does all of its colour in letters and inside outlines. `stitch plan` says `SC-I0933` when a
 coloured ground sews, and names its colour and this choice. A border drawn to the picture's edge, up to 7 mm wide, isn't taken for a ground.
 In VectorCraft delete the ground's shape instead.
 
@@ -174,9 +182,9 @@ whole picture, and the hills with a tree and a path lie over it, with the sun.
 **Digitized with and without its sky**
 
 <!-- shot: auto-layered -->
-| logo style | photo style |
+| the sky left out, `auto_paper=any` | the sky sewn |
 |:-:|:-:|
-| ![The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with a thin jump thread from the sun to the hills that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., logo style](../../images/generated/auto-layered-1.png) | ![The landscape digitized automatically in the 2 styles. In the logo style the sky is left out as the picture's background, and the fabric shows above the hills round the sun and the tree, with a thin jump thread from the sun to the hills that the machine doesn't cut. In the photo style the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., photo style](../../images/generated/auto-layered-2.png) |
+| ![The landscape digitized automatically in the photo style, 2 ways. On the left the sky is left out, and the fabric shows above the hills round the sun and the tree. On the right the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., the sky left out, `auto_paper=any`](../../images/generated/auto-layered-1.png) | ![The landscape digitized automatically in the photo style, 2 ways. On the left the sky is left out, and the fabric shows above the hills round the sun and the tree. On the right the sky sews as a light blue tatami fill under the whole picture, and no fabric shows., the sky sewn](../../images/generated/auto-layered-2.png) |
 <!-- /shot -->
 
 On 9 photos traced in layers into 4 to 10 colours, the `photo` style left no more than 0.3 % of the

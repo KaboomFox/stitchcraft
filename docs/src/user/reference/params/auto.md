@@ -133,8 +133,8 @@ blunt, as wide as twice the pull compensation.
 ### `auto_ignore_background`
 
 **Leave out the background.** Whether the lowest shape is left out when it is the picture's background: an area under the
-other shapes that covers the whole design. A background is usually the fabric's own colour, and
-sewing it doubles the stitches and stiffens the design. What shows of it inside the picture sews
+other shapes that covers the whole design, in white, cream or light grey, as paper is. Sewing the paper
+doubles the stitches and stiffens the design. A background in another colour sews, unless `auto_paper` is `any`. What shows of it inside the picture sews
 still, as a white disc on a badge traced with its colours stacked does. Off, all of it that shows
 sews, as of any area.
 
@@ -745,12 +745,14 @@ whole, on the fill and on other lines, and wider, so that planning may have to t
 **Plain paper left out.** How much of a picture's plain paper is left out with its background: the white, cream or light grey
 round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture
 and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with
-words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest`
+words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. A ground of
+another colour is part of the picture and sews. `any` leaves that out too, for cloth of the
+ground's colour: white on black for a black shirt. `lowest`
 leaves out the background only when it is the lowest shape, which suits a picture cut out of its
 paper already. The design goes by the setting of its lowest automatic shape. With
-`auto_ignore_background` off, all of it is sewn.
+`auto_ignore_background` off, as in the `photo` style, all of it is sewn, unless this is `any`.
 
-- **Accepts:** one of `around` (Round the picture), `inside` (Inside outlines too), `lowest` (Only as the lowest shape)
+- **Accepts:** one of `around` (Round the picture), `inside` (Inside outlines too), `any` (A ground of any colour), `lowest` (Only as the lowest shape)
 - **Default:** `around`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
