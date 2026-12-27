@@ -3259,7 +3259,8 @@ What a user can do with this version, before its first release. The entries belo
 ### Fixed
 - The compatibility gate builds its contract tests with the crates VectorCraft patches, as VectorCraft does
   ([compatibility gate](docs/src/design/compatibility-gate.md)). VectorCraft's `main` from 2026-12-26 on does not
-  build without them, so the daily run failed there. The plug-ins did not change.
+  build without them, so the daily run failed there. The tests also fit the form in which VectorCraft's `main`
+  asks which effects a filter may give, and the code passes the lints of Rust 1.101. The plug-ins did not change.
 - M6.22: serde_json 1.0.157, for RUSTSEC-2026-0649 and RUSTSEC-2026-0650
   ([VectorCraft integration](docs/src/design/vectorcraft-integration.md#reading-vectorcraft-files-stitchcraft-vectorcraft)). A crafted
   `.vectorcraft` document that nests the JSON reader's raw-value key overflowed the stack of a small thread

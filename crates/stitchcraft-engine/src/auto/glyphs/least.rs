@@ -78,7 +78,7 @@ impl Crowding {
 
     /// The share of the thread in crowded columns: `None` for no thread.
     pub(crate) fn share(self) -> Option<f64> {
-        (self.all > 0.0).then(|| self.crowded / self.all)
+        (self.all > 0.0).then_some(self.crowded / self.all)
     }
 }
 

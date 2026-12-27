@@ -335,7 +335,7 @@ fn cornered(skeleton: &Skeleton, walked: &[Walked]) -> Vec<Walked> {
             };
             let (a, b) = (way(-1), way(1));
             let lengths = math::hypot(a.0, a.1) * math::hypot(b.0, b.1);
-            (lengths > 0.0).then(|| (a.0 * b.0 + a.1 * b.1) / lengths)
+            (lengths > 0.0).then_some((a.0 * b.0 + a.1 * b.1) / lengths)
         };
         // The corners, and of 2 corners that lie within twice the larger junction's size of each other, as
         // where a V ends flat, only the sharper: a column between them would be no longer than a junction.

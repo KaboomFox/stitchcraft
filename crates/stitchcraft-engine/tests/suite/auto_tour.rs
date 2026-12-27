@@ -70,7 +70,7 @@ fn direction(element: &Element) -> Option<i64> {
     let count = points.len() as f64;
     let (x, y) = points.iter().fold((0.0, 0.0), |(x, y), point| (x + point.x() / count, y + point.y() / count));
     let (dx, dy) = (x - MIDDLE.0, y - MIDDLE.1);
-    (math::hypot(dx, dy) > 5.0).then(|| (math::atan2(dy, dx).to_degrees().rem_euclid(360.0)).round() as i64 % 360)
+    (math::hypot(dx, dy) > 5.0).then_some((math::atan2(dy, dx).to_degrees().rem_euclid(360.0)).round() as i64 % 360)
 }
 
 /// The directions of the elements of `design` as digitizing sews them, of the thread `thread`, that are

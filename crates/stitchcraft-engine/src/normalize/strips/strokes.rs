@@ -632,7 +632,7 @@ fn unit(a: Point, b: Point) -> Option<Way> {
 /// `(x, y)` with length 1, or `None` for no length.
 fn unit_of((x, y): (f64, f64)) -> Option<Way> {
     let length = (x * x + y * y).sqrt();
-    (length > 0.0 && length.is_finite()).then(|| (x / length, y / length))
+    (length > 0.0 && length.is_finite()).then_some((x / length, y / length))
 }
 
 /// The sine of the angle between the ways `a` and `b`, 0 to 1.

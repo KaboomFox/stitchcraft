@@ -906,7 +906,7 @@ why = "on a closed line each way is then measured round the other way, so the 2 
 [[equivalent]]
 file = "crates/stitchcraft-engine/src/normalize/strips/columns.rs"
 mutant = "replace > with >= in cornered"
-line = "(lengths > 0.0).then(|| (a.0 * b.0 + a.1 * b.1) / lengths)"
+line = "(lengths > 0.0).then_some((a.0 * b.0 + a.1 * b.1) / lengths)"
 why = "a way of no length, past an open line's end, makes the cosine 0 over 0, which is not a number, and a cosine that is not a number is no corner, as no cosine is"
 
 [[equivalent]]

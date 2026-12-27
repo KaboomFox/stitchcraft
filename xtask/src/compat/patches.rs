@@ -65,8 +65,10 @@ mod tests {
     #[test]
     fn a_patch_from_a_folder_names_it_in_full() {
         let patches = patched("[patch.crates-io]\na = { path = \"vendor/a\" }\n\n[patch.crates-io.b]\npath = \"vendor/b\"\n");
-        assert_eq!(patches["crates-io"]["a"]["path"].as_str(), Some("/vc/vendor/a"));
-        assert_eq!(patches["crates-io"]["b"]["path"].as_str(), Some("/vc/vendor/b"));
+        for name in ["a", "b"] {
+            let path = patches["crates-io"][name]["path"].as_str().unwrap();
+            assert_eq!(Path::new(path), Path::new("/vc/vendor").join(name));
+        }
     }
 
     #[test]

@@ -55,7 +55,7 @@ pub(super) type Way = (f64, f64);
 pub(super) fn unit(a: Point, b: Point) -> Option<Way> {
     let (dx, dy) = (b.x() - a.x(), b.y() - a.y());
     let length = hypot(dx, dy);
-    (length > 1e-12).then(|| (dx / length, dy / length))
+    (length > 1e-12).then_some((dx / length, dy / length))
 }
 
 /// The dot product of 2 ways.

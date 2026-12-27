@@ -65,6 +65,9 @@ that stopped `main`'s build: its `craft-pathops` calls a method that only the pa
 the gate copies the table of the version under test into its copy of the manifest
 (`xtask/src/compat/patches.rs`), and the run says so.
 
+The host asks the caller which effect records a filter may give an object. Its releases hand that rule the
+records and the object, and `main` (`5b495e8287`) hands it the document first. The tests' rule fits both.
+
 The tests check:
 
 1. Each module installs (`vectorcraft_plugins::registry::install_bytes`), and its manifest is accepted
