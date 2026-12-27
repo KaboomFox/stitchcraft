@@ -62,7 +62,7 @@ impl Lab {
     /// Whether plain paper may have this colour: white, cream or light grey. Whether a picture's ground is its paper is the
     /// digitizer's to find, of a flat drawing's shapes and of a photo's pixels, and both go by this.
     pub fn is_paper(self) -> bool {
-        let creamy = self.b > 0.0 && self.a.abs() <= CREAMY * self.b;
+        let creamy = self.a.abs() <= CREAMY * self.b;
         self.l >= PAPER_LIGHT && self.chroma() <= if creamy { PAPER_CREAM } else { PAPER_GREY }
     }
 }

@@ -414,6 +414,9 @@ fn req_auto_268_a_thin_rim_of_nearly_the_papers_colour_round_the_drawing_is_left
         let (pale, grey) = (Thread::new(Rgb::new(225, 227, 242)), Thread::new(Rgb::new(209, 209, 209)));
         assert_eq!([&WHITE, &CREAM].map(|paper| self::names(rimmed(paper, &pale, (24.0, 0.4), lowest)).len()), [1, 2], "{lowest}");
         assert_eq!(self::names(rimmed(&WHITE, &grey, (24.0, 0.4), lowest)), ["patch", "strip"]);
+        // Nor is a shade that paper can't have, though it lies as near to a light grey one.
+        let [light, darker] = [221, 205].map(|level| Thread::new(Rgb::new(level, level, level)));
+        assert_eq!(self::names(rimmed(&light, &darker, (24.0, 0.4), lowest)), ["patch", "strip"], "{lowest}");
         // Only the lowest shape is left out where that is asked.
         let kept = self::names(with(rimmed(&CREAM, &WHITE, (24.0, 0.4), lowest), PAPER, PAPER_LOWEST));
         assert!(kept.contains(&"strip".to_string()), "{kept:?}");
