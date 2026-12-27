@@ -28,6 +28,7 @@ Commands:
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
   cutout      Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
   describe    Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
+  mcp         Serve these commands to an AI agent as tools, over MCP (the Model Context Protocol) on standard input and output. The agent reads and writes files only in the folders you name
   explain     Explain a diagnostic code, such as SC-W0702
   bug-report  Write a bug-report bundle that reproduces what StitchCraft does with a design, or replay one
   help        Print this message or the help of the given subcommand(s)
@@ -616,6 +617,27 @@ Arguments:
 Options:
   -h, --help
           Print help (see a summary with '-h')
+```
+
+## stitch mcp
+
+```text
+Serve these commands to an AI agent as tools, over MCP (the Model Context Protocol) on standard input and output. The agent reads and writes files only in the folders you name
+
+Usage: stitch mcp [OPTIONS] --read-root <FOLDER> --write-root <FOLDER>
+
+Options:
+      --read-root <FOLDER>
+          A folder the agent may read designs, pictures and fonts in, with the folders inside it. May be given several times
+
+      --write-root <FOLDER>
+          A folder the agent may write in, with the folders inside it. A file there of the name the agent gives is replaced. May be given several times
+
+      --vectorcraft-cli <PROGRAM>
+          VectorCraft's command line, which traces a picture; by default `vectorcraft-cli` on the PATH
+
+  -h, --help
+          Print help
 ```
 
 ## stitch explain

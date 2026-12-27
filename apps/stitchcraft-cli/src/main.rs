@@ -18,27 +18,8 @@ use std::io::{ErrorKind, IsTerminal, Write};
 use std::process::ExitCode;
 
 use clap::Parser;
-use stitchcraft_cli::cli::{Cli, Command};
-use stitchcraft_cli::commands::{self, Outcome, Status};
-
-fn run(cli: &Cli) -> Outcome {
-    match &cli.command {
-        Command::Plan(args) => commands::plan::run(args),
-        Command::Expand(args) => commands::expand::run(args),
-        Command::Lettering(args) => commands::lettering::run(args),
-        Command::Font(args) => commands::font::run(args),
-        Command::Testsheet(args) => commands::testsheet::run(args),
-        Command::Inspect(args) => commands::inspect::run(args),
-        Command::Preview(args) => commands::preview::run(args),
-        Command::Convert(args) => commands::convert::run(args),
-        Command::Profiles(report) => commands::profiles::run(report),
-        Command::Palette(args) => commands::palette::run(args),
-        Command::Cutout(args) => commands::cutout::run(args),
-        Command::Describe(args) => commands::describe::run(args),
-        Command::Explain { code, report } => commands::explain::run(code, report),
-        Command::BugReport(args) => commands::bug_report::run(args),
-    }
-}
+use stitchcraft_cli::cli::Cli;
+use stitchcraft_cli::commands::{self, Status};
 
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
@@ -55,7 +36,7 @@ fn main() -> ExitCode {
         }
     };
     // A panic is a bug in StitchCraft (the libraries deny them): reported, with a bundle for `plan`.
-    let outcome = commands::bug_report::guarded(&cli.command, || run(&cli));
+    let outcome = commands::bug_report::guarded(&cli.command, || commands::run(&cli.command));
     let status = written(&mut std::io::stdout(), &outcome.stdout, outcome.status);
     written(&mut std::io::stderr(), &outcome.stderr, status).into()
 }
@@ -82,6 +63,8 @@ fn written(out: &mut dyn Write, text: &str, status: Status) -> Status {
 
 #[cfg(test)]
 mod tests {
+    use stitchcraft_cli::cli::Command;
+
     use super::*;
 
     fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
@@ -258,9 +241,9 @@ mod tests {
 
     #[test]
     fn subcommands_dispatch() {
-        let out = run(&parse(&["explain", "SC-E0701"]).unwrap());
+        let out = commands::run(&parse(&["explain", "SC-E0701"]).unwrap().command);
         assert_eq!(out.status, Status::Done);
         assert!(out.stdout.starts_with("SC-E0701: Design does not fit the hoop"));
-        assert_eq!(run(&parse(&["profiles"]).unwrap()).status, Status::Done);
+        assert_eq!(commands::run(&parse(&["profiles"]).unwrap().command).status, Status::Done);
     }
 }

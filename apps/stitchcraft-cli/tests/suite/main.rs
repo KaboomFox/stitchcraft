@@ -13,6 +13,7 @@ mod auto_default;
 mod binary;
 mod expand;
 mod inspect_limits;
+mod mcp;
 mod names;
 mod pictures;
 mod reports;

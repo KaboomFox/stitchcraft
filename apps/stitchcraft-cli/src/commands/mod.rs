@@ -10,6 +10,7 @@ pub mod explain;
 pub mod font;
 pub mod inspect;
 pub mod lettering;
+pub mod mcp;
 pub mod palette;
 pub mod plan;
 pub mod preview;
@@ -27,7 +28,29 @@ use stitchcraft_formats::Decoded;
 use stitchcraft_plan::palette::{Palette, PaletteEntry, words};
 use stitchcraft_plan::{FormatId, MachineProfile, StitchPlan, Thread, TrimSupport};
 
+use crate::cli::Command;
 use crate::files::{self, Unwritten};
+
+/// Runs `command`.
+pub fn run(command: &Command) -> Outcome {
+    match command {
+        Command::Plan(args) => plan::run(args),
+        Command::Expand(args) => expand::run(args),
+        Command::Lettering(args) => lettering::run(args),
+        Command::Font(args) => font::run(args),
+        Command::Testsheet(args) => testsheet::run(args),
+        Command::Inspect(args) => inspect::run(args),
+        Command::Preview(args) => preview::run(args),
+        Command::Convert(args) => convert::run(args),
+        Command::Profiles(report) => profiles::run(report),
+        Command::Palette(args) => palette::run(args),
+        Command::Cutout(args) => cutout::run(args),
+        Command::Mcp(args) => mcp::run(args),
+        Command::Describe(args) => describe::run(args),
+        Command::Explain { code, report } => explain::run(code, report),
+        Command::BugReport(args) => bug_report::run(args),
+    }
+}
 
 /// What a command wants to say, and how the program ends.
 #[derive(Debug)]

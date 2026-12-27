@@ -20,6 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M2.13: `stitch mcp` serves an AI agent over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). Its tools are
+  `stitch`'s commands, and an answer has the command's report and a picture of the stitches. The agent reads and
+  writes only in the folders named when it is started, and can't choose a program to run.
 - M2.10: `stitch describe` says what `stitch` can do, as JSON, for a program or an agent that drives it (`REQ-CLI-050`):
   its commands with their arguments, its exit statuses, the embroidery parameters, the diagnostics and the machine
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
