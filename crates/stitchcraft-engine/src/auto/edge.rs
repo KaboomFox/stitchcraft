@@ -275,6 +275,10 @@ fn joined(pieces: &[Piece]) -> Vec<Point> {
             // The place whose way into the area is `a` from the one side and `b` from the other.
             let (x, y) = ((a * by - b * ay) / sin, (b * ax - a * bx) / sin);
             let (long, most) = (hypot(x, y), MITRE[usize::from(sin > 0.0)] * a.abs().max(b.abs()));
+            // Experiment: where the 2 sides move by different ways at a slight turn, their moved lines cross far along the edge: the
+            // corner moves no farther than it would if both moved by the farther way.
+            let even = a.abs().max(b.abs()) / ((1.0 + cos) / 2.0).max(1e-6).sqrt();
+            let most = if crate::xover("under") { most.min(1.05 * even) } else { most };
             if long > most { (x * most / long, y * most / long) } else { (x, y) }
         };
         ring.push(Point::new(at.x() + x, at.y() + y).unwrap_or(at));
