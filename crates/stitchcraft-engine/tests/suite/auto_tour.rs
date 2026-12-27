@@ -13,7 +13,7 @@ use stitchcraft_core::{Budget, Point, math};
 use stitchcraft_engine::auto::digitized;
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, Shape};
 use stitchcraft_plan::{StitchKind, StitchPlan, Thread};
-use stitchcraft_testkit::designs::{RED, along, capped, fill, in_place, outlined, polylines, stroke, widened};
+use stitchcraft_testkit::designs::{RED, along, capped, fill, in_place, outlined, polylines, stroke, whole_lines, widened};
 use stitchcraft_testkit::pictures::GOLD;
 
 /// The middle of the sun.
@@ -46,13 +46,13 @@ fn ray(degrees: f64) -> [(f64, f64); 2] {
 /// A line without settings along `rays`, 5.6 mm wide with round ends, in red.
 fn rays(id: &str, rays: &[[(f64, f64); 2]]) -> Element {
     let lines: Vec<&[(f64, f64)]> = rays.iter().map(<[(f64, f64); 2]>::as_slice).collect();
-    outlined(capped(widened(along(id, polylines(&lines), &RED, &[]), 5.6), Cap::Round))
+    whole_lines(outlined(capped(widened(along(id, polylines(&lines), &RED, &[]), 5.6), Cap::Round)))
 }
 
 /// The disc, 17.6 mm in radius, in gold, as a ring of 64 points.
 fn disc() -> Element {
     let ring: Vec<(f64, f64)> = (0..64).map(|k| at(f64::from(k) * 360.0 / 64.0, 17.6)).collect();
-    outlined(fill("disc", &[&ring], &GOLD, &[]))
+    whole_lines(outlined(fill("disc", &[&ring], &GOLD, &[])))
 }
 
 /// The sun with its rays in the directions `order`, as one path when `one`, and as a path each otherwise.

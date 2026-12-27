@@ -9,7 +9,7 @@
 
 use stitchcraft_core::{Budget, Code, Mm, Point, math};
 use stitchcraft_engine::PlanOutcome;
-use stitchcraft_engine::auto::{BEND_OPENED, CORNERS_MITRED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
+use stitchcraft_engine::auto::{BEND_OPENED, CLEAN_LINES, CORNERS_MITRED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
 use stitchcraft_engine::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::generators::satin::{BEND_OPEN, CLOSED_BENDS, POINT_TAPER, SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
@@ -17,7 +17,9 @@ use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::stroke::SHAPE_TOLERANCE;
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
-use stitchcraft_testkit::designs::{RED, along, automatic, capped, fill, messages, outlined, p, planned, polylines, rules, unbased, widened};
+use stitchcraft_testkit::designs::{
+    RED, along, automatic, capped, fill, messages, outlined, p, planned, polylines, rules, unbased, whole_lines, widened,
+};
 
 /// The needle points the design sews, in order.
 fn needle_points(outcome: &PlanOutcome) -> Vec<Point> {
@@ -75,9 +77,12 @@ fn in_a_fan(element: Element, width: f64) -> Element {
     Element { params, ..element }
 }
 
-/// The ordinary elements the automatic `element` sews as, in a design with the default settings.
+/// The ordinary elements the automatic `element` sews as, in a design with the default settings but for its lines, which sew
+/// as wide as their own pull asks (`auto_clean_lines` off), without that setting.
 fn made(element: &Element) -> Vec<Element> {
-    digitize(&outlined(element.clone()), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap().elements
+    let made = digitize(&whole_lines(outlined(element.clone())), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    let bare = |params: ParamSet| params.iter().filter(|(key, _)| *key != CLEAN_LINES).collect();
+    made.elements.into_iter().map(|element| Element { params: bare(element.params.clone()), ..element }).collect()
 }
 
 /// `element`, a stroke, turning its corners with `join`.

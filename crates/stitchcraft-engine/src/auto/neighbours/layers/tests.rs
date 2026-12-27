@@ -10,15 +10,17 @@ const NARROWEST: Mm = DesignSettings::MIN_SATIN_STROKE_WIDTH;
 
 #[test]
 fn the_summary_counts_the_areas_flattened_and_those_given_whole() {
-    assert!(summary(0, 0).is_none());
-    let said = |flattened, whole| summary(flattened, whole).map(|d| d.to_string()).unwrap_or_default();
-    assert_eq!(said(1, 0), "info SC-I0908: 1 area sews only what shows of it under the areas drawn over it.");
+    assert!(summary(0, 0, 0).is_none());
+    let said = |flattened, whole, cut| summary(flattened, whole, cut).map(|d| d.to_string()).unwrap_or_default();
+    assert_eq!(said(1, 0, 0), "info SC-I0908: 1 area sews only what shows of it under the areas drawn over it.");
     assert_eq!(
-        said(2, 3),
+        said(2, 3, 0),
         "info SC-I0908: 2 areas sew only what shows of them under the areas drawn over them. 3 areas are digitized whole under the areas \
          that fill their holes, which sew after them."
     );
-    assert_eq!(said(0, 1), "info SC-I0908: 1 area is digitized whole under the areas that fill its holes, which sew after it.");
+    assert_eq!(said(0, 1, 0), "info SC-I0908: 1 area is digitized whole under the areas that fill its holes, which sew after it.");
+    assert_eq!(said(0, 0, 1), "info SC-I0908: 1 line sews only what shows of it.");
+    assert!(said(1, 0, 2).ends_with("drawn over it. 2 lines sew only what shows of them."), "{}", said(1, 0, 2));
 }
 
 /// An automatic area's layer whose region as drawn is `parts`, with the default settings of the rules.

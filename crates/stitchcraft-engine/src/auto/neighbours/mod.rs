@@ -12,7 +12,8 @@
 //! 2. **Layers** ([`layers`]). A stacked colour is hidden in part by the colours over it, and an area with
 //!    details on it would split into narrow columns between them. Before anything is digitized, each area is
 //!    given what shows of it, and an area wider than a satin column somewhere is given whole under the
-//!    details in its holes and moved back before them in paint order (`SC-I0908`).
+//!    details in its holes and moved back before them in paint order (`SC-I0908`). A line that a person drew is cut to what shows of it
+//!    ([`strokes`]).
 //! 3. **Specks** ([`specks`]). Noise in the picture leaves areas of a pixel or two. A fill smaller than the
 //!    smallest area sews a knot, and a hole where it was shows fabric. Each speck goes into the automatic
 //!    area it shares the longest edge with. One that shares none sews as drawn when it is a letter's piece,
@@ -63,6 +64,7 @@ mod outline;
 mod paper;
 mod specks;
 mod stopped;
+mod strokes;
 mod under;
 
 pub(super) use background::{Background, background, left_out};
@@ -767,7 +769,7 @@ fn paints(element: &Element, stitch_type: StitchType, rails: &mut Option<Option<
             Ok(Some((Kind::Column, joined(between(&rails, meter)).map_err(unfound)?)))
         }
         (Shape::Stroke { path, width, join, cap }, _) => {
-            let style = Style { width: *width, join: *join, cap: *cap, split: false };
+            let style = Style { width: *width, join: *join, cap: *cap, split: false, slim: false };
             stroked(path, style, meter).map_err(|failed| said(failed, Code::AutoOrder, "what this line covers", KEPT))
         }
     }

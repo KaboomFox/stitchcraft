@@ -1,6 +1,6 @@
 # Image to embroidery
 
-<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
+<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/normalize/stretch.rs, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
@@ -684,6 +684,67 @@ finely, 4.35 at the most. Whether 0.4 mm is enough on cloth, only [a sewn piece]
 
 2 other ways were tried and left out. A lower limit for the [cap](#the-cap-and-satin-columns) cut points off the frames'
 own satin. With one frame going only 0.3 mm under the next, gaps opened at rounded corners.
+
+### Lines sew clean
+
+Since M13.127 a line that a person drew sews only where it shows (`REQ-AUTO-258` to `REQ-AUTO-261`, `auto_clean_lines`, on
+by default). The code is `stitchcraft_engine::auto::neighbours::strokes`, and `auto::neighbours::under` for the fills.
+
+People draw what other shapes hide. A line runs on under the shape beside it, 2 rooms' outlines share a wall, a path goes
+back over itself, and a shape has a border in its own colour exactly under its black outline. On the screen none of that
+shows. Sewn, it was one satin column on another, on a fill. That is over the owner's limit of 4 fills, so planning pulled
+stitches in and took thread out, and it took it from the column on top. That was the fault seen first on drawings
+with outlines: a ragged edge with the colour below looking out.
+
+A drawing with each of these, with the setting off and on:
+
+<!-- shot: auto-clean-lines -->
+| every line sewn whole, as before | clean lines, the default |
+|:-:|:-:|
+| ![An arch, a sign and other shapes with thick outlines, sewn 2 ways. With every line whole, yellow stitches look out past the arch's black outline and gaps show in the white bars, where planning took thread out of 2 columns on each other. With clean lines the outlines and the bars are whole and a little slimmer, and the arch's own border sews as part of its fill., every line sewn whole, as before](../images/generated/auto-clean-lines-1.png) | ![An arch, a sign and other shapes with thick outlines, sewn 2 ways. With every line whole, yellow stitches look out past the arch's black outline and gaps show in the white bars, where planning took thread out of 2 columns on each other. With clean lines the outlines and the bars are whole and a little slimmer, and the arch's own border sews as part of its fill., clean lines, the default](../images/generated/auto-clean-lines-2.png) |
+<!-- /shot -->
+
+- **What is hidden isn't sewn.** The [layers](#neighbours) find what shows of a line as they do for an area. A line is hidden where shapes drawn after it
+  cover its whole width, and where a line of its own colour lies already. It sews on for 0.6 mm there, so that no cloth
+  opens, and that end has no cap. A gap too short to save a millimetre is sewn through, so a line that crosses
+  another isn't cut. A piece keeps the curves the line is drawn with (`stitchcraft_engine::normalize::stretch`).
+- **A line that goes back over itself sews once.** It starts where it folds. A short way back, as in a mouth drawn 2 mm
+  wide, is left out.
+- **A fill's own border is part of the fill.** What shows of it joins the fill's region, and the rows cover it.
+- **A fill is cut away under a line on it.** It stays 0.6 mm under the line's edge. The rows pull in by about 0.4 mm. Of 0.4, 0.6 and
+  0.8 mm, 0.6 made planning take out the least satin. It also leaves some room for a stronger pull. A fill drawn to the middle of its outline no longer looks out past the outline either.
+  `auto_column_overlap_mm` sets another length.
+- **A line is hardly widened for the pull**, by 0.15 mm on each side at the most. By its own share a line 2.5 mm wide sewed 3 mm wide, and
+  now it sews 2.8.
+
+A [frame of a traced picture](#frames-sew-as-satin) sews as before, and so does every picture traced in flat colours.
+
+Measured on 2026-12-27 against `main` at `944d8645`, on 60 drawings made by people under open licences, half of them with
+outlines. Each was sewn at 3 sizes, and 32 to 33 of the 60 change:
+
+| Measure | 40 mm, before and now | 90 mm | 120 mm |
+|---|---:|---:|---:|
+| satin on top that planning took out | 1,826, 40 mm | 8,678, 106 mm | 15,255, 196 mm |
+| points of satin that planning pulled in | 1,401, 232 | 3,294, 296 | 4,428, 266 |
+| plans above 4 fills, by planning's measure | 2, 0 | 9, 0 | 9, 0 |
+| cloth above 4 fills, read at places 0.1 mm apart | 65, 11 mm² | 136, 5 mm² | 176, 4 mm² |
+| thread outside the drawing | 370, 324 mm² | 1,695, 1,268 mm² | 3,014, 2,072 mm² |
+| jumps of 3 mm or longer in the same thread | 165, 165 | 255, 261 | 303, 316 |
+| cloth left bare | 540, 541 mm² | 2,612, 2,646 mm² | 4,653, 4,748 mm² |
+| the same with the thread pulled in by 0.4 mm | 595, 599 mm² | 2,744, 2,808 mm² | 4,879, 5,017 mm² |
+
+326 plans of logos and patches, 85 pages of words and 24 photos laid flat sew the same file, byte for byte. Of 154 other
+drawings 11 change, all with slimmer borders, and none is newly above 4 fills. The experiment behind the rules was judged blind on 49 pairs together
+with 2 rules that M13.128 adds. On 29 the new way was better and on 17 level. On 3 it was worse, each time for its jumps.
+
+What gets worse: up to 4 % more jumps of 3 mm or longer, since pieces of lines start and end elsewhere. When the thread
+pulls in by 0.4 mm, up to 3 % more cloth shows. In the experiment all of it was the outer tenth of a millimetre of the lines themselves. There is less to
+spare for a stronger pull. On the face of TS-13C no edge between a fill and its line opens up to a pull of 0.7 mm. At
+0.8 mm 7 % of their length opens and at 1 mm 31 %, where with whole lines none did. A line sews narrower than it did,
+and only [a sewn piece](../plan/machine-testing.md) can tell whether 0.15 mm makes up for the pull.
+
+2 other ways were tried and left out. A fill that stops at the middle of its line piled its rows' turns there. One that
+stops short of the line's far edge sewed thicker than one cut inside the near edge.
 
 ### Letters joined at their foot
 
@@ -1805,10 +1866,11 @@ across it. Fills keep the tatami fill's defaults, underlay included.
 A part's column has a pull compensation of 0.4 mm, a setting of its own (`auto_pull_compensation_mm`). A
 stroke's column has that of its width, the rule a glyph's column goes by (`REQ-FONT-058`, M13.92): on each side
 a tenth of its width, up to `auto_pull_compensation_mm` and 0.1 mm at the least. Nothing is sewn against a
-stroke's sides, and a narrow column pulls in less than a wide one.
+stroke's sides, and a narrow column pulls in less than a wide one. Since M13.127 a line's column has 0.15 mm at the most
+([lines sew clean](#lines-sew-clean)), and the numbers here are from before that.
 
 <!-- shot: auto-outlines -->
-![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end a tenth of its width past the stroke's edges on both sides, 0.15 mm on the star and 0.24 mm on the square.](../images/generated/auto-outlines.png)
+![A blue star outline 1.5 mm wide and a red square outline 2.4 mm wide, drawn as strokes, as they sew on cream: each a satin column whose stitches run across the stroke. Their corners are mitred: the stitches lie square to each side and get shorter into the corner. Each column's stitches end 0.15 mm past the stroke's edges on both sides.](../images/generated/auto-outlines.png)
 <!-- /shot -->
 
 Measured on 2026-12-13 on outlines drawn as strokes, each sewn beside the stroke as a browser paints it, 20
@@ -2706,7 +2768,8 @@ shape is taken as it is sewn: across a line narrower than the overlap, an area r
    the shapes that sew. A part's line or column covers its part, and isn't cut away itself. It sews
    nothing when the areas, and the lines and columns of other shapes' parts, sewn after it cover the part
    whole, and it sews whole when they cover the part in places. A satin column or a line digitized from a
-   stroke and sewn after an area goes over it, and the area is sewn whole under it. Cutting a fill round
+   stroke and sewn after an area goes over it, and the area is sewn whole under it, but under a line's satin column it is
+   [cut away as well](#lines-sew-clean). Cutting a fill round
    small letters adds stitches and can leave gaps
    ([Inkscape forum](https://inkscape.org/forums/embroidery/techniques-for-making-text-on-top-of-a-fill-more-crisp/)).
    `SC-I0904` counts the areas that reach under others and those cut away. It also names each area cut away
@@ -3429,11 +3492,11 @@ instead, from 0 to 2 mm (`auto::neighbours::under`):
 - A wide column whose stitches split ([wide columns](#wide-columns)) is such a column too, and the area
   under it keeps the setting there as well.
 - Empty, the default, the setting is the area's overlap, and a value above the overlap reads as the
-  overlap. The area is then taken as before the setting, step for step, and every design sews as it did. The exception,
-  since M13.125, is [a frame that touches another](#the-ground-under-frames-that-touch).
+  overlap. The area is then taken as before the setting, step for step, and every design sews as it did. The exceptions
+  are [a frame that touches another](#the-ground-under-frames-that-touch), since M13.125, and [a drawn line](#lines-sew-clean), since M13.127.
 
-The setting leaves every other overlap as it was. Under an area, under a part's running line, and under a satin column drawn as a
-stroke, a person's own or lettering's, the area reaches as far as before. The base layer, the cap, and a
+The setting leaves every other overlap as it was, but for that under a drawn line's column. Under an area, under a part's running line, and under a satin column that is
+a person's own or lettering's, the area reaches as far as before. The base layer, the cap, and a
 column's reach past its rails stay as they were. A part's column that sews before an area beside it reaches
 past its rail under the area instead, and the setting doesn't apply there. The sewing order chooses that
 freely where the 2 don't overlap once the layers are flattened. On a test piece of navy and orange fills
