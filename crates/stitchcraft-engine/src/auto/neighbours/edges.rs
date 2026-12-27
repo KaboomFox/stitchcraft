@@ -1,19 +1,20 @@
 //! The areas' edges moved to where the needle goes down (`auto::edge`), once each lies beside its neighbours as it sews.
 
+use std::collections::BTreeSet;
+
 use stitchcraft_core::{Budget, Code, Diagnostic};
 
 use super::super::{edge, letters, openings};
 use super::outline::{covered, covering};
 use super::{Failed, Kind, Shapes, envelope};
-use crate::generators::tatami::EDGE_RUN;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
 
 /// Moves the edges of each automatic area of `shapes` ([`edge::moved`]), but where a shape sewn after it covers them, each with
-/// `budget`'s work, and finds which pieces of rows get a run along them; and `SC-I0904` for each area that needed more, which
+/// `budget`'s work, and finds which pieces of rows are bold enough for a run along them; and `SC-I0904` for each area that needed more, which
 /// sews to its drawn edge.
-pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> Vec<Diagnostic> {
-    let mut said = Vec::new();
+pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, Vec<Diagnostic>) {
+    let (mut said, mut bold) = (Vec::new(), BTreeSet::new());
     let small = small(shapes, budget);
     let mut made: Vec<(usize, Vec<Polygon>)> = Vec::new();
     for index in 0..shapes.len() {
@@ -22,11 +23,8 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> Vec<Diagnostic> {
         };
         let by = edge::inset(rules) - if small.get(index).copied().unwrap_or(false) { edge::SMALLER } else { 0.0 };
         let outlined = rules.auto_fill_outline && (!shapes.rows(index) || edge::bold(&region));
-        if outlined
-            && shapes.rows(index)
-            && let Some(element) = shapes.elements.get_mut(index)
-        {
-            element.params.set(EDGE_RUN, "true");
+        if outlined && shapes.rows(index) {
+            bold.insert(index);
         }
         if by == 0.0 {
             continue;
@@ -47,7 +45,7 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> Vec<Diagnostic> {
     for (index, parts) in made.into_iter().filter(|(_, parts)| !parts.is_empty()) {
         shapes.set_region(index, parts);
     }
-    said
+    (bold, said)
 }
 
 /// Which elements of `shapes` are letters of a word no taller than [`edge::SMALL`], by its tallest letter.

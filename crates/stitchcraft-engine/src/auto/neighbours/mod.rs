@@ -238,11 +238,14 @@ pub(super) fn beside(
     let stops = stopped.map(|again| again.stopped = Some(Stopped { turns, areas: stopped::areas(&shapes, &ordered.overlaps) })).is_some();
     // An area's edge shows where no shape sewn after it covers it: found in the order they sew, on the edges as
     // they are sewn.
+    let mut bold = BTreeSet::new();
     if !stops {
         said.extend(under::reached(&mut shapes, budget, whole));
-        said.extend(edges::moved(&mut shapes, budget));
+        let (which, unmoved) = edges::moved(&mut shapes, budget);
+        said.extend(unmoved);
+        bold = which;
     }
-    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
+    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, &bold, budget) } else { Default::default() };
     said.extend(unfound);
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());

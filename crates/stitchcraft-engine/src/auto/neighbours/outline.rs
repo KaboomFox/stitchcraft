@@ -35,6 +35,8 @@
 //!   Finding where an outline ends costs a unit for each corner of what the next element offers, for each end
 //!   or corner looked at. An area that needs more sews no outline, and that is said (`SC-I0904`).
 
+use std::collections::BTreeSet;
+
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, near};
@@ -66,24 +68,24 @@ pub(super) const FILL_BRIDGE: f64 = 12.0;
 
 /// For each automatic area of `shapes` whose edge shows somewhere, in the order they sew, its id and the lines
 /// of its outline, each area with `budget`'s work to itself; and `SC-I0904` for each area that needed more,
-/// which sews no outline.
-pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId, Vec<Line>)>, Vec<Diagnostic>) {
+/// which sews no outline. Of the areas that sew rows, only the `bold` ones have one.
+pub(super) fn outlines(shapes: &mut Shapes, bold: &BTreeSet<usize>, budget: &Budget) -> (Vec<(ElementId, Vec<Line>)>, Vec<Diagnostic>) {
     let (mut found, mut said) = (Vec::new(), Vec::new());
     for index in 0..shapes.len() {
         let (Some(id), Some(region)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec)) else { continue };
-        // A piece of rows sews its own where its strokes are bold (`auto::edge`).
-        if shapes.rows(index) {
+        let rows = shapes.rows(index);
+        if rows && !bold.contains(&index) {
             continue;
         }
         match shown(shapes, index, &region, &mut budget.meter()) {
-            Ok(lines) if lines.is_empty() => {}
+            Ok((lines, _)) if lines.is_empty() => {}
             // Each part sews its own edge after its rows where all of it shows: a second round of the parts would cost a thread each.
-            Ok(lines) if region.len() > 1 && lines.len() == region.iter().flat_map(Polygon::rings).count() && lines.iter().all(|line| line.closed) => {
+            Ok((_, true)) if rows || region.len() > 1 => {
                 if let Some(element) = shapes.elements.get_mut(index) {
                     element.params.set(EDGE_RUN, "true");
                 }
             }
-            Ok(lines) => found.push((id, lines)),
+            Ok((lines, _)) => found.push((id, lines)),
             Err(failed) => {
                 let (finding, consequence) = ("where this area's edge meets the shapes sewn after it", "it sews no outline");
                 said.push(failed.said(Code::AutoUnder, finding, consequence, budget.max_work, id));
@@ -94,15 +96,22 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
 }
 
 /// The lines of the outline of the automatic area `index` of `shapes`, whose region is `region`: its edge
-/// outside the shapes sewn after it and the other elements of its own shape, with `meter`'s work.
-fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<Vec<Line>, Failed> {
+/// outside the shapes sewn after it and the other elements of its own shape, with `meter`'s work; and whether they are its
+/// edge whole, but for rings that lie hidden and are no longer than [`FILL_BRIDGE`].
+fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<(Vec<Line>, bool), Failed> {
     let (parts, fills) = covering(shapes, index, region, false, meter)?;
     let covering: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
-    let mut lines = Vec::new();
+    let (mut lines, mut whole) = (Vec::new(), true);
     for ring in region.iter().flat_map(Polygon::rings) {
-        lines.extend(uncovered(ring, &covering, fills, meter)?);
+        let found = uncovered(ring, &covering, fills, meter)?;
+        whole &= match found.as_slice() {
+            [] => Line { points: ring.to_vec(), closed: false }.length() <= FILL_BRIDGE,
+            [line] => line.closed,
+            _ => false,
+        };
+        lines.extend(found);
     }
-    Ok(lines)
+    Ok((lines, whole))
 }
 
 /// What covers the edge of the automatic area `index` of `shapes`, whose region is `region`: the shapes sewn after it near it,

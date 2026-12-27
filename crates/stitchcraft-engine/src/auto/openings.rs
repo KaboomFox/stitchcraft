@@ -133,6 +133,21 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
                 element.params.set(ROWS_ORDER, IN_SECTIONS);
             }
         }
+        if let Some(x) = std::env::var("X_SPACE").ok().and_then(|x| x.parse::<f64>().ok()) {
+            for part in word {
+                let Some(element) = elements.get_mut(part.at) else { continue };
+                let grid = Grid { angle: if closes { 90.0 } else { 0.0 }, spacing: LOOKED, end_spacing: None };
+                let (mut long, mut count) = (0.0, 0.0);
+                for segment in laid(&part.area, &grid, meter).unwrap_or_default().iter().flat_map(|row| &row.segments) {
+                    long += segment.start.distance(segment.end);
+                    count += 1.0;
+                }
+                let spacing = (x * count / long).clamp(LOOKED, 0.4);
+                if spacing > LOOKED {
+                    element.params.set("row_spacing_mm", format!("{spacing:.3}").as_str());
+                }
+            }
+        }
         for (at, [from, to]) in joins {
             if let Some([before, after]) = elements.get_mut(at..at + 2)
                 && before.hints.end.is_none()
