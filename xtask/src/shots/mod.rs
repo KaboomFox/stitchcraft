@@ -15,6 +15,9 @@
 //! (`picture.rs`): a design's areas filled flat in their colours, or a photo drawn in code. They are
 //! compared byte for byte too.
 //!
+//! `likeness` shots are the likeness gate's pictures of its drawings, `drawing`: as drawn, as sewn and with the
+//! faults marked (`crate::likeness`). They are compared byte for byte.
+//!
 //! `differential` shots show how the Ink/Stitch differential lays out a case's picture, drawn from 2 of
 //! StitchCraft's plans of one design, its `sides`, each labelled with what it is
 //! (`crate::conformance::differential::example`). No file Ink/Stitch wrote is in the repository
@@ -74,7 +77,7 @@ struct ShotsFile {
 pub struct Shot {
     /// The image's name: `images/generated/<id>.png`, or `images/photos/<id>.<ext>`.
     pub id: String,
-    /// How it is made: `stitch`, `picture`, `differential`, `vectorcraft-render`, `vectorcraft-ui` or `photo`.
+    /// How it is made: `stitch`, `picture`, `likeness`, `differential`, `vectorcraft-render`, `vectorcraft-ui` or `photo`.
     pub kind: String,
     /// The alternative text; pages that show the image use it.
     #[serde(default)]
@@ -97,6 +100,9 @@ pub struct Shot {
     /// `picture` shots: or else a picture drawn in code, by its name, such as `pear`.
     #[serde(default)]
     pub picture: Option<String>,
+    /// `likeness` shots: the drawing of the likeness gate, by its name, such as `badge`.
+    #[serde(default)]
+    pub drawing: Option<String>,
     /// `stitch` shots of a design: one image per panel. Without panels, the design is drawn once, as it is.
     #[serde(default)]
     pub panels: Vec<Panel>,
@@ -276,6 +282,10 @@ pub fn run(check_only: bool, vectorcraft: bool) -> Result<(), String> {
                 Ok(png) => keep(&root, &shot.id, &png, check_only, &mut findings, Same::Bytes),
                 Err(e) => findings.error(format!("shot `{}`: {e}", shot.id)),
             },
+            crate::likeness::SHOT => match crate::likeness::shot(shot.drawing.as_deref().unwrap_or_default()) {
+                Ok(png) => keep(&root, &shot.id, &png, check_only, &mut findings, Same::Bytes),
+                Err(e) => findings.error(format!("shot `{}`: {e}", shot.id)),
+            },
             crate::conformance::differential::SHOT => {
                 let made = differential(&root, shot);
                 match made {
@@ -316,6 +326,9 @@ fn foreign(shot: &Shot) -> Vec<String> {
     }
     if shot.picture.is_some() && shot.kind != picture::KIND {
         found.push("`picture` is a picture shot's".to_string());
+    }
+    if shot.drawing.is_some() {
+        found.push("`drawing` is a likeness shot's".to_string());
     }
     if shot.fabric.is_some() && shot.kind != "stitch" {
         found.push("`fabric` is a stitch shot's".to_string());
@@ -629,6 +642,7 @@ mod tests {
             fixture: fixture.map(str::to_string),
             file: None,
             picture: None,
+            drawing: None,
             panels,
             auto: false,
             allow: Vec::new(),
@@ -661,6 +675,7 @@ mod tests {
         assert_eq!(foreign(&shot("kind = \"picture\"\nplugins = [\"fill\"]")), [refused]);
         assert!(foreign(&shot("kind = \"stitch\"\nfixture = \"docs/fixtures/wave.svg\"")).is_empty());
         assert_eq!(foreign(&shot("kind = \"stitch\"\npicture = \"pear\"")), ["`picture` is a picture shot's"]);
+        assert_eq!(foreign(&shot("kind = \"stitch\"\ndrawing = \"badge\"")), ["`drawing` is a likeness shot's"]);
         assert!(foreign(&shot("kind = \"picture\"\npicture = \"pear\"")).is_empty());
         assert_eq!(foreign(&shot("kind = \"picture\"\npicture = \"pear\"\nfabric = \"#000000\"")), ["`fabric` is a stitch shot's"]);
         assert!(foreign(&shot("kind = \"stitch\"\nsheet = \"TS-01\"\nfabric = \"#000000\"")).is_empty());

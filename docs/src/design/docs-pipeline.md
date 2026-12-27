@@ -49,7 +49,7 @@ a generated page by the generator that writes it, so a page that only says it is
 one written by hand. The conformance report is not a page of the book: `cargo xtask conformance` writes it
 to `target/conformance/`, and CI shows it in the job summary.
 
-## Images: five kinds, each reproducible
+## Images: six kinds, each reproducible
 
 Every image in the docs is declared in `docs/shots.toml` with an id, a kind and how to make it. Pages
 reference `images/generated/<id>.png`, or a photo in `images/photos/`. An image at any other path fails the
@@ -59,6 +59,7 @@ docs check, whatever its file name.
 |---|---|---|---|
 | `stitch` | `stitchcraft-render` ([rendering](rendering.md)) from a test sheet, or from a design the engine plans, an SVG file or a VectorCraft document | **exact bytes** (rendering is deterministic) | Stitch-type illustrations, parameter comparisons, diagnostics examples. `fabric = "#000000"` draws one on fabric of that colour instead of the style's own (`REQ-RND-003`) |
 | `picture` | xtask (`xtask/src/shots/picture.rs`) fills a design's areas flat in their colours. It draws a PNG file on white too, and the pear's photo in code | **exact bytes** | The pictures [automatic digitizing](../user/stitches/automatic.md) starts from |
+| `likeness` | xtask (`xtask/src/likeness.rs`): a `drawing` of the [likeness gate](likeness-gate.md) as drawn, as sewn and with its faults marked | **exact bytes** | What the gate's picture of a failed drawing looks like |
 | `vectorcraft-render` | `vectorcraft-cli` of the pinned stable release, with the plug-in's modules installed: the canvas after the shot's `steps`, exported as PNG at `scale` pixels per point | perceptual tolerance (≤ 0.2 % of pixels differing by more than 8/255 in a channel, and ≤ 8 of them in any square of 16 pixels a side) | How the previews look in VectorCraft's canvas, without its window |
 | `vectorcraft-ui` | VectorCraft's window, of the same release, with the document `vectorcraft-cli` drew. The shot's menu path and the family's row are pressed through the accessibility tree, and the screenshot is cropped to the menus, the dialog or the panel | the same tolerance | Menus and dialogs, in a desktop without a screen ([VectorCraft's window in CI](#vectorcrafts-window-in-ci)) |
 | `photo` | a person, of a real sew-out | presence + metadata record (machine, fabric, commit, checkpoint) | Never regenerated; listed with their sew-out report |

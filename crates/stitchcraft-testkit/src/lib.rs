@@ -10,6 +10,8 @@
 //! - [`reach`]: a program a test starts named as that test's, for the list of what the suite has to run.
 //! - [`satins`]: satin columns sewn as an element is, and their needle points read back in pairs.
 //! - [`plans`]: canonical stitch plans behind the format golden files.
+//! - [`drawings`]: drawings of our own, written as SVG files and drawn on a grid, and how the thread sewn of one
+//!   differs from it, which `cargo xtask likeness` holds to its records.
 //! - [`equivalence`]: when two plans make a machine do the same thing (round-trip tests).
 //! - [`inkstitch`]: a design's elements as an SVG file Ink/Stitch reads, with their parameters, so the
 //!   Ink/Stitch differential sews what automatic digitizing makes of a test sheet in both programs.
@@ -38,6 +40,7 @@
 
 pub mod degenerate;
 pub mod designs;
+pub mod drawings;
 pub mod equivalence;
 pub mod fabric;
 pub mod fonts;

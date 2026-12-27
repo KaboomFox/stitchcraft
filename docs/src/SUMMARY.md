@@ -117,6 +117,7 @@
   - [Guardrails](design/guardrails.md)
   - [Documentation pipeline](design/docs-pipeline.md)
   - [The before and after sheet](design/before-after-sheet.md)
+  - [The likeness gate](design/likeness-gate.md)
   - [Ink/Stitch compatibility contract](design/inkstitch-compat-contract.md)
   - [Decision records](design/adr/README.md)
     - [0001 Licence and clean room](design/adr/0001-license-and-clean-room.md)

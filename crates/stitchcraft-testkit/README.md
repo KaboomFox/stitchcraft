@@ -49,6 +49,10 @@ the `fabric` module. It draws each one too, for `web/sheet.py` (`docs/src/design
 (`stitchcraft_plan::thickness`), which gives the grid's pixel and the thread's width to `metrics` too. The
 example `sheet` writes the thickest spot, the area at 3 fills or more and the most needle points.
 
+**Since M13.130:** `drawings` holds the drawings of the likeness gate, each written as an SVG file and drawn on
+a grid, and measures how sewn thread differs from them (`docs/src/design/likeness-gate.md`).
+`cargo xtask likeness` holds the numbers to their records.
+
 **Status:** grows with every milestone. Design: `docs/src/design/conformance.md`.
 
 ## Dependencies

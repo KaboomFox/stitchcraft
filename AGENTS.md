@@ -75,7 +75,7 @@ The gates of a merge stay as they are, for the core and for a rule that is kept.
 ```sh
 cargo xtask ci                     # every gate: fmt, clippy, tests, rustdoc, layers, filesize,
                                    # cleanroom, unsafe-audit, docs --check, shots --check, conformance
-                                   # (the whole suite, with its report), wasm, api --check, deny, typos,
+                                   # (the whole suite, with its report), likeness, wasm, api --check, deny, typos,
                                    # prose, book
 cargo xtask ci --group lint        # one group of the gates, as each of CI's jobs runs: lint, test,
                                    # conformance or docs
@@ -94,6 +94,8 @@ cargo xtask conformance --record   # a whole run, then rewrite the case that las
                                    # what the suite has to run (conformance/reach-witnesses.toml)
 cargo xtask conformance --bless ID # rewrite one data case's golden files, on purpose
 cargo xtask conformance --differential  # the Ink/Stitch differential (L3): conformance/inkstitch/README.md
+cargo xtask likeness               # sew 24 drawings and compare the thread with each: conformance/likeness.toml
+cargo xtask likeness --record      # tighten the records to today's numbers; it never raises one
 cargo xtask cleanroom              # no GPL licence text or pasted Python source anywhere, docs included
 cargo xtask compat join [--nested] DIR  # make this folder, copied into a VectorCraft checkout, part of its build
 cargo xtask unsafe-audit           # unsafe only in the ABI shim, always with SAFETY comments

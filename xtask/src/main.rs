@@ -32,6 +32,7 @@ mod figures;
 mod filesize;
 mod join;
 mod layers;
+mod likeness;
 mod markdown;
 mod mutants;
 mod not_covered;
@@ -192,6 +193,15 @@ enum Command {
         #[arg(long)]
         pictures: bool,
     },
+    /// Sew the likeness gate's drawings and compare the thread with each: conformance/likeness.toml
+    Likeness {
+        /// Lower the records to today's numbers
+        #[arg(long)]
+        record: bool,
+        /// Write every drawing's picture to target/likeness, not only those that fail
+        #[arg(long)]
+        pictures: bool,
+    },
     /// Fetch Ink/Stitch's fonts at the pinned commit into the cache, check them, and list the fonts taken
     Corpus {
         /// Fetch M15's font files in their place: the Google fonts Ink/Stitch's fonts were made from and
@@ -337,6 +347,7 @@ fn run(command: Command) -> Result<(), String> {
         Command::Coverage { record } => coverage::run(record),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
+        Command::Likeness { record, pictures } => likeness::run(record, pictures),
         Command::Corpus { font_files: false, .. } => corpus::run(),
         Command::Corpus { font_files: true, sample: true, .. } => corpus::sample::run(),
         Command::Corpus { font_files: true, glyphs: false, .. } => corpus::files::run(),
