@@ -20,6 +20,15 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.129: a logo's plain paper is left out wherever the tracer drew it
+  ([design](docs/src/design/image-to-embroidery.md#the-paper-round-a-picture), `REQ-AUTO-264` to `REQ-AUTO-268`, `REQ-CLI-049`).
+  A JPEG file of a patch sewed a white square behind it, and a white patch in each o. Of 319 such files the paper sews on 16 for 273,
+  13 of them white that a drawn ring encloses, which is meant to sew. They take 22 % fewer stitches and 30 % fewer jumps. The hole
+  of a letter on a coloured ground is now sewn with that ground, so PNG files have 28 % fewer jumps too. The thin white rims that a JPEG file leaves round the drawing on
+  cream paper go too. A new setting, `auto_paper`: `inside`
+  leaves out the white inside outlines as well, and `lowest` looks for no paper, as before. `stitch plan` sets that for a picture with
+  a see-through edge. 2 things get worse. A picture whose white bars run up to 2 of its sides loses them.
+  59 bold round letters on a ground, on 50 of 548 plans, lose the outline round them and about half of their hole.
 - M13.127: a drawing's lines sew clean ([design](docs/src/design/image-to-embroidery.md#lines-sew-clean), `REQ-AUTO-258` to
   `REQ-AUTO-261`). People draw lines that other shapes hide, and each sewed under the line on top, which came out ragged.
   A line now sews only where it shows, and once where it goes back over itself. A border in a fill's own colour is part of the fill, a

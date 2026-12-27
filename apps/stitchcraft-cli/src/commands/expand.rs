@@ -91,6 +91,7 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
         }
     };
     let tracing_for = asked.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
+    let cut_out = picture && trace::is_cut_out(&bytes);
     let (source, document, traced_said) = if picture {
         let tracing = match trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.told()) {
             Ok(tracing) => tracing,
@@ -105,7 +106,7 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
     };
     let profile = plan::machine_for(asked, source, &document);
     let reading = Reading { auto: true, ..args.reading.reading(source) };
-    let (design, mut said) = match plan::read_design(source, &document, (reading, &args.reading.rules_of(&traced_said))) {
+    let (design, mut said) = match plan::read_design(source, &document, (reading, &args.reading.rules_of(&traced_said, cut_out))) {
         Ok((design, said)) => (design, traced_said.into_iter().chain(said).collect::<Vec<_>>()),
         Err(unreadable) => return Outcome::refuse(String::new(), &[unreadable]),
     };

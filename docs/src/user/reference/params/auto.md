@@ -739,3 +739,18 @@ whole, on the fill and on other lines, and wider, so that planning may have to t
 - **Default:** `true`
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
+
+### `auto_paper`
+
+**Plain paper left out.** How much of a picture's plain paper is left out with its background: the white, cream or light grey
+round a drawing, wherever it lies among the shapes. `around` leaves out the paper round the picture
+and what shows of it in the holes of letters and rings on it. White that a drawn outline encloses with
+words or a drawing in it, as in a seal, is sewn. `inside` leaves that white out as well. `lowest`
+leaves out the background only when it is the lowest shape, which suits a picture cut out of its
+paper already. The design goes by the setting of its lowest automatic shape. With
+`auto_ignore_background` off, all of it is sewn.
+
+- **Accepts:** one of `around` (Round the picture), `inside` (Inside outlines too), `lowest` (Only as the lowest shape)
+- **Default:** `around`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
