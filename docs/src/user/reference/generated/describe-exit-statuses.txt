@@ -1,0 +1,26 @@
+$ stitch describe exit-statuses
+{
+  "exit_statuses": [
+    {
+      "meaning": "done; warnings may have been printed",
+      "status": 0
+    },
+    {
+      "meaning": "the design or file has errors, and nothing was written but the report asked for",
+      "status": 1
+    },
+    {
+      "meaning": "the command line is wrong",
+      "status": 2
+    },
+    {
+      "meaning": "a file could not be read or written",
+      "status": 3
+    },
+    {
+      "meaning": "a bug in StitchCraft; a bug-report bundle is written where it can be (see `stitch bug-report`)",
+      "status": 4
+    }
+  ],
+  "version": "0.0.1 (commit ca1eaac17b44)"
+}

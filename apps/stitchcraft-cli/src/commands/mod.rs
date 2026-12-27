@@ -14,6 +14,7 @@ pub mod palette;
 pub mod plan;
 pub mod preview;
 pub mod profiles;
+pub mod report;
 pub mod testsheet;
 
 use std::fmt::Write as _;
@@ -123,14 +124,11 @@ impl Outcome {
     }
 }
 
-/// The bytes of the machine file at `path` and what they say, or the outcome that reports why they
-/// cannot be read (`SC-E0603` for a file that is not a machine file StitchCraft reads).
-pub fn read_machine_file(path: &Path) -> Result<(Vec<u8>, Decoded), Outcome> {
+/// The bytes of the machine file at `path` and what they say, or `SC-E0603` for a file that is not a machine
+/// file StitchCraft reads. The outcome is that of a file that can't be read at all.
+pub fn read_machine_file(path: &Path) -> Result<Result<(Vec<u8>, Decoded), Diagnostic>, Outcome> {
     let bytes = files::read_capped(path).map_err(|e| Outcome::unread(path, &e))?;
-    match stitchcraft_formats::decode(&bytes) {
-        Ok(decoded) => Ok((bytes, decoded)),
-        Err(e) => Err(Outcome { stdout: String::new(), stderr: render_diagnostics(&[e.diagnostic()]), status: Status::DesignErrors }),
-    }
+    Ok(stitchcraft_formats::decode(&bytes).map(|decoded| (bytes, decoded)).map_err(|e| e.diagnostic()))
 }
 
 /// The readers' warnings about `decoded`, one `warning:` line each.

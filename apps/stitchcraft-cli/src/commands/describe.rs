@@ -10,8 +10,6 @@ use clap::{Arg, ArgAction, CommandFactory};
 use serde_json::{Map, Value, json};
 use stitchcraft_core::Code;
 use stitchcraft_engine::registry::PARAMETERS;
-use stitchcraft_plan::MachineProfile;
-use stitchcraft_plan::profiles::BUILTIN;
 
 use super::{Outcome, Status};
 use crate::cli::{Cli, DescribeArgs, Part};
@@ -31,14 +29,15 @@ pub fn run(args: &DescribeArgs) -> Outcome {
                 Ok(schema) => schema,
                 // The registry's audit rules this out, so one that fails is StitchCraft's own bug.
                 Err(why) => {
-                    return Outcome { stdout: String::new(), stderr: format!("stitch: the parameters can't be described: {why}\n"), status: Status::Bug };
+                    return Outcome {
+                        stdout: String::new(),
+                        stderr: format!("stitch: the parameters can't be described: {why}\n"),
+                        status: Status::Bug,
+                    };
                 }
             },
-            Part::Diagnostics => Code::ALL
-                .iter()
-                .map(|code| json!({ "code": code.id(), "severity": code.severity().label(), "title": code.title(), "explanation": code.explanation() }))
-                .collect(),
-            Part::Profiles => BUILTIN.iter().map(|profile| machine(profile)).collect(),
+            Part::Diagnostics => Code::ALL.iter().map(|code| super::explain::facts(*code)).collect(),
+            Part::Profiles => super::profiles::facts(),
         };
         described.insert(part.key().to_string(), value);
     }
@@ -79,25 +78,11 @@ fn argument(arg: &Arg) -> Value {
     })
 }
 
-/// The facts of `profile`, in millimetres.
-fn machine(profile: &MachineProfile) -> Value {
-    let size = |size: stitchcraft_core::Size| json!([size.width.get(), size.height.get()]);
-    json!({
-        "id": profile.id,
-        "name": profile.name,
-        "hoop_mm": size(profile.hoop),
-        "comfort_mm": profile.comfort.map(size),
-        "format": profile.format.name(),
-        "stitch_mm": [profile.min_stitch.get(), profile.max_stitch.get()],
-        "trims": super::profiles::trims(profile.trims),
-        "threads": profile.palette.palette().name,
-        "evidence": profile.evidence,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+
+    use stitchcraft_plan::profiles::BUILTIN;
 
     use super::*;
 

@@ -18,7 +18,16 @@ fn conformance(name: &str) -> PathBuf {
 type Change = fn(&mut Value);
 
 fn args(design: Option<PathBuf>) -> BugReportArgs {
-    BugReportArgs { design, replay: None, output: None, profile: None, format: None, says: None, reading: ReadingArgs::default() }
+    BugReportArgs {
+        report: crate::cli::ReportArgs::default(),
+        design,
+        replay: None,
+        output: None,
+        profile: None,
+        format: None,
+        says: None,
+        reading: ReadingArgs::default(),
+    }
 }
 
 fn json(path: &Path) -> Value {
@@ -242,14 +251,14 @@ fn req_cli_002_a_bug_found_while_planning_writes_a_bundle() {
     let differs = "  panic         differs\n    then:       a test of the panic guard (while planning)\n    now:        none\n";
     assert!(replayed(&bundle).stdout.contains(differs));
     // Any other command says how to report it; a command that ends normally is left alone.
-    let out = guarded(&Command::Profiles, || panic!("{}", String::from("another test")));
+    let out = guarded(&Command::Profiles(crate::cli::ReportArgs::default()), || panic!("{}", String::from("another test")));
     assert_eq!(
         out.stderr,
         format!(
             "stitch: StitchCraft stopped on a bug in itself: another test\nPlease report it at {ISSUES}, with the command you ran and the files it read.\n"
         )
     );
-    assert_eq!(guarded(&Command::Profiles, || Outcome::done("fine".to_string())).stdout, "fine");
+    assert_eq!(guarded(&Command::Profiles(crate::cli::ReportArgs::default()), || Outcome::done("fine".to_string())).stdout, "fine");
 }
 
 #[test]

@@ -205,6 +205,9 @@ Options:
       --traced <FILE>
           Also write the document VectorCraft traced a picture into (.vectorcraft), to correct the trace in VectorCraft
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
 ```
@@ -316,6 +319,9 @@ Options:
       --set <KEY=VALUE>
           Set a setting of automatic digitizing's rules, as KEY=VALUE, on every glyph of a font file that is digitized automatically, such as auto_even_zigzag_open=true (docs/src/user/reference/params/auto.md). May be given several times. The last value of a key counts
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -424,6 +430,9 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -483,6 +492,9 @@ Options:
   -p, --profile <PROFILE>
           The machine the picture is for, which decides where the thread is cut (see `stitch profiles`); by default the reference machine
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -509,6 +521,9 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -518,9 +533,12 @@ Options:
 ```text
 List the built-in machine profiles
 
-Usage: stitch profiles
+Usage: stitch profiles [OPTIONS]
 
 Options:
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
 ```
@@ -538,6 +556,9 @@ Options:
 
   -o, --output <OUTPUT>
           The file to write; by default the palette goes to standard output
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
   -h, --help
           Print help
@@ -566,6 +587,9 @@ Options:
 
       --not-subject <X,Y>
           A point of what isn't the subject, as often as needed
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
   -h, --help
           Print help
@@ -599,13 +623,16 @@ Options:
 ```text
 Explain a diagnostic code, such as SC-W0702
 
-Usage: stitch explain <CODE>
+Usage: stitch explain [OPTIONS] <CODE>
 
 Arguments:
   <CODE>
           The code
 
 Options:
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
 ```
@@ -666,6 +693,9 @@ Options:
 
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
   -h, --help
           Print help (see a summary with '-h')

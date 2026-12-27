@@ -62,7 +62,7 @@ pub enum Command {
     /// Write a machine file (PES, PEC or DST) in another format.
     Convert(ConvertArgs),
     /// List the built-in machine profiles.
-    Profiles,
+    Profiles(ReportArgs),
     /// Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so
     /// that Image Trace traces a picture in them.
     Palette(PaletteArgs),
@@ -76,12 +76,24 @@ pub enum Command {
     Explain {
         /// The code.
         code: String,
+        /// The report.
+        #[command(flatten)]
+        report: ReportArgs,
     },
     /// Write a bug-report bundle that reproduces what StitchCraft does with a design, or replay one.
     ///
     /// The bundle is one file to attach to an issue, and it holds the design. With --replay, plan a
     /// bundle's design again and compare; the exit status is 1 when it does not reproduce.
     BugReport(BugReportArgs),
+}
+
+/// The report of a command that writes no other JSON.
+#[derive(Clone, Debug, Default, Args)]
+pub struct ReportArgs {
+    /// Also write what the command found, and what was said about it, as JSON. When the design or the file has
+    /// errors, the report says why, and nothing else is written.
+    #[arg(long, value_name = "OUT.json")]
+    pub report: Option<PathBuf>,
 }
 
 /// `stitch describe`.
@@ -144,6 +156,9 @@ pub struct ExpandArgs {
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch plan`.
@@ -263,6 +278,9 @@ pub struct LetteringArgs {
     /// May be given several times. The last value of a key counts.
     #[arg(long = "set", value_name = "KEY=VALUE", value_parser = rule)]
     pub set: Vec<(String, String)>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch font`.
@@ -428,6 +446,9 @@ pub struct CutoutArgs {
     /// Where the subject is, and isn't.
     #[command(flatten)]
     pub marks: MarkArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// How `stitch plan` traces a picture with VectorCraft's command line (ADR-0015): options for a picture
@@ -643,6 +664,9 @@ pub struct BugReportArgs {
     /// How the design is read.
     #[command(flatten)]
     pub reading: ReadingArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch testsheet`.
@@ -664,6 +688,9 @@ pub struct TestsheetArgs {
     /// The file format; by default the output file's extension decides.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch palette`.
@@ -676,6 +703,9 @@ pub struct PaletteArgs {
     /// The file to write; by default the palette goes to standard output.
     #[arg(long, short)]
     pub output: Option<PathBuf>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch inspect`.
@@ -710,6 +740,9 @@ pub struct PreviewArgs {
     /// default the reference machine.
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// Preview styles on the command line.
@@ -745,6 +778,9 @@ pub struct ConvertArgs {
     /// The file format; by default the output file's extension decides.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// File formats on the command line.

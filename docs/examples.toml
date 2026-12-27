@@ -76,3 +76,12 @@ run = ["stitch export round-patch.vectorcraft -o round-patch.pes --preview round
 id = "export-patch"
 files = ["conformance/fixtures/vectorcraft/patch.vectorcraft"]
 run = ["stitch export patch.vectorcraft -o patch.pes --preview patch.png"]
+
+[[example]]
+id = "describe-exit-statuses"
+run = ["stitch describe exit-statuses"]
+
+[[example]]
+id = "convert-junk-report"
+files = ["docs/fixtures/badge.svg"]
+run = ["stitch convert badge.svg -o badge.dst --report badge.json"]

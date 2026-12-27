@@ -23,6 +23,8 @@ What a user can do with this version, before its first release. The entries belo
 - M2.10: `stitch describe` says what `stitch` can do, as JSON, for a program or an agent that drives it (`REQ-CLI-050`):
   its commands with their arguments, its exit statuses, the embroidery parameters, the diagnostics and the machine
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
+  Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
+  had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
 - M13.130: `cargo xtask likeness` sews 24 drawings of our own and compares the thread with each
   ([design](docs/src/design/likeness-gate.md)). It counts lost parts, shut holes, bare grounds and parts in another
   colour, and measures thread on paper, bare fabric, wrong colours, closed gaps, and thick and toothed edges. Each number has a
