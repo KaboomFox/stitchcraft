@@ -57,7 +57,8 @@ fn small(shapes: &Shapes, budget: &Budget) -> Vec<bool> {
             Some(openings::Part { at, colour: element.thread.color, bounds: envelope(region)?, area: region.first()?.clone() })
         })
         .collect();
-    let tall = |part: &&openings::Part| part.bounds.max_y - part.bounds.min_y;
+    // A level bar is as low as a letter, but no letter is so much wider than it is tall.
+    let tall = |part: &&openings::Part| (part.bounds.max_y - part.bounds.min_y).max((part.bounds.max_x - part.bounds.min_x) / edge::WIDER);
     for word in openings::words(&letters.iter().collect::<Vec<_>>(), &mut budget.meter()).unwrap_or_default() {
         if word.len() > 1 && word.iter().map(tall).fold(0.0, f64::max) <= edge::SMALL {
             for part in word {

@@ -35,6 +35,9 @@ pub(super) const HALF_THREAD: f64 = 0.2;
 /// The tallest letter, in millimetres, that counts as small, a little over 4 for how a letter's rounds are drawn.
 pub(super) const SMALL: f64 = 4.2;
 
+/// How many times as wide as the tallest letter of a small word another of its letters is at the most, as a `W` is.
+pub(super) const WIDER: f64 = 1.5;
+
 /// How far a shape reaches under one sewn after it across its rows, in millimetres, from where that one's thread ends, and how
 /// much longer a column is that ends under another of its shape.
 pub(super) const JOINED: f64 = 0.4;
@@ -206,8 +209,9 @@ fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, b
 /// The closed ring of `pieces` moved: 2 pieces that go on almost straight meet halfway between where each puts their point, and
 /// 2 that turn meet where their moved lines cross.
 fn joined(pieces: &[Piece]) -> Vec<Point> {
-    /// The farthest a corner moves, in times the farther of its 2 sides' way.
-    const MITRE: f64 = 6.0;
+    /// The farthest a corner moves, in times the farther of its 2 sides' way: a point of the area draws back as its sides do,
+    /// and a notch, which points into the area, goes on hardly farther than they do, or it would cut the area through.
+    const MITRE: [f64; 2] = [6.0, 1.2];
     let mut ring = Vec::with_capacity(pieces.len() + 1);
     let last = pieces.last();
     for (before, piece) in last.into_iter().chain(pieces).zip(pieces) {
@@ -219,7 +223,7 @@ fn joined(pieces: &[Piece]) -> Vec<Point> {
         } else {
             // The place whose way into the area is `a` from the one side and `b` from the other.
             let (x, y) = ((a * by - b * ay) / sin, (b * ax - a * bx) / sin);
-            let (long, most) = (hypot(x, y), MITRE * a.abs().max(b.abs()));
+            let (long, most) = (hypot(x, y), MITRE[usize::from(sin > 0.0)] * a.abs().max(b.abs()));
             if long > most { (x * most / long, y * most / long) } else { (x, y) }
         };
         ring.push(Point::new(at.x() + x, at.y() + y).unwrap_or(at));
@@ -261,6 +265,13 @@ mod tests {
         let made = inside(&ring, 0.1);
         assert_eq!(made.len(), 1);
         assert!((size(&made).0 - 9.8).abs() < 1e-6 && (made[0].area() - (9.8 * 9.8 - 4.2 * 4.2)).abs() < 1e-6, "{made:?}");
+    }
+
+    #[test]
+    fn a_sharp_notch_does_not_cut_a_neck_through() {
+        // A band 4 mm wide with a notch 1 mm wide that ends 0.6 mm from its other side.
+        let made = inside(&part(&[&[(0.0, 0.0), (10.0, 0.0), (10.0, 4.0), (5.5, 4.0), (5.0, 0.6), (4.5, 4.0), (0.0, 4.0)]]), 0.1);
+        assert_eq!(made.len(), 1);
     }
 
     #[test]
