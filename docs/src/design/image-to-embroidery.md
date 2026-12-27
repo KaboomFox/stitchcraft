@@ -2816,7 +2816,7 @@ colours, was 31.7 % bare and is 0.0 %.
 
 ### The paper round a picture
 
-A logo saved as a JPEG file lies on white paper, and only the logo should sew. [The background rule](#neighbours) looks at the
+A logo saved as a JPEG file lies on white paper, and the paper isn't meant to sew. [The background rule](#neighbours) looks at the
 lowest shape. A tracer draws the commonest colour first, and on a patch that is the patch's own. So the paper wasn't the lowest
 shape in 146 of 180 traces of JPEG files, and a white square sewed behind the patch. Since M13.129 the paper is found wherever it
 lies (`REQ-AUTO-264` to `REQ-AUTO-268`, `auto_paper`). The code is one module, `stitchcraft_engine::auto::neighbours::paper`, which
@@ -2824,7 +2824,7 @@ says of each white area what it is: paper, a hole that shows it, a hole that sho
 
 **What is paper.** One light, nearly grey colour: white, cream or light grey. A photo's paper has the same bounds
 ([a photo recognized without a style](#a-photo-recognized-without-a-style)), and they are written once, in
-`stitchcraft_plan::palette::color`. In that colour, the parts that reach the box round the picture are paper in 2 cases:
+`stitchcraft_plan::palette::color`. In that colour, the parts that come to the edge of the box round the picture are paper in 2 cases:
 
 - Together they run along more than half of the box's sides.
 - 2 or more of them each run at least as far along the sides as inside the picture. The corners round a tightly cropped patch do.
@@ -2833,8 +2833,8 @@ The shapes of the picture also have to cover the whole box, as a trace of a pict
 patch with round corners on nothing leaves its corners bare, so it is no paper.
 
 **A see-through picture.** A PNG file whose edge is see-through was cut out of its paper already. What is white at its edge is
-drawn, such as the light border of a patch. The engine can't tell that border from paper by its shape, so `stitch plan` says it:
-it sets `auto_paper` to `lowest` when a pixel of the picture's edge is see-through (`REQ-CLI-049`).
+drawn, such as the light border of a patch. That border has the shape that paper has, so `stitch plan`
+sets `auto_paper` to `lowest` when a pixel of the picture's edge is see-through (`REQ-CLI-049`).
 
 **The holes of letters.** A trace whose colours abut draws the white in an o as a shape of its own. It shows what the letter lies
 on when the letter is no wider than a satin column or than its hole, and has 2 holes at the most. A white star on a patch

@@ -52,7 +52,7 @@ shows of it in the holes of the letters. The logo below, `docs/fixtures/paper-ro
 a file.
 
 <!-- shot: auto-paper-picture -->
-![A logo on white paper: a blue square frame with a red letter O on white in it, beside it the letters O and D in blue, and a green bar under them.](../../images/generated/auto-paper-picture.png)
+![A logo on white paper. A blue square frame holds a red letter O on white. Beside it stand the letters O and D in blue over a green bar.](../../images/generated/auto-paper-picture.png)
 <!-- /shot -->
 
 <!-- shot: auto-paper -->

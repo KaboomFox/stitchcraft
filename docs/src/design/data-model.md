@@ -398,7 +398,8 @@ still names its element ([engine pipeline](engine-pipeline.md#several-threads-in
 Palettes are static tables (the Brother PEC palette first) of `PaletteEntry { index, name, color,
 matchable }`. Nearest-colour matching uses CIEDE2000 in CIELAB (D65), through `stitchcraft_core::math`
 so it is deterministic, with ties going to the lower index; it is tested against the 34 reference pairs
-of Sharma, Wu & Dalal (2005). Entries that are not threads — Brother's applique steps 62–64 — are never
+of Sharma, Wu & Dalal (2005). `Lab::is_paper` says whether plain paper may have a colour, for a photo's paper and a
+drawing's alike ([the paper round a picture](image-to-embroidery.md#the-paper-round-a-picture)). Entries that are not threads — Brother's applique steps 62–64 — are never
 matched. A format that names threads by entries gives a design's threads theirs together
 (`Palette::assign`, REQ-THREAD-002). A thread read from such a file gets its own ([formats](formats.md),
 PES). The other threads get different entries, those whose CIEDE2000 differences add up to the least (M1.11).

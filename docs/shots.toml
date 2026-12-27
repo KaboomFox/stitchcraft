@@ -1102,7 +1102,7 @@ id = "auto-paper-picture"
 kind = "picture"
 fixture = "docs/fixtures/paper-round-a-logo.svg"
 scale = 8.0
-alt = "A logo on white paper: a blue square frame with a red letter O on white in it, beside it the letters O and D in blue, and a green bar under them."
+alt = "A logo on white paper. A blue square frame holds a red letter O on white. Beside it stand the letters O and D in blue over a green bar."
 
 [[shot]]
 id = "auto-paper"

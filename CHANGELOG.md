@@ -27,8 +27,8 @@ What a user can do with this version, before its first release. The entries belo
   of a letter on a coloured ground is now sewn with that ground, so PNG files have 28 % fewer jumps too. The thin white rims that a JPEG file leaves round the drawing on
   cream paper go too. A new setting, `auto_paper`: `inside`
   leaves out the white inside outlines as well, and `lowest` looks for no paper, as before. `stitch plan` sets that for a picture with
-  a see-through edge. This gets worse: a picture whose white bars run up to 2 of its sides loses them, and bold round letters on
-  a ground lose the outline round them and about half of their hole, 59 letters on 50 of 548 plans.
+  a see-through edge. 2 things get worse. A picture whose white bars run up to 2 of its sides loses them.
+  59 bold round letters on a ground, on 50 of 548 plans, lose the outline round them and about half of their hole.
 - M8.15: an SVG file's dashes, see-through paints, gradients and markers sew as a browser shows them
   ([what sews](docs/src/user/reference/svg-features.md), [design](docs/src/design/svg-input.md#paints-and-lines-of-an-automatic-element),
   `REQ-SVG-018` to `REQ-SVG-026`). With `--auto` a dashed line sews its dashes, where it sewed solid without a word. A
