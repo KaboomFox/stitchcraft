@@ -77,7 +77,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         &mut self,
         server: Node<'a, 'input>,
         (subs, map): (&[Sub], Affine),
-        at: &[(f64, f64)],
+        at: &[Point],
         label: &str,
     ) -> Result<Option<(Rgb, f64)>, Diagnostic> {
         let chain = self.gradients(server)?;
@@ -96,10 +96,10 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         let Some(placed) = self.placed_by(&chain, subs, map, id, label)? else { return Ok(None) };
         let Some(back) = placed.inverse() else { return Ok(None) };
         let spread = chain.iter().find_map(|g| g.attribute("spreadMethod")).unwrap_or_default().trim();
-        self.charge((at.len() * stops.len()) as u64)?;
         let (mut channels, mut covers) = ([0.0; 3], 0.0);
-        for &(x, y) in at {
-            let (x, y) = back.apply(x, y);
+        for point in at {
+            self.charge(stops.len() as u64)?;
+            let (x, y) = back.apply(point.x(), point.y());
             // Outside the cone of a focus beyond its circle a gradient paints nothing.
             let Some(along) = way.along(x, y) else { continue };
             let along = match spread {
@@ -144,7 +144,6 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
                 Length::from_str(default).unwrap_or(Length::new_number(0.0))
             });
             match length.unit {
-                LengthUnit::None if in_box => length.number,
                 LengthUnit::Percent if in_box => length.number / 100.0,
                 _ => user_units(length, self.reference(axis)),
             }
@@ -306,5 +305,46 @@ fn painted_at(stops: &[GradientStop], along: f64) -> ([f64; 3], f64) {
         }
         (Some(one), None) | (None, Some(one)) => of(one),
         (None, None) => ([0.0; 3], 0.0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How far along `way` the point lies, to a billionth.
+    fn along(way: &Way, x: f64, y: f64) -> Option<f64> {
+        way.along(x, y).map(|t| (t * 1e9).round() / 1e9)
+    }
+
+    #[test]
+    fn req_svg_020_a_point_lies_as_far_along_a_vector_as_square_across_to_it() {
+        // 2 fifths of the way along (3, 4) from (2, 3), and twice (-4, 3) aside.
+        let way = Way::Linear { from: (2.0, 3.0), to: (5.0, 7.0) };
+        assert_eq!(along(&way, 2.0 + 1.2 - 8.0, 3.0 + 1.6 + 6.0), Some(0.4));
+    }
+
+    #[test]
+    fn req_svg_020_a_point_lies_as_far_along_a_radial_gradient_as_the_largest_circle_through_it() {
+        // Circles from the radius 2 round the focus (2, 3) to `radius` round (5, 7), 5 away.
+        let way = |radius: f64| Way::Radial { centre: (5.0, 7.0), radius, focus: (2.0, 3.0), inner: 2.0 };
+        // At 0.4 the circle's centre is (3.2, 4.6), and its radius is 4.8, or 4 where the circles all touch.
+        assert_eq!(along(&way(9.0), 3.2 + 4.8 * 0.6, 4.6 - 4.8 * 0.8), Some(0.4));
+        assert_eq!(along(&way(7.0), 3.2 + 4.0 * 0.6, 4.6 - 4.0 * 0.8), Some(0.4));
+        // Circles that open a cone: straight on from the focus, 14.8 away, the circle at 1.6 reaches the point with its
+        // front, and the one at 8.4 with its back. A point beside the cone is on none.
+        assert_eq!(along(&way(5.0), 2.0 + 14.8 * 0.6, 3.0 + 14.8 * 0.8), Some(8.4));
+        assert_eq!(along(&way(5.0), 2.0 - 40.0, 3.0 + 30.0), None);
+    }
+
+    #[test]
+    fn req_svg_020_between_2_stops_the_colour_and_the_opacity_lie_between_theirs() {
+        let stop = |offset: f64, colour: [u8; 3], opacity: f64| GradientStop { offset, colour: Rgb::new(colour[0], colour[1], colour[2]), opacity };
+        let stops = [stop(0.2, [10, 20, 30], 0.3), stop(0.7, [60, 130, 200], 0.8)];
+        let (colour, opacity) = painted_at(&stops, 0.3);
+        for (a, b) in colour.into_iter().chain([opacity]).zip([20.0, 42.0, 64.0, 0.4]) {
+            assert!((a - b).abs() < 1e-9, "{a} is not {b}");
+        }
+        assert_eq!([painted_at(&stops, 0.1).1, painted_at(&stops, 0.9).1], [0.3, 0.8]);
     }
 }

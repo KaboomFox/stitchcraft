@@ -1562,3 +1562,21 @@ file = "crates/stitchcraft-engine/src/auto/feet.rs"
 mutant = "replace < with <= in places"
 line = "std::iter::successors(Some(0.5), |k| Some(k + 1.0)).take_while(move |k| *k < pieces).map(move |k| k / pieces)"
 why = "a middle is a whole number and a half, and there is a whole number of pieces, so they are never equal"
+
+[[equivalent]]
+file = "crates/stitchcraft-svg/src/document/shown.rs"
+mutant = "replace += with -= in points"
+line = "turns += way;"
+why = "it turns the sign of every count of windings along a row, and both rules ask only whether a count is 0 or even, which its sign doesn't change"
+
+[[equivalent]]
+file = "crates/stitchcraft-svg/src/document/dash.rs"
+mutant = "replace < with <= in Measured::part"
+line = "for piece in self.pieces.iter().skip(first).take_while(|piece| piece.begin < to) {"
+why = "it also looks at the segment that starts where the part ends, of which the part has a length of 0, and a share of no length is left out on the next lines"
+
+[[equivalent]]
+file = "crates/stitchcraft-svg/src/document/dash.rs"
+mutant = "replace > with >= in Measured::part"
+line = "if b - a > least {"
+why = "the 2 tests differ only for a share of a segment that is exactly a billionth of its line long, a tenth of a micrometre on a line of 100 m: the bound only keeps out what rounding leaves at a corner, and with or without a share so short the dash lies in the same place to within it"

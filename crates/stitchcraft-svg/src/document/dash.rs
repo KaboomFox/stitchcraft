@@ -48,8 +48,8 @@ pub(super) struct Pattern {
     pub offset: f64,
     /// The longest gap that isn't left open.
     pub closes: f64,
-    /// How long a dash of no length is drawn, for its caps; `None` when its caps don't show.
-    pub dot: Option<f64>,
+    /// How long a dash is at least, so that a dot of its caps has a direction; 0 when its caps don't show.
+    pub dot: f64,
 }
 
 /// What a line's dashes come to.
@@ -74,7 +74,7 @@ impl Pattern {
             lengths,
             offset: if offset.is_finite() { offset } else { 0.0 },
             closes,
-            dot: capped.then_some(width * DOT),
+            dot: if capped { width * DOT } else { 0.0 },
         })
     }
 
@@ -140,7 +140,7 @@ impl Pattern {
                 meter.charge(1)?;
                 let to = from + length;
                 if (first + at).is_multiple_of(2) {
-                    own.push((from, to.min(line.length)));
+                    own.push((from, to.max(from + self.dot).min(line.length)));
                 }
                 if to >= line.length {
                     break;
@@ -163,7 +163,7 @@ impl Pattern {
                 }
             }
             for (from, to) in own {
-                dashes.extend(line.part(from, to, self.dot, meter)?);
+                dashes.extend(line.part(from, to, meter)?);
             }
         }
         Ok(Cut::Dashes(dashes))
@@ -226,8 +226,8 @@ impl Measured {
     }
 
     /// The part of the subpath from the length `from` along it to `to`, which on a closed one may lie past its
-    /// end. A part of no length is a line `dot` long the way the subpath runs there, or nothing without one.
-    fn part(&self, from: f64, to: f64, dot: Option<f64>, meter: &mut Meter) -> Result<Option<Sub>, Exhausted> {
+    /// end. `None` of a part of no length.
+    fn part(&self, from: f64, to: f64, meter: &mut Meter) -> Result<Option<Sub>, Exhausted> {
         // Shorter than this is rounding, not a part.
         let least = self.length * 1e-9;
         let mut part: Option<Sub> = None;
@@ -243,16 +243,7 @@ impl Measured {
                 }
             }
         }
-        let (None, Some(dot)) = (&part, dot) else { return Ok(part) };
-        let Some(piece) = self.pieces.iter().find(|piece| piece.end() > from) else { return Ok(None) };
-        // The way it runs there, over a share of it to either side.
-        let share = piece.share(from);
-        let aside = 1.0 / f64::from(SHARES);
-        let (a, b) = (on(piece.start, piece.seg, (share - aside).max(0.0)), on(piece.start, piece.seg, (share + aside).min(1.0)));
-        let (at, long) = (on(piece.start, piece.seg, share), math::hypot(b.0 - a.0, b.1 - a.1));
-        let half = dot / long / 2.0;
-        let (dx, dy) = ((b.0 - a.0) * half, (b.1 - a.1) * half);
-        Ok(half.is_finite().then(|| Sub { start: (at.0 - dx, at.1 - dy), segs: vec![Seg::Line((at.0 + dx, at.1 + dy))], closed: false }))
+        Ok(part)
     }
 }
 
@@ -288,4 +279,22 @@ fn between(start: V, seg: Seg, from: f64, to: f64) -> (V, Seg) {
         }
     };
     (at, part)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn req_svg_018_a_part_of_a_curve_is_the_curve_there() {
+        // At each share of the part, it is where the whole curve is at that share of the way between its ends.
+        let start = (3.0, 7.0);
+        for seg in [Seg::Quad((11.0, 2.0), (17.0, 13.0)), Seg::Cubic((5.0, -4.0), (19.0, 23.0), (31.0, 8.0)), Seg::Line((9.0, 2.0))] {
+            let (at, part) = between(start, seg, 0.3, 0.8);
+            for share in [0.0, 0.2, 0.7, 1.0] {
+                let (a, b) = (on(at, part, share), on(start, seg, 0.3 + 0.5 * share));
+                assert!(math::hypot(a.0 - b.0, a.1 - b.1) < 1e-12, "{seg:?} at {share}: {a:?} is not {b:?}");
+            }
+        }
+    }
 }

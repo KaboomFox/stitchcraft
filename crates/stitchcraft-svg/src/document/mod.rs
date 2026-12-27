@@ -90,7 +90,7 @@ use crate::lettering::objects::Waiting;
 use crate::path::{self, Seg, Sub};
 use crate::settings;
 use crate::sheet::{self, Sheet};
-use crate::style::{self, Declared, Paint, Plain, Style, painted, without_icc};
+use crate::style::{self, Declaration, Declared, Paint, Plain, Style, painted, without_icc};
 use crate::text::{self, unreadable};
 use crate::transform::{Affine, user_units};
 use crate::version::{self, Updated, Version};
@@ -763,7 +763,7 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         }
         for (property, value, what) in declared.unreadable_stroke() {
             // An automatic line of a width below 0 is taken for one of no width, which strokes nothing.
-            let below = property == "stroke-width" && self.auto && Length::from_str(value).is_ok_and(|length| length.number < 0.0);
+            let below = property == "stroke-width" && self.auto && declared.unstroked() == Declaration::Set(true);
             let then = if below { "no line is stitched" } else { "it is ignored, as a viewer ignores it" };
             self.unusable(label, format!("The {property} of `{label}`, \"{value}\", is not {what}; {then}."));
         }
@@ -1075,12 +1075,9 @@ impl<'b, 'a, 'input> Reader<'b, 'a, 'input> {
         };
         let subs = drawn.as_deref().unwrap_or(subs);
         self.charge(lengths.len() as u64)?;
-        let font = if lengths.iter().chain([&style.dash_offset]).any(|l| l.unit == LengthUnit::Em) { Some(self.font_size(node)?) } else { None };
+        let font = self.font_size(node)?;
         let across = self.reference(Axis::Other);
-        let units = |length: Length| match font {
-            Some(font) if length.unit == LengthUnit::Em => length.number * font,
-            _ => user_units(length, across),
-        };
+        let units = |length: Length| if length.unit == LengthUnit::Em { length.number * font } else { user_units(length, across) };
         let width = (user_units(style.stroke_width, across), style.line_cap != Cap::Butt);
         let pattern = Pattern::new(lengths.into_iter().map(units).collect(), units(style.dash_offset), width, map.stretch());
         let Some(mut pattern) = pattern else { return whole(subs) };

@@ -58,9 +58,7 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
         let style = &drawing.style;
         // What an arc's own curves meet at is no corner of the path.
         let inner = match (geometry, node.attribute("d")) {
-            (Geometry::Path, Some(data)) if style.markers.iter().any(Option::is_some) => {
-                path::path_data(data, &mut self.meter).map_err(|_| self.exhausted())?.inner
-            }
+            (Geometry::Path, Some(data)) => path::path_data(data, &mut self.meter).map_err(|_| self.exhausted())?.inner,
             _ => Vec::new(),
         };
         let corners = corners(subs, &inner);
@@ -117,14 +115,14 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
             None => (Affine::IDENTITY, (wide, high)),
         };
         // The point of the marker that lies on the corner, in its viewport.
-        let point = |name: &str, (least, most): (&str, &str), size: f64| match marker.attribute(name).map(str::trim) {
+        let point = |name: &str, most: &str, size: f64| match marker.attribute(name).map(str::trim) {
             None => 0.0,
             Some("center") => size / 2.0,
-            Some(word) if word == least => 0.0,
             Some(word) if word == most => size,
+            // `left` and `top` are 0, as what doesn't read is.
             Some(text) => Length::from_str(text).map_or(0.0, |length| user_units(length, size)),
         };
-        let (x, y) = fit.apply(point("refX", ("left", "right"), viewport.0), point("refY", ("top", "bottom"), viewport.1));
+        let (x, y) = fit.apply(point("refX", "right", viewport.0), point("refY", "bottom", viewport.1));
         let scale = if marker.attribute("markerUnits").is_some_and(|units| units.trim() == "userSpaceOnUse") { 1.0 } else { width };
         let map = drawing
             .map
@@ -132,7 +130,8 @@ impl<'a, 'input> Reader<'_, 'a, 'input> {
             .after(corner.turn(marker.attribute("orient").map(str::trim), first))
             .after(Affine::scale(scale, scale))
             .after(Affine::translate(-x, -y));
-        if map.flattens() || !map.is_finite() {
+        // One that flattens the marker, or is no number, shows nothing of it.
+        if map.inverse().is_none() {
             return Ok(());
         }
         let Some(style) = self.marker_style(marker, &drawing.style)? else { return Ok(()) };

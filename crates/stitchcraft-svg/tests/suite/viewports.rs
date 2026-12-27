@@ -193,6 +193,13 @@ fn req_svg_023_a_transform_of_a_style_that_doesn_t_read_is_ignored_and_named() {
         let said = warnings(&read);
         assert!(said.len() == 1 && said[0].starts_with("warning SC-W0804: The transform property of `a`"), "{bad}: {said:?}");
     }
+    // It says which part doesn't read. A list has spaces between its functions, and no commas.
+    for (bad, what) in
+        [("scale(2) turn(3deg)", "`turn` doesn't read"), ("scale(2), scale(3)", "`, scale` doesn't read"), ("scale(2) 3px", "`3px` is not")]
+    {
+        let said = warnings(&svg(millimetres(&format!(r#"<rect id="a" width="9" height="9" style="transform:{bad}"/>"#))));
+        assert!(said[0].contains(what), "{said:?}");
+    }
     // The next declaration that reads counts, and then nothing is said.
     let read = svg(millimetres(r#"<rect id="a" width="10" height="10" style="transform:scale(2);transform:turn(3deg)"/>"#));
     drawn(&read, "svg:a:fill", &corners(0.0, 0.0, 20.0, 20.0));
@@ -233,7 +240,13 @@ fn req_svg_023_a_transform_origin_stays_where_it_is() {
     let clip = element(&read, "svg:a:fill").clips[0].points().next().unwrap();
     all_at(&[clip], &[(40.0, 60.0)]);
     // A place that is none is ignored, as is another box than the viewport's, and each is named.
-    for (origin, box_, code) in [("here", "view-box", "SC-W0804"), ("1 2 3 4", "view-box", "SC-W0804"), ("0 0", "fill-box", "SC-W0802")] {
+    for (origin, box_, code) in [
+        ("here", "view-box", "SC-W0804"),
+        ("1 2 3 4", "view-box", "SC-W0804"),
+        ("1e308in 0", "view-box", "SC-W0804"),
+        ("0 1e308in", "view-box", "SC-W0804"),
+        ("0 0", "fill-box", "SC-W0802"),
+    ] {
         let read = svg(millimetres(&format!(
             r#"<rect id="a" width="10" height="10" transform="scale(2)" transform-origin="{origin}" style="transform-box:{box_}"/>"#
         )));

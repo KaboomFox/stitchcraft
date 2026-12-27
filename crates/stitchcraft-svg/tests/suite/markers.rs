@@ -50,7 +50,8 @@ fn req_svg_024_a_marker_is_sewn_after_its_line_named_after_it() {
     // One that names nothing, or no marker, draws nothing, and a shape that isn't a line has none.
     for body in [
         r##"<path d="M 0 0 H 9" fill="none" stroke="red" marker-end="url(#none)"/>"##.to_string(),
-        r##"<g id="m"><path id="tip" d="M 0 0"/></g><path d="M 0 0 H 9" fill="none" stroke="red" marker-end="url(#m)"/>"##.to_string(),
+        r##"<defs><g id="m"><path id="tip" d="M 0 0 H 5 V 5 Z"/></g></defs><path d="M 0 0 H 9" fill="none" stroke="red" marker-end="url(#m)"/>"##
+            .to_string(),
         format!(r##"{}<rect width="9" height="9" marker-end="url(#m)"/>"##, head("m", "")),
     ] {
         assert_eq!(automatic(&body).design.elements().len(), 1, "{body}");
@@ -104,7 +105,10 @@ fn req_svg_024_a_marker_turns_the_way_its_line_runs() {
     assert_eq!(&ways(TURNS, "M 0 0 H 10 V 10 H 0 Z")[..2], back);
     assert_eq!(&ways(TURNS, "M 0 0 H 10 V 10 H 0 V 0 Z")[..2], back);
     // Right back on itself, it looks aside.
-    assert_eq!(ways(TURNS, "M 0 0 H 10 H 0")[2], (0.0, 2.0));
+    assert_eq!([ways(TURNS, "M 0 0 H 10 H 0")[2], ways(TURNS, "M 0 0 V 10 V 0")[2]], [(0.0, 2.0), (-2.0, 0.0)]);
+    // Along a slant, and back along it at the start.
+    assert_eq!(ways(TURNS, "M 0 0 L 12 9"), [(1.6, 1.2); 2]);
+    assert_eq!(ways(r#"orient="auto-start-reverse""#, "M 0 0 L 12 9"), [(-1.6, -1.2), (1.6, 1.2)]);
 }
 
 #[test]
@@ -121,7 +125,9 @@ fn req_svg_024_a_marker_s_size_and_place_are_its_own() {
     assert_eq!(first(r#"markerWidth="8" markerHeight="8" viewBox="0 -2 4 4" refX="2""#, ""), Some([(6.0, 10.0), (4.0, 0.0)]));
     // The shape's own transform draws it too. A marker of no size, or on a line of none, isn't drawn.
     assert_eq!(first("", r#"transform="scale(2)""#), Some([(20.0, 20.0), (4.0, 0.0)]));
-    assert_eq!([first(r#"markerWidth="0""#, ""), first(r#"markerHeight="-1""#, ""), first("", r#"stroke-width="0""#)], [None; 3]);
+    assert_eq!([first(r#"markerWidth="0""#, ""), first(r#"markerHeight="0""#, ""), first("", r#"stroke-width="0""#)], [None; 3]);
+    let flat = automatic(&format!(r##"{}<path d="M 0 0 H 9" marker-end="url(#m)" stroke="red" stroke-width="0"/>"##, head("m", "")));
+    assert!(flat.warnings.is_empty(), "{:?}", warnings(&flat));
     // A size that is none is 3, and is named.
     let read = automatic(&format!(r##"{}<path id="p" d="M 0 0 H 9" marker-end="url(#m)" stroke="red"/>"##, head("m", r#"markerWidth="wide""#)));
     assert!(warnings(&read)[0].starts_with("warning SC-W0804: The markerWidth of the marker `m` of `p`") && tips(&read).len() == 1);

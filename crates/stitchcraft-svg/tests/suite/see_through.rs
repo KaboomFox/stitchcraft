@@ -92,6 +92,15 @@ fn req_svg_019_a_see_through_shape_takes_in_what_lies_beneath_most_of_it() {
     near(colour(&across(20, r#"<rect width="20" height="20" fill="black"/>"#), "svg:r:fill"), laid(RED, 0.5, BLACK), 1);
     let later = r#"<rect id="r" width="20" height="20" fill="red" opacity="0.5"/><rect width="20" height="20" fill="blue"/>"#;
     near(colour(later, "svg:r:fill"), laid(RED, 0.5, WHITE), 1);
+    // The 10th shape down still counts where 9 half see-through ones leave 1/512 of it: a black one there keeps the
+    // blue of the second, a quarter of a step, from rounding up with the page's half a step.
+    let deep = |under: &str| {
+        let red = r#"<rect width="20" height="20" fill="red" opacity="0.5"/>"#;
+        let second = r##"<rect width="20" height="20" fill="#ff0001" opacity="0.5"/>"##;
+        let body = format!(r#"{under}{}{second}<rect id="r" width="20" height="20" fill="red" opacity="0.5"/>"#, red.repeat(7));
+        element(&automatic(&body), "svg:r:fill").thread.color.b
+    };
+    assert_eq!([deep(""), deep(r#"<rect width="20" height="20"/>"#)], [1, 0]);
     // See-through shapes on one another each add to what shows.
     let stack = r#"<rect width="20" height="20" fill="blue" opacity="0.5"/><rect id="r" width="20" height="20" fill="red" opacity="0.5"/>"#;
     near(colour(stack, "svg:r:fill"), laid(RED, 0.5, laid(BLUE, 0.5, WHITE)), 1);
@@ -129,10 +138,15 @@ fn req_svg_019_what_lies_beneath_is_found_by_its_shape_its_rule_and_its_clips() 
     };
     near(own(0), laid(RED, 0.5, BLUE), 1);
     near(own(20), laid(RED, 0.5, WHITE), 1);
+    // What lies under a part the clip cuts off doesn't count, however much of it there is.
+    let sliver = r##"<clipPath id="c"><rect x="24" width="4" height="20"/></clipPath><rect width="20" height="20" fill="blue"/><rect id="r" width="30" height="20" fill="red" opacity="0.5" clip-path="url(#c)"/>"##;
+    near(colour(sliver, "svg:r:fill"), laid(RED, 0.5, WHITE), 1);
     // A mark for automatic digitizing is no part of the drawing.
     let mark =
         r##"<rect xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:label="stitch:keep" width="40" height="40" fill="blue"/>"##;
-    assert!(!over(mark));
+    assert!(!over(mark) && over(&mark.replace("stitch:keep", "sky")));
+    // An outline that isn't drawn back to its start closes all the same.
+    assert!(over(r#"<path d="M 0 0 H 60 L 0 60" fill="blue"/>"#) && !over(r#"<path d="M 35 0 H 60 V 60" fill="blue"/>"#));
 }
 
 #[test]
@@ -187,7 +201,7 @@ fn req_svg_019_a_see_through_line_takes_in_what_lies_beneath_its_width() {
 fn req_svg_019_a_drawing_with_too_much_beneath_is_laid_over_white_and_says_so() {
     // 300 see-through shapes on one another, each of many corners.
     let points: String = (0..200).map(|i| format!("{},{} ", i % 2 * 5 + i / 10, i / 4)).collect();
-    let shape = format!(r#"<polygon points="{points}" fill="red" opacity="0.5"/>"#);
+    let shape = format!(r#"<polygon points="{points}" fill="red" opacity="0.6"/>"#);
     let body = millimetres(&format!(r#"<rect width="50" height="60" fill="blue"/>{}"#, shape.repeat(300)));
     let read =
         |max_work: u64| read_with(body.as_bytes(), &Budget { max_work, ..Budget::DEFAULT }, Reading { auto: true, ..Reading::default() }).unwrap();
@@ -195,9 +209,9 @@ fn req_svg_019_a_drawing_with_too_much_beneath_is_laid_over_white_and_says_so() 
     let said = warnings(&few);
     assert!(said.iter().any(|said| said.contains("see-through shapes are laid over white")), "{said:?}");
     assert_eq!(few.design.elements().len(), 301);
-    near(few.design.elements()[300].thread.color, laid(RED, 0.5, WHITE), 1);
+    near(few.design.elements()[300].thread.color, laid(RED, 0.6, WHITE), 1);
     // Those found before the work ran out keep what they show.
-    near(few.design.elements()[1].thread.color, laid(RED, 0.5, BLUE), 1);
+    near(few.design.elements()[1].thread.color, laid(RED, 0.6, BLUE), 1);
     // With the whole budget, the last shows red laid over red.
     let whole = read(Budget::DEFAULT.max_work);
     near(whole.design.elements()[300].thread.color, RED, 1);
@@ -295,6 +309,8 @@ fn req_svg_020_a_gradient_fading_out_shows_what_is_beneath_it() {
     near(element(&read, "svg:r:fill").thread.color, laid(RED, 0.5, WHITE), 3);
     let said = warnings(&read);
     assert!(said.len() == 2 && said[0].contains("taken for the colour the gradient shows on average, #ff0000") && said[1].contains("see-through"));
+    let half = r##"<linearGradient id="g"><stop stop-color="red" stop-opacity="0.5"/></linearGradient><rect width="9" height="9" fill="url(#g)" fill-opacity="0.5"/>"##;
+    assert!(warnings(&automatic(half))[0].contains("taken for the colour"));
     let blue = r#"<rect width="20" height="20" fill="blue"/>"#;
     near(element(&fades("", blue), "svg:r:fill").thread.color, laid(RED, 0.5, BLUE), 3);
     // Where a stop shows more, it colours more of the average.

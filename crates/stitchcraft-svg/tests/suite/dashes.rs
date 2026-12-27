@@ -52,6 +52,10 @@ fn req_svg_018_dashes_are_measured_in_the_units_a_viewer_measures_them_in() {
     // A percentage is of the viewport's diagonal over √2, 100 here; an em is the element's own font size.
     assert_eq!(level(r#"stroke-dasharray="10% 5""#), level(r#"stroke-dasharray="10 5""#));
     assert_eq!(level(r#"font-size="4" stroke-dasharray="2em 5" stroke-dashoffset="1em""#), level(r#"stroke-dasharray="8 5" stroke-dashoffset="4""#));
+    assert_eq!(
+        level(r#"font-size="4" stroke-dasharray="2em 1em" stroke-dashoffset="1em""#),
+        level(r#"stroke-dasharray="8 4" stroke-dashoffset="4""#)
+    );
     // The transforms scale dashes with the line.
     let read = automatic(r#"<path id="p" transform="scale(2)" d="M 0 10 H 15" fill="none" stroke="red" stroke-dasharray="5 3"/>"#);
     let dashes = ends(&read.design.elements()[0]);
@@ -145,6 +149,16 @@ fn req_svg_018_a_dash_of_no_length_is_a_dot_of_its_caps() {
     let dots = |cap: &str| dashes_near(&format!(r#"stroke-width="3" stroke-dasharray="0 10" stroke-linecap="{cap}""#));
     assert_eq!(dots("round"), [0.0, 10.0, 20.0]);
     assert_eq!(dots("square"), [0.0, 10.0, 20.0]);
+    // An offset past a dot starts in the gap after it, and one as long as a dash at the gap: no dot of the dash is left.
+    let from = |list: &str, offset: &str| {
+        dashes_near(&format!(r#"stroke-width="3" stroke-dasharray="{list}" stroke-dashoffset="{offset}" stroke-linecap="round""#))
+    };
+    assert_eq!(from("0 10", "4"), [6.0, 16.0, 26.0]);
+    assert_eq!(level(r#"stroke-width="3" stroke-dasharray="4 11" stroke-dashoffset="4" stroke-linecap="round""#), [(11.0, 15.0), (26.0, 30.0)]);
+    // A dot on a corner runs the way the line goes on.
+    let corner = dashes("M 0 0 H 10 V 20", r#"stroke-width="3" stroke-dasharray="0 10" stroke-linecap="square""#);
+    let ways: Vec<(bool, bool)> = corner.iter().map(|dot| (dot[1].0 > dot[0].0, dot[1].1 > dot[0].1)).collect();
+    assert_eq!(ways, [(true, false), (false, true), (false, true)]);
     // Without caps they show nothing, and nothing is sewn.
     let read = automatic(r#"<path d="M 0 0 H 30" stroke="red" stroke-width="3" stroke-dasharray="0 10" fill="none"/>"#);
     assert!(read.design.elements().is_empty() && read.warnings.is_empty());
@@ -233,6 +247,9 @@ fn req_svg_025_a_stroke_of_no_width_has_no_line() {
     let read = automatic(&file("-2", ""));
     assert_eq!(ids(&read), ["svg:r:fill"]);
     assert_eq!(said(&read), ["warning SC-W0804: The stroke-width of `r`, \"-2\", is not a length of 0 or more; no line is stitched."]);
+    // A paint of opacity 0 isn't there, and a shape that paints nothing says nothing of its outline.
+    let read = automatic(r#"<rect id="r" width="9" height="9" stroke="red" stroke-opacity="0"/><path d="" fill="none"/>"#);
+    assert_eq!((ids(&read), said(&read)), (vec!["svg:r:fill"], Vec::new()));
     // A child may set a width of its own again, and a width that isn't a length at all keeps the one round it.
     let inside = |round: &str, own: &str| {
         automatic(&format!(r#"<g stroke-width="{round}"><path id="p" d="M 0 0 H 9" fill="none" stroke="red" {own}/></g>"#)).design.elements().len()

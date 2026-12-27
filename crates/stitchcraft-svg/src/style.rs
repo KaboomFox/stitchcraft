@@ -135,7 +135,7 @@ impl<'a, 'input> Declared<'a, 'input> {
     }
 
     /// Whether the `stroke-width` that wins is 0 or less, which strokes nothing.
-    fn unstroked(&self) -> Declaration<'a, bool> {
+    pub fn unstroked(&self) -> Declaration<'a, bool> {
         self.value("stroke-width", |v| Length::from_str(v).ok().map(|l| l.number <= 0.0))
     }
 

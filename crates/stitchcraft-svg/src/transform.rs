@@ -180,7 +180,7 @@ pub fn parse_css(text: &str, viewport: (f64, f64)) -> Result<Affine, String> {
         let Some((name, arguments, after)) = read else { return Err(format!("`{}` is not a transform", short(rest))) };
         let name = name.trim();
         map = map.after(function(&name.to_ascii_lowercase(), arguments, viewport).ok_or_else(|| format!("`{}` doesn't read", short(name)))?);
-        rest = after.trim_start_matches(|c: char| c == ',' || c.is_whitespace());
+        rest = after.trim_start();
     }
     if map.is_finite() { Ok(map) } else { Err("its numbers are too large".to_string()) }
 }
@@ -237,7 +237,7 @@ pub fn origin(text: &str, (width, height): (f64, f64)) -> Option<(f64, f64)> {
         _ => Length::from_str(word).ok().map(|length| user_units(length, size)),
     };
     let at = (place(x, ("left", "right"), width)?, place(y, ("top", "bottom"), height)?);
-    (at.0.is_finite() && at.1.is_finite()).then_some(at)
+    [at.0, at.1].iter().all(|place| place.is_finite()).then_some(at)
 }
 
 /// A length in user units (CSS pixels), for lengths written with a unit: `10mm` is 37.8 user units.
