@@ -1,0 +1,328 @@
+# How each drawing of the likeness gate sews (`cargo xtask likeness`, docs/src/design/likeness-gate.md), known
+# faults included. Lower is better. A count above its record fails, and an area or a length more than 3 % and
+# a small step above it. `cargo xtask likeness --record` lowers the records and never raises one: raise it by
+# hand, in a pull request that says why.
+#
+# lost: parts lost
+# shut: holes shut
+# grounds: grounds left bare
+# recoloured: parts sewn in another colour
+# paper: mm² of thread where nothing is drawn
+# bare: mm² of a drawn colour without thread
+# slivers: mm² of a drawn colour bare in slivers under 0.3 mm wide
+# colour: mm² of thread in a wrong colour
+# gaps: mm² of narrow gaps sewn over
+# thick: mm² of thread past the edges
+# toothed: mm that the edges stray from their mean
+
+[badge]
+lost = 0.0
+shut = 2.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.01
+colour = 0.0
+gaps = 27.47
+thick = 39.2
+toothed = 0.059
+
+[dashes]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 4.71
+colour = 0.0
+gaps = 3.99
+thick = 6.33
+toothed = 0.103
+
+[dots]
+lost = 1.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 2.41
+thick = 44.42
+toothed = 0.032
+
+[dots-alone]
+lost = 1.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 2.34
+thick = 1.21
+toothed = 0.03
+
+[engraved]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 0.14
+thick = 3.2
+toothed = 0.033
+
+[face]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 1.5
+thick = 22.27
+toothed = 0.052
+
+[fade]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 3.21
+thick = 0.48
+toothed = 0.016
+
+[gaps]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.82
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 12.75
+thick = 15.38
+toothed = 0.056
+
+[ground-in-a-frame]
+lost = 0.0
+shut = 0.0
+grounds = 1.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 0.72
+thick = 20.87
+toothed = 0.025
+
+[ground-to-the-rim]
+lost = 0.0
+shut = 2.0
+grounds = 1.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 0.28
+thick = 0.29
+toothed = 0.068
+
+[holes]
+lost = 0.0
+shut = 3.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 5.02
+thick = 15.73
+toothed = 0.034
+
+[letters-with-dots]
+lost = 0.0
+shut = 3.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 1.44
+gaps = 34.92
+thick = 58.14
+toothed = 0.074
+
+[light-lines]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 0.08
+thick = 48.11
+toothed = 0.046
+
+[near-colours]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 0.33
+thick = 0.69
+toothed = 0.027
+
+[patch-on-paper]
+lost = 0.0
+shut = 1.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 12.4
+thick = 49.94
+toothed = 0.048
+
+[rings]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.6
+colour = 0.0
+gaps = 15.41
+thick = 21.34
+toothed = 0.056
+
+[star]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 0.79
+thick = 14.39
+toothed = 0.034
+
+[stripes]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 48.44
+thick = 34.75
+toothed = 0.062
+
+[thin-lines]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 7.76
+colour = 0.0
+gaps = 0.59
+thick = 12.01
+toothed = 0.028
+
+[window]
+lost = 0.0
+shut = 0.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 1.5
+thick = 48.56
+toothed = 0.034
+
+[words-3mm]
+lost = 0.0
+shut = 2.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 1.34
+gaps = 35.26
+thick = 51.11
+toothed = 0.081
+
+[words-5mm]
+lost = 0.0
+shut = 5.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.3
+gaps = 40.83
+thick = 65.0
+toothed = 0.068
+
+[words-8mm]
+lost = 0.0
+shut = 1.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.0
+bare = 0.0
+slivers = 0.0
+colour = 0.17
+gaps = 12.11
+thick = 50.34
+toothed = 0.051
+
+[words-alone]
+lost = 0.0
+shut = 2.0
+grounds = 0.0
+recoloured = 0.0
+paper = 0.53
+bare = 0.0
+slivers = 0.0
+colour = 0.0
+gaps = 38.58
+thick = 16.38
+toothed = 0.077
