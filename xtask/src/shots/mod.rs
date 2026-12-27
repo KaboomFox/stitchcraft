@@ -694,12 +694,12 @@ mod tests {
         let set: Vec<(String, String)> = photo.values.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
         assert_eq!(styled(&panel(Some("photo"))), Ok(set));
         assert_eq!(styled(&panel(Some("fur"))), Err("probe: `fur` isn't a style".to_string()));
-        // On a layered picture the photo style sews the lowest shape, which the logo style leaves out.
+        // Both styles sew the sky of a layered picture, a ground of its own colour (`REQ-AUTO-269`), and lay the rows of its areas otherwise.
         let shot = Shot {
             auto: true,
             allow: [
                 "SC-I0901", "SC-I0912", "SC-W0906", "SC-I0908", "SC-I0904", "SC-I0909", "SC-I0504", "SC-W0913", "SC-I1119", "SC-I0923", "SC-I0915",
-                "SC-I0907", "SC-I0902", "SC-I0931",
+                "SC-I0907", "SC-I0902", "SC-I0931", "SC-I0933",
             ]
             .map(str::to_string)
             .to_vec(),
@@ -707,8 +707,8 @@ mod tests {
         };
         let plans = planned(&util::root(), "docs/fixtures/layered-landscape.svg", &shot, &[panel(Some("logo")), panel(Some("photo"))]).unwrap();
         let [logo, photo] = plans.as_slice() else { panic!("2 plans") };
-        let count = |plan: &StitchPlan| plan.stitches().count();
-        assert!(count(photo) > count(logo), "{} against {}", count(photo), count(logo));
+        let points = |plan: &StitchPlan| plan.stitches().map(|stitch| stitch.at).collect::<Vec<_>>();
+        assert_ne!(points(photo), points(logo));
     }
 
     #[test]
