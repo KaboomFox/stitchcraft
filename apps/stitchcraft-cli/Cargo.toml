@@ -42,6 +42,7 @@ stitchcraft-core = { workspace = true }
 stitchcraft-cutout = { workspace = true }
 stitchcraft-engine = { workspace = true }
 stitchcraft-formats = { workspace = true }
+stitchcraft-params = { workspace = true }
 stitchcraft-plan = { workspace = true }
 stitchcraft-render = { workspace = true }
 stitchcraft-svg = { workspace = true, features = ["font-files"] }

@@ -50,6 +50,16 @@ fn prints_what_a_command_says_and_ends_with_its_status() {
 }
 
 #[test]
+fn req_cli_050_describe_prints_json_and_refuses_a_part_it_does_not_know() {
+    let described = stitch(&["describe", "exit-statuses", "profiles"]);
+    assert_eq!((described.status.code(), text(&described.stderr).as_str()), (Some(0), ""));
+    let described: serde_json::Value = serde_json::from_slice(&described.stdout).unwrap();
+    assert_eq!(described["exit_statuses"][2]["status"], 2);
+    assert_eq!(described["profiles"][0]["id"], "brother-pe800-5x7");
+    assert_eq!(stitch(&["describe", "everything"]).status.code(), Some(2));
+}
+
+#[test]
 fn req_cli_007_an_output_that_is_another_output_or_an_input_is_refused() {
     let dir = folder("same");
     let design = std::fs::read(dir.join("strokes.svg")).unwrap();

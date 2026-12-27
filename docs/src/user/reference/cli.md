@@ -27,6 +27,7 @@ Commands:
   profiles    List the built-in machine profiles
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
   cutout      Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
+  describe    Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
   explain     Explain a diagnostic code, such as SC-W0702
   bug-report  Write a bug-report bundle that reproduces what StitchCraft does with a design, or replay one
   help        Print this message or the help of the given subcommand(s)
@@ -38,9 +39,12 @@ Options:
   -V, --version
           Print version
 
-Exit status: 0 done (warnings allowed) · 1 the design or file has errors (nothing written) · 2 usage
-error · 3 a file could not be read or written · 4 a bug in StitchCraft (a bug-report bundle is written
-where it can be: see `stitch bug-report`).
+Exit status:
+  0  done; warnings may have been printed
+  1  the design or file has errors, and nothing was written but the report asked for
+  2  the command line is wrong
+  3  a file could not be read or written
+  4  a bug in StitchCraft; a bug-report bundle is written where it can be (see `stitch bug-report`)
 ```
 
 ## stitch plan
@@ -565,6 +569,29 @@ Options:
 
   -h, --help
           Print help
+```
+
+## stitch describe
+
+```text
+Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
+
+Usage: stitch describe [PART]...
+
+Arguments:
+  [PART]...
+          The parts to describe; by default all of them
+
+          Possible values:
+          - commands:      Each command with its arguments: their names, the values they take and their defaults
+          - exit-statuses: What each exit status means
+          - parameters:    The settings a design's elements take, as a JSON Schema
+          - diagnostics:   Each diagnostic code, with its severity, title and explanation
+          - profiles:      The machines `--profile` names
+
+Options:
+  -h, --help
+          Print help (see a summary with '-h')
 ```
 
 ## stitch explain

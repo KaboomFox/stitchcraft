@@ -25,13 +25,17 @@ fn describe(out: &mut String, p: &MachineProfile) {
     }
     let _ = writeln!(out, "  format        {}", p.format.name());
     let _ = writeln!(out, "  stitches      {} to {} mm", p.min_stitch.get(), p.max_stitch.get());
-    let trims = match p.trims {
+    let _ = writeln!(out, "  trims         {}", trims(p.trims));
+    let _ = writeln!(out, "  evidence      {}", p.evidence);
+}
+
+/// How a machine that trims as `support` says cuts its thread.
+pub fn trims(support: TrimSupport) -> String {
+    match support {
         TrimSupport::Command => "the format's trim command".to_string(),
         TrimSupport::LongJumps(length) => format!("cuts jumps longer than {} mm by itself", length.get()),
         TrimSupport::None => "none (cut jump threads by hand)".to_string(),
-    };
-    let _ = writeln!(out, "  trims         {trims}");
-    let _ = writeln!(out, "  evidence      {}", p.evidence);
+    }
 }
 
 #[cfg(test)]

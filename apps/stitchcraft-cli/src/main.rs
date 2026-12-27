@@ -34,6 +34,7 @@ fn run(cli: &Cli) -> Outcome {
         Command::Profiles => commands::profiles::run(),
         Command::Palette(args) => commands::palette::run(args),
         Command::Cutout(args) => commands::cutout::run(args),
+        Command::Describe(args) => commands::describe::run(args),
         Command::Explain { code } => commands::explain::run(code),
         Command::BugReport(args) => commands::bug_report::run(args),
     }

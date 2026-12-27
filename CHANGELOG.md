@@ -20,6 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M2.10: `stitch describe` says what `stitch` can do, as JSON, for a program or an agent that drives it (`REQ-CLI-050`):
+  its commands with their arguments, its exit statuses, the embroidery parameters, the diagnostics and the machine
+  profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
 - M13.129: a logo's plain paper is left out wherever the tracer drew it
   ([design](docs/src/design/image-to-embroidery.md#the-paper-round-a-picture), `REQ-AUTO-264` to `REQ-AUTO-268`, `REQ-CLI-049`).
   A JPEG file of a patch sewed a white square behind it, and a white patch in each o. Of 319 such files the paper sews on 16 for 273,

@@ -11,12 +11,13 @@ use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
 use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs, sample};
 
+use crate::commands::Status;
 use crate::commands::plan::Source;
 use crate::trace::Told;
 
 /// stitch — StitchCraft machine embroidery.
 #[derive(Debug, Parser)]
-#[command(name = "stitch", version = VERSION, about, long_about = None, after_help = AFTER_HELP)]
+#[command(name = "stitch", version = VERSION, about, long_about = None, after_help = Status::help())]
 pub struct Cli {
     /// What to do.
     #[command(subcommand)]
@@ -30,11 +31,6 @@ const VERSION: &str = if env!("STITCHCRAFT_COMMIT").is_empty() {
 } else {
     concat!(env!("CARGO_PKG_VERSION"), " (commit ", env!("STITCHCRAFT_COMMIT"), ")")
 };
-
-const AFTER_HELP: &str = "\
-Exit status: 0 done (warnings allowed) · 1 the design or file has errors (nothing written) · 2 usage
-error · 3 a file could not be read or written · 4 a bug in StitchCraft (a bug-report bundle is written
-where it can be: see `stitch bug-report`).";
 
 /// The name of the style of photos.
 const PHOTO: &str = "photo";
@@ -73,6 +69,9 @@ pub enum Command {
     /// Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft
     /// traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture.
     Cutout(CutoutArgs),
+    /// Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its
+    /// commands, exit statuses, embroidery parameters, diagnostics and machine profiles.
+    Describe(DescribeArgs),
     /// Explain a diagnostic code, such as SC-W0702.
     Explain {
         /// The code.
@@ -83,6 +82,45 @@ pub enum Command {
     /// The bundle is one file to attach to an issue, and it holds the design. With --replay, plan a
     /// bundle's design again and compare; the exit status is 1 when it does not reproduce.
     BugReport(BugReportArgs),
+}
+
+/// `stitch describe`.
+#[derive(Debug, Args)]
+pub struct DescribeArgs {
+    /// The parts to describe; by default all of them.
+    #[arg(value_enum, value_name = "PART")]
+    pub parts: Vec<Part>,
+}
+
+/// A part of what `stitch describe` says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Part {
+    /// Each command with its arguments: their names, the values they take and their defaults.
+    Commands,
+    /// What each exit status means.
+    ExitStatuses,
+    /// The settings a design's elements take, as a JSON Schema.
+    Parameters,
+    /// Each diagnostic code, with its severity, title and explanation.
+    Diagnostics,
+    /// The machines `--profile` names.
+    Profiles,
+}
+
+impl Part {
+    /// Every part, in the order they are described.
+    pub const ALL: &'static [Part] = &[Part::Commands, Part::ExitStatuses, Part::Parameters, Part::Diagnostics, Part::Profiles];
+
+    /// The part's key in the JSON.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Part::Commands => "commands",
+            Part::ExitStatuses => "exit_statuses",
+            Part::Parameters => "parameters",
+            Part::Diagnostics => "diagnostics",
+            Part::Profiles => "profiles",
+        }
+    }
 }
 
 /// `stitch expand`.

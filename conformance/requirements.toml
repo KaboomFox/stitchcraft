@@ -3894,6 +3894,15 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-050"
+area = "cli"
+level = "L1"
+statement = "`stitch describe` prints JSON on standard output that says what `stitch` can do: each command with its arguments, their names, the values they take and their defaults; each exit status with its meaning; the parameters as the JSON Schema of the reference; each diagnostic code with its severity, title and explanation; and each machine profile. A part named, or several, prints those alone. Each part is made from the registry the program itself goes by, and holds every entry of it."
+rationale = "An agent that reads help text takes sentences apart, and a page it read earlier may be of another version. It asks the program it runs."
+milestone = "M2"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"
