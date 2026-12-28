@@ -1688,3 +1688,33 @@ file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
 mutant = "replace > with >= in shorter"
 line = "if from > to {"
 why = "where both are one place the way is that point alone, the same turned round"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings.rs"
+mutant = "replace * with / in turning"
+line = "if level <= MORE * all {"
+why = "a word that goes on from here is asked the same with its turned rows, by `fewer`, and fewer than no ends lie on a narrow opening: the answer is the same after more work"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/leans.rs"
+mutant = "replace > with >= in stem"
+line = "if sum[0] > best[0] + super::SAME {"
+why = "a sum of lengths is greater by exactly the margin only by a rounding of its last digit, and either angle is then as good"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/lines.rs"
+mutant = "replace < with <= in line"
+line = "if area.area() < COMPACT * wide * wide {"
+why = "the mean width is computed from the area and the length of the edges, and 6 of its squares equal the area only by a rounding of the last digit: `req_auto_276_what_a_thread_doesn_t_cover_and_what_is_compact_has_no_line` checks both sides"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/lines.rs"
+mutant = "replace < with <= in Lines::point"
+line = "self.points.iter().position(|q| q.distance(p) < SAME).unwrap_or_else(|| {"
+why = "2 points of the centre lines are the same or a good part of a stroke apart, and none lies exactly the margin from another"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/openings/lines.rs"
+mutant = "replace > with >= in Lines::reach_out"
+line = "let Some(Nearest { far, edge, on, between }) = farthest.filter(|farthest| farthest.far > most) else { break };"
+why = "the bound is half a computed width and 0.05 mm, and a place of the edge lies exactly that far only by a rounding of the last digit"

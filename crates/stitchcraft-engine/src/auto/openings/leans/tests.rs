@@ -35,6 +35,9 @@ fn req_auto_275_a_stem_is_the_angle_that_most_upright_edges_run_at() {
     // Sides 6 degrees apart are one stroke that widens, and its angle lies between theirs by their lengths.
     let found = stem_of(&leaning((3.0, 9.0), (0.8, 5.0), 75.0, 81.0)).unwrap();
     assert!((found - 78.0).abs() < 0.1, "{found}");
+    // So are sides 10 degrees apart, the most there is.
+    let found = stem_of(&leaning((3.0, 9.0), (0.8, 5.0), 73.0, 83.0)).unwrap();
+    assert!((found - 78.0).abs() < 0.2, "{found}");
     // A bar that lies has none, and neither has a stroke that leans over by more than 45 degrees.
     assert_eq!(stem_of(&leaning((3.0, 9.0), (5.0, 0.5), 90.0, 90.0)), None);
     assert_eq!(stem_of(&leaning((3.0, 9.0), (0.8, 5.0), 40.0, 40.0)), None);
