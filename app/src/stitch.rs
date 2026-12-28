@@ -1,0 +1,284 @@
+//! `stitch`, run as a program: the machines it knows, and a design planned, drawn and reported.
+//!
+//! **Why a program and not a library.** The app is packed beside `stitch` and VectorCraft's `vectorcraft-cli`. What it saves is
+//! then the file every other way in makes, byte for byte, a design that breaks `stitch` can't take the window with it, and the window's
+//! dependencies stay out of the engine's. Everything it shows comes from the JSON report and the picture `stitch` writes.
+
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde_json::Value;
+
+/// The 2 programs the app runs.
+#[derive(Clone, Debug)]
+pub struct Programs {
+    /// `stitch`.
+    pub stitch: PathBuf,
+    /// VectorCraft's command line, which traces a picture.
+    pub vectorcraft: PathBuf,
+}
+
+impl Programs {
+    /// The programs beside the app, or the ones `STITCHCRAFT_STITCH` and `STITCHCRAFT_VECTORCRAFT` name, for whoever works on the app.
+    pub fn find() -> Self {
+        let beside = std::env::current_exe().ok().and_then(|app| app.parent().map(Path::to_path_buf)).unwrap_or_default();
+        let named = |variable: &str, name: &str| {
+            std::env::var_os(variable).map_or_else(|| beside.join(format!("{name}{}", std::env::consts::EXE_SUFFIX)), PathBuf::from)
+        };
+        Programs { stitch: named("STITCHCRAFT_STITCH", "stitch"), vectorcraft: named("STITCHCRAFT_VECTORCRAFT", "vectorcraft-cli") }
+    }
+
+    /// Runs `stitch` with `words` and gives the report it writes to `report`.
+    fn run(&self, words: &[&OsStr], report: &Path) -> Result<Value, Trouble> {
+        let mut command = Command::new(&self.stitch);
+        command.args(words).arg("--report").arg(report);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt as _;
+            // CREATE_NO_WINDOW: no black window flashes up behind the app.
+            command.creation_flags(0x0800_0000);
+        }
+        let output = command.output().map_err(|error| Trouble::of("", &format!("{}: {error}", self.stitch.display())))?;
+        let said = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        let written = std::fs::read(report).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        if output.status.success() {
+            return written.ok_or_else(|| Trouble::of("", &said));
+        }
+        let error = written.as_ref().and_then(first_error);
+        Err(error.unwrap_or_else(|| Trouble::of("", &said)))
+    }
+
+    /// The machines `stitch` knows.
+    pub fn machines(&self) -> Result<Vec<Machine>, Trouble> {
+        let folder = folder()?;
+        let report = self.run(&[OsStr::new("profiles")], &folder.path().join("machines.json"))?;
+        Ok(items(&report, "profiles").iter().filter_map(Machine::read).collect())
+    }
+
+    /// `design` planned for `machine`, a picture `size` millimetres on its longer side, or as large as the hoop holds.
+    pub fn sew(&self, design: &Path, machine: &Machine, size: Option<f32>) -> Result<Sewn, Trouble> {
+        let folder = folder()?;
+        let (file, picture) = (folder.path().join(format!("design.{}", machine.extension)), folder.path().join("design.png"));
+        let (tracer, size) = (self.vectorcraft.as_os_str(), size.map(|size| format!("{size:.0}")));
+        let mut words = [OsStr::new("plan"), design.as_os_str(), OsStr::new("--profile"), OsStr::new(&machine.id), OsStr::new("--auto")].to_vec();
+        words.extend([OsStr::new("--output"), file.as_os_str(), OsStr::new("--preview"), picture.as_os_str()]);
+        if is_picture(design) {
+            words.extend([OsStr::new("--vectorcraft-cli"), tracer]);
+            if let Some(size) = &size {
+                words.extend([OsStr::new("--size"), OsStr::new(size)]);
+            }
+        }
+        let report = self.run(&words, &folder.path().join("report.json"))?;
+        let read = |path: &Path| std::fs::read(path).map_err(|error| Trouble::of("", &error.to_string()));
+        Sewn::read(&report, read(&file)?, &read(&picture)?).ok_or_else(|| Trouble::of("", "the report lacks something"))
+    }
+}
+
+/// A folder for the files of one run, which goes with it.
+fn folder() -> Result<tempfile::TempDir, Trouble> {
+    tempfile::tempdir().map_err(|error| Trouble::of("", &error.to_string()))
+}
+
+/// Whether `design` is a picture, which is traced, by its extension.
+pub fn is_picture(design: &Path) -> bool {
+    let extension = design.extension().and_then(OsStr::to_str).unwrap_or_default().to_ascii_lowercase();
+    ["png", "jpg", "jpeg"].contains(&extension.as_str())
+}
+
+/// A machine with one of its hoops.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Machine {
+    /// The profile's id.
+    pub id: String,
+    /// Its name, such as "Brother PE800 with its 5 × 7 in hoop".
+    pub name: String,
+    /// The hoop's field, in millimetres.
+    pub hoop: [f32; 2],
+    /// The extension of the files it reads.
+    pub extension: String,
+    /// Whether it cuts the thread between parts itself.
+    pub trims: bool,
+}
+
+impl Machine {
+    fn read(profile: &Value) -> Option<Machine> {
+        let text = |key: &str| profile.get(key).and_then(Value::as_str);
+        Some(Machine {
+            id: text("id")?.to_string(),
+            name: text("name")?.to_string(),
+            hoop: pair(profile.get("hoop_mm")?)?,
+            extension: text("format")?.split(' ').next()?.to_ascii_lowercase(),
+            trims: !text("trims")?.starts_with("none"),
+        })
+    }
+}
+
+/// A thread of a design, in the order the machine asks for them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Thread {
+    /// Its colour.
+    pub rgb: [u8; 3],
+    /// The colour in words, such as "dark blue".
+    pub words: String,
+}
+
+/// A design as it sews.
+#[derive(Clone, Debug)]
+pub struct Sewn {
+    /// The machine file.
+    pub file: Vec<u8>,
+    /// The picture of its stitches.
+    pub picture: Picture,
+    /// How large it sews, in millimetres.
+    pub size: [f32; 2],
+    /// How many stitches it has.
+    pub stitches: u64,
+    /// How many threads are left to cut by hand on a machine that cuts none.
+    pub trims: u64,
+    /// Each time a thread is put on the machine.
+    pub threads: Vec<Thread>,
+}
+
+impl Sewn {
+    fn read(report: &Value, file: Vec<u8>, picture: &[u8]) -> Option<Sewn> {
+        let number = |key: &str| report.get(key).and_then(Value::as_u64);
+        // A stop keeps the thread that is on the machine.
+        let changed = items(report, "threads").iter().filter(|thread| thread.get("stop").and_then(Value::as_bool) != Some(true));
+        let threads = changed.map(|thread| {
+            let words = thread.get("words").and_then(Value::as_str)?.to_string();
+            Some(Thread { rgb: colour(thread.get("color")?.as_str()?)?, words })
+        });
+        Some(Sewn {
+            file,
+            picture: Picture::read(picture)?,
+            size: pair(report.get("size_mm")?)?,
+            stitches: number("stitches")?,
+            trims: number("trims")?,
+            threads: threads.collect::<Option<_>>()?,
+        })
+    }
+}
+
+/// A picture's pixels.
+#[derive(Clone, Debug)]
+pub struct Picture {
+    /// Its width and height.
+    pub size: [usize; 2],
+    /// Its pixels, 4 bytes each: red, green, blue and how much covers.
+    pub rgba: Vec<u8>,
+}
+
+impl Picture {
+    /// The PNG `bytes`, as `stitch` writes it: 8 bits a channel, with or without alpha.
+    fn read(bytes: &[u8]) -> Option<Picture> {
+        let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
+        let mut pixels = vec![0; reader.output_buffer_size()?];
+        let frame = reader.next_frame(&mut pixels).ok()?;
+        pixels.truncate(frame.buffer_size());
+        let rgba = match frame.color_type {
+            png::ColorType::Rgba => pixels,
+            png::ColorType::Rgb => pixels.as_chunks::<3>().0.iter().flat_map(|rgb| rgb.iter().copied().chain([255])).collect(),
+            _ => return None,
+        };
+        Some(Picture { size: [usize::try_from(frame.width).ok()?, usize::try_from(frame.height).ok()?], rgba })
+    }
+}
+
+/// Why something didn't work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Trouble {
+    /// What it means and what to do, in plain words.
+    pub plain: &'static str,
+    /// What `stitch` said, for whoever helps.
+    pub details: String,
+}
+
+impl Trouble {
+    /// The trouble with the diagnostic `code`, or none, of which `stitch` said `details`.
+    pub fn of(code: &str, details: &str) -> Trouble {
+        let plain = match code {
+            "SC-E0701" => "This design is too big for your hoop. Choose a bigger hoop, or make the design smaller in the program it comes from.",
+            "SC-E0815" => "A part of StitchCraft is missing, so pictures can't be opened. Please install StitchCraft again.",
+            "SC-E0816" => "StitchCraft couldn't turn this picture into shapes. Try another picture: large, clear shapes work best.",
+            _ => "StitchCraft couldn't open this one. Try another picture, or save this one again as a PNG or JPEG file.",
+        };
+        Trouble { plain, details: details.to_string() }
+    }
+}
+
+/// The first error among a report's diagnostics.
+fn first_error(report: &Value) -> Option<Trouble> {
+    let error = items(report, "diagnostics").iter().find(|said| said.get("severity").and_then(Value::as_str) == Some("error"))?;
+    let text = |key: &str| error.get(key).and_then(Value::as_str).unwrap_or_default();
+    Some(Trouble::of(text("code"), &format!("{}: {}", text("code"), text("message"))))
+}
+
+/// The list under `key`, empty when there is none.
+fn items<'a>(value: &'a Value, key: &str) -> &'a [Value] {
+    value.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
+/// 2 numbers.
+fn pair(value: &Value) -> Option<[f32; 2]> {
+    let number = |at: usize| value.get(at).and_then(Value::as_f64).map(|number| number as f32);
+    Some([number(0)?, number(1)?])
+}
+
+/// A colour written `#rrggbb`.
+fn colour(text: &str) -> Option<[u8; 3]> {
+    let number = u32::from_str_radix(text.strip_prefix('#').filter(|digits| digits.len() == 6)?, 16).ok()?;
+    let [_, red, green, blue] = number.to_be_bytes();
+    Some([red, green, blue])
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::indexing_slicing)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_report_is_read_and_a_stop_is_no_new_thread() {
+        let mut png = Vec::new();
+        let mut encoder = png::Encoder::new(&mut png, 1, 1);
+        encoder.set_color(png::ColorType::Rgb);
+        encoder.write_header().unwrap().write_image_data(&[1, 2, 3]).unwrap();
+        let mut report = json!({
+            "size_mm": [60.4, 50], "stitches": 5794, "trims": 2,
+            "threads": [{ "color": "#1f3a6e", "words": "dark blue", "stop": false }, { "color": "#1f3a6e", "words": "dark blue", "stop": true }],
+        });
+        let sewn = Sewn::read(&report, vec![7], &png).unwrap();
+        assert_eq!((sewn.size, sewn.stitches, sewn.trims, &sewn.file[..]), ([60.4, 50.0], 5794, 2, &[7][..]));
+        assert_eq!(sewn.threads, [Thread { rgb: [0x1f, 0x3a, 0x6e], words: "dark blue".to_string() }]);
+        assert_eq!((sewn.picture.size, &sewn.picture.rgba[..]), ([1, 1], &[1, 2, 3, 255][..]));
+        report["size_mm"] = json!([1]);
+        assert!(Sewn::read(&report, vec![7], &png).is_none());
+    }
+
+    #[test]
+    fn a_machine_is_read_with_its_hoop_and_file() {
+        let profile = json!({ "id": "a", "name": "A", "hoop_mm": [130.0, 180.0], "format": "PES v1", "trims": "none (cut jump threads by hand)" });
+        let machine = Machine::read(&profile).unwrap();
+        assert_eq!((machine.hoop, machine.extension.as_str(), machine.trims), ([130.0, 180.0], "pes", false));
+    }
+
+    #[test]
+    fn an_error_is_told_in_plain_words_with_what_stitch_said() {
+        let report = json!({ "diagnostics": [
+            { "severity": "warning", "code": "SC-W0702", "message": "large" },
+            { "severity": "error", "code": "SC-E0701", "message": "The design is 200 mm wide." },
+        ] });
+        let trouble = first_error(&report).unwrap();
+        assert!(trouble.plain.contains("too big for your hoop") && trouble.details == "SC-E0701: The design is 200 mm wide.");
+        assert!(first_error(&json!({})).is_none());
+        let missing = Programs { stitch: "no/such/program".into(), vectorcraft: "no".into() };
+        assert!(missing.machines().unwrap_err().details.contains("no/such/program"));
+    }
+
+    #[test]
+    fn a_picture_is_told_by_its_extension() {
+        assert!(is_picture(Path::new("a.JPG")) && is_picture(Path::new("b.png")) && !is_picture(Path::new("c.svg")));
+    }
+}

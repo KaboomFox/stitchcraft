@@ -533,6 +533,18 @@ and M15.2 don't depend on M14, and can go ahead beside it.
 | M15.12 | VectorCraft. A text object without StitchCraft's effects sews in its own font, ported automatically, in `stitch export --auto`. Its font is found among the fonts installed and those of craft-fonts, as VectorCraft finds them. A font that isn't found is a coded error that suggests Type › Create Outlines, whose outlines the Auto effect digitizes. The exporter plug-in can't read font files, and its text waits for VectorCraft to give plug-ins type as glyph outlines ([RFC](../design/rfc-vectorcraft-abi-v2.md#p9-type-as-glyph-outlines), P9) | a Level B case, in which a document with text exports through `stitch export` and sews its text ported |
 | MC-10 🧵 | **TS-15** (Roboto beside Кирилиця, the corpus's font digitized by hand from it, a serif from craft-fonts, and Pacifico beside Pacificlo, each ported at 3 heights, and a word in satin columns 0.4 to 1 mm wide beside the same word in triple runs). Its kit is made by `stitch testsheet` with the corpus's fonts | report filed. The glyph rules' values confirmed or changed, and the narrowest satin column in lettering chosen |
 
+## M16, the simple app
+
+A window for people who sew and don't like computers ([ADR-0022](../design/adr/0022-a-simple-app-around-the-command-line.md)).
+The owner asked for it on 2026-12-27.
+
+| Step | Deliverable | Done when |
+|---|---|---|
+| M16.1 ✅ | A person picks the hoop once and opens a picture or one of our designs. The app shows it sewn, close up or in the hoop to scale, with one button to save it. The first version was a form in 4 steps, and the owner found it ugly. The second puts the sewn design on cloth, as large as the window, with a slim panel beside it | its tests walk through every view, and it takes its own picture of each with the real `stitch` |
+| M16.2 | One file to install on macOS and one for Windows, with `stitch` and VectorCraft's command line inside, tried on both in CI | a person installs it and saves a file without help |
+| M16.3 | 👤 3 people it is meant for try it, and what stopped them is changed | each of them saves a picture to a USB stick alone |
+| M16.4 | A drawing's size, and a design turned to fit the hoop, as options of `stitch plan` that the app offers | the buttons work for every kind of design |
+
 ## M11 — Formats II
 
 EXP, JEF, VP3, XXX, U01 writers and readers with goldens and oracle checks; thread catalogues
