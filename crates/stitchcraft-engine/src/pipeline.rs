@@ -71,7 +71,13 @@ pub fn plan(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanO
     planned_again(design, profile, budget, Again::default())
 }
 
-/// [`plan`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
+/// [`plan`], and where the loose thread of its jumps shows, planned a second time with the details sewn before the area round them:
+/// the one that shows less is the plan (`REQ-AUTO-274`). It costs up to twice the work.
+pub fn plan_tidy(design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
+    tidy::tidier(plan(design, profile, budget), design, profile, budget)
+}
+
+/// [`plan_tidy`], unless the design is ordered in more than `most` thread changes: the error is that order, and nothing of it is
 /// sewn, which is most of the work. Only a design whose threads' turns are ordered whole (`auto_tour`) stops there. For a
 /// caller that lays such a design otherwise (`REQ-CLI-035`), or gives a few of its areas another thread (`REQ-CLI-036`).
 pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, most: usize) -> Result<PlanOutcome, Stopped> {
@@ -83,7 +89,7 @@ pub fn plan_within(design: &Design, profile: &MachineProfile, budget: &Budget, m
     }
     again.order.most = None;
     again.digitized = [Some(sewn), None];
-    Ok(planned_again(design, profile, budget, again))
+    Ok(tidy::tidier(planned_again(design, profile, budget, again), design, profile, budget))
 }
 
 /// [`plan`] by what is known of the design, `again`.
@@ -570,6 +576,7 @@ mod calm;
 mod decide;
 mod ends;
 mod rows_way;
+mod tidy;
 
 #[cfg(test)]
 mod tests;

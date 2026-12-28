@@ -201,7 +201,7 @@ pub fn sew(
     name: &str,
 ) -> Sewn {
     let profile = profile.writing(format);
-    let planned = |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan(design, &profile, &Budget::DEFAULT));
+    let planned = |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan_tidy(design, &profile, &Budget::DEFAULT));
     let Ok(sewn) = sew_by(source, design, (reading, rules), (format, name), planned);
     sewn
 }
@@ -261,7 +261,7 @@ fn read_counted(
 /// `stitch lettering` with a text set.
 pub fn sew_design(design: &Design, warnings: Vec<Diagnostic>, profile: &MachineProfile, format: FormatId, name: &str) -> Sewn {
     // Planned for the format it is written in, whose limits the file then keeps.
-    written_as(stitchcraft_engine::plan(design, &profile.writing(format), &Budget::DEFAULT), warnings, format, name)
+    written_as(stitchcraft_engine::plan_tidy(design, &profile.writing(format), &Budget::DEFAULT), warnings, format, name)
 }
 
 /// What planning a design gave, `outcome`, written in `format` as [`sew_design`] does.

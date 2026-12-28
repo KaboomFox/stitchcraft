@@ -78,6 +78,9 @@ const BOLD: f64 = 1.15;
 /// The longest piece of an edge that moves by one distance, in millimetres.
 const STEP: f64 = 0.4;
 
+/// How much farther than its sides a corner between 2 that move by different ways goes at the most, in times.
+const EVEN: f64 = 1.05;
+
 /// How far a moved edge may be drawn from where it lies, in millimetres.
 const TOLERANCE: f64 = 0.01;
 
@@ -139,12 +142,12 @@ impl Piece {
     }
 }
 
-/// `parts`, an area, with its edges moved inside by `by`, but those whose places `hidden` says lie under another shape.
-/// `outlined` says that a run is sewn along the edge.
+/// `parts`, an area, with each piece of its edges moved inside by what `far` says of its place: 0 where it lies under another
+/// shape. `outlined` says that a run is sewn along the edge, and `beside` that the edge keeps back from shapes sewn before it.
 pub(super) fn moved(
     parts: &[Polygon],
-    (by, outlined): (f64, bool),
-    mut hidden: impl FnMut(Point, &mut Meter) -> Result<bool, Exhausted>,
+    (outlined, beside): (bool, bool),
+    mut far: impl FnMut(Point, &mut Meter) -> Result<f64, Exhausted>,
     meter: &mut Meter,
 ) -> Result<Parts, Exhausted> {
     let mut rings: Vec<Vec<Point>> = Vec::new();
@@ -158,10 +161,11 @@ pub(super) fn moved(
         meter.charge(pieces.iter().map(|ring| ring.len() as u64).sum())?;
         let widths = widths(&pieces, meter)?;
         for (piece, width) in pieces.iter_mut().flatten().zip(widths) {
-            piece.by = if hidden(piece.middle(), meter)? { 0.0 } else { share(by, width, outlined) };
+            let by = far(piece.middle(), meter)?;
+            piece.by = if by == 0.0 { 0.0 } else { share(by, width, outlined) };
         }
         for ring in &pieces {
-            rings.push(simplify(&joined(ring), TOLERANCE, meter)?);
+            rings.push(simplify(&joined(ring, beside), TOLERANCE, meter)?);
         }
     }
     let mut made = region::area(&rings, |winding| winding < 0, meter)?.parts;
@@ -171,6 +175,20 @@ pub(super) fn moved(
         parts.retain(|part| mean_width(part) >= HAIR);
     }
     Ok(made)
+}
+
+/// The middle of each piece of the edges of `parts`, with how far inside the drawn edge its needle would lie on top, for
+/// all to lie `by` inside; `outlined` as in [`moved`].
+pub(super) fn laid(parts: &[Polygon], by: f64, outlined: bool, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
+    let mut found = Vec::new();
+    for part in parts {
+        let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
+        let bounds = Envelope::of(&part.outline);
+        let dot = (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT;
+        let widths = widths(&pieces, meter)?;
+        found.extend(pieces.iter().flatten().zip(widths).map(|(piece, width)| (piece.middle(), if dot { 0.0 } else { share(by, width, outlined) })));
+    }
+    Ok(found)
 }
 
 /// How far a side moves for all to move by `by`, on a stroke as wide as `width` says and `outlined` or not.
@@ -258,7 +276,7 @@ fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, b
 
 /// The closed ring of `pieces` moved: 2 pieces that go on almost straight meet halfway between where each puts their point, and
 /// 2 that turn meet where their moved lines cross.
-fn joined(pieces: &[Piece]) -> Vec<Point> {
+fn joined(pieces: &[Piece], beside: bool) -> Vec<Point> {
     /// The farthest a corner moves, in times the farther of its 2 sides' way: a point of the area draws back as its sides do,
     /// and a notch, which points into the area, goes on hardly farther than they do, or it would cut the area through.
     const MITRE: [f64; 2] = [6.0, 1.2];
@@ -274,6 +292,10 @@ fn joined(pieces: &[Piece]) -> Vec<Point> {
             // The place whose way into the area is `a` from the one side and `b` from the other.
             let (x, y) = ((a * by - b * ay) / sin, (b * ax - a * bx) / sin);
             let (long, most) = (hypot(x, y), MITRE[usize::from(sin > 0.0)] * a.abs().max(b.abs()));
+            // Where an edge keeps back from what is sewn before it, the 2 sides move by different ways at slight turns, and their moved lines cross far along the edge. The corner moves
+            // no farther than it would if both moved by the farther way.
+            let even = a.abs().max(b.abs()) / ((1.0 + cos) / 2.0).max(1e-6).sqrt();
+            let most = if !beside { most } else { most.min(EVEN * even) };
             if long > most { (x * most / long, y * most / long) } else { (x, y) }
         };
         ring.push(Point::new(at.x() + x, at.y() + y).unwrap_or(at));
@@ -301,7 +323,7 @@ mod tests {
     }
 
     fn inside(parts: &[Polygon], by: f64) -> Vec<Polygon> {
-        moved(parts, (by, false), |_, _| Ok(false), &mut Budget::default().meter()).unwrap().unwrap()
+        moved(parts, (false, false), |_, _| Ok(by), &mut Budget::default().meter()).unwrap().unwrap()
     }
 
     fn size(parts: &[Polygon]) -> (f64, f64) {

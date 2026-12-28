@@ -524,8 +524,9 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // They are the same each time a design is planned.
     let tours = rules.iter().flatten().next().is_some_and(|rules| rules.auto_tour);
     let found = matches!(background, Some(Background::Found));
+    let details_first = again.as_ref().is_some_and(|again| again.details_first);
     let (layers, letters) = again.as_ref().and_then(|again| again.layers.clone()).unwrap_or_else(|| {
-        let (layers, letters, said) = layered(design, &rules, (found, &cleared.open), budget);
+        let (layers, letters, said) = layered(design, &rules, (found, &cleared.open, details_first), budget);
         diagnostics.extend(said);
         if let Some(again) = again.as_mut().filter(|_| tours) {
             again.layers = Some((layers.owned(), letters.clone()));
@@ -618,7 +619,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     let limits = lowest.map(thick::held);
     // A font file's glyphs sew in the order they were set in, the text's reading order (`REQ-FONT-040`).
     let glyphs: BTreeSet<usize> = elements.iter().enumerate().filter(|(_, element)| glyph(element)).map(|(index, _)| index).collect();
-    let how = neighbours::How { sorted: design.sort_colours, outlined, last, once, marks: &marks, glyphs: &glyphs };
+    let how = neighbours::How { sorted: design.sort_colours, outlined, last, details_first, once, marks: &marks, glyphs: &glyphs };
     let whole = again.filter(|_| tours);
     let toured = whole.is_some();
     let mut beside = neighbours::beside(sewn, &design.settings, budget, how, (base.map(|rules| (rules, &mut taken)), whole));
@@ -656,13 +657,13 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     Sewing { elements, diagnostics, base, made, limits, leaning, once, whole, framed: Framed::default(), feet, crowding }
 }
 
-/// The layers of `design` flattened by `rules`, its background `found` or not and the holes of the shapes `open` left so, with the pieces of its letters (`REQ-AUTO-255`) and
+/// The layers of `design` flattened by `rules`, its background `found` or not and the holes of the shapes `open` left so, its details to sew first or not, with the pieces of its letters (`REQ-AUTO-255`) and
 /// what is said when finding those needs more work than `budget`. Where every speck of a shape is a letter's piece the layers are
 /// flattened again without its smallest area, so that the ground lies whole under them.
 fn layered<'d>(
     design: &'d Design,
     rules: &[Option<AutoParams>],
-    grounds: (bool, &[usize]),
+    grounds: (bool, &[usize], bool),
     budget: &Budget,
 ) -> (Flattened<'d>, Letters, Option<Diagnostic>) {
     let layers = neighbours::flattened(design, rules, grounds, budget);
@@ -699,7 +700,7 @@ pub fn as_merged(design: &Design, budget: &Budget) -> Result<Design, Diagnostic>
     let mut rules = cleared.of(rules);
     let cut = cleared.design.as_ref().unwrap_or(cut);
     let elements = cut.elements();
-    let (layers, letters, _) = layered(cut, &rules, (matches!(background, Some(Background::Found)), &cleared.open), budget);
+    let (layers, letters, _) = layered(cut, &rules, (matches!(background, Some(Background::Found)), &cleared.open, false), budget);
     letters.keep(&mut rules);
     let mut marks = Marks::of(&design.marks, budget);
     marks.letters = letters;

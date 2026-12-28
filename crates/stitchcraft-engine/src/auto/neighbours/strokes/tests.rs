@@ -60,7 +60,7 @@ fn coloured(element: Element, colour: Rgb) -> Element {
 fn shown_with(elements: Vec<Element>, budget: &Budget) -> (Vec<Element>, Ends, Vec<Diagnostic>) {
     let design = Design::new(elements, DesignSettings::default()).unwrap();
     let rules: Vec<_> = design.elements().iter().map(|element| AutoParams::from_set(&element.params).ok().map(|read| read.params)).collect();
-    let flat = layers::flattened(&design, &rules, (false, &[]), budget).owned();
+    let flat = layers::flattened(&design, &rules, (false, &[], false), budget).owned();
     (flat.elements.into_iter().map(|(_, element)| element.into_owned()).collect(), flat.ends, flat.said)
 }
 
