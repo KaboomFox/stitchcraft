@@ -56,6 +56,7 @@ jobs:
           workspaces: |
             .
             app
+          cache-on-failure: true
       - name: Build stitch and the app
         env:
           # A new PC lacks Microsoft's C library until some other program installs it, so it goes into the programs.

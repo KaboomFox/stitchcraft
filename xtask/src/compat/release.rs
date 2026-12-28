@@ -97,13 +97,23 @@ pub fn fetch(tag: &str, kind: Kind) -> Result<Fetched, String> {
     let Some(dir) = file.parent() else { return Err(format!("{}: no folder", util::rel(&file))) };
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", util::rel(dir)))?;
     fetch_archive(&archive.url, &expected, &file)?;
-    let mut unpack = Command::new(if kind == Kind::Linux { "tar" } else { "unzip" });
+    let mut unpack = Command::new(if kind == Kind::Linux { "tar".into() } else { unzip() });
     match kind {
         Kind::Linux => unpack.arg("-xzf").arg(&file).arg("-C").arg(dir),
+        Kind::MacCli | Kind::Windows if cfg!(windows) => unpack.arg("-xf").arg(&file).arg("-C").arg(dir),
         Kind::MacCli | Kind::Windows => unpack.arg("-qo").arg(&file).arg("-d").arg(dir),
     };
     util::run(unpack, &format!("unpacking {}", util::rel(&file)))?;
     Ok(Fetched { root: dir.join(&archive.name), sha256: expected })
+}
+
+/// The program that unpacks a zip. Windows has no `unzip`, but its own `tar` reads a zip. It is named by its folder, because the
+/// `tar` that comes with Git, which may be found first, doesn't.
+fn unzip() -> PathBuf {
+    match std::env::var_os("SystemRoot").filter(|_| cfg!(windows)) {
+        Some(windows) => Path::new(&windows).join("System32").join("tar.exe"),
+        None => "unzip".into(),
+    }
 }
 
 /// Where `archive` is kept, from the repository's root: beside the folder it unpacks into. CI's
