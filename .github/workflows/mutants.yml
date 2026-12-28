@@ -73,6 +73,8 @@ jobs:
           key: mutants-noticed-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: mutants-noticed-${{ github.event.pull_request.number }}-
       - name: The mutants noticed in an earlier round
+        # Bash by name stops at a failure on the left of a pipe too.
+        shell: bash
         run: |
           python3 .github/scripts/noticed.py test
           python3 .github/scripts/noticed.py keep noticed/record.json noticed/previously_caught.txt | tee -a "$GITHUB_STEP_SUMMARY"

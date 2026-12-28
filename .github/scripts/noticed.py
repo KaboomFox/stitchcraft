@@ -63,9 +63,11 @@ def shipped(path):
 
 
 def load(record):
-    """The record: each crate's test lines, and for each file the hash of its shipped code and the mutants noticed."""
-    path = Path(record)
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"tests": {}, "files": {}}
+    """The record: each crate's test lines, and for each file the hash of its shipped code and the mutants noticed.
+    A record of another form, which an earlier version of this file wrote, counts as none."""
+    path, none = Path(record), {"tests": {}, "files": {}}
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else none
+    return known if known.keys() == none.keys() else none
 
 
 def still_noticed(known):
@@ -143,6 +145,8 @@ def test():
         assert kept() == [], "a record of code that has gone is dropped"
         code.unlink()
         assert kept() == []
+        known.write_text("{}")
+        assert kept() == [], "a record of another form"
         # Code below a `mod tests;` is shipped code.
         code.write_text("#[cfg(test)]\nmod tests;\nfn a() {}\n")
         before = shipped(code)
