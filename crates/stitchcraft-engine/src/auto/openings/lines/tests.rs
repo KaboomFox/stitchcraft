@@ -4,7 +4,7 @@
 // Test code may unwrap (clippy.toml allows it in tests).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
-use stitchcraft_core::Budget;
+use stitchcraft_core::{Budget, math};
 use stitchcraft_plan::Rgb;
 
 use super::*;
@@ -95,7 +95,7 @@ fn req_auto_276_an_o_sews_all_the_way_round_and_back() {
     // An O of 24 sides, 2.4 mm wide and 3 high, in a stroke 0.4 mm wide.
     let ring = |out: f64| -> Vec<Point> {
         let at = |k: usize| std::f64::consts::TAU * (k % 24) as f64 / 24.0;
-        (0..=24).map(|k| p(2.0 + (1.2 - out) * at(k).cos(), 2.0 + (1.5 - out) * at(k).sin())).collect()
+        (0..=24).map(|k| p(2.0 + (1.2 - out) * math::cos(at(k)), 2.0 + (1.5 - out) * math::sin(at(k)))).collect()
     };
     let area = Polygon { outline: ring(0.0), holes: vec![ring(0.4).into_iter().rev().collect()] };
     // Its middle is one closed line, with no end.
