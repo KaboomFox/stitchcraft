@@ -102,6 +102,10 @@ use tour::Toured;
 /// patch is closed in whole, and a patch at the picture's edge is open along it.
 const CLOSED_IN: f64 = 0.75;
 
+/// The share of its box that an area fills to be the ground of the details in it: an outline round other shapes is none, and no
+/// thread between them crosses it.
+const BROAD: f64 = 0.35;
+
 /// How an element may move round the others.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Moving {
@@ -123,6 +127,8 @@ pub(super) struct Moving {
 pub(super) struct Rules {
     /// Whether the details sew last where that costs no thread change (rule 5, `auto_details_last`).
     pub(super) last: bool,
+    /// Whether the details sew before the area round them (`REQ-AUTO-274`).
+    pub(super) details_first: bool,
     /// Whether a line sews after the fill it borders only where that costs no thread change (rule 2,
     /// `auto_thread_once`).
     pub(super) once: bool,
@@ -164,7 +170,7 @@ pub(super) fn ordered(
     rules: Rules,
     marked: &[Pair<usize>],
 ) -> Ordered {
-    let Rules { last, once, whole } = rules;
+    let Rules { last, once, whole, .. } = rules;
     let marks: BTreeSet<usize> = marked.iter().map(|pair| pair.mark).collect();
     let live: Vec<usize> = (0..shapes.len()).filter(|index| !shapes.left_out(*index) && !marks.contains(index)).collect();
     if !live.iter().any(|&index| moving.get(index).is_some_and(|moving| moving.free)) {
@@ -194,6 +200,8 @@ pub(super) fn ordered(
         found: Vec::new(),
         chosen: None,
         lines: Vec::new(),
+        details_first: rules.details_first,
+        inside: Vec::new(),
     };
     let stop = |index: usize| facts.get(index).is_some_and(|facts| facts.stop);
     let mut said = Vec::new();
@@ -369,6 +377,10 @@ struct Order<'o> {
     /// Each 2 lines of a shape one after the other as drawn, the last part of the first and the first of the
     /// second: a batch keeps the drawn order of its lines unless the tour moves less ([`Self::run`]).
     lines: Vec<(usize, usize)>,
+    /// Whether the details sew before the area round them (`REQ-AUTO-274`).
+    details_first: bool,
+    /// With `details_first`, each detail and the larger area round it, which it sews before where that costs no thread change.
+    inside: Vec<(usize, usize)>,
 }
 
 /// What ordering a design found, kept while it is planned again: neither the shapes nor their places change before they
@@ -489,6 +501,9 @@ impl Order<'_> {
                     self.graph.add(index, other);
                     self.overlaps.push((index, other));
                 }
+                Beside::Border(fill, line) if self.details_first && shapes.column(line).is_some() && self.lies_in(shapes, line, fill, meter)? => {
+                    self.inside.push((line, fill));
+                }
                 Beside::Border(fill, line) => {
                     if shapes.column(line).is_none() {
                         self.lined.push((fill, line));
@@ -502,6 +517,13 @@ impl Order<'_> {
                         self.borders.push((fill, line));
                     }
                 }
+                Beside::Meet(first, second) if self.details_first => {
+                    if self.lies_in(shapes, second, first, meter)? {
+                        self.inside.push((second, first));
+                    } else if self.lies_in(shapes, first, second, meter)? {
+                        self.inside.push((first, second));
+                    }
+                }
                 Beside::Meet(first, second) => {
                     if self.detail(shapes, second, first, meter)? {
                         self.details.push((first, second));
@@ -512,6 +534,23 @@ impl Order<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Whether `detail` lies in a hole of the area `other`: its box in the other's, and closed in.
+    fn lies_in(&mut self, shapes: &mut Shapes, detail: usize, other: usize, meter: &mut Meter) -> Result<bool, Failed> {
+        let reach = |index: usize| self.facts.get(index).and_then(|facts| facts.reach);
+        let (Some(own), Some(theirs)) = (reach(detail), reach(other)) else { return Ok(false) };
+        let inside = own.min_x > theirs.min_x && own.min_y > theirs.min_y && own.max_x < theirs.max_x && own.max_y < theirs.max_y;
+        let size = |index: usize| shapes.paint(index).map_or(0.0, |(_, parts)| area_of(parts));
+        let smaller = size(detail) < size(other);
+        let slim = shapes.paint(detail).map(|(_, parts)| parts.to_vec()).unwrap_or_default();
+        for part in &slim {
+            if super::layers::slim(part, meter)? {
+                return Ok(false);
+            }
+        }
+        let broad = size(other) > BROAD * (theirs.max_x - theirs.min_x) * (theirs.max_y - theirs.min_y);
+        Ok(inside && smaller && broad && shapes.kind(other) == Some(Kind::Area) && self.closed_in(shapes, detail, meter)?)
     }
 
     /// Whether the automatic area `detail` is a detail of `other`, a shape it meets, with `meter`'s work:
@@ -542,7 +581,7 @@ impl Order<'_> {
         for &other in later {
             meter.charge(1)?;
             if self.near(index, other) {
-                found.extend(lie(shapes, index, other, (self.last, self.once), meter)?);
+                found.extend(lie(shapes, index, other, (self.last || self.details_first, self.once), meter)?);
             }
         }
         Ok(found)
@@ -632,7 +671,7 @@ impl Order<'_> {
             }
         }
         let place = |index: &usize| places.get(index).copied();
-        let wished = self.wished.iter().chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
+        let wished = self.inside.iter().chain(&self.wished).chain(&self.details).filter_map(|(first, then)| place(first).zip(place(then))).collect();
         fewest::Run { threads: run.iter().map(threads).collect(), before, wished, sewing }
     }
 
@@ -993,5 +1032,7 @@ fn unsought(work: u64, id: ElementId) -> Diagnostic {
     Diagnostic::new(Code::AutoOrder, message).with_element(id)
 }
 
+#[cfg(test)]
+mod details_tests;
 #[cfg(test)]
 mod tests;

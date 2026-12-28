@@ -82,6 +82,7 @@ use std::collections::BTreeSet;
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Labels, Meter, Point};
 use stitchcraft_params::{Family, StitchType, Validated};
+use stitchcraft_plan::Rgb;
 
 use super::frames::Lying;
 use super::letter_marks::{self, Pair};
@@ -190,6 +191,20 @@ pub(super) struct Sewn {
     pub(super) rows: bool,
 }
 
+/// How much darker than the largest area's a thread is, by [`light`], for a base layer in it to show through that area: half of
+/// the way from black to white is 1,275.
+const DARKER: u32 = 500;
+
+/// Whether a base layer in the thread `base` would show through an area sewn in `area`.
+fn shows_through(base: Rgb, area: Rgb) -> bool {
+    light(base) + DARKER < light(area)
+}
+
+/// How light a thread of `colour` looks, from 0 for black to 2,550 for white.
+fn light(colour: Rgb) -> u32 {
+    3 * u32::from(colour.r) + 6 * u32::from(colour.g) + u32::from(colour.b)
+}
+
 /// `sewn`, its specks merged into their neighbours but those the marks keep, put in the order it sews in,
 /// and its areas reaching under the shapes sewn after them, as `how` asks; and what is said of them. With
 /// `base`, the settings the design's base layer goes by and the ids the design has given out, the base layer
@@ -202,7 +217,7 @@ pub(super) fn beside(
     how: How<'_>,
     (base, mut whole): (Option<(&AutoParams, &mut Labels)>, Option<&mut Again>),
 ) -> Beside {
-    let How { sorted, outlined, last, once, marks, glyphs } = how;
+    let How { sorted, outlined, last, details_first, once, marks, glyphs } = how;
     let moving: Vec<order::Moving> = sewn
         .iter()
         .map(|sewn| order::Moving {
@@ -217,12 +232,13 @@ pub(super) fn beside(
     let mut said = specks::merged(&mut shapes, marks, budget);
     // The base layer lies under the shapes as they are once the specks are merged, before any reaches under
     // another.
+    let kept: Vec<_> = shapes.elements.iter().map(|element| (element.id.clone(), element.params.clone())).collect();
     let mut laid = base.map(|(rules, taken)| base::laid(&mut shapes, rules, taken, budget)).unwrap_or_default();
     // The base layer's thread is sewing when the elements that automatic digitizing made start. It sews in
     // the thread the order starts with, which is the largest area's where an order as good starts with it
     // (`REQ-AUTO-185`).
     let under = laid.pieces.first().map(|piece| piece.thread.color);
-    let rules = order::Rules { last, once, whole: whole.is_some() };
+    let rules = order::Rules { last, details_first, once, whole: whole.is_some() };
     // A design whose turns are ordered whole takes the marks of its letters as it takes any other part.
     let pairs = if whole.is_some() { Vec::new() } else { shapes.marked(&marks.letters, budget) };
     let before = whole.as_deref_mut().map(|again| &mut again.before);
@@ -233,6 +249,16 @@ pub(super) fn beside(
     if let Some(thread) = ordered.under.and_then(|colour| shapes.elements.iter().find(|element| element.thread.color == colour)) {
         laid.threaded(&thread.thread.clone());
     }
+    // The details sew first in a thread that may be much darker than the largest area's: a base layer in it would show through
+    // that area, so none is laid (`REQ-AUTO-274`).
+    if details_first && under.zip(ordered.under).is_some_and(|(was, is)| shows_through(is, was)) {
+        laid.pieces.clear();
+        for element in &mut shapes.elements {
+            for (_, params) in kept.iter().filter(|(id, _)| *id == element.id) {
+                element.params = params.clone();
+            }
+        }
+    }
     // A design in too many threads to go on with is only counted.
     let sews = shapes.elements.iter().enumerate().filter(|(index, _)| !shapes.left_out(*index)).map(|(_, element)| element);
     let turns = stopped::turns(laid.pieces.iter().chain(sews));
@@ -242,8 +268,11 @@ pub(super) fn beside(
     // they are sewn.
     let mut bold = BTreeSet::new();
     if !stops {
+        // What each shape paints before any reaches under another.
+        let painted = |shapes: &Shapes| (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect::<Vec<_>>();
+        let early = details_first.then(|| painted(&shapes));
         said.extend(under::reached(&mut shapes, budget, whole));
-        let (which, unmoved) = edges::moved(&mut shapes, budget);
+        let (which, unmoved) = edges::moved(&mut shapes, early.as_deref(), budget);
         said.extend(unmoved);
         bold = which;
     }
@@ -287,6 +316,8 @@ pub(super) struct How<'m> {
     pub(super) outlined: bool,
     /// Whether the details sew last where that costs no thread change (`order::ordered`, `REQ-AUTO-098`).
     pub(super) last: bool,
+    /// Whether the details sew before the area round them, in place of last (`REQ-AUTO-274`).
+    pub(super) details_first: bool,
     /// Whether each thread is threaded once where the shapes allow it: a line sews after the fill it borders
     /// only where that costs no thread change (`order::ordered`, `REQ-AUTO-184`).
     pub(super) once: bool,
@@ -842,7 +873,7 @@ fn envelope(parts: &[Polygon]) -> Option<Envelope> {
 }
 
 /// Whether bounds `a`, grown by `by` on every side, and bounds `b` overlap, edges included.
-pub(super) fn near(a: &Envelope, by: f64, b: &Envelope) -> bool {
+pub(crate) fn near(a: &Envelope, by: f64, b: &Envelope) -> bool {
     a.min_x - by <= b.max_x && b.min_x <= a.max_x + by && a.min_y - by <= b.max_y && b.min_y <= a.max_y + by
 }
 

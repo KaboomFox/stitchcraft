@@ -78,6 +78,9 @@ const BOLD: f64 = 1.15;
 /// The longest piece of an edge that moves by one distance, in millimetres.
 const STEP: f64 = 0.4;
 
+/// How much farther than its sides a corner between 2 that move by different ways goes at the most, in times.
+const EVEN: f64 = 1.05;
+
 /// How far a moved edge may be drawn from where it lies, in millimetres.
 const TOLERANCE: f64 = 0.01;
 
@@ -139,18 +142,17 @@ impl Piece {
     }
 }
 
-/// `parts`, an area, with its edges moved inside by `by`, but those whose places `hidden` says lie under another shape.
-/// `outlined` says that a run is sewn along the edge.
+/// `parts`, an area, with each piece of its edges moved inside by what `far` says of its place: 0 where it lies under another
+/// shape. `outlined` says that a run is sewn along the edge, and `beside` that the edge keeps back from shapes sewn before it.
 pub(super) fn moved(
     parts: &[Polygon],
-    (by, outlined): (f64, bool),
-    mut hidden: impl FnMut(Point, &mut Meter) -> Result<bool, Exhausted>,
+    (outlined, beside): (bool, bool),
+    mut far: impl FnMut(Point, &mut Meter) -> Result<f64, Exhausted>,
     meter: &mut Meter,
 ) -> Result<Parts, Exhausted> {
     let mut rings: Vec<Vec<Point>> = Vec::new();
     for part in parts {
-        let bounds = Envelope::of(&part.outline);
-        if (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT {
+        if is_dot(part) {
             rings.extend(part.rings().map(<[Point]>::to_vec));
             continue;
         }
@@ -158,10 +160,11 @@ pub(super) fn moved(
         meter.charge(pieces.iter().map(|ring| ring.len() as u64).sum())?;
         let widths = widths(&pieces, meter)?;
         for (piece, width) in pieces.iter_mut().flatten().zip(widths) {
-            piece.by = if hidden(piece.middle(), meter)? { 0.0 } else { share(by, width, outlined) };
+            let by = far(piece.middle(), meter)?;
+            piece.by = if by == 0.0 { 0.0 } else { share(by, width, outlined) };
         }
         for ring in &pieces {
-            rings.push(simplify(&joined(ring), TOLERANCE, meter)?);
+            rings.push(simplify(&joined(ring, beside), TOLERANCE, meter)?);
         }
     }
     let mut made = region::area(&rings, |winding| winding < 0, meter)?.parts;
@@ -171,6 +174,25 @@ pub(super) fn moved(
         parts.retain(|part| mean_width(part) >= HAIR);
     }
     Ok(made)
+}
+
+/// Whether `part` is no wider and no taller than a dot ([`DOT`]).
+fn is_dot(part: &Polygon) -> bool {
+    let bounds = Envelope::of(&part.outline);
+    (bounds.max_x - bounds.min_x).max(bounds.max_y - bounds.min_y) < DOT
+}
+
+/// The middle of each piece of the edges of `parts`, with how far inside the drawn edge its needle would lie on top, for
+/// all to lie `by` inside, where no run is sewn along the edge.
+pub(super) fn laid(parts: &[Polygon], by: f64, meter: &mut Meter) -> Result<Vec<(Point, f64)>, Exhausted> {
+    let mut found = Vec::new();
+    for part in parts {
+        let pieces: Vec<Vec<Piece>> = part.rings().map(pieces).collect();
+        let dot = is_dot(part);
+        let widths = widths(&pieces, meter)?;
+        found.extend(pieces.iter().flatten().zip(widths).map(|(piece, width)| (piece.middle(), if dot { 0.0 } else { share(by, width, false) })));
+    }
+    Ok(found)
 }
 
 /// How far a side moves for all to move by `by`, on a stroke as wide as `width` says and `outlined` or not.
@@ -258,7 +280,7 @@ fn widths(pieces: &[Vec<Piece>], meter: &mut Meter) -> Result<Vec<Option<(f64, b
 
 /// The closed ring of `pieces` moved: 2 pieces that go on almost straight meet halfway between where each puts their point, and
 /// 2 that turn meet where their moved lines cross.
-fn joined(pieces: &[Piece]) -> Vec<Point> {
+fn joined(pieces: &[Piece], beside: bool) -> Vec<Point> {
     /// The farthest a corner moves, in times the farther of its 2 sides' way: a point of the area draws back as its sides do,
     /// and a notch, which points into the area, goes on hardly farther than they do, or it would cut the area through.
     const MITRE: [f64; 2] = [6.0, 1.2];
@@ -274,6 +296,10 @@ fn joined(pieces: &[Piece]) -> Vec<Point> {
             // The place whose way into the area is `a` from the one side and `b` from the other.
             let (x, y) = ((a * by - b * ay) / sin, (b * ax - a * bx) / sin);
             let (long, most) = (hypot(x, y), MITRE[usize::from(sin > 0.0)] * a.abs().max(b.abs()));
+            // Where an edge keeps back from what is sewn before it, the 2 sides move by different ways at slight turns, and their moved lines cross far along the edge. The corner moves
+            // no farther than it would if both moved by the farther way.
+            let even = a.abs().max(b.abs()) / ((1.0 + cos) / 2.0).max(1e-6).sqrt();
+            let most = if !beside { most } else { most.min(EVEN * even) };
             if long > most { (x * most / long, y * most / long) } else { (x, y) }
         };
         ring.push(Point::new(at.x() + x, at.y() + y).unwrap_or(at));
@@ -291,7 +317,7 @@ mod tests {
 
     use stitchcraft_core::{Budget, Point};
 
-    use super::{HAIR, Piece, joined, moved, pieces, widths};
+    use super::{HAIR, Piece, joined, laid, moved, pieces, widths};
     use crate::normalize::region::geom::Envelope;
     use crate::normalize::region::{Polygon, area};
 
@@ -301,7 +327,7 @@ mod tests {
     }
 
     fn inside(parts: &[Polygon], by: f64) -> Vec<Polygon> {
-        moved(parts, (by, false), |_, _| Ok(false), &mut Budget::default().meter()).unwrap().unwrap()
+        moved(parts, (false, false), |_, _| Ok(by), &mut Budget::default().meter()).unwrap().unwrap()
     }
 
     fn size(parts: &[Polygon]) -> (f64, f64) {
@@ -426,7 +452,7 @@ mod tests {
         let at = |x: f64| Point::new(x, 0.0).unwrap();
         let ring =
             [Piece { ends: [at(0.0), at(4.0)], inward: (0.0, 1.0), by: 0.1 }, Piece { ends: [at(4.0), at(0.0)], inward: (0.0, -1.0), by: 0.0 }];
-        assert_eq!(joined(&ring).iter().map(|p| (p.x(), p.y())).collect::<Vec<_>>(), [(0.0, 0.05), (4.0, 0.05), (0.0, 0.05)]);
+        assert_eq!(joined(&ring, false).iter().map(|p| (p.x(), p.y())).collect::<Vec<_>>(), [(0.0, 0.05), (4.0, 0.05), (0.0, 0.05)]);
     }
 
     /// `REQ-AUTO-270`: a hair that is the whole area is kept, and one beside a wider part is left out.
@@ -435,7 +461,7 @@ mod tests {
         let hair: &[(f64, f64)] = &[(0.0, 0.0), (HAIR / 2.0, 0.0), (HAIR / 2.0, 12.0), (0.0, 12.0)];
         let wide: &[(f64, f64)] = &[(5.0, 0.0), (9.0, 0.0), (9.0, 12.0), (5.0, 12.0)];
         let kept =
-            |rings: &[&[(f64, f64)]]| moved(&part(rings), (0.1, false), |_, _| Ok(true), &mut Budget::default().meter()).unwrap().unwrap().len();
+            |rings: &[&[(f64, f64)]]| moved(&part(rings), (false, false), |_, _| Ok(0.0), &mut Budget::default().meter()).unwrap().unwrap().len();
         assert_eq!([kept(&[hair]), kept(&[wide]), kept(&[hair, wide])], [1, 1, 1]);
     }
 
@@ -450,5 +476,31 @@ mod tests {
         }
         // One of a millimetre is no dot.
         assert!((size(&inside(&square(1.0, 0.0, 0.0), 0.1)).0 - 0.8).abs() < 1e-6);
+    }
+
+    /// `REQ-AUTO-274`: beside a shape sewn before, the corner between 2 sides that move by different ways moves hardly farther
+    /// than if both moved by the farther way.
+    #[test]
+    fn req_auto_274_a_slight_corner_beside_a_shape_sewn_first_stays_near() {
+        let (sin, cos) = stitchcraft_core::math::sin_cos(20.0_f64.to_radians());
+        let at = Point::new(3.0, 4.0).unwrap();
+        let sides = [Piece { ends: [at, at], inward: (0.0, 1.0), by: 0.1 }, Piece { ends: [at, at], inward: (sin, cos), by: 0.3 }];
+        let far = |beside: bool| joined(&sides, beside).iter().map(|corner| corner.distance(at)).fold(0.0, f64::max);
+        let half = stitchcraft_core::math::sin_cos(10.0_f64.to_radians()).1;
+        assert!((far(true) - 1.05 * 0.3 / half).abs() < 1e-9, "{}", far(true));
+        assert!(far(false) > 0.4, "{}", far(false));
+    }
+
+    /// `REQ-AUTO-274`: the edge of a shape sewn first lies as it would on top, a dot's where it is drawn.
+    #[test]
+    fn req_auto_274_a_dot_sewn_first_lies_where_it_is_drawn() {
+        let lies = |wide: f64, high: f64| {
+            let (x, y) = (64.0, 32.0);
+            let shape = part(&[&[(x, y), (x + wide, y), (x + wide, y + high), (x, y + high)]]);
+            let laid = laid(&shape, 0.1, &mut Budget::default().meter()).unwrap();
+            laid.iter().map(|(_, by)| *by).fold(0.0, f64::max)
+        };
+        assert_eq!([lies(0.75, 0.75), lies(1.0, 0.75), lies(0.75, 3.0), lies(3.0, 3.0)].map(|by| by > 0.0), [false, true, true, true]);
+        assert!((lies(3.0, 3.0) - 0.1).abs() < 1e-9);
     }
 }

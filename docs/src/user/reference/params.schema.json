@@ -181,6 +181,18 @@
         "unit": "mm"
       }
     },
+    "auto_details_first": {
+      "default": false,
+      "description": "Whether a mark, an eye or a nose sews before the larger area round it, which then covers the threads that jump from one detail to the next. Small letters stay on top. The area is sewn round the detail, so that the detail shows as it is drawn. Off by default, since the area's own thread may have to jump more then. `stitch plan` plans a picture both ways and takes this one where it leaves clearly less loose thread in sight and no colour goes under. A document sews as this setting says. With `auto_details_last` on it does nothing. The design goes by the setting of its lowest automatic shape.",
+      "title": "Details sew first",
+      "type": "boolean",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental"
+      }
+    },
     "auto_details_last": {
       "default": false,
       "description": "Whether a detail sews after the larger areas round it, where that costs no thread change: an automatic area that the shapes round it close in on, smaller than an area it meets, as an eye is in the fur round it. Sewn last, the detail keeps the later fills' rows off its edge. Off by default: a fill that moves for a detail can wait for a later batch of its thread, which adds jump threads to cut by hand, and on traced photos it shows no more of the picture. Turn it on where an eye or a mark must keep its edge clear. The design goes by the setting of its lowest automatic shape.",
@@ -4003,6 +4015,7 @@
           "auto_thick_cap_fills",
           "auto_short_stitches",
           "auto_details_last",
+          "auto_details_first",
           "auto_thread_once",
           "auto_tour",
           "auto_thread_once_tolerance_fills",

@@ -95,6 +95,16 @@ pub struct Run<'a> {
     pub subject: Option<&'a crate::subject::Record>,
 }
 
+impl<'a> Run<'a> {
+    /// This run of the document `design`, digitized by `rules`.
+    pub fn of<'b>(&self, design: &'b [u8], rules: &'b [(String, String)]) -> Run<'b>
+    where
+        'a: 'b,
+    {
+        Run { design, rules, says: self.says.clone(), ..*self }
+    }
+}
+
 /// Where in `stitch plan` a panic came.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

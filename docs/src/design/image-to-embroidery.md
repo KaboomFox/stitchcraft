@@ -1,6 +1,6 @@
 # Image to embroidery
 
-<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/normalize/stretch.rs, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
+<!-- implements: crates/stitchcraft-engine/src/auto/**, crates/stitchcraft-engine/src/normalize/stretch.rs, crates/stitchcraft-engine/src/moves.rs, crates/stitchcraft-engine/src/loose.rs, crates/stitchcraft-engine/src/loose/**, crates/stitchcraft-engine/src/moves/**, crates/stitchcraft-engine/src/stops.rs, crates/stitchcraft-engine/src/stops/**, crates/stitchcraft-plan/src/thickness/**, apps/stitchcraft-cli/src/commands/palette.rs, apps/stitchcraft-cli/src/trace.rs, apps/stitchcraft-cli/src/photo.rs, apps/stitchcraft-cli/src/photo/**, crates/stitchcraft-plan/src/palette/words.rs, apps/stitchcraft-cutout/src/**, apps/stitchcraft-cutout-models/src/lib.rs, apps/stitchcraft-cli/src/subject.rs, apps/stitchcraft-cli/src/subject/**, apps/stitchcraft-cli/src/commands/cutout.rs, apps/stitchcraft-cli/src/commands/expand.rs, crates/stitchcraft-svg/src/lettering/pictures.rs, crates/stitchcraft-svg/src/lettering/pictures/**, apps/stitchcraft-cli/src/text.rs, apps/stitchcraft-cli/src/keep.rs, crates/stitchcraft-engine/src/design/mark.rs, crates/stitchcraft-engine/src/design/mark/**, crates/stitchcraft-engine/src/names.rs, crates/stitchcraft-engine/src/names/** -->
 
 Automatic digitizing makes a design that sews well from a picture of flat colours, such as a logo, clip
 art or a drawing, once it is traced into shapes. Settings on the shapes are optional. StitchCraft chooses
@@ -6314,6 +6314,46 @@ spoke, sewn from its outer end, was entered at the hub, where the spoke before i
 length, and sewed back. With 2 ways, every spoke put 2 more stitches through the hub's middle, and the hub's
 thickest spot read 6.17 fills where it read 4.52 on `main`. So a way that runs farther under the column than
 the way its settings sew it isn't offered.
+
+### Details sewn first
+
+An eye, a nose or a mark lies in a hole of the area round it. Sewn after that area, each is reached by a jump,
+and the thread lies loose across the area until someone cuts it. Sewn before it, the area covers those threads
+(`REQ-AUTO-274`, M13.139). The setting is `auto_details_first`, off by default.
+
+**Which details move.** The layers' rule closes the holes that details fill, so that the area sews whole under them.
+With the setting on, a hole isn't closed when a detail in it has a thread that sews 2 parts or more. The area is
+sewn round the detail then, and the order lets the detail go first where that costs no thread change. An area counts
+only when it fills 0.35 of its box, because a frame isn't a ground for what lies inside it.
+
+**What stays on top.** Rows sewn after a thin stroke eat into it. A thread stays on top when one of its details
+is narrower than 1 mm everywhere, and when 3 or more of its details are a word.
+
+**The edge between them.** The area's rows sew over the detail's edge, where the detail's lay over the area's
+before. So the area keeps back to where the detail's thread would have ended ([the sewn edge](#the-sewn-edge)),
+and the detail reaches 1 mm under the area.
+
+**The base layer** sews in the first thread of the order. That is a dark one when eyes sew first, and it would
+show through a light area. None is laid when its thread is much darker than the largest area's.
+
+**Which of the 2 orders.** No order is better on every picture. The area's own thread may have to jump, or the
+threads change more often. An area sewn later can cover a colour that the picture needs. So `stitch plan`
+plans a picture both ways where 15 mm or more of loose thread shows, and measures the 2 plans
+(`stitchcraft_engine::plan_tidy`). The second is kept when it shows less loose thread by 15 mm and by a tenth,
+in no more thread changes than the first or than 9. Each thread must also keep two thirds of the cells where
+it showed. For a machine that cuts its jumps a picture is planned once.
+
+**What a document does.** A document sews by its setting alone, because VectorCraft's time for an export has no
+room for a second plan and the plug-in and `stitch export` sew alike. The document that `--traced` writes is
+sewn in the same order with `--set auto_details_first=true`, as `SC-I0934` says.
+
+**Measured on 2026-12-27.** Of 108 logos, patches, texts, photos and pets, 17 sew with their details first, and
+the rule's measure reads 3,568 mm of loose thread on them for 4,800. A measure of the machine files, made apart
+from the rule's, reads 28,326 mm on all 108 for 30,420. It reads 26 and 16 mm more on 2 of the 17, and which
+of the 2 measures is right there was not traced. The threads change 575 times for 588. The order was made on 70 of
+the pictures and then tried on 38 new ones, where 8 changed and none got more loose thread. The limit of two
+thirds was set after both. Without it 4 more pictures changed, and each lost much of a colour: the rule read
+39 % left of the grass of a park's logo.
 
 ### Runs in place of jumps
 

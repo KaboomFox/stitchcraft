@@ -76,6 +76,7 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_thick_cap_fills`](params/auto.md#auto_thick_cap_fills) | 3.25 | no: advanced |
 | [`auto_short_stitches`](params/auto.md#auto_short_stitches) | knots | no: advanced |
 | [`auto_details_last`](params/auto.md#auto_details_last) | false | no: advanced |
+| [`auto_details_first`](params/auto.md#auto_details_first) | false | no: advanced |
 | [`auto_thread_once`](params/auto.md#auto_thread_once) | true | no: advanced |
 | [`auto_tour`](params/auto.md#auto_tour) | false | no: advanced |
 | [`auto_thread_once_tolerance_fills`](params/auto.md#auto_thread_once_tolerance_fills) | 0.25 | no: advanced |

@@ -438,6 +438,14 @@ macro_rules! auto_codes {
         /// lettering on black for a black shirt, set `auto_paper` to `any`: `stitch plan logo.png --set auto_paper=any`.
         /// The ground is left out then, in the holes of the letters and inside outlines too.
         AutoGround = "SC-I0933", Info, "Coloured ground sewn";
+
+        /// The details of a picture, such as eyes and marks, sew before the area round them, and that area covers the threads
+        /// between them. `stitch plan` plans a picture both ways where 15 mm of loose thread or more would show, and keeps the
+        /// way that shows less. The message gives both lengths. Letters and thin details stay on top.
+        ///
+        /// Nothing needs doing. To have the details sew after the area, run `stitch plan --set auto_details_first=false`. To
+        /// sew the document that `--traced` wrote in the same order, set `auto_details_first` to `true`.
+        AutoDetailsFirst = "SC-I0934", Info, "Details sewn first";
         } }
     };
 }

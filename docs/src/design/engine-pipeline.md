@@ -46,7 +46,8 @@ with settings keep their order among themselves, unless `--sort-colours` is give
 design without automatic elements through this stage too. An element sewn in several threads moves as one,
 its colours together and in their order (`REQ-AUTO-024`). With `auto_details_last` on, the details sew
 after the larger areas round them where that costs no thread change
-([details last](image-to-embroidery.md#details-last), `REQ-AUTO-098`).
+([details last](image-to-embroidery.md#details-last), `REQ-AUTO-098`). With `auto_details_first` on, they sew before
+those areas ([details sewn first](image-to-embroidery.md#details-sewn-first), `REQ-AUTO-274`).
 
 Thickness comes before threading (`REQ-AUTO-189`). `plan` plans a design once. When the order threads each
 thread once in a way that `auto_thread_once` off wouldn't allow, and the cap at the end of planning leaves a
@@ -59,6 +60,10 @@ setting's order. That plan comes back when its thickest spot is at the limit or 
 
 A caller can also set the most thread changes. `plan_within` then stops at the order of a photo that takes more, and gives
 that order back: the thread of each turn, and which area lies over which (`REQ-CLI-035`, `REQ-CLI-036`).
+
+`plan_tidy` is for a caller that can wait, as `stitch plan` can with a picture. It plans a design a second time with its
+details sewn first where the first plan leaves loose thread that shows, and gives back the better plan (`REQ-AUTO-274`).
+`plan_within` does the same with a photo.
 
 ## 1. Normalize
 

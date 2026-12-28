@@ -35,6 +35,10 @@ use stitchcraft_core::Mm;
 use stitchcraft_plan::profiles::{BROTHER_PE800_4X4, REFERENCE};
 use stitchcraft_testkit::temp::TempDir;
 
+#[path = "picture/documents.rs"]
+mod documents;
+use documents::{colourful, letters, paper, spots, stacks};
+
 /// Set, the program is VectorCraft's stand-in, and keeps what it is given in the file the variable names.
 const STAND_IN: &str = "STITCHCRAFT_TEST_VECTORCRAFT_KEEPS";
 /// Set, the stand-in fails as VectorCraft does on a file it doesn't read as a picture.
@@ -184,6 +188,7 @@ const TESTS: &[(&str, fn())] = &[
         "req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines",
         req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines,
     ),
+    ("req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told", req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     (
         "req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through",
@@ -296,89 +301,13 @@ fn stand_in(args: &[String]) -> ExitCode {
             Some("stacks") => stacks(),
             Some("letters") => letters(),
             Some("paper") => paper(),
+            Some("spots") => spots(),
             Some(count) if !count.is_empty() => colourful(count.parse().unwrap()),
             _ => std::fs::read(TRACED).unwrap(),
         };
         std::fs::write(saved, document).unwrap();
     }
     ExitCode::SUCCESS
-}
-
-/// The [`TRACED`] document with `count` squares in its place, side by side and each in a colour of its own.
-fn colourful(count: usize) -> Vec<u8> {
-    squares((0..count).map(|at| ([30.0 * at as f64, 0.0], 28.0, at as f64 / count as f64)))
-}
-
-/// The [`TRACED`] document with 3 stacks of squares and 2 squares beside them in its place, in 8 colours, all inside a photo
-/// 3 wide and 2 high that sews 30 mm large. A stack has a square of one colour, a smaller one of another on it, and on that
-/// one of the first again, 2, 2.4 and 2.8 mm large, so that 3 threads are threaded twice.
-fn stacks() -> Vec<u8> {
-    const MM: f64 = 72.0 / 25.4;
-    let stack = |at: usize| {
-        let (left, colour, small) = (1.0 + 10.0 * at as f64, 2.0 * at as f64, 2.0 + 0.4 * at as f64);
-        [([left, 6.0], 8.0, colour), ([left + 1.5, 7.5], 5.0, colour + 1.0), ([left + 2.5, 8.5], small, colour)]
-    };
-    let beside = [([1.0, 16.0], 4.0, 6.0), ([11.0, 16.0], 4.0, 7.0)];
-    squares((0..3).flat_map(stack).chain(beside).map(|([left, top], side, colour)| ([left * MM, top * MM], side * MM, colour / 8.0)))
-}
-
-/// The [`TRACED`] document with `squares` in its place, each its corner, its side, in points, and how red it is.
-fn squares(squares: impl Iterator<Item = ([f64; 2], f64, f64)>) -> Vec<u8> {
-    shapes(squares.map(|([left, top], side, red)| {
-        let (right, bottom) = (left + side, top + side);
-        (vec![vec![[left, top], [right, top], [right, bottom], [left, bottom]]], red)
-    }))
-}
-
-/// The [`TRACED`] document with the word of [`WORD`] on its ground in its place: 9 letters 4 mm high, each a line of uneven
-/// width under 1 mm wide, as the small letters of a logo are traced.
-fn letters() -> Vec<u8> {
-    const MM: f64 = 72.0 / 25.4;
-    let word = std::fs::read_to_string(WORD).unwrap();
-    let ground = vec![vec![[0.0, 0.0], [41.0, 0.0], [41.0, 12.0], [0.0, 12.0]]];
-    // Each letter's path is polygons, `M x,y L x,y ... Z`.
-    let polygon = |path: &str| -> Vec<[f64; 2]> {
-        let point = |point: &str| point.split_once(',').map(|(x, y)| [x, y].map(|at| at.parse().unwrap())).unwrap();
-        path.trim().trim_start_matches('M').split(" L").map(|at| point(at.trim())).collect()
-    };
-    let paths = word.split(r##"fill="#f2e6c8" fill-rule="evenodd" d=""##).skip(1).map(|rest| rest.split('"').next().unwrap());
-    let letters = paths.map(|path| path.split('Z').filter(|part| !part.trim().is_empty()).map(polygon).collect());
-    let points = |rings: Vec<Vec<[f64; 2]>>| rings.into_iter().map(|ring| ring.into_iter().map(|at| at.map(|at| at * MM)).collect()).collect();
-    shapes(std::iter::once((ground, 0.0)).chain(letters.map(|letter| (letter, 1.0))).map(|(rings, red)| (points(rings), red)))
-}
-
-/// The [`TRACED`] document with a blue patch in its place, 30 by 20 mm, and white paper round it, drawn after the patch.
-fn paper() -> Vec<u8> {
-    const MM: f64 = 72.0 / 25.4;
-    let of = |x0: f64, y0: f64, x1: f64, y1: f64| [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(|at| at.map(|at| at * MM)).to_vec();
-    let mut hole = of(5.0, 5.0, 35.0, 25.0);
-    hole.reverse();
-    let mut document: Value =
-        serde_json::from_slice(&shapes([(vec![of(5.0, 5.0, 35.0, 25.0)], 0.0), (vec![of(0.0, 0.0, 40.0, 30.0), hole], 1.0)].into_iter())).unwrap();
-    let white = json!({"model": "rgb", "r": 1.0, "g": 1.0, "b": 1.0});
-    document["document"]["layers"][0]["kind"]["children"][1]["appearance"]["items"][0]["paint"]["color"] = white;
-    serde_json::to_vec(&document).unwrap()
-}
-
-/// The [`TRACED`] document with `shapes` in its place, each the corners of its outline and its holes, in points, and how red
-/// it is.
-fn shapes(shapes: impl Iterator<Item = (Vec<Vec<[f64; 2]>>, f64)>) -> Vec<u8> {
-    let mut document: Value = serde_json::from_slice(&std::fs::read(TRACED).unwrap()).unwrap();
-    let shapes = shapes.enumerate().map(|(at, (rings, red))| {
-        let ring = |corners: Vec<[f64; 2]>| {
-            let anchors: Vec<Value> = corners.into_iter().map(|point| json!({"p": point})).collect();
-            json!({"anchors": anchors, "closed": true})
-        };
-        let subpaths: Vec<Value> = rings.into_iter().map(ring).collect();
-        let fill = json!({"kind": "fill", "paint": {"type": "solid", "color": {"model": "rgb", "r": red, "g": 0.4, "b": 1.0 - red}}});
-        json!({
-            "id": 100 + at,
-            "appearance": {"items": [fill]},
-            "kind": {"type": "path", "path": {"subpaths": subpaths}},
-        })
-    });
-    document["document"]["layers"][0]["kind"]["children"] = shapes.collect();
-    serde_json::to_vec(&document).unwrap()
 }
 
 /// `stitch` run in `dir` with `args`, this program standing in for VectorCraft's command line with
@@ -748,6 +677,30 @@ fn on_paper() -> Vec<u8> {
         let thing = (80..240).contains(&x) && (60..180).contains(&y);
         image::Rgba(if thing { [90 + grain, 60 + grain, 30 + grain / 2, 255] } else { [244 + grain % 4, 244, 242, 255] })
     }))
+}
+
+fn req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told() {
+    let dir = TempDir::new("picture-spots");
+    std::fs::write(dir.join("spots.png"), drawing()).unwrap();
+    let sewn = |out: std::process::Output| {
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        (std::fs::read(dir.join("spots.pes")).unwrap(), !said_with(&out.stderr, "SC-I0934").is_empty())
+    };
+    let picture = |options: &[&str]| {
+        let args = [&["plan", "spots.png", "-o", "spots.pes", "--size", "60"], options].concat();
+        sewn(stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("spots spots"))]).0)
+    };
+    let (first, said) = picture(&["--traced", "spots.vectorcraft"]);
+    assert!(said, "the picture is planned both ways");
+    let (last, said) = picture(&["--set", "auto_details_first=false"]);
+    assert!(!said && last != first);
+    // The document goes by its setting alone, and sews the same with it.
+    let document = |options: &[&str]| {
+        let mut stitch = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")));
+        sewn(stitch.args(["plan", "spots.vectorcraft", "--auto", "-o", "spots.pes"]).args(options).current_dir(dir.path()).output().unwrap())
+    };
+    assert_eq!(document(&[]), (last, false));
+    assert_eq!(document(&["--set", "auto_details_first=true"]), (first, false));
 }
 
 fn diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn() {

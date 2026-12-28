@@ -567,6 +567,9 @@ choice:
    jump threads to cut by hand and shows no more of the picture. Turn it on with
    `--set auto_details_last=true` when no fill's rows may lie over the edge of an eye or a mark, as on a
    logo or a drawing with small marks on large patches. The cap on thread still applies.
+   `--set auto_details_first=true` does the opposite. Eyes and marks sew before the area round them, which
+   covers the threads between them. Small letters and thin lines stay on top. `stitch plan` tries both orders
+   on a picture and says `SC-I0934` when it took this one.
 6. Of the shapes a thread may sew, the nearest sews next.
 
 A thread comes back only where a shade is drawn both under and over another, as a roof drawn over a

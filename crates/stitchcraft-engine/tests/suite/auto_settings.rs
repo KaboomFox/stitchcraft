@@ -131,6 +131,8 @@ fn req_auto_020_the_rules_settings_are_stitchcraft_s_own_and_no_stitch_type_read
     // sews an even zigzag unless a design asks (`REQ-AUTO-219`, M15.19).
     let details = [
         ("auto_details_last", "false"),
+        // And the details sew first where a picture's plan says so (`REQ-AUTO-274`, M13.139).
+        ("auto_details_first", "false"),
         ("auto_thread_once", "true"),
         // And each thread's turn ordered whole, for photos alone (`REQ-AUTO-240`, M13.108).
         ("auto_tour", "false"),

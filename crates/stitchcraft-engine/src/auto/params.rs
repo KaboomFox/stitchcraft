@@ -52,6 +52,8 @@ pub const KEEP_LETTERS: &str = "auto_keep_letters";
 pub const CLEAN_LINES: &str = "auto_clean_lines";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
+/// The key of the switch that sews the details before the area round them (`REQ-AUTO-274`).
+pub const DETAILS_FIRST: &str = "auto_details_first";
 /// The key of the switch that threads each thread once where the shapes allow it.
 pub const THREAD_ONCE: &str = "auto_thread_once";
 /// The key of whether a glyph of a font file is routed inside it (`REQ-FONT-051`).
@@ -427,6 +429,15 @@ params! {
         auto_details_last: Toggle = "false", label "Details sew last",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
+        /// Whether a mark, an eye or a nose sews before the larger area round it, which then covers the threads that
+        /// jump from one detail to the next. Small letters stay on top. The area is sewn round the detail, so
+        /// that the detail shows as it is drawn. Off by default, since the area's own thread may have to jump
+        /// more then. `stitch plan` plans a picture both ways and takes this one where it leaves clearly less
+        /// loose thread in sight and no colour goes under. A document sews as this setting says. With
+        /// `auto_details_last` on it does nothing. The design goes by the setting of its lowest automatic shape.
+        auto_details_first: Toggle = "false", label "Details sew first",
+            origin Origin::StitchCraft, stability Stability::Experimental;
+
         /// Whether each thread is threaded once wherever the shapes as drawn allow it. On, the default, a line
         /// that borders a fill sews after it only where that costs no thread change, and otherwise with its
         /// thread, before the fill, whose rows then end on it: a design of 6 threads is threaded 6 times. Off, a
@@ -683,6 +694,7 @@ mod tests {
                 &thick[..],
                 &[
                     DETAILS_LAST,
+                    DETAILS_FIRST,
                     THREAD_ONCE,
                     TOUR,
                     TOLERANCE,
@@ -719,6 +731,7 @@ mod tests {
                 &thick[..],
                 &[
                     DETAILS_LAST,
+                    DETAILS_FIRST,
                     THREAD_ONCE,
                     TOUR,
                     TOLERANCE,

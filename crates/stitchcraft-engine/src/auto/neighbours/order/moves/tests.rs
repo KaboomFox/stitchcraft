@@ -88,6 +88,8 @@ fn with<'o>(facts: &'o [Facts], moving: &'o [Moving]) -> Order<'o> {
         held: Vec::new(),
         found: Vec::new(),
         chosen: None,
+        details_first: false,
+        inside: Vec::new(),
         lines: Vec::new(),
     }
 }
@@ -192,7 +194,14 @@ fn req_auto_218_an_element_ends_its_shape_with_a_trim_or_a_stop_after_it() {
 
 /// The ids of `sewn` in the order the whole order puts them, after it finds how they lie beside each other.
 fn ordered(sewn: Vec<Sewn>) -> Vec<String> {
-    super::super::tests::ordered_by(sewn, &Budget::DEFAULT, &Budget::DEFAULT, None, Rules { last: true, once: true, whole: false }).0
+    super::super::tests::ordered_by(
+        sewn,
+        &Budget::DEFAULT,
+        &Budget::DEFAULT,
+        None,
+        Rules { last: true, details_first: false, once: true, whole: false },
+    )
+    .0
 }
 
 /// An automatic running line `id`, 0.5 mm wide, from (`x`, 5) to (`x`, 9), line `line` of the shape at `shape`.
