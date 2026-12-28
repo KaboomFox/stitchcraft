@@ -21,6 +21,7 @@
 use stitchcraft_core::{Budget, Diagnostic};
 use stitchcraft_engine::auto::{CORNERS_MITRED, EVEN_BELOW, JOIN_LETTERS, OPEN_LETTERS, ROW_ENDS, SATIN_FRAMES, SHORT_STITCHES, TAPER};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
+use stitchcraft_engine::generators::tatami::EDGE_RUN;
 use stitchcraft_engine::testsheets::Cloned;
 use stitchcraft_svg::written::{self, Options, Params};
 pub use stitchcraft_svg::written::{MARGIN, data, sewn_alike};
@@ -50,7 +51,8 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
             (made.into_owned(), said)
         }
     };
-    // The setting is automatic digitizing's: the elements it made sew as any other.
+    // The settings are automatic digitizing's: the elements it made sew as any other. A run round the edge is StitchCraft's own,
+    // and the file leaves it out.
     let made = made
         .into_iter()
         .map(|mut element| {
@@ -59,6 +61,7 @@ pub fn digitized(design: &Design, budget: &Budget) -> (Vec<Element>, Vec<Diagnos
             element.params.remove(EVEN_BELOW);
             element.params.remove(ROW_ENDS);
             element.params.remove(CORNERS_MITRED);
+            element.params.remove(EDGE_RUN);
             element
         })
         .collect();

@@ -6,6 +6,7 @@
 use stitchcraft_core::Budget;
 
 use super::*;
+use crate::auto::AutoParams;
 use crate::normalize::fixture::part;
 
 /// An open ring 1.6 mm wide round the origin, its outer edge 7.5 mm from it, open between 45° either side

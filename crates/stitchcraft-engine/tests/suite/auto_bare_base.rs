@@ -103,10 +103,11 @@ fn req_auto_220_a_base_piece_that_no_area_lies_on_is_left_out() {
     let plan = planned(&sun);
     assert!(reach(&plan) < 17.3, "{}", reach(&plan));
     // It sews 164 stitches, where it sewed 465 under the rays too, and the plan leaves 4 jump threads where
-    // it left 14, and 7 before 3 of them had a stop (`REQ-AUTO-231`, M13.105). Its thickest spot reads 2.74 fills where it read 3.38, and 2.80 on main before M13.83 started
+    // it left 14, and 7 before 3 of them had a stop (`REQ-AUTO-231`, M13.105). Its thickest spot reads 2.82 fills with its
+    // rays 0.2 mm narrower (M13.137), 2.74 before, where it read 3.38, and 2.80 on main before M13.83 started
     // each ray at the end its run under itself allows (`REQ-AUTO-223`).
     assert_eq!(base(&plan).len(), 164);
-    assert_eq!(measured(&sun, &plan), (4, "2.74".to_string(), 0, 0));
+    assert_eq!(measured(&sun, &plan), (4, "2.82".to_string(), 0, 0));
 }
 
 #[test]
@@ -116,10 +117,10 @@ fn req_auto_220_a_piece_that_an_area_lies_on_in_part_stays_whole() {
     let sun = sun(17.6, 31.6, Cap::Butt);
     let (pieces, said) = based(&sun);
     assert_eq!(pieces, [BASE]);
-    assert_eq!(said, ["info SC-I0909: A base layer of 1468.9 mm² in 1 piece sews first under the design, in the thread #e6b41e."]);
+    assert_eq!(said, ["info SC-I0909: A base layer of 1446.26 mm² in 1 piece sews first under the design, in the thread #e6b41e."]);
     let plan = planned(&sun);
     assert!(reach(&plan) > 30.0, "{}", reach(&plan));
-    assert_eq!(base(&plan).len(), 470);
+    assert_eq!(base(&plan).len(), 464);
     // A line 4 mm wide that turns a right angle, beside a square, with no area near it: its piece is left
     // out, and only the square's sews. No base stitch lies past the square, and no fabric shows at the corner.
     let corner =
@@ -137,8 +138,9 @@ fn req_auto_220_a_piece_that_an_area_lies_on_in_part_stays_whole() {
     let stitches = base(&plan);
     assert!(stitches.iter().all(|stitch| stitch.from.x().max(stitch.to.x()) < 29.7), "a base stitch lies past the square");
     assert_eq!(stitches.len(), 174);
-    // Its corner, mitred since M13.90 (`REQ-AUTO-233`), is no longer the thickest spot, which read 2.80 fills.
-    assert_eq!(measured(&corner, &plan), (0, "2.49".to_string(), 0, 0));
+    // Its corner, mitred since M13.90 (`REQ-AUTO-233`), is no longer the thickest spot, which read 2.80 fills. As wide as drawn
+    // (M13.137) the plan reads 2.37 for 2.49.
+    assert_eq!(measured(&corner, &plan), (0, "2.37".to_string(), 0, 0));
 }
 
 #[test]
@@ -156,9 +158,9 @@ fn req_auto_220_a_piece_under_an_area_sewn_as_columns_stays() {
     let plan = planned(&design);
     assert_eq!(base(&plan).len(), 263);
     // Since M13.83 chose the columns' ends (`REQ-AUTO-223`) it leaves 2 jump threads and reads 3.19 fills, where
-    // main left 3 and read 3.29.
+    // main left 3 and read 3.29. With its columns as wide as drawn (M13.137) it reads 3.05.
     // Both have a stop before them, where the machine cuts (`REQ-AUTO-231`, M13.105).
-    assert_eq!(measured(&design, &plan), (0, "3.19".to_string(), 0, 0));
+    assert_eq!(measured(&design, &plan), (0, "3.05".to_string(), 0, 0));
 }
 
 #[test]

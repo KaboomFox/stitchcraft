@@ -34,6 +34,17 @@ What a user can do with this version, before its first release. The entries belo
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
   Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
   had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
+- M13.137: a shape sews as wide as it is drawn ([design](docs/src/design/image-to-embroidery.md#the-sewn-edge), `REQ-AUTO-270` to
+  `REQ-AUTO-273`, `REQ-FILL-TAT-027`). Rows, satin columns and lines each had a margin of their own, and with half a thread more
+  everything sewed 0.4 to 1.2 mm wider than drawn. The thread of every shape now ends 0.1 mm past its edge. Of 330 logos and
+  drawings 294 sew nearer to their picture and none farther. Gaps 0.5 to 1 mm wide keep 68 % of their cloth for 55 %, and 440 holes and
+  gaps close for 741. Bold letters and areas of several parts get a run round their edge inside the fill, by a new setting of the tatami fill,
+  `edge_run`. `auto_extra_width_mm`, 0.1 mm, takes the place of `auto_pull_compensation_mm`, which is still read, and
+  `SC-W0107` says so. On the 24 drawings of the likeness gate 4 holes sew shut for 21, and 25 mm² of thread lies past the edges for 655. `open_gaps_mm` is gone, since rows no longer reach into a gap. Photos sew as before. This gets worse: there
+  is less to spare for a stronger pull of the cloth, and `SC-W0913` warns of crowded needle points on 93 of the 330 for 50.
+  Golden files: `TS-13A.pes` to `TS-13E.pes` change, as the shapes of these sheets sew as wide as drawn. The sheets are up to 0.8 mm
+  smaller and sew 23,634, 14,353, 9,633, 19,518 and 5,886 stitches. The 5 files of `conformance/golden/pictures/` change too, the pear and
+  the 4 traced dogs: their shapes sew as wide as drawn.
 - M13.138: a coloured ground sews ([design](docs/src/design/image-to-embroidery.md#a-coloured-ground), `REQ-AUTO-009`,
   `REQ-AUTO-264`, `REQ-AUTO-269`). A logo on a blue square lost the square, and its letters lay on bare cloth. Now only
   white, cream and light grey grounds are left out as paper. Creams from eggshell to champagne count as paper, which they didn't
@@ -2719,7 +2730,7 @@ What a user can do with this version, before its first release. The entries belo
   25 mm, 108 of 286 texts sew other stitches: thickest lower on 55, higher on 25; 3 bold texts at 12 mm go
   over 3.25 fills and 4 texts come under it.
 - M13.92: a line's satin column takes its pull compensation by its width (`REQ-AUTO-018`,
-  [pull compensation by width](docs/src/design/image-to-embroidery.md#pull-compensation-by-width)). A stroke
+  [pull compensation by width](docs/src/design/image-to-embroidery.md#how-wide-a-line-sews)). A stroke
   drawn in a picture sews a tenth of its width past its sides, from 0.1 mm up to `auto_pull_compensation_mm`,
   as a glyph's column does, where it sewed 0.4 mm. Outlines 1.5 and 2.4 mm wide sew 0.32 to 0.46 mm past their
   painted edge where they sewed 0.55 to 0.60, with as many stitches. A part's column keeps 0.4 mm until a

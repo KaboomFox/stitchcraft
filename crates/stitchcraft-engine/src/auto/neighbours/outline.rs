@@ -35,10 +35,13 @@
 //!   Finding where an outline ends costs a unit for each corner of what the next element offers, for each end
 //!   or corner looked at. An area that needs more sews no outline, and that is said (`SC-I0904`).
 
+use std::collections::BTreeSet;
+
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Point};
 
 use super::{Failed, Kind, Shapes, TOUCHING, envelope, near};
 use crate::generators::Approach;
+use crate::generators::tatami::EDGE_RUN;
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::{self, Envelope, Location};
 use crate::normalize::strips::Line;
@@ -65,18 +68,25 @@ pub(super) const FILL_BRIDGE: f64 = 12.0;
 
 /// For each automatic area of `shapes` whose edge shows somewhere, in the order they sew, its id and the lines
 /// of its outline, each area with `budget`'s work to itself; and `SC-I0904` for each area that needed more,
-/// which sews no outline.
-pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId, Vec<Line>)>, Vec<Diagnostic>) {
+/// which sews no outline. Of the areas that sew rows, only the `bold` ones have one.
+pub(super) fn outlines(shapes: &mut Shapes, bold: &BTreeSet<usize>, budget: &Budget) -> (Vec<(ElementId, Vec<Line>)>, Vec<Diagnostic>) {
     let (mut found, mut said) = (Vec::new(), Vec::new());
     for index in 0..shapes.len() {
         let (Some(id), Some(region)) = (shapes.id(index), shapes.region(index).map(<[Polygon]>::to_vec)) else { continue };
-        // A fill of rows lies edge to edge and sews no outline (`REQ-AUTO-228`).
-        if shapes.rows(index) {
+        let rows = shapes.rows(index);
+        if rows && !bold.contains(&index) {
             continue;
         }
         match shown(shapes, index, &region, &mut budget.meter()) {
-            Ok(lines) if lines.is_empty() => {}
-            Ok(lines) => found.push((id, lines)),
+            // Each part sews its own edge after its rows where all of it shows: a second round of the parts would cost a thread each.
+            // A piece of rows sews it so where most of it shows, and else not at all.
+            Ok(shown) if (rows && shown.most) || (shown.whole && region.len() > 1) => {
+                if let Some(element) = shapes.elements.get_mut(index) {
+                    element.params.set(EDGE_RUN, "true");
+                }
+            }
+            Ok(shown) if rows || shown.lines.is_empty() => {}
+            Ok(shown) => found.push((id, shown.lines)),
             Err(failed) => {
                 let (finding, consequence) = ("where this area's edge meets the shapes sewn after it", "it sews no outline");
                 said.push(failed.said(Code::AutoUnder, finding, consequence, budget.max_work, id));
@@ -86,34 +96,69 @@ pub(super) fn outlines(shapes: &mut Shapes, budget: &Budget) -> (Vec<(ElementId,
     (found, said)
 }
 
-/// The lines of the outline of the automatic area `index` of `shapes`, whose region is `region`: its edge
-/// outside the shapes sewn after it and the other elements of its own shape, with `meter`'s work.
-fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<Vec<Line>, Failed> {
-    let Some(bounds) = envelope(region) else { return Ok(Vec::new()) };
+/// What shows of an area's edge.
+struct Showing {
+    /// The lines of its outline.
+    lines: Vec<Line>,
+    /// Whether they are its edge whole, but for rings that lie hidden and are no longer than [`FILL_BRIDGE`].
+    whole: bool,
+    /// Whether they are more than half of its edge.
+    most: bool,
+}
+
+/// What shows of the edge of the automatic area `index` of `shapes`, whose region is `region`, outside the shapes sewn after it
+/// and the other elements of its own shape, with `meter`'s work.
+fn shown(shapes: &mut Shapes, index: usize, region: &[Polygon], meter: &mut Meter) -> Result<Showing, Failed> {
+    let (parts, fills) = covering(shapes, index, region, false, meter)?;
+    let covering: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
+    let (mut lines, mut whole, mut hidden, mut showing) = (Vec::new(), true, 0.0, 0.0);
+    for ring in region.iter().flat_map(Polygon::rings) {
+        let found = uncovered(ring, &covering, fills, meter)?;
+        let (all, shows) = (Line { points: ring.to_vec(), closed: false }.length(), found.iter().map(Line::length).sum::<f64>());
+        whole &= match found.as_slice() {
+            [] => all <= FILL_BRIDGE,
+            [line] => line.closed,
+            _ => false,
+        };
+        hidden += all - shows;
+        showing += shows;
+        lines.extend(found);
+    }
+    Ok(Showing { most: showing > hidden, whole: whole && !lines.is_empty(), lines })
+}
+
+/// What covers the edge of the automatic area `index` of `shapes`, whose region is `region`: the shapes sewn after it near it,
+/// grown to meet it, the fills first, and how many those are; and with them, but for `later` ones alone, the other elements of
+/// its own shape. With `meter`'s work.
+pub(super) fn covering(
+    shapes: &mut Shapes,
+    index: usize,
+    region: &[Polygon],
+    later: bool,
+    meter: &mut Meter,
+) -> Result<(Vec<Polygon>, usize), Failed> {
+    let Some(bounds) = envelope(region) else { return Ok((Vec::new(), 0)) };
     // The fills sewn after the area first, so that a piece under one of them is found to be.
     let (mut fills, mut others) = (Vec::new(), Vec::new());
-    for other in 0..shapes.len() {
+    for other in if later { index + 1 } else { 0 }..shapes.len() {
         meter.charge(1)?;
-        let (later, kind) = (other > index, shapes.kind(other));
+        let (after, kind) = (other > index, shapes.kind(other));
         let own = other != index && shapes.of_shape.get(other) == shapes.of_shape.get(index);
-        let covers = (later || own) && kind != Some(Kind::Line);
+        let covers = (after || own) && kind != Some(Kind::Line);
         if !covers || !shapes.bounds(other).is_some_and(|theirs| near(&bounds, TOUCHING, &theirs)) {
             continue;
         }
         let grown = shapes.grown(other, meter)?.unwrap_or_default();
-        if later && kind == Some(Kind::Area) { fills.extend(grown) } else { others.extend(grown) }
+        if after && kind == Some(Kind::Area) { fills.extend(grown) } else { others.extend(grown) }
     }
-    let covering: Vec<(Envelope, &Polygon)> = fills.iter().chain(&others).map(|part| (Envelope::of(&part.outline), part)).collect();
-    let mut lines = Vec::new();
-    for ring in region.iter().flat_map(Polygon::rings) {
-        lines.extend(uncovered(ring, &covering, fills.len(), meter)?);
-    }
-    Ok(lines)
+    let count = fills.len();
+    fills.extend(others);
+    Ok((fills, count))
 }
 
 /// Whether `p` lies in one of `parts`, each with its bounds, on its edge included, with `meter`'s work: `None`
 /// where it doesn't, and whether it lies in one of the first `fills` of them where it does.
-fn covered(p: Point, parts: &[(Envelope, &Polygon)], fills: usize, meter: &mut Meter) -> Result<Option<bool>, Failed> {
+pub(super) fn covered(p: Point, parts: &[(Envelope, &Polygon)], fills: usize, meter: &mut Meter) -> Result<Option<bool>, Exhausted> {
     let here = Envelope::of(&[p]);
     for (at, (bounds, part)) in parts.iter().enumerate() {
         meter.charge(1)?;
@@ -309,7 +354,7 @@ mod tests {
     /// The outlines of `sewn`, by area, found with `budget`, and how much was said.
     fn outlined(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Outlined>, usize) {
         let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-        let (found, said) = outlines(&mut shapes, budget);
+        let (found, said) = outlines(&mut shapes, &BTreeSet::new(), budget);
         assert!(said.iter().all(|said| said.code == Code::AutoUnder && said.message.ends_with("so it sews no outline.")), "{said:?}");
         let lines = |lines: &[Line]| lines.iter().map(|line| ((line.length() * 1000.0).round() / 1000.0, line.closed)).collect();
         (found.iter().map(|(id, found)| (id.as_str().to_string(), lines(found))).collect(), said.len())
@@ -355,7 +400,7 @@ mod tests {
         let mut sewn = vec![area("a", square((0.0, 0.0), (64.0, 64.0)), 0)];
         sewn.extend(after);
         let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
-        let (mut found, said) = outlines(&mut shapes, &Budget::DEFAULT);
+        let (mut found, said) = outlines(&mut shapes, &BTreeSet::new(), &Budget::DEFAULT);
         assert!(said.is_empty() && found[0].0.as_str() == "a", "{said:?}");
         found.remove(0).1
     }
@@ -369,7 +414,7 @@ mod tests {
         let left = square((0.0, 0.0), (10.0, 10.0));
         // Alone, a square is outlined whole: its ring, by its 4 corners.
         let mut shapes = Shapes::new(vec![area("a", left.clone(), 0)], &DesignSettings::default(), &Budget::DEFAULT);
-        let (found, said) = outlines(&mut shapes, &Budget::DEFAULT);
+        let (found, said) = outlines(&mut shapes, &BTreeSet::new(), &Budget::DEFAULT);
         let [(id, lines)] = found.as_slice() else { panic!("{found:?}") };
         assert_eq!((id.as_str(), said.len()), ("a", 0));
         assert_eq!(lines, &[Line { points: vec![p(0.0, 10.0), p(10.0, 10.0), p(10.0, 0.0), p(0.0, 0.0)], closed: true }]);
@@ -398,7 +443,7 @@ mod tests {
             element: Element { shape: stroke, params: ParamSet::default(), ..filled("l", std::slice::from_ref(&left)) },
             area: None,
             automatic: true,
-            reach: Some(crate::auto::neighbours::Past { overlap: 1.0, column: 0.4, frame: false, touching: false }),
+            reach: Some(crate::auto::neighbours::Past { overlap: 1.0, column: 0.4, inset: 0.0, frame: false, touching: false }),
             shape: 1,
             line: 0,
             part: None,
@@ -582,12 +627,37 @@ mod tests {
         }
         assert!(least > 80, "{least}");
         let mut shapes = Shapes::new(sewn(), &DesignSettings::default(), &Budget::DEFAULT);
-        let (_, said) = outlines(&mut shapes, &Budget { max_work: 0, ..Budget::DEFAULT });
+        let (_, said) = outlines(&mut shapes, &BTreeSet::new(), &Budget { max_work: 0, ..Budget::DEFAULT });
         assert_eq!(said[0].element.as_ref().map(|id| id.as_str()), Some("a"));
         assert_eq!(
             said[0].to_string(),
             "info SC-I0904: Finding where this area's edge meets the shapes sewn after it needed more than the work budget of 0 units, so it \
              sews no outline."
         );
+    }
+
+    /// `REQ-AUTO-272`: a piece of rows runs round its edge where more than half of the edge shows, and an area of several parts
+    /// where all of it does, but for a hidden ring of 12 mm at the most.
+    #[test]
+    fn req_auto_272_how_much_of_an_edge_shows() {
+        let of = |region: Vec<Polygon>, over: Polygon| {
+            let sewn = vec![area("under", region[0].clone(), 0), area("over", over, 1)];
+            let mut shapes = Shapes::new(sewn, &DesignSettings::default(), &Budget::DEFAULT);
+            let shown = shown(&mut shapes, 0, &region, &mut Budget::DEFAULT.meter()).unwrap();
+            (shown.most, shown.whole)
+        };
+        // A later shape over a quarter of a square's edge, and over three quarters of it.
+        assert_eq!(of(vec![square((0.0, 0.0), (20.0, 20.0))], square((-5.0, -30.0), (25.4, 0.4))), (true, false));
+        assert_eq!(of(vec![square((0.0, 0.0), (20.0, 20.0))], square((-5.0, -15.0), (25.0, 15.0))), (false, false));
+        // A hole that a later shape fills: one 2 mm wide has a ring of 8 mm, and one 4 mm wide of 16.
+        let ringed = |side: f64| {
+            let mut ring = square((0.0, 0.0), (20.0, 20.0));
+            let mut hole = square((8.0, 8.0), (8.0 + side, 8.0 + side)).outline;
+            hole.reverse();
+            ring.holes.push(hole);
+            vec![ring]
+        };
+        assert_eq!(of(ringed(2.0), square((7.5, 7.5), (10.5, 10.5))), (true, true));
+        assert_eq!(of(ringed(4.0), square((7.5, 7.5), (12.5, 12.5))), (true, false));
     }
 }

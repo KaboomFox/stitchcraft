@@ -1,7 +1,7 @@
 //! The settings of a satin column that automatic digitizing makes: its underlay by its width (`REQ-AUTO-018`,
-//! `REQ-AUTO-075`), its pull compensation, and what keeps its edges (`REQ-AUTO-084`, `REQ-AUTO-085`,
-//! `REQ-AUTO-086`). A glyph of a font file's column takes its own pull compensation, spacing and underlay by its
-//! width ([`super::letters`], `REQ-FONT-058`, `REQ-FONT-059`).
+//! `REQ-AUTO-075`), where its needle goes down ([`super::edge`]), and what keeps its edges (`REQ-AUTO-085`,
+//! `REQ-AUTO-086`). A glyph of a font file's column takes its spacing and underlay by its
+//! width ([`super::letters`], `REQ-FONT-059`).
 //!
 //! Design: `docs/src/design/image-to-embroidery.md` › Which stitch a shape gets, and `docs/src/design/fonts.md`
 //! › Thin strokes and small letters. They are one place, so that a picture's column and a glyph's differ only
@@ -11,7 +11,7 @@ use stitchcraft_core::Mm;
 use stitchcraft_params::ParamSet;
 
 use super::letters::Column;
-use super::{AutoParams, BEND_OPENED, CONTOUR_FROM, CROWDED_CLOSER_THAN, CROWDED_INSETS, EDGE_REACH, ZIGZAG_ABOVE, at_most, params};
+use super::{AutoParams, BEND_OPENED, CONTOUR_FROM, CROWDED_CLOSER_THAN, CROWDED_INSETS, EDGE_REACH, ZIGZAG_ABOVE, at_most, edge, params};
 use crate::generators::pull::PULL_COMPENSATION;
 use crate::generators::satin::{
     BEND_OPEN, CENTER_WALK_UNDERLAY, CENTER_WALK_UNDERLAY_REPEATS, CONTOUR_UNDERLAY, END_AT_NEAREST_POINT, EVEN_ZIGZAG, POINT_TAPER, SATIN_COLUMN,
@@ -19,33 +19,23 @@ use crate::generators::satin::{
 };
 
 /// The settings of a satin column of an area's part `width` wide, whose shape's settings are `shape` and settings
-/// of the rules `rules`, whose rails pair evenly when `even` and run along a hole kept open where `open` says:
+/// of the rules `rules`, whose rails pair evenly when `even`:
 /// [`satin_params`] and [`edges`], with the pull compensation of the rules on each side. A glyph's column goes by
-/// `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-058`, `REQ-FONT-059`).
-pub(super) fn column(
-    shape: &ParamSet,
-    width: Mm,
-    rules: &AutoParams,
-    (even, open): (bool, [bool; 2]),
-    glyph: Option<&Column>,
-    closed: bool,
-) -> ParamSet {
+/// `glyph`, its own pull compensation on each side, spacing and underlay (`REQ-FONT-059`, `REQ-FONT-060`).
+pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, even: bool, glyph: Option<&Column>, closed: bool) -> ParamSet {
     let Some(glyph) = glyph else {
         let mut params = satin_params(shape, width, rules);
         even_zigzag(&mut params, shape, width, rules, closed);
-        let reach = rules.auto_pull_compensation_mm.get();
-        edges(&mut params, shape, width, [reach, reach], even, open);
+        edges(&mut params, shape, width, edge::past(rules), even);
         return params;
     };
     let mut params = if glyph.bare { bare_params(shape, rules) } else { satin_params(shape, width, rules) };
     even_zigzag(&mut params, shape, width, rules, closed);
-    let [a, b] = glyph.pull;
-    let pull = if a == b { a.to_string() } else { format!("{a} {b}") };
-    params.set(PULL_COMPENSATION, pull.as_str());
+    params.set(PULL_COMPENSATION, glyph.pull.to_string().as_str());
     if let Some(spacing) = glyph.spacing {
         params.set(ZIGZAG_SPACING, spacing.to_string().as_str());
     }
-    edges(&mut params, shape, width, glyph.pull, even, open);
+    edges(&mut params, shape, width, glyph.pull, even);
     params
 }
 
@@ -95,7 +85,7 @@ pub(crate) fn walks_once(width: Mm) -> bool {
 pub(super) fn satin_params(params: &ParamSet, width: Mm, rules: &AutoParams) -> ParamSet {
     let mut column = params.clone();
     column.set(SATIN_COLUMN, "true");
-    column.set(PULL_COMPENSATION, rules.auto_pull_compensation_mm.get().to_string().as_str());
+    column.set(PULL_COMPENSATION, edge::past(rules).to_string().as_str());
     column.set(END_AT_NEAREST_POINT, "false");
     for key in underlay(width) {
         column.set(*key, "true");
@@ -141,23 +131,16 @@ pub(super) fn even_zigzag(params: &mut ParamSet, shape: &ParamSet, width: Mm, ru
 }
 
 /// `params`, an automatic satin column's `width` wide whose shape's settings are `shape` and settings of the
-/// rules `rules`, with what keeps its edges: no pull compensation on the side of a rail along a hole kept
-/// open (`open`, `REQ-AUTO-084`), so that its stitches end on the hole's edge, and, when its rails pair
-/// evenly (`even`) or it has such a side, a first inset of its crowded needle points held so that a point
-/// moves in no farther than [`EDGE_REACH`] past the column's edge as drawn (`REQ-AUTO-085`), unless its
-/// shape sets how its points move in. The other insets stay.
-fn edges(params: &mut ParamSet, shape: &ParamSet, width: Mm, reach: [f64; 2], even: bool, open: [bool; 2]) {
-    let pull = [0, 1].map(|side| if open.get(side).copied().unwrap_or(false) { 0.0 } else { reach.get(side).copied().unwrap_or(0.0) });
-    if open.contains(&true) {
-        params.set(PULL_COMPENSATION, format!("{} {}", pull[0], pull[1]).as_str());
-    }
-    if !(even || open.contains(&true)) || shape.get(SHORT_STITCH_DISTANCE).is_some() || shape.get(SHORT_STITCH_INSET).is_some() {
+/// rules `rules`, with what keeps its edges: when its rails pair evenly (`even`), a first inset of its crowded needle points held
+/// so that a point moves in no farther than [`EDGE_REACH`] past the column's edge as drawn (`REQ-AUTO-085`), unless its
+/// shape sets how its points move in. The other insets stay. Its stitches go `reach` past its rails.
+fn edges(params: &mut ParamSet, shape: &ParamSet, width: Mm, reach: f64, even: bool) {
+    if !even || shape.get(SHORT_STITCH_DISTANCE).is_some() || shape.get(SHORT_STITCH_INSET).is_some() {
         return;
     }
-    // A stitch is the column's width and its pull compensation on both sides wide, and an inset is a share of
-    // that: the first is held to the smaller compensation and the reach.
-    let across = width.get() + pull[0] + pull[1];
-    let held = (1000.0 * (pull[0].min(pull[1]) + EDGE_REACH) / across).round() / 10.0;
+    // A stitch is the column's width and its reach on both sides wide, and an inset is a share of that.
+    let across = width.get() + 2.0 * reach;
+    let held = (1000.0 * (reach + EDGE_REACH) / across).round() / 10.0;
     let insets: Vec<String> = CROWDED_INSETS
         .split_whitespace()
         .filter_map(|inset| inset.parse::<f64>().ok())
@@ -177,8 +160,8 @@ mod tests {
     fn even(shape: &[(&str, &str)], width: f64, closed: bool, glyph: Option<bool>) -> Option<String> {
         let shape: ParamSet = shape.iter().copied().collect();
         let rules = crate::auto::rules(&shape).unwrap();
-        let glyph = glyph.map(|bare| Column { pull: [0.1, 0.1], spacing: None, bare });
-        let made = column(&shape, Mm::new(width).unwrap(), &rules, (false, [false; 2]), glyph.as_ref(), closed);
+        let glyph = glyph.map(|bare| Column { pull: 0.1, spacing: None, bare });
+        let made = column(&shape, Mm::new(width).unwrap(), &rules, false, glyph.as_ref(), closed);
         made.get(EVEN_ZIGZAG).map(str::to_string)
     }
 

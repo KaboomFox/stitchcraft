@@ -221,12 +221,6 @@ switch. A first or last stitch that is then longer than the longest stitch is sp
 no longer than it. The grid, its stagger, the underlay and the travel are as without the switch. Automatic digitizing turns the switch on for its pieces sewn as rows
 ([a row's needle points keep clear of its ends](../image-to-embroidery.md#a-rows-needle-points-keep-clear-of-its-ends)).
 
-With `open_gaps_mm`, StitchCraft's own setting, 0 by default, the rows leave cloth open in a gap they end on, a hole
-or a slot (`REQ-FILL-TAT-026`). Where 2 segments of one row end across a gap from each other, each reaches past the
-outline by at most half of the gap less a thread's width and the setting, and never by less than 0. The gap is the
-distance between the 2 segments. An end with no segment beyond it reaches as far as the pull compensation takes it. Automatic digitizing sets 0.2 mm on
-[the letters of small words](../image-to-embroidery.md#the-openings-of-small-letters).
-
 With `rows_order` `sections`, StitchCraft's own, the rows are sewn in sections in place of the route
 (`REQ-FILL-TAT-025`, `generators::tatami::sew::sections`), as C, the other open digitizer, sews a fill. Taken
 in order across, a row's segment continues a section when it overlaps exactly one segment of the row before,
@@ -479,6 +473,23 @@ ends. The hop from each to the next, and the way back, are kept inside the part 
 repeats the last row a spacing further each time, and a repeat can run outside the part (`DEV-FILL-010`).
 Underlay has no gap-fill rows.
 
+### A run round the edge
+
+With `edge_run`, StitchCraft's own switch, off by default, each part sews a running stitch round its edge after its rows
+(`REQ-FILL-TAT-027`, `generators::tatami::sew::edge_run`). The ends of rows are a staircase, and the run draws them as a
+line. It starts where the rows end and goes round every ring once. A ring hangs on the one that comes nearest it. The run crosses
+to it where the 2 come nearest, goes round it and comes back. At the end it goes on to where the part is to end. Automatic
+digitizing turns it on for bold letters and for areas of several parts
+([the sewn edge](../image-to-embroidery.md#the-sewn-edge)).
+
+A letter in strokes 1.8 mm wide, without the run and with it:
+
+<!-- shot: edge-run -->
+| the rows alone | a run round the edge, the default |
+|:-:|:-:|
+| ![The letter N in dark red, 10 mm high in strokes 1.8 mm wide, sewn as level rows. On the left the rows end on steps all along the slant. On the right a line of thread runs round the letter, and the slant is smooth., the rows alone](../../images/generated/edge-run-1.png) | ![The letter N in dark red, 10 mm high in strokes 1.8 mm wide, sewn as level rows. On the left the rows end on steps all along the slant. On the right a line of thread runs round the letter, and the slant is smooth., a run round the edge, the default](../../images/generated/edge-run-2.png) |
+<!-- /shot -->
+
 ### 8. No rows
 
 A part thinner than the row spacing has no row. It is sewn as a running stitch round its outline, from
@@ -587,7 +598,7 @@ is judged from an exact count.
 | `REQ-FILL-TAT-014` | With `turn_stitches`, a turn between 2 rows closer together than the shortest stitch stays a stitch that long, and every row of a rectangle has a needle point on both sides |
 | `REQ-FILL-TAT-024` | With `clear_row_ends`, every needle point between a row's first and last lies a quarter of the longest stitch or 0.5 mm from both, the row's first and last point are where they are without it, and every end stitch is at most the longest stitch |
 | `REQ-FILL-TAT-025` | With `rows_order` `sections`, every row is sewn once in one run, in sections, and no needle point lies farther outside the fill than the route's by more than 0.1 mm |
-| `REQ-FILL-TAT-026` | With `open_gaps_mm`, 2 ends of a row across a gap from each other leave that much cloth between their threads where the gap has it, lie on the outline where it hasn't, and every other end is where it is without the setting |
+| `REQ-FILL-TAT-027` | With `edge_run`, each part sews a run round its edge after its rows, every ring once, and starts and ends where it did without |
 | `REQ-FILL-TAT-020` | The side nearest a point or a line measures only the sides whose box lies within the nearest found so far, answers as a look at every side does and charges the same work |
 | `REQ-FILL-TAT-021` | Whether a point lies in a part is decided by a ray to the nearer edge of the cells its row is filed in |
 | `REQ-FILL-TAT-022` | A clear stitch after a clear stitch takes its place in the part from the stitch before, and travel kept inside its part is the way it was |

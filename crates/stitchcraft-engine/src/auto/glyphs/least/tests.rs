@@ -159,10 +159,11 @@ fn planned(glyphs: Vec<Element>, readings: &[(&str, [f64; 2])]) -> (Vec<Element>
 /// The glyphs and ways asked for, in order, by name.
 type Asked = Vec<(String, Way)>;
 
-/// The pull compensation of the satin column of the glyph `id` among `elements`.
-fn pull(elements: &[Element], id: &str) -> String {
+/// How far apart the satin column of the glyph `id` sews its stitches among `elements`.
+fn spacing_of(elements: &[Element], id: &str) -> String {
     let column = elements.iter().find(|element| element.id.as_str().starts_with(id) && element.params.get("satin_column") == Some("true"));
-    column.and_then(|column| column.params.get(crate::generators::pull::PULL_COMPENSATION)).unwrap_or_default().to_string()
+    // Lettering spaces a narrow column's stitches wider (`REQ-FONT-059`), and a picture's shape doesn't.
+    column.and_then(|column| column.params.get("zigzag_spacing_mm")).unwrap_or_default().to_string()
 }
 
 fn ways(names: &[(&str, Way)]) -> Vec<(String, Way)> {
@@ -177,8 +178,8 @@ fn req_font_062_a_text_digitizes_a_shape_s_way_only_for_a_glyph_at_the_limit() {
     let (elements, said, routed, read) = planned(text(), &readings);
     let tried = ways(&[("l", Way::Rules), ("i", Way::Rules), ("i", Way::Shape), ("t", Way::Rules), ("t", Way::Shape)]);
     assert_eq!((&routed, &read), (&tried, &tried));
-    // The rules give a stem 1.5 mm wide 0.15 mm a side; a picture's shape gives it auto_pull_compensation_mm.
-    let pulls: Vec<String> = ["glyph-0", "glyph-1", "glyph-2", "glyph-3"].iter().map(|id| pull(&elements, id)).collect();
+    // The rules space the stitches of a stem 1.5 mm wide wider, and a picture's shape doesn't.
+    let pulls: Vec<String> = ["glyph-0", "glyph-1", "glyph-2", "glyph-3"].iter().map(|id| spacing_of(&elements, id)).collect();
     assert_eq!(pulls[0], pulls[1]);
     assert_eq!(pulls[0], pulls[2]);
     assert_ne!(pulls[0], pulls[3]);

@@ -315,7 +315,7 @@ After sewing, check:
 
 ## TS-13A — Pictures digitized automatically: neighbours and sewing order
 
-126.0 × 168.0 mm · 23777 stitches, 36 jumps, 35 trims, 19 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+126.0 × 167.8 mm · 23634 stitches, 36 jumps, 35 trims, 19 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -339,7 +339,7 @@ After sewing, check:
 
 ## TS-13B — Pictures digitized automatically: letters and lines traced as areas
 
-110.6 × 148.4 mm · 14378 stitches, 64 jumps, 63 trims, 16 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+110.0 × 148.0 mm · 14353 stitches, 67 jumps, 66 trims, 16 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -352,7 +352,7 @@ Threads: Black, Red, Blue, Deep Gold, Black, Red, Blue, Deep Gold, Black, Red, B
 After sewing, check:
 
 - The top half is digitized automatically, and the bottom half is the same shapes sewn as drawn, in paint order. The bottom half sews first, and the machine stops between them. Left: the word MATCH in block letters 15, 10, 6 and 4 mm tall, top to bottom, each letter traced as an area. Right: 3 windows, top to bottom, whose black lines, traced as areas, are 0.3, 0.6 and 0.9 mm wide. One line runs down each window, and a branch runs across to its right side from it.
-- The bottom half changes thread 12 times and jumps 16 times, the top half 3 and 48 times. The top half threads each of its 4 threads once, the base layer's red first. A letter filled sews in one piece, and digitized it is columns and lines with jumps between them. How long does each half take?
+- The bottom half changes thread 12 times and jumps 16 times, the top half 3 and 51 times. The top half threads each of its 4 threads once, the base layer's red first. A letter filled sews in one piece, and digitized it is columns and lines with jumps between them. How long does each half take?
 - Which is the smallest word that reads, on each half?
 - On the top half, the letters from 6 mm tall sew as satin columns between their own edges, and the 4 mm ones as triple runs along their middles. Do the columns' stitches lie square to their strokes, round the C's bend and the A's hole?
 - Where a stroke stops against another, as the T's stem does under its bar and the H's crossbar against its stems, the 2 meet at the bar's side, and the bar's stitches reach 0.4 mm over the seam: does fabric show along it, or a ridge? Does a crossbar sewn as a column of its own, as the H's is, read as one stroke with its stems? The M's and the A's feet should end flat along the baseline, and the C's ends round.
@@ -363,7 +363,7 @@ After sewing, check:
 
 ## TS-13C — Pictures digitized automatically: lines, and shapes in parts
 
-111.2 × 107.8 mm · 9796 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+110.8 × 107.6 mm · 9633 stitches, 30 jumps, 29 trims, 9 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -386,7 +386,7 @@ After sewing, check:
 
 ## TS-13D — Pictures digitized automatically: a traced emblem
 
-89.8 × 100.4 mm · 19533 stitches, 24 jumps, 23 trims, 10 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
+89.0 × 100.0 mm · 19518 stitches, 24 jumps, 23 trims, 10 colour changes, 4 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 
@@ -407,7 +407,7 @@ After sewing, check:
 
 ## TS-13E — Pictures digitized automatically: a traced button
 
-24.0 × 108.4 mm · 5918 stitches, 22 jumps, 21 trims, 8 colour changes, 3 stops · trims: the machine makes none of them: cut the jump threads by hand
+23.2 × 107.8 mm · 5886 stitches, 22 jumps, 21 trims, 8 colour changes, 3 stops · trims: the machine makes none of them: cut the jump threads by hand
 
 Hoop: the Brother PE800 with its 5 × 7 in hoop, profile [`brother-pe800-5x7`](profiles.md#brother-pe800-5x7).
 

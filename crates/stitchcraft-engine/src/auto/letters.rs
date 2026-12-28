@@ -1,15 +1,13 @@
 //! Thin strokes and small letters: the rules a glyph of a font file sews its columns by, beside the rules every
-//! automatic shape goes by (M15.7, `REQ-FONT-058` to `REQ-FONT-061`).
+//! automatic shape goes by (M15.7, `REQ-FONT-059` to `REQ-FONT-061`).
 //!
 //! Design: `docs/src/design/fonts.md` › Thin strokes and small letters. A picture's parts sew satin columns with
-//! 0.4 mm of pull compensation on each side, a centre walk under every column narrower than 2 mm, and the spacing
-//! of the shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a stem
-//! 1.5 mm wide sewed 2.3 mm wide, a small letter's columns lay as much thread under their stitches as on top,
+//! a centre walk under every column narrower than 2 mm and the spacing
+//! of the shape, and a part narrower than 1 mm everywhere runs. Letters are narrower than a picture's shapes: a small
+//! letter's columns lay as much thread under their stitches as on top,
 //! and a line whose strokes lie near 1 mm sewed some letters as satin and others as runs. So a glyph's column:
 //!
-//! - **Pull compensation follows its width** ([`own_pull`], `REQ-FONT-058`): each side gets the smaller of
-//!   `auto_pull_compensation_mm` and [`PULL_SHARE`] of the column's width, and never less than [`LEAST_PULL`].
-//!   A column of a line drawn in a picture takes it by the same rule (`REQ-AUTO-018`).
+//! - **Its thread ends where any shape's does** ([`super::edge`], `REQ-AUTO-270`).
 //! - **Spacing and underlay follow its width** ([`spacing`], [`bare`], `REQ-FONT-059`): narrower than
 //!   [`BARE_BELOW`] it sews [`NARROW_SPACING`] times its spacing apart with no underlay, and up to [`OPENED_TO`]
 //!   [`MEDIUM_SPACING`] times. A wider column sews as a picture's does.
@@ -22,11 +20,9 @@
 //!   it would sew columns. A part too wide for a column stays
 //!   a fill either way. The text decides, not each word: decided word by word, 4 of 13 fonts' lines 6 mm tall
 //!   sewed some words as satin and the others as runs.
-//! - **A glyph keeps its letters open** ([`rooms`], `REQ-FONT-061`): where 2 of its columns, a column and a
-//!   filled part, or the 2 sides of a counter lie nearer than the narrowest lettering column plus what their pull
-//!   compensation adds, each side's compensation is cut back so that the narrowest column's width of fabric stays
-//!   between them. Where they are drawn nearer than that, nothing keeps it, and `SC-W1134` names the letters, once
-//!   for a text ([`crowded_text`]).
+//! - **Strokes drawn near each other are named** ([`crowded_text`], `REQ-FONT-061`): where 2 columns, a column and a filled
+//!   part, or the 2 sides of a counter are drawn nearer than the narrowest lettering column, their threads may meet, and
+//!   `SC-W1134` names the letters, once for a text.
 //! - **A part too short for its lines sews round** ([`round`], `REQ-FONT-067`): a glyph's part that runs, whose
 //!   centre lines are shorter than [`ROUND_BELOW`] shortest stitches, the dot of an i at capitals 4 mm, runs round
 //!   its outline. Along its centre lines it would sew nothing (`SC-W0401`), and the letter would lose its dot.
@@ -35,7 +31,7 @@ use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Fix, Mete
 use stitchcraft_params::ParamSet;
 
 use super::narrow::{self, Along, Edges, Parts};
-use super::{AutoParams, at_most, micrometres, parts_of};
+use super::{AutoParams, at_most, edge, micrometres, parts_of};
 use crate::design::{Element, Lettered, Path, Shape};
 use crate::generators::mm;
 use crate::generators::satin::SatinParams;
@@ -57,12 +53,6 @@ pub(crate) const NARROW_SPACING: f64 = 1.25;
 /// How much farther apart than its spacing a glyph's column from [`BARE_BELOW`] to [`OPENED_TO`] wide sews its
 /// stitches.
 pub(crate) const MEDIUM_SPACING: f64 = 1.1;
-
-/// The share of a glyph's column's width, or a line's, that each side's pull compensation is held to.
-pub(crate) const PULL_SHARE: f64 = 0.1;
-
-/// The least pull compensation on each side of a glyph's column, in millimetres, but where its letter would close.
-pub(crate) const LEAST_PULL: f64 = 0.1;
 
 /// The share of the narrowest lettering column that a text's median stroke reaches for the text to sew its
 /// strokes as columns.
@@ -112,7 +102,7 @@ pub(crate) struct Lettering {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Column {
     /// Its pull compensation on each side, in millimetres.
-    pub(crate) pull: [f64; 2],
+    pub(crate) pull: f64,
     /// Its spacing, when it differs from its shape's.
     pub(crate) spacing: Option<f64>,
     /// Whether it has no underlay.
@@ -157,187 +147,90 @@ pub(crate) fn spacing(width: Mm) -> f64 {
     }
 }
 
-/// The pull compensation on each side of a glyph's column `width` millimetres wide by `rules`, or of a line's
-/// column (`REQ-AUTO-018`): the smaller of theirs and [`PULL_SHARE`] of the width, and [`LEAST_PULL`] at the least, to the
-/// micrometre (`REQ-FONT-058`, `REQ-AUTO-018`). A column that ends under another reaches under it by as much.
-pub(crate) fn own_pull(width: f64, rules: &AutoParams) -> f64 {
-    micrometres(rules.auto_pull_compensation_mm.get().min(PULL_SHARE * width).max(LEAST_PULL)) / 1000.0
+/// The pull compensation on each side of a glyph's column `width` millimetres wide: `own`, and where it `widens`, what the
+/// column lacks of `narrowest` besides, shared between its sides (`REQ-FONT-060`), to the micrometre.
+pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool)) -> f64 {
+    let short = if widens { (narrowest - width - 2.0 * own).max(0.0) } else { 0.0 };
+    micrometres(own + short / 2.0) / 1000.0
 }
 
-/// The most that a line a person drew is widened on each side for the pull, in millimetres (`REQ-AUTO-261`): at its own
-/// share a line 2.5 mm wide sewed half a millimetre wider than it was drawn.
-const LINE_PULL: f64 = 0.15;
-
-/// The pull compensation on each side of a line's column drawn with `style`, by `rules`: [`own_pull`], and no more than
-/// [`LINE_PULL`] for a line a person drew.
-pub(super) fn line_pull(style: super::Style, rules: &AutoParams) -> f64 {
-    let own = own_pull(style.width.get(), rules);
-    if style.slim { own.min(LINE_PULL) } else { own }
-}
-
-/// The pull compensation on each side of a glyph's column `width` millimetres wide, `own` on each by its width,
-/// none on a side along a hole kept `open`: where it `widens`, the column is widened to `narrowest` by what it
-/// lacks, shared between its sides with no hole kept open (`REQ-FONT-060`). Then a side with only `room` millimetres of fabric beside it
-/// keeps `narrowest` of it: its compensation is cut back to half of the rest, or to none (`REQ-FONT-061`). Each
-/// to the micrometre.
-pub(crate) fn sides(width: f64, own: f64, (narrowest, widens): (f64, bool), open: [bool; 2], room: [Option<f64>; 2]) -> [f64; 2] {
-    let mut pull = open.map(|open| if open { 0.0 } else { own });
-    let free = open.iter().filter(|open| !**open).count() as f64;
-    let short = narrowest - (width + pull[0] + pull[1]);
-    if widens && short > 0.0 && free > 0.0 {
-        for (side, open) in pull.iter_mut().zip(open) {
-            if !open {
-                *side += short / free;
-            }
-        }
-    }
-    for (side, room) in pull.iter_mut().zip(room) {
-        if let Some(room) = room {
-            *side = side.min(((room - narrowest) / 2.0).max(0.0));
-        }
-    }
-    pull.map(|side| micrometres(side) / 1000.0)
-}
-
-/// The settings `shape`'s glyph column `width` wide gives by `rules` and `lettering`, along a hole kept `open` on
-/// each side where it says, with `room` of fabric beside each side: its pull compensation ([`sides`], not widened
+/// The settings `shape`'s glyph column `width` wide gives by `rules` and `lettering`: its pull compensation ([`sides`], not widened
 /// for a [`hairline`] of a text sewn as columns), its spacing
 /// when it differs, its shape's or the satin column's default times [`spacing`], and whether it is [`bare`]. A
 /// shape whose satin settings don't read keeps its spacing, which planning then refuses with `SC-E0101`.
-pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering, (open, room): ([bool; 2], [Option<f64>; 2])) -> Column {
-    let own = own_pull(width.get(), rules);
+pub(super) fn column(shape: &ParamSet, width: Mm, rules: &AutoParams, lettering: &Lettering) -> Column {
+    let own = edge::past(rules);
     let widens = match lettering.strokes {
         Some(Strokes::Columns { median }) => !hairline(width.get(), median),
         _ => true,
     };
-    let pull = sides(width.get(), own, (lettering.narrowest.get(), widens), open, room);
+    let pull = sides(width.get(), own, (lettering.narrowest.get(), widens));
     let factor = spacing(width);
     let spacing =
         SatinParams::from_set(shape).ok().filter(|_| factor != 1.0).map(|read| micrometres(read.params.zigzag_spacing_mm.get() * factor) / 1000.0);
     Column { pull, spacing, bare: bare(width) }
 }
 
-/// The fabric beside each side of each satin column of a glyph whose parts are `sorted`, in the order they are
-/// sewn, and the places where 2 of its strokes lie nearer than `narrowest`, with `meter`'s work.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct Rooms {
-    /// For each satin column, for each rail, how far the nearest stroke lies beyond it that the column doesn't
-    /// meet, or how wide the counter it runs along is, when either is less than [`Rooms::FAR`] times the narrowest.
-    pub(super) beside: Vec<[Option<f64>; 2]>,
-    /// The places where 2 strokes lie nearer than the narrowest lettering column, each with that distance.
-    pub(super) near: Vec<(f64, Point)>,
-}
+/// A stroke of a glyph: a satin column's rails and rungs, or a filled part's rings, as their straight pieces, and the box round
+/// it: least and greatest x and y.
+type Stroke = (Vec<(Point, Point)>, [f64; 4]);
 
-impl Rooms {
-    /// How many narrowest columns of fabric beside a column's side it takes for no pull compensation there to
-    /// be cut back: a side's compensation is never more than the narrowest column, so 3 leave it whole.
-    const FAR: f64 = 3.0;
-}
-
-/// A stroke of a glyph that a column's side may come near: a satin column's rails, its own pull compensation
-/// on each side, or a filled part's rings.
-struct Stroke {
-    /// Its pieces, each a straight segment.
-    pieces: Vec<(Point, Point)>,
-    /// The pieces of each of its rails, for a satin column.
-    rails: Option<[Vec<(Point, Point)>; 2]>,
-    /// The box round it: least and greatest x and y.
-    bounds: [f64; 4],
-}
-
-/// A counter of a part: how wide it is across, and its sides.
-type Counter = (f64, Vec<(Point, Point)>);
-
-/// The [`Rooms`] of a glyph whose parts are `sorted`, held to the narrowest lettering column `narrowest`, with
-/// `meter`'s work: a unit for each pair of pieces measured, and the work of measuring each counter ([`across`]).
-/// Two columns of different parts meet where they touch, and 2 of one part where they come within
+/// The places where 2 strokes of a glyph whose parts are `sorted` lie nearer than `narrowest`, the narrowest lettering column,
+/// each with that distance, with `meter`'s work: a unit for each pair of pieces measured, and the work of measuring each
+/// counter ([`across`]). Two columns of different parts meet where they touch, and 2 of one part where they come within
 /// [`SAME_PART`] of the narrowest column, as the columns of one stroke do where its ends were squared.
-pub(super) fn rooms(sorted: &Parts, narrowest: f64, meter: &mut Meter) -> Result<Rooms, Exhausted> {
-    let far = Rooms::FAR * narrowest;
-    let mut rooms = Rooms::default();
-    // Each column with the part it is of, and that part's counters that are narrower than `far`, each with its
-    // width and its sides.
+pub(super) fn crowding(sorted: &Parts, narrowest: f64, meter: &mut Meter) -> Result<Vec<(f64, Point)>, Exhausted> {
+    let mut near = Vec::new();
+    // Each column with the part it is of.
     let mut strokes: Vec<(Stroke, Option<usize>)> = Vec::new();
-    let mut counters: Vec<Vec<Counter>> = Vec::new();
-    for along in &sorted.along {
+    for (of, along) in sorted.along.iter().enumerate() {
         let Along::Columns(found) = along else { continue };
-        let mut narrow = Vec::new();
         for hole in &found.part.holes {
             let width = across(hole, meter)?;
             if width < narrowest {
-                rooms.near.push((width, hole.first().copied().unwrap_or_default()));
-            }
-            if width < far {
-                narrow.push((width, ring(hole).collect()));
+                near.push((width, hole.first().copied().unwrap_or_default()));
             }
         }
         for sewn in &found.sewn {
             if let super::columns::Sewn::Satin { path, .. } = sewn {
-                strokes.push((stroked(path), Some(counters.len())));
+                strokes.push((stroked(path), Some(of)));
             }
         }
-        counters.push(narrow);
     }
     let columns = strokes.len();
-    rooms.beside = vec![[None; 2]; columns];
     for part in &sorted.filled {
         let pieces: Vec<(Point, Point)> = part.rings().flat_map(ring).collect();
-        strokes.push((Stroke { bounds: boxed(&pieces), pieces, rails: None }, None));
+        let bounds = boxed(&pieces);
+        strokes.push(((pieces, bounds), None));
     }
-    for (one, (column, part)) in strokes.iter().enumerate().take(columns) {
-        let Some(rails) = &column.rails else { continue };
-        let mut beside = [None; 2];
-        for (other, (stroke, of)) in strokes.iter().enumerate() {
-            if other == one || apart(&column.bounds, &stroke.bounds) >= far {
+    // Each pair of columns is told once, and a column and a filled part once.
+    for (one, ((pieces, bounds), part)) in strokes.iter().enumerate().take(columns) {
+        for ((others, theirs), of) in strokes.iter().skip(one + 1) {
+            if apart(bounds, theirs) >= narrowest {
                 continue;
             }
-            let (gap, at) = nearest(&column.pieces, &stroke.pieces, meter)?;
+            let (gap, at) = nearest(pieces, others, meter)?;
             let meeting = if of.is_some() && of == part { SAME_PART * narrowest } else { MEETING };
-            if gap <= meeting || gap >= far {
-                continue;
+            if gap > meeting && gap < narrowest {
+                near.push((gap, at));
             }
-            for (side, rail) in beside.iter_mut().zip(rails) {
-                let (room, _) = nearest(rail, &stroke.pieces, meter)?;
-                *side = Some(side.map_or(room, |side: f64| side.min(room)));
-            }
-            // Each pair of columns is told once, and a column and a filled part once.
-            if gap < narrowest && other > one {
-                rooms.near.push((gap, at));
-            }
-        }
-        // A rail along a counter has the counter's width beside it.
-        for (width, sides) in part.and_then(|part| counters.get(part)).into_iter().flatten() {
-            for (side, rail) in beside.iter_mut().zip(rails) {
-                let (on, _) = nearest(rail, sides, meter)?;
-                if on <= MEETING {
-                    *side = Some(side.map_or(*width, |side: f64| side.min(*width)));
-                }
-            }
-        }
-        if let Some(room) = rooms.beside.get_mut(one) {
-            *room = beside;
         }
     }
-    Ok(rooms)
+    Ok(near)
 }
 
-/// The pieces of `path`, a satin column's rails and rungs, with its rails apart.
+/// The pieces of `path`, a satin column's rails and rungs.
 fn stroked(path: &Path) -> Stroke {
-    let lines: Vec<Vec<(Point, Point)>> = path
-        .subpaths
-        .iter()
-        .map(|subpath| {
-            let mut points = vec![subpath.start];
-            points.extend(subpath.segments.iter().map(|segment| segment.end()));
-            points.windows(2).filter_map(|pair| if let [a, b] = pair { Some((*a, *b)) } else { None }).collect()
-        })
-        .collect();
-    let pieces: Vec<(Point, Point)> = lines.iter().flatten().copied().collect();
-    let rails = match lines.as_slice() {
-        [first, second, ..] => Some([first.clone(), second.clone()]),
-        _ => None,
-    };
-    Stroke { bounds: boxed(&pieces), pieces, rails }
+    let mut pieces = Vec::new();
+    for subpath in &path.subpaths {
+        let mut from = subpath.start;
+        for segment in &subpath.segments {
+            pieces.push((from, segment.end()));
+            from = segment.end();
+        }
+    }
+    let bounds = boxed(&pieces);
+    (pieces, bounds)
 }
 
 /// The sides of the closed `ring`.
@@ -416,31 +309,19 @@ fn across(hole: &[Point], meter: &mut Meter) -> Result<f64, Exhausted> {
     Ok(widest)
 }
 
-/// What lies between strokes drawn nearer than the narrowest lettering column, sewn as `rows` or as columns:
-/// rows reach [`super::rows::ROW_PULL`] past each edge at their ends (`REQ-AUTO-228`), where a column has no pull
-/// compensation there (`REQ-FONT-061`). Either way they may sew into each other.
-fn between(rows: bool) -> String {
-    if rows {
-        format!("sewn as rows, their rows reach {} mm past each edge", mm(super::rows::ROW_PULL))
-    } else {
-        "no pull compensation is sewn between them".to_string()
-    }
-}
-
-/// `SC-W1134` for the glyph `id` whose strokes lie nearer than `narrowest` at `near`, each with how near, sewn as
-/// `rows` or as columns: `None` when none does.
-pub(super) fn crowded(id: &ElementId, near: &[(f64, Point)], narrowest: f64, rows: bool) -> Option<Diagnostic> {
+/// `SC-W1134` for the glyph `id` whose strokes lie nearer than `narrowest` at `near`, each with how near:
+/// `None` when none does.
+pub(super) fn crowded(id: &ElementId, near: &[(f64, Point)], narrowest: f64) -> Option<Diagnostic> {
     let &(gap, at) = near.iter().min_by(|one, other| one.0.total_cmp(&other.0))?;
     let places = match near.len() {
         1 => "in 1 place".to_string(),
         n => format!("in {n} places, the nearest"),
     };
     let message = format!(
-        "Strokes of the glyph `{}` are drawn nearer than the narrowest lettering column, {} mm, {places} {} mm apart: {}, and they may sew into each other.",
+        "Strokes of the glyph `{}` are drawn nearer than the narrowest lettering column, {} mm, {places} {} mm apart, and they may sew into each other.",
         id.as_str(),
         mm(narrowest),
-        mm(gap),
-        between(rows)
+        mm(gap)
     );
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     Some(Diagnostic::new(Code::LetterStrokesNear, message).with_element(id.clone()).located(at).with_fix(Fix::Hint(fix.to_string())))
@@ -644,9 +525,8 @@ pub(crate) fn crowded_text(first: &Element, crowded: &[&str], at: Option<Point>)
     let narrowest = rules.auto_min_lettering_column_mm.get();
     let named = named(&letters)?;
     let message = format!(
-        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm: {}, and they may sew into each other.",
-        mm(narrowest),
-        between(super::rows::on(&rules))
+        "Strokes of {named} of this text are drawn nearer than the narrowest lettering column, {} mm, and they may sew into each other.",
+        mm(narrowest)
     );
     let fix = "Set the text taller, or choose a font whose strokes and counters are more open.";
     let said = Diagnostic::new(Code::LetterStrokesNear, message).with_element(first.id.clone()).with_fix(Fix::Hint(fix.to_string()));

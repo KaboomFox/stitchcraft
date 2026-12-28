@@ -97,7 +97,7 @@ type Covers = BTreeMap<usize, Cover>;
 /// The path and the style of `element` when it is a line that automatic digitizing sews.
 fn line(element: &Element) -> Option<(&Path, Style)> {
     let (true, Shape::Stroke { path, width, join, cap }) = (element.automatic, &element.shape) else { return None };
-    Some((path, Style { width: *width, join: *join, cap: *cap, split: false, slim: false }))
+    Some((path, Style { width: *width, join: *join, cap: *cap, split: false, least: 0.0 }))
 }
 
 /// What each subpath of the line along `path` drawn with `style` covers by itself.

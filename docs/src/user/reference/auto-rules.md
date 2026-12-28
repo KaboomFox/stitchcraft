@@ -33,7 +33,7 @@ By default no part of an area sews as satin columns or a running stitch. Where a
 | Style | For | Sets |
 |---|---|---|
 | `logo` | Flat art drawn in strokes, such as a logo, lettering or an ink drawing: more parts sew as satin columns, a part of several strokes keeps its columns though its width varies, and a thin line sews as a line. | [`auto_prefer`](params/auto.md#auto_prefer) to `satin`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `false` |
-| `photo` | A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: every shape filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills (`REQ-AUTO-224`), and each thread's shapes put in order together, so that fewer threads are cut by hand (`REQ-AUTO-240`). | [`auto_prefer`](params/auto.md#auto_prefer) to `balanced`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `true`, [`auto_ignore_background`](params/auto.md#auto_ignore_background) to `false`, [`auto_stitch`](params/auto.md#auto_stitch) to `fill`, [`auto_fill_outline`](params/auto.md#auto_fill_outline) to `false`, [`auto_tour`](params/auto.md#auto_tour) to `true` |
+| `photo` | A traced photo, whose shapes are patches and not strokes and whose lowest shape is part of the picture: every shape filled whole, its thin lines too, with no part of it sewn as a line or a satin column on top (`REQ-AUTO-222`), and the lowest shape sewn though it covers the whole picture (`REQ-AUTO-221`), with no outline round its fills (`REQ-AUTO-224`), and each thread's shapes put in order together, so that fewer threads are cut by hand (`REQ-AUTO-240`). | [`auto_prefer`](params/auto.md#auto_prefer) to `balanced`, [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) to `true`, [`auto_ignore_background`](params/auto.md#auto_ignore_background) to `false`, [`auto_stitch`](params/auto.md#auto_stitch) to `fill`, [`auto_fill_outline`](params/auto.md#auto_fill_outline) to `false`, [`auto_tour`](params/auto.md#auto_tour) to `true`, [`auto_extra_width_mm`](params/auto.md#auto_extra_width_mm) to `0.2` |
 
 ## Where each setting is set
 
@@ -48,7 +48,8 @@ A shape's settings are those of VectorCraft's Auto effect on it, or on the group
 | [`auto_fill_outline`](params/auto.md#auto_fill_outline) | true | yes |
 | [`auto_narrow_rows`](params/auto.md#auto_narrow_rows) | true | yes |
 | [`auto_overlap_mm`](params/auto.md#auto_overlap_mm) | 1 mm | yes |
-| [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) | 0.4 mm | yes |
+| [`auto_extra_width_mm`](params/auto.md#auto_extra_width_mm) | 0.1 mm | yes |
+| [`auto_pull_compensation_mm`](params/auto.md#auto_pull_compensation_mm) |  mm | yes |
 | [`auto_point_taper_mm`](params/auto.md#auto_point_taper_mm) | 2 mm | yes |
 | [`auto_ignore_background`](params/auto.md#auto_ignore_background) | true | yes |
 | [`auto_base_layer`](params/auto.md#auto_base_layer) | true | yes |

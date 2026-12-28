@@ -72,16 +72,16 @@
 //! and the points before it that it is too near go instead. It is finalize's rule, the same function
 //! (`crate::thin`), applied here so that the generator hands finalize stitches it has nothing to thin.
 
+mod edge_run;
 mod ends;
 pub(crate) mod lines;
 mod sections;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use stitchcraft_core::rng::SplitMix64;
 use stitchcraft_core::units::{MM_PER_SVG_PX, at_least};
 use stitchcraft_core::{Code, Diagnostic, Exhausted, Meter, Point};
-use stitchcraft_plan::thickness::THREAD;
 
 use super::clamp::clamp;
 use super::gaps::gap_rows;
@@ -131,9 +131,6 @@ pub struct Pull {
     pub mm: [f64; 2],
     /// Shares of the segment's length past the start and past the end.
     pub share: [f64; 2],
-    /// The cloth, in millimetres, that 2 rows' ends on a gap between them leave open, where they would reach
-    /// farther (`open_gaps_mm`); 0 lets them.
-    pub open: f64,
 }
 
 /// One layer of a tatami fill: its top rows, or a layer of its underlay.
@@ -167,6 +164,8 @@ pub struct Fill {
     /// Whether the turn between 2 top rows closer together than the shortest stitch stays a stitch
     /// (`turn_stitches`, `REQ-FILL-TAT-014`).
     pub turns: bool,
+    /// Whether each part sews a run round its edge after its rows (`edge_run`).
+    pub edge_run: bool,
 }
 
 /// Runs of needle points, each sewn without a jump.
@@ -249,7 +248,14 @@ fn sewn(
         let (runs, rowless, rows) = part.sew_rows(&fill.top, needle, here, rng, meter, warnings)?;
         (tops, outlined) = (tops + 1, outlined + usize::from(rowless));
         let (runs, left) = if fill.turns { turned_leaving(runs, fill.top.travel.min_stitch, meter)? } else { (runs, Vec::new()) };
-        ends::cleared(runs, &left, &rows, fill.top.stitching.length, meter)
+        let mut runs = ends::cleared(runs, &left, &rows, fill.top.stitching.length, meter)?;
+        if fill.edge_run
+            && let Some(run) = runs.last_mut()
+            && let Some(&last) = run.last()
+        {
+            run.extend(edge_run::round(piece, last, here, &fill.top.travel, meter)?.into_iter().skip(1));
+        }
+        Ok(runs)
     };
     let parts = Parts {
         underlay: &fill.underlay,
@@ -645,41 +651,32 @@ fn segments(part: &Polygon, found: Vec<Row>) -> RowSegments {
 /// How far the rows of a part reach past their segments' ends.
 pub(super) struct Reach {
     pull: Pull,
-    /// The most that an end may reach, in millimetres, by its point as a key; an end without one reaches as far as
-    /// `pull` takes it.
-    most: BTreeMap<(u64, u64), f64>,
+    /// The ends that reach nowhere, by their points as keys.
+    met: BTreeSet<(u64, u64)>,
 }
 
 impl Reach {
     /// The reach of the rows `found` across a part, by `pull`. Where 2 segments of a row meet end to end, neither
     /// reaches: where a row meets the outline without leaving the part, touching it from inside or running along it,
-    /// it is split there (`REQ-FILL-TAT-010`) and goes on. Where they end on a gap, each reaches as far as leaves
-    /// `pull.open` of it between 2 threads, whose edges lie half a thread past the ends (`REQ-FILL-TAT-026`). One unit
-    /// of `meter` for each segment.
+    /// it is split there (`REQ-FILL-TAT-010`) and goes on. One unit of `meter` for each segment.
     fn of(found: &[Row], pull: Pull, meter: &mut Meter) -> Result<Reach, Exhausted> {
-        let mut most = BTreeMap::new();
+        let mut met = BTreeSet::new();
         for row in found {
             meter.charge(row.segments.len() as u64)?;
-            for pair in row.segments.windows(2) {
-                let [before, after] = pair else { continue };
-                let gap = before.end.distance(after.start);
-                if key(before.end) == key(after.start) || pull.open > 0.0 {
-                    let reach = ((gap - THREAD - pull.open) / 2.0).max(0.0);
-                    most.extend([(key(before.end), reach), (key(after.start), reach)]);
-                }
-            }
+            let meeting = row.segments.windows(2).filter_map(|pair| match pair {
+                [before, after] if key(before.end) == key(after.start) => Some(key(before.end)),
+                _ => None,
+            });
+            met.extend(meeting);
         }
-        Ok(Reach { pull, most })
+        Ok(Reach { pull, met })
     }
 
     /// The segment from `start` to `end` lengthened at both ends, from its start where `forward` and from its end
     /// otherwise.
     fn lengthened(&self, (start, end): (Point, Point), forward: bool) -> [Point; 2] {
-        let Pull { mm: [mm_start, mm_end], share: [share_start, share_end], .. } = self.pull;
-        let at = |p: Point, mm: f64, share: f64| match self.most.get(&key(p)) {
-            Some(&most) => ((mm + share * start.distance(end)).min(most), 0.0),
-            None => (mm, share),
-        };
+        let Pull { mm: [mm_start, mm_end], share: [share_start, share_end] } = self.pull;
+        let at = |p: Point, mm: f64, share: f64| if self.met.contains(&key(p)) { (0.0, 0.0) } else { (mm, share) };
         let ((mm_start, share_start), (mm_end, share_end)) = (at(start, mm_start, share_start), at(end, mm_end, share_end));
         let [start, end] = offset([start, end], [mm_start, mm_end], [share_start, share_end]);
         if forward { [start, end] } else { [end, start] }

@@ -101,9 +101,9 @@ fn req_auto_250_a_frame_sews_as_one_column_along_its_middle() {
     let (elements, said) = made(vec![frame("edge", (0.0, 0.0), (60.0, 40.0), 3.0, &RED, &[])]);
     assert_eq!((elements.len(), columns(&elements)), (1, vec!["edge"]));
     let Shape::Stroke { path, width, .. } = &elements[0].shape else { panic!() };
-    // Its 2 rails, and the rungs of its corners, which cross them by a hair.
-    assert!(path.subpaths.len() > 6 && width.get() == 3.0, "{}", path.subpaths.len());
-    for (found, drawn) in line_box(&elements[0]).into_iter().zip([0.0, 0.0, 60.0, 40.0]) {
+    // Its 2 rails, 0.1 mm inside its edges, and the rungs of its corners, which cross them by a hair.
+    assert!(path.subpaths.len() > 6 && width.get() == 2.8, "{} {width:?}", path.subpaths.len());
+    for (found, drawn) in line_box(&elements[0]).into_iter().zip([0.1, 0.1, 59.9, 39.9]) {
         assert!((found - drawn).abs() < 0.05, "{found} {drawn}");
     }
     // Its corners are mitred, as a drawn line's are.
@@ -206,15 +206,15 @@ fn req_auto_251_a_frame_reaches_under_the_frame_beside_it_as_far_as_its_corners_
         assert_eq!(columns(&elements), ["red", "blue"]);
         reaches(&elements, "red")
     };
-    // Its other rail keeps the pull compensation of a column 3 mm wide.
-    assert_eq!(pair(&rect((3.0, 3.0), (54.0, 34.0)), &[]), [0.3, 0.4]);
+    // Both frames' rails lie 0.1 mm inside their edges, so that is 0.4 mm and twice 0.1 past its own. Its other rail has none.
+    assert_eq!(pair(&rect((3.0, 3.0), (54.0, 34.0)), &[]), [0.0, 0.6]);
     // Cut across its inner corners, whose middles lie `cut`/√2 past the column's edge there.
     let cut = |by: f64| {
         let [l, t, r, b] = [3.0, 3.0, 57.0, 37.0];
         [(l + by, t), (r - by, t), (r, t + by), (r, b - by), (r - by, b), (l + by, b), (l, b - by), (l, t + by)]
     };
-    let [own, past] = pair(&cut(1.0), &[]);
-    assert!((own - 0.3).abs() < 0.01 && past > 0.5 && past < 1.0, "{own} {past}");
+    let [own, past] = pair(&cut(0.5), &[]);
+    assert!(own == 0.0 && past > 0.6 && past < 1.0, "{own} {past}");
     // It reaches no farther than the overlap.
     assert_eq!(pair(&cut(4.0), &[])[1], 1.0);
     assert_eq!(pair(&cut(2.0), &[("auto_overlap_mm", "0.6")])[1], 0.6);
@@ -235,8 +235,8 @@ fn req_auto_251_a_frame_reaches_under_shapes_along_most_of_a_rail_alone() {
     };
     // The rail as it is sewn runs into the mitred corners, so it is some 195 mm long, and 75 % of it is 146. The 3 sides
     // are 122 mm, more than the half of it that another column goes by.
-    assert_eq!(beside(16.0), [0.3, 0.3]);
-    assert_eq!(beside(30.0), [0.3, 1.0]);
+    assert_eq!(beside(16.0), [0.0, 0.0]);
+    assert_eq!(beside(30.0), [0.0, 1.0]);
 }
 
 #[test]
@@ -267,7 +267,7 @@ fn diag_sc_i0932_scraps_along_a_frame_leave_it_its_rows() {
     // A frame that so short a line touches doesn't reach under it.
     let scrap = block("scrap", (10.0, 3.0), (18.0, 0.4), &BLUE);
     let (elements, _) = made(vec![frame("edge", (0.0, 0.0), (60.0, 40.0), 3.0, &RED, &[]), scrap]);
-    assert_eq!(reaches(&elements, "edge"), [0.3, 0.3]);
+    assert_eq!(reaches(&elements, "edge"), [0.0, 0.0]);
     // A thicker one is a shape of the picture, and one in the frame's own thread doesn't stand out.
     assert_eq!(lined(20.0, 1.0, &BLUE), (true, vec![]));
     assert_eq!(lined(20.0, 0.4, &RED), (true, vec![]));
@@ -310,10 +310,11 @@ fn under_frame(width: f64, others: Vec<Element>, params: &[(&str, &str)]) -> f64
     ((width - left) * 1000.0).round() / 1000.0
 }
 
-/// The settings that say how far an area reaches under what is sewn after it, and how far its rows pull in.
+/// How far an area reaches under what is sewn after it, along its rows and across them.
 fn reach_and_pull() -> [f64; 2] {
     let set = AutoParams::from_set(&ParamSet::default()).unwrap().params;
-    [set.auto_overlap_mm.get(), set.auto_pull_compensation_mm.get()]
+    // 0.4 mm, and the 0.1 mm that the edge on top draws back.
+    [set.auto_overlap_mm.get(), 0.5]
 }
 
 #[test]
@@ -325,10 +326,9 @@ fn req_auto_254_the_ground_stops_short_under_a_frame_that_touches_another_ring()
     // With another frame round it, or a line too thin for one, the ground reaches no farther than its rows pull in.
     let round = |width: f64| frame("round", (-width, -width), (60.0 + 2.0 * width, 40.0 + 2.0 * width), width, &BLUE, &[]);
     assert_eq!([2.0, 0.5].map(|width| under_frame(3.0, vec![round(width)], &[])), [pull; 2]);
-    // How far that is, is the ground's own pull compensation, and never more than its overlap.
+    // It is never more than the ground's overlap.
     let set = |set: &[(&str, &str)]| under_frame(3.0, vec![round(2.0)], set);
-    assert_eq!(set(&[("auto_pull_compensation_mm", "0.6")]), 0.6);
-    assert_eq!(set(&[("auto_pull_compensation_mm", "0.6"), ("auto_overlap_mm", "0.5")]), 0.5);
+    assert_eq!(set(&[("auto_overlap_mm", "0.3")]), 0.3);
 }
 
 #[test]

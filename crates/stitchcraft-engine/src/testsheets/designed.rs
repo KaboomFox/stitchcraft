@@ -190,6 +190,13 @@ impl Drawing {
         Ok(())
     }
 
+    /// Sets `key` to `value` on the element `id` drawn so far, if there is one.
+    pub fn set(&mut self, id: &str, key: &str, value: &str) {
+        if let Some(element) = self.elements.iter_mut().find(|element| element.id.as_str() == id) {
+            element.params.set(key, value);
+        }
+    }
+
     /// A stop after the last element drawn so far: what is drawn before it sews before it, and what is drawn
     /// after it sews after it, whatever order automatic digitizing chooses (`REQ-AUTO-010`).
     pub fn stop(&mut self) {

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32mm" height="14mm" viewBox="0 0 32 14">
+  <!-- Shapes with no StitchCraft settings that show where the thread ends (M13.137, where the thread ends): 3 rings 1 mm wide
+       and 1 mm apart, and the letters H, O and E, 7 mm high in strokes 1.2 mm wide, 0.8 mm apart. -->
+  <g fill="#1f3a6e" fill-rule="evenodd">
+    <path d="M7,1 a6,6 0 1,0 0.01,0 Z M7,2 a5,5 0 1,1 -0.01,0 Z"/>
+    <path d="M7,3 a4,4 0 1,0 0.01,0 Z M7,4 a3,3 0 1,1 -0.01,0 Z"/>
+    <path d="M7,5 a2,2 0 1,0 0.01,0 Z M7,6 a1,1 0 1,1 -0.01,0 Z"/>
+    <path d="M15.4,3.5 h1.2 v2.9 h1.8 v-2.9 h1.2 v7 h-1.2 v-2.9 h-1.8 v2.9 h-1.2 Z"/>
+    <path d="M21.6,3.5 h1.8 l1.2,1.2 v4.6 l-1.2,1.2 h-1.8 l-1.2,-1.2 v-4.6 Z M22,4.7 l-0.4,0.4 v3.8 l0.4,0.4 h1 l0.4,-0.4 v-3.8 l-0.4,-0.4 Z"/>
+    <path d="M25.4,3.5 h4.2 v1.2 h-3 v1.7 h2.4 v1.2 h-2.4 v1.7 h3 v1.2 h-4.2 Z"/>
+  </g>
+</svg>

@@ -22,7 +22,7 @@ use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter};
 use stitchcraft_params::ParamSet;
 
 use super::columns::{self, Made, Sewn};
-use super::narrow::{By, within};
+use super::narrow::within;
 use super::params::LONGEST_SATIN_STITCH;
 use super::rules::{Asked, Bounds, Measures, RuleId};
 use crate::common::MAX_STITCH_LENGTH;
@@ -69,10 +69,10 @@ pub(super) enum Tried {
     Refused(Diagnostic),
 }
 
-/// What `part`, a broad part of the automatic area `id` held to `bounds` and sorted `by`, is as a wide part,
+/// What `part`, a broad part of the automatic area `id` held to `bounds`, is as a wide part,
 /// with `meter`'s work: its columns are drawn held to [`Bounds::wide`], and kept when they are one satin column
 /// along one line of even width.
-pub(super) fn tried(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>, meter: &mut Meter) -> Result<Tried, Exhausted> {
+pub(super) fn tried(id: &ElementId, part: &Polygon, bounds: &Bounds, meter: &mut Meter) -> Result<Tried, Exhausted> {
     let (Some(split), Some(wide)) = (bounds.max_split, bounds.wide()) else { return Ok(Tried::Not) };
     if !matches!(bounds.asked, Asked::Auto | Asked::Satin) {
         return Ok(Tried::Not);
@@ -80,7 +80,7 @@ pub(super) fn tried(id: &ElementId, part: &Polygon, bounds: &Bounds, by: By<'_>,
     if within(part, wide.max_satin, meter)? != Some(true) {
         return Ok(Tried::Not);
     }
-    Ok(match columns::columns(part, &wide, by.rules, &[], by.open, meter)? {
+    Ok(match columns::columns(part, &wide, &[], meter)? {
         Made::Columns { sewn, rule: RuleId::Column | RuleId::Asked, measures }
             if bounds.one_even_line(measures.lines, measures.unevenness) && sewn.iter().all(|sewn| matches!(sewn, Sewn::Satin { .. })) =>
         {

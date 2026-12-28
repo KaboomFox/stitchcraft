@@ -4,7 +4,7 @@
 //! Each rule goes by a value (`docs/src/design/image-to-embroidery.md` › Settings), in 3 tiers. A shape says
 //! which stitch it sews as, or leaves the choice to the rules ([`STITCH`]). A design leans the rules towards
 //! satin columns or towards fills, fills its uneven parts or not, and gives its fills one angle, beside
-//! the overlap, the pull compensation, the background and the base layer. The bounds themselves are the
+//! the overlap, the extra width, the background and the base layer. The bounds themselves are the
 //! advanced settings ([`ADVANCED`]): the widest satin column, the narrowest triple run, the least slenderness,
 //! the most a width varies, the farthest a column reaches from its line, the narrowest piece of a fill, the smallest area, and the 2 limits of what the top
 //! thread may leave to the base layer. MC-8 confirms the values on the machine or changes them, and a picture
@@ -48,7 +48,7 @@ pub const SATIN_FRAMES: &str = "auto_satin_frames";
 pub const JOIN_LETTERS: &str = "auto_join_letters";
 /// The key of the switch that keeps the thin letters of a picture and the dots of its letters (`REQ-AUTO-255`).
 pub const KEEP_LETTERS: &str = "auto_keep_letters";
-/// The key of the switch that sews a drawing's lines clean (`REQ-AUTO-258` to `REQ-AUTO-261`).
+/// The key of the switch that sews a drawing's lines clean (`REQ-AUTO-258` to `REQ-AUTO-260`).
 pub const CLEAN_LINES: &str = "auto_clean_lines";
 /// The key of the switch that sews the details last.
 pub const DETAILS_LAST: &str = "auto_details_last";
@@ -80,6 +80,8 @@ pub const MAX_REACH: &str = "auto_max_reach";
 pub const MIN_FILL_WIDTH: &str = "auto_min_fill_width_mm";
 /// The key of the overlap.
 pub const OVERLAP: &str = "auto_overlap_mm";
+/// The key of how far past its drawn edge a shape sews, [`AutoParams::auto_extra_width_mm`].
+pub const EXTRA_WIDTH: &str = "auto_extra_width_mm";
 /// The key of the warning's limit of thread on a spot, in fills: what `stitch inspect` judges a file's
 /// thickest spot by.
 pub const THICK_WARN_FILLS: &str = "auto_thick_warn_fills";
@@ -201,13 +203,16 @@ params! {
         auto_overlap_mm: Length = "1", label "Overlap", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
-        /// How far a satin column sews past a rail with no shape sewn after the column beside it: its pull
-        /// compensation there. The thread pulls a column in from its rails, and a column that sews this far
-        /// past them is as wide as drawn. A column of a line takes the smaller of this and a tenth of its
-        /// width, and 0.1 mm at the least, since a narrow column pulls in less than a wide one. Along a rail where a shape sewn after the column runs for more
-        /// than half the rail's length, the column sews past the rail by the overlap instead.
-        auto_pull_compensation_mm: Length = "0.4", label "Pull compensation", range (0.0, 2.0),
+        /// How far past its drawn edge the thread of every shape ends, on each side, for what the cloth pulls it
+        /// in. Rows, satin columns and the runs round fills all go by it. At 0.2 mm, half a thread's width, the
+        /// needle goes down on the drawn edge.
+        auto_extra_width_mm: Length = "0.1", label "Extra width", range (0.0, 2.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
+
+        /// What `auto_extra_width_mm` was before it: how far a satin column's needle points lay past its edge. A
+        /// document that sets it and not that one sews with the extra width it comes to, and is told so.
+        auto_pull_compensation_mm: OptionalLengthWithZero = "", label "Pull compensation", range (0.0, 2.0),
+            origin Origin::StitchCraft, stability Stability::Deprecated { use_instead: Some(EXTRA_WIDTH) };
 
         /// Over how many millimetres before a point a satin column's pull compensation falls to 0, so that a
         /// shape that tapers to a point, such as a sun's ray, sews to a point. Each satin column gets it as its
@@ -333,7 +338,7 @@ params! {
 
         /// How far outside the design's outer shape the base layer's edge lies: inside it when negative, so
         /// that no base stitch shows beside a shape once the thread has pulled the shape's edge in. By
-        /// default it lies as far inside as a satin column's pull compensation reaches outside.
+        /// default it lies 0.4 mm inside, about as far as the thread pulls an edge in.
         auto_base_offset_mm: Length = "-0.4", label "Base layer's offset", range (-3.0, 3.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
 
@@ -469,8 +474,8 @@ params! {
         /// How far an area stays under a satin column that digitizing makes of a part of another shape and
         /// sews after it: the area is cut away that far inside the column's edge, and reaches that far under
         /// it where they meet. Left empty, the default, it is the overlap, as everywhere else, but under a frame
-        /// that touches another it is the area's pull compensation. A column's
-        /// thread pulls its stitches in by about its pull compensation, 0.4 mm, so less than that may show
+        /// that touches another it is 0.4 mm. A column's
+        /// thread pulls its stitches in by up to about 0.4 mm, so less than that may show
         /// fabric between the fill and the column. Less overlap sews thinner where a column edges a fill, but
         /// only a sew-out shows how little is enough. A value above the overlap reads as the overlap. Under
         /// an area, a running line or a satin column drawn as a stroke, lettering's too, the overlap stays.
@@ -478,8 +483,7 @@ params! {
             origin Origin::StitchCraft, stability Stability::Experimental;
 
         /// How far a satin column that digitizing makes reaches past its edge where a satin column sewn after
-        /// it lies along that edge. The column on top lays its own pull compensation, 0.4 mm, back over the
-        /// edge, so the default, 0.4 mm, keeps 2 columns' stitches from lying on each other the whole overlap
+        /// it lies along that edge. The default, 0.4 mm, keeps 2 columns' stitches from lying on each other the whole overlap
         /// wide, which sewed the thickest spots of designs with many columns. 1 mm, the overlap's default,
         /// sews as before. Only a sew-out shows how little is enough: set it higher if fabric shows between 2
         /// columns. A value above the overlap reads as the overlap. Along a fill, or along a line, the column
@@ -500,9 +504,8 @@ params! {
         /// narrower column sews its stitches into each other's holes. A word whose median stroke is at least
         /// three quarters of this sews all its strokes as satin columns, each stretch narrower than this
         /// widened to it by its pull compensation. A word whose median stroke is narrower sews its strokes
-        /// as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. Two strokes of a
-        /// glyph keep at least this much fabric between them: their pull compensation is cut back where they
-        /// come nearer, and `SC-W1134` names a glyph whose strokes are drawn nearer. Each text goes by its first
+        /// as rows of a plain fill, and `SC-W1133` gives the height from which it sews columns. `SC-W1134` names
+        /// a glyph whose strokes are drawn nearer each other than this. Each text goes by its first
         /// glyph's setting.
         auto_min_lettering_column_mm: Length = "0.8", label "Narrowest lettering column", range (0.3, 3.0),
             origin Origin::StitchCraft, stability Stability::Experimental;
@@ -567,9 +570,8 @@ params! {
 
         /// Whether the letters of a small word sewn as rows turn their rows upright where level ones would close more
         /// of their openings: a hole, a slot or the gap to the next letter under 1 mm wide. All letters of the word turn
-        /// together. Their rows leave 0.2 mm of cloth in the gaps they end on (`open_gaps_mm`), and the thread goes on
-        /// to the next letter at the foot of both. A word that lies on several colours keeps its rows, and so do the
-        /// letters of a font file. Off, every word sews level rows.
+        /// together, and the thread goes on to the next letter at the foot of both. A word that lies on several colours
+        /// keeps its rows, and so do the letters of a font file. Off, every word sews level rows.
         auto_open_letters: Toggle = "true", label "Open small letters",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
@@ -601,8 +603,8 @@ params! {
 
         /// Whether the lines of a drawing are sewn clean. On, the default, a line sews only where it shows, and 0.6 mm on under
         /// the shape or the line that hides it. Where it goes back over itself it sews once. A border in the fill's own
-        /// colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. A line sews at most 0.15 mm wider on each side than it is drawn. Off, each line sews
-        /// whole, on the fill and on other lines, and wider, so that planning may have to take thread out of it.
+        /// colour becomes part of the fill. A fill is cut away under a line drawn on it, and stays 0.6 mm under its edge. Off, each line sews
+        /// whole, on the fill and on other lines, so that planning may have to take thread out of it.
         auto_clean_lines: Toggle = "true", label "Clean lines",
             origin Origin::StitchCraft, stability Stability::Experimental;
 
@@ -647,7 +649,7 @@ mod tests {
     fn each_key_names_a_setting_in_the_order_they_are_declared() {
         let keys: Vec<&str> = AutoParams::SPECS.iter().map(|spec| spec.key).collect();
         let shape = [STITCH, PREFER, FILL_UNEVEN, FILL_ANGLE, FILL_OUTLINE, NARROW_ROWS];
-        let neighbours = [OVERLAP, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
+        let neighbours = [OVERLAP, EXTRA_WIDTH, "auto_pull_compensation_mm", TAPER, IGNORE_BACKGROUND];
         let base = ["auto_base_layer", "auto_base_stitch_length_mm", "auto_base_keep_holes"];
         let bounds = [
             MAX_SATIN_WIDTH,

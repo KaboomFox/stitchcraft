@@ -44,7 +44,7 @@ use super::openings::mean_width;
 use super::rules::{Asked, Bounds, Breadth, Fired, Measures, RuleId, choose};
 use super::split;
 use super::wide::{self, Tried};
-use super::{AutoParams, Open, no_area};
+use super::{AutoParams, no_area};
 use crate::normalize::region::ops::{self, area_of};
 use crate::normalize::region::{Polygon, TINY_PART};
 use crate::normalize::strips::{self, Column, Line};
@@ -124,8 +124,6 @@ pub(super) fn sorted(id: &ElementId, parts: Vec<Polygon>, bounds: &Bounds, by: B
 pub(super) struct By<'b> {
     /// The shape's settings of the rules.
     pub(super) rules: &'b AutoParams,
-    /// Whether a hole may be kept open (`REQ-AUTO-084`).
-    pub(super) open: &'b Open<'b>,
     /// The design's marks: a speck one holds wholly is measured as a larger part is (`REQ-AUTO-104`).
     pub(super) marks: &'b Marks,
     /// Whether the shape is a glyph of a font file, whose refused parts are cut at their corners
@@ -205,7 +203,7 @@ fn sort(
                 }
             }
         }
-        Found::Columns => match columns::columns(&part, bounds, by.rules, sorting.cuts(), by.open, meter)? {
+        Found::Columns => match columns::columns(&part, bounds, sorting.cuts(), meter)? {
             // A piece of a broad part that falls to a point, a crescent's tip, stays in its fill (`REQ-AUTO-175`).
             Made::Columns { measures, .. } if tapers(&sorting, &measures, bounds) => {
                 sorted.fired.push(fired(RuleId::Uneven, Some(measures)));
@@ -244,7 +242,7 @@ fn sort(
                     sorted.refused.push(refused(Cause::from(place), &part, true, false));
                     sorted.crowded += 1;
                     let said = corners::crowded_piece(id, most);
-                    return satin_all_the_same(id, part, cuts, (bounds, by), (measures, said, false), sorted, meter);
+                    return satin_all_the_same(id, part, cuts, bounds, (measures, said, false), sorted, meter);
                 }
                 // A cut that leaves a piece that still crowds isn't made: the part sews as one satin column all
                 // the same, as that piece would, without the joins of the other pieces across it (`REQ-FONT-041`).
@@ -254,7 +252,7 @@ fn sort(
                 if made && cut.crowded > 0 && bounds.lettering.is_some() {
                     sorted.refused.push(refused(Cause::from(place), &part, false, false));
                     let said = corners::crowded_whole(id, most);
-                    return satin_all_the_same(id, part, &[], (bounds, by), (measures, said, true), sorted, meter);
+                    return satin_all_the_same(id, part, &[], bounds, (measures, said, true), sorted, meter);
                 }
                 sorted.take(cut);
                 if !made {
@@ -276,7 +274,7 @@ fn sort(
             Made::Broken => kept(sorted, part, broken(id, LOST_COLUMNS)),
         },
         Found::Broad(measures) if matches!(sorting, Sorting::Part) => {
-            match wide::tried(id, &part, bounds, by, meter)? {
+            match wide::tried(id, &part, bounds, meter)? {
                 Tried::Wide(wide) => {
                     sorted.fired.push(fired(RuleId::Wide, Some(wide.measures)));
                     sorted.along.push(Along::Columns(Columns { part, sewn: wide.sewn, wide: true, whole: false }));
@@ -378,13 +376,13 @@ fn satin_all_the_same(
     id: &ElementId,
     part: Polygon,
     cuts: &[[Point; 2]],
-    (bounds, by): (&Bounds, By<'_>),
+    bounds: &Bounds,
     (measures, said, whole): (Measures, Diagnostic, bool),
     sorted: &mut Parts,
     meter: &mut Meter,
 ) -> Result<(), Exhausted> {
     let asked = Bounds { asked: Asked::Satin, ..*bounds };
-    match columns::columns(&part, &asked, by.rules, cuts, by.open, meter)? {
+    match columns::columns(&part, &asked, cuts, meter)? {
         Made::Columns { sewn, .. } => {
             sorted.fired.push(Fired { rule: RuleId::Refused, measures: Some(measures) });
             sorted.said.push(said);
@@ -789,7 +787,7 @@ mod tests {
 
     /// What a part of a shape with `rules` is sorted by: every hole kept open, and no marks.
     fn by(rules: &AutoParams) -> By<'_> {
-        By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: false }
+        By { rules, marks: Box::leak(Box::default()), glyph: false }
     }
     use crate::normalize::region::geom;
 
@@ -912,7 +910,7 @@ mod tests {
             &area,
             tabbed.clone(),
             &narrowest,
-            By { rules: &rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false },
+            By { rules: &rules, marks: &Marks::default(), glyph: false },
             Sorting::Piece(&[]),
             &mut piece,
             &mut Budget::DEFAULT.meter(),
@@ -1004,7 +1002,7 @@ mod tests {
             &area,
             blob.clone(),
             &bounds(1.0),
-            By { rules: &AutoParams::defaults(), open: &|_, _| Ok(true), marks: &Marks::default(), glyph: false },
+            By { rules: &AutoParams::defaults(), marks: &Marks::default(), glyph: false },
             Sorting::Tail(&[]),
             &mut tail,
             &mut Budget::DEFAULT.meter(),
@@ -1232,7 +1230,7 @@ mod tests {
             (outline(&[(0.0, 0.0), (1.6, 0.0), (1.6, 0.5), (0.0, 0.5)]), outline(&[(5.0, 0.0), (6.6, 0.0), (6.6, 0.5), (5.0, 0.5)]));
         let marks = Marks::of(&[crate::auto::marks::tests::edged("eye", [-0.5, -0.5, 2.0, 1.0], 1)], &Budget::DEFAULT);
         let (area, rules) = (ElementId::new("area").unwrap(), AutoParams::defaults());
-        let by = By { rules: &rules, open: &|_, _| Ok(true), marks: &marks, glyph: false };
+        let by = By { rules: &rules, marks: &marks, glyph: false };
         let sorted = sorted(&area, vec![inside.clone(), outside.clone()], &bounds(1.0), by, &mut Budget::DEFAULT.meter()).unwrap();
         // Narrower than the narrowest satin stroke, the first runs along its middle, and the other stays in
         // the fill as a speck.
@@ -1251,8 +1249,7 @@ mod tests {
         let (tiny, small) = (square(0.447), square(0.5));
         let on = AutoParams::defaults();
         let off = AutoParams { auto_keep_letters: false, ..AutoParams::defaults() };
-        let runs =
-            |part: &Polygon, rules: &AutoParams, glyph: bool| tiny_dot(part, &By { rules, open: &|_, _| Ok(true), marks: &Marks::default(), glyph });
+        let runs = |part: &Polygon, rules: &AutoParams, glyph: bool| tiny_dot(part, &By { rules, marks: &Marks::default(), glyph });
         assert!(runs(&tiny, &on, false));
         assert!(!runs(&small, &on, false) && !runs(&tiny, &off, false) && !runs(&tiny, &on, true));
         // Regular octagons of 0.18 and 0.25 mm², which have no centre line, of a shape whose every dot is kept: the smaller

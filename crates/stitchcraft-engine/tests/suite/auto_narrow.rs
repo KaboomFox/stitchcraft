@@ -12,7 +12,7 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element, Shape};
 use stitchcraft_engine::generators::passes::BEAN_STITCH_REPEATS;
 use stitchcraft_engine::normalize::region;
 use stitchcraft_engine::normalize::stroke::distance_to_segment;
-use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, p, planned, polylines, unbased, widened};
+use stitchcraft_testkit::designs::{BLUE, RED, along, automatic, fill, messages, outlined, p, planned, polylines, unbased, widened};
 
 /// What the automatic `element` sews as, in a design with `settings`.
 fn made_with(element: &Element, settings: &DesignSettings) -> Digitized {
@@ -223,4 +223,30 @@ fn req_auto_207_a_wedge_whose_side_runs_on_as_a_hair_of_no_width_sews_without_a_
     // Every stitch lies within the wedge, within 0.5 mm of its tip at the origin of the hair: none runs out along it.
     let far = plan.sewn_stitches().into_iter().map(|s| s.to.x()).fold(f64::MIN, f64::max);
     assert!(far < 2.7, "{far}");
+}
+
+#[test]
+fn req_auto_270_a_hair_of_no_width_beside_a_brush_stroke_is_not_widened() {
+    // The brush stroke of `docs/fixtures/brush-tail.svg`: its upper side runs on 6 mm past its point, at (12.6, 3.7), and back on
+    // itself. A stroke too thin for thread is widened, and a hair of no width is no stroke.
+    let brush = [
+        (3.0, 1.0),
+        (18.41060106875375, 5.302717129845405),
+        (12.631625667971093, 3.689198206178844),
+        (10.570840624073753, 3.632939848321257),
+        (7.493109049246414, 3.5003941832401324),
+        (4.496053420618409, 3.078899748099502),
+        (3.340258340467699, 2.756195963360369),
+        (2.843036746548023, 2.305895300960401),
+        (2.688547886820743, 1.7436380713770632),
+        (2.9193240538297687, 1.2889487700304016),
+    ];
+    // Whether its 2 sides cross by a cell of the region's grid goes by where it lies.
+    for step in 0..24 {
+        let (dx, dy) = (0.37 * f64::from(step), 0.23 * f64::from(step % 5));
+        let moved: Vec<(f64, f64)> = brush.iter().map(|(x, y)| (x + dx, y + dy)).collect();
+        let outcome = planned(vec![outlined(fill("brush", &[&moved], &RED, &[]))]);
+        let far = outcome.plan.unwrap().sewn_stitches().into_iter().map(|s| s.to.x()).fold(f64::MIN, f64::max) - dx;
+        assert!(far > 11.5 && far < 12.7, "{step}: {far}");
+    }
 }

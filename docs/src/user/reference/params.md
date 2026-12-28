@@ -69,7 +69,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [Guided parameters](params/guided.md) | 3 | Guided fill |
 | [Tartan parameters](params/tartan.md) | 5 | Tartan fill |
 | [Path fill parameters](params/path-fill.md) | 3 | Contour fill, Meander fill, Circular fill |
-| [Auto parameters](params/auto.md) | 55 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
+| [Auto parameters](params/auto.md) | 56 | automatic elements, whose stitches StitchCraft chooses by their width, before they are sewn as any stitch type |
 
 ## Every parameter
 
@@ -90,6 +90,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`auto_details_last`](params/auto.md#auto_details_last) | Details sew last | Auto parameters |
 | [`auto_even_zigzag_below_mm`](params/auto.md#auto_even_zigzag_below_mm) | Even zigzag below | Auto parameters |
 | [`auto_even_zigzag_open`](params/auto.md#auto_even_zigzag_open) | Even zigzag on open columns | Auto parameters |
+| [`auto_extra_width_mm`](params/auto.md#auto_extra_width_mm) | Extra width | Auto parameters |
 | [`auto_fill_angle`](params/auto.md#auto_fill_angle) | Fill angle | Auto parameters |
 | [`auto_fill_outline`](params/auto.md#auto_fill_outline) | Outline round fills | Auto parameters |
 | [`auto_fill_uneven`](params/auto.md#auto_fill_uneven) | Fill uneven parts | Auto parameters |
@@ -156,6 +157,7 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`cross_stitch_method`](params/cross.md#cross_stitch_method) | Cross | Cross parameters |
 | [`cross_thread_count`](params/cross.md#cross_thread_count) | Threads | Cross parameters |
 | [`digitized_as`](params/common.md#digitized_as) | Digitized as | Common parameters |
+| [`edge_run`](params/tatami.md#edge_run) | Run round the edge | Tatami parameters |
 | [`enable_random_stitch_length`](params/running.md#enable_random_stitch_length) | Random stitch length | Running parameters |
 | [`end_at_nearest_point`](params/satin.md#end_at_nearest_point) | End at nearest point | Satin parameters |
 | [`end_row_spacing_mm`](params/tatami.md#end_row_spacing_mm) | End row spacing | Tatami parameters |
@@ -202,7 +204,6 @@ numbers, `true`/`false`, strings and arrays instead, and `null` for an empty val
 | [`min_random_split_length_mm`](params/satin.md#min_random_split_length_mm) | Shortest split stitch | Satin parameters |
 | [`min_stitch_length_mm`](params/common.md#min_stitch_length_mm) | Shortest stitch | Common parameters |
 | [`mitred_corners`](params/satin.md#mitred_corners) | Mitred corners | Satin parameters |
-| [`open_gaps_mm`](params/tatami.md#open_gaps_mm) | Keep gaps open | Tatami parameters |
 | [`pattern_size_mm`](params/cross.md#pattern_size_mm) | Cell size | Cross parameters |
 | [`point_taper_mm`](params/satin.md#point_taper_mm) | Point taper | Satin parameters |
 | [`pull_compensation_mm`](params/pull.md#pull_compensation_mm) | Pull compensation | Pull parameters |

@@ -167,7 +167,6 @@ fn req_auto_249_the_thread_is_led_by_the_places_told() {
         let mut element = element(&rect(at, BLUE, (2.0 * at as f64, 0.0), (1.0, 5.0)), true);
         element.params.set(JOIN_LETTERS, "false");
         element.params.set(ROWS_ORDER, IN_SECTIONS);
-        element.params.set(OPEN_GAPS, LEFT);
         (element.hints.end, element.hints.start) = (Some(p(1.0, 5.0)), Some(p(2.5, 5.0)));
         element
     };
@@ -187,10 +186,8 @@ fn req_auto_249_the_thread_is_led_by_the_places_told() {
         other.params.remove(key);
         other
     };
-    for key in [ROWS_ORDER, OPEN_GAPS] {
-        assert_eq!(led([&without(&a, key), &b], [p(1.0, 5.0), p(2.5, 5.0)]), None, "{key}");
-        assert_eq!(led([&a, &without(&b, key)], [p(1.0, 5.0), p(2.5, 5.0)]), None, "{key}");
-    }
+    assert_eq!(led([&without(&a, ROWS_ORDER), &b], [p(1.0, 5.0), p(2.5, 5.0)]), None);
+    assert_eq!(led([&a, &without(&b, ROWS_ORDER)], [p(1.0, 5.0), p(2.5, 5.0)]), None);
     let untold = Element { hints: Hints::default(), ..a.clone() };
     assert_eq!((led([&untold, &b], [p(1.0, 5.0); 2]), led([&a, &untold], [p(1.0, 5.0); 2])), (None, None));
 }
@@ -216,7 +213,7 @@ fn req_auto_253_any_pieces_told_where_are_led_up_to_two_millimetres_and_a_half()
     }
     assert_eq!((led([&told(0, ends[0], &[], false), &b], ends), led([&a, &told(1, ends[1], &[], false)], ends)), (None, None));
     // A letter that turned is one, sewn as rows or filled whole.
-    let turned = told(1, ends[1], &[(ROWS_ORDER, IN_SECTIONS), (OPEN_GAPS, LEFT)], false);
+    let turned = told(1, ends[1], &[(ROWS_ORDER, IN_SECTIONS)], false);
     assert_eq!(led([&a, &turned], ends), Some(ends));
 }
 
