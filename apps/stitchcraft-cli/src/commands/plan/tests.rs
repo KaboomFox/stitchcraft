@@ -10,8 +10,11 @@ use stitchcraft_plan::profiles::{BROTHER_PE800_SMALL, REFERENCE};
 use stitchcraft_vectorcraft::plugin_id;
 use stitchcraft_vectorcraft::settings::{SETTINGS_FILTER, kept_data};
 
+use sha2::{Digest, Sha256};
+
 use super::*;
 use crate::cli::{Format, ReadingArgs, SubjectArgs, TracingArgs};
+use crate::commands::hex;
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(format!("{}/../../conformance/fixtures/svg/{name}", env!("CARGO_MANIFEST_DIR")))

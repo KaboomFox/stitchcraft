@@ -10,11 +10,13 @@
 
 use std::fmt::Write as _;
 
+use serde_json::json;
 use stitchcraft_core::Budget;
 use stitchcraft_plan::profiles;
 use stitchcraft_render::Settings;
 
-use super::{Outcome, Status, asked_profile, distinct, read_machine_file, reader_warnings, render_diagnostics, unknown_colors, write_files};
+use super::report::{self, Report};
+use super::{Outcome, Status, asked_profile, distinct, reader_warnings, render_diagnostics, unknown_colors};
 use crate::cli::PreviewArgs;
 
 /// Runs `stitch preview`.
@@ -26,21 +28,35 @@ pub fn run(args: &PreviewArgs) -> Outcome {
         Ok(asked) => asked.unwrap_or(profiles::REFERENCE),
         Err(outcome) => return outcome,
     };
-    if let Err(outcome) = distinct(&[&args.file], &[&args.output]) {
+    let mut report = Report::new(args.report.report.as_deref());
+    if let Err(outcome) = distinct(&[&args.file], &report.among(&[&args.output])) {
         return outcome;
     }
-    let (_, decoded) = match read_machine_file(&args.file) {
+    let (read, decoded) = match report.reads(&args.file) {
         Ok(read) => read,
         Err(outcome) => return outcome,
     };
+    report.say("from", report::file(&args.file, &decoded.format, &read));
+    report.say("warnings", json!(decoded.warnings));
+    report.say("profile", json!(profile.id));
     let warnings = reader_warnings(&decoded);
     let diagnostics: Vec<_> = unknown_colors(&decoded).into_iter().collect();
     let image = match stitchcraft_render::preview(&decoded.plan, profile.trims, settings, &mut Budget::DEFAULT.meter()) {
         Ok(image) => image,
-        Err(e) => return Outcome::refuse(warnings + &render_diagnostics(&diagnostics), &[e.diagnostic()]),
+        Err(e) => return report.refuse(warnings + &render_diagnostics(&diagnostics), &[e.diagnostic()]),
     };
     let said = warnings + &render_diagnostics(&diagnostics);
-    if let Err(unwritten) = write_files(&[(&args.output, &image.png)], &said) {
+    report.say(
+        "picture",
+        json!({
+            "path": report::text(&args.output),
+            "width": image.width,
+            "height": image.height,
+            "style": settings.style().name(),
+            "pixels_per_mm": settings.scale(),
+        }),
+    );
+    if let Err(unwritten) = report.write(&[(&args.output, &image.png)], &diagnostics, &said) {
         return unwritten;
     }
     let mut out = String::new();
@@ -59,14 +75,14 @@ mod tests {
     use stitchcraft_testkit::temp::TempDir;
 
     use super::*;
-    use crate::cli::PreviewStyle;
+    use crate::cli::{PreviewStyle, ReportArgs};
 
     fn golden(name: &str) -> PathBuf {
         PathBuf::from(format!("{}/../../conformance/golden/{name}", env!("CARGO_MANIFEST_DIR")))
     }
 
     fn preview(file: PathBuf, output: PathBuf, style: PreviewStyle, scale: f32) -> Outcome {
-        run(&PreviewArgs { file, output, style, scale, profile: None })
+        run(&PreviewArgs { file, output, style, scale, profile: None, report: ReportArgs::default() })
     }
 
     #[test]
@@ -102,6 +118,7 @@ mod tests {
             style: PreviewStyle::Simple,
             scale: 4.0,
             profile: Some("pe800".to_string()),
+            report: ReportArgs::default(),
         });
         assert_eq!(out.status, Status::Usage, "{}", out.stderr);
     }

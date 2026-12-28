@@ -19,6 +19,7 @@ use std::path::Path;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde_json::json;
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::design::Path as Outline;
 use stitchcraft_outlines::{Failed, Font as OutlineFont};
@@ -28,8 +29,9 @@ use stitchcraft_svg::font::{self, Font};
 use stitchcraft_svg::lettering::{self, Along, ColourSort, Lettering, glyphs};
 
 use super::plan::{Sewn, design_name, picture, sew_design};
+use super::render_diagnostics;
+use super::report::{self, Report};
 use super::{Entries, Outcome, Status, asked_profile, describe_file, describe_plan, describe_threads, distinct, output_format};
-use super::{render_diagnostics, write_files};
 use crate::cli::LetteringArgs;
 use crate::{craft_fonts, files};
 
@@ -39,13 +41,17 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         Ok((format, profile)) => (format, profile.unwrap_or(profiles::REFERENCE)),
         Err(outcome) => return outcome,
     };
+    let mut report = Report::new(args.report.report.as_deref());
     let writes: Vec<&Path> = std::iter::once(args.output.as_path()).chain(args.preview.as_deref()).collect();
-    if let Err(outcome) = distinct(&[], &writes) {
+    if let Err(outcome) = distinct(&[], &report.among(&writes)) {
         return outcome;
     }
+    report.say("text", json!(args.text));
+    report.say("font", json!(report::text(&args.font)));
+    report.say("profile", json!(profile.id));
     if !args.font.is_dir() {
-        return match font_file(&args.font, std::env::var_os(craft_fonts::DIR)) {
-            Ok((name, bytes)) => outlined(args, &name, bytes, (format, profile)),
+        return match font_file(&args.font, std::env::var_os(craft_fonts::DIR), &report) {
+            Ok((name, bytes)) => outlined(args, &name, bytes, (format, profile), report),
             Err(outcome) => outcome,
         };
     }
@@ -60,7 +66,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
     let name = args.font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let font = match font::read(&name, &given, &Budget::DEFAULT) {
         Ok(font) => font,
-        Err(unreadable) => return Outcome::refuse(String::new(), &[unreadable]),
+        Err(unreadable) => return report.refuse(String::new(), &[unreadable]),
     };
     let scale = match (args.height, font.settings.size) {
         (Some(_), size) if size <= 0.0 => {
@@ -71,7 +77,7 @@ pub fn run(args: &LetteringArgs) -> Outcome {
     };
     let how = Lettering { scale, ..lettering_of(args) };
     let mut said = font.warnings.clone();
-    let along = match args.path.as_deref().map(|file| outline(file, &mut said)).transpose() {
+    let along = match args.path.as_deref().map(|file| outline(file, &mut said, &report)).transpose() {
         Ok(along) => along,
         Err(outcome) => return outcome,
     };
@@ -87,17 +93,17 @@ pub fn run(args: &LetteringArgs) -> Outcome {
         Ok(set) => set,
         Err(unset) => {
             said.push(unset);
-            return Outcome::refuse(String::new(), &said);
+            return report.refuse(String::new(), &said);
         }
     };
     let size = scale_line(&font, set.scale);
     let path = args.path.as_ref().zip(along.as_ref()).map(|(file, (named, _))| format!("{named} of {}", file.display()));
-    written(args, (set, said, false), (format, profile), (described(&font, &name), ("scale", size), path))
+    written(args, (set, said, false), (format, profile), (described(&font, &name), ("scale", size), path), report)
 }
 
 /// The text of `args` set in the font file `bytes`, called `name`, planned for `profile` and written in
 /// `format`, as [`run`] writes an embroidery font's.
-fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile): (FormatId, &MachineProfile)) -> Outcome {
+fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile): (FormatId, &MachineProfile), report: Report<'_>) -> Outcome {
     if let Some(given) = embroidery_only(args) {
         return Outcome::usage(format!("{given} belongs to an embroidery font's folder, and `{}` is a font file", args.font.display()));
     }
@@ -106,22 +112,22 @@ fn outlined(args: &LetteringArgs, name: &str, bytes: Vec<u8>, (format, profile):
     };
     let instance = match glyphs::instance_of(&args.instance, args.axes.as_deref()) {
         Ok(instance) => instance,
-        Err(unread) => return Outcome::refuse(String::new(), &[unread]),
+        Err(unread) => return report.refuse(String::new(), &[unread]),
     };
     let font = match OutlineFont::open(bytes, args.face, &instance, &mut Budget::DEFAULT.meter()) {
         Ok(font) => font,
-        Err(Failed::Refused(unread)) => return Outcome::refuse(String::new(), &[unread]),
+        Err(Failed::Refused(unread)) => return report.refuse(String::new(), &[unread]),
         Err(Failed::Exhausted(_)) => {
-            return Outcome::refuse(String::new(), &[stitchcraft_core::budget::Exhausted::Work.diagnostic(&Budget::DEFAULT, None)]);
+            return report.refuse(String::new(), &[stitchcraft_core::budget::Exhausted::Work.diagnostic(&Budget::DEFAULT, None)]);
         }
     };
     let how = lettering_of(args);
     let text = args.text.replace("\\n", "\n");
     let set = match glyphs::set(&font, name, &text, height, &how, &Budget::DEFAULT) {
         Ok(set) => set,
-        Err(unset) => return Outcome::refuse(String::new(), &[unset]),
+        Err(unset) => return report.refuse(String::new(), &[unset]),
     };
-    written(args, (set, Vec::new(), true), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None))
+    written(args, (set, Vec::new(), true), (format, profile), (name.to_string(), ("height", format!("{height:.1} mm, the capitals'")), None), report)
 }
 
 /// `design` with the rules' settings `set` (`--set`) on each of its elements digitized automatically, the last
@@ -149,16 +155,17 @@ fn written(
     (set, mut said, fold): (stitchcraft_svg::lettering::Set, Vec<stitchcraft_core::Diagnostic>, bool),
     (format, profile): (FormatId, &MachineProfile),
     (described, (size_label, size), path): (String, (&str, String), Option<String>),
+    mut report: Report<'_>,
 ) -> Outcome {
     said.extend(set.warnings.iter().cloned());
     let design = match ruled(&set.design, &args.set) {
         Ok(design) => design,
-        Err(refused) => return Outcome::refuse(String::new(), &[refused]),
+        Err(refused) => return report.refuse(String::new(), &[refused]),
     };
     let sewn = sew_design(&design, said, profile, format, design_name(&args.output));
     let Sewn { mut diagnostics, plan: Some(plan), file: Some(machine_file), back: Some(back), .. } = sewn else {
         let said = if fold { per_glyph(sewn.diagnostics) } else { sewn.diagnostics };
-        return Outcome::refuse(String::new(), &said);
+        return report.refuse(String::new(), &said);
     };
     let image = match args.preview.as_ref().map(|path| (path, picture(&back, profile.trims))) {
         Some((path, Ok(image))) => Some((path, image)),
@@ -172,7 +179,7 @@ fn written(
         diagnostics = per_glyph(diagnostics);
     }
     if diagnostics.iter().any(|d| d.severity() == Severity::Error) {
-        return Outcome::refuse(String::new(), &diagnostics);
+        return report.refuse(String::new(), &diagnostics);
     }
     let mut stdout = String::new();
     let _ = writeln!(stdout, "{} · {described}", args.text);
@@ -190,7 +197,11 @@ fn written(
     let mut written: Vec<(&Path, &[u8])> = vec![(&args.output, &machine_file)];
     written.extend(image.as_ref().map(|(path, image)| (path.as_path(), image.png.as_slice())));
     let said = render_diagnostics(&diagnostics);
-    if let Err(unwritten) = write_files(&written, &said) {
+    report.sews((&args.output, format, &machine_file), (&plan, &back));
+    if let Some((path, image)) = &image {
+        report.say("preview", json!({ "path": report::text(path), "width": image.width, "height": image.height }));
+    }
+    if let Err(unwritten) = report.write(&written, &diagnostics, &said) {
         return unwritten;
     }
     Outcome { stdout, stderr: said, status: Status::Done }
@@ -238,7 +249,7 @@ pub(crate) fn per_glyph(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
 
 /// The font file `font` names, with what it is called: the file itself, or a font of the craft-fonts checkout
 /// `checkout`, the value of `CRAFT_FONTS_DIR`, by its family and style.
-pub(crate) fn font_file(font: &Path, checkout: Option<std::ffi::OsString>) -> Result<(String, Vec<u8>), Outcome> {
+pub(crate) fn font_file(font: &Path, checkout: Option<std::ffi::OsString>, report: &Report<'_>) -> Result<(String, Vec<u8>), Outcome> {
     if font.is_file() {
         let name = font.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         return files::read_capped(font).map(|bytes| (name, bytes)).map_err(|error| Outcome::unread(font, &error));
@@ -251,7 +262,7 @@ pub(crate) fn font_file(font: &Path, checkout: Option<std::ffi::OsString>) -> Re
     match craft_fonts::read(Path::new(&dir), &named) {
         Ok(Some(found)) => Ok(found),
         Ok(None) => Err(Outcome::usage(format!("`{named}` is no font file, no folder, and no font that craft-fonts' manifests list"))),
-        Err(craft_fonts::Unread::Differs(differs)) => Err(Outcome::refuse(String::new(), &[differs])),
+        Err(craft_fonts::Unread::Differs(differs)) => Err(report.refuse(String::new(), &[differs])),
         Err(craft_fonts::Unread::File(unread)) => Err(Outcome::usage(unread)),
     }
 }
@@ -283,9 +294,9 @@ const BATCH_LETTERING: &str = "batch lettering";
 
 /// The path of the SVG file `file` that a text is set along, with what the summary calls it: the path
 /// labelled `batch lettering`, or else the first that paints. What reading the file said goes to `said`.
-fn outline(file: &Path, said: &mut Vec<stitchcraft_core::Diagnostic>) -> Result<(String, Outline), Outcome> {
+fn outline(file: &Path, said: &mut Vec<stitchcraft_core::Diagnostic>, report: &Report<'_>) -> Result<(String, Outline), Outcome> {
     let bytes = files::read_capped(file).map_err(|error| Outcome::unread(file, &error))?;
-    let svg = stitchcraft_svg::read(&bytes, &Budget::DEFAULT).map_err(|unread| Outcome::refuse(String::new(), &[unread]))?;
+    let svg = stitchcraft_svg::read(&bytes, &Budget::DEFAULT).map_err(|unread| report.refuse(String::new(), &[unread]))?;
     said.extend(svg.warnings);
     let elements = svg.design.elements();
     let labelled = elements.iter().find(|element| element.name.as_deref() == Some(BATCH_LETTERING));

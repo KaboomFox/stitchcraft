@@ -12,7 +12,10 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use super::{Outcome, Status, distinct, render_diagnostics, write_files};
+use serde_json::json;
+
+use super::report::{self, Report};
+use super::{Outcome, Status, distinct, render_diagnostics};
 use crate::cli::CutoutArgs;
 use crate::files;
 use crate::subject::{self, Provider, Stopped, Subject};
@@ -24,7 +27,8 @@ pub fn run(args: &CutoutArgs) -> Outcome {
 
 /// Runs `stitch cutout`, its models given by `models`.
 pub fn run_with(args: &CutoutArgs, models: &Provider) -> Outcome {
-    if let Err(outcome) = distinct(&[&args.picture], &[&args.output]) {
+    let mut report = Report::new(args.report.report.as_deref());
+    if let Err(outcome) = distinct(&[&args.picture], &report.among(&[&args.output])) {
         return outcome;
     }
     let bytes = match files::read_capped(&args.picture) {
@@ -36,10 +40,14 @@ pub fn run_with(args: &CutoutArgs, models: &Provider) -> Outcome {
     let made = match subject::cut(&bytes, &args.marks.marks(), models) {
         Ok(made) => made,
         Err(Stopped::Usage(why)) => return Outcome::usage(why),
-        Err(Stopped::Said(said)) => return Outcome::refuse(String::new(), &[said]),
+        Err(Stopped::Said(said)) => return report.refuse(String::new(), &[said]),
     };
     let said = render_diagnostics(std::slice::from_ref(&made.said));
-    if let Err(unwritten) = write_files(&[(args.output.as_path(), made.png.as_slice())], &said) {
+    let [width, height] = made.cropped;
+    report.say("picture", json!({ "path": report::text(&args.picture), "size": made.size }));
+    report.say("cutout", json!({ "path": report::text(&args.output), "width": width, "height": height }));
+    report.say("subject", serde_json::to_value(&made.record).unwrap_or_default());
+    if let Err(unwritten) = report.write(&[(args.output.as_path(), made.png.as_slice())], std::slice::from_ref(&made.said), &said) {
         return unwritten;
     }
     Outcome { stdout: summary(&args.picture, &args.output, &made), stderr: said, status: Status::Done }
