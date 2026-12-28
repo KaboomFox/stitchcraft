@@ -33,3 +33,29 @@ then the one file written, and its diagnostics say why:
 
 With status 2 the command line is wrong, and with status 3 a file can't be read or written. Neither gives a report,
 and standard error says what happened.
+
+## Give an agent the tools
+
+`stitch mcp` serves the same commands to an AI agent over MCP, the Model Context Protocol. For each design it
+plans, the agent gets the facts back with a picture of the stitches, so it can see a fault and plan again with
+another setting.
+
+Tell your agent's program to start it with the folders it may use. Most take a JSON entry like this one:
+
+```json
+{
+  "mcpServers": {
+    "stitchcraft": {
+      "command": "stitch",
+      "args": ["mcp", "--read-root", "/embroidery/designs", "--write-root", "/embroidery/sewn"]
+    }
+  }
+}
+```
+
+- **`--read-root`** names a folder with your designs, pictures and fonts, and **`--write-root`** one for what the agent makes.
+  It reaches no file outside them. A file in the second is replaced when the agent gives its name again, so keep your own files out of it.
+- **`--vectorcraft-cli`** names VectorCraft's command line when it isn't on the `PATH`. Tracing a PNG or JPEG picture needs it.
+
+The server doesn't use the network. What your agent's program does with a design is up to that program.
+Clients that speak only the protocol's revision of 2026-07-28 can't use it yet.

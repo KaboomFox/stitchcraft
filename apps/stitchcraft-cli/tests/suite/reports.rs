@@ -57,7 +57,8 @@ fn req_cli_051_every_command_takes_a_report() {
     let described: Value = serde_json::from_slice(&stitch(".", &["describe", "commands"]).stdout).unwrap();
     let mut found = Vec::new();
     without(&described["commands"], "", &mut found);
-    assert_eq!(found, ["describe"]);
+    found.sort();
+    assert_eq!(found, ["describe", "mcp"]);
 }
 
 #[test]
