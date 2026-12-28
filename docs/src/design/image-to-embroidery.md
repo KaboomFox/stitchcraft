@@ -6354,12 +6354,12 @@ keeps to those cells, and each straight piece is sewn in equal stitches, with a 
 corner, so that no stitch leaves the way.
 
 **A way on its own colour** (M13.132). Often nothing sewn later covers a way, and the jump thread would lie
-across another colour or bare fabric. When 1 mm or more of the straight thread would show so, and no
-hidden way was found, the search runs once more and may cross every cell where the run's own colour
-shows. The run is then a row of stitches on a fill of its colour, hard to see, where a thread across
-another colour is easy to see and has to be cut. A hidden way is always taken first. Where the jump thread
-would lie on its own colour the jump stays. The strokes of a font file's glyph are left as they are: their
-route inside the glyph is found before (`REQ-FONT-050`).
+across another colour or bare fabric. Where 1 mm or more of the straight thread would show so, the search
+runs once more. This time it may cross every cell where the run's own colour shows. The run is then a row of
+stitches on a fill of its colour, which is hard to see. A thread across another colour is easy to see and has
+to be cut. Any hidden way comes before such a run. Where the jump thread would lie on its own colour the jump
+stays. The strokes of a font file's glyph are left as they are: their route inside the glyph is found before
+(`REQ-FONT-050`).
 
 **A move sewn on only where its thread is hidden** (M13.98). Within the collapse length, 3 mm, plan
 assembly would sew the move as one stitch (`REQ-ASM-002`), over bare fabric and over other threads too.
