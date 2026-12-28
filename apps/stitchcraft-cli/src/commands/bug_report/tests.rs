@@ -577,3 +577,11 @@ fn req_cli_056_a_bundle_records_a_drawing_s_size_and_its_turn_and_replays_them()
         assert!(!replayed(&changed(&bundle, "other.json", without)).stdout.ends_with("\nreproduced\n"), "{at}");
     }
 }
+
+#[test]
+fn req_auto_274_a_run_of_the_document_that_was_sewn_keeps_the_rest() {
+    let rules = [("auto_details_first".to_string(), "true".to_string())];
+    let run = Run { says: Some("loose".to_string()), ..pes(Path::new("spots.png"), "spots", b"traced") };
+    let of = run.of(b"named", &rules);
+    assert_eq!((of.design, of.rules, of.says.as_deref(), of.name), (b"named".as_slice(), rules.as_slice(), Some("loose"), "spots"));
+}

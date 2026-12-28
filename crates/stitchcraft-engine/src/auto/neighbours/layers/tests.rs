@@ -69,11 +69,11 @@ fn an_area_that_cant_be_given_what_it_sews_is_sewn_as_drawn_and_not_counted_whol
     // a unit less than that, it is sewn as drawn, which is said, and isn't counted as digitized whole.
     let design = Design::new(vec![automatic("disc", &[holed_disc(2_000)]), automatic("square", &[small()])], DesignSettings::default()).unwrap();
     let rules = [Some(AutoParams::defaults()), Some(AutoParams::defaults())];
-    let said = |budget: &Budget| flattened(&design, &rules, (false, &[]), budget).said;
+    let said = |budget: &Budget| flattened(&design, &rules, (false, &[], false), budget).said;
     let messages = |said: &[Diagnostic]| said.iter().map(|said| said.message.clone()).collect::<Vec<_>>();
     assert_eq!(messages(&said(&Budget::DEFAULT)), ["1 area is digitized whole under the areas that fill its holes, which sew after it."]);
     let least = least_work(said);
-    let flat = flattened(&design, &rules, (false, &[]), &Budget { max_work: least - 1, ..Budget::DEFAULT });
+    let flat = flattened(&design, &rules, (false, &[], false), &Budget { max_work: least - 1, ..Budget::DEFAULT });
     let [said] = flat.said.as_slice() else { panic!("{:?}", messages(&flat.said)) };
     assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoLayers, Some("disc")));
     assert_eq!(
@@ -128,7 +128,7 @@ fn flattened_with<'d>(design: &'d Design, budget: &Budget) -> Flattened<'d> {
 /// [`flattened_with`], the lowest shape left out as the picture's background when it is one.
 fn alone<'d>(design: &'d Design, background: bool, budget: &Budget) -> Flattened<'d> {
     let rules: Vec<Option<AutoParams>> = design.elements().iter().map(|_| Some(AutoParams::defaults())).collect();
-    flattened_within(design, &rules, (background, &[]), (budget, u64::MAX))
+    flattened_within(design, &rules, (background, &[], false), (budget, u64::MAX))
 }
 
 #[test]
@@ -203,7 +203,7 @@ fn the_lowest_shape_told_to_be_the_background_is_left_out_though_it_is_no_layer(
     let design =
         Design::new(vec![filled("background", &[square((0.0, 0.0), (40.0, 40.0))]), automatic("square", &[small()])], DesignSettings::default())
             .unwrap();
-    let flat = flattened(&design, &[None, Some(AutoParams::defaults())], (true, &[]), &Budget::DEFAULT);
+    let flat = flattened(&design, &[None, Some(AutoParams::defaults())], (true, &[], false), &Budget::DEFAULT);
     assert_eq!((flat.elements.iter().map(|(index, _)| *index).collect::<Vec<_>>(), flat.kept), (vec![1], 0));
 }
 
@@ -261,7 +261,7 @@ fn many() -> Design {
 fn req_auto_247_the_areas_of_a_design_together_have_the_work_of_a_few_budgets() {
     let design = many();
     let rules: Vec<Option<AutoParams>> = design.elements().iter().map(|_| Some(AutoParams::defaults())).collect();
-    let flattened_with = |budget: &Budget| flattened(&design, &rules, (false, &[]), budget);
+    let flattened_with = |budget: &Budget| flattened(&design, &rules, (false, &[], false), budget);
     let whole = flattened_with(&Budget::DEFAULT);
     let summary = "12 areas are digitized whole under the areas that fill their holes, which sew after them.";
     assert_eq!(whole.said.iter().map(|said| said.message.as_str()).collect::<Vec<_>>(), [summary]);
@@ -280,4 +280,12 @@ fn req_auto_247_the_areas_of_a_design_together_have_the_work_of_a_few_budgets() 
     let tenth = flattened_with(&Budget { max_work: least / 10, ..Budget::DEFAULT });
     let of_design = |said: &&Diagnostic| said.element.is_none() && said.message.contains("steps of it were left out");
     assert_eq!((tenth.said.iter().filter(of_design).count(), tenth.elements.len()), (1, 24), "{:?}", tenth.said);
+}
+
+#[test]
+fn req_auto_274_a_part_is_slim_where_all_its_strokes_are_under_1_mm() {
+    let slim = |(wide, high): (f64, f64)| slim(&square((5.0, 5.0), (5.0 + wide, 5.0 + high)), &mut Budget::DEFAULT.meter()).is_ok_and(|slim| slim);
+    assert!(slim((0.9, 6.0)) && slim((6.0, 0.9)) && !slim((1.1, 6.0)));
+    // A speck is none.
+    assert!(!slim((0.5, 0.5)) && slim((0.6, 0.6)));
 }

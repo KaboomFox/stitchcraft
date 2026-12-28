@@ -464,6 +464,20 @@ mark must keep its edge clear. The design goes by the setting of its lowest auto
 - **Ink/Stitch:** none; this is StitchCraft's own
 - **Experimental:** designs that use it may stitch differently in a later version
 
+### `auto_details_first`
+
+**Details sew first.** Whether a mark, an eye or a nose sews before the larger area round it, which then covers the threads that
+jump from one detail to the next. Small letters stay on top. The area is sewn round the detail, so
+that the detail shows as it is drawn. Off by default, since the area's own thread may have to jump
+more then. `stitch plan` plans a picture both ways and takes this one where it leaves clearly less
+loose thread in sight and no colour goes under. A document sews as this setting says. With
+`auto_details_last` on it does nothing. The design goes by the setting of its lowest automatic shape.
+
+- **Accepts:** true or false, in any case, or yes, y, t or 1 for true and no, n, f, 0 or off for false
+- **Default:** `false`
+- **Ink/Stitch:** none; this is StitchCraft's own
+- **Experimental:** designs that use it may stitch differently in a later version
+
 ### `auto_thread_once`
 
 **Thread each colour once.** Whether each thread is threaded once wherever the shapes as drawn allow it. On, the default, a line

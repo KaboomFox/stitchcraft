@@ -153,6 +153,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-I0931`](#sc-i0931) | Info | Stops before the longest jump threads |
 | [`SC-I0932`](#sc-i0932) | Info | Frame sewn as rows |
 | [`SC-I0933`](#sc-i0933) | Info | Coloured ground sewn |
+| [`SC-I0934`](#sc-i0934) | Info | Details sewn first |
 | [`SC-E1001`](#sc-e1001) | Error | Nothing to route |
 | [`SC-I1002`](#sc-i1002) | Info | Element left out of the route |
 | [`SC-W1003`](#sc-w1003) | Warning | Piece of a routed satin column may sew otherwise |
@@ -2124,6 +2125,17 @@ white, cream or light grey, is left out (`SC-W0906`).
 A ground takes most of the stitches of such a design. For cloth that has its colour already, such as white
 lettering on black for a black shirt, set `auto_paper` to `any`: `stitch plan logo.png --set auto_paper=any`.
 The ground is left out then, in the holes of the letters and inside outlines too.
+
+## SC-I0934
+
+**Info** — Details sewn first
+
+The details of a picture, such as eyes and marks, sew before the area round them, and that area covers the threads
+between them. `stitch plan` plans a picture both ways where 15 mm of loose thread or more would show, and keeps the
+way that shows less. The message gives both lengths. Letters and thin details stay on top.
+
+Nothing needs doing. To have the details sew after the area, run `stitch plan --set auto_details_first=false`. To
+sew the document that `--traced` wrote in the same order, set `auto_details_first` to `true`.
 
 ## SC-E1001
 

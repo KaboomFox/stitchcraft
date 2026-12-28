@@ -50,6 +50,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Fix, Meter, Mm};
+use stitchcraft_plan::Rgb;
 
 use super::background::{BACKGROUND_MARGIN, box_of, inside};
 use super::order::{drawn, overlap};
@@ -58,16 +59,24 @@ use super::under::{AREA_COVERED, covered};
 use super::{Failed, TOUCHING, envelope, joined, near, no_area, parts_of, speck};
 use crate::auto::columns::{filled, ring_crowds};
 use crate::auto::narrow::within;
+use crate::auto::openings::{Part, words};
 use crate::auto::rules::Bounds;
 use crate::auto::{AutoParams, outline};
 use crate::design::{Design, Element, FillRule, Shape};
-use crate::generate::{stops_after, trim_or_stop_left_out};
+use crate::generate::{colours, stops_after, trim_or_stop_left_out};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::ops::{area_of, buffered, difference, intersection, union};
 
 /// How many budgets of work all the areas of a design have together ([`Work`]).
 const WHOLE: u64 = 4;
+
+/// A detail whose strokes are narrower than this everywhere, in millimetres, stays on top of the area round it (`REQ-AUTO-274`).
+const SLIM: f64 = 1.0;
+/// A part smaller than this, in square millimetres, is too small to tell its strokes from a dot.
+const SPECK: f64 = 0.3;
+/// How many letters make a word at the least, for their thread to stay on top.
+const WORD: usize = 3;
 
 /// The work that flattening a design's layers may take: each step of an area has the `each` budget to itself, and all of
 /// them together have what is `left`.
@@ -173,23 +182,23 @@ struct Hole {
 /// The elements of `design`, each automatic area's settings of the rules in `rules`, as the layers are
 /// flattened ([the module](self)), its lowest shape left out as the picture's `background` but for what of
 /// it shows inside the picture. The holes of the shapes at the places `open` show the ground they lie on (`REQ-AUTO-266`), so
-/// they aren't closed. Each area has `budget`'s work to itself, and all of them that of [`WHOLE`].
+/// they aren't closed. With `details_first` neither are those of [`opened`]. Each area has `budget`'s work to itself, and all of them that of [`WHOLE`].
 // Never inlined, so that `cargo xtask perf` counts it as a stage (`xtask/src/pictures.rs`).
 #[inline(never)]
 pub(in crate::auto) fn flattened<'d>(
     design: &'d Design,
     rules: &[Option<AutoParams>],
-    (background, open): (bool, &[usize]),
+    (background, open, details_first): (bool, &[usize], bool),
     budget: &Budget,
 ) -> Flattened<'d> {
-    flattened_within(design, rules, (background, open), (budget, budget.max_work.saturating_mul(WHOLE)))
+    flattened_within(design, rules, (background, open, details_first), (budget, budget.max_work.saturating_mul(WHOLE)))
 }
 
 /// [`flattened`], with `left` units of work for all the areas together.
 fn flattened_within<'d>(
     design: &'d Design,
     rules: &[Option<AutoParams>],
-    (background, open): (bool, &[usize]),
+    (background, open, details_first): (bool, &[usize], bool),
     (budget, left): (&Budget, u64),
 ) -> Flattened<'d> {
     let elements = design.elements();
@@ -226,6 +235,9 @@ fn flattened_within<'d>(
             said.extend(failed.said("the holes of this area", "it keeps them", budget, id(elements, index)));
             Vec::new()
         });
+    }
+    if details_first {
+        opened(elements, &mut layers, budget);
     }
     // The elements that sew, in paint order: an area covered whole sews nothing, and so does the background
     // when nothing of it shows inside the picture.
@@ -371,6 +383,49 @@ fn boxes(layers: &[Option<Layer>]) -> Vec<Vec<Envelope>> {
         .iter()
         .map(|layer| layer.as_ref().map_or_else(Vec::new, |layer| layer.shown.iter().map(|part| Envelope::of(&part.outline)).collect()))
         .collect()
+}
+
+/// Opens the holes of `layers`, those of `elements`, whose details sew before the area round them (`REQ-AUTO-274`), each area with
+/// `budget`'s work: those with a detail in a thread that sews 2 parts or more, between which its thread would lie loose on the area. A
+/// thread stays on top with a detail that is [`slim`], and one whose details are a word: the area's thread sewn after them would
+/// eat into their strokes. A hole that needs more work stays closed.
+fn opened(elements: &[Element], layers: &mut [Option<Layer>], budget: &Budget) {
+    let thread = |index: usize| elements.get(index).and_then(|element| colours(element).first().copied());
+    let mut parts: BTreeMap<Rgb, usize> = BTreeMap::new();
+    for (thread, layer) in layers.iter().enumerate().filter_map(|(index, layer)| thread(index).zip(layer.as_ref())) {
+        *parts.entry(thread).or_default() += layer.shown.len();
+    }
+    let details: BTreeSet<usize> = layers.iter().flatten().flat_map(|layer| &layer.closed).flat_map(|hole| hole.details.iter().copied()).collect();
+    let mut letters = Vec::new();
+    for (index, colour, layer) in details.iter().filter_map(|&index| Some((index, thread(index)?, layers.get(index)?.as_ref()?))) {
+        let meter = &mut budget.meter();
+        if layer.shown.iter().any(|part| slim(part, meter).unwrap_or(true)) {
+            parts.remove(&colour);
+        }
+        letters.extend(layer.shown.iter().map(|area| (index, colour, area)));
+    }
+    // Each part is a letter of its own.
+    let letter = |(at, (_, colour, area)): (usize, &(usize, Rgb, &Polygon))| Part {
+        at,
+        colour: *colour,
+        bounds: Envelope::of(&area.outline),
+        area: (*area).clone(),
+    };
+    let letters: Vec<Part> = letters.iter().enumerate().map(letter).collect();
+    let Ok(words) = words(&letters.iter().collect::<Vec<_>>(), &mut budget.meter()) else { return };
+    for letter in words.iter().filter(|word| word.len() >= WORD).flatten() {
+        parts.remove(&letter.colour);
+    }
+    let several = |index: &usize| thread(*index).is_some_and(|thread| parts.get(&thread).is_some_and(|&parts| parts > 1));
+    for layer in layers.iter_mut().flatten() {
+        layer.closed.retain(|hole| !hole.details.iter().any(several));
+    }
+}
+
+/// Whether nothing is left of `part` shrunk by half of [`SLIM`], with `meter`'s work: its strokes are narrower than that everywhere.
+/// A speck is none.
+pub(super) fn slim(part: &Polygon, meter: &mut Meter) -> Result<bool, Failed> {
+    Ok(!speck(part.area(), SPECK) && no_area(area_of(&joined(buffered(std::slice::from_ref(part), -SLIM / 2.0, meter))?)))
 }
 
 /// The holes of what shows of the area `index` of `layers` that the areas fill, each with those areas, its

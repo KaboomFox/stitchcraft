@@ -2,18 +2,22 @@
 
 use std::collections::BTreeSet;
 
-use stitchcraft_core::{Budget, Code, Diagnostic};
+use stitchcraft_core::{Budget, Code, Diagnostic, Meter, Point};
 
 use super::super::{edge, openings};
 use super::outline::{covered, covering};
-use super::{Failed, Kind, Shapes, envelope};
+use super::{Failed, Kind, Shapes, TOUCHING, envelope, near};
 use crate::normalize::region::Polygon;
 use crate::normalize::region::geom::Envelope;
+use crate::normalize::region::ops::area_of;
 
 /// Moves the edges of each automatic area of `shapes` ([`edge::moved`]), but where a shape sewn after it covers them, each with
 /// `budget`'s work, and finds which pieces of rows are bold enough for a run along them; and `SC-I0904` for each area that needed more, which
 /// sews to its drawn edge.
-pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, Vec<Diagnostic>) {
+///
+/// Where the details sew first, `early` holds what each shape painted before any reached under another (`REQ-AUTO-274`): an area
+/// keeps back from the details sewn before it, whose thread its own would cover.
+pub(super) fn moved(shapes: &mut Shapes, early: Option<&[Option<Vec<Polygon>>]>, budget: &Budget) -> (BTreeSet<usize>, Vec<Diagnostic>) {
     let (mut said, mut bold) = (Vec::new(), BTreeSet::new());
     let small = small(shapes, budget);
     let mut made: Vec<(usize, Vec<Polygon>)> = Vec::new();
@@ -26,13 +30,33 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, V
         if outlined && shapes.rows(index) {
             bold.insert(index);
         }
-        if by == 0.0 {
+        let meter = &mut budget.meter();
+        // At an edge with a smaller shape sewn before it the area keeps back, to where that shape's thread would end on top. That
+        // shape reaches under it.
+        let before = early.map(|early| before(shapes, early, index, meter));
+        let before = before.transpose().unwrap_or_default().unwrap_or_default();
+        if by == 0.0 && before.is_empty() {
             continue;
         }
-        let meter = &mut budget.meter();
         let found = covering(shapes, index, &region, true, meter).and_then(|(parts, fills)| {
             let parts: Vec<(Envelope, &Polygon)> = parts.iter().map(|part| (Envelope::of(&part.outline), part)).collect();
-            Ok(edge::moved(&region, (by, outlined), |place, meter| Ok(covered(place, &parts, fills, meter)?.is_some()), meter)?)
+            let far = |place: Point, meter: &mut Meter| {
+                if covered(place, &parts, fills, meter)?.is_some() {
+                    return Ok(0.0);
+                }
+                let mut nearest: Option<(f64, f64)> = None;
+                for (bounds, laid) in &before {
+                    meter.charge(1)?;
+                    if !near(bounds, BESIDE, &Envelope::of(&[place])) {
+                        continue;
+                    }
+                    meter.charge(laid.len() as u64)?;
+                    let beside = laid.iter().map(|&(at, theirs)| (place.distance(at), theirs)).filter(|(away, _)| *away <= BESIDE);
+                    nearest = nearest.into_iter().chain(beside).min_by(|(a, _), (b, _)| a.total_cmp(b));
+                }
+                Ok(nearest.map_or(by, |(_, theirs)| 2.0 * edge::HALF_THREAD - theirs))
+            };
+            Ok(edge::moved(&region, (outlined, !before.is_empty()), far, meter)?)
         });
         match found.and_then(|parts| parts.map_err(|_| Failed::Unjoined)) {
             Ok(parts) => made.push((index, parts)),
@@ -46,6 +70,30 @@ pub(super) fn moved(shapes: &mut Shapes, budget: &Budget) -> (BTreeSet<usize>, V
         shapes.set_region(index, parts);
     }
     (bold, said)
+}
+
+/// How far apart the middles of 2 shapes' pieces along one edge lie at the most, in millimetres.
+const BESIDE: f64 = 0.35;
+
+/// A shape's box, and each piece of its edges: its middle and how far inside its needle would lie on top.
+type Laid = (Envelope, Vec<(Point, f64)>);
+
+/// The smaller shapes sewn before the area `index`, near it, as `drawn` before any reached under another.
+fn before(shapes: &mut Shapes, drawn: &[Option<Vec<Polygon>>], index: usize, meter: &mut Meter) -> Result<Vec<Laid>, Failed> {
+    let (Some(Some(own)), Some(bounds)) = (drawn.get(index), shapes.bounds(index)) else { return Ok(Vec::new()) };
+    let own = area_of(own);
+    let mut found = Vec::new();
+    for other in 0..index {
+        let Some(Some(parts)) = drawn.get(other) else { continue };
+        let Some(theirs) = envelope(parts).filter(|theirs| near(&bounds, TOUCHING, theirs)) else { continue };
+        if area_of(parts) >= own {
+            continue;
+        }
+        // A column's rails lie inside its edge as an area's edges do.
+        let Some(inset) = shapes.rules(other).map(edge::inset).or(shapes.column(other).map(|past| past.inset)) else { continue };
+        found.push((theirs, edge::laid(parts, inset, meter)?));
+    }
+    Ok(found)
 }
 
 /// Which elements of `shapes` are letters of a word that is small ([`edge::is_small`]), by its tallest letter. A glyph of a font

@@ -85,7 +85,7 @@ pub(super) fn reached(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Di
 fn edged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     let settings = DesignSettings::default();
     let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
-    let (_, said) = edges::moved(&mut shapes, budget);
+    let (_, said) = edges::moved(&mut shapes, None, budget);
     (shapes.into_elements(), said)
 }
 
@@ -757,4 +757,56 @@ fn req_auto_218_each_shape_has_its_own_jump_length_or_else_the_design_s() {
     let settings = DesignSettings { collapse_len: Mm::new(4.5).unwrap(), ..DesignSettings::default() };
     let shapes = Shapes::new(vec![area("plain", (10.0, 20.0), (17.0, 25.0)), own], &settings, &Budget::DEFAULT);
     assert_eq!(shapes.jumps, [4.5, 7.5]);
+}
+
+#[test]
+fn req_auto_274_an_area_keeps_back_from_the_details_sewn_before_it() {
+    // A ground 60 mm wide with a hole that an eye 5 mm wide fills, 2 dots 0.3 mm from the eye's sides,
+    // and an angle 8 mm outside the ground, whose box holds it. The dots and the angle move nothing.
+    let mut ground = square((0.0, 0.0), (60.0, 60.0));
+    ground.holes.push(square((20.0, 20.0), (25.0, 25.0)).outline.into_iter().rev().collect());
+    let last = Sewn { element: filled("ground", &[ground]), ..area("ground", (0.0, 0.0), (60.0, 60.0)) };
+    let details = [area("left", (18.8, 22.0), (19.7, 22.9)), area("eye", (20.0, 20.0), (25.0, 25.0)), area("right", (25.3, 22.0), (26.2, 22.9))];
+    let angle = [(-10.0, -10.0), (-10.0, 61.0), (-8.0, 61.0), (-8.0, -8.0), (61.0, -8.0), (61.0, -10.0), (-10.0, -10.0)];
+    let angle = Polygon { outline: angle.map(|(x, y)| p(x, y)).to_vec(), holes: Vec::new() };
+    let angle = Sewn { element: filled("angle", &[angle]), ..area("angle", (0.0, 0.0), (1.0, 1.0)) };
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(details.into_iter().chain([angle, last]).collect(), &settings, &Budget::DEFAULT);
+    let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
+    let (_, said) = edges::moved(&mut shapes, Some(&early), &Budget::DEFAULT);
+    assert!(said.is_empty(), "{said:?}");
+    let [ground] = shapes.region(4).unwrap() else { panic!("the ground is one part") };
+    let sides = |ring: &[Point]| {
+        let Envelope { min_x, min_y, max_x, max_y } = Envelope::of(ring);
+        [min_x, min_y, max_x, max_y]
+    };
+    let near = |found: [f64; 4], told: [f64; 4]| found.iter().zip(told).all(|(a, b)| (a - b).abs() < 0.02);
+    // The eye's needle lies 0.1 mm inside its edge, and the ground's 0.3 mm outside: 2 threads side by side, a thread apart.
+    assert!(near(sides(&ground.outline), [0.1, 0.1, 59.9, 59.9]), "{:?}", ground.outline);
+    assert!(near(sides(&ground.holes[0]), [19.7, 19.7, 25.3, 25.3]), "{:?}", ground.holes);
+}
+
+#[test]
+fn req_auto_274_a_base_layer_shows_through_an_area_in_a_much_lighter_thread() {
+    let [red, green, blue] = [Rgb::new(100, 0, 0), Rgb::new(0, 100, 0), Rgb::new(0, 0, 100)].map(light);
+    assert_eq!([red, green, blue, light(Rgb::new(255, 255, 255))], [300, 600, 100, 2550]);
+    // 500 lighter is as light as an area may be, and 501 is lighter.
+    let black = Rgb::new(0, 0, 0);
+    assert!(!shows_through(black, Rgb::new(0, 82, 8)) && shows_through(black, Rgb::new(0, 82, 9)));
+}
+
+#[test]
+fn req_auto_274_the_corner_where_a_detail_sewn_first_ends_stays_near() {
+    // The top of a ground runs level to (30, 40) and then falls by 20 degrees. A detail lies along the level half to just before the corner.
+    let ground = [(0.0, 0.0), (0.0, 40.0), (30.0, 40.0), (57.475, 30.0), (57.475, 0.0), (0.0, 0.0)];
+    let ground = Polygon { outline: ground.map(|(x, y)| p(x, y)).to_vec(), holes: Vec::new() };
+    let last = Sewn { element: filled("ground", &[ground]), ..area("ground", (0.0, 0.0), (1.0, 1.0)) };
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(vec![area("detail", (10.0, 40.0), (29.7, 45.0)), last], &settings, &Budget::DEFAULT);
+    let early: Vec<_> = (0..shapes.len()).map(|index| shapes.paint(index).map(|(_, parts)| parts.to_vec())).collect();
+    let (_, said) = edges::moved(&mut shapes, Some(&early), &Budget::DEFAULT);
+    assert!(said.is_empty(), "{said:?}");
+    // The level half moves by 0.3 mm and the other by 0.1 mm. Their lines cross 0.6 mm from the corner, along the edge.
+    let near = shapes.region(1).unwrap()[0].outline.iter().map(|at| at.distance(p(30.0, 40.0))).fold(f64::MAX, f64::min);
+    assert!((near - 0.32).abs() < 0.02, "{near}");
 }

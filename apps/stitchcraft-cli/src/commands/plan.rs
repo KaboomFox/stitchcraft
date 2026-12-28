@@ -41,6 +41,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
+use stitchcraft_engine::auto::DETAILS_FIRST;
 use stitchcraft_engine::design::{Design, Reading, Turn};
 use stitchcraft_engine::names::Names;
 use stitchcraft_engine::{PlanOutcome, Stopped as Ordered};
@@ -494,7 +495,18 @@ fn planned(
     (cut, traced): (Option<&Subject>, &[Diagnostic]),
     (share, again): (&Share<'_>, &Again<'_>),
 ) -> Outcome {
-    let sewn = |design: &[u8]| sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
+    // A picture is planned with its details first too, where loose thread shows (`REQ-AUTO-274`). A document sews by its settings
+    // alone, as the plug-in sews it.
+    let picture = trace::is_picture(&args.design);
+    let sewn = |design: &[u8]| {
+        if !picture {
+            return sew(run.source, design, (run.reading, run.rules), run.profile, run.format, run.name);
+        }
+        let planned =
+            |design: &Design| Ok::<_, Infallible>(stitchcraft_engine::plan_tidy(design, &run.profile.writing(run.format), &Budget::DEFAULT));
+        let Ok(sewn) = sew_by(run.source, design, (run.reading, run.rules), (run.format, run.name), planned);
+        sewn
+    };
     // The error is the order of a design that takes more than `most` thread changes.
     let within = |design: &[u8], most: usize| {
         let planned = |design: &Design| stitchcraft_engine::plan_within(design, &run.profile.writing(run.format), &Budget::DEFAULT, most);
@@ -550,9 +562,9 @@ fn planned(
     let run = &Run { design: &document, says: run.says.clone(), ..*run };
     sewn.diagnostics.splice(0..0, traced);
     // A VectorCraft document digitized by default says so first, and how to sew it as drawn (`REQ-AUTO-165`).
-    let notice = (!trace::is_picture(&args.design) && args.reading.by_default(run.source)).then(|| sewn.counted.notice()).flatten();
+    let notice = (!picture && args.reading.by_default(run.source)).then(|| sewn.counted.notice()).flatten();
     sewn.diagnostics.splice(0..0, notice);
-    let named = match trace::is_picture(&args.design).then(|| stitchcraft_vectorcraft::named(run.design, &nodes(&sewn.names), &Budget::DEFAULT)) {
+    let named = match picture.then(|| stitchcraft_vectorcraft::named(run.design, &nodes(&sewn.names), &Budget::DEFAULT)) {
         Some(Ok(named)) => Some(named),
         Some(Err(said)) => {
             sewn.diagnostics.push(said);
@@ -560,12 +572,20 @@ fn planned(
         }
         None => None,
     };
-    let run = &Run { design: named.as_deref().unwrap_or(run.design), says: run.says.clone(), ..*run };
+    // A bundle's replay sews the document in the order that was taken.
+    let rules = in_order(run.rules, &sewn.diagnostics);
+    let run = &run.of(named.as_deref().unwrap_or(run.design), &rules);
     if sewn.found_a_bug() {
         let refused = refuse(args, run.profile, cut, (&sewn.diagnostics, Some(&sewn.names)));
         return bug_report::beside(&args.output, run, Ok(&sewn), refused);
     }
     written(args, run, sewn, phase, cut)
+}
+
+/// `rules` with the order of the plan that `said` tells of: its details first, where it says so (`REQ-AUTO-274`).
+fn in_order(rules: &[(String, String)], said: &[Diagnostic]) -> Vec<(String, String)> {
+    let first = said.iter().any(|said| said.code == Code::AutoDetailsFirst);
+    rules.iter().cloned().chain(first.then(|| (DETAILS_FIRST.to_string(), "true".to_string()))).collect()
 }
 
 /// The name of each shape of a VectorCraft document that `names` names, by its object's id: the shapes
