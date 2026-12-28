@@ -294,8 +294,6 @@ pub(crate) struct Again {
     pub(crate) most: Option<usize>,
     /// The order the design is in, when it takes more thread changes than `most`: it isn't digitized further.
     pub(crate) stopped: Option<Stopped>,
-    /// Whether the details sew before the area round them (`REQ-AUTO-274`).
-    pub(crate) details_first: bool,
     /// The layers flattened, which none changes either.
     pub(super) layers: Option<(layers::Flattened<'static>, Letters)>,
     /// How the shapes lie beside each other and how the turns are ordered, which no plan again changes.

@@ -109,3 +109,6 @@ pub(crate) fn kept(before: &StitchPlan, after: &StitchPlan, meter: &mut Meter) -
     }
     Ok(threads.values().map(|&(all, lost)| 1.0 - f64::from(lost) / f64::from(all)).fold(1.0, f64::min))
 }
+
+#[cfg(test)]
+mod tests;

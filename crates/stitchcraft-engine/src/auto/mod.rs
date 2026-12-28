@@ -129,9 +129,9 @@ use neighbours::{Background, Flattened, Past, Sewn, no_area, parts_of, speck};
 pub use neighbours::{Stopped, StoppedArea, TOUCHING, is_part};
 pub(crate) use openings::led;
 pub use params::{
-    ADVANCED, AutoParams, CLEAN_LINES, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, EXTRA_WIDTH, FILL_ANGLE,
-    FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, KEEP_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH, MAX_REACH,
-    MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS,
+    ADVANCED, AutoParams, CLEAN_LINES, COLUMN_OVERLAP, COLUMN_REACH, CORNERS_MITRED, DETAILS_FIRST, DETAILS_LAST, EVEN_BELOW, EVEN_OPEN, EXTRA_WIDTH,
+    FILL_ANGLE, FILL_OUTLINE, FILL_UNEVEN, GLYPH_ROUTE, IGNORE_BACKGROUND, JOIN_LETTERS, KEEP_LETTERS, LETTERING_COLUMN, LONGEST_SATIN_STITCH,
+    MAX_REACH, MAX_SATIN_WIDTH, MAX_SPLIT_SATIN_WIDTH, MAX_UNEVENNESS, MIN_AREA, MIN_FILL_WIDTH, MIN_LIKENESS, MIN_LINE_UNEVENNESS, MIN_SLENDERNESS,
     MIN_TRIPLE_RUN_WIDTH, NARROW_ROWS, OPEN_LETTERS, OVERLAP, PAPER, PAPER_ANY, PAPER_INSIDE, PAPER_LOWEST, PREFER, ROW_ENDS, ROWS_ONWARD,
     SATIN_FRAMES, SHORT_STITCHES, STITCH, STOP_JUMP, STOPS, TAPER, THICK_CAP_FILLS, THICK_WARN_FILLS, THREAD_ONCE, TOUR, WIDEST_SPLIT_SATIN,
 };
@@ -524,7 +524,7 @@ fn digitized_again<'d>(design: &'d Design, budget: &Budget, strict: bool, mut ag
     // They are the same each time a design is planned.
     let tours = rules.iter().flatten().next().is_some_and(|rules| rules.auto_tour);
     let found = matches!(background, Some(Background::Found));
-    let details_first = again.as_ref().is_some_and(|again| again.details_first);
+    let details_first = rules.iter().flatten().next().is_some_and(|rules| rules.auto_details_first && !rules.auto_details_last);
     let (layers, letters) = again.as_ref().and_then(|again| again.layers.clone()).unwrap_or_else(|| {
         let (layers, letters, said) = layered(design, &rules, (found, &cleared.open, details_first), budget);
         diagnostics.extend(said);

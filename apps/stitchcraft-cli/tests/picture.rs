@@ -184,6 +184,7 @@ const TESTS: &[(&str, fn())] = &[
         "req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines",
         req_cli_041_the_small_letters_of_a_drawing_sew_unless_a_setting_merges_thin_lines,
     ),
+    ("req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told", req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told),
     ("req_cli_042_a_drawing_is_traced_with_its_rims_painted_over", req_cli_042_a_drawing_is_traced_with_its_rims_painted_over),
     (
         "req_cli_049_no_paper_is_looked_for_round_a_picture_whose_edge_is_see_through",
@@ -296,6 +297,7 @@ fn stand_in(args: &[String]) -> ExitCode {
             Some("stacks") => stacks(),
             Some("letters") => letters(),
             Some("paper") => paper(),
+            Some("spots") => spots(),
             Some(count) if !count.is_empty() => colourful(count.parse().unwrap()),
             _ => std::fs::read(TRACED).unwrap(),
         };
@@ -345,6 +347,13 @@ fn letters() -> Vec<u8> {
     let letters = paths.map(|path| path.split('Z').filter(|part| !part.trim().is_empty()).map(polygon).collect());
     let points = |rings: Vec<Vec<[f64; 2]>>| rings.into_iter().map(|ring| ring.into_iter().map(|at| at.map(|at| at * MM)).collect()).collect();
     shapes(std::iter::once((ground, 0.0)).chain(letters.map(|letter| (letter, 1.0))).map(|(rings, red)| (points(rings), red)))
+}
+
+/// The [`TRACED`] document with 8 spots 5 mm square on a ground 60 mm square in its place.
+fn spots() -> Vec<u8> {
+    const MM: f64 = 72.0 / 25.4;
+    let spot = |k: u32| ([(4.0 + 15.0 * f64::from(k % 4)) * MM, (10.0 + 30.0 * f64::from(k / 4)) * MM], 5.0 * MM, 1.0);
+    squares(std::iter::once(([0.0, 0.0], 60.0 * MM, 0.0)).chain((0..8).map(spot)))
 }
 
 /// The [`TRACED`] document with a blue patch in its place, 30 by 20 mm, and white paper round it, drawn after the patch.
@@ -748,6 +757,30 @@ fn on_paper() -> Vec<u8> {
         let thing = (80..240).contains(&x) && (60..180).contains(&y);
         image::Rgba(if thing { [90 + grain, 60 + grain, 30 + grain / 2, 255] } else { [244 + grain % 4, 244, 242, 255] })
     }))
+}
+
+fn req_auto_274_a_picture_sews_its_spots_first_and_its_document_as_told() {
+    let dir = TempDir::new("picture-spots");
+    std::fs::write(dir.join("spots.png"), drawing()).unwrap();
+    let sewn = |out: std::process::Output| {
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+        (std::fs::read(dir.join("spots.pes")).unwrap(), !said_with(&out.stderr, "SC-I0934").is_empty())
+    };
+    let picture = |options: &[&str]| {
+        let args = [&["plan", "spots.png", "-o", "spots.pes", "--size", "60"], options].concat();
+        sewn(stitch_calls(dir.path(), &args, None, &[(COLOURFUL, Path::new("spots spots"))]).0)
+    };
+    let (first, said) = picture(&["--traced", "spots.vectorcraft"]);
+    assert!(said, "the picture is planned both ways");
+    let (last, said) = picture(&["--set", "auto_details_first=false"]);
+    assert!(!said && last != first);
+    // The document goes by its setting alone, and sews the same with it.
+    let document = |options: &[&str]| {
+        let mut stitch = stitchcraft_testkit::reach::case(Command::new(env!("CARGO_BIN_EXE_stitch")));
+        sewn(stitch.args(["plan", "spots.vectorcraft", "--auto", "-o", "spots.pes"]).args(options).current_dir(dir.path()).output().unwrap())
+    };
+    assert_eq!(document(&[]), (last, false));
+    assert_eq!(document(&["--set", "auto_details_first=true"]), (first, false));
 }
 
 fn diag_sc_i1217_a_photo_on_white_paper_says_that_the_paper_is_not_sewn() {

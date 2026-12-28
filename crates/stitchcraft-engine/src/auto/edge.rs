@@ -433,7 +433,7 @@ mod tests {
         let at = |x: f64| Point::new(x, 0.0).unwrap();
         let ring =
             [Piece { ends: [at(0.0), at(4.0)], inward: (0.0, 1.0), by: 0.1 }, Piece { ends: [at(4.0), at(0.0)], inward: (0.0, -1.0), by: 0.0 }];
-        assert_eq!(joined(&ring).iter().map(|p| (p.x(), p.y())).collect::<Vec<_>>(), [(0.0, 0.05), (4.0, 0.05), (0.0, 0.05)]);
+        assert_eq!(joined(&ring, false).iter().map(|p| (p.x(), p.y())).collect::<Vec<_>>(), [(0.0, 0.05), (4.0, 0.05), (0.0, 0.05)]);
     }
 
     /// `REQ-AUTO-270`: a hair that is the whole area is kept, and one beside a wider part is left out.
@@ -442,7 +442,7 @@ mod tests {
         let hair: &[(f64, f64)] = &[(0.0, 0.0), (HAIR / 2.0, 0.0), (HAIR / 2.0, 12.0), (0.0, 12.0)];
         let wide: &[(f64, f64)] = &[(5.0, 0.0), (9.0, 0.0), (9.0, 12.0), (5.0, 12.0)];
         let kept =
-            |rings: &[&[(f64, f64)]]| moved(&part(rings), (0.1, false), |_, _| Ok(true), &mut Budget::default().meter()).unwrap().unwrap().len();
+            |rings: &[&[(f64, f64)]]| moved(&part(rings), (false, false), |_, _| Ok(0.0), &mut Budget::default().meter()).unwrap().unwrap().len();
         assert_eq!([kept(&[hair]), kept(&[wide]), kept(&[hair, wide])], [1, 1, 1]);
     }
 

@@ -443,8 +443,8 @@ macro_rules! auto_codes {
         /// between them. `stitch plan` plans a picture both ways where 15 mm of loose thread or more would show, and keeps the
         /// way that shows less. The message gives both lengths. Letters and thin details stay on top.
         ///
-        /// Nothing needs doing. To have the details sew after the area, set `auto_details_last` to `false` on the lowest shape,
-        /// or run `stitch plan --set auto_details_last=false`.
+        /// Nothing needs doing. To have the details sew after the area, run `stitch plan --set auto_details_first=false`. To
+        /// sew the document that `--traced` wrote in the same order, set `auto_details_first` to `true`.
         AutoDetailsFirst = "SC-I0934", Info, "Details sewn first";
         } }
     };

@@ -6,16 +6,15 @@
 //! more often. An area sewn later can also cover a colour that the picture needs. So both are planned, and [`crate::loose`]
 //! measures which of them shows less thread, and whether the colours stay.
 //!
-//! The second plan costs as much as the first, which an export inside VectorCraft has no room for. [`super::plan`] is planned once,
-//! and [`super::plan_tidy`] is for a caller that can wait.
+//! The second plan costs as much as the first, which an export inside VectorCraft has no room for. So [`super::plan`] goes by the
+//! setting `auto_details_first` alone, and [`super::plan_tidy`] is for a caller that can wait: `stitch plan` with a picture.
 
 use stitchcraft_core::{Budget, Code, Diagnostic};
 use stitchcraft_plan::{MachineProfile, TrimSupport};
 
-use super::again::Again;
-use super::{MOST_CHANGES, PlanOutcome, planned_again};
-use crate::auto::DETAILS_LAST;
-use crate::design::Design;
+use super::{MOST_CHANGES, PlanOutcome, plan};
+use crate::auto::{DETAILS_FIRST, DETAILS_LAST};
+use crate::design::{Design, Element};
 use crate::loose;
 
 /// The least loose thread that shows, in millimetres, for the design to be planned a second time, and the least that the second plan
@@ -31,27 +30,23 @@ const KEPT: f64 = 2.0 / 3.0;
 
 /// `first`, the plan of `design`, or its plan with the details sewn first where that shows less loose thread and the thread
 /// changes no more often, but for up to [`MOST_CHANGES`], and each thread shows where it did ([`KEPT`]); `SC-I0934` says so. A machine that cuts its jumps leaves none, and a design whose
-/// lowest automatic shape sets `auto_details_last` has its order.
+/// lowest automatic shape sets `auto_details_first` or `auto_details_last` has its order.
 pub(super) fn tidier(first: PlanOutcome, design: &Design, profile: &MachineProfile, budget: &Budget) -> PlanOutcome {
     let lowest = design.elements().iter().find(|element| element.automatic);
-    if profile.trims != TrimSupport::None || lowest.is_none_or(|element| element.params.get(DETAILS_LAST).is_some()) {
+    let told = |element: &Element| [DETAILS_FIRST, DETAILS_LAST].iter().any(|key| element.params.get(key).is_some());
+    if profile.trims != TrimSupport::None || lowest.is_none_or(told) {
         return first;
     }
     let shown = |outcome: &PlanOutcome| outcome.plan.as_ref().and_then(|plan| loose::shown(plan, &mut budget.meter()).ok());
     let Some(before) = shown(&first).filter(|shown| *shown >= LEAST) else { return first };
-    let mut again = Again::default();
-    again.order.details_first = true;
-    let mut second = planned_again(design, profile, budget, again);
+    let mut second = plan(&design.clone().automatic_with(&[(DETAILS_FIRST.to_string(), "true".to_string())]), profile, budget);
     let changes = |outcome: &PlanOutcome| outcome.plan.as_ref().map_or(0, |plan| plan.stats().color_changes);
     let Some(after) = shown(&second) else { return first };
     if !saves(before, after) || changes(&second) > changes(&first).max(MOST_CHANGES) {
         return first;
     }
-    let alike = match (&first.plan, &second.plan) {
-        (Some(first), Some(second)) => loose::kept(first, second, &mut budget.meter()).is_ok_and(|kept| kept >= KEPT),
-        _ => false,
-    };
-    if !alike {
+    let alike = |first: &PlanOutcome| loose::kept(first.plan.as_ref()?, second.plan.as_ref()?, &mut budget.meter()).ok();
+    if alike(&first).is_none_or(|kept| kept < KEPT) {
         return first;
     }
     let message = format!(

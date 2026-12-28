@@ -20,6 +20,10 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.139: eyes, noses and marks of a picture sew before the area round them where that hides loose thread
+  ([design](docs/src/design/image-to-embroidery.md#details-sewn-first), `REQ-AUTO-274`). `stitch plan` plans a picture both ways and
+  keeps the plan that shows less, when each thread still shows where it did, and `SC-I0934` says so. Of 108 pictures 17 change.
+  Small letters and thin lines stay on top. The new setting `auto_details_first` does the same for a document.
 - M13.132: fewer jump threads show ([design](docs/src/design/image-to-embroidery.md#runs-in-place-of-jumps), `REQ-AUTO-053`). Where
   nothing sewn later hides a way from one shape to the next, and the jump thread would lie on another colour or on bare fabric, the
   needle now goes round on stitches of its own colour. On 70 pictures 17,267 mm of loose thread shows for 17,758, and none is worse.
