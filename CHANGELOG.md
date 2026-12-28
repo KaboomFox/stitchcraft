@@ -20,6 +20,9 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M2.18: an extension that adds `stitch mcp` to Claude's desktop app, one file for macOS and one for Windows, built by
+  `cargo xtask extension` and the `extension` workflow. It asks for 2 folders and has VectorCraft's command line inside,
+  which traces pictures. The server's new tool `folders` lists the designs an agent may read (`REQ-CLI-055`).
 - M2.13: `stitch mcp` serves an AI agent over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-054`). Its tools are
   `stitch`'s commands, and an answer has the command's report and a picture of the stitches. The agent reads and
   writes only in the folders named when it is started, and can't choose a program to run.

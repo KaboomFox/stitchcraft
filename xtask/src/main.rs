@@ -28,6 +28,7 @@ mod deviations;
 mod docs;
 mod docs_audit;
 mod examples;
+mod extension;
 mod figures;
 mod filesize;
 mod join;
@@ -171,6 +172,16 @@ enum Command {
         /// Raise the floors to today's coverage
         #[arg(long)]
         record: bool,
+    },
+    /// Write the folder that is packed into the extension for Claude's desktop app
+    Extension {
+        /// The system it is for
+        platform: extension::Platform,
+        /// `stitch`, built for that system
+        #[arg(long)]
+        stitch: PathBuf,
+        /// The folder to write, which must not exist
+        out: PathBuf,
     },
     /// Add up cargo-mutants results against conformance/mutation.toml
     Mutants {
@@ -345,6 +356,7 @@ fn run(command: Command) -> Result<(), String> {
         Command::Shots { check, vectorcraft } => shots::run(check, vectorcraft),
         Command::Api { check } => api::run(check),
         Command::Coverage { record } => coverage::run(record),
+        Command::Extension { platform, stitch, out } => extension::run(platform, &stitch, &out),
         Command::Mutants { record, changed, dirs } => mutants::run(record, changed, &dirs),
         Command::Perf { record, pictures } => perf::run(record, pictures),
         Command::Likeness { record, pictures } => likeness::run(record, pictures),

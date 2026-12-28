@@ -6,7 +6,8 @@
 //!
 //! **Tools are commands.** Each tool is a command of `stitch`, made from the grammar that parses it ([`tools`]).
 //! A call becomes a command line, `clap` parses it as it parses a person's, and the command runs as it always does. So a new command or
-//! option is a tool as soon as it exists, and nothing sews differently through the server. The answer is what the command prints, its
+//! option is a tool as soon as it exists, and nothing sews differently through the server. One tool is no command: [`folders`] says which
+//! files there are. The answer is what the command prints, its
 //! JSON report ([`super::report`]) and a picture of the machine file.
 //!
 //! **What an agent can reach.** It reads files only in the folders `--read-root` names, and writes only in those
@@ -30,6 +31,7 @@ use super::{Outcome, Status};
 use crate::cli::McpArgs;
 use crate::files;
 
+pub mod folders;
 pub mod tools;
 
 use tools::{Refused, Tool};
@@ -53,7 +55,7 @@ const INVALID_PARAMS: i64 = -32602;
 /// What an agent is told of the server when it connects.
 const INSTRUCTIONS: &str = "StitchCraft plans machine embroidery. Plan a design with the plan tool: its answer has the machine file's size, \
      stitches and threads, everything said about the design, and a picture of how it sews. Look at the picture before you say the \
-     design is good. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
+     design is good. The folders tool lists the files there are and where you may write. The describe tool lists the embroidery parameters and the machines, and explain says what a diagnostic code means. \
      Give paths in full.";
 
 /// The folders and the program a call may use.
@@ -154,9 +156,13 @@ fn answered(line: &[u8], tools: &[Tool], reach: &Reach) -> Option<Value> {
             )
         }
         "ping" => success(id, &json!({})),
-        "tools/list" => success(id, &json!({ "tools": tools.iter().map(Tool::json).collect::<Vec<_>>() })),
+        "tools/list" => success(id, &json!({ "tools": std::iter::once(folders::json()).chain(tools.iter().map(Tool::json)).collect::<Vec<_>>() })),
         "tools/call" => {
             let params = &message["params"];
+            if params["name"] == folders::NAME {
+                let listed = folders::listed(reach);
+                return Some(success(id, &json!({ "content": [text(&listed.to_string())], "structuredContent": listed, "isError": false })));
+            }
             match params["name"].as_str().and_then(|name| tools.iter().find(|tool| tool.name == name)) {
                 Some(tool) => success(id, &called(tool, &params["arguments"], reach)),
                 None => failure(id, INVALID_PARAMS, &format!("There is no tool {}.", params["name"])),
