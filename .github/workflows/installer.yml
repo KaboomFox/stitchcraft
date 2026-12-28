@@ -77,7 +77,10 @@ jobs:
           fi
           ls -l built
       - name: Put the folder together
-        run: cargo xtask installer "${{ matrix.platform }}" --stitch built/stitch* --app built/stitchcraft-app* packed
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          SUFFIX: ${{ matrix.platform == 'windows' && '.exe' || '' }}
+        run: cargo xtask installer "$PLATFORM" --stitch "built/stitch$SUFFIX" --app "built/stitchcraft-app$SUFFIX" packed
       - name: Make the disk
         if: runner.os == 'macOS'
         run: |
