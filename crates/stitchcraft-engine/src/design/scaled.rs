@@ -94,9 +94,12 @@ mod tests {
             subpaths: vec![Subpath { start: p(x * k, y * k), segments: vec![Segment::Line(p((x + 8.0) * k, (y + 4.0) * k))], closed: false }],
         };
         let width = Mm::new(1.5 * k).unwrap();
-        let wide = |path: Path| match Shape::stroke(path) {
-            Shape::Stroke { path, join, cap, .. } => Shape::Stroke { path, width, join, cap },
-            fill => fill,
+        let wide = |path: Path| {
+            let mut stroke = Shape::stroke(path);
+            if let Shape::Stroke { width: drawn, .. } = &mut stroke {
+                *drawn = width;
+            }
+            stroke
         };
         let element = |id: &str, shape: Shape| Element {
             id: ElementId::new(id).unwrap(),

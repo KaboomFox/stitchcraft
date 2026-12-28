@@ -135,6 +135,7 @@ mod tests {
         assert_eq!(sides(&resized(bar(), &[&as_asked("hoop")], &[]).unwrap()), [129.0, 32.25]);
         assert_eq!(sides(&resized(bar(), &[&as_asked("Hoop")], &["90"]).unwrap()), [179.0, 44.75], "on its side");
         assert_eq!(sides(&resized(bar(), &[&as_asked("hoop")], &["180"]).unwrap()), [129.0, 32.25], "upside down");
+        assert_eq!(sides(&resized(bar(), &["129x5"], &[]).unwrap()), [20.0, 5.0], "as large as the room is tall");
         assert_eq!(sides(&resized(bar(), &[], &[]).unwrap()), [40.0, 10.0]);
         for refused in ["0", "-5", "big", "inf", "NaN", ""] {
             assert!(Size::read(refused).is_err(), "{refused}");
