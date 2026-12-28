@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod look;
 mod screens;
 mod stitch;
 
@@ -50,10 +51,10 @@ fn stick() -> Option<PathBuf> {
 }
 
 fn main() -> eframe::Result {
-    let viewport = egui::ViewportBuilder::default().with_title("StitchCraft").with_inner_size([1000.0, 860.0]).with_min_inner_size([760.0, 640.0]);
+    let viewport = egui::ViewportBuilder::default().with_title("StitchCraft").with_inner_size([1180.0, 800.0]).with_min_inner_size([900.0, 640.0]);
     let options = eframe::NativeOptions { viewport, ..Default::default() };
     if let Some(folder) = std::env::var_os("STITCHCRAFT_SCREENS") {
-        return screens::take(options, PathBuf::from(folder));
+        return screens::take(eframe::NativeOptions { persist_window: false, ..options }, PathBuf::from(folder));
     }
     eframe::run_native(
         "StitchCraft",

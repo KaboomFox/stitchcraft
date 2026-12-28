@@ -14,7 +14,7 @@ save it for the machine. VectorCraft asks too much of them, and so does a comman
 
 ## Decision
 
-1. **The app is no editor.** It has 4 steps, one at a time: machine, picture, look, save. Whoever wants to change a design opens it
+1. **The app is no editor.** A person picks the hoop once, then opens a picture, looks at it sewn and saves it. Whoever wants to change a design opens it
    in VectorCraft.
 2. **It runs `stitch` and links nothing of the engine.** It reads the reports of M2.10. The files it saves are those of the command line,
    and a design that breaks `stitch` leaves the window standing.

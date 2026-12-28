@@ -20,8 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
-- M16.1: a simple app, `app/`, for people who don't get on well with computers. Its 4 steps lead from the
-  machine and a picture to the file on a USB stick ([ADR-0022](docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)). It runs
+- M16.1: a simple app, `app/`, for people who don't get on well with computers. It opens a picture or one
+  of our designs, shows it sewn as large as the window, and saves it to a USB stick ([ADR-0022](docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)). It runs
   `stitch`, whose reports now give each thread's colour in words too.
 - M2.18: an extension that adds `stitch mcp` to Claude's desktop app, one file for macOS and one for Windows, built by
   `cargo xtask extension` and the `extension` workflow. It asks for 2 folders and has VectorCraft's command line inside,
