@@ -15,7 +15,7 @@
     "bytes": 6690,
     "format": "PES (#PES0001)",
     "path": "conformance/golden/plans/patch.pes",
-    "sha256": "487060b5551385490b19acd3bb16f91db165cffcf0b1055b1aaad1f9361668d6"
+    "sha256": "9f86b205eff1698ad035e95c98884059f8b6d40926d5afce7074ae2a270530ea"
   },
   "hoops": [
     "brother-pe800-5x7",
@@ -73,10 +73,10 @@
       "words": "Red"
     },
     {
-      "color": "#0b3d91",
-      "name": "Ultramarine",
+      "color": "#0e1f7c",
+      "name": "Prussian Blue",
       "stop": false,
-      "words": "Ultramarine"
+      "words": "Prussian Blue"
     },
     {
       "color": "#2f7e20",

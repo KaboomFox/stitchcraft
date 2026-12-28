@@ -91,7 +91,7 @@ fn through_pes(plan: &StitchPlan) -> StitchPlan {
 /// The threads of one colour in these plans are one thread.
 fn as_pes_says(plan: &StitchPlan) -> Scene {
     let entries = plan.color_entries();
-    let assigned = BROTHER_PEC.assign(entries.iter().map(|entry| entry.thread)).unwrap();
+    let assigned = BROTHER_PEC.assign_plan(plan).unwrap();
     let shown: BTreeMap<Rgb, Rgb> = entries.iter().zip(&assigned.entries).map(|(entry, written)| (entry.thread.color, written.color)).collect();
     let mut scene = scene(&as_pes(plan));
     for hole in &mut scene.holes {

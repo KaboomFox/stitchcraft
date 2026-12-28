@@ -38,6 +38,11 @@ What a user can do with this version, before its first release. The entries belo
   profiles, each from the registry the program goes by. `stitch --help` lists the exit statuses one to a line.
   Every other command takes `--report OUT.json` (`REQ-CLI-051`), which `stitch plan`, `stitch inspect` and `stitch font sample`
   had. When a design or a file has errors, the report says why, also for a file `stitch inspect` can't read.
+- M13.140: a PES file names each thread by a Brother colour that looks more like it (`REQ-THREAD-002`,
+  [design](docs/src/design/data-model.md#threads-and-palettes)). Dark reds are no longer named by fuchsias, and pure
+  blue no longer by Purple, and the thread that sews most goes first where 2 want one name. On 108 pictures the stitching named by a
+  clearly other hue falls from 6.9 % to 0.9 %. The stitches stay the same. New: `Palette::assign_plan`, which weighs the
+  threads of a plan. Golden files: `plans/patch.pes` and `plans/strokes.pes`, whose thread names change and nothing else.
 - M13.139: eyes, noses and marks of a picture sew before the area round them where that hides loose thread
   ([design](docs/src/design/image-to-embroidery.md#details-sewn-first), `REQ-AUTO-274`). `stitch plan` plans a picture both ways and
   keeps the plan that shows less, when each thread still shows where it did, and `SC-I0934` says so. Of 108 pictures 17 change.

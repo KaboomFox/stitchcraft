@@ -23,7 +23,7 @@ fn round_trip(plan: &StitchPlan, format: FormatId) -> StitchPlan {
 
 /// The Brother palette index of every thread the machine asks for (REQ-THREAD-002).
 fn pec_threads(plan: &StitchPlan) -> Vec<u8> {
-    BROTHER_PEC.assign(plan.color_entries().iter().map(|e| e.thread)).unwrap().entries.iter().map(|e| e.index).collect()
+    BROTHER_PEC.assign_plan(plan).unwrap().entries.iter().map(|e| e.index).collect()
 }
 
 #[test]

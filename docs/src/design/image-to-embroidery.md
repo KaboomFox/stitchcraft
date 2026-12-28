@@ -8325,10 +8325,9 @@ threads: the kept ones, and with them those that bring the photo nearest. The ph
 
 **The thread's identity is the wanted colour.** The plan, its preview, its report and the printed list keep
 it. A PES file has room for one of the machine's entries for each thread. The machine's screen shows the nearest of
-those, and each thread gets an entry of its own ([data model](data-model.md)). An entry more than 20
-more colourful than the thread, in CIELAB's chroma, counts 0.5 further for each step past that. CIEDE2000
-alone names a grey by a vivid entry of its lightness. On 12 photos the area named much too vivid fell from
-11.9 % to 0.5 %. The list gives each thread's own colour in plain words and as `#rrggbb`, and the screen's name
+those, and each thread gets an entry of its own ([data model](data-model.md)). An entry much more
+colourful than the thread, paler or of another hue counts as further from it, since CIEDE2000 alone names a grey by a
+vivid entry of its lightness and a dark red by a fuchsia. The list gives each thread's own colour in plain words and as `#rrggbb`, and the screen's name
 beside it (`REQ-THREAD-004`).
 
 **What it doesn't do.** A small colour that nothing near it shares can still lose its thread: of 2,802 on the 73
