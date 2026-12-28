@@ -59,6 +59,32 @@ impl Lab {
         math::hypot(self.a, self.b)
     }
 
+    /// How deep its colour is: its chroma beside its lightness, about 0 for a grey, a white or a pastel and 1 for a strong red or
+    /// navy. Of 2 reds of one chroma, the lighter is the paler, and looks pink.
+    pub fn depth(self) -> f64 {
+        self.chroma() / (self.l + 25.0)
+    }
+
+    /// How far apart the hues of 2 colours are, 0 where either is grey. It is measured in Oklab (B. Ottosson, 2020), whose hues are
+    /// more even than CIELAB's from blue to purple, in steps about as large as CIELAB's.
+    pub fn hue_apart(self, other: Lab) -> f64 {
+        let ([a, b], [c, d]) = (self.even(), other.even());
+        // Twice the chord of the angle between them, at the mean of their chromas: 2√(C₁C₂)·sin(Δh/2).
+        (2.0 * (math::hypot(a, b) * math::hypot(c, d) - (a * c + b * d))).max(0.0).sqrt()
+    }
+
+    /// Its green to red and its blue to yellow in Oklab, 400 times as large.
+    fn even(self) -> [f64; 2] {
+        let fy = (self.l + 16.0) / 116.0;
+        let [x, y, z] = [fy + self.a / 500.0, fy, fy - self.b / 200.0].map(lab_f_back);
+        let (x, z) = (x * WHITE[0], z * WHITE[2]);
+        let l = math::cbrt(0.818_933_010_1 * x + 0.361_866_742_4 * y - 0.128_859_713_7 * z);
+        let m = math::cbrt(0.032_984_543_6 * x + 0.929_311_871_5 * y + 0.036_145_638_7 * z);
+        let s = math::cbrt(0.048_200_301_8 * x + 0.264_366_269_1 * y + 0.633_851_707_0 * z);
+        [1.977_998_495_1 * l - 2.428_592_205_0 * m + 0.450_593_709_9 * s, 0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766_0 * s]
+            .map(|v| 400.0 * v)
+    }
+
     /// Whether plain paper may have this colour: white, cream or light grey. Whether a picture's ground is its paper is the
     /// digitizer's to find, of a flat drawing's shapes and of a photo's pixels, and both go by this.
     pub fn is_paper(self) -> bool {

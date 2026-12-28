@@ -14,7 +14,10 @@
 //!
 //! The entry is only the name a machine's screen shows. The thread keeps its own colour everywhere else, and
 //! [`words`] say it in plain words. CIEDE2000 forgives a grey thread a vivid entry of its lightness, and a person
-//! doesn't, so an entry much more colourful than the thread counts as further from it (`VIVID`).
+//! doesn't, so an entry much more colourful than the thread counts as further from it (`VIVID`). It also takes a dark red for
+//! near to a fuchsia, a blue to a purple and a strong red to a pink, so an entry of another hue (`TURNED`) or a paler one
+//! (`PALE`) counts as further too. And the entries of a plan's threads go by how much of it each sews
+//! ([`Palette::assign_plan`]): a few stitches don't take White from a white ground.
 //!
 //! A palette's threads are also written as a GIMP palette ([`Palette::gpl`]), for VectorCraft's Image Trace
 //! to trace a picture in them.
@@ -33,6 +36,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use stitchcraft_core::{Budget, Exhausted, Meter};
 
+use crate::plan::StitchPlan;
 use crate::profile::PaletteId;
 use crate::thread::{Rgb, Thread};
 use color::{Lab, ciede2000};
@@ -67,18 +71,36 @@ pub struct Assigned {
 /// The CIEDE2000 difference above which a thread looks unlike the entry it is written as: a person sees
 /// another colour, not another shade (`SC-W0607`). On the repository's designs and the review drawings,
 /// every thread further than 13 from its entry looks another colour beside it, pure blue named Purple at
-/// 13.7 the nearest, and every thread nearer a shade of it, #B02A2A named Red at 12.3 the furthest.
+/// 13.7, as it was before M13.140, the nearest, and every thread nearer a shade of it, #B02A2A named Red at 12.3 the furthest.
 pub const FAR: f64 = 13.0;
 
-/// How much more colourful than a thread, in CIELAB's chroma, its entry may be before it counts as further from it.
-const VIVID: f64 = 20.0;
+/// How much more colourful than a thread, in CIELAB's chroma, its entry may be before it counts as further from it: this, or
+/// the thread's own chroma where that is more.
+const VIVID: f64 = 15.0;
 /// How much further it then counts for each step of chroma more.
-const VIVID_COST: f64 = 0.5;
+const VIVID_COST: f64 = 0.75;
+
+/// How much paler than a thread ([`Lab::depth`]) its entry may be before it counts as further from it.
+const PALE: f64 = 0.05;
+/// How much further it then counts for each whole step of depth less.
+const PALE_COST: f64 = 30.0;
+/// How far the entry's hue may lie from the thread's ([`Lab::hue_apart`]) before it counts as further from it.
+const TURNED: f64 = 5.0;
+/// How much further it then counts for each step of hue.
+const TURNED_COST: f64 = 0.85;
+
+/// The share of a design's stitching that every thread counts for in the total, beside the share it sews: the entries of 2
+/// threads that sew next to nothing still go to the nearer.
+const SPECK: f64 = 0.02;
 
 /// How far the entry of colour `entry` is from the thread of colour `thread` when an entry is chosen for it: their
-/// CIEDE2000 difference, and [`VIVID_COST`] for each step the entry is more than [`VIVID`] more colourful.
+/// CIEDE2000 difference, and more where the entry is much more colourful, paler or of another hue.
 fn unlike(thread: Lab, entry: Lab) -> f64 {
-    ciede2000(thread, entry) + VIVID_COST * (entry.chroma() - thread.chroma() - VIVID).max(0.0)
+    let more = entry.chroma() - thread.chroma();
+    ciede2000(thread, entry)
+        + VIVID_COST * (more - VIVID.max(thread.chroma())).max(0.0)
+        + PALE_COST * (thread.depth() - entry.depth() - PALE).max(0.0)
+        + TURNED_COST * (thread.hue_apart(entry) - TURNED).max(0.0)
 }
 
 /// A table of thread colours.
@@ -126,8 +148,8 @@ impl Palette {
 
     /// The entries `threads` are written as, one for each, in order (REQ-THREAD-002). A thread that is an
     /// entry ([`Palette::entry_of`]) is written as that entry. The others get the entries matching may pick:
-    /// different threads different entries, those whose CIEDE2000 differences, with what a much more colourful
-    /// entry counts further (`VIVID`), add up to the least (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
+    /// different threads different entries, those whose CIEDE2000 differences, with what a much more colourful, a paler or
+    /// a turned entry counts further, add up to the least (the module `least`). Equal threads, of one colour and name, share an entry. With more threads than entries
     /// left, the entries go to the nearest pairs first, ties to the thread that comes first, then to the
     /// lower index, and each thread left is written as its nearest entry, which another thread has too.
     ///
@@ -135,11 +157,36 @@ impl Palette {
     /// work runs past [`Budget::DEFAULT`], which no palette of 64 entries comes near. Costs a colour
     /// difference for each different thread and each entry matching may pick, and the assignment's steps.
     pub fn assign<'t>(&self, threads: impl IntoIterator<Item = &'t Thread>) -> Option<Assigned> {
-        self.assign_within(threads, &mut Budget::DEFAULT.meter()).ok().flatten()
+        self.assign_within(threads, Vec::new, &mut Budget::DEFAULT.meter()).ok().flatten()
     }
 
-    /// [`Palette::assign`], charging `meter`.
-    fn assign_within<'t>(&self, threads: impl IntoIterator<Item = &'t Thread>, meter: &mut Meter) -> Result<Option<Assigned>, Exhausted> {
+    /// The entries the threads of `plan` are written as, one for each of its colour entries ([`StitchPlan::color_entries`]):
+    /// [`Palette::assign`], with each thread's difference counted by how much of the design it sews (REQ-THREAD-002).
+    /// So where 2 threads want one entry, a few stitches don't take it from a thread that fills the design.
+    pub fn assign_plan(&self, plan: &StitchPlan) -> Option<Assigned> {
+        let entries = plan.color_entries();
+        let lengths = || {
+            let mut blocks = vec![0.0; plan.blocks.len()];
+            for stitch in plan.sewn_stitches() {
+                if let Some(sum) = blocks.get_mut(stitch.block) {
+                    *sum += stitch.length();
+                }
+            }
+            // A block's stitching counts at its first entry. The entries of its stops have the same thread.
+            let mut blocks = blocks.into_iter();
+            entries.iter().map(|entry| if entry.stop { 0.0 } else { blocks.next().unwrap_or_default() }).collect()
+        };
+        self.assign_within(entries.iter().map(|entry| entry.thread), lengths, &mut Budget::DEFAULT.meter()).ok().flatten()
+    }
+
+    /// [`Palette::assign`] for threads that sew `lengths`, in their order, charging `meter`. The lengths are asked for only
+    /// where 2 threads have one nearest entry: else each gets its nearest, however much it sews.
+    fn assign_within<'t>(
+        &self,
+        threads: impl IntoIterator<Item = &'t Thread>,
+        lengths: impl FnOnce() -> Vec<f64>,
+        meter: &mut Meter,
+    ) -> Result<Option<Assigned>, Exhausted> {
         // The different threads, by colour and name, in the order they first come, and the entry of each.
         let mut index: BTreeMap<(Rgb, Option<&str>), usize> = BTreeMap::new();
         let (mut order, mut distinct): (Vec<usize>, Vec<(&Thread, Option<&'static PaletteEntry>)>) = (Vec::new(), Vec::new());
@@ -162,10 +209,23 @@ impl Palette {
             let color = Lab::from_rgb(distinct.get(i).map_or(Rgb::new(0, 0, 0), |(thread, _)| thread.color));
             differences.push(choices.iter().map(|&(_, lab)| unlike(color, lab)).collect());
         }
-        let costs: Vec<Vec<i64>> = differences.iter().map(|row| row.iter().map(|&d| least::cost(d)).collect()).collect();
+        let nearest = |row: &Vec<f64>| row.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1)).map(|(column, _)| column);
+        let wanted: BTreeSet<Option<usize>> = differences.iter().map(nearest).collect();
+        let mut sewn = vec![0.0; distinct.len()];
+        if wanted.len() < open.len() {
+            for (&i, length) in order.iter().zip(lengths()) {
+                if let Some(sum) = sewn.get_mut(i) {
+                    *sum += length;
+                }
+            }
+        }
+        let all: f64 = sewn.iter().sum();
+        let shares: Vec<f64> = open.iter().map(|&i| sewn.get(i).map_or(0.0, |&length| if all > 0.0 { length / all } else { 0.0 })).collect();
+        let costs: Vec<Vec<i64>> =
+            differences.iter().zip(&shares).map(|(row, share)| row.iter().map(|&d| least::cost(d * (share + SPECK))).collect()).collect();
         if let Some(mut columns) = least::least_total(&costs, choices.len(), meter)? {
             let colors: Vec<Rgb> = open.iter().filter_map(|&i| distinct.get(i).map(|(thread, _)| thread.color)).collect();
-            least::in_order(&mut columns, &costs, &colors);
+            least::in_order(&mut columns, &costs, &colors, &shares);
             for (&i, column) in open.iter().zip(columns) {
                 if let (Some((_, slot)), Some(&(entry, _))) = (distinct.get_mut(i), choices.get(column)) {
                     *slot = Some(entry);
@@ -216,7 +276,10 @@ fn nearest_pairs_first(
 
 #[cfg(test)]
 mod tests {
+    use stitchcraft_core::Point;
+
     use super::*;
+    use crate::{PlanBuilder, Provenance, Role};
 
     /// Spot checks against the published table (pyembroidery's PEC thread set).
     #[test]
@@ -275,11 +338,11 @@ mod tests {
     }
 
     #[test]
-    fn req_thread_002_distinct_threads_get_distinct_entries_the_nearest_pairs_first() {
-        // The nearest entry of both reds is Red, #ED171F, the second itself: it goes to the nearer, whatever
-        // the order, and the other takes its next nearest, Vermilion. So with White, #F0F0F0, and white.
-        assert_eq!(assigned(&[thread(0xD81B24), thread(0xED171F)]), [28, 5]);
-        assert_eq!(assigned(&[thread(0xED171F), thread(0xD81B24)]), [5, 28]);
+    fn req_thread_002_distinct_threads_get_distinct_entries() {
+        // The nearest entry of both reds is Red, #ED171F, the second itself. Vermilion is 7.4 from the second and further
+        // from the first, and of another hue, so the first is Red, whatever the order. White, #F0F0F0, keeps White.
+        assert_eq!(assigned(&[thread(0xD81B24), thread(0xED171F)]), [5, 28]);
+        assert_eq!(assigned(&[thread(0xED171F), thread(0xD81B24)]), [28, 5]);
         assert_eq!(assigned(&[thread(0xFFFFFF), thread(0xF0F0F0)]), [40, 29]);
         // Equal threads share their entry, and a thread alone gets its nearest.
         assert_eq!(assigned(&[thread(0xD81B24), thread(0x0A55A3), thread(0xD81B24)]), [5, 2, 5]);
@@ -291,27 +354,123 @@ mod tests {
 
     #[test]
     fn req_thread_002_two_threads_that_want_one_entry_get_the_least_total() {
-        // Both blues are nearest Sky Blue (32), the darker 8.4 from it and the lighter 13.0. Given to the
-        // nearer pair first, it leaves the lighter Light Blue (53), 16.3 away. The least total gives the
-        // darker Electric Blue (59), 8.8 away, and the lighter Sky Blue, in either order.
-        assert_eq!(assigned(&[thread(0x2A6F97), thread(0x61A5C2)]), [59, 32]);
-        assert_eq!(assigned(&[thread(0x61A5C2), thread(0x2A6F97)]), [32, 59]);
-        let apart = BROTHER_PEC.assign(&[thread(0x2A6F97), thread(0x61A5C2)]).unwrap().differences;
-        assert_eq!(apart.iter().map(|d| (d * 10.0).round() / 10.0).collect::<Vec<_>>(), [8.8, 13.0]);
+        // Both blues are nearest Sky Blue (32). Given to the nearer pair first, it goes to the darker and leaves the lighter
+        // Light Blue (53), 20.3 away. The least total gives the darker Electric Blue (59), 10.4 away, and the lighter Sky
+        // Blue, in either order.
+        assert_eq!(assigned(&[thread(0x3C78AA), thread(0x3CA0D2)]), [59, 32]);
+        assert_eq!(assigned(&[thread(0x3CA0D2), thread(0x3C78AA)]), [32, 59]);
+        let apart = BROTHER_PEC.assign(&[thread(0x3C78AA), thread(0x3CA0D2)]).unwrap().differences;
+        assert_eq!(apart.iter().map(|d| (d * 10.0).round() / 10.0).collect::<Vec<_>>(), [10.4, 9.6]);
     }
 
     #[test]
     fn req_thread_002_a_grey_thread_is_not_named_by_a_vivid_entry_of_its_lightness() {
         // CIEDE2000 alone is nearest a blue, a teal and a red, each of far more chroma than the thread.
-        for (grey, vivid, named) in [(0x5B697F, "Cornflower Blue", "Pewter"), (0x55726B, "Teal Green", "Pewter"), (0x7B6069, "Amber Red", "Gray")] {
-            assert_eq!(BROTHER_PEC.nearest(Rgb::from_hex(grey)).unwrap().name, vivid);
-            assert_eq!(BROTHER_PEC.assign(&[thread(grey)]).unwrap().entries[0].name, named);
+        for (grey, vivid, named) in
+            [(0x5B697F, "Cornflower Blue", "Pewter"), (0x55726B, "Teal Green", "Peacock Blue"), (0x7B6069, "Amber Red", "Gray")]
+        {
+            assert_eq!((BROTHER_PEC.nearest(Rgb::from_hex(grey)).unwrap().name, name(grey)), (vivid, named));
         }
-        // The charge starts past VIVID, and is half a unit for each step of chroma more.
+        // The charge starts past VIVID, and is 0.75 for each step of chroma more. A grey has no hue to be turned from.
         let (thread, entry) = (Lab { l: 50.0, a: 0.0, b: 0.0 }, |a: f64| Lab { l: 50.0, a, b: 0.0 });
-        assert_eq!(unlike(thread, entry(20.0)), ciede2000(thread, entry(20.0)));
-        assert_eq!(unlike(thread, entry(30.0)), ciede2000(thread, entry(30.0)) + 5.0);
-        assert_eq!(unlike(entry(30.0), thread), ciede2000(entry(30.0), thread));
+        assert_eq!(unlike(thread, entry(15.0)), ciede2000(thread, entry(15.0)));
+        assert_eq!(unlike(thread, entry(25.0)), ciede2000(thread, entry(25.0)) + 7.5);
+        // A thread of more chroma than VIVID may get an entry of twice its own.
+        let more = |to: f64| unlike(entry(40.0), entry(to)) - ciede2000(entry(40.0), entry(to));
+        assert!(more(80.0).abs() < 1e-9 && (more(90.0) - 7.5).abs() < 1e-9, "{} {}", more(80.0), more(90.0));
+    }
+
+    /// The name of the entry a thread of colour `rgb` alone is written as.
+    fn name(rgb: u32) -> &'static str {
+        BROTHER_PEC.assign(&[thread(rgb)]).unwrap().entries[0].name
+    }
+
+    #[test]
+    fn req_thread_002_a_colour_keeps_its_hue() {
+        // CIEDE2000 alone names dark reds by a fuchsia, a blue by a purple and a green by a pale mint.
+        for (color, other, named) in [
+            (0xA12030, "Dark Fuchsia", "Red"),
+            (0x78141E, "Dark Fuchsia", "Red"),
+            (0x0000FF, "Purple", "Prussian Blue"),
+            (0x00FF00, "Mint Green", "Leaf Green"),
+        ] {
+            assert_eq!((BROTHER_PEC.nearest(Rgb::from_hex(color)).unwrap().name, name(color)), (other, named));
+        }
+        // A turn of hue counts 0.85 a step past TURNED.
+        let (red, orange) = (Lab { l: 50.0, a: 40.0, b: 0.0 }, Lab { l: 50.0, a: 32.0, b: 24.0 });
+        let turned = red.hue_apart(orange);
+        assert!(turned > TURNED && (unlike(red, orange) - ciede2000(red, orange) - 0.85 * (turned - 5.0)).abs() < 1e-9, "{turned}");
+    }
+
+    #[test]
+    fn req_thread_002_a_deep_colour_is_not_named_by_a_paler_one() {
+        // Of 2 reds of one chroma and hue as far from the thread in lightness, the darker is the nearer: the lighter is pink.
+        let red = |l: f64| Lab { l, a: 50.0, b: 0.0 };
+        let far = |l: f64| unlike(red(50.0), red(l)) - ciede2000(red(50.0), red(l));
+        assert!(far(35.0).abs() < 1e-9);
+        // Its depth is 50 / 75 and the lighter's 50 / 90: 30 for each whole step of depth past PALE.
+        assert!((far(65.0) - 30.0 * (50.0 / 75.0 - 50.0 / 90.0 - 0.05)).abs() < 1e-9, "{}", far(65.0));
+    }
+
+    /// A plan that sews a line of each length, in mm, in each thread in turn, with a stop after each where `stops`.
+    fn lines(threads: &[(Thread, f64)], stops: bool) -> StitchPlan {
+        let mut b = PlanBuilder::new(threads[0].0.clone());
+        for (i, (thread, length)) in threads.iter().enumerate() {
+            if i > 0 {
+                b.change_thread(thread.clone());
+            }
+            let y = i as f64;
+            b.jump(Point::new(0.0, y).unwrap(), Provenance::plan(Role::Travel));
+            b.stitch(Point::new(0.0, y).unwrap(), Provenance::plan(Role::Top));
+            b.stitch(Point::new(*length, y).unwrap(), Provenance::plan(Role::Top));
+            if stops {
+                b.stop(None);
+            }
+        }
+        b.finish()
+    }
+
+    #[test]
+    fn req_thread_002_the_thread_that_sews_more_gets_the_entry_2_want() {
+        // Both whites want White, #F0F0F0. The one that sews more gets it, and the other is Warm Gray, in either order.
+        let (white, cream) = (thread(0xFFFFFF), thread(0xF4F4EE));
+        for stops in [false, true] {
+            let named = |a: (&Thread, f64), b: (&Thread, f64)| {
+                let entries = BROTHER_PEC.assign_plan(&lines(&[(a.0.clone(), a.1), (b.0.clone(), b.1)], stops)).unwrap().entries;
+                entries.iter().step_by(if stops { 2 } else { 1 }).map(|e| e.index).collect::<Vec<_>>()
+            };
+            assert_eq!(named((&white, 100.0), (&cream, 1.0)), [29, 40]);
+            assert_eq!(named((&white, 1.0), (&cream, 100.0)), [40, 29]);
+            assert_eq!(named((&cream, 1.0), (&white, 100.0)), [40, 29]);
+            // One that sews no length counts for the least there is.
+            assert_eq!(named((&white, 0.0), (&cream, 100.0)), [40, 29]);
+        }
+        // Of 2 threads of one colour, told apart by their names, too.
+        let (a, b) = (Thread::named(white.color, "a"), Thread::named(white.color, "b"));
+        assert_eq!(
+            BROTHER_PEC.assign_plan(&lines(&[(a, 1.0), (b, 9.0)], false)).unwrap().entries.iter().map(|e| e.index).collect::<Vec<_>>(),
+            [40, 29]
+        );
+        // The lengths are asked for only where 2 threads want one entry.
+        let asks = |threads: &[Thread]| {
+            let mut asked = false;
+            BROTHER_PEC
+                .assign_within(
+                    threads,
+                    || {
+                        asked = true;
+                        Vec::new()
+                    },
+                    &mut Budget::DEFAULT.meter(),
+                )
+                .unwrap()
+                .unwrap();
+            asked
+        };
+        assert!(asks(&[white.clone(), cream.clone()]) && !asks(&[white.clone(), thread(0xED171F)]) && !asks(&[white.clone(), white.clone()]));
+        // A plan that sews no length gives entries as the threads alone do.
+        let still = lines(&[(white.clone(), 0.0), (cream.clone(), 0.0)], false);
+        assert_eq!(BROTHER_PEC.assign_plan(&still), BROTHER_PEC.assign(&[white, cream]));
     }
 
     #[test]

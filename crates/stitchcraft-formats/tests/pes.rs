@@ -58,12 +58,12 @@ fn req_thread_002_distinct_threads_get_distinct_entries_and_read_back_as_threads
     // entry for both, they would read back as one block with a stop, and the machine would show Red twice.
     let reds = [Thread::new(Rgb::from_hex(0xD81B24)), Thread::new(Rgb::from_hex(0xED171F))];
     let bytes = pes(&blocks(&reds, &[0.0, 5.0]));
-    assert_eq!(indices(&bytes), [28, 5], "the nearer takes Red, the other its next nearest, Vermilion");
+    assert_eq!(indices(&bytes), [5, 28], "the least total: Vermilion is nearer the second than the first");
     let back = decode(&bytes).unwrap().plan;
     assert_eq!((back.blocks.len(), back.stats().stops), (2, 0));
     // Equal threads share their entry: a change to the same thread is a stop in PES.
     let again = [reds[0].clone(), reds[1].clone(), reds[0].clone()];
-    assert_eq!(indices(&pes(&blocks(&again, &[0.0, 5.0, 10.0]))), [28, 5, 28]);
+    assert_eq!(indices(&pes(&blocks(&again, &[0.0, 5.0, 10.0]))), [5, 28, 5]);
 }
 
 #[test]

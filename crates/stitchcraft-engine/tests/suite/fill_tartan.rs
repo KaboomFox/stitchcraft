@@ -247,7 +247,7 @@ fn req_fill_trt_006_a_colour_of_the_element_s_own_sews_in_the_element_s_own_thre
     let plan = planned(vec![element]).plan.unwrap();
     let threads: Vec<&Thread> = plan.blocks.iter().map(|block| &block.thread).collect();
     assert_eq!(threads, [&navy, &Thread::new(RED), &navy]);
-    let entries = BROTHER_PEC.assign(plan.color_entries().iter().map(|entry| entry.thread)).unwrap().entries;
+    let entries = BROTHER_PEC.assign_plan(&plan).unwrap().entries;
     assert_eq!(entries.first().map(|e| e.index), entries.last().map(|e| e.index));
 }
 

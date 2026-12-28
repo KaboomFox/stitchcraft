@@ -1,12 +1,12 @@
 $ stitch inspect patch.pes --profile brother-pe800-5x7 --report patch.json
 patch.pes · PES (#PES0001) · "patch"
-  sha256    487060b5551385490b19acd3bb16f91db165cffcf0b1055b1aaad1f9361668d6
+  sha256    9f86b205eff1698ad035e95c98884059f8b6d40926d5afce7074ae2a270530ea
   size      50.0 × 54.0 mm
   stitches  2483 stitches, 5 jumps, 4 trims, 3 colour changes, 0 stops
   trims     the machine makes none of them: cut the jump threads by hand
   extent    x -25.0 to 25.0 mm, y -27.0 to 27.0 mm from where the machine starts
   threads   1. Red (#ed171f), shown as Brother PEC 5 "Red"
-            2. Ultramarine (#0b3d91), shown as Brother PEC 21 "Ultramarine"
+            2. Prussian Blue (#0e1f7c), shown as Brother PEC 1 "Prussian Blue"
             3. Moss Green (#2f7e20), shown as Brother PEC 56 "Moss Green"
             4. Deep Gold (#e8a900), shown as Brother PEC 11 "Deep Gold"
   profile   brother-pe800-5x7 (Brother PE800 with its 5 × 7 in hoop)

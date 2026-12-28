@@ -402,26 +402,49 @@ of Sharma, Wu & Dalal (2005). `Lab::is_paper` says whether plain paper may have 
 drawing's alike ([the paper round a picture](image-to-embroidery.md#the-paper-round-a-picture)). Entries that are not threads (Brother's applique steps 62 to 64) are never
 matched. A format that names threads by entries gives a design's threads theirs together
 (`Palette::assign`, REQ-THREAD-002). A thread read from such a file gets its own ([formats](formats.md),
-PES). The other threads get different entries, those whose CIEDE2000 differences add up to the least (M1.11).
+PES). The other threads get different entries, those whose differences add up to the least (M1.11).
 Given to the nearest pairs first, as before M1.11, an entry 2 threads want went to the nearer one, and the
-other could end far from its colour: of 2 blues, the lighter was named Silver, 18.0 away. An entry much more
-colourful than the thread counts as further from it (`VIVID`,
-[a photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours)).
+other could end far from its colour: of 2 blues, the lighter was named Silver, 18.0 away.
+
+**Which entry looks like a thread** (M13.140). The palette has few dark or dull colours, so many threads are far from
+every entry, and there CIEDE2000 alone chooses badly. It named dark reds Dark Fuchsia, pure blue Purple, strong greens
+Mint Green and greys by a vivid colour of their lightness. A person forgives a wrong lightness before a wrong hue. So an
+entry counts as further from the thread, beyond its CIEDE2000 difference, in 3 cases:
+
+| The entry is | Counted from | For each step past that |
+|---|---|---|
+| much more colourful (`VIVID`) | 15 in CIELAB's chroma, or the thread's own chroma where that is more | 0.75 |
+| of another hue (`TURNED`) | 5, measured in Oklab, whose blues don't turn purple as CIELAB's do | 0.85 |
+| paler (`PALE`) | 0.05 of depth, the chroma divided by the lightness and 25 | 30 for a whole step |
+
+A lighter red of the same chroma looks pink, which is what the third case is for.
+
+**How much each thread sews** counts too (`Palette::assign_plan`). In the total, a thread's difference counts by its share
+of the length sewn, and 2 % more, so that 2 specks still go by their colours. Before, each thread counted alike. The few
+stitches of a pale grey took White, and the white of a car maker's rings was named Flesh Pink.
+
+Measured on 2026-12-28 on 108 logos, patches, words and photos, by the share of the stitching. A clearly other hue, more
+than 15 in Oklab, fell from 6.9 % to 0.9 %, and more than 10 from 14.7 % to 4.2 %. The mean CIEDE2000 difference stays
+about 7. The names of 63 pictures change, and no stitch does. On an even grid of 168 colours that no value was chosen on,
+an earlier form of the rule took the clearly other hues from 19 % to 5 %. Two
+other rules were tried. A plain distance in Oklab with the lightness counted less left more wrong hues on the pictures. A
+charge for lost chroma in place of paleness named strong reds by a pale one. What is left: the palette has no dark crimson, so #CF103E is Carmine,
+which is lighter. A navy that leans to purple, #22164C, is named Purple.
 
 The assignment is the Hungarian method with shortest augmenting paths, exact on whole millionths of a
 difference, so that sums and ties are alike on every platform. The threads are placed in their order, each
 by the cheapest chain of moves of those placed before it, and between equal chains the lower entry is taken.
-Threads of one colour, told apart by their names, then take their entries in their order, nearest first. Its
+Threads of one colour, told apart by their names, then take their entries nearest first, the one that sews most before the others, then in their order. Its
 work is charged to the budget's meter, at most 61³ steps for 61 threads. With more threads than entries left,
 the entries go to the nearest pairs first and the rest share their nearest, as before, with `SC-W0606`.
 Entries 62 to 64 stay out of it. A thread more than `palette::FAR` (13) from its entry is named by `SC-W0607`:
 on the repository's designs and the 18 review drawings, every thread further away looks another colour
-beside its entry, pure blue named Purple at 13.7 the nearest of them. Every thread nearer looks a shade of
+beside its entry, pure blue named Purple at 13.7, as it was before M13.140, the nearest of them. Every thread nearer looks a shade of
 it, #B02A2A named Red at 12.3 the furthest. The palette has no mid brown: #7B4A2D is 19.5 from Clay
 Brown, its nearest, and is named Dark Brown, 21.2 away and less vivid.
 
 <!-- shot: thread-names -->
-![6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, greyer blue. In the middle, Sky Blue above a pale Light Blue, as the nearest pairs first named them, and the pale one looks unlike the lighter blue. On the right, a deep Electric Blue above Sky Blue, the colours of least total difference, each a blue near its own.](../images/generated/thread-names.png)
+![6 swatches in 3 columns. On the left, 2 blues of one design as drawn, a mid blue above a lighter, brighter blue. In the middle, Sky Blue above a pale Light Blue, as the nearest pairs first named them, and the pale one looks unlike the lighter blue. On the right, a deep Electric Blue above Sky Blue, the colours of least total difference, each a blue near its own.](../images/generated/thread-names.png)
 <!-- /shot -->
 
 Measured on 134 designs, the repository's fixtures, documents and test sheets, the review drawings and a

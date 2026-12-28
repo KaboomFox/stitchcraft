@@ -46,7 +46,7 @@ pub fn encode(plan: &StitchPlan, name: &str) -> Result<Encoded, EncodeError> {
         return Err(EncodeError::TooManyColorChanges { format: format.name(), changes: lowered.changes(), max: format.max_color_changes() });
     }
     let palette = format.palette().map(|id| id.palette()).ok_or(EncodeError::NoPaletteMatch { palette: "PES" })?;
-    let assigned = palette.assign(&lowered.entries).ok_or(EncodeError::NoPaletteMatch { palette: palette.name })?;
+    let assigned = palette.assign_plan(plan).ok_or(EncodeError::NoPaletteMatch { palette: palette.name })?;
     let indices: Vec<u8> = assigned.entries.iter().map(|entry| entry.index).collect();
     let (min, max) = lowered.bounds;
     let large = i64::from(max.x) - i64::from(min.x) > i64::from(SMALL_HOOP) || i64::from(max.y) - i64::from(min.y) > i64::from(SMALL_HOOP);
