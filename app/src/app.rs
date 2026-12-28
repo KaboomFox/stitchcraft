@@ -353,7 +353,8 @@ impl App {
         self.told(ui);
         let tallest = self.machines.iter().map(|machine| machine.hoop[1]).fold(1.0, f32::max);
         let machines = self.machines.clone();
-        let each = vec2((ui.available_width() - 24.0 * 2.0) / 3.0, 400.0);
+        // A little under a third, because a third rounded up puts the last hoop out of sight.
+        let each = vec2(((ui.available_width() - 24.0 * 2.0) / 3.0).floor() - 1.0, 400.0);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(24.0, 24.0);
             for machine in machines {
@@ -522,7 +523,13 @@ impl App {
             ui.add_space(12.0);
             self.told(ui);
         }
-        let Some(sewn) = self.sewn.clone() else { return };
+        let Some(sewn) = self.sewn.clone() else {
+            ui.add_space(16.0);
+            if self.trouble.is_some() && wide(ui, main_button("Open another picture"), 72.0).clicked() {
+                self.open_asked(ui.ctx());
+            }
+            return;
+        };
         egui::Panel::bottom("save")
             .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(egui::Margin { top: 16, ..Default::default() }))
@@ -875,6 +882,9 @@ mod tests {
         harness.run_steps(2);
         harness.get_by_label_contains("couldn't open this one");
         assert!(harness.query_by_label("Save to USB stick").is_none());
+        harness.state_mut().design = None;
+        press(&mut harness, "Open another picture");
+        assert!(harness.state().view == View::Look && harness.state().design.is_some(), "the next one is opened");
         press(&mut harness, "Back");
         assert!(harness.state().view == View::Start && harness.state().trouble.is_none());
     }
@@ -909,5 +919,22 @@ mod tests {
     #[test]
     fn the_cloth_round_a_design_is_left_out_of_its_picture() {
         assert_eq!(without_cloth(&[CLOTH.to_array(), [9, 9, 9, 255]].concat()), [0, 0, 0, 0, 9, 9, 9, 255]);
+    }
+
+    #[test]
+    fn every_hoop_is_in_the_first_row_with_bigger_words_too() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut harness = app(folder.path());
+        let names = ["One", "Two", "Three"];
+        harness.state_mut().machines = names.map(|name| Machine { name: name.into(), ..machine() }).to_vec();
+        for bigger in [false, true] {
+            harness.state_mut().bigger = bigger;
+            for width in 900..1000_u16 {
+                harness.set_size(vec2(f32::from(width), 800.0));
+                harness.run_steps(3);
+                let tops = names.map(|name| harness.get_by_label(name).rect().top());
+                assert!(tops.iter().all(|top| *top == tops[0]), "{width} wide: {tops:?}");
+            }
+        }
     }
 }
