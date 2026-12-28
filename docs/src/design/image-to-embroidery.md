@@ -7822,7 +7822,8 @@ picture into the machine's hoop unless `--size` gives the length of its longer s
 picture's, its background included, and the shapes left once the background is out sew smaller. Fitted to
 the hoop, the picture keeps 0.5 mm from each side, for the thread that ends past a shape's edge and for the tolerance
 that shapes meet within. Fitted to the hoop itself, a picture whose shapes reach its sides
-would sew past the hoop, which `SC-E0701` refuses.
+would sew past the hoop, which `SC-E0701` refuses. With `--turn 90` or `-90` (`REQ-CLI-057`) the picture is fitted into the hoop
+as it lies turned. A wide one then fills the hoop's longer side.
 
 **A photo** is laid flat in 8 colours of its own first, and steps 1 to 3 take those colours and that picture
 ([below](#a-photo-in-its-own-colours)). What follows is of a flat drawing.

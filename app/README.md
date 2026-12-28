@@ -8,7 +8,8 @@ an account or a network ([ADR-0022](../docs/src/design/adr/0022-a-simple-app-aro
 
 The app is a window and nothing more. It runs `stitch`, packed beside it, reads the JSON report and shows the picture
 that `stitch plan` writes. The file it saves is the one `stitch` makes. A picture is traced by VectorCraft's
-`vectorcraft-cli`, packed beside it too.
+`vectorcraft-cli`, packed beside it too. A picture opens as large as the hoop holds, and a drawing as large as it is drawn. One that is too
+large is made to fit.
 
 | File | What is in it |
 |---|---|

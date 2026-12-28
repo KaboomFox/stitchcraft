@@ -208,7 +208,10 @@ mod tests {
         let Command::Plan(args) = parse(&["plan", "badge.png", "-o", "badge.pes", "--size", "80.5", "--colours", "256"]).unwrap().command else {
             panic!("`stitch plan`")
         };
-        assert_eq!((args.tracing.size.map(stitchcraft_core::Mm::get), args.tracing.colours), (Some(80.5), Some(256)));
+        assert_eq!(
+            (args.tracing.size, args.tracing.colours),
+            (Some(stitchcraft_cli::resize::Size::Longer(stitchcraft_core::Mm::new(80.5).unwrap())), Some(256))
+        );
         assert!(args.tracing.given());
         let Command::Plan(args) = parse(&["plan", "badge.png", "-o", "badge.pes"]).unwrap().command else { panic!("`stitch plan`") };
         assert!(!args.tracing.given());

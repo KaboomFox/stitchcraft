@@ -95,10 +95,14 @@ pub fn file(path: &Path, format: &str, bytes: &[u8]) -> Value {
     json!({ "path": text(path), "format": format, "bytes": bytes.len(), "sha256": hex(&Sha256::digest(bytes)) })
 }
 
+/// `mm` to a tenth of a millimetre.
+pub fn tenth(mm: f64) -> f64 {
+    (mm * 10.0).round() / 10.0
+}
+
 /// A plan's counts, and its size to a tenth of a millimetre, as machine files keep it.
 pub fn counts(plan: &StitchPlan) -> Map<String, Value> {
     let stats = plan.stats();
-    let tenth = |mm: f64| (mm * 10.0).round() / 10.0;
     let mut facts = Map::new();
     for (key, count) in
         [("stitches", stats.stitches), ("jumps", stats.jumps), ("trims", stats.trims), ("stops", stats.stops), ("color_changes", stats.color_changes)]

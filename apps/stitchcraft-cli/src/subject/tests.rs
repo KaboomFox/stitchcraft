@@ -160,6 +160,7 @@ fn plan_args(dir: &TempDir, subject: SubjectArgs) -> PlanArgs {
         preview: None,
         report: Some(dir.join("picture.json")),
         reading: ReadingArgs::default(),
+        turn: None,
         // No VectorCraft here: tracing the cut-out fails, after it is made.
         tracing: TracingArgs { vectorcraft_cli: Some(dir.join("no-vectorcraft-cli")), ..TracingArgs::default() },
         subject,

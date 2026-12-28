@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M16.4: `stitch plan --size` sews a drawing at another size too, `--size hoop` as large as the hoop holds, and `--turn` turns the
+  design in the hoop (`REQ-CLI-056`, `REQ-CLI-057`). The simple app offers both for every design.
 - M16.1: a simple app, `app/`, for people who don't get on well with computers. It opens a picture or one
   of our designs, shows it sewn as large as the window, and saves it to a USB stick ([ADR-0022](docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)). It runs
   `stitch`, whose reports now give each thread's colour in words too.

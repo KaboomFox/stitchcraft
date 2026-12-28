@@ -17,6 +17,7 @@ mod mcp;
 mod names;
 mod pictures;
 mod reports;
+mod resize;
 mod sizes;
 mod slanted_end;
 mod small_letters;
