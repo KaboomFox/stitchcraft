@@ -184,7 +184,9 @@ fn download(url: &str) -> Result<String, String> {
 
 /// The SHA-256 of `file`, in hexadecimal, by `sha256sum`.
 pub fn sha256(file: &Path) -> Result<String, String> {
-    let output = Command::new("sha256sum").arg(file).output().map_err(|e| format!("sha256sum: {e}"))?;
+    // Through its input, because it writes a backslash before the sum of a file whose name has one.
+    let bytes = std::fs::File::open(file).map_err(|e| format!("{}: {e}", util::rel(file)))?;
+    let output = Command::new("sha256sum").stdin(bytes).output().map_err(|e| format!("sha256sum: {e}"))?;
     let text = String::from_utf8_lossy(&output.stdout);
     let sum = text.split_whitespace().next().filter(|_| output.status.success());
     sum.map(str::to_string).ok_or(format!("sha256sum {}: {}", util::rel(file), String::from_utf8_lossy(&output.stderr).trim()))
@@ -193,6 +195,18 @@ pub fn sha256(file: &Path) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows writes every path with backslashes, and `sha256sum` puts one before the sum of a file whose name has one.
+    #[test]
+    fn a_backslash_in_a_file_s_path_stays_out_of_its_sum() {
+        let folder = util::root().join("target/sha256-of-a-backslash");
+        std::fs::create_dir_all(&folder).unwrap();
+        let sums = ["plain", "with\\backslash"].map(|name| {
+            std::fs::write(folder.join(name), "the same").unwrap();
+            sha256(&folder.join(name)).unwrap()
+        });
+        assert_eq!((sums[0].len(), &sums[0]), (64, &sums[1]));
+    }
 
     #[test]
     fn a_release_is_fetched_from_its_archive_and_checked_by_its_sum() {
