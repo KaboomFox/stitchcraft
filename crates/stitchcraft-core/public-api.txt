@@ -41,6 +41,7 @@ pub stitchcraft_core::diag::Code::AutoGuideUnused
 pub stitchcraft_core::diag::Code::AutoGuided
 pub stitchcraft_core::diag::Code::AutoKept
 pub stitchcraft_core::diag::Code::AutoLayers
+pub stitchcraft_core::diag::Code::AutoLetterLines
 pub stitchcraft_core::diag::Code::AutoLineMerged
 pub stitchcraft_core::diag::Code::AutoLinesFirst
 pub stitchcraft_core::diag::Code::AutoMarkUnused
@@ -382,6 +383,7 @@ pub stitchcraft_core::Code::AutoGuideUnused
 pub stitchcraft_core::Code::AutoGuided
 pub stitchcraft_core::Code::AutoKept
 pub stitchcraft_core::Code::AutoLayers
+pub stitchcraft_core::Code::AutoLetterLines
 pub stitchcraft_core::Code::AutoLineMerged
 pub stitchcraft_core::Code::AutoLinesFirst
 pub stitchcraft_core::Code::AutoMarkUnused

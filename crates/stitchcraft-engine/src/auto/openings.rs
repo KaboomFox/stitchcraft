@@ -15,21 +15,29 @@
 //! - goes on to the next letter at the foot of both, or at their head (`super::feet`), sewn on as [`led`] says: a thread that
 //!   crosses at half their height looks like a line struck through the word.
 //!
+//! A letter whose strokes lean, in italics or on a curve, turns to its strokes' angle ([`leans`], `REQ-AUTO-275`). And the
+//! smallest letters sew no rows at all but lines ([`lines`], `REQ-AUTO-276`).
+//!
 //! The letters of a word that keeps its level rows are joined so too (`REQ-AUTO-253`, `auto_join_letters`), and otherwise sew as before. What lies round a letter is known only once the shapes are in their order and cut to
 //! what they sew, so this comes last. A font file's glyphs are left alone: each is digitized by itself, and the letters
 //! of one word would turn one by one.
 
+mod leans;
+mod lines;
+
 use std::collections::{BTreeMap, BTreeSet};
 
-use stitchcraft_core::{Budget, ElementId, Exhausted, Meter, Point};
+use stitchcraft_core::{Budget, Code, Diagnostic, ElementId, Exhausted, Meter, Mm, Point};
 use stitchcraft_params::{Family, StitchType};
 use stitchcraft_plan::Rgb;
+use stitchcraft_plan::thickness::THREAD;
 
 use super::feet::{self, OVER, Reach, SEWN, TOUCHING, near, places};
 use super::{AutoParams, JOIN_LETTERS, rows};
-use crate::design::{Element, Shape};
-use crate::generators::tatami::rows::{Grid, rows as laid};
-use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, ROWS_ORDER};
+use crate::design::{Cap, Element, Join, Path, Shape};
+use crate::generators::running::{LENGTH, TOLERANCE};
+use crate::generators::tatami::rows::{Grid, axes, rows as laid};
+use crate::generators::tatami::{ANGLE, CLEAR_ROW_ENDS, FILL_UNDERLAY, IN_SECTIONS, ROWS_ORDER, TURN_STITCHES};
 use crate::normalize::region::geom::Envelope;
 use crate::normalize::region::{self, Polygon, SAME};
 
@@ -40,9 +48,6 @@ const NARROW: f64 = 1.0;
 /// How many more of a word's level rows' ends than of its upright ones', as a share of all the level ones, lie on narrow
 /// openings before it turns. Below it both ways read alike, and the word keeps the rows it has.
 const MORE: f64 = 0.05;
-
-/// The angle of a turned letter's rows, in degrees.
-const UPRIGHT: &str = "90";
 
 /// The rows that a word's openings are looked at along, in millimetres apart: a fill's own spacing.
 const LOOKED: f64 = 0.25;
@@ -92,12 +97,12 @@ pub(super) struct Part {
 
 /// Turns the letters among `elements`, in the order they sew, that digitizing `made`, a word at a time, as the module's
 /// docs say. The pieces of the base layer, `base`, are no letters and no ground. Finding the words has `budget`'s work,
-/// and so has each word. What needs more keeps its rows.
-pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) {
+/// and so has each word. What needs more keeps its rows. Says how many letters sew as lines, with `SC-I0935`.
+pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base: &[ElementId], budget: &Budget) -> Option<Diagnostic> {
     let candidate = |element: &Element| made.contains(&element.id) && !base.contains(&element.id) && asks(element);
     // The fills' areas are only made for a design with a letter.
     if !elements.iter().any(candidate) {
-        return;
+        return None;
     }
     let mut parts: Vec<Part> = Vec::new();
     for (at, element) in elements.iter().enumerate().filter(|(_, element)| !base.contains(&element.id)) {
@@ -110,12 +115,15 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
         .filter(|own| own.first().and_then(|part| elements.get(part.at)).is_some_and(|element| candidate(element) && letter(element, own)))
         .flatten()
         .collect();
-    let Ok(words) = words(&letters, &mut budget.meter()) else { return };
+    let words = words(&letters, &mut budget.meter()).ok()?;
+    let mut as_lines = 0_usize;
     for word in &words {
         let meter = &mut budget.meter();
         let farther = word.iter().all(|part| elements.get(part.at).is_some_and(feet::on));
-        let closes = closes(word, meter).unwrap_or(false);
-        let reach = match (closes, farther) {
+        let turns = turning(word, meter).unwrap_or(None);
+        let tall = lines::tall(word);
+        let small = word.len() >= LETTERS && word.iter().all(|part| elements.get(part.at).is_some_and(|element| tall <= highest(element)));
+        let reach = match (turns.is_some() || small, farther) {
             (true, false) => TURNED,
             (true, true) => TURNED_FARTHER,
             (false, true) if word.len() >= LETTERS => LEVEL_ROWS,
@@ -124,12 +132,20 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
         let joins = joins(word, reach, budget);
         // What lies round a word is looked at last, and only where that decides something: it is the most work here, and most
         // words of a photo are scraps that neither turn nor stand as 2 letters do that are joined.
-        if !(closes || !joins.is_empty()) || !alone(word, &parts, meter).unwrap_or(false) {
+        if !(turns.is_some() || small || !joins.is_empty()) || !alone(word, &parts, meter).unwrap_or(false) {
             continue;
         }
-        for part in word.iter().filter(|_| closes) {
+        let lined = if small { lines::lined(word, &entered(&joins), meter).unwrap_or_default() } else { None };
+        let leans = turns.filter(|_| lined.is_none()).unwrap_or_default();
+        for (at, path) in lined.into_iter().flatten() {
+            if let Some(element) = elements.get_mut(at) {
+                run(element, path);
+                as_lines += 1;
+            }
+        }
+        for (part, lean) in word.iter().zip(&leans) {
             if let Some(element) = elements.get_mut(part.at) {
-                element.params.set(ANGLE, UPRIGHT);
+                element.params.set(ANGLE, lean.to_string().as_str());
                 element.params.set(ROWS_ORDER, IN_SECTIONS);
             }
         }
@@ -142,6 +158,40 @@ pub(super) fn opened(elements: &mut [Element], made: &BTreeSet<ElementId>, base:
             }
         }
     }
+    (as_lines > 0).then(|| said(as_lines))
+}
+
+/// `SC-I0935`: `letters` sew as lines.
+fn said(letters: usize) -> Diagnostic {
+    let how = if letters == 1 { "1 small letter sews as a line".to_string() } else { format!("{letters} small letters sew as lines") };
+    let message = format!("{how} of thread along the middle of the strokes, and not as fills: rows would close the openings of letters so small.");
+    Diagnostic::new(Code::AutoLetterLines, message)
+}
+
+/// The height of the tallest letters that sew as lines, in millimetres, as `element`'s shape sets it.
+fn highest(element: &Element) -> f64 {
+    AutoParams::from_set(&element.params).map_or(0.0, |read| read.params.auto_line_letters_mm.get())
+}
+
+/// Where the thread enters each letter and leaves it by `joins`, by the place of its element in the order they sew.
+fn entered(joins: &BTreeMap<usize, [Point; 2]>) -> BTreeMap<usize, lines::Ends> {
+    let mut ends: BTreeMap<usize, lines::Ends> = BTreeMap::new();
+    for (&at, &[from, to]) in joins {
+        ends.entry(at).or_default()[1] = Some(from);
+        ends.entry(at + 1).or_default()[0] = Some(to);
+    }
+    ends
+}
+
+/// Makes `element` a running line along `path`.
+fn run(element: &mut Element, path: Path) {
+    element.shape = Shape::Stroke { path, width: Mm::new(THREAD).unwrap_or(Mm::ZERO), join: Join::Round, cap: Cap::Round };
+    element.clips.clear();
+    for key in [CLEAR_ROW_ENDS, FILL_UNDERLAY, TURN_STITCHES] {
+        element.params.remove(key);
+    }
+    element.params.set(LENGTH, lines::STITCH);
+    element.params.set(TOLERANCE, lines::STRAY);
 }
 
 /// The places by which each letter of `word` that another of it follows is joined to that one, as `reach` allows, by the place
@@ -219,21 +269,37 @@ pub(super) fn together(a: &Envelope, b: &Envelope) -> bool {
     large <= ALIKE * small && near(a, b, large)
 }
 
-/// Whether level rows of `word`, of [`LETTERS`] or more, close more of its openings than upright ones: they end on narrow
-/// openings more often, by [`MORE`]. Such a word turns where it is [`alone`].
-fn closes(word: &[&Part], meter: &mut Meter) -> Result<bool, Exhausted> {
+/// The angle of the rows of each part of `word`, of [`LETTERS`] or more, where level rows close more of its openings than rows
+/// along its strokes, or else upright ones: they end on narrow openings more often, by [`MORE`]. Such a word turns where it is [`alone`].
+fn turning(word: &[&Part], meter: &mut Meter) -> Result<Option<Vec<f64>>, Exhausted> {
     if word.len() < LETTERS {
-        return Ok(false);
+        return Ok(None);
     }
-    let ([level, all], [upright, _]) = (narrow_ends(word, false, meter)?, narrow_ends(word, true, meter)?);
-    Ok(level - upright > MORE * all)
+    let [level, all] = narrow_ends(word, 0.0, meter)?;
+    // The strokes are looked at only where level rows close enough: most words of a photo are scraps, and theirs don't.
+    if level <= MORE * all {
+        return Ok(None);
+    }
+    let leans = leans::leans(word, meter)?;
+    let lean = leans::median(leans.clone());
+    if fewer(level, narrow_ends(word, lean, meter)?[0], all) {
+        return Ok(Some(leans));
+    }
+    // The strokes of scraps lean any way, and rows along them may keep less than upright ones do.
+    let upright = lean != leans::UPRIGHT && fewer(level, narrow_ends(word, leans::UPRIGHT, meter)?[0], all);
+    Ok(upright.then(|| vec![leans::UPRIGHT; word.len()]))
 }
 
-/// How many ends of the level rows, or of the `upright` ones, across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
+/// Whether `turned` ends on narrow openings are fewer than `level` ones by more than [`MORE`] of `all` the level rows' ends.
+fn fewer(level: f64, turned: f64, all: f64) -> bool {
+    level - turned > MORE * all
+}
+
+/// How many ends of the rows at `angle` across the letters of `word` lie on an opening narrower than [`NARROW`], inside a
 /// letter or between 2, and how many ends there are.
-fn narrow_ends(word: &[&Part], upright: bool, meter: &mut Meter) -> Result<[f64; 2], Exhausted> {
-    // Upright rows run up, against y.
-    let (angle, along): (f64, fn(Point) -> f64) = if upright { (90.0, |p| -p.y()) } else { (0.0, |p| p.x()) };
+fn narrow_ends(word: &[&Part], angle: f64, meter: &mut Meter) -> Result<[f64; 2], Exhausted> {
+    let ((x, y), _) = axes(angle);
+    let along = |p: Point| p.x() * x + p.y() * y;
     let mut found: Vec<(f64, f64, f64)> = Vec::new();
     for part in word {
         for row in laid(&part.area, &Grid { angle, spacing: LOOKED, end_spacing: None }, meter)? {
@@ -307,11 +373,12 @@ fn covers(part: &Part, p: Point, meter: &mut Meter) -> Result<bool, Exhausted> {
 /// and has no places farther apart than the rule gave it.
 pub(crate) fn led([before, after]: [&Element; 2], ends: [Point; 2]) -> Option<[Point; 2]> {
     let turned = |element: &Element| element.params.get(ROWS_ORDER) == Some(IN_SECTIONS);
-    let joined = |element: &Element| element.params.get(JOIN_LETTERS) != Some("false") && (turned(element) || piece(element));
+    let line = |element: &Element| matches!(element.shape, Shape::Stroke { .. });
+    let joined = |element: &Element| element.params.get(JOIN_LETTERS) != Some("false") && (turned(element) || piece(element) || line(element));
     let places = [before.hints.end?, after.hints.start?];
     let longest = if joined(before) && joined(after) {
         SEWN
-    } else if turned(before) && turned(after) {
+    } else if [before, after].into_iter().all(|element| turned(element) || line(element)) {
         TURNED.longest
     } else {
         return None;

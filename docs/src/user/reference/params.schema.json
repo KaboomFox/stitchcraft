@@ -332,6 +332,21 @@
         "stability": "experimental"
       }
     },
+    "auto_line_letters_mm": {
+      "default": 3.4,
+      "description": "The height of the tallest letters of a word that sew as lines, in millimetres. The strokes of letters so small are about as wide as a thread, and rows would close their openings. Each letter sews as one line along the middle of its strokes, there and back, with the arms of a `t` and the serifs. A letter with strokes that a thread doesn't cover, a dot and a word that lies on several colours keep their rows, as do the letters of a font file. At 0 no letter sews as a line.",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Letters as lines up to",
+      "type": "number",
+      "x-stitchcraft": {
+        "automatic": true,
+        "group": "Advanced",
+        "origin": "stitchcraft",
+        "stability": "experimental",
+        "unit": "mm"
+      }
+    },
     "auto_max_reach": {
       "default": 1.4,
       "description": "How far a part reaches from one of its centre lines on both sides of the line, at the most, for it to sew as satin columns: the distance, divided by the radius of the widest circle that fits inside the part centred on its lines. A column's edges lie as far from its line as that circle reaches, so it measures 1, on one side or the other. A star measures 1.6 to 2.6: its centre line runs from one point to another, and its other points lie far from the line on both sides. One column along that line would sew them as bumps, so a part that reaches farther is filled. A sharp corner reaches far on one side only, and stays a column.",
@@ -4032,6 +4047,7 @@
           "auto_rows_onward",
           "auto_mitred_corners",
           "auto_open_letters",
+          "auto_line_letters_mm",
           "auto_satin_frames",
           "auto_join_letters",
           "auto_keep_letters",

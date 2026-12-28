@@ -2,12 +2,13 @@
 //! `tests/suite/auto_openings.rs`.
 
 // Test code may unwrap (clippy.toml allows it in tests).
-#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+#![allow(clippy::unwrap_used, clippy::indexing_slicing, clippy::panic)]
 
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::Thread;
 
 use super::*;
+use crate::auto::LINE_LETTERS;
 use crate::design::{FillRule, Hints, Path, Segment, Subpath};
 
 const BLUE: Rgb = Rgb::new(0, 0, 200);
@@ -33,11 +34,12 @@ fn rect(at: usize, colour: Rgb, (x, y): (f64, f64), (w, h): (f64, f64)) -> Part 
     part(at, colour, &[(x, y), (x + w, y), (x + w, y + h), (x, y + h)])
 }
 
-/// A fill of the shape `part` as digitizing makes a piece sewn as rows, or one filled whole.
+/// A fill of the shape `part` as digitizing makes a piece sewn as rows, or one filled whole, that never sews as a line.
 fn element(part: &Part, piece: bool) -> Element {
     let ring: Vec<Point> = part.area.outline.clone();
     let path = Path { subpaths: vec![Subpath { start: ring[0], segments: ring[1..].iter().map(|&q| Segment::Line(q)).collect(), closed: true }] };
     let mut params = ParamSet::new();
+    params.set(LINE_LETTERS, "0");
     if piece {
         params.set(CLEAR_ROW_ENDS, "true");
         params.set(FILL_UNDERLAY, "false");
@@ -113,14 +115,14 @@ fn req_auto_249_rows_ends_on_a_narrow_opening_are_counted() {
     // 2 blocks 1 mm wide and 2 mm high, `gap` apart: 8 level rows end on it twice each, of 4 ends a row.
     let level = |gap: f64| {
         let (a, b) = (rect(0, BLUE, (3.0, 5.0), (1.0, 2.0)), rect(1, BLUE, (4.0 + gap, 5.0), (1.0, 2.0)));
-        [narrow_ends(&[&a, &b], false, &mut meter()).unwrap(), narrow_ends(&[&b, &a], true, &mut meter()).unwrap()]
+        [narrow_ends(&[&a, &b], 0.0, &mut meter()).unwrap(), narrow_ends(&[&b, &a], 90.0, &mut meter()).unwrap()]
     };
     assert_eq!(level(0.5), [[16.0, 32.0], [0.0, 16.0]]);
     assert_eq!(level(1.0), [[0.0, 32.0], [0.0, 16.0]]);
     // One over the other: the upright rows' ends.
     let (a, b) = (rect(0, BLUE, (3.0, 5.0), (1.0, 2.0)), rect(1, BLUE, (3.0, 7.5), (1.0, 2.0)));
-    assert_eq!(narrow_ends(&[&a, &b], true, &mut meter()).unwrap(), [8.0, 16.0]);
-    assert_eq!(narrow_ends(&[&a, &b], false, &mut meter()).unwrap(), [0.0, 32.0]);
+    assert_eq!(narrow_ends(&[&a, &b], 90.0, &mut meter()).unwrap(), [8.0, 16.0]);
+    assert_eq!(narrow_ends(&[&a, &b], 0.0, &mut meter()).unwrap(), [0.0, 32.0]);
 }
 
 #[test]
@@ -129,7 +131,7 @@ fn req_auto_249_a_word_turns_above_a_twentieth_of_its_ends_and_from_3_pieces() {
     let word = |last: f64| [rect(0, BLUE, (0.0, 0.0), (1.0, 2.5)), rect(1, BLUE, (1.5, 0.0), (1.0, 0.25)), rect(2, BLUE, (4.0, 0.0), (1.0, last))];
     let turns = |parts: &[Part]| {
         let word: Vec<&Part> = parts.iter().collect();
-        super::closes(&word, &mut meter()).unwrap() && super::alone(&word, parts, &mut meter()).unwrap()
+        super::turning(&word, &mut meter()).unwrap().is_some() && super::alone(&word, parts, &mut meter()).unwrap()
     };
     assert!(!turns(&word(2.25)) && turns(&word(2.0)));
     // 2 blocks with a narrow gap are no word, and 3 are.
@@ -227,7 +229,7 @@ fn opened_of(elements: &mut [Element], made: &[usize], base: &[usize], budget: &
     let ids = |of: &[usize]| of.iter().map(|&at| elements[at].id.clone()).collect::<Vec<_>>();
     let (made, base) = (ids(made).into_iter().collect(), ids(base));
     opened(elements, &made, &base, budget);
-    elements.iter().map(|element| element.params.get(ANGLE) == Some(UPRIGHT)).collect()
+    elements.iter().map(|element| element.params.get(ANGLE) == Some("90")).collect()
 }
 
 #[test]
@@ -280,4 +282,140 @@ fn req_auto_249_letters_told_before_keep_their_places() {
     assert_eq!((before[0][1], before[1][0], before[1][1]), (at, None, free[1][1]));
     let after = told(&|elements| elements[1].hints.start = at);
     assert_eq!((after[0][1], after[1][0], after[2][0]), (None, at, free[2][0]));
+}
+
+/// An I of `w` by `h` mm at `x`, as an element of digitizing that keeps the height of the letters sewn as lines, or sets it.
+fn stick(at: usize, (x, y): (f64, f64), (w, h): (f64, f64), highest: Option<&str>) -> Element {
+    let mut element = element(&rect(at, BLUE, (x, y), (w, h)), true);
+    element.params.remove(LINE_LETTERS);
+    if let Some(highest) = highest {
+        element.params.set(LINE_LETTERS, highest);
+    }
+    element
+}
+
+/// Which of `elements` sew as lines once they are opened, and what is said.
+fn lines_of(elements: &mut [Element]) -> (Vec<bool>, Option<String>) {
+    let made = elements.iter().map(|element| element.id.clone()).collect();
+    let said = opened(elements, &made, &[], &Budget::DEFAULT);
+    assert!(said.iter().all(|said| said.code == Code::AutoLetterLines));
+    (elements.iter().map(|element| matches!(element.shape, Shape::Stroke { .. })).collect(), said.map(|said| said.message))
+}
+
+#[test]
+fn req_auto_276_a_word_sews_as_lines_up_to_the_height_set() {
+    let word = |count: usize, high: f64, highest: Option<&str>| {
+        let mut elements: Vec<Element> = (0..count).map(|k| stick(k, (1.2 * k as f64, 3.0), (0.4, high), highest)).collect();
+        lines_of(&mut elements)
+    };
+    // 3.4 mm by default, and a little more; the height of a shape's own; and none at 0.
+    let (lines, said) = word(3, 3.4, None);
+    assert_eq!(lines, [true; 3]);
+    assert!(said.unwrap().starts_with("3 small letters sew as lines of thread"));
+    assert_eq!(word(3, 3.41, None), (vec![false; 3], None));
+    assert_eq!((word(3, 5.0, Some("5")).0, word(3, 5.1, Some("5")).0), (vec![true; 3], vec![false; 3]));
+    assert_eq!(word(3, 2.5, Some("0")).0, [false; 3]);
+    // 2 letters are no word.
+    assert_eq!(word(2, 3.0, None).0, [false; 2]);
+}
+
+#[test]
+fn req_auto_276_a_word_of_scraps_keeps_its_rows() {
+    // Blocks 2 mm square, which a thread doesn't cover, among sticks: 1 of 4 keeps its rows alone, and 2 of 5 keep the word.
+    let word = |blocks: usize, sticks: usize| {
+        let block = |k: usize| stick(k, (2.6 * k as f64, 0.0), (2.0, 2.0), None);
+        let thin = |k: usize| stick(blocks + k, (2.6 * blocks as f64 + 1.0 * k as f64, 0.0), (0.4, 2.0), None);
+        let mut elements: Vec<Element> = (0..blocks).map(block).chain((0..sticks).map(thin)).collect();
+        lines_of(&mut elements)
+    };
+    assert_eq!(word(1, 3).0, [false, true, true, true]);
+    assert_eq!(word(2, 3), (vec![false; 5], None));
+    // Dots, less than half as high, say nothing of the word.
+    let mut dotted: Vec<Element> = (0..3).map(|k| stick(k, (1.2 * k as f64, 0.0), (0.4, 2.0), None)).collect();
+    dotted.extend((0..3).map(|k| stick(3 + k, (1.2 * k as f64, -1.2), (0.9, 0.9), None)));
+    assert_eq!(lines_of(&mut dotted).0, [true, true, true, false, false, false]);
+}
+
+#[test]
+fn req_auto_276_a_letter_sewn_as_a_line_keeps_nothing_of_its_fill() {
+    let mut elements: Vec<Element> = (0..3).map(|k| stick(k, (1.2 * k as f64, 0.0), (0.4, 3.0), None)).collect();
+    for element in &mut elements {
+        element.params.set(TURN_STITCHES, "true");
+    }
+    lines_of(&mut elements);
+    for element in &elements {
+        let Shape::Stroke { width, .. } = &element.shape else { panic!("{element:?}") };
+        assert_eq!(width.get(), 0.4);
+        assert_eq!([CLEAR_ROW_ENDS, FILL_UNDERLAY, TURN_STITCHES, ANGLE, ROWS_ORDER].map(|key| element.params.get(key)), [None; 5]);
+        assert_eq!((element.params.get(LENGTH), element.params.get(TOLERANCE)), (Some("0.9"), Some("0.04")));
+    }
+    // The thread goes on from each to the next, and planning leads it so.
+    let [from, to] = [elements[0].hints.end.unwrap(), elements[1].hints.start.unwrap()];
+    assert_eq!(led([&elements[0], &elements[1]], [from, to]), Some([from, to]));
+}
+
+#[test]
+fn req_auto_276_a_word_whose_letters_are_too_far_apart_to_join_sews_as_lines() {
+    // 2.8 mm from letter to letter, and a thread is led over 2.5.
+    let mut elements: Vec<Element> = (0..3).map(|k| stick(k, (3.2 * k as f64, 0.0), (0.4, 3.0), None)).collect();
+    assert_eq!(lines_of(&mut elements).0, [true; 3]);
+    assert!(elements.iter().all(|element| element.hints.start.is_none() && element.hints.end.is_none()));
+}
+
+#[test]
+fn req_auto_276_a_line_starts_and_ends_where_its_letter_is_joined() {
+    let joins = BTreeMap::from([(1, [p(1.0, 2.0), p(3.0, 4.0)]), (2, [p(5.0, 6.0), p(7.0, 8.0)])]);
+    let ends = BTreeMap::from([(1, [None, Some(p(1.0, 2.0))]), (2, [Some(p(3.0, 4.0)), Some(p(5.0, 6.0))]), (3, [Some(p(7.0, 8.0)), None])]);
+    assert_eq!(entered(&joins), ends);
+}
+
+#[test]
+fn req_auto_249_turned_rows_close_fewer_openings_by_more_than_a_twentieth() {
+    assert!(fewer(10.0, 6.0, 40.0) && fewer(4.0, 1.5, 40.0) && !fewer(4.0, 2.0, 40.0) && !fewer(4.0, 4.0, 40.0));
+}
+
+#[test]
+fn req_auto_275_an_opening_is_as_narrow_as_it_is_along_the_rows() {
+    // Across a gap of 0.6 mm a row at 45 degrees goes 0.85 mm, and across one of 0.8 mm 1.13.
+    let ends = |gap: f64| {
+        let (a, b) = (rect(0, BLUE, (3.0, 5.0), (1.0, 2.0)), rect(1, BLUE, (4.0 + gap, 5.0), (1.0, 2.0)));
+        narrow_ends(&[&a, &b], 45.0, &mut meter()).unwrap()[0]
+    };
+    assert!(ends(0.6) > 0.0);
+    assert_eq!(ends(0.8), 0.0);
+}
+
+#[test]
+fn req_auto_275_a_word_turns_upright_where_rows_along_its_strokes_keep_too_little() {
+    // 3 bars that lean over by 0.6 of their height, each lower than the one before, and a block. Of 42 ends of level rows 8 lie on
+    // a narrow opening, of the rows along the bars 6, and of upright ones none.
+    let bar = |k: usize| {
+        let (x, y) = (1.6 * k as f64, 0.7 * k as f64);
+        part(k, BLUE, &[(x, y), (x + 1.3, y), (x + 1.3 - 0.72, y + 1.2), (x - 0.72, y + 1.2)])
+    };
+    let parts: Vec<Part> = (0..3).map(bar).chain([rect(3, BLUE, (4.3, -0.5), (1.7, 1.5))]).collect();
+    let word: Vec<&Part> = parts.iter().collect();
+    let lean = leans::median(leans::leans(&word, &mut meter()).unwrap());
+    assert!((55.0..65.0).contains(&lean), "{lean}");
+    let ends = |angle: f64| narrow_ends(&word, angle, &mut meter()).unwrap()[0];
+    assert_eq!((ends(0.0), ends(lean), ends(90.0)), (8.0, 6.0, 0.0));
+    assert_eq!(turning(&word, &mut meter()).unwrap(), Some(vec![90.0; 4]));
+    // The bars alone keep their openings along themselves, and lean.
+    let turned = turning(&word[..3], &mut meter()).unwrap();
+    assert!(turned.is_none_or(|leans| leans.iter().all(|lean| *lean != 90.0)));
+}
+
+#[test]
+fn req_auto_275_a_word_that_neither_rows_along_its_strokes_nor_upright_ones_open_keeps_its_rows() {
+    // 3 bars 0.3 mm over each other that lean, and one 0.4 mm beside the middle one: level rows end on the gap beside it, and
+    // the others on the 2 gaps between the bars.
+    let bar = |k: usize, x: f64, y: f64| part(k, BLUE, &[(x, y), (x + 1.5, y), (x + 1.2, y + 0.9), (x - 0.3, y + 0.9)]);
+    let parts = [bar(0, 0.8, 0.0), bar(1, 0.4, 1.2), bar(2, 0.0, 2.4), bar(3, 2.3, 1.2)];
+    let word: Vec<&Part> = parts.iter().collect();
+    let lean = leans::median(leans::leans(&word, &mut meter()).unwrap());
+    let ends = |angle: f64| narrow_ends(&word, angle, &mut meter()).unwrap();
+    let [level, all] = ends(0.0);
+    assert!((65.0..80.0).contains(&lean) && level > MORE * all, "{lean} {level} {all}");
+    assert!(ends(lean)[0] >= level && ends(90.0)[0] >= level);
+    assert_eq!(turning(&word, &mut meter()).unwrap(), None);
 }

@@ -242,6 +242,7 @@ another.
 | `SC-I0932` | Info | Frame sewn as rows and not as a satin column, and why. Scraps of other colours line it or its stitches would lean. Or it touches a frame that keeps its rows. It also says so when finding the frames needed more work than the budget (`REQ-AUTO-252`) | M13 |
 | `SC-I0933` | Info | Coloured ground sewn (a ground round the picture in a colour that paper can't have: the message gives the colour and says that `auto_paper=any` leaves it out, `REQ-AUTO-269`) | M13 |
 | `SC-I0934` | Info | Details sewn first (`stitch plan` planned a picture both ways and kept the one that shows less loose thread: the message gives both lengths, `REQ-AUTO-274`) | M13 |
+| `SC-I0935` | Info | Small letters sewn as lines (the letters of a word up to `auto_line_letters_mm` high, along the middle of their strokes: the message counts them, `REQ-AUTO-276`) | M13 |
 | `SC-E1001` | Error | Nothing to route (no element the tool can take among those given, a satin column for Auto-Route Satin Columns or a stroke for Auto-Route Running Stitch: they stay as they were) | M10 |
 | `SC-I1002` | Info | Element left out of the route (a fill, a shape digitized automatically, settings that don't read, rails that can't be made, no length, a stroke whose first subpath ends where it starts, or a satin column among running stitches: kept as it is) | M10 |
 | `SC-W1003` | Warning | Piece of a routed satin column may sew otherwise (read back, it has other rails or pairs other points: it is kept) | M10 |
