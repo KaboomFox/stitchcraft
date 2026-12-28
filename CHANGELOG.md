@@ -20,6 +20,8 @@ What a user can do with this version, before its first release. The entries belo
 - In VectorCraft, StitchCraft's live effects, filters and exporters sew a document as `stitch export` does.
 
 ### Added
+- M13.141: the plain paper round a photographed patch is left out when the patch fills the picture to its sides and the paper
+  shows only in the corners (`REQ-CLI-047`).
 - M16.4: `stitch plan --size` sews a drawing at another size too, `--size hoop` as large as the hoop holds, and `--turn` turns the
   design in the hoop (`REQ-CLI-056`, `REQ-CLI-057`). The simple app offers both for every design.
 - M16.2: the simple app has a disk to install from on macOS and a setup program on Windows. The `installer` workflow makes both.
