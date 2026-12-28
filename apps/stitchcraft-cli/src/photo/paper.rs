@@ -2,7 +2,8 @@
 //! (`docs/src/design/image-to-embroidery.md` › A photo recognized without a style).
 //!
 //! **Which photo.** The paper goes all round the thing, so nearly the whole edge of the picture is one flat, light colour. A
-//! white sky ends at the land, and a night sky, the sea or a dark room isn't light.
+//! white sky ends at the land, and a night sky, the sea or a dark room isn't light. A round patch cropped to its rim fills the
+//! picture to its sides, and paper shows only in the corners. So less of the edge is enough where the paper lies in all 4.
 //!
 //! **How far the paper goes.** From the edge on, as long as it changes little from one pixel to the next and stays grey. So a
 //! soft shadow on it goes too, and it stops at the thing's own outline, though that is as light as the paper. A pale pavement
@@ -26,6 +27,11 @@ use super::{Colour, Pixels, apart, number, units};
 
 /// The least share of the picture's edge that is of the paper's colour.
 const SHARE: f64 = 0.8;
+/// The least share of it round a thing that fills the picture to its sides, so that paper is left in its corners.
+const CORNERED: f64 = 0.6;
+/// How many pixels of the picture's edge to each side of a corner have the paper's colour when the paper lies in that corner:
+/// 2 mm.
+const CORNER: usize = 8;
 /// How far from the paper's colour a place of it may lie, but for its shadows.
 const FLAT: f64 = 10.0;
 /// How much the paper may change from one pixel to the next.
@@ -144,7 +150,16 @@ impl Grid {
         let known: Vec<Colour> = edge.iter().copied().flatten().collect();
         let paper = median(&known)?;
         let near = known.iter().filter(|colour| is_near(**colour, paper)).count();
-        (is_white(paper) && is_share(near, edge.len(), SHARE)).then_some(paper)
+        let all_round = is_share(near, edge.len(), SHARE) || (is_share(near, edge.len(), CORNERED) && self.is_cornered(colours, paper));
+        (is_white(paper) && all_round).then_some(paper)
+    }
+
+    /// Whether the `paper` lies in all 4 corners of the picture.
+    fn is_cornered(self, colours: &[Option<Colour>], paper: Colour) -> bool {
+        let near = |row: usize, column: usize| of(colours, row * self.width + column).is_some_and(|colour| is_near(colour, paper));
+        let (Some(foot), Some(right)) = (self.height.checked_sub(CORNER), self.width.checked_sub(CORNER)) else { return false };
+        [0, foot + CORNER - 1].into_iter().all(|row| (0..CORNER).chain(right..self.width).all(|column| near(row, column)))
+            && [0, right + CORNER - 1].into_iter().all(|column| (0..CORNER).chain(foot..self.height).all(|row| near(row, column)))
     }
 
     /// Whether each pixel is of the `paper`, reached from the edge; nothing when too little of what has its colour is.
