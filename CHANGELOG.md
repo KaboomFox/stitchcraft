@@ -2733,6 +2733,9 @@ What a user can do with this version, before its first release. The entries belo
   order, which is kept unless the tour moves less. Drawn as one path crossing the disc, a sun of 8 rays
   travels 379 mm where it travelled 533. The test pictures, sheets and traced dogs sew as before, and no
   golden file changes.
+- M0.19: a pull request's next round of changed-line mutants leaves out those its tests have noticed already, in
+  files whose code hasn't changed since ([conformance](docs/src/design/conformance.md#unit-snapshot-and-doc-tests-still-exist)).
+  A round that only adds tests then tries the mutants that were missed, where every push tried all of them.
 - M0.18: the integration tests of the engine, the SVG and VectorCraft readers and `stitch` are one test
   program per crate, `tests/suite/`, and a build of the engine's tests links 5 programs where it linked 84
   ([guardrails](docs/src/design/guardrails.md#the-gates-in-ci)). The same tests run. The files that a
