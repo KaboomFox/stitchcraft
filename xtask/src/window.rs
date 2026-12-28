@@ -201,7 +201,7 @@ fn show(out: &Path, annotate: bool) -> Result<Vec<String>, String> {
 /// against the pins file's SHA-256 either way.
 fn released() -> Result<PathBuf, String> {
     let pins = compat::load_pins()?;
-    Ok(release::fetch(compat::pinned_tag(&pins, "stable"))?.root.join("bin/vectorcraft"))
+    Ok(release::fetch(compat::pinned_tag(&pins, "stable"), release::Kind::Linux)?.root.join("bin/vectorcraft"))
 }
 
 /// Whether `program` is a file in a folder of `path`, `PATH`'s value.
