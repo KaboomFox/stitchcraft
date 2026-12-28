@@ -1,0 +1,2 @@
+# The app opens files, runs programs and waits on a thread, which the engine's rules (../clippy.toml) keep out of a library.
+type-complexity-threshold = 300

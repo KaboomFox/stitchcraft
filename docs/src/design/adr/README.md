@@ -27,6 +27,7 @@ supersedes the old one.
 | [0019](0019-subject-cut-out-before-tracing.md) | A photo's subject is cut out by `stitch` before VectorCraft traces it | Accepted (spike M13.13) |
 | [0020](0020-fonts-from-a-repository-of-their-own.md) | Embroidery fonts come from a repository of their own, under licences that allow shared adaptations | Accepted (spike M14.1, decision 6 amended by 0021) |
 | [0021](0021-fonts-read-by-skrifa-and-harfrust.md) | Font files are read by skrifa and shaped by harfrust, and the fonts they are tested on are pinned file by file | Accepted (spike M15.1) |
+| [0022](0022-a-simple-app-around-the-command-line.md) | A simple app around the command line, for people who don't use VectorCraft | Accepted |
 
 `cargo xtask docs --check` fails if an ADR file is missing from this table or its status here differs
 from the file's status line.

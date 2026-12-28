@@ -164,6 +164,7 @@ diagnostics from `Code`, and the machines from the built-in profiles. The schema
 Every other command writes what it found with `--report` (`REQ-CLI-051`). `commands::report` writes what
 2 commands both say, such as a file, a plan's counts and a diagnostic, so both name it alike. It writes the report all or none
 with the command's other files, and alone when the design has errors.
+Beside a thread's colour code it gives the colour in words, which the simple app shows.
 
 `stitch mcp` is a third caller's way in, over the Model Context Protocol (`REQ-CLI-052` to `REQ-CLI-055`). Each tool
 but one is a command, made from the grammar, and a call is parsed as a command line is. The other, `folders`, lists the designs an
@@ -236,4 +237,5 @@ VectorCraft reports the plug-in as failed.
 | A photo's colours and patches before VectorCraft traces it, and the areas that share a neighbour's thread after | `apps/stitchcraft-cli/src/photo/` | the [photo in its own colours](image-to-embroidery.md#a-photo-in-its-own-colours) section |
 | VectorCraft document reading | `stitchcraft-vectorcraft` | compatibility gate scenario |
 | A CLI subcommand | `apps/stitchcraft-cli/src/commands/` | an example in `docs/examples.toml`, whose output `cargo xtask docs` writes |
+| The simple app's window | `app/`, a workspace of its own that runs `stitch` and links none of the crates ([ADR-0022](adr/0022-a-simple-app-around-the-command-line.md)) | its [README](https://github.com/KaboomFox/stitchcraft/blob/main/app/README.md) |
 | A repo check | `xtask/src/` | `cargo xtask ci` step list and the [guardrails](guardrails.md) page |

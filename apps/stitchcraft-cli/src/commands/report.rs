@@ -113,7 +113,10 @@ pub fn counts(plan: &StitchPlan) -> Map<String, Value> {
 
 /// The threads the machine asks for, in order.
 pub fn threads(plan: &StitchPlan) -> Value {
-    plan.color_entries().iter().map(|e| json!({ "color": e.thread.color.to_string(), "name": e.thread.name, "stop": e.stop })).collect()
+    plan.color_entries()
+        .iter()
+        .map(|e| json!({ "color": e.thread.color.to_string(), "name": e.thread.name, "words": super::thread_name(e.thread), "stop": e.stop }))
+        .collect()
 }
 
 /// A path as a report shows it.

@@ -40,3 +40,4 @@ later, whose File › Export writes the machine file.
 - **Fork VectorCraft and integrate natively now:** best UX, but a fork to maintain against a fast-moving
   upstream (~290k lines). Kept as phase 3.
 - **Standalone app:** duplicates the editor. Rejected; the CLI covers headless needs.
+  (ADR-0022 of 2026-12-27 amends this with a simple app that is no editor.)
