@@ -59,7 +59,7 @@ The order is the order of work. MC is a machine checkpoint, a set of test sheets
 | M10 | Cross stitch, tartan, guided and gradient fills, ripples, routing tools, underlays first | 🟡 | Every step | MC-12's report | MC-12, ready to sew |
 | M14 | Lettering in embroidery fonts, and text in pictures | 🟡 | Text in a line, along a path, in VectorCraft and in place of traced letters | Text in pictures found without a marker (M14.6), bold letters under 12.5 mm (M14.9), the sheet TS-14 | MC-9 |
 | M15 | Lettering from TrueType and OpenType fonts | 🟡 | Text in a font file, sample sheets, small letters as rows, moves routed inside a letter | Dots, script fonts, text on a path, the heights a font sews at, use in VectorCraft (M15.5, M15.9 to M15.14) | MC-10 |
-| M16 | A simple app for people who don't get on well with computers | 🟡 | The app, with an installer for macOS and one for Windows | Certificates for the installers, 3 people trying the app, sizes for drawings | none |
+| M16 | A simple app for people who don't get on well with computers | 🟡 | The app, with an installer for macOS and one for Windows | Certificates for the installers, 3 people trying the app | none |
 | M11 | EXP, JEF, VP3, XXX and U01 files, thread catalogues | ⚪ | Nothing yet | All of it | none |
 | M12 | Release 1.0: performance, docs audit, translations, packages | ⚪ | Nothing yet | All of it | MC-7 |
 | M9 | Plug-in features proposed to VectorCraft | ⚪ | Nothing yet | Comes last, after 1.0 | none |
