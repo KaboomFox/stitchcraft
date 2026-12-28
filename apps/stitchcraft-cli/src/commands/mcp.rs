@@ -15,7 +15,7 @@
 //! network connection, and a design goes nowhere but to the agent that asked.
 //!
 //! **The protocol.** One JSON-RPC message a line, as MCP's stdio transport has it, in the revisions that open with
-//! `initialize` ([`VERSIONS`]). The revision of 2026-07-28 has no `initialize`. A client of it asks for
+//! `initialize` (`VERSIONS`). The revision of 2026-07-28 has no `initialize`. A client of it asks for
 //! `server/discover` first, learns that there is no such method, and falls back to `initialize`.
 
 use std::io::{BufRead, Read as _, Write};
