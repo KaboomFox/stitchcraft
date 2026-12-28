@@ -284,7 +284,10 @@ mod tests {
     fn the_manifest_starts_the_server_with_the_folders_a_person_chose() {
         for platform in [Platform::Macos, Platform::Windows] {
             let stitchcraft_cli::cli::Command::Mcp(args) = Cli::try_parse_from(command_line(platform)).unwrap().command else { panic!("no server") };
-            assert_eq!((args.read_root, args.write_root), (vec!["/chosen/designs".into(), "/chosen/sewn".into()], vec![PathBuf::from("/chosen/sewn")]));
+            assert_eq!(
+                (args.read_root, args.write_root),
+                (vec!["/chosen/designs".into(), "/chosen/sewn".into()], vec![PathBuf::from("/chosen/sewn")])
+            );
             assert_eq!(args.vectorcraft_cli, Some(PathBuf::from(format!("/extension/vectorcraft/vectorcraft-cli{}", platform.suffix()))));
         }
     }
