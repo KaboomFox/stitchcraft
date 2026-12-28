@@ -212,8 +212,11 @@ mod tests {
         let folder = util::root().join("target/sha256-of-a-backslash");
         std::fs::create_dir_all(&folder).unwrap();
         let sums = ["plain", "with\\backslash"].map(|name| {
-            std::fs::write(folder.join(name), "the same").unwrap();
-            sha256(&folder.join(name)).unwrap()
+            let file = folder.join(name);
+            // On Windows the backslash names a folder.
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, "the same").unwrap();
+            sha256(&file).unwrap()
         });
         assert_eq!((sums[0].len(), &sums[0]), (64, &sums[1]));
     }
