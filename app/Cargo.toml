@@ -12,12 +12,20 @@ publish = false
 [workspace]
 
 [dependencies]
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "persistence", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "persistence", "wayland", "x11"] }
 png = "0.18"
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
 # From 1.0.157, as the workspace requires (RUSTSEC-2026-0650).
 serde_json = "1.0.157"
 tempfile = "3"
+
+# On Windows the window is drawn through Direct3D 12, which has a driver of its own for a computer whose graphics card has none.
+# OpenGL has none there, and the app wouldn't start.
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["wgpu"] }
+
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow"] }
 
 [dev-dependencies]
 egui_kittest = "0.38"

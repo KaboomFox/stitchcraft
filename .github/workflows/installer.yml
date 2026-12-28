@@ -1,0 +1,144 @@
+# The simple app's installers (app/README.md, M16.2): StitchCraft.dmg for macOS and StitchCraft-setup.exe for Windows.
+# xtask/src/installer.rs says what is in them. Each is made on its own system, installed there as a person would, and
+# the installed app then sews a picture and saves it.
+#
+# Nothing is published: a run keeps its 2 files as artifacts for 2 weeks. They aren't signed with a certificate, so
+# both systems warn a person who downloads one.
+name: installer
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/installer.yml
+      - app/Cargo.lock
+      - app/Cargo.toml
+      - app/packaging/**
+      - app/src/main.rs
+      - compat/vectorcraft.toml
+      - xtask/src/extension.rs
+      - xtask/src/installer.rs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  installer:
+    name: the installer for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos, os: macos-latest, targets: aarch64-apple-darwin x86_64-apple-darwin, file: StitchCraft.dmg }
+          - { platform: windows, os: windows-latest, targets: x86_64-pc-windows-msvc, file: StitchCraft-setup.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGETS: ${{ matrix.targets }}
+      # As old as VectorCraft's own command line runs on (xtask/src/installer.rs, MACOS).
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            app
+      - name: Build stitch and the app
+        env:
+          # A new PC lacks Microsoft's C library until some other program installs it, so it goes into the programs.
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          for target in $TARGETS; do
+            rustup target add "$target"
+            cargo build --release --locked -p stitchcraft-cli --target "$target"
+            (cd app && cargo build --release --locked --target "$target")
+          done
+          mkdir built
+          if [ "$RUNNER_OS" = macOS ]; then
+            # One program for Apple's processors and Intel's.
+            lipo -create -output built/stitch target/*-apple-darwin/release/stitch
+            lipo -create -output built/stitchcraft-app app/target/*-apple-darwin/release/stitchcraft-app
+          else
+            cp target/x86_64-pc-windows-msvc/release/stitch.exe app/target/x86_64-pc-windows-msvc/release/stitchcraft-app.exe built/
+            if grep -a -i -l vcruntime140 built/*.exe; then echo "::error::a program needs Microsoft's C library"; exit 1; fi
+          fi
+          ls -l built
+      - name: Put the folder together
+        run: cargo xtask installer "${{ matrix.platform }}" --stitch built/stitch* --app built/stitchcraft-app* packed
+      - name: Make the disk
+        if: runner.os == 'macOS'
+        run: |
+          # Without a certificate, a signature of our own, which Apple's processors ask of every program.
+          app=packed/StitchCraft.app
+          codesign --force --sign - "$app/Contents/MacOS/stitch" "$app/Contents/MacOS/vectorcraft-cli"
+          codesign --force --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          ln -s /Applications packed/Applications
+          # hdiutil now and then finds the new disk busy.
+          for try in 1 2 3; do
+            hdiutil create -volname StitchCraft -srcfolder packed -format ULFO -ov StitchCraft.dmg && break
+            test "$try" != 3
+            sleep 10
+          done
+      - name: Make the setup program
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$version" "/DSource=$PWD\packed" "/O$PWD" app\packaging\windows.iss
+          exit $LASTEXITCODE
+      - name: Install it and sew a picture
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            hdiutil attach -nobrowse StitchCraft.dmg
+            cp -R /Volumes/StitchCraft/StitchCraft.app /Applications/
+            hdiutil detach /Volumes/StitchCraft
+            app=/Applications/StitchCraft.app/Contents/MacOS/StitchCraft
+            screens="$PWD/screens"; design="$PWD/app/icon.png"
+          else
+            MSYS2_ARG_CONV_EXCL='*' ./StitchCraft-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup.log || { cat setup.log; exit 1; }
+            app="$(cygpath "$LOCALAPPDATA")/Programs/StitchCraft/StitchCraft.exe"
+            screens="$(cygpath -w "$PWD/screens")"; design="$(cygpath -w "$PWD/app/icon.png")"
+          fi
+          mkdir screens
+          # Nothing but the installed programs: the ones just built are out of reach.
+          rm -rf built packed
+          # The app closes itself after its last picture.
+          STITCHCRAFT_SCREENS="$screens" STITCHCRAFT_DESIGN="$design" "$app" &
+          running=$!
+          for _ in $(seq 300); do
+            kill -0 "$running" 2>/dev/null || break
+            sleep 1
+          done
+          kill "$running" 2>/dev/null && echo "::warning::the app didn't close by itself" || true
+          ls -l screens
+          test "$(find screens -name '*.png' | wc -l)" -eq 5
+          test -s screens/Design.pes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screens-${{ matrix.platform }}
+          path: screens/
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StitchCraft-installer-${{ matrix.platform }}
+          path: ${{ matrix.file }}
+          compression-level: 0
+          retention-days: 14
