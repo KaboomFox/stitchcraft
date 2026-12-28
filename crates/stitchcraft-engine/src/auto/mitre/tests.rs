@@ -20,12 +20,11 @@ fn held(points: &[(f64, f64)], closed: bool) -> Vec<Point> {
     if closed { [&once[..], &once, &once[..1]].concat() } else { once }
 }
 
-/// The line `width` wide through `points` as [`held`], closed when it has a `start`, its corners drawn with `join`, its
-/// pull compensation 0.4 mm.
+/// The line `width` wide through `points` as [`held`], closed when it has a `start`, its corners drawn with `join`.
 fn line(points: &[Point], start: Option<f64>, width: f64, join: Join) -> Line<'_> {
     let along = Along::new(points, &mut meter()).unwrap();
     let total = if start.is_some() { along.length() / 2.0 } else { along.length() };
-    Line { along, total, start, width, join, pull: 0.4 }
+    Line { along, total, start, width, join }
 }
 
 fn meter() -> Meter {
@@ -256,30 +255,27 @@ fn req_auto_233_the_inner_corner_is_the_sharpest_turn_near_where_the_edges_meet(
 fn req_auto_233_a_divider_ends_short_of_the_edge_its_join_draws() {
     let points = held(&[(0.0, 0.0), (20.0, 0.0)], false);
     let of = |turn: f64, past: bool, join: Join, tried: Try| Depths::of(corner(5.0, turn, past), &line(&points, None, 3.0, join), tried);
-    let is = |found: Depths, [tip, end, gap, room]: [f64; 4]| {
-        let wanted = Depths { tip, end, gap, room, reach: 2.0 * tip + 3.0 };
-        let parts = |d: Depths| [d.tip, d.end, d.gap, d.room, d.reach];
+    let is = |found: Depths, [tip, end, room]: [f64; 3]| {
+        let wanted = Depths { tip, end, room, reach: 2.0 * tip + 3.0 };
+        let parts = |d: Depths| [d.tip, d.end, d.room, d.reach];
         assert!(parts(found).iter().zip(parts(wanted)).all(|(a, b)| (a - b).abs() < 1e-9), "{found:?}, not {wanted:?}");
     };
     let half = std::f64::consts::FRAC_1_SQRT_2;
-    let gap = 0.4 * half - 0.2;
-    is(of(90.0, false, MITER, Try::Measured), [1.5 / half, 1.5 / half - 0.3, gap, 0.3]);
-    is(of(90.0, false, Join::Round, Try::Measured), [1.5, 1.2, gap, 0.3]);
-    is(of(90.0, false, Join::Bevel, Try::Measured), [1.5 * half, 1.5 * half - 0.3, gap, 0.3]);
-    // At a gentle corner the divider's rails keep apart all the same.
-    let (sin, cos) = sin_cos(20.0_f64.to_radians());
-    assert!(0.4 * sin - 0.2 < 0.05);
-    is(of(40.0, false, Join::Round, Try::Measured), [1.5, 1.2, 0.05, 0.3]);
-    is(of(40.0, false, MITER, Try::Tight), [1.5 / cos, 1.5 / cos - 0.3, 0.05, 0.1]);
+    is(of(90.0, false, MITER, Try::Measured), [1.5 / half, 1.5 / half - 0.3, 0.3]);
+    is(of(90.0, false, Join::Round, Try::Measured), [1.5, 1.2, 0.3]);
+    is(of(90.0, false, Join::Bevel, Try::Measured), [1.5 * half, 1.5 * half - 0.3, 0.3]);
+    let (_, cos) = sin_cos(20.0_f64.to_radians());
+    is(of(40.0, false, Join::Round, Try::Measured), [1.5, 1.2, 0.3]);
+    is(of(40.0, false, MITER, Try::Tight), [1.5 / cos, 1.5 / cos - 0.3, 0.1]);
     // Past its limit a miter ends in a point a width past its bevel, but no farther than uncut.
-    let (sin, cos) = sin_cos(80.0_f64.to_radians());
-    is(of(160.0, true, MITER, Try::Measured), [1.5 * cos + 3.0, 1.5 * cos + 2.7, 0.4 * sin - 0.2, 0.3]);
-    is(of(90.0, true, MITER, Try::Measured), [1.5 / half, 1.5 / half - 0.3, gap, 0.3]);
+    let (_, cos) = sin_cos(80.0_f64.to_radians());
+    is(of(160.0, true, MITER, Try::Measured), [1.5 * cos + 3.0, 1.5 * cos + 2.7, 0.3]);
+    is(of(90.0, true, MITER, Try::Measured), [1.5 / half, 1.5 / half - 0.3, 0.3]);
     // At the second try a sharp tip's divider ends where the edges leave its 2 rails 0.15 mm, and a round one's as ever.
     let (sin, cos) = sin_cos(70.0_f64.to_radians());
     let (tip, bevel) = (1.5 / cos, 1.5 * cos);
-    is(of(140.0, false, MITER, Try::Tight), [tip, tip - 0.15 * (tip - bevel) / (1.5 * sin), 0.05, 0.1]);
-    is(of(140.0, false, Join::Round, Try::Tight), [1.5, 1.2, 0.05, 0.1]);
+    is(of(140.0, false, MITER, Try::Tight), [tip, tip - 0.15 * (tip - bevel) / (1.5 * sin), 0.1]);
+    is(of(140.0, false, Join::Round, Try::Tight), [1.5, 1.2, 0.1]);
 }
 
 #[test]
@@ -349,10 +345,9 @@ fn req_auto_233_a_corner_whose_edge_runs_back_can_t_be_made() {
         };
         let Ok((rails, rungs)) = mitred(&outer) else { panic!("made") };
         assert!(rungs[0] == own[0] && rungs[rungs.len() - 1] == own[3] && near.iter().all(|rung| !rungs.contains(rung)), "{rungs:?}");
-        // The inner rail runs out along the divider to 0.3 mm from the tip and back, as far to each side of it as the
-        // pull compensation reaches past it less 0.2 mm.
+        // The inner rail runs out along the divider to 0.3 mm from the tip and back, a hair, 0.05 mm, to each side of it.
         let half = std::f64::consts::FRAC_1_SQRT_2;
-        let gap = 0.4 * half - 0.2;
+        let gap = 0.05;
         let end = 1.5 - 0.3 * half;
         let (back, side) = (gap / half, gap * half);
         let wanted = [(-20.0, 1.5), (-1.5 - back, 1.5), (end - side, -end - side), (end + side, -end + side), (-1.5, 1.5 + back), (-1.5, 20.0)];

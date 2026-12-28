@@ -54,6 +54,7 @@
 
 mod background;
 mod base;
+mod edges;
 pub(super) use base::off as base_off;
 #[cfg(test)]
 pub(crate) use base::sewn_by_default as default_base_layer;
@@ -86,7 +87,7 @@ use super::frames::Lying;
 use super::letter_marks::{self, Pair};
 use super::letter_pieces::Letters;
 use super::marks::Marks;
-use super::{AutoParams, Style, outline, painted};
+use super::{AutoParams, Style, edge, outline, painted};
 use crate::design::{DesignSettings, Element, FillRule, Path, Shape};
 use crate::generate::{jump_of, stitch_type_of, trim_or_stop_left_out};
 use crate::generators::pull::{PULL_COMPENSATION, PullParams};
@@ -125,8 +126,10 @@ pub(super) struct Past {
     /// Past a rail along any shape: its area's overlap (`REQ-AUTO-029`).
     pub(super) overlap: f64,
     /// Past a rail along a satin column: `auto_column_reach_mm`, and no more than the overlap
-    /// (`REQ-AUTO-167`). The column on top lays its own pull compensation back over the rail.
+    /// (`REQ-AUTO-167`).
     pub(super) column: f64,
+    /// How far inside its drawn edge a rail lies (`auto::edge`).
+    pub(super) inset: f64,
     /// Whether the column is a frame's (`auto::frames`): a shape lies along its rail when it covers [`FRAME_BESIDE`] of it
     /// within `column`, and a line beside it sews after it (`REQ-AUTO-251`).
     pub(super) frame: bool,
@@ -146,7 +149,10 @@ impl Past {
     /// The reach of a column made of a shape with the settings `rules`.
     pub(super) fn of(rules: &AutoParams) -> Past {
         let overlap = rules.auto_overlap_mm.get();
-        Past { overlap, column: rules.auto_column_reach_mm.get().min(overlap), frame: false, touching: false }
+        // A column's rails lie inside its edge, and so do those of the one it reaches under.
+        let inset = edge::inset(rules);
+        let column = (rules.auto_column_reach_mm.get() + 2.0 * inset.max(0.0)).min(overlap);
+        Past { overlap, column, inset, frame: false, touching: false }
     }
 
     /// The reach of a frame, `miss` farther under a column, and no more than the overlap: a frame's drawn edge lies past its
@@ -232,13 +238,17 @@ pub(super) fn beside(
     let turns = stopped::turns(laid.pieces.iter().chain(sews));
     let stopped = whole.as_deref_mut().filter(|again| again.most.is_some_and(|most| turns.len().saturating_sub(1) > most));
     let stops = stopped.map(|again| again.stopped = Some(Stopped { turns, areas: stopped::areas(&shapes, &ordered.overlaps) })).is_some();
-    // An area's edge shows where no shape sewn after it covers it: found in the order they sew, before any
-    // area reaches under another.
-    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, budget) } else { Default::default() };
-    said.extend(unfound);
+    // An area's edge shows where no shape sewn after it covers it: found in the order they sew, on the edges as
+    // they are sewn.
+    let mut bold = BTreeSet::new();
     if !stops {
         said.extend(under::reached(&mut shapes, budget, whole));
+        let (which, unmoved) = edges::moved(&mut shapes, budget);
+        said.extend(unmoved);
+        bold = which;
     }
+    let (outlines, unfound) = if outlined && !stops { outline::outlines(&mut shapes, &bold, budget) } else { Default::default() };
+    said.extend(unfound);
     said.append(&mut shapes.said);
     said.extend(shapes.unplaced());
     said.extend(laid.said);
@@ -575,8 +585,8 @@ impl Shapes {
 
     /// Makes the satin column `index` sew past each of its rails by what `reaches` gives it, in the order
     /// they are sewn, and past a rail given none by that rail's own pull compensation: Ink/Stitch's
-    /// `pull_compensation_mm` takes one length for both rails or a length for each, and a column along a
-    /// hole kept open already has one for each (`REQ-AUTO-084`). A column whose pull compensation can't be
+    /// `pull_compensation_mm` takes one length for both rails or a length for each, and a glyph's
+    /// may have one for each. A column whose pull compensation can't be
     /// read, or is out of its range, keeps it as it is, and planning says so when it reads it.
     fn reach_past(&mut self, index: usize, reaches: [Option<f64>; 2]) {
         let Some(element) = self.elements.get_mut(index) else { return };
@@ -769,7 +779,7 @@ fn paints(element: &Element, stitch_type: StitchType, rails: &mut Option<Option<
             Ok(Some((Kind::Column, joined(between(&rails, meter)).map_err(unfound)?)))
         }
         (Shape::Stroke { path, width, join, cap }, _) => {
-            let style = Style { width: *width, join: *join, cap: *cap, split: false, slim: false };
+            let style = Style { width: *width, join: *join, cap: *cap, split: false, least: 0.0 };
             stroked(path, style, meter).map_err(|failed| said(failed, Code::AutoOrder, "what this line covers", KEPT))
         }
     }

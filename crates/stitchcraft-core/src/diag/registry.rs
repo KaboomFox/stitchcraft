@@ -119,6 +119,12 @@ macro_rules! codes {
         /// node of its own.
         ParamForOtherFamily = "SC-I0106", Info, "Value only the node's other stitch type reads; default used here";
 
+        /// A document sets a parameter by the name it had in an earlier version of StitchCraft. Its value was read
+        /// and sews as the new parameter's value that the message gives.
+        ///
+        /// Set the new parameter to remove the warning.
+        ParamRenamed = "SC-W0107", Warning, "Parameter of an earlier version read by its new name";
+
         /// A satin column's path has no subpath longer than a point, so it has no rails to sew between. The
         /// element was not stitched.
         ///
@@ -1449,9 +1455,9 @@ macro_rules! later_codes {
         TextRuns = "SC-W1133", Warning, "Text too thin for satin columns";
 
         /// Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
-        /// narrowest lettering column, `auto_min_lettering_column_mm`. Columns sew no pull compensation between
-        /// them, and rows, the default, reach 0.2 mm past the edge at their ends, as the message says. Either way
-        /// their threads may spread into each other and close the letter.
+        /// narrowest lettering column, `auto_min_lettering_column_mm`. Their thread ends
+        /// 0.1 mm past each edge, as every shape's does (`auto_extra_width_mm`), and
+        /// the threads of both may spread into each other and close the letter.
         ///
         /// It is said once for a text, naming its letters that are drawn so, and once for a glyph outside a
         /// text with how many places and how near the nearest lies. Set the text taller, or choose a font whose

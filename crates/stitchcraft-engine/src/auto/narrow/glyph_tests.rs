@@ -19,7 +19,7 @@ fn bounds() -> Bounds {
 }
 
 fn glyph(rules: &AutoParams) -> By<'_> {
-    By { rules, open: &|_, _| Ok(true), marks: Box::leak(Box::default()), glyph: true }
+    By { rules, marks: Box::leak(Box::default()), glyph: true }
 }
 
 fn codes(sorted: &Parts) -> Vec<Code> {
@@ -125,49 +125,24 @@ fn req_font_041_a_piece_no_column_sews_runs_along_its_middle() {
 #[test]
 fn req_font_041_a_piece_that_crowds_sews_as_satin_and_others_run() {
     let id = ElementId::new("glyph").unwrap();
-    let rules = AutoParams::defaults();
     let measures = Measures::of_breadth(10.0, Breadth::Medium);
     let mut crowded = Parts::default();
-    satin_all_the_same(
-        &id,
-        band(),
-        &[],
-        (&bounds(), glyph(&rules)),
-        (measures, corners::crowded_piece(&id, 3.5), false),
-        &mut crowded,
-        &mut Budget::DEFAULT.meter(),
-    )
-    .unwrap();
+    satin_all_the_same(&id, band(), &[], &bounds(), (measures, corners::crowded_piece(&id, 3.5), false), &mut crowded, &mut Budget::DEFAULT.meter())
+        .unwrap();
     assert!(matches!(crowded.along.as_slice(), [Along::Columns(_)]), "{:?}", crowded.said);
     assert_eq!(codes(&crowded), [Code::GlyphPieceNotColumn]);
     assert!(crowded.said[0].message.contains("3.5 mm of one edge"), "{}", crowded.said[0]);
     // A square 8 mm across sews too long a stitch as a column, and runs.
     let mut long = Parts::default();
     let square = outline(&[(0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (0.0, 8.0)]);
-    satin_all_the_same(
-        &id,
-        square,
-        &[],
-        (&bounds(), glyph(&rules)),
-        (measures, corners::crowded_piece(&id, 3.0), false),
-        &mut long,
-        &mut Budget::DEFAULT.meter(),
-    )
-    .unwrap();
+    satin_all_the_same(&id, square, &[], &bounds(), (measures, corners::crowded_piece(&id, 3.0), false), &mut long, &mut Budget::DEFAULT.meter())
+        .unwrap();
     assert!(matches!(long.along.as_slice(), [Along::Narrow(_)]), "{:?}", long.said);
     assert!(long.said[0].message.contains("mm long"), "{}", long.said[0]);
     // A ring whose column would touch itself makes none: it runs.
     let mut none = Parts::default();
-    satin_all_the_same(
-        &id,
-        pinched(),
-        &[],
-        (&bounds(), glyph(&rules)),
-        (measures, corners::crowded_piece(&id, 3.0), false),
-        &mut none,
-        &mut Budget::DEFAULT.meter(),
-    )
-    .unwrap();
+    satin_all_the_same(&id, pinched(), &[], &bounds(), (measures, corners::crowded_piece(&id, 3.0), false), &mut none, &mut Budget::DEFAULT.meter())
+        .unwrap();
     assert!(matches!(none.along.as_slice(), [Along::Narrow(_)]) && none.said[0].message.contains("can't be drawn"), "{:?}", none.said);
 }
 
@@ -202,7 +177,6 @@ fn req_font_041_a_piece_with_a_short_edge_by_its_cut_would_lose_its_columns() {
     // A stroke of an italic N at capitals 25 mm cut at both ends, with an edge 0.018 mm long where a cut ends
     // beside a point of the outline: its columns can't be found (SC-E0009), and without that edge they
     // can. The corner rule ends a cut at such a point instead (`corners::pieces`).
-    let rules = AutoParams::defaults();
     let cuts = [
         [p(18.23387422221872, -5.175768825527166), p(15.457367553763477, -3.8289998355287027)],
         [p(7.779274798793785, -19.789080281244868), p(10.526009483180461, -21.084368670215405)],
@@ -216,7 +190,7 @@ fn req_font_041_a_piece_with_a_short_edge_by_its_cut_would_lose_its_columns() {
     ];
     let made = |outline: &[Point]| {
         let part = Polygon { outline: outline.to_vec(), holes: Vec::new() };
-        columns::columns(&part, &stroke(&bounds()), &rules, &cuts, &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
+        columns::columns(&part, &stroke(&bounds()), &cuts, &mut Budget::DEFAULT.meter()).unwrap()
     };
     assert!(matches!(made(&outline), Made::Broken));
     outline.remove(3);

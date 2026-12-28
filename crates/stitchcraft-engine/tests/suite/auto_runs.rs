@@ -12,17 +12,18 @@ use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_engine::plan;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Role, SewnStitch, StitchPlan};
-use stitchcraft_testkit::designs::{BLUE, RED, columns, fill, in_place, outlined};
+use stitchcraft_testkit::designs::{BLUE, PAST_THE_RAILS, RED, columns, fill, in_place, on_the_edge, outlined};
 use stitchcraft_testkit::fabric;
 
 /// 2 red squares 10 mm wide and 20 mm apart as shapes without settings, and with `bar` a blue bar 6 mm tall
 /// drawn over them, from 2 mm inside the first to 2 mm inside the second.
 fn squares(bar: bool) -> Design {
-    let square = |id: &str, left: f64| outlined(fill(id, &[&[(left, 0.0), (left + 10.0, 0.0), (left + 10.0, 10.0), (left, 10.0)]], &RED, &[]));
+    let square =
+        |id: &str, left: f64| on_the_edge(outlined(fill(id, &[&[(left, 0.0), (left + 10.0, 0.0), (left + 10.0, 10.0), (left, 10.0)]], &RED, &[])));
     let mut elements: Vec<Element> = vec![square("left", 0.0), square("right", 30.0)];
     if bar {
         // The bar sews as a satin column, as the case was measured (`auto_narrow_rows` off).
-        elements.push(columns(fill("bar", &[&[(8.0, 2.0), (32.0, 2.0), (32.0, 8.0), (8.0, 8.0)]], &BLUE, &[])));
+        elements.push(columns(fill("bar", &[&[(8.0, 2.0), (32.0, 2.0), (32.0, 8.0), (8.0, 8.0)]], &BLUE, &[PAST_THE_RAILS])));
     }
     Design::new(elements, DesignSettings::default()).unwrap()
 }
@@ -48,16 +49,17 @@ fn req_auto_053_the_needle_runs_from_one_shape_to_the_next_under_a_shape_sewn_la
     // The red thread sews both squares without a jump between them: the plan jumps to its first stitch and
     // at its one thread change, the machine is left no jump thread, and nothing shows where it should not.
     assert_eq!((left(&design, &plan), plan.stats().color_changes), ((2, 0, 0), 1));
-    // The run is the right square's, 7 stitches of 2.375 mm from where the left square's outline ends, at
-    // the bar's upper edge, to 2.375 mm before the right square's first stitch, under the bar all the way.
+    // The run is the right square's, 7 stitches of 2.25 mm from where the left square's outline ends, 1 mm
+    // under the bar at its upper edge, to 2.25 mm before the right square's first stitch, under the bar all the way.
     let run = runs(&plan);
     let id = |stitch: &SewnStitch| plan.element(plan.blocks[stitch.block].stitches[stitch.index].origin.element.unwrap()).unwrap().as_str();
     assert_eq!(run.iter().map(id).collect::<Vec<_>>(), ["right"; 7]);
     assert!(run.windows(2).all(|pair| pair[0].to == pair[1].from && pair[0].block == pair[1].block));
     let (first, last) = (run[0], run[6]);
-    assert_eq!((first.from.x(), first.from.y(), first.from_role), (10.0, 8.0, Role::Top));
-    assert!((last.to.x() - 26.625).abs() < 1e-9 && (7.9..8.1).contains(&last.to.y()), "{last:?}");
-    assert!(run.iter().all(|stitch| (stitch.from.distance(stitch.to) - 2.375).abs() < 1e-3), "{run:?}");
+    assert_eq!((first.from.x(), first.from_role), (11.0, Role::Top));
+    assert!((8.0..8.1).contains(&first.from.y()), "{first:?}");
+    assert!((last.to.x() - 26.75).abs() < 1e-9 && (7.9..8.1).contains(&last.to.y()), "{last:?}");
+    assert!(run.iter().all(|stitch| (stitch.from.distance(stitch.to) - 2.25).abs() < 1e-3), "{run:?}");
     // The same design sews the same.
     assert_eq!(in_place(&design).plan.unwrap(), plan);
     // Without the bar nothing covers a way. The thread jumps from one square to the other, and so does the

@@ -148,12 +148,13 @@ fn req_auto_227_the_pieces_of_one_shape_reach_under_none_of_each_other() {
 }
 
 #[test]
-fn req_auto_228_a_fill_of_rows_sews_no_underlay_and_pulls_its_rows_ends() {
+fn req_auto_228_a_fill_of_rows_sews_no_underlay_and_as_wide_as_its_piece() {
     let rows = made(&in_rows(shape("t", &[tee((0.0, 0.0), 2.0)], &[])));
     let fill = &rows.elements[0];
-    for (key, value) in [("fill_method", "tatami_fill"), ("fill_underlay", "false"), ("pull_compensation_mm", "0.2"), ("expand_mm", "0")] {
+    for (key, value) in [("fill_method", "tatami_fill"), ("fill_underlay", "false"), ("expand_mm", "0")] {
         assert_eq!(fill.params.get(key), Some(value), "{key}: {:?}", fill.params);
     }
+    assert_eq!(fill.params.get("pull_compensation_mm"), None);
 }
 
 #[test]

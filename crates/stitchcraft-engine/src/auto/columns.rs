@@ -23,7 +23,7 @@
 //! - **Order.** A column that ends under another sews first, then the longest, and each next the one with
 //!   an end nearest where the last one ended, sewn from that end; a ring from its rung nearest.
 //! - **Settings.** Each column's underlay is its width's ([`super::underlay`]). One that ends under another
-//!   is its pull compensation longer at that end, by its push compensation, and so reaches under it.
+//!   is [`super::edge::JOINED`] longer at that end, by its push compensation, and so reaches under it.
 //! - **A dot.** A part whose every line is shorter than half its width there is a dot, which stays in the
 //!   fill, as one with no line does. Such a part has no way to run, as a disc or a square has none, and its
 //!   lines are only what its triangles leave of its middle: corners that lie on one circle tie, and how each
@@ -38,13 +38,13 @@
 //!
 //! Every step costs a unit of work, a part's columns being part of the work of digitizing its area.
 
-use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point, Rect};
+use stitchcraft_core::{Code, Diagnostic, ElementId, Exhausted, Fix, Meter, Mm, Point};
 
+use super::at_most;
 use super::corners::Place;
 use super::glyphs::least::Crowding;
 use super::narrow::{Edges, farthest, piece, reach, spread, widest, width, within};
 use super::rules::{Asked, Bounds, Breadth, MOST_CROWDING, Measures, RuleId, choose, crowds, fills};
-use super::{AutoParams, Open, at_most};
 use crate::design::Path;
 use crate::generators::mm;
 use crate::generators::satin::drawn;
@@ -70,11 +70,11 @@ pub(super) struct Columns {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Sewn {
     /// A satin column: the path that draws its rails and rungs, its width, how much shorter it is made at
-    /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]), and for each
-    /// rail whether it runs along a hole kept open (`REQ-AUTO-084`), its thread, crowded where its stitches
+    /// its start, then its end (negative: longer), whether its rails pair evenly ([`EVEN`]),
+    /// its thread, crowded where its stitches
     /// crowd (`REQ-FONT-064`), and whether it is closed, a ring, which its path drawn with open rails doesn't
     /// say (`REQ-AUTO-219`).
-    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, holes: [bool; 2], thread: Crowding, closed: bool },
+    Satin { path: Path, width: Mm, push: [f64; 2], even: bool, thread: Crowding, closed: bool },
     /// A running stitch along the column's centre line, too narrow for satin, and the column's width.
     Running { line: Line, width: Mm },
 }
@@ -239,17 +239,10 @@ fn crowded<'f>(part: &Polygon, found: &'f [Column], rule: RuleId, meter: &mut Me
     Ok(crowds(most).then_some((most, Spot { at, line: &column.line })))
 }
 
-/// The columns of `part`, an area's held to `bounds` whose settings of the rules are `rules`, cut from a
+/// The columns of `part`, an area's held to `bounds`, cut from a
 /// broad part along `cuts` (`auto::split`), with `meter`'s work: none when the rules fill it, as a compact
 /// or an uneven part, or refuse its columns.
-pub(super) fn columns(
-    part: &Polygon,
-    bounds: &Bounds,
-    rules: &AutoParams,
-    cuts: &[[Point; 2]],
-    open: &Open<'_>,
-    meter: &mut Meter,
-) -> Result<Made, Exhausted> {
+pub(super) fn columns(part: &Polygon, bounds: &Bounds, cuts: &[[Point; 2]], meter: &mut Meter) -> Result<Made, Exhausted> {
     let narrowest = bounds.narrowest;
     let found = match strips::columns(part, piece(part), cuts, narrowest.get(), meter)? {
         Err(_) => return Ok(Made::Broken),
@@ -265,7 +258,7 @@ pub(super) fn columns(
     }
     // A part drawn in strokes sews a column along each stroke, its stitches square to it (`REQ-AUTO-087`),
     // when none of them runs: it then reaches past where it meets another stroke by itself, not by a push.
-    let reach = rules.auto_pull_compensation_mm.get();
+    let reach = super::edge::JOINED;
     let stroked = if cuts.is_empty() { strips::strokes(part, &found, reach, (narrowest.get(), bounds.max_satin.get()), meter)? } else { None };
     let mut chosen = None;
     if let Some(strokes) = stroked
@@ -299,14 +292,6 @@ pub(super) fn columns(
         let place = super::corners::place(&spot.line.points, spot.line.closed, spot.at, measures.width, meter)?;
         return Ok(Made::Crowded(most, measures, place));
     }
-    // The holes wide enough to read that no shape drawn later meets, which a column along them keeps open
-    // (`REQ-AUTO-084`).
-    let mut kept = Vec::new();
-    for (hole, bounds) in open_holes(part, meter)? {
-        if open(bounds, meter)? {
-            kept.push((hole, bounds));
-        }
-    }
     // A satin column that walks its middle once ends where it started (`REQ-AUTO-075`).
     // A glyph's column too narrow for an underlay walks nothing (`REQ-FONT-059`).
     let walks = |width: Mm| super::walks_once(width) && !(bounds.lettering.is_some() && super::letters::bare(width));
@@ -319,12 +304,9 @@ pub(super) fn columns(
             sewn.push(Sewn::Running { line: column.walked, width });
             continue;
         }
-        // A column that ends under another is its pull compensation longer there, not the overlap: pushed
+        // A column that ends under another is less than the overlap longer there: pushed
         // on by 1 mm, a column skews its last stitch across what lies beside the other column (`REQ-AUTO-029`).
-        // A glyph's column reaches by its own pull compensation (`REQ-FONT-058`).
-        let own = if bounds.lettering.is_some() { super::letters::own_pull(width.get(), rules) } else { reach };
-        let push = column.under.map(|under| if pushed && under.is_some() { -own } else { 0.0 });
-        let holes = [along(&column.rails[0], &kept, meter)?, along(&column.rails[1], &kept, meter)?];
+        let push = column.under.map(|under| if pushed && under.is_some() { -reach } else { 0.0 });
         let crowds_most = crowding(&column.rails, &column.rungs, meter)?;
         let even = crowds_most <= EVEN;
         let rails = [&column.rails[0], &column.rails[1]].map(|rail| lengths(rail).last().copied().unwrap_or(0.0));
@@ -338,7 +320,7 @@ pub(super) fn columns(
             super::ends::squared(column.rails, column.rungs, width.get(), kept, meter)?
         };
         let Ok(drawn) = drawn::from_rails(rails, rungs, push, meter)? else { return Ok(Made::Unmade) };
-        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, holes, thread, closed });
+        sewn.push(Sewn::Satin { path: drawn.path(), width, push, even, thread, closed });
     }
     Ok(Made::Columns { sewn, rule, measures })
 }
@@ -365,47 +347,6 @@ fn widths_of(part: &Polygon, found: &[Column], edges: &Edges, meter: &mut Meter)
 /// that pairs more fans, as at a bend or where it ends on the slant under another column, and there its
 /// points pile up their thread.
 pub(super) const EVEN: f64 = 1.5;
-
-/// The holes of `part` that a disc [`super::OPEN_HOLE`] across fits in, each as its ring and the box round
-/// it, with `meter`'s work: a hole smaller than that closes under its own threads' width whatever sews round
-/// it. A unit of work for each hole, and the work of shrinking it.
-fn open_holes<'p>(part: &'p Polygon, meter: &mut Meter) -> Result<Vec<(&'p [Point], Rect)>, Exhausted> {
-    let mut open = Vec::new();
-    for hole in &part.holes {
-        meter.charge(1)?;
-        // A hole runs the other way round from an outline.
-        let inside = Polygon { outline: hole.iter().rev().copied().collect(), holes: Vec::new() };
-        if within(&inside, super::OPEN_HOLE, meter)? == Some(false) {
-            open.extend(Rect::around(hole.iter().copied()).map(|bounds| (hole.as_slice(), bounds)));
-        }
-    }
-    Ok(open)
-}
-
-/// Whether `rail` runs along a hole of `open` ([`open_holes`]) for a stretch, with `meter`'s work. A stretch of the rail runs along a hole when both its
-/// ends and its middle lie on the hole's ring, to within [`ON_RING`]. A unit of work for each stretch and
-/// each side of a hole it is tried against.
-fn along(rail: &[Point], open: &[(&[Point], Rect)], meter: &mut Meter) -> Result<bool, Exhausted> {
-    for &(ring, _) in open {
-        let sides = u64::try_from(ring.len()).unwrap_or(u64::MAX);
-        let on = |p: Point| ring.windows(2).any(|side| matches!(side, [a, b] if distance_to_segment(p, *a, *b) <= ON_RING));
-        for stretch in rail.windows(2) {
-            meter.charge(sides.saturating_mul(3))?;
-            if let [a, b] = stretch
-                && on(*a)
-                && on(*b)
-                && on(a.lerp(*b, 0.5))
-            {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
-}
-
-/// How far from a hole's ring, in millimetres, a rail's point lies on it: the points of a part's edges are
-/// those of its rings, or points added along a side, which lie on it to within the region's grid.
-const ON_RING: f64 = 1e-6;
 
 /// The longest stitch a satin column with these `rails`, both from its start, and `rungs`, each the point it
 /// pairs on the first rail and then on the second, sews between its rails, in millimetres, with `meter`'s
@@ -720,6 +661,7 @@ mod tests {
     use stitchcraft_core::{Budget, Code, ElementId};
 
     use super::*;
+    use crate::auto::AutoParams;
     use crate::normalize::fixture::part;
 
     /// A band `width` millimetres wide and 20 mm long.
@@ -766,9 +708,7 @@ mod tests {
     fn req_auto_016_a_column_no_wider_than_the_narrowest_satin_stroke_runs() {
         // A band 1.5 mm wide is one column: a satin column where the narrowest satin stroke is 1 mm, and a
         // running stitch along its line, as wide as the band, where it is 2 mm.
-        let made = |narrowest: f64| {
-            columns(&band(1.5), &bounds(narrowest), &AutoParams::defaults(), &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
-        };
+        let made = |narrowest: f64| columns(&band(1.5), &bounds(narrowest), &[], &mut Budget::DEFAULT.meter()).unwrap();
         let Made::Columns { sewn, .. } = made(1.0) else { panic!("no columns") };
         let [Sewn::Satin { width, push, .. }] = sewn.as_slice() else { panic!("{sewn:?}") };
         assert!((width.get() - 1.5).abs() < 1e-6 && *push == [0.0, 0.0], "{width:?} {push:?}");
@@ -784,9 +724,7 @@ mod tests {
         // head's sides bare. Where the narrowest satin stroke is 1 mm, it is one satin column, and where that
         // stroke is 2 mm, it runs.
         let strand = part(&[(0.0, -0.3), (6.0, -0.3), (7.0, -0.7), (10.0, -0.7), (10.0, 0.7), (7.0, 0.7), (6.0, 0.3), (0.0, 0.3)], &[]);
-        let made = |narrowest: f64| {
-            columns(&strand, &bounds(narrowest), &AutoParams::defaults(), &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
-        };
+        let made = |narrowest: f64| columns(&strand, &bounds(narrowest), &[], &mut Budget::DEFAULT.meter()).unwrap();
         let Made::Columns { sewn, .. } = made(1.0) else { panic!("no columns") };
         let [Sewn::Satin { width, .. }] = sewn.as_slice() else { panic!("{sewn:?}") };
         assert!(width.get() < 1.0, "{width:?}");
@@ -816,7 +754,7 @@ mod tests {
                 &[(0.0, 0.0), (8.0, 0.0), (8.0, 0.9), (4.45, 0.9), (4.45, 14.5), (3.55, 14.5), (3.55, 0.9), (0.0, 0.9)].map(|(x, y)| (flip * x, y)),
                 &[],
             );
-            let made = columns(&t, &bounds(1.0), &AutoParams::defaults(), &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap();
+            let made = columns(&t, &bounds(1.0), &[], &mut Budget::DEFAULT.meter()).unwrap();
             let Made::Columns { sewn, .. } = made else { panic!("no columns") };
             assert!(sewn.len() == 2 && sewn.iter().all(|s| matches!(s, Sewn::Running { .. })), "{flip}: {sewn:?}");
         }
@@ -922,7 +860,7 @@ mod tests {
             &[],
         );
         let made = |narrowest: f64| {
-            let made = columns(&h, &bounds(narrowest), &AutoParams::defaults(), &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap();
+            let made = columns(&h, &bounds(narrowest), &[], &mut Budget::DEFAULT.meter()).unwrap();
             let Made::Columns { sewn, .. } = made else { panic!("no columns") };
             sewn
         };
@@ -1212,7 +1150,7 @@ mod tests {
     fn req_auto_068_a_part_whose_column_would_crowd_its_stitches_is_filled_and_says_how_far() {
         let made = |part: &Polygon, set: &[(&str, &str)]| {
             let rules = AutoParams::from_set(&set.iter().copied().collect()).unwrap().params;
-            columns(part, &Bounds::of(&rules, Mm::new(1.0).unwrap()), &rules, &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
+            columns(part, &Bounds::of(&rules, Mm::new(1.0).unwrap()), &[], &mut Budget::DEFAULT.meter()).unwrap()
         };
         let filled = |part: &Polygon, set: &[(&str, &str)]| {
             let rules = AutoParams::from_set(&set.iter().copied().collect()).unwrap().params;
@@ -1250,9 +1188,7 @@ mod tests {
         // Finding it is the part's work: with too little, it stops.
         let rules = AutoParams::defaults();
         let bounds = Bounds::of(&rules, Mm::new(1.0).unwrap());
-        let with = |work: u64| {
-            columns(&tight, &bounds, &rules, &[], &|_, _| Ok(true), &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).map(|_| ())
-        };
+        let with = |work: u64| columns(&tight, &bounds, &[], &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).map(|_| ());
         let asking = |work: u64| super::filled(&tight, &bounds, &mut Budget { max_work: work, ..Budget::DEFAULT }.meter()).map(|_| ());
         // The crowding is measured last, so the work that just falls short falls short there.
         let least = |enough: &dyn Fn(u64) -> bool| {
@@ -1357,7 +1293,7 @@ mod tests {
     fn req_auto_031_a_part_s_columns_say_which_rule_it_sews_by_and_what_was_measured() {
         let made = |part: &Polygon, set: &[(&str, &str)]| {
             let rules = AutoParams::from_set(&set.iter().copied().collect()).unwrap().params;
-            columns(part, &Bounds::of(&rules, Mm::new(1.0).unwrap()), &rules, &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
+            columns(part, &Bounds::of(&rules, Mm::new(1.0).unwrap()), &[], &mut Budget::DEFAULT.meter()).unwrap()
         };
         // A band 3 by 20 mm: a column, 3 mm wide, of one line, 6.7 times its width squared.
         let Made::Columns { sewn, rule, measures } = made(&band(3.0), &[]) else { panic!("no columns") };
@@ -1410,7 +1346,7 @@ mod tests {
     fn req_auto_050_a_star_is_filled_and_not_sewn_as_one_column() {
         let made = |part: &Polygon, set: &[(&str, &str)]| {
             let rules = AutoParams::from_set(&set.iter().copied().collect()).unwrap().params;
-            columns(part, &Bounds::of(&rules, Mm::new(1.0).unwrap()), &rules, &[], &|_, _| Ok(true), &mut Budget::DEFAULT.meter()).unwrap()
+            columns(part, &Bounds::of(&rules, Mm::new(1.0).unwrap()), &[], &mut Budget::DEFAULT.meter()).unwrap()
         };
         // The star of the browser demo's badge, 5.33 mm across with 4 points. Its centre lines keep one of
         // its 2 axes, and the other axis' points are left out of them as bumps: it has arms, and is filled.

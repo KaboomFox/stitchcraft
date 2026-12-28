@@ -81,6 +81,31 @@ pub(super) fn reached(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Di
     (shapes.into_elements(), said)
 }
 
+/// `sewn` with its edges moved to where the thread ends, with `budget`, and what is said of them.
+fn edged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
+    let settings = DesignSettings::default();
+    let mut shapes = Shapes::new(sewn, &settings, &Budget::DEFAULT);
+    let (_, said) = edges::moved(&mut shapes, budget);
+    (shapes.into_elements(), said)
+}
+
+#[test]
+fn req_auto_270_an_area_whose_edge_needs_more_work_than_its_budget_allows_sews_to_its_drawn_edge_and_is_said_to() {
+    let sewn = || vec![area("alone", (0.0, 0.0), (10.0, 10.0))];
+    let drawn = sewn().remove(0).element.shape;
+    let (moved, said) = edged(sewn(), &Budget::DEFAULT);
+    assert!(said.is_empty() && moved[0].shape != drawn, "{said:?}");
+    let (kept, said) = edged(sewn(), &Budget { max_work: 20, ..Budget::DEFAULT });
+    let [said] = said.as_slice() else { panic!("{said:?}") };
+    assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoUnder, Some("alone")));
+    assert_eq!(
+        said.message,
+        "Finding where the thread of this area ends needed more than the work budget of 20 units, so it sews to its drawn edge, half a \
+         thread wider."
+    );
+    assert_eq!(kept[0].shape, drawn);
+}
+
 /// `sewn`'s specks merged with `budget`, and what is said of them.
 fn merged(sewn: Vec<Sewn>, budget: &Budget) -> (Vec<Element>, Vec<Diagnostic>) {
     kept(sewn, &Marks::default(), budget)
@@ -514,7 +539,7 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
             element: column.clone(),
             area: None,
             automatic: true,
-            reach: Some(Past { overlap: 1.0, column: 0.4, frame: false, touching: false }),
+            reach: Some(Past { overlap: 1.0, column: 0.4, inset: 0.0, frame: false, touching: false }),
             shape: 0,
             line: 0,
             part: None,
@@ -530,7 +555,7 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
     assert!(matches!(pull.as_deref(), Some("0.4 1" | "1 0.4")), "{pull:?}");
     let [counted] = said.as_slice() else { panic!("{said:?}") };
     assert_eq!(counted.to_string(), "info SC-I0904: 1 satin column sews 1 mm past a rail, under the shape sewn after it there.");
-    // With any less than that takes, it keeps its pull compensation, and that is said of it.
+    // With any less than that takes, both its rails sew as an edge that shows does, and that is said of it.
     let least = least_work(|budget| reached(budget.max_work).1);
     assert!(least > 20, "{least}");
     for work in 0..least {
@@ -538,7 +563,7 @@ fn a_column_whose_neighbours_need_more_work_than_the_budget_keeps_its_pull_compe
         assert_eq!(pull.as_deref(), Some("0.4"), "{work}");
         let [said] = said.as_slice() else { panic!("{work}: {said:?}") };
         assert_eq!((said.code, said.element.as_ref().map(ElementId::as_str)), (Code::AutoUnder, Some("column")), "{work}");
-        assert!(said.message.ends_with("so it sews its pull compensation past both rails."), "{work}: {}", said.message);
+        assert!(said.message.ends_with("so both its rails sew as an edge that shows does."), "{work}: {}", said.message);
     }
 }
 
@@ -552,7 +577,7 @@ fn column_made(part: Option<Polygon>) -> Sewn {
         element,
         area: None,
         automatic: true,
-        reach: Some(Past { overlap: 1.0, column: 0.4, frame: false, touching: false }),
+        reach: Some(Past { overlap: 1.0, column: 0.4, inset: 0.0, frame: false, touching: false }),
         shape: 0,
         line: 0,
         part,

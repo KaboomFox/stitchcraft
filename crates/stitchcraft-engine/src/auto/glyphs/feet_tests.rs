@@ -57,8 +57,8 @@ fn req_font_071_the_thread_goes_on_at_the_foot_of_2_letters() {
     let of = |gap: f64, join: &str| planned(vec![ell("a", 0.0, join), ell("b", 1.2 + gap, join)]);
     let on = crossings(&of(1.8, "true"), 2.1);
     assert!(matches!(on[..], [(height, true)] if height < 0.3), "{on:?}");
-    // Up to 2.5 mm it is sewn, and farther a jump goes from foot to foot.
-    let (near, far) = (crossings(&of(2.45, "true"), 2.4), crossings(&of(2.6, "true"), 2.4));
+    // Up to 2.5 mm between their needles, 0.1 mm inside each edge, it is sewn, and farther a jump goes from foot to foot.
+    let (near, far) = (crossings(&of(2.25, "true"), 2.4), crossings(&of(2.4, "true"), 2.4));
     assert!(matches!(near[..], [(height, true)] if height < 0.3), "{near:?}");
     assert!(matches!(far[..], [(height, false)] if height < 0.5), "{far:?}");
     // Off, 1.8 mm is a jump.
@@ -69,7 +69,7 @@ fn req_font_071_the_thread_goes_on_at_the_foot_of_2_letters() {
 #[test]
 fn req_font_071_letters_whose_own_thread_hides_the_join_sew_as_with_the_setting_off() {
     let of = |gap: f64, join: &str| planned(vec![ell("a", 0.0, join), ell("b", 1.2 + gap, join)]);
-    assert_eq!(of(0.55, "true"), of(0.55, "false"));
+    assert_eq!(of(0.35, "true"), of(0.35, "false"));
     // And so do letters 10 mm apart, before whose jump the machine is given a stop.
     assert_eq!(of(10.2, "true"), of(10.2, "false"));
     assert_ne!(of(9.5, "true"), of(9.5, "false"));

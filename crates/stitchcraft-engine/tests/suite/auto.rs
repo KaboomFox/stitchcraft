@@ -9,7 +9,7 @@
 
 use stitchcraft_core::{Budget, Code, Mm, Point, math};
 use stitchcraft_engine::PlanOutcome;
-use stitchcraft_engine::auto::{BEND_OPENED, CLEAN_LINES, CORNERS_MITRED, CROWDED_INSETS, Stitches, digitize, digitized, underlay};
+use stitchcraft_engine::auto::{BEND_OPENED, CLEAN_LINES, CORNERS_MITRED, CROWDED_INSETS, EXTRA_WIDTH, Stitches, digitize, digitized, underlay};
 use stitchcraft_engine::common::{LOCK_END, LOCK_END_SCALE, LOCK_START, LOCK_START_SCALE};
 use stitchcraft_engine::design::{Cap, Design, DesignSettings, Element, FillRule, Join, Path, Segment, Shape, Subpath};
 use stitchcraft_engine::generators::satin::{BEND_OPEN, CLOSED_BENDS, POINT_TAPER, SHORT_STITCH_DISTANCE, SHORT_STITCH_INSET};
@@ -18,7 +18,7 @@ use stitchcraft_engine::normalize::stroke::SHAPE_TOLERANCE;
 use stitchcraft_params::ParamSet;
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_testkit::designs::{
-    RED, along, automatic, capped, fill, messages, outlined, p, planned, polylines, rules, unbased, whole_lines, widened,
+    RED, along, automatic, capped, fill, messages, on_the_edge, outlined, p, planned, polylines, rules, unbased, whole_lines, widened,
 };
 
 /// The needle points the design sews, in order.
@@ -41,11 +41,11 @@ fn with(element: Element, params: &[(&str, &str)]) -> Element {
 }
 
 /// The settings automatic digitizing gives a line's satin column `width` millimetres wide (`REQ-AUTO-018`): the
-/// satin column on, the underlay of its width, the pull compensation of its width, and no end near the next
+/// satin column on, the underlay of its width, no pull compensation, and no end near the next
 /// element.
 fn satin(width: f64) -> Vec<(&'static str, String)> {
     let mut params =
-        vec![("satin_column", "true".to_string()), ("pull_compensation_mm", pull(width).to_string()), ("end_at_nearest_point", "false".to_string())];
+        vec![("satin_column", "true".to_string()), ("pull_compensation_mm", "0".to_string()), ("end_at_nearest_point", "false".to_string())];
     params.extend(underlay(Mm::new(width).unwrap()).iter().map(|&key| (key, "true".to_string())));
     // It moves no crowded point in as it is made, and keeps its spacing on the inside of a bend (`REQ-AUTO-170`).
     params.extend([(SHORT_STITCH_DISTANCE, "0".to_string()), (SHORT_STITCH_INSET, CROWDED_INSETS.to_string())]);
@@ -78,10 +78,10 @@ fn in_a_fan(element: Element, width: f64) -> Element {
 }
 
 /// The ordinary elements the automatic `element` sews as, in a design with the default settings but for its lines, which sew
-/// as wide as their own pull asks (`auto_clean_lines` off), without that setting.
+/// whole (`auto_clean_lines` off) with the needle on their drawn edge, without those settings.
 fn made(element: &Element) -> Vec<Element> {
-    let made = digitize(&whole_lines(outlined(element.clone())), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
-    let bare = |params: ParamSet| params.iter().filter(|(key, _)| *key != CLEAN_LINES).collect();
+    let made = digitize(&on_the_edge(whole_lines(outlined(element.clone()))), &DesignSettings::default(), &mut Budget::DEFAULT.meter()).unwrap();
+    let bare = |params: ParamSet| params.iter().filter(|(key, _)| ![CLEAN_LINES, EXTRA_WIDTH].contains(key)).collect();
     made.elements.into_iter().map(|element| Element { params: bare(element.params.clone()), ..element }).collect()
 }
 
@@ -100,13 +100,6 @@ fn area(element: &Element) -> f64 {
 /// The stitches of a stroke `width` millimetres wide, in a design with the default settings.
 fn stitches(width: f64) -> Stitches {
     Stitches::of_stroke(Mm::new(width).unwrap(), &DesignSettings::default(), &rules())
-}
-
-/// How far a line's satin column `width` millimetres wide sews past a rail with no shape sewn after it beside it
-/// by default, in millimetres: a tenth of its width, from 0.1 mm up to the rules' 0.4 mm, to the micrometre
-/// (`REQ-AUTO-018`).
-fn pull(width: f64) -> f64 {
-    ((0.1 * width).min(rules().auto_pull_compensation_mm.get()).max(0.1) * 1000.0).round() / 1000.0
 }
 
 #[test]
@@ -151,10 +144,10 @@ fn req_auto_003_a_line_up_to_7_mm_is_a_satin_column_as_wide_as_it_is_drawn() {
     // cap pulls crowded points in (REQ-AUTO-171).
     let sewn = needle_points(&planned(vec![automatic(with(line, &[("auto_thick_cap_fills", "50")]))]));
     assert_eq!(sewn, needle_points(&planned(vec![locked(column)])));
-    // As wide as drawn once the thread pulls it in: its stitches cross the line from one edge to the other
-    // and reach its pull compensation past each, 1.8 mm each side of it (REQ-AUTO-018; main, 0.4 mm a side: 1.9).
+    // Its needle goes down on each edge, 1.5 mm from the line's middle, where its shape says so, and by default 0.1 mm
+    // inside it (REQ-AUTO-270).
     let off_the_first_leg = sewn.iter().filter(|q| q.x() < 15.0).map(|q| q.y().abs()).fold(0.0, f64::max);
-    assert!((off_the_first_leg - 1.5 - pull(3.0)).abs() < 0.05, "{off_the_first_leg}");
+    assert!((off_the_first_leg - 1.5).abs() < 0.05, "{off_the_first_leg}");
 }
 
 #[test]

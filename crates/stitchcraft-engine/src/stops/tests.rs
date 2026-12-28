@@ -190,3 +190,41 @@ fn req_auto_231_a_stitch_too_far_from_the_way_to_cover_it_costs_one_unit_of_work
     let stops = |max_work: u64| laid.stopped(3, &Budget { max_work, ..Budget::DEFAULT }).0.stats().stops;
     assert_eq!((stops(210), stops(211)), (0, 1));
 }
+
+/// `REQ-AUTO-231`: the boxes that spare a stitch its distance change neither how much of a way shows nor what the work
+/// costs: both are as when each stitch's distance is measured, for stitches all round the way and at its very reach.
+#[test]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)] // Counts of points on a way of 6 mm.
+fn req_auto_231_the_boxes_leave_out_no_stitch_that_covers() {
+    let measured = |[from, to]: [Point; 2], later: &[[Point; 2]]| {
+        let (length, half, middle) = (from.distance(to), THREAD / 2.0, from.lerp(to, 0.5));
+        let steps = (length / STEP).ceil().max(1.0);
+        let mut open: Vec<Point> = (0..steps as u32).map(|k| from.lerp(to, (f64::from(k) + 0.5) / steps)).collect();
+        let mut spent = 0;
+        for &stitch in later {
+            spent += 1;
+            if apart((middle.x(), middle.y()), stitch) <= (length / 2.0 + half) * (length / 2.0 + half) {
+                spent += open.len() as u64;
+                open.retain(|at| apart((at.x(), at.y()), stitch) > half * half);
+            }
+        }
+        (open.len() as f64 * length / steps, spent)
+    };
+    let mut covered = 0;
+    for way in [[p(0.0, 0.0), p(6.0, 0.0)], [p(1.0, -2.0), p(-1.5, 3.0)], [p(0.0, 4.0), p(0.0, -1.0)], [p(2.0, 2.0), p(2.0, 2.0)]] {
+        for (dx, dy) in [(1.0, 0.0), (0.0, 1.0), (2.0, 1.5), (0.0, 0.0)] {
+            let at = |k: i32| f64::from(k) * THREAD / 2.0;
+            let later: Vec<[Point; 2]> =
+                (-50..=50).flat_map(|i| (-30..=30).map(move |j| (i, j))).map(|(i, j)| [p(at(i), at(j)), p(at(i) + dx, at(j) + dy)]).collect();
+            // Each stitch alone, and all of them one after another.
+            for some in later.chunks(1).chain([later.as_slice()]) {
+                let mut meter = Budget::DEFAULT.meter();
+                let (length, spent) = measured(way, some);
+                assert_eq!(shows(way, some, &mut meter).unwrap().to_bits(), length.to_bits(), "{way:?} under {:?}", some[0]);
+                assert_eq!(Budget::DEFAULT.max_work - meter.work_left(), spent, "{way:?} under {:?}", some[0]);
+                covered += usize::from(length < way[0].distance(way[1]) - 0.05);
+            }
+        }
+    }
+    assert!(covered > 1000, "{covered}");
+}

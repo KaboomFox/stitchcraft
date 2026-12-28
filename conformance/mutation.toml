@@ -1580,3 +1580,111 @@ file = "crates/stitchcraft-svg/src/document/dash.rs"
 mutant = "replace > with >= in Measured::part"
 line = "if b - a > least {"
 why = "the 2 tests differ only for a share of a segment that is exactly a billionth of its line long, a tenth of a micrometre on a line of 100 m: the bound only keeps out what rounding leaves at a corner, and with or without a share so short the dash lies in the same place to within it"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/stops.rs"
+mutant = "replace Reach::meets -> bool with true"
+line = "a.x().min(b.x()) <= self.x[1] && a.x().max(b.x()) >= self.x[0] && a.y().min(b.y()) <= self.y[1] && a.y().max(b.y()) >= self.y[0]"
+why = "the box only spares a stitch its distance, which `shows` measures then: with it always met, or met on one side alone, the same points are covered for the same work of the meter, and only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/stops.rs"
+mutant = "replace && with || in Reach::meets"
+line = "a.x().min(b.x()) <= self.x[1] && a.x().max(b.x()) >= self.x[0] && a.y().min(b.y()) <= self.y[1] && a.y().max(b.y()) >= self.y[0]"
+why = "the box only spares a stitch its distance, which `shows` measures then: with it always met, or met on one side alone, the same points are covered for the same work of the meter, and only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in widths"
+line = "if deep <= 0.0 || deep >= LOOKED || (dx * ny - dy * nx).abs() > STEP / 2.0 + 0.3 * deep {"
+why = "a piece exactly as far aside as the reach goes is a tie of 2 sums of rounded products, which no drawing is made to meet, and the piece beside it lies as deep"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace < with <= in widths"
+line = "if facing <= FACING && least.is_none_or(|(least, _)| deep < least) {"
+why = "2 pieces exactly as deep are the 2 sides of one corner or of one line across, and either gives the same width"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
+mutant = "replace || with && in hit"
+line = "let beside = |a: f64, b: f64, c: f64, d: f64| a.max(b) < c.min(d) || c.max(d) < a.min(b);"
+why = "the boxes only spare the exact sides, which find the same 2 segments apart: only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/normalize/region/geom.rs"
+mutant = "replace || with && in hit"
+line = "if beside(a.x(), b.x(), c.x(), d.x()) || beside(a.y(), b.y(), c.y(), d.y()) {"
+why = "the boxes only spare the exact sides, which find the same 2 segments apart: only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/under.rs"
+mutant = "replace > with >= in widened"
+line = "if off > 0.0 {"
+why = "at 0 the shape is grown by nothing, which gives the same shape: only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in joined"
+line = "let (x, y) = if cos > 0.97 || sin.abs() < 1e-6 {"
+why = "2 sides whose directions have a product of exactly 0.97 are a tie that no drawing is made to meet, and there both ways put the corner in the same place to a hundredth of the way it moves"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace < with <= in joined"
+line = "let (x, y) = if cos > 0.97 || sin.abs() < 1e-6 {"
+why = "a sine of exactly a millionth is a tie that no drawing is made to meet, and at it the 2 sides turn back on each other within a hair"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in joined"
+line = "let (long, most) = (hypot(x, y), MITRE[usize::from(sin > 0.0)] * a.abs().max(b.abs()));"
+why = "2 sides with a sine of 0 are met halfway before this line is reached"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/edge.rs"
+mutant = "replace > with >= in joined"
+line = "if long > most { (x * most / long, y * most / long) } else { (x, y) }"
+why = "at a way exactly as long as the most, shortening it to the most leaves it as it is"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/outline.rs"
+mutant = "replace > with >= in shown"
+line = "Ok(Showing { most: showing > hidden, whole: whole && !lines.is_empty(), lines })"
+why = "an edge that shows for exactly half of its length is a tie of 2 sums of rounded lengths, which no drawing is made to meet"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/auto/neighbours/outline.rs"
+mutant = "replace + with * in covering"
+line = "for other in if later { index + 1 } else { 0 }..shapes.len() {"
+why = "the area itself is passed over in the loop: it is neither sewn after itself nor another element of its shape"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with == in round"
+line = "line.dedup_by(|a, b| a.distance(*b) < 1e-6);"
+why = "a point given twice adds a side of no length, which the walk along the line passes over: only the time grows"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with <= in round"
+line = "line.dedup_by(|a, b| a.distance(*b) < 1e-6);"
+why = "2 points exactly a millionth of a millimetre apart are a tie that no drawing is made to meet"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with <= in hung"
+line = "if nearest.is_none_or(|(least, _)| away < least) {"
+why = "2 rings as near to the needle are a tie: the run goes round both once from either"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace < with <= in hung"
+line = "&& least.is_none_or(|(least, ..)| leave.distance(enter) < least)"
+why = "2 rings as near to a third are a tie: hung on either, the run crosses by as much thread"
+
+[[equivalent]]
+file = "crates/stitchcraft-engine/src/generators/tatami/sew/edge_run.rs"
+mutant = "replace > with >= in shorter"
+line = "if from > to {"
+why = "where both are one place the way is that point alone, the same turned round"

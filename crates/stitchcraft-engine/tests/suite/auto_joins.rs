@@ -10,14 +10,15 @@ use stitchcraft_engine::auto::{digitized, expand};
 use stitchcraft_engine::design::{Design, DesignSettings, Element};
 use stitchcraft_plan::profiles::REFERENCE;
 use stitchcraft_plan::{Rgb, StitchKind, StitchPlan, Thread};
-use stitchcraft_testkit::designs::{BLUE, RED, fill, in_place, in_rows, letter, planned};
+use stitchcraft_testkit::designs::{BLUE, RED, fill, in_place, in_rows, letter, on_the_edge, planned};
 
 const OFF: &[(&str, &str)] = &[("auto_join_letters", "false")];
 
-/// The shape `id` with the outline `points` moved `by`, digitized with its narrow parts as rows and `params`, in `thread`.
+/// The shape `id` with the outline `points` moved `by`, digitized with its narrow parts as rows, the needle
+/// on its drawn edge and `params`, in `thread`.
 fn shape(id: &str, points: Vec<(f64, f64)>, by: (f64, f64), thread: &Thread, params: &[(&str, &str)]) -> Element {
     let points: Vec<(f64, f64)> = points.into_iter().map(|(x, y)| (x + by.0, y + by.1)).collect();
-    in_rows(fill(id, &[&points], thread, params))
+    on_the_edge(in_rows(fill(id, &[&points], thread, params)))
 }
 
 /// A word of `letters`, each 6 mm tall with strokes 1 mm wide, `gap` mm apart from the origin on.
@@ -40,7 +41,7 @@ fn joins(elements: Vec<Element>) -> Vec<Option<[Point; 2]>> {
 
 /// How many of `elements` turned their rows.
 fn turned(elements: Vec<Element>) -> usize {
-    made(elements).iter().filter(|element| element.params.get("open_gaps_mm").is_some()).count()
+    made(elements).iter().filter(|element| element.params.get("rows_order") == Some("sections")).count()
 }
 
 /// How many jumps `elements` sew with.

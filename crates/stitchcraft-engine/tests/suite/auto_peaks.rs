@@ -109,15 +109,19 @@ fn hundredths(value: f64) -> f64 {
 /// not traced). With a line's corners mitred and its bends closed outside (M13.90, `REQ-AUTO-233`, `REQ-AUTO-235`)
 /// TS-13C's, whose face is drawn in lines, sews 3.99 where main sews 3.94: its outline's stitches
 /// lie closer outside than main's, under the hair. With its lines sewn clean (M13.127, `REQ-AUTO-260`) they lie on
-/// the fills for 0.6 mm and not for half their width, and it sews 3.74.
-const ABOVE: [(&str, f64); 7] = [
-    ("badges-abutting", 3.99),
-    ("badges-stacked", 3.99),
-    ("lettered-patch", 3.86),
+/// the fills for 0.6 mm and not for half their width, and it sews 3.74. With each shape as wide as drawn (M13.137,
+/// `REQ-AUTO-270`) the badges fall to 3.69 and TS-13B under the cap. The buttons and TS-13E, whose dots lie on a disc under a
+/// ring, come just over it, and TS-13C reads 3.94.
+const ABOVE: [(&str, f64); 9] = [
+    ("badges-abutting", 3.69),
+    ("badges-stacked", 3.69),
+    ("button-abutting", 3.28),
+    ("button-stacked", 3.28),
+    ("lettered-patch", 3.85),
     ("ts-13a", 3.99),
-    ("ts-13b", 3.4),
-    ("ts-13c", 3.74),
-    ("ts-13d", 3.75),
+    ("ts-13c", 3.94),
+    ("ts-13d", 3.7),
+    ("ts-13e", 3.29),
 ];
 
 /// The designs whose thickest spot sews above the cap with no satin column there, with it in fills

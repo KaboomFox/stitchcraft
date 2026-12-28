@@ -23,6 +23,7 @@ Every problem StitchCraft reports has a code. `E` codes are errors (nothing is w
 | [`SC-W0102`](#sc-w0102) | Warning | Parameter clamped to its allowed range |
 | [`SC-W0105`](#sc-w0105) | Warning | Unknown parameter preserved but ignored |
 | [`SC-I0106`](#sc-i0106) | Info | Value only the node's other stitch type reads; default used here |
+| [`SC-W0107`](#sc-w0107) | Warning | Parameter of an earlier version read by its new name |
 | [`SC-E0201`](#sc-e0201) | Error | Satin column has no rails |
 | [`SC-W0202`](#sc-w0202) | Warning | Satin rails taken as the two longest subpaths |
 | [`SC-W0203`](#sc-w0203) | Warning | Satin rung does not cross both rails |
@@ -343,6 +344,15 @@ sews with its own default, as Ink/Stitch does.
 
 The message names the key and the value. To give this element a value of its own, set it on a
 node of its own.
+
+## SC-W0107
+
+**Warning** — Parameter of an earlier version read by its new name
+
+A document sets a parameter by the name it had in an earlier version of StitchCraft. Its value was read
+and sews as the new parameter's value that the message gives.
+
+Set the new parameter to remove the warning.
 
 ## SC-E0201
 
@@ -2598,9 +2608,9 @@ the text that tall, or choose a bolder font.
 **Warning** — Strokes of a letter drawn too near
 
 Two strokes of a glyph of a font file, or the 2 sides of a counter, are drawn nearer than the
-narrowest lettering column, `auto_min_lettering_column_mm`. Columns sew no pull compensation between
-them, and rows, the default, reach 0.2 mm past the edge at their ends, as the message says. Either way
-their threads may spread into each other and close the letter.
+narrowest lettering column, `auto_min_lettering_column_mm`. Their thread ends
+0.1 mm past each edge, as every shape's does (`auto_extra_width_mm`), and
+the threads of both may spread into each other and close the letter.
 
 It is said once for a text, naming its letters that are drawn so, and once for a glyph outside a
 text with how many places and how near the nearest lies. Set the text taller, or choose a font whose

@@ -179,10 +179,18 @@ pub(crate) enum Hit {
 /// How the segments `a`–`b` and `c`–`d` meet, decided exactly. Only a crossing inside both is worked out
 /// in floating point.
 pub(crate) fn hit(a: Point, b: Point, c: Point, d: Point) -> Hit {
-    let (sc, sd) = (exact::side(a, b, c), exact::side(a, b, d));
-    let (sa, sb) = (exact::side(c, d, a), exact::side(c, d, b));
+    // Most pairs tried are apart, and their boxes show most of those for far less than an exact side costs.
+    let beside = |a: f64, b: f64, c: f64, d: f64| a.max(b) < c.min(d) || c.max(d) < a.min(b);
+    if beside(a.x(), b.x(), c.x(), d.x()) || beside(a.y(), b.y(), c.y(), d.y()) {
+        return Hit::Apart;
+    }
     let apart = |x: Side, y: Side| x != Side::On && x == y;
-    if apart(sc, sd) || apart(sa, sb) {
+    let (sc, sd) = (exact::side(a, b, c), exact::side(a, b, d));
+    if apart(sc, sd) {
+        return Hit::Apart;
+    }
+    let (sa, sb) = (exact::side(c, d, a), exact::side(c, d, b));
+    if apart(sa, sb) {
         return Hit::Apart;
     }
     if [sc, sd, sa, sb] == [Side::On; 4] {
@@ -196,7 +204,7 @@ pub(crate) fn hit(a: Point, b: Point, c: Point, d: Point) -> Hit {
     Hit::Cross(crossing(a, b, c, d))
 }
 
-/// Where segments on one line meet: apart, at a shared end, or along their overlap.
+/// Where segments on one line whose boxes meet do so: at a shared end, or along their overlap.
 fn along(a: Point, b: Point, c: Point, d: Point) -> Hit {
     // Everything is ordered along the line by the coordinate it changes in more.
     let key = |p: Point| if (b.x() - a.x()).abs() >= (b.y() - a.y()).abs() { p.x() } else { p.y() };
@@ -204,11 +212,7 @@ fn along(a: Point, b: Point, c: Point, d: Point) -> Hit {
     let (lo2, hi2) = if key(c) <= key(d) { (c, d) } else { (d, c) };
     let start = if key(lo1) >= key(lo2) { lo1 } else { lo2 };
     let end = if key(hi1) <= key(hi2) { hi1 } else { hi2 };
-    match key(start).partial_cmp(&key(end)) {
-        Some(std::cmp::Ordering::Less) => Hit::Overlap(start, end),
-        Some(std::cmp::Ordering::Equal) => Hit::Touch(start),
-        _ => Hit::Apart,
-    }
+    if key(start) < key(end) { Hit::Overlap(start, end) } else { Hit::Touch(start) }
 }
 
 /// Where the lines through 2 segments that cross meet. The coordinates are taken relative to the middle

@@ -17,16 +17,16 @@
 
 [badge]
 lost = 0.0
-shut = 2.0
+shut = 1.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.01
 colour = 0.0
-gaps = 27.47
-thick = 39.2
-toothed = 0.059
+gaps = 19.78
+thick = 8.27
+toothed = 0.048
 
 [dashes]
 lost = 0.0
@@ -38,7 +38,7 @@ bare = 0.0
 slivers = 4.71
 colour = 0.0
 gaps = 3.99
-thick = 6.33
+thick = 0.04
 toothed = 0.103
 
 [dots]
@@ -50,8 +50,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 2.41
-thick = 44.42
+gaps = 1.32
+thick = 0.04
 toothed = 0.032
 
 [dots-alone]
@@ -63,9 +63,9 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 2.34
-thick = 1.21
-toothed = 0.03
+gaps = 1.26
+thick = 0.01
+toothed = 0.035
 
 [engraved]
 lost = 0.0
@@ -76,8 +76,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 0.14
-thick = 3.2
+gaps = 0.1
+thick = 0.0
 toothed = 0.033
 
 [face]
@@ -89,9 +89,9 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 1.5
-thick = 22.27
-toothed = 0.052
+gaps = 0.9
+thick = 1.26
+toothed = 0.04
 
 [fade]
 lost = 0.0
@@ -102,22 +102,22 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 3.21
-thick = 0.48
-toothed = 0.016
+gaps = 1.63
+thick = 0.0
+toothed = 0.019
 
 [gaps]
 lost = 0.0
 shut = 0.0
 grounds = 0.0
 recoloured = 0.0
-paper = 0.82
+paper = 0.69
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 12.75
-thick = 15.38
-toothed = 0.056
+gaps = 17.55
+thick = 0.73
+toothed = 0.047
 
 [ground-in-a-frame]
 lost = 0.0
@@ -128,48 +128,48 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 1.99
-thick = 29.22
+gaps = 0.67
+thick = 0.11
 toothed = 0.034
 
 [ground-to-the-rim]
 lost = 0.0
-shut = 2.0
+shut = 0.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
-colour = 0.32
-gaps = 14.68
-thick = 7.22
-toothed = 0.065
+colour = 0.23
+gaps = 6.48
+thick = 0.64
+toothed = 0.056
 
 [holes]
 lost = 0.0
-shut = 3.0
+shut = 1.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 5.02
-thick = 15.73
-toothed = 0.034
+gaps = 4.28
+thick = 0.21
+toothed = 0.018
 
 [letters-with-dots]
 lost = 0.0
-shut = 3.0
+shut = 0.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
-colour = 1.44
-gaps = 34.92
-thick = 58.14
-toothed = 0.074
+colour = 1.03
+gaps = 17.44
+thick = 2.45
+toothed = 0.064
 
 [light-lines]
 lost = 0.0
@@ -180,8 +180,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 0.08
-thick = 48.11
+gaps = 0.07
+thick = 4.96
 toothed = 0.046
 
 [near-colours]
@@ -193,21 +193,21 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 0.33
-thick = 0.69
-toothed = 0.027
+gaps = 0.19
+thick = 0.18
+toothed = 0.041
 
 [patch-on-paper]
 lost = 0.0
-shut = 1.0
+shut = 0.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 12.4
-thick = 49.94
+gaps = 4.23
+thick = 0.37
 toothed = 0.048
 
 [rings]
@@ -219,8 +219,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.6
 colour = 0.0
-gaps = 15.41
-thick = 21.34
+gaps = 4.01
+thick = 0.09
 toothed = 0.056
 
 [star]
@@ -232,8 +232,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 0.79
-thick = 14.39
+gaps = 0.64
+thick = 0.49
 toothed = 0.034
 
 [stripes]
@@ -245,8 +245,8 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 48.44
-thick = 34.75
+gaps = 14.29
+thick = 1.17
 toothed = 0.062
 
 [thin-lines]
@@ -258,8 +258,8 @@ paper = 0.0
 bare = 0.0
 slivers = 7.76
 colour = 0.0
-gaps = 0.59
-thick = 12.01
+gaps = 0.31
+thick = 0.27
 toothed = 0.028
 
 [window]
@@ -271,9 +271,9 @@ paper = 0.0
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 1.5
-thick = 48.56
-toothed = 0.034
+gaps = 0.67
+thick = 0.02
+toothed = 0.039
 
 [words-3mm]
 lost = 0.0
@@ -283,46 +283,46 @@ recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
-colour = 1.34
-gaps = 35.26
-thick = 51.11
-toothed = 0.081
+colour = 1.31
+gaps = 25.44
+thick = 1.42
+toothed = 0.065
 
 [words-5mm]
 lost = 0.0
-shut = 5.0
+shut = 0.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
-colour = 0.3
-gaps = 40.83
-thick = 65.0
-toothed = 0.068
+colour = 0.19
+gaps = 19.96
+thick = 1.55
+toothed = 0.064
 
 [words-8mm]
 lost = 0.0
-shut = 1.0
+shut = 0.0
 grounds = 0.0
 recoloured = 0.0
 paper = 0.0
 bare = 0.0
 slivers = 0.0
-colour = 0.17
-gaps = 12.11
-thick = 50.34
-toothed = 0.051
+colour = 0.14
+gaps = 5.62
+thick = 0.32
+toothed = 0.041
 
 [words-alone]
 lost = 0.0
-shut = 2.0
+shut = 0.0
 grounds = 0.0
 recoloured = 0.0
-paper = 0.53
+paper = 0.4
 bare = 0.0
 slivers = 0.0
 colour = 0.0
-gaps = 38.58
-thick = 16.38
-toothed = 0.077
+gaps = 16.37
+thick = 0.8
+toothed = 0.065
