@@ -1,0 +1,37 @@
+[package]
+name = "stitchcraft-app"
+description = "StitchCraft's simple app: open a picture, see how it sews, save it for the machine"
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+publish = false
+
+# Its own workspace: a window's many dependencies stay out of the engine's, and out of VectorCraft's when this
+# repository moves in there. The app runs `stitch` as a program and links none of the engine.
+[workspace]
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "persistence", "wayland", "x11"] }
+png = "0.18"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
+# From 1.0.157, as the workspace requires (RUSTSEC-2026-0650).
+serde_json = "1.0.157"
+tempfile = "3"
+
+[dev-dependencies]
+egui_kittest = "0.38"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
