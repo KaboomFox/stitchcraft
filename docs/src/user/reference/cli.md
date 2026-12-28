@@ -27,6 +27,7 @@ Commands:
   profiles    List the built-in machine profiles
   palette     Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so that Image Trace traces a picture in them
   cutout      Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture
+  describe    Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
   explain     Explain a diagnostic code, such as SC-W0702
   bug-report  Write a bug-report bundle that reproduces what StitchCraft does with a design, or replay one
   help        Print this message or the help of the given subcommand(s)
@@ -38,9 +39,12 @@ Options:
   -V, --version
           Print version
 
-Exit status: 0 done (warnings allowed) · 1 the design or file has errors (nothing written) · 2 usage
-error · 3 a file could not be read or written · 4 a bug in StitchCraft (a bug-report bundle is written
-where it can be: see `stitch bug-report`).
+Exit status:
+  0  done; warnings may have been printed
+  1  the design or file has errors, and nothing was written but the report asked for
+  2  the command line is wrong
+  3  a file could not be read or written
+  4  a bug in StitchCraft; a bug-report bundle is written where it can be (see `stitch bug-report`)
 ```
 
 ## stitch plan
@@ -201,6 +205,9 @@ Options:
       --traced <FILE>
           Also write the document VectorCraft traced a picture into (.vectorcraft), to correct the trace in VectorCraft
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
 ```
@@ -312,6 +319,9 @@ Options:
       --set <KEY=VALUE>
           Set a setting of automatic digitizing's rules, as KEY=VALUE, on every glyph of a font file that is digitized automatically, such as auto_even_zigzag_open=true (docs/src/user/reference/params/auto.md). May be given several times. The last value of a key counts
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -420,6 +430,9 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -479,6 +492,9 @@ Options:
   -p, --profile <PROFILE>
           The machine the picture is for, which decides where the thread is cut (see `stitch profiles`); by default the reference machine
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -505,6 +521,9 @@ Options:
           - pes: Brother PES, version 1
           - dst: Tajima DST
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help (see a summary with '-h')
 ```
@@ -514,9 +533,12 @@ Options:
 ```text
 List the built-in machine profiles
 
-Usage: stitch profiles
+Usage: stitch profiles [OPTIONS]
 
 Options:
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
 ```
@@ -534,6 +556,9 @@ Options:
 
   -o, --output <OUTPUT>
           The file to write; by default the palette goes to standard output
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
   -h, --help
           Print help
@@ -563,8 +588,34 @@ Options:
       --not-subject <X,Y>
           A point of what isn't the subject, as often as needed
 
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
+```
+
+## stitch describe
+
+```text
+Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its commands, exit statuses, embroidery parameters, diagnostics and machine profiles
+
+Usage: stitch describe [PART]...
+
+Arguments:
+  [PART]...
+          The parts to describe; by default all of them
+
+          Possible values:
+          - commands:      Each command with its arguments: their names, the values they take and their defaults
+          - exit-statuses: What each exit status means
+          - parameters:    The settings a design's elements take, as a JSON Schema
+          - diagnostics:   Each diagnostic code, with its severity, title and explanation
+          - profiles:      The machines `--profile` names
+
+Options:
+  -h, --help
+          Print help (see a summary with '-h')
 ```
 
 ## stitch explain
@@ -572,13 +623,16 @@ Options:
 ```text
 Explain a diagnostic code, such as SC-W0702
 
-Usage: stitch explain <CODE>
+Usage: stitch explain [OPTIONS] <CODE>
 
 Arguments:
   <CODE>
           The code
 
 Options:
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
+
   -h, --help
           Print help
 ```
@@ -639,6 +693,9 @@ Options:
 
       --guide <POINTS>
           Draw a guide over the design: each filled part of a shape digitized automatically that it crosses sews as a guided fill whose rows follow it. The guide is 2 points or more, X,Y,X,Y… in percent of the box round the design's shapes, joined by straight lines, such as 20,80,45,50,60,20 along a leaf (docs/src/user/how-to/guide-the-rows.md). May be given several times
+
+      --report <OUT.json>
+          Also write what the command found, and what was said about it, as JSON. When the design or the file has errors, the report says why, and nothing else is written
 
   -h, --help
           Print help (see a summary with '-h')

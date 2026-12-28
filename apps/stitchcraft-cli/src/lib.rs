@@ -18,6 +18,7 @@ pub mod files;
 pub mod fonts;
 pub mod guide;
 pub mod keep;
+pub mod param_schema;
 pub mod photo;
 pub mod subject;
 pub mod text;

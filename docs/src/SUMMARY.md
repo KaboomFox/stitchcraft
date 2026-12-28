@@ -14,6 +14,7 @@
   - [How-to guides](user/how-to/README.md)
     - [Check a machine file](user/how-to/check-a-file.md)
     - [Judge a machine file](user/how-to/judge-a-file.md)
+    - [Use stitch from a program or an agent](user/how-to/use-stitch-from-a-program.md)
     - [Convert between formats](user/how-to/convert-formats.md)
     - [Fit a design to the hoop](user/how-to/fit-the-hoop.md)
     - [Embroider a VectorCraft design](user/how-to/embroider-a-vectorcraft-design.md)

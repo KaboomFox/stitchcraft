@@ -20,12 +20,14 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
+use serde_json::json;
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 use stitchcraft_engine::design::Reading;
 use stitchcraft_svg::written::{self, Options};
 
 use super::plan::{self, Source};
-use super::{Outcome, Status, asked_profile, distinct, render_diagnostics, write_files};
+use super::report::{self, Report};
+use super::{Outcome, Status, asked_profile, distinct, render_diagnostics};
 use crate::cli::ExpandArgs;
 use crate::files::{self, Scratch, Unwritten};
 use crate::photo::Before;
@@ -81,7 +83,8 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
         return Outcome::usage("a VectorCraft document is written from a VectorCraft document or a picture: name the output .svg");
     }
     let writes: Vec<&Path> = [Some(&args.output), args.tracing.traced.as_ref()].into_iter().flatten().map(|path| path.as_path()).collect();
-    if let Err(outcome) = distinct(&[&args.design], &writes) {
+    let mut report = Report::new(args.report.report.as_deref());
+    if let Err(outcome) = distinct(&[&args.design], &report.among(&writes)) {
         return outcome;
     }
     let bytes = match files::read_capped(&args.design) {
@@ -92,12 +95,13 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
     };
     let tracing_for = asked.unwrap_or(stitchcraft_plan::profiles::REFERENCE);
     let cut_out = picture && trace::is_cut_out(&bytes);
+    report.say("design", json!(report::text(&args.design)));
     let (source, document, traced_said) = if picture {
         let tracing = match trace::Tracing::asked(&args.tracing, &bytes, tracing_for, args.reading.told()) {
             Ok(tracing) => tracing,
             Err(why) => return Outcome::usage(why),
         };
-        match traced(args, tracing_for, (&tracing, models), &bytes) {
+        match traced(args, tracing_for, (&tracing, models), &bytes, &report) {
             Ok((document, said)) => (Source::VectorCraft, document, said),
             Err(outcome) => return outcome,
         }
@@ -105,20 +109,21 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
         (Source::of(&args.design), bytes, Vec::new())
     };
     let profile = plan::machine_for(asked, source, &document);
+    report.say("profile", json!(profile.id));
     let reading = Reading { auto: true, ..args.reading.reading(source) };
     let (design, mut said) = match plan::read_design(source, &document, (reading, &args.reading.rules_of(&traced_said, cut_out))) {
         Ok((design, said)) => (design, traced_said.into_iter().chain(said).collect::<Vec<_>>()),
-        Err(unreadable) => return Outcome::refuse(String::new(), &[unreadable]),
+        Err(unreadable) => return report.refuse(String::new(), &[unreadable]),
     };
     let budget = Budget::DEFAULT;
     let (expanded, digitized) = match stitchcraft_engine::auto::expand(&design, profile, &budget) {
         Ok(expanded) => expanded,
-        Err(bug) => return Outcome::refuse(String::new(), &[bug]),
+        Err(bug) => return report.refuse(String::new(), &[bug]),
     };
     said.extend(digitized);
     if expanded.elements().is_empty() {
         said.push(Diagnostic::new(Code::NothingToStitch, "The design has nothing to expand: it has no shapes, or every one was left out."));
-        return Outcome::refuse(String::new(), &said);
+        return report.refuse(String::new(), &said);
     }
     let written = match output {
         Output::VectorCraft => stitchcraft_vectorcraft::expanded::written(&document, &design, &expanded, profile, &budget).map(|written| {
@@ -133,18 +138,19 @@ pub fn run_with(args: &ExpandArgs, models: &Provider) -> Outcome {
         Ok(written) => written,
         Err(said_now) => {
             said.push(said_now);
-            return Outcome::refuse(String::new(), &said);
+            return report.refuse(String::new(), &said);
         }
     };
     if said.iter().any(|said| said.severity() == Severity::Error) {
-        return Outcome::refuse(String::new(), &said);
+        return report.refuse(String::new(), &said);
     }
     let rendered = render_diagnostics(&said);
     let mut files: Vec<(&Path, &[u8])> = vec![(&args.output, &written)];
     if let (Some(traced), true) = (&args.tracing.traced, picture) {
         files.push((traced, &document));
     }
-    if let Err(unwritten) = write_files(&files, &rendered) {
+    report.say("expanded", json!({ "path": report::text(&args.output), "parts": expanded.elements().len() }));
+    if let Err(unwritten) = report.write(&files, &said, &rendered) {
         return unwritten;
     }
     let mut out = String::new();
@@ -159,10 +165,11 @@ fn traced(
     profile: &stitchcraft_plan::MachineProfile,
     (tracing, models): (&trace::Tracing<'_>, &Provider),
     bytes: &[u8],
+    report: &Report<'_>,
 ) -> Result<(Vec<u8>, Vec<Diagnostic>), Outcome> {
     let name = args.design.file_name().map_or_else(String::new, |name| name.to_string_lossy().into_owned());
     let scratch = Scratch::beside(&args.output)
         .map_err(|error| Outcome::unwritten("", &Unwritten { path: args.output.clone(), error, written: Vec::new() }))?;
     trace::picture(&name, bytes, profile, (tracing, &mut Before::default(), Some(models)), &scratch)
-        .map_err(|untraced| Outcome::refuse(String::new(), &[untraced]))
+        .map_err(|untraced| report.refuse(String::new(), &[untraced]))
 }

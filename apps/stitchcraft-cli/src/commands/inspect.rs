@@ -18,9 +18,9 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use stitchcraft_core::{Budget, Code, Diagnostic, Severity};
 
+use super::report::{self, Report};
 use super::{
-    Entries, Outcome, Status, asked_profile, describe_plan, describe_threads, distinct, hex, read_machine_file, reader_warnings, render_diagnostics,
-    write_files,
+    Entries, Outcome, Status, asked_profile, describe_plan, describe_threads, distinct, hex, reader_warnings, render_diagnostics, write_files,
 };
 use crate::cli::InspectArgs;
 
@@ -38,7 +38,7 @@ pub fn run(args: &InspectArgs) -> Outcome {
     if let Err(outcome) = distinct(&[&args.file], &writes) {
         return outcome;
     }
-    let (bytes, decoded) = match read_machine_file(&args.file) {
+    let (bytes, decoded) = match Report::new(args.report.as_deref()).reads(&args.file) {
         Ok(read) => read,
         Err(outcome) => return outcome,
     };
@@ -85,18 +85,18 @@ pub fn run(args: &InspectArgs) -> Outcome {
     stderr.push_str(&render_diagnostics(&diagnostics));
     let status = if diagnostics.iter().any(|d| d.severity() == Severity::Error) { Status::DesignErrors } else { Status::Done };
     if let Some(path) = &args.report {
-        let mut report = json!({
-            "file": { "path": path_text(&args.file), "format": decoded.format, "bytes": bytes.len(), "sha256": hex(&Sha256::digest(&bytes)) },
+        let mut facts = json!({
+            "file": report::file(&args.file, &decoded.format, &bytes),
             "name": decoded.name,
             "profile": profile.map(|profile| profile.id),
-            "threads": plan.color_entries().iter().map(|e| json!({ "color": e.thread.color.to_string(), "name": e.thread.name, "stop": e.stop })).collect::<Vec<Value>>(),
+            "threads": report::threads(plan),
             "warnings": decoded.warnings,
-            "diagnostics": diagnostics.iter().map(said).collect::<Vec<Value>>(),
+            "diagnostics": diagnostics.iter().map(report::diagnostic).collect::<Vec<Value>>(),
         });
-        if let (Some(object), Value::Object(facts)) = (report.as_object_mut(), quality.json(&judge)) {
-            object.extend(facts);
+        if let (Some(object), Value::Object(more)) = (facts.as_object_mut(), quality.json(&judge)) {
+            object.extend(more);
         }
-        let mut text = serde_json::to_string_pretty(&report).unwrap_or_default();
+        let mut text = serde_json::to_string_pretty(&facts).unwrap_or_default();
         text.push('\n');
         if let Err(outcome) = write_files(&[(path, text.as_bytes())], &stderr) {
             return outcome;
@@ -104,16 +104,6 @@ pub fn run(args: &InspectArgs) -> Outcome {
         let _ = writeln!(out, "  report    {}", path.display());
     }
     Outcome { stdout: out, stderr, status }
-}
-
-/// A diagnostic as the reports of `stitch plan` and `stitch inspect` give it.
-fn said(d: &Diagnostic) -> Value {
-    json!({ "code": d.code.to_string(), "severity": d.severity().label(), "element": d.element.as_ref().map(ToString::to_string), "message": d.message })
-}
-
-/// A path as the report shows it.
-fn path_text(path: &std::path::Path) -> String {
-    path.display().to_string()
 }
 
 #[cfg(test)]

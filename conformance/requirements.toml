@@ -3902,6 +3902,24 @@ milestone = "M13"
 status = "active"
 
 [[req]]
+id = "REQ-CLI-050"
+area = "cli"
+level = "L1"
+statement = "`stitch describe` prints JSON on standard output that says what `stitch` can do: each command with its arguments, their names, the values they take and their defaults; each exit status with its meaning; the parameters as the JSON Schema of the reference; each diagnostic code with its severity, title and explanation; and each machine profile. A part named, or several, prints those alone. Each part is made from the registry the program itself goes by, and holds every entry of it."
+rationale = "An agent that reads help text takes sentences apart, and a page it read earlier may be of another version. It asks the program it runs."
+milestone = "M2"
+status = "active"
+
+[[req]]
+id = "REQ-CLI-051"
+area = "cli"
+level = "L1"
+statement = "Every command but `stitch describe`, whose answer is JSON, takes `--report OUT.json` and writes there as JSON what it found and, under `diagnostics`, everything said about the design or file. What 2 commands say is named alike in their reports: a machine file by its path, format, size and SHA-256, a plan's counts and size, its threads, and a diagnostic by its code, severity, element and message. The report is written all or none with the command's other files (REQ-CLI-006), and none of them may be the same file (REQ-CLI-007). When the design or file has errors, the report is the one file written, and its diagnostics say why. A wrong command line, or a file that can't be read or written, gives no report."
+rationale = "An agent that runs a command needs what it found without taking sentences apart, and most of all when it failed."
+milestone = "M2"
+status = "active"
+
+[[req]]
 id = "REQ-CLI-023"
 area = "cli"
 level = "L2"

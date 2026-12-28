@@ -11,12 +11,13 @@ use stitchcraft_plan::FormatId;
 use stitchcraft_render::{Settings, Style};
 use stitchcraft_svg::lettering::{self, Align, ColourSort, TextPosition, Trim, VerticalPosition, glyphs, sample};
 
+use crate::commands::Status;
 use crate::commands::plan::Source;
 use crate::trace::Told;
 
 /// stitch — StitchCraft machine embroidery.
 #[derive(Debug, Parser)]
-#[command(name = "stitch", version = VERSION, about, long_about = None, after_help = AFTER_HELP)]
+#[command(name = "stitch", version = VERSION, about, long_about = None, after_help = Status::help())]
 pub struct Cli {
     /// What to do.
     #[command(subcommand)]
@@ -30,11 +31,6 @@ const VERSION: &str = if env!("STITCHCRAFT_COMMIT").is_empty() {
 } else {
     concat!(env!("CARGO_PKG_VERSION"), " (commit ", env!("STITCHCRAFT_COMMIT"), ")")
 };
-
-const AFTER_HELP: &str = "\
-Exit status: 0 done (warnings allowed) · 1 the design or file has errors (nothing written) · 2 usage
-error · 3 a file could not be read or written · 4 a bug in StitchCraft (a bug-report bundle is written
-where it can be: see `stitch bug-report`).";
 
 /// The name of the style of photos.
 const PHOTO: &str = "photo";
@@ -66,23 +62,77 @@ pub enum Command {
     /// Write a machine file (PES, PEC or DST) in another format.
     Convert(ConvertArgs),
     /// List the built-in machine profiles.
-    Profiles,
+    Profiles(ReportArgs),
     /// Write a machine's threads as a GIMP palette (.gpl), which VectorCraft loads as a swatch library, so
     /// that Image Trace traces a picture in them.
     Palette(PaletteArgs),
     /// Cut a picture's subject out, a PNG or JPEG file, as `stitch plan --subject` does before VectorCraft
     /// traces it, and write the cut-out alone (PNG): to place in VectorCraft instead of the picture.
     Cutout(CutoutArgs),
+    /// Describe what `stitch` can do, as JSON on standard output, for a program or an agent that drives it: its
+    /// commands, exit statuses, embroidery parameters, diagnostics and machine profiles.
+    Describe(DescribeArgs),
     /// Explain a diagnostic code, such as SC-W0702.
     Explain {
         /// The code.
         code: String,
+        /// The report.
+        #[command(flatten)]
+        report: ReportArgs,
     },
     /// Write a bug-report bundle that reproduces what StitchCraft does with a design, or replay one.
     ///
     /// The bundle is one file to attach to an issue, and it holds the design. With --replay, plan a
     /// bundle's design again and compare; the exit status is 1 when it does not reproduce.
     BugReport(BugReportArgs),
+}
+
+/// The report of a command that writes no other JSON.
+#[derive(Clone, Debug, Default, Args)]
+pub struct ReportArgs {
+    /// Also write what the command found, and what was said about it, as JSON. When the design or the file has
+    /// errors, the report says why, and nothing else is written.
+    #[arg(long, value_name = "OUT.json")]
+    pub report: Option<PathBuf>,
+}
+
+/// `stitch describe`.
+#[derive(Debug, Args)]
+pub struct DescribeArgs {
+    /// The parts to describe; by default all of them.
+    #[arg(value_enum, value_name = "PART")]
+    pub parts: Vec<Part>,
+}
+
+/// A part of what `stitch describe` says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Part {
+    /// Each command with its arguments: their names, the values they take and their defaults.
+    Commands,
+    /// What each exit status means.
+    ExitStatuses,
+    /// The settings a design's elements take, as a JSON Schema.
+    Parameters,
+    /// Each diagnostic code, with its severity, title and explanation.
+    Diagnostics,
+    /// The machines `--profile` names.
+    Profiles,
+}
+
+impl Part {
+    /// Every part, in the order they are described.
+    pub const ALL: &'static [Part] = &[Part::Commands, Part::ExitStatuses, Part::Parameters, Part::Diagnostics, Part::Profiles];
+
+    /// The part's key in the JSON.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Part::Commands => "commands",
+            Part::ExitStatuses => "exit_statuses",
+            Part::Parameters => "parameters",
+            Part::Diagnostics => "diagnostics",
+            Part::Profiles => "profiles",
+        }
+    }
 }
 
 /// `stitch expand`.
@@ -106,6 +156,9 @@ pub struct ExpandArgs {
     /// How a picture is traced.
     #[command(flatten)]
     pub tracing: TracingArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch plan`.
@@ -225,6 +278,9 @@ pub struct LetteringArgs {
     /// May be given several times. The last value of a key counts.
     #[arg(long = "set", value_name = "KEY=VALUE", value_parser = rule)]
     pub set: Vec<(String, String)>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch font`.
@@ -390,6 +446,9 @@ pub struct CutoutArgs {
     /// Where the subject is, and isn't.
     #[command(flatten)]
     pub marks: MarkArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// How `stitch plan` traces a picture with VectorCraft's command line (ADR-0015): options for a picture
@@ -605,6 +664,9 @@ pub struct BugReportArgs {
     /// How the design is read.
     #[command(flatten)]
     pub reading: ReadingArgs,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch testsheet`.
@@ -626,6 +688,9 @@ pub struct TestsheetArgs {
     /// The file format; by default the output file's extension decides.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch palette`.
@@ -638,6 +703,9 @@ pub struct PaletteArgs {
     /// The file to write; by default the palette goes to standard output.
     #[arg(long, short)]
     pub output: Option<PathBuf>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// `stitch inspect`.
@@ -672,6 +740,9 @@ pub struct PreviewArgs {
     /// default the reference machine.
     #[arg(long, short)]
     pub profile: Option<String>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// Preview styles on the command line.
@@ -707,6 +778,9 @@ pub struct ConvertArgs {
     /// The file format; by default the output file's extension decides.
     #[arg(long, value_enum)]
     pub format: Option<Format>,
+    /// The report.
+    #[command(flatten)]
+    pub report: ReportArgs,
 }
 
 /// File formats on the command line.
