@@ -1,7 +1,7 @@
 # StitchCraft's simple app
 
 A window for people who sew and don't like computers. It asks for the hoop once. After that a person
-opens a picture or one of our designs, sees it sewn, and saves it to a USB stick. It works without
+opens a picture or one of our designs. The window shows it sewn, and one button saves it to a USB stick. It works without
 an account or a network ([ADR-0022](../docs/src/design/adr/0022-a-simple-app-around-the-command-line.md)).
 
 ## How it works
