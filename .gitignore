@@ -3,6 +3,7 @@
 /corpus
 /compat/vc-contract/target
 /compat/vc-window/target
+/app/target
 # The contract crate resolves VectorCraft fresh for each ref under test (cargo xtask compat contract).
 /compat/vc-contract/Cargo.lock
 *~

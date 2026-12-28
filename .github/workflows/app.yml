@@ -1,0 +1,65 @@
+# The simple app (app/README.md), a workspace of its own that `cargo xtask ci` doesn't build. Its tests run on each system it is
+# for, and on Linux it walks through its own steps with the real `stitch`, and a run keeps the pictures it takes for 2 weeks.
+name: app
+
+on:
+  push:
+    branches: [main]
+    paths: [app/**, .github/workflows/app.yml]
+  pull_request:
+    paths: [app/**, apps/stitchcraft-cli/src/commands/report.rs, .github/workflows/app.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  test:
+    name: the app on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: app
+      - name: Format and Clippy
+        working-directory: app
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        working-directory: app
+        run: cargo test --locked
+      - name: Its own picture of every step
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install --yes --no-install-recommends xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0
+          cargo build --locked -p stitchcraft-cli
+          (cd app && cargo build --locked)
+          mkdir screens
+          STITCHCRAFT_STITCH="$PWD/target/debug/stitch" STITCHCRAFT_SCREENS="$PWD/screens" timeout 300 xvfb-run -a -s "-screen 0 1280x1000x24" app/target/debug/stitchcraft-app
+          test "$(find screens -name '*.png' | wc -l)" = 5
+          test -s "screens/Heart patch.pes"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: screens
+          path: screens/
+          retention-days: 14

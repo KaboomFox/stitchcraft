@@ -69,22 +69,26 @@
     {
       "color": "#ed171f",
       "name": "Red",
-      "stop": false
+      "stop": false,
+      "words": "Red"
     },
     {
       "color": "#0b3d91",
       "name": "Ultramarine",
-      "stop": false
+      "stop": false,
+      "words": "Ultramarine"
     },
     {
       "color": "#2f7e20",
       "name": "Moss Green",
-      "stop": false
+      "stop": false,
+      "words": "Moss Green"
     },
     {
       "color": "#e8a900",
       "name": "Deep Gold",
-      "stop": false
+      "stop": false,
+      "words": "Deep Gold"
     }
   ],
   "travel": {
